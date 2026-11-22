@@ -19,7 +19,7 @@
 #include "kke/EngineSettings.h"
 #include "kke/modules/ModelModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -155,14 +155,14 @@ void EditorModule::lodPanel() {
     auto* lodModels = m_app ? m_app->getModule<ModelModule>() : nullptr;
     // lod.flyAway: back along the view (and a little up), faster and faster, for five seconds.
     if (m_lodFlyAway >= 0.0f) {
-        m_lodFlyAway += ImGui::GetIO().DeltaTime;
+        m_lodFlyAway += gui::deltaTime();
         const float d = lodFlyDistance(m_lodFlyAway);
         m_fly.position = m_lodFlyFrom - m_fly.forward() * d + glm::vec3(0.0f, d * 0.25f, 0.0f);
         m_fly.focus = std::clamp(m_fly.focus + d * 0.01f, 0.5f, editor::FlyCamera::kMaxFocus);
         if (m_lodFlyAway >= 5.0f) m_lodFlyAway = -1.0f;
     }
     // The counts and their history go on behind another tab too.
-    const double now = ImGui::GetTime();
+    const double now = gui::time();
     // Every frame (task 158-14: the bars follow the camera as it moves), from the levels as the view drew them:
     // ModelModule::lodCensus works out the GPU-culled copies' levels the way the shader picked them.
     if (lodModels && (lodModels->instanceCount() <= kEveryFrameUpTo || now - g_counts.at > 0.25)) {
@@ -180,14 +180,14 @@ void EditorModule::lodPanel() {
         g_belowFull.push_back(g_counts.total ? 100.0f * float(g_counts.simpler) / float(g_counts.total) : 0.0f);
     }
     const std::string title = std::string(ui::utf8(nf::CodLayers).s) + "  Levels of detail" + editor_windows::kLod;
-    if (!ImGui::Begin(title.c_str(), &m_showLod)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showLod)) {
+        gui::end();
         return;
     }
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) {
-        ImGui::TextDisabled("This program draws no models: there are no levels of detail to show.");
-        ImGui::End();
+        gui::textDisabled("This program draws no models: there are no levels of detail to show.");
+        gui::end();
         return;
     }
     const int card = models->impostorLevel();
@@ -199,38 +199,38 @@ void EditorModule::lodPanel() {
                    "Far, small models are drawn with simpler meshes (fewer triangles), each level used only once its difference is under "
                    "a pixel. Off draws every model in full: slower, the same picture. Settings: graphics.autoLod."))
         models->setAutoLod(on);
-    ImGui::SameLine();
+    gui::sameLine();
     bool cards = models->impostors();
     if (ui::toggle(nf::CodPreview, "Impostors", &cards, "Impostors",
                    "A rigid model with a baked card (kke_impostor) is drawn as that one flat card once it is about 20 pixels tall. "
                    "Settings: graphics.impostors."))
         models->setImpostors(cards);
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodEye, "Show levels in the scene", &m_lodLabels, "Show levels in the scene",
                "Writes each model's level over it in the scene view, in its colour: L1 green, L2 lime, L3 amber, card violet. Full detail "
                "is left unmarked. Only while this panel is open.");
 
     float bias = models->lodBias();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
-    if (ImGui::SliderFloat("Bias", &bias, 0.25f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic)) models->setLodBias(bias);
+    gui::setNextItemWidth(gui::fontSize() * 14.0f);
+    if (gui::sliderFloat("Bias", &bias, 0.25f, 4.0f, "%.2f", gui::SliderFlags::Logarithmic)) models->setLodBias(bias);
     ui::explain("Bias", "Above 1 keeps detail to greater distances (sharper, more triangles); below 1 drops it sooner (faster). 1 is the "
                         "point where a level's change is about a pixel; the engine's default is 2. Settings: graphics.lodBias.");
-    ImGui::SameLine();
+    gui::sameLine();
     int busy = models->lodBusyCopies();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
-    if (ImGui::DragInt("Busy above", &busy, 100.0f, 0, 200000, busy == 0 ? "off" : "%d copies")) models->setLodBusyCopies(std::max(0, busy));
+    gui::setNextItemWidth(gui::fontSize() * 9.0f);
+    if (gui::dragInt("Busy above", &busy, 100.0f, 0, 200000, busy == 0 ? "off" : "%d copies")) models->setLodBusyCopies(std::max(0, busy));
     ui::explain("Busy above", "In a scene with more model copies than this, the bias in use shrinks (with the square root of the count, down to "
                               "1 at most) so a whole town keeps its frame rate. 0 is off. Settings: graphics.lodBusyCopies.");
-    ImGui::SameLine();
-    ImGui::TextDisabled("in use %.2f", double(models->lodBiasNow()));
+    gui::sameLine();
+    gui::textDisabled("in use %.2f", double(models->lodBiasNow()));
     ui::tip("The bias levels are picked with this frame: Bias, less in a busy scene (Busy above).");
-    ImGui::SameLine();
+    gui::sameLine();
     float fade = models->lodFade();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-    if (ImGui::SliderFloat("Cross-fade", &fade, 0.0f, 1.0f, "%.2f s")) models->setLodFade(fade);
+    gui::setNextItemWidth(gui::fontSize() * 10.0f);
+    if (gui::sliderFloat("Cross-fade", &fade, 0.0f, 1.0f, "%.2f s")) models->setLodFade(fade);
     ui::explain("Cross-fade", "How long a model that changes level is drawn at both, the new one dithered in, so nothing pops. 0 switches at "
                               "once. Settings: graphics.lodFade.");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(nf::CodDiscard, "Defaults", "Puts the switches back to the engine's defaults: on, bias 2, busy above 10000 copies, cross-fade 0.25 s, impostors on.")) {
         const EngineSettings::Graphics d{};
         models->setLodBusyCopies(d.lodBusyCopies);
@@ -239,41 +239,41 @@ void EditorModule::lodPanel() {
         models->setLodFade(d.lodFade);
         models->setImpostors(d.impostors);
     }
-    ImGui::TextDisabled("Live only: not saved. The game's settings (graphics.autoLod, lodBias, lodBusyCopies, lodFade, impostors) set them again when they change.");
+    gui::textDisabled("Live only: not saved. The game's settings (graphics.autoLod, lodBias, lodBusyCopies, lodFade, impostors) set them again when they change.");
 
     // What it did last frame.
-    ImGui::Spacing();
+    gui::spacing();
     ui::heading(nf::CodPulse, "Now");
     const size_t simpler = g_counts.simpler, saved = g_counts.saved;
     const size_t fading = models->lodFadingNow(), cardsDrawn = models->impostorsLastFrame();
     ui::field("Drawn simpler", thousands(simpler).c_str(), "Shown model copies below full detail now (cards included), as the view that drew last picked them, "
                                                          "on the CPU or on the GPU.");
-    ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);
+    gui::sameLine(0.0f, gui::fontSize() * 2.0f);
     ui::field("Triangles saved", thousands(saved).c_str(), "Triangles the simpler levels leave out now, against drawing every shown copy in full.");
-    ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);
+    gui::sameLine(0.0f, gui::fontSize() * 2.0f);
     ui::field("Fading", thousands(fading).c_str(), "Copies in the middle of a cross-fade between two levels now.");
-    ImGui::SameLine(0.0f, ImGui::GetFontSize() * 2.0f);
+    gui::sameLine(0.0f, gui::fontSize() * 2.0f);
     ui::field("Cards", thousands(cardsDrawn).c_str(), "Copies drawn as their impostor card last frame.");
 
     const LodCounts& counts = g_counts;
-    ImGui::Spacing();
+    gui::spacing();
     ui::heading(nf::CodGraph, "Copies at each level");
     if (counts.total == 0) {
-        ImGui::TextDisabled("No model copies are shown.");
+        gui::textDisabled("No model copies are shown.");
     } else {
-        const float barW = std::max(ImGui::GetContentRegionAvail().x * 0.45f, ImGui::GetFontSize() * 12.0f);
+        const float barW = std::max(gui::contentRegionAvail().x * 0.45f, gui::fontSize() * 12.0f);
         for (size_t l = 0; l < counts.perLevel.size(); ++l) {
             const size_t n = counts.perLevel[l];
             if (n == 0 && l != 0) continue;
             const std::string name = lodLevelName(int(l), card);
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(l == 0 ? ui::colour(ui::Colour::Mist) : levelColour(int(l), card)), "%-5s", name.c_str());
-            ImGui::SameLine(ImGui::GetFontSize() * 4.0f);
+            gui::textColored(gui::toVec4(l == 0 ? ui::colour(ui::Colour::Mist) : levelColour(int(l), card)), "%-5s", name.c_str());
+            gui::sameLine(gui::fontSize() * 4.0f);
             const float f = float(n) / float(counts.total);
             char overlay[48];
             std::snprintf(overlay, sizeof overlay, "%zu (%.0f%%)", n, double(f) * 100.0);
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, levelColour(int(l), card, 0.5f));
-            ImGui::ProgressBar(f, ImVec2(barW, 0.0f), overlay);
-            ImGui::PopStyleColor();
+            gui::pushStyleColor(gui::StyleColor::PlotHistogram, levelColour(int(l), card, 0.5f));
+            gui::progressBar(f, glm::vec2(barW, 0.0f), overlay);
+            gui::popStyleColor();
             if (l == 0) ui::tip("Copies drawn with every triangle: near ones, small models (under 400 triangles a part get no levels) and all "
                                 "of them while Levels of detail is off.");
             else if (int(l) >= card) ui::tip("Copies drawn as one flat card (their impostor): only rigid models with a baked card.");
@@ -286,11 +286,11 @@ void EditorModule::lodPanel() {
     if (!g_belowFull.empty()) {
         char over[48];
         std::snprintf(over, sizeof over, "%.0f%% below full now", double(g_belowFull.back()));
-        ImGui::PlotLines("##belowFull", g_belowFull.data(), int(g_belowFull.size()), 0, over, 0.0f, 100.0f,
-                         ImVec2(std::max(ImGui::GetContentRegionAvail().x * 0.45f, ImGui::GetFontSize() * 12.0f), ImGui::GetFontSize() * 3.0f));
+        gui::plotLines("##belowFull", g_belowFull.data(), int(g_belowFull.size()), 0, over, 0.0f, 100.0f,
+                         glm::vec2(std::max(gui::contentRegionAvail().x * 0.45f, gui::fontSize() * 12.0f), gui::fontSize() * 3.0f));
         ui::tip("The share of shown copies drawn below full detail, over the last 20 seconds (newest on the right). Fly away from "
                 "the scene (Fly away, or palette \"Levels of Detail: Fly Away\") and it climbs; come back and it falls.");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodRocket, m_lodFlyAway >= 0.0f ? "Flying..." : "Fly away",
                        "The scene camera flies back from where it is for five seconds, faster and faster: watch the bars and this line "
                        "as copies drop to simpler levels. Fly back with the mouse, or F on a picked model."))
@@ -298,28 +298,28 @@ void EditorModule::lodPanel() {
     }
 
     // The picked model.
-    ImGui::Spacing();
+    gui::spacing();
     ui::heading(nf::CodSymbolClass, "Picked model");
     if (!m_hasSelection || m_selected.kind != Kind::Model) {
-        ImGui::TextDisabled("Pick a model (click it in the scene, or a row in the scene tree) to see its level.");
+        gui::textDisabled("Pick a model (click it in the scene, or a row in the scene tree) to see its level.");
     } else {
         const auto id = static_cast<ModelModule::InstanceId>(m_selected.id);
         const int l = models->lodOf(id);
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(l == 0 ? ui::colour(ui::Colour::Mist) : levelColour(l, card)), "%s", lodLevelName(l, card).c_str());
+        gui::textColored(gui::toVec4(l == 0 ? ui::colour(ui::Colour::Mist) : levelColour(l, card)), "%s", lodLevelName(l, card).c_str());
         ui::itemTip("The level this copy is drawn at now: full, L1 (about half the triangles), L2, L3, or card. Move the camera away to see it "
                     "drop.");
-        ImGui::SameLine();
-        ImGui::TextUnformatted(m_selected.label.c_str());
-        ImGui::SameLine();
+        gui::sameLine();
+        gui::textUnformatted(m_selected.label.c_str());
+        gui::sameLine();
         const bool hasCard = models->hasImpostor(models->instanceModel(id));
-        ImGui::TextDisabled(hasCard ? "(has a card)" : "(no card)");
+        gui::textDisabled(hasCard ? "(has a card)" : "(no card)");
         ui::tip(hasCard ? "A baked impostor card was found for its file: once very small it is drawn as that card."
                         : "No impostor card for its file: it stays a mesh at every distance (kke_impostor bakes one).");
     }
-    ImGui::End();
+    gui::end();
 }
 
-void EditorModule::lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_showLod || !m_lodLabels || !m_app) return;
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -346,13 +346,13 @@ void EditorModule::lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const g
     std::sort(labels.begin(), labels.end(), [](const Label& a, const Label& b) { return a.depth < b.depth; });
     if (labels.size() > kMostLabels * 4) labels.resize(kMostLabels * 4);
     // Larger than the panel's text, on a dark plate, and never on top of each other: readable from above too.
-    ImFont* font = ImGui::GetFont();
-    const float fontSize = ImGui::GetFontSize() * 1.25f;
+    gui::Font* font = gui::font();
+    const float fontSize = gui::fontSize() * 1.25f;
     std::vector<glm::vec2> at, size;
     at.reserve(labels.size());
     size.reserve(labels.size());
     for (const Label& l : labels) {
-        const ImVec2 sz = font->CalcTextSizeA(fontSize, 1e6f, 0.0f, lodLevelName(l.level, card).c_str());
+        const glm::vec2 sz = gui::fontTextSize(font, fontSize, lodLevelName(l.level, card).c_str());
         at.push_back(l.at);
         size.emplace_back(sz.x, sz.y);
     }
@@ -360,10 +360,10 @@ void EditorModule::lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const g
     for (size_t i : lodLabelsThatFit(at, size, 3.0f)) {
         if (drawn++ >= kMostLabels) break;
         const std::string name = lodLevelName(labels[i].level, card);
-        const ImVec2 p(at[i].x - size[i].x * 0.5f, at[i].y - size[i].y);
-        dl->AddRectFilled(ImVec2(p.x - 3.0f, p.y - 1.0f), ImVec2(p.x + size[i].x + 3.0f, p.y + size[i].y + 1.0f), ui::colour(ui::Colour::Night, 0.82f), 4.0f);
-        dl->AddRect(ImVec2(p.x - 3.0f, p.y - 1.0f), ImVec2(p.x + size[i].x + 3.0f, p.y + size[i].y + 1.0f), levelColour(labels[i].level, card, 0.9f), 4.0f, 1.5f);
-        dl->AddText(font, fontSize, p, levelColour(labels[i].level, card), name.c_str());
+        const glm::vec2 p(at[i].x - size[i].x * 0.5f, at[i].y - size[i].y);
+        dl.addRectFilled(glm::vec2(p.x - 3.0f, p.y - 1.0f), glm::vec2(p.x + size[i].x + 3.0f, p.y + size[i].y + 1.0f), ui::colour(ui::Colour::Night, 0.82f), 4.0f);
+        dl.addRect(glm::vec2(p.x - 3.0f, p.y - 1.0f), glm::vec2(p.x + size[i].x + 3.0f, p.y + size[i].y + 1.0f), levelColour(labels[i].level, card, 0.9f), 4.0f, 1.5f);
+        dl.addText(font, fontSize, p, levelColour(labels[i].level, card), name.c_str());
     }
 }
 

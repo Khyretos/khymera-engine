@@ -1,8 +1,11 @@
-// ED4: the editor's look (kke/EditorUi.h): icon fonts, icon names, widgets.
+// ED4: the editor's look (kke/EditorUi.h) on the ImGui backend: icon fonts, icon names, widgets.
+// It lives with the backend because it reads ImGui itself (glyphs, vertices); kke_tests builds it.
 
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
+
+#include "ImGuiTypes.h"
 
 #include <gtest/gtest.h>
 #include <imgui.h>
@@ -217,7 +220,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
 
     // Each font at the size it was loaded for.
     auto glyph = [](ui::Font f, unsigned code) {
-        ImFont* font = ui::font(f);
+        ImFont* font = kke::gui::imFont(ui::font(f));
         return font->GetFontBaked(font->LegacySize)->FindGlyphNoFallback(ImWchar(code));
     };
     auto has = [&](ui::Font f, unsigned code) { return glyph(f, code) != nullptr; };
@@ -243,7 +246,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     EXPECT_FALSE(has(ui::Font::Big, 0x0416));
     // An icon keeps its fixed advance, wider than the glyph: it comes from the
     // icon font's source, not from a text face that happens to have the code.
-    EXPECT_GE(glyph(ui::Font::Ui, icons::fa::Camera.code)->AdvanceX, std::round(ui::font(ui::Font::Ui)->LegacySize * 1.25f));
+    EXPECT_GE(glyph(ui::Font::Ui, icons::fa::Camera.code)->AdvanceX, std::round(kke::gui::fontLoadedSize(ui::font(ui::Font::Ui)) * 1.25f));
 
     io.DisplaySize = ImVec2(800, 600);
     io.DeltaTime = 1.0f / 60.0f;
@@ -275,7 +278,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
             dl->PushClipRectFullScreen();
             auto box = [&](const ImVec2& p, const ImVec2& q, float thickness) {
                 const int from = dl->VtxBuffer.Size;
-                ui::line(dl, p, q, 0xffffffffu, thickness);
+                ui::line(kke::gui::DrawList(dl), glm::vec2(p.x, p.y), glm::vec2(q.x, q.y), 0xffffffffu, thickness);
                 ImVec4 r(1e9f, 1e9f, -1e9f, -1e9f); // min x, min y, max x, max y
                 for (int i = from; i < dl->VtxBuffer.Size; ++i) {
                     const ImVec2 v = dl->VtxBuffer[i].pos;

@@ -14,7 +14,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <SDL3/SDL_dialog.h>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -84,12 +84,12 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
 }
 
 void EditorModule::importButton() {
-    ImGui::BeginDisabled(importFolder().empty());
+    gui::beginDisabled(importFolder().empty());
     if (ui::button(nf::CodCloudDownload, "Import",
                    "Copy a model, texture or sound from anywhere on this computer into the game's assets/ folder, with the files it needs "
                    "(an .obj's materials, a .gltf's buffers, the images). Or drop files on the window."))
         SDL_ShowOpenFileDialog(dialogDone, this, m_app->window().handle(), kFilters, int(std::size(kFilters)), nullptr, true);
-    ImGui::EndDisabled();
+    gui::endDisabled();
 }
 
 void EditorModule::importWindow() {
@@ -110,25 +110,25 @@ void EditorModule::importWindow() {
         return;
     }
     const std::string game = importFolder();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     // Tall enough for the files (up to five, then it scrolls), set again whenever one comes or goes.
     const bool grew = m_importRows.size() != m_importRowsSized;
     m_importRowsSized = m_importRows.size();
-    ImGui::SetNextWindowSize(ImVec2(fs * 40.0f, fs * (8.0f + 4.8f * float(std::min<size_t>(m_importRows.size(), 5)))), grew ? ImGuiCond_Always : ImGuiCond_Appearing);
-    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    gui::setNextWindowSize(glm::vec2(fs * 40.0f, fs * (8.0f + 4.8f * float(std::min<size_t>(m_importRows.size(), 5)))), grew ? gui::Cond::Always : gui::Cond::Appearing);
+    gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
     static const std::string title = ui::title(nf::CodCloudDownload, "Import");
-    if (!ImGui::Begin(title.c_str(), &m_importOpen, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_importOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
+        gui::end();
         return;
     }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Into %s/assets/ (models, textures, sounds): every copy of the game carries its own.", game.empty() ? "(no game folder)" : fs::path(game).filename().string().c_str());
-    ImGui::PopTextWrapPos();
-    ImGui::Separator();
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("Into %s/assets/ (models, textures, sounds): every copy of the game carries its own.", game.empty() ? "(no game folder)" : fs::path(game).filename().string().c_str());
+    gui::popTextWrapPos();
+    gui::separator();
     bool anyBlocked = false;
     for (size_t i = 0; i < m_importRows.size(); ++i) {
         ImportRow& r = m_importRows[i];
-        ImGui::PushID(int(i));
+        gui::pushId(int(i));
         assetimport::Options o;
         o.name = r.name;
         o.overwrite = r.overwrite;
@@ -138,30 +138,30 @@ void EditorModule::importWindow() {
                  : p.kind == assetimport::Kind::Sound   ? nf::CodUnmute
                                                         : nf::CodFile,
                  ui::colour(p.problem.empty() ? ui::Colour::Good : ui::Colour::Warn));
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s  (%s)", r.source.c_str(), assetimport::kindName(p.kind));
-        ImGui::SetNextItemWidth(fs * 14.0f);
-        ImGui::InputText("Name", r.name, sizeof r.name);
+        gui::sameLine();
+        gui::textWrapped("%s  (%s)", r.source.c_str(), assetimport::kindName(p.kind));
+        gui::setNextItemWidth(fs * 14.0f);
+        gui::inputText("Name", r.name, sizeof r.name);
         ui::explain("Name", "The file's name in the game, without its extension. Scripts load it by this name: models.load(\"game/<name>\").");
-        ImGui::SameLine();
-        ImGui::Checkbox("Replace", &r.overwrite);
+        gui::sameLine();
+        gui::checkbox("Replace", &r.overwrite);
         ui::explain("Replace", "Write over a file of this name already in the game. Off: a file that is there stops the import, so nothing is lost by accident.");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodClose, "Skip", "Leave this file out.")) {
             m_importRows.erase(m_importRows.begin() + std::ptrdiff_t(i));
-            ImGui::PopID();
+            gui::popId();
             break;
         }
         if (!p.problem.empty()) {
             anyBlocked = true;
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "%s", p.problem.c_str());
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", p.problem.c_str());
         } else {
             std::error_code ec;
-            ImGui::TextDisabled("-> %s%s", fs::relative(p.target, game, ec).generic_string().c_str(),
+            gui::textDisabled("-> %s%s", fs::relative(p.target, game, ec).generic_string().c_str(),
                                 p.copies.size() > 1 ? ("  + " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "");
         }
-        ImGui::Separator();
-        ImGui::PopID();
+        gui::separator();
+        gui::popId();
     }
     if (ui::button(nf::CodCheck, anyBlocked ? "Import the rest" : "Import", "Copy them into the game now. A file with a problem above stays in the list.")) {
         std::string last;
@@ -173,11 +173,11 @@ void EditorModule::importWindow() {
             last = msg;
         }
         m_status = last;
-        m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+        m_statusUntil = float(gui::time()) + 6.0f;
     }
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(nf::CodClose, "Cancel", "Import nothing.")) m_importRows.clear();
-    ImGui::End();
+    gui::end();
     if (!m_importOpen) m_importRows.clear(); // closed with its x
     if (m_importRows.empty()) m_importRowsSized = 0;
 }

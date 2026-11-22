@@ -8,7 +8,7 @@
 #include "kke/Log.h"
 #include "../SdlMouseIds.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -970,7 +970,7 @@ void InputModule::onRawEvent(const SDL_Event& event) {
     // a pad player has no use for the cursor.
     if (m_cursorFree) {
         if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.which != kke::kTouchMouseId && m_app && !m_app->uiCapturesMouse() &&
-            !(ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)) {
+            !(gui::hasContext() && gui::wantCaptureMouse())) {
             int ww = 0, wh = 0;
             SDL_GetWindowSize(m_app->window().handle(), &ww, &wh);
             const bool onUi = m_uiHit && ww > 0 && wh > 0 && m_uiHit(event.button.x / float(ww), event.button.y / float(wh));

@@ -15,7 +15,7 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -146,21 +146,21 @@ bool EditorModule::assetStep(const std::string& step, const std::string& arg) {
 void EditorModule::assetPanel() {
     if (!m_showAsset) return;
     const std::string title = std::string(ui::utf8(nf::CodPackage).s) + "  Asset" + editor_windows::kAsset;
-    if (!ImGui::Begin(title.c_str(), &m_showAsset)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showAsset)) {
+        gui::end();
         return;
     }
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!scripts || !models || !m_hasSelection || m_selected.kind != Kind::Model) {
-        ImGui::TextWrapped("Pick a model: click it in the scene, or in the scene tree, or drag one in from the assets on the left. "
+        gui::textWrapped("Pick a model: click it in the scene, or in the scene tree, or drag one in from the assets on the left. "
                            "Double-clicking a model in the Scene view brings you here. Then its axes show in the scene as arrows, "
                            "and this panel sets which way it points, where a hand holds it and what it is for.");
-        ImGui::End();
+        gui::end();
         return;
     }
     const uint32_t id = m_selected.id;
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     std::string key;
     const interact::Entry* found = scripts->interactionsOf(id, &key);
     const interact::Entry cur = found ? *found : interact::Entry{};
@@ -171,26 +171,26 @@ void EditorModule::assetPanel() {
     // What it is: the file, the size, the definition it reads.
     ui::heading(nf::CodPackage, m_selected.label.c_str());
     const std::string file = models->modelPath(models->instanceModel(id));
-    ImGui::TextDisabled("File");
-    ImGui::SameLine(fs * 6.0f);
-    ImGui::TextWrapped("%s", file.empty() ? "(made in code)" : file.c_str());
-    ImGui::TextDisabled("Size");
-    ImGui::SameLine(fs * 6.0f);
-    ImGui::Text("%.2f x %.2f x %.2f m (x, y, z in its own axes)", double(size.x), double(size.y), double(size.z));
-    ImGui::TextDisabled("Definition");
-    ImGui::SameLine(fs * 6.0f);
-    if (key.empty()) ImGui::TextWrapped("none: its file is in neither a pack nor the game's folder, so nothing can be kept for it");
-    else ImGui::TextWrapped("\"%s\" in %s%s", key.c_str(), scripts->interactions().file().filename().string().c_str(), m_interactDirty ? " (not saved)" : "");
+    gui::textDisabled("File");
+    gui::sameLine(fs * 6.0f);
+    gui::textWrapped("%s", file.empty() ? "(made in code)" : file.c_str());
+    gui::textDisabled("Size");
+    gui::sameLine(fs * 6.0f);
+    gui::text("%.2f x %.2f x %.2f m (x, y, z in its own axes)", double(size.x), double(size.y), double(size.z));
+    gui::textDisabled("Definition");
+    gui::sameLine(fs * 6.0f);
+    if (key.empty()) gui::textWrapped("none: its file is in neither a pack nor the game's folder, so nothing can be kept for it");
+    else gui::textWrapped("\"%s\" in %s%s", key.c_str(), scripts->interactions().file().filename().string().c_str(), m_interactDirty ? " (not saved)" : "");
     if (!cur.tags.empty()) {
         std::string tags;
         for (const std::string& t : cur.tags) tags += (tags.empty() ? "" : ", ") + t;
-        ImGui::TextDisabled("Tags");
-        ImGui::SameLine(fs * 6.0f);
-        ImGui::TextWrapped("%s", tags.c_str());
+        gui::textDisabled("Tags");
+        gui::sameLine(fs * 6.0f);
+        gui::textWrapped("%s", tags.c_str());
     }
     hintsBar(m_selected); // "This weapon has no grip" and the like, each with its one-click fix
     if (key.empty()) {
-        ImGui::End();
+        gui::end();
         return;
     }
     auto change = [this, scripts, key, cur](const interact::Entry& after, const char* what) {
@@ -208,29 +208,29 @@ void EditorModule::assetPanel() {
     };
 
     // Which way it points, and its top: one click each. The scene draws the arrows with these names.
-    ImGui::Spacing();
-    ImGui::SeparatorText("Which way it points");
+    gui::spacing();
+    gui::separatorText("Which way it points");
     auto axisRow = [&](const char* label, const glm::vec3& now, bool forward, const char* why) {
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(label);
+        gui::alignTextToFramePadding();
+        gui::textUnformatted(label);
         ui::explain(label, why);
-        ImGui::SameLine(fs * 6.0f);
+        gui::sameLine(fs * 6.0f);
         for (const Axis& a : kAxes) {
-            ImGui::PushID(a.name);
+            gui::pushId(a.name);
             bool on = glm::length(now - a.dir) < 1e-3f;
-            const ImU32 hue = ui::colour(std::abs(a.dir.x) > 0.5f ? ui::Colour::Bad : std::abs(a.dir.y) > 0.5f ? ui::Colour::Good : ui::Colour::Info);
-            ImGui::PushStyleColor(ImGuiCol_Text, on ? ImGui::GetColorU32(ImGuiCol_Text) : hue);
-            if (ImGui::Selectable(a.name, on, 0, ImVec2(fs * 1.8f, 0.0f))) {
+            const uint32_t hue = ui::colour(std::abs(a.dir.x) > 0.5f ? ui::Colour::Bad : std::abs(a.dir.y) > 0.5f ? ui::Colour::Good : ui::Colour::Info);
+            gui::pushStyleColor(gui::StyleColor::Text, on ? gui::colorU32(gui::StyleColor::Text) : hue);
+            if (gui::selectable(a.name, on, 0, glm::vec2(fs * 1.8f, 0.0f))) {
                 interact::Entry next = cur;
                 (forward ? next.forward : next.up) = on ? glm::vec3(0.0f) : a.dir; // again: not set
                 change(next, forward ? "forward" : "up");
             }
-            ImGui::PopStyleColor();
-            ImGui::PopID();
-            ImGui::SameLine();
+            gui::popStyleColor();
+            gui::popId();
+            gui::sameLine();
         }
-        ImGui::TextDisabled("%s", axisName(now));
-        ImGui::NewLine();
+        gui::textDisabled("%s", axisName(now));
+        gui::newLine();
     };
     axisRow("Forward", cur.forward, true,
             "The way it points in its own axes: a sword's blade tip, a gun's muzzle, a car's nose. The scene shows the model's X (red), Y (green) "
@@ -238,19 +238,19 @@ void EditorModule::assetPanel() {
     axisRow("Up", cur.up, false, "Its top in its own axes: the gun's sights, the sword's edge that faces up when held. Usually +Y.");
 
     // Grips: where a hand holds it. The first grab point is what a held weapon uses (combat, the player's hold).
-    ImGui::Spacing();
-    ImGui::SeparatorText("Where a hand holds it");
+    gui::spacing();
+    gui::separatorText("Where a hand holds it");
     int grips = 0;
     for (const interact::Shape& s : cur.shapes) {
         if (s.kind != interact::ShapeKind::Grab) continue;
         ++grips;
-        ImGui::PushID(s.name.c_str());
+        gui::pushId(s.name.c_str());
         const bool picked = m_interShape == s.name && m_interShapeOf == id;
         if (ui::selectable(nf::CodTarget, s.name.c_str(), picked,
                            "Pick it: the gizmo in the scene moves and turns it (the ghost hand shows the hold). The first grip is the one a held weapon uses."))
             pickInteractShape(picked ? std::string() : s.name);
-        ImGui::SameLine(fs * 9.0f);
-        ImGui::TextDisabled("at %.2f %.2f %.2f m, turned %.0f %.0f %.0f", double(s.position.x), double(s.position.y), double(s.position.z),
+        gui::sameLine(fs * 9.0f);
+        gui::textDisabled("at %.2f %.2f %.2f m, turned %.0f %.0f %.0f", double(s.position.x), double(s.position.y), double(s.position.z),
                             double(s.rotationDegrees.x), double(s.rotationDegrees.y), double(s.rotationDegrees.z));
         auto turn = [&](const glm::vec3& axis, float degrees, const char* what) {
             interact::Entry next = cur;
@@ -261,15 +261,15 @@ void EditorModule::assetPanel() {
             sh.rotationDegrees = degreesOf(turned);
             change(next, what);
         };
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::iconButton(nf::CodArrowSwap, "##flip", "Flip the hold", "Turns the hand round 180 degrees along the palm: a weapon held back to front points the right way."))
             turn(glm::vec3(0, 0, 1), 180.0f, "flip grip");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::iconButton(nf::CodDebugRestart, "##turn", "Turn 90 degrees", "Turns the hold a quarter round the handle."))
             turn(glm::vec3(0, 1, 0), 90.0f, "turn grip");
-        ImGui::PopID();
+        gui::popId();
     }
-    if (grips == 0) ImGui::TextDisabled("No grip yet: a hand would hold it by its middle.");
+    if (grips == 0) gui::textDisabled("No grip yet: a hand would hold it by its middle.");
     if (ui::button(nf::CodAdd, "Add grip", "A grab point with a power grip, along the forward axis (or the model's longest one) near its back end; the gizmo picks it to move.")) {
         interact::Entry next = cur;
         const interact::Shape g = newGrip(next, lo, hi);
@@ -277,18 +277,18 @@ void EditorModule::assetPanel() {
         change(next, "add grip");
         pickInteractShape(g.name);
     }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!m_interactDirty);
+    gui::sameLine();
+    gui::beginDisabled(!m_interactDirty);
     if (ui::button(nf::CodSave, "Save", "Write interactions.json (Ctrl+S in the Scene view saves it too)."))
         saveInteractions();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
+    gui::endDisabled();
+    gui::sameLine();
     if (ui::button(nf::CodTarget, "Frame", "Fly the camera to it so it fills the view (F).")) frameSelection();
-    ImGui::TextDisabled("Tags, sit areas and use zones: the Interactions section of the Inspector on the right.");
-    ImGui::End();
+    gui::textDisabled("Tags, sit areas and use zones: the Interactions section of the Inspector on the right.");
+    gui::end();
 }
 
-void EditorModule::assetOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::assetOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (m_view != Workspace::Assets || !m_hasSelection || m_selected.kind != Kind::Model || !m_app) return;
     auto* models = m_app->getModule<ModelModule>();
     auto* scripts = m_app->getModule<ScriptModule>();
@@ -299,7 +299,7 @@ void EditorModule::assetOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
     const glm::mat4 at = models->transform(m_selected.id);
     const glm::vec3 centre = (lo + hi) * 0.5f;
     const float reach = std::max(glm::length(hi - lo) * 0.6f, 0.15f);
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     // The model's own X, Y and Z from its middle, coloured red, green, blue, each named; the forward and the up
     // it is set to say so.
     struct A {
@@ -315,8 +315,8 @@ void EditorModule::assetOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
             const glm::vec3 dir = a.dir * float(sign);
             glm::vec2 tip;
             if (!editor::projectPoint(viewProj, rect, glm::vec3(at * glm::vec4(centre + dir * reach * (sign > 0 ? 1.0f : 0.45f), 1.0f)), tip)) continue;
-            const ImU32 col = ui::colour(a.hue, sign > 0 ? 1.0f : 0.45f);
-            dl->AddLine(ImVec2(c.x, c.y), ImVec2(tip.x, tip.y), col, sign > 0 ? 3.0f : 1.5f);
+            const uint32_t col = ui::colour(a.hue, sign > 0 ? 1.0f : 0.45f);
+            dl.addLine(glm::vec2(c.x, c.y), glm::vec2(tip.x, tip.y), col, sign > 0 ? 3.0f : 1.5f);
             std::string label = std::string(sign > 0 ? "+" : "-") + a.name;
             if (e && glm::length(e->forward - dir) < 1e-3f) label += "  FORWARD";
             if (e && glm::length(e->up - dir) < 1e-3f) label += "  UP";
@@ -324,17 +324,17 @@ void EditorModule::assetOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
                 const glm::vec2 d = glm::length(tip - c) > 1.0f ? glm::normalize(tip - c) : glm::vec2(1, 0);
                 const glm::vec2 side(-d.y, d.x);
                 const float h = fs * 0.55f;
-                dl->AddTriangleFilled(ImVec2(tip.x + d.x * h, tip.y + d.y * h), ImVec2(tip.x + side.x * h * 0.5f, tip.y + side.y * h * 0.5f),
-                                      ImVec2(tip.x - side.x * h * 0.5f, tip.y - side.y * h * 0.5f), col);
+                dl.addTriangleFilled(glm::vec2(tip.x + d.x * h, tip.y + d.y * h), glm::vec2(tip.x + side.x * h * 0.5f, tip.y + side.y * h * 0.5f),
+                                      glm::vec2(tip.x - side.x * h * 0.5f, tip.y - side.y * h * 0.5f), col);
             }
             if (sign > 0 || label.size() > 2) {
-                const ImVec2 size = ImGui::CalcTextSize(label.c_str());
-                const ImVec2 p(tip.x + 6.0f, tip.y - size.y * 0.5f);
-                dl->AddRectFilled(ImVec2(p.x - 3.0f, p.y - 1.0f), ImVec2(p.x + size.x + 3.0f, p.y + size.y + 1.0f), ui::colour(ui::Colour::Night, 0.8f), 3.0f);
-                dl->AddText(p, col, label.c_str());
+                const glm::vec2 size = gui::calcTextSize(label.c_str());
+                const glm::vec2 p(tip.x + 6.0f, tip.y - size.y * 0.5f);
+                dl.addRectFilled(glm::vec2(p.x - 3.0f, p.y - 1.0f), glm::vec2(p.x + size.x + 3.0f, p.y + size.y + 1.0f), ui::colour(ui::Colour::Night, 0.8f), 3.0f);
+                dl.addText(p, col, label.c_str());
             }
         }
-    dl->AddCircleFilled(ImVec2(c.x, c.y), fs * 0.2f, ui::colour(ui::Colour::Mist));
+    dl.addCircleFilled(glm::vec2(c.x, c.y), fs * 0.2f, ui::colour(ui::Colour::Mist));
 }
 
 } // namespace kke

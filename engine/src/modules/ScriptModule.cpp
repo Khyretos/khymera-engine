@@ -49,8 +49,7 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/EventListener.h>
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <cfloat>
 #include <lua.h>
@@ -1574,21 +1573,21 @@ void ScriptModule::drawButtonOverPanels() {
     const Rml::Vector2f size = t->GetBox().GetSize(Rml::BoxArea::Border);
     if (size.x <= 0.0f || size.y <= 0.0f) return;
     const glm::vec2 lo0 = ui->fromContext(glm::vec2(at.x, at.y)), hi0 = ui->fromContext(glm::vec2(at.x + size.x, at.y + size.y));
-    const ImRect prompt(ImVec2(lo0.x, lo0.y), ImVec2(hi0.x, hi0.y));
-    const ImGuiContext& g = *ImGui::GetCurrentContext();
-    const ImGuiWindow* cover = nullptr;
-    for (const ImGuiWindow* w : g.Windows) {
-        if (!w->WasActive || w->Hidden || (w->Flags & ImGuiWindowFlags_Tooltip)) continue;
+    if (!gui::hasContext()) return;
+    const char* cover = nullptr;
+    gui::dock::Window w;
+    for (int i = 0; gui::dock::windowAt(i, w); ++i) {
+        if (!w.wasActive || w.hidden || (w.flags & gui::WindowFlags::Tooltip)) continue;
         // A docked panel is a child of its dock node's host window, and the
         // host has no background of its own (task 166c: a panel docked from
         // imgui.ini covered the prompt and neither counted). Count docked
         // panels; skip other children, other see-through windows, and a
         // dock space over the whole view (the editor's: it covers all).
-        const bool docked = w->DockIsActive;
-        if (!docked && (w->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_NoBackground))) continue;
-        if (w->DockNodeAsHost) continue;
-        if (w->Rect().Overlaps(prompt)) {
-            cover = w;
+        const bool docked = w.dockActive;
+        if (!docked && (w.flags & (gui::WindowFlags::ChildWindow | gui::WindowFlags::NoBackground))) continue;
+        if (w.dockHost) continue;
+        if (w.pos.x < hi0.x && lo0.x < w.pos.x + w.size.x && w.pos.y < hi0.y && lo0.y < w.pos.y + w.size.y) { // the rectangles overlap
+            cover = w.name;
             break;
         }
     }
@@ -1596,19 +1595,19 @@ void ScriptModule::drawButtonOverPanels() {
         m_buttonCoveredBy.clear();
         return;
     }
-    if (m_buttonCoveredBy != cover->Name) {
+    if (m_buttonCoveredBy != cover) {
         // Once per panel: says why the prompt is drawn twice (checks read it).
-        m_buttonCoveredBy = cover->Name;
+        m_buttonCoveredBy = cover;
         log::get(name())->info("world button prompt under the panel '{}': drawn on top", m_buttonCoveredBy);
     }
-    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
-    const float fs = ImGui::GetFontSize() * 1.35f;
-    const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, m_buttonPlain.c_str());
-    const ImVec2 mid((prompt.Min.x + prompt.Max.x) * 0.5f, (prompt.Min.y + prompt.Max.y) * 0.5f);
-    const ImVec2 pad(fs * 0.8f, fs * 0.35f);
-    const ImVec2 lo(mid.x - text.x * 0.5f - pad.x, mid.y - text.y * 0.5f - pad.y), hi(mid.x + text.x * 0.5f + pad.x, mid.y + text.y * 0.5f + pad.y);
-    dl->AddRectFilled(lo, hi, ui::srgb(16.0f / 255.0f, 19.0f / 255.0f, 30.0f / 255.0f, 236.0f / 255.0f), fs * 0.4f); // the RmlUi box's #10131ee0, as the screen shows it
-    dl->AddText(ImGui::GetFont(), fs, ImVec2(lo.x + pad.x, lo.y + pad.y), IM_COL32(255, 255, 255, 255), m_buttonPlain.c_str());
+    gui::DrawList dl = gui::foregroundDrawList();
+    const float fs = gui::fontSize() * 1.35f;
+    const glm::vec2 text = gui::fontTextSize(gui::font(), fs, m_buttonPlain.c_str());
+    const glm::vec2 mid((lo0.x + hi0.x) * 0.5f, (lo0.y + hi0.y) * 0.5f);
+    const glm::vec2 pad(fs * 0.8f, fs * 0.35f);
+    const glm::vec2 lo(mid.x - text.x * 0.5f - pad.x, mid.y - text.y * 0.5f - pad.y), hi(mid.x + text.x * 0.5f + pad.x, mid.y + text.y * 0.5f + pad.y);
+    dl.addRectFilled(lo, hi, ui::srgb(16.0f / 255.0f, 19.0f / 255.0f, 30.0f / 255.0f, 236.0f / 255.0f), fs * 0.4f); // the RmlUi box's #10131ee0, as the screen shows it
+    dl.addText(gui::font(), fs, glm::vec2(lo.x + pad.x, lo.y + pad.y), kke::ui::rgba(255, 255, 255, 255), m_buttonPlain.c_str());
 }
 
 // Every frame in dev builds, even with the Scripts panel hidden (task 166c:
@@ -1617,67 +1616,67 @@ void ScriptModule::drawButtonOverPanels() {
 void ScriptModule::renderUiOverlay() { drawButtonOverPanels(); }
 
 void ScriptModule::renderUi() {
-    const float s = ImGui::GetFontSize() / 13.0f;
-    ImGui::SetNextWindowSize(ImVec2(420 * s, 320 * s), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { ImGui::End(); return; }
-    ImGui::Text("Folder: %s   (edit a file and save: it reloads)", m_dir.c_str());
-    ImGui::Text("Memory %.1f KB, bodies %zu, models %zu, breakables %zu, UI %zu, errors %zu", double(m_vm->memoryUsed()) / 1024.0,
+    const float s = gui::fontSize() / 13.0f;
+    gui::setNextWindowSize(glm::vec2(420 * s, 320 * s), gui::Cond::FirstUseEver);
+    if (!gui::begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { gui::end(); return; }
+    gui::text("Folder: %s   (edit a file and save: it reloads)", m_dir.c_str());
+    gui::text("Memory %.1f KB, bodies %zu, models %zu, breakables %zu, UI %zu, errors %zu", double(m_vm->memoryUsed()) / 1024.0,
                 m_bodies.size(), m_models.size(), m_breakables.size(), m_documents.size(), m_vm->errors().size());
     for (const ScriptFile& f : m_files) {
         const bool stopped = std::find(m_vm->stoppedScripts().begin(), m_vm->stoppedScripts().end(), f.path) != m_vm->stoppedScripts().end();
-        ImGui::TextColored(f.ok ? ImVec4(0.5f, 1, 0.5f, 1) : ImVec4(1, 0.4f, 0.4f, 1), "%s %s", stopped ? "STOP" : f.ok ? "OK  " : "ERR ", f.path.c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled("%.2f ms", m_cpuMs[f.path]);
-        ImGui::SameLine();
-        ImGui::PushID(f.path.c_str());
+        gui::textColored(f.ok ? glm::vec4(0.5f, 1, 0.5f, 1) : glm::vec4(1, 0.4f, 0.4f, 1), "%s %s", stopped ? "STOP" : f.ok ? "OK  " : "ERR ", f.path.c_str());
+        gui::sameLine();
+        gui::textDisabled("%.2f ms", m_cpuMs[f.path]);
+        gui::sameLine();
+        gui::pushId(f.path.c_str());
         if (ui::iconButton(fa::ArrowsRotate, "reload", "Load this script again from its file.")) {
             for (ScriptFile& g : m_files)
                 if (g.path == f.path) g.ok = m_vm->reloadFile(g.path);
         }
-        ImGui::PopID();
+        gui::popId();
     }
     if (ui::button(fa::ArrowsRotate, "Reload all", "Load every script again from its file.")) reloadAll();
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(fa::Broom, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
-    ImGui::SameLine();
-    ImGui::Checkbox("Show invisible bodies", &m_showHidden);
+    gui::sameLine();
+    gui::checkbox("Show invisible bodies", &m_showHidden);
     ui::tip("Draw the physics bodies scripts made invisible.");
-    ImGui::Separator();
-    const float footer = ImGui::GetFrameHeightWithSpacing();
-    ImGui::BeginChild("console", ImVec2(0, -footer), true);
+    gui::separator();
+    const float footer = gui::frameHeightWithSpacing();
+    gui::beginChild("console", glm::vec2(0, -footer), true);
     for (const std::string& line : m_console) {
         const bool err = line.find("ERROR:") != std::string::npos;
-        if (err) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.45f, 0.45f, 1));
-        ImGui::TextWrapped("%s", line.c_str());
-        if (err) ImGui::PopStyleColor();
+        if (err) gui::pushStyleColor(gui::StyleColor::Text, glm::vec4(1, 0.45f, 0.45f, 1));
+        gui::textWrapped("%s", line.c_str());
+        if (err) gui::popStyleColor();
     }
-    if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 4) ImGui::SetScrollHereY(1.0f);
-    ImGui::EndChild();
+    if (gui::scrollY() >= gui::scrollMaxY() - 4) gui::setScrollHereY(1.0f);
+    gui::endChild();
     // The console line runs in its own globals, or in one script's (to
     // look at or poke its state: print(score)).
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.3f);
-    const bool targetOpen = ImGui::BeginCombo("##target", std::filesystem::path(m_consoleTarget).filename().string().c_str());
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.3f);
+    const bool targetOpen = gui::beginCombo("##target", std::filesystem::path(m_consoleTarget).filename().string().c_str());
     ui::tip("Where the console line runs: its own globals, or one script's (to look at or change its state).");
     if (targetOpen) {
-        if (ImGui::Selectable("console", m_consoleTarget == "console")) m_consoleTarget = "console";
+        if (gui::selectable("console", m_consoleTarget == "console")) m_consoleTarget = "console";
         for (const ScriptFile& f : m_files)
-            if (ImGui::Selectable(std::filesystem::path(f.path).filename().string().c_str(), m_consoleTarget == f.path)) m_consoleTarget = f.path;
-        ImGui::EndCombo();
+            if (gui::selectable(std::filesystem::path(f.path).filename().string().c_str(), m_consoleTarget == f.path)) m_consoleTarget = f.path;
+        gui::endCombo();
     }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(-1);
+    gui::sameLine();
+    gui::setNextItemWidth(-1);
     // The Lua console: compiled out of shipping builds (kke/DevTools.h).
     if constexpr (dev::kEnabled) {
-    const bool runIt = ImGui::InputTextWithHint("##lua", "Lua, e.g. print(camera.position())  (Enter runs)", m_consoleInput, sizeof(m_consoleInput),
-                                                ImGuiInputTextFlags_EnterReturnsTrue);
+    const bool runIt = gui::inputTextWithHint("##lua", "Lua, e.g. print(camera.position())  (Enter runs)", m_consoleInput, sizeof(m_consoleInput),
+                                                gui::InputTextFlags::EnterReturnsTrue);
     ui::tip("Type Lua and press Enter: it runs in the game now, and what it prints shows above.");
     if (runIt) {
         consoleRun(m_consoleInput);
         m_consoleInput[0] = 0;
-        ImGui::SetKeyboardFocusHere(-1);
+        gui::setKeyboardFocusHere(-1);
     }
     }
-    ImGui::End();
+    gui::end();
 }
 
 void ScriptModule::consoleRun(const std::string& line) {

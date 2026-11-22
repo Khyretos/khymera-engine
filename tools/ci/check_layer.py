@@ -46,6 +46,12 @@ BACKEND_HOMES = {
     "enet": ["engine/src/net/EnetTransport.cpp", "engine/src/server/DirectoryNet.cpp"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
+# Pins (task 221): a library that lives wholly in its backend folder. No other file in the engine, its
+# tests, games or tools may include it, and no allowlist entry can excuse one (docs/BACKENDS.md).
+PINS = {
+    "imgui": ["engine/src/backends/imgui/"],
+}
+PIN_SCAN = ["engine", "games", "demos", "tests", "tools"]
 
 
 def scan():
@@ -93,6 +99,28 @@ def outside_homes():
     return bad
 
 
+def pinned():
+    """Lines naming each file that includes a pinned library outside its backend folder."""
+    out = []
+    for base_dir in PIN_SCAN:
+        for base, dirs, files in os.walk(os.path.join(ROOT, base_dir)):
+            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+            for name in files:
+                if not name.endswith(EXTS):
+                    continue
+                path = os.path.join(base, name)
+                rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        m = INCLUDE.match(line)
+                        if not m:
+                            continue
+                        for lib, homes in PINS.items():
+                            if LIBS[lib].search(m.group(1)) and not any(rel.startswith(h) for h in homes):
+                                out.append("%s includes %s: only %s may (use kke/Gui.h)" % (rel, m.group(1), " or ".join(homes)))
+    return sorted(set(out))
+
+
 def load():
     try:
         with open(ALLOW, encoding="utf-8") as f:
@@ -131,9 +159,10 @@ def main(argv):
         if gone:
             stale.append("%s no longer includes %s: run tools/ci/check_layer.py --update so the list shrinks" % (path, ", ".join(gone)))
     bad += outside_homes()
-    for line in bad + stale:
+    pins = pinned()
+    for line in bad + stale + pins:
         print("check_layer: " + line)
-    if bad or stale:
+    if bad or stale or pins:
         return 1
     print("check_layer: OK, %d files with a direct library include (the allowlist only shrinks)" % len(now))
     return 0

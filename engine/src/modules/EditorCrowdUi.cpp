@@ -23,7 +23,7 @@
 #include "kke/ai/Crowd.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -80,12 +80,12 @@ std::vector<SourceRow> sourceRows() {
 }
 
 // A colour for an action name: the same action, the same colour, in every view of it.
-ImU32 actionColour(const std::string& action) {
+uint32_t actionColour(const std::string& action) {
     size_t h = std::hash<std::string>()(action);
     const float hue = float(h % 360) / 360.0f;
     float r, g, b;
-    ImGui::ColorConvertHSVtoRGB(hue, 0.65f, 0.95f, r, g, b);
-    return ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, b, 1.0f));
+    gui::hsvToRgb(hue, 0.65f, 0.95f, r, g, b);
+    return gui::toU32(glm::vec4(r, g, b, 1.0f));
 }
 
 std::vector<std::string> channelNames(const ai::Agent& a) {
@@ -247,60 +247,60 @@ void EditorModule::crowdPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(nf::CodOrganization).s) + "  Crowd" + kCrowd;
-    c.visible = ImGui::Begin(title.c_str(), &m_showCrowd);
+    c.visible = gui::begin(title.c_str(), &m_showCrowd);
     if (!c.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (rows.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No crowd here. A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No crowd here. A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) "
                             "(a watch::Scope takes it off again). The crowd demo's wild edge does: ./kke demo crowd_demo.");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
 
-    const float side = std::max(fs * 24.0f, ImGui::GetContentRegionAvail().x * 0.38f);
-    const float listW = ImGui::GetContentRegionAvail().x - side - ImGui::GetStyle().ItemSpacing.x;
+    const float side = std::max(fs * 24.0f, gui::contentRegionAvail().x * 0.38f);
+    const float listW = gui::contentRegionAvail().x - side - gui::style().itemSpacing.x;
     // ---- the sources and the picked one's agents
-    ImGui::BeginChild("##crowdlist", ImVec2(listW, 0.0f));
+    gui::beginChild("##crowdlist", glm::vec2(listW, 0.0f));
     ui::toggle(nf::CodPerson, "Agents##marks", &c.showAgents, "Agents", "Draws every agent of the picked crowd in the scene view, coloured by what it is doing.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodGraphLine, "Paths##marks", &c.showPaths, "Paths", "Draws the picked agent's path to its goal (and its heading) in the scene view.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodPin, "Places##marks", &c.showPlaces, "Places", "Draws the places the animals use (dens, water, food: where they live and return to) as rings with their kind.");
-    if (ImGui::BeginTable("##sources", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp, ImVec2(0.0f, fs * 4.5f))) {
-        ImGui::TableSetupColumn("Crowd", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("Kind", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("Agents", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("Moving", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableHeadersRow();
+    if (gui::beginTable("##sources", 4, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, fs * 4.5f))) {
+        gui::tableSetupColumn("Crowd", gui::TableColumnFlags::WidthStretch, 2.0f);
+        gui::tableSetupColumn("Kind", gui::TableColumnFlags::WidthStretch, 1.0f);
+        gui::tableSetupColumn("Agents", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableSetupColumn("Moving", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableHeadersRow();
         for (const SourceRow& r : rows) {
-            ImGui::TableNextRow();
-            ImGui::PushID(r.key.c_str());
-            ImGui::TableSetColumnIndex(0);
+            gui::tableNextRow();
+            gui::pushId(r.key.c_str());
+            gui::tableSetColumnIndex(0);
             if (ui::selectable(r.isAi ? nf::CodOrganization : nf::CodPerson, (r.name + "##src").c_str(), r.key == c.picked,
                                r.isAi ? "An AI world: animals and people with needs, moods and a day." : "A navmesh crowd: agents walking to their targets."))
                 if (r.key != c.picked) {
                     c.picked = r.key;
                     c.agent = 0;
                 }
-            ImGui::TableSetColumnIndex(1);
-            ImGui::TextUnformatted(r.isAi ? "AI world" : "Navmesh crowd");
-            ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%zu", r.agents);
-            ImGui::TableSetColumnIndex(3);
+            gui::tableSetColumnIndex(1);
+            gui::textUnformatted(r.isAi ? "AI world" : "Navmesh crowd");
+            gui::tableSetColumnIndex(2);
+            gui::text("%zu", r.agents);
+            gui::tableSetColumnIndex(3);
             size_t moving = 0;
             if (r.ai)
                 for (const ai::Agent& a : r.ai->agents()) moving += !a.actor && glm::dot(a.velocity, a.velocity) > 0.01f ? 1 : 0;
             else
                 for (uint32_t id : r.crowd->agents()) moving += glm::dot(r.crowd->velocity(id), r.crowd->velocity(id)) > 0.01f ? 1 : 0;
-            ImGui::Text("%zu", moving);
-            ImGui::PopID();
+            gui::text("%zu", moving);
+            gui::popId();
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
     if (src && src->ai) {
         // The species: how many of each, and what they are doing most.
@@ -315,23 +315,23 @@ void EditorModule::crowdPanel() {
         }
         std::string line;
         for (const auto& [label, n] : census) line += (line.empty() ? "" : ", ") + label + " " + std::to_string(n);
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", line.c_str());
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("%s", line.c_str());
+        gui::popTextWrapPos();
     }
-    ImGui::SetNextItemWidth(fs * 12.0f);
-    ImGui::InputTextWithHint("##crowdfilter", "Filter agents", c.filter, sizeof(c.filter));
-    if (ImGui::BeginTable("##agents", src && src->ai ? 5 : 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV |
-                                                                    ImGuiTableFlags_SizingStretchProp,
-                          ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Agent", ImGuiTableColumnFlags_WidthStretch, 1.6f);
-        if (src && src->ai) ImGui::TableSetupColumn("Doing", ImGuiTableColumnFlags_WidthStretch, 1.4f);
-        else ImGui::TableSetupColumn("State", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("Speed", ImGuiTableColumnFlags_WidthStretch, 0.7f);
-        ImGui::TableSetupColumn("Where", ImGuiTableColumnFlags_WidthStretch, 1.4f);
-        if (src && src->ai) ImGui::TableSetupColumn("Most needed", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableHeadersRow();
+    gui::setNextItemWidth(fs * 12.0f);
+    gui::inputTextWithHint("##crowdfilter", "Filter agents", c.filter, sizeof(c.filter));
+    if (gui::beginTable("##agents", src && src->ai ? 5 : 4, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::BordersInnerV |
+                                                                    gui::TableFlags::SizingStretchProp,
+                          glm::vec2(0.0f, gui::contentRegionAvail().y))) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("Agent", gui::TableColumnFlags::WidthStretch, 1.6f);
+        if (src && src->ai) gui::tableSetupColumn("Doing", gui::TableColumnFlags::WidthStretch, 1.4f);
+        else gui::tableSetupColumn("State", gui::TableColumnFlags::WidthStretch, 1.0f);
+        gui::tableSetupColumn("Speed", gui::TableColumnFlags::WidthStretch, 0.7f);
+        gui::tableSetupColumn("Where", gui::TableColumnFlags::WidthStretch, 1.4f);
+        if (src && src->ai) gui::tableSetupColumn("Most needed", gui::TableColumnFlags::WidthStretch, 1.2f);
+        gui::tableHeadersRow();
         std::vector<uint32_t> shown;
         const std::string filter = c.filter;
         for (uint32_t id : ids) {
@@ -343,20 +343,20 @@ void EditorModule::crowdPanel() {
             }
             shown.push_back(id);
         }
-        ImGuiListClipper clip;
-        clip.Begin(int(shown.size()));
-        while (clip.Step())
-            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) {
+        gui::ListClipper clip;
+        clip.begin(int(shown.size()));
+        while (clip.step())
+            for (int i = clip.displayStart; i < clip.displayEnd; ++i) {
                 const uint32_t id = shown[size_t(i)];
-                ImGui::TableNextRow();
-                ImGui::PushID(int(id));
-                ImGui::TableSetColumnIndex(0);
+                gui::tableNextRow();
+                gui::pushId(int(id));
+                gui::tableSetColumnIndex(0);
                 glm::vec3 pos(0.0f), vel(0.0f);
                 std::string label = "#" + std::to_string(id), doing, need;
                 if (src->ai) {
                     const ai::Agent* a = src->ai->agent(id);
                     if (!a) {
-                        ImGui::PopID();
+                        gui::popId();
                         continue;
                     }
                     if (const ai::Species* s = src->ai->speciesOf(id)) label = s->label + " #" + std::to_string(id);
@@ -375,46 +375,46 @@ void EditorModule::crowdPanel() {
                     doing = src->crowd->arrived(id) ? "arrived" : glm::dot(vel, vel) > 0.01f ? "walking" : "waiting";
                 }
                 if (ui::selectable(nf::CodPerson, (label + "##row").c_str(), id == c.agent, "Pick it: its path and graphs show.")) c.agent = id;
-                ImGui::TableSetColumnIndex(1);
-                ImGui::TextUnformatted(doing.c_str());
-                ImGui::TableSetColumnIndex(2);
-                ImGui::Text("%.1f m/s", double(glm::length(vel)));
-                ImGui::TableSetColumnIndex(3);
-                ImGui::Text("%.0f, %.0f", double(pos.x), double(pos.z));
+                gui::tableSetColumnIndex(1);
+                gui::textUnformatted(doing.c_str());
+                gui::tableSetColumnIndex(2);
+                gui::text("%.1f m/s", double(glm::length(vel)));
+                gui::tableSetColumnIndex(3);
+                gui::text("%.0f, %.0f", double(pos.x), double(pos.z));
                 if (src->ai) {
-                    ImGui::TableSetColumnIndex(4);
-                    ImGui::TextUnformatted(need.c_str());
+                    gui::tableSetColumnIndex(4);
+                    gui::textUnformatted(need.c_str());
                 }
-                ImGui::PopID();
+                gui::popId();
             }
-        ImGui::EndTable();
+        gui::endTable();
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- the picked agent: what it is and how it feels, over time
-    ImGui::BeginChild("##crowdside", ImVec2(0.0f, 0.0f));
+    gui::beginChild("##crowdside", glm::vec2(0.0f, 0.0f));
     if (!src || c.agent == 0) {
-        ImGui::TextDisabled("Pick an agent in the list.");
-        ImGui::EndChild();
-        ImGui::End();
+        gui::textDisabled("Pick an agent in the list.");
+        gui::endChild();
+        gui::end();
         return;
     }
     if (src->ai) {
         const ai::Agent* a = src->ai->agent(c.agent);
         const ai::Species* s = src->ai->speciesOf(c.agent);
         if (!a) {
-            ImGui::TextDisabled("Gone.");
-            ImGui::EndChild();
-            ImGui::End();
+            gui::textDisabled("Gone.");
+            gui::endChild();
+            gui::end();
             return;
         }
         ui::heading(nf::CodPerson, ((s ? s->label : std::string("Agent")) + " #" + std::to_string(c.agent)).c_str());
-        ImGui::TextDisabled("%s, %.1f m/s", src->ai->actionName(c.agent).c_str(), double(glm::length(a->velocity)));
-        ImGui::TextDisabled("feels %s", a->emotions.label());
+        gui::textDisabled("%s, %.1f m/s", src->ai->actionName(c.agent).c_str(), double(glm::length(a->velocity)));
+        gui::textDisabled("feels %s", a->emotions.label());
         // The graphs first, two to a row so a short dock (1920x1080) still shows them: every need
         // (0 fine to 1 urgent, its value in the label), then the moods that were up.
-        const float colW = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f - fs * 0.25f;
+        const float colW = (gui::contentRegionAvail().x - gui::style().itemSpacing.x) * 0.5f - fs * 0.25f;
         const float h = fs * 2.0f;
         size_t shownGraphs = 0;
         auto graph = [&](size_t channel) {
@@ -422,8 +422,8 @@ void EditorModule::crowdPanel() {
             for (size_t i = 0; i < v.size(); ++i) v[i] = c.history.at(channel, i);
             char label[64];
             std::snprintf(label, sizeof label, "%s %.0f%%", c.history.name(channel).c_str(), double(c.history.latest(channel) * 100.0f));
-            if (shownGraphs++ % 2 == 1) ImGui::SameLine();
-            ImGui::PlotLines(("##g" + std::to_string(channel)).c_str(), v.data(), int(v.size()), 0, label, 0.0f, 1.0f, ImVec2(colW, h));
+            if (shownGraphs++ % 2 == 1) gui::sameLine();
+            gui::plotLines(("##g" + std::to_string(channel)).c_str(), v.data(), int(v.size()), 0, label, 0.0f, 1.0f, glm::vec2(colW, h));
         };
         auto peak = [&](size_t channel) {
             float m = 0.0f;
@@ -435,22 +435,22 @@ void EditorModule::crowdPanel() {
             for (size_t e = 0; e < ai::kEmotions; ++e)
                 if (peak(a->needs.size() + e) > 0.05f) graph(a->needs.size() + e); // moods that were up in the window
         } else {
-            ImGui::TextDisabled("Collecting... the graphs fill while the game runs.");
+            gui::textDisabled("Collecting... the graphs fill while the game runs.");
         }
     } else {
         const glm::vec3 pos = src->crowd->position(c.agent), vel = src->crowd->velocity(c.agent);
         ui::heading(nf::CodPerson, ("Agent #" + std::to_string(c.agent)).c_str());
-        ImGui::TextDisabled("%s", src->crowd->arrived(c.agent) ? "arrived" : "walking to its target");
-        ImGui::Text("at %.1f, %.1f, %.1f", double(pos.x), double(pos.y), double(pos.z));
-        ImGui::Text("%.2f m/s", double(glm::length(vel)));
-        ImGui::TextDisabled("%zu of %d places in the crowd are taken.", src->crowd->count(), src->crowd->capacity());
+        gui::textDisabled("%s", src->crowd->arrived(c.agent) ? "arrived" : "walking to its target");
+        gui::text("at %.1f, %.1f, %.1f", double(pos.x), double(pos.y), double(pos.z));
+        gui::text("%.2f m/s", double(glm::length(vel)));
+        gui::textDisabled("%zu of %d places in the crowd are taken.", src->crowd->count(), src->crowd->capacity());
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 // The picked crowd's agents, the picked agent's path and the places in the scene view.
-void EditorModule::crowdOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::crowdOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_crowdView || !m_showCrowd || !m_crowdView->visible) return;
     CrowdViewState& c = *m_crowdView;
     for (const SourceRow& r : sourceRows()) {
@@ -463,26 +463,26 @@ void EditorModule::crowdOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
                     // The ring's size from where the ring's edge lands on the screen.
                     float radius = 6.0f;
                     if (editor::projectPoint(viewProj, rect, p.position + glm::vec3(p.radius, 0.0f, 0.0f), b)) radius = std::clamp(std::hypot(b.x - a.x, b.y - a.y), 4.0f, 120.0f);
-                    const ImU32 col = actionColour(p.kind);
-                    dl->AddCircle(ImVec2(a.x, a.y), radius, col, 0, 1.5f);
-                    dl->AddText(ImVec2(a.x + 4.0f, a.y - 14.0f), col, p.kind.c_str());
+                    const uint32_t col = actionColour(p.kind);
+                    dl.addCircle(glm::vec2(a.x, a.y), radius, col, 0, 1.5f);
+                    dl.addText(glm::vec2(a.x + 4.0f, a.y - 14.0f), col, p.kind.c_str());
                 }
             if (c.showAgents)
                 for (const ai::Agent& ag : r.ai->agents()) {
                     if (ag.actor || !editor::projectPoint(viewProj, rect, ag.position, a)) continue;
-                    dl->AddCircleFilled(ImVec2(a.x, a.y), ag.id == c.agent ? 5.0f : 3.0f, actionColour(r.ai->actionName(ag.id)));
+                    dl.addCircleFilled(glm::vec2(a.x, a.y), ag.id == c.agent ? 5.0f : 3.0f, actionColour(r.ai->actionName(ag.id)));
                 }
             if (const ai::Agent* ag = r.ai->agent(c.agent); ag && editor::projectPoint(viewProj, rect, ag->position, a)) {
-                dl->AddCircle(ImVec2(a.x, a.y), 9.0f, ui::colour(ui::Colour::Info), 0, 2.0f);
+                dl.addCircle(glm::vec2(a.x, a.y), 9.0f, ui::colour(ui::Colour::Info), 0, 2.0f);
                 if (c.showPaths) {
                     glm::vec3 from = ag->position;
                     for (size_t i = ag->pathIndex; i < ag->path.size(); ++i) {
-                        if (editor::projectSegment(viewProj, rect, from, ag->path[i], a, b)) dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), ui::colour(ui::Colour::Teal, 0.9f), 2.0f);
+                        if (editor::projectSegment(viewProj, rect, from, ag->path[i], a, b)) dl.addLine(glm::vec2(a.x, a.y), glm::vec2(b.x, b.y), ui::colour(ui::Colour::Teal, 0.9f), 2.0f);
                         from = ag->path[i];
                     }
-                    if (editor::projectPoint(viewProj, rect, ag->pathGoal, a)) dl->AddCircle(ImVec2(a.x, a.y), 6.0f, ui::colour(ui::Colour::Orange), 0, 2.0f);
+                    if (editor::projectPoint(viewProj, rect, ag->pathGoal, a)) dl.addCircle(glm::vec2(a.x, a.y), 6.0f, ui::colour(ui::Colour::Orange), 0, 2.0f);
                     if (editor::projectSegment(viewProj, rect, ag->position, ag->position + glm::vec3(ag->velocity.x, 0.0f, ag->velocity.z), a, b))
-                        dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), ui::colour(ui::Colour::Warn), 2.0f);
+                        dl.addLine(glm::vec2(a.x, a.y), glm::vec2(b.x, b.y), ui::colour(ui::Colour::Warn), 2.0f);
                 }
             }
         } else if (r.crowd) {
@@ -490,11 +490,11 @@ void EditorModule::crowdOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
                 const glm::vec3 p = r.crowd->position(id);
                 if (!editor::projectPoint(viewProj, rect, p, a)) continue;
                 const bool moving = glm::dot(r.crowd->velocity(id), r.crowd->velocity(id)) > 0.01f;
-                if (c.showAgents) dl->AddCircleFilled(ImVec2(a.x, a.y), id == c.agent ? 5.0f : 3.0f, ui::colour(moving ? ui::Colour::Good : ui::Colour::Muted));
+                if (c.showAgents) dl.addCircleFilled(glm::vec2(a.x, a.y), id == c.agent ? 5.0f : 3.0f, ui::colour(moving ? ui::Colour::Good : ui::Colour::Muted));
                 if (id == c.agent) {
-                    dl->AddCircle(ImVec2(a.x, a.y), 9.0f, ui::colour(ui::Colour::Info), 0, 2.0f);
+                    dl.addCircle(glm::vec2(a.x, a.y), 9.0f, ui::colour(ui::Colour::Info), 0, 2.0f);
                     if (c.showPaths && editor::projectSegment(viewProj, rect, p, p + r.crowd->velocity(id), a, b))
-                        dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), ui::colour(ui::Colour::Warn), 2.0f);
+                        dl.addLine(glm::vec2(a.x, a.y), glm::vec2(b.x, b.y), ui::colour(ui::Colour::Warn), 2.0f);
                 }
             }
         }

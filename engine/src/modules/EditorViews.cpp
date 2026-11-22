@@ -10,8 +10,7 @@
 #include "kke/EditorUi.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <string>
 
@@ -28,7 +27,7 @@ constexpr uint8_t kSceneViews = bit(V::Scene) | bit(V::Animation) | bit(V::Asset
 bool sceneLike(V v) { return v == V::Scene || v == V::Animation || v == V::Assets; }
 
 // The dock node in the middle that a Graph or Procedural tool is drawn in: no tab bar, so no box in a box.
-ImGuiID middleDock() { return ImHashStr("kke.editor.middle"); }
+gui::Id middleDock() { return gui::hash("kke.editor.middle"); }
 } // namespace
 
 struct EditorModule::ViewWindow {
@@ -145,30 +144,30 @@ void EditorModule::viewPanels() {
 }
 
 void EditorModule::viewTools() {
-    const float fs = ImGui::GetFontSize();
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled(m_view == Workspace::Graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
+    const float fs = gui::fontSize();
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled(m_view == Workspace::Graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
                                               : "The generators: what they made and how. Pick one to fill the middle.");
-    ImGui::PopTextWrapPos();
-    ImGui::Dummy(ImVec2(0.0f, fs * 0.3f));
+    gui::popTextWrapPos();
+    gui::dummy(glm::vec2(0.0f, fs * 0.3f));
     const std::string& middle = m_middle[size_t(m_view)];
     auto row = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
-        ImGui::PushID(name);
+        gui::pushId(name);
         const bool on = middle == id;
         if (ui::selectable(icon, name, on, tip)) openView(m_view, id);
-        ImGui::Indent(fs * 1.6f);
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", tip);
-        ImGui::PopTextWrapPos();
-        ImGui::Unindent(fs * 1.6f);
-        ImGui::PopID();
+        gui::indent(fs * 1.6f);
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("%s", tip);
+        gui::popTextWrapPos();
+        gui::unindent(fs * 1.6f);
+        gui::popId();
     };
     if (m_view == Workspace::Graph)
         row(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
     for (const ViewWindow& w : viewWindows())
         if (w.middle && (w.views & bit(m_view))) row(w.icon, w.name, w.tip, w.id);
     if (m_view == Workspace::Graph) {
-        ImGui::Separator();
+        gui::separator();
         if (ui::button(nf::CodNewFile, "New graph", "An empty node graph.")) runCommand("graph.new");
         if (ui::button(nf::CodBook, "Example: bat", "A play-to-make block as a graph, to look at and learn from.")) runCommand("graph.example.bat");
         if (ui::button(nf::CodTypeHierarchy, "Broken puzzle sample", "A crypt whose keys don't add up: the dependency check goes red.")) runCommand("dependencies.openBroken");
@@ -181,18 +180,18 @@ bool EditorModule::viewStrip() {
         return true;
     }
     if (m_view != Workspace::Graph && m_view != Workspace::Procedural) return false;
-    if (ImGui::BeginTabBar("##viewTools", ImGuiTabBarFlags_FittingPolicyScroll)) {
+    if (gui::beginTabBar("##viewTools", gui::TabBarFlags::FittingPolicyScroll)) {
         const std::string middle = m_middle[size_t(m_view)];
         auto tab = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
             const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "###" + id + name;
-            if (ImGui::BeginTabItem(label.c_str(), nullptr, middle == id ? ImGuiTabItemFlags_SetSelected : 0)) ImGui::EndTabItem();
-            if (ImGui::IsItemClicked()) openView(m_view, id);
+            if (gui::beginTabItem(label.c_str(), nullptr, middle == id ? gui::TabItemFlags::SetSelected : 0)) gui::endTabItem();
+            if (gui::isItemClicked()) openView(m_view, id);
             ui::explain(name, tip);
         };
         if (m_view == Workspace::Graph) tab(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit.", "");
         for (const ViewWindow& w : viewWindows())
             if (w.middle && (w.views & bit(m_view))) tab(w.icon, w.name, w.tip, w.id);
-        ImGui::EndTabBar();
+        gui::endTabBar();
     }
     return true;
 }
@@ -204,20 +203,20 @@ void EditorModule::toolPage(const glm::vec4& area) {
     if (!tool) return;
     // A host window over the middle holding a dock space without a tab bar; the tool docks into it, so it
     // fills the middle edge to edge as one surface.
-    ImGui::SetNextWindowPos(ImVec2(area.x, area.y));
-    ImGui::SetNextWindowSize(ImVec2(area.z, area.w));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    const ImGuiWindowFlags host = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
-                                  ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNavFocus;
-    if (ImGui::Begin("##EditorToolHost", nullptr, host))
-        ImGui::DockSpace(middleDock(), ImVec2(0.0f, 0.0f),
-                         ImGuiDockNodeFlags(ImGuiDockNodeFlags_NoTabBar) | ImGuiDockNodeFlags_NoDockingSplit | ImGuiDockNodeFlags_NoUndocking);
-    ImGui::End();
-    ImGui::PopStyleVar(3);
+    gui::setNextWindowPos(glm::vec2(area.x, area.y));
+    gui::setNextWindowSize(glm::vec2(area.z, area.w));
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    const int host = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
+                                  gui::WindowFlags::NoBringToFrontOnFocus | gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNavFocus;
+    if (gui::begin("##EditorToolHost", nullptr, host))
+        gui::dockSpace(middleDock(), glm::vec2(0.0f, 0.0f),
+                         int(gui::DockNodeFlags::NoTabBar) | gui::DockNodeFlags::NoDockingSplit | gui::DockNodeFlags::NoUndocking);
+    gui::end();
+    gui::popStyleVar(3);
     this->*tool->shown = true;
-    ImGui::SetNextWindowDockID(middleDock(), ImGuiCond_Always);
+    gui::setNextWindowDockId(middleDock(), gui::Cond::Always);
     (this->*tool->draw)();
 }
 

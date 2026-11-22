@@ -309,8 +309,8 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp # the GL tier's developer UI (kke/DebugUi.h)
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_null.cpp    # no window, no GPU: the unit tests' ImGui (tests/test_editor_ui.cpp)
-    ${CMAKE_CURRENT_SOURCE_DIR}/engine/src/imgui_hooks/TooltipAudit.cpp # the item hooks: the editor's tooltip audit (kke/TooltipAudit.h)
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_null.cpp    # no window, no GPU: the unit tests' ImGui (engine/src/backends/imgui/test_editor_ui.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/engine/src/backends/imgui/TooltipAudit.cpp # the item hooks: the editor's tooltip audit (kke/TooltipAudit.h)
 )
 target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}

@@ -3,6 +3,8 @@
 #include "kke/Log.h"
 #include "kke/TooltipAudit.h"
 
+#include "ImGuiTypes.h"
+
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -406,23 +408,27 @@ void setup(float scale, bool linear) {
     applyTheme();
 }
 
-ImFont* font(Font f) {
+gui::Font* font(Font f) {
     ImFont* got = g_fonts[size_t(f)];
-    return got ? got : ImGui::GetFont();
+    return gui::kkeFont(got ? got : ImGui::GetFont());
 }
 
-void pushFont(ImFont* f) { ImGui::PushFont(f, f ? f->LegacySize : 0.0f); }
+void pushFont(gui::Font* font) {
+    ImFont* f = gui::imFont(font);
+    ImGui::PushFont(f, f ? f->LegacySize : 0.0f);
+}
 
 float contentRight() { return ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x; }
 
-void line(ImDrawList* dl, const ImVec2& a, const ImVec2& b, uint32_t colour, float thickness) {
+void line(gui::DrawList list, const glm::vec2& a, const glm::vec2& b, uint32_t colour, float thickness) {
+    auto* dl = static_cast<ImDrawList*>(list.impl());
     // Exactly equal on purpose: call sites pass the same expression twice for an axis-aligned line.
     if (a.x == b.x) dl->AddLineV(a.x, std::min(a.y, b.y), std::max(a.y, b.y), colour, thickness, ImDrawFlags_StrokeCenterBiased);
     else if (a.y == b.y) dl->AddLineH(std::min(a.x, b.x), std::max(a.x, b.x), a.y, colour, thickness, ImDrawFlags_StrokeCenterBiased);
     else dl->AddLine(ImVec2(a.x + 0.5f, a.y + 0.5f), ImVec2(b.x + 0.5f, b.y + 0.5f), colour, thickness);
 }
 
-ImFont* fontFor(IconSet set) {
+gui::Font* fontFor(IconSet set) {
     switch (set) {
     case IconSet::Solid: return font(Font::Ui);
     case IconSet::Regular: return font(Font::Regular);

@@ -10,7 +10,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #ifdef __EMSCRIPTEN__
 #include "kke/modules/WebMicInput.h"
 #else
@@ -554,55 +554,55 @@ void VoiceModule::update(const UpdateContext& ctx) {
 }
 
 void VoiceModule::renderUi() {
-    const float sc = ImGui::GetFontSize() / 13.0f;
-    ImGui::SetNextWindowSize(ImVec2(300 * sc, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(ui::title(fa::Microphone, "Voice").c_str())) {
-        ImGui::End();
+    const float sc = gui::fontSize() / 13.0f;
+    gui::setNextWindowSize(glm::vec2(300 * sc, 0), gui::Cond::FirstUseEver);
+    if (!gui::begin(ui::title(fa::Microphone, "Voice").c_str())) {
+        gui::end();
         return;
     }
-    ImGui::TextWrapped("Microphone: %s", m_captureName.c_str());
+    gui::textWrapped("Microphone: %s", m_captureName.c_str());
     int mode = static_cast<int>(settings.mode);
-    ImGui::Combo("Talk", &mode, "Push to talk (B)\0Voice activated\0Open mic\0");
+    gui::combo("Talk", &mode, "Push to talk (B)\0Voice activated\0Open mic\0");
     ui::tip("When your microphone sends: while B is held, when you speak, or always.");
     settings.mode = static_cast<TalkMode>(mode);
     int channel = static_cast<int>(settings.channel);
-    ImGui::Combo("Channel", &channel, "Nearby\0Team\0Everyone\0");
+    gui::combo("Channel", &channel, "Nearby\0Team\0Everyone\0");
     ui::tip("Who hears you: players near you, your team, or everyone.");
     settings.channel = static_cast<net::VoiceChannel>(channel);
-    ImGui::SliderFloat("Mic volume", &settings.inputGain, 0.0f, 4.0f);
+    gui::sliderFloat("Mic volume", &settings.inputGain, 0.0f, 4.0f);
     ui::tip("How loud your microphone is sent.");
-    ImGui::SliderFloat("Voices volume", &settings.outputGain, 0.0f, 2.0f);
+    gui::sliderFloat("Voices volume", &settings.outputGain, 0.0f, 2.0f);
     ui::tip("How loud other players' voices play.");
-    ImGui::Checkbox("Hear myself (mic test)", &hearMyself);
+    gui::checkbox("Hear myself (mic test)", &hearMyself);
     ui::tip("Play your own microphone back to you, to test it.");
     if (m_cleaner) {
-        ImGui::Checkbox("Noise suppression", &settings.noiseSuppression);
+        gui::checkbox("Noise suppression", &settings.noiseSuppression);
         ui::tip("Take out steady background noise (fans, hum) from your microphone.");
-        ImGui::BeginDisabled(!m_played);
-        ImGui::Checkbox("Echo cancellation", &settings.echoCancellation);
+        gui::beginDisabled(!m_played);
+        gui::checkbox("Echo cancellation", &settings.echoCancellation);
         ui::tip("Take out the game's own sound coming back through your microphone.");
-        ImGui::EndDisabled();
+        gui::endDisabled();
         if (settings.echoCancellation && m_played) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("-%.0f dB", static_cast<double>(m_echoReductionDb));
+            gui::sameLine();
+            gui::textDisabled("-%.0f dB", static_cast<double>(m_echoReductionDb));
         }
     }
     const float level = std::clamp((m_levelDb + 60.0f) / 60.0f, 0.0f, 1.0f);
-    ImGui::ProgressBar(level, ImVec2(-1, 0), m_talking ? "talking" : "");
+    gui::progressBar(level, glm::vec2(-1, 0), m_talking ? "talking" : "");
     if (auto* net = m_app->getModule<NetModule>()) {
         for (const net::RemotePlayer& p : net->remotePlayers()) {
-            ImGui::PushID(p.id);
+            gui::pushId(p.id);
             bool on = !muted(p.id);
-            if (ImGui::Checkbox("##hear", &on)) mute(p.id, !on);
+            if (gui::checkbox("##hear", &on)) mute(p.id, !on);
             ui::tip("Hear this player. Off: muted for you only.");
-            ImGui::SameLine();
-            ImGui::Text("%s%s", p.name.c_str(), speaking(p.id) ? "  (speaking)" : "");
-            ImGui::PopID();
+            gui::sameLine();
+            gui::text("%s%s", p.name.c_str(), speaking(p.id) ? "  (speaking)" : "");
+            gui::popId();
         }
     }
-    ImGui::Text("sent %llu, played %llu, concealed %llu", static_cast<unsigned long long>(m_framesSent), static_cast<unsigned long long>(m_framesPlayed),
+    gui::text("sent %llu, played %llu, concealed %llu", static_cast<unsigned long long>(m_framesSent), static_cast<unsigned long long>(m_framesPlayed),
                 static_cast<unsigned long long>(m_framesConcealed));
-    ImGui::End();
+    gui::end();
 }
 
 } // namespace kke

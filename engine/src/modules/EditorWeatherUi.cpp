@@ -23,8 +23,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -132,9 +131,9 @@ const char* compass8(float bearing) {
 }
 
 // The map's point for a bearing (degrees, 0 = +z) at `share` of its radius: x right is +x, down is +z.
-ImVec2 mapPoint(ImVec2 c, float radius, float bearing, float share) {
+glm::vec2 mapPoint(glm::vec2 c, float radius, float bearing, float share) {
     const float a = glm::radians(bearing);
-    return ImVec2(c.x + std::sin(a) * radius * share, c.y + std::cos(a) * radius * share);
+    return glm::vec2(c.x + std::sin(a) * radius * share, c.y + std::cos(a) * radius * share);
 }
 
 // The live graphs: what each shows, its scale and its colour.
@@ -244,41 +243,41 @@ void EditorModule::watchForWeather(const std::string& spec) {
 void EditorModule::weatherPanel() {
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     if (!scripts) {
-        ImGui::TextDisabled("This game runs no scripts, so it has no weather (weather.* lives in Lua).");
+        gui::textDisabled("This game runs no scripts, so it has no weather (weather.* lives in Lua).");
         return;
     }
     WeatherViewState& c = weatherView();
     ScriptWeather& sw = scripts->weather();
     Weather& w = sw.weather();
-    const float fs = ImGui::GetFontSize();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float fs = gui::fontSize();
+    gui::DrawList dl = gui::windowDrawList();
 
     // The line on top: what the weather is, who runs it, start or stop it.
     const WeatherType* now = w.type(w.current());
     ui::icon(weatherIcon(w.current(), now), ui::colour(sw.active() ? weatherTint(now) : ui::Colour::Muted));
-    ImGui::SameLine();
+    gui::sameLine();
     if (!sw.active()) {
-        ImGui::TextDisabled("No weather: the game runs none (weather.set or weather.start in its scripts).");
-        ImGui::SameLine();
+        gui::textDisabled("No weather: the game runs none (weather.set or weather.start in its scripts).");
+        gui::sameLine();
         if (ui::button(nf::CodPlay, "Start it here", "Runs the weather in this session from here, starting clear: pick a type on the left. "
                                                      "Live only; Stop gives the light back.")) sw.start(kEditorOwner);
     } else {
         ui::pushFont(ui::font(ui::Font::Heading));
-        ImGui::TextUnformatted(titleOf(w.current()).c_str());
-        ImGui::PopFont();
-        ImGui::SameLine();
+        gui::textUnformatted(titleOf(w.current()).c_str());
+        gui::popFont();
+        gui::sameLine();
         if (w.changing()) {
-            ImGui::TextDisabled("from %s", titleOf(w.previous()).c_str());
-            ImGui::SameLine();
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, colourVec(ui::Colour::Violet));
-            ImGui::ProgressBar(w.blend(), ImVec2(fs * 6.0f, ImGui::GetTextLineHeight()), "");
-            ImGui::PopStyleColor();
+            gui::textDisabled("from %s", titleOf(w.previous()).c_str());
+            gui::sameLine();
+            gui::pushStyleColor(gui::StyleColor::PlotHistogram, colourVec(ui::Colour::Violet));
+            gui::progressBar(w.blend(), glm::vec2(fs * 6.0f, gui::textLineHeight()), "");
+            gui::popStyleColor();
             ui::tip("How far the change is: every number blends smoothly, so rain builds up instead of switching on.");
-            ImGui::SameLine();
+            gui::sameLine();
         }
         const bool mine = sw.owner() == kEditorOwner;
-        ImGui::TextDisabled("|  %s", mine ? "started here" : ("run by " + sw.owner()).c_str());
-        ImGui::SameLine();
+        gui::textDisabled("|  %s", mine ? "started here" : ("run by " + sw.owner()).c_str());
+        gui::sameLine();
         ui::pushIconTint(ui::colour(ui::Colour::Bad));
         if (ui::iconButton(nf::CodDebugStop, "##weatherstop", "Stop the weather",
                            mine ? "Stops the weather started here: the rain and snow go and the light is as the mood (or the clock) has it."
@@ -291,7 +290,7 @@ void EditorModule::weatherPanel() {
     // Random weather, on the right of the line.
     {
         bool random = w.random();
-        ImGui::SameLine(ui::contentRight() - fs * 7.5f);
+        gui::sameLine(ui::contentRight() - fs * 7.5f);
         ui::pushIconTint(ui::colour(random ? ui::Colour::Good : ui::Colour::Muted));
         if (ui::toggle(nf::CodSync, "Random", &random, "Weather that changes by itself",
                        "After a random wait between the two times set on the left it picks what follows by the transitions (clear clouds over, rain "
@@ -302,47 +301,47 @@ void EditorModule::weatherPanel() {
         ui::popIconTint();
     }
 
-    const float h = ImGui::GetContentRegionAvail().y;
-    const float listW = std::max(fs * 12.0f, ImGui::GetContentRegionAvail().x * 0.19f);
-    const float sideW = std::max(fs * 17.0f, ImGui::GetContentRegionAvail().x * 0.30f);
+    const float h = gui::contentRegionAvail().y;
+    const float listW = std::max(fs * 12.0f, gui::contentRegionAvail().x * 0.19f);
+    const float sideW = std::max(fs * 17.0f, gui::contentRegionAvail().x * 0.30f);
 
     // ---- left: the types
-    ImGui::BeginChild("##weathertypes", ImVec2(listW, h), ImGuiChildFlags_None);
+    gui::beginChild("##weathertypes", glm::vec2(listW, h), gui::ChildFlags::None);
     {
         const std::vector<std::string> names = w.typeNames();
         const float cardH = fs * 2.7f;
         for (const std::string& n : names) {
             const WeatherType* t = w.type(n);
             if (!t) continue;
-            ImGui::PushID(n.c_str());
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            const float cw = ImGui::GetContentRegionAvail().x;
-            if (ImGui::InvisibleButton("##card", ImVec2(std::max(cw, 10.0f), cardH))) {
+            gui::pushId(n.c_str());
+            const glm::vec2 at = gui::cursorScreenPos();
+            const float cw = gui::contentRegionAvail().x;
+            if (gui::invisibleButton("##card", glm::vec2(std::max(cw, 10.0f), cardH))) {
                 sw.start(kEditorOwner);
                 w.setWeather(n, c.blendSeconds);
                 c.selected = n;
             }
-            const bool hovered = ImGui::IsItemHovered();
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal)) {
-                ImGui::BeginTooltip();
-                ImGui::TextUnformatted(titleOf(n).c_str());
-                ImGui::TextDisabled("Clouds %.0f%%, rain %.0f%%, snow %.0f%%, fog %.0f%%", double(t->clouds * 100.0f), double(t->rain * 100.0f),
+            const bool hovered = gui::isItemHovered();
+            if (gui::isItemHovered(gui::HoveredFlags::ForTooltip | gui::HoveredFlags::DelayNormal)) {
+                gui::beginTooltip();
+                gui::textUnformatted(titleOf(n).c_str());
+                gui::textDisabled("Clouds %.0f%%, rain %.0f%%, snow %.0f%%, fog %.0f%%", double(t->clouds * 100.0f), double(t->rain * 100.0f),
                                     double(t->snow * 100.0f), double(t->fog * 100.0f));
-                ImGui::TextDisabled("Wind %.0f m/s (gusts %.0f%%), %.0f °C by day, %.0f strikes a minute", double(t->wind), double(t->gust * 100.0f),
+                gui::textDisabled("Wind %.0f m/s (gusts %.0f%%), %.0f °C by day, %.0f strikes a minute", double(t->wind), double(t->gust * 100.0f),
                                     double(t->temperature), double(t->lightning));
-                ImGui::TextDisabled("Click: change to it over %.0f s (set under the list).", double(c.blendSeconds));
-                ImGui::EndTooltip();
+                gui::textDisabled("Click: change to it over %.0f s (set under the list).", double(c.blendSeconds));
+                gui::endTooltip();
             }
             const bool current = sw.active() && n == w.current();
             const bool picked = n == (c.selected.empty() ? w.current() : c.selected);
-            const ImVec2 to(at.x + cw, at.y + cardH);
-            dl->AddRectFilled(at, to, ui::colour(picked ? ui::Colour::Plum : ui::Colour::Panel, hovered ? 1.0f : 0.8f), 5.0f);
-            if (current) dl->AddRect(at, to, ui::colour(ui::Colour::Neon), 5.0f, 2.0f);
+            const glm::vec2 to(at.x + cw, at.y + cardH);
+            dl.addRectFilled(at, to, ui::colour(picked ? ui::Colour::Plum : ui::Colour::Panel, hovered ? 1.0f : 0.8f), 5.0f);
+            if (current) dl.addRect(at, to, ui::colour(ui::Colour::Neon), 5.0f, 2.0f);
             const float big = fs * 1.6f;
-            dl->AddText(ui::font(ui::Font::Nerd), big, ImVec2(at.x + fs * 0.45f, at.y + (cardH - big) * 0.5f), ui::colour(weatherTint(t)),
+            dl.addText(ui::font(ui::Font::Nerd), big, glm::vec2(at.x + fs * 0.45f, at.y + (cardH - big) * 0.5f), ui::colour(weatherTint(t)),
                         ui::utf8(weatherIcon(n, t)).s);
             const float x0 = at.x + fs * 2.6f;
-            dl->AddText(ImVec2(x0, at.y + fs * 0.3f), ui::colour(ui::Colour::Mist), titleOf(n).c_str());
+            dl.addText(glm::vec2(x0, at.y + fs * 0.3f), ui::colour(ui::Colour::Mist), titleOf(n).c_str());
             // What it brings, in small bars: clouds, rain, snow, fog, wind, lightning.
             const float bars[] = { t->clouds, t->rain, t->snow, t->fog, std::min(t->wind / 25.0f, 1.0f), std::min(t->lightning / 15.0f, 1.0f) };
             static constexpr ui::Colour kBar[] = { ui::Colour::Slate, ui::Colour::Info, ui::Colour::Mist,
@@ -351,14 +350,14 @@ void EditorModule::weatherPanel() {
             const float bw = std::max(4.0f, (to.x - x0 - fs * 0.5f) / 6.0f - 3.0f);
             for (int k = 0; k < 6; ++k) {
                 const float bx = x0 + float(k) * (bw + 3.0f);
-                dl->AddRectFilled(ImVec2(bx, by), ImVec2(bx + bw, by + bh), ui::colour(ui::Colour::Night), 2.0f);
-                if (bars[k] > 0.0f) dl->AddRectFilled(ImVec2(bx, by), ImVec2(bx + bw * std::clamp(bars[k], 0.04f, 1.0f), by + bh), ui::colour(kBar[k]), 2.0f);
+                dl.addRectFilled(glm::vec2(bx, by), glm::vec2(bx + bw, by + bh), ui::colour(ui::Colour::Night), 2.0f);
+                if (bars[k] > 0.0f) dl.addRectFilled(glm::vec2(bx, by), glm::vec2(bx + bw * std::clamp(bars[k], 0.04f, 1.0f), by + bh), ui::colour(kBar[k]), 2.0f);
             }
-            ImGui::PopID();
-            ImGui::Dummy(ImVec2(0.0f, 1.0f));
+            gui::popId();
+            gui::dummy(glm::vec2(0.0f, 1.0f));
         }
-        ImGui::Spacing();
-        ImGui::SeparatorText("Changing");
+        gui::spacing();
+        gui::separatorText("Changing");
         if (beginRows("##weatherchange")) {
             EditTrack t;
             rowName("Over", "Change over", "How long a change to a type clicked above takes: every number blends (0: at once). weather.set(name, seconds).");
@@ -366,7 +365,7 @@ void EditorModule::weatherPanel() {
             rowName("Wait", "Random: how long each weather holds",
                     "The shortest and longest wait before random weather changes again (it picks a time between them).");
             float wait[2] = { c.randomMin, c.randomMax };
-            const bool waitChanged = ImGui::DragFloat2("##wait", wait, 1.0f, 5.0f, 3600.0f, "%.0f s");
+            const bool waitChanged = gui::dragFloat2("##wait", wait, 1.0f, 5.0f, 3600.0f, "%.0f s");
             rowName("Blend", "Random: how long its changes take", "The seconds each random change blends over.");
             const bool blendChanged = slider("##rblend", c.randomTransition, 0.0f, 300.0f, "%.0f s", t);
             if (waitChanged) {
@@ -374,28 +373,28 @@ void EditorModule::weatherPanel() {
                 c.randomMax = std::max(c.randomMin, std::max(wait[0], wait[1]));
             }
             if ((waitChanged || blendChanged) && w.random()) w.randomWeather(true, c.randomMin, c.randomMax, c.randomTransition);
-            ImGui::EndTable();
+            gui::endTable();
         }
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- middle: the last two minutes
-    const float midW = ImGui::GetContentRegionAvail().x - sideW - ImGui::GetStyle().ItemSpacing.x;
-    ImGui::BeginChild("##weathergraphs", ImVec2(midW, h), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    const float midW = gui::contentRegionAvail().x - sideW - gui::style().itemSpacing.x;
+    gui::beginChild("##weathergraphs", glm::vec2(midW, h), gui::ChildFlags::None, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     {
         const editor::WeatherHistory& hist = c.history;
         const size_t n = hist.size();
-        const float axisH = ImGui::GetTextLineHeight() + 2.0f;
+        const float axisH = gui::textLineHeight() + 2.0f;
         const float rows = float(std::size(kGraphs));
-        const float rowH = std::max(fs * 1.5f, (ImGui::GetContentRegionAvail().y - axisH) / rows - 2.0f);
+        const float rowH = std::max(fs * 1.5f, (gui::contentRegionAvail().y - axisH) / rows - 2.0f);
         const float labelW = fs * 8.5f;
-        const ImVec2 origin = ImGui::GetCursorScreenPos();
-        const float fullW = ImGui::GetContentRegionAvail().x;
+        const glm::vec2 origin = gui::cursorScreenPos();
+        const float fullW = gui::contentRegionAvail().x;
         const float px0 = origin.x + labelW, px1 = origin.x + fullW - 2.0f;
         const float span = hist.span();
-        const float mouseX = ImGui::GetIO().MousePos.x;
-        const bool hoverPlots = ImGui::IsWindowHovered() && mouseX >= px0 && mouseX <= px1;
+        const float mouseX = gui::mousePos().x;
+        const bool hoverPlots = gui::isWindowHovered() && mouseX >= px0 && mouseX <= px1;
         // The sample under the mouse (they are drawn from the right edge, the newest at "now").
         const float samplePx = (px1 - px0) / std::max(hist.span() / hist.every(), 1.0f);
         long hoverSample = -1;
@@ -407,17 +406,17 @@ void EditorModule::weatherPanel() {
             const Graph& g = kGraphs[gi];
             const float y0 = origin.y + float(gi) * (rowH + 2.0f), y1 = y0 + rowH;
             // The name and the value now.
-            ImGui::SetCursorScreenPos(ImVec2(origin.x, y0 + (rowH - ImGui::GetTextLineHeight()) * 0.5f));
+            gui::setCursorScreenPos(glm::vec2(origin.x, y0 + (rowH - gui::textLineHeight()) * 0.5f));
             ui::icon(g.icon, ui::colour(g.colour));
-            ImGui::SameLine();
-            ImGui::TextUnformatted(g.name);
+            gui::sameLine();
+            gui::textUnformatted(g.name);
             ui::explain(g.what, g.why);
             const float v = n ? hist.latest(g.channel) : 0.0f;
             const std::string vt = n ? valueText(g, v) : std::string("-");
-            const float tw = ImGui::CalcTextSize(vt.c_str()).x;
-            dl->AddText(ImVec2(px0 - tw - fs * 0.5f, y0 + (rowH - ImGui::GetTextLineHeight()) * 0.5f), ui::colour(n ? ui::Colour::Mist : ui::Colour::Muted),
+            const float tw = gui::calcTextSize(vt.c_str()).x;
+            dl.addText(glm::vec2(px0 - tw - fs * 0.5f, y0 + (rowH - gui::textLineHeight()) * 0.5f), ui::colour(n ? ui::Colour::Mist : ui::Colour::Muted),
                         vt.c_str());
-            dl->AddRectFilled(ImVec2(px0, y0), ImVec2(px1, y1), ui::colour(ui::Colour::Night, 0.85f), 3.0f);
+            dl.addRectFilled(glm::vec2(px0, y0), glm::vec2(px1, y1), ui::colour(ui::Colour::Night, 0.85f), 3.0f);
             if (n == 0) continue;
             float lo = g.lo, hi = g.hi;
             if (g.channel == editor::WeatherHistory::Temperature || g.channel == editor::WeatherHistory::Wind) {
@@ -431,26 +430,26 @@ void EditorModule::weatherPanel() {
             const float zeroAt = g.channel == editor::WeatherHistory::Temperature ? scaleOf(g, lo, hi, 0.0f) : -1.0f;
             if (zeroAt > 0.0f && zeroAt < 1.0f) {
                 const float zy = y1 - 2.0f - zeroAt * (rowH - 4.0f);
-                ui::line(dl, ImVec2(px0, zy), ImVec2(px1, zy), ui::colour(ui::Colour::Info, 0.35f), 1.0f);
+                ui::line(dl, glm::vec2(px0, zy), glm::vec2(px1, zy), ui::colour(ui::Colour::Info, 0.35f), 1.0f);
             }
             const uint32_t line = ui::colour(g.colour), fill = ui::colour(g.colour, 0.22f);
-            ImVec2 prev;
+            glm::vec2 prev{ 0.0f };
             for (size_t i = 0; i < n; ++i) {
                 const float x = px1 - float(n - 1 - i) * samplePx;
                 if (x < px0) continue;
                 const float s = scaleOf(g, lo, hi, hist.at(g.channel, i));
-                const ImVec2 p(x, y1 - 2.0f - s * (rowH - 4.0f));
+                const glm::vec2 p(x, y1 - 2.0f - s * (rowH - 4.0f));
                 if (g.bars) {
-                    if (s > 0.01f) ui::line(dl, ImVec2(x, y1 - 2.0f), p, line, std::max(1.5f, samplePx));
+                    if (s > 0.01f) ui::line(dl, glm::vec2(x, y1 - 2.0f), p, line, std::max(1.5f, samplePx));
                     continue;
                 }
-                ui::line(dl, ImVec2(x, y1 - 2.0f), p, fill, std::max(1.0f, samplePx + 0.5f));
+                ui::line(dl, glm::vec2(x, y1 - 2.0f), p, fill, std::max(1.0f, samplePx + 0.5f));
                 if (i > 0 && prev.x >= px0) ui::line(dl, prev, p, line, 1.5f);
                 prev = p;
             }
             if (hoverSample >= 0) {
                 const float x = px1 - float(long(n) - 1 - hoverSample) * samplePx;
-                ui::line(dl, ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Mist, 0.5f), 1.0f);
+                ui::line(dl, glm::vec2(x, y0), glm::vec2(x, y1), ui::colour(ui::Colour::Mist, 0.5f), 1.0f);
             }
         }
         // The time under them.
@@ -458,37 +457,37 @@ void EditorModule::weatherPanel() {
         float leftmost = FLT_MAX; // labels go from "now" leftwards, each only where it fits
         for (int s = 0; s <= int(span); s += 30) {
             const float x = px1 - (px1 - px0) * float(s) / span;
-            ui::line(dl, ImVec2(x, ay), ImVec2(x, ay + 3.0f), ui::colour(ui::Colour::Muted), 1.0f);
+            ui::line(dl, glm::vec2(x, ay), glm::vec2(x, ay + 3.0f), ui::colour(ui::Colour::Muted), 1.0f);
             char t[32];
             if (s == 0) std::snprintf(t, sizeof t, "now");
             else std::snprintf(t, sizeof t, "%d s ago", s);
-            const float tw = ImGui::CalcTextSize(t).x;
+            const float tw = gui::calcTextSize(t).x;
             const float tx = std::clamp(x - tw * 0.5f, px0, px1 - tw);
             if (tx + tw + fs * 0.6f > leftmost) continue;
-            dl->AddText(ImVec2(tx, ay + 2.0f), ui::colour(ui::Colour::Muted), t);
+            dl.addText(glm::vec2(tx, ay + 2.0f), ui::colour(ui::Colour::Muted), t);
             leftmost = tx;
         }
         if (n == 0) {
             const char* msg = sw.active() ? "The graphs fill as the weather runs (paused, they wait)." : "Start the weather and the graphs fill as it runs.";
-            const ImVec2 ts = ImGui::CalcTextSize(msg);
-            dl->AddText(ImVec2(px0 + (px1 - px0 - ts.x) * 0.5f, origin.y + rows * (rowH + 2.0f) * 0.5f - ts.y), ui::colour(ui::Colour::Muted), msg);
+            const glm::vec2 ts = gui::calcTextSize(msg);
+            dl.addText(glm::vec2(px0 + (px1 - px0 - ts.x) * 0.5f, origin.y + rows * (rowH + 2.0f) * 0.5f - ts.y), ui::colour(ui::Colour::Muted), msg);
         }
         if (hoverSample >= 0) {
-            ImGui::BeginTooltip();
-            ImGui::TextDisabled("%.0f s ago", double(float(long(n) - 1 - hoverSample) * hist.every()));
-            for (const Graph& g : kGraphs) ImGui::Text("%s  %s", g.name, valueText(g, hist.at(g.channel, size_t(hoverSample))).c_str());
-            ImGui::EndTooltip();
+            gui::beginTooltip();
+            gui::textDisabled("%.0f s ago", double(float(long(n) - 1 - hoverSample) * hist.every()));
+            for (const Graph& g : kGraphs) gui::text("%s  %s", g.name, valueText(g, hist.at(g.channel, size_t(hoverSample))).c_str());
+            gui::endTooltip();
         }
-        ImGui::SetCursorScreenPos(ImVec2(origin.x, ay + axisH));
-        ImGui::Dummy(ImVec2(1.0f, 1.0f));
+        gui::setCursorScreenPos(glm::vec2(origin.x, ay + axisH));
+        gui::dummy(glm::vec2(1.0f, 1.0f));
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- right: the wind and the strikes, then a type's numbers
-    ImGui::BeginChild("##weatherside", ImVec2(0, h), ImGuiChildFlags_None);
+    gui::beginChild("##weatherside", glm::vec2(0, h), gui::ChildFlags::None);
     weatherSide();
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 void EditorModule::weatherSide() {
@@ -498,26 +497,26 @@ void EditorModule::weatherSide() {
     ScriptWeather& sw = scripts->weather();
     Weather& w = sw.weather();
     const WeatherState& s = w.state();
-    const float fs = ImGui::GetFontSize();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float fs = gui::fontSize();
+    gui::DrawList dl = gui::windowDrawList();
 
     // The map: the camera in the middle, north up as on the sky dome, 2 km rings to 8 km.
-    const float mapSize = std::min(ImGui::GetContentRegionAvail().x * 0.55f, std::max(fs * 9.0f, ImGui::GetContentRegionAvail().y * 0.45f));
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton("##weathermap", ImVec2(mapSize, mapSize));
-    const bool hovered = ImGui::IsItemHovered();
-    const ImVec2 mc(at.x + mapSize * 0.5f, at.y + mapSize * 0.5f);
+    const float mapSize = std::min(gui::contentRegionAvail().x * 0.55f, std::max(fs * 9.0f, gui::contentRegionAvail().y * 0.45f));
+    const glm::vec2 at = gui::cursorScreenPos();
+    gui::invisibleButton("##weathermap", glm::vec2(mapSize, mapSize));
+    const bool hovered = gui::isItemHovered();
+    const glm::vec2 mc(at.x + mapSize * 0.5f, at.y + mapSize * 0.5f);
     const float radius = mapSize * 0.5f - fs * 0.9f;
-    dl->AddCircleFilled(mc, radius, ui::colour(ui::Colour::Night), 64);
+    dl.addCircleFilled(mc, radius, ui::colour(ui::Colour::Night), 64);
     // The rings' distances where they have room, else only the outer one's.
-    const bool roomy = radius / 4.0f > ImGui::GetTextLineHeight() * 1.8f;
+    const bool roomy = radius / 4.0f > gui::textLineHeight() * 1.8f;
     for (int k = 1; k <= 4; ++k) {
         const float r = radius * float(k) / 4.0f;
-        dl->AddCircle(mc, r, ui::colour(ui::Colour::Muted, k == 4 ? 0.7f : 0.3f), 64, 1.0f);
+        dl.addCircle(mc, r, ui::colour(ui::Colour::Muted, k == 4 ? 0.7f : 0.3f), 64, 1.0f);
         if (roomy ? k < 4 : k == 4) {
             char t[16];
             std::snprintf(t, sizeof t, "%d km", k * 2);
-            dl->AddText(ImVec2(mc.x + r * 0.7071f + 2.0f, mc.y + r * 0.7071f - 2.0f), ui::colour(ui::Colour::Muted, 0.8f), t);
+            dl.addText(glm::vec2(mc.x + r * 0.7071f + 2.0f, mc.y + r * 0.7071f - 2.0f), ui::colour(ui::Colour::Muted, 0.8f), t);
         }
     }
     const struct {
@@ -525,9 +524,9 @@ void EditorModule::weatherSide() {
         float dx, dy;
     } kDirs[] = { { "N", 0, -1 }, { "E", 1, 0 }, { "S", 0, 1 }, { "W", -1, 0 } };
     for (const auto& d : kDirs) {
-        const ImVec2 ts = ImGui::CalcTextSize(d.n);
-        const ImVec2 p(mc.x + d.dx * (radius + fs * 0.5f) - ts.x * 0.5f, mc.y + d.dy * (radius + fs * 0.5f) - ts.y * 0.5f);
-        dl->AddText(p, ui::colour(d.n[0] == 'N' ? ui::Colour::Bad : ui::Colour::Mist), d.n);
+        const glm::vec2 ts = gui::calcTextSize(d.n);
+        const glm::vec2 p(mc.x + d.dx * (radius + fs * 0.5f) - ts.x * 0.5f, mc.y + d.dy * (radius + fs * 0.5f) - ts.y * 0.5f);
+        dl.addText(p, ui::colour(d.n[0] == 'N' ? ui::Colour::Bad : ui::Colour::Mist), d.n);
     }
     // The strikes: where they were, fading over half a minute.
     const float nowTime = w.time();
@@ -536,12 +535,12 @@ void EditorModule::weatherSide() {
     for (const Weather::Strike& k : w.strikes()) {
         const float age = nowTime - k.time;
         if (age < 0.0f || age > kStrikeFade) continue;
-        const ImVec2 p = mapPoint(mc, radius, k.bearing, std::min(k.distance / kMapMetres, 1.0f));
+        const glm::vec2 p = mapPoint(mc, radius, k.bearing, std::min(k.distance / kMapMetres, 1.0f));
         const float fade = 1.0f - age / kStrikeFade;
-        if (age < 1.0f) dl->AddCircleFilled(p, fs * (0.9f - 0.5f * age), ui::colour(ui::Colour::Warn, 0.35f * (1.0f - age)));
-        dl->AddText(ui::font(ui::Font::Nerd), fs * 0.95f, ImVec2(p.x - fs * 0.3f, p.y - fs * 0.5f), ui::colour(ui::Colour::Warn, 0.25f + 0.75f * fade),
+        if (age < 1.0f) dl.addCircleFilled(p, fs * (0.9f - 0.5f * age), ui::colour(ui::Colour::Warn, 0.35f * (1.0f - age)));
+        dl.addText(ui::font(ui::Font::Nerd), fs * 0.95f, glm::vec2(p.x - fs * 0.3f, p.y - fs * 0.5f), ui::colour(ui::Colour::Warn, 0.25f + 0.75f * fade),
                     ui::utf8(nf::WeatherLightning).s);
-        const float d = std::hypot(ImGui::GetIO().MousePos.x - p.x, ImGui::GetIO().MousePos.y - p.y);
+        const float d = std::hypot(gui::mousePos().x - p.x, gui::mousePos().y - p.y);
         if (hovered && d < nearD) {
             nearD = d;
             closest = &k;
@@ -549,37 +548,37 @@ void EditorModule::weatherSide() {
     }
     // The wind: the arrow it blows along now (gusts and drift), and the way it was set as a mark on the rim.
     const float setDir = w.windDirectionSet();
-    const ImVec2 rim = mapPoint(mc, radius, setDir, 1.0f);
-    dl->AddCircleFilled(rim, fs * 0.32f, ui::colour(ui::Colour::Cyan));
+    const glm::vec2 rim = mapPoint(mc, radius, setDir, 1.0f);
+    dl.addCircleFilled(rim, fs * 0.32f, ui::colour(ui::Colour::Cyan));
     if (sw.active()) {
         const float share = std::clamp(s.windSpeed / 20.0f, 0.12f, 1.0f);
-        const ImVec2 tip = mapPoint(mc, radius, s.windDirection, share);
-        const ImVec2 tail = mapPoint(mc, radius, s.windDirection + 180.0f, share * 0.35f);
+        const glm::vec2 tip = mapPoint(mc, radius, s.windDirection, share);
+        const glm::vec2 tail = mapPoint(mc, radius, s.windDirection + 180.0f, share * 0.35f);
         ui::line(dl, tail, tip, ui::colour(ui::Colour::Cyan), 3.0f);
         const float a = glm::radians(s.windDirection);
-        const ImVec2 dir(std::sin(a), std::cos(a)), side(-dir.y, dir.x);
+        const glm::vec2 dir(std::sin(a), std::cos(a)), side(-dir.y, dir.x);
         const float head = fs * 0.55f;
-        dl->AddTriangleFilled(ImVec2(tip.x + dir.x * head * 0.6f, tip.y + dir.y * head * 0.6f),
-                              ImVec2(tip.x - dir.x * head * 0.5f + side.x * head * 0.5f, tip.y - dir.y * head * 0.5f + side.y * head * 0.5f),
-                              ImVec2(tip.x - dir.x * head * 0.5f - side.x * head * 0.5f, tip.y - dir.y * head * 0.5f - side.y * head * 0.5f),
+        dl.addTriangleFilled(glm::vec2(tip.x + dir.x * head * 0.6f, tip.y + dir.y * head * 0.6f),
+                              glm::vec2(tip.x - dir.x * head * 0.5f + side.x * head * 0.5f, tip.y - dir.y * head * 0.5f + side.y * head * 0.5f),
+                              glm::vec2(tip.x - dir.x * head * 0.5f - side.x * head * 0.5f, tip.y - dir.y * head * 0.5f - side.y * head * 0.5f),
                               ui::colour(ui::Colour::Cyan));
     }
-    dl->AddCircleFilled(mc, 3.0f, ui::colour(ui::Colour::Lilac));
+    dl.addCircleFilled(mc, 3.0f, ui::colour(ui::Colour::Lilac));
     // Drag on the map to set where the wind blows towards.
-    if (ImGui::IsItemActivated()) {
+    if (gui::isItemActivated()) {
         c.windStart = setDir;
         c.windDragging = true;
     }
-    if (ImGui::IsItemActive()) {
-        const ImVec2 m = ImGui::GetIO().MousePos;
+    if (gui::isItemActive()) {
+        const glm::vec2 m = gui::mousePos();
         if (std::hypot(m.x - mc.x, m.y - mc.y) > 4.0f) {
             float b = glm::degrees(std::atan2(m.x - mc.x, m.y - mc.y));
             if (b < 0.0f) b += 360.0f;
-            if (ImGui::GetIO().KeyShift) b = std::round(b / 45.0f) * 45.0f;
+            if (gui::keyShift()) b = std::round(b / 45.0f) * 45.0f;
             w.setWindDirection(std::fmod(b, 360.0f));
         }
     }
-    if (ImGui::IsItemDeactivated() && c.windDragging) {
+    if (gui::isItemDeactivated() && c.windDragging) {
         c.windDragging = false;
         const float was = c.windStart, is = w.windDirectionSet();
         if (was != is) {
@@ -591,71 +590,71 @@ void EditorModule::weatherSide() {
         }
     }
     if (closest) {
-        ImGui::BeginTooltip();
-        ImGui::Text("Lightning %s %s", metres(closest->distance).c_str(), compass8(closest->bearing));
-        ImGui::TextDisabled("%.0f s ago; its thunder came %.1f s after the flash (sound covers 343 m a second)", double(nowTime - closest->time),
+        gui::beginTooltip();
+        gui::text("Lightning %s %s", metres(closest->distance).c_str(), compass8(closest->bearing));
+        gui::textDisabled("%.0f s ago; its thunder came %.1f s after the flash (sound covers 343 m a second)", double(nowTime - closest->time),
                             double(closest->distance / 343.0f));
-        ImGui::EndTooltip();
-    } else if (hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal)) {
-        ImGui::BeginTooltip();
-        ImGui::TextUnformatted("Wind and lightning around the camera");
-        ImGui::PushTextWrapPos(fs * 22.0f);
-        ImGui::TextDisabled("North up and east right, as on the sky dome; rings every 2 km. The arrow is the wind now (longer when stronger), the "
+        gui::endTooltip();
+    } else if (hovered && gui::isItemHovered(gui::HoveredFlags::ForTooltip | gui::HoveredFlags::DelayNormal)) {
+        gui::beginTooltip();
+        gui::textUnformatted("Wind and lightning around the camera");
+        gui::pushTextWrapPos(fs * 22.0f);
+        gui::textDisabled("North up and east right, as on the sky dome; rings every 2 km. The arrow is the wind now (longer when stronger), the "
                             "dot on the rim where it was set to blow. Drag to turn it (Shift: in 45 degree steps). Strikes show for half a minute.");
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
+        gui::popTextWrapPos();
+        gui::endTooltip();
     }
 
     // Beside the map: the wind and the lightning in words, and Strike now.
-    ImGui::SameLine();
-    ImGui::BeginGroup();
-    ImGui::PushTextWrapPos(0.0f);
+    gui::sameLine();
+    gui::beginGroup();
+    gui::pushTextWrapPos(0.0f);
     ui::icon(nf::WeatherStrongWind, ui::colour(ui::Colour::Cyan));
-    ImGui::SameLine();
+    gui::sameLine();
     if (sw.active())
-        ImGui::Text("%.1f m/s towards %s", double(s.windSpeed), compass8(s.windDirection));
+        gui::text("%.1f m/s towards %s", double(s.windSpeed), compass8(s.windDirection));
     else
-        ImGui::TextDisabled("Set towards %s", compass8(setDir));
+        gui::textDisabled("Set towards %s", compass8(setDir));
     ui::explain("The wind", "Where it blows to, and how fast now. It gusts round its mean and drifts a few degrees round the way it was set. Particles, "
                             "grass, cloth and the clouds feel it. weather.wind(degrees) in a script.");
-    if (sw.active()) ImGui::TextDisabled("mean %.0f m/s, gusts %.0f%%", double(s.wind), double(s.gust * 100.0f));
-    ImGui::Spacing();
+    if (sw.active()) gui::textDisabled("mean %.0f m/s, gusts %.0f%%", double(s.wind), double(s.gust * 100.0f));
+    gui::spacing();
     ui::icon(nf::WeatherLightning, ui::colour(ui::Colour::Warn));
-    ImGui::SameLine();
-    ImGui::Text("%.1f strikes a minute", double(sw.active() ? s.lightning : 0.0f));
+    gui::sameLine();
+    gui::text("%.1f strikes a minute", double(sw.active() ? s.lightning : 0.0f));
     ui::explain("Lightning", "How often it strikes in this weather: a flash that flickers twice, and its thunder later (heard a second for every 343 m).");
-    ImGui::PopTextWrapPos();
-    ImGui::BeginDisabled(!sw.active());
+    gui::popTextWrapPos();
+    gui::beginDisabled(!sw.active());
     ui::pushIconTint(ui::colour(ui::Colour::Warn));
     if (ui::button(nf::WeatherLightning, "Strike now", "A strike somewhere within 4 km: its flash lights the scene, its thunder comes after.")) {
         const float distance = 400.0f + 3600.0f * nextUnit(c.rng);
         w.strike(distance, 360.0f * nextUnit(c.rng));
     }
     ui::popIconTint();
-    ImGui::EndDisabled();
-    ImGui::PushTextWrapPos(0.0f);
-    if (!sw.active()) ImGui::TextDisabled("(start the weather first)");
+    gui::endDisabled();
+    gui::pushTextWrapPos(0.0f);
+    if (!sw.active()) gui::textDisabled("(start the weather first)");
     else if (!w.strikes().empty()) {
         const Weather::Strike& last = w.strikes().back();
-        ImGui::TextDisabled("Last: %s %s, %.0f s ago", metres(last.distance).c_str(), compass8(last.bearing), double(nowTime - last.time));
+        gui::textDisabled("Last: %s %s, %.0f s ago", metres(last.distance).c_str(), compass8(last.bearing), double(nowTime - last.time));
     }
-    ImGui::PopTextWrapPos();
-    ImGui::EndGroup();
-    ImGui::SetCursorScreenPos(ImVec2(at.x, std::max(at.y + mapSize, ImGui::GetItemRectMax().y) + ImGui::GetStyle().ItemSpacing.y));
+    gui::popTextWrapPos();
+    gui::endGroup();
+    gui::setCursorScreenPos(glm::vec2(at.x, std::max(at.y + mapSize, gui::itemRectMax().y) + gui::style().itemSpacing.y));
 
     // A type's numbers, tuned live.
     std::string name = c.selected.empty() || !w.hasType(c.selected) ? w.current() : c.selected;
     const WeatherType* type = w.type(name);
     if (!type) return;
-    ImGui::BeginChild("##weathertype");
+    gui::beginChild("##weathertype");
     ui::icon(weatherIcon(name, type), ui::colour(weatherTint(type)));
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushFont(ui::font(ui::Font::Heading));
-    ImGui::TextUnformatted(titleOf(name).c_str());
-    ImGui::PopFont();
-    ImGui::SameLine();
+    gui::textUnformatted(titleOf(name).c_str());
+    gui::popFont();
+    gui::sameLine();
     const bool isNow = sw.active() && name == w.current();
-    ImGui::TextDisabled("%s", isNow ? "now" : "not on");
+    gui::textDisabled("%s", isNow ? "now" : "not on");
     ui::explain(isNow ? "The weather now" : "Not the weather now",
                 isNow ? "Its numbers below change the scene at once. Ctrl+Z undoes a drag." : "Its numbers change the type; click it on the left to change to it.");
     WeatherType t = *type;
@@ -683,7 +682,7 @@ void EditorModule::weatherSide() {
         slider("##ambient", t.ambient, 0.0f, 1.5f, "%.2f", track);
         rowName("Colour", "Colour saturation", "Below 1 greys the scene's colours, as a dull day does.");
         slider("##saturation", t.saturation, 0.0f, 1.5f, "%.2f", track);
-        ImGui::EndTable();
+        gui::endTable();
     }
     if (track.activated && !c.dragging) {
         c.dragStart = *type;
@@ -693,10 +692,10 @@ void EditorModule::weatherSide() {
         std::string error;
         if (!w.retuneType(t, &error)) {
             m_status = "Weather: " + error;
-            m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+            m_statusUntil = float(gui::time()) + 4.0f;
         }
     }
-    if (c.dragging && !ImGui::IsAnyItemActive()) {
+    if (c.dragging && !gui::isAnyItemActive()) {
         c.dragging = false;
         const WeatherType was = c.dragStart, is = *w.type(name);
         Application* app = m_app;
@@ -706,7 +705,7 @@ void EditorModule::weatherSide() {
         m_undo.push({ "Weather: " + name, [set, was] { set(was); }, [set, is] { set(is); } });
     }
 
-    ImGui::SeparatorText("The ground");
+    gui::separatorText("The ground");
     if (beginRows("##weatherground")) {
         EditTrack g;
         float wet = s.wetness, white = s.snowCover;
@@ -717,18 +716,18 @@ void EditorModule::weatherSide() {
         rowName("Day range", "Warmest to coldest", "Degrees between the warmest part of the day and the coldest, before dawn.");
         slider("##range", w.dailyRange, 0.0f, 30.0f, "%.0f °C", g);
         rowName("Soaks in", "Seconds to soak", "How long heavy rain takes to soak the ground.");
-        slider("##soak", w.soakSeconds, 1.0f, 600.0f, "%.0f s", g, ImGuiSliderFlags_Logarithmic);
+        slider("##soak", w.soakSeconds, 1.0f, 600.0f, "%.0f s", g, gui::SliderFlags::Logarithmic);
         rowName("Dries in", "Seconds to dry", "How long full sun takes to dry it (wind helps; frozen ground hardly dries).");
-        slider("##dry", w.drySeconds, 1.0f, 3600.0f, "%.0f s", g, ImGuiSliderFlags_Logarithmic);
+        slider("##dry", w.drySeconds, 1.0f, 3600.0f, "%.0f s", g, gui::SliderFlags::Logarithmic);
         rowName("Snow builds", "Seconds to whiten", "How long heavy snow takes to cover the ground.");
-        slider("##build", w.snowBuildSeconds, 1.0f, 1200.0f, "%.0f s", g, ImGuiSliderFlags_Logarithmic);
+        slider("##build", w.snowBuildSeconds, 1.0f, 1200.0f, "%.0f s", g, gui::SliderFlags::Logarithmic);
         rowName("Melts in", "Seconds to melt", "How long the snow takes to melt at a few degrees (faster when warmer, in sun or rain).");
-        slider("##melt", w.meltSeconds, 1.0f, 3600.0f, "%.0f s", g, ImGuiSliderFlags_Logarithmic);
-        ImGui::EndTable();
+        slider("##melt", w.meltSeconds, 1.0f, 3600.0f, "%.0f s", g, gui::SliderFlags::Logarithmic);
+        gui::endTable();
     }
-    ImGui::TextDisabled("%s", sw.hourFromClock() ? "The warmth follows the clock's hour." : "The warmth's hour was set by the game (weather.time).");
+    gui::textDisabled("%s", sw.hourFromClock() ? "The warmth follows the clock's hour." : "The warmth's hour was set by the game (weather.time).");
 
-    ImGui::Spacing();
+    gui::spacing();
     if (ui::button(nf::CodCopy, "Copy as Lua", "Copies weather.define{...} with this type's numbers (and how the weather is set now), for the game's script. "
                                                "The weather isn't saved with the mood: it is the game's to run.")) {
         char line[1024];
@@ -747,11 +746,11 @@ void EditorModule::weatherSide() {
         } else if (sw.active()) {
             lua += "\nweather.set(\"" + w.current() + "\")";
         }
-        ImGui::SetClipboardText(lua.c_str());
+        gui::setClipboardText(lua.c_str());
         m_status = "Copied: " + lua.substr(0, lua.find('\n'));
-        m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+        m_statusUntil = float(gui::time()) + 4.0f;
     }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 } // namespace kke

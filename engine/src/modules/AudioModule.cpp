@@ -25,7 +25,7 @@
 #endif
 
 #include <glm/gtc/constants.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -882,75 +882,75 @@ void AudioModule::stopMusic(float fade) {
 }
 
 void AudioModule::renderUi() {
-    const float s = ImGui::GetFontSize() / 13.0f;
-    ImGui::SetNextWindowSize(ImVec2(300 * s, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(ui::title(fa::VolumeHigh, "Audio").c_str())) { ImGui::End(); return; }
-    ImGui::TextWrapped("Output: %s", m_deviceName.c_str());
-    ImGui::Text("Voices: %zu / %d  (dropped %llu, stolen %llu)", m_mixer->voiceCount(), m_mixer->maxVoices(),
+    const float s = gui::fontSize() / 13.0f;
+    gui::setNextWindowSize(glm::vec2(300 * s, 0), gui::Cond::FirstUseEver);
+    if (!gui::begin(ui::title(fa::VolumeHigh, "Audio").c_str())) { gui::end(); return; }
+    gui::textWrapped("Output: %s", m_deviceName.c_str());
+    gui::text("Voices: %zu / %d  (dropped %llu, stolen %llu)", m_mixer->voiceCount(), m_mixer->maxVoices(),
                 static_cast<unsigned long long>(m_mixer->droppedCount()), static_cast<unsigned long long>(m_mixer->stolenCount()));
-    ImGui::Text("Impacts: %llu played, %llu skipped; breaks: %llu", static_cast<unsigned long long>(m_impactsPlayed),
+    gui::text("Impacts: %llu played, %llu skipped; breaks: %llu", static_cast<unsigned long long>(m_impactsPlayed),
                 static_cast<unsigned long long>(m_impactsSkipped), static_cast<unsigned long long>(m_breaksPlayed));
-    ImGui::Text("Impact cache: %zu sounds, %.1f KB", m_bank->cachedCount(), double(m_bank->cachedBytes()) / 1024.0);
+    gui::text("Impact cache: %zu sounds, %.1f KB", m_bank->cachedCount(), double(m_bank->cachedBytes()) / 1024.0);
     if (m_library.empty())
-        ImGui::TextWrapped("Sound library: none (assets/sounds/sound_events.yaml). Impacts, steps and menus are %s.",
+        gui::textWrapped("Sound library: none (assets/sounds/sound_events.yaml). Impacts, steps and menus are %s.",
                            settings.generatedSounds ? "generated" : "silent");
     else
-        ImGui::TextWrapped("Sound library: %zu events, %zu loaded files, %zu events with no file", m_library.events().size(),
+        gui::textWrapped("Sound library: %zu events, %zu loaded files, %zu events with no file", m_library.events().size(),
                            m_soundCache.size(), m_missingEvents.size());
-    ImGui::Checkbox("Generated sounds where the library has none", &settings.generatedSounds);
-    ImGui::SliderFloat("Master", &m_mixer->masterGain, 0.0f, 2.0f);
+    gui::checkbox("Generated sounds where the library has none", &settings.generatedSounds);
+    gui::sliderFloat("Master", &m_mixer->masterGain, 0.0f, 2.0f);
     ui::tip("Loudness of everything the game plays. 1 is as mixed.");
     if (ui::treeNode(fa::Sliders, "Categories", false, "Loudness per kind of sound.")) {
         for (int c = 0; c < int(SoundCategory::Count); ++c) {
-            ImGui::SliderFloat(soundCategoryName(SoundCategory(c)), &m_mixer->categoryGain[c], 0.0f, 2.0f);
+            gui::sliderFloat(soundCategoryName(SoundCategory(c)), &m_mixer->categoryGain[c], 0.0f, 2.0f);
             ui::tip("Loudness of this kind of sound. 1 is as mixed.");
         }
-        ImGui::TreePop();
+        gui::treePop();
     }
-    ImGui::Checkbox("Occlusion (walls muffle)", &settings.occlusion);
+    gui::checkbox("Occlusion (walls muffle)", &settings.occlusion);
     ui::tip("Walls between you and a sound muffle it.");
-    ImGui::Checkbox("Room reverb (ray traced)", &settings.reverb);
+    gui::checkbox("Room reverb (ray traced)", &settings.reverb);
     ui::tip("Rooms ring by their size and materials, found by tracing rays.");
-    ImGui::SameLine();
-    ImGui::Checkbox("Openings", &settings.openings);
+    gui::sameLine();
+    gui::checkbox("Openings", &settings.openings);
     ui::tip("Sound comes around through doors and windows instead of through walls.");
-    ImGui::SameLine();
-    ImGui::Checkbox("Echoes", &settings.echoes);
+    gui::sameLine();
+    gui::checkbox("Echoes", &settings.echoes);
     ui::tip("Separate echoes from far walls and cliffs.");
-    ImGui::Checkbox("Air absorption", &m_mixer->airAbsorption);
+    gui::checkbox("Air absorption", &m_mixer->airAbsorption);
     ui::tip("Far sounds lose their high notes, as in real air.");
-    ImGui::Text("Room: %.0f%% enclosed, RT60 %.2f s, wet %.2f, %zu openings", double(m_room.enclosure * 100.0f), double(m_room.rt60),
+    gui::text("Room: %.0f%% enclosed, RT60 %.2f s, wet %.2f, %zu openings", double(m_room.enclosure * 100.0f), double(m_room.rt60),
                 double(m_room.wet), m_room.openings.size());
-    ImGui::Text("Rays last frame: %d (budget %d)", m_raysLastFrame, settings.maxRaysPerFrame);
+    gui::text("Rays last frame: %d (budget %d)", m_raysLastFrame, settings.maxRaysPerFrame);
     int mode = int(settings.spatial);
     const char* modes[] = {spatialModeName(SpatialMode::Stereo), spatialModeName(SpatialMode::Binaural), spatialModeName(SpatialMode::Hrtf)};
-    if (ImGui::Combo("Spatial", &mode, modes, hrtfAvailable() ? 3 : 2)) setSpatialMode(SpatialMode(mode));
+    if (gui::combo("Spatial", &mode, modes, hrtfAvailable() ? 3 : 2)) setSpatialMode(SpatialMode(mode));
     ui::tip("How sounds are placed around you: panning, surround, or HRTF for headphones.");
-    ImGui::Checkbox("UI sounds", &settings.earcons);
+    gui::checkbox("UI sounds", &settings.earcons);
     ui::tip("Short sounds for UI actions (earcons), also for players who cannot see the screen.");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(fa::TowerBroadcast, "Ping surroundings", "Play a ping that echoes off what is around you, to hear the space.")) ping();
-    ImGui::Text("Footsteps: %llu", static_cast<unsigned long long>(m_footsteps));
-    ImGui::Checkbox("Sound tour (materials around you)", &tour);
+    gui::text("Footsteps: %llu", static_cast<unsigned long long>(m_footsteps));
+    gui::checkbox("Sound tour (materials around you)", &tour);
     ui::tip("Sounds what each nearby surface is made of, one after another.");
     if (auto* vis = m_app->getModule<SoundVisualizerModule>()) {
-        ImGui::Checkbox("Show sounds on screen", &vis->settings.enabled);
+        gui::checkbox("Show sounds on screen", &vis->settings.enabled);
         ui::tip("Draw where sounds come from on screen, for players who cannot hear them.");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(fa::Palette, "Customize...", "Open the sound visualizer settings: colours, sizes, captions.")) vis->showPanel = true;
     }
-    ImGui::SliderFloat("Impact threshold (m/s)", &settings.impactThreshold, 0.1f, 5.0f);
+    gui::sliderFloat("Impact threshold (m/s)", &settings.impactThreshold, 0.1f, 5.0f);
     ui::tip("How hard things must hit, in metres per second, before they make a sound.");
-    ImGui::Separator();
-    ImGui::TextUnformatted("Hear each material (2 m ahead):");
+    gui::separator();
+    gui::textUnformatted("Hear each material (2 m ahead):");
     const Listener l = m_mixer->listener();
     const glm::vec3 ahead = l.position + glm::normalize(l.forward) * 2.0f;
     int n = 0;
     for (const auto& [id, mat] : m_materials.all()) {
-        if (n++ % 4) ImGui::SameLine();
+        if (n++ % 4) gui::sameLine();
         if (ui::button(fa::Hammer, mat.name.c_str(), "Play this material's impact sound in front of you.")) playImpact(ahead, id, 0.7f);
     }
-    ImGui::End();
+    gui::end();
 }
 
 void AudioModule::shutdown() {

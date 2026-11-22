@@ -9,7 +9,7 @@
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <SDL3/SDL.h>
 
 #include <cstdlib>
@@ -210,7 +210,7 @@ void DroneCameraModule::frameStart(const UpdateContext& ctx) {
     }
 
     DroneCamera::Input in;
-    const bool typing = ImGui::GetCurrentContext() && ImGui::GetIO().WantTextInput;
+    const bool typing = gui::hasContext() && gui::wantTextInput();
     if (m && !typing) {
         in.move = m->axis2(kMove);
         in.turn = m->axis2(kTurn);
@@ -218,7 +218,7 @@ void DroneCameraModule::frameStart(const UpdateContext& ctx) {
         in.zoom = m->axis(kZoom) * ctx.dt * 8.0f;
         in.boost = m->held(kBoost);
     }
-    const bool uiMouse = m_app->uiCapturesMouse() || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse);
+    const bool uiMouse = m_app->uiCapturesMouse() || (gui::hasContext() && gui::wantCaptureMouse());
     const auto& mouse = m_app->window().mouseState();
     if (!uiMouse) {
         if (mouse.rightButtonDown) in.lookPixels = { mouse.deltaX, mouse.deltaY };

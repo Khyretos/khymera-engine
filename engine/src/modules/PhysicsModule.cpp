@@ -15,7 +15,7 @@
 #include "kke/DevTools.h"
 #include "kke/Profiler.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <AMD_FEMFX.h>
 #include <cstdio>
 #include <cstdlib>
@@ -41,7 +41,7 @@
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
 #include <immintrin.h> // _mm_pause
 #endif
-#include "../ui/ImGuiPlacement.h"
+#include "../ui/ToolPlacement.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/GlFrame.h" // tierShader
 #include "kke/EditorIcons.h"
@@ -2728,44 +2728,44 @@ void PhysicsModule::renderUi() {
     // plastic cube") on one row genuinely needed more room than 300px
     // gave them, confirmed by a real screenshot showing the third
     // button clipped off entirely rather than just wrapping.
-    placeNextDebugWindow(ImVec2(320, 10), ImVec2(420, 400));
-    ImGui::Begin(ui::title(fa::Atom, "Physics").c_str());
+    placeNextDebugWindow(glm::vec2(320, 10), glm::vec2(420, 400));
+    gui::begin(ui::title(fa::Atom, "Physics").c_str());
 
-    ImGui::Text("Objects: %zu / %u", m_objects.size(), kMaxObjects);
+    gui::text("Objects: %zu / %u", m_objects.size(), kMaxObjects);
     {
         int budget = static_cast<int>(m_debrisBudget);
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-        if (ImGui::SliderInt("Debris budget", &budget, 0, 500)) m_debrisBudget = static_cast<uint32_t>(budget);
+        gui::setNextItemWidth(gui::fontSize() * 10.0f);
+        if (gui::sliderInt("Debris budget", &budget, 0, 500)) m_debrisBudget = static_cast<uint32_t>(budget);
         ui::tip("How many loose broken pieces are kept; the oldest go first.");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Most broken pieces kept at once (0 = no limit). Past it the oldest\nsleeping piece is removed. Each awake piece costs ~0.2 ms per step\non one core. Removed so far: %u", m_debrisRemoved);
+        if (gui::isItemHovered()) gui::setTooltip("Most broken pieces kept at once (0 = no limit). Past it the oldest\nsleeping piece is removed. Each awake piece costs ~0.2 ms per step\non one core. Removed so far: %u", m_debrisRemoved);
     }
-    ImGui::Text("Physics step: %.2f ms avg, %.2f ms max (%.0f ticks/s)", m_lastStepMsAvg, m_lastStepMsMax, static_cast<double>(m_lastTicksPerSecond));
-    ImGui::Text("Render prep: %.2f ms  |  %.0f fps", m_lastRenderPrepMsAvg, static_cast<double>(m_lastFramesPerSecond));
-    ImGui::Text("Pieces: %u (%u awake)  |  faces drawn: %u", m_totalPieces, m_awakePieces, m_renderedFaces);
+    gui::text("Physics step: %.2f ms avg, %.2f ms max (%.0f ticks/s)", m_lastStepMsAvg, m_lastStepMsMax, static_cast<double>(m_lastTicksPerSecond));
+    gui::text("Render prep: %.2f ms  |  %.0f fps", m_lastRenderPrepMsAvg, static_cast<double>(m_lastFramesPerSecond));
+    gui::text("Pieces: %u (%u awake)  |  faces drawn: %u", m_totalPieces, m_awakePieces, m_renderedFaces);
     if (!m_ragdolls.empty()) {
-        ImGui::Text("Ragdolls: %zu", m_ragdolls.size());
-        ImGui::SameLine();
-        ImGui::Checkbox("show bodies", &m_showRagdollBodies);
+        gui::text("Ragdolls: %zu", m_ragdolls.size());
+        gui::sameLine();
+        gui::checkbox("show bodies", &m_showRagdollBodies);
         ui::tip("Draw the ragdolls' physics bodies over them.");
     }
     if (m_app->fixedStepsLastFrame() >= m_app->maxFixedStepsPerFrame() && m_lastTicksPerSecond < 55.0f) {
-        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.2f, 1.0f), "Simulation can't keep up -- running in slow motion");
+        gui::textColored(glm::vec4(1.0f, 0.7f, 0.2f, 1.0f), "Simulation can't keep up -- running in slow motion");
     }
-    ImGui::TextWrapped(
+    gui::textWrapped(
         "This is a live example of PhysicsModule's spawn API, not a "
         "special-cased demo button -- see PhysicsModule::spawnTetrahedron() "
         "for the exact call this makes.");
 
     if (ui::button(fa::Cube, "Spawn tetrahedron", "Drop a tetrahedron in front of the camera (PhysicsModule::spawnTetrahedron).")) spawnTetrahedronHere();
 
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(fa::Cube, "Spawn fracturable cube", "Drop a cube that breaks when it hits hard.")) spawnScene(Scene::FracturableCube);
 
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(fa::Cube, "Spawn plastic cube", "Drop a cube that bends and dents instead of breaking.")) spawnScene(Scene::PlasticCube);
 
-    ImGui::Separator();
-    ImGui::TextUnformatted("Scenes -- real fracture/plasticity, real materials, purpose-built shapes");
+    gui::separator();
+    gui::textUnformatted("Scenes -- real fracture/plasticity, real materials, purpose-built shapes");
     // Each scene below is a genuinely distinct shape (via
     // buildGridBox()'s own general cellsX/Y/Z + sizeX/Y/Z parameters,
     // not the same cube reused with a different material) and a
@@ -2780,28 +2780,28 @@ void PhysicsModule::renderUi() {
         // brick breaks differently, but the same seed replays the same
         // breaks (kke::fractureSeed).
         int seed = static_cast<int>(m_fractureWorldSeed);
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
-        if (ImGui::InputInt("Fracture seed", &seed)) m_fractureWorldSeed = static_cast<uint32_t>(std::max(seed, 0));
+        gui::setNextItemWidth(gui::fontSize() * 7.0f);
+        if (gui::inputInt("Fracture seed", &seed)) m_fractureWorldSeed = static_cast<uint32_t>(std::max(seed, 0));
         ui::tip("The seed every break mixes in: the same seed gives the same breaks.");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(fa::Dice, "New", "A new seed. Brick: Voronoi chunks in 2 levels (big pieces first, then smaller). Glass: radial star around a point near the middle.")) // the next seed in a series from the session seed: a replay picks the same one
             m_fractureWorldSeed = static_cast<uint32_t>(splitmix64(deriveSeed(sessionSeed(), "fracture.new") + m_fractureWorldSeed) & 0x7fffffff);
     }
     if (ui::button(fa::Clapperboard, "Scene: Break test", "Glass, stone and wood resting on the ground, then an iron ball dropped on each.")) spawnScene(Scene::BreakTest);
     if (ui::button(fa::Clapperboard, "Scene: Glass Sheet", "Spawn the glass sheet scene: real fracture in glass.")) spawnScene(Scene::GlassSheet);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(fa::Clapperboard, "Scene: Brick", "Spawn the brick scene: real fracture in brick.")) spawnScene(Scene::Brick);
     if (ui::button(fa::Clapperboard, "Scene: Rubber Ball", "Spawn the rubber ball scene: a soft, bouncy material.")) spawnScene(Scene::RubberBall);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(fa::Clapperboard, "Scene: Car Crash", "Spawn the car crash scene: metal that bends.")) spawnScene(Scene::CarCrash);
     // The old "Lava Melt" scene (a plastic block with lava cubes dropped on
     // it) is kept for the scripted benchmark only; real pouring and melting
     // lives in demos/melt_demo (kke::ParticleFluid + kke::MeltVolume).
-    ImGui::TextDisabled("Lava & melting: run melt_demo");
+    gui::textDisabled("Lava & melting: run melt_demo");
 
     if (ui::button(fa::TrashCan, "Clear all", "Remove everything spawned from this panel.")) clearAll();
 
-    ImGui::End();
+    gui::end();
 }
 
 void PhysicsModule::shutdown() {

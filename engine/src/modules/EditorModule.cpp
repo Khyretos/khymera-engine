@@ -15,7 +15,7 @@
 #include "kke/EditorUi.h"
 #include "kke/EditorWatch.h"
 #include "EditorWindows.h"
-#include "../ui/ImGuiPlacement.h"
+#include "../ui/ToolPlacement.h"
 #include "kke/LightProbes.h"
 #include "kke/Log.h"
 #include "kke/LightPortals.h"
@@ -27,8 +27,7 @@
 
 #include <glm/gtc/quaternion.hpp>
 #include <SDL3/SDL.h>
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 #include <lua.h>
 
 #include <algorithm>
@@ -620,7 +619,7 @@ bool EditorModule::saveLayout(const std::string& name) const {
     const std::filesystem::path dir = layoutDir();
     if (dir.empty() || !validLayoutName(name)) return false;
     size_t size = 0;
-    const char* ini = ImGui::SaveIniSettingsToMemory(&size);
+    const char* ini = gui::saveIniSettings(&size);
     std::ofstream f(dir / (name + ".ini"), std::ios::binary);
     f.write(ini, std::streamsize(size));
     return bool(f);
@@ -641,93 +640,95 @@ void EditorModule::defaultLayout(unsigned dockId) {
     // right (its secondary side bar), Problems, Output and every other
     // developer panel (console, performance, the modules' own) tabbed in the
     // bottom panel, the game in between.
-    ImGui::DockBuilderRemoveNodeChildNodes(dockId);
+    gui::dock::clear(dockId);
     // A window too narrow for both side panels next to the game (task 150):
     // the inspector is a tab beside the scene tree. fitPanelsToWindow sets
     // the sizes from the shares in the next frames.
-    ImGuiID middle = dockId;
-    const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.2f, nullptr, &middle);
-    const ImGuiID right = m_panelsTabbed ? left : ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.3f, nullptr, &middle); // room for a name and three numbers that breathe
-    const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down, 0.3f, nullptr, &middle);
-    ImGui::DockBuilderDockWindow(kSideBar, left);
-    ImGui::DockBuilderDockWindow(kInspector, right);
-    ImGui::DockBuilderDockWindow(kProblems, bottom);
-    ImGui::DockBuilderDockWindow(kOutput, bottom);
-    ImGui::DockBuilderDockWindow(kAnimation, bottom);
-    ImGui::DockBuilderDockWindow(kMachine, bottom);
-    ImGui::DockBuilderDockWindow(kClips, bottom);
-    ImGui::DockBuilderDockWindow(kLook, bottom);
-    ImGui::DockBuilderDockWindow(kCloth, bottom);
+    gui::Id middle = dockId;
+    const gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
+    const gui::Id right = m_panelsTabbed ? left : gui::dock::split(middle, gui::Dir::Right, 0.3f, &middle); // room for a name and three numbers that breathe
+    const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
+    gui::dock::put(kSideBar, left);
+    gui::dock::put(kInspector, right);
+    gui::dock::put(kProblems, bottom);
+    gui::dock::put(kOutput, bottom);
+    gui::dock::put(kAnimation, bottom);
+    gui::dock::put(kMachine, bottom);
+    gui::dock::put(kClips, bottom);
+    gui::dock::put(kLook, bottom);
+    gui::dock::put(kCloth, bottom);
     // A docked window is drawn as a child of its dock node's host
-    // (ImGuiWindowFlags_ChildWindow), so a docked panel is told apart from a
+    // (gui::WindowFlags::ChildWindow), so a docked panel is told apart from a
     // real child window by its dock id.
-    const ImGuiWindowFlags notPanel = ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking;
-    for (ImGuiWindow* w : GImGui->Windows) {
-        const bool docked = w->DockId != 0 || w->DockIsActive;
-        if ((w->Flags & notPanel) || (!docked && (w->Flags & ImGuiWindowFlags_ChildWindow)) || (!w->WasActive && !docked) || w->Name[0] == '#' ||
-            std::strcmp(w->Name, "Debug##Default") == 0 || std::strncmp(w->Name, "WindowOverViewport", 18) == 0)
+    const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking;
+    gui::dock::Window w;
+    for (int i = 0; gui::dock::windowAt(i, w); ++i) {
+        const bool docked = w.dockId != 0 || w.dockActive;
+        if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || (!w.wasActive && !docked) || w.name[0] == '#' ||
+            std::strcmp(w.name, "Debug##Default") == 0 || std::strncmp(w.name, "WindowOverViewport", 18) == 0)
             continue;
-        if (std::strstr(w->Name, "###SideBar") || std::strstr(w->Name, "###Inspector") || std::strstr(w->Name, "###Problems") ||
-            std::strstr(w->Name, "###Output") || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) || std::strstr(w->Name, kClips) ||
-            std::strstr(w->Name, kLook) || std::strstr(w->Name, kCloth))
+        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, "###Inspector") || std::strstr(w.name, "###Problems") ||
+            std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
+            std::strstr(w.name, kLook) || std::strstr(w.name, kCloth))
             continue;
-        ImGui::DockBuilderDockWindow(w->Name, bottom);
+        gui::dock::put(w.name, bottom);
     }
-    ImGui::DockBuilderFinish(dockId);
+    gui::dock::finish(dockId);
     m_fitW = m_fitH = 0.0f; // fit the new layout's panels to the window once its windows are in
     m_fitSettle = 3;
 }
 
 namespace {
 
-bool holdsNode(const ImGuiDockNode* node, const ImGuiDockNode* inside) {
-    for (; inside; inside = inside->ParentNode)
-        if (inside == node) return true;
-    return false;
-}
-
 // The dock node that is one side of the layout around the game for the panel
 // window `id`: its own node, or the ancestor that sits next to the branch
 // with the game (the central node) in a split. Its parent's axis says which
-// way it can be sized. Null when the window isn't docked beside the game.
-ImGuiDockNode* panelNode(const char* id, const ImGuiDockNode* central, int* childIndex) {
-    ImGuiWindow* w = ImGui::FindWindowByID(ImHashStr(id));
-    if (!w || !w->DockNode || !central) return nullptr;
-    ImGuiDockNode* node = w->DockNode;
-    if (holdsNode(node, central)) return nullptr; // docked in the game's own branch
-    while (node->ParentNode && !holdsNode(node->ParentNode, central)) node = node->ParentNode;
-    ImGuiDockNode* parent = node->ParentNode;
-    if (!parent) return nullptr;
-    *childIndex = parent->ChildNodes[0] == node ? 0 : 1;
-    return node;
+// way it can be sized. False when the window isn't docked beside the game.
+// The dock Problems is in (Output's when Problems floats): where a new panel goes. 0: neither is docked.
+gui::Id problemsDock() {
+    gui::dock::Window w;
+    if (gui::dock::window(gui::hash(kProblems), w) && w.dockId != 0) return w.dockId;
+    if (gui::dock::window(gui::hash(kOutput), w) && w.dockId != 0) return w.dockId;
+    return 0;
+}
+
+bool panelNode(const char* id, gui::Id central, gui::dock::Node& out) {
+    gui::dock::Window w;
+    gui::dock::Node node, parent;
+    if (!central || !gui::dock::window(gui::hash(id), w) || !gui::dock::node(w.dockNode, node)) return false;
+    if (gui::dock::nodeHolds(node.id, central)) return false; // docked in the game's own branch
+    while (node.parent && gui::dock::node(node.parent, parent) && !gui::dock::nodeHolds(parent.id, central)) node = parent;
+    if (!node.parent) return false;
+    out = node;
+    return true;
 }
 
 } // namespace
 
 void EditorModule::fitPanelsToWindow() {
     const unsigned dock = m_app->debugUi().dockSpaceId();
-    ImGuiDockNode* root = dock ? ImGui::DockBuilderGetNode(dock) : nullptr;
-    ImGuiDockNode* central = dock ? ImGui::DockBuilderGetCentralNode(dock) : nullptr;
-    if (!root || !central || root->Size.x < 1.0f || root->Size.y < 1.0f) return;
+    gui::dock::Node root, central;
+    if (!gui::dock::node(dock, root) || !gui::dock::centralNode(dock, central) || root.size.x < 1.0f || root.size.y < 1.0f) return;
     // The three sides: the side bar left of the game, the inspector right of
     // it, the bottom panel (any of its tabs) under it. A layout that put a
     // panel elsewhere leaves that side alone.
-    ImGuiDockNode* nodes[3] = { nullptr, nullptr, nullptr };
-    int child = 0;
-    if (ImGuiDockNode* n = panelNode(kSideBar, central, &child); n && n->ParentNode->SplitAxis == ImGuiAxis_X && child == 0) nodes[0] = n;
-    if (ImGuiDockNode* n = panelNode(kInspector, central, &child); n && n->ParentNode->SplitAxis == ImGuiAxis_X && child == 1) nodes[1] = n;
+    gui::dock::Node nodes[3];
+    bool found[3] = { false, false, false };
+    if (gui::dock::Node n; panelNode(kSideBar, central.id, n) && n.splitAxis == 0 && n.childIndex == 0) nodes[0] = n, found[0] = true;
+    if (gui::dock::Node n; panelNode(kInspector, central.id, n) && n.splitAxis == 0 && n.childIndex == 1) nodes[1] = n, found[1] = true;
     for (const char* id : { kProblems, kOutput, kAnimation, kMachine, kClips, kLook })
-        if (ImGuiDockNode* n = panelNode(id, central, &child); n && n->ParentNode->SplitAxis == ImGuiAxis_Y && child == 1) {
+        if (gui::dock::Node n; panelNode(id, central.id, n) && n.splitAxis == 1 && n.childIndex == 1) {
             nodes[2] = n;
+            found[2] = true;
             break;
         }
     // The inspector tabbed in the side bar's node: no node of its own.
-    const ImGuiWindow* inspector = ImGui::FindWindowByID(ImHashStr(kInspector));
-    const bool tabbedNow = !nodes[1] && nodes[0] && inspector && holdsNode(nodes[0], inspector->DockNode);
+    gui::dock::Window inspector;
+    const bool tabbedNow = !found[1] && found[0] && gui::dock::window(gui::hash(kInspector), inspector) && gui::dock::nodeHolds(nodes[0].id, inspector.dockNode);
     const bool tall = m_tallPanel || m_tallFrames > 0; // the taller-panel button owns the bottom's height
-    const auto shown = [](const ImGuiDockNode* n) { return n && n->IsVisible; };
-    const float W = root->Size.x, H = root->Size.y;
-    const bool mouseDown = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    const auto shown = [&](int i) { return found[i] && nodes[i].visible; };
+    const float W = root.size.x, H = root.size.y;
+    const bool mouseDown = gui::isMouseDown(kke::MouseButton::Left);
     // ImGui sizes the nodes in the next frames: until then they still show the old sizes.
     if (m_fitSettle > 0) {
         --m_fitSettle;
@@ -736,10 +737,10 @@ void EditorModule::fitPanelsToWindow() {
     if (W == m_fitW && H == m_fitH) {
         // Same window: a size that changed is a dragged edge (or a loaded
         // layout). It becomes the panel's share; fitted once the mouse lets go.
-        const float sizes[3] = { nodes[0] ? nodes[0]->Size.x : 0.0f, nodes[1] ? nodes[1]->Size.x : 0.0f, nodes[2] ? nodes[2]->Size.y : 0.0f };
+        const float sizes[3] = { found[0] ? nodes[0].size.x : 0.0f, found[1] ? nodes[1].size.x : 0.0f, found[2] ? nodes[2].size.y : 0.0f };
         float* shares[3] = { &m_prefs.panelLeft, &m_prefs.panelRight, &m_prefs.panelBottom };
         for (int i = 0; i < 3; ++i) {
-            if (!shown(nodes[i]) || std::abs(sizes[i] - m_fitSeen[i]) <= 1.0f || (i == 2 && tall)) continue;
+            if (!shown(i) || std::abs(sizes[i] - m_fitSeen[i]) <= 1.0f || (i == 2 && tall)) continue;
             m_fitSeen[i] = sizes[i];
             // Tabbed, the one node holds both: its width is both shares.
             const float share = editor::panelShare(sizes[i], i == 2 ? H : W);
@@ -752,13 +753,13 @@ void EditorModule::fitPanelsToWindow() {
         keepPrefs();
     }
     // A new window size (or a new layout, or a drag let go): set the sizes.
-    const editor::PanelFit fit = editor::fitPanels(m_prefs.panelLeft, m_prefs.panelRight, m_prefs.panelBottom, W, H, ImGui::GetFontSize(),
-                                                   m_prefs.showSideBar && shown(nodes[0]), m_showInspector && (shown(nodes[1]) || tabbedNow),
+    const editor::PanelFit fit = editor::fitPanels(m_prefs.panelLeft, m_prefs.panelRight, m_prefs.panelBottom, W, H, gui::fontSize(),
+                                                   m_prefs.showSideBar && shown(0), m_showInspector && (shown(1) || tabbedNow),
                                                    m_panelsTabbed);
     m_fitW = W;
     m_fitH = H;
     m_fitSettle = 2;
-    if (fit.tabbed != m_panelsTabbed && (fit.tabbed ? nodes[1] != nullptr : tabbedNow)) {
+    if (fit.tabbed != m_panelsTabbed && (fit.tabbed ? found[1] : tabbedNow)) {
         // Too narrow for two side panels, or wide enough again: lay out afresh.
         m_panelsTabbed = fit.tabbed;
         log::get(name())->info("editor: {} px wide, the inspector {}", int(W), fit.tabbed ? "is a tab next to the scene tree" : "is back on the right");
@@ -768,20 +769,20 @@ void EditorModule::fitPanelsToWindow() {
     m_panelsTabbed = tabbedNow; // a layout of the person's own may have neither
     const float want[3] = { fit.left, fit.right, fit.bottom };
     for (int i = 0; i < 3; ++i) {
-        if (!shown(nodes[i]) || want[i] <= 0.0f || (i == 2 && tall)) continue;
-        const ImVec2 size = i == 2 ? ImVec2(nodes[i]->Size.x, want[i]) : ImVec2(want[i], nodes[i]->Size.y);
-        ImGui::DockBuilderSetNodeSize(nodes[i]->ID, size);
+        if (!shown(i) || want[i] <= 0.0f || (i == 2 && tall)) continue;
+        const glm::vec2 size = i == 2 ? glm::vec2(nodes[i].size.x, want[i]) : glm::vec2(want[i], nodes[i].size.y);
+        gui::dock::setSize(nodes[i].id, size);
         m_fitSeen[i] = want[i];
     }
 }
 
 void EditorModule::inspectorPanel() {
     if (!m_showInspector) return;
-    placeNextDebugWindow(ImVec2(340, 60), ImVec2(360, 0));
+    placeNextDebugWindow(glm::vec2(340, 60), glm::vec2(360, 0));
     static const std::string title = ui::title(ui::icons::nf::CodInspect, "Inspector");
-    if (!ImGui::Begin(title.c_str(), &m_showInspector)) {
+    if (!gui::begin(title.c_str(), &m_showInspector)) {
         if (!m_showInspector) keepPrefs();
-        ImGui::End();
+        gui::end();
         return;
     }
     if (graphInspector()) {
@@ -789,20 +790,20 @@ void EditorModule::inspectorPanel() {
     } else if (animInspector() || machineInspector() || clipInspector()) {
         // A state picked in the Animation or State Machine panel, a bone, fix or note in the clip viewer.
     } else if (!m_hasSelection) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
+        gui::popTextWrapPos();
     } else {
         const std::string title = selectedTitle(); // the mood row follows a mood switch
         ui::heading(iconOf(m_selected), title.c_str());
-        ImGui::Separator();
+        gui::separator();
         hintsBar(m_selected); // what it is missing ("This character has no collider"), each with a button that adds it
         const std::vector<editor::Prop> list = props(m_selected);
-        if (list.empty()) ImGui::TextDisabled("Nothing to show for this one (it may have just gone).");
+        if (list.empty()) gui::textDisabled("Nothing to show for this one (it may have just gone).");
         propertyGrid(list, title);
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }
-    ImGui::End();
+    gui::end();
 }
 
 void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
@@ -892,7 +893,7 @@ bool EditorModule::save(std::string* message) {
     }
     log::get(name())->info("{}", msg);
     m_status = msg;
-    m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+    m_statusUntil = float(gui::time()) + 4.0f;
     if (message) *message = msg;
     return ok;
 }
@@ -939,20 +940,20 @@ void EditorModule::renderUi() {
     if (!m_newPanelsChecked) {
         m_newPanelsChecked = true;
         const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth };
-        for (int i = 0; i < 5; ++i) m_dockNew[i] = ImGui::FindWindowSettingsByID(ImHashStr(ids[i])) == nullptr;
+        for (int i = 0; i < 5; ++i) m_dockNew[i] = !gui::dock::hasSettings(gui::hash(ids[i]));
     }
     // First open: no layout saved for the dock space yet, so lay the panels out.
     if (const unsigned dock = m_app->debugUi().dockSpaceId(); dock != 0) {
         // The second frame: the other panels have been drawn once by then.
         if (!m_layoutChecked && ++m_openFrames >= 2) {
-            ImGuiDockNode* node = ImGui::DockBuilderGetNode(dock);
-            m_resetLayout = m_resetLayout || !node || node->IsLeafNode();
+            gui::dock::Node node;
+            m_resetLayout = m_resetLayout || !gui::dock::node(dock, node) || node.leaf;
             m_layoutChecked = true;
         }
         // A panel docked over the game (a layout saved before docking there
         // was blocked): the scene view needs the middle, so lay out afresh.
-        if (ImGuiDockNode* central = ImGui::DockBuilderGetCentralNode(dock); central && central->Windows.Size > 0 && !m_resetLayout) {
-            log::get(name())->info("a panel was docked over the game ('{}'): the editor's layout is reset", central->Windows[0]->Name);
+        if (gui::dock::Node central; gui::dock::centralNode(dock, central) && central.windowCount > 0 && !m_resetLayout) {
+            log::get(name())->info("a panel was docked over the game ('{}'): the editor's layout is reset", central.firstWindow);
             m_resetLayout = true;
         }
         if (m_resetLayout) {
@@ -1019,35 +1020,34 @@ void EditorModule::renderUi() {
     if (m_tipAuditStep >= 0) tipAuditStep();
     if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2] || m_dockNew[3] || m_dockNew[4])) {
         const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth };
-        ImGuiWindow* problems = ImGui::FindWindowByID(ImHashStr(kProblems));
-        if (!problems || problems->DockId == 0) problems = ImGui::FindWindowByID(ImHashStr(kOutput));
+        const gui::Id problems = problemsDock();
         for (int i = 0; i < 5; ++i) {
             if (!m_dockNew[i]) continue;
-            ImGuiWindow* w = ImGui::FindWindowByID(ImHashStr(ids[i]));
-            if (!w) continue; // not drawn yet: its view hasn't been up
+            gui::dock::Window w;
+            if (!gui::dock::window(gui::hash(ids[i]), w)) continue; // not drawn yet: its view hasn't been up
             m_dockNew[i] = false;
-            if (w && w->DockId == 0 && problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
+            if (w.dockId == 0 && problems != 0) gui::dock::put(w.name, problems);
         }
     }
     // A module's panel that opens later (a demo's Scripts window, a panel
     // a key brings up) and was never placed before: in with Problems, not
     // floating over the scene tree or the game (task 158).
     if (m_openFrames >= 3) {
-        ImGuiWindow* problems = ImGui::FindWindowByID(ImHashStr(kProblems));
-        if (!problems || problems->DockId == 0) problems = ImGui::FindWindowByID(ImHashStr(kOutput));
-        const ImGuiWindowFlags notPanel = ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_ChildWindow;
-        for (ImGuiWindow* w : GImGui->Windows) {
-            if (!m_seenWindows.insert(w->ID).second) continue; // looked at once, the first frame it was there
+        const gui::Id problems = problemsDock();
+        const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking | gui::WindowFlags::ChildWindow;
+        gui::dock::Window w;
+        for (int wi = 0; gui::dock::windowAt(wi, w); ++wi) {
+            if (!m_seenWindows.insert(w.id).second) continue; // looked at once, the first frame it was there
             // Floating, even where an earlier run left it (imgui.ini): once a run, so it can be pulled out again.
-            if (w->DockId != 0 || (w->Flags & notPanel) || w->Name[0] == '#' || std::strcmp(w->Name, "Debug##Default") == 0 ||
-                std::strncmp(w->Name, "WindowOverViewport", 18) == 0 || std::strstr(w->Name, kSideBar) || std::strstr(w->Name, kInspector) ||
-                std::strstr(w->Name, kProblems) || std::strstr(w->Name, kOutput) || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) ||
-                std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook) || std::strstr(w->Name, kDemo) ||
-                std::strstr(w->Name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
-                std::strstr(w->Name, kDependencies) || std::strstr(w->Name, kWfc) || std::strstr(w->Name, kVoxels) ||
-                std::strstr(w->Name, kEvents) || std::strstr(w->Name, kKit)) // the middle's tools (EditorViews.cpp)
+            if (w.dockId != 0 || (w.flags & notPanel) || w.name[0] == '#' || std::strcmp(w.name, "Debug##Default") == 0 ||
+                std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, kSideBar) || std::strstr(w.name, kInspector) ||
+                std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
+                std::strstr(w.name, kClips) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
+                std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
+                std::strstr(w.name, kDependencies) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
+                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit)) // the middle's tools (EditorViews.cpp)
                 continue;
-            if (problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
+            if (problems != 0) gui::dock::put(w.name, problems);
         }
     }
     if (m_openFrames < 3) ++m_openFrames;
@@ -1088,7 +1088,7 @@ void EditorModule::renderUi() {
     }
     palette(items);
     if (!m_focusWindow.empty()) {
-        ImGui::SetWindowFocus(m_focusWindow.c_str());
+        gui::setWindowFocus(m_focusWindow.c_str());
         m_focusWindow.clear();
     }
     // The frame rate readout over the game's picture, not over the scene tree.
@@ -1150,12 +1150,13 @@ void EditorModule::tipAuditStep() {
     // draws nothing, so its controls would never be seen otherwise.
     if (m_tipAuditStep == views) {
         m_tipAuditWindows.clear();
-        for (ImGuiWindow* w : GImGui->Windows)
-            if (w->DockId != 0 && !(w->Flags & ImGuiWindowFlags_ChildWindow) && w->Name[0] != '#' && !w->DockTabIsVisible)
-                m_tipAuditWindows.emplace_back(w->Name);
+        gui::dock::Window w;
+        for (int i = 0; gui::dock::windowAt(i, w); ++i)
+            if (w.dockId != 0 && !(w.flags & gui::WindowFlags::ChildWindow) && w.name[0] != '#' && !w.dockTabVisible)
+                m_tipAuditWindows.emplace_back(w.name);
     }
     if (const size_t i = size_t(m_tipAuditStep - views); i < m_tipAuditWindows.size()) {
-        ImGui::SetWindowFocus(m_tipAuditWindows[i].c_str());
+        gui::setWindowFocus(m_tipAuditWindows[i].c_str());
         ++m_tipAuditStep;
         return;
     }

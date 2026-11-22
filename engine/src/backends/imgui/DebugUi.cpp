@@ -7,7 +7,8 @@
 #include "kke/EditorUi.h"
 #include "kke/Window.h"
 #include "kke/VulkanDevice.h"
-#include "VulkanCheck.h"
+#include "../../VulkanCheck.h"
+#include "ImGuiTypes.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -232,9 +233,9 @@ void DebugUi::drawFps() {
     case FpsCounter::Band::Fair: colour = lin(0.98f, 0.75f, 0.14f, 1.0f); break; // amber
     default: colour = lin(0.97f, 0.44f, 0.44f, 1.0f); break;                      // red
     }
-    ImFont* big = ui::font(ui::Font::Big);
-    ImFont* small = ui::font(ui::Font::Heading);
-    ImFont* text = ui::font(ui::Font::Ui);
+    ImFont* big = gui::imFont(ui::font(ui::Font::Big));
+    ImFont* small = gui::imFont(ui::font(ui::Font::Heading));
+    ImFont* text = gui::imFont(ui::font(ui::Font::Ui));
     const std::string number = m_fps.fps() > 0.0f ? m_fps.fpsText() : "--";
     // Each font at the size it was loaded for (ImGui 1.92+ fonts have no size of their own).
     const float bigSize = big->LegacySize, smallSize = small->LegacySize, textSize = text->LegacySize;

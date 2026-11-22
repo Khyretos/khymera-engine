@@ -181,7 +181,7 @@ add_executable(kke_tests
     test_ldtk_map.cpp
     test_aseprite_file.cpp
     test_rigid_world_2d.cpp
-    test_editor_ui.cpp
+    ${CMAKE_SOURCE_DIR}/engine/src/backends/imgui/test_editor_ui.cpp # the ImGui backend's own test: fonts, theme, ui::line
     test_editor_edits.cpp
     test_editor_shell.cpp
     test_editor_hints.cpp

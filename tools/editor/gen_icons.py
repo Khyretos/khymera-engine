@@ -28,7 +28,7 @@ from fontTools.ttLib import TTFont
 PUA = (0xE000, 0xF8FF)
 
 # (first, last, prefix) of the Nerd Fonts blocks the editor loads. Keep in
-# sync with kNerdRanges in engine/src/EditorUi.cpp.
+# sync with kNerdRanges in engine/src/backends/imgui/EditorUi.cpp.
 NERD_BLOCKS = [
     (0xE0A0, 0xE0D7, "pl-"),       # powerline
     (0xE300, 0xE3E3, "weather-"),  # weather

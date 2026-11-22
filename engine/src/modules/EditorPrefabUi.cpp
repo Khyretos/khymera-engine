@@ -18,9 +18,8 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
-#include <ImGuizmo.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -109,8 +108,8 @@ bool EditorModule::gizmoPrefabPart(uint32_t instance, GizmoTarget& out) {
     if (index < 0) return false;
     const glm::mat4 at = models->transform(instance);
     out.matrix = prefab::partWorld(at, p->parts[size_t(index)]);
-    out.allowed = ImGuizmo::TRANSLATE | ImGuizmo::ROTATE;
-    out.fallback = ImGuizmo::TRANSLATE;
+    out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+    out.fallback = gui::gizmo::Translate;
     out.label = *name + ": move " + m_prefabPart;
     const std::string prefabName = *name, part = m_prefabPart;
     out.set = [this, instance, prefabName, part](const glm::mat4& world) {
@@ -145,7 +144,7 @@ bool EditorModule::gizmoPrefabPart(uint32_t instance, GizmoTarget& out) {
 
 // ---------------------------------------------------------------- markers in the scene view
 
-void EditorModule::prefabOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::prefabOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_hasSelection || m_selected.kind != Kind::Model) return;
     auto* scripts = m_app->getModule<ScriptModule>();
     auto* models = m_app->getModule<ModelModule>();
@@ -154,7 +153,7 @@ void EditorModule::prefabOverlay(ImDrawList* dl, const glm::mat4& viewProj, cons
     const prefab::Prefab* p = scripts->prefabs().get(*name);
     if (!p) return;
     const glm::mat4 at = models->transform(m_selected.id);
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     for (const prefab::Part& part : p->parts) {
         const glm::mat4 world = prefab::partWorld(at, part);
         glm::vec2 c;
@@ -162,15 +161,15 @@ void EditorModule::prefabOverlay(ImDrawList* dl, const glm::mat4& viewProj, cons
         const bool picked = part.name == m_prefabPart && m_prefabPartOf == m_selected.id;
         const uint32_t col = ui::colour(kindColour(part.kind), picked ? 1.0f : 0.85f);
         const float r = picked ? fs * 0.45f : fs * 0.32f;
-        dl->AddCircleFilled(ImVec2(c.x, c.y), r, ui::srgb(0.03f, 0.02f, 0.06f, 0.75f));
-        dl->AddCircle(ImVec2(c.x, c.y), r, col, 0, picked ? 2.5f : 1.5f);
+        dl.addCircleFilled(glm::vec2(c.x, c.y), r, ui::srgb(0.03f, 0.02f, 0.06f, 0.75f));
+        dl.addCircle(glm::vec2(c.x, c.y), r, col, 0, picked ? 2.5f : 1.5f);
         // A socket or origin shows which way it points (its forward, +z).
         if (part.kind == prefab::PartKind::Socket || part.kind == prefab::PartKind::Origin) {
             glm::vec2 tip;
             if (editor::projectPoint(viewProj, rect, glm::vec3(world[3]) + glm::normalize(glm::vec3(world[2]) + glm::vec3(1e-6f)) * 0.25f, tip))
-                dl->AddLine(ImVec2(c.x, c.y), ImVec2(tip.x, tip.y), col, 2.0f);
+                dl.addLine(glm::vec2(c.x, c.y), glm::vec2(tip.x, tip.y), col, 2.0f);
         }
-        dl->AddText(ImVec2(c.x + r + 3.0f, c.y - fs * 0.5f), col, part.name.c_str());
+        dl.addText(glm::vec2(c.x + r + 3.0f, c.y - fs * 0.5f), col, part.name.c_str());
     }
 }
 
@@ -184,9 +183,9 @@ void EditorModule::prefabInspector(const Item& item) {
         m_prefabPart.clear();
         m_prefabPartOf = item.id;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const std::string* namePtr = scripts->prefabOf(item.id);
-    ImGui::Spacing();
+    gui::spacing();
     if (!namePtr) {
         ui::heading(nf::CodSymbolStructure, "Prefab");
         ui::explain("Prefab", "A model with parts that come with it everywhere: lights, effects, sounds, other models, and named points "
@@ -196,7 +195,7 @@ void EditorModule::prefabInspector(const Item& item) {
             std::string msg;
             makePrefabFrom(item.id, &msg);
             m_status = msg;
-            m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+            m_statusUntil = float(gui::time()) + 6.0f;
         }
         return;
     }
@@ -208,12 +207,12 @@ void EditorModule::prefabInspector(const Item& item) {
     ui::heading(nf::CodSymbolStructure, ("Prefab: " + prefabName + (dirty ? "  (not saved)" : "")).c_str());
     ui::explain("Prefab", "This model is a copy of a prefab: its parts below come with every copy. A change here changes the prefab, so "
                           "every copy follows at once; Save (Ctrl+S) writes the file.");
-    ImGui::TextDisabled("%zu cop%s in the scene, %s", scripts->prefabCopies(prefabName), scripts->prefabCopies(prefabName) == 1 ? "y" : "ies",
+    gui::textDisabled("%zu cop%s in the scene, %s", scripts->prefabCopies(prefabName), scripts->prefabCopies(prefabName) == 1 ? "y" : "ies",
                         lib.fileOf(prefabName).filename().string().c_str());
     ui::tip(lib.fileOf(prefabName).string().c_str());
-    ImGui::TextDisabled("Model");
-    ImGui::SameLine(fs * 5.0f);
-    ImGui::TextWrapped("%s", p->model.c_str());
+    gui::textDisabled("Model");
+    gui::sameLine(fs * 5.0f);
+    gui::textWrapped("%s", p->model.c_str());
 
     // One change to the prefab: kept with one undo step, the copies follow.
     auto change = [this, scripts, prefabName](const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what, bool remake) {
@@ -238,28 +237,28 @@ void EditorModule::prefabInspector(const Item& item) {
     };
 
     // The parts: a row each (pick it: the gizmo moves it), the picked one's settings under the list.
-    ImGui::Spacing();
-    ImGui::TextDisabled("Parts");
+    gui::spacing();
+    gui::textDisabled("Parts");
     ui::explain("Parts", "Click a part to move it with the gizmo in the scene view (the whole copy again: click it once more). "
                          "Every part is drawn there as a ring with its name.");
-    if (p->parts.empty()) ImGui::TextDisabled("None yet: add one below.");
+    if (p->parts.empty()) gui::textDisabled("None yet: add one below.");
     int remove = -1;
     for (size_t i = 0; i < p->parts.size(); ++i) {
         const prefab::Part& part = p->parts[i];
-        ImGui::PushID(int(i));
+        gui::pushId(int(i));
         ui::icon(kindIcon(part.kind), ui::colour(kindColour(part.kind)));
-        ImGui::SameLine();
+        gui::sameLine();
         const bool picked = m_prefabPart == part.name;
         char label[160];
         std::snprintf(label, sizeof label, "%s  (%s%s%s)", part.name.c_str(), prefab::kindName(part.kind), part.asset.empty() ? "" : ": ", part.asset.c_str());
-        if (ImGui::Selectable(label, picked, 0, ImVec2(ImGui::GetContentRegionAvail().x - fs * 1.8f, 0.0f))) {
+        if (gui::selectable(label, picked, 0, glm::vec2(gui::contentRegionAvail().x - fs * 1.8f, 0.0f))) {
             m_prefabPart = picked ? std::string() : part.name;
             if (!m_prefabPart.empty()) m_interShape.clear(); // one thing on the gizmo
         }
         ui::explain(part.name.c_str(), kindWhy(part.kind));
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::iconButton(nf::CodTrash, "del", "Take this part out of the prefab (every copy).")) remove = int(i);
-        ImGui::PopID();
+        gui::popId();
     }
     if (remove >= 0) {
         prefab::Prefab next = *p;
@@ -273,46 +272,46 @@ void EditorModule::prefabInspector(const Item& item) {
     // The picked part's settings.
     if (const int index = p->find(m_prefabPart); index >= 0) {
         const prefab::Part& part = p->parts[size_t(index)];
-        ImGui::Spacing();
-        ImGui::SeparatorText(part.name.c_str());
+        gui::spacing();
+        gui::separatorText(part.name.c_str());
         prefab::Part edit = part;
         bool placed = false, remade = false;
-        ImGui::SetNextItemWidth(-1.0f);
-        placed |= ImGui::DragFloat3("##pos", &edit.position.x, 0.01f, -100.0f, 100.0f, "%.2f m");
+        gui::setNextItemWidth(-1.0f);
+        placed |= gui::dragFloat3("##pos", &edit.position.x, 0.01f, -100.0f, 100.0f, "%.2f m");
         ui::explain("Place", "Where the part is, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.");
-        ImGui::SetNextItemWidth(-1.0f);
-        placed |= ImGui::DragFloat3("##rot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
+        gui::setNextItemWidth(-1.0f);
+        placed |= gui::dragFloat3("##rot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
         ui::explain("Turn", "Pitch, yaw and roll in degrees: which way a socket or origin points (its forward is +z).");
         char buf[256];
         switch (part.kind) {
         case prefab::PartKind::Light:
-            remade |= ImGui::ColorEdit3("Colour", &edit.color.x, ImGuiColorEditFlags_Float);
-            remade |= ImGui::DragFloat("Intensity", &edit.intensity, 0.05f, 0.0f, 100.0f);
-            remade |= ImGui::DragFloat("Range", &edit.range, 0.05f, 0.1f, 100.0f, "%.1f m");
-            remade |= ImGui::Checkbox("Shadows", &edit.shadows);
+            remade |= gui::colorEdit3("Colour", &edit.color.x, gui::ColorEditFlags::Float);
+            remade |= gui::dragFloat("Intensity", &edit.intensity, 0.05f, 0.0f, 100.0f);
+            remade |= gui::dragFloat("Range", &edit.range, 0.05f, 0.1f, 100.0f, "%.1f m");
+            remade |= gui::checkbox("Shadows", &edit.shadows);
             ui::explain("Shadows", "The light casts shadows (costs a shadow map per light; most small lamps look fine without).");
             break;
         case prefab::PartKind::Effect:
         case prefab::PartKind::Sound:
         case prefab::PartKind::Model:
             std::snprintf(buf, sizeof buf, "%s", edit.asset.c_str());
-            ImGui::SetNextItemWidth(-fs * 4.0f);
-            if (ImGui::InputText(part.kind == prefab::PartKind::Effect ? "Effect" : part.kind == prefab::PartKind::Sound ? "Sound" : "Model", buf,
-                                 sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue)) {
+            gui::setNextItemWidth(-fs * 4.0f);
+            if (gui::inputText(part.kind == prefab::PartKind::Effect ? "Effect" : part.kind == prefab::PartKind::Sound ? "Sound" : "Model", buf,
+                                 sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
                 edit.asset = buf;
                 remade = true;
             }
             ui::explain("What", part.kind == prefab::PartKind::Effect ? "The effect's name, as fx.start takes it (fx.names() lists them). Enter applies."
                                 : part.kind == prefab::PartKind::Sound  ? "A sound event of the sound library (assets/sounds/sound_events.yaml). Enter applies."
                                                                          : "A model as models.load takes it: pack/model or a path in the game's folder. Enter applies.");
-            if (part.kind != prefab::PartKind::Sound) remade |= ImGui::DragFloat("Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
-            else remade |= ImGui::DragFloat("Volume", &edit.volume, 0.01f, 0.0f, 4.0f);
+            if (part.kind != prefab::PartKind::Sound) remade |= gui::dragFloat("Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
+            else remade |= gui::dragFloat("Volume", &edit.volume, 0.01f, 0.0f, 4.0f);
             break;
         default: break;
         }
         std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
-        ImGui::SetNextItemWidth(-fs * 4.0f);
-        if (ImGui::InputText("Name", buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue) && *buf && p->find(buf) < 0) {
+        gui::setNextItemWidth(-fs * 4.0f);
+        if (gui::inputText("Name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && p->find(buf) < 0) {
             edit.name = buf;
             m_prefabPart = edit.name;
             remade = true;
@@ -321,7 +320,7 @@ void EditorModule::prefabInspector(const Item& item) {
         if (placed || remade) {
             prefab::Prefab next = *p;
             next.parts[size_t(index)] = edit;
-            if (ImGui::IsAnyItemActive()) { // still dragging or typing: live, the undo step when it ends
+            if (gui::isAnyItemActive()) { // still dragging or typing: live, the undo step when it ends
                 if (!g_pendingEdit.active) g_pendingEdit = { true, *p, "edit " + edit.name };
                 lib.put(next);
                 remade ? scripts->prefabChanged(prefabName) : scripts->prefabPlacesChanged(prefabName);
@@ -332,7 +331,7 @@ void EditorModule::prefabInspector(const Item& item) {
             }
         }
     }
-    if (g_pendingEdit.active && !ImGui::IsAnyItemActive()) { // the drag ended: one undo step for all of it
+    if (g_pendingEdit.active && !gui::isAnyItemActive()) { // the drag ended: one undo step for all of it
         if (const prefab::Prefab* now = lib.get(prefabName)) change(g_pendingEdit.before, *now, g_pendingEdit.what, true);
         g_pendingEdit.active = false;
         p = lib.get(prefabName);
@@ -340,13 +339,13 @@ void EditorModule::prefabInspector(const Item& item) {
     }
 
     // Add a part (at the model's middle, picked so the gizmo can place it).
-    ImGui::Spacing();
-    ImGui::TextDisabled("Add");
+    gui::spacing();
+    gui::textDisabled("Add");
     ui::explain("Add", "A new part at the model's middle, picked, so the gizmo puts it where it belongs.");
     static constexpr prefab::PartKind kAdd[] = { prefab::PartKind::Light, prefab::PartKind::Origin, prefab::PartKind::Socket,
                                                  prefab::PartKind::Effect, prefab::PartKind::Sound, prefab::PartKind::Model };
     for (size_t i = 0; i < std::size(kAdd); ++i) {
-        if (i % 3 != 0) ImGui::SameLine();
+        if (i % 3 != 0) gui::sameLine();
         std::string label = prefab::kindName(kAdd[i]);
         label[0] = char(std::toupper(static_cast<unsigned char>(label[0])));
         if (ui::button(kindIcon(kAdd[i]), label.c_str(), kindWhy(kAdd[i]))) {
@@ -370,15 +369,15 @@ void EditorModule::prefabInspector(const Item& item) {
             p = lib.get(prefabName);
         }
     }
-    ImGui::Spacing();
-    ImGui::BeginDisabled(!dirty);
+    gui::spacing();
+    gui::beginDisabled(!dirty);
     if (ui::button(nf::CodSave, "Save prefab", "Write this prefab's file now (Ctrl+S saves it too, with the rest).")) {
         std::string msg;
         savePrefab(prefabName, &msg);
         m_status = msg;
-        m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+        m_statusUntil = float(gui::time()) + 5.0f;
     }
-    ImGui::EndDisabled();
+    gui::endDisabled();
 }
 
 // ---------------------------------------------------------------- make, save
@@ -447,11 +446,11 @@ void EditorModule::prefabAssets() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
     prefab::Library& lib = scripts->prefabs();
-    if (ImGui::GetFrameCount() % 60 == 0) lib.refresh(); // a file added outside the editor shows within a second
+    if (gui::frameCount() % 60 == 0) lib.refresh(); // a file added outside the editor shows within a second
     const std::string filter = lower(m_assetFilter);
     ui::icon(nf::CodSymbolStructure, ui::colour(ui::Colour::Magenta));
-    ImGui::SameLine();
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Magenta)), "Prefabs");
+    gui::sameLine();
+    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Magenta)), "Prefabs");
     ui::explain("Prefabs", "The game's prefabs (prefabs/*.prefab.json): a model with its lights, effects, sounds and named points. Drag one into "
                            "the scene view; every copy follows the prefab. Make one from any model's inspector.");
     const std::vector<std::string> names = lib.names();
@@ -462,22 +461,22 @@ void EditorModule::prefabAssets() {
         const std::string q = "prefab:" + n;
         char label[200];
         std::snprintf(label, sizeof label, "  %s  (%zu part%s)", n.c_str(), p ? p->parts.size() : size_t(0), p && p->parts.size() == 1 ? "" : "s");
-        if (ImGui::Selectable(label, m_assetPicked == q)) m_assetPicked = q;
-        if (ImGui::BeginDragDropSource()) {
-            ImGui::SetDragDropPayload(kAssetPayload, q.data(), q.size());
-            ImGui::Text("Place prefab %s", n.c_str());
-            ImGui::TextDisabled("Let go over the scene view");
-            ImGui::EndDragDropSource();
+        if (gui::selectable(label, m_assetPicked == q)) m_assetPicked = q;
+        if (gui::beginDragDropSource()) {
+            gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
+            gui::text("Place prefab %s", n.c_str());
+            gui::textDisabled("Let go over the scene view");
+            gui::endDragDropSource();
         }
         if (p) ui::explain(n.c_str(), (p->model + (p->about.empty() ? "" : ". " + p->about) + ". Drag it into the scene view, or pick it and press Place. "
                                        "Lua: prefab.spawn(\"" + n + "\", {pos = ...}).").c_str());
         ++shown;
     }
-    if (names.empty()) ImGui::TextDisabled("  None yet: pick a model, Inspector > Make prefab.");
-    else if (shown == 0) ImGui::TextDisabled("  None match the filter.");
+    if (names.empty()) gui::textDisabled("  None yet: pick a model, Inspector > Make prefab.");
+    else if (shown == 0) gui::textDisabled("  None match the filter.");
     for (const auto& [file, why] : lib.problems())
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "  %s: %s", file.c_str(), why.c_str());
-    ImGui::Separator();
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "  %s: %s", file.c_str(), why.c_str());
+    gui::separator();
 }
 
 } // namespace kke

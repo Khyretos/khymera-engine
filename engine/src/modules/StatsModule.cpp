@@ -4,13 +4,13 @@
 #include "kke/Profiler.h"
 #include "kke/ShadingRate.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <algorithm>
 #include <cstdio>
 #include <numeric>
 #include <string>
 #include <vector>
-#include "../ui/ImGuiPlacement.h"
+#include "../ui/ToolPlacement.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
@@ -41,7 +41,7 @@ void StatsModule::update(const UpdateContext& ctx) {
 namespace {
 void plotWithStats(const char* label, const std::deque<float>& samples, const char* unit, const char* tip) {
     if (samples.empty()) {
-        ImGui::Text("%s: (no data yet)", label);
+        gui::text("%s: (no data yet)", label);
         return;
     }
 
@@ -49,9 +49,9 @@ void plotWithStats(const char* label, const std::deque<float>& samples, const ch
     float avg = std::accumulate(flat.begin(), flat.end(), 0.0f) / static_cast<float>(flat.size());
     float maxV = *std::max_element(flat.begin(), flat.end());
 
-    ImGui::Text("%s: %.2f %s (avg)  %.2f %s (max)", label, static_cast<double>(avg), unit, static_cast<double>(maxV), unit);
-    ImGui::PlotLines(("##" + std::string(label)).c_str(), flat.data(), static_cast<int>(flat.size()),
-                      0, nullptr, 0.0f, maxV * 1.2f, ImVec2(280, 50));
+    gui::text("%s: %.2f %s (avg)  %.2f %s (max)", label, static_cast<double>(avg), unit, static_cast<double>(maxV), unit);
+    gui::plotLines(("##" + std::string(label)).c_str(), flat.data(), static_cast<int>(flat.size()),
+                      0, nullptr, 0.0f, maxV * 1.2f, glm::vec2(280, 50));
     kke::ui::tip(tip);
 }
 } // namespace
@@ -60,16 +60,16 @@ void plotWithStats(const char* label, const std::deque<float>& samples, const ch
 void StatsModule::shadingRateUi() {
     Renderer& r = m_app->renderer();
     if (m_app->glTier() || !r.shadingRateAvailable()) return;
-    ImGui::Separator();
+    gui::separator();
     const ShadingRateParams p = r.shadingRate();
-    ImGui::Text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), static_cast<double>(p.strength));
+    gui::text("Variable-rate shading: %s, strength %.2f", shadingRateModeName(p.mode), static_cast<double>(p.strength));
     bool tiles = r.shadingRateTiles();
-    if (ImGui::Checkbox("Show shading tiles", &tiles)) r.setShadingRateTiles(tiles);
+    if (gui::checkbox("Show shading tiles", &tiles)) r.setShadingRateTiles(tiles);
     ui::tip("Over the picture: yellow tiles shade once per 2 pixels, orange per 2x2, red per 4x4 or more. Two frames late.");
     r.setShadingRateStatsForPanel(true); // the share below; off again when the panel closes (update())
     const Renderer::ShadingRateStats& st = r.shadingRateStats();
     if (p.mode == ShadingRateMode::Off || !st.valid) return;
-    ImGui::Text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", static_cast<double>(st.shaded * 100.0f), static_cast<double>(st.full * 100.0f), static_cast<double>(st.half * 100.0f),
+    gui::text("Shading work left: %.0f%%  (tiles: %.0f%% full, %.0f%% 2x, %.0f%% 4x)", static_cast<double>(st.shaded * 100.0f), static_cast<double>(st.full * 100.0f), static_cast<double>(st.half * 100.0f),
                 static_cast<double>(st.quarter * 100.0f));
 }
 
@@ -80,12 +80,12 @@ void StatsModule::renderUiOverlay() {
     if (!r.shadingRateAvailable() || !r.shadingRateTiles() || r.shadingRate().mode == ShadingRateMode::Off) return;
     const Renderer::ShadingRateStats& st = r.shadingRateStats();
     if (!st.valid || st.tiles.width == 0) return;
-    const ImVec2 display = ImGui::GetIO().DisplaySize;
+    const glm::vec2 display = gui::displaySize();
     const VkExtent2D render = r.renderExtent();
     if (render.width == 0 || render.height == 0) return;
     const float sx = display.x / float(render.width), sy = display.y / float(render.height);
-    ImDrawList* dl = ImGui::GetBackgroundDrawList();
-    auto colour = [](uint8_t rate) -> ImU32 {
+    gui::DrawList dl = gui::backgroundDrawList();
+    auto colour = [](uint8_t rate) -> uint32_t {
         const uint32_t bits = shadingrate::log2Width(rate) + shadingrate::log2Height(rate);
         return bits == 0 ? 0u : bits == 1 ? kke::ui::rgba(255, 230, 0, 70) : bits == 2 ? kke::ui::rgba(255, 140, 0, 80) : kke::ui::rgba(255, 30, 30, 90);
     };
@@ -96,55 +96,55 @@ void StatsModule::renderUiOverlay() {
             const uint8_t rate = st.rates[size_t(y) * st.tiles.width + x];
             uint32_t end = x + 1;
             while (end < st.tiles.width && st.rates[size_t(y) * st.tiles.width + end] == rate) ++end;
-            if (const ImU32 c = colour(rate))
-                dl->AddRectFilled(ImVec2(float(x * st.texel.width) * sx, float(y * st.texel.height) * sy),
-                                  ImVec2(float(end * st.texel.width) * sx, float((y + 1) * st.texel.height) * sy), c);
+            if (const uint32_t c = colour(rate))
+                dl.addRectFilled(glm::vec2(float(x * st.texel.width) * sx, float(y * st.texel.height) * sy),
+                                  glm::vec2(float(end * st.texel.width) * sx, float((y + 1) * st.texel.height) * sy), c);
             x = end;
         }
     }
 }
 
 void StatsModule::renderUi() {
-    placeNextDebugWindow(ImVec2(10, 10), ImVec2(320, 0));
-    ImGui::Begin(ui::title(fa::Gauge, "Performance").c_str());
+    placeNextDebugWindow(glm::vec2(10, 10), glm::vec2(320, 0));
+    gui::begin(ui::title(fa::Gauge, "Performance").c_str());
 
     float fps = m_lastDt > 0.0f ? 1.0f / m_lastDt : 0.0f;
-    ImGui::Text("FPS: %.1f", static_cast<double>(fps));
-    ImGui::Separator();
+    gui::text("FPS: %.1f", static_cast<double>(fps));
+    gui::separator();
 
     plotWithStats("CPU frame time", m_cpuFrameTimesMs, "ms",
                   "How long each of the last frames took on the CPU, newest on the right. Flat under 16.7 ms holds 60 fps; a spike is one slow frame (a hitch).");
-    ImGui::Spacing();
+    gui::spacing();
     plotWithStats("GPU frame time", m_gpuFrameTimesMs, "ms",
                   "How long the graphics card took to draw each of the last frames, newest on the right. Above the CPU line: the picture is what holds the frame rate back.");
 
     // Where the CPU time goes: every module's calls, timed by Application
     // every frame (kke/Profiler.h), and a capture of them for Perfetto.
     Profiler& profiler = Profiler::get();
-    ImGui::Separator();
-    ImGui::Text("Modules, CPU (avg / worst of %d frames)", Profiler::kWindow);
+    gui::separator();
+    gui::text("Modules, CPU (avg / worst of %d frames)", Profiler::kWindow);
     const double frameMs = std::max(0.001, profiler.averageFrameMs());
     for (const Profiler::ModuleStat& s : profiler.moduleStats(8)) {
         if (s.avgMs < 0.005) break;
         char label[64];
         std::snprintf(label, sizeof(label), "%.2f / %.2f ms", s.avgMs, s.maxMs);
-        ImGui::ProgressBar(static_cast<float>(std::min(1.0, s.avgMs / frameMs)), ImVec2(120, 0), label);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(s.name.c_str());
+        gui::progressBar(static_cast<float>(std::min(1.0, s.avgMs / frameMs)), glm::vec2(120, 0), label);
+        gui::sameLine();
+        gui::textUnformatted(s.name.c_str());
     }
     // Where the GPU time goes: each engine pass and each module's draw calls, timed on the GPU.
     const std::vector<Profiler::ModuleStat> gpu = profiler.gpuStats(8);
     if (!gpu.empty()) {
-        ImGui::Separator();
-        ImGui::Text("Passes, GPU (avg / worst of %d frames)", Profiler::kWindow);
+        gui::separator();
+        gui::text("Passes, GPU (avg / worst of %d frames)", Profiler::kWindow);
         const double gpuFrame = std::max(0.001, static_cast<double>(m_app->glTier() ? 0.0f : m_app->renderer().lastGpuFrameTimeMs()));
         for (const Profiler::ModuleStat& s : gpu) {
             if (s.avgMs < 0.005) break;
             char label[64];
             std::snprintf(label, sizeof(label), "%.2f / %.2f ms", s.avgMs, s.maxMs);
-            ImGui::ProgressBar(static_cast<float>(std::min(1.0, s.avgMs / gpuFrame)), ImVec2(120, 0), label);
-            ImGui::SameLine();
-            ImGui::TextUnformatted(s.name.size() > 5 ? s.name.c_str() + 5 : s.name.c_str()); // without "gpu: "
+            gui::progressBar(static_cast<float>(std::min(1.0, s.avgMs / gpuFrame)), glm::vec2(120, 0), label);
+            gui::sameLine();
+            gui::textUnformatted(s.name.size() > 5 ? s.name.c_str() + 5 : s.name.c_str()); // without "gpu: "
         }
     }
     shadingRateUi();
@@ -152,17 +152,17 @@ void StatsModule::renderUi() {
     m_drawn = true;
     if (alloc::tracking()) {
         const Profiler::AllocationStat frame = profiler.frameAllocations();
-        ImGui::Separator();
-        ImGui::Text("Allocations: %.0f a frame (%.1f KB), worst %llu", frame.avgCount, frame.avgBytes / 1024.0,
+        gui::separator();
+        gui::text("Allocations: %.0f a frame (%.1f KB), worst %llu", frame.avgCount, frame.avgBytes / 1024.0,
                     static_cast<unsigned long long>(frame.maxCount));
         for (const Profiler::AllocationStat& a : profiler.moduleAllocations(5)) {
             if (a.avgCount < 0.5) break;
-            ImGui::Text("  %6.0f  %8.1f KB  %s", a.avgCount, a.avgBytes / 1024.0, a.name.c_str());
+            gui::text("  %6.0f  %8.1f KB  %s", a.avgCount, a.avgBytes / 1024.0, a.name.c_str());
         }
     }
     const Profiler::CaptureState capture = profiler.captureState();
     if (capture.active) {
-        ImGui::Text("Capturing: %.1f s, %d frames, %zu events", capture.elapsedSeconds, capture.frames, capture.events);
+        gui::text("Capturing: %.1f s, %d frames, %zu events", capture.elapsedSeconds, capture.frames, capture.events);
         if (ui::button(fa::Stop, "Stop and save", "End the capture now and save it (open it in Perfetto or chrome://tracing).")) {
             std::string error;
             if (profiler.stopCapture(&error)) log::get("Profiler")->info("capture saved to {}\n{}", profiler.lastCapturePath(), profiler.lastCaptureSummary());
@@ -177,7 +177,7 @@ void StatsModule::renderUi() {
             if (!profiler.startCapture(options, &error)) log::get("Profiler")->warn("{}", error);
         }
         if (const std::string last = profiler.lastCapturePath(); !last.empty())
-            ImGui::TextWrapped("Saved: %s (open it at ui.perfetto.dev)", last.c_str());
+            gui::textWrapped("Saved: %s (open it at ui.perfetto.dev)", last.c_str());
     }
 
     // Real per-draw-call GPU profiling, when VulkanProfiler is actually
@@ -203,11 +203,11 @@ void StatsModule::renderUi() {
     if (m_frameCount > 3) {
         VulkanDevice::GpuProfilerFrameSummary profilerSummary = m_app->device().queryGpuProfilerFrameSummary();
         if (profilerSummary.valid) {
-            ImGui::Spacing();
-            ImGui::Separator();
-            ImGui::TextColored(ImVec4(0.6f, 0.9f, 1.0f, 1.0f), "VulkanProfiler (VK_LAYER_PROFILER_unified)");
-            ImGui::Text("Frame GPU time: %.2f ms", profilerSummary.frameDurationMs);
-            ImGui::Text("Draw/dispatch/copy commands this frame: %u", profilerSummary.commandCount);
+            gui::spacing();
+            gui::separator();
+            gui::textColored(glm::vec4(0.6f, 0.9f, 1.0f, 1.0f), "VulkanProfiler (VK_LAYER_PROFILER_unified)");
+            gui::text("Frame GPU time: %.2f ms", profilerSummary.frameDurationMs);
+            gui::text("Draw/dispatch/copy commands this frame: %u", profilerSummary.commandCount);
 
             ++m_framesSinceProfilerLog;
             if (m_framesSinceProfilerLog >= kProfilerLogIntervalFrames) {
@@ -219,7 +219,7 @@ void StatsModule::renderUi() {
     }
 #endif
 
-    ImGui::End();
+    gui::end();
 }
 
 } // namespace kke

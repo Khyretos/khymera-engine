@@ -13,7 +13,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,19 +75,19 @@ void EditorModule::hintsBar(const Item& item) {
     f.forward = e && glm::any(glm::notEqual(e->forward, glm::vec3(0.0f)));
     const std::vector<editor::Hint> hints = editor::modelHints(f);
     if (hints.empty()) return;
-    const ImVec4 warn = ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn));
+    const glm::vec4 warn = gui::toVec4(ui::colour(ui::Colour::Warn));
     for (const editor::Hint& h : hints) {
-        ImGui::PushID(h.id.c_str());
+        gui::pushId(h.id.c_str());
         ui::icon(nf::CodLightbulb, ui::colour(ui::Colour::Warn));
-        ImGui::SameLine();
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(warn, "%s", h.text.c_str());
-        ImGui::PopTextWrapPos();
+        gui::sameLine();
+        gui::pushTextWrapPos(0.0f);
+        gui::textColored(warn, "%s", h.text.c_str());
+        gui::popTextWrapPos();
         if (ui::button(nf::CodAdd, h.action.c_str(), "Adds it to this asset's entry in interactions.json, for every copy (Ctrl+Z takes it back). Save keeps it."))
             runHint(h.id);
-        ImGui::PopID();
+        gui::popId();
     }
-    ImGui::Separator();
+    gui::separator();
 }
 
 std::optional<uint32_t> EditorModule::findCharacter(bool player) {

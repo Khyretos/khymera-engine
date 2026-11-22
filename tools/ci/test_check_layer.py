@@ -29,6 +29,10 @@ class CheckLayer(unittest.TestCase):
         self.assertEqual(libs_of("#include <glm/glm.hpp>"), [])
         self.assertEqual(libs_of("#include <vector>"), [])
 
+    def test_imgui_stays_in_its_backend(self):
+        self.assertIn("engine/src/backends/imgui/", check_layer.PINS["imgui"])
+        self.assertEqual(check_layer.pinned(), [])
+
     def test_the_allowlist_matches_the_tree(self):
         self.assertEqual(check_layer.main([]), 0)
 

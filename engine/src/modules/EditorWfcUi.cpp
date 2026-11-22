@@ -19,7 +19,7 @@
 #include "kke/WfcRecipe.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -117,11 +117,11 @@ void drawGrid(WfcViewState& v) {
     const wfc::Topology& g = s.topology();
     const bool hex = g.grid() == wfc::Grid::Hex;
     const int w = g.width(), h = g.height();
-    const float avail = std::max(120.0f, ImGui::GetContentRegionAvail().x - 4.0f);
+    const float avail = std::max(120.0f, gui::contentRegionAvail().x - 4.0f);
     const float across = static_cast<float>(w) + (hex ? static_cast<float>(h) * 0.5f : 0.0f);
     const float cell = std::clamp(avail / std::max(1.0f, across), 6.0f, 40.0f);
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const glm::vec2 origin = gui::cursorScreenPos();
+    gui::DrawList dl = gui::windowDrawList();
     const int tiles = std::max(1, s.rules().tileCount());
     const auto* tileSet = v.built ? v.built->tiles.get() : nullptr;
     int hovered = -1;
@@ -131,32 +131,32 @@ void drawGrid(WfcViewState& v) {
             if (!g.active(c)) continue;
             const float ox = origin.x + (static_cast<float>(x) + (hex ? static_cast<float>(h - 1 - y) * 0.5f : 0.0f)) * cell;
             const float oy = origin.y + static_cast<float>(y) * cell;
-            const ImVec2 a(ox + 1, oy + 1), b(ox + cell - 1, oy + cell - 1);
+            const glm::vec2 a(ox + 1, oy + 1), b(ox + cell - 1, oy + cell - 1);
             const int t = s.decided(c);
             if (t >= 0) {
                 const int colourOf = tileSet ? tileSet->variants()[static_cast<size_t>(t)].tile : t;
-                dl->AddRectFilled(a, b, tileColour(colourOf), cell * 0.15f);
+                dl.addRectFilled(a, b, tileColour(colourOf), cell * 0.15f);
                 std::string glyph;
                 if (v.built && !v.built->glyphs.empty()) glyph = v.built->glyphs[static_cast<size_t>(t)].substr(0, 1);
                 else if (v.built && v.built->overlap) glyph = std::string(1, static_cast<char>(v.built->overlap->colourAt(t, 0, 0) & 0xffu));
                 if (cell >= 12.0f && !glyph.empty()) {
-                    const ImVec2 sz = ImGui::CalcTextSize(glyph.c_str());
-                    dl->AddText(ImVec2(ox + (cell - sz.x) * 0.5f, oy + (cell - sz.y) * 0.5f), ui::rgba(20, 20, 24), glyph.c_str());
+                    const glm::vec2 sz = gui::calcTextSize(glyph.c_str());
+                    dl.addText(glm::vec2(ox + (cell - sz.x) * 0.5f, oy + (cell - sz.y) * 0.5f), ui::rgba(20, 20, 24), glyph.c_str());
                 }
             } else {
                 const int n = s.possibleCount(c);
                 const float k = n == 0 ? 0.0f : 0.15f + 0.6f * static_cast<float>(n) / static_cast<float>(tiles);
-                dl->AddRectFilled(a, b, n == 0 ? ui::rgba(200, 40, 40) : ui::srgb(k, k, k + 0.04f), cell * 0.15f);
+                dl.addRectFilled(a, b, n == 0 ? ui::rgba(200, 40, 40) : ui::srgb(k, k, k + 0.04f), cell * 0.15f);
                 if (cell >= 18.0f) {
                     char buf[8];
                     std::snprintf(buf, sizeof buf, "%d", n);
-                    dl->AddText(ImVec2(ox + 3, oy + 2), ui::rgba(235, 235, 240, 160), buf);
+                    dl.addText(glm::vec2(ox + 3, oy + 2), ui::rgba(235, 235, 240, 160), buf);
                 }
             }
-            if (c == v.lastCell) dl->AddRect(a, b, ui::rgba(255, 170, 40), cell * 0.15f, 2.0f);
-            if (ImGui::IsMouseHoveringRect(a, b)) hovered = c;
+            if (c == v.lastCell) dl.addRect(a, b, ui::rgba(255, 170, 40), cell * 0.15f, 2.0f);
+            if (gui::isMouseHoveringRect(a, b)) hovered = c;
         }
-    ImGui::Dummy(ImVec2(across * cell, static_cast<float>(h) * cell + 2.0f));
+    gui::dummy(glm::vec2(across * cell, static_cast<float>(h) * cell + 2.0f));
     if (hovered >= 0) {
         int x = 0, y = 0, z = 0;
         g.coords(hovered, x, y, z);
@@ -168,7 +168,7 @@ void drawGrid(WfcViewState& v) {
                 ++shown;
             }
         if (s.possibleCount(hovered) > shown) can += ", ...";
-        ImGui::SetTooltip("cell (%d, %d%s) - %d left: %s", x + 1, y + 1, g.grid() == wfc::Grid::Cube ? (", " + std::to_string(z + 1)).c_str() : "",
+        gui::setTooltip("cell (%d, %d%s) - %d left: %s", x + 1, y + 1, g.grid() == wfc::Grid::Cube ? (", " + std::to_string(z + 1)).c_str() : "",
                           s.possibleCount(hovered), can.c_str());
     }
 }
@@ -176,56 +176,56 @@ void drawGrid(WfcViewState& v) {
 // The pieces: weight, symmetry and sides, changed on the copy.
 bool tileTable(WfcViewState& v) {
     bool changed = false;
-    if (!ImGui::BeginTable("##wfcTiles", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp)) return false;
-    ImGui::TableSetupColumn("Piece");
-    ImGui::TableSetupColumn("Glyph", ImGuiTableColumnFlags_WidthFixed, 40.0f);
-    ImGui::TableSetupColumn("Weight", ImGuiTableColumnFlags_WidthFixed, 80.0f);
-    ImGui::TableSetupColumn("Symmetry", ImGuiTableColumnFlags_WidthFixed, 100.0f);
-    ImGui::TableSetupColumn("Sides (round: +x, +y, -x, -y ...)");
-    ImGui::TableHeadersRow();
+    if (!gui::beginTable("##wfcTiles", 5, gui::TableFlags::RowBg | gui::TableFlags::BordersInnerH | gui::TableFlags::SizingStretchProp)) return false;
+    gui::tableSetupColumn("Piece");
+    gui::tableSetupColumn("Glyph", gui::TableColumnFlags::WidthFixed, 40.0f);
+    gui::tableSetupColumn("Weight", gui::TableColumnFlags::WidthFixed, 80.0f);
+    gui::tableSetupColumn("Symmetry", gui::TableColumnFlags::WidthFixed, 100.0f);
+    gui::tableSetupColumn("Sides (round: +x, +y, -x, -y ...)");
+    gui::tableHeadersRow();
     static const char* const kSym[] = { "X", "half", "rotate", "rotateflip" };
     for (size_t i = 0; i < v.recipe.tiles.size(); ++i) {
         auto& t = v.recipe.tiles[i];
-        ImGui::PushID(static_cast<int>(i));
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        const ImVec2 p = ImGui::GetCursorScreenPos();
-        const float hgt = ImGui::GetTextLineHeight();
-        ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + hgt, p.y + hgt), tileColour(static_cast<int>(i)), 3.0f);
-        ImGui::Dummy(ImVec2(hgt + 4, hgt));
-        ImGui::SameLine();
-        if (ImGui::Selectable(t.def.name.c_str(), v.tile == static_cast<int>(i))) v.tile = static_cast<int>(i);
+        gui::pushId(static_cast<int>(i));
+        gui::tableNextRow();
+        gui::tableNextColumn();
+        const glm::vec2 p = gui::cursorScreenPos();
+        const float hgt = gui::textLineHeight();
+        gui::windowDrawList().addRectFilled(p, glm::vec2(p.x + hgt, p.y + hgt), tileColour(static_cast<int>(i)), 3.0f);
+        gui::dummy(glm::vec2(hgt + 4, hgt));
+        gui::sameLine();
+        if (gui::selectable(t.def.name.c_str(), v.tile == static_cast<int>(i))) v.tile = static_cast<int>(i);
         ui::tip("Click to pick this piece: the list below shows which pieces may stand next to it.");
-        ImGui::TableNextColumn();
-        ImGui::TextUnformatted(t.glyph.empty() ? t.def.name.substr(0, 1).c_str() : t.glyph.c_str());
-        ImGui::TableNextColumn();
+        gui::tableNextColumn();
+        gui::textUnformatted(t.glyph.empty() ? t.def.name.substr(0, 1).c_str() : t.glyph.c_str());
+        gui::tableNextColumn();
         float w = static_cast<float>(t.def.weight);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::DragFloat("##w", &w, 0.05f, 0.0f, 100.0f, "%.2f")) {
+        gui::setNextItemWidth(-1);
+        if (gui::dragFloat("##w", &w, 0.05f, 0.0f, 100.0f, "%.2f")) {
             t.def.weight = std::max(0.0f, w);
             changed = true;
         }
         ui::tip("How often this piece is chosen against the others: 2 is twice as often as 1, 0 never.");
-        ImGui::TableNextColumn();
+        gui::tableNextColumn();
         int sym = static_cast<int>(t.def.symmetry);
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::Combo("##s", &sym, kSym, 4)) {
+        gui::setNextItemWidth(-1);
+        if (gui::combo("##s", &sym, kSym, 4)) {
             t.def.symmetry = static_cast<wfc::Symmetry>(sym);
             changed = true;
         }
         ui::tip("Which turns of the piece are different pieces: none (looks the same every way), two, four, or all eight with mirrors.");
-        ImGui::TableNextColumn();
+        gui::tableNextColumn();
         char buf[256];
         std::snprintf(buf, sizeof buf, "%s", joined(t.def.sides).c_str());
-        ImGui::SetNextItemWidth(-1);
-        if (ImGui::InputText("##sides", buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue)) {
+        gui::setNextItemWidth(-1);
+        if (gui::inputText("##sides", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
             t.def.sides = split(buf);
             changed = true;
         }
         ui::tip("Its sides' names (north, east, south, west...): two pieces fit where the touching sides have the same name. Enter applies.");
-        ImGui::PopID();
+        gui::popId();
     }
-    ImGui::EndTable();
+    gui::endTable();
     return changed;
 }
 
@@ -235,7 +235,7 @@ void neighbours(const WfcViewState& v) {
     const wfc::TileSet& set = *v.built->tiles;
     const wfc::Rules& r = v.built->problem.rules;
     const int a = set.variantOf(v.tile, 0, false);
-    ImGui::TextDisabled("Next to %s (as drawn, before turning):", set.variantName(a).c_str());
+    gui::textDisabled("Next to %s (as drawn, before turning):", set.variantName(a).c_str());
     for (int d = 0; d < r.dirCount(); ++d) {
         std::string list;
         int n = 0;
@@ -244,7 +244,7 @@ void neighbours(const WfcViewState& v) {
             ++n;
         }
         if (n > 10) list += ", ... (" + std::to_string(n) + ")";
-        ImGui::BulletText("%s: %s", wfc::Topology::dirName(set.grid(), d), n ? list.c_str() : "nothing");
+        gui::bulletText("%s: %s", wfc::Topology::dirName(set.grid(), d), n ? list.c_str() : "nothing");
     }
 }
 
@@ -273,15 +273,15 @@ void EditorModule::wfcPanel() {
     }
     if (!m_showWfc) return;
     const std::string title = std::string(ui::utf8(nf::CodSymbolArray).s) + "  Wave Function Collapse" + editor_windows::kWfc;
-    if (!ImGui::Begin(title.c_str(), &m_showWfc)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showWfc)) {
+        gui::end();
         return;
     }
     WfcViewState& v = wfcView();
     if (kept.empty()) {
-        ImGui::TextWrapped("No Wave Function Collapse here yet: the game's scripts haven't called wfc.solve or wfc.start "
+        gui::textWrapped("No Wave Function Collapse here yet: the game's scripts haven't called wfc.solve or wfc.start "
                            "(docs/WFC.md). The world builder demo (wfc_demo) builds a dungeon and a town block with it.");
-        ImGui::End();
+        gui::end();
         return;
     }
     // Which problem: kept by name, so a script that solves again (a new seed) keeps it picked.
@@ -289,13 +289,13 @@ void EditorModule::wfcPanel() {
     for (size_t i = 0; i < kept.size(); ++i)
         if (kept[i].recipe.name == v.pickedName) pick = static_cast<int>(i);
     if (pick < 0) pick = static_cast<int>(kept.size()) - 1;
-    ImGui::SetNextItemWidth(220.0f);
-    const bool problemsOpen = ImGui::BeginCombo("Problem", kept[static_cast<size_t>(pick)].recipe.name.c_str());
+    gui::setNextItemWidth(220.0f);
+    const bool problemsOpen = gui::beginCombo("Problem", kept[static_cast<size_t>(pick)].recipe.name.c_str());
     ui::tip("Which of the scripts' WFC levels this panel shows (every wfc.run made so far).");
     if (problemsOpen) {
         for (size_t i = 0; i < kept.size(); ++i)
-            if (ImGui::Selectable(kept[i].recipe.name.c_str(), static_cast<int>(i) == pick)) pick = static_cast<int>(i);
-        ImGui::EndCombo();
+            if (gui::selectable(kept[i].recipe.name.c_str(), static_cast<int>(i) == pick)) pick = static_cast<int>(i);
+        gui::endCombo();
     }
     const wfc::Recipe& source = kept[static_cast<size_t>(pick)].recipe;
     // A new problem picked, or the script solved it again (a new seed) while nothing here was changed.
@@ -308,74 +308,74 @@ void EditorModule::wfcPanel() {
         rebuild(v);
     }
     const wfc::Outcome& theirs = kept[static_cast<size_t>(pick)].last;
-    ImGui::SameLine();
-    ImGui::TextDisabled("from %s: %s in %.2f ms, %d backtracks", source.source.c_str(), theirs.status == wfc::Status::Done ? "solved" : "failed",
+    gui::sameLine();
+    gui::textDisabled("from %s: %s in %.2f ms, %d backtracks", source.source.c_str(), theirs.status == wfc::Status::Done ? "solved" : "failed",
                         theirs.stats.ms, theirs.stats.backtracks);
 
     // Seed and how it chooses.
     int seed = static_cast<int>(v.recipe.options.seed & 0x7fffffff);
-    ImGui::SetNextItemWidth(120.0f);
-    if (ImGui::InputInt("Seed", &seed)) {
+    gui::setNextItemWidth(120.0f);
+    if (gui::inputInt("Seed", &seed)) {
         v.recipe.options.seed = static_cast<uint64_t>(std::max(0, seed));
         v.edited = true;
         rebuild(v);
     }
     ui::tip("The same seed makes the same level; - and + try the ones beside it.");
-    ImGui::SameLine();
-    if (ImGui::Button("New seed")) {
+    gui::sameLine();
+    if (gui::button("New seed")) {
         v.recipe.options.seed = splitmix64(v.recipe.options.seed) & 0x7fffffffull;
         v.edited = true;
         rebuild(v);
     }
     ui::tip("A random new seed: another level from the same pieces.");
-    ImGui::SameLine();
+    gui::sameLine();
     static const char* const kPick[] = { "lowest entropy", "fewest left", "scanline" };
     int how = static_cast<int>(v.recipe.options.pick);
-    ImGui::SetNextItemWidth(130.0f);
-    if (ImGui::Combo("Next cell", &how, kPick, 3)) {
+    gui::setNextItemWidth(130.0f);
+    if (gui::combo("Next cell", &how, kPick, 3)) {
         v.recipe.options.pick = static_cast<wfc::Pick>(how);
         v.edited = true;
         rebuild(v);
     }
     ui::tip("Which cell is decided next: the one with the fewest choices weighed (lowest entropy), the fewest left, or row by row.");
-    ImGui::SameLine();
-    if (ImGui::Checkbox("Backtrack", &v.recipe.options.backtrack)) {
+    gui::sameLine();
+    if (gui::checkbox("Backtrack", &v.recipe.options.backtrack)) {
         v.edited = true;
         rebuild(v);
     }
     ui::tip("On: when a cell has no piece left, undo the last choices and try others. Off: start again from the top.");
 
     // Step, play, run, reset.
-    if (ImGui::Button(v.playing ? "Pause" : "Play")) v.playing = !v.playing;
+    if (gui::button(v.playing ? "Pause" : "Play")) v.playing = !v.playing;
     ui::tip("Watch it decide cell by cell, at the speed set on the right; again to pause.");
-    ImGui::SameLine();
-    if (ImGui::Button("Step") && v.solver) {
+    gui::sameLine();
+    if (gui::button("Step") && v.solver) {
         v.playing = false;
         v.solver->step();
     }
     ui::tip("Decide one more cell, and see what it took away from its neighbours.");
-    ImGui::SameLine();
-    if (ImGui::Button("Run to the end") && v.solver) {
+    gui::sameLine();
+    if (gui::button("Run to the end") && v.solver) {
         v.playing = false;
         v.solver->runFor(250.0); // a quarter second at most; press again for more
     }
     ui::tip("Decide every cell now (a quarter second at most; press again for more).");
-    ImGui::SameLine();
-    if (ImGui::Button("Reset")) {
+    gui::sameLine();
+    if (gui::button("Reset")) {
         v.playing = false;
         rebuild(v);
     }
     ui::tip("Back to the start: every cell open again, same seed.");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(140.0f);
-    ImGui::SliderFloat("choices a frame", &v.stepsPerFrame, 0.25f, 200.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+    gui::sameLine();
+    gui::setNextItemWidth(140.0f);
+    gui::sliderFloat("choices a frame", &v.stepsPerFrame, 0.25f, 200.0f, "%.2f", gui::SliderFlags::Logarithmic);
     ui::tip("How fast Play goes: cells decided each frame (under 1: one every few frames).");
     if (v.solver && v.playing) {
         // Whole steps (and a fraction carried by frames), at most ~2 ms of a frame.
         float& carry = v.carry;
         carry += v.stepsPerFrame;
-        const auto t0 = ImGui::GetTime();
-        while (carry >= 1.0f && v.solver->status() == wfc::Status::Running && (ImGui::GetTime() - t0) < 0.002) {
+        const auto t0 = gui::time();
+        while (carry >= 1.0f && v.solver->status() == wfc::Status::Running && (gui::time() - t0) < 0.002) {
             v.solver->step();
             carry -= 1.0f;
         }
@@ -384,17 +384,17 @@ void EditorModule::wfcPanel() {
     }
     if (v.solver && !v.solver->order().empty()) v.lastCell = v.solver->order().back();
 
-    if (!v.error.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "Can't build it: %s", v.error.c_str());
+    if (!v.error.empty()) gui::textColored(glm::vec4(1.0f, 0.45f, 0.4f, 1.0f), "Can't build it: %s", v.error.c_str());
     if (v.solver) {
         const wfc::Stats& st = v.solver->stats();
         const char* status = v.solver->status() == wfc::Status::Done ? "done" : (v.solver->status() == wfc::Status::Failed ? "failed" : "running");
         int decided = 0;
         for (int c = 0; c < v.solver->topology().cellCount(); ++c) decided += v.solver->decided(c) >= 0;
-        ImGui::Text("%s - %d of %d cells decided, %d choices, %d backtracks, try %d, %.2f ms%s%s", status, decided, v.solver->topology().cellCount(),
+        gui::text("%s - %d of %d cells decided, %d choices, %d backtracks, try %d, %.2f ms%s%s", status, decided, v.solver->topology().cellCount(),
                     st.decisions, st.backtracks, st.tries, st.ms, v.solver->failure().empty() ? "" : ": ", v.solver->failure().c_str());
         if (v.solver->topology().depth() > 1) {
-            ImGui::SetNextItemWidth(200.0f);
-            ImGui::SliderInt("Layer", &v.layer, 0, v.solver->topology().depth() - 1);
+            gui::setNextItemWidth(200.0f);
+            gui::sliderInt("Layer", &v.layer, 0, v.solver->topology().depth() - 1);
             ui::tip("Which layer of the 3D grid the map shows.");
         }
         drawGrid(v);
@@ -402,7 +402,7 @@ void EditorModule::wfcPanel() {
 
     // The pieces (the tiled model) or the sample (the overlapping model).
     if (!v.recipe.overlap()) {
-        const bool piecesOpen = ImGui::CollapsingHeader("Pieces", ImGuiTreeNodeFlags_DefaultOpen);
+        const bool piecesOpen = gui::collapsingHeader("Pieces", gui::TreeNodeFlags::DefaultOpen);
         ui::tip("The pieces: how often each is chosen, its turns, its sides, and what may stand next to it.");
         if (piecesOpen) {
             if (tileTable(v)) {
@@ -412,31 +412,31 @@ void EditorModule::wfcPanel() {
             neighbours(v);
         }
     } else {
-        const bool sampleOpen = ImGui::CollapsingHeader("Sample", ImGuiTreeNodeFlags_DefaultOpen);
+        const bool sampleOpen = gui::collapsingHeader("Sample", gui::TreeNodeFlags::DefaultOpen);
         ui::tip("The small picture the level copies its patterns from.");
         if (sampleOpen) {
-            for (const std::string& row : v.recipe.sample) ImGui::TextUnformatted(row.c_str());
-            ImGui::Text("%d patterns of %d x %d", v.built && v.built->overlap ? v.built->overlap->patternCount() : 0, v.recipe.n, v.recipe.n);
+            for (const std::string& row : v.recipe.sample) gui::textUnformatted(row.c_str());
+            gui::text("%d patterns of %d x %d", v.built && v.built->overlap ? v.built->overlap->patternCount() : 0, v.recipe.n, v.recipe.n);
         }
     }
-    if (ImGui::Button("Copy as Lua")) {
-        ImGui::SetClipboardText(wfc::toLua(v.recipe).c_str());
+    if (gui::button("Copy as Lua")) {
+        gui::setClipboardText(wfc::toLua(v.recipe).c_str());
         v.copiedFor = 3.0f;
     }
     ui::tip("Copy the Lua that makes this level (wfc.run) with these pieces and settings, to paste into a script.");
-    ImGui::SameLine();
-    if (v.edited && ImGui::Button("Back to the script's")) {
+    gui::sameLine();
+    if (v.edited && gui::button("Back to the script's")) {
         v.recipe = source;
         v.edited = false;
         rebuild(v);
     }
     if (v.edited) ui::tip("Forget the changes made here: back to the recipe the script gave.");
     if (v.copiedFor > 0.0f) {
-        v.copiedFor -= ImGui::GetIO().DeltaTime;
-        ImGui::SameLine();
-        ImGui::TextDisabled("copied: paste it into the script");
+        v.copiedFor -= gui::deltaTime();
+        gui::sameLine();
+        gui::textDisabled("copied: paste it into the script");
     }
-    ImGui::End();
+    gui::end();
 }
 
 } // namespace kke

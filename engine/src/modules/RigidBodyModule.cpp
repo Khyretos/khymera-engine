@@ -16,7 +16,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -89,15 +89,15 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
 }
 
 void RigidBodyModule::renderUi() {
-    const float s = ImGui::GetFontSize() / 13.0f;
-    ImGui::SetNextWindowSize(ImVec2(260 * s, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(ui::title(fa::Cubes, "Rigid bodies (Jolt)").c_str())) { ImGui::End(); return; }
-    ImGui::Text("Bodies: %zu (%zu awake)", m_world->bodyCount(), m_world->activeBodyCount());
-    ImGui::Text("Step: %.2f ms avg, %.2f ms peak", m_msAvg, m_msMax);
-    if (m_world->ragdollCount()) ImGui::Text("Ragdolls: %zu", m_world->ragdollCount());
-    ImGui::Checkbox("Paused", &paused);
+    const float s = gui::fontSize() / 13.0f;
+    gui::setNextWindowSize(glm::vec2(260 * s, 0), gui::Cond::FirstUseEver);
+    if (!gui::begin(ui::title(fa::Cubes, "Rigid bodies (Jolt)").c_str())) { gui::end(); return; }
+    gui::text("Bodies: %zu (%zu awake)", m_world->bodyCount(), m_world->activeBodyCount());
+    gui::text("Step: %.2f ms avg, %.2f ms peak", m_msAvg, m_msMax);
+    if (m_world->ragdollCount()) gui::text("Ragdolls: %zu", m_world->ragdollCount());
+    gui::checkbox("Paused", &paused);
     ui::tip("Stop the rigid body simulation; everything else keeps running.");
-    ImGui::End();
+    gui::end();
 }
 
 RigidBodyModule::RagdollHandle RigidBodyModule::createRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) {

@@ -1,8 +1,8 @@
 #include "kke/modules/DebugControlModule.h"
 #include "kke/Application.h"
 
-#include <imgui.h>
-#include "../ui/ImGuiPlacement.h"
+#include "kke/Gui.h"
+#include "../ui/ToolPlacement.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
@@ -15,40 +15,40 @@ void DebugControlModule::init(Application& app) {
 }
 
 void DebugControlModule::renderUi() {
-    placeNextDebugWindow(ImVec2(340, 250), ImVec2(340, 0));
-    ImGui::Begin(ui::title(fa::Bug, "Debug Control").c_str());
+    placeNextDebugWindow(glm::vec2(340, 250), glm::vec2(340, 0));
+    gui::begin(ui::title(fa::Bug, "Debug Control").c_str());
 
     bool paused = m_app->isPaused();
-    const bool pausedChanged = ImGui::Checkbox("Paused (freeze simulation)", &paused);
+    const bool pausedChanged = gui::checkbox("Paused (freeze simulation)", &paused);
     ui::tip("Stop the game's simulation; it keeps drawing, so it can be looked at.");
     if (pausedChanged) {
         m_app->setPaused(paused);
     }
 
-    ImGui::BeginDisabled(!paused);
+    gui::beginDisabled(!paused);
     if (ui::button(fa::ForwardStep, "Step one frame", "Advance the paused game by one frame.")) {
         m_app->stepOneFrame();
     }
-    ImGui::EndDisabled();
+    gui::endDisabled();
 
-    ImGui::TextWrapped(
+    gui::textWrapped(
         "Rendering keeps presenting every frame even while paused -- "
         "fixedUpdate/update/compute (including GPU particle simulation) "
         "freeze instead. Useful for holding a frame steady for an "
         "external capture tool (RenderDoc, a Vulkan profiling layer) or "
         "for stepping through simulation ticks one at a time.");
-    ImGui::End();
+    gui::end();
 
     const auto& broken = m_app->brokenModules();
     if (!broken.empty()) {
-        ImGui::PushStyleColor(ImGuiCol_TitleBg, ImVec4(0.5f, 0.05f, 0.05f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_TitleBgActive, ImVec4(0.6f, 0.1f, 0.1f, 1.0f));
-        placeNextDebugWindow(ImVec2(340, 400), ImVec2(420, 0));
-        ImGui::Begin(ui::title(fa::TriangleExclamation, "Emergency Log").c_str());
-        ImGui::TextWrapped(
+        gui::pushStyleColor(gui::StyleColor::TitleBg, glm::vec4(0.5f, 0.05f, 0.05f, 1.0f));
+        gui::pushStyleColor(gui::StyleColor::TitleBgActive, glm::vec4(0.6f, 0.1f, 0.1f, 1.0f));
+        placeNextDebugWindow(glm::vec2(340, 400), glm::vec2(420, 0));
+        gui::begin(ui::title(fa::TriangleExclamation, "Emergency Log").c_str());
+        gui::textWrapped(
             "The module(s) below threw an error and have been disabled "
             "for the rest of this session. Everything else keeps running.");
-        ImGui::Separator();
+        gui::separator();
         for (size_t i = 0; i < broken.size(); ++i) {
             const auto& info = broken[i];
 
@@ -57,43 +57,43 @@ void DebugControlModule::renderUi() {
             // "this is your script" vs. "this is worth reporting to the
             // engine" — very different next actions.
             const char* sourceLabel = "UNKNOWN SOURCE";
-            ImVec4 sourceColor(0.7f, 0.7f, 0.7f, 1.0f);
+            glm::vec4 sourceColor(0.7f, 0.7f, 0.7f, 1.0f);
             if (info.source == ErrorSource::Script) {
                 sourceLabel = "SCRIPT ERROR";
-                sourceColor = ImVec4(1.0f, 0.8f, 0.3f, 1.0f);
+                sourceColor = glm::vec4(1.0f, 0.8f, 0.3f, 1.0f);
             } else if (info.source == ErrorSource::Engine) {
                 sourceLabel = "ENGINE ERROR";
-                sourceColor = ImVec4(1.0f, 0.55f, 0.55f, 1.0f);
+                sourceColor = glm::vec4(1.0f, 0.55f, 0.55f, 1.0f);
             }
 
-            ImGui::TextColored(sourceColor, "[%s]", sourceLabel);
-            ImGui::SameLine();
-            ImGui::Text("%s", info.moduleName.c_str());
-            ImGui::SameLine();
-            ImGui::TextDisabled("(during %s)", info.stage.c_str());
+            gui::textColored(sourceColor, "[%s]", sourceLabel);
+            gui::sameLine();
+            gui::text("%s", info.moduleName.c_str());
+            gui::sameLine();
+            gui::textDisabled("(during %s)", info.stage.c_str());
 
             if (!info.file.empty()) {
-                ImGui::TextDisabled("at %s:%d", info.file.c_str(), info.line);
+                gui::textDisabled("at %s:%d", info.file.c_str(), info.line);
             }
 
             // The friendly message is the headline — this is the part a
             // non-programmer actually needs. Technical details are one
             // click away, not hidden, but not forced on someone who
             // doesn't want them either.
-            ImGui::TextWrapped("%s", info.friendlyMessage.c_str());
+            gui::textWrapped("%s", info.friendlyMessage.c_str());
 
             if (info.technicalMessage != info.friendlyMessage) {
-                ImGui::PushID(static_cast<int>(i));
+                gui::pushId(static_cast<int>(i));
                 if (ui::treeNode(fa::ChevronRight, "Technical details", false, "The error as the code reported it.")) {
-                    ImGui::TextWrapped("%s", info.technicalMessage.c_str());
-                    ImGui::TreePop();
+                    gui::textWrapped("%s", info.technicalMessage.c_str());
+                    gui::treePop();
                 }
-                ImGui::PopID();
+                gui::popId();
             }
-            ImGui::Separator();
+            gui::separator();
         }
-        ImGui::End();
-        ImGui::PopStyleColor(2);
+        gui::end();
+        gui::popStyleColor(2);
     }
 }
 

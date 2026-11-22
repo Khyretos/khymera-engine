@@ -20,7 +20,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -71,9 +71,9 @@ struct MachineViewState {
 
 namespace {
 
-ImVec2 iv(const glm::vec2& v) { return ImVec2(v.x, v.y); }
-glm::vec2 gv(const ImVec2& v) { return glm::vec2(v.x, v.y); }
-ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
+glm::vec2 iv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
+glm::vec2 gv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
+glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -99,15 +99,15 @@ const char* arrowWhy(const fsm::Transition& t) {
     }
 }
 
-void arrowHead(ImDrawList* dl, glm::vec2 tip, glm::vec2 dir, float size, uint32_t col) {
+void arrowHead(gui::DrawList dl, glm::vec2 tip, glm::vec2 dir, float size, uint32_t col) {
     const float len = glm::length(dir);
     if (len < 1e-4f) return;
     dir /= len;
     const glm::vec2 side(-dir.y, dir.x);
-    dl->AddTriangleFilled(iv(tip), iv(tip - dir * size + side * size * 0.5f), iv(tip - dir * size - side * size * 0.5f), col);
+    dl.addTriangleFilled(iv(tip), iv(tip - dir * size + side * size * 0.5f), iv(tip - dir * size - side * size * 0.5f), col);
 }
 
-void dashed(ImDrawList* dl, glm::vec2 a, glm::vec2 b, uint32_t col, float thick, float dash) {
+void dashed(gui::DrawList dl, glm::vec2 a, glm::vec2 b, uint32_t col, float thick, float dash) {
     const float len = glm::length(b - a);
     if (len < 1e-3f) return;
     const glm::vec2 d = (b - a) / len;
@@ -200,24 +200,24 @@ void EditorModule::machinePanel() {
         std::vector<uint8_t> now(def.stateCount());
         for (size_t i = 0; i < now.size(); ++i) now[i] = sm.isActive(StateId(i)) ? 1 : 0;
         if (v.def == &def && v.active.size() == now.size() && now != v.active)
-            for (int t : editor::transitionsTaken(def, v.active, now)) v.flash[t] = ImGui::GetTime();
+            for (int t : editor::transitionsTaken(def, v.active, now)) v.flash[t] = gui::time();
         if (v.def != &def) v.flash.clear();
         v.active = std::move(now);
     }
 
     if (!m_showMachine) return;
     const std::string title = std::string(ui::utf8(nf::CodTypeHierarchySub).s) + "  State Machine" + kMachine;
-    if (!ImGui::Begin(title.c_str(), &m_showMachine)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showMachine)) {
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     ui::icon(nf::CodTypeHierarchySub, ui::colour(ui::Colour::Orange));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(fs * 15.0f);
-    if (ImGui::BeginCombo("##machine", v.shown ? v.shown->label.c_str() : "No state machine")) {
+    gui::sameLine();
+    gui::setNextItemWidth(fs * 15.0f);
+    if (gui::beginCombo("##machine", v.shown ? v.shown->label.c_str() : "No state machine")) {
         for (const MachineSource& s : v.sources) {
-            if (ImGui::Selectable(s.label.c_str(), s.key == v.picked)) {
+            if (gui::selectable(s.label.c_str(), s.key == v.picked)) {
                 v.picked = s.key;
                 v.state = fsm::kNoState;
                 v.transition = -1;
@@ -225,72 +225,71 @@ void EditorModule::machinePanel() {
             }
             ui::itemTip("%s", s.scriptId ? ("Made by " + s.source + " (fsm.create).").c_str() : "Named by the game (kke/LiveWatch.h).");
         }
-        if (v.sources.empty()) ImGui::TextDisabled("No state machines run now.");
-        ImGui::EndCombo();
+        if (v.sources.empty()) gui::textDisabled("No state machines run now.");
+        gui::endCombo();
     }
     ui::explain("Machine", "Which state machine to show: one a script made with fsm.create, or one the game named.");
     if (v.shown) {
         const fsm::StateMachine& sm = *v.shown->machine;
-        ImGui::SameLine();
+        gui::sameLine();
         ui::icon(nf::CodDebugStackframeActive, ui::colour(ui::Colour::Good));
-        ImGui::SameLine();
+        gui::sameLine();
         const std::string path = sm.activePath();
-        ImGui::TextColored(colourVec(ui::Colour::Good), "%s", path.empty() ? "(not started)" : path.c_str());
+        gui::textColored(colourVec(ui::Colour::Good), "%s", path.empty() ? "(not started)" : path.c_str());
         ui::explain("Where it is", "The active state(s), outer first; parallel regions are joined with a comma.");
-        ImGui::SameLine();
+        gui::sameLine();
         const std::vector<StateId> leaves = sm.activeLeaves();
-        ImGui::TextColored(colourVec(ui::Colour::Muted), "%.1f s, %llu changes%s", leaves.empty() ? 0.0 : double(sm.timeIn(leaves.front())),
+        gui::textColored(colourVec(ui::Colour::Muted), "%.1f s, %llu changes%s", leaves.empty() ? 0.0 : double(sm.timeIn(leaves.front())),
                            static_cast<unsigned long long>(sm.transitionsTaken()), sm.stackDepth() ? ", pushed" : "");
         ui::explain("Time and changes", "Seconds in the (first) active state, and how many transitions it has taken since it started.");
     }
-    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight() * 2.0f - ImGui::GetStyle().ItemSpacing.x);
+    gui::sameLine(ui::contentRight() - gui::frameHeight() * 2.0f - gui::style().itemSpacing.x);
     if (ui::iconButton(nf::CodScreenNormal, "##fit", "Fit", "Fits the whole machine in the view.", "F")) v.fitPending = true;
-    ImGui::SameLine();
+    gui::sameLine();
     bool tall = m_tallPanel;
     if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##tall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
     if (!v.shown) {
-        ImGui::Dummy(ImVec2(0, fs * 0.5f));
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No state machine runs now. A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ "
+        gui::dummy(glm::vec2(0, fs * 0.5f));
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No state machine runs now. A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ "
                             "machine shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
-    const float sideW = std::max(fs * 15.0f, ImGui::GetContentRegionAvail().x * 0.22f);
-    const float h = ImGui::GetContentRegionAvail().y;
-    ImGui::BeginChild("##fsmcanvas", ImVec2(ImGui::GetContentRegionAvail().x - sideW - ImGui::GetStyle().ItemSpacing.x, h), ImGuiChildFlags_None,
-                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    machineCanvas(ImGui::GetContentRegionAvail().x);
-    ImGui::EndChild();
-    ImGui::SameLine();
-    ImGui::BeginChild("##fsmside", ImVec2(0, h));
+    const float sideW = std::max(fs * 15.0f, gui::contentRegionAvail().x * 0.22f);
+    const float h = gui::contentRegionAvail().y;
+    gui::beginChild("##fsmcanvas", glm::vec2(gui::contentRegionAvail().x - sideW - gui::style().itemSpacing.x, h), gui::ChildFlags::None,
+                      gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
+    machineCanvas(gui::contentRegionAvail().x);
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##fsmside", glm::vec2(0, h));
     machineSide();
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 void EditorModule::machineCanvas(float) {
     MachineViewState& v = machineView();
     const fsm::StateMachine& sm = *v.shown->machine;
     const fsm::Definition& def = sm.definition();
-    ImGuiIO& io = ImGui::GetIO();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float fs = ImGui::GetFontSize();
-    const glm::vec2 origin = gv(ImGui::GetCursorScreenPos());
-    const glm::vec2 size = gv(ImGui::GetContentRegionAvail());
+    gui::DrawList dl = gui::windowDrawList();
+    const float fs = gui::fontSize();
+    const glm::vec2 origin = gv(gui::cursorScreenPos());
+    const glm::vec2 size = gv(gui::contentRegionAvail());
     if (size.x < 8.0f || size.y < 8.0f) return;
     if (v.def != &def || v.layoutLine != fs) {
-        v.layout = editor::layoutMachine(def, [](const std::string& s) { return ImGui::CalcTextSize(s.c_str()).x; }, fs);
+        v.layout = editor::layoutMachine(def, [](const std::string& s) { return gui::calcTextSize(s.c_str()).x; }, fs);
         v.arrows = editor::machineArrows(def, v.layout);
         v.def = &def;
         v.layoutLine = fs;
         v.fitPending = true;
     }
-    ImGui::InvisibleButton("##area", iv(size), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
-    const bool hovered = ImGui::IsItemHovered();
-    const bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    gui::invisibleButton("##area", iv(size), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight | gui::ButtonFlags::MouseButtonMiddle);
+    const bool hovered = gui::isItemHovered();
+    const bool focused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
     editor::GraphCanvas& cv = v.canvas;
     if (v.fitPending) {
         if (++v.fitFrames >= 3) {
@@ -301,14 +300,14 @@ void EditorModule::machineCanvas(float) {
         float right = 0.0f;
         for (const editor::MachineArrow& a : v.arrows)
             if (a.shape != editor::MachineArrow::Shape::Line)
-                right = std::max(right, a.label.x + ImGui::CalcTextSize(editor::transitionLabel(def, def.transitions()[size_t(a.transition)]).c_str()).x + fs * 3.5f);
+                right = std::max(right, a.label.x + gui::calcTextSize(editor::transitionLabel(def, def.transitions()[size_t(a.transition)]).c_str()).x + fs * 3.5f);
         cv.fit(glm::vec2(-fs * 1.2f), glm::vec2(std::max(v.layout.size.x, right), v.layout.size.y) + glm::vec2(fs * 0.8f), size);
         cv.zoom = std::min(cv.zoom, 1.25f);
     }
-    const glm::vec2 mouse = gv(io.MousePos);
+    const glm::vec2 mouse = gv(gui::mousePos());
     const glm::vec2 mc = cv.toCanvas(mouse, origin);
     const float z = cv.zoom;
-    if (hovered && io.MouseWheel != 0.0f) cv.zoomAround(io.MouseWheel, mouse, origin);
+    if (hovered && gui::mouseWheel() != 0.0f) cv.zoomAround(gui::mouseWheel(), mouse, origin);
     // Hover: an arrow first (they cross boxes), then the deepest box.
     int hoverArrow = -1;
     if (hovered) {
@@ -337,69 +336,69 @@ void EditorModule::machineCanvas(float) {
         else
             log::get(name())->warn("State machine {}: could not go to {}: {}", v.shown->label, def.state(s).path, error);
     };
-    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
         if (hoverArrow >= 0) {
             v.transition = v.arrows[size_t(hoverArrow)].transition;
             v.state = fsm::kNoState;
         } else {
             v.state = hoverState > fsm::kRoot ? hoverState : fsm::kNoState;
             v.transition = -1;
-            if (v.state != fsm::kNoState && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) goTo(v.state);
+            if (v.state != fsm::kNoState && gui::isMouseDoubleClicked(kke::MouseButton::Left)) goTo(v.state);
         }
         if (v.state != fsm::kNoState || v.transition >= 0) {
             m_inspectorFor = InspectorFor::Machine;
             m_inspectorSceneLabel = selectedLabel();
         }
     }
-    for (int b : { 1, 2 })
-        if (hovered && ImGui::IsMouseClicked(b)) {
+    for (kke::MouseButton b : { kke::MouseButton::Right, kke::MouseButton::Middle })
+        if (hovered && gui::isMouseClicked(b)) {
             v.panning = true;
             v.pressAt = mouse;
         }
     if (v.panning) {
-        if (ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle))
-            cv.pan += gv(io.MouseDelta) / z;
+        if (gui::isMouseDown(kke::MouseButton::Right) || gui::isMouseDown(kke::MouseButton::Middle))
+            cv.pan += gv(gui::mouseDelta()) / z;
         else {
             if (glm::length(mouse - v.pressAt) < 4.0f && hoverState > fsm::kRoot) {
                 v.state = hoverState;
                 v.transition = -1;
-                ImGui::OpenPopup("##statemenu");
+                gui::openPopup("##statemenu");
             }
             v.panning = false;
         }
     }
-    if ((hovered || focused) && !io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F, false)) v.fitPending = true;
-    if (ImGui::BeginPopup("##statemenu")) {
+    if ((hovered || focused) && !gui::wantTextInput() && gui::isKeyPressed(kke::Key::F, false)) v.fitPending = true;
+    if (gui::beginPopup("##statemenu")) {
         if (v.state > fsm::kRoot) {
-            ImGui::TextColored(colourVec(ui::Colour::Mist), "%s", def.state(v.state).path.c_str());
-            ImGui::Separator();
+            gui::textColored(colourVec(ui::Colour::Mist), "%s", def.state(v.state).path.c_str());
+            gui::separator();
             if (ui::menuItem(nf::CodDebugStepInto, "Go to this state", "double-click", false,
                              "Puts the machine in this state now, from wherever it is (fsm.go). Its enter and exit functions run.")) goTo(v.state);
             if (v.shown->own && ui::menuItem(nf::CodArrowCircleUp, "Push this state", nullptr, false, "Goes there and remembers where it was, for Go back."))
                 v.shown->own->pushState(v.state);
         }
-        ImGui::EndPopup();
+        gui::endPopup();
     }
 
     // ---- drawing
-    dl->PushClipRect(iv(origin), iv(origin + size), true);
-    dl->AddRectFilled(iv(origin), iv(origin + size), ui::colour(ui::Colour::Night));
+    dl.pushClipRect(iv(origin), iv(origin + size), true);
+    dl.addRectFilled(iv(origin), iv(origin + size), ui::colour(ui::Colour::Night));
     // A dot grid, so panning shows.
     {
         const float step = fs * 2.0f * z;
         if (step > 6.0f) {
             const glm::vec2 first = cv.toScreen(glm::floor(cv.toCanvas(origin, origin) / (fs * 2.0f)) * (fs * 2.0f), origin);
             for (const float x : kke::stepsBelow<float>(first.x, origin.x + size.x, step))
-                for (const float y : kke::stepsBelow<float>(first.y, origin.y + size.y, step)) dl->AddRectFilled(ImVec2(x, y), ImVec2(x + 1.5f, y + 1.5f), ui::colour(ui::Colour::Slate, 0.35f));
+                for (const float y : kke::stepsBelow<float>(first.y, origin.y + size.y, step)) dl.addRectFilled(glm::vec2(x, y), glm::vec2(x + 1.5f, y + 1.5f), ui::colour(ui::Colour::Slate, 0.35f));
         }
     }
     auto S = [&](glm::vec2 p) { return cv.toScreen(p, origin); };
-    const double now = ImGui::GetTime();
+    const double now = gui::time();
     const float thin = std::max(1.0f, 1.4f * z);
     auto initialMark = [&](const editor::StateBox& ib) {
         const glm::vec2 tip = S(ib.pos + glm::vec2(fs * 0.15f, fs * 0.15f));
         const glm::vec2 dot = S(ib.pos - glm::vec2(fs * 0.75f, fs * 0.75f));
-        dl->AddCircleFilled(iv(dot), std::max(2.5f, fs * 0.25f * z), ui::colour(ui::Colour::Mist));
+        dl.addCircleFilled(iv(dot), std::max(2.5f, fs * 0.25f * z), ui::colour(ui::Colour::Mist));
         ui::line(dl, iv(dot), iv(tip), ui::colour(ui::Colour::Mist), thin);
         arrowHead(dl, tip, tip - dot, fs * 0.4f * z, ui::colour(ui::Colour::Mist));
     };
@@ -416,11 +415,11 @@ void EditorModule::machineCanvas(float) {
         const float r = fs * 0.35f * z;
         uint32_t fill = leaf ? ui::colour(ui::Colour::Panel) : ui::colour(ui::Colour::Plum, 0.85f);
         if (on && leaf) fill = ui::colour(ui::Colour::Good, 0.22f);
-        dl->AddRectFilled(iv(lo), iv(hi), fill, r);
+        dl.addRectFilled(iv(lo), iv(hi), fill, r);
         if (!leaf) {
             const glm::vec2 bandHi = S(b.pos + glm::vec2(b.size.x, b.header));
-            dl->AddRectFilled(iv(lo), ImVec2(hi.x, bandHi.y), ui::colour(on ? ui::Colour::Good : ui::Colour::Violet, on ? 0.28f : 0.7f), r,
-                              ImDrawFlags_RoundTop);
+            dl.addRectFilled(iv(lo), glm::vec2(hi.x, bandHi.y), ui::colour(on ? ui::Colour::Good : ui::Colour::Violet, on ? 0.28f : 0.7f), r,
+                              gui::DrawFlags::RoundTop);
         }
         ui::Colour border = on ? ui::Colour::Good : ui::Colour::Slate;
         float bw = on ? 2.0f * std::max(1.0f, z) : thin;
@@ -429,20 +428,20 @@ void EditorModule::machineCanvas(float) {
             border = ui::Colour::Orange;
             bw = 2.5f * std::max(1.0f, z);
         }
-        dl->AddRect(iv(lo), iv(hi), ui::colour(border), r, bw);
+        dl.addRect(iv(lo), iv(hi), ui::colour(border), r, bw);
         // Its title (in the band for a compound or parallel state), with what kind it is.
         if (z > 0.3f) {
             const ui::Icon icon = st.kind == fsm::Kind::Parallel ? nf::CodSplitHorizontal : leaf ? nf::CodCircleSmallFilled : nf::CodTypeHierarchySub;
             const glm::vec2 at = lo + glm::vec2(fs * 0.45f, fs * 0.25f) * z;
             const float textScale = std::min(z, 1.6f);
-            ImFont* font = ImGui::GetFont();
+            gui::Font* font = gui::font();
             const uint32_t iconCol = ui::colour(on ? ui::Colour::Good : leaf ? ui::Colour::Slate : ui::Colour::Lilac);
-            dl->AddText(font, fs * textScale, iv(at), iconCol, ui::utf8(icon).s);
-            dl->AddText(font, fs * textScale, iv(at + glm::vec2(fs * 1.25f * textScale, 0.0f)), ui::colour(on ? ui::Colour::Mist : ui::Colour::Lilac), st.name.c_str());
+            dl.addText(font, fs * textScale, iv(at), iconCol, ui::utf8(icon).s);
+            dl.addText(font, fs * textScale, iv(at + glm::vec2(fs * 1.25f * textScale, 0.0f)), ui::colour(on ? ui::Colour::Mist : ui::Colour::Lilac), st.name.c_str());
             // History: H (shallow) or H* (deep) on the band's right.
             if (st.history != fsm::History::None) {
                 const char* hs = st.history == fsm::History::Deep ? "H*" : "H";
-                dl->AddText(font, fs * textScale, ImVec2(hi.x - fs * 1.6f * textScale, at.y), ui::colour(ui::Colour::Cyan), hs);
+                dl.addText(font, fs * textScale, glm::vec2(hi.x - fs * 1.6f * textScale, at.y), ui::colour(ui::Colour::Cyan), hs);
             }
             if (leaf) {
                 // The second line: its clip, or how long it has been active.
@@ -450,14 +449,14 @@ void EditorModule::machineCanvas(float) {
                 if (on) {
                     char t[32];
                     std::snprintf(t, sizeof t, "%.1f s", double(sm.timeIn(s)));
-                    dl->AddText(font, fs * 0.85f * textScale, iv(l2), ui::colour(ui::Colour::Good), t);
+                    dl.addText(font, fs * 0.85f * textScale, iv(l2), ui::colour(ui::Colour::Good), t);
                     if (!st.anim.empty()) {
-                        const float tw = ImGui::CalcTextSize(t).x * 0.85f * textScale;
-                        dl->AddText(font, fs * 0.85f * textScale, iv(l2 + glm::vec2(tw + fs * 0.6f * textScale, 0.0f)), ui::colour(ui::Colour::Muted),
+                        const float tw = gui::calcTextSize(t).x * 0.85f * textScale;
+                        dl.addText(font, fs * 0.85f * textScale, iv(l2 + glm::vec2(tw + fs * 0.6f * textScale, 0.0f)), ui::colour(ui::Colour::Muted),
                                     (std::string(ui::utf8(nf::CodPlayCircle).s) + " " + st.anim).c_str());
                     }
                 } else if (!st.anim.empty()) {
-                    dl->AddText(font, fs * 0.85f * textScale, iv(l2), ui::colour(ui::Colour::Muted), (std::string(ui::utf8(nf::CodPlayCircle).s) + " " + st.anim).c_str());
+                    dl.addText(font, fs * 0.85f * textScale, iv(l2), ui::colour(ui::Colour::Muted), (std::string(ui::utf8(nf::CodPlayCircle).s) + " " + st.anim).c_str());
                 }
             }
         }
@@ -507,19 +506,19 @@ void EditorModule::machineCanvas(float) {
         if (a.shape == editor::MachineArrow::Shape::Self) {
             glm::vec2 c1, c2;
             editor::selfLoopControls(a, c1, c2);
-            dl->AddBezierCubic(iv(A), iv(S(c1)), iv(S(c2)), iv(B), col, w);
+            dl.addBezierCubic(iv(A), iv(S(c1)), iv(S(c2)), iv(B), col, w);
             arrowHead(dl, B, B - S(c2), head, col);
         } else if (a.shape == editor::MachineArrow::Shape::Pop) {
             dashed(dl, A, B - glm::vec2(head * 0.6f, 0.0f), col, w, fs * 0.3f * z);
             arrowHead(dl, B, B - A, head, col);
         } else if (glm::length(a.bend) > 0.0f) {
             const glm::vec2 C = S(editor::bendControl(a));
-            dl->AddBezierQuadratic(iv(A), iv(C), iv(B), col, w);
+            dl.addBezierQuadratic(iv(A), iv(C), iv(B), col, w);
             arrowHead(dl, B, B - C, head, col);
         } else {
             ui::line(dl, iv(A), iv(B - glm::normalize(B - A + glm::vec2(1e-5f)) * head * 0.6f), col, w);
             arrowHead(dl, B, B - A, head, col);
-            if (a.shape == editor::MachineArrow::Shape::Anywhere) dl->AddText(iv(A - glm::vec2(fs * 0.3f, fs * 1.0f) ), col, "*");
+            if (a.shape == editor::MachineArrow::Shape::Anywhere) dl.addText(iv(A - glm::vec2(fs * 0.3f, fs * 1.0f) ), col, "*");
         }
         if (z > 0.3f || int(i) == hoverArrow) {
             std::string text = editor::transitionLabel(def, t);
@@ -531,11 +530,11 @@ void EditorModule::machineCanvas(float) {
     }
     const float labelScale = std::min(z, 1.6f);
     for (const Label& l : labels) {
-        const ImVec2 full = ImGui::CalcTextSize(l.text.c_str());
-        const ImVec2 ts(full.x * labelScale, full.y * labelScale);
+        const glm::vec2 full = gui::calcTextSize(l.text.c_str());
+        const glm::vec2 ts(full.x * labelScale, full.y * labelScale);
         const glm::vec2 at = l.centre ? l.at - glm::vec2(ts.x, ts.y) * 0.5f : l.at - glm::vec2(0.0f, ts.y * 0.5f);
-        dl->AddRectFilled(iv(at - glm::vec2(4.0f, 1.0f)), iv(at + glm::vec2(ts.x + 4.0f, ts.y + 1.0f)), ui::colour(ui::Colour::Night, 0.88f), 4.0f);
-        dl->AddText(ImGui::GetFont(), fs * labelScale, iv(at), l.col, l.text.c_str());
+        dl.addRectFilled(iv(at - glm::vec2(4.0f, 1.0f)), iv(at + glm::vec2(ts.x + 4.0f, ts.y + 1.0f)), ui::colour(ui::Colour::Night, 0.88f), 4.0f);
+        dl.addText(gui::font(), fs * labelScale, iv(at), l.col, l.text.c_str());
     }
     // A legend in the corner.
     {
@@ -544,32 +543,32 @@ void EditorModule::machineCanvas(float) {
         glm::vec2 at = origin + glm::vec2(fs * 0.6f, size.y - fs * 1.5f);
         for (int i = 0; i < 4; ++i) {
             ui::line(dl, iv(at + glm::vec2(0.0f, fs * 0.5f)), iv(at + glm::vec2(fs * 1.2f, fs * 0.5f)), ui::colour(cols[i]), 2.0f);
-            dl->AddText(iv(at + glm::vec2(fs * 1.5f, 0.0f)), ui::colour(ui::Colour::Muted), keys[i]);
-            at.x += fs * 1.9f + ImGui::CalcTextSize(keys[i]).x;
+            dl.addText(iv(at + glm::vec2(fs * 1.5f, 0.0f)), ui::colour(ui::Colour::Muted), keys[i]);
+            at.x += fs * 1.9f + gui::calcTextSize(keys[i]).x;
         }
     }
-    dl->PopClipRect();
+    dl.popClipRect();
     // Tooltips.
     if (hoverArrow >= 0 && !v.panning) {
         const fsm::Transition& t = def.transitions()[size_t(v.arrows[size_t(hoverArrow)].transition)];
         const std::string from = t.from == fsm::kRoot ? std::string("any state") : def.state(t.from).path;
         const std::string to = t.op == fsm::Op::Pop || t.to == fsm::kNoState ? std::string("where it was") : def.state(t.to).path;
-        ImGui::BeginTooltip();
-        ImGui::TextColored(colourVec(arrowColour(t)), "%s", editor::transitionLabel(def, t).c_str());
-        ImGui::Text("%s  to  %s", from.c_str(), to.c_str());
-        ImGui::PushTextWrapPos(fs * 22.0f);
-        ImGui::TextDisabled("%s Click to see it in the inspector.", arrowWhy(t));
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
-    } else if (hoverState > fsm::kRoot && !v.panning && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+        gui::beginTooltip();
+        gui::textColored(colourVec(arrowColour(t)), "%s", editor::transitionLabel(def, t).c_str());
+        gui::text("%s  to  %s", from.c_str(), to.c_str());
+        gui::pushTextWrapPos(fs * 22.0f);
+        gui::textDisabled("%s Click to see it in the inspector.", arrowWhy(t));
+        gui::popTextWrapPos();
+        gui::endTooltip();
+    } else if (hoverState > fsm::kRoot && !v.panning && gui::isItemHovered(gui::HoveredFlags::DelayShort)) {
         const fsm::State& st = def.state(hoverState);
-        ImGui::BeginTooltip();
-        ImGui::TextColored(colourVec(sm.isActive(hoverState) ? ui::Colour::Good : ui::Colour::Mist), "%s", st.path.c_str());
-        ImGui::TextDisabled("%s%s", fsm::kindName(st.kind), sm.isActive(hoverState) ? ", active" : "");
-        if (sm.isActive(hoverState)) ImGui::Text("Active for %.1f s", double(sm.timeIn(hoverState)));
-        if (!st.anim.empty()) ImGui::Text("Plays %s", st.anim.c_str());
-        ImGui::TextDisabled("Click: the inspector. Double-click: go there.");
-        ImGui::EndTooltip();
+        gui::beginTooltip();
+        gui::textColored(colourVec(sm.isActive(hoverState) ? ui::Colour::Good : ui::Colour::Mist), "%s", st.path.c_str());
+        gui::textDisabled("%s%s", fsm::kindName(st.kind), sm.isActive(hoverState) ? ", active" : "");
+        if (sm.isActive(hoverState)) gui::text("Active for %.1f s", double(sm.timeIn(hoverState)));
+        if (!st.anim.empty()) gui::text("Plays %s", st.anim.c_str());
+        gui::textDisabled("Click: the inspector. Double-click: go there.");
+        gui::endTooltip();
     }
 }
 
@@ -578,7 +577,7 @@ void EditorModule::machineSide() {
     const fsm::StateMachine& sm = *v.shown->machine;
     const fsm::Definition& def = sm.definition();
     ui::heading(nf::CodSend, "Send an event");
-    if (def.eventCount() == 0) ImGui::TextDisabled("It listens to no events.");
+    if (def.eventCount() == 0) gui::textDisabled("It listens to no events.");
     // One button per event; the ones an active state listens to are lit.
     for (size_t e = 0; e < def.eventCount(); ++e) {
         bool listened = false;
@@ -586,9 +585,9 @@ void EditorModule::machineSide() {
             if (t.event == int(e) && (t.from == fsm::kRoot || sm.isActive(t.from))) listened = true;
         const std::string& ev = def.eventName(int(e));
         ui::pushIconTint(ui::colour(listened ? ui::Colour::Info : ui::Colour::Slate));
-        ImGui::PushID(int(e));
-        const float w = ImGui::CalcTextSize(ev.c_str()).x + ImGui::GetFontSize() * 2.6f;
-        if (ImGui::GetContentRegionAvail().x < w && e > 0) ImGui::NewLine();
+        gui::pushId(int(e));
+        const float w = gui::calcTextSize(ev.c_str()).x + gui::fontSize() * 2.6f;
+        if (gui::contentRegionAvail().x < w && e > 0) gui::newLine();
         if (ui::button(nf::CodSend, ev.c_str(), listened ? "Sends this event: an active state listens to it, so the machine changes state."
                                                         : "Sends this event. No active state listens to it now, so nothing happens yet.")) {
             bool taken = false;
@@ -601,24 +600,24 @@ void EditorModule::machineSide() {
             log::get(name())->info("State machine {}: sent \"{}\" ({}){}", v.shown->label, ev, taken ? "taken" : "nothing listened",
                                    error.empty() ? "" : ": " + error);
         }
-        ImGui::PopID();
+        gui::popId();
         ui::popIconTint();
-        ImGui::SameLine();
+        gui::sameLine();
     }
-    ImGui::NewLine();
-    ImGui::Dummy(ImVec2(0, ImGui::GetFontSize() * 0.3f));
+    gui::newLine();
+    gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
     ui::heading(nf::CodSymbolVariable, "Blackboard");
     const std::vector<std::string> keys = sm.blackboard().keys();
-    if (keys.empty()) ImGui::TextDisabled("Empty: no values set (fsm.set).");
-    if (!keys.empty() && ImGui::BeginTable("##board", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+    if (keys.empty()) gui::textDisabled("Empty: no values set (fsm.set).");
+    if (!keys.empty() && gui::beginTable("##board", 2, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
         for (const std::string& k : keys) {
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::TextUnformatted(k.c_str());
-            ImGui::TableSetColumnIndex(1);
-            if (const auto* val = sm.blackboard().find(k)) ImGui::TextColored(colourVec(ui::Colour::Lime), "%s", ai::Blackboard::text(*val).c_str());
+            gui::tableNextRow();
+            gui::tableSetColumnIndex(0);
+            gui::textUnformatted(k.c_str());
+            gui::tableSetColumnIndex(1);
+            if (const auto* val = sm.blackboard().find(k)) gui::textColored(colourVec(ui::Colour::Lime), "%s", ai::Blackboard::text(*val).c_str());
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
 }
 
@@ -632,19 +631,19 @@ bool EditorModule::machineInspector() {
     if (!v.shown) return false;
     const fsm::StateMachine& sm = *v.shown->machine;
     const fsm::Definition& def = sm.definition();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     auto row = [&](const char* name, const char* tip) {
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(0);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(name);
+        gui::tableNextRow();
+        gui::tableSetColumnIndex(0);
+        gui::alignTextToFramePadding();
+        gui::textUnformatted(name);
         if (tip) ui::itemTip("%s", tip);
-        ImGui::TableSetColumnIndex(1);
+        gui::tableSetColumnIndex(1);
     };
     auto table = [&](const char* id) {
-        if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingStretchProp)) return false;
-        ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.4f);
-        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.6f);
+        if (!gui::beginTable(id, 2, gui::TableFlags::SizingStretchProp)) return false;
+        gui::tableSetupColumn("name", gui::TableColumnFlags::WidthStretch, 0.4f);
+        gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch, 0.6f);
         return true;
     };
     if (v.transition >= 0 && size_t(v.transition) < def.transitions().size()) {
@@ -652,24 +651,24 @@ bool EditorModule::machineInspector() {
         ui::pushIconTint(ui::colour(arrowColour(t)));
         ui::heading(nf::CodArrowRight, editor::transitionLabel(def, t).c_str());
         ui::popIconTint();
-        ImGui::Separator();
+        gui::separator();
         if (table("##transition")) {
             row("From", "Where it leaves from (any state: it is checked whatever the machine is in).");
-            ImGui::TextUnformatted(t.from == fsm::kRoot ? "any state" : def.state(t.from).path.c_str());
+            gui::textUnformatted(t.from == fsm::kRoot ? "any state" : def.state(t.from).path.c_str());
             row("To", nullptr);
-            ImGui::TextUnformatted(t.op == fsm::Op::Pop || t.to == fsm::kNoState ? "where it was (Go back)" : def.state(t.to).path.c_str());
+            gui::textUnformatted(t.op == fsm::Op::Pop || t.to == fsm::kNoState ? "where it was (Go back)" : def.state(t.to).path.c_str());
             row("Waits for", "What makes it fire.");
-            ImGui::TextWrapped("%s", editor::transitionLabel(def, t).c_str());
+            gui::textWrapped("%s", editor::transitionLabel(def, t).c_str());
             row("Kind", nullptr);
-            ImGui::TextUnformatted(t.op == fsm::Op::Push ? "push (remembers where it was)" : t.op == fsm::Op::Pop ? "go back" : t.internal ? "internal (the source is not left)" : "change");
+            gui::textUnformatted(t.op == fsm::Op::Push ? "push (remembers where it was)" : t.op == fsm::Op::Pop ? "go back" : t.internal ? "internal (the source is not left)" : "change");
             row("Ready now", "Its source is active, so it can fire.");
-            ImGui::TextColored(colourVec(t.from == fsm::kRoot || sm.isActive(t.from) ? ui::Colour::Good : ui::Colour::Muted), "%s",
+            gui::textColored(colourVec(t.from == fsm::kRoot || sm.isActive(t.from) ? ui::Colour::Good : ui::Colour::Muted), "%s",
                                t.from == fsm::kRoot || sm.isActive(t.from) ? "yes" : "no");
-            ImGui::EndTable();
+            gui::endTable();
         }
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", arrowWhy(t));
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("%s", arrowWhy(t));
+        gui::popTextWrapPos();
         return true;
     }
     if (v.state <= fsm::kRoot || size_t(v.state) >= def.stateCount()) return false;
@@ -678,35 +677,35 @@ bool EditorModule::machineInspector() {
     ui::pushIconTint(ui::colour(on ? ui::Colour::Good : ui::Colour::Lilac));
     ui::heading(st.children.empty() ? nf::CodCircleSmallFilled : nf::CodTypeHierarchySub, st.name.c_str());
     ui::popIconTint();
-    ImGui::TextColored(colourVec(ui::Colour::Muted), "%s in %s", fsm::kindName(st.kind), v.shown->label.c_str());
-    ImGui::Separator();
+    gui::textColored(colourVec(ui::Colour::Muted), "%s in %s", fsm::kindName(st.kind), v.shown->label.c_str());
+    gui::separator();
     if (table("##fsmstate")) {
         row("Path", "Its full name, outer states first.");
-        ImGui::TextWrapped("%s", st.path.c_str());
+        gui::textWrapped("%s", st.path.c_str());
         row("Active", nullptr);
         if (on)
-            ImGui::TextColored(colourVec(ui::Colour::Good), "yes, %.1f s", double(sm.timeIn(v.state)));
+            gui::textColored(colourVec(ui::Colour::Good), "yes, %.1f s", double(sm.timeIn(v.state)));
         else
-            ImGui::TextDisabled("no");
+            gui::textDisabled("no");
         if (st.kind == fsm::Kind::Compound && st.initial != fsm::kNoState) {
             row("Starts in", "The child it enters by default.");
-            ImGui::TextUnformatted(def.state(st.initial).name.c_str());
+            gui::textUnformatted(def.state(st.initial).name.c_str());
         }
         if (st.history != fsm::History::None) {
             row("History", "Shallow: coming back, it goes to the child it left. Deep: to the whole branch it left.");
-            ImGui::TextUnformatted(fsm::historyName(st.history));
+            gui::textUnformatted(fsm::historyName(st.history));
         }
         if (!st.anim.empty()) {
             row("Plays", "The clip a machine with a model plays on entering (fade, speed, loop).");
-            ImGui::TextWrapped("%s (fade %.2f s, x%.2f%s)", st.anim.c_str(), double(st.fade), double(st.speed), st.loop ? ", loops" : "");
+            gui::textWrapped("%s (fade %.2f s, x%.2f%s)", st.anim.c_str(), double(st.fade), double(st.speed), st.loop ? ", loops" : "");
         }
         for (const auto& [k, val] : st.tags) {
             row(k.c_str(), "A tag (data the game reads).");
-            ImGui::TextUnformatted(val.c_str());
+            gui::textUnformatted(val.c_str());
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
-    ImGui::Dummy(ImVec2(0, fs * 0.3f));
+    gui::dummy(glm::vec2(0, fs * 0.3f));
     ui::heading(nf::CodArrowRight, "Transitions out");
     bool any = false;
     for (size_t i = 0; i < def.transitions().size(); ++i) {
@@ -714,16 +713,16 @@ bool EditorModule::machineInspector() {
         if (t.from != v.state) continue;
         any = true;
         const std::string to = t.op == fsm::Op::Pop || t.to == fsm::kNoState ? std::string("back") : def.state(t.to).name;
-        ImGui::PushID(int(i));
-        if (ImGui::Selectable(("##t" + std::to_string(i)).c_str(), false, ImGuiSelectableFlags_AllowOverlap)) v.transition = int(i);
-        ImGui::SameLine(0, 0);
-        ImGui::TextColored(colourVec(arrowColour(t)), "%s", editor::transitionLabel(def, t).c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled("to %s", to.c_str());
-        ImGui::PopID();
+        gui::pushId(int(i));
+        if (gui::selectable(("##t" + std::to_string(i)).c_str(), false, gui::SelectableFlags::AllowOverlap)) v.transition = int(i);
+        gui::sameLine(0, 0);
+        gui::textColored(colourVec(arrowColour(t)), "%s", editor::transitionLabel(def, t).c_str());
+        gui::sameLine();
+        gui::textDisabled("to %s", to.c_str());
+        gui::popId();
     }
-    if (!any) ImGui::TextDisabled("None of its own (its parents' still apply).");
-    ImGui::Dummy(ImVec2(0, fs * 0.3f));
+    if (!any) gui::textDisabled("None of its own (its parents' still apply).");
+    gui::dummy(glm::vec2(0, fs * 0.3f));
     if (ui::button(nf::CodDebugStepInto, "Go to this state", "Puts the machine in this state now (fsm.go): its enter and exit functions run.")) {
         std::string error;
         if (v.shown->scriptId) {

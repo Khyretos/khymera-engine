@@ -24,7 +24,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -48,7 +48,7 @@ constexpr const char* kMoodKept = "Saved with the mood (Ctrl+S): written to the 
 constexpr const char* kLiveKept = "Live only: not saved. The game's code sets it again when it runs.";
 constexpr const char* kPlacedKept = "Saved (Ctrl+S) in the scripts folder's editor_placed.json and used again on the next run.";
 
-ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
+glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
 float asFloat(const PropValue& v) { return std::holds_alternative<float>(v) ? std::get<float>(v) : 0.0f; }
 glm::vec3 asVec(const PropValue& v) { return std::holds_alternative<glm::vec3>(v) ? std::get<glm::vec3>(v) : glm::vec3(0.0f); }
@@ -160,10 +160,10 @@ struct Grab {
     int hovered = -1;          // which of the three numbers the mouse rests on (3: the swatch)
     const char* channel = nullptr; // its name ("x", "Red")
     void note(int k = -1, const char* name = nullptr) {
-        activated |= ImGui::IsItemActivated();
-        released |= ImGui::IsItemDeactivatedAfterEdit();
+        activated |= gui::isItemActivated();
+        released |= gui::isItemDeactivatedAfterEdit();
         if (k >= 0) ui::hasTip(); // the channel's name and value, drawn once per row (grab.hovered)
-        if (k >= 0 && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+        if (k >= 0 && gui::isItemHovered(gui::HoveredFlags::ForTooltip)) {
             hovered = k;
             channel = name;
         }
@@ -172,82 +172,82 @@ struct Grab {
 
 // Room kept at the right of the value for the reset arrow, when it shows (0: none).
 float g_reserve = 0.0f;
-float valueWidth() { return ImGui::GetContentRegionAvail().x - g_reserve; }
+float valueWidth() { return gui::contentRegionAvail().x - g_reserve; }
 
 // The marks on the three numbers: x y z (Godot's red, green, blue) or a colour's r g b.
 constexpr ui::Colour kChannel[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
 constexpr const char* kAxisNames[] = { "x", "y", "z" };
 constexpr const char* kColourNames[] = { "Red", "Green", "Blue" };
 
-void channelBar(const ImVec2& at, float h, int k) {
-    ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + h), ui::colour(kChannel[k]), 2.0f);
+void channelBar(const glm::vec2& at, float h, int k) {
+    gui::windowDrawList().addRectFilled(at, glm::vec2(at.x + 3.0f, at.y + h), ui::colour(kChannel[k]), 2.0f);
 }
 
 // Three numbers side by side, each marked with its channel's colour, in `width`.
 bool dragThree(glm::vec3& v, float width, float speed, float lo, float hi, const char* format, const char* const names[3], Grab& grab) {
     bool changed = false;
-    const float gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.75f); // a little air between the numbers
+    const float gap = std::round(gui::style().itemSpacing.x * 0.75f); // a little air between the numbers
     const float w = std::max(20.0f, (width - gap * 2.0f) / 3.0f);
     for (int k = 0; k < 3; ++k) {
-        if (k) ImGui::SameLine(0.0f, gap);
-        ImGui::PushID(k);
-        ImGui::SetNextItemWidth(w);
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        changed |= ImGui::DragFloat("##c", &v[k], speed, lo, hi, format);
+        if (k) gui::sameLine(0.0f, gap);
+        gui::pushId(k);
+        gui::setNextItemWidth(w);
+        const glm::vec2 at = gui::cursorScreenPos();
+        changed |= gui::dragFloat("##c", &v[k], speed, lo, hi, format);
         grab.note(k, names[k]);
-        channelBar(at, ImGui::GetItemRectSize().y, k);
-        ImGui::PopID();
+        channelBar(at, gui::itemRectSize().y, k);
+        gui::popId();
     }
     return changed;
 }
 
 // A position, size or direction: x y z with Godot's coloured axis marks.
 bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, const char* format, Grab& grab) {
-    ImGui::PushID(id);
+    gui::pushId(id);
     const bool changed = dragThree(v, valueWidth(), speed, lo, hi, format, kAxisNames, grab);
-    ImGui::PopID();
+    gui::popId();
     return changed;
 }
 
 // A colour: red, green and blue numbers marked in their own colour, then a
 // swatch that opens the picker (the wheel, hex, HSV).
 bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
-    ImGui::PushID(id);
-    const float gap = ImGui::GetStyle().ItemInnerSpacing.x, swatch = ImGui::GetFrameHeight();
+    gui::pushId(id);
+    const float gap = gui::style().itemInnerSpacing.x, swatch = gui::frameHeight();
     const float hi = hdr ? (max > 0.0f ? max : 100.0f) : 1.0f;
     bool changed = dragThree(v, valueWidth() - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
-    ImGui::SameLine(0.0f, gap);
-    const ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_Float |
-                                      (hdr ? ImGuiColorEditFlags_HDR : 0);
-    changed |= ImGui::ColorEdit3("##pick", &v.x, flags);
+    gui::sameLine(0.0f, gap);
+    const int flags = gui::ColorEditFlags::NoInputs | gui::ColorEditFlags::NoLabel | gui::ColorEditFlags::Float |
+                                      (hdr ? gui::ColorEditFlags::HDR : 0);
+    changed |= gui::colorEdit3("##pick", &v.x, flags);
     grab.note(3, "click for the colour picker");
-    ImGui::PopID();
+    gui::popId();
     return changed;
 }
 
 // A read-only x y z (or r g b): the numbers in boxes with the same marks, so
 // live values read like the ones that can be changed.
 void showThree(const glm::vec3& v, bool colour) {
-    const float avail = valueWidth(), gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.75f);
-    const float swatch = colour ? ImGui::GetFrameHeight() + gap : 0.0f;
-    const float w = std::max(20.0f, (avail - swatch - gap * 2.0f) / 3.0f), h = ImGui::GetFrameHeight();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float avail = valueWidth(), gap = std::round(gui::style().itemSpacing.x * 0.75f);
+    const float swatch = colour ? gui::frameHeight() + gap : 0.0f;
+    const float w = std::max(20.0f, (avail - swatch - gap * 2.0f) / 3.0f), h = gui::frameHeight();
+    gui::DrawList dl = gui::windowDrawList();
     ui::pushFont(ui::font(ui::Font::Code));
     for (int k = 0; k < 3; ++k) {
-        if (k) ImGui::SameLine(0.0f, gap);
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        ImGui::Dummy(ImVec2(w, h));
-        dl->AddRect(at, ImVec2(at.x + w, at.y + h), ui::colour(ui::Colour::Slate, 0.6f), ImGui::GetStyle().FrameRounding);
+        if (k) gui::sameLine(0.0f, gap);
+        const glm::vec2 at = gui::cursorScreenPos();
+        gui::dummy(glm::vec2(w, h));
+        dl.addRect(at, glm::vec2(at.x + w, at.y + h), ui::colour(ui::Colour::Slate, 0.6f), gui::style().frameRounding);
         channelBar(at, h, k);
         char text[32];
         std::snprintf(text, sizeof text, std::abs(v[k]) < 0.01f && v[k] != 0.0f ? "%.4f" : "%.2f", double(v[k]));
-        const ImVec2 sz = ImGui::CalcTextSize(text);
-        dl->AddText(ImVec2(at.x + (w - sz.x) * 0.5f, at.y + (h - sz.y) * 0.5f), ui::colour(ui::Colour::Muted), text);
+        const glm::vec2 sz = gui::calcTextSize(text);
+        dl.addText(glm::vec2(at.x + (w - sz.x) * 0.5f, at.y + (h - sz.y) * 0.5f), ui::colour(ui::Colour::Muted), text);
     }
-    ImGui::PopFont();
+    gui::popFont();
     if (colour) {
-        ImGui::SameLine(0.0f, gap);
-        ImGui::ColorButton("##swatch", ImVec4(v.x, v.y, v.z, 1.0f), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+        gui::sameLine(0.0f, gap);
+        gui::colorButton("##swatch", glm::vec4(v.x, v.y, v.z, 1.0f), gui::ColorEditFlags::NoTooltip | gui::ColorEditFlags::Float | gui::ColorEditFlags::HDR);
     }
 }
 
@@ -269,7 +269,7 @@ void kindIcon(const Prop& p, const PropValue& now) {
         glm::vec3 c = std::holds_alternative<glm::vec3>(now) ? std::get<glm::vec3>(now) : glm::vec3(1.0f);
         const float peak = std::max({ c.x, c.y, c.z, 1.0f });
         c /= peak; // a light brighter than white still shows its hue
-        tint = ImGui::ColorConvertFloat4ToU32(ImVec4(std::sqrt(c.x), std::sqrt(c.y), std::sqrt(c.z), 1.0f)); // about sRGB, to look like the swatch
+        tint = gui::toU32(glm::vec4(std::sqrt(c.x), std::sqrt(c.y), std::sqrt(c.z), 1.0f)); // about sRGB, to look like the swatch
         break;
     }
     case PropKind::Choice: icon = nf::CodSymbolEnum; tint = ui::colour(ui::Colour::Magenta); break;
@@ -278,7 +278,7 @@ void kindIcon(const Prop& p, const PropValue& now) {
     }
     if (!p.editable()) tint = (tint & 0x00FFFFFFu) | 0x8C000000u; // read only: dimmer
     ui::icon(icon, tint);
-    ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+    gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
 }
 
 } // namespace
@@ -787,49 +787,49 @@ std::vector<EditorModule::Field> EditorModule::inspect(const Item& item) const {
 
 bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string& what) {
     bool changedAny = false;
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     for (const auto& [section, rows] : editor::sections(list)) {
-        ImGui::PushID(section.c_str());
+        gui::pushId(section.c_str());
         // The section header: a coloured icon and its name, open by default.
-        const ImVec2 headerAt = ImGui::GetCursorScreenPos();
-        ImGui::PushStyleColor(ImGuiCol_Header, ui::colour(ui::Colour::Panel));
-        const bool open = ImGui::CollapsingHeader(("      " + section + "###section").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
-        ImGui::PopStyleColor();
+        const glm::vec2 headerAt = gui::cursorScreenPos();
+        gui::pushStyleColor(gui::StyleColor::Header, ui::colour(ui::Colour::Panel));
+        const bool open = gui::collapsingHeader(("      " + section + "###section").c_str(), gui::TreeNodeFlags::DefaultOpen);
+        gui::popStyleColor();
         ui::tip(open ? "Click to fold this section away." : "Click to open this section.");
         {
             const ui::Utf8 g = ui::utf8(sectionIcon(section));
-            ImFont* f = ui::fontFor(sectionIcon(section).set);
-            ImGui::GetWindowDrawList()->AddText(f, fs, ImVec2(headerAt.x + fs * 1.5f, headerAt.y + ImGui::GetStyle().FramePadding.y),
+            gui::Font* f = ui::fontFor(sectionIcon(section).set);
+            gui::windowDrawList().addText(f, fs, glm::vec2(headerAt.x + fs * 1.5f, headerAt.y + gui::style().framePadding.y),
                                                 ui::colour(sectionHue(section)), g.s);
         }
         if (!open) {
-            ImGui::PopID();
+            gui::popId();
             continue;
         }
         // Two columns: the name, and the value right up to the panel's edge (in line with the
         // section bars). The reset arrow takes room at the value's end only while it shows.
-        if (ImGui::BeginTable("props", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.4f);
-            ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.6f);
+        if (gui::beginTable("props", 2, gui::TableFlags::SizingStretchProp)) {
+            gui::tableSetupColumn("name", gui::TableColumnFlags::WidthStretch, 0.4f);
+            gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch, 0.6f);
             for (size_t index : rows) {
                 const Prop& p = list[index];
-                ImGui::PushID(int(index));
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::AlignTextToFramePadding();
+                gui::pushId(int(index));
+                gui::tableNextRow();
+                gui::tableNextColumn();
+                gui::alignTextToFramePadding();
                 const PropValue now = p.get();
                 kindIcon(p, now);
-                if (p.editable()) ImGui::TextUnformatted(p.name.c_str());
-                else ImGui::TextDisabled("%s", p.name.c_str());
+                if (p.editable()) gui::textUnformatted(p.name.c_str());
+                else gui::textDisabled("%s", p.name.c_str());
                 std::string why = p.tip;
                 if (!p.unit.empty()) why += " Unit: " + p.unit + ".";
                 if (p.editable()) why += std::string(p.kind == PropKind::Bool || p.kind == PropKind::Choice ? "" : " Drag, or double-click to type.") + "\n\n" + p.kept;
                 else why += "\n\nRead only: " + p.readOnly;
                 ui::explain(p.name.c_str(), why.c_str());
-                ImGui::TableNextColumn();
+                gui::tableNextColumn();
                 const bool showReset = p.editable() && p.reset && !editor::sameValue(now, *p.reset);
-                g_reserve = showReset ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
-                ImGui::SetNextItemWidth(g_reserve > 0.0f ? -g_reserve : -FLT_MIN);
+                g_reserve = showReset ? gui::frameHeight() + gui::style().itemInnerSpacing.x : 0.0f;
+                gui::setNextItemWidth(g_reserve > 0.0f ? -g_reserve : -FLT_MIN);
                 PropValue edit = now;
                 bool changed = false;
                 const bool three = std::holds_alternative<glm::vec3>(now);
@@ -839,11 +839,11 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     ui::explain(p.name.c_str(), why.c_str());
                 } else if (!p.editable()) {
                     ui::pushFont(ui::font(ui::Font::Code));
-                    ImGui::PushTextWrapPos(0.0f);
-                    ImGui::AlignTextToFramePadding();
-                    ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", editor::formatValue(p, now).c_str());
-                    ImGui::PopTextWrapPos();
-                    ImGui::PopFont();
+                    gui::pushTextWrapPos(0.0f);
+                    gui::alignTextToFramePadding();
+                    gui::textColored(colourVec(ui::Colour::Muted), "%s", editor::formatValue(p, now).c_str());
+                    gui::popTextWrapPos();
+                    gui::popFont();
                     ui::explain(p.name.c_str(), why.c_str());
                 } else {
                     const std::string unit = p.kind == PropKind::Angle && p.unit.empty() ? "deg" : p.unit;
@@ -852,34 +852,34 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     switch (p.kind) {
                     case PropKind::Bool: {
                         bool b = asBool(now);
-                        changed = ImGui::Checkbox("##v", &b);
+                        changed = gui::checkbox("##v", &b);
                         edit = b;
                         break;
                     }
                     case PropKind::Choice: {
                         int c = asInt(now);
                         const char* preview = c >= 0 && size_t(c) < p.choices.size() ? p.choices[size_t(c)].c_str() : "?";
-                        if (ImGui::BeginCombo("##v", preview)) {
+                        if (gui::beginCombo("##v", preview)) {
                             for (size_t k = 0; k < p.choices.size(); ++k)
-                                if (ImGui::Selectable(p.choices[k].c_str(), int(k) == c)) {
+                                if (gui::selectable(p.choices[k].c_str(), int(k) == c)) {
                                     c = int(k);
                                     changed = true;
                                 }
-                            ImGui::EndCombo();
+                            gui::endCombo();
                         }
                         edit = c;
                         break;
                     }
                     case PropKind::Int: {
                         int v = asInt(now);
-                        changed = ImGui::DragInt("##v", &v, 0.2f, int(lo), int(hi));
+                        changed = gui::dragInt("##v", &v, 0.2f, int(lo), int(hi));
                         edit = v;
                         break;
                     }
                     case PropKind::Float:
                     case PropKind::Angle: {
                         float v = asFloat(now);
-                        changed = ImGui::DragFloat("##v", &v, p.speed, lo, hi, fmt.c_str());
+                        changed = gui::dragFloat("##v", &v, p.speed, lo, hi, fmt.c_str());
                         edit = v;
                         break;
                     }
@@ -901,8 +901,8 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         const std::string* t = std::get_if<std::string>(&now);
                         char buf[256];
                         std::snprintf(buf, sizeof buf, "%s", t ? t->c_str() : "");
-                        ImGui::InputText("##v", buf, sizeof buf);
-                        if (ImGui::IsItemDeactivatedAfterEdit()) {
+                        gui::inputText("##v", buf, sizeof buf);
+                        if (gui::isItemDeactivatedAfterEdit()) {
                             edit = std::string(buf);
                             changed = true;
                         }
@@ -911,15 +911,15 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     }
                     if (three) {
                         // The tooltip of whichever of the numbers the mouse is on: "Position: y".
-                        if (grab.hovered >= 0 && ImGui::BeginTooltip()) {
-                            ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-                            ImGui::TextUnformatted((p.name + ": ").c_str());
-                            ImGui::SameLine(0.0f, 0.0f);
-                            ImGui::TextColored(colourVec(grab.hovered < 3 ? kChannel[grab.hovered] : ui::Colour::Lilac), "%s", grab.channel);
-                            ImGui::Separator();
-                            ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", why.c_str());
-                            ImGui::PopTextWrapPos();
-                            ImGui::EndTooltip();
+                        if (grab.hovered >= 0 && gui::beginTooltip()) {
+                            gui::pushTextWrapPos(gui::fontSize() * 28.0f);
+                            gui::textUnformatted((p.name + ": ").c_str());
+                            gui::sameLine(0.0f, 0.0f);
+                            gui::textColored(colourVec(grab.hovered < 3 ? kChannel[grab.hovered] : ui::Colour::Lilac), "%s", grab.channel);
+                            gui::separator();
+                            gui::textColored(colourVec(ui::Colour::Muted), "%s", why.c_str());
+                            gui::popTextWrapPos();
+                            gui::endTooltip();
                         }
                     } else {
                         ui::explain(p.name.c_str(), why.c_str());
@@ -927,8 +927,8 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     // Undo: one step per drag (from where it was grabbed), one per click for check boxes and lists.
                     const bool instant = p.kind == PropKind::Bool || p.kind == PropKind::Choice;
                     // Three numbers (and a swatch) are several items: any of them grabbed counts.
-                    const bool activated = three ? grab.activated : ImGui::IsItemActivated();
-                    const bool released = three ? grab.released : ImGui::IsItemDeactivatedAfterEdit();
+                    const bool activated = three ? grab.activated : gui::isItemActivated();
+                    const bool released = three ? grab.released : gui::isItemDeactivatedAfterEdit();
                     if (activated || (instant && changed)) m_propBefore = now;
                     if (changed) {
                         editor::apply(p, edit);
@@ -943,8 +943,8 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     }
                 }
                 if (showReset) {
-                    ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
-                    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight()));
+                    gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
+                    gui::setCursorPosX(gui::cursorPosX() + std::max(0.0f, gui::contentRegionAvail().x - gui::frameHeight()));
                     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
                     if (ui::iconButton(nf::CodDiscard, "reset", ("Back to " + editor::formatValue(p, *p.reset) + " (one undo step).").c_str())) {
                         PropValue before = now;
@@ -956,11 +956,11 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     }
                     ui::popIconTint();
                 }
-                ImGui::PopID();
+                gui::popId();
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
-        ImGui::PopID();
+        gui::popId();
     }
     return changedAny;
 }

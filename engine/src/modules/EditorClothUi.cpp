@@ -25,7 +25,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -189,7 +189,7 @@ bool EditorModule::saveClothEdits(std::string* message) {
     }
     log::get(name())->info("{}", msg);
     c.note = msg;
-    c.noteUntil = float(ImGui::GetTime()) + 5.0f;
+    c.noteUntil = float(gui::time()) + 5.0f;
     if (message) *message = msg;
     return ok;
 }
@@ -285,37 +285,37 @@ void EditorModule::clothPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(fa::Shirt).s) + "  Cloth" + kCloth;
-    c.visible = ImGui::Begin(title.c_str(), &m_showCloth);
+    c.visible = gui::begin(title.c_str(), &m_showCloth);
     if (!c.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (rows.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No cloth here. A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No cloth here. A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, "
                             "a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo does). Try ./cloth_demo.");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
 
-    const float side = std::max(fs * 22.0f, ImGui::GetContentRegionAvail().x * 0.36f);
-    const float listW = ImGui::GetContentRegionAvail().x - side - ImGui::GetStyle().ItemSpacing.x;
+    const float side = std::max(fs * 22.0f, gui::contentRegionAvail().x * 0.36f);
+    const float listW = gui::contentRegionAvail().x - side - gui::style().itemSpacing.x;
     // ---- the list
-    ImGui::BeginChild("##clothlist", ImVec2(listW, 0.0f));
-    const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable |
-                                  ImGuiTableFlags_SizingStretchProp;
-    if (ImGui::BeginTable("##cloths", 7, flags, ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Cloth", ImGuiTableColumnFlags_WidthStretch, 2.4f);
-        ImGui::TableSetupColumn("Fabric", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("Vertices", ImGuiTableColumnFlags_WidthStretch, 0.9f);
-        ImGui::TableSetupColumn("State", ImGuiTableColumnFlags_WidthStretch, 0.9f);
-        ImGui::TableSetupColumn("Pushed", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("Undone", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("Clipping", ImGuiTableColumnFlags_WidthStretch, 0.9f);
-        ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+    gui::beginChild("##clothlist", glm::vec2(listW, 0.0f));
+    const int flags = gui::TableFlags::RowBg | gui::TableFlags::BordersInnerV | gui::TableFlags::ScrollY | gui::TableFlags::Resizable |
+                                  gui::TableFlags::SizingStretchProp;
+    if (gui::beginTable("##cloths", 7, flags, glm::vec2(0.0f, gui::contentRegionAvail().y))) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("Cloth", gui::TableColumnFlags::WidthStretch, 2.4f);
+        gui::tableSetupColumn("Fabric", gui::TableColumnFlags::WidthStretch, 1.0f);
+        gui::tableSetupColumn("Vertices", gui::TableColumnFlags::WidthStretch, 0.9f);
+        gui::tableSetupColumn("State", gui::TableColumnFlags::WidthStretch, 0.9f);
+        gui::tableSetupColumn("Pushed", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableSetupColumn("Undone", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableSetupColumn("Clipping", gui::TableColumnFlags::WidthStretch, 0.9f);
+        gui::tableNextRow(gui::TableRowFlags::Headers);
         const char* heads[] = { "Cloth", "Fabric", "Vertices", "State", "Pushed", "Undone", "Clipping" };
         const char* tips[] = {
             "Its name (ClothDesc::name; edits are saved by it) and the physics world it is in.",
@@ -330,16 +330,16 @@ void EditorModule::clothPanel() {
             "the scene view marks them in red.",
         };
         for (int i = 0; i < 7; ++i) {
-            ImGui::TableSetColumnIndex(i);
-            ImGui::TableHeader(heads[i]);
+            gui::tableSetColumnIndex(i);
+            gui::tableHeader(heads[i]);
             ui::tip(tips[i]);
         }
         bool manyWorlds = false;
         for (const ClothRow& r : rows) manyWorlds = manyWorlds || r.world != rows.front().world;
         for (const ClothRow& r : rows) {
-            ImGui::TableNextRow();
-            ImGui::PushID(r.key.c_str());
-            ImGui::TableSetColumnIndex(0);
+            gui::tableNextRow();
+            gui::pushId(r.key.c_str());
+            gui::tableSetColumnIndex(0);
             const bool sel = r.key == c.picked;
             const ClothTune* was = c.original.count(r.key) ? &c.original.at(r.key) : nullptr;
             const ClothDesc* d = r.in->clothDesc(r.id);
@@ -352,46 +352,46 @@ void EditorModule::clothPanel() {
                                          : "Lies free (a sheet, a drape, a pillow)."))
                 c.picked = r.key;
             ui::popIconTint();
-            ImGui::TableSetColumnIndex(1);
-            ImGui::TextUnformatted(r.fabric.c_str());
-            ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%u", r.stats.vertices);
-            ImGui::TableSetColumnIndex(3);
+            gui::tableSetColumnIndex(1);
+            gui::textUnformatted(r.fabric.c_str());
+            gui::tableSetColumnIndex(2);
+            gui::text("%u", r.stats.vertices);
+            gui::tableSetColumnIndex(3);
             if (r.stats.sleeping)
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(nf::CodEyeClosed).s);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(nf::CodEyeClosed).s);
             else
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(nf::CodPulse).s);
-            ImGui::TableSetColumnIndex(4);
-            ImGui::Text("%u", r.stats.selfContacts);
-            ImGui::TableSetColumnIndex(5);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(nf::CodPulse).s);
+            gui::tableSetColumnIndex(4);
+            gui::text("%u", r.stats.selfContacts);
+            gui::tableSetColumnIndex(5);
             const uint32_t undone = r.stats.crossingsUndone + r.stats.untangled;
             if (undone > 0)
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "%u", undone);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%u", undone);
             else
-                ImGui::TextDisabled("0");
-            ImGui::TableSetColumnIndex(6);
+                gui::textDisabled("0");
+            gui::tableSetColumnIndex(6);
             if (auto it = c.inside.find(r.key); it != c.inside.end()) {
                 if (it->second > 0)
-                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "%s %zu", ui::utf8(nf::CodWarning).s, it->second);
+                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s %zu", ui::utf8(nf::CodWarning).s, it->second);
                 else
-                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Good)), "%s 0", ui::utf8(nf::CodPass).s);
+                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "%s 0", ui::utf8(nf::CodPass).s);
             } else {
-                ImGui::TextDisabled("...");
+                gui::textDisabled("...");
             }
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- the picked cloth
-    ImGui::BeginChild("##clothside", ImVec2(0.0f, 0.0f));
+    gui::beginChild("##clothside", glm::vec2(0.0f, 0.0f));
     const ClothDesc* d = picked ? picked->in->clothDesc(picked->id) : nullptr;
     if (!picked || !d) {
-        ImGui::TextDisabled("Pick a cloth in the list.");
-        ImGui::EndChild();
-        ImGui::End();
+        gui::textDisabled("Pick a cloth in the list.");
+        gui::endChild();
+        gui::end();
         return;
     }
     const std::string key = picked->key;
@@ -399,55 +399,55 @@ void EditorModule::clothPanel() {
     const RigidWorld::ClothId id = picked->id;
     ui::heading(fa::Shirt, picked->label.c_str());
     if (!picked->named) {
-        ImGui::SameLine();
+        gui::sameLine();
         ui::icon(nf::CodWarning, ui::colour(ui::Colour::Warn));
         ui::explain("No name", "This cloth has no ClothDesc::name, so its changes work live but can't be saved: the saved edits find a cloth by its "
                                "name. Give it one where the game makes it.");
     }
-    ImGui::TextDisabled("%u vertices, %u triangles, %zu pinned, %zu seams%s", picked->stats.vertices, picked->stats.triangles, picked->pins,
+    gui::textDisabled("%u vertices, %u triangles, %zu pinned, %zu seams%s", picked->stats.vertices, picked->stats.triangles, picked->pins,
                         picked->seams, picked->skinned ? ", worn" : "");
 
     // Buttons: reset, revert, save, copy.
     if (ui::button(nf::CodDebugRestart, "Reset", "Back to its rest pose, at rest (its tune stays): drop it again to see the change from the start."))
         world.resetCloth(id);
-    ImGui::SameLine();
+    gui::sameLine();
     const ClothTune now = clothTuneOf(*d);
     const ClothTune first = c.original.count(key) ? c.original.at(key) : now;
-    ImGui::BeginDisabled(now == first);
+    gui::beginDisabled(now == first);
     if (ui::button(nf::CodDiscard, "Revert", "Every number back to how the panel first saw this cloth (one undo step).")) {
         retune(key, first);
         m_undo.push({ picked->label + ": revert", [key, now] { retune(key, now); }, [key, first] { retune(key, first); } });
         c.dirty = true;
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
+    gui::endDisabled();
+    gui::sameLine();
     ui::pushIconTint(ui::colour(c.dirty ? ui::Colour::Warn : ui::Colour::Orange));
     if (ui::button(nf::CodSave, "Save", "Writes every changed, named cloth's tune to editor_cloth.json next to the game's scripts (or the folder the game "
                                         "runs in): the game lays it over that cloth from then on, editor open or not. Ctrl+S saves it too."))
         saveClothEdits();
     ui::popIconTint();
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(nf::CodCopy, "Copy as C++", "The changes as C++ for where the game makes this cloth (only what differs from the fabric preset), to "
                                                "build them in instead of keeping them in editor_cloth.json.")) {
         const std::string cpp = clothTuneCpp(now);
-        ImGui::SetClipboardText(cpp.c_str());
+        gui::setClipboardText(cpp.c_str());
         c.note = "Copied " + std::to_string(std::count(cpp.begin(), cpp.end(), '\n')) + " line(s) of C++";
-        c.noteUntil = float(ImGui::GetTime()) + 4.0f;
+        c.noteUntil = float(gui::time()) + 4.0f;
     }
-    if (!c.note.empty() && float(ImGui::GetTime()) < c.noteUntil) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", c.note.c_str());
-        ImGui::PopTextWrapPos();
+    if (!c.note.empty() && float(gui::time()) < c.noteUntil) {
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("%s", c.note.c_str());
+        gui::popTextWrapPos();
     }
 
     // Scene view marks.
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
     ui::toggle(nf::CodPin, "Pins##marks", &c.showPins, "Pins", "Marks the pinned vertices in the scene view (lilac): what it hangs from.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::popIconTint();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
     ui::toggle(nf::CodGraphLine, "Seams##marks", &c.showSeams, "Seams", "Draws the seams in the scene view (teal): each stitch, from one panel's edge to the other's.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::popIconTint();
     ui::pushIconTint(ui::colour(ui::Colour::Bad));
     ui::toggle(nf::CodWarning, "Clipping##marks", &c.showClipping, "Clipping",
@@ -456,8 +456,8 @@ void EditorModule::clothPanel() {
 
     // Protection: live, not part of the saved tune (the game picks it, as a setting).
     int prot = int(world.clothProtection(id));
-    ImGui::SetNextItemWidth(fs * 8.0f);
-    if (ImGui::Combo("Protection", &prot, kProtection, 3)) world.setClothProtection(id, ClothProtection(prot));
+    gui::setNextItemWidth(fs * 8.0f);
+    if (gui::combo("Protection", &prot, kProtection, 3)) world.setClothProtection(id, ClothProtection(prot));
     ui::explain("Protection", "The engine's clipping protection on this cloth, live (kke::ClothProtection): Full keeps it off itself and other cloth, "
                               "Basic only keeps its thickness and tethers, Off is raw Jolt. A game sets it; it is not saved with the tune.");
 
@@ -466,30 +466,30 @@ void EditorModule::clothPanel() {
     bool changed = false, released = false, activated = false;
     auto track = [&](bool edited) {
         changed = changed || edited;
-        activated = activated || ImGui::IsItemActivated();
-        released = released || ImGui::IsItemDeactivatedAfterEdit();
+        activated = activated || gui::isItemActivated();
+        released = released || gui::isItemDeactivatedAfterEdit();
     };
     auto slider = [&](const char* label, float* v, float lo, float hi, const char* format, const char* what, const char* why, bool log = false) {
-        ImGui::SetNextItemWidth(-fs * 7.5f);
-        track(ImGui::SliderFloat(label, v, lo, hi, format, log ? ImGuiSliderFlags_Logarithmic : 0));
+        gui::setNextItemWidth(-fs * 7.5f);
+        track(gui::sliderFloat(label, v, lo, hi, format, log ? gui::SliderFlags::Logarithmic : 0));
         ui::explain(what, why);
     };
     // The preset: a new fabric from its name, keeping the cloth's own colour.
     const std::vector<std::string> names = clothFabricNames();
-    ImGui::SetNextItemWidth(-fs * 7.5f);
-    if (ImGui::BeginCombo("Fabric", t.fabric.name.c_str())) {
+    gui::setNextItemWidth(-fs * 7.5f);
+    if (gui::beginCombo("Fabric", t.fabric.name.c_str())) {
         for (const std::string& n : names)
-            if (ImGui::Selectable(n.c_str(), n == t.fabric.name)) {
+            if (gui::selectable(n.c_str(), n == t.fabric.name)) {
                 const glm::vec3 colour = t.fabric.color;
                 t.fabric = clothFabric(n);
                 t.fabric.color = colour;
                 changed = released = true;
                 activated = true;
             }
-        ImGui::EndCombo();
+        gui::endCombo();
     }
     ui::explain("Fabric", "Starts every number below from a preset (silk, cotton, denim...), keeping the colour. Then tune it.");
-    ImGui::SeparatorText("How it moves");
+    gui::separatorText("How it moves");
     slider("Stretch", &t.fabric.stretch, 0.0f, 100.0f, "%.2f", "Stretch (softness)", "Softness along the threads: 0 as stiff as the solver makes it. "
            "Most fabric stretches hardly at all: keep it near 0.", true);
     slider("Shear", &t.fabric.shear, 0.0f, 100.0f, "%.2f", "Shear (softness)", "How easily it skews on the diagonal: knits skew, woven cotton less.", true);
@@ -504,27 +504,27 @@ void EditorModule::clothPanel() {
            "keeps from what it lies on and from itself. Bigger hides clipping, but leaves a visible gap; capped at half an edge.", true);
     slider("Max stretch", &t.fabric.maxStretch, 1.0f, 1.5f, "x%.3f", "Max stretch (tethers)", "The farthest a vertex may get from its pin, as a share of "
            "its rest distance: keeps hanging cloth from being yanked long or through a collider.");
-    ImGui::SetNextItemWidth(-fs * 7.5f);
-    track(ImGui::SliderInt("Iterations", &t.fabric.iterations, 1, 16));
+    gui::setNextItemWidth(-fs * 7.5f);
+    track(gui::sliderInt("Iterations", &t.fabric.iterations, 1, 16));
     ui::explain("Iterations", "Solver sub-steps a physics step: more is stiffer and steadier, and costs about that much more.");
-    ImGui::SeparatorText("Where it is");
+    gui::separatorText("Where it is");
     slider("Gravity", &t.gravity, 0.0f, 2.0f, "x%.2f", "Gravity", "How much of the world's gravity pulls on it (1: all).");
     slider("Wind", &t.wind, 0.0f, 2.0f, "x%.2f", "Wind", "How much of the world's wind reaches it: 0 indoors or sheltered, 1 in the open.");
     if (picked->skinned)
         slider("Back-stop", &t.backStop, 0.0f, 0.1f, "%.3f m", "Back-stop", "Worn cloth: how far behind its skinned place (into the body) a vertex may "
                "go before it is pushed out. Smaller keeps it off the body; 0 can make it jitter.");
-    ImGui::SeparatorText("How it looks");
-    ImGui::SetNextItemWidth(-fs * 7.5f);
-    track(ImGui::ColorEdit3("Colour", &t.fabric.color.x));
+    gui::separatorText("How it looks");
+    gui::setNextItemWidth(-fs * 7.5f);
+    track(gui::colorEdit3("Colour", &t.fabric.color.x));
     ui::explain("Colour", "Its colour (sRGB, as a picker shows it).");
     slider("Roughness", &t.fabric.roughness, 0.0f, 1.0f, "%.2f", "Roughness", "Matte (1) to glossy (0).");
     slider("Sheen", &t.fabric.sheen, 0.0f, 1.0f, "%.2f", "Sheen", "The soft rim light fibres give: velvet and wool high.");
-    ImGui::SetNextItemWidth(-fs * 7.5f);
-    track(ImGui::ColorEdit3("Sheen colour", &t.fabric.sheenColor.x));
+    gui::setNextItemWidth(-fs * 7.5f);
+    track(gui::colorEdit3("Sheen colour", &t.fabric.sheenColor.x));
     ui::explain("Sheen colour", "The rim light's colour.");
     const char* weaves[] = { "Plain", "Twill", "Satin", "Knit", "Net", "None" };
-    ImGui::SetNextItemWidth(-fs * 7.5f);
-    track(ImGui::Combo("Weave", &t.fabric.weave, weaves, 6));
+    gui::setNextItemWidth(-fs * 7.5f);
+    track(gui::combo("Weave", &t.fabric.weave, weaves, 6));
     ui::explain("Weave", "The pattern drawn in it: plain, twill (denim), satin (silk), knit (wool), net, or none (leather, rubber).");
     slider("Weave scale", &t.fabric.weaveScale, 5.0f, 200.0f, "%.0f /m", "Weave scale", "Pattern repeats per metre.", true);
     slider("Fuzz", &t.fabric.fuzz, 0.0f, 1.0f, "%.2f", "Fuzz", "Fibres standing off the surface: wool, fleece.");
@@ -534,7 +534,7 @@ void EditorModule::clothPanel() {
         c.dragging = true;
         c.dragBefore = now;
     }
-    const double clock = ImGui::GetTime();
+    const double clock = gui::time();
     if (changed && t != now && (released || clock - c.lastRetune > 0.1)) {
         retune(key, t);
         c.lastRetune = clock;
@@ -547,12 +547,12 @@ void EditorModule::clothPanel() {
         if (t != before) m_undo.push({ picked->label + ": tune", [key, before] { retune(key, before); }, [key, t] { retune(key, t); } });
         c.dragging = false;
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 // The picked cloth's pins, seams and clipping vertices in the scene view.
-void EditorModule::clothOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::clothOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_clothView || !m_showCloth || !m_clothView->visible) return;
     ClothViewState& c = *m_clothView;
     for (const ClothRow& r : clothRows()) {
@@ -565,16 +565,16 @@ void EditorModule::clothOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
             for (size_t i = 0; i + 1 < d->mesh.seams.size(); i += 2) {
                 const uint32_t p = d->mesh.seams[i], q = d->mesh.seams[i + 1];
                 if (p < pos.size() && q < pos.size() && editor::projectSegment(viewProj, rect, pos[p], pos[q], a, b))
-                    dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), ui::colour(ui::Colour::Teal, 0.9f), 1.5f);
+                    dl.addLine(glm::vec2(a.x, a.y), glm::vec2(b.x, b.y), ui::colour(ui::Colour::Teal, 0.9f), 1.5f);
             }
         if (c.showPins)
             for (const uint32_t p : d->pinned)
-                if (p < pos.size() && editor::projectPoint(viewProj, rect, pos[p], a)) dl->AddCircleFilled(ImVec2(a.x, a.y), 3.0f, ui::colour(ui::Colour::Lilac));
+                if (p < pos.size() && editor::projectPoint(viewProj, rect, pos[p], a)) dl.addCircleFilled(glm::vec2(a.x, a.y), 3.0f, ui::colour(ui::Colour::Lilac));
         if (c.showClipping)
             for (const uint32_t p : c.insideVerts)
                 if (p < pos.size() && editor::projectPoint(viewProj, rect, pos[p], a)) {
-                    dl->AddCircleFilled(ImVec2(a.x, a.y), 3.0f, ui::colour(ui::Colour::Bad));
-                    dl->AddCircle(ImVec2(a.x, a.y), 7.0f, ui::colour(ui::Colour::Bad, 0.8f), 0, 1.5f);
+                    dl.addCircleFilled(glm::vec2(a.x, a.y), 3.0f, ui::colour(ui::Colour::Bad));
+                    dl.addCircle(glm::vec2(a.x, a.y), 7.0f, ui::colour(ui::Colour::Bad, 0.8f), 0, 1.5f);
                 }
         return;
     }

@@ -1,0 +1,729 @@
+// kke/Gui.h on Dear ImGui: every call forwards to the ImGui call of the same name. The only file
+// besides the rest of this folder (DebugUi, the theme and fonts, the tooltip audit) that includes ImGui.
+// Another tool UI library implements the same header in its own folder (docs/BACKENDS.md).
+
+#include "kke/Gui.h"
+
+#include "ImGuiTypes.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+#include <ImGuizmo.h>
+
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+
+namespace kke::gui {
+
+// ---- the flag numbers are ImGui's: a library update that moves one fails here, not in a panel
+#include "GuiFlagChecks.inc"
+static_assert(int(DockNodeFlags::NoTabBar) == int(ImGuiDockNodeFlags_NoTabBar) && int(DockNodeFlags::HiddenTabBar) == int(ImGuiDockNodeFlags_HiddenTabBar));
+static_assert(gizmo::Translate == unsigned(ImGuizmo::TRANSLATE) && gizmo::Rotate == unsigned(ImGuizmo::ROTATE) &&
+              gizmo::Scale == unsigned(ImGuizmo::SCALE) && gizmo::RotateY == unsigned(ImGuizmo::ROTATE_Y) &&
+              gizmo::Bounds == unsigned(ImGuizmo::BOUNDS) && gizmo::ScaleXU == unsigned(ImGuizmo::SCALE_XU));
+
+namespace {
+
+ImGuiMouseButton button(MouseButton b) {
+    switch (b) {
+    case MouseButton::Left: return ImGuiMouseButton_Left;
+    case MouseButton::Right: return ImGuiMouseButton_Right;
+    case MouseButton::Middle: return ImGuiMouseButton_Middle;
+    case MouseButton::X1: return 3;
+    case MouseButton::X2: return 4;
+    }
+    return ImGuiMouseButton_Left;
+}
+
+int modsChord(int mods) {
+    int c = 0;
+    if (mods & Mod::Ctrl) c |= ImGuiMod_Ctrl;
+    if (mods & Mod::Shift) c |= ImGuiMod_Shift;
+    if (mods & Mod::Alt) c |= ImGuiMod_Alt;
+    if (mods & Mod::Super) c |= ImGuiMod_Super;
+    return c;
+}
+
+Style g_style;
+Viewport g_viewport;
+
+} // namespace
+
+// ---- reading what the tool UI holds
+
+const Style& style() {
+    const ImGuiStyle& s = ImGui::GetStyle();
+    Style& o = g_style;
+    o.windowPadding = gv(s.WindowPadding);
+    o.framePadding = gv(s.FramePadding);
+    o.itemSpacing = gv(s.ItemSpacing);
+    o.itemInnerSpacing = gv(s.ItemInnerSpacing);
+    o.cellPadding = gv(s.CellPadding);
+    o.windowTitleAlign = gv(s.WindowTitleAlign);
+    o.windowRounding = s.WindowRounding;
+    o.windowBorderSize = s.WindowBorderSize;
+    o.childRounding = s.ChildRounding;
+    o.childBorderSize = s.ChildBorderSize;
+    o.popupRounding = s.PopupRounding;
+    o.popupBorderSize = s.PopupBorderSize;
+    o.frameRounding = s.FrameRounding;
+    o.frameBorderSize = s.FrameBorderSize;
+    o.indentSpacing = s.IndentSpacing;
+    o.scrollbarSize = s.ScrollbarSize;
+    o.scrollbarRounding = s.ScrollbarRounding;
+    o.grabMinSize = s.GrabMinSize;
+    o.grabRounding = s.GrabRounding;
+    o.tabRounding = s.TabRounding;
+    o.tabBorderSize = s.TabBorderSize;
+    o.fontSizeBase = s.FontSizeBase;
+    for (int i = 0; i < StyleColor::Count; ++i) o.colors[i] = gv(s.Colors[i]);
+    return o;
+}
+
+const Viewport* mainViewport() {
+    const ImGuiViewport* v = ImGui::GetMainViewport();
+    g_viewport.id = v->ID;
+    g_viewport.pos = gv(v->Pos);
+    g_viewport.size = gv(v->Size);
+    g_viewport.workPos = gv(v->WorkPos);
+    g_viewport.workSize = gv(v->WorkSize);
+    return &g_viewport;
+}
+
+bool hasContext() { return ImGui::GetCurrentContext() != nullptr; }
+Vec2 mousePos() { return gv(ImGui::GetIO().MousePos); }
+Vec2 mouseDelta() { return gv(ImGui::GetIO().MouseDelta); }
+float mouseWheel() { return ImGui::GetIO().MouseWheel; }
+Vec2 displaySize() { return gv(ImGui::GetIO().DisplaySize); }
+Vec2 displayFramebufferScale() { return gv(ImGui::GetIO().DisplayFramebufferScale); }
+float deltaTime() { return ImGui::GetIO().DeltaTime; }
+float framerate() { return ImGui::GetIO().Framerate; }
+bool keyCtrl() { return ImGui::GetIO().KeyCtrl; }
+bool keyShift() { return ImGui::GetIO().KeyShift; }
+bool keyAlt() { return ImGui::GetIO().KeyAlt; }
+bool wantCaptureMouse() { return ImGui::GetIO().WantCaptureMouse; }
+bool wantTextInput() { return ImGui::GetIO().WantTextInput; }
+void injectKey(Key key, bool down) {
+    const ImGuiKey k = imguiKey(key);
+    if (k != ImGuiKey_None) ImGui::GetIO().AddKeyEvent(k, down);
+}
+void injectMods(int mods, bool down) {
+    ImGuiIO& io = ImGui::GetIO();
+    if (mods & Mod::Ctrl) io.AddKeyEvent(ImGuiMod_Ctrl, down);
+    if (mods & Mod::Shift) io.AddKeyEvent(ImGuiMod_Shift, down);
+    if (mods & Mod::Alt) io.AddKeyEvent(ImGuiMod_Alt, down);
+    if (mods & Mod::Super) io.AddKeyEvent(ImGuiMod_Super, down);
+}
+double time() { return ImGui::GetTime(); }
+int frameCount() { return ImGui::GetFrameCount(); }
+
+// ---- windows
+
+bool begin(const char* name, bool* open, int flags) { return ImGui::Begin(name, open, flags); }
+void end() { ImGui::End(); }
+bool beginChild(const char* id, Vec2 size, int childFlags, int windowFlags) { return ImGui::BeginChild(id, iv(size), childFlags, windowFlags); }
+bool beginChild(Id id, Vec2 size, int childFlags, int windowFlags) { return ImGui::BeginChild(id, iv(size), childFlags, windowFlags); }
+void endChild() { ImGui::EndChild(); }
+bool isWindowAppearing() { return ImGui::IsWindowAppearing(); }
+bool isWindowFocused(int f) { return ImGui::IsWindowFocused(f); }
+bool isWindowHovered(int f) { return ImGui::IsWindowHovered(f); }
+Vec2 windowPos() { return gv(ImGui::GetWindowPos()); }
+float windowWidth() { return ImGui::GetWindowWidth(); }
+float windowHeight() { return ImGui::GetWindowHeight(); }
+void setNextWindowPos(Vec2 pos, int cond, Vec2 pivot) { ImGui::SetNextWindowPos(iv(pos), cond, iv(pivot)); }
+void setNextWindowSize(Vec2 size, int cond) { ImGui::SetNextWindowSize(iv(size), cond); }
+void setNextWindowSizeConstraints(Vec2 min, Vec2 max) { ImGui::SetNextWindowSizeConstraints(iv(min), iv(max)); }
+void setNextWindowCollapsed(bool c, int cond) { ImGui::SetNextWindowCollapsed(c, cond); }
+void setNextWindowFocus() { ImGui::SetNextWindowFocus(); }
+void setNextWindowBgAlpha(float a) { ImGui::SetNextWindowBgAlpha(a); }
+void setNextWindowDockId(Id dock, int cond) { ImGui::SetNextWindowDockID(dock, cond); }
+void setWindowPos(Vec2 pos, int cond) { ImGui::SetWindowPos(iv(pos), cond); }
+void setWindowPos(const char* name, Vec2 pos, int cond) { ImGui::SetWindowPos(name, iv(pos), cond); }
+void setWindowSize(Vec2 size, int cond) { ImGui::SetWindowSize(iv(size), cond); }
+void setWindowSize(const char* name, Vec2 size, int cond) { ImGui::SetWindowSize(name, iv(size), cond); }
+void setWindowCollapsed(bool c, int cond) { ImGui::SetWindowCollapsed(c, cond); }
+void setWindowCollapsed(const char* name, bool c, int cond) { ImGui::SetWindowCollapsed(name, c, cond); }
+void setWindowFocus() { ImGui::SetWindowFocus(); }
+void setWindowFocus(const char* name) { ImGui::SetWindowFocus(name); }
+float scrollY() { return ImGui::GetScrollY(); }
+float scrollMaxY() { return ImGui::GetScrollMaxY(); }
+void setScrollY(float y) { ImGui::SetScrollY(y); }
+void setScrollHereY(float r) { ImGui::SetScrollHereY(r); }
+bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags) {
+    return ImGui::BeginViewportSideBar(name, ImGui::GetMainViewport(), ImGuiDir(dir), size, windowFlags);
+}
+Id dockSpace(Id id, Vec2 size, int flags) { return ImGui::DockSpace(id, iv(size), flags); }
+Id dockSpaceOverViewport(Id id, int flags) { return ImGui::DockSpaceOverViewport(id, ImGui::GetMainViewport(), flags); }
+
+// ---- style
+
+void pushStyleColor(int c, uint32_t colour) { ImGui::PushStyleColor(c, colour); }
+void pushStyleColor(int c, Vec4 colour) { ImGui::PushStyleColor(c, iv(colour)); }
+void popStyleColor(int n) { ImGui::PopStyleColor(n); }
+void pushStyleVar(int v, float value) { ImGui::PushStyleVar(v, value); }
+void pushStyleVar(int v, Vec2 value) { ImGui::PushStyleVar(v, iv(value)); }
+void popStyleVar(int n) { ImGui::PopStyleVar(n); }
+void pushFont(Font* f, float size) { ImGui::PushFont(imFont(f), size); }
+void popFont() { ImGui::PopFont(); }
+Font* font() { return kkeFont(ImGui::GetFont()); }
+float fontSize() { return ImGui::GetFontSize(); }
+uint32_t colorU32(int c, float alpha) { return ImGui::GetColorU32(c, alpha); }
+uint32_t colorU32(uint32_t colour, float alpha) { return ImGui::GetColorU32(colour, alpha); }
+const Vec4& styleColorVec4(int c) {
+    static Vec4 v;
+    v = gv(ImGui::GetStyleColorVec4(c));
+    return v;
+}
+const char* styleColorName(int c) { return ImGui::GetStyleColorName(c); }
+Vec4 toVec4(uint32_t c) { return gv(ImGui::ColorConvertU32ToFloat4(c)); }
+uint32_t toU32(Vec4 c) { return ImGui::ColorConvertFloat4ToU32(iv(c)); }
+void hsvToRgb(float h, float s, float v, float& r, float& g, float& b) { ImGui::ColorConvertHSVtoRGB(h, s, v, r, g, b); }
+
+// ---- layout
+
+void separator() { ImGui::Separator(); }
+void separatorText(const char* label) { ImGui::SeparatorText(label); }
+void sameLine(float x, float s) { ImGui::SameLine(x, s); }
+void newLine() { ImGui::NewLine(); }
+void spacing() { ImGui::Spacing(); }
+void dummy(Vec2 size) { ImGui::Dummy(iv(size)); }
+void indent(float w) { ImGui::Indent(w); }
+void unindent(float w) { ImGui::Unindent(w); }
+void beginGroup() { ImGui::BeginGroup(); }
+void endGroup() { ImGui::EndGroup(); }
+void alignTextToFramePadding() { ImGui::AlignTextToFramePadding(); }
+Vec2 cursorScreenPos() { return gv(ImGui::GetCursorScreenPos()); }
+void setCursorScreenPos(Vec2 p) { ImGui::SetCursorScreenPos(iv(p)); }
+float cursorPosX() { return ImGui::GetCursorPosX(); }
+float cursorPosY() { return ImGui::GetCursorPosY(); }
+void setCursorPos(Vec2 p) { ImGui::SetCursorPos(iv(p)); }
+void setCursorPosX(float x) { ImGui::SetCursorPosX(x); }
+void setCursorPosY(float y) { ImGui::SetCursorPosY(y); }
+Vec2 contentRegionAvail() { return gv(ImGui::GetContentRegionAvail()); }
+float textLineHeight() { return ImGui::GetTextLineHeight(); }
+float textLineHeightWithSpacing() { return ImGui::GetTextLineHeightWithSpacing(); }
+float frameHeight() { return ImGui::GetFrameHeight(); }
+float frameHeightWithSpacing() { return ImGui::GetFrameHeightWithSpacing(); }
+void pushTextWrapPos(float x) { ImGui::PushTextWrapPos(x); }
+void popTextWrapPos() { ImGui::PopTextWrapPos(); }
+void pushClipRect(Vec2 a, Vec2 b, bool i) { ImGui::PushClipRect(iv(a), iv(b), i); }
+void popClipRect() { ImGui::PopClipRect(); }
+void setNextItemWidth(float w) { ImGui::SetNextItemWidth(w); }
+
+// ---- ids
+
+void pushId(const char* id) { ImGui::PushID(id); }
+void pushId(const char* b, const char* e) { ImGui::PushID(b, e); }
+void pushId(const void* id) { ImGui::PushID(id); }
+void pushId(int id) { ImGui::PushID(id); }
+void popId() { ImGui::PopID(); }
+Id id(const char* name) { return ImGui::GetID(name); }
+Id id(const void* ptr) { return ImGui::GetID(ptr); }
+Id id(int n) { return ImGui::GetID(n); }
+Id hash(const char* name) { return ImHashStr(name); }
+
+// ---- text
+
+void text(const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::TextV(fmt, a);
+    va_end(a);
+}
+void textColored(Vec4 colour, const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::TextColoredV(iv(colour), fmt, a);
+    va_end(a);
+}
+void textDisabled(const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::TextDisabledV(fmt, a);
+    va_end(a);
+}
+void textWrapped(const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::TextWrappedV(fmt, a);
+    va_end(a);
+}
+void bulletText(const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::BulletTextV(fmt, a);
+    va_end(a);
+}
+void textUnformatted(const char* t, const char* e) { ImGui::TextUnformatted(t, e); }
+void bullet() { ImGui::Bullet(); }
+Vec2 calcTextSize(const char* t, const char* e, bool h, float w) { return gv(ImGui::CalcTextSize(t, e, h, w)); }
+Vec2 fontTextSize(Font* f, float size, const char* t, const char* e, float w) { return gv(imFont(f)->CalcTextSizeA(size, FLT_MAX, w, t, e)); }
+float fontLoadedSize(Font* f) { return imFont(f)->LegacySize; }
+const char* renderedTextEnd(const char* t, const char* e) { return ImGui::FindRenderedTextEnd(t, e); }
+
+// ---- widgets
+
+bool button(const char* l, Vec2 s) { return ImGui::Button(l, iv(s)); }
+bool smallButton(const char* l) { return ImGui::SmallButton(l); }
+bool invisibleButton(const char* id, Vec2 s, int f) { return ImGui::InvisibleButton(id, iv(s), f); }
+bool checkbox(const char* l, bool* v) { return ImGui::Checkbox(l, v); }
+bool radioButton(const char* l, bool a) { return ImGui::RadioButton(l, a); }
+bool radioButton(const char* l, int* v, int b) { return ImGui::RadioButton(l, v, b); }
+void progressBar(float f, Vec2 s, const char* o) { ImGui::ProgressBar(f, iv(s), o); }
+bool beginCombo(const char* l, const char* p, int f) { return ImGui::BeginCombo(l, p, f); }
+void endCombo() { ImGui::EndCombo(); }
+bool combo(const char* l, int* c, const char* const items[], int n, int h) { return ImGui::Combo(l, c, items, n, h); }
+bool combo(const char* l, int* c, const char* z, int h) { return ImGui::Combo(l, c, z, h); }
+bool combo(const char* l, int* c, const char* (*g)(void*, int), void* u, int n, int h) { return ImGui::Combo(l, c, g, u, n, h); }
+bool dragFloat(const char* l, float* v, float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat(l, v, s, a, b, f, fl); }
+bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat2(l, v, s, a, b, f, fl); }
+bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat3(l, v, s, a, b, f, fl); }
+bool dragFloat4(const char* l, float v[4], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat4(l, v, s, a, b, f, fl); }
+bool dragInt(const char* l, int* v, float s, int a, int b, const char* f, int fl) { return ImGui::DragInt(l, v, s, a, b, f, fl); }
+bool sliderFloat(const char* l, float* v, float a, float b, const char* f, int fl) { return ImGui::SliderFloat(l, v, a, b, f, fl); }
+bool sliderInt(const char* l, int* v, int a, int b, const char* f, int fl) { return ImGui::SliderInt(l, v, a, b, f, fl); }
+bool inputInt(const char* l, int* v, int s, int sf, int f) { return ImGui::InputInt(l, v, s, sf, f); }
+bool inputDouble(const char* l, double* v, double s, double sf, const char* fmt, int f) { return ImGui::InputDouble(l, v, s, sf, fmt, f); }
+bool colorEdit3(const char* l, float c[3], int f) { return ImGui::ColorEdit3(l, c, f); }
+bool colorEdit4(const char* l, float c[4], int f) { return ImGui::ColorEdit4(l, c, f); }
+bool colorPicker3(const char* l, float c[3], int f) { return ImGui::ColorPicker3(l, c, f); }
+bool colorButton(const char* id, Vec4 c, int f, Vec2 s) { return ImGui::ColorButton(id, iv(c), f, iv(s)); }
+void plotLines(const char* l, const float* v, int n, int o, const char* ov, float a, float b, Vec2 s, int stride) {
+    ImGui::PlotLines(l, v, n, o, ov, a, b, iv(s), stride);
+}
+
+bool inputText(const char* l, char* buf, size_t n, int f) { return ImGui::InputText(l, buf, n, f); }
+bool inputTextWithHint(const char* l, const char* h, char* buf, size_t n, int f) { return ImGui::InputTextWithHint(l, h, buf, n, f); }
+bool inputTextMultiline(const char* l, char* buf, size_t n, Vec2 s, int f) { return ImGui::InputTextMultiline(l, buf, n, iv(s), f); }
+
+namespace {
+int growString(ImGuiInputTextCallbackData* d) {
+    if (d->EventFlag == ImGuiInputTextFlags_CallbackResize) {
+        auto* s = static_cast<std::string*>(d->UserData);
+        s->resize(size_t(d->BufTextLen));
+        d->Buf = s->data();
+    }
+    return 0;
+}
+
+struct HookCall {
+    std::string* text;
+    TextEditHook hook;
+    void* user;
+};
+int hookTrampoline(ImGuiInputTextCallbackData* d) {
+    auto* c = static_cast<HookCall*>(d->UserData);
+    if (d->EventFlag == ImGuiInputTextFlags_CallbackResize) {
+        c->text->resize(size_t(d->BufTextLen));
+        d->Buf = c->text->data();
+        return 0;
+    }
+    if (!c->hook) return 0;
+    TextEdit e;
+    e.event = d->EventFlag;
+    e.user = c->user;
+    e.buf = d->Buf;
+    e.bufTextLen = d->BufTextLen;
+    e.cursorPos = d->CursorPos;
+    e.selectionStart = d->SelectionStart;
+    e.selectionEnd = d->SelectionEnd;
+    e.impl = d;
+    const int r = c->hook(e);
+    // deleteChars/insertChars already moved the data's fields; the hook's own changes to the cursor win
+    if (e.cursorPos != d->CursorPos || e.selectionStart != d->SelectionStart || e.selectionEnd != d->SelectionEnd) {
+        d->CursorPos = e.cursorPos;
+        d->SelectionStart = e.selectionStart;
+        d->SelectionEnd = e.selectionEnd;
+    }
+    return r;
+}
+} // namespace
+
+void TextEdit::deleteChars(int pos, int count) {
+    auto* d = static_cast<ImGuiInputTextCallbackData*>(impl);
+    d->CursorPos = cursorPos;
+    d->SelectionStart = selectionStart;
+    d->SelectionEnd = selectionEnd;
+    d->DeleteChars(pos, count);
+    buf = d->Buf;
+    bufTextLen = d->BufTextLen;
+    cursorPos = d->CursorPos;
+    selectionStart = d->SelectionStart;
+    selectionEnd = d->SelectionEnd;
+}
+void TextEdit::insertChars(int pos, const char* t) {
+    auto* d = static_cast<ImGuiInputTextCallbackData*>(impl);
+    d->CursorPos = cursorPos;
+    d->SelectionStart = selectionStart;
+    d->SelectionEnd = selectionEnd;
+    d->InsertChars(pos, t);
+    buf = d->Buf;
+    bufTextLen = d->BufTextLen;
+    cursorPos = d->CursorPos;
+    selectionStart = d->SelectionStart;
+    selectionEnd = d->SelectionEnd;
+}
+
+bool inputText(const char* l, std::string& t, int f) {
+    return ImGui::InputText(l, t.data(), t.capacity() + 1, f | ImGuiInputTextFlags_CallbackResize, growString, &t);
+}
+bool inputTextWithHint(const char* l, const char* h, std::string& t, int f) {
+    return ImGui::InputTextWithHint(l, h, t.data(), t.capacity() + 1, f | ImGuiInputTextFlags_CallbackResize, growString, &t);
+}
+bool inputTextMultiline(const char* l, std::string& t, Vec2 s, int f, TextEditHook hook, void* user) {
+    HookCall c{ &t, hook, user };
+    return ImGui::InputTextMultiline(l, t.data(), t.capacity() + 1, iv(s), f | ImGuiInputTextFlags_CallbackResize, hookTrampoline, &c);
+}
+
+namespace {
+// The child window a multi-line text box keeps its text in, as ImGui names it.
+ImGuiWindow* textBoxWindow(const char* label) {
+    ImGuiWindow* parent = ImGui::GetCurrentWindowRead();
+    if (!parent) return nullptr;
+    char name[512];
+    std::snprintf(name, sizeof name, "%s/%s_%08X", parent->Name, label, ImGui::GetID(label));
+    return ImGui::FindWindowByName(name);
+}
+} // namespace
+
+TextBox textBox(const char* label) {
+    TextBox out;
+    ImGuiWindow* box = textBoxWindow(label);
+    if (!box) return out;
+    out.found = true;
+    out.pos = gv(box->Pos);
+    out.size = gv(box->Size);
+    const ImGuiInputTextState* st = ImGui::GetInputTextState(ImGui::GetID(label));
+    out.scroll = Vec2(st ? st->Scroll.x : 0.0f, box->Scroll.y);
+    out.clipMin = gv(box->InnerClipRect.Min);
+    out.clipMax = gv(box->InnerClipRect.Max);
+    return out;
+}
+void setTextBoxScrollY(const char* label, float y) {
+    if (ImGuiWindow* box = textBoxWindow(label)) ImGui::SetScrollY(box, y);
+}
+DrawList textBoxDrawList(const char* label) {
+    ImGuiWindow* box = textBoxWindow(label);
+    return DrawList(box ? box->DrawList : nullptr);
+}
+void releaseTextBox() {
+    if (ImGui::GetInputTextState(ImGui::GetActiveID())) ImGui::ClearActiveID();
+}
+
+// ---- trees, lists, menus, popups, tabs, tables
+
+bool treeNode(const char* l) { return ImGui::TreeNode(l); }
+bool treeNode(const char* id, const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    const bool r = ImGui::TreeNodeV(id, fmt, a);
+    va_end(a);
+    return r;
+}
+bool treeNode(const void* id, const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    const bool r = ImGui::TreeNodeV(id, fmt, a);
+    va_end(a);
+    return r;
+}
+bool treeNodeEx(const char* l, int f) { return ImGui::TreeNodeEx(l, f); }
+bool treeNodeEx(const char* id, int f, const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    const bool r = ImGui::TreeNodeExV(id, f, fmt, a);
+    va_end(a);
+    return r;
+}
+bool treeNodeEx(const void* id, int f, const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    const bool r = ImGui::TreeNodeExV(id, f, fmt, a);
+    va_end(a);
+    return r;
+}
+void treePop() { ImGui::TreePop(); }
+void setNextItemOpen(bool o, int c) { ImGui::SetNextItemOpen(o, c); }
+bool collapsingHeader(const char* l, int f) { return ImGui::CollapsingHeader(l, f); }
+bool collapsingHeader(const char* l, bool* v, int f) { return ImGui::CollapsingHeader(l, v, f); }
+bool selectable(const char* l, bool s, int f, Vec2 sz) { return ImGui::Selectable(l, s, f, iv(sz)); }
+bool selectable(const char* l, bool* s, int f, Vec2 sz) { return ImGui::Selectable(l, s, f, iv(sz)); }
+
+ListClipper::ListClipper() : m_impl(new ImGuiListClipper) {}
+ListClipper::~ListClipper() { delete static_cast<ImGuiListClipper*>(m_impl); }
+void ListClipper::begin(int count, float h) { static_cast<ImGuiListClipper*>(m_impl)->Begin(count, h); }
+bool ListClipper::step() {
+    auto* c = static_cast<ImGuiListClipper*>(m_impl);
+    const bool more = c->Step();
+    displayStart = c->DisplayStart;
+    displayEnd = c->DisplayEnd;
+    return more;
+}
+void ListClipper::end() { static_cast<ImGuiListClipper*>(m_impl)->End(); }
+
+bool beginMainMenuBar() { return ImGui::BeginMainMenuBar(); }
+void endMainMenuBar() { ImGui::EndMainMenuBar(); }
+bool beginMenu(const char* l, bool e) { return ImGui::BeginMenu(l, e); }
+void endMenu() { ImGui::EndMenu(); }
+bool menuItem(const char* l, const char* s, bool sel, bool e) { return ImGui::MenuItem(l, s, sel, e); }
+bool menuItem(const char* l, const char* s, bool* sel, bool e) { return ImGui::MenuItem(l, s, sel, e); }
+void openPopup(const char* id, int f) { ImGui::OpenPopup(id, f); }
+void openPopup(Id id, int f) { ImGui::OpenPopup(id, f); }
+bool beginPopup(const char* id, int f) { return ImGui::BeginPopup(id, f); }
+bool beginPopupModal(const char* n, bool* o, int f) { return ImGui::BeginPopupModal(n, o, f); }
+bool beginPopupContextItem(const char* id, int f) { return ImGui::BeginPopupContextItem(id, f); }
+bool beginPopupContextWindow(const char* id, int f) { return ImGui::BeginPopupContextWindow(id, f); }
+void endPopup() { ImGui::EndPopup(); }
+void closeCurrentPopup() { ImGui::CloseCurrentPopup(); }
+bool isPopupOpen(const char* id, int f) { return ImGui::IsPopupOpen(id, f); }
+bool beginTooltip() { return ImGui::BeginTooltip(); }
+bool beginItemTooltip() { return ImGui::BeginItemTooltip(); }
+void endTooltip() { ImGui::EndTooltip(); }
+void setTooltip(const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::SetTooltipV(fmt, a);
+    va_end(a);
+}
+void setItemTooltip(const char* fmt, ...) {
+    va_list a;
+    va_start(a, fmt);
+    ImGui::SetItemTooltipV(fmt, a);
+    va_end(a);
+}
+bool beginTabBar(const char* id, int f) { return ImGui::BeginTabBar(id, f); }
+void endTabBar() { ImGui::EndTabBar(); }
+bool beginTabItem(const char* l, bool* o, int f) { return ImGui::BeginTabItem(l, o, f); }
+void endTabItem() { ImGui::EndTabItem(); }
+bool tabItemButton(const char* l, int f) { return ImGui::TabItemButton(l, f); }
+bool beginTable(const char* id, int c, int f, Vec2 o, float w) { return ImGui::BeginTable(id, c, f, iv(o), w); }
+void endTable() { ImGui::EndTable(); }
+void tableSetupColumn(const char* l, int f, float w, Id u) { ImGui::TableSetupColumn(l, f, w, u); }
+void tableSetupScrollFreeze(int c, int r) { ImGui::TableSetupScrollFreeze(c, r); }
+void tableHeadersRow() { ImGui::TableHeadersRow(); }
+void tableHeader(const char* l) { ImGui::TableHeader(l); }
+void tableNextRow(int f, float h) { ImGui::TableNextRow(f, h); }
+bool tableNextColumn() { return ImGui::TableNextColumn(); }
+bool tableSetColumnIndex(int c) { return ImGui::TableSetColumnIndex(c); }
+void tableSetBgColor(int t, uint32_t c, int col) { ImGui::TableSetBgColor(t, c, col); }
+
+// ---- the last item drawn, and focus
+
+bool isItemHovered(int f) { return ImGui::IsItemHovered(f); }
+bool isItemActive() { return ImGui::IsItemActive(); }
+bool isItemActivated() { return ImGui::IsItemActivated(); }
+bool isItemDeactivated() { return ImGui::IsItemDeactivated(); }
+bool isItemDeactivatedAfterEdit() { return ImGui::IsItemDeactivatedAfterEdit(); }
+bool isItemEdited() { return ImGui::IsItemEdited(); }
+bool isItemClicked(MouseButton b) { return ImGui::IsItemClicked(button(b)); }
+bool isItemToggledOpen() { return ImGui::IsItemToggledOpen(); }
+bool isAnyItemActive() { return ImGui::IsAnyItemActive(); }
+Vec2 itemRectMin() { return gv(ImGui::GetItemRectMin()); }
+Vec2 itemRectMax() { return gv(ImGui::GetItemRectMax()); }
+Vec2 itemRectSize() { return gv(ImGui::GetItemRectSize()); }
+Id itemId() { return ImGui::GetItemID(); }
+void setItemDefaultFocus() { ImGui::SetItemDefaultFocus(); }
+void setKeyboardFocusHere(int o) { ImGui::SetKeyboardFocusHere(o); }
+void beginDisabled(bool d) { ImGui::BeginDisabled(d); }
+void endDisabled() { ImGui::EndDisabled(); }
+
+// ---- mouse and keys
+
+bool isMouseDown(MouseButton b) { return ImGui::IsMouseDown(button(b)); }
+bool isMouseClicked(MouseButton b, bool r) { return ImGui::IsMouseClicked(button(b), r); }
+bool isMouseDoubleClicked(MouseButton b) { return ImGui::IsMouseDoubleClicked(button(b)); }
+bool isMouseReleased(MouseButton b) { return ImGui::IsMouseReleased(button(b)); }
+bool isMouseDragging(MouseButton b, float t) { return ImGui::IsMouseDragging(button(b), t); }
+bool isMouseHoveringRect(Vec2 a, Vec2 b, bool c) { return ImGui::IsMouseHoveringRect(iv(a), iv(b), c); }
+void setMouseCursor(int c) { ImGui::SetMouseCursor(c); }
+bool isKeyPressed(Key key, bool repeat) {
+    const ImGuiKey k = imguiKey(key);
+    return k != ImGuiKey_None && ImGui::IsKeyPressed(k, repeat);
+}
+bool shortcut(Key key, int mods, bool global) {
+    const ImGuiKey k = imguiKey(key);
+    return k != ImGuiKey_None && ImGui::Shortcut(ImGuiKeyChord(k) | modsChord(mods), global ? ImGuiInputFlags_RouteGlobal : 0);
+}
+void setClipboardText(const char* t) { ImGui::SetClipboardText(t); }
+
+// ---- drag and drop
+
+bool beginDragDropSource(int f) { return ImGui::BeginDragDropSource(f); }
+bool setDragDropPayload(const char* t, const void* d, size_t n, int c) { return ImGui::SetDragDropPayload(t, d, n, c); }
+void endDragDropSource() { ImGui::EndDragDropSource(); }
+bool beginDragDropTarget() { return ImGui::BeginDragDropTarget(); }
+void endDragDropTarget() { ImGui::EndDragDropTarget(); }
+bool acceptDragDropPayload(const char* type, Payload& out, int f) {
+    const ImGuiPayload* p = ImGui::AcceptDragDropPayload(type, f);
+    if (!p) return false;
+    out.data = p->Data;
+    out.size = p->DataSize;
+    return true;
+}
+bool dragDropPayload(const char* type, Payload* out) {
+    const ImGuiPayload* p = ImGui::GetDragDropPayload();
+    if (!p || !p->IsDataType(type)) return false;
+    if (out) {
+        out->data = p->Data;
+        out->size = p->DataSize;
+    }
+    return true;
+}
+
+// ---- drawing
+
+namespace {
+ImDrawList* dlOf(const DrawList& d) { return static_cast<ImDrawList*>(d.impl()); }
+} // namespace
+
+void DrawList::addLine(Vec2 a, Vec2 b, uint32_t c, float t) const { dlOf(*this)->AddLine(iv(a), iv(b), c, t); }
+void DrawList::addRect(Vec2 a, Vec2 b, uint32_t c, float r, float t, int f) const { dlOf(*this)->AddRect(iv(a), iv(b), c, r, t, f); }
+void DrawList::addRectFilled(Vec2 a, Vec2 b, uint32_t c, float r, int f) const { dlOf(*this)->AddRectFilled(iv(a), iv(b), c, r, f); }
+void DrawList::addQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t col, float t) const { dlOf(*this)->AddQuad(iv(a), iv(b), iv(c), iv(d), col, t); }
+void DrawList::addQuadFilled(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t col) const { dlOf(*this)->AddQuadFilled(iv(a), iv(b), iv(c), iv(d), col); }
+void DrawList::addTriangle(Vec2 a, Vec2 b, Vec2 c, uint32_t col, float t) const { dlOf(*this)->AddTriangle(iv(a), iv(b), iv(c), col, t); }
+void DrawList::addTriangleFilled(Vec2 a, Vec2 b, Vec2 c, uint32_t col) const { dlOf(*this)->AddTriangleFilled(iv(a), iv(b), iv(c), col); }
+void DrawList::addCircle(Vec2 p, float r, uint32_t c, int s, float t) const { dlOf(*this)->AddCircle(iv(p), r, c, s, t); }
+void DrawList::addCircleFilled(Vec2 p, float r, uint32_t c, int s) const { dlOf(*this)->AddCircleFilled(iv(p), r, c, s); }
+void DrawList::addText(Vec2 p, uint32_t c, const char* t, const char* e) const { dlOf(*this)->AddText(iv(p), c, t, e); }
+void DrawList::addText(Font* f, float s, Vec2 p, uint32_t c, const char* t, const char* e, float w) const {
+    dlOf(*this)->AddText(imFont(f), s, iv(p), c, t, e, w);
+}
+void DrawList::addPolyline(const Vec2* pts, int n, uint32_t c, float t, int f) const {
+    static_assert(sizeof(Vec2) == sizeof(ImVec2));
+    dlOf(*this)->AddPolyline(reinterpret_cast<const ImVec2*>(pts), n, c, t, f);
+}
+void DrawList::addConvexPolyFilled(const Vec2* pts, int n, uint32_t c) const {
+    dlOf(*this)->AddConvexPolyFilled(reinterpret_cast<const ImVec2*>(pts), n, c);
+}
+void DrawList::addConcavePolyFilled(const Vec2* pts, int n, uint32_t c) const {
+    dlOf(*this)->AddConcavePolyFilled(reinterpret_cast<const ImVec2*>(pts), n, c);
+}
+void DrawList::addBezierCubic(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t col, float t, int s) const {
+    dlOf(*this)->AddBezierCubic(iv(a), iv(b), iv(c), iv(d), col, t, s);
+}
+void DrawList::addBezierQuadratic(Vec2 a, Vec2 b, Vec2 c, uint32_t col, float t, int s) const {
+    dlOf(*this)->AddBezierQuadratic(iv(a), iv(b), iv(c), col, t, s);
+}
+void DrawList::addImage(TextureId tex, Vec2 a, Vec2 b, Vec2 ua, Vec2 ub, uint32_t c) const {
+    dlOf(*this)->AddImage(ImTextureRef(ImTextureID(tex)), iv(a), iv(b), iv(ua), iv(ub), c);
+}
+void DrawList::addLineH(float x0, float x1, float y, uint32_t c, float t, int f) const { dlOf(*this)->AddLineH(x0, x1, y, c, t, f); }
+void DrawList::addLineV(float x, float y0, float y1, uint32_t c, float t, int f) const { dlOf(*this)->AddLineV(x, y0, y1, c, t, f); }
+void DrawList::addArrow(Vec2 p, uint32_t c, int dir, float s) const { ImGui::RenderArrow(dlOf(*this), iv(p), c, ImGuiDir(dir), s); }
+void DrawList::pathLineTo(Vec2 p) const { dlOf(*this)->PathLineTo(iv(p)); }
+void DrawList::pathFillConvex(uint32_t c) const { dlOf(*this)->PathFillConvex(c); }
+void DrawList::pushClipRect(Vec2 a, Vec2 b, bool i) const { dlOf(*this)->PushClipRect(iv(a), iv(b), i); }
+void DrawList::pushClipRectFullScreen() const { dlOf(*this)->PushClipRectFullScreen(); }
+void DrawList::popClipRect() const { dlOf(*this)->PopClipRect(); }
+void DrawList::pushDrawFlag(int f, bool on) const { dlOf(*this)->PushDrawFlag(f, on); }
+void DrawList::popDrawFlag() const { dlOf(*this)->PopDrawFlag(); }
+void DrawList::channelsSplit(int n) const { dlOf(*this)->ChannelsSplit(n); }
+void DrawList::channelsSetCurrent(int n) const { dlOf(*this)->ChannelsSetCurrent(n); }
+void DrawList::channelsMerge() const { dlOf(*this)->ChannelsMerge(); }
+DrawList windowDrawList() { return DrawList(ImGui::GetWindowDrawList()); }
+DrawList foregroundDrawList() { return DrawList(ImGui::GetForegroundDrawList()); }
+DrawList backgroundDrawList() { return DrawList(ImGui::GetBackgroundDrawList()); }
+
+// ---- docking
+
+namespace dock {
+namespace {
+void fill(const ImGuiDockNode* n, Node& out) {
+    out.id = n->ID;
+    out.pos = gv(n->Pos);
+    out.size = gv(n->Size);
+    out.visible = n->IsVisible;
+    out.central = n->IsCentralNode();
+    out.leaf = n->IsLeafNode();
+    out.windowCount = n->Windows.Size;
+    out.firstWindow = n->Windows.Size > 0 ? n->Windows[0]->Name : nullptr;
+    out.parent = n->ParentNode ? n->ParentNode->ID : 0;
+    out.splitAxis = n->ParentNode ? int(n->ParentNode->SplitAxis) : -1;
+    out.childIndex = !n->ParentNode ? -1 : n->ParentNode->ChildNodes[0] == n ? 0 : n->ParentNode->ChildNodes[1] == n ? 1 : -1;
+}
+void fill(const ImGuiWindow* w, Window& out) {
+    out.name = w->Name;
+    out.id = w->ID;
+    out.flags = w->Flags;
+    out.dockId = w->DockId;
+    out.dockNode = w->DockNode ? w->DockNode->ID : 0;
+    out.dockActive = w->DockIsActive;
+    out.active = w->Active;
+    out.wasActive = w->WasActive;
+    out.hidden = w->Hidden;
+    out.dockHost = w->DockNodeAsHost != nullptr;
+    out.dockTabVisible = w->DockTabIsVisible;
+    out.pos = gv(w->Pos);
+    out.size = gv(w->Size);
+}
+} // namespace
+
+void clear(Id d) { ImGui::DockBuilderRemoveNodeChildNodes(d); }
+Id split(Id node, int dir, float ratio, Id* rest) { return ImGui::DockBuilderSplitNode(node, ImGuiDir(dir), ratio, nullptr, rest); }
+void put(const char* window, Id node) { ImGui::DockBuilderDockWindow(window, node); }
+void finish(Id d) { ImGui::DockBuilderFinish(d); }
+void setSize(Id node, Vec2 size) { ImGui::DockBuilderSetNodeSize(node, iv(size)); }
+bool node(Id id, Node& out) {
+    const ImGuiDockNode* n = id ? ImGui::DockBuilderGetNode(id) : nullptr;
+    if (!n) return false;
+    fill(n, out);
+    return true;
+}
+bool centralNode(Id d, Node& out) {
+    const ImGuiDockNode* n = d ? ImGui::DockBuilderGetCentralNode(d) : nullptr;
+    if (!n) return false;
+    fill(n, out);
+    return true;
+}
+bool window(Id id, Window& out) {
+    const ImGuiWindow* w = ImGui::FindWindowByID(id);
+    if (!w) return false;
+    fill(w, out);
+    return true;
+}
+bool window(const char* name, Window& out) {
+    const ImGuiWindow* w = ImGui::FindWindowByName(name);
+    if (!w) return false;
+    fill(w, out);
+    return true;
+}
+int windowCount() { return GImGui ? GImGui->Windows.Size : 0; }
+bool windowAt(int i, Window& out) {
+    if (!GImGui || i < 0 || i >= GImGui->Windows.Size) return false;
+    fill(GImGui->Windows[i], out);
+    return true;
+}
+bool hasSettings(Id w) { return ImGui::FindWindowSettingsByID(w) != nullptr; }
+bool nodeHolds(Id nodeId, Id insideId) {
+    const ImGuiDockNode* node = ImGui::DockBuilderGetNode(nodeId);
+    for (const ImGuiDockNode* n = insideId ? ImGui::DockBuilderGetNode(insideId) : nullptr; n; n = n->ParentNode)
+        if (n == node) return true;
+    return false;
+}
+} // namespace dock
+
+const char* saveIniSettings(size_t* size) { return ImGui::SaveIniSettingsToMemory(size); }
+void loadIniSettings(const char* t, size_t n) { ImGui::LoadIniSettingsFromMemory(t, n); }
+
+// ---- gizmo
+
+namespace gizmo {
+void beginFrame() { ImGuizmo::BeginFrame(); }
+void setDrawList(DrawList dl) { ImGuizmo::SetDrawlist(dlOf(dl)); }
+void setRect(float x, float y, float w, float h) { ImGuizmo::SetRect(x, y, w, h); }
+void setOrthographic(bool o) { ImGuizmo::SetOrthographic(o); }
+void setSize(float s) { ImGuizmo::SetGizmoSizeClipSpace(s); }
+void pushId(int id) { ImGuizmo::PushID(id); }
+void popId() { ImGuizmo::PopID(); }
+bool manipulate(const float* view, const float* proj, unsigned op, Space space, float* m, float* delta, const float* snap) {
+    return ImGuizmo::Manipulate(view, proj, ImGuizmo::OPERATION(op), space == Space::Local ? ImGuizmo::LOCAL : ImGuizmo::WORLD, m, delta, snap);
+}
+bool isUsing() { return ImGuizmo::IsUsing(); }
+bool isOver() { return ImGuizmo::IsOver(); }
+} // namespace gizmo
+
+void showDemoWindow(bool* open) { ImGui::ShowDemoWindow(open); }
+
+} // namespace kke::gui

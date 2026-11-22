@@ -31,8 +31,6 @@
 #include <string>
 #include <vector>
 
-struct ImDrawList;
-struct ImVec2;
 
 namespace kke {
 
@@ -391,7 +389,7 @@ private:
     void clipSide();
     bool clipInspector(); // the picked bone, fix or note of the clip viewer
     void inspectClip();
-    bool clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the bones in the scene view; true: a click picked one
+    bool clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the bones in the scene view; true: a click picked one
     void loadClipEdits();
     void setClipEdits(const AnimEdits& edits);
     void clipEditStep(const std::string& label, const AnimEdits& before); // live, and one undo step
@@ -399,7 +397,7 @@ private:
     void pickBone(int bone);
     void addClipFix();
     // The turning handle on the picked bone (task 54): rings that turn it about its own axes, making or changing a fix.
-    bool clipBoneHandle(ImDrawList* dl, const glm::vec4& rect, const glm::mat4& boneWorld); // true: shown
+    bool clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld); // true: shown
     int clipFixHere(bool make);                         // the picked bone's fix whole at the frame shown, or -1 (make: add one)
     bool clipTurnStep(const std::string& arg);          // the step clip.turn=z:25 (pictures, tests): as a drag of the handle
     ClipViewState& clipView() const;
@@ -419,7 +417,7 @@ private:
     bool m_showWorldBlueprint = false;
     void voxelsPanel(); // EditorVoxelUi.cpp
     void terrainPanel(); // EditorTerrainUi.cpp
-    void terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void terrainOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     ScriptTerrain* scriptTerrain() const;
     void terrainBegin(ScriptTerrain& st, float flattenHeight);
     void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
@@ -461,7 +459,7 @@ private:
     void lodPanel(); // EditorLodUi.cpp
     void kitPanel(); // EditorKitUi.cpp
     void dependenciesPanel(); // EditorDependenciesUi.cpp
-    void lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
+    void lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
     void ragdollPanel(); // EditorRagdollUi.cpp
     WfcViewState& wfcView() const;
     void weatherSide();
@@ -470,11 +468,11 @@ private:
     void lightsPanel();
     void giPanel();
     // The Lights view's lamp reach, the Bounce light view's probes and portals, in the scene view.
-    void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void lookOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     LightsViewState& lightsView() const;
     void clothPanel();
     void zonesPanel();
-    void zonesOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // every trigger area as lines in the scene view
+    void zonesOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // every trigger area as lines in the scene view
     void zonesStep(ZonesViewState& v, ScriptModule& scripts); // KKE_EDITOR_ZONES_STEP (EditorZonesUi.cpp)
     ZonesViewState& zonesView() const;
     bool zonesDirty() const;
@@ -485,14 +483,14 @@ private:
     std::string graphSelectedName() const; // the picked node's function or hook ("play.ragdoll", "Hit"), "" for none (EditorGraphUi.cpp)
     bool graphPick(const std::string& text); // picks the first node whose type holds `text` (pictures and tests); false if none
     void crowdPanel();
-    void crowdOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked crowd's agents, path and places in the scene view
+    void crowdOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked crowd's agents, path and places in the scene view
     void crowdStep(CrowdViewState& c, const std::vector<uint32_t>& ids); // KKE_EDITOR_CROWD_STEP (EditorCrowdUi.cpp)
     CrowdViewState& crowdView() const;
     void hairPanel();
-    void hairOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked hair's strands in the scene view
+    void hairOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked hair's strands in the scene view
     void hairStep(HairViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_HAIR_STEP (EditorHairUi.cpp)
     void clothStep(ClothViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_CLOTH_STEP (EditorClothUi.cpp)
-    void clothOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // pins, seams, clipping in the scene view
+    void clothOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // pins, seams, clipping in the scene view
     ClothViewState& clothView() const;
     HairViewState& hairView() const;
     // The Lighting panel's view in front while it shows (-1 when it doesn't).
@@ -505,7 +503,7 @@ private:
     void watchItems(std::vector<Item>& out) const;
     void watchProps(const Item& item, std::vector<editor::Prop>& out) const;
     bool watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const;
-    void watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     const Item* watchPick(const std::vector<Item>& items, const glm::mat4& viewProj, const glm::vec4& rect, float x, float y, float radius) const;
     void watchInspectorExtras(const Item& item); // buttons under the properties: stop, play again, open the script
     void demoSettingsPanel();                    // the demo's own settings panel (DemoPanelModule), as editor rows
@@ -536,7 +534,7 @@ private:
     struct GizmoTarget {
         glm::mat4 matrix{1.0f};
         std::function<void(const glm::mat4&)> set;
-        unsigned allowed = 0;  // ImGuizmo::OPERATION bits it can take
+        unsigned allowed = 0;  // gui::gizmo:: bits it can take
         unsigned fallback = 0; // what to show when the tool's own can't be used
         std::string label;     // the undo step's name
     };
@@ -589,7 +587,7 @@ private:
     void codeTabs();                      // the open files as tabs (EditorCodeUi.cpp)
     void codeStatus();                    // the Code view's part of the status bar
     void assetPanel();                    // the Assets view's picked model: file, definition, forward, grips (EditorAssetUi.cpp)
-    void assetOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // its own axes as arrows in the scene
+    void assetOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // its own axes as arrows in the scene
     bool m_showAsset = true;
     // Test and picture steps (KKE_EDITOR_RUN "asset.forward=+y", "asset.up=+z", "asset.addGrip") on the picked model.
     bool assetStep(const std::string& step, const std::string& arg);
@@ -665,12 +663,12 @@ private:
     size_t m_padTapeAt = 0;
     int m_padTapeFrame = -1;                            // the tape's frame; -1 not read yet, -2 no tape
     std::unique_ptr<VirtualPad> m_padTapePad;           // the virtual pad the tape presses
-    void builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     // Prefabs (task 158-5, EditorPrefabUi.cpp): the Prefab section of a copy's
     // inspector (its parts, each picked to move with the gizmo), markers on
     // the parts in the scene view, Make prefab from a model, the prefabs in Assets.
     void prefabInspector(const Item& item);
-    void prefabOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void prefabOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void prefabAssets();
     bool gizmoPrefabPart(uint32_t instance, GizmoTarget& out); // the picked part, when one is
 // Makes a prefab from an object; false (with a reason) on failure.
@@ -692,7 +690,7 @@ private:
     // Sets a model's tags (task 158-10): for every copy of its asset, or (thisCopy) as this copy's own list; nullptr
     // with thisCopy drops its own list so it follows its asset again. One undo step; Save writes interactions.json.
     bool putTags(uint32_t instance, bool thisCopy, const std::vector<std::string>* tags, std::string* why = nullptr);
-    void interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     bool gizmoInteractShape(uint32_t instance, GizmoTarget& out); // the picked shape, when one is
 // Saves the interactions.
 public:
@@ -708,7 +706,7 @@ private:
     // or every copy), its faces' fronts and backs in the scene view, the
     // textures in Assets to drag onto it.
     void surfaceInspector(const Item& item);
-    void surfaceOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void surfaceOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void surfaceAssets();
 // Sets the texture of the selected thing, for every copy if asked; false (with the reason) on failure.
 public:
@@ -724,7 +722,7 @@ private:
     // and room outlined in the scene view, the command to make the world again.
     void generatedInspector(const Item& item);
     bool frameGenerated(bool wholeWorld = false); // look down on the picked generated piece's room (or its cell and neighbours), or its whole world
-    void generatedOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void generatedOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void blueprintPanes();
     // One building model (task 158-9, EditorBlueprintUi.cpp): the generated worlds' walls, doors and items on the top
     // plan, edited there (Alt+click takes a wall out or puts one in, Alt+Shift+click makes a door) or on the picked
@@ -732,7 +730,7 @@ private:
     bool blueprintChange(const std::string& fingerprint, const std::string& key, blueprint::Change change); // with undo
     bool blueprintSelected(blueprint::Change change); // the picked generated piece's wall or item
     bool regenerateWorld();                           // the picked piece's world (else the last one placed), made again
-    void blueprintPlanDraw(ImDrawList* dl, const std::function<ImVec2(const glm::vec3&)>& toScreen, float pixelsPerMetre, bool editing,
+    void blueprintPlanDraw(gui::DrawList dl, const std::function<glm::vec2(const glm::vec3&)>& toScreen, float pixelsPerMetre, bool editing,
                            const glm::vec2& mouse);
     bool blueprintPlanClick(const glm::vec2& mouse, bool door); // mouse: the top plan's x and z
     std::string m_blueprintNote; // why the last blueprint change did nothing, or what it did

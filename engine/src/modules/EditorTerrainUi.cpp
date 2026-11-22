@@ -24,9 +24,8 @@
 #include "kke/Text.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
-#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <cmath>
@@ -56,7 +55,7 @@ Terrain::Patch cropPatch(const Terrain::Patch& whole, const Terrain::Rect& r) {
     return p;
 }
 
-ImU32 modeColour(TerrainBrushMode m) {
+uint32_t modeColour(TerrainBrushMode m) {
     switch (m) {
     case TerrainBrushMode::Raise: return ui::colour(ui::Colour::Orange);
     case TerrainBrushMode::Lower: return ui::colour(ui::Colour::Lilac);
@@ -129,7 +128,7 @@ bool EditorModule::terrainSave(std::string* message) {
     return true;
 }
 
-void EditorModule::terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::terrainOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     ScriptTerrain* st = scriptTerrain();
     if (!st || !m_showTerrain || !m_brushOn) {
         m_terrainRing = false;
@@ -137,12 +136,11 @@ void EditorModule::terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, con
         return;
     }
     Terrain& t = *st->terrain();
-    ImGuiIO& io = ImGui::GetIO();
-    const bool mouseIn = io.MousePos.x >= rect.x && io.MousePos.y >= rect.y && io.MousePos.x < rect.x + rect.z && io.MousePos.y < rect.y + rect.w;
-    const bool canWork = mouseIn && !m_flying && !m_gameInput && !io.WantCaptureMouse;
+    const bool mouseIn = gui::mousePos().x >= rect.x && gui::mousePos().y >= rect.y && gui::mousePos().x < rect.x + rect.z && gui::mousePos().y < rect.y + rect.w;
+    const bool canWork = mouseIn && !m_flying && !m_gameInput && !gui::wantCaptureMouse();
     glm::mat4 view, proj;
     if (canWork && viewMatrices(view, proj)) {
-        const glm::vec2 local((io.MousePos.x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (io.MousePos.y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+        const glm::vec2 local((gui::mousePos().x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (gui::mousePos().y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
         const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
         glm::vec3 hit;
         m_terrainRing = rayTerrain(t, ray.origin, ray.direction, 2000.0f, hit);
@@ -152,17 +150,17 @@ void EditorModule::terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, con
     }
     // Radius keys.
     if (canWork) {
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket)) m_brush.radius = std::max(1.0f, m_brush.radius * 0.8f);
-        if (ImGui::IsKeyPressed(ImGuiKey_RightBracket)) m_brush.radius = std::min(128.0f, m_brush.radius * 1.25f);
+        if (gui::isKeyPressed(kke::Key::LeftBracket)) m_brush.radius = std::max(1.0f, m_brush.radius * 0.8f);
+        if (gui::isKeyPressed(kke::Key::RightBracket)) m_brush.radius = std::min(128.0f, m_brush.radius * 1.25f);
     }
     // The stroke.
-    const bool down = canWork && m_terrainRing && ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing();
+    const bool down = canWork && m_terrainRing && gui::isMouseDown(kke::MouseButton::Left) && !gui::gizmo::isUsing();
     if (down) {
         const TerrainBrushMode shown = m_brush.mode;
-        if (io.KeyCtrl && (shown == TerrainBrushMode::Raise || shown == TerrainBrushMode::Lower))
+        if (gui::keyCtrl() && (shown == TerrainBrushMode::Raise || shown == TerrainBrushMode::Lower))
             m_brush.mode = shown == TerrainBrushMode::Raise ? TerrainBrushMode::Lower : TerrainBrushMode::Raise;
         if (!m_terrainStroking) terrainBegin(*st, m_terrainAt.y);
-        terrainDab(*st, m_terrainAt, io.DeltaTime);
+        terrainDab(*st, m_terrainAt, gui::deltaTime());
         m_brush.mode = shown;
         m_click.reset(); // this press worked the land, it doesn't pick
     } else if (m_terrainStroking) {
@@ -170,7 +168,7 @@ void EditorModule::terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, con
     }
     if (!m_terrainRing) return;
     // The ring: the brush's reach, and the half-strength core.
-    auto ring = [&](float radius, ImU32 col, float thick) {
+    auto ring = [&](float radius, uint32_t col, float thick) {
         glm::vec2 prev{};
         bool havePrev = false;
         constexpr int kSegments = 64;
@@ -180,12 +178,12 @@ void EditorModule::terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, con
             p.y = t.contains(p.x, p.z) ? t.heightAt(p.x, p.z) + 0.15f : m_terrainAt.y;
             glm::vec2 at;
             const bool ok = editor::projectPoint(viewProj, rect, p, at);
-            if (ok && havePrev) dl->AddLine(ImVec2(prev.x, prev.y), ImVec2(at.x, at.y), col, thick);
+            if (ok && havePrev) dl.addLine(glm::vec2(prev.x, prev.y), glm::vec2(at.x, at.y), col, thick);
             prev = at;
             havePrev = ok;
         }
     };
-    const ImU32 col = modeColour(m_brush.mode);
+    const uint32_t col = modeColour(m_brush.mode);
     ring(m_brush.radius, col, 2.0f);
     ring(m_brush.radius * 0.5f, ui::colour(ui::Colour::Orange, 0.35f), 1.0f);
 }
@@ -246,65 +244,65 @@ void EditorModule::terrainPanel() {
     }
     if (!m_showTerrain) return;
     const std::string title = std::string(ui::utf8(nf::CodGlobe).s) + "  Terrain" + editor_windows::kTerrain;
-    if (!ImGui::Begin(title.c_str(), &m_showTerrain)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showTerrain)) {
+        gui::end();
         return;
     }
     if (!st) {
-        ImGui::TextWrapped("No terrain here: the game's scripts haven't called terrain.create (docs/TERRAIN.md). "
+        gui::textWrapped("No terrain here: the game's scripts haven't called terrain.create (docs/TERRAIN.md). "
                            "Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
-        ImGui::End();
+        gui::end();
         return;
     }
     Terrain& t = *st->terrain();
-    ImGui::Checkbox("Brush on", &m_brushOn);
+    gui::checkbox("Brush on", &m_brushOn);
     ui::itemTip("While it is on, the left mouse button in the scene view works the land and does not pick. Off: the scene view picks again.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::tip("Hold the left button over the land. Ctrl swaps Raise and Lower. [ and ] make the brush smaller and bigger.");
-    ImGui::TextDisabled("Hold the left button over the land. Ctrl: Raise <-> Lower. [ ]: radius.");
+    gui::textDisabled("Hold the left button over the land. Ctrl: Raise <-> Lower. [ ]: radius.");
     const TerrainBrushMode modes[] = { TerrainBrushMode::Raise,  TerrainBrushMode::Lower,   TerrainBrushMode::Smooth, TerrainBrushMode::Flatten,
                                        TerrainBrushMode::Paint, TerrainBrushMode::CutHole, TerrainBrushMode::FillHole };
     for (size_t i = 0; i < std::size(modes); ++i) {
-        if (i) ImGui::SameLine();
-        if (ImGui::RadioButton(terrainBrushName(modes[i]), m_brush.mode == modes[i])) m_brush.mode = modes[i];
+        if (i) gui::sameLine();
+        if (gui::radioButton(terrainBrushName(modes[i]), m_brush.mode == modes[i])) m_brush.mode = modes[i];
     }
     ui::tip("Raise and Lower move the ground; Smooth evens it out; Flatten levels it to the height where the stroke began; "
             "Paint puts down a ground layer; Cut hole and Fill hole make a gap (a cave mouth) or close it.");
-    ImGui::SliderFloat("radius (m)", &m_brush.radius, 1.0f, 128.0f, "%.1f");
+    gui::sliderFloat("radius (m)", &m_brush.radius, 1.0f, 128.0f, "%.1f");
     ui::itemTip("How far the brush reaches. It fades to nothing at the rim.");
-    ImGui::SliderFloat("strength", &m_brush.strength, 0.0f, 1.0f, "%.2f");
+    gui::sliderFloat("strength", &m_brush.strength, 0.0f, 1.0f, "%.2f");
     ui::itemTip("How hard it works. Raise and Lower: strength x the speed below, every second the button is held.");
-    ImGui::SliderFloat("raise speed (m/s)", &m_brush.metresPerSecond, 0.5f, 30.0f, "%.1f");
+    gui::sliderFloat("raise speed (m/s)", &m_brush.metresPerSecond, 0.5f, 30.0f, "%.1f");
     ui::itemTip("Metres a second Raise and Lower move the middle of the brush at full strength.");
     if (m_brush.mode == TerrainBrushMode::Paint) {
         for (int i = 0; i < Terrain::kLayers; ++i) {
-            if (i) ImGui::SameLine();
+            if (i) gui::sameLine();
             const std::string label = (t.layers[size_t(i)].name.empty() ? "layer " + std::to_string(i) : t.layers[size_t(i)].name) + "##l" + std::to_string(i);
-            if (ImGui::RadioButton(label.c_str(), m_brush.layer == i)) m_brush.layer = i;
+            if (gui::radioButton(label.c_str(), m_brush.layer == i)) m_brush.layer = i;
         }
         ui::tip("The ground layer Paint puts down (the terrain's four layers, set by terrain.create{layers = ...}).");
     }
     if (m_brush.mode == TerrainBrushMode::Flatten) {
-        ImGui::DragFloat("level (m)", &m_brush.flattenHeight, 0.1f);
+        gui::dragFloat("level (m)", &m_brush.flattenHeight, 0.1f);
         ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
     }
-    ImGui::Separator();
-    if (ImGui::Button("Undo")) undo();
-    ImGui::SameLine();
-    if (ImGui::Button("Redo")) redo();
-    ImGui::SameLine();
-    if (ImGui::Button("Save terrain")) {
+    gui::separator();
+    if (gui::button("Undo")) undo();
+    gui::sameLine();
+    if (gui::button("Redo")) redo();
+    gui::sameLine();
+    if (gui::button("Save terrain")) {
         std::string msg;
         terrainSave(&msg);
         m_terrainMsg = msg;
     }
     ui::itemTip("Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.");
-    if (!m_terrainMsg.empty()) ImGui::TextWrapped("%s", m_terrainMsg.c_str());
-    ImGui::Separator();
-    ImGui::TextDisabled("%d x %d samples, %.0f m, %.2f m apart%s", t.samples(), t.samples(), double(t.size()), double(t.spacing()),
+    if (!m_terrainMsg.empty()) gui::textWrapped("%s", m_terrainMsg.c_str());
+    gui::separator();
+    gui::textDisabled("%d x %d samples, %.0f m, %.2f m apart%s", t.samples(), t.samples(), double(t.size()), double(t.spacing()),
                         m_terrainEdited ? ", changed since saved" : "");
-    ImGui::TextDisabled("work file: %s", st->editsFile().string().c_str());
-    ImGui::End();
+    gui::textDisabled("work file: %s", st->editsFile().string().c_str());
+    gui::end();
 }
 
 } // namespace kke

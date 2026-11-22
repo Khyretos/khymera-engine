@@ -836,7 +836,7 @@ public:
     // Set every frame by UI modules (RmlUi's UiModule) while the mouse is
     // over, or dragging, one of their elements — so gameplay/camera
     // modules don't also react to a click meant for a button. ImGui has
-    // its own equivalent (ImGui::GetIO().WantCaptureMouse); check both.
+    // its own equivalent (gui::wantCaptureMouse()); check both.
     void setUiCapturesMouse(bool captured) { m_uiCapturesMouse = captured; }
 
     // 0 = unlimited. Sleeps at the end of each frame to hold this rate —

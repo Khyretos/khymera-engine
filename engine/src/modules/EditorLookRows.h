@@ -6,22 +6,21 @@
 
 #include "kke/EditorUi.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
 
 namespace kke::look_rows {
 
-inline ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
+inline glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
 // Edits of the widgets of one frame: started, ended, changed.
 struct EditTrack {
     bool activated = false, released = false, changed = false;
     void note() {
-        activated |= ImGui::IsItemActivated();
-        released |= ImGui::IsItemDeactivatedAfterEdit();
+        activated |= gui::isItemActivated();
+        released |= gui::isItemDeactivatedAfterEdit();
     }
 };
 
@@ -31,21 +30,21 @@ inline const char* g_rowWhy = nullptr;
 
 // A table row: the name (with its explanation) on the left, the widget filling the right.
 inline void rowName(const char* name, const char* what, const char* why) {
-    ImGui::TableNextRow();
-    ImGui::TableSetColumnIndex(0);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(name);
+    gui::tableNextRow();
+    gui::tableSetColumnIndex(0);
+    gui::alignTextToFramePadding();
+    gui::textUnformatted(name);
     ui::explain(what, why);
     g_rowWhat = what && *what ? what : name;
     g_rowWhy = why;
-    ImGui::TableSetColumnIndex(1);
-    ImGui::SetNextItemWidth(-FLT_MIN);
+    gui::tableSetColumnIndex(1);
+    gui::setNextItemWidth(-FLT_MIN);
 }
 
 inline bool beginRows(const char* id) {
-    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingStretchProp)) return false;
-    ImGui::TableSetupColumn("n", ImGuiTableColumnFlags_WidthStretch, 0.36f);
-    ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch, 0.64f);
+    if (!gui::beginTable(id, 2, gui::TableFlags::SizingStretchProp)) return false;
+    gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.36f);
+    gui::tableSetupColumn("v", gui::TableColumnFlags::WidthStretch, 0.64f);
     return true;
 }
 
@@ -54,8 +53,8 @@ inline void rowTip() {
     if (g_rowWhat && *g_rowWhat) ui::explain(g_rowWhat, g_rowWhy);
 }
 
-inline bool slider(const char* id, float& v, float lo, float hi, const char* format, EditTrack& t, ImGuiSliderFlags flags = 0) {
-    const bool c = ImGui::SliderFloat(id, &v, lo, hi, format, flags);
+inline bool slider(const char* id, float& v, float lo, float hi, const char* format, EditTrack& t, int flags = 0) {
+    const bool c = gui::sliderFloat(id, &v, lo, hi, format, flags);
     rowTip();
     t.note();
     t.changed |= c;
@@ -63,15 +62,15 @@ inline bool slider(const char* id, float& v, float lo, float hi, const char* for
 }
 
 // A plot's frame and its grid; returns the inner rectangle.
-inline ImRect plotFrame(const char* id, float height, const char* tip) {
-    const float w = ImGui::GetContentRegionAvail().x;
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    ImGui::InvisibleButton(id, ImVec2(std::max(w, 10.0f), height));
+inline gui::Rect plotFrame(const char* id, float height, const char* tip) {
+    const float w = gui::contentRegionAvail().x;
+    const glm::vec2 at = gui::cursorScreenPos();
+    gui::invisibleButton(id, glm::vec2(std::max(w, 10.0f), height));
     if (tip) ui::hasTip();
-    if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", tip);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(at, ImVec2(at.x + w, at.y + height), ui::colour(ui::Colour::Night, 0.85f), 4.0f);
-    return ImRect(ImVec2(at.x + 6.0f, at.y + 6.0f), ImVec2(at.x + w - 6.0f, at.y + height - 6.0f));
+    if (tip && gui::isItemHovered(gui::HoveredFlags::ForTooltip | gui::HoveredFlags::DelayNormal)) gui::setTooltip("%s", tip);
+    gui::DrawList dl = gui::windowDrawList();
+    dl.addRectFilled(at, glm::vec2(at.x + w, at.y + height), ui::colour(ui::Colour::Night, 0.85f), 4.0f);
+    return gui::Rect{ glm::vec2(at.x + 6.0f, at.y + 6.0f), glm::vec2(at.x + w - 6.0f, at.y + height - 6.0f) };
 }
 
 } // namespace kke::look_rows

@@ -14,7 +14,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -73,7 +73,7 @@ void EditorModule::setPadMode(bool on) {
         setFreeCamera(true);
         if (input) input->devices().setPadsMuted(true); // the game's bindings don't hear the pad: the player stays put
         m_padNote = "A controller drives the editor: the card at the bottom left has its buttons.";
-        m_padNoteUntil = float(ImGui::GetTime()) + 6.0f;
+        m_padNoteUntil = float(gui::time()) + 6.0f;
         log::get(name())->info("controller: drives the editor (task 79)");
     } else {
         if (input) input->devices().setPadsMuted(false);
@@ -230,7 +230,7 @@ void EditorModule::runPadPress(const PadPress& p) {
     }
     if (!note.empty()) {
         m_padNote = note;
-        m_padNoteUntil = float(ImGui::GetTime()) + 4.0f;
+        m_padNoteUntil = float(gui::time()) + 4.0f;
     }
 }
 
@@ -240,19 +240,19 @@ void EditorModule::padOverlay() {
     presses.swap(m_padQueue);
     for (const PadPress& p : presses) runPadPress(p);
 
-    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    gui::DrawList dl = gui::foregroundDrawList();
     const glm::vec4 r = m_sceneUi;
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     // The crosshair: what A picks and where Y places.
-    const ImVec2 c(r.x + r.z * 0.5f, r.y + r.w * 0.5f);
-    const ImU32 neon = ui::colour(ui::Colour::Neon), shade = ui::colour(ui::Colour::Night, 0.7f);
-    for (const ImU32 col : { shade, neon }) {
+    const glm::vec2 c(r.x + r.z * 0.5f, r.y + r.w * 0.5f);
+    const uint32_t neon = ui::colour(ui::Colour::Neon), shade = ui::colour(ui::Colour::Night, 0.7f);
+    for (const uint32_t col : { shade, neon }) {
         const float w = col == shade ? 4.0f : 2.0f;
-        dl->AddCircle(c, fs * 0.7f, col, 24, w);
-        dl->AddLine(ImVec2(c.x - fs * 1.3f, c.y), ImVec2(c.x - fs * 0.4f, c.y), col, w);
-        dl->AddLine(ImVec2(c.x + fs * 0.4f, c.y), ImVec2(c.x + fs * 1.3f, c.y), col, w);
-        dl->AddLine(ImVec2(c.x, c.y - fs * 1.3f), ImVec2(c.x, c.y - fs * 0.4f), col, w);
-        dl->AddLine(ImVec2(c.x, c.y + fs * 0.4f), ImVec2(c.x, c.y + fs * 1.3f), col, w);
+        dl.addCircle(c, fs * 0.7f, col, 24, w);
+        dl.addLine(glm::vec2(c.x - fs * 1.3f, c.y), glm::vec2(c.x - fs * 0.4f, c.y), col, w);
+        dl.addLine(glm::vec2(c.x + fs * 0.4f, c.y), glm::vec2(c.x + fs * 1.3f, c.y), col, w);
+        dl.addLine(glm::vec2(c.x, c.y - fs * 1.3f), glm::vec2(c.x, c.y - fs * 0.4f), col, w);
+        dl.addLine(glm::vec2(c.x, c.y + fs * 0.4f), glm::vec2(c.x, c.y + fs * 1.3f), col, w);
     }
     // The card: what each button does now, what Y places and what is picked.
     const bool picked = m_hasSelection && m_selected.kind == Kind::Model;
@@ -271,28 +271,28 @@ void EditorModule::padOverlay() {
         rows.push_back({ "D-pad Left / Right", "choose the model Y places  (RB: by pack)" });
     rows.push_back({ "View / RB+View", "undo / redo" });
     rows.push_back({ "Menu", "save" });
-    ImGui::SetNextWindowPos(ImVec2(r.x + fs * 0.6f, r.y + r.w - fs * 3.2f), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
-    ImGui::SetNextWindowBgAlpha(0.82f);
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
-                                   ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoDocking;
-    if (ImGui::Begin("##EditorPad", nullptr, flags)) {
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(neon), "Controller");
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s", picked ? m_selected.label.c_str() : "nothing picked");
-        if (ImGui::BeginTable("##padRows", 2, ImGuiTableFlags_SizingFixedFit)) {
+    gui::setNextWindowPos(glm::vec2(r.x + fs * 0.6f, r.y + r.w - fs * 3.2f), gui::Cond::Always, glm::vec2(0.0f, 1.0f));
+    gui::setNextWindowBgAlpha(0.82f);
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::AlwaysAutoResize | gui::WindowFlags::NoSavedSettings |
+                                   gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNav | gui::WindowFlags::NoInputs | gui::WindowFlags::NoDocking;
+    if (gui::begin("##EditorPad", nullptr, flags)) {
+        gui::textColored(gui::toVec4(neon), "Controller");
+        gui::sameLine();
+        gui::textDisabled("%s", picked ? m_selected.label.c_str() : "nothing picked");
+        if (gui::beginTable("##padRows", 2, gui::TableFlags::SizingFixedFit)) {
             for (const auto& [button, what] : rows) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Orange)), "%s", button.c_str());
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(what.c_str());
+                gui::tableNextRow();
+                gui::tableNextColumn();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "%s", button.c_str());
+                gui::tableNextColumn();
+                gui::textUnformatted(what.c_str());
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
-        if (!m_padNote.empty() && float(ImGui::GetTime()) < m_padNoteUntil) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Info)), "%s", m_padNote.c_str());
-        if (m_undo.dirty()) ImGui::TextDisabled("Not saved yet (Menu saves)");
+        if (!m_padNote.empty() && float(gui::time()) < m_padNoteUntil) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s", m_padNote.c_str());
+        if (m_undo.dirty()) gui::textDisabled("Not saved yet (Menu saves)");
     }
-    ImGui::End();
+    gui::end();
 }
 
 // KKE_EDITOR_PAD="40:LX=0.8,70:LX=0,90:A=1,92:A=0": a virtual pad presses these at those frames, like a person holding a

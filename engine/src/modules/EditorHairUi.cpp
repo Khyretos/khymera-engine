@@ -24,7 +24,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstring>
@@ -197,7 +197,7 @@ bool EditorModule::saveHairEdits(std::string* message) {
     }
     log::get(name())->info("{}", msg);
     c.note = msg;
-    c.noteUntil = float(ImGui::GetTime()) + 5.0f;
+    c.noteUntil = float(gui::time()) + 5.0f;
     if (message) *message = msg;
     return ok;
 }
@@ -294,36 +294,36 @@ void EditorModule::hairPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(nf::CodSymbolMisc).s) + "  Hair" + kHair;
-    c.visible = ImGui::Begin(title.c_str(), &m_showHair);
+    c.visible = gui::begin(title.c_str(), &m_showHair);
     if (!c.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (rows.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No hair here. A game shows its hair to the editor through its physics world: the game's own world is listed by itself, "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No hair here. A game shows its hair to the editor through its physics world: the game's own world is listed by itself, "
                             "a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo's Hair scene does). Try ./cloth_demo "
                             "with KKE_CLOTH_SCENE=Hair.");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
 
-    const float side = std::max(fs * 22.0f, ImGui::GetContentRegionAvail().x * 0.36f);
-    const float listW = ImGui::GetContentRegionAvail().x - side - ImGui::GetStyle().ItemSpacing.x;
+    const float side = std::max(fs * 22.0f, gui::contentRegionAvail().x * 0.36f);
+    const float listW = gui::contentRegionAvail().x - side - gui::style().itemSpacing.x;
     // ---- the list
-    ImGui::BeginChild("##hairlist", ImVec2(listW, 0.0f));
-    const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable |
-                                  ImGuiTableFlags_SizingStretchProp;
-    if (ImGui::BeginTable("##hairs", 5, flags, ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Hair", ImGuiTableColumnFlags_WidthStretch, 2.4f);
-        ImGui::TableSetupColumn("Style", ImGuiTableColumnFlags_WidthStretch, 1.1f);
-        ImGui::TableSetupColumn("Guides", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("Points", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("State", ImGuiTableColumnFlags_WidthStretch, 0.9f);
-        ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+    gui::beginChild("##hairlist", glm::vec2(listW, 0.0f));
+    const int flags = gui::TableFlags::RowBg | gui::TableFlags::BordersInnerV | gui::TableFlags::ScrollY | gui::TableFlags::Resizable |
+                                  gui::TableFlags::SizingStretchProp;
+    if (gui::beginTable("##hairs", 5, flags, glm::vec2(0.0f, gui::contentRegionAvail().y))) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("Hair", gui::TableColumnFlags::WidthStretch, 2.4f);
+        gui::tableSetupColumn("Style", gui::TableColumnFlags::WidthStretch, 1.1f);
+        gui::tableSetupColumn("Guides", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableSetupColumn("Points", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableSetupColumn("State", gui::TableColumnFlags::WidthStretch, 0.9f);
+        gui::tableNextRow(gui::TableRowFlags::Headers);
         const char* heads[] = { "Hair", "Style", "Guides", "Points", "State" };
         const char* tips[] = {
             "Its name (HairDesc::name; edits are saved by it).",
@@ -333,16 +333,16 @@ void EditorModule::hairPanel() {
             "Moving, or asleep: settled, so it costs nothing until the head moves or the wind changes.",
         };
         for (int i = 0; i < 5; ++i) {
-            ImGui::TableSetColumnIndex(i);
-            ImGui::TableHeader(heads[i]);
+            gui::tableSetColumnIndex(i);
+            gui::tableHeader(heads[i]);
             ui::tip(tips[i]);
         }
         bool manyWorlds = false;
         for (const HairRow& r : rows) manyWorlds = manyWorlds || r.world != rows.front().world;
         for (const HairRow& r : rows) {
-            ImGui::TableNextRow();
-            ImGui::PushID(r.key.c_str());
-            ImGui::TableSetColumnIndex(0);
+            gui::tableNextRow();
+            gui::pushId(r.key.c_str());
+            gui::tableSetColumnIndex(0);
             const bool sel = r.key == c.picked;
             const HairTune* was = c.original.count(r.key) ? &c.original.at(r.key) : nullptr;
             const HairDesc* d = r.in->hairDesc(r.id);
@@ -352,31 +352,31 @@ void EditorModule::hairPanel() {
             if (ui::selectable(nf::CodSymbolMisc, label.c_str(), sel, "A hair: guide strands on a head, tuned as one."))
                 c.picked = r.key;
             ui::popIconTint();
-            ImGui::TableSetColumnIndex(1);
-            ImGui::TextUnformatted(r.style.c_str());
-            ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%zu", r.guides);
-            ImGui::TableSetColumnIndex(3);
-            ImGui::Text("%u", r.stats.vertices);
-            ImGui::TableSetColumnIndex(4);
+            gui::tableSetColumnIndex(1);
+            gui::textUnformatted(r.style.c_str());
+            gui::tableSetColumnIndex(2);
+            gui::text("%zu", r.guides);
+            gui::tableSetColumnIndex(3);
+            gui::text("%u", r.stats.vertices);
+            gui::tableSetColumnIndex(4);
             if (r.stats.sleeping)
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(nf::CodEyeClosed).s);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(nf::CodEyeClosed).s);
             else
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(nf::CodPulse).s);
-            ImGui::PopID();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(nf::CodPulse).s);
+            gui::popId();
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- the picked hair
-    ImGui::BeginChild("##hairside", ImVec2(0.0f, 0.0f));
+    gui::beginChild("##hairside", glm::vec2(0.0f, 0.0f));
     const HairDesc* d = picked ? picked->in->hairDesc(picked->id) : nullptr;
     if (!picked || !d) {
-        ImGui::TextDisabled("Pick a hair in the list.");
-        ImGui::EndChild();
-        ImGui::End();
+        gui::textDisabled("Pick a hair in the list.");
+        gui::endChild();
+        gui::end();
         return;
     }
     const std::string key = picked->key;
@@ -384,44 +384,44 @@ void EditorModule::hairPanel() {
     const RigidWorld::HairId id = picked->id;
     ui::heading(nf::CodSymbolMisc, picked->label.c_str());
     if (!picked->named) {
-        ImGui::SameLine();
+        gui::sameLine();
         ui::icon(nf::CodWarning, ui::colour(ui::Colour::Warn));
         ui::explain("No name", "This hair has no HairDesc::name, so its changes work live but can't be saved: the saved edits find a hair by its "
                                "name. Give it one where the game makes it.");
     }
-    ImGui::TextDisabled("%zu guides, %u points, %d segments a strand, style %s", picked->guides, picked->stats.vertices, d->style.segments, d->style.name.c_str());
+    gui::textDisabled("%zu guides, %u points, %d segments a strand, style %s", picked->guides, picked->stats.vertices, d->style.segments, d->style.name.c_str());
 
     // Buttons: reset, revert, save, copy.
     if (ui::button(nf::CodDebugRestart, "Settle", "Back to its rest pose, at rest (its tune stays): watch it fall and settle with the new numbers."))
         world.resetHair(id);
-    ImGui::SameLine();
+    gui::sameLine();
     const HairTune now = hairTuneOf(*d);
     const HairTune first = c.original.count(key) ? c.original.at(key) : now;
-    ImGui::BeginDisabled(now == first);
+    gui::beginDisabled(now == first);
     if (ui::button(nf::CodDiscard, "Revert", "Every number back to how the panel first saw this hair (one undo step).")) {
         retuneHair(key, first);
         m_undo.push({ picked->label + ": revert", [key, now] { retuneHair(key, now); }, [key, first] { retuneHair(key, first); } });
         c.dirty = true;
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
+    gui::endDisabled();
+    gui::sameLine();
     ui::pushIconTint(ui::colour(c.dirty ? ui::Colour::Warn : ui::Colour::Orange));
     if (ui::button(nf::CodSave, "Save", "Writes every changed, named hair's tune to editor_hair.json next to the game's scripts (or the folder the game "
                                         "runs in): the game lays it over that hair from then on, editor open or not. Ctrl+S saves it too."))
         saveHairEdits();
     ui::popIconTint();
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(nf::CodCopy, "Copy as C++", "The changes as C++ for where the game makes this hair (only what differs from HairStyle's defaults), to "
                                                "build them in instead of keeping them in editor_hair.json.")) {
         const std::string cpp = hairTuneCpp(now);
-        ImGui::SetClipboardText(cpp.c_str());
+        gui::setClipboardText(cpp.c_str());
         c.note = "Copied " + std::to_string(std::count(cpp.begin(), cpp.end(), '\n')) + " line(s) of C++";
-        c.noteUntil = float(ImGui::GetTime()) + 4.0f;
+        c.noteUntil = float(gui::time()) + 4.0f;
     }
-    if (!c.note.empty() && float(ImGui::GetTime()) < c.noteUntil) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%s", c.note.c_str());
-        ImGui::PopTextWrapPos();
+    if (!c.note.empty() && float(gui::time()) < c.noteUntil) {
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("%s", c.note.c_str());
+        gui::popTextWrapPos();
     }
 
     // The scene view's strands, and the wind test.
@@ -436,9 +436,9 @@ void EditorModule::hairPanel() {
     }
     if (c.windOn) {
         world.setWind(glm::vec3(c.windSpeed, 0.0f, 0.0f));
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(-fs * 7.5f);
-        ImGui::SliderFloat("##windspeed", &c.windSpeed, 0.0f, 20.0f, "%.1f m/s");
+        gui::sameLine();
+        gui::setNextItemWidth(-fs * 7.5f);
+        gui::sliderFloat("##windspeed", &c.windSpeed, 0.0f, 20.0f, "%.1f m/s");
     }
 
     // The tune, as sliders. Every change retunes the hair (at most 10 times a second while dragging) and is one undo step.
@@ -446,15 +446,15 @@ void EditorModule::hairPanel() {
     bool changed = false, released = false, activated = false;
     auto track = [&](bool edited) {
         changed = changed || edited;
-        activated = activated || ImGui::IsItemActivated();
-        released = released || ImGui::IsItemDeactivatedAfterEdit();
+        activated = activated || gui::isItemActivated();
+        released = released || gui::isItemDeactivatedAfterEdit();
     };
     auto slider = [&](const char* label, float* v, float lo, float hi, const char* format, const char* what, const char* why, bool log = false) {
-        ImGui::SetNextItemWidth(-fs * 7.5f);
-        track(ImGui::SliderFloat(label, v, lo, hi, format, log ? ImGuiSliderFlags_Logarithmic : 0));
+        gui::setNextItemWidth(-fs * 7.5f);
+        track(gui::sliderFloat(label, v, lo, hi, format, log ? gui::SliderFlags::Logarithmic : 0));
         ui::explain(what, why);
     };
-    ImGui::SeparatorText("How the strands move");
+    gui::separatorText("How the strands move");
     slider("Stretch", &t.stretch, 0.0f, 100.0f, "%.2f", "Stretch (softness)", "Softness along each strand: 0 as stiff as the solver makes it. Hair hardly "
            "stretches: keep it near 0.", true);
     slider("Bend", &t.bend, 0.0f, 100.0f, "%.2f", "Bend (softness)", "How easily a strand bends: low is stiff (it springs back, curls hold), high is limp "
@@ -469,13 +469,13 @@ void EditorModule::hairPanel() {
     slider("Hold", &t.hold, 0.0f, 1.0f, "%.2f", "Hold", "0 hangs free, 1 keeps the styled shape exactly (gel).");
     slider("Max stretch", &t.maxStretch, 1.0f, 1.5f, "x%.3f", "Max stretch (tethers)", "The farthest a point may get from its root, as a share of its "
            "rest distance: keeps strands from being yanked long or through the head.");
-    ImGui::SetNextItemWidth(-fs * 7.5f);
-    track(ImGui::SliderInt("Iterations", &t.iterations, 1, 16));
+    gui::setNextItemWidth(-fs * 7.5f);
+    track(gui::sliderInt("Iterations", &t.iterations, 1, 16));
     ui::explain("Iterations", "Solver sub-steps a physics step: more is stiffer and steadier, and costs about that much more.");
-    ImGui::SeparatorText("Where it is");
+    gui::separatorText("Where it is");
     slider("Gravity", &t.gravity, 0.0f, 2.0f, "x%.2f", "Gravity", "How much of the world's gravity pulls on it (1: all).");
     slider("Wind", &t.wind, 0.0f, 2.0f, "x%.2f", "Wind", "How much of the world's wind reaches it: 0 indoors or sheltered, 1 in the open.");
-    ImGui::SeparatorText("The hair as a whole");
+    gui::separatorText("The hair as a whole");
     slider("Volume", &t.volume, 0.0f, 1.0f, "%.2f", "Volume", "Where guides crowd together they are pushed apart, so the hair keeps its body (0: off).");
     slider("Cohesion", &t.cohesion, 0.0f, 1.0f, "%.2f", "Cohesion", "Guides near each other move together, as hair rubs against hair (0: off).");
 
@@ -483,7 +483,7 @@ void EditorModule::hairPanel() {
         c.dragging = true;
         c.dragBefore = now;
     }
-    const double clock = ImGui::GetTime();
+    const double clock = gui::time();
     if (changed && t != now && (released || clock - c.lastRetune > 0.1)) {
         retuneHair(key, t);
         c.lastRetune = clock;
@@ -496,12 +496,12 @@ void EditorModule::hairPanel() {
         if (t != before) m_undo.push({ picked->label + ": tune", [key, before] { retuneHair(key, before); }, [key, t] { retuneHair(key, t); } });
         c.dragging = false;
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 // The picked hair's strands in the scene view.
-void EditorModule::hairOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::hairOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_hairView || !m_showHair || !m_hairView->visible || !m_hairView->showStrands) return;
     HairViewState& c = *m_hairView;
     for (const HairRow& r : hairRows()) {
@@ -514,7 +514,7 @@ void EditorModule::hairOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         for (size_t g = 0; (g + 1) * per <= pos.size(); ++g)
             for (size_t k = 1; k + 1 < per; ++k)
                 if (editor::projectSegment(viewProj, rect, pos[g * per + k], pos[g * per + k + 1], a, b))
-                    dl->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), ui::colour(ui::Colour::Teal, 0.8f), 1.0f);
+                    dl.addLine(glm::vec2(a.x, a.y), glm::vec2(b.x, b.y), ui::colour(ui::Colour::Teal, 0.8f), 1.0f);
         return;
     }
 }

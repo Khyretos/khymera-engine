@@ -29,9 +29,7 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/ThumbnailModule.h"
 
-#include <imgui.h>
-// imgui.h first: ImGuizmo.h needs its types
-#include <ImGuizmo.h>
+#include "kke/Gui.h"
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -50,7 +48,7 @@ using Kind = EditorModule::Item::Kind;
 namespace {
 
 constexpr const char* kAssetPayload = "KKE_ASSET";
-constexpr unsigned kTranslate = ImGuizmo::TRANSLATE;
+constexpr unsigned kTranslate = gui::gizmo::Translate;
 
 std::string lowerCase(std::string s) {
     for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -330,18 +328,18 @@ bool EditorModule::dropSelectionToSurface() {
 // ---- the asset browser (side bar)
 
 void EditorModule::assetsView() {
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("This game has no scripts module: the asset browser places models into a game's scripts folder (editor_placed.json), and this "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("This game has no scripts module: the asset browser places models into a game's scripts folder (editor_placed.json), and this "
                             "one has none. Open a game with scripts (dungeon, walk, crowd, the starter game).");
-        ImGui::PopTextWrapPos();
+        gui::popTextWrapPos();
         return;
     }
     const AssetCatalog& cat = scripts->catalog();
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##assetFilter", "Filter models (name, pack, kind)", m_assetFilter, sizeof m_assetFilter);
+    gui::setNextItemWidth(-1.0f);
+    gui::inputTextWithHint("##assetFilter", "Filter models (name, pack, kind)", m_assetFilter, sizeof m_assetFilter);
     ui::explain("Filter models", "Show only the models whose name, pack or kind has this text in it (any case).");
     // The rows passing the filter, worked out again only when it changes.
     const std::string filter = lowerCase(m_assetFilter);
@@ -363,42 +361,42 @@ void EditorModule::assetsView() {
         }
     }
     auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
-    ImGui::TextDisabled("%zu of %zu models", m_assetCount, cat.assets.size());
-    ImGui::SameLine();
+    gui::textDisabled("%zu of %zu models", m_assetCount, cat.assets.size());
+    gui::sameLine();
     {
-        ImGui::BeginDisabled(m_assetPicked.empty());
+        gui::beginDisabled(m_assetPicked.empty());
         if (ui::button(nf::CodAdd, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
             placeAtCentre(m_assetPicked);
-        ImGui::EndDisabled();
-        ImGui::SameLine();
+        gui::endDisabled();
+        gui::sameLine();
         importButton(); // copy a file from anywhere into the game's assets/ (EditorImportUi.cpp)
     }
     if (!m_builderNote.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "%s", m_builderNote.c_str());
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", m_builderNote.c_str());
+        gui::popTextWrapPos();
     }
-    ImGui::Separator();
+    gui::separator();
     prefabAssets(); // the game's prefabs first (EditorPrefabUi.cpp)
     surfaceAssets(); // textures to drag onto a model (EditorSurfaceUi.cpp)
     if (cat.assets.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No models found: the game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No models found: the game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
+        gui::popTextWrapPos();
         return;
     }
     // A row's click, double-click, drag and tip: the same in the list and in the pictures.
     auto rowActions = [&](const CatalogAsset& a, const std::string& q) {
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) m_assetPicked = q;
-        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) placeAtCentre(q);
-        if (ImGui::BeginDragDropSource()) {
-            ImGui::SetDragDropPayload(kAssetPayload, q.data(), q.size());
-            ImGui::Text("Place %s", a.name.c_str());
-            ImGui::TextDisabled("Let go over the scene view");
-            ImGui::EndDragDropSource();
+        if (gui::isItemClicked(kke::MouseButton::Left)) m_assetPicked = q;
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) placeAtCentre(q);
+        if (gui::beginDragDropSource()) {
+            gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
+            gui::text("Place %s", a.name.c_str());
+            gui::textDisabled("Let go over the scene view");
+            gui::endDragDropSource();
         }
         ui::hasTip(); // what it is and how to place it (built when hovered)
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+        if (gui::isItemHovered(gui::HoveredFlags::DelayNormal)) {
             char tip[640];
             std::snprintf(tip, sizeof tip, "%s%s%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
                           a.pack.empty() ? "" : a.pack.c_str(), a.pack.empty() ? "" : ": ", a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());
@@ -412,7 +410,7 @@ void EditorModule::assetsView() {
                                    : "Show the models as pictures: each one rendered once and kept in the cache folder."))
             m_assetGrid = !m_assetGrid;
     }
-    ImGui::BeginChild("assets");
+    gui::beginChild("assets");
     if (thumbs && m_assetGrid) {
         // Pictures in rows, as many across as fit, drawn only where they show: a pack of thousands fills in what is on screen.
         std::vector<int>& items = m_assetGridItems;
@@ -422,116 +420,115 @@ void EditorModule::assetsView() {
                 if (row >= 0) items.push_back(row);
             m_assetGridFor = m_assetRowsFor;
         }
-        const float tile = fs * 6.0f, gap = ImGui::GetStyle().ItemSpacing.x;
-        const int across = std::max(1, int((ImGui::GetContentRegionAvail().x + gap) / (tile + gap)));
+        const float tile = fs * 6.0f, gap = gui::style().itemSpacing.x;
+        const int across = std::max(1, int((gui::contentRegionAvail().x + gap) / (tile + gap)));
         const int rows = (int(items.size()) + across - 1) / across;
-        const float rowH = tile + ImGui::GetTextLineHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
-        ImGuiListClipper clip;
-        clip.Begin(rows, rowH);
-        while (clip.Step())
-            for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r)
+        const float rowH = tile + gui::textLineHeightWithSpacing() + gui::style().itemSpacing.y;
+        gui::ListClipper clip;
+        clip.begin(rows, rowH);
+        while (clip.step())
+            for (int r = clip.displayStart; r < clip.displayEnd; ++r)
                 for (int c = 0; c < across; ++c) {
                     const size_t i = kke::toIndex(r * across + c);
                     if (i >= items.size()) break;
                     const CatalogAsset& a = cat.assets[size_t(items[i])];
                     const std::string q = qualified(a);
-                    ImGui::PushID(int(i));
-                    if (c) ImGui::SameLine();
-                    ImGui::BeginGroup();
+                    gui::pushId(int(i));
+                    if (c) gui::sameLine();
+                    gui::beginGroup();
                     const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
-                    const ImVec2 at = ImGui::GetCursorScreenPos();
+                    const glm::vec2 at = gui::cursorScreenPos();
                     const bool picked = m_assetPicked == q;
-                    ImGui::InvisibleButton("tile", ImVec2(tile, tile));
+                    gui::invisibleButton("tile", glm::vec2(tile, tile));
                     rowActions(a, q);
-                    ImDrawList* dl = ImGui::GetWindowDrawList();
-                    const ImVec2 end(at.x + tile, at.y + tile);
-                    dl->AddRectFilled(at, end, ui::colour(ui::Colour::Night), fs * 0.3f);
+                    gui::DrawList dl = gui::windowDrawList();
+                    const glm::vec2 end(at.x + tile, at.y + tile);
+                    dl.addRectFilled(at, end, ui::colour(ui::Colour::Night), fs * 0.3f);
                     if (v.state == ThumbnailModule::State::Ready && v.texture)
-                        dl->AddImage(ImTextureRef(ImTextureID(v.texture)), at, end, ImVec2(v.uv0.x, v.uv0.y), ImVec2(v.uv1.x, v.uv1.y));
+                        dl.addImage(gui::TextureId(v.texture), at, end, glm::vec2(v.uv0.x, v.uv0.y), glm::vec2(v.uv1.x, v.uv1.y));
                     else {
                         const char* what = v.state == ThumbnailModule::State::Failed ? "no picture" : v.state == ThumbnailModule::State::NoMesh ? "animation" : "...";
-                        const ImVec2 ts = ImGui::CalcTextSize(what);
-                        dl->AddText(ImVec2(at.x + (tile - ts.x) * 0.5f, at.y + (tile - ts.y) * 0.5f), ui::colour(ui::Colour::Muted), what);
+                        const glm::vec2 ts = gui::calcTextSize(what);
+                        dl.addText(glm::vec2(at.x + (tile - ts.x) * 0.5f, at.y + (tile - ts.y) * 0.5f), ui::colour(ui::Colour::Muted), what);
                     }
-                    if (a.skinned) dl->AddText(ImVec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::colour(ui::Colour::Cyan), ui::utf8(nf::CodPerson).s);
-                    dl->AddRect(at, end, ui::colour(picked ? ui::Colour::Neon : ImGui::IsItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
+                    if (a.skinned) dl.addText(glm::vec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::colour(ui::Colour::Cyan), ui::utf8(nf::CodPerson).s);
+                    dl.addRect(at, end, ui::colour(picked ? ui::Colour::Neon : gui::isItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
                                 picked ? 2.0f : 1.0f);
                     // The name under it, cut to the tile's width.
-                    const ImVec2 nameAt = ImGui::GetCursorScreenPos();
-                    ImGui::PushClipRect(nameAt, ImVec2(nameAt.x + tile, nameAt.y + ImGui::GetTextLineHeightWithSpacing()), true);
-                    ImGui::TextUnformatted(a.name.c_str());
-                    ImGui::PopClipRect();
-                    ImGui::EndGroup();
-                    ImGui::PopID();
+                    const glm::vec2 nameAt = gui::cursorScreenPos();
+                    gui::pushClipRect(nameAt, glm::vec2(nameAt.x + tile, nameAt.y + gui::textLineHeightWithSpacing()), true);
+                    gui::textUnformatted(a.name.c_str());
+                    gui::popClipRect();
+                    gui::endGroup();
+                    gui::popId();
                 }
-        ImGui::EndChild();
+        gui::endChild();
         return;
     }
     // One flat list (a pack's name heads its first row), drawn only where it shows: tens of thousands of rows.
-    ImGuiListClipper clip;
-    clip.Begin(int(m_assetRows.size()));
-    while (clip.Step())
-        for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r) {
+    gui::ListClipper clip;
+    clip.begin(int(m_assetRows.size()));
+    while (clip.step())
+        for (int r = clip.displayStart; r < clip.displayEnd; ++r) {
             const int row = m_assetRows[size_t(r)];
             if (row < 0) {
                 const CatalogAsset& first = cat.assets[size_t(-1 - row)];
                 ui::icon(nf::CodPackage, ui::colour(ui::Colour::Orange));
-                ImGui::SameLine();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Orange)), "%s", first.pack.empty() ? "(game)" : first.pack.c_str());
+                gui::sameLine();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "%s", first.pack.empty() ? "(game)" : first.pack.c_str());
                 continue;
             }
             const CatalogAsset& a = cat.assets[size_t(row)];
             const std::string q = qualified(a);
-            ImGui::PushID(r);
+            gui::pushId(r);
             char label[256];
             std::snprintf(label, sizeof label, "%s%s", a.name.c_str(), a.skinned ? "  (character)" : "");
             // The kind in a narrow column, cut to it, then the name.
             {
-                const ImVec2 at = ImGui::GetCursorScreenPos();
+                const glm::vec2 at = gui::cursorScreenPos();
                 const float kindW = fs * 6.5f;
-                ImGui::PushClipRect(at, ImVec2(at.x + kindW - fs * 0.4f, at.y + ImGui::GetTextLineHeightWithSpacing()), true);
-                ImGui::TextDisabled("  %s", a.category.c_str());
-                ImGui::PopClipRect();
-                ImGui::SameLine(kindW + ImGui::GetStyle().WindowPadding.x);
+                gui::pushClipRect(at, glm::vec2(at.x + kindW - fs * 0.4f, at.y + gui::textLineHeightWithSpacing()), true);
+                gui::textDisabled("  %s", a.category.c_str());
+                gui::popClipRect();
+                gui::sameLine(kindW + gui::style().windowPadding.x);
             }
-            ImGui::Selectable(label, m_assetPicked == q, ImGuiSelectableFlags_AllowDoubleClick);
+            gui::selectable(label, m_assetPicked == q, gui::SelectableFlags::AllowDoubleClick);
             rowActions(a, q);
-            ImGui::PopID();
+            gui::popId();
         }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 // ---- in the scene view: dropping an asset, and where it would land
 
-void EditorModule::builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
-    const ImGuiPayload* payload = ImGui::GetDragDropPayload();
-    if (!payload || !payload->IsDataType(kAssetPayload)) return;
-    const ImGuiIO& io = ImGui::GetIO();
-    if (io.MousePos.x < rect.x || io.MousePos.y < rect.y || io.MousePos.x >= rect.x + rect.z || io.MousePos.y >= rect.y + rect.w) return;
+void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    gui::Payload payload;
+    if (!gui::dragDropPayload(kAssetPayload, &payload)) return;
+    if (gui::mousePos().x < rect.x || gui::mousePos().y < rect.y || gui::mousePos().x >= rect.x + rect.z || gui::mousePos().y >= rect.y + rect.w) return;
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return;
-    const glm::vec2 local((io.MousePos.x - rect.x) / std::max(rect.z, 1.0f), (io.MousePos.y - rect.y) / std::max(rect.w, 1.0f));
+    const glm::vec2 local((gui::mousePos().x - rect.x) / std::max(rect.z, 1.0f), (gui::mousePos().y - rect.y) / std::max(rect.w, 1.0f));
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
     glm::vec3 at;
     if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
         const float t = rayPlaneY(ray, 0.0f);
         at = ray.at(t > 0.0f ? t : 8.0f);
     }
-    if (m_prefs.snap != io.KeyCtrl) {
+    if (m_prefs.snap != gui::keyCtrl()) {
         at.x = snapTo(at.x, m_prefs.snapMove);
         at.z = snapTo(at.z, m_prefs.snapMove);
     }
     // Where it will land: a ring on the spot and its grid cell.
     glm::vec2 s;
     if (editor::projectPoint(viewProj, rect, at, s)) {
-        dl->AddCircle(ImVec2(s.x, s.y), ImGui::GetFontSize() * 0.8f, ui::colour(ui::Colour::Neon), 24, 2.0f);
-        dl->AddCircleFilled(ImVec2(s.x, s.y), 3.0f, ui::colour(ui::Colour::Neon));
+        dl.addCircle(glm::vec2(s.x, s.y), gui::fontSize() * 0.8f, ui::colour(ui::Colour::Neon), 24, 2.0f);
+        dl.addCircleFilled(glm::vec2(s.x, s.y), 3.0f, ui::colour(ui::Colour::Neon));
         char text[96];
         std::snprintf(text, sizeof text, "%.2f, %.2f, %.2f", double(at.x), double(at.y), double(at.z));
-        dl->AddText(ImVec2(s.x + ImGui::GetFontSize(), s.y - ImGui::GetFontSize() * 0.5f), ui::colour(ui::Colour::Mist), text);
+        dl.addText(glm::vec2(s.x + gui::fontSize(), s.y - gui::fontSize() * 0.5f), ui::colour(ui::Colour::Mist), text);
     }
-    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
-        const std::string asset(static_cast<const char*>(payload->Data), size_t(payload->DataSize));
+    if (gui::isMouseReleased(kke::MouseButton::Left)) {
+        const std::string asset(static_cast<const char*>(payload.data), size_t(payload.size));
         placeAsset(asset, at);
     }
 }
@@ -540,7 +537,7 @@ void EditorModule::builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, con
 
 void EditorModule::blueprintPanes() {
     if (!m_prefs.blueprint || m_tab != Tab::Scene || m_planArea.z < 16.0f || m_planArea.w < 16.0f || !m_app) return;
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const glm::vec4 all = m_planArea;
     const float w2 = std::floor(all.z * 0.5f), h2 = std::floor(all.w * 0.5f);
     const glm::vec4 panes[3] = {
@@ -579,28 +576,28 @@ void EditorModule::blueprintPanes() {
     glm::vec3 selLo(0.0f), selHi(0.0f);
     const bool hasSel = m_hasSelection && selectionBounds(m_selected, selLo, selHi);
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNav |
-                                   ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoFocusOnAppearing;
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking | gui::WindowFlags::NoNav |
+                                   gui::WindowFlags::NoBackground | gui::WindowFlags::NoScrollWithMouse | gui::WindowFlags::NoFocusOnAppearing;
     // Two windows: the right half (top and side plans) and the bottom-left quarter (front).
     for (int half = 0; half < 2; ++half) {
         if (half == 0) {
-            ImGui::SetNextWindowPos(ImVec2(all.x + w2, all.y));
-            ImGui::SetNextWindowSize(ImVec2(all.z - w2, all.w));
+            gui::setNextWindowPos(glm::vec2(all.x + w2, all.y));
+            gui::setNextWindowSize(glm::vec2(all.z - w2, all.w));
         } else {
-            ImGui::SetNextWindowPos(ImVec2(all.x, all.y + h2));
-            ImGui::SetNextWindowSize(ImVec2(w2, all.w - h2));
+            gui::setNextWindowPos(glm::vec2(all.x, all.y + h2));
+            gui::setNextWindowSize(glm::vec2(w2, all.w - h2));
         }
-        ImGui::Begin(half == 0 ? "##BlueprintRight" : "##BlueprintFront", nullptr, flags);
-        ImDrawList* dl = ImGui::GetWindowDrawList();
+        gui::begin(half == 0 ? "##BlueprintRight" : "##BlueprintFront", nullptr, flags);
+        gui::DrawList dl = gui::windowDrawList();
         for (int k = 0; k < 3; ++k) {
             if ((k == 1) != (half == 1)) continue;
             const glm::vec4 r = panes[k];
             const PlanAxes& ax = kPlans[k];
             PlanView& pv = m_plans[k];
-            const ImVec2 lo(r.x, r.y), hi(r.x + r.z, r.y + r.w);
+            const glm::vec2 lo(r.x, r.y), hi(r.x + r.z, r.y + r.w);
             const glm::vec2 mid(r.x + r.z * 0.5f, r.y + r.w * 0.5f);
             if (k == 0 && m_planFitPending) { // Whole world: the top plan looks at the same level (task 158-9)
                 m_planFitPending = false;
@@ -616,14 +613,14 @@ void EditorModule::blueprintPanes() {
                 pv.fitted = true;
             }
             auto toScreen = [&](const glm::vec3& p) {
-                return ImVec2(mid.x + (p[ax.right] - pv.centre.x) * ax.rightSign * pv.scale, mid.y + (p[ax.down] - pv.centre.y) * ax.downSign * pv.scale);
+                return glm::vec2(mid.x + (p[ax.right] - pv.centre.x) * ax.rightSign * pv.scale, mid.y + (p[ax.down] - pv.centre.y) * ax.downSign * pv.scale);
             };
-            auto toPlane = [&](const ImVec2& s) {
+            auto toPlane = [&](const glm::vec2& s) {
                 return glm::vec2(pv.centre.x + (s.x - mid.x) / (pv.scale * ax.rightSign), pv.centre.y + (s.y - mid.y) / (pv.scale * ax.downSign));
             };
             auto rectOf = [&](const glm::vec3& a, const glm::vec3& b) {
-                const ImVec2 p = toScreen(a), q = toScreen(b);
-                return std::make_pair(ImVec2(std::min(p.x, q.x), std::min(p.y, q.y)), ImVec2(std::max(p.x, q.x), std::max(p.y, q.y)));
+                const glm::vec2 p = toScreen(a), q = toScreen(b);
+                return std::make_pair(glm::vec2(std::min(p.x, q.x), std::min(p.y, q.y)), glm::vec2(std::max(p.x, q.x), std::max(p.y, q.y)));
             };
             // Front and side are sections: only what lies within m_planSlab of the pick (or
             // the camera's target) along the view, or a town's 50,000 boxes pile into one
@@ -633,19 +630,19 @@ void EditorModule::blueprintPanes() {
             auto inSlab = [&](const glm::vec3& blo, const glm::vec3& bhi) {
                 return k == 0 || (bhi[depthAxis] >= slabMid - m_planSlab && blo[depthAxis] <= slabMid + m_planSlab);
             };
-            ImGui::SetCursorScreenPos(lo);
-            ImGui::PushID(k);
-            ImGui::InvisibleButton("##plan", ImVec2(r.z, r.w), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
-            const bool hovered = ImGui::IsItemHovered();
+            gui::setCursorScreenPos(lo);
+            gui::pushId(k);
+            gui::invisibleButton("##plan", glm::vec2(r.z, r.w), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight | gui::ButtonFlags::MouseButtonMiddle);
+            const bool hovered = gui::isItemHovered();
             ui::tip(k == 0 ? "Top plan: the scene seen from above, every model as its outline. Left click picks, right or middle drag pans, the wheel zooms."
                            : k == 1 ? "Front plan: a section of the scene seen along -z, only what lies near the pick. Left click picks, right or middle drag pans, the wheel zooms, "
                                       "Shift+wheel widens the slice."
                                     : "Side plan: a section of the scene seen along -x, only what lies near the pick. Left click picks, right or middle drag pans, the wheel zooms, "
                                       "Shift+wheel widens the slice.");
-            ImGui::PopID();
-            dl->PushClipRect(lo, hi, true);
+            gui::popId();
+            dl.pushClipRect(lo, hi, true);
             // Blueprint paper and its grid: lines at least 14 px apart, every fifth stronger.
-            dl->AddRectFilled(lo, hi, ui::srgb(0.06f, 0.11f, 0.21f));
+            dl.addRectFilled(lo, hi, ui::srgb(0.06f, 0.11f, 0.21f));
             static constexpr float kSteps[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f, 5.0f, 10.0f, 25.0f, 50.0f, 100.0f, 250.0f, 500.0f, 1000.0f };
             float step = kSteps[std::size(kSteps) - 1];
             for (float s : kSteps)
@@ -661,20 +658,20 @@ void EditorModule::blueprintPanes() {
                 p[ax.right] = u;
                 const float x = toScreen(p).x;
                 const bool strong = std::fmod(std::abs(std::round(u / step)), 5.0f) == 0.0f;
-                dl->AddLine(ImVec2(x, lo.y), ImVec2(x, hi.y), strong ? major : minor);
+                dl.addLine(glm::vec2(x, lo.y), glm::vec2(x, hi.y), strong ? major : minor);
             }
             for (const float v : kke::steps<float>(std::floor(mn.y / step) * step, mx.y, step)) {
                 glm::vec3 p(0.0f);
                 p[ax.down] = v;
                 const float y = toScreen(p).y;
                 const bool strong = std::fmod(std::abs(std::round(v / step)), 5.0f) == 0.0f;
-                dl->AddLine(ImVec2(lo.x, y), ImVec2(hi.x, y), strong ? major : minor);
+                dl.addLine(glm::vec2(lo.x, y), glm::vec2(hi.x, y), strong ? major : minor);
             }
             // The axes through the origin, in the axis colours (x red, y green, z blue).
             const uint32_t axisCol[3] = { ui::srgb(0.9f, 0.35f, 0.35f, 0.8f), ui::srgb(0.4f, 0.85f, 0.4f, 0.8f), ui::srgb(0.4f, 0.55f, 1.0f, 0.8f) };
-            const ImVec2 o = toScreen(glm::vec3(0.0f));
-            dl->AddLine(ImVec2(lo.x, o.y), ImVec2(hi.x, o.y), axisCol[ax.right], 1.5f);
-            dl->AddLine(ImVec2(o.x, lo.y), ImVec2(o.x, hi.y), axisCol[ax.down], 1.5f);
+            const glm::vec2 o = toScreen(glm::vec3(0.0f));
+            dl.addLine(glm::vec2(lo.x, o.y), glm::vec2(hi.x, o.y), axisCol[ax.right], 1.5f);
+            dl.addLine(glm::vec2(o.x, lo.y), glm::vec2(o.x, hi.y), axisCol[ax.down], 1.5f);
             // The physics bodies under the models: static brown, kinematic violet, moving green.
             {
                 const uint32_t line[3] = { ui::srgb(0.80f, 0.55f, 0.30f, 0.85f), ui::srgb(0.70f, 0.50f, 0.95f, 0.85f), ui::srgb(0.45f, 0.90f, 0.50f, 0.85f) };
@@ -684,10 +681,10 @@ void EditorModule::blueprintPanes() {
                     const auto [p, q] = rectOf(b.lo, b.hi);
                     if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y || !inSlab(b.lo, b.hi)) continue;
                     if (q.x - p.x < 1.5f && q.y - p.y < 1.5f) {
-                        dl->AddRectFilled(p, ImVec2(p.x + 2.0f, p.y + 2.0f), line[b.motion]);
+                        dl.addRectFilled(p, glm::vec2(p.x + 2.0f, p.y + 2.0f), line[b.motion]);
                     } else {
-                        dl->AddRectFilled(p, q, fill[b.motion]);
-                        dl->AddRect(p, q, line[b.motion], 0.0f, 1.5f);
+                        dl.addRectFilled(p, q, fill[b.motion]);
+                        dl.addRect(p, q, line[b.motion], 0.0f, 1.5f);
                     }
                     if (++drawnBodies >= 40000) break;
                 }
@@ -699,30 +696,29 @@ void EditorModule::blueprintPanes() {
                 const auto [p, q] = rectOf(box.first, box.second);
                 if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y || !inSlab(box.first, box.second)) continue;
                 if (q.x - p.x < 1.5f && q.y - p.y < 1.5f) {
-                    dl->AddRectFilled(p, ImVec2(p.x + 1.5f, p.y + 1.5f), boxLine);
+                    dl.addRectFilled(p, glm::vec2(p.x + 1.5f, p.y + 1.5f), boxLine);
                 } else {
-                    dl->AddRectFilled(p, q, boxFill);
-                    dl->AddRect(p, q, boxLine);
+                    dl.addRectFilled(p, q, boxFill);
+                    dl.addRect(p, q, boxLine);
                 }
                 if (++drawn >= 40000) break;
             }
             // The generated worlds' blueprints (task 158-9): walls, doors, items, and what was changed by hand.
-            const ImGuiIO& planIo = ImGui::GetIO();
-            const bool blueprintEditing = k == 0 && hovered && planIo.KeyAlt;
-            if (k == 0) blueprintPlanDraw(dl, toScreen, pv.scale, blueprintEditing, toPlane(planIo.MousePos));
+            const bool blueprintEditing = k == 0 && hovered && gui::keyAlt();
+            if (k == 0) blueprintPlanDraw(dl, toScreen, pv.scale, blueprintEditing, toPlane(gui::mousePos()));
             // Point lights, as small suns.
             for (const Item& it : frameItems()) {
                 if (it.kind != Kind::Light) continue;
                 glm::vec3 llo, lhi;
                 if (!selectionBounds(it, llo, lhi)) continue;
-                const ImVec2 c = toScreen((llo + lhi) * 0.5f);
-                dl->AddCircleFilled(c, 3.5f, ui::colour(ui::Colour::Warn, 0.9f));
+                const glm::vec2 c = toScreen((llo + lhi) * 0.5f);
+                dl.addCircleFilled(c, 3.5f, ui::colour(ui::Colour::Warn, 0.9f));
             }
             // The camera: where it stands and which way it looks.
             {
-                const ImVec2 c = toScreen(cam.position), t = toScreen(cam.position + glm::normalize(cam.target - cam.position) * (fs * 2.0f / pv.scale));
-                dl->AddCircleFilled(c, 4.0f, ui::colour(ui::Colour::Cyan));
-                dl->AddLine(c, t, ui::colour(ui::Colour::Cyan), 2.0f);
+                const glm::vec2 c = toScreen(cam.position), t = toScreen(cam.position + glm::normalize(cam.target - cam.position) * (fs * 2.0f / pv.scale));
+                dl.addCircleFilled(c, 4.0f, ui::colour(ui::Colour::Cyan));
+                dl.addLine(c, t, ui::colour(ui::Colour::Cyan), 2.0f);
             }
             // The picked one, bright.
             // The picked one, bright, with guide lines to the pane's edges so it is found
@@ -739,47 +735,46 @@ void EditorModule::blueprintPanes() {
                     p.y = c - 3.0f;
                     q.y = c + 3.0f;
                 }
-                const ImVec2 c((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f);
+                const glm::vec2 c((p.x + q.x) * 0.5f, (p.y + q.y) * 0.5f);
                 const uint32_t guide = ui::colour(ui::Colour::Orange, 0.45f);
-                dl->AddLine(ImVec2(lo.x, c.y), ImVec2(p.x, c.y), guide);
-                dl->AddLine(ImVec2(q.x, c.y), ImVec2(hi.x, c.y), guide);
-                dl->AddLine(ImVec2(c.x, lo.y), ImVec2(c.x, p.y), guide);
-                dl->AddLine(ImVec2(c.x, q.y), ImVec2(c.x, hi.y), guide);
-                dl->AddRectFilled(p, q, ui::colour(ui::Colour::Orange, 0.3f));
-                dl->AddRect(ImVec2(p.x - 1.0f, p.y - 1.0f), ImVec2(q.x + 1.0f, q.y + 1.0f), ui::colour(ui::Colour::Orange), 0.0f, 2.5f);
-                dl->AddText(ImVec2(q.x + fs * 0.3f, p.y - fs * 1.1f), ui::colour(ui::Colour::Orange), m_selected.label.c_str());
+                dl.addLine(glm::vec2(lo.x, c.y), glm::vec2(p.x, c.y), guide);
+                dl.addLine(glm::vec2(q.x, c.y), glm::vec2(hi.x, c.y), guide);
+                dl.addLine(glm::vec2(c.x, lo.y), glm::vec2(c.x, p.y), guide);
+                dl.addLine(glm::vec2(c.x, q.y), glm::vec2(c.x, hi.y), guide);
+                dl.addRectFilled(p, q, ui::colour(ui::Colour::Orange, 0.3f));
+                dl.addRect(glm::vec2(p.x - 1.0f, p.y - 1.0f), glm::vec2(q.x + 1.0f, q.y + 1.0f), ui::colour(ui::Colour::Orange), 0.0f, 2.5f);
+                dl.addText(glm::vec2(q.x + fs * 0.3f, p.y - fs * 1.1f), ui::colour(ui::Colour::Orange), m_selected.label.c_str());
             }
             // The pane's name, and what is right and down.
             char title[256];
             if (k == 0) std::snprintf(title, sizeof title, "%s   %s   grid %g m   brown static body, green moving, violet kinematic, white model", ax.name, ax.looking, double(step));
             else std::snprintf(title, sizeof title, "%s   %s   grid %g m   slice %g m deep (Shift+wheel)", ax.name, ax.looking, double(step), double(m_planSlab * 2.0f));
-            dl->AddRectFilled(ImVec2(lo.x, lo.y), ImVec2(hi.x, lo.y + fs * 1.5f), ui::srgb(0.03f, 0.06f, 0.13f, 0.85f));
-            dl->AddText(ImVec2(lo.x + fs * 0.5f, lo.y + fs * 0.25f), ui::colour(ui::Colour::Mist), title);
-            dl->AddLine(ImVec2(lo.x, lo.y), ImVec2(lo.x, hi.y), ui::colour(ui::Colour::Violet), 1.0f);
-            dl->AddLine(ImVec2(lo.x, lo.y), ImVec2(hi.x, lo.y), ui::colour(ui::Colour::Violet), 1.0f);
-            dl->PopClipRect();
+            dl.addRectFilled(glm::vec2(lo.x, lo.y), glm::vec2(hi.x, lo.y + fs * 1.5f), ui::srgb(0.03f, 0.06f, 0.13f, 0.85f));
+            dl.addText(glm::vec2(lo.x + fs * 0.5f, lo.y + fs * 0.25f), ui::colour(ui::Colour::Mist), title);
+            dl.addLine(glm::vec2(lo.x, lo.y), glm::vec2(lo.x, hi.y), ui::colour(ui::Colour::Violet), 1.0f);
+            dl.addLine(glm::vec2(lo.x, lo.y), glm::vec2(hi.x, lo.y), ui::colour(ui::Colour::Violet), 1.0f);
+            dl.popClipRect();
 
             // ---- input: wheel zooms about the mouse, right or middle drag pans,
             // a click picks, dragging the picked one moves it on this plane.
-            const ImGuiIO& io = ImGui::GetIO();
-            if (hovered && io.MouseWheel != 0.0f && io.KeyShift && k != 0) {
-                m_planSlab = std::clamp(m_planSlab * std::pow(1.25f, io.MouseWheel), 0.5f, 5000.0f);
-            } else if (hovered && io.MouseWheel != 0.0f) {
-                const glm::vec2 before = toPlane(io.MousePos);
-                pv.scale = std::clamp(pv.scale * std::pow(1.2f, io.MouseWheel), 0.02f, 2000.0f);
-                const glm::vec2 after = toPlane(io.MousePos);
+            if (hovered && gui::mouseWheel() != 0.0f && gui::keyShift() && k != 0) {
+                m_planSlab = std::clamp(m_planSlab * std::pow(1.25f, gui::mouseWheel()), 0.5f, 5000.0f);
+            } else if (hovered && gui::mouseWheel() != 0.0f) {
+                const glm::vec2 before = toPlane(gui::mousePos());
+                pv.scale = std::clamp(pv.scale * std::pow(1.2f, gui::mouseWheel()), 0.02f, 2000.0f);
+                const glm::vec2 after = toPlane(gui::mousePos());
                 pv.centre += before - after;
             }
-            if (hovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Middle))) m_planPan = k;
+            if (hovered && (gui::isMouseClicked(kke::MouseButton::Right) || gui::isMouseClicked(kke::MouseButton::Middle))) m_planPan = k;
             if (m_planPan == k) {
-                if (ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle))
-                    pv.centre -= glm::vec2(io.MouseDelta.x / (pv.scale * ax.rightSign), io.MouseDelta.y / (pv.scale * ax.downSign));
+                if (gui::isMouseDown(kke::MouseButton::Right) || gui::isMouseDown(kke::MouseButton::Middle))
+                    pv.centre -= glm::vec2(gui::mouseDelta().x / (pv.scale * ax.rightSign), gui::mouseDelta().y / (pv.scale * ax.downSign));
                 else m_planPan = -1;
             }
-            if (k == 0 && hovered && io.KeyAlt && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                blueprintPlanClick(toPlane(io.MousePos), io.KeyShift); // one building model: the 3D view follows
-            } else if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                const glm::vec2 at = toPlane(io.MousePos);
+            if (k == 0 && hovered && gui::keyAlt() && gui::isMouseClicked(kke::MouseButton::Left)) {
+                blueprintPlanClick(toPlane(gui::mousePos()), gui::keyShift()); // one building model: the 3D view follows
+            } else if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+                const glm::vec2 at = toPlane(gui::mousePos());
                 auto inside = [&](const glm::vec3& blo, const glm::vec3& bhi) {
                     return at.x >= blo[ax.right] && at.x <= bhi[ax.right] && at.y >= blo[ax.down] && at.y <= bhi[ax.down];
                 };
@@ -828,17 +823,17 @@ void EditorModule::blueprintPanes() {
                 }
             }
             if (m_planDrag == k && m_planDragSet) {
-                const glm::vec2 at = toPlane(io.MousePos);
+                const glm::vec2 at = toPlane(gui::mousePos());
                 glm::vec2 delta = at - glm::vec2(m_planDragGrab);
                 glm::mat4 m = m_planDragBefore;
                 m[3][ax.right] += delta.x;
                 m[3][ax.down] += delta.y;
-                if (m_prefs.snap != io.KeyCtrl) {
+                if (m_prefs.snap != gui::keyCtrl()) {
                     m[3][ax.right] = snapTo(m[3][ax.right], m_prefs.snapMove);
                     m[3][ax.down] = snapTo(m[3][ax.down], m_prefs.snapMove);
                 }
                 m_planDragSet(m);
-                if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                if (!gui::isMouseDown(kke::MouseButton::Left)) {
                     const glm::mat4 before = m_planDragBefore, after = m;
                     if (before != after) {
                         auto set = m_planDragSet;
@@ -848,8 +843,8 @@ void EditorModule::blueprintPanes() {
                     m_planDragSet = nullptr;
                 }
             }
-            if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                const glm::vec2 at = toPlane(io.MousePos);
+            if (hovered && !gui::isMouseDown(kke::MouseButton::Left)) {
+                const glm::vec2 at = toPlane(gui::mousePos());
                 char tip[520];
                 std::snprintf(tip, sizeof tip, "%s plan: %.2f, %.2f m. Wheel zooms, right or middle drag pans, click picks, drag the picked one to move it (snaps "
                               "with the toolbar's magnet; Ctrl flips). F frames the picked one.%s",
@@ -857,22 +852,22 @@ void EditorModule::blueprintPanes() {
                               k == 0 ? " A generated world's walls: Alt+click takes one out or puts one in, Alt+Shift+click makes a door (red dashed: "
                                        "taken out, yellow: added, orange: door)."
                                      : "");
-                if (ImGui::BeginItemTooltip()) {
-                    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
-                    ImGui::TextUnformatted(tip);
-                    ImGui::PopTextWrapPos();
-                    ImGui::EndTooltip();
+                if (gui::beginItemTooltip()) {
+                    gui::pushTextWrapPos(gui::fontSize() * 28.0f);
+                    gui::textUnformatted(tip);
+                    gui::popTextWrapPos();
+                    gui::endTooltip();
                 }
-                if (ImGui::IsKeyPressed(ImGuiKey_F, false) && hasSel) {
+                if (gui::isKeyPressed(kke::Key::F, false) && hasSel) {
                     const glm::vec3 c = (selLo + selHi) * 0.5f, size = selHi - selLo;
                     pv.centre = glm::vec2(c[ax.right], c[ax.down]);
                     pv.scale = std::clamp(std::min(r.z, r.w) * 0.6f / std::max({ size[ax.right], size[ax.down], 0.5f }), 0.02f, 2000.0f);
                 }
             }
         }
-        ImGui::End();
+        gui::end();
     }
-    ImGui::PopStyleVar(3);
+    gui::popStyleVar(3);
 }
 
 } // namespace kke

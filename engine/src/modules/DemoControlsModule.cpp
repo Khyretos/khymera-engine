@@ -14,7 +14,7 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -302,10 +302,10 @@ std::vector<std::string> DemoControlsModule::audit() const {
 }
 
 bool DemoControlsModule::mouseOnUi() const {
-    return m_app && (m_app->uiCapturesMouse() || (ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse));
+    return m_app && (m_app->uiCapturesMouse() || (gui::hasContext() && gui::wantCaptureMouse()));
 }
 
-bool DemoControlsModule::typing() const { return ImGui::GetCurrentContext() && ImGui::GetIO().WantTextInput; }
+bool DemoControlsModule::typing() const { return gui::hasContext() && gui::wantTextInput(); }
 
 bool DemoControlsModule::mouseButtonDown(int button) const {
     if (!m_app) return false;

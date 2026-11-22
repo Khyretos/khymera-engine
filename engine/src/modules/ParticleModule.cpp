@@ -4,10 +4,10 @@
 #include "../ShaderUtils.h"
 #include "../VulkanCheck.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <array>
 #include <vector>
-#include "../ui/ImGuiPlacement.h"
+#include "../ui/ToolPlacement.h"
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -154,12 +154,12 @@ void ParticleModule::render(const RenderContext& ctx) {
 }
 
 void ParticleModule::renderUi() {
-    placeNextDebugWindow(ImVec2(340, 10));
-    ImGui::Begin(ui::title(fa::Fire, "Particles").c_str());
-    ImGui::Text("%u particles, simulated entirely on the GPU", m_particleCount);
-    ImGui::Checkbox("Paused", &m_paused);
+    placeNextDebugWindow(glm::vec2(340, 10));
+    gui::begin(ui::title(fa::Fire, "Particles").c_str());
+    gui::text("%u particles, simulated entirely on the GPU", m_particleCount);
+    gui::checkbox("Paused", &m_paused);
     ui::tip("Stop the GPU particle simulation.");
-    ImGui::End();
+    gui::end();
 }
 
 void ParticleModule::shutdown() {

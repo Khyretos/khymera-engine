@@ -20,9 +20,8 @@
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 // After imgui.h: it uses ImGui's types without including it.
-#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <cfloat>
@@ -40,7 +39,7 @@ using Kind = EditorModule::Item::Kind;
 
 namespace {
 
-constexpr unsigned kTranslate = ImGuizmo::TRANSLATE, kRotate = ImGuizmo::ROTATE, kRotateY = ImGuizmo::ROTATE_Y, kScale = ImGuizmo::SCALE;
+constexpr unsigned kTranslate = gui::gizmo::Translate, kRotate = gui::gizmo::Rotate, kRotateY = gui::gizmo::RotateY, kScale = gui::gizmo::Scale;
 
 const editor::Prop* findProp(const std::vector<editor::Prop>& props, const char* name) {
     for (const editor::Prop& p : props)
@@ -119,12 +118,11 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
     case SDL_EVENT_JOYSTICK_HAT_MOTION: return true;
     default: break;
     }
-    const ImGuiIO& io = ImGui::GetIO();
     auto inScene = [this](float x, float y) {
         return x >= m_sceneUi.x && y >= m_sceneUi.y && x < m_sceneUi.x + m_sceneUi.z && y < m_sceneUi.y + m_sceneUi.w;
     };
     // A panel, menu or popup over the scene view keeps its clicks, as before (ImGui first, then the game).
-    const bool overUi = io.WantCaptureMouse && !m_overHandle; // ImGuizmo asks for the mouse over a handle: that one is still ours
+    const bool overUi = gui::wantCaptureMouse() && !m_overHandle; // ImGuizmo asks for the mouse over a handle: that one is still ours
     DebugUi& ui = m_app->debugUi();
     switch (e.type) {
     case SDL_EVENT_MOUSE_BUTTON_DOWN: {
@@ -181,14 +179,14 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
         if (m_flying) return isMovementKey(e.key.scancode); // flying: W A S D Q E move the camera, not the player
-        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || io.WantTextInput) return false;
+        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || gui::wantTextInput()) return false;
         if (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI | SDL_KMOD_SHIFT)) return false;
         // F frames the pick wherever the mouse is (just picked in the scene tree, the mouse is over the tree).
         if (e.key.key == SDLK_F) {
             if (!frameSelection()) {
                 m_status = m_hasSelection ? "F: " + m_selected.label + " has no place in the world to fly to (pick a model, light, body or effect)"
                                           : std::string("F: pick something first (in the scene or the tree)");
-                m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+                m_statusUntil = float(gui::time()) + 5.0f;
             }
             return true;
         }
@@ -314,7 +312,7 @@ bool EditorModule::pickAt(float x, float y) {
     // Lights first, by their icon: a lamp inside a room is picked by clicking its bulb.
     const glm::mat4 viewProj = proj * view;
     const glm::vec4 rect = m_sceneUi;
-    const float iconRadius = ImGui::GetFontSize() * 0.9f;
+    const float iconRadius = gui::fontSize() * 0.9f;
     const Item* best = nullptr;
     float bestDist = iconRadius;
     for (const Item& it : items) {
@@ -411,7 +409,7 @@ bool EditorModule::topView() {
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
     m_fly.lookDown(lo, hi, m_app->gameCamera().fovDegrees, aspect);
     m_status = "Top view: north (-z) is up; the right mouse button flies on from here";
-    m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+    m_statusUntil = float(gui::time()) + 4.0f;
     return true;
 }
 
@@ -532,9 +530,9 @@ void EditorModule::sceneToolbar() {
     auto toolButton = [this](ui::Icon icon, const char* id, Tool t, const char* what, const char* why, const char* key) {
         bool on = m_tool == t && !m_gameInput;
         if (ui::toggle(icon, id, &on, what, why, key)) setTool(t);
-        ImGui::SameLine();
+        gui::sameLine();
     };
-    ImGui::BeginDisabled(m_gameInput);
+    gui::beginDisabled(m_gameInput);
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
     toolButton(nf::CodListSelection, "##select", Tool::Select, "Select", "Click in the scene view to pick what is there. No handles: nothing moves by accident.", "Q");
     toolButton(nf::CodMove, "##move", Tool::Move, "Move", "Drag an arrow to move the selection along that axis, a square to move it on that plane.", "W");
@@ -542,12 +540,12 @@ void EditorModule::sceneToolbar() {
                "Drag a ring to turn the selection about that axis. Models scripts placed turn about the up axis only; the sun turns the way its light goes.", "E");
     toolButton(nf::CodScreenFull, "##scale", Tool::Scale, "Scale", "Drag a handle to make the selection bigger or smaller along that axis, the middle for all three.", "R");
     ui::popIconTint();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
+    gui::textDisabled("|");
+    gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Cyan));
     ui::toggle(m_local ? nf::CodLocation : nf::CodGlobe, "##local", &m_local, m_local ? "Local axes" : "World axes",
                "The handles follow the selection's own axes (local) or the world's x, y and z (world). Scale is always local.", "T");
-    ImGui::SameLine();
+    gui::sameLine();
     {
         char why[220];
         std::snprintf(why, sizeof why,
@@ -555,69 +553,69 @@ void EditorModule::sceneToolbar() {
                       double(m_prefs.snapMove), double(m_prefs.snapAngle), double(m_prefs.snapScale));
         if (ui::toggle(nf::CodMagnet, "##snap", &m_prefs.snap, "Snapping", why)) editor::savePrefs(m_prefs);
     }
-    ImGui::SameLine(0.0f, 0.0f);
-    if (ui::iconButton(nf::CodChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) ImGui::OpenPopup("##snapStepsPopup");
-    if (ImGui::BeginPopup("##snapStepsPopup")) {
+    gui::sameLine(0.0f, 0.0f);
+    if (ui::iconButton(nf::CodChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) gui::openPopup("##snapStepsPopup");
+    if (gui::beginPopup("##snapStepsPopup")) {
         bool changed = false;
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
-        changed |= ImGui::DragFloat("Move step (m)", &m_prefs.snapMove, 0.01f, 0.01f, 100.0f, "%.2f");
+        gui::setNextItemWidth(gui::fontSize() * 7.0f);
+        changed |= gui::dragFloat("Move step (m)", &m_prefs.snapMove, 0.01f, 0.01f, 100.0f, "%.2f");
         ui::tip("How far one step of the move handle goes.");
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
-        changed |= ImGui::DragFloat("Turn step (deg)", &m_prefs.snapAngle, 0.5f, 1.0f, 90.0f, "%.0f");
+        gui::setNextItemWidth(gui::fontSize() * 7.0f);
+        changed |= gui::dragFloat("Turn step (deg)", &m_prefs.snapAngle, 0.5f, 1.0f, 90.0f, "%.0f");
         ui::tip("How far one step of the rotate rings turns.");
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.0f);
-        changed |= ImGui::DragFloat("Scale step", &m_prefs.snapScale, 0.005f, 0.01f, 10.0f, "%.2f");
+        gui::setNextItemWidth(gui::fontSize() * 7.0f);
+        changed |= gui::dragFloat("Scale step", &m_prefs.snapScale, 0.005f, 0.01f, 10.0f, "%.2f");
         ui::tip("How much one step of the scale handle adds (0.1: a tenth bigger).");
         if (changed) editor::savePrefs(m_prefs);
-        ImGui::EndPopup();
+        gui::endPopup();
     }
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::toggle(nf::CodArrowDown, "##surface", &m_prefs.surfaceSnap, "Land on surfaces",
                    "Models placed from the asset browser land on whatever is under the mouse (floors, tables, terrain) instead of in the air. End drops the "
                    "picked one onto the surface under it."))
         editor::savePrefs(m_prefs);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::toggle(nf::CodLayout, "##blueprint", &m_prefs.blueprint, "Blueprint layout",
                    "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline. Click a plan to pick, "
                    "drag the picked one to move it on that plane, wheel to zoom, right drag to pan.",
                    "Ctrl+Shift+4"))
         editor::savePrefs(m_prefs);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::toggle(nf::CodEditorLayout, "##grid", &m_prefs.grid, "Grid",
                    "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
         editor::savePrefs(m_prefs);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::toggle(nf::CodSparkle, "##markers", &m_prefs.showMarkers, "Effect and sound markers",
                    "Where particle effects and sounds play, as markers you can click: green emits, amber plays once, grey has stopped and its last particles "
                    "are fading; a sound's ring grows with how loud it reaches you."))
         editor::savePrefs(m_prefs);
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodLightbulb, "##worklight", &m_workLight, "Work light",
                "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
                "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodShield, "##hitboxes", &m_showHitboxes, "Hitboxes",
                "Draws every fighter's hurt boxes (coloured by body zone) and strike volumes (grey at rest, orange while an attack is active) over the scene, "
                "so you can see what a swing can touch (docs/HITBOXES.md). Only in the editor.");
     ui::popIconTint();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
+    gui::endDisabled();
+    gui::sameLine();
+    gui::textDisabled("|");
+    gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
     bool free = m_freeCam;
     if (ui::toggle(nf::CodDeviceCamera, m_freeCam ? "Free camera##cam" : "Game camera##cam", &free, m_freeCam ? "Free camera" : "Game camera",
                    "Which camera the scene view draws from: the game's, or the editor's own free camera (the game's stays where the game put it). Hold the "
                    "right mouse button over the scene to fly: W A S D, Q down, E up, Shift faster, the wheel sets the speed. The middle button drags the view."))
         setFreeCamera(free);
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!m_hasSelection);
+    gui::sameLine();
+    gui::beginDisabled(!m_hasSelection);
     if (ui::iconButton(nf::CodTarget, "##frame", "Frame selection", "Fly the free camera to the selection so it fills the view.", "F")) frameSelection();
-    ImGui::EndDisabled();
+    gui::endDisabled();
     ui::popIconTint();
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
+    gui::sameLine();
+    gui::textDisabled("|");
+    gui::sameLine();
     ui::pushIconTint(ui::colour(m_gameInput ? ui::Colour::Good : ui::Colour::Mist));
     bool game = m_gameInput;
     if (ui::toggle(nf::CodRecordKeys, m_gameInput ? "Game input##input" : "Edit##input", &game,
@@ -640,21 +638,21 @@ void EditorModule::sceneOverlay() {
     const glm::mat4 viewProj = proj * view;
     const glm::vec4 rect = m_sceneUi;
 
-    ImGuizmo::BeginFrame();
-    ImGui::SetNextWindowPos(ImVec2(rect.x, rect.y));
-    ImGui::SetNextWindowSize(ImVec2(rect.z, rect.w));
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
-                                   ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoDocking |
-                                   ImGuiWindowFlags_NoNav;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::Begin("##SceneOverlay", nullptr, flags);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    auto line = [&](const glm::vec3& a, const glm::vec3& b, ImU32 colour, float width) {
+    gui::gizmo::beginFrame();
+    gui::setNextWindowPos(glm::vec2(rect.x, rect.y));
+    gui::setNextWindowSize(glm::vec2(rect.z, rect.w));
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoInputs | gui::WindowFlags::NoBackground | gui::WindowFlags::NoSavedSettings |
+                                   gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus | gui::WindowFlags::NoDocking |
+                                   gui::WindowFlags::NoNav;
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    gui::begin("##SceneOverlay", nullptr, flags);
+    gui::DrawList dl = gui::windowDrawList();
+    auto line = [&](const glm::vec3& a, const glm::vec3& b, uint32_t colour, float width) {
         glm::vec2 pa, pb;
-        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) ui::line(dl, ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
+        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) ui::line(dl, glm::vec2(pa.x, pa.y), glm::vec2(pb.x, pb.y), colour, width);
     };
-    auto box = [&](const glm::vec3& lo, const glm::vec3& hi, ImU32 colour, float width) {
+    auto box = [&](const glm::vec3& lo, const glm::vec3& hi, uint32_t colour, float width) {
         for (const auto& e : editor::boxEdges()) line(editor::boxCorner(lo, hi, e[0]), editor::boxCorner(lo, hi, e[1]), colour, width);
     };
     const Camera& cam = m_app->camera();
@@ -669,8 +667,8 @@ void EditorModule::sceneOverlay() {
             const float x = cx + float(i) * step, z = cz + float(i) * step;
             const bool majorX = std::abs(std::remainder(x, step * 10.0f)) < step * 0.5f;
             const bool majorZ = std::abs(std::remainder(z, step * 10.0f)) < step * 0.5f;
-            const ImU32 axisZ = ui::colour(ui::Colour::Info, 0.75f), axisX = ui::colour(ui::Colour::Bad, 0.75f);
-            const ImU32 minor = ui::colour(ui::Colour::Mist, 0.14f), major = ui::colour(ui::Colour::Mist, 0.3f);
+            const uint32_t axisZ = ui::colour(ui::Colour::Info, 0.75f), axisX = ui::colour(ui::Colour::Bad, 0.75f);
+            const uint32_t minor = ui::colour(ui::Colour::Mist, 0.14f), major = ui::colour(ui::Colour::Mist, 0.3f);
             line(glm::vec3(x, 0.0f, cz - reach), glm::vec3(x, 0.0f, cz + reach), std::abs(x) < step * 0.5f ? axisZ : majorX ? major : minor, 1.0f);
             line(glm::vec3(cx - reach, 0.0f, z), glm::vec3(cx + reach, 0.0f, z), std::abs(z) < step * 0.5f ? axisX : majorZ ? major : minor, 1.0f);
         }
@@ -678,8 +676,8 @@ void EditorModule::sceneOverlay() {
 
     // Lights as icons, so they can be seen and clicked.
     const std::vector<Item>& items = frameItems();
-    ImFont* font = ui::font(ui::Font::Ui);
-    const float iconSize = ImGui::GetFontSize() * 1.1f;
+    gui::Font* font = ui::font(ui::Font::Ui);
+    const float iconSize = gui::fontSize() * 1.1f;
     for (const Item& it : items) {
         if (it.kind != Kind::Light) continue;
         Light* l = lightOf(*m_app, it.id);
@@ -689,22 +687,21 @@ void EditorModule::sceneOverlay() {
         const float a = selected ? 1.0f : editor::markerFade(glm::length(l->position - cam.position)); // far lamps fade out
         if (a <= 0.01f) continue;
         const glm::vec3 c = glm::clamp(l->color, glm::vec3(0.0f), glm::vec3(1.0f));
-        dl->AddCircleFilled(ImVec2(at.x, at.y), iconSize * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
-        dl->AddCircle(ImVec2(at.x, at.y), iconSize * 0.75f,
-                      selected ? ui::colour(ui::Colour::Orange) : ImGui::ColorConvertFloat4ToU32(ImVec4(c.x, c.y, c.z, a)), 0, selected ? 2.0f : 1.0f);
+        dl.addCircleFilled(glm::vec2(at.x, at.y), iconSize * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
+        dl.addCircle(glm::vec2(at.x, at.y), iconSize * 0.75f,
+                      selected ? ui::colour(ui::Colour::Orange) : gui::toU32(glm::vec4(c.x, c.y, c.z, a)), 0, selected ? 2.0f : 1.0f);
         const ui::Utf8 glyph = ui::utf8(fa::Lightbulb);
-        const ImVec2 sz = font->CalcTextSizeA(iconSize * 0.8f, FLT_MAX, 0.0f, glyph.s);
-        dl->AddText(font, iconSize * 0.8f, ImVec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::colour(ui::Colour::Warn, a), glyph.s);
+        const glm::vec2 sz = gui::fontTextSize(font, iconSize * 0.8f, glyph.s);
+        dl.addText(font, iconSize * 0.8f, glm::vec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::colour(ui::Colour::Warn, a), glyph.s);
     }
 
     // What a click would pick, faintly; the selection, clearly.
-    const ImGuiIO& io = ImGui::GetIO();
-    const bool mouseIn = io.MousePos.x >= rect.x && io.MousePos.y >= rect.y && io.MousePos.x < rect.x + rect.z && io.MousePos.y < rect.y + rect.w;
+    const bool mouseIn = gui::mousePos().x >= rect.x && gui::mousePos().y >= rect.y && gui::mousePos().x < rect.x + rect.z && gui::mousePos().y < rect.y + rect.w;
     // What is under the mouse, looked up again only when the mouse moves (or
     // every 15 frames, for things moving under a still mouse): a town's
     // 30,000 models make a pick a few milliseconds.
-    const bool canHover = mouseIn && !m_flying && !m_gameInput && !io.WantCaptureMouse && !ImGuizmo::IsUsing();
-    const glm::vec2 mouseNow(io.MousePos.x, io.MousePos.y);
+    const bool canHover = mouseIn && !m_flying && !m_gameInput && !gui::wantCaptureMouse() && !gui::gizmo::isUsing();
+    const glm::vec2 mouseNow(gui::mousePos().x, gui::mousePos().y);
     if (!canHover) {
         m_hovered.reset();
         m_hoverAge = 0;
@@ -714,7 +711,7 @@ void EditorModule::sceneOverlay() {
         m_hovered.reset();
         const Item saved = m_selected;
         const bool had = m_hasSelection;
-        if (pickAt(io.MousePos.x, io.MousePos.y)) m_hovered = m_selected;
+        if (pickAt(gui::mousePos().x, gui::mousePos().y)) m_hovered = m_selected;
         m_selected = saved;
         m_hasSelection = had;
     }
@@ -755,34 +752,34 @@ void EditorModule::sceneOverlay() {
         // kRotate holds kRotateY's bit, so ask whether all of kRotate is allowed, not any of it.
         if (wanted == kRotate && (target.allowed & kRotate) != kRotate && (target.allowed & kRotateY)) wanted = kRotateY;
         const unsigned op = (target.allowed & wanted) == wanted ? wanted : target.fallback;
-        ImGuizmo::SetDrawlist(dl);
-        ImGuizmo::SetRect(rect.x, rect.y, rect.z, rect.w);
-        ImGuizmo::SetOrthographic(false);
-        ImGuizmo::SetGizmoSizeClipSpace(0.14f); // a little bigger than ImGuizmo's 0.1: easier to grab
+        gui::gizmo::setDrawList(dl);
+        gui::gizmo::setRect(rect.x, rect.y, rect.z, rect.w);
+        gui::gizmo::setOrthographic(false);
+        gui::gizmo::setSize(0.14f); // a little bigger than ImGuizmo's 0.1: easier to grab
         glm::mat4 glProj = proj;
         glProj[1][1] *= -1.0f; // ImGuizmo wants OpenGL's Y up
         // Snapping: Settings or the toolbar turn it on; holding Ctrl flips it while dragging.
-        const bool snap = m_prefs.snap != io.KeyCtrl;
+        const bool snap = m_prefs.snap != gui::keyCtrl();
         float steps[3];
         const float s = op == kTranslate ? m_prefs.snapMove : (op & kRotate) ? m_prefs.snapAngle : m_prefs.snapScale;
         steps[0] = steps[1] = steps[2] = s;
         const glm::mat4 before = target.matrix;
         glm::mat4 m = target.matrix;
-        const ImGuizmo::MODE mode = m_local || op == kScale ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
+        const gui::gizmo::Space mode = m_local || op == kScale ? gui::gizmo::Space::Local : gui::gizmo::Space::World;
         // ImGuizmo's drawing was written for ImGui before 1.93 (lines and
         // circles with the hidden half-pixel shift): draw it that way until
         // ImGuizmo itself moves on.
-        dl->PushDrawFlag(ImDrawFlags_StrokeLegacy, true);
-        const bool changed = ImGuizmo::Manipulate(&view[0][0], &glProj[0][0], ImGuizmo::OPERATION(op), mode, &m[0][0], nullptr, snap ? steps : nullptr);
-        dl->PopDrawFlag();
-        const bool using_ = ImGuizmo::IsUsing();
+        dl.pushDrawFlag(gui::DrawFlags::StrokeLegacy, true);
+        const bool changed = gui::gizmo::manipulate(&view[0][0], &glProj[0][0], unsigned(op), mode, &m[0][0], nullptr, snap ? steps : nullptr);
+        dl.popDrawFlag();
+        const bool using_ = gui::gizmo::isUsing();
         if (using_ && !m_gizmoWasUsing) {
             m_gizmoBefore = before;
             m_gizmoSet = target.set;
             m_gizmoLabel = target.label + (op == kTranslate ? ": move" : (op & kRotate) ? ": turn" : ": scale");
         }
         if (changed && using_) target.set(m);
-        overHandle = ImGuizmo::IsOver() || using_;
+        overHandle = gui::gizmo::isOver() || using_;
         if (!using_ && m_gizmoWasUsing && m_gizmoSet) {
             const glm::mat4 b = m_gizmoBefore, a = target.matrix;
             if (a != b) {
@@ -807,7 +804,7 @@ void EditorModule::sceneOverlay() {
     if (m_click) {
         if (!overHandle && pickAt(m_click->x, m_click->y) && m_selected.kind == Kind::Model) {
             // The same model twice in a row, quickly: look at it as an asset (its axes, forward, grips).
-            const double now = ImGui::GetTime();
+            const double now = gui::time();
             if (m_lastClickModel == m_selected.id && now - m_lastClickAt < 0.4) {
                 openView(Workspace::Assets);
                 frameSelection();
@@ -823,12 +820,12 @@ void EditorModule::sceneOverlay() {
     // The right-click menu (158-17): what the item is and what can be done with it, without hunting the panels.
     if (m_contextClick) {
         const bool hit = pickAt(m_contextClick->x, m_contextClick->y);
-        if (hit) ImGui::OpenPopup("##sceneMenu");
+        if (hit) gui::openPopup("##sceneMenu");
         m_contextClick.reset();
     }
-    if (ImGui::BeginPopup("##sceneMenu")) {
-        ImGui::TextDisabled("%s", m_selected.label.c_str());
-        ImGui::Separator();
+    if (gui::beginPopup("##sceneMenu")) {
+        gui::textDisabled("%s", m_selected.label.c_str());
+        gui::separator();
         if (ui::menuItem(nf::CodSymbolProperty, "Open definition", "", false,
                          "Shows this item's definition in the Inspector: its values, and for a model its grip, sit and use points with the ghost hand."))
             m_showInspector = true;
@@ -841,9 +838,9 @@ void EditorModule::sceneOverlay() {
         if (ui::menuItem(nf::CodTarget, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
         if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
         if (ui::menuItem(nf::CodArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
-        ImGui::Separator();
+        gui::separator();
         if (ui::menuItem(nf::CodTrash, "Delete", "Del", false, "Remove it from the scene (Ctrl+Z brings it back).")) runCommand("edit.delete");
-        ImGui::EndPopup();
+        gui::endPopup();
     }
     // How to move about: always in view while editing, so the keys are never a secret.
     if (!m_gameInput) {
@@ -854,13 +851,13 @@ void EditorModule::sceneOverlay() {
         else
             std::snprintf(text, sizeof text, "%s  Hold the right mouse button and press W A S D to fly the camera   F focus   Ctrl+G play",
                           ui::utf8(nf::CodDeviceCamera).s);
-        const ImVec2 at(rect.x + ImGui::GetFontSize() * 0.6f, rect.y + rect.w - ImGui::GetFontSize() * 1.8f);
-        const ImVec2 size = ImGui::CalcTextSize(text);
-        dl->AddRectFilled(ImVec2(at.x - 6.0f, at.y - 3.0f), ImVec2(at.x + size.x + 6.0f, at.y + size.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
-        dl->AddText(at, ui::colour(m_flying ? ui::Colour::Cyan : ui::Colour::Mist), text);
+        const glm::vec2 at(rect.x + gui::fontSize() * 0.6f, rect.y + rect.w - gui::fontSize() * 1.8f);
+        const glm::vec2 size = gui::calcTextSize(text);
+        dl.addRectFilled(glm::vec2(at.x - 6.0f, at.y - 3.0f), glm::vec2(at.x + size.x + 6.0f, at.y + size.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
+        dl.addText(at, ui::colour(m_flying ? ui::Colour::Cyan : ui::Colour::Mist), text);
     }
-    ImGui::End();
-    ImGui::PopStyleVar(2);
+    gui::end();
+    gui::popStyleVar(2);
 }
 
 // The work light (158-11): one of the many lights (no shadows), at the camera

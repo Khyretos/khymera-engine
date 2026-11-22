@@ -18,7 +18,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <SDL3/SDL.h>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -56,7 +56,7 @@ struct EventsGraph {
         std::string label, tip, select; // select: the scene tree row to pick on click
         std::string file;               // a listener's file (Open goes there)
         int line = 0;
-        ImVec2 at{}, size{};
+        glm::vec2 at{}, size{};
     };
     struct Wire {
         int from = 0, to = 0; // left -> event, or event -> right
@@ -158,17 +158,17 @@ bool EditorModule::showEvents() {
 void EditorModule::eventsPanel() {
     if (!m_showEvents) return;
     const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Events graph" + editor_windows::kEvents;
-    if (!ImGui::Begin(title.c_str(), &m_showEvents)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showEvents)) {
+        gui::end();
         return;
     }
     static EventsGraph graph;
     static char filter[64] = "";
     static std::string builtFilter;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const double now = ImGui::GetTime();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
-    ImGui::InputTextWithHint("##filter", "Filter: event, script or hook name", filter, sizeof filter);
+    const double now = gui::time();
+    gui::setNextItemWidth(gui::fontSize() * 14.0f);
+    gui::inputTextWithHint("##filter", "Filter: event, script or hook name", filter, sizeof filter);
     ui::tip("Only the events, scripts and hooks whose name has this in it (Think, Hit, player.lua...). Empty shows them all.");
     if (scripts && scripts->hasVm() && (now - graph.builtAt > 0.5 || builtFilter != filter)) {
         std::map<std::string, std::string> docs;
@@ -177,73 +177,73 @@ void EditorModule::eventsPanel() {
         graph.builtAt = now;
         builtFilter = filter;
     }
-    ImGui::SameLine();
-    ImGui::TextDisabled("%zu events, %zu running them, %zu listeners", graph.events.size(), graph.firers.size(), graph.listeners.size());
+    gui::sameLine();
+    gui::textDisabled("%zu events, %zu running them, %zu listeners", graph.events.size(), graph.firers.size(), graph.listeners.size());
     if (!scripts || !scripts->hasVm()) {
-        ImGui::TextDisabled("This program runs no scripts: no hook events to show.");
-        ImGui::End();
+        gui::textDisabled("This program runs no scripts: no hook events to show.");
+        gui::end();
         return;
     }
 
     // Three columns in a scrolling canvas.
-    ImGui::BeginChild("##eventsCanvas", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float fs = ImGui::GetFontSize();
+    gui::beginChild("##eventsCanvas", glm::vec2(0, 0), gui::ChildFlags::None, gui::WindowFlags::HorizontalScrollbar);
+    gui::DrawList dl = gui::windowDrawList();
+    const float fs = gui::fontSize();
     const float rowH = fs * 1.6f, gapY = fs * 0.35f;
-    const float avail = std::max(ImGui::GetContentRegionAvail().x, fs * 40.0f);
+    const float avail = std::max(gui::contentRegionAvail().x, fs * 40.0f);
     const float colW[3] = { avail * 0.24f, avail * 0.26f, avail * 0.34f };
     const float colX[3] = { 0.0f, avail * 0.33f, avail * 0.66f };
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const glm::vec2 origin = gui::cursorScreenPos();
     const size_t rows = std::max({ graph.firers.size(), graph.events.size(), graph.listeners.size(), size_t(1) });
-    ImGui::Dummy(ImVec2(avail, float(rows) * (rowH + gapY) + fs));
+    gui::dummy(glm::vec2(avail, float(rows) * (rowH + gapY) + fs));
 
     struct Hit {
         int column = -1, index = -1;
     } hot, clicked;
     const char* heads[3] = { "Runs it", "Event", "Listens (hook.Add)" };
     std::vector<EventsGraph::Node>* columns[3] = { &graph.firers, &graph.events, &graph.listeners };
-    for (int c = 0; c < 3; ++c) dl->AddText(ImVec2(origin.x + colX[c], origin.y - fs * 0.05f), ui::colour(ui::Colour::Muted), heads[c]);
+    for (int c = 0; c < 3; ++c) dl.addText(glm::vec2(origin.x + colX[c], origin.y - fs * 0.05f), ui::colour(ui::Colour::Muted), heads[c]);
     const float top = origin.y + fs * 1.2f;
     // The nodes: one button each, so they can be hovered, clicked and counted by the tooltip audit.
     for (int c = 0; c < 3; ++c) {
         auto& col = *columns[c];
         for (size_t i = 0; i < col.size(); ++i) {
             EventsGraph::Node& n = col[i];
-            n.at = ImVec2(origin.x + colX[c], top + float(i) * (rowH + gapY));
-            n.size = ImVec2(colW[c], rowH);
-            ImGui::SetCursorScreenPos(n.at);
-            ImGui::PushID(c * 100000 + int(i));
-            if (ImGui::InvisibleButton("##node", n.size)) clicked = { c, int(i) };
-            if (ImGui::IsItemHovered()) hot = { c, int(i) };
-            if (c == 2 && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) openFile(n.file, *log::get(name()));
+            n.at = glm::vec2(origin.x + colX[c], top + float(i) * (rowH + gapY));
+            n.size = glm::vec2(colW[c], rowH);
+            gui::setCursorScreenPos(n.at);
+            gui::pushId(c * 100000 + int(i));
+            if (gui::invisibleButton("##node", n.size)) clicked = { c, int(i) };
+            if (gui::isItemHovered()) hot = { c, int(i) };
+            if (c == 2 && gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) openFile(n.file, *log::get(name()));
             ui::tip(n.tip.c_str());
-            ImGui::PopID();
+            gui::popId();
         }
     }
     // The wires, under the nodes' boxes: lit when one of their ends is hovered.
     auto lit = [&](int c, int i) { return hot.column == c && hot.index == i; };
     uint64_t most = 1;
     for (const auto& w : graph.fires) most = std::max(most, w.times);
-    auto bezier = [&](ImVec2 a, ImVec2 b, uint32_t col, float width) {
+    auto bezier = [&](glm::vec2 a, glm::vec2 b, uint32_t col, float width) {
         const float dx = (b.x - a.x) * 0.45f;
-        dl->AddBezierCubic(a, ImVec2(a.x + dx, a.y), ImVec2(b.x - dx, b.y), b, col, width);
+        dl.addBezierCubic(a, glm::vec2(a.x + dx, a.y), glm::vec2(b.x - dx, b.y), b, col, width);
     };
     for (const auto& w : graph.fires) {
         const auto& a = graph.firers[size_t(w.from)];
         const auto& b = graph.events[size_t(w.to)];
         const bool on = lit(0, w.from) || lit(1, w.to);
         const float width = 1.0f + 3.0f * float(std::log1p(double(w.times)) / std::log1p(double(most)));
-        const ImVec2 pa(a.at.x + a.size.x, a.at.y + a.size.y * 0.5f), pb(b.at.x, b.at.y + b.size.y * 0.5f);
+        const glm::vec2 pa(a.at.x + a.size.x, a.at.y + a.size.y * 0.5f), pb(b.at.x, b.at.y + b.size.y * 0.5f);
         bezier(pa, pb, ui::colour(on ? ui::Colour::Neon : ui::Colour::Good, on ? 1.0f : 0.45f), width);
         const std::string label = count(w.times);
-        dl->AddText(ImVec2(pb.x - ImGui::CalcTextSize(label.c_str()).x - fs * 0.3f, pb.y - fs * 1.05f), ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted),
+        dl.addText(glm::vec2(pb.x - gui::calcTextSize(label.c_str()).x - fs * 0.3f, pb.y - fs * 1.05f), ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted),
                     label.c_str());
     }
     for (const auto& w : graph.listens) {
         const auto& a = graph.events[size_t(w.from)];
         const auto& b = graph.listeners[size_t(w.to)];
         const bool on = lit(1, w.from) || lit(2, w.to);
-        bezier(ImVec2(a.at.x + a.size.x, a.at.y + a.size.y * 0.5f), ImVec2(b.at.x, b.at.y + b.size.y * 0.5f),
+        bezier(glm::vec2(a.at.x + a.size.x, a.at.y + a.size.y * 0.5f), glm::vec2(b.at.x, b.at.y + b.size.y * 0.5f),
                ui::colour(on ? ui::Colour::Neon : ui::Colour::Periwinkle, on ? 1.0f : 0.45f), on ? 2.5f : 1.5f);
     }
     // The boxes and their names.
@@ -252,24 +252,24 @@ void EditorModule::eventsPanel() {
         for (size_t i = 0; i < columns[c]->size(); ++i) {
             const EventsGraph::Node& n = (*columns[c])[i];
             const bool on = lit(c, int(i));
-            const ImVec2 hi(n.at.x + n.size.x, n.at.y + n.size.y);
-            dl->AddRectFilled(n.at, hi, ui::colour(ui::Colour::Panel, 0.95f), fs * 0.25f);
-            dl->AddRect(n.at, hi, ui::colour(on ? ui::Colour::Neon : hue[c], on ? 1.0f : 0.7f), fs * 0.25f, on ? 2.0f : 1.0f);
-            dl->PushClipRect(n.at, hi, true);
-            dl->AddText(ImVec2(n.at.x + fs * 0.4f, n.at.y + (rowH - fs) * 0.5f), ui::colour(ui::Colour::Mist), n.label.c_str());
-            dl->PopClipRect();
+            const glm::vec2 hi(n.at.x + n.size.x, n.at.y + n.size.y);
+            dl.addRectFilled(n.at, hi, ui::colour(ui::Colour::Panel, 0.95f), fs * 0.25f);
+            dl.addRect(n.at, hi, ui::colour(on ? ui::Colour::Neon : hue[c], on ? 1.0f : 0.7f), fs * 0.25f, on ? 2.0f : 1.0f);
+            dl.pushClipRect(n.at, hi, true);
+            dl.addText(glm::vec2(n.at.x + fs * 0.4f, n.at.y + (rowH - fs) * 0.5f), ui::colour(ui::Colour::Mist), n.label.c_str());
+            dl.popClipRect();
         }
     }
     if (graph.events.empty())
-        dl->AddText(ImVec2(origin.x, top), ui::colour(ui::Colour::Muted), *filter ? "Nothing matches the filter." : "No events yet: nothing ran or listens.");
-    ImGui::EndChild();
-    ImGui::End();
+        dl.addText(glm::vec2(origin.x, top), ui::colour(ui::Colour::Muted), *filter ? "Nothing matches the filter." : "No events yet: nothing ran or listens.");
+    gui::endChild();
+    gui::end();
     // A click picks the node's row in the scene tree; the inspector shows the rest.
     if (clicked.column >= 0) {
         const EventsGraph::Node& n = (*columns[clicked.column])[size_t(clicked.index)];
         if (!n.select.empty() && !select(n.select)) {
             m_status = "No row named '" + n.select + "' in the scene tree.";
-            m_statusUntil = float(ImGui::GetTime()) + 3.0f;
+            m_statusUntil = float(gui::time()) + 3.0f;
         }
     }
 }
