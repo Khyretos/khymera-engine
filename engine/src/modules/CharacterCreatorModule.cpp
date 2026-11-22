@@ -37,7 +37,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <set>
@@ -1237,7 +1236,10 @@ void CharacterCreatorModule::setPreview(const std::string& preview) {
     else if (m_previewSet) {
         // UAL's names: "...|Walk_Loop", "...|Idle_Loop"; the plain word if a library names them otherwise.
         int clip = -1;
-        for (const char* part : m_preview == "walk" ? std::initializer_list<const char*>{ "|Walk_Loop", "Walk_Loop", "Walk" } : std::initializer_list<const char*>{ "|Idle_Loop", "Idle_Loop", "Idle" })
+        // Named arrays: an initializer_list made inside ?: dies with that expression (the loop read freed memory).
+        static constexpr const char* kWalk[] = { "|Walk_Loop", "Walk_Loop", "Walk" };
+        static constexpr const char* kIdle[] = { "|Idle_Loop", "Idle_Loop", "Idle" };
+        for (const char* part : m_preview == "walk" ? kWalk : kIdle)
             if (clip < 0) clip = m_previewSet->find(part);
         if (clip < 0) {
             log::get(name())->warn("preview: no {} clip in the animation library", m_preview);
