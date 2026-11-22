@@ -21,6 +21,7 @@
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
 #include "kke/RigidWorld.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
@@ -146,7 +147,10 @@ static bool retune(const std::string& key, const ClothTune& t) {
 
 static std::filesystem::path clothFileFor(Application* app) {
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
-    return ClothEdits::fileIn(scripts && !scripts->scriptsDir().empty() ? std::filesystem::path(scripts->scriptsDir()) : std::filesystem::path("."));
+    if (scripts && !scripts->scriptsDir().empty()) return ClothEdits::fileIn(scripts->scriptsDir());
+    // A game with no scripts (the cloth demo): its project folder, not the runtime folder it runs in.
+    const std::filesystem::path project = currentProjectFolder();
+    return ClothEdits::fileIn(project.empty() ? std::filesystem::path(".") : project);
 }
 
 bool EditorModule::clothEditsDirty() const { return m_clothView && m_clothView->dirty; }

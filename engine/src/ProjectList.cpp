@@ -1,7 +1,12 @@
 // Projects (ProjectList.h).
 #include "ProjectList.h"
 
+#include "kke/RuntimeFolder.h"
+
 #include <SDL3/SDL.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -57,6 +62,7 @@ std::string targetOf(const std::string& text) {
     if (m[1] != "${GAME_NAME}") return m[1];
     return std::regex_search(text, m, name) ? std::string(m[1]) : std::string();
 }
+
 
 std::vector<Project> list(const fs::path& repo, const fs::path& programs) {
     std::vector<Project> out;
@@ -187,3 +193,33 @@ bool open(const Project& project, std::string* error) {
 }
 
 } // namespace kke::projects
+
+namespace kke {
+
+namespace {
+// The running program's file name without a folder ("cloth_demo"), "" when the system won't say.
+std::string ownProgramName() {
+    std::error_code ec;
+#ifdef _WIN32
+    wchar_t buf[4096];
+    const unsigned long n = GetModuleFileNameW(nullptr, buf, 4096);
+    return n == 0 || n >= 4096 ? std::string() : std::filesystem::path(std::wstring(buf, n)).stem().string();
+#else
+    const std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", ec);
+    return ec ? std::string() : self.filename().string();
+#endif
+}
+} // namespace
+
+std::filesystem::path currentProjectFolder() {
+    namespace projects = kke::projects;
+    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
+    const std::string self = ownProgramName();
+    const std::filesystem::path repo = projects::findRepo(programsRoot());
+    if (self.empty() || repo.empty()) return {};
+    for (const projects::Project& p : projects::list(repo, programsRoot()))
+        if (p.target == self && p.scripts.empty()) return p.dir;
+    return {};
+}
+
+} // namespace kke

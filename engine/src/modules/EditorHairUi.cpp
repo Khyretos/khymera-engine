@@ -20,6 +20,7 @@
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
 #include "kke/RigidWorld.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
@@ -138,7 +139,10 @@ static bool retuneHair(const std::string& key, const HairTune& t) {
 
 static std::filesystem::path hairFileFor(Application* app) {
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
-    return HairEdits::fileIn(scripts && !scripts->scriptsDir().empty() ? std::filesystem::path(scripts->scriptsDir()) : std::filesystem::path("."));
+    if (scripts && !scripts->scriptsDir().empty()) return HairEdits::fileIn(scripts->scriptsDir());
+    // A game with no scripts (the cloth demo): its project folder, not the runtime folder it runs in.
+    const std::filesystem::path project = currentProjectFolder();
+    return HairEdits::fileIn(project.empty() ? std::filesystem::path(".") : project);
 }
 
 // The wind test off: the world's own wind back.

@@ -4,11 +4,13 @@
 #include "kke/HairEdits.h"
 #include "kke/LiveWatch.h"
 #include "kke/RigidWorld.h"
+#include "kke/RuntimeFolder.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -181,4 +183,13 @@ TEST(HairEdits, ARetuneRefusesADifferentNumberOfStrandsOrAnUnknownHair) {
     EXPECT_FALSE(w.retuneHair(id, longer));
     EXPECT_FALSE(w.retuneHair(id + 99, hairOnAHead("long")));
     EXPECT_EQ(w.hairIds().size(), 1u);
+}
+
+// Where the editor keeps a game's edits when it has no scripts: the project's own folder.
+TEST(HairEdits, TheProjectFolderIsTheOneTheProjectWasOpenedFrom) {
+    const char* was = std::getenv("KKE_PROJECT_DIR");
+    const std::string saved = was ? was : "";
+    kke::setEnvironment("KKE_PROJECT_DIR", "/some/project");
+    EXPECT_EQ(kke::currentProjectFolder(), std::filesystem::path("/some/project"));
+    kke::setEnvironment("KKE_PROJECT_DIR", saved);
 }

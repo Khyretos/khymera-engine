@@ -1530,7 +1530,7 @@ A game's own world is listed by itself; a module with its own world adds it with
   (stretch, shear, bend, density, damping, air drag, friction, thickness, max stretch, iterations), where it is (gravity, wind,
   back-stop) and how it looks (colour, roughness, sheen, weave, fuzz, specular). A slider retunes the cloth live without
   jumping it back to its rest pose, and one drag is one undo step.
-- **Saving:** Ctrl+S (or Save) writes `editor_cloth.json` next to the game's scripts (or the folder the game runs in). The game
+- **Saving:** Ctrl+S (or Save) writes `editor_cloth.json` next to the game's scripts (a game with no scripts: its project folder). The game
   lays it over every cloth with that `ClothDesc::name`, editor open or not (`kke/ClothEdits.h`). A cloth with no name still
   tunes live but cannot be saved: the panel says so.
 - **Opening it from a script or a test:** `KKE_EDITOR_CLOTH=<part of a name>` (or `1`) opens it and picks that cloth once it exists.
@@ -1555,7 +1555,7 @@ A game's own world is listed by itself; a module with its own world adds it with
   without it falling back to its rest pose (`RigidWorld::retuneHair`), and one drag is one undo step.
 - **Not here:** how the hair looks (colour, shine, curl, length) and its number of strands: the game draws from its description, and
   changing the strands means making the hair again.
-- **Saving:** Ctrl+S (or Save) writes `editor_hair.json` next to the game's scripts (or the folder the game runs in). The game lays
+- **Saving:** Ctrl+S (or Save) writes `editor_hair.json` next to the game's scripts (a game with no scripts: its project folder). The game lays
   it over every hair with that `HairDesc::name`, editor open or not (`kke/HairEdits.h`). A hair with no name tunes live but can't
   be saved: the panel says so.
 - **Opening it from a script or a test:** `KKE_EDITOR_HAIR=<part of a name>` (or `1`) opens it and picks that hair once it exists.

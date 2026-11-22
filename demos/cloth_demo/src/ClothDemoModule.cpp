@@ -9,12 +9,14 @@
 #include "kke/HairEdits.h"
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/DemoControls.h"
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 
+#include <filesystem>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -121,15 +123,21 @@ const char* protectionName(kke::ClothProtection p) {
 
 } // namespace
 
+// Where the editor saves the demo's Cloth and Hair panel edits: its project folder (cloth_demo runs no scripts).
+static std::filesystem::path editsFolder() {
+    const std::filesystem::path project = kke::currentProjectFolder();
+    return project.empty() ? std::filesystem::path(".") : project;
+}
+
 void ClothDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
     m_camera = app.getModule<kke::OrbitCameraModule>();
     // The editor's Cloth panel edits (editor_cloth.json next to the demo; it runs no scripts): laid over each cloth by name.
-    if (std::string why; !kke::watch::loadClothEdits(kke::ClothEdits::fileIn(".").string(), &why))
+    if (std::string why; !kke::watch::loadClothEdits(kke::ClothEdits::fileIn(editsFolder()).string(), &why))
         kke::log::get(name())->warn("cloth edits not used: {}", why);
     // The editor's Hair panel edits (editor_hair.json, the same): laid over each hair by name.
-    if (std::string why; !kke::watch::loadHairEdits(kke::HairEdits::fileIn(".").string(), &why))
+    if (std::string why; !kke::watch::loadHairEdits(kke::HairEdits::fileIn(editsFolder()).string(), &why))
         kke::log::get(name())->warn("hair edits not used: {}", why);
     m_gpu = kke::ClothGpu::create(app.device());
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
