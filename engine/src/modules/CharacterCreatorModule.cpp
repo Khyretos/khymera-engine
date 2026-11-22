@@ -1312,7 +1312,7 @@ void CharacterCreatorModule::updatePreview(float dt) {
         if (w->instance) m_models->setVisible(w->instance, false);
     m_models->setVisible(m_previewInstance, true);
     m_models->setTransform(m_previewInstance, m_figure);
-    if (m_hair && m_world) m_world->setHairMotion(m_hair, 0.35f); // walking: long hair held closer to its shape, not flung about
+    if (m_hair && m_world) m_world->setHairMotion(m_hair, 0.7f); // walking: long hair a little calmer than at rest (0.35 looked stiff)
     m_previewAnimator->update(dt);
     if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_previewInstance)) poseToLocals(m_previewAnimator->pose(), *locals);
     if (m_previewHead >= 0) {
