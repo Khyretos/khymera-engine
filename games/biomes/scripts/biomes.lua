@@ -438,3 +438,21 @@ hook.Add("CameraDone", "biomes.next", function()
     show(current + 1)
   end
 end)
+
+-- A flyover cutscene as data: tracks for the camera and the sun, events and markers. Nothing plays it;
+-- it is here to open in the editor (View > Timeline) and edit (scripts/timelines/flyover.json).
+local flyover = timeline.load("timelines/flyover.json")
+if not flyover then print("biomes: timelines/flyover.json did not load") end
+
+-- A small behaviour tree, only here to be opened in the editor (View > Behaviour): a ranger who rests when worn out
+-- and otherwise patrols, so the nodes switch between running and failing as the stamina on the blackboard goes up and down.
+local ranger = bt.create({ "reactive_selector",
+  { "reactive_sequence", label = "rest when tired",
+    { "check", "stamina", "<", 20 },
+    { "action", function(bb, dt) bb.stamina = bb.stamina + 15 * dt; return "running" end } },
+  { "sequence", label = "patrol",
+    { "condition", function(bb) return bb.stamina > 5 end },
+    { "action", function(bb, dt) bb.stamina = bb.stamina - 6 * dt; return "running" end } },
+}, { seed = 1 })
+bt.set(ranger, "stamina", 50)
+hook.Add("Think", "biomes.ranger", function(dt) bt.tick(ranger, dt or 0.016) end)

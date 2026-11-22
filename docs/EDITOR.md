@@ -1429,7 +1429,56 @@ Saving: Save terrain (or the editor's normal Save) writes `terrain_editor.kkterr
 
 In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(terrain, origin, direction, maxDistance, hit)` (kke/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
 
-Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back). Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+
+## The Timeline panel (task 64)
+
+Where: View menu, Timeline (command `view.timeline`). It lists the timelines the game's scripts made with `timeline.create` or `timeline.load` (docs/TIMELINE.md); the biomes game loads a flyover from `scripts/timelines/flyover.json`, so `./kke game biomes` has one to open.
+
+The track view: a ruler across the top, then one row for each track (its keys are diamonds), a row of events, a row of markers, and a row for each span and clip. The orange line is the playhead.
+
+| Do | What happens |
+|---|---|
+| Click or drag on the ruler | Scrubs (snapped to a frame at 30 per second; hold Alt for no snap). The game's `timeline.bind` functions get the values at that time, so the scene follows. |
+| Play, Pause, Stop | Play the timeline in the running game. |
+| Drag a key, event, marker, span or clip | Moves it in time (a span or clip moves with its end). |
+| Double-click a track row | A new key there, with the value the track has at that time. |
+| Delete key | Removes the selected thing. |
+| Mouse wheel / middle drag | Zoom and scroll the time axis. |
+| Fields under the view | Time, value (number, vector, rotation or colour), ease, event name and data, span and clip times, speed, loop; muted and additive for a track. |
+| Add track, Event, Marker | Add at the playhead (target, property and kind are the boxes beside the button). |
+| Key camera / Record | Key the game camera (tracks `camera.position` and `camera.target`) at the playhead; Record does it every quarter second while the timeline plays, so you fly the camera in play and edit the keys afterwards. |
+| Length, wrap | The timeline's length and once / loop / pingpong. |
+| Save timeline | Writes the JSON back to the file `timeline.load` read, or `timelines/timeline<id>.json` in the game's scripts folder for one made in Lua. The editor's normal Save does it too. |
+| Render to video | Writes `renders/timeline<id>/shots.txt` (one picture a frame, fixed 30 fps) and shows the command line: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=<id>:0:play KKE_FIXED_DT=30 KKE_SHOTS=@<plan> ...` and the ffmpeg line that makes the mp4. |
+
+Every change is one undo step (a drag is one step, Record is one step). Undo puts the timeline back as it was (`Timeline::copyDataFrom`) and the game sees the values again. The edit calls are on `kke::Timeline`: `removeKey`, `removeTrack`, `moveKey`, `moveEvent`, `moveMarker`, `eventAt`, `markerAt`, `spanAt`, `clipAt`; the editor's list and transport are on `ScriptTimeline` (`ids`, `seek`, `play`, `pause`, `stop`, `save`).
+
+Test steps (nobody has to click): `KKE_EDITOR_TIMELINE_STEPS=step,step,...` runs one step every 15 frames through the same calls the mouse uses: `select:T:I`, `dragkey:T:I:seconds`, `addkey:T:seconds`, `deletekey:T:I`, `event:seconds:name`, `marker:seconds:name`, `keycamera`, `record:frames`, `undo`, `redo`, `scrub:seconds`, `save`, `render` (T = track number, I = key number, both from 0). Example: `KKE_EDITOR_TIMELINE_STEPS="select:0:1,dragkey:0:1:5,event:3:boom,undo"`.
+
+Test hook (for pictures): `KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]]` opens the panel on that timeline, scrubbed to that time (or playing; `:select` picks the second key of the first track). Example: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=1:6 ./kke game biomes`.
+
+## The Behaviour panel (task 65)
+
+Where: View menu, Behaviour (command `view.behaviour`). It lists the behaviour trees the game's scripts made with `bt.create` (docs/AI.md "Behaviour trees"); the biomes game runs a small ranger tree (rest when tired, otherwise patrol), so `./kke game biomes` has one to open.
+
+What it shows: the tree as boxes from left to right, a line to each child. A box is a node: its type and detail (`sequence 1/2`), and under it its name (the `label` in the script) or, with no name, what it last answered. The colour says what it last answered: green success, red failure, amber running (the line into a running node is thicker), grey not run yet. A white border is the selected node. Click a node to select it; drag to pan, wheel to zoom, Fit shows it all.
+
+What you can do:
+
+| Do | What happens |
+|---|---|
+| Pause / Resume | A paused tree answers the script's `bt.tick` with its last answer and runs nothing, so you can read the nodes. |
+| Step | Lets the next `bt.tick` through once, then pauses again. |
+| Copy text | The tree as indented text with each node's last answer (what `bt.describe` prints). |
+| Name field | Renames the selected node (undo works). |
+| Blackboard list | Every key the nodes share, with its value: tick a bool, type a number or text, drag a vector; x forgets the key; the Set row adds one. Each change is one undo step. |
+
+The structure itself (which nodes, in which order) is written in the script: a leaf is a Lua function and cannot be drawn as data. Change the script and the next run shows the new tree.
+
+Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; `ScriptModule::behaviors()`.
+
+Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
 
 ## Edits and saving
 

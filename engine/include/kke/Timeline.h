@@ -158,6 +158,29 @@ public:
     // Nested timelines play inside this one from `start`, at `speed`.
     bool addSub(float start, std::shared_ptr<Timeline> timeline, float speed = 1.0f, const std::string& name = {});
 
+    // ---- editing (the editor's timeline panel)
+    // Takes a key, track, event, marker, span or clip away; false when there is no such one.
+    bool removeKey(size_t track, size_t key);
+    bool removeTrack(size_t track);
+    bool removeEvent(size_t i);
+    bool removeMarker(size_t i);
+    bool removeSpan(size_t i);
+    bool removeClip(size_t i);
+    // Moves a key (to `time`, 0 or later) and returns where it sits now (the keys stay in time order; a key at
+    // that time already is replaced). Returns the old index when the move is refused.
+    size_t moveKey(size_t track, size_t key, float time);
+    // Moves an event or marker to a new time (kept in time order); returns its new index.
+    size_t moveEvent(size_t i, float time);
+    size_t moveMarker(size_t i, float time);
+    // One event, marker, span or clip to change in place, or null (an event or marker's time: use moveEvent / moveMarker).
+    TimelineEvent* eventAt(size_t i) { return i < m_events.size() ? &m_events[i] : nullptr; }
+    TimelineMarker* markerAt(size_t i) { return i < m_markers.size() ? &m_markers[i] : nullptr; }
+    TimelineSpan* spanAt(size_t i) { return i < m_spans.size() ? &m_spans[i] : nullptr; }
+    TimelineClip* clipAt(size_t i) { return i < m_clips.size() ? &m_clips[i] : nullptr; }
+    // Copies everything an author makes (tracks, events, markers, spans, clips, nested timelines, length, wrap, speed)
+    // from another timeline and leaves the playhead where it is: how undo puts a timeline back.
+    void copyDataFrom(const Timeline& other);
+
     // The tracks.
     const std::vector<TimelineTrack>& tracks() const { return m_tracks; }
     // One track by number, or null.

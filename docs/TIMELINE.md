@@ -85,6 +85,8 @@ of the next frame's update, so a script calling `seek` or `play` is never called
 back from inside its own call. Values are only sent when they change (all of them
 after a seek).
 
+The editor has a panel for them: [the Timeline panel](EDITOR.md#the-timeline-panel-task-64).
+
 ## A file
 
 The same table is a JSON file, so a cutscene can be authored and saved outside

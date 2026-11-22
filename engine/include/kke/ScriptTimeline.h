@@ -29,6 +29,21 @@ public:
     void release(const std::string& source);
     void setFolder(std::string f) { m_folder = std::move(f); }
 
+    // The ids of the timelines there are, oldest first (the editor's list).
+    std::vector<int> ids() const;
+    // The script that made timeline `id` ("" when there is none).
+    std::string sourceOf(int id) const;
+    // The file timeline.load read it from, relative to the game's folder ("" when it was made with timeline.create).
+    std::string fileOf(int id) const;
+    // What a script's timeline.seek / play / pause / stop do, for the editor's buttons: false when there is no such timeline.
+    bool seek(int id, float seconds);
+    bool play(int id);
+    bool pause(int id);
+    bool stop(int id);
+    // Writes timeline `id` as JSON: to the file it was loaded from, else to timelines/timeline<id>.json in the game's
+    // folder. `where` names the file.
+    bool save(int id, std::string* where = nullptr, std::string* error = nullptr);
+
     // How many timelines there are.
     size_t count() const { return m_timelines.size(); }
     // A timeline by id, or null.
@@ -39,7 +54,7 @@ private:
     struct Item;
     struct Entry {
         Timeline tl;
-        std::string source;
+        std::string source, file;
         std::map<std::string, int> binders; // "target\nproperty" ("" = any property) -> Lua function ref
         bool ticking = false;
     };

@@ -7,6 +7,7 @@
 //
 // Test hook: KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],... makes those strokes by itself once the
 // terrain exists (one a frame), opens the panel and leaves the ring where the last stroke was, for pictures.
+// The words undo, redo and save may stand among the strokes (raise:...,undo shows the stroke taken back).
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -210,7 +211,13 @@ void EditorModule::terrainPanel() {
         m_terrainScript.erase(m_terrainScript.begin());
         focusWindow(editor_windows::kTerrain);
         TerrainBrushMode mode;
-        if (f.size() >= 4 && terrainBrushFromName(f[0], mode)) {
+        if (f.size() == 1 && f[0] == "undo") {
+            undo();
+        } else if (f.size() == 1 && f[0] == "redo") {
+            redo();
+        } else if (f.size() == 1 && f[0] == "save") {
+            terrainSave(&m_terrainMsg);
+        } else if (f.size() >= 4 && terrainBrushFromName(f[0], mode)) {
             m_brush.mode = mode;
             const float x = float(std::atof(f[1].c_str())), z = float(std::atof(f[2].c_str()));
             m_brush.radius = float(std::atof(f[3].c_str()));

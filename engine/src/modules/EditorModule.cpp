@@ -763,6 +763,11 @@ bool EditorModule::save(std::string* message) {
             ok = terrainSave(&terrainMsg) && ok;
             msg += "; " + terrainMsg;
         }
+        if (!m_tlEditedIds.empty()) { // the timeline panel (EditorTimelineUi.cpp)
+            std::string tlMsg;
+            ok = timelineSave(&tlMsg) && ok;
+            msg += "; " + tlMsg;
+        }
         // Prefabs changed in the inspector (EditorPrefabUi.cpp).
         for (const std::string& p : std::vector<std::string>(m_prefabsDirty.begin(), m_prefabsDirty.end())) {
             std::string prefabMsg;
@@ -1023,7 +1028,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 // no tooltip (kke/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
-                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain",
+                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour",
                                               "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "view.dependencies", "dependencies.openBroken", "dependencies.matrix",
                                               "dependencies.time", "dependencies.kids", "dependencies.kids", "palette.open" };

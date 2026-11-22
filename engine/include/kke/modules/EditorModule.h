@@ -11,6 +11,8 @@
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/TerrainBrush.h"
+#include "kke/Timeline.h"
+#include "kke/ai/BehaviorTree.h"
 #include "kke/Mood.h"
 #include "kke/UiProfile.h"
 
@@ -32,6 +34,8 @@ struct ImVec2;
 namespace kke {
 
 class ScriptTerrain;
+class ScriptTimeline;
+class ScriptBehavior;
 
 struct AnimEdits;
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
@@ -244,6 +248,12 @@ public:
     bool showTerrain();
     // Keeps the terrain brush work in the game's folder (terrain_editor.kkterrain); false with `message` saying why.
     bool terrainSave(std::string* message = nullptr);
+    // The Timeline panel (task 64, docs/EDITOR.md "The Timeline panel"): the timelines the scripts made, on a track view.
+    bool showTimeline();
+    // Writes the timelines changed in the panel to their JSON files; false with `message` saying why.
+    bool timelineSave(std::string* message = nullptr);
+    // The Behaviour panel (task 65, docs/EDITOR.md "The Behaviour panel"): the behaviour trees the scripts made, as nodes with their live state.
+    bool showBehaviour();
     // The World Blueprint view (task 174, EditorWorldBlueprintUi.cpp, docs/EDITOR.md "World Blueprint"): one generated
     // world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in
     // one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
@@ -366,6 +376,14 @@ private:
     void terrainBegin(ScriptTerrain& st, float flattenHeight);
     void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
     void terrainEnd(ScriptTerrain& st);
+    void timelinePanel(); // EditorTimelineUi.cpp
+    ScriptTimeline* scriptTimelines() const;
+    void timelineCommit(const char* label);
+    void timelineRender(std::string* message);
+    void behaviourPanel(); // EditorBehaviourUi.cpp
+    ScriptBehavior* scriptBehaviors() const;
+    void behaviourRename(const std::vector<int>& path, const std::string& name);
+    void behaviourBlackboardStep(const std::string& key, std::optional<ai::Blackboard::Value> before, std::optional<ai::Blackboard::Value> after);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
     void kitPanel(); // EditorKitUi.cpp
@@ -694,6 +712,26 @@ private:
     glm::vec3 m_terrainAt{ 0.0f };    // where the ring is
     std::string m_terrainMsg;
     std::vector<std::string> m_terrainScript; // KKE_EDITOR_TERRAIN strokes still to make
+    // The timeline panel (EditorTimelineUi.cpp).
+    bool m_showTimeline = false, m_tlDirty = false, m_tlRecord = false, m_tlFitted = false, m_tlScrub = false;
+    bool m_tlHookRead = false, m_tlHookPending = false, m_tlHookPlay = false, m_tlHookSelect = false, m_tlStepsRead = false;
+    int m_tlId = 0, m_tlSel = -1, m_tlDragKind = -1, m_tlKindIdx = 1, m_tlHookId = 0, m_tlHookFrames = 0, m_tlFitFrames = 0, m_tlStepWait = 0, m_tlRecordFrames = 0;
+    std::vector<std::string> m_tlSteps; // KKE_EDITOR_TIMELINE_STEPS still to run
+    size_t m_tlTrack = 0, m_tlIndex = 0;
+    float m_tlPxPerSec = 0.0f, m_tlScroll = 0.0f, m_tlGrabT = 0.0f, m_tlRecordAt = 0.0f, m_tlHookTime = 0.0f;
+    std::unique_ptr<Timeline> m_tlSnap; // the timeline as it was before the edit in progress (for undo)
+    std::set<int> m_tlEditedIds;        // timelines changed since saved
+    std::string m_tlLabel, m_tlMsg;
+    // The behaviour panel (EditorBehaviourUi.cpp).
+    bool m_showBehaviour = false, m_btFitted = false, m_btHooksRead = false, m_btHookPending = false;
+    int m_btId = 0, m_btHookId = 0, m_btFitFrames = 0, m_btStepWait = 0, m_btHookFrames = 0;
+    std::vector<int> m_btSel;            // the selected node: child numbers from the root
+    glm::vec2 m_btPan{ 0.0f };
+    float m_btZoom = 1.0f;
+    std::vector<std::string> m_btSteps;  // KKE_EDITOR_BEHAVIOUR_STEPS still to run
+    std::string m_btMsg;
+    char m_btNewKey[48] = "", m_btNewVal[48] = "";
+    char m_tlTarget[48] = "camera", m_tlProp[48] = "position", m_tlName[48] = "cue";
     bool m_showEvents = false;
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     bool m_showRagdolls = false;

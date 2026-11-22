@@ -58,6 +58,8 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kAnimation, bit(V::Animation), false, nf::CodPerson, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
         { kMachine, bit(V::Animation), false, nf::CodTypeHierarchySub, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
         { kClips, bit(V::Animation), false, nf::CodFileMedia, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
+        { kTimeline, bit(V::Scene) | bit(V::Animation), false, nf::CodHistory, "Timeline", "The timelines scripts made: keys, events, markers; drag, record the camera, save, render to video.", &E::timelinePanel, &E::m_showTimeline },
+        { kBehaviour, bit(V::Scene) | bit(V::Animation), false, nf::CodTypeHierarchySub, "Behaviour", "Behaviour trees live: the running branch lit, pause, step, rename, blackboard values.", &E::behaviourPanel, &E::m_showBehaviour },
         // The Graph view's tools (its own page is the Node Graph).
         { kEvents, bit(V::Graph), true, nf::CodSymbolEvent, "Events",
           "What runs each hook event, which scripts listen and how often. Double-click a listener to open its script.", &E::eventsPanel, &E::m_showEvents },
