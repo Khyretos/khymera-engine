@@ -1,7 +1,7 @@
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/rhi/VulkanPipelineState.h"
-#include "kke/PipelineCache.h"
-#include "kke/VulkanCheck.h"
+#include "../PipelineCache.h"
+#include "../VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <vector>

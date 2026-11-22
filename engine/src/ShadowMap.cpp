@@ -1,7 +1,7 @@
 #include "kke/ShadowMap.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>

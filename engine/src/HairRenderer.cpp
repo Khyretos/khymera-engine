@@ -1,10 +1,10 @@
 #include "kke/HairRenderer.h"
 
 #include "kke/Application.h"
-#include "kke/PipelineCache.h"
-#include "kke/ShaderUtils.h"
+#include "PipelineCache.h"
+#include "ShaderUtils.h"
 #include "kke/ShadowMap.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 #include "kke/rhi/VulkanDevice.h"
 

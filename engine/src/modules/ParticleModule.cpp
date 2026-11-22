@@ -1,8 +1,8 @@
 #include "kke/modules/ParticleModule.h"
 #include "kke/Application.h"
-#include "kke/PipelineCache.h"
-#include "kke/ShaderUtils.h"
-#include "kke/VulkanCheck.h"
+#include "../PipelineCache.h"
+#include "../ShaderUtils.h"
+#include "../VulkanCheck.h"
 
 #include <imgui.h>
 #include <array>

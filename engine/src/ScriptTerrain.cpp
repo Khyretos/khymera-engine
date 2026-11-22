@@ -10,7 +10,7 @@
 #include "kke/Picking.h"
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
-#include "kke/TerrainLook.h"
+#include "TerrainLook.h"
 #include "kke/VirtualTexture.h"
 #include "kke/modules/ModelModule.h"
 #if KKE_ENABLE_JOLT

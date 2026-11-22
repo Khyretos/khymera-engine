@@ -1,9 +1,9 @@
 #include "kke/rhi/VulkanDevice.h"
-#include "kke/QueueWait.h"
+#include "../QueueWait.h"
 #include "kke/UploadQueue.h"
 
 #include "kke/Texture.h"
-#include "kke/VulkanCheck.h"
+#include "../VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <algorithm>

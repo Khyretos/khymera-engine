@@ -5,7 +5,7 @@
 #include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/Application.h"
-#include "kke/VulkanCheck.h"
+#include "../VulkanCheck.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VoronoiFracture.h"

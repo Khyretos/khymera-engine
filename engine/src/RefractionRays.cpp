@@ -1,7 +1,7 @@
 #include "RefractionRays.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <algorithm>

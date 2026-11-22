@@ -3,10 +3,10 @@
 #include "kke/Buffer.h"
 #include "kke/Log.h"
 #include "kke/MpmWater.h"
-#include "kke/PipelineCache.h"
-#include "kke/ShaderUtils.h"
+#include "PipelineCache.h"
+#include "ShaderUtils.h"
 #include "kke/TaskPool.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <algorithm>

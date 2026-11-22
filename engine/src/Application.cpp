@@ -8,7 +8,7 @@
 #include "kke/InputDevices.h"
 #include "TestHarness.h"
 #include "kke/Random.h"
-#include "kke/SkyRenderer.h"
+#include "SkyRenderer.h"
 #include "BehindPass.h"
 #include "ClusterLightPass.h"
 #include "DecalTextures.h"
@@ -34,7 +34,7 @@
 #include "kke/Localization.h"
 #include "kke/Printf.h"
 #include "kke/Profiler.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/UploadQueue.h"
 #include "kke/RayScene.h"
 #include "kke/SphereImpostors.h"
@@ -44,17 +44,17 @@
 #include "kke/Hash.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/EngineSettings.h"
-#include "kke/LogoIntro.h"
+#include "LogoIntro.h"
 #include "kke/DevTools.h"
 #include "kke/BenchRecorder.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/Picking.h"
-#include "kke/PipelineCache.h"
+#include "PipelineCache.h"
 #include "kke/Platform.h"
 
 #include <cstdlib>
 #include "kke/Log.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>

@@ -1,7 +1,7 @@
 // The RHI's graphics pipeline (docs/plans/rhi.md, R1h): the state a pipeline is
 // made from reads the same in Vulkan's words as it did when Pipeline.cpp held it.
 
-#include "kke/ShaderUtils.h"
+#include "ShaderUtils.h"
 #include "kke/rhi/GraphicsPipeline.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"

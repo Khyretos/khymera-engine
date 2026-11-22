@@ -1,7 +1,7 @@
 #pragma once
 
-#include "kke/QueueWait.h"
-#include "kke/VulkanCheck.h"
+#include "QueueWait.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <source_location>

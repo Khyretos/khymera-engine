@@ -12,7 +12,7 @@
 #include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
 #include "kke/Morph.h"
-#include "kke/PipelineCache.h"
+#include "../PipelineCache.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/DrawOrder.h"
 
@@ -26,8 +26,8 @@
 #include "kke/Picking.h"
 #include "kke/Profiler.h"
 #include "kke/RayScene.h"
-#include "kke/ShaderUtils.h"
-#include "kke/VulkanCheck.h"
+#include "../ShaderUtils.h"
+#include "../VulkanCheck.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/rhi/VulkanDevice.h"
 

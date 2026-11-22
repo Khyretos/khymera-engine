@@ -1,12 +1,12 @@
 #include "DecalTextures.h"
 
 #include "kke/Buffer.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/CookedFile.h"
 #include "kke/Decals.h"
 #include "kke/Log.h"
 #include "kke/TextureMips.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.

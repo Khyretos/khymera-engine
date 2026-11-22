@@ -1,12 +1,12 @@
 #include "kke/LightingBuffer.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/Application.h"
 #include "kke/GroundMist.h"
 #include "GroundMistBake.h"
 #include "kke/Renderer.h"
 #include "kke/ShadowMap.h"
 #include "kke/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/Texture.h"
 
 #include <glm/glm.hpp>

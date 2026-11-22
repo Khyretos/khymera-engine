@@ -7,7 +7,7 @@
 #include "kke/EngineSettings.h"
 #include "kke/Log.h"
 #include "kke/VulkanLibrary.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <stb_image.h>
 

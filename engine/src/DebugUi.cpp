@@ -6,7 +6,7 @@
 #include "kke/EditorUi.h"
 #include "kke/Window.h"
 #include "kke/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

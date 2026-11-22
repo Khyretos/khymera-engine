@@ -1,14 +1,14 @@
 #include "kke/ParticleEffects.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorWatch.h"
 #include "kke/GlFrame.h"
 #include "kke/Log.h"
-#include "kke/PipelineCache.h"
-#include "kke/ShaderUtils.h"
-#include "kke/VulkanCheck.h"
+#include "PipelineCache.h"
+#include "ShaderUtils.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 #include "kke/rhi/VulkanCommandList.h"
 

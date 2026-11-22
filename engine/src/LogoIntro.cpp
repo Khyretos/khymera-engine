@@ -1,7 +1,7 @@
-#include "kke/LogoIntro.h"
+#include "LogoIntro.h"
 #include "kke/Application.h"
 #include "kke/Log.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/rhi/VulkanCommandList.h"
 
 #include <glm/gtc/constants.hpp>

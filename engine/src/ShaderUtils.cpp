@@ -1,6 +1,6 @@
-#include "kke/ShaderUtils.h"
+#include "ShaderUtils.h"
 #include "kke/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <fstream>
 #include <stdexcept>

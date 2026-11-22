@@ -1,5 +1,5 @@
 #include "kke/BenchRecorder.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 
 #include <gtest/gtest.h>
 
