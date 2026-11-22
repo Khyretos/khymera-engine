@@ -4222,6 +4222,7 @@ constexpr ApiEntry kEntries[] = {
     { "graphNodeCount", "size_t graphNodeCount() const", "", "kke/modules/EditorModule.h" },
     { "graphOf", "Graph graphOf(const gen::Layout& layout, const blueprint::Edits* edits = nullptr)", "The graph of a layout, with the hand edits counted per room and links a hand edit opened.", "kke/WorldBlueprint.h" },
     { "graphPage", "void graphPage()", "", "kke/modules/EditorModule.h" },
+    { "graphPick", "bool graphPick(const std::string& text)", "", "kke/modules/EditorModule.h" },
     { "graphProblemCounts", "std::pair<int, int> graphProblemCounts() const", "The checker's findings on the shown graph: errors, warnings (hints not counted).", "kke/modules/EditorModule.h" },
     { "graphSelectedName", "std::string graphSelectedName() const", "", "kke/modules/EditorModule.h" },
     { "graphsInFile", "std::vector<GraphSource> graphsInFile(const std::filesystem::path& path, std::string* error = nullptr)", "Every graph in a file: a `*.graph.json` (one kke.graph), a `*.scene.json` / `.yml` (the level's graph, each recipe, each thing's graph) or a palette block fi...", "kke/EditorGraph.h" },

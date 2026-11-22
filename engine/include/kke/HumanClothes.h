@@ -116,6 +116,11 @@ ModelMaterial garmentMaterial(const GarmentInfo& garment, const glm::vec3& colou
 // vertex's normal until it is at least `gap` over the skin.
 std::vector<uint32_t> skinUnder(const ModelMesh& garment, const ModelMesh& skin);
 void keepOutside(ModelMesh& garment, const ModelMesh& skin, const std::vector<uint32_t>& under, float gap);
+// The other way round: the garment is coarser than the skin, so a bump of skin between two garment
+// vertices (a full buttock under shorts) came through even with every garment vertex outside. Each
+// skin vertex under the garment (within `reach` along its normal, and closer than `reach` sideways to
+// the garment vertex nearest it) pushes that garment vertex out until it is `gap` over this skin vertex.
+void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, float gap, float reach = 0.03f);
 
 // Adds the clothes to a bake of `human` (Human::bake(), skinned or not):
 // a mesh and a material in the garment's colour per piece, on the same

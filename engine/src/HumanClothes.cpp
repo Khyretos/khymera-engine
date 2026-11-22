@@ -610,6 +610,38 @@ void keepOutside(ModelMesh& garment, const ModelMesh& skin, const std::vector<ui
     }
 }
 
+void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, float gap, float reach) {
+    if (garment.vertices.empty() || skin.vertices.empty()) return;
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const ModelVertex& v : garment.vertices) {
+        lo = glm::min(lo, v.position);
+        hi = glm::max(hi, v.position);
+    }
+    lo -= glm::vec3(reach);
+    hi += glm::vec3(reach);
+    // Two passes: a garment vertex pushed by one skin vertex may still sit under the next.
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const ModelVertex& s : skin.vertices) {
+            if (glm::any(glm::lessThan(s.position, lo)) || glm::any(glm::greaterThan(s.position, hi))) continue;
+            size_t best = 0;
+            float bestD = 1e30f;
+            for (size_t g = 0; g < garment.vertices.size(); ++g) {
+                const glm::vec3 d = garment.vertices[g].position - s.position;
+                if (const float dd = glm::dot(d, d); dd < bestD) {
+                    bestD = dd;
+                    best = g;
+                }
+            }
+            if (bestD > reach * reach * 4.0f) continue;
+            const glm::vec3 n = glm::normalize(s.normal);
+            const glm::vec3 d = garment.vertices[best].position - s.position;
+            const float over = glm::dot(d, n);
+            const float side = glm::length(d - n * over);
+            if (over < gap && over > -reach && side < reach) garment.vertices[best].position += n * (gap - over);
+        }
+    }
+}
+
 void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Worn>& clothes, bool skeleton) {
     if (clothes.empty()) return;
     Human::BakeOptions options;
@@ -630,7 +662,10 @@ void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Wo
                 if (mesh.indices.empty()) break;
                 // Gloves are the skin itself moved out: keeping them "outside"
                 // their own vertices would be a no-op, so only the suit's pieces.
-                if (shape.group != "body") keepOutside(mesh, skin, skinUnder(mesh, skin), shape.offset);
+                if (shape.group != "body") {
+                    keepOutside(mesh, skin, skinUnder(mesh, skin), shape.offset);
+                    keepSkinInside(mesh, skin, shape.offset);
+                }
                 model.materials.push_back(garmentMaterial(*info, worn.colour));
                 mesh.name = worn.id;
                 mesh.material = static_cast<uint32_t>(model.materials.size() - 1);
