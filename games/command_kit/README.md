@@ -91,7 +91,7 @@ The kit reads these environment variables:
 ## Controls
 
 `CommandInput::defineActions` defines these rebindable actions in the
-"Orders" group of the bindings screen ([CommandInput.cpp](CommandInput.cpp)).
+"Orders" group of the bindings screen ([CommandInput.cpp](src/CommandInput.cpp)).
 The game adds its own on top (the pet's Come/Sit/Stay/Fetch on 1 to 4 and
 the D-pad, the platoon's groups and camera).
 
@@ -169,7 +169,7 @@ m_cmd.overUi = [this](const glm::vec2& p) { return m_hud->overButtons(p); };
 
 ### CommandInput: from devices to a Frame
 
-[CommandInput.h](CommandInput.h), [CommandInput.cpp](CommandInput.cpp).
+[CommandInput.h](src/CommandInput.h), [CommandInput.cpp](src/CommandInput.cpp).
 
 **Which device is the pointer.** `onEvent` sets `m_pad` when a gamepad
 button goes down or a stick moves past 12000 (of 32767), and clears it
@@ -214,7 +214,7 @@ runs later in the frame (the HUD).
 
 ### CommandHud: the RmlUi side
 
-[CommandHud.h](CommandHud.h), [CommandHud.cpp](CommandHud.cpp) and
+[CommandHud.h](src/CommandHud.h), [CommandHud.cpp](src/CommandHud.cpp) and
 [ui/command_hud.rml](ui/command_hud.rml).
 
 `build(title)` creates an RmlUi data model named `cmd` with three struct
@@ -261,7 +261,7 @@ parse warning", and the project treats warnings as bugs.
 
 ### HumanoidKit and Humanoid: people
 
-[Humanoid.h](Humanoid.h), [Humanoid.cpp](Humanoid.cpp).
+[Humanoid.h](animation/Humanoid.h), [Humanoid.cpp](animation/Humanoid.cpp).
 
 `HumanoidKit` is loaded once per game. Its constructor builds the
 fallback body (a grey torso box with a dark visor on the front, -Z) into a
@@ -299,7 +299,7 @@ the block there. The destructor removes the instance.
 
 ### Scenery: ground, packs and blocks
 
-[Scenery.h](Scenery.h), [Scenery.cpp](Scenery.cpp).
+[Scenery.h](src/Scenery.h), [Scenery.cpp](src/Scenery.cpp).
 
 The constructor finds the asset folder (`assets/synty`,
 `KKE_ASSETS_DIR` or `KKE_SYNTY_DIR`) and scans it into an
@@ -364,7 +364,7 @@ exported too; both demos use it for their own small meshes.
 
 | What | Where | Effect |
 |---|---|---|
-| `longPressSeconds` 0.5 | [CommandInput.h](CommandInput.h), public | how long a held press or finger takes to open the wheel |
+| `longPressSeconds` 0.5 | [CommandInput.h](src/CommandInput.h), public | how long a held press or finger takes to open the wheel |
 | `dragPixels` 12 | CommandInput.h, public | how far a press may move and still be a click |
 | stick threshold 12000 | `CommandInput::onEvent` | how far a stick must move to make the controller the pointer |
 | wheel stick threshold 0.3 | `CommandInput::update` | how far the right stick must tilt to pick |
@@ -372,7 +372,7 @@ exported too; both demos use it for their own small meshes.
 | wheel slots `m_wheel{ 8 }` | CommandInput.h | how many directions the input picks from (see the pitfall below) |
 | LT threshold 0.4 for `cmd.force` | `defineActions` | how far LT must be pulled |
 | ring radius 120 points | `CommandHud::update` | how far the wheel's items sit from its centre |
-| `toast(text, seconds = 2)` | [CommandHud.h](CommandHud.h) | how long a toast stays |
+| `toast(text, seconds = 2)` | [CommandHud.h](src/CommandHud.h) | how long a toast stays |
 | blend speeds 1.6, 3.6, 6.2 | `Humanoid::Humanoid` | walk, jog and sprint thresholds; match them to your movement speeds |
 | sizes, colours, positions | [ui/command_hud.rml](ui/command_hud.rml) | the whole look |
 
@@ -477,12 +477,12 @@ Pitfalls the code shows:
 | File | What is in it |
 |---|---|
 | [CMakeLists.txt](CMakeLists.txt) | The `kke_command_kit` static library and the `command_kit_game(<target>)` function |
-| [Humanoid.h](Humanoid.h) | `HumanoidKit` (the shared mannequin) and `Humanoid` (one person) |
-| [Humanoid.cpp](Humanoid.cpp) | Loading UAL 1, the move blend, actions, the block fallback |
-| [Scenery.h](Scenery.h) | `Scenery` and `appendBox` |
-| [Scenery.cpp](Scenery.cpp) | The pack catalog, ground, placing models with colliders, blocks |
-| [CommandInput.h](CommandInput.h) | The `Frame` a game reads and the action list |
-| [CommandInput.cpp](CommandInput.cpp) | Action bindings, device detection, click/drag/long-press, the wheel |
-| [CommandHud.h](CommandHud.h) | `CommandHud` and its view structs |
-| [CommandHud.cpp](CommandHud.cpp) | The RmlUi data model, prompt text, change detection, wheel layout, button hit test |
+| [Humanoid.h](animation/Humanoid.h) | `HumanoidKit` (the shared mannequin) and `Humanoid` (one person) |
+| [Humanoid.cpp](animation/Humanoid.cpp) | Loading UAL 1, the move blend, actions, the block fallback |
+| [Scenery.h](src/Scenery.h) | `Scenery` and `appendBox` |
+| [Scenery.cpp](src/Scenery.cpp) | The pack catalog, ground, placing models with colliders, blocks |
+| [CommandInput.h](src/CommandInput.h) | The `Frame` a game reads and the action list |
+| [CommandInput.cpp](src/CommandInput.cpp) | Action bindings, device detection, click/drag/long-press, the wheel |
+| [CommandHud.h](src/CommandHud.h) | `CommandHud` and its view structs |
+| [CommandHud.cpp](src/CommandHud.cpp) | The RmlUi data model, prompt text, change detection, wheel layout, button hit test |
 | [ui/command_hud.rml](ui/command_hud.rml) | The HUD layout and style |

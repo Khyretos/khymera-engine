@@ -164,31 +164,6 @@
   ],
   "engine/include/kke/rhi/VulkanPipelineState.h": [
    "vulkan"
-  ],
-  "games/platoon/PlatoonModule.cpp": [
-   "sdl"
-  ],
-  "games/showcase/Hud.cpp": [
-   "rmlui"
-  ],
-  "games/showcase/InventoryScreen.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/showcase/ShowcaseModule.cpp": [
-   "imgui",
-   "sdl"
-  ],
-  "games/showcase/ShowcaseModule.h": [
-   "rmlui"
-  ],
-  "games/showcase/Spawner.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/showcase/World.cpp": [
-   "rmlui",
-   "sdl"
   ]
  }
 }

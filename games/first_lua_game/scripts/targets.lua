@@ -24,7 +24,7 @@ local RESULTS_SECONDS = 8    -- the results panel closes by itself
 local SHOW_HUD_METRES = 12   -- the score board shows this close to the stand
 
 -- Where the stand is and which way the targets go from it. The showcase's
--- firing range (games/showcase/Layout.h kRangeBench): behind the bench's
+-- firing range (games/showcase/src/Layout.h kRangeBench): behind the bench's
 -- south end, the targets down the empty lane before the red barrels.
 -- Another script can move it first: shared.targetsStand / targetsAhead.
 local STAND = shared.targetsStand or Vec(138.6, 0, -142.0)

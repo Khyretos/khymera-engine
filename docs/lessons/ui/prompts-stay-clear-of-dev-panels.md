@@ -18,7 +18,7 @@ settings:
     does: "each run: top left, width min(300, max(220, 25% of the screen)) x UI scale, auto height up to 60% of the screen, undocked; folded on narrow screens"
   - name: World-button prompt
     does: "bottom 31% centre (RmlUi); drawn again on top as text when any panel, docked or floating, covers it"
-proof: [engine/src/modules/ScriptModule.cpp, games/showcase/ShowcaseModule.cpp]
+proof: [engine/src/modules/ScriptModule.cpp, games/showcase/src/ShowcaseModule.cpp]
 related: [animation/a-teleport-lets-go-of-the-old-spot, controls/start-stop-in-the-world]
 ---
 

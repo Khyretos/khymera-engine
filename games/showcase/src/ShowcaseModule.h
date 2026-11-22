@@ -38,11 +38,7 @@
 #include "kke/SphereImpostors.h"
 #include "kke/modules/ModelModule.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-// RmlUi's Types.h forward-declares Rml::Texture; with no definition in a file
-// that also sees kke::Texture, clang-tidy (bugprone-forward-declaration-namespace)
-// takes it for a misplaced kke::Texture. The definition settles it.
-#include <RmlUi/Core/Texture.h>
+#include "kke/ui/Page.h"
 
 #include <cstdint>
 #include <map>
@@ -52,7 +48,6 @@
 #include <vector>
 
 namespace kke { class RigidBodyModule; class PhysicsModule; class InputModule; class InputMap; class NetModule; class UiModule; class GameShellModule; class InteractionModule; }
-namespace Rml { class ElementDocument; }
 
 namespace kke_showcase {
 
@@ -88,7 +83,7 @@ public:
     void prepass(const kke::PrepassContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void renderUi() override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void frameStart(const kke::UpdateContext& ctx) override; // the pause menu works while paused
 
     // Modules whose panels F1 shows/hides.
@@ -298,8 +293,8 @@ private:
     std::vector<SpawnRow> m_spawnRows;
     std::unique_ptr<kke::DynamicMeshRenderer> m_propBatch, m_propMetal;
     size_t m_propBatchIndices = 0, m_propMetalIndices = 0;
-    Rml::ElementDocument* m_spawnDoc = nullptr;
-    Rml::DataModelHandle m_spawnModel;
+    std::unique_ptr<kke::ui::Page> m_spawnPage;
+    void syncSpawnPage();
     bool m_spawnOpen = false, m_spawnRecapture = false;
     int m_spawnSel = 0;
     float m_spawnRepeat = 0.0f; // stick / key repeat while held
@@ -423,8 +418,8 @@ private:
     bool m_mapOpen = false, m_mapRecapture = false;
     int m_mapSel = 0, m_mapHeldDir = 0;
     float m_mapRepeat = 0.0f;
-    Rml::ElementDocument* m_mapDoc = nullptr;
-    Rml::DataModelHandle m_mapModel;
+    std::unique_ptr<kke::ui::Page> m_mapPage;
+    void syncMapPage();
     float m_demoWorld = -1.0f; // KKE_DEMO_WORLD: seconds into the tour, -1 = off
     void updateWorldDemo(float dt);
 
@@ -700,8 +695,9 @@ private:
     InvDetails m_invInfo;
     std::string m_invWeight, m_invWeightBar, m_invNote, m_invKeys;
     bool m_invHeavy = false;
-    Rml::ElementDocument* m_invDoc = nullptr;
-    Rml::DataModelHandle m_invModel;
+    std::unique_ptr<kke::ui::Page> m_invPage;
+    glm::ivec2 m_invPressed{ 0, -1 }; // a cell (x, y) or slot (-1, row) pressed in the page; y < 0 = none
+    void invMouseDown(kke::MouseButton button);
 
     // Weather and ground mist (Weather.cpp): the pause menu's Weather row (the day it starts with,
     // cloud, rain, storm, fog, Mist) and its Mist amount; players, thrown things, cars and falling
@@ -761,16 +757,9 @@ private:
     void buildHud();
     void updateHud();
     void buildPauseRows();
-    struct HudState {
-        std::string move, speed, station, stationText, stationLive, menuHint, prompt, toast, ammo;
-        bool trick = false, panels = false, online = false, crosshair = false, reloading = false;
-        int players = 1;
-    };
-    HudState m_hud;
     float m_toastTime = 0.0f; // s the toast stays
     kke::UiModule* m_ui = nullptr;
-    Rml::ElementDocument* m_hudDoc = nullptr;
-    Rml::DataModelHandle m_hudModel;
+    std::unique_ptr<kke::ui::Page> m_hudPage;
     bool m_menuOpen = false;        // the shared pause menu is up (kke::GameShellModule)
     kke::GameShellModule* m_shell = nullptr;
     // The shared interaction system (task 208, Hud.cpp offerInteractions):

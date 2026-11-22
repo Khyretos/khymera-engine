@@ -89,7 +89,7 @@ Player 1. The bindings come from `InputModule::defineCharacterActions`
 actions the showcase adds in `ShowcaseModule::init` (`reset`, `pickup`,
 `panels` and `zoom.pad`, the d-pad's held zoom) and the spawn menu's
 (`spawn.menu`, and `spawn.up`, `spawn.down`, `spawn.pick`, `spawn.close`
-while its list is open: [Spawner.cpp](Spawner.cpp)). `init` also moves the
+while its list is open: [Spawner.cpp](src/Spawner.cpp)). `init` also moves the
 ping off the d-pad down and push-to-talk off B, which the showcase uses
 for other things (BUG-065). Everything except Esc is rebindable and
 saved in `input.json`.
@@ -153,7 +153,7 @@ magazine is `kke::Magazine` and bullets break the scripts' breakables with
 ## How it plays
 
 There is no win or lose: it is a playground. You spawn at (0, 0, 6). The
-stations, with their positions from [Layout.h](Layout.h):
+stations, with their positions from [Layout.h](src/Layout.h):
 
 | Station | Where | What to try |
 |---|---|---|
@@ -170,10 +170,10 @@ stations, with their positions from [Layout.h](Layout.h):
 
 ### The open world
 
-The yard is the middle of an open world 1.4 km across ([World.cpp](World.cpp)).
+The yard is the middle of an open world 1.4 km across ([World.cpp](src/World.cpp)).
 Each yard wall has a gate; outside, the ground rolls on to a ring of hills,
 with a mountain to the north west. Roads run from the gates to the zones
-(their table is `layout::kZones` in [Layout.h](Layout.h)); a post at each
+(their table is `layout::kZones` in [Layout.h](src/Layout.h)); a post at each
 gate has a board in each zone's colour, and every zone flies a 14 m flag
 in its colour so you can find it from far away. The HUD names the zone you
 are in.
@@ -208,8 +208,8 @@ split screen and camera. F1 shows the other modules' panels too.
 
 ### The firing range
 
-North of the yard (zone 2, [Range.cpp](Range.cpp), the guns in
-[Guns.cpp](Guns.cpp)). The bench holds a rifle, a pistol, rifle and pistol
+North of the yard (zone 2, [Range.cpp](src/Range.cpp), the guns in
+[Guns.cpp](src/Guns.cpp)). The bench holds a rifle, a pistol, rifle and pistol
 rounds and two boxes of grenades; picking a gun or a tool up with an empty
 right hand puts it straight in that hand. Down range, from left to right:
 
@@ -257,7 +257,7 @@ the fore-end, pistol out in both hands, a grenade raised to throw).
 
 ### Cars and the plane
 
-[Vehicles.cpp](Vehicles.cpp). Walk up to a car or the plane and press
+[Vehicles.cpp](src/Vehicles.cpp). Walk up to a car or the plane and press
 pickup (F / X) to get in; the same button gets you out once you have
 stopped. The camera chases what you ride and swings in behind it when you
 stop turning it; the wheel or the d-pad moves it out (V: from the seat).
@@ -293,7 +293,7 @@ and the throttle like the racing demo's.
 
 ### The parkour park
 
-[Parkour.cpp](Parkour.cpp). Zone 2 on the map, up the road north of the
+[Parkour.cpp](src/Parkour.cpp). Zone 2 on the map, up the road north of the
 yard: seven sections, each built to show one move, and the HUD names the
 one you are in. Nothing in it is marked for the movement; Locomotion reads
 every box the same way ([MOVEMENT.md](../../docs/MOVEMENT.md)).
@@ -314,7 +314,7 @@ UAL clip has a hang or a shimmy.
 
 ### The nature park and the snow field
 
-[Nature.cpp](Nature.cpp). **The nature park** (zone 6 on the map, west of
+[Nature.cpp](src/Nature.cpp). **The nature park** (zone 6 on the map, west of
 the yard): about 85 trees round a meadow, undergrowth, and grass that
 sways in gusts of wind and bends away from your legs. With POLYGON Nature
 installed the trees, stumps and plants are Synty's (each tree an instance
@@ -343,7 +343,7 @@ snow.
 
 ### Weather and mist
 
-[Weather.cpp](Weather.cpp). The pause menu has a **Weather** row: Clear
+[Weather.cpp](src/Weather.cpp). The pause menu has a **Weather** row: Clear
 day (how the demo starts), Partly cloudy, Overcast, Rain, Storm, Fog and
 Mist. The six after the first are the engine's weather (`kke::Weather`,
 the same as Lua's `weather.set`): rain falls and wets the ground, a storm
@@ -452,13 +452,13 @@ closed round what a hand holds. Carrying a crate stows the hands' things.
 The weight shows under the grid: past half of 30 kg you get slower, near
 the limit you can't sprint. The kinds of item are data,
 [data/items.json](data/items.json) (name, description, size, weight,
-stack, slots); [Items.cpp](Items.cpp) makes their meshes.
+stack, slots); [Items.cpp](src/Items.cpp) makes their meshes.
 
 ## How it works
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) builds the `kke::Application` (1280 x 720, mood
+[main.cpp](src/main.cpp) builds the `kke::Application` (1280 x 720, mood
 `clear_day`, far plane 1500 m: the open world is 1.4 km across) and adds modules in this order:
 
 1. `SettingsModule("settings.json")`: first, so the resource budget
@@ -504,16 +504,16 @@ Each frame the engine calls, in this order:
 - `renderUi`: the ImGui window (skipped while the pause menu is open).
 
 The code is split by topic, all methods of the one `ShowcaseModule` class
-declared in [ShowcaseModule.h](ShowcaseModule.h):
-[ShowcaseModule.cpp](ShowcaseModule.cpp) (level, player, animation,
-networking, ImGui), [Stations.cpp](Stations.cpp) (pool, lava basin, course
-art), [LavaStation.cpp](LavaStation.cpp) (its own class),
-[SplitScreen.cpp](SplitScreen.cpp), [StressTest.cpp](StressTest.cpp) and
-[Hud.cpp](Hud.cpp).
+declared in [ShowcaseModule.h](src/ShowcaseModule.h):
+[ShowcaseModule.cpp](src/ShowcaseModule.cpp) (level, player, animation,
+networking, ImGui), [Stations.cpp](src/Stations.cpp) (pool, lava basin, course
+art), [LavaStation.cpp](src/LavaStation.cpp) (its own class),
+[SplitScreen.cpp](src/SplitScreen.cpp), [StressTest.cpp](src/StressTest.cpp) and
+[Hud.cpp](src/Hud.cpp).
 
 ### The layout
 
-[Layout.h](Layout.h) holds every station's position as `constexpr`
+[Layout.h](src/Layout.h) holds every station's position as `constexpr`
 values in `kke_showcase::layout` (`kYard`, `kCratePile`, `kPoolCenter`,
 `kLavaCenter`, `kLaneX`, `kTrickX`, `kPlatform`, `kLowRoof`). The level
 builder, the stress test (which aims at the yard) and the HUD (which
@@ -743,7 +743,7 @@ first crate, at 10 s logs how far that crate went.
 
 ### The pool
 
-`buildPool` ([Stations.cpp](Stations.cpp)) adds four 1 m stone walls
+`buildPool` ([Stations.cpp](src/Stations.cpp)) adds four 1 m stone walls
 round an 8 x 8 m basin and a tile floor. The water is a
 `kke::OceanRenderer` grid (40 cells, 20 cm each) drawing `m_poolWaves`, a
 `kke::OceanWaves` with a light breeze (`setWind(1.5f, 0.6f, 0.3f)`) and
@@ -762,7 +762,7 @@ low, a 300 raft stays flat, a 500 plank, and steel 7800 sinks.
 
 `buildLava` adds a low basalt basin (0.45 m walls, 2.8 m inside) and a
 spout arm, then creates a `LavaStation`
-([LavaStation.h](LavaStation.h), [LavaStation.cpp](LavaStation.cpp)).
+([LavaStation.h](src/LavaStation.h), [LavaStation.cpp](src/LavaStation.cpp)).
 It has three parts:
 
 - **The lava**: a `kke::ParticleFluid` of at most 700 particles, radius
@@ -831,7 +831,7 @@ line. "Back to the course" returns you.
 
 ### HUD and pause menu
 
-[Hud.cpp](Hud.cpp) uses RmlUi through `UiModule`. `buildHud` creates one
+[Hud.cpp](src/Hud.cpp) uses RmlUi through `UiModule`. `buildHud` creates one
 data model, `"demo"`, and binds `HudState` fields to it (`move`, `speed`,
 `trick`, `station`, `station_text`, `menu_hint`, `station_live`,
 `panels`, `online`, `players`). The document,
@@ -861,7 +861,7 @@ Esc, Start or View from any local player, and Esc is a raw key there too,
 
 ### Split screen
 
-[SplitScreen.cpp](SplitScreen.cpp). `setLocalPlayers(count)` adds or
+[SplitScreen.cpp](src/SplitScreen.cpp). `setLocalPlayers(count)` adds or
 removes `LocalPlayer`s: each has its own Jolt character, `Locomotion`,
 `CameraRig`, `Camera`, model instance and `Animator`. It calls
 `InputModule::setPlayers`, which copies player 1's actions and bindings
@@ -915,8 +915,8 @@ shared:
   relays shots to everyone. A client's push is applied locally and sent to
   the host, which ignores it if the crate is more than 2 m from the pushed
   point ("a stale or made-up push does nothing"). A client's reset asks
-  the host. The event structs live in [NetEvents.h](NetEvents.h).
-- **Spawned things** ([Online.cpp](Online.cpp)). A guest's spawn menu
+  the host. The event structs live in [NetEvents.h](src/NetEvents.h).
+- **Spawned things** ([Online.cpp](src/Online.cpp)). A guest's spawn menu
   sends the row and the spot to the host (`SpawnRowEvent`); the host checks
   the spot is within 8 m of that player, builds it with `spawnRowAt` and
   shares each prop with `NetModule::spawn` (kind `0x5301`, a `PropDesc`
@@ -934,7 +934,7 @@ shared:
 
 ### The stress test
 
-[StressTest.cpp](StressTest.cpp). The Performance panel button, or
+[StressTest.cpp](src/StressTest.cpp). The Performance panel button, or
 `KKE_STRESS_TEST=1` (which quits at the end). The same script on every
 machine "so reports compare":
 
@@ -1163,22 +1163,22 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The `Application`, mood, and the modules in order |
-| [ShowcaseModule.h](ShowcaseModule.h) | The one module class: every method and all state, grouped by topic |
-| [ShowcaseModule.cpp](ShowcaseModule.cpp) | Input actions, the level, crates, breakables, player, animation, IK, shooting, networking, rendering, the ImGui window |
-| [Stations.cpp](Stations.cpp) | The pool (walls, waves, floaters, buoyancy), the lava basin, `lavaWatched`, `dressCourse` |
-| [LavaStation.h](LavaStation.h), [LavaStation.cpp](LavaStation.cpp) | The lava: fluid, melting block, colliders, presets, drawing |
-| [SplitScreen.cpp](SplitScreen.cpp) | Local players 2-4, controller assignment, views, the overhead view |
-| [StressTest.cpp](StressTest.cpp) | The 36 s stress test and its report |
-| [Guns.cpp](Guns.cpp) | Guns, grenades, explosions: firing, hits, recorded sounds (sound library), effects, aiming arms |
-| [Online.cpp](Online.cpp), [NetEvents.h](NetEvents.h) | Spawned props and carrying online: the host makes what guests spawn, carries what they lift; the game's event messages; the `KKE_DEMO_ONLINE` run |
-| [Parkour.cpp](Parkour.cpp) | The parkour park's seven sections, the HUD's name for each, the `KKE_DEMO_PARKOUR` run |
-| [Weather.cpp](Weather.cpp) | The pause menu's Weather and Mist rows, the ground mist and what pushes and gusts it, Lua's `player.*`, the `KKE_DEMO_MIST` run |
-| [Nature.cpp](Nature.cpp) | The nature park (trees, undergrowth, grass, wind), chopping trees and splitting logs, picking flowers, the snow field and its footprints, the `KKE_DEMO_NATURE` run |
-| [Vehicles.cpp](Vehicles.cpp) | The race track (oval, kerbs, cones, jump), three cars, the plane and its crash, getting in and out, the chase camera, lap times, the engine sound, the `KKE_DEMO_DRIVE` run |
-| [Range.cpp](Range.cpp) | The firing range: bench, plates, barrels, crates, dummies, FEMFX glass and walls, the `KKE_DEMO_GUNS` run |
-| [Hud.cpp](Hud.cpp) | RmlUi data model, HUD updates, the pause menu's rows |
-| [Layout.h](Layout.h) | Station positions |
+| [main.cpp](src/main.cpp) | The `Application`, mood, and the modules in order |
+| [ShowcaseModule.h](src/ShowcaseModule.h) | The one module class: every method and all state, grouped by topic |
+| [ShowcaseModule.cpp](src/ShowcaseModule.cpp) | Input actions, the level, crates, breakables, player, animation, IK, shooting, networking, rendering, the ImGui window |
+| [Stations.cpp](src/Stations.cpp) | The pool (walls, waves, floaters, buoyancy), the lava basin, `lavaWatched`, `dressCourse` |
+| [LavaStation.h](src/LavaStation.h), [LavaStation.cpp](src/LavaStation.cpp) | The lava: fluid, melting block, colliders, presets, drawing |
+| [SplitScreen.cpp](src/SplitScreen.cpp) | Local players 2-4, controller assignment, views, the overhead view |
+| [StressTest.cpp](src/StressTest.cpp) | The 36 s stress test and its report |
+| [Guns.cpp](src/Guns.cpp) | Guns, grenades, explosions: firing, hits, recorded sounds (sound library), effects, aiming arms |
+| [Online.cpp](src/Online.cpp), [NetEvents.h](src/NetEvents.h) | Spawned props and carrying online: the host makes what guests spawn, carries what they lift; the game's event messages; the `KKE_DEMO_ONLINE` run |
+| [Parkour.cpp](src/Parkour.cpp) | The parkour park's seven sections, the HUD's name for each, the `KKE_DEMO_PARKOUR` run |
+| [Weather.cpp](src/Weather.cpp) | The pause menu's Weather and Mist rows, the ground mist and what pushes and gusts it, Lua's `player.*`, the `KKE_DEMO_MIST` run |
+| [Nature.cpp](src/Nature.cpp) | The nature park (trees, undergrowth, grass, wind), chopping trees and splitting logs, picking flowers, the snow field and its footprints, the `KKE_DEMO_NATURE` run |
+| [Vehicles.cpp](src/Vehicles.cpp) | The race track (oval, kerbs, cones, jump), three cars, the plane and its crash, getting in and out, the chase camera, lap times, the engine sound, the `KKE_DEMO_DRIVE` run |
+| [Range.cpp](src/Range.cpp) | The firing range: bench, plates, barrels, crates, dummies, FEMFX glass and walls, the `KKE_DEMO_GUNS` run |
+| [Hud.cpp](src/Hud.cpp) | RmlUi data model, HUD updates, the pause menu's rows |
+| [Layout.h](src/Layout.h) | Station positions |
 | [course_art.scene.json](course_art.scene.json) | Synty art placed around the stations |
 | [ui/showcase_hud.rml](ui/showcase_hud.rml) | The HUD: movement state, station hint |
 | [scripts/toys.lua](scripts/toys.lua) | Lua toys: tower, ball, clear, hit counter |

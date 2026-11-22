@@ -287,7 +287,7 @@ demos:
     warmup: 1
     env: { KKE_CLOTH_SCENE: "tailor", KKE_CLOTH_TOUR: "0" }
 
-  # The mist walk in the nature park (games/showcase/Weather.cpp), with the ground mist and
+  # The mist walk in the nature park (games/showcase/src/Weather.cpp), with the ground mist and
   # without it (the same walk under the same sky): the difference is what the mist costs.
   # 38 s: its four shots (wind, walk and run, axe swings and a throw, a run and a blast from above)
   # and the start of the felled tree.

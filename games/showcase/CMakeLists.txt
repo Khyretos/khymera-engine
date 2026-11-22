@@ -1,6 +1,6 @@
 # kke_demo: the walkable showcase (docs/ACTION_PLAN.md P1).
-kke_add_game(kke_demo main.cpp ShowcaseModule.cpp StressTest.cpp SplitScreen.cpp Stations.cpp LavaStation.cpp Hud.cpp
-    Geometry.cpp Spawner.cpp Carry.cpp Items.cpp InventoryScreen.cpp World.cpp Guns.cpp Range.cpp Vehicles.cpp Nature.cpp Parkour.cpp Online.cpp Weather.cpp
+kke_add_game(kke_demo src/main.cpp src/ShowcaseModule.cpp src/StressTest.cpp src/SplitScreen.cpp src/Stations.cpp src/LavaStation.cpp src/Hud.cpp
+    src/Geometry.cpp src/Spawner.cpp src/Carry.cpp src/Items.cpp src/InventoryScreen.cpp src/World.cpp src/Guns.cpp src/Range.cpp src/Vehicles.cpp src/Nature.cpp src/Parkour.cpp src/Online.cpp src/Weather.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Flight.cpp) # the plane flies on the Flying demo's flight model
 target_include_directories(kke_demo PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo/src)
 target_link_libraries(kke_demo PRIVATE kke_engine)
@@ -46,3 +46,6 @@ foreach(f ${kke_demo_scenes})
     get_filename_component(name ${f} NAME)
     engine_copy_runtime_file(kke_demo ${f} scenes/${name})
 endforeach()
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(kke_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

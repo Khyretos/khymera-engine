@@ -37,8 +37,6 @@ public:
 
     // Feed it every input event (Module::onInput).
     void onInput(const kke::InputEvent& e);
-    // For modules that still get SDL events (platoon, pet_companion) until they move to onInput.
-    void onEvent(const SDL_Event& e);
 
     struct Frame {
         glm::vec2 pointer{0.0f};   // window points

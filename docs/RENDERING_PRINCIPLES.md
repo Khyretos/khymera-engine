@@ -821,7 +821,7 @@ in the wrong place. kke_demo shows it in a real scene: the pause menu's
 Weather row has Mist, with Mist amount, Mist reacts, Mist wind, Mist density
 and Mist heaviness rows;
 players, thrown things, cars and falling trees push it, and swings,
-throws, landings and blasts gust it (games/showcase/Weather.cpp). Measured
+throws, landings and blasts gust it (games/showcase/src/Weather.cpp). Measured
 in the cloud (2026-11-14, the 40 s mist demo, its CPU shared with a
 software GPU): the mist's step took 0.46 ms on average and 1.4 ms at
 worst; the unit test keeps a step under 4 ms on any CI machine. Not yet: the GL renderer (no storage buffers

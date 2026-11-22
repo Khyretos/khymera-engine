@@ -14,7 +14,7 @@ other developer panels.
 From a build, the shortest way is `./kke editor` in `build/bin`: it starts
 `editor/kke_editor`, which is the showcase (`games/kke_demo`) under a
 second name; a program started as `kke_editor` opens the editor at start
-(games/showcase/main.cpp). On Windows, double-click
+(games/showcase/src/main.cpp). On Windows, double-click
 `editor\kke_editor.exe`.
 
 ### Playing the game on its own

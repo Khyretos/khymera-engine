@@ -21,9 +21,6 @@
 #include "kke/modules/NetModule.h"
 #endif
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -38,36 +35,17 @@ using namespace layout;
 
 void ShowcaseModule::buildHud() {
     m_ui = m_app->getModule<kke::UiModule>();
-    if (!m_ui || !m_ui->context()) return;
-    Rml::Context* ctx = m_ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("demo");
-    if (!c) return;
-    c.Bind("move", &m_hud.move);
-    c.Bind("speed", &m_hud.speed);
-    c.Bind("trick", &m_hud.trick);
-    c.Bind("station", &m_hud.station);
-    c.Bind("station_text", &m_hud.stationText);
-    c.Bind("menu_hint", &m_hud.menuHint);
-    c.Bind("station_live", &m_hud.stationLive);
-    c.Bind("panels", &m_hud.panels);
-    c.Bind("online", &m_hud.online);
-    c.Bind("players", &m_hud.players);
-    c.Bind("prompt", &m_hud.prompt);
-    c.Bind("toast", &m_hud.toast);
-    c.Bind("ammo", &m_hud.ammo);
-    c.Bind("crosshair", &m_hud.crosshair);
-    c.Bind("reloading", &m_hud.reloading);
-    m_hudModel = c.GetModelHandle();
-
-    // Next to the executable (CMake copies ui/ there).
-    const char* base = kke::runtimeBasePath();
-    const std::string root = std::string(base ? base : "") + "ui/";
-    m_hudDoc = ctx->LoadDocument(root + "showcase_hud.rml");
-    if (!m_hudDoc) {
-        kke::log::get(name())->warn("HUD: could not load {}showcase_hud.rml", root);
+    if (!m_ui) return;
+    m_hudPage = std::make_unique<kke::ui::Page>(*m_app, "demo");
+    for (const char* text : { "move", "speed", "station", "station_text", "menu_hint", "station_live", "prompt", "toast", "ammo" })
+        m_hudPage->declare(text, "");
+    for (const char* flag : { "trick", "crosshair", "reloading" }) m_hudPage->declare(flag, false);
+    if (!m_hudPage->load("ui/showcase_hud.rml")) {
+        kke::log::get(name())->warn("HUD: could not load ui/showcase_hud.rml");
+        m_hudPage.reset();
         return;
     }
-    m_hudDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_hudPage->show();
 }
 
 // This game's rows in the shared pause menu: back to the start, how many
@@ -114,7 +92,7 @@ bool within(const glm::vec3& p, const glm::vec3& c, float hx, float hz) { return
 } // namespace
 
 void ShowcaseModule::updateHud() {
-    if (!m_hudModel || !m_loco) return;
+    if (!m_hudPage || !m_loco) return;
     using State = kke::Locomotion::State;
     const State st = m_loco->state();
     const float speed = m_loco->groundSpeed();
@@ -201,21 +179,17 @@ void ShowcaseModule::updateHud() {
         }
         live = rideHud();
     }
-    auto set = [this](std::string& field, std::string value, const char* name) {
-        if (field == value) return;
-        field = std::move(value);
-        m_hudModel.DirtyVariable(name);
-    };
-    set(m_hud.move, move, "move");
-    set(m_hud.speed, speedText, "speed");
-    set(m_hud.station, station, "station");
+    auto set = [this](const char* name, std::string value) { m_hudPage->set(name, std::move(value)); };
+    set("move", move);
+    set("speed", speedText);
+    set("station", station);
     // Station text is prompt text: {action} shows that button on the device in use.
     const kke::InputModule* input = m_app->getModule<kke::InputModule>();
-    set(m_hud.stationText, input ? input->promptText(text) : text, "station_text");
-    set(m_hud.stationLive, live, "station_live");
+    set("station_text", input ? input->promptText(text) : text);
+    set("station_live", live);
     // "Esc menu" on the keyboard, "(Start) menu" on a controller.
     const bool keys = !input || input->promptStyle() == kke::PromptStyle::Keyboard;
-    set(m_hud.menuHint, keys ? "<span class=\"keycap\">Esc</span> menu" : input->promptText("{shell.pause} menu"), "menu_hint");
+    set("menu_hint", keys ? "<span class=\"keycap\">Esc</span> menu" : input->promptText("{shell.pause} menu"));
     // What pickup would do here: with the shared interaction system it is
     // outlined and prompted there (offerInteractions); the HUD keeps the
     // gun's buttons.
@@ -241,7 +215,7 @@ void ShowcaseModule::updateHud() {
             else if (grenadeInHand()) prompt = "{fire} throw   {aim} aim";
         }
     }
-    set(m_hud.prompt, prompt.empty() || !input ? prompt : input->promptText(prompt), "prompt");
+    set("prompt", prompt.empty() || !input ? prompt : input->promptText(prompt));
     // The gun: rounds in it and in the bag, or reloading; the crosshair.
     std::string ammo;
     if (const GunDef* gun = gunInHand()) {
@@ -250,20 +224,10 @@ void ShowcaseModule::updateHud() {
     } else if (grenadeInHand()) {
         ammo = "Grenades " + std::to_string(m_inv.count("grenade"));
     }
-    set(m_hud.ammo, ammo, "ammo");
-    const bool crosshair = armed() && m_ride == Ride::None && !m_invOpen && !m_spawnOpen && !m_mapOpen;
-    if (m_hud.crosshair != crosshair) {
-        m_hud.crosshair = crosshair;
-        m_hudModel.DirtyVariable("crosshair");
-    }
-    if (const bool reloading = m_reloading && gunInHand(); m_hud.reloading != reloading) {
-        m_hud.reloading = reloading;
-        m_hudModel.DirtyVariable("reloading");
-    }
-    if (m_hud.trick != trick) {
-        m_hud.trick = trick;
-        m_hudModel.DirtyVariable("trick");
-    }
+    set("ammo", ammo);
+    m_hudPage->set("crosshair", armed() && m_ride == Ride::None && !m_invOpen && !m_spawnOpen && !m_mapOpen);
+    m_hudPage->set("reloading", m_reloading && gunInHand());
+    m_hudPage->set("trick", trick);
 }
 
 // What pickup (F, X on a controller) would do here, offered to the shared

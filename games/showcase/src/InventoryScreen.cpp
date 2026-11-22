@@ -24,11 +24,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Event.h>
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -74,20 +69,20 @@ void ShowcaseModule::buildInventoryScreen() {
                  A{ "inv.right", "Bag: right" }, A{ "inv.pick", "Bag: take / place" }, A{ "inv.rotate", "Bag: turn" },
                  A{ "inv.equip", "Bag: equip / take off" }, A{ "inv.drop", "Bag: drop" }, A{ "inv.sort", "Bag: sort" } })
         in.defineAction({ a.id, a.label, "Showcase", "invlist" });
-    for (SDL_Scancode k : { SDL_SCANCODE_TAB, SDL_SCANCODE_I, SDL_SCANCODE_BACKSPACE }) in.addBinding(IM::bind("inv.close", IM::key(k)));
+    for (kke::Key k : { kke::Key::Tab, kke::Key::I, kke::Key::Backspace }) in.addBinding(IM::bind("inv.close", IM::key(k)));
     in.addBinding(IM::bind("inv.close", IM::pad(kke::PadButton::East)));
     in.addBinding(IM::bind("inv.close", IM::pad(kke::PadButton::Back)));
-    struct Dir { const char* id; SDL_Scancode a, b; SDL_GamepadButton pad; SDL_GamepadAxis axis; int sign; };
-    for (Dir d : { Dir{ "inv.up", SDL_SCANCODE_W, SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_AXIS_LEFTY, -1 },
-                   Dir{ "inv.down", SDL_SCANCODE_S, SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_AXIS_LEFTY, 1 },
-                   Dir{ "inv.left", SDL_SCANCODE_A, SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_AXIS_LEFTX, -1 },
-                   Dir{ "inv.right", SDL_SCANCODE_D, SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_AXIS_LEFTX, 1 } }) {
+    struct Dir { const char* id; kke::Key a, b; kke::PadButton pad; kke::PadAxis axis; int sign; };
+    for (Dir d : { Dir{ "inv.up", kke::Key::W, kke::Key::Up, kke::PadButton::DpadUp, kke::PadAxis::LeftY, -1 },
+                   Dir{ "inv.down", kke::Key::S, kke::Key::Down, kke::PadButton::DpadDown, kke::PadAxis::LeftY, 1 },
+                   Dir{ "inv.left", kke::Key::A, kke::Key::Left, kke::PadButton::DpadLeft, kke::PadAxis::LeftX, -1 },
+                   Dir{ "inv.right", kke::Key::D, kke::Key::Right, kke::PadButton::DpadRight, kke::PadAxis::LeftX, 1 } }) {
         in.addBinding(IM::bind(d.id, IM::key(d.a)));
         in.addBinding(IM::bind(d.id, IM::key(d.b)));
         in.addBinding(IM::bind(d.id, IM::pad(d.pad)));
         in.addBinding(IM::bind(d.id, IM::padAxis(d.axis, static_cast<int8_t>(d.sign))));
     }
-    for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("inv.pick", IM::key(k)));
+    for (kke::Key k : { kke::Key::Space, kke::Key::Return, kke::Key::KeypadEnter }) in.addBinding(IM::bind("inv.pick", IM::key(k)));
     in.addBinding(IM::bind("inv.pick", IM::pad(kke::PadButton::South)));
     in.addBinding(IM::bind("inv.rotate", IM::key(kke::Key::R)));
     in.addBinding(IM::bind("inv.rotate", IM::pad(kke::PadButton::North)));
@@ -99,96 +94,55 @@ void ShowcaseModule::buildInventoryScreen() {
     in.addBinding(IM::bind("inv.sort", IM::pad(kke::PadButton::RightStick)));
     in.setContextEnabled("invlist", false);
 
-    if (!m_ui || !m_ui->context()) return;
-    Rml::Context* ctx = m_ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("inv");
-    if (!c) return;
-    if (auto s = c.RegisterStruct<InvCell>()) {
-        s.RegisterMember("cursor", &InvCell::cursor);
-        s.RegisterMember("ok", &InvCell::ok);
-        s.RegisterMember("bad", &InvCell::bad);
-    }
-    c.RegisterArray<std::vector<InvCell>>();
-    if (auto s = c.RegisterStruct<InvTile>()) {
-        s.RegisterMember("style", &InvTile::style);
-        s.RegisterMember("label", &InvTile::label);
-        s.RegisterMember("count", &InvTile::count);
-        s.RegisterMember("moving", &InvTile::moving);
-    }
-    c.RegisterArray<std::vector<InvTile>>();
-    if (auto s = c.RegisterStruct<InvSlot>()) {
-        s.RegisterMember("name", &InvSlot::name);
-        s.RegisterMember("item", &InvSlot::item);
-        s.RegisterMember("style", &InvSlot::style);
-        s.RegisterMember("cursor", &InvSlot::cursor);
-        s.RegisterMember("fits", &InvSlot::fits);
-    }
-    c.RegisterArray<std::vector<InvSlot>>();
-    c.Bind("open", &m_invOpen);
-    c.Bind("cells", &m_invCells);
-    c.Bind("tiles", &m_invTiles);
-    c.Bind("slots", &m_invSlots);
-    c.Bind("info_any", &m_invInfo.any);
-    c.Bind("info_name", &m_invInfo.name);
-    c.Bind("info_category", &m_invInfo.category);
-    c.Bind("info_desc", &m_invInfo.description);
-    c.Bind("info_weight", &m_invInfo.weight);
-    c.Bind("info_size", &m_invInfo.size);
-    c.Bind("info_equip", &m_invInfo.equip);
-    c.Bind("weight", &m_invWeight);
-    c.Bind("weight_bar", &m_invWeightBar);
-    c.Bind("heavy", &m_invHeavy);
-    c.Bind("note", &m_invNote);
-    c.Bind("keys", &m_invKeys);
-    auto cellOf = [this](const Rml::VariantList& args, int& x, int& y) {
-        if (args.empty()) return false;
-        const int i = args[0].Get<int>();
-        x = i % m_inv.columns();
-        y = i / m_inv.columns();
-        return true;
-    };
-    c.BindEventCallback("cellhover", [this, cellOf](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        int x = 0, y = 0;
-        if (!cellOf(args, x, y) || (x == m_invX && y == m_invY)) return;
-        m_invX = x;
-        m_invY = y;
-        m_invDirty = true;
-    });
-    c.BindEventCallback("celldown", [this, cellOf](Rml::DataModelHandle, Rml::Event& e, const Rml::VariantList& args) {
-        int x = 0, y = 0;
-        if (!cellOf(args, x, y)) return;
-        m_invX = x;
-        m_invY = y;
-        if (e.GetParameter<int>("button", 0) == 1) invEquipToggle();
-        else invPress();
-    });
-    c.BindEventCallback("slothover", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (args.empty() || (m_invX == -1 && m_invY == args[0].Get<int>())) return;
-        m_invX = -1;
-        m_invY = args[0].Get<int>();
-        m_invDirty = true;
-    });
-    c.BindEventCallback("slotdown", [this](Rml::DataModelHandle, Rml::Event& e, const Rml::VariantList& args) {
+    if (!m_ui) return;
+    m_invPage = std::make_unique<kke::ui::Page>(*m_app, "inv");
+    for (const char* list : { "cells", "tiles", "slots" }) m_invPage->declare(list, kke::ui::Value::list());
+    for (const char* flag : { "open", "info_any", "heavy" }) m_invPage->declare(flag, false);
+    for (const char* text : { "info_name", "info_category", "info_desc", "info_weight", "info_size", "info_equip", "weight", "weight_bar", "note", "keys" })
+        m_invPage->declare(text, "");
+    // A press on a cell or a slot is only noted here: which mouse button made it comes with the input event (invMouseDown).
+    m_invPage->on("cellhover", [this](const kke::ui::Args& args) {
         if (args.empty()) return;
-        m_invX = -1;
-        m_invY = args[0].Get<int>();
-        if (e.GetParameter<int>("button", 0) == 1) invEquipToggle();
-        else invPress();
+        const int x = args[0].asInt() % m_inv.columns(), y = args[0].asInt() / m_inv.columns();
+        if (x == m_invX && y == m_invY) return;
+        m_invX = x;
+        m_invY = y;
+        m_invDirty = true;
     });
-    c.BindEventCallback("sort", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    m_invPage->on("celldown", [this](const kke::ui::Args& args) {
+        if (args.empty()) return;
+        m_invPressed = { args[0].asInt() % m_inv.columns(), args[0].asInt() / m_inv.columns() };
+    });
+    m_invPage->on("slothover", [this](const kke::ui::Args& args) {
+        if (args.empty() || (m_invX == -1 && m_invY == args[0].asInt())) return;
+        m_invX = -1;
+        m_invY = args[0].asInt();
+        m_invDirty = true;
+    });
+    m_invPage->on("slotdown", [this](const kke::ui::Args& args) {
+        if (!args.empty()) m_invPressed = { -1, args[0].asInt() };
+    });
+    m_invPage->on("sort", [this](const kke::ui::Args&) {
         m_invNote = m_inv.sort(m_items) ? "Sorted" : "Not enough room to sort";
         m_invDirty = true;
     });
-    c.BindEventCallback("close", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { openInventory(false); });
-    m_invModel = c.GetModelHandle();
-    const char* base = kke::runtimeBasePath();
-    const std::string root = std::string(base ? base : "") + "ui/";
-    m_invDoc = ctx->LoadDocument(root + "showcase_inventory.rml");
-    if (!m_invDoc) {
-        kke::log::get(name())->warn("bag: could not load {}showcase_inventory.rml", root);
+    m_invPage->on("close", [this](const kke::ui::Args&) { openInventory(false); });
+    if (!m_invPage->load("ui/showcase_inventory.rml")) {
+        kke::log::get(name())->warn("bag: could not load ui/showcase_inventory.rml");
+        m_invPage.reset();
         return;
     }
-    m_invDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_invPage->show();
+}
+
+// The mouse button that went with a press on a cell or a slot (Page handlers don't know it): right equips or takes off, left takes or places.
+void ShowcaseModule::invMouseDown(kke::MouseButton button) {
+    if (m_invPressed.y < 0) return;
+    m_invX = m_invPressed.x;
+    m_invY = m_invPressed.y;
+    m_invPressed = glm::ivec2(0, -1);
+    if (button == kke::MouseButton::Right) invEquipToggle();
+    else if (button == kke::MouseButton::Left) invPress();
 }
 
 void ShowcaseModule::openInventory(bool open) {
@@ -216,7 +170,6 @@ void ShowcaseModule::openInventory(bool open) {
     m_invHeldDir = glm::ivec2(0);
     m_invRepeat = 0.0f;
     m_invDirty = true;
-    if (m_invModel) m_invModel.DirtyVariable("open");
 }
 
 const kke::InventoryItem* ShowcaseModule::invUnderCursor() const {
@@ -358,7 +311,7 @@ void ShowcaseModule::updateInventory(float dt) {
 // Everything the screen shows, from m_inv and the cursor.
 void ShowcaseModule::refreshInventory() {
     m_invDirty = false;
-    if (!m_invModel) return;
+    if (!m_invPage) return;
     const int cols = m_inv.columns(), rows = m_inv.rows();
     const kke::InventoryItem* moving = m_invMoving ? m_inv.find(m_invMoving) : nullptr;
     const kke::ItemDef* movingDef = moving ? m_items.find(moving->id) : nullptr;
@@ -443,7 +396,48 @@ void ShowcaseModule::refreshInventory() {
     const std::string keys = moving ? "{inv.pick} place   {inv.rotate} turn   {inv.equip} equip   {inv.drop} drop   {inv.close} put back"
                                     : "{inv.pick} take   {inv.equip} equip or take off   {inv.drop} drop   {inv.sort} sort   {inv.close} close";
     m_invKeys = input ? input->promptText(keys) : keys;
-    m_invModel.DirtyAllVariables();
+    namespace ui = kke::ui;
+    ui::Value cells = ui::Value::list(), tiles = ui::Value::list(), slots = ui::Value::list();
+    for (const InvCell& c : m_invCells) {
+        ui::Value v = ui::Value::object();
+        v["cursor"] = c.cursor;
+        v["ok"] = c.ok;
+        v["bad"] = c.bad;
+        cells.push(std::move(v));
+    }
+    for (const InvTile& tile : m_invTiles) {
+        ui::Value v = ui::Value::object();
+        v["style"] = tile.style;
+        v["label"] = tile.label;
+        v["count"] = tile.count;
+        v["moving"] = tile.moving;
+        tiles.push(std::move(v));
+    }
+    for (const InvSlot& slot : m_invSlots) {
+        ui::Value v = ui::Value::object();
+        v["name"] = slot.name;
+        v["item"] = slot.item;
+        v["style"] = slot.style;
+        v["cursor"] = slot.cursor;
+        v["fits"] = slot.fits;
+        slots.push(std::move(v));
+    }
+    m_invPage->set("open", m_invOpen);
+    m_invPage->set("cells", std::move(cells));
+    m_invPage->set("tiles", std::move(tiles));
+    m_invPage->set("slots", std::move(slots));
+    m_invPage->set("info_any", m_invInfo.any);
+    m_invPage->set("info_name", m_invInfo.name);
+    m_invPage->set("info_category", m_invInfo.category);
+    m_invPage->set("info_desc", m_invInfo.description);
+    m_invPage->set("info_weight", m_invInfo.weight);
+    m_invPage->set("info_size", m_invInfo.size);
+    m_invPage->set("info_equip", m_invInfo.equip);
+    m_invPage->set("weight", m_invWeight);
+    m_invPage->set("weight_bar", m_invWeightBar);
+    m_invPage->set("heavy", m_invHeavy);
+    m_invPage->set("note", m_invNote);
+    m_invPage->set("keys", m_invKeys);
 }
 
 } // namespace kke_showcase

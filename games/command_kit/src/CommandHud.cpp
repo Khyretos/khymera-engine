@@ -209,12 +209,6 @@ void CommandHud::update(const CommandInput::Frame& in, float dt) {
     }
 }
 
-bool CommandHud::overButtons(const glm::vec2& points) {
-    if (!m_page || !m_page->has("bar")) return false;
-    const kke::UiModule* ui = m_app.getModule<kke::UiModule>();
-    const glm::vec2 p = ui ? ui->toContext(points) : points * m_app.window().pixelsPerPoint();
-    const ui::Box b = m_page->box("bar");
-    return p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
-}
+bool CommandHud::overButtons(const glm::vec2& points) { return m_page && m_page->over("bar", points.x, points.y); }
 
 } // namespace command_kit

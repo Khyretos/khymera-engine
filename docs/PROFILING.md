@@ -173,7 +173,7 @@ and the numbers put side by side. The benchmark report
   and from a game with its own world (`RigidWorld::reportClothParts`);
   `KKE_CLOTH_TIMING=1` logs them every 60 updates.
   kke_demo gives its own parts (PF4, `KKE_SHOWCASE_PART` in
-  `games/showcase/Parts.h`): `Showcase: lava step`, `carry`, `vehicles
+  `games/showcase/src/Parts.h`): `Showcase: lava step`, `carry`, `vehicles
   step`, `fuses`, `floating bodies` (fixedUpdate) and `batch crates`,
   `batch props`, `batch items`, `batch range`, `batch vehicles`,
   `nature`, `dummies and effects`, `weather and mist`, `lava mesh`, `hud`, `menus and
