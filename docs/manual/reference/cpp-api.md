@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**457 headers, 9454 public declarations, 9453 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**458 headers, 9458 public declarations, 9457 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -333,7 +333,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Upscale.h` | ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests). | 3 | 3 |
 | `UserData.h` | The folder where this user's data for `name` lives (saves, settings): created if it is not there, with a trailing slash. | 1 | 1 |
 | `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 5 |
-| `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 5 | 5 |
+| `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 7 | 7 |
 | `VirtualPad.h` | A gamepad that isn't there: a program presses its buttons and moves its sticks. | 7 | 7 |
 | `VirtualTexture.h` | Virtual texturing (ENG-F09), after Sean Barrett's sparse virtual textures (the technique) and Wicked Engine's terrain virtual texture (MIT,… | 66 | 66 |
 | `VolumetricFog.h` | Volumetric fog (ENG-F03): the height fog (kke::Fog) lit for real, with the sun's shadow (light shafts) and the point lights (halos), in a g… | 5 | 5 |
@@ -458,6 +458,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `rhi/VulkanCommandList.h` | The command list on Vulkan (docs/plans/rhi.md): each call is the one vkCmd* it stands for, into the frame's command buffer. | 10 | 10 |
 | `rhi/VulkanDevice.h` | A Device buffer on Vulkan: a kke::Buffer (VMA) underneath. | 24 | 24 |
 | `rhi/VulkanPipelineState.h` | The RHI's pipeline state (kke/rhi/PipelineState.h, GraphicsPipeline.h) in Vulkan's words: what VulkanGpuDevice::createGraphicsPipeline fill… | 9 | 9 |
+| `rhi/VulkanViews.h` | Viewports.h's pixel layout in Vulkan's types, for the engine's own renderer (a game never needs it). | 2 | 2 |
 
 ## Dedicated server (kke/server/)
 
