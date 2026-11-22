@@ -29,6 +29,14 @@ class RunnerTest(unittest.TestCase):
     def test_dry_run_calls_nothing(self):
         self.assertEqual(r.run(Args(dry_run=True), chat_fn=None), 0)
 
+    def test_old_tool_output_is_trimmed_but_the_guide_is_kept(self):
+        msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "g" * 3000}]
+        msgs += [{"role": "tool", "content": "x" * 5000} for _ in range(8)]
+        self.assertTrue(r.trim(msgs, 16384))
+        self.assertEqual(len(msgs[1]["content"]), 3000)
+        self.assertLess(len(msgs[2]["content"]), 400)
+        self.assertEqual(len(msgs[-1]["content"]), 5000)
+
     def test_no_address_is_written_in_the_defaults(self):
         self.assertTrue(r.settings()["url"].startswith("http://localhost"))
 

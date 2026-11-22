@@ -13,6 +13,8 @@ Where the model is (nothing about the machine is written in the repository):
     KKE_LOCAL_MODEL_URL    base URL of the endpoint, for example http://HOST:11434/v1   (default http://localhost:11434/v1)
     KKE_LOCAL_MODEL        model name                                                    (default qwen3.5:9b-q8_0)
     KKE_LOCAL_MODEL_KEY    API key if the endpoint wants one                             (default none)
+    KKE_LOCAL_MODEL_CTX    context length to ask for (num_ctx), default 65536; 0 = send nothing and trim for 16384
+    KKE_LOCAL_MODEL_THREADS num_thread to ask for; unset = the server's default
     KKE_LOCAL_MODEL_CONFIG a JSON file with the same three as url / model / key (kept outside the repository)
 Python 3 standard library only.
 """
@@ -49,7 +51,22 @@ def settings():
         "url": os.environ.get("KKE_LOCAL_MODEL_URL") or cfg.get("url") or "http://localhost:11434/v1",
         "model": os.environ.get("KKE_LOCAL_MODEL") or cfg.get("model") or "qwen3.5:9b-q8_0",
         "key": os.environ.get("KKE_LOCAL_MODEL_KEY") or cfg.get("key") or "",
+        "ctx": int(os.environ.get("KKE_LOCAL_MODEL_CTX") or cfg.get("ctx") or 65536),
+        "threads": int(os.environ.get("KKE_LOCAL_MODEL_THREADS") or cfg.get("threads") or 0),
     }
+
+
+def trim(messages, ctx):
+    """Keeps the prompt inside the context: old tool results shrink to a stub, oldest first (about 3 characters a token,
+    a quarter of the window kept for the answer). The guide and task (message 1) are never cut."""
+    budget = int((ctx or 16384) * 3 * 0.75)
+    size = lambda: sum(len(str(m.get("content") or "")) + len(json.dumps(m.get("tool_calls") or [])) for m in messages)
+    for m in messages[2:-4]:
+        if size() <= budget:
+            break
+        if m.get("role") == "tool" and len(m["content"]) > 200:
+            m["content"] = m["content"][:150] + "\n... [old output cut to save context; run the command again if you need it]"
+    return size() <= budget
 
 
 def function_tools():
@@ -70,7 +87,16 @@ def run_tool(name, arguments):
 
 
 def chat(cfg, messages, tools, timeout):
-    body = json.dumps({"model": cfg["model"], "messages": messages, "tools": tools, "temperature": 0.2}).encode()
+    trim(messages, cfg["ctx"])
+    payload = {"model": cfg["model"], "messages": messages, "tools": tools, "temperature": 0.2}
+    options = {}
+    if cfg["ctx"]:
+        options["num_ctx"] = cfg["ctx"]
+    if cfg["threads"]:
+        options["num_thread"] = cfg["threads"]
+    if options:
+        payload["options"] = options
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(cfg["url"].rstrip("/") + "/chat/completions", data=body,
                                  headers={"Content-Type": "application/json"})
     if cfg["key"]:
@@ -112,7 +138,7 @@ def _run(args, chat_fn):
                 {"role": "user", "content": "THE GUIDE\n\n" + guide + "\n\nTHE TASK\n\n" + task}]
     tools = function_tools()
     if args.dry_run:
-        print(f"endpoint {cfg['url']}  model {cfg['model']}  tools {len(tools)}  step cap {args.max_steps}")
+        print(f"endpoint {cfg['url']}  model {cfg['model']}  num_ctx {cfg['ctx']}  tools {len(tools)}  step cap {args.max_steps}")
         print(f"first message: {len(messages[1]['content'])} characters; tools: " + ", ".join(t["function"]["name"] for t in tools))
         return 0
     name = args.task or "prompt"
