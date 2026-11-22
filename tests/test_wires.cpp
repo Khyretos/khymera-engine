@@ -118,3 +118,19 @@ TEST(Wires, SavedLoadedAndReadBackAsLua) {
     EXPECT_TRUE(none.fromJson(R"({"wires":[{"from":"a"}]})"));
     EXPECT_TRUE(none.empty()) << "half a wire is dropped";
 }
+
+TEST(Wires, OwnedWiresWorkLikeTheScenesAndGoWithTheirOwner) {
+    kke::WireBus bus;
+    int opened = 0;
+    kke::WireThing door;
+    door.name = "door";
+    bus.addThing(door, { { "open", [&](const std::string&) { ++opened; } } });
+    bus.addOwned("copy#1", { wire("copy#1", "onUse", "door", "open"), wire("copy#1", "onUse", "door", "open", 0.5f) });
+    EXPECT_EQ(bus.fire("copy#1", "onUse"), 2);
+    EXPECT_EQ(opened, 1) << "the delayed one waits";
+    bus.update(0.6f);
+    EXPECT_EQ(opened, 2);
+    bus.removeOwned("copy#1");
+    EXPECT_EQ(bus.fire("copy#1", "onUse"), 0);
+    EXPECT_EQ(bus.ownedCount(), 0u);
+}

@@ -2,7 +2,8 @@
 
 A **thing** has **outputs** it fires ("onPress", "onEnter") and **inputs** it answers to ("open", "enable").
 A **wire** says: *when this output fires, send that input*, optionally after a delay, optionally only once.
-The wires of a scene are data in the project folder (`wires.json`); the editor's **Wires** panel draws and edits them.
+The wires of a scene are data, saved **in the scene file** (`editor_placed.json`, with the placed models); an older project's
+`wires.json` still loads until the scene file has wires. The editor's **Wires** panel draws and edits them.
 The same wires run in the game and are the same as the Lua `wire.on` / `wire.send` calls (the panel's "Show Lua").
 
 ```json
@@ -21,6 +22,16 @@ wire.thing{name = "door", pos = Vec(0, 1, 4), inputs = {open = function() print(
 zone.add{name = "button", shape = "sphere", pos = Vec(0, 1, 0), radius = 1, who = "player"}
 ```
 and in `wires.json`: `button.onEnter -> door.open`. Walk into the button zone and the door opens.
+
+## Prefabs
+A prefab can carry its own wires, and every copy gets its own set. In `prefabs/<name>.prefab.json`:
+```json
+"wires": [ { "from": "switch", "output": "onUse", "to": "flame", "input": "toggle" } ]
+```
+`self` is the copy, any part's name is that part of the copy, any other name is a thing of the scene (a door elsewhere).
+A copy is called `<prefab>#<id>` (`prefab.thing(inst)` tells you) and each part `<prefab>#<id>.<part>`. Lights answer
+`on`, `off` and `toggle`; sounds and effects answer `on` and `off`. Edit the prefab file (or in the editor) and every copy
+follows: the wires are made again for each copy. A copy that goes takes its wires with it.
 
 ## Rules
 - Wires go away with the thing's script on unload; a wire to a missing thing waits (and the panel shows it red).

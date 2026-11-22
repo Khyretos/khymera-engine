@@ -75,6 +75,11 @@ public:
     int fire(const std::string& thing, const std::string& output, const std::string& arg = {});
     // Sends an input to a thing right now (no wire involved). False when nothing took it.
     bool send(const std::string& thing, const std::string& input, const std::string& arg = {}, const std::string& from = {}, const std::string& output = {});
+    // Wires that belong to something else (a prefab copy): they work like the scene's but are not in the set the editor
+    // edits or saves, and go with `owner` (removeOwned). Returns how many were added.
+    void addOwned(const std::string& owner, const std::vector<Wire>& wires);
+    void removeOwned(const std::string& owner);
+    size_t ownedCount() const { return m_owned.size(); }
     // Delivers what is due.
     void update(float dt);
 
@@ -88,9 +93,19 @@ private:
     struct Due {
         double at = 0.0;
         size_t wire = 0;
+        uint64_t owned = 0; // an owned wire's id (0: the scene's wire `wire`)
         std::string arg;
     };
+    struct Owned {
+        uint64_t id = 0;
+        std::string owner;
+        Wire wire;
+        bool spent = false;
+    };
     void deliver(size_t wire, const std::string& arg);
+    void deliverOwned(uint64_t id, const std::string& arg);
+    std::vector<Owned> m_owned;
+    uint64_t m_ownedNext = 1;
     WireSet m_wires;
     std::map<std::string, WireThing> m_things;
     std::map<std::string, std::map<std::string, Handler>> m_handlers;

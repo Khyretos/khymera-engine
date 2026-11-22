@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/Wires.h"
+
 #include <glm/glm.hpp>
 
 #include <cstddef>
@@ -88,6 +90,10 @@ struct EditorOverrides {
     // game's folder or the packs' folder when it is in one.
     std::map<std::string, std::string> textures;      // "level.lua#3" -> "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"
     std::map<std::string, std::string> assetTextures; // "POLYGON_Dungeon/SM_Env_Wall_01" -> the same
+    // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
+    // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
+    bool hasWires = false;
+    std::vector<Wire> wires;
 
     // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }

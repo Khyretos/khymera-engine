@@ -22,6 +22,7 @@ functions:
     - {name: outputs, type: table, optional: true, doc: "List of output names"}
     - {name: inputs, type: table, optional: true, doc: "Input name -> function(arg)"}
   returns: []
+  returns_vary: true
   errors: ["name is missing"]
   example: |
     wire.thing{name = "door", pos = Vec(0, 1, 2), inputs = {open = function() print("open") end}}

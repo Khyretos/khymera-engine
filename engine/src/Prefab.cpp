@@ -97,6 +97,13 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
             p.parts.push_back(std::move(part));
         }
     }
+    if (const auto w = j.find("wires"); w != j.end()) {
+        nlohmann::json holder;
+        holder["wires"] = *w;
+        WireSet set;
+        if (std::string why; !set.fromJson(holder.dump(), &why)) return fail("\"wires\": " + why);
+        p.wires = std::move(set.wires);
+    }
     out = std::move(p);
     return true;
 }
@@ -134,6 +141,11 @@ std::string toJson(const Prefab& prefab) {
         parts.push_back(std::move(pj));
     }
     j["parts"] = std::move(parts);
+    if (!prefab.wires.empty()) {
+        WireSet set;
+        set.wires = prefab.wires;
+        j["wires"] = nlohmann::ordered_json::parse(set.toJson())["wires"];
+    }
     return j.dump(2) + "\n";
 }
 

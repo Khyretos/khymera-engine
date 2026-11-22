@@ -168,6 +168,8 @@ public:
     void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
     const EditorOverrides& placedOverrides() const { return m_placed; }
+    // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).
+    void setSceneWires(const std::vector<Wire>& wires) { m_placed.hasWires = true; m_placed.wires = wires; }
     // Surfaces (task 158-7, ScriptSurfaces.cpp): another texture in place of a
     // model's albedo textures, for one copy (a script's or the editor's model,
     // by its saved key) or every copy of its asset; kept by Save in
@@ -503,6 +505,9 @@ private:
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);
     void dropPrefabParts(LivePrefab& live);
+    void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
+    void unregisterPrefabThings(LivePrefab& live);
+    static std::string prefabThingName(const std::string& prefabName, ModelModule::InstanceId instance);
     void updatePrefabs(float dt);
     void bindPrefabs(); // prefab.* (ScriptPrefabs.cpp)
     // Interactions (ScriptInteractions.cpp).

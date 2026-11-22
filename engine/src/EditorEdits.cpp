@@ -66,6 +66,8 @@ bool readVec(const nlohmann::json& j, const char* key, glm::vec3& out) {
 bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
     models.clear();
     lights.clear();
+    hasWires = false;
+    wires.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -117,6 +119,15 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (!g.get<std::string>().empty()) groups[key] = g.get<std::string>();
         }
     }
+    if (j.contains("wires")) {
+        WireSet set;
+        nlohmann::json holder;
+        holder["wires"] = j["wires"];
+        std::string why;
+        if (!set.fromJson(holder.dump(), &why)) return fail("\"wires\": " + why);
+        wires = std::move(set.wires);
+        hasWires = true;
+    }
     if (!j.contains("models")) return true;
     if (!j["models"].is_object()) return fail("\"models\" is not an object");
     for (const auto& [key, m] : j["models"].items()) {
@@ -152,6 +163,11 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!added.empty()) j["added"] = added;
     if (!textures.empty()) j["textures"] = textures;
     if (!assetTextures.empty()) j["assetTextures"] = assetTextures;
+    if (hasWires) {
+        WireSet set;
+        set.wires = wires;
+        j["wires"] = nlohmann::json::parse(set.toJson())["wires"];
+    }
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
     // Written next to it and moved over it: a crash mid-write leaves the old file whole.

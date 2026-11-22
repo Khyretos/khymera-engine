@@ -672,6 +672,9 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
+    add("view.level", "View", "Level", "", nf::CodLayout,
+        "The Level panel: build a blockout level in a top, front, side and 3D view with grid snapping, check it for leaks, import a TrenchBroom .map.",
+        [this] { showLevel(); });
     add("view.wires", "View", "Wires", "", nf::CodTypeHierarchy,
         "The Wires panel: join one thing's output to another's input (a button to a door), drawn as lines in the scene view; saved in wires.json.",
         [this] { showWires(); });

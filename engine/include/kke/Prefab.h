@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/Wires.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -60,6 +62,9 @@ struct Prefab {
     std::string model; // what models.load takes: "POLYGON_Dungeon/SM_Wep_Torch_01" or "models/lantern.glb"
     std::string about; // a line for people: what it is, what its parts are for
     std::vector<Part> parts;
+    // Wires inside the copy (docs/WIRES.md): "from" and "to" are part names or "self" (the copy); any other name is a
+    // thing of the scene (a door). Each copy gets its own: part things are called "<copy>.<part>".
+    std::vector<Wire> wires;
 
     int find(const std::string& partName) const; // -1: none
     std::string uniqueName(const std::string& base) const; // base, base2, base3... not used yet

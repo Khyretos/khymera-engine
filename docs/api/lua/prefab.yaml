@@ -19,6 +19,11 @@ functions:
   doc: The prefab name of a copy placed by prefab.spawn or from the editor.
   params: [{name: inst, type: InstanceId, doc: "The model"}]
   returns: [{name: name, type: string|nil, doc: "The prefab, or nil when it is not a copy"}]
+- name: thing
+  tip: "The name of a copy for wire.*; its parts are <name>.<part>."
+  doc: "A copy and each of its parts are things to wire (docs/WIRES.md). Lights, sounds and effects answer on and off (lights toggle too). The prefab file's own wires (self and part names) are made for each copy."
+  params: [{name: inst, type: InstanceId, doc: "The copy"}]
+  returns: [{name: name, type: string|nil, doc: "The thing name, or nil when it is not a copy"}]
 - name: parts
   tip: The parts of a prefab or of a copy - name and kind of each.
   doc: A list of {name, kind} tables in the file's order; kind is light, effect, sound, model, socket or origin.

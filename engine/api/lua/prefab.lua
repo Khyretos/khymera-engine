@@ -38,3 +38,8 @@ function prefab.point(inst, part) end
 ---@return string|nil why Why not (only with nil)
 function prefab.spawn(name, opts) end
 
+--- A copy and each of its parts are things to wire (docs/WIRES.md). Lights, sounds and effects answer on and off (lights toggle too). The prefab file's own wires (self and part names) are made for each copy.
+---@param inst InstanceId The copy
+---@return string|nil name The thing name, or nil when it is not a copy
+function prefab.thing(inst) end
+

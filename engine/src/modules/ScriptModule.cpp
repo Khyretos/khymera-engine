@@ -32,6 +32,7 @@
 #include "kke/ScriptClock.h"
 #include "kke/Hearing.h"
 #include "kke/ScriptBreakables.h"
+#include "kke/ScriptLevel.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVoxels.h"
 #include "kke/Terrain.h"
@@ -217,6 +218,10 @@ void ScriptModule::init(Application& app) {
         WireSet wires;
         if (std::string why; !wires.load(m_dir + "/wires.json", &why)) log::get(name())->warn("wires not used: {}", why);
         else if (!wires.empty()) log::get(name())->info("wires from {}/wires.json: {}", m_dir, wires.wires.size());
+        if (m_placed.hasWires) { // the scene file's wires are the game's
+            wires.wires = m_placed.wires;
+            log::get(name())->info("wires from the scene file: {}", wires.wires.size());
+        }
         m_wires.setWires(std::move(wires));
     }
     m_vm = std::make_unique<ScriptVM>();
@@ -342,6 +347,7 @@ void ScriptModule::init(Application& app) {
     m_timeline.bind(*m_vm);
     m_zones.bind(*m_vm);
     m_wires.bind(*m_vm, m_zones);
+    bindLevelLua(*m_vm, [this] { return gameFolder(); }); // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
     m_world.bind(*m_vm);
     m_world.setHlodHooks(
         [this](const std::string& file) -> uint32_t { // a far stand-in goes up where it was baked (its vertices are in world coordinates)

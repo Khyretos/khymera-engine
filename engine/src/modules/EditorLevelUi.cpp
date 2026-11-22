@@ -1,0 +1,592 @@
+// The editor's Level panel (task 78, docs/EDITOR.md "The Level panel", docs/LEVEL.md): a blockout level (kke/Level.h)
+// in four views (top, front, side and a 3D one), with grid snapping, shapes to place, a problems list that finds leaks
+// and missing things, .map import and save to <game>/levels/<name>.level.json.
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Level.h"
+#include "kke/Log.h"
+#include "kke/ScriptLevel.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <glm/glm.hpp>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+using namespace editor_windows;
+
+struct LevelViewState {
+    Level level;
+    std::string name = "blockout";
+    int tool = 0;            // 0 box, 1 wedge, 2 cylinder, 3 stairs, 4 player start, 5 light
+    glm::vec3 size{ 2.0f, 2.0f, 2.0f };
+    float baseY = 0.0f;      // where a brush placed in the top view stands
+    float depth = 0.0f;      // where a brush placed in the front or side view sits along the view
+    int sel = -1;            // the picked brush
+    int selEntity = -1;
+    bool dirty = false;
+    bool visible = false;
+    bool loaded = false;
+    int dragging = -1;       // a brush being moved by the mouse
+    struct Cam { glm::vec2 centre{ 0.0f }; float ppm = 24.0f; } cam[3];
+    std::vector<LevelProblem> problems;
+    bool problemsStale = true;
+    bool fit = true;         // zoom the views to the level on the next frame
+    char mapPath[256] = "";
+    std::string note;        // the last thing that happened (loaded, imported ...)
+    int focusFrames = 0;
+    std::vector<std::string> steps; // KKE_EDITOR_LEVEL_STEP: room, leak, fix, problems, save, import:<file>
+    size_t stepNext = 0;
+    int stepWait = 0;
+    bool stepsRead = false;
+};
+
+LevelViewState& EditorModule::levelView() const {
+    if (!m_levelView) m_levelView = std::make_shared<LevelViewState>();
+    return *m_levelView;
+}
+
+bool EditorModule::levelDirty() const { return m_levelView && m_levelView->dirty; }
+
+void EditorModule::showLevel() {
+    openView(Workspace::Scene);
+    m_showLevel = true;
+    levelView().focusFrames = 30;
+    focusWindow(kLevel);
+}
+
+namespace {
+
+std::string gameFolderOf(const EditorModule& e, Application* app) {
+    (void)e;
+    auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
+    return scripts ? scripts->gameFolder() : std::string(".");
+}
+
+const char* kTools[] = { "Box", "Wedge", "Cylinder", "Stairs", "Player start", "Light" };
+const char* kGrids[] = { "0.25 m", "0.5 m", "1 m", "2 m", "Off" };
+const float kGridSizes[] = { 0.25f, 0.5f, 1.0f, 2.0f, 0.0f };
+
+LevelBrush defaultBrush(const LevelViewState& v, const glm::vec3& at) {
+    LevelBrush b;
+    b.shape = LevelShape(std::min(v.tool, 3));
+    b.size = v.size;
+    b.position = at;
+    b.name = std::string(levelShapeName(b.shape)) + " " + std::to_string(v.level.brushes.size() + 1);
+    return b;
+}
+
+// The 8 corners of a brush.
+void corners(const LevelBrush& b, glm::vec3 out[8]) {
+    const float rad = b.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+    const glm::vec3 h = b.size * 0.5f;
+    for (int i = 0; i < 8; ++i) {
+        const glm::vec3 l((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, (i & 4) ? h.z : -h.z);
+        out[i] = b.position + glm::vec3(l.x * cs + l.z * sn, l.y, -l.x * sn + l.z * cs);
+    }
+}
+
+struct Canvas {
+    ImVec2 min, max;
+    int view = 0;                 // 0 top (x, z), 1 front (x, y), 2 side (z, y), 3 3D
+    glm::vec2 centre{ 0.0f };
+    float ppm = 24.0f;
+    ImVec2 toScreen(const glm::vec3& w) const {
+        const ImVec2 mid((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f);
+        glm::vec2 p;
+        switch (view) {
+        case 0: p = { w.x, w.z }; break;
+        case 1: p = { w.x, -w.y }; break;
+        case 2: p = { w.z, -w.y }; break;
+        default: p = { (w.x - w.z) * 0.866f, -w.y + (w.x + w.z) * 0.5f }; break;
+        }
+        return ImVec2(mid.x + (p.x - centre.x) * ppm, mid.y + (p.y - centre.y) * ppm);
+    }
+    // The two world coordinates a screen point means in an orthographic view (a = u axis value, b = v axis value).
+    glm::vec2 toWorld(ImVec2 s) const {
+        const ImVec2 mid((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f);
+        glm::vec2 p(centre.x + (s.x - mid.x) / ppm, centre.y + (s.y - mid.y) / ppm);
+        if (view != 0) p.y = -p.y;
+        return p;
+    }
+};
+
+} // namespace
+
+bool EditorModule::saveLevel(std::string* message) {
+    LevelViewState& v = levelView();
+    const std::string file = levelFile(gameFolderOf(*this, m_app), v.name);
+    std::string why;
+    const bool ok = v.level.save(file, &why);
+    const std::string msg = ok ? "Saved level " + v.name + " (" + std::to_string(v.level.brushes.size()) + " brushes) to " + file : "Level not saved: " + why;
+    if (ok) v.dirty = false;
+    v.note = msg;
+    log::get(name())->info("{}", msg);
+    if (message) *message = msg;
+    return ok;
+}
+
+// KKE_EDITOR_LEVEL_STEP=room,leak,fix,problems,save,import:<file>: one every 90 frames once the game's scripts are up.
+void EditorModule::levelStep(LevelViewState& v) {
+    if (!v.stepsRead) {
+        v.stepsRead = true;
+        if (const char* e = dev::env("KKE_EDITOR_LEVEL_STEP")) {
+            const std::string all = e;
+            for (size_t a = 0, b; a < all.size(); a = b + 1) {
+                b = all.find(',', a);
+                if (b == std::string::npos) b = all.size();
+                if (b > a) v.steps.push_back(all.substr(a, b - a));
+            }
+        }
+    }
+    if (v.stepNext >= v.steps.size() || m_openFrames < 3 || ++v.stepWait < 60) return;
+    v.stepWait = 0;
+    const std::string s = v.steps[v.stepNext++];
+    auto brush = [&](const char* n, glm::vec3 pos, glm::vec3 size) {
+        LevelBrush b;
+        b.name = n;
+        b.position = pos;
+        b.size = size;
+        v.level.brushes.push_back(b);
+    };
+    if (s == "room" || s == "leak") { // a closed room; "leak" leaves the roof off
+        v.level = Level();
+        brush("floor", { 0, -0.25f, 0 }, { 7, 0.5f, 7 });
+        brush("wall +x", { 3.25f, 1.5f, 0 }, { 0.5f, 4, 7 });
+        brush("wall -x", { -3.25f, 1.5f, 0 }, { 0.5f, 4, 7 });
+        brush("wall +z", { 0, 1.5f, 3.25f }, { 7, 4, 0.5f });
+        brush("wall -z", { 0, 1.5f, -3.25f }, { 7, 4, 0.5f });
+        if (s == "room") brush("roof", { 0, 3.75f, 0 }, { 7, 0.5f, 7 });
+        LevelEntity e;
+        e.classname = "info_player_start";
+        v.level.entities.push_back(e);
+        v.dirty = v.problemsStale = v.fit = true;
+    } else if (s == "fix") {
+        brush("roof", { 0, 3.75f, 0 }, { 7, 0.5f, 7 });
+        v.dirty = v.problemsStale = true;
+    } else if (s == "save") {
+        saveLevel();
+    } else if (s.rfind("import:", 0) == 0) {
+        importLevelMap(s.substr(7));
+    } else if (s != "problems") {
+        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, fix, problems, save, import:<file>)", s);
+    }
+}
+
+bool EditorModule::importLevelMap(const std::string& path) {
+    LevelViewState& v = levelView();
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        v.note = "Can't open " + path;
+        return false;
+    }
+    std::stringstream ss;
+    ss << f.rdbuf();
+    Level level;
+    std::string why;
+    std::vector<std::string> notes;
+    if (!importMap(ss.str(), level, &why, &notes)) {
+        v.note = "Not imported: " + why;
+        log::get(name())->warn("{}", v.note);
+        return false;
+    }
+    v.level = std::move(level);
+    v.sel = v.selEntity = -1;
+    v.dirty = v.problemsStale = v.fit = true;
+    v.note = "Imported " + std::to_string(v.level.brushes.size()) + " brushes and " + std::to_string(v.level.entities.size()) + " entities";
+    for (const std::string& n : notes) v.note += "; " + n;
+    log::get(name())->info("{}", v.note);
+    return true;
+}
+
+void EditorModule::levelPanel() {
+    LevelViewState& v = levelView();
+    if (v.focusFrames > 0 && m_showLevel) {
+        --v.focusFrames;
+        focusWindow(kLevel);
+    }
+    if (!m_showLevel) {
+        v.visible = false;
+        return;
+    }
+    if (!v.loaded) {
+        v.loaded = true;
+        const std::string file = levelFile(gameFolderOf(*this, m_app), v.name);
+        if (std::string why; std::ifstream(file).good() && !v.level.load(file, &why)) v.note = "Not loaded: " + why;
+        v.fit = true;
+    }
+    levelStep(v);
+    const std::string title = std::string(ui::utf8(nf::CodLayout).s) + "  Level" + kLevel;
+    v.visible = ImGui::Begin(title.c_str(), &m_showLevel);
+    if (!v.visible) {
+        ImGui::End();
+        return;
+    }
+    const float fs = ImGui::GetFontSize();
+    Level& level = v.level;
+    if (v.problemsStale) {
+        v.problems = levelProblems(level);
+        v.problemsStale = false;
+    }
+    // Every edit goes through here: the whole level before and after is one undo step (a level is small).
+    auto edit = [&](const char* label, auto&& change) {
+        const Level before = level;
+        change();
+        const Level after = level;
+        v.dirty = v.problemsStale = true;
+        m_undo.push({ label, [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; }, [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
+    };
+
+    // --- toolbar
+    ImGui::SetNextItemWidth(fs * 9.0f);
+    ImGui::Combo("##tool", &v.tool, kTools, 6);
+    ui::tip("What a click in a view places: a shape, the player start or a light.");
+    ImGui::SameLine();
+    int gridIx = 4;
+    for (int i = 0; i < 5; ++i)
+        if (std::abs(level.grid - kGridSizes[i]) < 1e-4f) gridIx = i;
+    ImGui::SetNextItemWidth(fs * 6.0f);
+    if (ImGui::Combo("Grid##level", &gridIx, kGrids, 5)) level.grid = kGridSizes[gridIx];
+    ui::tip("Placing and moving snap to this grid.");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(fs * 14.0f);
+    ImGui::DragFloat3("Size##new", &v.size.x, 0.25f, 0.25f, 200.0f, "%.2f");
+    ui::tip("The size of the next shape you place.");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(fs * 5.0f);
+    ImGui::DragFloat("Floor##new", &v.baseY, 0.25f, -100.0f, 100.0f, "%.2f");
+    ui::tip("In the top view a new shape stands on this height.");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(fs * 5.0f);
+    ImGui::DragFloat("Depth##new", &v.depth, 0.25f, -200.0f, 200.0f, "%.2f");
+    ui::tip("In the front and side views a new shape is put this far along the view.");
+
+    char nm[64];
+    std::snprintf(nm, sizeof nm, "%s", v.name.c_str());
+    ImGui::SetNextItemWidth(fs * 9.0f);
+    if (ImGui::InputText("Name##level", nm, sizeof nm)) v.name = nm;
+    ui::tip("The level's name: it is saved as <game>/levels/<name>.level.json.");
+    ImGui::SameLine();
+    if (ui::button(nf::CodNewFile, "New##level", "Starts an empty level (undo brings the old one back).")) {
+        edit("New level", [&] { level = Level(); });
+        v.sel = v.selEntity = -1;
+    }
+    ImGui::SameLine();
+    if (ui::button(nf::CodFolderOpened, "Open##level", "Loads <game>/levels/<name>.level.json.")) {
+        std::string why;
+        Level read;
+        if (read.load(levelFile(gameFolderOf(*this, m_app), v.name), &why)) {
+            edit("Open level", [&] { level = std::move(read); });
+            v.dirty = false;
+            v.sel = v.selEntity = -1;
+            v.note = "Opened " + v.name;
+            v.fit = true;
+        } else {
+            v.note = "Not opened: " + why;
+        }
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!v.dirty);
+    if (ui::button(nf::CodSave, "Save##level", "Writes the level to <game>/levels/<name>.level.json (Ctrl+S too).")) saveLevel();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ui::button(nf::CodLayout, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(fs * 16.0f);
+    ImGui::InputTextWithHint("##map", "a TrenchBroom .map file", v.mapPath, sizeof v.mapPath);
+    ImGui::SameLine();
+    if (ui::button(nf::CodCombine, "Import .map##level", "Replaces this level with a TrenchBroom map: each brush becomes the box that holds it.")) {
+        const Level before = level;
+        if (importLevelMap(v.mapPath)) {
+            const Level after = level;
+            m_undo.push({ "Import .map", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; }, [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
+        }
+    }
+    if (!v.note.empty()) {
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", v.note.c_str());
+    }
+
+    // --- the four views and the side panel
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const float sideW = std::max(fs * 22.0f, avail.x * 0.28f);
+    const float viewsW = avail.x - sideW - ImGui::GetStyle().ItemSpacing.x;
+    ImGui::BeginChild("##levelviews", ImVec2(viewsW, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const ImVec2 area = ImGui::GetContentRegionAvail();
+    const ImVec2 cell((area.x - 4.0f) * 0.5f, (area.y - 4.0f) * 0.5f);
+    static const char* kViewNames[4] = { "Top", "Front", "Side", "3D" };
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImU32 line = ui::colour(ui::Colour::Muted, 0.35f), solid = ui::colour(ui::Colour::Lilac), picked = ui::colour(ui::Colour::Orange), busy = ui::colour(ui::Colour::Bad);
+    // Problems that name a brush draw it red.
+    std::vector<char> bad(level.brushes.size(), 0);
+    for (const LevelProblem& p : v.problems)
+        if (p.kind == LevelProblem::Kind::Error && p.brush >= 0 && size_t(p.brush) < bad.size()) bad[size_t(p.brush)] = 1;
+    if (v.fit && !level.brushes.empty() && cell.x > 20.0f) {
+        v.fit = false;
+        glm::vec3 lo(1e9f), hi(-1e9f);
+        for (const LevelBrush& b : level.brushes) {
+            glm::vec3 k[8];
+            corners(b, k);
+            for (const glm::vec3& p : k) {
+                lo = glm::min(lo, p);
+                hi = glm::max(hi, p);
+            }
+        }
+        for (const LevelEntity& e : level.entities) {
+            lo = glm::min(lo, e.position);
+            hi = glm::max(hi, e.position);
+        }
+        const glm::vec3 mid = (lo + hi) * 0.5f, ext = glm::max(hi - lo, glm::vec3(1.0f));
+        const glm::vec2 us[3] = { { ext.x, ext.z }, { ext.x, ext.y }, { ext.z, ext.y } };
+        const glm::vec2 cs[3] = { { mid.x, mid.z }, { mid.x, -mid.y }, { mid.z, -mid.y } };
+        for (int i = 0; i < 3; ++i) {
+            v.cam[i].ppm = std::clamp(std::min(cell.x / us[i].x, cell.y / us[i].y) * 0.8f, 4.0f, 400.0f);
+            v.cam[i].centre = cs[i];
+        }
+    }
+    for (int vi = 0; vi < 4; ++vi) {
+        Canvas c;
+        c.view = vi;
+        c.min = ImVec2(origin.x + float(vi % 2) * (cell.x + 4.0f), origin.y + float(vi / 2) * (cell.y + 4.0f));
+        c.max = ImVec2(c.min.x + cell.x, c.min.y + cell.y);
+        if (vi < 3) {
+            c.centre = v.cam[vi].centre;
+            c.ppm = v.cam[vi].ppm;
+        } else {
+            c.centre = { 0.0f, 0.0f };
+            c.ppm = v.cam[0].ppm * 0.6f;
+            if (!level.brushes.empty()) { // the corner view looks at the middle of the level
+                glm::vec3 lo(1e9f), hi(-1e9f);
+                for (const LevelBrush& b : level.brushes) {
+                    lo = glm::min(lo, b.position - b.size * 0.5f);
+                    hi = glm::max(hi, b.position + b.size * 0.5f);
+                }
+                const glm::vec3 m = (lo + hi) * 0.5f;
+                c.centre = { (m.x - m.z) * 0.866f, -m.y + (m.x + m.z) * 0.5f };
+            }
+        }
+        ImGui::SetCursorScreenPos(c.min);
+        ImGui::PushID(vi);
+        ImGui::InvisibleButton("##canvas", ImVec2(cell.x, cell.y), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+        const bool hovered = ImGui::IsItemHovered();
+        ImGui::PopID();
+        dl->PushClipRect(c.min, c.max, true);
+        dl->AddRectFilled(c.min, c.max, ui::colour(ui::Colour::Night, 0.9f));
+        // grid lines of an orthographic view
+        if (vi < 3) {
+            const float g = level.grid > 0.0f ? level.grid : 1.0f;
+            const float step = g * c.ppm < 6.0f ? g * std::ceil(6.0f / (g * c.ppm)) : g;
+            const glm::vec2 lo = c.toWorld(c.min), hi = c.toWorld(c.max);
+            const float x0 = std::min(lo.x, hi.x), x1 = std::max(lo.x, hi.x), y0 = std::min(lo.y, hi.y), y1 = std::max(lo.y, hi.y);
+            for (float x = std::floor(x0 / step) * step; x <= x1; x += step) {
+                glm::vec3 a = vi == 2 ? glm::vec3(0, 0, x) : glm::vec3(x, 0, 0);
+                const ImVec2 sa = vi == 0 ? c.toScreen({ x, 0, y0 }) : c.toScreen(vi == 1 ? glm::vec3(x, y0, 0) : glm::vec3(0, y0, x));
+                (void)a;
+                const ImVec2 sb = vi == 0 ? c.toScreen({ x, 0, y1 }) : c.toScreen(vi == 1 ? glm::vec3(x, y1, 0) : glm::vec3(0, y1, x));
+                dl->AddLine(sa, sb, std::abs(x) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);
+            }
+            for (float y = std::floor(y0 / step) * step; y <= y1; y += step) {
+                const ImVec2 sa = vi == 0 ? c.toScreen({ x0, 0, y }) : c.toScreen(vi == 1 ? glm::vec3(x0, y, 0) : glm::vec3(0, y, x0));
+                const ImVec2 sb = vi == 0 ? c.toScreen({ x1, 0, y }) : c.toScreen(vi == 1 ? glm::vec3(x1, y, 0) : glm::vec3(0, y, x1));
+                dl->AddLine(sa, sb, std::abs(y) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);
+            }
+        }
+        // brushes: their 12 edges (a round post in the top view is a circle)
+        for (size_t i = 0; i < level.brushes.size(); ++i) {
+            const LevelBrush& b = level.brushes[i];
+            const ImU32 col = bad[i] ? busy : int(i) == v.sel ? picked : solid;
+            const float w = int(i) == v.sel ? 2.5f : 1.5f;
+            if (vi == 0 && b.shape == LevelShape::Cylinder) {
+                const ImVec2 ctr = c.toScreen(b.position);
+                dl->AddEllipse(ctr, ImVec2(b.size.x * 0.5f * c.ppm, b.size.z * 0.5f * c.ppm), col, 0.0f, 32, w);
+                continue;
+            }
+            glm::vec3 k[8];
+            corners(b, k);
+            for (int a = 0; a < 8; ++a)
+                for (int bit : { 1, 2, 4 })
+                    if (!(a & bit)) dl->AddLine(c.toScreen(k[a]), c.toScreen(k[a | bit]), col, w);
+        }
+        for (size_t i = 0; i < level.entities.size(); ++i) {
+            const LevelEntity& e = level.entities[i];
+            const ImVec2 p = c.toScreen(e.position);
+            const ImU32 col = int(i) == v.selEntity ? picked : ui::colour(ui::Colour::Good);
+            dl->AddCircleFilled(p, 5.0f, col);
+            dl->AddText(ImVec2(p.x + 7.0f, p.y - 8.0f), col, e.classname == "info_player_start" ? "start" : e.classname.c_str());
+        }
+        dl->AddText(ImVec2(c.min.x + 6.0f, c.min.y + 4.0f), ui::colour(ui::Colour::Mist), kViewNames[vi]);
+        dl->PopClipRect();
+        dl->AddRect(c.min, c.max, ui::colour(ui::Colour::Slate), 0.0f, 1.0f);
+        if (vi == 3 || !hovered) continue;
+        // --- mouse in an orthographic view
+        ImGuiIO& io = ImGui::GetIO();
+        LevelViewState::Cam& cam = v.cam[vi];
+        if (io.MouseWheel != 0.0f) cam.ppm = std::clamp(cam.ppm * std::pow(1.15f, io.MouseWheel), 4.0f, 400.0f);
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
+            cam.centre -= glm::vec2(io.MouseDelta.x, io.MouseDelta.y) / cam.ppm;
+        }
+        const glm::vec2 w = c.toWorld(io.MousePos);
+        auto worldAt = [&](float third) { // the point in the world the mouse means, with `third` along the view
+            return vi == 0 ? glm::vec3(w.x, third, w.y) : vi == 1 ? glm::vec3(w.x, w.y, third) : glm::vec3(third, w.y, w.x);
+        };
+        auto hit = [&]() {
+            for (int i = int(level.brushes.size()) - 1; i >= 0; --i) {
+                const LevelBrush& b = level.brushes[size_t(i)];
+                const glm::vec3 p = vi == 0 ? glm::vec3(w.x, b.position.y, w.y) : vi == 1 ? glm::vec3(w.x, w.y, b.position.z) : glm::vec3(b.position.x, w.y, w.x);
+                LevelBrush box = b;
+                box.shape = LevelShape::Box;
+                if (brushContains(box, p)) return i;
+            }
+            return -1;
+        };
+        auto hitEntity = [&]() {
+            for (int i = int(level.entities.size()) - 1; i >= 0; --i) {
+                const ImVec2 p = c.toScreen(level.entities[size_t(i)].position);
+                if (std::abs(p.x - io.MousePos.x) < 8.0f && std::abs(p.y - io.MousePos.y) < 8.0f) return i;
+            }
+            return -1;
+        };
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            const int e = hitEntity(), b = e < 0 ? hit() : -1;
+            if (e >= 0 || b >= 0) {
+                v.selEntity = e;
+                v.sel = b;
+                v.dragging = b;
+            } else if (v.tool >= 4) { // an entity
+                edit("Place entity", [&] {
+                    LevelEntity ent;
+                    ent.classname = v.tool == 4 ? "info_player_start" : "light";
+                    glm::vec3 at = worldAt(vi == 0 ? v.baseY + 0.0f : v.depth);
+                    if (vi == 0) at.y = v.baseY;
+                    ent.position = snapToGrid(at, level.grid);
+                    level.entities.push_back(ent);
+                    v.selEntity = int(level.entities.size()) - 1;
+                    v.sel = -1;
+                });
+            } else {
+                edit("Place brush", [&] {
+                    glm::vec3 at = worldAt(vi == 0 ? 0.0f : v.depth);
+                    at = snapToGrid(at, level.grid);
+                    if (vi == 0) at.y = v.baseY + v.size.y * 0.5f;
+                    level.brushes.push_back(defaultBrush(v, at));
+                    v.sel = int(level.brushes.size()) - 1;
+                    v.selEntity = -1;
+                });
+            }
+        }
+        if (v.dragging >= 0 && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
+            LevelBrush& b = level.brushes[size_t(v.dragging)];
+            glm::vec3 np = b.position;
+            const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
+            if (vi == 0) { np.x = g.x; np.z = g.z; }
+            else if (vi == 1) { np.x = g.x; np.y = g.y; }
+            else { np.z = g.z; np.y = g.y; }
+            if (np != b.position) {
+                b.position = np;
+                v.dirty = v.problemsStale = true;
+            }
+        }
+        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) v.dragging = -1;
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            const int e = hitEntity(), b = e < 0 ? hit() : -1;
+            if (b >= 0) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + b); v.sel = -1; });
+            else if (e >= 0) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + e); v.selEntity = -1; });
+        }
+    }
+    ImGui::EndChild();
+    ImGui::SameLine();
+
+    // --- the side: the picked brush, then the problems
+    ImGui::BeginChild("##levelside", ImVec2(0.0f, 0.0f));
+    if (v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
+        LevelBrush b = level.brushes[size_t(v.sel)];
+        bool changed = false;
+        ui::heading(nf::CodLayout, b.name.empty() ? "brush" : b.name.c_str());
+        char text[96];
+        std::snprintf(text, sizeof text, "%s", b.name.c_str());
+        if (ImGui::InputText("Name##b", text, sizeof text)) {
+            b.name = text;
+            changed = true;
+        }
+        int shape = int(b.shape);
+        if (ImGui::Combo("Shape##b", &shape, "box\0wedge\0cylinder\0stairs\0")) {
+            b.shape = LevelShape(shape);
+            changed = true;
+        }
+        changed |= ImGui::DragFloat3("Position##b", &b.position.x, 0.05f);
+        changed |= ImGui::DragFloat3("Size##b", &b.size.x, 0.05f, 0.0f, 500.0f);
+        changed |= ImGui::DragFloat("Turn##b", &b.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+        std::snprintf(text, sizeof text, "%s", b.material.c_str());
+        if (ImGui::InputTextWithHint("Material##b", "steel, brick ...", text, sizeof text)) {
+            b.material = text;
+            changed = true;
+        }
+        if (changed) {
+            const size_t ix = size_t(v.sel);
+            edit("Edit brush", [&] { level.brushes[ix] = b; });
+        }
+        if (ui::button(nf::CodCopy, "Duplicate##b", "A copy one grid step along.")) {
+            LevelBrush d = b;
+            d.position.x += level.grid > 0.0f ? level.grid * 2.0f : 1.0f;
+            d.name = b.name + " copy";
+            edit("Duplicate brush", [&] { level.brushes.push_back(d); v.sel = int(level.brushes.size()) - 1; });
+        }
+        ImGui::SameLine();
+        if (ui::button(nf::CodTrash, "Delete##b", "Takes this brush away (right-click on a brush in a view does too).")) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + v.sel); v.sel = -1; });
+    } else if (v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
+        LevelEntity e = level.entities[size_t(v.selEntity)];
+        ui::heading(nf::CodSymbolMisc, e.classname.c_str());
+        bool changed = ImGui::DragFloat3("Position##e", &e.position.x, 0.05f);
+        changed |= ImGui::DragFloat("Turn##e", &e.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+        if (changed) {
+            const size_t ix = size_t(v.selEntity);
+            edit("Edit entity", [&] { level.entities[ix] = e; });
+        }
+        if (ui::button(nf::CodTrash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
+    } else {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, right-click to delete. Mouse wheel zooms, middle drag pans.");
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::SeparatorText("Problems");
+    int errors = 0, warnings = 0;
+    for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
+    if (v.problems.empty()) ImGui::TextColored(ImColor(ui::colour(ui::Colour::Good)), "None: the level is closed and has a player start.");
+    else ImGui::TextDisabled("%d error(s), %d warning(s)", errors, warnings);
+    for (size_t i = 0; i < v.problems.size(); ++i) {
+        const LevelProblem& p = v.problems[i];
+        const ui::Colour col = p.kind == LevelProblem::Kind::Error ? ui::Colour::Bad : p.kind == LevelProblem::Kind::Warning ? ui::Colour::Warn : ui::Colour::Info;
+        ImGui::PushID(int(i));
+        ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(col));
+        ImGui::PushTextWrapPos(0.0f);
+        const bool go = ImGui::Selectable((std::string(ui::utf8(p.kind == LevelProblem::Kind::Error ? nf::CodError : p.kind == LevelProblem::Kind::Warning ? nf::CodWarning : nf::CodInfo).s) + " " + p.text + "##p").c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor();
+        if (go) {
+            v.sel = p.brush;
+            v.selEntity = p.brush < 0 ? p.entity : -1;
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+    ImGui::End();
+}
+
+} // namespace kke

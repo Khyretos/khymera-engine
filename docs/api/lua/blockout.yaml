@@ -1,0 +1,36 @@
+table: blockout
+module: ScriptModule
+tip: Blockout levels - read a level file, list what is wrong with it, import a TrenchBroom .map.
+doc: |
+  Blockout levels (kke/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the
+  player start, saved by the editor's Level panel as <game>/levels/<name>.level.json. A script reads one and builds it with
+  physics.box (docs/cookbook/recipes/level_play.lua); a TrenchBroom .map becomes a level with blockout.importMap.
+page: docs/LEVEL.md
+functions:
+- name: read
+  tip: Reads a level file into a table of brushes and entities.
+  doc: "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material}; entities a list of {class, pos, yaw, props}."
+  params: [{name: name, type: string, doc: "The level's name or path"}]
+  returns: [{name: level, type: table, doc: "grid, brushes and entities"}]
+  errors: ["the file is missing or not a level"]
+  example: |
+    local lv = blockout.read("arena")
+    for _, b in ipairs(lv.brushes) do physics.box{pos = b.pos, size = b.size, static = true} end
+- name: problems
+  tip: What is wrong with a level - leaks, a missing player start, empty or duplicate brushes.
+  doc: Checks a level and lists each problem with its kind (error, warning or info), the words, and the brush it is about when there is one. A leak means the space around the player start is open to the outside.
+  params: [{name: name, type: string, doc: "The level's name or path"}]
+  returns: [{name: problems, type: table, doc: "A list of {kind, text, brush}"}]
+  errors: ["the file is missing or not a level"]
+- name: importMap
+  tip: Turns a TrenchBroom .map into a level file; returns brush and entity counts and notes.
+  doc: Each brush becomes the box that holds it (a slope is kept as its bounding box and the notes say so); Quake units are scaled (1/32 m by default) and turned from Z up to Y up. Writes the level file and returns how many brushes and entities it made.
+  params:
+  - {name: map, type: string, doc: "The .map file, from the game's folder"}
+  - {name: name, type: string, doc: "The level to write"}
+  - {name: scale, type: number, optional: true, default: "0.03125", doc: "Metres per map unit"}
+  returns:
+  - {name: brushes, type: integer, doc: "How many brushes"}
+  - {name: entities, type: integer, doc: "How many entities"}
+  - {name: notes, type: table, doc: "What was approximated or left out"}
+  errors: ["the map can't be opened or is not a map"]

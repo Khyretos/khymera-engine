@@ -1,0 +1,131 @@
+#include "kke/ScriptLevel.h"
+
+#include "kke/Level.h"
+#include "kke/LuaAux.h"
+#include "kke/ScriptVM.h"
+
+#include <lua.h>
+#include <lauxlib.h>
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace kke {
+
+std::string levelFile(const std::string& gameFolder, const std::string& n) {
+    namespace fs = std::filesystem;
+    if (n.find('/') == std::string::npos && n.find('.') == std::string::npos) return (fs::path(gameFolder) / "levels" / (n + ".level.json")).string();
+    const fs::path p(n);
+    return p.is_absolute() ? n : (fs::path(gameFolder) / p).string();
+}
+
+namespace {
+
+void pushVec(lua_State* L, const glm::vec3& v, const char* key) {
+    lua_getglobal(L, "Vec");
+    lua_pushnumber(L, double(v.x));
+    lua_pushnumber(L, double(v.y));
+    lua_pushnumber(L, double(v.z));
+    lua_call(L, 3, 1);
+    lua_setfield(L, -2, key);
+}
+
+} // namespace
+
+void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder) {
+    // blockout.read(name) -> { grid, brushes = { {name, shape, pos, size, yaw, material} }, entities = { {class, pos, yaw, props} } }
+    vm.registerFunction("blockout", "read", [gameFolder](lua_State* L) {
+        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+        Level level;
+        std::string why;
+        if (!level.load(file, &why)) kke::luaError(L, "blockout.read: %s", why.c_str());
+        lua_createtable(L, 0, 3);
+        lua_pushnumber(L, double(level.grid));
+        lua_setfield(L, -2, "grid");
+        lua_createtable(L, int(level.brushes.size()), 0);
+        for (size_t i = 0; i < level.brushes.size(); ++i) {
+            const LevelBrush& b = level.brushes[i];
+            lua_createtable(L, 0, 6);
+            lua_pushstring(L, b.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, levelShapeName(b.shape));
+            lua_setfield(L, -2, "shape");
+            pushVec(L, b.position, "pos");
+            pushVec(L, b.size, "size");
+            lua_pushnumber(L, double(b.yaw));
+            lua_setfield(L, -2, "yaw");
+            lua_pushstring(L, b.material.c_str());
+            lua_setfield(L, -2, "material");
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        lua_setfield(L, -2, "brushes");
+        lua_createtable(L, int(level.entities.size()), 0);
+        for (size_t i = 0; i < level.entities.size(); ++i) {
+            const LevelEntity& e = level.entities[i];
+            lua_createtable(L, 0, 4);
+            lua_pushstring(L, e.classname.c_str());
+            lua_setfield(L, -2, "class");
+            pushVec(L, e.position, "pos");
+            lua_pushnumber(L, double(e.yaw));
+            lua_setfield(L, -2, "yaw");
+            lua_createtable(L, 0, int(e.props.size()));
+            for (const auto& [k, v] : e.props) {
+                lua_pushstring(L, v.c_str());
+                lua_setfield(L, -2, k.c_str());
+            }
+            lua_setfield(L, -2, "props");
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        lua_setfield(L, -2, "entities");
+        return 1;
+    });
+    // blockout.problems(name) -> { {kind = "error"|"warning"|"info", text, brush}, ... }
+    vm.registerFunction("blockout", "problems", [gameFolder](lua_State* L) {
+        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+        Level level;
+        std::string why;
+        if (!level.load(file, &why)) kke::luaError(L, "blockout.problems: %s", why.c_str());
+        const auto problems = levelProblems(level);
+        lua_createtable(L, int(problems.size()), 0);
+        for (size_t i = 0; i < problems.size(); ++i) {
+            lua_createtable(L, 0, 3);
+            const char* kind = problems[i].kind == LevelProblem::Kind::Error ? "error" : problems[i].kind == LevelProblem::Kind::Warning ? "warning" : "info";
+            lua_pushstring(L, kind);
+            lua_setfield(L, -2, "kind");
+            lua_pushstring(L, problems[i].text.c_str());
+            lua_setfield(L, -2, "text");
+            if (problems[i].brush >= 0) {
+                lua_pushinteger(L, problems[i].brush + 1);
+                lua_setfield(L, -2, "brush");
+            }
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
+    // level.importMap(mapFile, name [, scale]) -> brushes, entities, notes: writes <game>/levels/<name>.level.json
+    vm.registerFunction("blockout", "importMap", [gameFolder](lua_State* L) {
+        const std::string in = levelFile(gameFolder(), luaL_checkstring(L, 1));
+        const std::string out = levelFile(gameFolder(), luaL_checkstring(L, 2));
+        const float scale = float(luaL_optnumber(L, 3, 1.0 / 32.0));
+        std::ifstream f(in, std::ios::binary);
+        if (!f) kke::luaError(L, "blockout.importMap: can't open %s", in.c_str());
+        std::stringstream ss;
+        ss << f.rdbuf();
+        Level level;
+        std::string why;
+        std::vector<std::string> notes;
+        if (!importMap(ss.str(), level, &why, &notes, scale)) kke::luaError(L, "blockout.importMap: %s", why.c_str());
+        if (!level.save(out, &why)) kke::luaError(L, "blockout.importMap: %s", why.c_str());
+        lua_pushinteger(L, lua_Integer(level.brushes.size()));
+        lua_pushinteger(L, lua_Integer(level.entities.size()));
+        lua_createtable(L, int(notes.size()), 0);
+        for (size_t i = 0; i < notes.size(); ++i) {
+            lua_pushstring(L, notes[i].c_str());
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 3;
+    });
+}
+
+} // namespace kke
