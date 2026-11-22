@@ -478,6 +478,7 @@ private:
     bool m_assist = true;
     int m_length = 0;               // the menu's Length row
     int m_teams = 0;                // the menu's Teams row
+    std::string m_shot;             // KKE_TENNIS_SHOT=out: call "Out" two seconds into the first serve (screenshot of the umpire's call)
     bool m_autoplay = false;        // KKE_TENNIS_AUTOPLAY: this screen's players have CPU brains (tests)
 
     // The sport center.

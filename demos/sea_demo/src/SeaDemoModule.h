@@ -250,6 +250,7 @@ private:
     std::vector<Captain> m_captains;
     kke::LobbyModule* m_lobby = nullptr;
     bool m_started = false;        // past the lobby
+    bool m_shotFired = false;      // KKE_SEA_SHOT=broadside has fired
     float m_lookSpeed = 1.0f;
     bool m_invertY = false;
 

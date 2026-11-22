@@ -73,6 +73,7 @@ KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/tennis     # ...and join it fro
 | `KKE_TENNIS_EMPTY=1` | the sport center's free courts stay empty (no CPU matches) |
 | `KKE_TENNIS_WAIT=<n>` | hosting: start the match by itself once `n` people have joined (tests) |
 | `KKE_TENNIS_AUTOPLAY=1` | the players at this screen are played by the CPU (tests: two copies that play each other online; in the sport center, walk to a free gate and play the CPU) |
+| `KKE_TENNIS_SHOT=out` | screenshots: two seconds into the first serve the umpire calls "Out" (leave out for the serve hint, which shows while a human serves) |
 | `KKE_TENNIS_BALLTEST=1` | no match: seven scripted shots (a drop, a groundstroke, into the net, a serve, both fences, the roof), every contact logged with how far the FEMFX body is from the flight |
 | `KKE_TENNIS_SWINGLOG=1` | a log line for every hit: the stroke, the timing error and word, the spacing, the quality, the power, the stamina |
 | `KKE_TENNIS_STRINGTEST=1` | one string bed on its own hit by a 30 m/s ball every 2 s, and every racket's pocket, logged in mm |

@@ -98,6 +98,7 @@ void TennisModule::init(kke::Application& app) {
     if (const char* pose = kke::dev::env("KKE_TENNIS_POSE")) m_poseTest = pose;
     m_stringTest = kke::dev::env("KKE_TENNIS_STRINGTEST") != nullptr;
     m_autoplay = envOn("KKE_TENNIS_AUTOPLAY");
+    if (const char* shot = kke::dev::env("KKE_TENNIS_SHOT")) m_shot = shot;
     if (envOn("KKE_TENNIS_CENTER")) m_where = 1;
     m_crowd = static_cast<int>(envFloat("KKE_TENNIS_CROWD", static_cast<float>(m_crowd)));
 
@@ -556,6 +557,14 @@ void TennisModule::update(const kke::UpdateContext& ctx) {
         for (int i = 0; i < m_input->players(); ++i)
             for (const char* id : { "tennis.topspin", "tennis.flat", "tennis.slice", "tennis.lob" })
                 if (m_input->map(i).pressed(id)) endReplay(*m);
+    }
+    if (m_shot == "out") {
+        for (auto& m : m_matches)
+            if (m->phase == Match::Phase::Serve && m->phaseTime > 2.0f) {
+                resolve(*m, m->rally.pointTo(1 - m->rally.servingTeam(), "Out"));
+                m_shot.clear();
+                break;
+            }
     }
     kke::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());

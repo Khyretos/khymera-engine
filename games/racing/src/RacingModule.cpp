@@ -31,6 +31,7 @@
 
 
 #include <algorithm>
+#include <cstring>
 #include <cmath>
 #include <cstdlib>
 #include <typeindex>
@@ -305,8 +306,24 @@ void RacingModule::onInput(const kke::InputEvent& e) {
     }
 }
 
+// KKE_RACE_SHOT=howto|results: puts the race in the state a screenshot needs (see RacingModule.h).
+void RacingModule::shotHook(float dt) {
+    static const char* shot = kke::dev::env("KKE_RACE_SHOT");
+    if (!shot || !*shot) return;
+    m_shotClock += dt;
+    if (m_shotDone || m_phase == Phase::Lobby) return;
+    if (std::strcmp(shot, "howto") == 0) {
+        showHowTo(true);
+        m_shotDone = true;
+    } else if (std::strcmp(shot, "results") == 0 && m_phase == Phase::Racing && m_raceClock > 2.0f) {
+        for (Car& c : m_cars) finishCar(c); // everyone crosses the line: the results panel
+        m_shotDone = true;
+    }
+}
+
 void RacingModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
+    shotHook(dt);
     kke::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
     // Presses the physics tick acts on (it may run 0 or 2 times this frame).

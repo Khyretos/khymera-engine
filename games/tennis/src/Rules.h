@@ -99,6 +99,8 @@ public:
     void onNet();
     // The ball hit the fence or the roof (anything not the court).
     Result onOut();
+    // The point goes to a team with a call (the umpire's word); tests use it to show a call (KKE_TENNIS_SHOT=out).
+    Result pointTo(int team, const char* call);
 
     bool serving() const { return m_phase == Phase::Serve || m_phase == Phase::ServeFlight; }
     bool live() const { return m_phase != Phase::Over; }
@@ -111,7 +113,6 @@ public:
 
 private:
     enum class Phase : uint8_t { Serve, ServeFlight, Rally, Over };
-    Result pointTo(int team, const char* call);
     Result fault(const char* call);
     int sideOfTeam(int team) const { return team == m_server ? m_serverSide : -m_serverSide; }
 

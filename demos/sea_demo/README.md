@@ -35,6 +35,7 @@ Developer switches (ignored in shipping builds):
 | Variable | Effect |
 |---|---|
 | `KKE_SEA_START=1` | Sail at once with the start menu's saved choices (headless checks) |
+| `KKE_SEA_SHOT=broadside` | Screenshots: the local ship fires one broadside three seconds after sailing (use with `KKE_SEA_START=1`) |
 | `KKE_SEA_MODE=0/1/2` | Battle, target practice or free sail |
 | `KKE_SEA_ENEMIES=n` | n enemy ships (0-6) |
 | `KKE_SEA_SHIP=0-4` | Player 1's ship: rowing boat, longboat, schooner, brig, man-o'-war |
