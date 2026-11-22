@@ -64,9 +64,14 @@ assets/sounds/
 .clangd
 
 # Copies of packs a project uses, made by tools/project/gather_assets.py: visible locally, never committed (the sources are downloaded or licensed separately).
-games/*/assets/**/*.fbx
-games/*/assets/**/*.glb
-games/*/assets/**/*.gltf
+games/*/assets/**
+demos/*/assets/**
+!games/*/assets/
+!demos/*/assets/
+!games/*/assets/README.md
+!demos/*/assets/README.md
+!games/*/assets/MANIFEST.md
+!demos/*/assets/MANIFEST.md
 # ./kke refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
 /games/*/references/
 /demos/*/references/
