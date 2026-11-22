@@ -191,15 +191,15 @@ void SandboxModule::init(kke::Application& app) {
     // round-trip check in tests/sandbox_roundtrip.sh).
     if (const char* save = std::getenv("KKE_SANDBOX_SAVE")) saveLayout(save);
     openLookFromEnv();
-    if (auto* ui = app.getModule<kke::UiModule>(); ui && ui->context()) {
-        m_palette.attach(ui->context(), *ui);
+    if (auto* ui = app.getModule<kke::UiModule>(); ui && ui->running()) {
+        m_palette.attach(*ui);
         m_palette.onPress = [this](const std::string& id) {
             // Walking with the mouse turning the view, a click is the tool,
             // not the picture the hidden pointer happens to be over.
             if (m_view == View::Walk && m_captured) return;
             palettePressed(id);
         };
-        for (FormPanel* p : { &m_assetsPanel, &m_toolsPanel, &m_modePanel }) p->attach(ui->context(), *ui);
+        for (FormPanel* p : { &m_assetsPanel, &m_toolsPanel, &m_modePanel }) p->attach(*ui);
     } else {
         kke::log::get(name())->warn("no RmlUi context: Play mode has no palette");
     }

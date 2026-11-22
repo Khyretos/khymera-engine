@@ -26,12 +26,6 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Box.h>
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/ElementText.h>
-#include <RmlUi/Core/Property.h>
 #include <imgui.h>
 
 #include <algorithm>
@@ -53,7 +47,7 @@ namespace kke {
 namespace nf = ui::icons::nf;
 
 struct UiTabState {
-    Rml::Element* picked = nullptr;
+    ui::Element picked = nullptr;
     bool reveal = false;  // open the tree down to the pick (picked in the frame)
     int preset = 1;       // kPresets
     bool boxes = true;    // outline every visible element
@@ -75,14 +69,14 @@ struct UiTabState {
     glm::vec4 dragStart{0.0f}; // left, top, width, height in dp
     std::string dragOld[4];    // the local values before (undo)
     // The right column's fields, for the element they were filled from.
-    Rml::Element* fieldsFor = nullptr;
+    ui::Element fieldsFor = nullptr;
     std::map<std::string, std::string> fields;
     std::string text;
     // The source view.
     std::string sourceFile;
     std::vector<std::string> sourceLines;
     int sourceLine = 0;
-    Rml::Element* sourceFor = nullptr;
+    ui::Element sourceFor = nullptr;
     bool sourceScroll = false;
     int nextId = 1;
     std::string note;
@@ -122,9 +116,9 @@ constexpr ProfileChoice kProfiles[] = {
 };
 
 // The page's data model: the data-model attribute on the element or one it is inside ("" when none).
-std::string modelOf(Rml::Element* e) {
-    for (; e; e = e->GetParentNode())
-        if (const Rml::Variant* v = e->GetAttribute("data-model")) return v->Get<Rml::String>();
+std::string modelOf(ui::Element e) {
+    for (; e; e = e.parent())
+        if (e.hasAttribute("data-model")) return e.attribute("data-model");
     return {};
 }
 
@@ -197,37 +191,37 @@ bool containerTag(const std::string& tag) {
     return tag != "img" && tag != "progress" && tag != "input" && tag != "textarea" && tag != "select" && tag != "br" && tag != "#text";
 }
 
-bool alive(Rml::Element* root, const Rml::Element* e) {
+bool alive(ui::Element root, const ui::Element e) {
     if (root == e) return true;
-    for (int i = 0; i < root->GetNumChildren(); ++i)
-        if (alive(root->GetChild(i), e)) return true;
+    for (size_t i = 0; i < root.childCount(); ++i)
+        if (alive(root.child(i), e)) return true;
     return false;
 }
 
-bool alive(Rml::Context* ctx, const Rml::Element* e) {
-    if (!ctx || !e) return false;
-    for (int d = 0; d < ctx->GetNumDocuments(); ++d)
-        if (alive(ctx->GetDocument(d), e)) return true;
+bool alive(const UiModule* ui, const ui::Element e) {
+    if (!ui || !e) return false;
+    for (const ui::Document& d : ui->documents())
+        if (alive(d.root(), e)) return true;
     return false;
 }
 
-bool textOnly(Rml::Element* e) {
-    for (int i = 0; i < e->GetNumChildren(); ++i)
-        if (e->GetChild(i)->GetTagName() != "#text") return false;
+bool textOnly(ui::Element e) {
+    for (size_t i = 0; i < e.childCount(); ++i)
+        if (e.child(i).tag() != "#text") return false;
     return true;
 }
 
-std::string ownText(Rml::Element* e) {
+std::string ownText(ui::Element e) {
     std::string out;
-    for (int i = 0; i < e->GetNumChildren(); ++i)
-        if (auto* t = dynamic_cast<Rml::ElementText*>(e->GetChild(i))) out += t->GetText();
+    for (size_t i = 0; i < e.childCount(); ++i)
+        out += e.child(i).text();
     return out;
 }
 
-std::string label(Rml::Element* e) {
-    std::string s = e->GetTagName();
-    if (!e->GetId().empty()) s += "#" + e->GetId();
-    const std::string classes = e->GetClassNames();
+std::string label(ui::Element e) {
+    std::string s = e.tag();
+    if (!e.id().empty()) s += "#" + e.id();
+    const std::string classes = e.classes();
     if (!classes.empty()) {
         const size_t space = classes.find(' ');
         s += "." + classes.substr(0, space);
@@ -244,21 +238,21 @@ std::string label(Rml::Element* e) {
     return s;
 }
 
-std::string fileOf(Rml::ElementDocument* doc) {
-    const std::string url = doc->GetSourceURL();
+std::string fileOf(ui::Document doc) {
+    const std::string url = doc.source();
     std::error_code ec;
     if (!url.empty() && std::filesystem::is_regular_file(url, ec)) return url;
     return {};
 }
 
-std::string scriptOf(Rml::ElementDocument* doc) { return doc->GetAttribute<Rml::String>("data-kke-script", ""); }
+std::string scriptOf(ui::Document doc) { return doc.attribute("data-kke-script", ""); }
 
-std::string docLabel(Rml::ElementDocument* doc) {
-    const std::string url = doc->GetSourceURL();
+std::string docLabel(ui::Document doc) {
+    const std::string url = doc.source();
     const std::string script = scriptOf(doc);
     std::string name = url.empty() ? std::string("page") : std::filesystem::path(url).filename().string();
     if (!script.empty() && fileOf(doc).empty()) name = "ui.open in " + std::filesystem::path(script).filename().string();
-    if (!doc->IsVisible()) name += "  (hidden)";
+    if (!doc.visible()) name += "  (hidden)";
     return name;
 }
 
@@ -268,9 +262,8 @@ std::string dp(float pixels, float ratio) {
     return buf;
 }
 
-std::string localValue(Rml::Element* e, const char* prop) {
-    const Rml::Property* p = e->GetLocalProperty(prop);
-    return p ? p->ToString() : std::string();
+std::string localValue(ui::Element e, const char* prop) {
+    return e.localProperty(prop);
 }
 
 std::string readFile(const std::string& path) {
@@ -453,10 +446,11 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     UiTabState& s = *m_uiTab;
     const float fs = ImGui::GetFontSize();
     auto* uiModule = m_app->getModule<UiModule>();
-    Rml::Context* ctx = uiModule ? uiModule->context() : nullptr;
-    if (s.picked && !alive(ctx, s.picked)) s.picked = nullptr;
+    const bool hasUi = uiModule && uiModule->running();
+    const std::vector<ui::Document> docs = hasUi ? uiModule->documents() : std::vector<ui::Document>();
+    if (s.picked && !alive(uiModule, s.picked)) s.picked = nullptr;
     // Pictures and tests: KKE_EDITOR_UI_PICK=<element id> picks it once it is open (<page>#@padded: one with padding).
-    if (!s.picked && ctx && !s.autoPicked) {
+    if (!s.picked && hasUi && !s.autoPicked) {
         if (const char* want = dev::env("KKE_EDITOR_UI_PICK"); want && *want) {
             // "<id>", or "<page>#<id>" for the id on one page only (climb_hud#hint: several pages have a #hint).
             const std::string w = want;
@@ -464,24 +458,23 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             const std::string page = hash == std::string::npos ? std::string() : w.substr(0, hash);
             const std::string id = hash == std::string::npos ? w : w.substr(hash + 1);
             // "<page>#@padded": the first shown element on that page with padding or a margin, so the box model's bands show.
-            auto padded = [](Rml::Element* root) -> Rml::Element* {
-                std::vector<Rml::Element*> todo{ root };
+            auto padded = [](ui::Element root) -> ui::Element {
+                std::vector<ui::Element> todo{ root };
                 while (!todo.empty()) {
-                    Rml::Element* e = todo.front();
+                    ui::Element e = todo.front();
                     todo.erase(todo.begin());
-                    const Rml::Box& b = e->GetBox();
-                    const bool shown = e->IsVisible() && b.GetSize(Rml::BoxArea::Border).x > 1.0f;
+                    const float border = e.box(ui::Area::Border).width;
+                    const bool shown = e.visible() && border > 1.0f;
                     if (shown && e != root &&
-                        (b.GetSize(Rml::BoxArea::Padding).x > b.GetSize(Rml::BoxArea::Content).x + 0.5f ||
-                         b.GetSize(Rml::BoxArea::Margin).x > b.GetSize(Rml::BoxArea::Border).x + 0.5f))
+                        (e.box(ui::Area::Padding).width > e.box(ui::Area::Content).width + 0.5f || e.box(ui::Area::Margin).width > border + 0.5f))
                         return e;
-                    for (int c = 0; shown && c < e->GetNumChildren(); ++c) todo.push_back(e->GetChild(c));
+                    for (size_t c = 0; shown && c < e.childCount(); ++c) todo.push_back(e.child(c));
                 }
                 return nullptr;
             };
-            for (int d = 0; d < ctx->GetNumDocuments() && !s.picked; ++d)
-                if (Rml::Element* found = (page.empty() || docLabel(ctx->GetDocument(d)).find(page) != std::string::npos)
-                                              ? (id == "@padded" ? padded(ctx->GetDocument(d)) : ctx->GetDocument(d)->GetElementById(id)) : nullptr) {
+            for (size_t d = 0; d < docs.size() && !s.picked; ++d)
+                if (ui::Element found = (page.empty() || docLabel(docs[d]).find(page) != std::string::npos)
+                                              ? (id == "@padded" ? padded(docs[d]) : docs[d].find(id)) : nullptr) {
                     s.picked = found;
                     s.reveal = true;
                     s.autoPicked = true;
@@ -499,9 +492,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     const glm::vec2 toPts = frame.x > 0 && frame.y > 0 ? glm::vec2(io.DisplaySize.x / float(frame.x), io.DisplaySize.y / float(frame.y)) : glm::vec2(1.0f);
     const glm::vec2 origin = uiModule ? uiModule->frameOrigin() : glm::vec2(0.0f);
     const float dpRatio = uiModule ? uiModule->dpRatio() : 1.0f;
-    auto boxOf = [&](Rml::Element* e, ImVec2& lo, ImVec2& hi) {
-        const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Border);
-        const Rml::Vector2f size = e->GetBox().GetSize(Rml::BoxArea::Border);
+    auto boxOf = [&](ui::Element e, ImVec2& lo, ImVec2& hi) {
+        const ui::Box box = e.box(ui::Area::Border);
+        const glm::vec2 at = box.at(), size = box.size();
         lo = ImVec2((at.x + origin.x) * toPts.x, (at.y + origin.y) * toPts.y);
         hi = ImVec2((at.x + size.x + origin.x) * toPts.x, (at.y + size.y + origin.y) * toPts.y);
     };
@@ -511,33 +504,33 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Plum));
 
     // Changes: live now, saved later, one undo step each.
-    auto docFile = [](Rml::Element* e) {
-        Rml::ElementDocument* d = e->GetOwnerDocument();
+    auto docFile = [](ui::Element e) {
+        ui::Document d = e.document();
         return d ? fileOf(d) : std::string();
     };
-    auto setStyle = [this, &s, docFile](Rml::Element* e, const std::string& prop, const std::string& value, bool record) {
+    auto setStyle = [this, &s, docFile](ui::Element e, const std::string& prop, const std::string& value, bool record) {
         const std::string before = localValue(e, prop.c_str());
-        if (value.empty()) e->RemoveProperty(prop);
-        else if (!e->SetProperty(prop, value)) {
+        if (value.empty()) e.removeProperty(prop);
+        else if (!e.setProperty(prop, value)) {
             s.note = "RmlUi did not take " + prop + ": " + value;
             return;
         }
         s.note.clear();
         if (!record) return;
-        const std::string file = docFile(e), id = e->GetId();
+        const std::string file = docFile(e), id = e.id();
         s.pending.push_back({ UiTabState::Edit::Kind::Style, file, id, prop, value, {} });
-        if (id.empty() && e != e->GetOwnerDocument()) s.note = "Shown now; Save needs the element to have an id in its file.";
+        if (id.empty() && e != e.document()) s.note = "Shown now; Save needs the element to have an id in its file.";
         m_undo.push({ label(e) + ": " + prop,
                       [this, e, prop, before, file, id] {
-                          if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
-                          if (before.empty()) e->RemoveProperty(prop);
-                          else e->SetProperty(prop, before);
+                          if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
+                          if (before.empty()) e.removeProperty(prop);
+                          else e.setProperty(prop, before);
                           m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Style, file, id, prop, before, {} });
                       },
                       [this, e, prop, value, file, id] {
-                          if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
-                          if (value.empty()) e->RemoveProperty(prop);
-                          else e->SetProperty(prop, value);
+                          if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
+                          if (value.empty()) e.removeProperty(prop);
+                          else e.setProperty(prop, value);
                           m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Style, file, id, prop, value, {} });
                       } });
     };
@@ -547,23 +540,23 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     ImGui::SetNextWindowSize(ImVec2(left, area.w));
     if (ImGui::Begin("##UiTree", nullptr, colFlags)) {
         // Layers: the pages from the front one down, each with its eye and to front / to back (task 75).
-        if (ctx && ctx->GetNumDocuments() > 0) {
+        if (!docs.empty()) {
             ImGui::SetNextItemOpen(s.layersOpen, ImGuiCond_Always);
             s.layersOpen = ImGui::CollapsingHeader("Layers");
             ui::explain("Layers", "Which page is drawn over which: the top row is in front. The eye shows or hides a page; the arrows bring it to the "
                                   "front or send it to the back (ui::Page::toFront in code). Inside a page, z-index orders its elements (Box, on the right).");
             if (s.layersOpen) {
-                Rml::ElementDocument* toFront = nullptr;
-                Rml::ElementDocument* toBack = nullptr;
-                for (int d = ctx->GetNumDocuments() - 1; d >= 0; --d) {
-                    Rml::ElementDocument* doc = ctx->GetDocument(d);
-                    ImGui::PushID(doc);
+                ui::Document toFront = nullptr;
+                ui::Document toBack = nullptr;
+                for (size_t d = docs.size(); d-- > 0;) {
+                    ui::Document doc = docs[d];
+                    ImGui::PushID(doc.native());
                     // The name, then three small buttons at the right edge: eye, to front, to back.
                     const float btn = ImGui::GetFrameHeight() * 0.8f, gap = ImGui::GetStyle().ItemSpacing.x * 0.5f;
                     const float nameW = std::max(fs * 3.0f, ImGui::GetContentRegionAvail().x - 3.0f * (btn + gap));
-                    if (!doc->IsVisible()) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Muted));
+                    if (!doc.visible()) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Muted));
                     if (ImGui::Selectable(docLabel(doc).c_str(), s.picked == doc, 0, ImVec2(nameW, 0.0f))) s.picked = doc;
-                    if (!doc->IsVisible()) ImGui::PopStyleColor();
+                    if (!doc.visible()) ImGui::PopStyleColor();
                     ui::tip(docLabel(doc).c_str());
                     ImDrawList* ldl = ImGui::GetWindowDrawList();
                     auto small = [&](const char* id, ui::Icon icon, bool lit, const char* tip) {
@@ -578,40 +571,40 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         ui::tip(tip);
                         return hit;
                     };
-                    if (small("eye", doc->IsVisible() ? nf::CodEye : nf::CodEyeClosed, doc->IsVisible(), "Show or hide this page (as ui.show / ui.hide do).")) {
-                        if (doc->IsVisible()) doc->Hide();
-                        else doc->Show();
+                    if (small("eye", doc.visible() ? nf::CodEye : nf::CodEyeClosed, doc.visible(), "Show or hide this page (as ui.show / ui.hide do).")) {
+                        if (doc.visible()) doc.hide();
+                        else doc.show(true);
                     }
                     if (small("front", nf::CodArrowUp, true, "Bring this page to the front.")) toFront = doc;
                     if (small("back", nf::CodArrowDown, true, "Send this page to the back.")) toBack = doc;
                     ImGui::PopID();
                 }
-                if (toFront) toFront->PullToFront();
-                if (toBack) toBack->PushToBack();
+                if (toFront) toFront.toFront();
+                if (toBack) toBack.toBack();
                 ImGui::Separator();
             }
         }
         ui::heading(nf::CodTypeHierarchy, "Pages");
         ui::explain("Pages", "Every RmlUi page the game has open (a menu, the HUD, a script's card) and the elements it is built from. Click one to pick it.");
-        if (!ctx) {
+        if (!hasUi) {
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextDisabled("This game has no UI module (kke::UiModule), so it has no RmlUi pages.");
             ImGui::PopTextWrapPos();
         } else {
-            std::set<const Rml::Element*> openTo;
+            std::set<ui::Element> openTo;
             if (s.reveal && s.picked)
-                for (Rml::Element* p = s.picked->GetParentNode(); p; p = p->GetParentNode()) openTo.insert(p);
+                for (ui::Element p = s.picked.parent(); p; p = p.parent()) openTo.insert(p);
             int rows = 0;
-            std::function<void(Rml::Element*)> node = [&](Rml::Element* e) {
-                if (e->GetTagName() == "#text" || ++rows > 3000) return;
+            std::function<void(ui::Element)> node = [&](ui::Element e) {
+                if (e.tag() == "#text" || ++rows > 3000) return;
                 bool kids = false;
-                for (int i = 0; i < e->GetNumChildren() && !kids; ++i) kids = e->GetChild(i)->GetTagName() != "#text";
+                for (size_t i = 0; i < e.childCount() && !kids; ++i) kids = e.child(i).tag() != "#text";
                 ImGuiTreeNodeFlags f = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth | (kids ? 0 : ImGuiTreeNodeFlags_Leaf);
                 if (e == s.picked) f |= ImGuiTreeNodeFlags_Selected;
                 if (openTo.count(e)) ImGui::SetNextItemOpen(true);
-                const bool visible = e->IsVisible(true);
+                const bool visible = e.visible();
                 if (!visible) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Muted));
-                const bool open = ImGui::TreeNodeEx(static_cast<const void*>(e), f, "%s", label(e).c_str());
+                const bool open = ImGui::TreeNodeEx(e.native(), f, "%s", label(e).c_str());
                 if (!visible) ImGui::PopStyleColor();
                 if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) s.picked = e;
                 if (e == s.picked && s.reveal) {
@@ -619,15 +612,15 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     s.reveal = false;
                 }
                 if (open) {
-                    for (int i = 0; i < e->GetNumChildren(); ++i) node(e->GetChild(i));
+                    for (size_t i = 0; i < e.childCount(); ++i) node(e.child(i));
                     ImGui::TreePop();
                 }
             };
-            for (int d = 0; d < ctx->GetNumDocuments(); ++d) {
-                Rml::ElementDocument* doc = ctx->GetDocument(d);
-                ImGui::PushID(d);
+            for (size_t d = 0; d < docs.size(); ++d) {
+                ui::Document doc = docs[d];
+                ImGui::PushID(static_cast<int>(d));
                 ImGuiTreeNodeFlags f = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth | (doc == s.picked ? ImGuiTreeNodeFlags_Selected : 0);
-                ui::icon(nf::SetiHtml, ui::colour(doc->IsVisible() ? ui::Colour::Cyan : ui::Colour::Muted));
+                ui::icon(nf::SetiHtml, ui::colour(doc.visible() ? ui::Colour::Cyan : ui::Colour::Muted));
                 ImGui::SameLine();
                 if (openTo.count(doc)) ImGui::SetNextItemOpen(true); // after the icon: any item takes the "next item" setting
                 const bool open = ImGui::TreeNodeEx("##doc", f, "%s", docLabel(doc).c_str());
@@ -635,7 +628,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ui::tip(fileOf(doc).empty() ? (scriptOf(doc).empty() ? "A page made in code (no file)." : "Opened by a script with ui.open: its RML is in the script.")
                                             : fileOf(doc).c_str());
                 if (open) {
-                    for (int i = 0; i < doc->GetNumChildren(); ++i) node(doc->GetChild(i));
+                    for (size_t i = 0; i < doc.root().childCount(); ++i) node(doc.root().child(i));
                     ImGui::TreePop();
                 }
                 ImGui::PopID();
@@ -673,12 +666,12 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         ui::hasTip(); // the element under the mouse and its page (below)
         const bool hovered = ImGui::IsItemHovered();
         // Every visible element's box, smallest under the mouse found on the way.
-        Rml::Element* under = nullptr;
+        ui::Element under = nullptr;
         float underArea = 1e30f;
-        if (ctx) {
+        if (hasUi) {
             dl->PushClipRect(lo, hi, true);
-            std::function<void(Rml::Element*, int)> walk = [&](Rml::Element* e, int depth) {
-                if (e->GetTagName() == "#text" || !e->IsVisible()) return;
+            std::function<void(ui::Element, int)> walk = [&](ui::Element e, int depth) {
+                if (e.tag() == "#text" || !e.visible()) return;
                 ImVec2 a, b;
                 boxOf(e, a, b);
                 const bool hasArea = b.x - a.x >= 1.0f && b.y - a.y >= 1.0f;
@@ -692,26 +685,26 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         }
                     }
                 }
-                for (int i = 0; i < e->GetNumChildren(); ++i) walk(e->GetChild(i), depth + 1);
+                for (size_t i = 0; i < e.childCount(); ++i) walk(e.child(i), depth + 1);
             };
-            for (int d = 0; d < ctx->GetNumDocuments(); ++d)
-                if (ctx->GetDocument(d)->IsVisible()) walk(ctx->GetDocument(d), 0);
+            for (const ui::Document& d : docs)
+                if (d.visible()) walk(d, 0);
             if (under && s.drag == 0) {
                 ImVec2 a, b;
                 boxOf(under, a, b);
                 dl->AddRect(a, b, ui::colour(ui::Colour::Neon, 0.8f), 0.0f, 1.5f);
-                ImGui::SetTooltip("%s\n%s", label(under).c_str(), docLabel(under->GetOwnerDocument()).c_str());
+                ImGui::SetTooltip("%s\n%s", label(under).c_str(), docLabel(under.document()).c_str());
             }
             // The pick: its box, a move grip (the box) and a size grip (bottom right).
-            if (s.picked && s.picked->IsVisible(true)) {
+            if (s.picked && s.picked.visible()) {
                 ImVec2 a, b;
                 boxOf(s.picked, a, b);
                 if (s.boxModel) {
                     // Margin, border, padding, content: each area as a band between it and the next one in, coloured as the
                     // browsers' dev tools colour them, so where the space around an element comes from is seen, not guessed.
-                    auto areaOf = [&](Rml::BoxArea area, ImVec2& lo, ImVec2& hi) {
-                        const Rml::Vector2f at = s.picked->GetAbsoluteOffset(area);
-                        const Rml::Vector2f size = s.picked->GetBox().GetSize(area);
+                    auto areaOf = [&](ui::Area area, ImVec2& lo, ImVec2& hi) {
+                        const ui::Box box = s.picked.box(area);
+                        const glm::vec2 at = box.at(), size = box.size();
                         lo = ImVec2((at.x + origin.x) * toPts.x, (at.y + origin.y) * toPts.y);
                         hi = ImVec2((at.x + size.x + origin.x) * toPts.x, (at.y + size.y + origin.y) * toPts.y);
                     };
@@ -722,10 +715,10 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         dl->AddRectFilled(ImVec2(ihi.x, ilo.y), ImVec2(ohi.x, ihi.y), col);
                     };
                     ImVec2 m0, m1, b0, b1, p0, p1, c0, c1;
-                    areaOf(Rml::BoxArea::Margin, m0, m1);
-                    areaOf(Rml::BoxArea::Border, b0, b1);
-                    areaOf(Rml::BoxArea::Padding, p0, p1);
-                    areaOf(Rml::BoxArea::Content, c0, c1);
+                    areaOf(ui::Area::Margin, m0, m1);
+                    areaOf(ui::Area::Border, b0, b1);
+                    areaOf(ui::Area::Padding, p0, p1);
+                    areaOf(ui::Area::Content, c0, c1);
                     band(m0, m1, b0, b1, ui::srgb(0.98f, 0.65f, 0.30f, 0.45f)); // margin
                     band(b0, b1, p0, p1, ui::srgb(0.99f, 0.86f, 0.40f, 0.55f)); // border
                     band(p0, p1, c0, c1, ui::srgb(0.55f, 0.80f, 0.45f, 0.45f)); // padding
@@ -740,14 +733,14 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 if (s.drag == 0 && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && (onGrip || (onBox && under == s.picked))) {
                     s.drag = onGrip ? 2 : 1;
                     s.dragFrom = io.MousePos;
-                    const Rml::Vector2f size = s.picked->GetBox().GetSize(Rml::BoxArea::Content);
-                    Rml::Element* parent = s.picked->GetOffsetParent();
-                    const Rml::Vector2f at = s.picked->GetAbsoluteOffset(Rml::BoxArea::Border) -
-                                             (parent ? parent->GetAbsoluteOffset(Rml::BoxArea::Padding) : Rml::Vector2f(0.0f, 0.0f));
+                    const glm::vec2 size = s.picked.box(ui::Area::Content).size();
+                    ui::Element parent = s.picked.offsetParent();
+                    const glm::vec2 at = s.picked.box(ui::Area::Border).at() -
+                                             (parent ? parent.box(ui::Area::Padding).at() : glm::vec2(0.0f, 0.0f));
                     s.dragStart = glm::vec4(at.x, at.y, size.x, size.y) / std::max(dpRatio, 0.01f);
                     const char* props[4] = { "left", "top", "width", "height" };
                     for (int k = 0; k < 4; ++k) s.dragOld[k] = localValue(s.picked, props[k]);
-                    if (s.drag == 1 && localValue(s.picked, "position").empty() && s.picked->GetProperty("position")->ToString() == "static")
+                    if (s.drag == 1 && localValue(s.picked, "position").empty() && s.picked.property("position") == "static")
                         setStyle(s.picked, "position", "absolute", true);
                 }
                 if (onGrip && s.drag == 0) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNWSE);
@@ -761,33 +754,33 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             char buf[32];
             if (s.drag == 1) {
                 std::snprintf(buf, sizeof buf, "%.0fdp", double(snap(s.dragStart.x + moved.x)));
-                s.picked->SetProperty("left", buf);
+                s.picked.setProperty("left", buf);
                 std::snprintf(buf, sizeof buf, "%.0fdp", double(snap(s.dragStart.y + moved.y)));
-                s.picked->SetProperty("top", buf);
+                s.picked.setProperty("top", buf);
             } else {
                 std::snprintf(buf, sizeof buf, "%.0fdp", double(std::max(4.0f, snap(s.dragStart.z + moved.x))));
-                s.picked->SetProperty("width", buf);
+                s.picked.setProperty("width", buf);
                 std::snprintf(buf, sizeof buf, "%.0fdp", double(std::max(4.0f, snap(s.dragStart.w + moved.y))));
-                s.picked->SetProperty("height", buf);
+                s.picked.setProperty("height", buf);
             }
             if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
                 // One undo step for the drag, saved as plain style changes.
-                Rml::Element* e = s.picked;
+                ui::Element e = s.picked;
                 const int first = s.drag == 1 ? 0 : 2;
                 const char* props[4] = { "left", "top", "width", "height" };
                 std::string after[4];
                 for (int k = 0; k < 4; ++k) after[k] = localValue(e, props[k]);
-                const std::string file = docFile(e), id = e->GetId();
+                const std::string file = docFile(e), id = e.id();
                 for (int k = first; k < first + 2; ++k) s.pending.push_back({ UiTabState::Edit::Kind::Style, file, id, props[k], after[k], {} });
                 if (id.empty()) s.note = "Moved now; Save needs the element to have an id in its file.";
                 std::string before[4];
                 for (int k = 0; k < 4; ++k) before[k] = s.dragOld[k];
                 auto apply = [this, e, first, file, id](const std::string* values) {
-                    if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
+                    if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
                     const char* names[4] = { "left", "top", "width", "height" };
                     for (int k = first; k < first + 2; ++k) {
-                        if (values[k].empty()) e->RemoveProperty(names[k]);
-                        else e->SetProperty(names[k], values[k]);
+                        if (values[k].empty()) e.removeProperty(names[k]);
+                        else e.setProperty(names[k], values[k]);
                         m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Style, file, id, names[k], values[k], {} });
                     }
                 };
@@ -807,7 +800,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             s.picked = under;
             s.reveal = under != nullptr;
         }
-        if (ctx && ctx->GetNumDocuments() == 0)
+        if (hasUi && docs.empty())
             dl->AddText(ImVec2(lo.x + fs, lo.y + fs), ui::colour(ui::Colour::Muted), "No pages open: add one from the palette, or a script opens one with ui.load.");
     }
     ImGui::End();
@@ -818,7 +811,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     ImGui::SetNextWindowPos(ImVec2(area.x + area.z - right, area.y));
     ImGui::SetNextWindowSize(ImVec2(right, area.w));
     if (ImGui::Begin("##UiProps", nullptr, colFlags)) {
-        Rml::Element* e = s.picked;
+        ui::Element e = s.picked;
         if (!e) {
             ui::heading(nf::CodInfo, "UI");
             ImGui::PushTextWrapPos(0.0f);
@@ -826,7 +819,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                                 "colours, places) and filled by the game's Lua (ui.text, ui.set, hook UiClick) or C++.");
             ImGui::PopTextWrapPos();
         } else {
-            Rml::ElementDocument* doc = e->GetOwnerDocument();
+            ui::Document doc = e.document();
             ui::pushFont(ui::font(ui::Font::Heading));
             ImGui::TextUnformatted(label(e).c_str());
             ImGui::PopFont();
@@ -834,10 +827,10 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             // Text, style and Add scroll in the upper part; Source keeps the lower part, always
             // in view (it fell below the fold on a 1080p window, 158-12 PC picture).
             ImGui::BeginChild("##uiedit", ImVec2(0.0f, std::floor(ImGui::GetContentRegionAvail().y * 0.58f)), ImGuiChildFlags_None);
-            if (!e->GetClassNames().empty()) {
+            if (!e.classes().empty()) {
                 ImGui::TextDisabled("Classes");
                 ImGui::SameLine(fs * 5.5f);
-                ImGui::TextWrapped("%s", e->GetClassNames().c_str());
+                ImGui::TextWrapped("%s", e.classes().c_str());
                 ui::explain("Classes", "The style groups it is in (class=\"...\"): the page's RCSS styles each class once for every element in it.");
             }
             // The box model as numbers (dp), nested as the dev tools draw it: margin, border, padding round the content.
@@ -846,10 +839,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ui::heading(nf::CodSymbolStructure, "Box");
                 ui::explain("Box", "Where its space comes from, in dp: the margin (orange) keeps others away, the border (yellow) is drawn, the padding "
                                    "(green) keeps its content in, the content (blue) is its text or children. The frame shows the same colours.");
-                const Rml::Box& box = e->GetBox();
-                auto edge = [&](Rml::BoxArea area, Rml::BoxEdge side) {
+                auto edge = [&](float width) {
                     char buf[16];
-                    std::snprintf(buf, sizeof buf, "%.0f", double(box.GetEdge(area, side) / std::max(dpRatio, 0.01f)));
+                    std::snprintf(buf, sizeof buf, "%.0f", double(width / std::max(dpRatio, 0.01f)));
                     return std::string(buf);
                 };
                 const float w = ImGui::GetContentRegionAvail().x, rowH = ImGui::GetTextLineHeight(), h = rowH * 9.5f;
@@ -858,14 +850,14 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 const uint32_t cols[4] = { ui::srgb(0.98f, 0.65f, 0.30f, 0.55f), ui::srgb(0.99f, 0.86f, 0.40f, 0.65f), ui::srgb(0.55f, 0.80f, 0.45f, 0.55f),
                                            ui::srgb(0.45f, 0.65f, 0.90f, 0.55f) };
                 const char* names[3] = { "margin", "border", "padding" };
-                const Rml::BoxArea areas[3] = { Rml::BoxArea::Margin, Rml::BoxArea::Border, Rml::BoxArea::Padding };
+                const ui::Area areas[3] = { ui::Area::Margin, ui::Area::Border, ui::Area::Padding };
                 const float stepX = w * 0.1f, stepY = rowH * 1.55f;
                 const uint32_t ink = ui::srgb(0.08f, 0.06f, 0.1f);
                 for (int k = 0; k < 4; ++k) {
                     const ImVec2 lo(at.x + stepX * float(k), at.y + stepY * float(k)), hi(at.x + w - stepX * float(k), at.y + h - stepY * float(k));
                     dl->AddRectFilled(lo, hi, cols[k]);
                     if (k == 3) {
-                        const Rml::Vector2f c = box.GetSize(Rml::BoxArea::Content);
+                        const glm::vec2 c = e.box(ui::Area::Content).size();
                         char t[48];
                         std::snprintf(t, sizeof t, "%.0f x %.0f", double(c.x / std::max(dpRatio, 0.01f)), double(c.y / std::max(dpRatio, 0.01f)));
                         const ImVec2 ts = ImGui::CalcTextSize(t);
@@ -873,8 +865,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         break;
                     }
                     dl->AddText(ImVec2(lo.x + 3.0f, lo.y + 1.0f), ink, names[k]);
-                    const std::string top = edge(areas[k], Rml::BoxEdge::Top), bottom = edge(areas[k], Rml::BoxEdge::Bottom);
-                    const std::string lft = edge(areas[k], Rml::BoxEdge::Left), rgt = edge(areas[k], Rml::BoxEdge::Right);
+                    const ui::Edges edges = e.edges(areas[k]);
+                    const std::string top = edge(edges.top), bottom = edge(edges.bottom);
+                    const std::string lft = edge(edges.left), rgt = edge(edges.right);
                     const float midX = (lo.x + hi.x) * 0.5f, midY = (lo.y + hi.y) * 0.5f;
                     dl->AddText(ImVec2(midX - ImGui::CalcTextSize(top.c_str()).x * 0.5f, lo.y + 1.0f), ink, top.c_str());
                     dl->AddText(ImVec2(midX - ImGui::CalcTextSize(bottom.c_str()).x * 0.5f, hi.y - rowH - 1.0f), ink, bottom.c_str());
@@ -882,8 +875,8 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     dl->AddText(ImVec2(hi.x - ImGui::CalcTextSize(rgt.c_str()).x - 2.0f, midY - rowH * 0.5f), ink, rgt.c_str());
                 }
                 ImGui::Dummy(ImVec2(w, h));
-                if (const Rml::Property* z = e->GetProperty("z-index"))
-                    ImGui::TextDisabled("Layer (z-index): %s", z->ToString().c_str());
+                if (const std::string z = e.property("z-index"); !z.empty())
+                    ImGui::TextDisabled("Layer (z-index): %s", z.c_str());
             }
             // Fill the fields from the element when the pick changes.
             if (s.fieldsFor != e) {
@@ -891,8 +884,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 s.fields.clear();
                 for (const char* p : kStyleProps) {
                     const std::string local = localValue(e, p);
-                    const Rml::Property* computed = local.empty() ? e->GetProperty(p) : nullptr;
-                    s.fields[p] = !local.empty() ? local : computed ? computed->ToString() : std::string();
+                    s.fields[p] = !local.empty() ? local : e.property(p);
                 }
                 s.text = ownText(e);
             }
@@ -906,20 +898,20 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ImGui::SetNextItemWidth(-1.0f);
                 if (ImGui::InputTextMultiline("##uitext", buf, sizeof buf, ImVec2(-1.0f, fs * 3.0f))) s.text = buf;
                 if (ImGui::IsItemDeactivatedAfterEdit()) {
-                    const std::string before = ownText(e), after = s.text, id = e->GetId();
-                    e->SetInnerRML(rmlpatch::escapeText(after));
+                    const std::string before = ownText(e), after = s.text, id = e.id();
+                    e.setMarkup(rmlpatch::escapeText(after));
                     s.pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, after, {} });
                     if (id.empty()) s.note = "Shown now; Save needs the element to have an id in its file.";
                     m_undo.push({ label(e) + ": text",
                                   [this, e, before, file, id] {
-                                      if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
-                                      e->SetInnerRML(rmlpatch::escapeText(before));
+                                      if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
+                                      e.setMarkup(rmlpatch::escapeText(before));
                                       m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, before, {} });
                                       m_uiTab->fieldsFor = nullptr;
                                   },
                                   [this, e, after, file, id] {
-                                      if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
-                                      e->SetInnerRML(rmlpatch::escapeText(after));
+                                      if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
+                                      e.setMarkup(rmlpatch::escapeText(after));
                                       m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, after, {} });
                                       m_uiTab->fieldsFor = nullptr;
                                   } });
@@ -942,21 +934,21 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     ImGui::BeginDisabled(list);
                     const std::string row = v.name + "   " + valueText(v.value);
                     if (ImGui::Selectable(row.c_str())) {
-                        const std::string before = ownText(e), after = before + "{{" + v.name + "}}", id = e->GetId();
-                        e->SetInnerRML(rmlpatch::escapeText(after));
+                        const std::string before = ownText(e), after = before + "{{" + v.name + "}}", id = e.id();
+                        e.setMarkup(rmlpatch::escapeText(after));
                         s.pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, after, {} });
                         if (id.empty()) s.note = "Shown now; Save needs the element to have an id in its file.";
                         s.fieldsFor = nullptr;
                         m_undo.push({ label(e) + ": show " + v.name,
                                       [this, e, before, file, id] {
-                                          if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
-                                          e->SetInnerRML(rmlpatch::escapeText(before));
+                                          if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
+                                          e.setMarkup(rmlpatch::escapeText(before));
                                           m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, before, {} });
                                           m_uiTab->fieldsFor = nullptr;
                                       },
                                       [this, e, after, file, id] {
-                                          if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
-                                          e->SetInnerRML(rmlpatch::escapeText(after));
+                                          if (!m_uiTab || !alive(m_app->getModule<UiModule>(), e)) return;
+                                          e.setMarkup(rmlpatch::escapeText(after));
                                           m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, after, {} });
                                           m_uiTab->fieldsFor = nullptr;
                                       } });
@@ -999,7 +991,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ImGui::EndTable();
             }
             {
-                const Rml::Vector2f size = e->GetBox().GetSize(Rml::BoxArea::Border);
+                const glm::vec2 size = e.box(ui::Area::Border).size();
                 ImGui::TextDisabled("Box now: %s x %s", dp(size.x, dpRatio).c_str(), dp(size.y, dpRatio).c_str());
                 ui::explain("Box now", "Its size on this screen, in dp (1 dp is a pixel on a 1080-high screen; the UI scales with the screen).");
             }
@@ -1008,7 +1000,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             ui::heading(nf::CodAdd, "Add");
             ui::explain("Add", "Put a new element inside the picked one (or beside it, when it can't hold others). It gets an id, so Save can write it and "
                                "scripts can reach it.");
-            Rml::Element* parent = containerTag(e->GetTagName()) ? e : e->GetParentNode();
+            ui::Element parent = containerTag(e.tag()) ? e : e.parent();
             for (size_t i = 0; i < std::size(kPalette); ++i) {
                 const NewElement& n = kPalette[i];
                 if (i % 3 != 0) ImGui::SameLine();
@@ -1018,16 +1010,16 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     for (char& c : base) c = char(std::tolower(static_cast<unsigned char>(c)));
                     do {
                         std::snprintf(id, sizeof id, "new-%s-%d", base.c_str(), s.nextId++);
-                    } while (doc->GetElementById(id));
-                    Rml::ElementPtr made = doc->CreateElement(n.tag);
-                    made->SetId(id);
-                    made->SetAttribute("style", std::string(n.style));
-                    if (n.tag == std::string("img")) made->SetAttribute("src", std::string(""));
-                    if (*n.inner) made->SetInnerRML(n.inner);
-                    Rml::Element* added = parent->AppendChild(std::move(made));
+                    } while (doc.find(id));
+                    ui::Element added = parent.add(n.tag);
+                    ui::Element made = added;
+                    made.setId(id);
+                    made.setAttribute("style", std::string(n.style));
+                    if (n.tag == std::string("img")) made.setAttribute("src", std::string(""));
+                    if (*n.inner) made.setMarkup(n.inner);
                     std::string rml = std::string("<") + n.tag + " id=\"" + id + "\" style=\"" + n.style + "\"";
                     rml += *n.inner ? std::string(">") + n.inner + "</" + n.tag + ">" : std::string("/>");
-                    const std::string parentId = parent == doc ? std::string() : parent->GetId();
+                    const std::string parentId = parent == doc ? std::string() : parent.id();
                     if (parent != doc && parentId.empty()) s.note = "Added now; Save needs its parent to have an id in the file (or add it to the page itself).";
                     s.pending.push_back({ UiTabState::Edit::Kind::Child, file, parentId, {}, rml, id });
                     const std::string childId = id;
@@ -1036,9 +1028,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                                       if (!m_uiTab) return;
                                       auto& p = m_uiTab->pending;
                                       p.erase(std::remove_if(p.begin(), p.end(), [&](const UiTabState::Edit& x) { return x.childId == childId; }), p.end());
-                                      if (alive(m_app->getModule<UiModule>()->context(), added) && added->GetParentNode()) {
-                                          if (m_uiTab->picked == added) m_uiTab->picked = added->GetParentNode();
-                                          added->GetParentNode()->RemoveChild(added);
+                                      if (alive(m_app->getModule<UiModule>(), added) && added.parent()) {
+                                          if (m_uiTab->picked == added) m_uiTab->picked = added.parent();
+                                          added.parent().remove(added);
                                       }
                                   },
                                   {} });
@@ -1067,7 +1059,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     std::stringstream ss(text);
                     for (std::string line; std::getline(ss, line);) s.sourceLines.push_back(line);
                     rmlpatch::Found f;
-                    if (rmlpatch::find(text, e->GetId(), f) && (!e->GetId().empty() || e == doc)) s.sourceLine = f.line;
+                    if (rmlpatch::find(text, e.id(), f) && (!e.id().empty() || e == doc)) s.sourceLine = f.line;
                 }
                 s.sourceScroll = true;
             }

@@ -15,6 +15,8 @@
 //
 // In the .rml: {{score}}, data-for="p : players" with {{p.name}}, data-event-click="restart", data-if="...".
 
+#include "kke/ui/Element.h"
+
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -91,23 +93,6 @@ private:
 using Args = std::vector<Value>;
 using Handler = std::function<void(const Args&)>;
 
-// What an element event tells: which element, where the pointer is, and for a drop what was dragged onto it.
-struct ElementEvent {
-    std::string type;          // "click", "dragdrop" ...
-    std::string targetId;      // the id of the element the selector matched (empty if it has none)
-    float x = 0.0f, y = 0.0f;  // the pointer, window points
-    // Attributes (data-slot="b3") of the matched element, of the one dragged (dragdrop and dragend), and of the one dropped on.
-    std::function<std::string(const std::string&)> attr;
-    std::function<std::string(const std::string&)> draggedAttr;
-    std::function<std::string(const std::string&)> dropTargetAttr;
-};
-using ElementHandler = std::function<void(const ElementEvent&)>;
-
-// Where an element is, in the page's pixels.
-struct Box {
-    float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
-};
-
 // One value a page declared, for tools (the editor's UI tab lists them to bind, so a binding is picked, never typed).
 struct PageValue {
     std::string model; // the page's data-model name
@@ -139,7 +124,11 @@ public:
 
     // Reads the .rml (a path under the game's folder, or an absolute path). False, with a warning in the log, when it can't.
     bool load(const std::string& path);
+    // The same with markup made in code; `name` is what the log calls it and where its relative paths (images, style sheets) start.
+    bool loadText(const std::string& markup, const std::string& name);
     bool loaded() const;
+    // The loaded page's elements (kke/ui/Element.h), for what values and handlers don't cover. Empty before load().
+    Document document() const;
 
     // Shows the page.
     void show();

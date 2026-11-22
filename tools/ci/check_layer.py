@@ -14,6 +14,10 @@ a library into every game that includes them are listed too, and the cleanup rem
 glm is the engine's math vocabulary and is not checked.
 
 It is a text scan of #include lines, comments and strings aside.
+
+Engine code (engine/src) is checked too, for the libraries that have a backend folder (BACKENDS below, task 221): only
+engine/src/backends/<name>/ may include that library or one of that folder's headers, and only there may the library's own
+names (Rml::) appear. Engine files outside it that still do are in the allowlist like a game, and leave it as they are ported.
 """
 
 import json
@@ -23,7 +27,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ALLOW = os.path.join(ROOT, "tools", "ci", "layer_allowlist.json")
-SCAN = ["games", "demos", os.path.join("engine", "include")]
+SCAN = ["games", "demos", os.path.join("engine", "include"), os.path.join("engine", "src")]
+ENGINE_SRC = "engine/src/"
 EXTS = (".cpp", ".h", ".hpp", ".cc", ".mm")
 SKIP_DIRS = {"build", "_deps", "third_party", ".git"}
 LIBS = {
@@ -37,6 +42,32 @@ LIBS = {
     "box2d": re.compile(r"^box2d/"),
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
+# Libraries with a backend folder: in engine/src only that folder may use them. Also caught: the folder's own headers
+# ("backends/rmlui/RmlBackend.h") and the library's names in code (a forward declaration in a public header is a use too).
+BACKENDS = {
+    "rmlui": {"folder": "engine/src/backends/rmlui/", "include": re.compile(r"(^|/)backends/rmlui/"), "names": re.compile(r"\bRml::|\bnamespace\s+Rml\b")},
+}
+
+
+def code_part(line):
+    """The line without a // comment and without string literals (a rough cut, enough for names)."""
+    out, quote, i = [], None, 0
+    while i < len(line):
+        c = line[i]
+        if quote:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+        elif c in "\"'":
+            quote = c
+        elif line.startswith("//", i):
+            break
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def scan():
@@ -49,17 +80,39 @@ def scan():
                 if not name.endswith(EXTS):
                     continue
                 path = os.path.join(base, name)
+                rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+                engine_src = rel.startswith(ENGINE_SRC)
+                # engine/src is checked only for the libraries with a backend folder, and not inside that folder
+                checked = {lib: pat for lib, pat in LIBS.items() if not engine_src or (lib in BACKENDS and not rel.startswith(BACKENDS[lib]["folder"]))}
+                named = {lib: b for lib, b in BACKENDS.items() if not rel.startswith(b["folder"])}
                 libs = set()
+                block_comment = False
                 with open(path, encoding="utf-8", errors="replace") as f:
                     for line in f:
                         m = INCLUDE.match(line)
-                        if not m:
+                        if m:
+                            for lib, pat in checked.items():
+                                if pat.search(m.group(1)):
+                                    libs.add(lib)
+                            for lib, b in named.items():
+                                if b["include"].search(m.group(1)):
+                                    libs.add(lib)
                             continue
-                        for lib, pat in LIBS.items():
-                            if pat.search(m.group(1)):
+                        text = line
+                        if block_comment:
+                            end = text.find("*/")
+                            if end < 0:
+                                continue
+                            text, block_comment = text[end + 2:], False
+                        start = text.find("/*")
+                        if start >= 0 and text.find("*/", start) < 0:
+                            text, block_comment = text[:start], True
+                        code = code_part(text)
+                        for lib, b in named.items():
+                            if b["names"].search(code):
                                 libs.add(lib)
                 if libs:
-                    found[os.path.relpath(path, ROOT).replace(os.sep, "/")] = sorted(libs)
+                    found[rel] = sorted(libs)
     return found
 
 
@@ -83,7 +136,7 @@ def main(argv):
     if "--report" in argv:
         per = {}
         for path, libs in now.items():
-            part = "public headers" if path.startswith("engine/include") else "games and demos"
+            part = "public headers" if path.startswith("engine/include") else "engine code" if path.startswith(ENGINE_SRC) else "games and demos"
             for lib in libs:
                 per.setdefault((part, lib), []).append(path)
         for (part, lib), files in sorted(per.items()):

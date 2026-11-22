@@ -2,13 +2,10 @@
 
 #include "kke/Module.h"
 #include "kke/MarketplaceIndex.h"
+#include "kke/ui/Element.h"
 
 #include <memory>
 #include <string>
-
-namespace Rml {
-class ElementDocument;
-}
 
 namespace kke {
 
@@ -46,13 +43,9 @@ public:
 private:
     std::string buildDocumentRml() const;
 
-    // Opens and folds the list on a phone or console.
-    class FoldListener; // defined in MarketplaceUiModule.cpp
-    std::unique_ptr<FoldListener> m_foldListener;
-
     std::string m_marketplaceDirectory;
     MarketplaceIndex m_index;
-    Rml::ElementDocument* m_document = nullptr;
+    ui::Document m_document;
 };
 
 } // namespace kke

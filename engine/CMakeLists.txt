@@ -55,9 +55,9 @@ set(ENGINE_SOURCES
     src/RuntimeFolder.cpp
     src/LogoMesh.cpp
     src/LogoIntro.cpp
-    src/RmlVulkanRenderInterface.cpp
-    src/RmlVulkanLayers.cpp
-    src/RmlFilters.cpp
+    src/backends/rmlui/RmlVulkanRenderInterface.cpp
+    src/backends/rmlui/RmlVulkanLayers.cpp
+    src/backends/rmlui/RmlFilters.cpp
     src/GameManifest.cpp
     src/EngineSettings.cpp
     src/SettingsCatalog.cpp
@@ -103,7 +103,7 @@ set(ENGINE_SOURCES
     src/Diagnostic.cpp
     src/TouchGestures.cpp
     src/TouchControls.cpp
-    src/TouchOverlay.cpp
+    src/backends/rmlui/TouchOverlay.cpp
     src/VoxelTets.cpp
     src/Breakables.cpp
     src/InteriorColor.cpp
@@ -259,7 +259,8 @@ set(ENGINE_SOURCES
     src/modules/AudioModule.cpp
     src/modules/WebAudioOutput.cpp
     src/backends/audio/MiniaudioBackend.cpp
-    src/ui/Page.cpp
+    src/backends/rmlui/RmlPage.cpp
+    src/backends/rmlui/RmlElement.cpp
     src/ui/Overlay.cpp
     src/ui/Tools.cpp
     src/ui/Panel.cpp
@@ -403,8 +404,8 @@ set(ENGINE_SOURCES
     src/CrashReporter.cpp
     src/WorldFonts.cpp
     src/LateFiles.cpp
-    src/UiText.cpp
-    src/UiAccess.cpp
+    src/backends/rmlui/UiText.cpp
+    src/backends/rmlui/UiAccess.cpp
     src/AccessKitBridge.cpp
     src/AndroidAccess.cpp
     src/HardwareCheck.cpp
@@ -460,7 +461,7 @@ set(ENGINE_SOURCES
     src/modules/DroneCameraModule.cpp
     src/modules/LoadingBarModule.cpp
     src/modules/DemoControlsModule.cpp
-    src/modules/UiModule.cpp
+    src/backends/rmlui/UiModule.cpp
     src/modules/MarketplaceUiModule.cpp
     src/modules/LightingControlsModule.cpp
     src/modules/LobbyModule.cpp
@@ -500,7 +501,7 @@ set(ENGINE_HEADERS
     include/kke/EngineError.h
     include/kke/Capabilities.h
     include/kke/Application.h
-    src/ui/RmlVulkanRenderInterface.h
+    src/backends/rmlui/RmlVulkanRenderInterface.h
     include/kke/GameManifest.h
     include/kke/EngineSettings.h
     include/kke/ModelAsset.h

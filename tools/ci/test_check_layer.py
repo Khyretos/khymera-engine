@@ -29,6 +29,19 @@ class CheckLayer(unittest.TestCase):
         self.assertEqual(libs_of("#include <glm/glm.hpp>"), [])
         self.assertEqual(libs_of("#include <vector>"), [])
 
+    def test_rmlui_names_count_only_in_code(self):
+        names = check_layer.BACKENDS["rmlui"]["names"]
+        self.assertTrue(names.search(check_layer.code_part("Rml::Element* e = nullptr;")))
+        self.assertTrue(names.search(check_layer.code_part("namespace Rml {")))
+        self.assertFalse(names.search(check_layer.code_part("// Rml::Element is the library's")))
+        self.assertFalse(names.search(check_layer.code_part('log("no Rml::Context yet");')))
+        self.assertFalse(names.search(check_layer.code_part("kke::ui::Element e;")))
+
+    def test_rmlui_lives_only_in_its_backend_folder(self):
+        # Task 221: every RmlUi include and name is in engine/src/backends/rmlui/; this list stays empty.
+        outside = sorted(path for path, libs in check_layer.scan().items() if "rmlui" in libs)
+        self.assertEqual(outside, [])
+
     def test_the_allowlist_matches_the_tree(self):
         self.assertEqual(check_layer.main([]), 0)
 

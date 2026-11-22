@@ -46,9 +46,6 @@
 #include "kke/modules/PhysicsModule.h"
 #endif
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/EventListener.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -1510,12 +1507,12 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
 // place, as text (task 166b: "E Start target practice" was behind the panel).
 void ScriptModule::drawButtonOverPanels() {
     if (m_buttonShown.empty() || m_buttonPlain.empty() || !m_buttonDoc) return;
-    Rml::Element* t = m_buttonDoc->GetElementById("t");
+    const ui::Element t = m_buttonDoc.find("t");
     if (!t) return;
     const auto* ui = m_app->getModule<UiModule>();
     if (!ui) return;
-    const Rml::Vector2f at = t->GetAbsoluteOffset(Rml::BoxArea::Border);
-    const Rml::Vector2f size = t->GetBox().GetSize(Rml::BoxArea::Border);
+    const ui::Box box = t.box(ui::Area::Border);
+    const glm::vec2 at = box.at(), size = box.size();
     if (size.x <= 0.0f || size.y <= 0.0f) return;
     const glm::vec2 lo0 = ui->fromContext(glm::vec2(at.x, at.y)), hi0 = ui->fromContext(glm::vec2(at.x + size.x, at.y + size.y));
     const ImRect prompt(ImVec2(lo0.x, lo0.y), ImVec2(hi0.x, hi0.y));
@@ -1679,7 +1676,7 @@ void ScriptModule::updateButtons() {
             };
             im->things().offer(std::to_string(wb.id), std::move(t));
         }
-        if (m_buttonDoc && !m_buttonShown.empty()) m_buttonDoc->Hide();
+        if (!m_buttonShown.empty()) m_buttonDoc.hide();
         m_buttonShown.clear();
         m_buttonPlain.clear();
         return;
@@ -1699,7 +1696,7 @@ void ScriptModule::updateButtons() {
         }
         m_buttonPlain += b->label;
     }
-    if (want != m_buttonShown && ui && ui->context()) {
+    if (want != m_buttonShown && ui && ui->running()) {
         if (!m_buttonDoc) {
             // Low in the middle, clear of the controls bar and of a game's own
             // panel at the bottom (task 166b: the range's panel hid it at 22%):
@@ -1709,12 +1706,12 @@ body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; 
 #p { position: absolute; left: 0; right: 0; bottom: 31%; text-align: center; }
 #t { display: inline-block; padding: 7dp 16dp; background-color: #10131ee0; border-radius: 8dp; font-size: 19dp; color: #ffffff; }
 </style></head><body><div id="p"><span id="t"></span></div></body></rml>)";
-            m_buttonDoc = ui->context()->LoadDocumentFromMemory(kRml, (std::filesystem::path(m_dir) / "world_buttons.rml").generic_string());
+            m_buttonDoc = ui->loadText(kRml, (std::filesystem::path(m_dir) / "world_buttons.rml").generic_string());
         }
         if (m_buttonDoc) {
-            if (Rml::Element* t = m_buttonDoc->GetElementById("t")) t->SetInnerRML(want);
-            if (want.empty()) m_buttonDoc->Hide();
-            else m_buttonDoc->Show();
+            m_buttonDoc.find("t").setMarkup(want);
+            if (want.empty()) m_buttonDoc.hide();
+            else m_buttonDoc.show(true);
         }
         m_buttonShown = want;
     }
@@ -1742,10 +1739,7 @@ void ScriptModule::shutdown() {
     unbindRigidReplication();
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     m_rigidBreakables.reset(); // before the physics world goes
-    if (m_buttonDoc) {
-        m_buttonDoc->Close();
-        m_buttonDoc = nullptr;
-    }
+    m_buttonDoc.close();
     if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain
     m_mistOnTerrain = false;
     m_voxels.reset();  // before the physics world goes (its jobs read the terrain: before that too)

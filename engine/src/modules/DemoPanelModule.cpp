@@ -12,9 +12,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/EventListener.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -211,18 +208,6 @@ DemoPanelModule::Section& DemoPanelModule::Section::sectionIf(std::function<bool
 
 // ---------------------------------------------------------------- clicks
 
-class DemoPanelModule::Listener : public Rml::EventListener {
-public:
-    explicit Listener(DemoPanelModule& p) : m_panel(p) {}
-    void ProcessEvent(Rml::Event& event) override {
-        const float x = event.GetParameter<float>("mouse_x", 0.0f);
-        m_panel.onClick(event.GetTargetElement(), x, event.GetType() == "mousedown");
-    }
-
-private:
-    DemoPanelModule& m_panel;
-};
-
 // ---------------------------------------------------------------- module
 
 DemoPanelModule::DemoPanelModule(std::string title, Side side) : m_title(std::move(title)), m_side(side) {}
@@ -277,33 +262,24 @@ void DemoPanelModule::init(Application& app) {
     m_hideRow = m_rows.size() - 1;
 
     auto* ui = app.getModule<UiModule>();
-    if (!ui || !ui->context()) return;
-    m_doc = ui->context()->LoadDocumentFromMemory(uipages::text("demo_panel"), uipages::url("demo_panel"));
+    if (!ui || !ui->running()) return;
+    m_doc = ui->loadText(uipages::text("demo_panel"), uipages::url("demo_panel"));
     if (!m_doc) {
         log::get(name())->error("could not build the panel document");
         return;
     }
-    m_listener = std::make_unique<Listener>(*this);
-    m_doc->AddEventListener("click", m_listener.get());
-    m_doc->AddEventListener("mousedown", m_listener.get());
-    m_titleEl = m_doc->GetElementById("title");
-    m_hint = m_doc->GetElementById("hint");
-    m_rowsEl = m_doc->GetElementById("rows");
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    for (const char* event : { "click", "mousedown" })
+        m_doc.root().listen(event, [this](const ui::ElementEvent& e) { onClick(e.target(), e.x, e.type == "mousedown"); });
+    m_titleEl = m_doc.find("title");
+    m_hint = m_doc.find("hint");
+    m_rowsEl = m_doc.find("rows");
+    m_doc.show();
     m_dirty = true;
 }
 
 void DemoPanelModule::shutdown() {
-    if (m_doc) {
-        if (m_listener) {
-            m_doc->RemoveEventListener("click", m_listener.get());
-            m_doc->RemoveEventListener("mousedown", m_listener.get());
-        }
-        m_doc->Close();
-        m_doc = nullptr;
-    }
+    m_doc.close(); // its listeners go with it
     if (m_input && m_state == State::Active) m_input->map(0).setContextEnabled("game", true);
-    m_listener.reset();
 }
 
 void DemoPanelModule::setTitle(std::string title) {
@@ -478,20 +454,20 @@ void DemoPanelModule::build() {
     }
     open(m_hideRow, "button hide");
     rml += escapeRmlText(m_rows[m_hideRow].label) + "</div>";
-    m_rowsEl->SetInnerRML(rml);
+    m_rowsEl.setMarkup(rml);
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const std::string id = std::to_string(i);
-        m_rows[i].el = m_doc->GetElementById("r" + id);
-        m_rows[i].value = m_doc->GetElementById("v" + id);
-        m_rows[i].fill = m_doc->GetElementById("f" + id);
-        m_rows[i].labelEl = m_doc->GetElementById("l" + id);
-        m_rows[i].countEl = m_doc->GetElementById("c" + id);
+        m_rows[i].el = m_doc.find("r" + id);
+        m_rows[i].value = m_doc.find("v" + id);
+        m_rows[i].fill = m_doc.find("f" + id);
+        m_rows[i].labelEl = m_doc.find("l" + id);
+        m_rows[i].countEl = m_doc.find("c" + id);
         m_rows[i].shownCount.clear();
         m_rows[i].shownLabel = m_rows[i].label;
     }
-    if (m_titleEl) m_titleEl->SetInnerRML(escapeRmlText(m_title));
+    if (m_titleEl) m_titleEl.setMarkup(escapeRmlText(m_title));
     if (m_doc) {
-        m_doc->GetElementById("panel")->SetProperty(m_side == Side::Left ? "left" : "right", "12dp");
+        m_doc.find("panel").setProperty(m_side == Side::Left ? "left" : "right", "12dp");
         m_fpsShown = -1; // placed again under the readout
     }
     m_hintShown.clear();
@@ -500,19 +476,19 @@ void DemoPanelModule::build() {
 
 void DemoPanelModule::applyState() {
     if (!m_doc) return;
-    Rml::Element* panel = m_doc->GetElementById("panel");
+    ui::Element panel = m_doc.find("panel");
     if (panel) {
-        panel->SetClass("active", m_state == State::Active);
+        panel.setClass("active", m_state == State::Active);
         // Folded up it's only the title and one hint line, so it takes less
         // room: on a narrow screen (a phone upright) it leaves the game's
         // own corner panels alone.
         const float width = m_state == State::Collapsed ? std::min(m_width, kCollapsedWidth) : m_width;
-        panel->SetProperty("width", std::to_string(static_cast<int>(width)) + "dp");
+        panel.setProperty("width", std::to_string(static_cast<int>(width)) + "dp");
     }
-    if (m_rowsEl) m_rowsEl->SetProperty("display", m_state == State::Collapsed ? "none" : "block");
+    if (m_rowsEl) m_rowsEl.setProperty("display", m_state == State::Collapsed ? "none" : "block");
     for (size_t i = 0; i < m_rows.size(); ++i)
-        if (m_rows[i].el) m_rows[i].el->SetClass("focused", m_state == State::Active && i == m_focus);
-    if (m_state == State::Active && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el->ScrollIntoView(false);
+        if (m_rows[i].el) m_rows[i].el.setClass("focused", m_state == State::Active && i == m_focus);
+    if (m_state == State::Active && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
 }
 
 float DemoPanelModule::stepValue(float value, float min, float max, float step, int direction) {
@@ -651,10 +627,11 @@ void DemoPanelModule::press() {
 
 void DemoPanelModule::setSliderFromMouse(size_t index, float mouseX) {
     Row& r = m_rows[index];
-    Rml::Element* bar = m_doc ? m_doc->GetElementById("b" + std::to_string(index)) : nullptr;
+    ui::Element bar = m_doc ? m_doc.find("b" + std::to_string(index)) : nullptr;
     if (!bar) return;
-    const float left = bar->GetAbsoluteLeft() + bar->GetClientLeft();
-    const float width = bar->GetClientWidth();
+    const ui::Box inner = bar.box(ui::Area::Padding);
+    const float left = inner.x;
+    const float width = inner.width;
     if (width <= 0.0f) return;
     const float t = std::clamp((mouseX - left) / width, 0.0f, 1.0f);
     if (r.kind == Row::Kind::SliderF) {
@@ -675,22 +652,22 @@ void DemoPanelModule::setSliderFromMouse(size_t index, float mouseX) {
     }
 }
 
-void DemoPanelModule::onClick(Rml::Element* target, float mouseX, bool down) {
+void DemoPanelModule::onClick(ui::Element target, float mouseX, bool down) {
     if (!target) return;
     // The title folds and unfolds the panel; folded, its hint line ("tap
     // here for settings" on a phone) opens it too.
     bool onHint = false;
-    for (Rml::Element* e = target; e && !onHint; e = e->GetParentNode()) onHint = e->GetId() == "hint";
-    if (target->GetId() == "title" || (onHint && m_state == State::Collapsed)) {
+    for (ui::Element e = target; e && !onHint; e = e.parent()) onHint = e.id() == "hint";
+    if (target.id() == "title" || (onHint && m_state == State::Collapsed)) {
         if (!down) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
         return;
     }
     int dir = 0;
-    Rml::Element* rowEl = target;
-    for (; rowEl && !rowEl->HasAttribute("data-row"); rowEl = rowEl->GetParentNode())
-        if (dir == 0 && rowEl->HasAttribute("data-dir")) dir = rowEl->GetAttribute<int>("data-dir", 1);
+    ui::Element rowEl = target;
+    for (; rowEl && !rowEl.hasAttribute("data-row"); rowEl = rowEl.parent())
+        if (dir == 0 && rowEl.hasAttribute("data-dir")) dir = rowEl.attributeInt("data-dir", 1);
     if (!rowEl) return;
-    const size_t index = static_cast<size_t>(rowEl->GetAttribute<int>("data-row", -1));
+    const size_t index = static_cast<size_t>(rowEl.attributeInt("data-row", -1));
     if (index >= m_rows.size()) return;
     const Row& r = m_rows[index];
     if (r.kind == Row::Kind::SliderF || r.kind == Row::Kind::SliderI) {
@@ -763,7 +740,7 @@ void DemoPanelModule::input(float dt) {
     if (phone && !m_stateChosen) setState(State::Collapsed);
     if (phone != m_phoneShown && m_doc) {
         m_phoneShown = phone;
-        if (Rml::Element* panel = m_doc->GetElementById("panel")) panel->SetClass("phone", phone);
+        if (ui::Element panel = m_doc.find("panel")) panel.setClass("phone", phone);
     }
     m_hasContent = hasContent();
     if (!m_hasContent && m_state == State::Active) setState(State::Open);
@@ -802,11 +779,11 @@ void DemoPanelModule::input(float dt) {
 
 float DemoPanelModule::screenShare() const {
     if (!m_doc || !m_docShown) return 0.0f;
-    const Rml::Context* context = m_doc->GetContext();
-    return context ? screenShareOf(m_doc->GetElementById("panel"), context->GetDimensions().x, m_side) : 0.0f;
+    const UiModule* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+    return ui ? screenShareOf(m_doc.find("panel"), static_cast<int>(ui->size().x), m_side) : 0.0f;
 }
 
-float DemoPanelModule::screenShareOf(Rml::Element* panel, int viewWidth, Side side) {
+float DemoPanelModule::screenShareOf(ui::Element panel, int viewWidth, Side side) {
     if (!panel || viewWidth <= 0) return 0.0f;
     // Task 137f: the panel's box is only right after RmlUi lays it out. Read
     // before that (its side and width are set in draw(), the context lays out
@@ -814,11 +791,11 @@ float DemoPanelModule::screenShareOf(Rml::Element* panel, int viewWidth, Side si
     // so a right-hand panel "covered" 100% of the view and the Unity close-up
     // camera backed off 2.8 times too far. Lay out what changed first (cheap
     // when nothing did).
-    if (Rml::ElementDocument* doc = panel->GetOwnerDocument()) doc->UpdateDocument();
-    const float panelWidth = panel->GetOffsetWidth();
+    if (ui::Document doc = panel.document()) doc.update();
+    const float panelWidth = panel.width(ui::Area::Border);
     if (panelWidth <= 0.0f) return 0.0f;
     const float width = static_cast<float>(viewWidth);
-    const float left = panel->GetAbsoluteLeft(), right = left + panelWidth;
+    const float left = panel.box(ui::Area::Border).x, right = left + panelWidth;
     return std::clamp(side == Side::Right ? (width - left) / width : right / width, 0.0f, 1.0f);
 }
 
@@ -828,15 +805,15 @@ void DemoPanelModule::draw() {
     const bool show = m_visible && !m_editorOpen && uiVisible() && m_hasContent;
     if (show != m_docShown) {
         m_docShown = show;
-        m_doc->SetProperty("visibility", show ? "visible" : "hidden");
+        m_doc.root().setProperty("visibility", show ? "visible" : "hidden");
     }
     if (m_dirty) build();
     // The frame-rate readout (kke/FpsCounter.h) has the top left corner: a left panel starts under it.
     const float bottom = m_side == Side::Left && m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f;
-    const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * static_cast<float>(m_doc->GetContext()->GetDimensions().y))) + 8 : 0;
+    const int topPx = bottom > 0.0f ? static_cast<int>(std::ceil(bottom * (m_app->getModule<UiModule>() ? m_app->getModule<UiModule>()->size().y : 0.0f))) + 8 : 0;
     if (topPx != m_fpsShown) {
         m_fpsShown = topPx;
-        if (Rml::Element* panel = m_doc->GetElementById("panel")) panel->SetProperty("top", topPx == 0 ? std::string("12dp") : std::to_string(topPx) + "px");
+        if (ui::Element panel = m_doc.find("panel")) panel.setProperty("top", topPx == 0 ? std::string("12dp") : std::to_string(topPx) + "px");
     }
     if (show) refresh();
 }
@@ -849,7 +826,7 @@ void DemoPanelModule::refresh() {
     const bool crosshair = m_crosshair && !keyboard && m_state != State::Active;
     if (crosshair != m_crosshairShown) {
         m_crosshairShown = crosshair;
-        if (Rml::Element* c = m_doc->GetElementById("crosshair")) c->SetProperty("display", crosshair ? "block" : "none");
+        if (ui::Element c = m_doc.find("crosshair")) c.setProperty("display", crosshair ? "block" : "none");
     }
     std::string hint;
     if (m_state == State::Active)
@@ -864,7 +841,7 @@ void DemoPanelModule::refresh() {
     hint = prompts(hint);
     if (hint != m_hintShown && m_hint) {
         m_hintShown = hint;
-        m_hint->SetInnerRML(hint);
+        m_hint.setMarkup(hint);
     }
     if (m_state == State::Collapsed) return;
 
@@ -873,7 +850,7 @@ void DemoPanelModule::refresh() {
     for (Section& s : m_sections) {
         const bool show = !s.m_visible || s.m_visible();
         for (size_t i : s.m_rows) m_rows[i].hidden = !show;
-        if (Rml::Element* h = m_doc->GetElementById("s" + std::to_string(sectionIndex))) h->SetClass("hidden", !show);
+        if (ui::Element h = m_doc.find("s" + std::to_string(sectionIndex))) h.setClass("hidden", !show);
         ++sectionIndex;
     }
     bool focusLost = false;
@@ -881,7 +858,7 @@ void DemoPanelModule::refresh() {
         Row& r = m_rows[i];
         if (!r.el) continue;
         const bool vis = rowVisible(i);
-        r.el->SetClass("hidden", !vis);
+        r.el.setClass("hidden", !vis);
         if (!vis) {
             focusLost |= i == m_focus;
             continue;
@@ -889,7 +866,7 @@ void DemoPanelModule::refresh() {
         if (r.liveLabel && r.labelEl) {
             std::string label = r.liveLabel();
             if (label != r.shownLabel) {
-                r.labelEl->SetInnerRML(escapeRmlText(label));
+                r.labelEl.setMarkup(escapeRmlText(label));
                 r.shownLabel = r.label = std::move(label);
             }
         }
@@ -920,7 +897,7 @@ void DemoPanelModule::refresh() {
             // Where the picked option is in the list: "2/4".
             std::string at = positionText(v, count);
             if (r.countEl && at != r.shownCount) {
-                r.countEl->SetInnerRML(escapeRmlText(at));
+                r.countEl.setMarkup(escapeRmlText(at));
                 r.shownCount = std::move(at);
             }
             break;
@@ -933,14 +910,14 @@ void DemoPanelModule::refresh() {
         }
         if (r.value && shown != r.shown) {
             r.shown = shown;
-            if (r.kind == Row::Kind::Toggle) r.value->SetClass("on", shown == "on");
-            else r.value->SetInnerRML(shown);
+            if (r.kind == Row::Kind::Toggle) r.value.setClass("on", shown == "on");
+            else r.value.setMarkup(shown);
         }
         if (r.fill && fill >= 0.0f && std::abs(fill - r.shownFill) > 1e-4f) {
             r.shownFill = fill;
             char pct[32];
             std::snprintf(pct, sizeof(pct), "%.2f%%", static_cast<double>(std::clamp(fill, 0.0f, 1.0f) * 100.0f));
-            r.fill->SetProperty("width", pct);
+            r.fill.setProperty("width", pct);
         }
     }
     if (focusLost && m_state == State::Active) move(1);

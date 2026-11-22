@@ -130,16 +130,16 @@ TEST_F(DemoPanelLayout, ThePanelsShareOfTheViewIsItsRealWidth) {
     panel->SetProperty("right", "12dp");
     using Side = kke::DemoPanelModule::Side;
     // No context update in between, as in the demo's frame.
-    const float right = kke::DemoPanelModule::screenShareOf(panel, 1280, Side::Right);
+    const float right = kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 1280, Side::Right);
     // 330 dp + 20 dp padding + 2 dp border + 12 dp gap, 0.8 px each, of 1280 px.
     EXPECT_NEAR(right, 364.0f * 0.8f / 1280.0f, 0.01f) << "left edge at " << panel->GetAbsoluteLeft() << " px, " << panel->GetOffsetWidth() << " px wide";
     EXPECT_GT(right, 0.15f);
     EXPECT_LT(right, 0.35f);
     m_context->Update();
-    EXPECT_FLOAT_EQ(kke::DemoPanelModule::screenShareOf(panel, 1280, Side::Right), right); // the same once the context lays it out
+    EXPECT_FLOAT_EQ(kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 1280, Side::Right), right); // the same once the context lays it out
     panel->RemoveProperty("right");
     panel->SetProperty("left", "12dp");
-    EXPECT_NEAR(kke::DemoPanelModule::screenShareOf(panel, 1280, Side::Left), right, 0.01f);
+    EXPECT_NEAR(kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 1280, Side::Left), right, 0.01f);
     EXPECT_EQ(kke::DemoPanelModule::screenShareOf(nullptr, 1280, Side::Left), 0.0f);
-    EXPECT_EQ(kke::DemoPanelModule::screenShareOf(panel, 0, Side::Left), 0.0f);
+    EXPECT_EQ(kke::DemoPanelModule::screenShareOf(kke::ui::Element::fromNative(panel), 0, Side::Left), 0.0f);
 }

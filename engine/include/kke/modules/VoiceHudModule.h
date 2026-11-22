@@ -23,6 +23,7 @@
 // hidden. Nothing shows offline or when nobody talks.
 
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 #include "kke/modules/VoiceModule.h"
 
 #include <glm/glm.hpp>
@@ -32,10 +33,6 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class Element;
-class ElementDocument;
-} // namespace Rml
 
 namespace kke {
 
@@ -100,23 +97,23 @@ public:
 private:
     bool makeDocument();
     void draw();
-    Rml::Element* pooled(std::vector<Rml::Element*>& pool, size_t index, const char* cls);
+    ui::Element pooled(std::vector<ui::Element>& pool, size_t index, const char* cls);
 
     Application* m_app = nullptr;
     VoiceModule* m_voice = nullptr;
     DemoPanelModule* m_panel = nullptr;
-    Rml::ElementDocument* m_doc = nullptr;
-    Rml::Element* m_marksEl = nullptr;
-    Rml::Element* m_listEl = nullptr;
-    Rml::Element* m_selfEl = nullptr;
-    std::vector<Rml::Element*> m_marks, m_arrows;
+    ui::Document m_doc = nullptr;
+    ui::Element m_marksEl = nullptr;
+    ui::Element m_listEl = nullptr;
+    ui::Element m_selfEl = nullptr;
+    std::vector<ui::Element> m_marks, m_arrows;
     size_t m_marksShown = 0, m_arrowsShown = 0;
     struct SlotEls {
-        Rml::Element* row = nullptr;
-        Rml::Element* chev = nullptr;
-        Rml::Element* name = nullptr;
-        Rml::Element* info = nullptr;
-        Rml::Element* fill = nullptr;
+        ui::Element row = nullptr;
+        ui::Element chev = nullptr;
+        ui::Element name = nullptr;
+        ui::Element info = nullptr;
+        ui::Element fill = nullptr;
         std::string shownName, shownInfo;
     };
     std::array<SlotEls, kMaxSlots> m_slotEls{};

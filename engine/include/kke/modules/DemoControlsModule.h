@@ -2,6 +2,7 @@
 
 #include "kke/DemoControls.h"
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 #include <functional>
 #include <memory>
@@ -9,10 +10,6 @@
 #include <utility>
 #include <vector>
 
-namespace Rml {
-class Element;
-class ElementDocument;
-} // namespace Rml
 
 namespace kke {
 
@@ -192,8 +189,8 @@ private:
     Layout m_layout = Layout::Shared;
     Bar m_bar = Bar::Full;
     bool m_barChosen = false;
-    Rml::ElementDocument* m_doc = nullptr;
-    Rml::Element* m_barEl = nullptr;
+    ui::Document m_doc = nullptr;
+    ui::Element m_barEl = nullptr;
     std::string m_shown;
     std::vector<float> m_lit; // per prompt: seconds it stays lit after a press
     void updateTouchButtons();

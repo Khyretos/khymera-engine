@@ -4,10 +4,6 @@
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/EventListener.h>
 
 #include <string>
 #include <utility>
@@ -71,63 +67,46 @@ std::string esc(const std::string& s) { return kke::escapeRmlText(s); }
 constexpr size_t kRoomyCells = 12;
 
 // The picture (or one of its children) that was pressed.
-Rml::Element* cellOf(Rml::Element* e) {
-    for (; e; e = e->GetParentNode())
-        if (e->HasAttribute("data-cell")) return e;
+Element cellOf(Element e) {
+    for (; e; e = e.parent())
+        if (e.hasAttribute("data-cell")) return e;
     return nullptr;
 }
 
 } // namespace
 
-class PlayPaletteListener : public Rml::EventListener {
-public:
-    explicit PlayPaletteListener(PlayPalette& p) : m_palette(p) {}
-    void ProcessEvent(Rml::Event& event) override {
-        if (event.GetId() != Rml::EventId::Mousedown || event.GetParameter<int>("button", 0) != 0) return;
-        Rml::Element* cell = cellOf(event.GetTargetElement());
-        if (cell && m_palette.onPress) m_palette.onPress(cell->GetAttribute<Rml::String>("data-cell", ""));
-    }
-
-private:
-    PlayPalette& m_palette;
-};
-
 PlayPalette::PlayPalette() = default;
 
 PlayPalette::~PlayPalette() { detach(); }
 
-void PlayPalette::attach(Rml::Context* context, const kke::UiModule& ui) {
-    m_context = context;
+void PlayPalette::attach(kke::UiModule& ui) {
     m_ui = &ui;
-    if (!m_context || m_doc) return;
-    m_doc = m_context->LoadDocumentFromMemory(kDocument, "play-palette");
+    if (m_doc) return;
+    m_doc = ui.loadText(kDocument, "play-palette");
     if (!m_doc) {
         kke::log::get("Sandbox")->warn("the Play palette's document didn't load");
         return;
     }
-    m_listener = std::make_unique<PlayPaletteListener>(*this);
-    m_doc->AddEventListener(Rml::EventId::Mousedown, m_listener.get());
+    // On the press (left button), not the release: a picture can be dragged out into the world.
+    m_doc.root().listen("mousedown", [this](const ElementEvent& e) {
+        if (e.button != 0) return;
+        if (Element cell = cellOf(e.target()); cell && onPress) onPress(cell.attribute("data-cell"));
+    });
     m_shown.clear();
-    if (m_visible) m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-    else m_doc->Hide();
+    if (m_visible) m_doc.show();
+    else m_doc.hide();
 }
 
 void PlayPalette::detach() {
-    if (m_doc) {
-        m_doc->RemoveEventListener(Rml::EventId::Mousedown, m_listener.get());
-        m_doc->Close();
-        m_doc = nullptr;
-    }
-    m_listener.reset();
-    m_context = nullptr;
+    m_doc.close(); // its listener goes with it
 }
 
 void PlayPalette::setVisible(bool visible) {
     if (visible == m_visible) return;
     m_visible = visible;
     if (!m_doc) return;
-    if (visible) m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-    else m_doc->Hide();
+    if (visible) m_doc.show();
+    else m_doc.hide();
 }
 
 void PlayPalette::set(const std::string& hint, const std::vector<Cell>& cells) {
@@ -142,10 +121,10 @@ void PlayPalette::set(const std::string& hint, const std::vector<Cell>& cells) {
     const std::string all = hint + '\n' + rml;
     if (all == m_shown) return;
     m_shown = all;
-    m_doc->GetElementById("bar")->SetClass("compact", cells.size() > kRoomyCells);
-    m_doc->GetElementById("hint")->SetInnerRML(esc(hint));
-    m_doc->GetElementById("cells")->SetInnerRML(rml);
-    m_doc->UpdateDocument(); // lay it out now, so cellCentres() is right this frame
+    m_doc.find("bar").setClass("compact", cells.size() > kRoomyCells);
+    m_doc.find("hint").setMarkup(esc(hint));
+    m_doc.find("cells").setMarkup(rml);
+    m_doc.update(); // lay it out now, so cellCentres() is right this frame
 }
 
 void PlayPalette::setWords(const std::string& said, const std::string& score) {
@@ -154,31 +133,28 @@ void PlayPalette::setWords(const std::string& said, const std::string& score) {
     if (all == m_words) return;
     m_words = all;
     for (const auto& [id, text] : { std::pair<const char*, const std::string&>("say", said), { "score", score } }) {
-        Rml::Element* e = m_doc->GetElementById(id);
-        e->SetInnerRML(esc(text));
-        e->SetClass("empty", text.empty());
+        Element e = m_doc.find(id);
+        e.setMarkup(esc(text));
+        e.setClass("empty", text.empty());
     }
 }
 
 bool PlayPalette::contains(const glm::vec2& point) const {
     if (!m_doc || !m_visible) return false;
-    Rml::Element* bar = m_doc->GetElementById("bar");
-    const Rml::Vector2f o = bar->GetAbsoluteOffset(Rml::BoxArea::Border);
-    const Rml::Vector2f s = bar->GetBox().GetSize(Rml::BoxArea::Border);
+    const Box b = m_doc.find("bar").box(Area::Border);
     const glm::vec2 px = m_ui->toContext(point);
-    return px.x >= o.x && px.y >= o.y && px.x <= o.x + s.x && px.y <= o.y + s.y;
+    return px.x >= b.x && px.y >= b.y && px.x <= b.x + b.width && px.y <= b.y + b.height;
 }
 
 std::vector<glm::vec2> PlayPalette::cellCentres() const {
     std::vector<glm::vec2> out;
     if (!m_doc || !m_visible) return out;
-    Rml::Element* cells = m_doc->GetElementById("cells");
-    for (int i = 0; i < cells->GetNumChildren(); ++i) {
-        Rml::Element* pic = cells->GetChild(i)->GetFirstChild();
+    const Element cells = m_doc.find("cells");
+    for (size_t i = 0; i < cells.childCount(); ++i) {
+        const Element pic = cells.child(i).child(0);
         if (!pic) continue;
-        const Rml::Vector2f o = pic->GetAbsoluteOffset(Rml::BoxArea::Border);
-        const Rml::Vector2f s = pic->GetBox().GetSize(Rml::BoxArea::Border);
-        out.push_back(m_ui->toPoints(glm::vec2(o.x + s.x * 0.5f, o.y + s.y * 0.5f)));
+        const Box b = pic.box(Area::Border);
+        out.push_back(m_ui->toPoints(glm::vec2(b.x + b.width * 0.5f, b.y + b.height * 0.5f)));
     }
     return out;
 }

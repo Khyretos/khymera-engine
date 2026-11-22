@@ -1,7 +1,7 @@
 #pragma once
 
 // The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen
-// reader"): RmlUi's visible documents turned into a tree of named, roled
+// reader"): the UI's visible pages turned into a tree of named, roled
 // nodes (buttons, check boxes, sliders, text fields, headings, text), with
 // the focused one marked. The platform bridge (kke/AccessKitBridge.h) hands
 // it to AT-SPI (Linux), UI Automation (Windows) and NSAccessibility (macOS);
@@ -16,10 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class Context;
-class Element;
-} // namespace Rml
+// The UI backend builds the tree (engine/src/backends/rmlui/RmlAccess.h); UiModule::accessTree() gives it.
 
 namespace kke::ui {
 
@@ -80,17 +77,10 @@ struct AccessTree {
     const AccessNode* find(uint64_t id) const;
 };
 
-// The tree of the context's visible documents, under a window named `title`.
-AccessTree accessTree(Rml::Context& context, const std::string& title);
-
 // The nodes of `after` that are new or differ from `before` (what an update
 // has to send). A node that went away is gone from its parent's children,
 // so the parent is in the list.
 std::vector<const AccessNode*> changedNodes(const AccessTree& before, const AccessTree& after);
-
-// The element behind a node id, if it is still in the context (looked up,
-// never dereferenced from the id).
-Rml::Element* elementFor(Rml::Context& context, uint64_t id);
 
 // What to say when the node gets focus: "Start game, button", "Music volume,
 // slider, 80", "Subtitles, check box, checked", "Name, text field, Ken".

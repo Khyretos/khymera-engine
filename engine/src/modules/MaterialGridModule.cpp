@@ -7,11 +7,6 @@
 #include "kke/modules/UiModule.h"
 #include "kke/modules/PhysicsModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Event.h>
-#include <RmlUi/Core/EventListener.h>
 
 #include <stdexcept>
 #include <vector>
@@ -151,59 +146,36 @@ const char* kMaterialGridRml = R"(
 
 } // namespace
 
-// A real Rml::EventListener, same pattern as
-// LightingControlsModule::PresetButtonListener -- button/div clicks
+// A click on a card, same pattern as
+// LightingControlsModule's preset buttons -- button/div clicks
 // already dispatch correctly through RmlUi's normal event path (unlike
 // input.range, see UiModule.cpp's own comment on that real, separately
 // diagnosed quirk), so no click-position workaround is needed here.
-class MaterialGridModule::CardClickListener : public Rml::EventListener {
-public:
-    CardClickListener(Application* app, Rml::ElementDocument* document) : m_app(app), m_document(document) {}
+namespace {
 
-    void ProcessEvent(Rml::Event& event) override {
-        // GetCurrentElement(), not GetTargetElement() -- a real bug,
-        // found by actually clicking a card and watching nothing
-        // happen: each card has child elements (the swatch div, the
-        // label/stat <p> tags), and RmlUi's click event targets
-        // whichever of those the cursor is actually over, not
-        // necessarily the card div this listener is attached to.
-        // GetCurrentElement() returns the element the listener itself
-        // is registered on, which is always the card -- correct
-        // regardless of which specific child inside it was clicked.
-        Rml::Element* target = event.GetCurrentElement();
-        if (!target || !m_app || !m_document) return;
-        const Rml::String& id = target->GetId();
-
-        for (int i = 0; i < kNumPresets; ++i) {
-            std::string cardId = std::string("card-") + kPresets[i].id;
-            if (id != cardId) continue;
-
-            PhysicsModule* physics = m_app->getModule<PhysicsModule>();
-            if (physics) {
-                physics->selectedMaterial() = kPresets[i].material;
-            }
-
-            // Real visual selection state, not just internal data --
-            // toggle the "selected" class off every card, on for the
-            // one actually clicked, matching a real inventory grid's
-            // own feedback rather than a silent state change.
-            for (int j = 0; j < kNumPresets; ++j) {
-                std::string otherCardId = std::string("card-") + kPresets[j].id;
-                if (Rml::Element* card = m_document->GetElementById(otherCardId)) {
-                    card->SetClass("selected", j == i);
-                }
-            }
-            if (Rml::Element* hint = m_document->GetElementById("selection-hint")) {
-                hint->SetInnerRML(Rml::String("Selected: ") + kPresets[i].label);
-            }
-            break;
-        }
+// A card was clicked (the listener sits on the card, so a click on its swatch or label counts too): pick its material and mark it.
+void pickCard(Application& app, ui::Document document, int i) {
+    PhysicsModule* physics = app.getModule<PhysicsModule>();
+    if (physics) {
+        physics->selectedMaterial() = kPresets[i].material;
     }
 
-private:
-    Application* m_app;
-    Rml::ElementDocument* m_document;
-};
+    // Real visual selection state, not just internal data --
+    // toggle the "selected" class off every card, on for the
+    // one actually clicked, matching a real inventory grid's
+    // own feedback rather than a silent state change.
+    for (int j = 0; j < kNumPresets; ++j) {
+        std::string otherCardId = std::string("card-") + kPresets[j].id;
+        if (ui::Element card = document.find(otherCardId)) {
+            card.setClass("selected", j == i);
+        }
+    }
+    if (ui::Element hint = document.find("selection-hint")) {
+        hint.setMarkup(std::string("Selected: ") + kPresets[i].label);
+    }
+}
+
+} // namespace
 
 MaterialGridModule::~MaterialGridModule() = default;
 
@@ -212,18 +184,18 @@ MaterialGridModule::MaterialGridModule(float left, float top) : m_left(left), m_
 void MaterialGridModule::init(Application& app) {
     m_app = &app;
     UiModule* ui = app.getModule<UiModule>();
-    if (!ui || !ui->context()) {
+    if (!ui || !ui->running()) {
         throw std::runtime_error("MaterialGridModule requires kke::UiModule to be added and initialised first");
     }
     if (!app.getModule<PhysicsModule>()) {
         throw std::runtime_error("MaterialGridModule requires kke::PhysicsModule to be added and initialised first");
     }
 
-    m_document = ui->context()->LoadDocumentFromMemory(kMaterialGridRml);
+    m_document = ui->loadText(kMaterialGridRml, "material_grid");
     if (!m_document) {
-        throw std::runtime_error("MaterialGridModule: LoadDocumentFromMemory failed");
+        throw std::runtime_error("MaterialGridModule: the grid's markup failed to load");
     }
-    m_document->Show();
+    m_document.show(true);
 
     // See LightingControlsModule.cpp's own identical comment on this
     // same pattern — real repositioning via SetProperty, not baked
@@ -244,9 +216,9 @@ void MaterialGridModule::init(Application& app) {
     // percentage left/top against its containing block's own current
     // size, so this now genuinely scales with whatever the window
     // actually is.
-    if (Rml::Element* panel = m_document->GetElementById("material-grid-panel")) {
-        panel->SetProperty("left", std::to_string(m_left / 1600.0f * 100.0f) + "%");
-        panel->SetProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
+    if (ui::Element panel = m_document.find("material-grid-panel")) {
+        panel.setProperty("left", std::to_string(m_left / 1600.0f * 100.0f) + "%");
+        panel.setProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
         kke::log::get(name())->info("MaterialGrid panel repositioned to left={} top={}", m_left, m_top);
     } else {
         kke::log::get(name())->warn("MaterialGrid: could not find element 'material-grid-panel' to reposition");
@@ -259,33 +231,12 @@ void MaterialGridModule::init(Application& app) {
         physics->selectedMaterial() = kPresets[0].material;
     }
 
-    m_listener = new CardClickListener(m_app, m_document);
-    for (int i = 0; i < kNumPresets; ++i) {
-        std::string cardId = std::string("card-") + kPresets[i].id;
-        if (Rml::Element* card = m_document->GetElementById(cardId)) {
-            card->AddEventListener(Rml::EventId::Click, m_listener);
-        }
-    }
+    for (int i = 0; i < kNumPresets; ++i)
+        m_document.find(std::string("card-") + kPresets[i].id).listen("click", [this, i](const ui::ElementEvent&) { pickCard(*m_app, m_document, i); });
 }
 
 void MaterialGridModule::shutdown() {
-    if (m_document) {
-        // Detach before deleting the listener below. Close() only queues
-        // the document for unloading; RmlUi actually tears it down later
-        // (at the latest in Rml::Shutdown(), from UiModule), and that
-        // teardown calls OnDetach() on every listener still attached —
-        // which was already deleted here: a use-after-free that crashed
-        // every demo on exit. See docs/BUGS.md BUG-025.
-        for (int i = 0; i < kNumPresets; ++i) {
-            if (Rml::Element* card = m_document->GetElementById(std::string("card-") + kPresets[i].id)) {
-                card->RemoveEventListener(Rml::EventId::Click, m_listener);
-            }
-        }
-        m_document->Close();
-        m_document = nullptr;
-    }
-    delete m_listener;
-    m_listener = nullptr;
+    m_document.close(); // the cards' listeners go with it (they belong to the UI, BUG-025 can't happen)
 }
 
 int MaterialGridModule::presetCount() { return kNumPresets; }

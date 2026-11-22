@@ -1,4 +1,4 @@
-#include "ui/UiText.h"
+#include "UiText.h"
 
 #include "kke/Log.h"
 #include "kke/WorldFonts.h"

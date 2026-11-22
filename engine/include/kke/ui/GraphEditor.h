@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/NodeGraph.h"
+#include "kke/ui/Element.h"
 
 #include <glm/glm.hpp>
 
@@ -12,20 +13,11 @@
 #include <vector>
 #include <utility>
 
-namespace Rml {
-class Context;
-class Element;
-class ElementDocument;
-class EventListener;
-}
-
 namespace kke {
 class UiModule;
 }
 
 namespace kke::ui {
-
-class GraphWires;
 
 // The node graph window of play-to-make's Intermediate level
 // (docs/PLAY_TO_MAKE.md), in RmlUi and styled after Drawflow
@@ -67,9 +59,9 @@ public:
     GraphEditor(const GraphEditor&) = delete;
     GraphEditor& operator=(const GraphEditor&) = delete;
 
-    // Needs a UiModule's context; without one the editor stays closed.
-    void attach(Rml::Context* context, const kke::UiModule& ui);
-    // Closes the document; before the UiModule shuts RmlUi down.
+    // Shows it with this UI; before the UI runs the editor stays closed.
+    void attach(kke::UiModule& ui);
+    // Closes the page; before the UI shuts down.
     void detach();
 
     // Starts editing `graph` (kept by pointer: it must outlive the edit or
@@ -109,22 +101,24 @@ public:
     void removeSelected();
     void showAll();
 
-    // For GraphWires: what to draw.
+    // For the wires element: what to draw.
     struct Wire { glm::vec2 a, b; glm::vec4 color; float width; };
     const std::vector<Wire>& wires() const { return m_wires; }
     glm::vec2 gridOffset() const { return m_pan; }
     float zoomLevel() const { return m_zoom; }
 
-    // The listener's entry points (RmlUi events on the document).
-    void onMouseDown(Rml::Element* target, const glm::vec2& px);
-    void onClick(Rml::Element* target);
-    void onValue(Rml::Element* target, const std::string& value);
+    // The listener's entry points (events on the document).
+    void onMouseDown(Element target, const glm::vec2& px);
+    void onClick(Element target);
+    void onValue(Element target, const std::string& value);
     void onScroll(float delta, const glm::vec2& px);
 
 private:
     struct PinRef { int node = 0; std::string pin; bool output = false; };
-    bool pinFromElement(Rml::Element* e, PinRef& out) const;
-    int nodeFromElement(Rml::Element* e) const;
+    bool pinFromElement(Element e, PinRef& out) const;
+    int nodeFromElement(Element e) const;
+    void heard(const ElementEvent& event); // every event on the document
+    void drawWires(Mesh& mesh) const;      // the dots and the wires (<draw id="wires">)
 
     void rebuild();                 // the blocks, from the graph
     void rebuildList();             // the list of blocks to add, and the title
@@ -146,9 +140,7 @@ private:
     void variableValue(const std::string& name, const std::string& field, const std::string& value);
     void blockPinClick(const std::string& act, int node, const std::string& pin);
 
-    Rml::Context* m_context = nullptr;
-    Rml::ElementDocument* m_doc = nullptr;
-    std::unique_ptr<Rml::EventListener> m_listener;
+    Document m_doc;
     const kke::UiModule* m_ui = nullptr; // window points <-> context pixels (toContext/toPoints)
 
     kke::NodeGraph* m_graph = nullptr;
@@ -160,6 +152,8 @@ private:
     glm::vec2 m_pan{0.0f};
     float m_zoom = 1.0f;
     bool m_fitPending = false;
+    glm::vec2 m_gridMin{0.0f}, m_gridMax{0.0f}; // the world's pixels to cover with dots
+    float m_gridStep = 24.0f;
 
     enum class Drag : uint8_t { None, Canvas, Node, Wire };
     Drag m_drag = Drag::None;

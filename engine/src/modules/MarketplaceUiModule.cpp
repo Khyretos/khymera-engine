@@ -4,10 +4,6 @@
 #include "kke/Application.h"
 #include "kke/Log.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/EventListener.h>
 
 #include <iostream>
 #include <sstream>
@@ -19,7 +15,7 @@ MarketplaceUiModule::MarketplaceUiModule(std::string marketplaceDirectory)
     : m_marketplaceDirectory(std::move(marketplaceDirectory)) {}
 
 std::vector<ModuleDependency> MarketplaceUiModule::dependencies() const {
-    return { { std::type_index(typeid(UiModule)), /*required=*/true, "adds its document into UiModule's Rml::Context" } };
+    return { { std::type_index(typeid(UiModule)), /*required=*/true, "adds its page to the UI" } };
 }
 
 std::string MarketplaceUiModule::buildDocumentRml() const {
@@ -117,35 +113,30 @@ std::string MarketplaceUiModule::buildDocumentRml() const {
     return rml.str();
 }
 
-class MarketplaceUiModule::FoldListener : public Rml::EventListener {
-public:
-    explicit FoldListener(MarketplaceUiModule& owner) : m_owner(owner) {}
-    void ProcessEvent(Rml::Event& event) override;
-private:
-    MarketplaceUiModule& m_owner;
-};
-
 void MarketplaceUiModule::init(Application& app) {
     m_index.scanDirectory(m_marketplaceDirectory);
     std::cout << "[marketplace-ui] scanned '" << m_marketplaceDirectory << "': "
                << m_index.count() << " game(s) found" << '\n';
 
     UiModule* ui = app.getModule<UiModule>();
-    if (!ui || !ui->context()) {
+    if (!ui || !ui->running()) {
         std::cerr << "[marketplace-ui] UiModule/context not available — nothing will render" << '\n';
         return;
     }
 
     std::string rml = buildDocumentRml();
-    m_document = ui->context()->LoadDocumentFromMemory(rml);
+    m_document = ui->loadText(rml, "marketplace");
     if (m_document) {
         // Folded to start with (only shows on a phone or console, see the
-        // style sheet above).
-        m_document->SetClass("kke-folded", true);
-        m_foldListener = std::make_unique<FoldListener>(*this);
-        if (Rml::Element* fold = m_document->GetElementById("fold")) fold->AddEventListener(Rml::EventId::Click, m_foldListener.get());
-        if (Rml::Element* close = m_document->GetElementById("close")) close->AddEventListener(Rml::EventId::Click, m_foldListener.get());
-        m_document->Show();
+        // style sheet above). The fold opens it, the close button folds it.
+        m_document.root().setClass("kke-folded", true);
+        auto fold = [this](bool opening) {
+            m_document.root().setClass("kke-folded", !opening);
+            m_document.find("fold").setClass("hidden", opening);
+        };
+        m_document.find("fold").listen("click", [fold](const ui::ElementEvent&) { fold(true); });
+        m_document.find("close").listen("click", [fold](const ui::ElementEvent&) { fold(false); });
+        m_document.show(true);
     } else {
         std::cerr << "[marketplace-ui] generated document failed to load — see rmlui log output above" << '\n';
     }
@@ -153,20 +144,8 @@ void MarketplaceUiModule::init(Application& app) {
 
 MarketplaceUiModule::~MarketplaceUiModule() = default;
 
-void MarketplaceUiModule::FoldListener::ProcessEvent(Rml::Event& event) {
-    Rml::ElementDocument* doc = m_owner.m_document;
-    if (!doc) return;
-    const bool opening = event.GetCurrentElement() && event.GetCurrentElement()->GetId() == "fold";
-    doc->SetClass("kke-folded", !opening);
-    if (Rml::Element* fold = doc->GetElementById("fold")) fold->SetClass("hidden", opening);
-}
-
 void MarketplaceUiModule::shutdown() {
-    if (m_document) {
-        if (Rml::Element* fold = m_document->GetElementById("fold")) fold->RemoveEventListener(Rml::EventId::Click, m_foldListener.get());
-        if (Rml::Element* close = m_document->GetElementById("close")) close->RemoveEventListener(Rml::EventId::Click, m_foldListener.get());
-    }
-    m_document = nullptr;
+    m_document.close(); // its listeners go with it
 }
 
 } // namespace kke

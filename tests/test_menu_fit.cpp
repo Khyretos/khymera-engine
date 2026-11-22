@@ -106,7 +106,7 @@ protected:
         m_context->Update();
     }
     float fit(GameShellModule::MenuWidth w = {}) {
-        const float rowDp = GameShellModule::fitMenuWidth(m_doc, w);
+        const float rowDp = GameShellModule::fitMenuWidth(kke::ui::Document::fromNative(m_doc), w);
         m_context->Update();
         return rowDp;
     }

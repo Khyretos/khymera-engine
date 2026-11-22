@@ -12,9 +12,6 @@
 #include "kke/modules/NetModule.h"
 #endif
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -154,11 +151,7 @@ const char* kLobbyRml = R"(
 
 } // namespace
 
-struct LobbyModule::Model {
-    Rml::DataModelHandle handle;
-};
-
-LobbyModule::LobbyModule(std::string path) : m_path(std::move(path)), m_model(std::make_unique<Model>()) {}
+LobbyModule::LobbyModule(std::string path) : m_path(std::move(path)) {}
 LobbyModule::~LobbyModule() = default;
 
 std::vector<ModuleDependency> LobbyModule::dependencies() const {
@@ -178,34 +171,30 @@ bool LobbyModule::tapAt(float x, float y) {
     const UiModule* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
     if (!ui || !m_doc) return false;
     const glm::vec2 p = ui->toContext(glm::vec2(x, y));
-    auto inside = [&](Rml::Element* e) {
-        const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Border), size = e->GetBox().GetSize(Rml::BoxArea::Border);
-        return p.x >= at.x && p.y >= at.y && p.x < at.x + size.x && p.y < at.y + size.y ? (p.x - at.x) / std::max(1.0f, size.x) : -1.0f;
+    auto inside = [&](const ui::Element& e) {
+        const ui::Box b = e.box(ui::Area::Border);
+        return p.x >= b.x && p.y >= b.y && p.x < b.x + b.width && p.y < b.y + b.height ? (p.x - b.x) / std::max(1.0f, b.width) : -1.0f;
     };
-    Rml::ElementList list;
+    auto number = [](const ui::Element& e, const char* attr) { return toInt(e.attribute(attr).c_str(), -1); };
     if (m_lobby.editing()) {
-        m_doc->GetElementsByClassName(list, "key");
-        for (Rml::Element* e : list)
+        for (const ui::Element& e : m_doc.findByClass("key"))
             if (inside(e) >= 0.0f) {
-                m_lobby.tapKey(e->GetAttribute<int>("data-key-row", -1), e->GetAttribute<int>("data-key-col", -1));
+                m_lobby.tapKey(number(e, "data-key-row"), number(e, "data-key-col"));
                 return true;
             }
         return false;
     }
-    m_doc->GetElementsByClassName(list, "row");
-    for (Rml::Element* e : list) {
+    for (const ui::Element& e : m_doc.findByClass("row")) {
         const float fx = inside(e);
         if (fx < 0.0f) continue;
         // "Colour   < Red >": the left half of the value steps back, the rest on.
-        m_lobby.tapRow(e->GetAttribute<int>("data-seat", -1), e->GetAttribute<int>("data-row", -1), fx > 0.46f && fx < 0.75f ? -1 : 1);
+        m_lobby.tapRow(number(e, "data-seat"), number(e, "data-row"), fx > 0.46f && fx < 0.75f ? -1 : 1);
         return true;
     }
     // Player 1's card before their first press: the tap is it (the screen
     // and the keyboard are theirs, as Enter would make them).
-    list.clear();
-    m_doc->GetElementsByClassName(list, "card");
-    for (Rml::Element* e : list)
-        if (inside(e) >= 0.0f && e->GetAttribute<int>("data-seat", -1) == 0 && m_lobby.seat(0).device == Lobby::Device::Any) {
+    for (const ui::Element& e : m_doc.findByClass("card"))
+        if (inside(e) >= 0.0f && number(e, "data-seat") == 0 && m_lobby.seat(0).device == Lobby::Device::Any) {
             Lobby::Press press;
             press.device = Lobby::Device::KeyboardMouse;
             press.confirm = true;
@@ -234,7 +223,7 @@ void LobbyModule::setSuspended(bool suspended) {
     m_suspended = suspended;
     m_tapped.clear();
     if (!suspended) m_deafFrames = 2;
-    if (m_doc) m_doc->SetProperty("visibility", suspended ? "hidden" : "visible");
+    m_doc.root().setProperty("visibility", suspended ? "hidden" : "visible");
 }
 
 void LobbyModule::applyInput() {
@@ -532,9 +521,8 @@ void LobbyModule::updateOnline() {
 }
 
 void LobbyModule::shutdown() {
-    // The document goes with UiModule's context.
+    m_page.reset();
     m_doc = nullptr;
-    m_model->handle = {};
 }
 
 PromptStyle LobbyModule::seatStyle(int seat) const {
@@ -555,74 +543,33 @@ std::string LobbyModule::promptText(PromptStyle style, const std::string& text) 
 }
 
 void LobbyModule::buildUi() {
-    auto* ui = m_app->getModule<UiModule>();
-    if (!ui || !ui->context()) return;
-    Rml::Context* ctx = ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("kke_lobby");
-    if (!c) return;
-    if (auto r = c.RegisterStruct<RowView>()) {
-        r.RegisterMember("label", &RowView::label);
-        r.RegisterMember("value", &RowView::value);
-        r.RegisterMember("swatch", &RowView::swatch);
-        r.RegisterMember("focused", &RowView::focused);
-        r.RegisterMember("action", &RowView::action);
-        r.RegisterMember("start", &RowView::start);
-        r.RegisterMember("arrows", &RowView::arrows);
-        r.RegisterMember("has_swatch", &RowView::hasSwatch);
-        r.RegisterMember("empty", &RowView::empty);
-    }
-    c.RegisterArray<std::vector<RowView>>();
-    if (auto s = c.RegisterStruct<SeatView>()) {
-        s.RegisterMember("joined", &SeatView::joined);
-        s.RegisterMember("you", &SeatView::you);
-        s.RegisterMember("unplugged", &SeatView::unplugged);
-        s.RegisterMember("waiting", &SeatView::waiting);
-        s.RegisterMember("name", &SeatView::name);
-        s.RegisterMember("device", &SeatView::device);
-        s.RegisterMember("accent", &SeatView::accent);
-        s.RegisterMember("prompt", &SeatView::prompt);
-        s.RegisterMember("rows", &SeatView::rows);
-    }
-    c.RegisterArray<std::vector<SeatView>>();
-    if (auto o = c.RegisterStruct<OnlineView>()) {
-        o.RegisterMember("name", &OnlineView::name);
-        o.RegisterMember("tag", &OnlineView::tag);
-        o.RegisterMember("look", &OnlineView::look);
-        o.RegisterMember("accent", &OnlineView::accent);
-    }
-    c.RegisterArray<std::vector<OnlineView>>();
-    c.RegisterArray<std::vector<std::string>>();
-    if (auto k = c.RegisterStruct<KeyView>()) {
-        k.RegisterMember("label", &KeyView::label);
-        k.RegisterMember("focused", &KeyView::focused);
-        k.RegisterMember("wide", &KeyView::wide);
-    }
-    c.RegisterArray<std::vector<KeyView>>();
-    if (auto k = c.RegisterStruct<KeyRowView>()) k.RegisterMember("keys", &KeyRowView::keys);
-    c.RegisterArray<std::vector<KeyRowView>>();
-    c.Bind("typing", &m_view.typing);
-    c.Bind("typing_label", &m_view.typingLabel);
-    c.Bind("typing_text", &m_view.typingText);
-    c.Bind("typing_hint", &m_view.typingHint);
-    c.Bind("keys", &m_view.keys);
-    c.Bind("open", &m_view.open);
-    c.Bind("title", &m_view.title);
-    c.Bind("subtitle", &m_view.subtitle);
-    c.Bind("hint", &m_view.hint);
-    c.Bind("seats", &m_view.seats);
-    c.Bind("online", &m_view.online);
-    c.Bind("toasts", &m_view.toasts);
-    m_model->handle = c.GetModelHandle();
-    m_doc = ctx->LoadDocumentFromMemory(kLobbyRml, "kke_lobby.rml");
-    if (!m_doc) {
+    if (auto* ui = m_app->getModule<UiModule>(); !ui || !ui->running()) return;
+    m_page = std::make_unique<ui::Page>(*m_app, "kke_lobby");
+    for (const char* name : { "typing", "open" }) m_page->declare(name, false);
+    for (const char* name : { "typing_label", "typing_text", "typing_hint", "title", "subtitle", "hint" }) m_page->declare(name, "");
+    for (const char* name : { "keys", "seats", "online", "toasts" }) m_page->declare(name, ui::Value::list());
+    if (!m_page->loadText(kLobbyRml, "kke_lobby.rml")) {
         log::get(name())->warn("the lobby document did not load");
+        m_page.reset();
         return;
     }
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_doc = m_page->document();
+    m_page->show();
 }
 
+namespace {
+
+// The view as page values: one object per row, seat, key and online player, with the names the .rml reads.
+template <class T, class Fn> ui::Value listOf(const std::vector<T>& items, Fn&& fn) {
+    ui::Value out = ui::Value::list();
+    for (const T& item : items) out.push(fn(item));
+    return out;
+}
+
+} // namespace
+
 void LobbyModule::refreshUi() {
-    if (!m_model->handle) return;
+    if (!m_page) return;
     if (m_lobby.revision() == m_shownRevision && m_input->promptSerial() == m_shownPromptSerial) return;
     m_shownRevision = m_lobby.revision();
     m_shownPromptSerial = m_input->promptSerial();
@@ -752,7 +699,60 @@ void LobbyModule::refreshUi() {
     }
     for (const Lobby::Toast& t : l.toasts()) v.toasts.push_back(t.text);
     m_view = std::move(v);
-    m_model->handle.DirtyAllVariables();
+    const View& w = m_view;
+    m_page->set("typing", w.typing);
+    m_page->set("typing_label", w.typingLabel);
+    m_page->set("typing_text", w.typingText);
+    m_page->set("typing_hint", w.typingHint);
+    m_page->set("open", w.open);
+    m_page->set("title", w.title);
+    m_page->set("subtitle", w.subtitle);
+    m_page->set("hint", w.hint);
+    m_page->set("keys", listOf(w.keys, [](const KeyRowView& row) {
+        ui::Value r = ui::Value::object();
+        r["keys"] = listOf(row.keys, [](const KeyView& k) {
+            ui::Value o = ui::Value::object();
+            o["label"] = k.label;
+            o["focused"] = k.focused;
+            o["wide"] = k.wide;
+            return o;
+        });
+        return r;
+    }));
+    m_page->set("seats", listOf(w.seats, [](const SeatView& sv) {
+        ui::Value o = ui::Value::object();
+        o["joined"] = sv.joined;
+        o["you"] = sv.you;
+        o["unplugged"] = sv.unplugged;
+        o["waiting"] = sv.waiting;
+        o["name"] = sv.name;
+        o["device"] = sv.device;
+        o["accent"] = sv.accent;
+        o["prompt"] = sv.prompt;
+        o["rows"] = listOf(sv.rows, [](const RowView& rv) {
+            ui::Value r = ui::Value::object();
+            r["label"] = rv.label;
+            r["value"] = rv.value;
+            r["swatch"] = rv.swatch;
+            r["focused"] = rv.focused;
+            r["action"] = rv.action;
+            r["start"] = rv.start;
+            r["arrows"] = rv.arrows;
+            r["has_swatch"] = rv.hasSwatch;
+            r["empty"] = rv.empty;
+            return r;
+        });
+        return o;
+    }));
+    m_page->set("online", listOf(w.online, [](const OnlineView& ov) {
+        ui::Value o = ui::Value::object();
+        o["name"] = ov.name;
+        o["tag"] = ov.tag;
+        o["look"] = ov.look;
+        o["accent"] = ov.accent;
+        return o;
+    }));
+    m_page->set("toasts", listOf(w.toasts, [](const std::string& t) { return ui::Value(t); }));
 }
 
 } // namespace kke
