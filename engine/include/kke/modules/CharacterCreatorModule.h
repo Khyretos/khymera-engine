@@ -244,6 +244,8 @@ private:
     glm::mat4 m_previewHeadRest{ 1.0f };  // the head bone at rest, model space
     glm::mat4 m_headFollow{ 1.0f };       // where the head moved from rest: the hair's and scalp's transform
     uint32_t m_previewSerial = 0;
+    HairDesc m_hairAtRest;      // the hair as tuned before a clip played (put back when it stops)
+    bool m_hairCalmed = false;
     void setPreview(const std::string& preview);
     void updatePreview(float dt);
     void dropPreview();

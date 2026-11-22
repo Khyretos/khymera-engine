@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**479 headers, 9970 public declarations, 9969 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**479 headers, 9971 public declarations, 9970 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -145,7 +145,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Hlod.h` | Hierarchical level of detail for a streamed world (task 72b, docs/SCENES.md "HLOD"): what Unreal's World Partition calls an HLOD. | 7 | 7 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
 | `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
-| `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 18 | 18 |
+| `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 19 | 19 |
 | `HumanEyes.h` | MakeHuman's helper eyes are plain white balls: the iris is a texture the pack doesn't carry. | 2 | 2 |
 | `HumanHair.h` | Hair on a MakeHuman body (docs/HUMANS.md "Hair"): the engine's strand hair (kke/Hair.h, docs/HAIR.md) grown from this body's own scalp, so… | 5 | 5 |
 | `HumanLook.h` | What a player made in a character creator (docs/HUMANS.md): the sliders by name and the colours. | 10 | 10 |
