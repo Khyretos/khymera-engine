@@ -610,8 +610,9 @@ void keepOutside(ModelMesh& garment, const ModelMesh& skin, const std::vector<ui
     }
 }
 
-void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, float gap, float reach) {
-    if (garment.vertices.empty() || skin.vertices.empty()) return;
+std::vector<std::pair<uint32_t, uint32_t>> skinOver(const ModelMesh& garment, const ModelMesh& skin, float reach) {
+    std::vector<std::pair<uint32_t, uint32_t>> pairs;
+    if (garment.vertices.empty() || skin.vertices.empty()) return pairs;
     glm::vec3 lo(1e30f), hi(-1e30f);
     for (const ModelVertex& v : garment.vertices) {
         lo = glm::min(lo, v.position);
@@ -619,27 +620,33 @@ void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, float gap, float 
     }
     lo -= glm::vec3(reach);
     hi += glm::vec3(reach);
-    // Two passes: a garment vertex pushed by one skin vertex may still sit under the next.
-    for (int pass = 0; pass < 2; ++pass) {
-        for (const ModelVertex& s : skin.vertices) {
-            if (glm::any(glm::lessThan(s.position, lo)) || glm::any(glm::greaterThan(s.position, hi))) continue;
-            size_t best = 0;
-            float bestD = 1e30f;
-            for (size_t g = 0; g < garment.vertices.size(); ++g) {
-                const glm::vec3 d = garment.vertices[g].position - s.position;
-                if (const float dd = glm::dot(d, d); dd < bestD) {
-                    bestD = dd;
-                    best = g;
-                }
+    for (size_t s = 0; s < skin.vertices.size(); ++s) {
+        const glm::vec3 p = skin.vertices[s].position;
+        if (glm::any(glm::lessThan(p, lo)) || glm::any(glm::greaterThan(p, hi))) continue;
+        size_t best = 0;
+        float bestD = 1e30f;
+        for (size_t g = 0; g < garment.vertices.size(); ++g) {
+            const glm::vec3 d = garment.vertices[g].position - p;
+            if (const float dd = glm::dot(d, d); dd < bestD) {
+                bestD = dd;
+                best = g;
             }
-            if (bestD > reach * reach * 4.0f) continue;
-            const glm::vec3 n = glm::normalize(s.normal);
-            const glm::vec3 d = garment.vertices[best].position - s.position;
-            const float over = glm::dot(d, n);
-            const float side = glm::length(d - n * over);
-            if (over < gap && over > -reach && side < reach) garment.vertices[best].position += n * (gap - over);
         }
+        if (bestD <= reach * reach) pairs.emplace_back(static_cast<uint32_t>(s), static_cast<uint32_t>(best));
     }
+    return pairs;
+}
+
+void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, const std::vector<std::pair<uint32_t, uint32_t>>& pairs, float gap, float reach) {
+    for (int pass = 0; pass < 3; ++pass) // a garment vertex pushed by one skin vertex may still sit under the next
+        for (const auto& [si, gi] : pairs) {
+            if (si >= skin.vertices.size() || gi >= garment.vertices.size()) continue;
+            const ModelVertex& s = skin.vertices[si];
+            const glm::vec3 n = glm::normalize(s.normal);
+            const glm::vec3 d = garment.vertices[gi].position - s.position;
+            const float over = glm::dot(d, n);
+            if (over < gap && over > -reach && glm::length(d - n * over) < reach) garment.vertices[gi].position += n * (gap - over);
+        }
 }
 
 void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Worn>& clothes, bool skeleton) {
@@ -664,7 +671,7 @@ void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Wo
                 // their own vertices would be a no-op, so only the suit's pieces.
                 if (shape.group != "body") {
                     keepOutside(mesh, skin, skinUnder(mesh, skin), shape.offset);
-                    keepSkinInside(mesh, skin, shape.offset);
+                    keepSkinInside(mesh, skin, skinOver(mesh, skin), shape.offset);
                 }
                 model.materials.push_back(garmentMaterial(*info, worn.colour));
                 mesh.name = worn.id;

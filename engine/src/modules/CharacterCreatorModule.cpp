@@ -231,6 +231,7 @@ struct CharacterCreatorModule::WornPiece {
     std::vector<uint32_t> from; // piece vertex -> body suit (or skin) bake vertex
     std::vector<float> lift;    // piece vertex -> m slid up onto an open neckline
     std::vector<uint32_t> under; // piece vertex -> the skin vertex it must stay over
+    std::vector<std::pair<uint32_t, uint32_t>> over; // skin vertex -> the piece vertex that must stay over it (skinOver)
     ModelData data;
     // Cloth.
     RigidWorld::ClothId cloth = 0;
@@ -1502,7 +1503,9 @@ void CharacterCreatorModule::moveClothes() {
         }
         if (!w->fromBody) { // gloves are the skin itself, moved out: nothing to stay over
             if (w->under.empty()) w->under = skinUnder(mesh, skin);
+            if (w->over.empty()) w->over = skinOver(mesh, skin);
             keepOutside(mesh, skin, w->under, w->offset);
+            keepSkinInside(mesh, skin, w->over, w->offset);
         }
         if (!w->instance) continue;
         std::vector<std::vector<glm::vec3>> pos(1), nrm(1);
