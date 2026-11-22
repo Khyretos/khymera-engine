@@ -95,6 +95,42 @@ bool WorldStreamer::force(const std::string& name, bool on) {
     return true;
 }
 
+std::vector<const StreamCell*> WorldStreamer::cells() const {
+    std::vector<const StreamCell*> out;
+    out.reserve(m_cells.size());
+    for (const Entry& e : m_cells) out.push_back(&e.cell);
+    return out;
+}
+
+bool WorldStreamer::setCellLayer(const std::string& name, const std::string& layer) {
+    const auto it = m_index.find(name);
+    if (it == m_index.end()) return false;
+    m_cells[it->second].cell.layer = layer;
+    return true;
+}
+
+void WorldStreamer::setLayerEnabled(const std::string& layer, bool on) {
+    if (on) m_disabledLayers.erase(layer);
+    else m_disabledLayers.insert(layer);
+}
+
+std::vector<std::string> WorldStreamer::layers() const {
+    std::set<std::string> all(m_disabledLayers);
+    for (const Entry& e : m_cells)
+        if (!e.cell.layer.empty()) all.insert(e.cell.layer);
+    return { all.begin(), all.end() };
+}
+
+bool WorldStreamer::pinned(const std::string& name) const {
+    const auto it = m_index.find(name);
+    return it != m_index.end() && m_cells[it->second].pinned;
+}
+
+bool WorldStreamer::forced(const std::string& name) const {
+    const auto it = m_index.find(name);
+    return it != m_index.end() && m_cells[it->second].forced;
+}
+
 float WorldStreamer::distanceTo(const Entry& e) const {
     float best = 1.0e30f;
     for (const auto& [id, p] : m_focus) {
@@ -111,9 +147,10 @@ float WorldStreamer::unloadRadiusOf(const Entry& e) const {
     return std::max(u, loadRadiusOf(e)); // never closer than it loads: it would load and unload every frame
 }
 
-bool WorldStreamer::wanted(const Entry& e) const { return e.cell.persistent || e.forced || distanceTo(e) <= loadRadiusOf(e); }
-bool WorldStreamer::keep(const Entry& e) const { return e.cell.persistent || e.pinned || e.forced || distanceTo(e) <= unloadRadiusOf(e); }
+bool WorldStreamer::wanted(const Entry& e) const { return layerEnabled(e.cell.layer) && (e.cell.persistent || e.forced || distanceTo(e) <= loadRadiusOf(e)); }
+bool WorldStreamer::keep(const Entry& e) const { return layerEnabled(e.cell.layer) && (e.cell.persistent || e.pinned || e.forced || distanceTo(e) <= unloadRadiusOf(e)); }
 bool WorldStreamer::required(const Entry& e) const {
+    if (!layerEnabled(e.cell.layer)) return false;
     return e.cell.persistent || e.forced || distanceTo(e) <= std::min(m_config.requiredRadius, loadRadiusOf(e));
 }
 

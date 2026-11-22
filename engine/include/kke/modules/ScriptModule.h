@@ -351,6 +351,8 @@ public:
     ScriptStore* scriptStore() { return m_store.get(); }
     // terrain.*: the terrain a script made (kke/ScriptTerrain.h, docs/TERRAIN.md).
     ScriptTerrain* terrain() { return m_terrain.get(); }
+    // world.*: the streamed world a script made (kke/ScriptWorld.h); the editor's World panel draws and steers it.
+    ScriptWorld* world() { return &m_world; }
     // twod.*: the tilemaps, sprites, lights and bodies the scripts made (kke/ScriptTwoD.h); the 2D editor paints on them.
     ScriptTwoD* twod() { return m_twod.get(); }
     // The timelines the scripts made (timeline.create / load), for the editor's Timeline panel.

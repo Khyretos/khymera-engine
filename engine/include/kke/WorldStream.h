@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,7 @@ struct StreamCell {
     float unloadRadius = -1.0f;
     float bias = 0.0f;              // metres taken off its distance when choosing what loads first (a cell that matters more)
     bool persistent = false;
+    std::string layer;              // the data layer it belongs to ("" none): a layer switched off keeps its cells unloaded
     std::string data;               // whatever the game ties to it: a scene's name
 };
 
@@ -114,6 +116,20 @@ public:
     bool addCell(const StreamCell& cell, std::string* error = nullptr);
     // A grid of square cells named "<prefix>_<x>_<z>" (x and z are cell indices, both ends included); data is the same name.
     size_t addGrid(const std::string& prefix, float cellSize, int x0, int z0, int x1, int z1, std::string* error = nullptr);
+    // Every cell, in the order they were added (for tools that draw the world).
+    std::vector<const StreamCell*> cells() const;
+    // Puts a cell in a data layer ("" takes it out). False for an unknown cell.
+    bool setCellLayer(const std::string& name, const std::string& layer);
+    // Switches a data layer on or off: a layer that is off keeps all its cells unloaded (whatever the distance, pin or force) until it is on again.
+    void setLayerEnabled(const std::string& layer, bool on);
+    // Whether a data layer is on (layers are on unless switched off).
+    bool layerEnabled(const std::string& layer) const { return m_disabledLayers.count(layer) == 0; }
+    // The data layers cells are in, and the ones switched off, by name.
+    std::vector<std::string> layers() const;
+    // Whether a cell is pinned.
+    bool pinned(const std::string& name) const;
+    // Whether a cell is forced.
+    bool forced(const std::string& name) const;
     bool hasCell(const std::string& name) const { return m_index.count(name) != 0; }
     const StreamCell* cell(const std::string& name) const;
     size_t cellCount() const { return m_cells.size(); }
@@ -125,6 +141,8 @@ public:
     bool setFocus(const std::string& id, const glm::vec3& position);
     bool removeFocus(const std::string& id);
     size_t focusCount() const { return m_focus.size(); }
+    // The foci by id with where each is.
+    std::vector<std::pair<std::string, glm::vec3>> foci() const { return { m_focus.begin(), m_focus.end() }; }
 
     // ---- control
     // A pinned cell is kept loaded once it is (never unloaded for distance); a forced cell is loaded whatever the distance.
@@ -169,6 +187,7 @@ private:
     std::vector<Entry> m_cells;
     std::map<std::string, size_t> m_index;
     std::map<std::string, glm::vec3> m_focus;
+    std::set<std::string> m_disabledLayers;
     std::vector<StreamEvent> m_events;
     StreamStats m_stats;
     double m_time = 0.0;
