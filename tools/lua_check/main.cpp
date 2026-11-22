@@ -71,6 +71,30 @@ fs::path projectOf(const fs::path& file) {
     return {};
 }
 
+// What a project's scripts may use besides the engine: the tables its own C++ binds, plus the starter game's
+// (games/template: player ...) when the project runs on it. A Lua-only project (no CMakeLists.txt) runs on the
+// starter game; a project with C++ that builds the starter's sources names games/template/ in its CMakeLists.txt.
+std::vector<std::string> projectGlobals(const fs::path& project) {
+    std::vector<std::string> out = gameTables(project);
+    std::error_code ec;
+    fs::path root = project.parent_path();
+    while (!root.empty() && root != root.root_path() && !fs::is_directory(root / "games" / "template", ec)) root = root.parent_path();
+    const fs::path starter = root / "games" / "template";
+    if (root.empty() || !fs::is_directory(starter, ec) || fs::equivalent(project, starter, ec)) return out;
+    bool onStarter = !fs::exists(project / "CMakeLists.txt", ec);
+    if (!onStarter) {
+        std::ifstream in(project / "CMakeLists.txt", std::ios::binary);
+        std::ostringstream text;
+        text << in.rdbuf();
+        onStarter = text.str().find("games/template/") != std::string::npos;
+    }
+    if (onStarter) {
+        const std::vector<std::string> more = gameTables(starter);
+        out.insert(out.end(), more.begin(), more.end());
+    }
+    return out;
+}
+
 int usage() {
     std::fprintf(stderr,
                  "usage: kke_lua_check [--strict] [--json] [--hints] [--style] [--game DIR] [--globals a,b]\n"
@@ -151,7 +175,7 @@ int run(int argc, char** argv) {
         kke::LuaCheckOptions here = opts;
         if (const fs::path project = projectOf(f); !project.empty()) {
             auto found = projectTables.find(project);
-            if (found == projectTables.end()) found = projectTables.emplace(project, gameTables(project)).first;
+            if (found == projectTables.end()) found = projectTables.emplace(project, projectGlobals(project)).first;
             here.globals.insert(here.globals.end(), found->second.begin(), found->second.end());
         }
         auto d = checker.checkFile(f, here);
