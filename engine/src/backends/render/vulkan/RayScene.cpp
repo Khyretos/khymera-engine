@@ -1,4 +1,5 @@
 #include "RayScene.h"
+#include "VulkanCommandList.h"
 #include "QueueWait.h"
 
 #include "SoftwareRayScene.h"
@@ -417,4 +418,10 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
                          VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &b, 0, nullptr, 0, nullptr);
 }
 
+} // namespace kke
+
+namespace kke {
+void RayScene::refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices) {
+    refit(rhi::VulkanCommandList::vk(list), geometry, VkDeviceAddress(vertices));
+}
 } // namespace kke

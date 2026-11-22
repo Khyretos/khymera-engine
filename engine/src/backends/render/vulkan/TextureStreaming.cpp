@@ -1,4 +1,4 @@
-#include "TextureStreaming.h"
+#include "kke/TextureStreaming.h"
 #include "kke/Parse.h"
 
 #include "kke/Application.h"
@@ -7,6 +7,7 @@
 #include "kke/Log.h"
 #include "VulkanRenderer.h"
 #include "kke/Texture.h"
+#include "VulkanCommandList.h"
 #include "VulkanDevice.h"
 
 #include <vk_mem_alloc.h>
@@ -170,7 +171,7 @@ void TextureStreamer::unpin(Id id) {
     if (e.pins > 0) --e.pins;
 }
 
-VkBuffer TextureStreamer::feedbackBuffer() const { return m_feedback ? m_feedback->handle() : VK_NULL_HANDLE; }
+rhi::BufferRef TextureStreamer::feedback() const { return m_feedback ? rhi::VulkanCommandList::buffer(m_feedback->handle()) : rhi::BufferRef{}; }
 
 void TextureStreamer::request(Id id, uint32_t top) {
     Entry& e = m_entries[id - 1];
@@ -258,7 +259,8 @@ bool TextureStreamer::shortOfMemory() const {
     return false;
 }
 
-void TextureStreamer::frame(VkCommandBuffer cmd) {
+void TextureStreamer::frame(rhi::CommandList& list) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     if (!m_feedback) return;
     const uint32_t f = m_app.renderer().currentFrameIndex() % static_cast<uint32_t>(m_readback.size());
     // 1. What the frame that last used this slot wanted (its fence has passed).

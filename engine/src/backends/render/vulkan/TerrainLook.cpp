@@ -1,4 +1,5 @@
-#include "TerrainLook.h"
+#include "../../../TerrainLook.h"
+#include "VirtualTexture.h"
 
 #include "kke/Application.h"
 #include "kke/GlFrame.h"
@@ -227,6 +228,8 @@ void TerrainLook::sync(const Terrain& t, float dt) {
     syncVirtual(t, layersChanged, controlTouched, controlAll);
 }
 
+VirtualTextureStats TerrainLook::virtualStats() const { return m_vt ? m_vt->stats() : VirtualTextureStats{}; }
+VirtualTextureOptions TerrainLook::virtualOptionsInUse() const { return m_vt ? m_vt->options() : VirtualTextureOptions{}; }
 bool TerrainLook::drawsVirtual() const { return m_vt && m_vt->ready() && m_vtSet && m_bakeSet; }
 
 void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrain::Rect& controlTouched, bool controlAll) {

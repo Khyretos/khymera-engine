@@ -2,7 +2,7 @@
 // TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md).
 #include "kke/Terrain.h"
 #include "kke/rhi/Device.h"
-#include "VirtualTexture.h"
+#include "kke/VirtualTexturePages.h"
 
 
 #include <array>
@@ -63,7 +63,11 @@ public:
     // BC3-compressed pages, one feedback pixel in 4x4 or 8x8.
     VirtualTextureOptions virtualOptions;
     // The virtual texture in use now, or null (off, not supported, the player turned it off).
-    const VirtualTexture* virtualTex() const { return m_vt.get(); }
+    bool hasVirtualTex() const { return m_vt != nullptr; }
+    // Its page cache's numbers (all zero when there is none).
+    VirtualTextureStats virtualStats() const;
+    // The options in use (compressed falls back to off where the GPU lacks BC3).
+    VirtualTextureOptions virtualOptionsInUse() const;
     // Drawing from it this frame (made, its first page in).
     bool drawsVirtual() const;
 

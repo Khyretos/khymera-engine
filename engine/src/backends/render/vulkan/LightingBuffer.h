@@ -150,6 +150,7 @@ public:
     // Texture streaming's feedback (ENG-F61, kke::TextureStreamer): binding 20, which
     // model_feedback.frag writes; VK_NULL_HANDLE: a placeholder nothing writes.
     void setTextureFeedback(VkBuffer buffer) { m_textureFeedback = buffer; }
+    void setTextureFeedback(rhi::BufferRef buffer) { m_textureFeedback = rhi::VulkanCommandList::fromHandle<VkBuffer>(buffer.handle); }
     // Light probes (ENG-F15, LightProbeTextures): red, green, blue and the sun share, or null views for none.
     // `depth`: probe visibility's depth tiles (binding 25, ENG-F01), or null: the probes blend without it.
     void setLightProbes(const std::array<VkImageView, 4>& views, VkSampler sampler, const glm::vec3& min, const glm::vec3& cell, const glm::ivec3& dims,

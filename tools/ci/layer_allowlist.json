@@ -20,9 +20,9 @@
   ]
  },
  "render_backend": {
-  "engine/include/kke/ScriptTerrain.h": {
-   "names": 0,
-   "includes": 1
+  "engine/include/kke/TextureStreaming.h": {
+   "names": 3,
+   "includes": 0
   },
   "engine/include/kke/modules/XrModule.h": {
    "names": 0,
@@ -34,7 +34,7 @@
   },
   "engine/src/Application.cpp": {
    "names": 48,
-   "includes": 28
+   "includes": 27
   },
   "engine/src/ClothGpu.cpp": {
    "names": 158,
@@ -64,29 +64,13 @@
    "names": 270,
    "includes": 8
   },
-  "engine/src/ScriptTerrain.cpp": {
-   "names": 0,
-   "includes": 1
-  },
-  "engine/src/ScriptTwoD.cpp": {
-   "names": 0,
-   "includes": 1
-  },
   "engine/src/SkyRenderer.cpp": {
    "names": 0,
    "includes": 5
   },
-  "engine/src/TerrainLook.h": {
-   "names": 0,
-   "includes": 1
-  },
   "engine/src/Texture.cpp": {
    "names": 0,
    "includes": 3
-  },
-  "engine/src/backends/femfx/PhysicsModule.cpp": {
-   "names": 0,
-   "includes": 2
   },
   "engine/src/backends/imgui/DebugUi.cpp": {
    "names": 21,
@@ -134,11 +118,7 @@
   },
   "engine/src/modules/ModelModule.cpp": {
    "names": 0,
-   "includes": 8
-  },
-  "engine/src/modules/SettingsModule.cpp": {
-   "names": 0,
-   "includes": 1
+   "includes": 2
   },
   "engine/src/modules/ThumbnailModule.cpp": {
    "names": 156,
@@ -162,10 +142,6 @@
   },
   "tests/test_small_helpers.cpp": {
    "names": 2,
-   "includes": 1
-  },
-  "tests/test_texture_streaming.cpp": {
-   "names": 0,
    "includes": 1
   },
   "tests/test_upload_queue.cpp": {

@@ -1,4 +1,5 @@
 #include "GpuCuller.h"
+#include "VulkanCommandList.h"
 #include "QueueWait.h"
 
 #include "PipelineCache.h"
@@ -309,4 +310,12 @@ bool GpuCuller::takeLodDump(uint32_t frame, std::vector<uint32_t>& out) {
     return true;
 }
 
+} // namespace kke
+
+namespace kke {
+void GpuCuller::record(rhi::CommandList& list, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod) {
+    record(rhi::VulkanCommandList::vk(list), frame, slots, planes, lod);
+}
+rhi::BufferRef GpuCuller::instancesRef() const { return rhi::VulkanCommandList::buffer(instances()); }
+rhi::BufferRef GpuCuller::commandsRef() const { return rhi::VulkanCommandList::buffer(commands()); }
 } // namespace kke

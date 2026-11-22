@@ -3,6 +3,7 @@
 #include "Buffer.h"
 
 #include "kke/RayMaterial.h"
+#include "kke/rhi/CommandList.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
@@ -71,6 +72,7 @@ public:
     // update of the frame (one batch, after compute shaders' writes, GPU
     // skinning, are finished). `cmd` is not used.
     void refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices);
+    void refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices);
     // Frees a geometry (when what it stood for is gone); its id is not reused.
     // Frames still in flight may trace it: it goes once they are done.
     void remove(Geometry geometry);

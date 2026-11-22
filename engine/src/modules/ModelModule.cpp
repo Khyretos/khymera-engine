@@ -1,5 +1,5 @@
 #include "kke/modules/ModelModule.h"
-#include "TextureStreaming.h"
+#include "kke/TextureStreaming.h"
 #include "kke/Parse.h"
 #include "kke/AnimCompress.h"
 #include "kke/AnimEdits.h"
@@ -14,10 +14,10 @@
 #include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
 #include "kke/Morph.h"
-#include "PipelineCache.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/DrawOrder.h"
 
+#include "ShaderFile.h"
 #include "GpuCuller.h"
 #include "kke/Application.h"
 #include "kke/GpuSkin.h"
@@ -28,10 +28,6 @@
 #include "kke/Picking.h"
 #include "kke/Profiler.h"
 #include "RayScene.h"
-#include "ShaderUtils.h"
-#include "VulkanCheck.h"
-#include "VulkanCommandList.h"
-#include "VulkanGpuDevice.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -397,13 +393,13 @@ rhi::BindGroup ModelModule::surfaceSetFor(const std::string& albedo, const std::
                 if (const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : m_app->cachedTexture(*paths[i], i != 0)) maps[i] = t;
             }
             surface.fixed[i] = maps[i];
-            refs[i] = rhi::VulkanGpuDevice::texture(*maps[i]);
+            refs[i] = maps[i]->ref();
         }
         const Texture* glow = &white;
         if (!emissive.empty())
             if (const Texture* t = m_app->cachedTexture(emissive, false)) glow = t;
         surface.emissive = glow;
-        refs[4] = rhi::VulkanGpuDevice::texture(*glow);
+        refs[4] = glow->ref();
     }
 
     const rhi::BindGroup group = m_app->gpu().createBindGroup(*m_surfaceLayout);
@@ -441,9 +437,9 @@ void ModelModule::textureReplaced(uint32_t id) {
         rhi::BindingWrite writes[5];
         for (uint32_t i = 0; i < 4; ++i) {
             const Texture* t = surface.ids[i] ? streamer.texture(surface.ids[i]) : surface.fixed[i];
-            writes[i] = { .binding = i, .texture = rhi::VulkanGpuDevice::texture(*t) };
+            writes[i] = { .binding = i, .texture = t->ref() };
         }
-        writes[4] = { .binding = 4, .texture = rhi::VulkanGpuDevice::texture(surface.emissive ? *surface.emissive : m_app->defaultWhiteTexture()) };
+        writes[4] = { .binding = 4, .texture = (surface.emissive ? *surface.emissive : m_app->defaultWhiteTexture()).ref() };
         m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
         const auto old = surface.set, set = group;
         surface.set = set;
@@ -1727,7 +1723,7 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     }
     {
         KKE_PROFILE_SCOPE("Models: GPU culler recorded");
-        m_gpuCuller->record(rhi::VulkanCommandList::vk(list), m_app->frameSlot(), m_gpuSlots, planes, lod);
+        m_gpuCuller->record(list, m_app->frameSlot(), m_gpuSlots, planes, lod);
     }
     m_gpuPlanes = std::move(planes);
 }
@@ -1801,8 +1797,8 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shad
     if (!m_gpuCulling || m_gpuDraws.empty()) return false;
     Pipeline& pipe = shadow ? *m_instancedShadowPipeline : camera ? *camera : *m_instancedPipeline;
     pipe.bind(list);
-    list.bindVertexBuffer(1, rhi::VulkanCommandList::buffer(m_gpuCuller->instances()), 0);
-    const rhi::BufferRef commands = rhi::VulkanCommandList::buffer(m_gpuCuller->commands());
+    list.bindVertexBuffer(1, m_gpuCuller->instancesRef(), 0);
+    const rhi::BufferRef commands = m_gpuCuller->commandsRef();
     std::optional<ShadowBinder> caster;
     if (shadow) {
         ShadowPushConstants pc{ *lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
@@ -2643,7 +2639,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         [&](const DrawGroupKey& key, int lod, const std::vector<Instance*>& list) {
             if (used == m_batchLists.size()) m_batchLists.emplace_back();
             BatchList& b = m_batchLists[used++];
-            const auto texture = rhi::VulkanCommandList::fromHandle<rhi::BindGroup>(key.texture);
+            const auto texture = rhi::BindGroup{ key.texture };
             b.batch = Batch{ static_cast<ModelId>(key.model), texture, key.overlay, lod, 0, 0 };
             b.items.assign(list.begin(), list.end());
         },
@@ -2949,7 +2945,7 @@ void ModelModule::buildPointBatches(const Frustum& f, const std::vector<PointCan
         while (j < pick.size() && pick[j].first == pick[i].first) ++j;
         if (j - i >= 2) {
             const auto& key = groups[static_cast<size_t>(pick[i].first >> 8)].key;
-            Batch b{ static_cast<ModelId>(key.model), rhi::VulkanCommandList::fromHandle<rhi::BindGroup>(key.texture), key.overlay,
+            Batch b{ static_cast<ModelId>(key.model), rhi::BindGroup{ key.texture }, key.overlay,
                      static_cast<int>(pick[i].first & 0xffu), static_cast<uint32_t>(m_instanceData.size()), static_cast<uint32_t>(j - i) };
             for (size_t k = i; k < j; ++k) {
                 Instance* inst = pick[k].second;
@@ -3417,7 +3413,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
                                                cpu ? cpuIndices : nullptr),
                               partColor(lm.data, mesh) };
             }
-            if (refit) scene.refit(rhi::VulkanCommandList::vk(context.list), parts[si].geometry, vbAddress);
+            if (refit) scene.refit(*context.list, parts[si].geometry, vbAddress);
             // The hit reads the skinned vertex (kke::Vertex: normal at byte 24; its colour slot isn't a colour here).
             RayMaterial m;
             m.color = parts[si].color * glm::vec4(inst.tint, 1.0f);

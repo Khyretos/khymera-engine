@@ -9,7 +9,7 @@
 #include "VulkanGpuDevice.h"
 #include "VulkanCommandList.h"
 #include "VulkanDevice.h"
-#include "TextureStreaming.h"
+#include "kke/TextureStreaming.h"
 #include "VirtualTexture.h"
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
@@ -400,8 +400,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     }
     m_lightingBuffer = std::make_unique<LightingBuffer>(m_renderer->device());
     m_textureStreamer = std::make_unique<TextureStreamer>(*this);
-    m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedbackBuffer());
-    addFrameCompute(m_textureStreamer.get(), [this](const ComputeContext& ctx) { m_textureStreamer->frame(rhi::VulkanCommandList::vk(*ctx.list)); });
+    m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedback());
+    addFrameCompute(m_textureStreamer.get(), [this](const ComputeContext& ctx) { m_textureStreamer->frame(*ctx.list); });
     // KKE_REFLECTIONS=off|screen|kke|classic: that, whatever the settings say.
     if (const char* env = dev::env("KKE_REFLECTIONS"); env && *env) {
         m_reflectionsEnv = reflectionsFromName(env, Reflections::Off);
@@ -1963,7 +1963,7 @@ void Application::run() {
             } else {
                 while (m_viewLighting.size() < viewCount) {
                     m_viewLighting.push_back(std::make_unique<LightingBuffer>(m_renderer->device()));
-                    m_viewLighting.back()->setTextureFeedback(m_textureStreamer->feedbackBuffer());
+                    m_viewLighting.back()->setTextureFeedback(m_textureStreamer->feedback());
                 }
                 d.lighting = m_viewLighting[viewCount - 1].get();
             }

@@ -8,7 +8,7 @@
 #include "kke/Log.h"
 #include "kke/SettingsCatalog.h"
 #include "kke/modules/InputModule.h"
-#include "TextureStreaming.h"
+#include "kke/TextureStreaming.h"
 
 #include <filesystem>
 

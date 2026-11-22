@@ -8,6 +8,7 @@
 
 #include "Buffer.h"
 #include "kke/GpuCulling.h"
+#include "kke/rhi/CommandList.h"
 #include "kke/LodChain.h"
 #include "VulkanRenderer.h"
 
@@ -72,6 +73,9 @@ public:
     void requestLodDump() { m_lodDumpWanted = true; }
     bool takeLodDump(uint32_t frame, std::vector<uint32_t>& out);
 
+    void record(rhi::CommandList& list, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod);
+    rhi::BufferRef instancesRef() const;
+    rhi::BufferRef commandsRef() const;
     VkBuffer instances() const { return m_out ? m_out->handle() : VK_NULL_HANDLE; }
     VkBuffer commands() const { return m_commands ? m_commands->handle() : VK_NULL_HANDLE; }
     VkDeviceSize commandOffset(uint32_t pass, uint32_t draw) const;

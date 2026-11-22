@@ -298,7 +298,7 @@ set(ENGINE_SOURCES
     src/TerrainBrush.cpp
     src/City.cpp
     src/ScriptTerrain.cpp
-    src/TerrainLook.cpp
+    src/backends/render/vulkan/TerrainLook.cpp
     src/DayNight.cpp
     src/ScriptClock.cpp
     src/ParticleSim.cpp

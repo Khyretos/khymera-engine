@@ -1,6 +1,5 @@
 #include "kke/ScriptTwoD.h"
 #include "kke/Index.h"
-#include "QueueWait.h"
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
