@@ -11,6 +11,7 @@
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/EventListener.h>
 
+#include <algorithm>
 #include <set>
 #include <vector>
 
@@ -256,6 +257,16 @@ bool Page::load(const std::string& path) {
 std::set<void*>& livePages() {
     static std::set<void*> pages;
     return pages;
+}
+
+std::vector<PageValue> pageValues() {
+    std::vector<PageValue> out;
+    for (void* entry : livePages()) {
+        const auto* page = static_cast<const Page::Impl*>(entry);
+        for (const auto& [name, value] : page->data) out.push_back({ page->model, name, value });
+    }
+    std::sort(out.begin(), out.end(), [](const PageValue& a, const PageValue& b) { return a.model != b.model ? a.model < b.model : a.name < b.name; });
+    return out;
 }
 
 bool Page::loaded() const { return m->doc != nullptr; }
