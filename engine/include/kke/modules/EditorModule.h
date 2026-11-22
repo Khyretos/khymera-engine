@@ -11,6 +11,7 @@
 #include "kke/Log.h"
 #include "kke/Module.h"
 #include "kke/TerrainBrush.h"
+#include "kke/Timeline.h"
 #include "kke/Mood.h"
 #include "kke/UiProfile.h"
 
@@ -32,6 +33,7 @@ struct ImVec2;
 namespace kke {
 
 class ScriptTerrain;
+class ScriptTimeline;
 
 struct AnimEdits;
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
@@ -244,6 +246,10 @@ public:
     bool showTerrain();
     // Keeps the terrain brush work in the game's folder (terrain_editor.kkterrain); false with `message` saying why.
     bool terrainSave(std::string* message = nullptr);
+    // The Timeline panel (task 64, docs/EDITOR.md "The Timeline panel"): the timelines the scripts made, on a track view.
+    bool showTimeline();
+    // Writes the timelines changed in the panel to their JSON files; false with `message` saying why.
+    bool timelineSave(std::string* message = nullptr);
     // The World Blueprint view (task 174, EditorWorldBlueprintUi.cpp, docs/EDITOR.md "World Blueprint"): one generated
     // world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in
     // one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
@@ -366,6 +372,10 @@ private:
     void terrainBegin(ScriptTerrain& st, float flattenHeight);
     void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
     void terrainEnd(ScriptTerrain& st);
+    void timelinePanel(); // EditorTimelineUi.cpp
+    ScriptTimeline* scriptTimelines() const;
+    void timelineCommit(const char* label);
+    void timelineRender(std::string* message);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
     void kitPanel(); // EditorKitUi.cpp
@@ -694,6 +704,16 @@ private:
     glm::vec3 m_terrainAt{ 0.0f };    // where the ring is
     std::string m_terrainMsg;
     std::vector<std::string> m_terrainScript; // KKE_EDITOR_TERRAIN strokes still to make
+    // The timeline panel (EditorTimelineUi.cpp).
+    bool m_showTimeline = false, m_tlDirty = false, m_tlRecord = false, m_tlFitted = false, m_tlScrub = false;
+    bool m_tlHookRead = false, m_tlHookPending = false, m_tlHookPlay = false, m_tlHookSelect = false;
+    int m_tlId = 0, m_tlSel = -1, m_tlDragKind = -1, m_tlKindIdx = 1, m_tlHookId = 0, m_tlHookFrames = 0, m_tlFitFrames = 0;
+    size_t m_tlTrack = 0, m_tlIndex = 0;
+    float m_tlPxPerSec = 0.0f, m_tlScroll = 0.0f, m_tlGrabT = 0.0f, m_tlRecordAt = 0.0f, m_tlHookTime = 0.0f;
+    std::unique_ptr<Timeline> m_tlSnap; // the timeline as it was before the edit in progress (for undo)
+    std::set<int> m_tlEditedIds;        // timelines changed since saved
+    std::string m_tlLabel, m_tlMsg;
+    char m_tlTarget[48] = "camera", m_tlProp[48] = "position", m_tlName[48] = "cue";
     bool m_showEvents = false;
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     bool m_showRagdolls = false;

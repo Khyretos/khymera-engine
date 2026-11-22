@@ -252,6 +252,81 @@ void ScriptTimeline::update(float dt, ScriptVM& vm) {
     deliver(vm);
 }
 
+std::vector<int> ScriptTimeline::ids() const {
+    std::vector<int> out;
+    for (const auto& [id, e] : m_timelines) out.push_back(id);
+    return out;
+}
+
+std::string ScriptTimeline::sourceOf(int id) const {
+    const auto it = m_timelines.find(id);
+    return it == m_timelines.end() ? std::string() : it->second->source;
+}
+
+std::string ScriptTimeline::fileOf(int id) const {
+    const auto it = m_timelines.find(id);
+    return it == m_timelines.end() ? std::string() : it->second->file;
+}
+
+bool ScriptTimeline::seek(int id, float seconds) {
+    const auto it = m_timelines.find(id);
+    if (it == m_timelines.end()) return false;
+    Sink sink(*this, id, *it->second);
+    it->second->tl.seek(seconds, sink, false);
+    return true;
+}
+
+bool ScriptTimeline::play(int id) {
+    const auto it = m_timelines.find(id);
+    if (it == m_timelines.end()) return false;
+    it->second->tl.play();
+    return true;
+}
+
+bool ScriptTimeline::pause(int id) {
+    const auto it = m_timelines.find(id);
+    if (it == m_timelines.end()) return false;
+    it->second->tl.pause();
+    return true;
+}
+
+bool ScriptTimeline::stop(int id) {
+    const auto it = m_timelines.find(id);
+    if (it == m_timelines.end()) return false;
+    Sink sink(*this, id, *it->second);
+    it->second->tl.stop(&sink);
+    return true;
+}
+
+bool ScriptTimeline::save(int id, std::string* where, std::string* error) {
+    const auto it = m_timelines.find(id);
+    if (it == m_timelines.end()) {
+        if (error) *error = "no such timeline";
+        return false;
+    }
+    const std::string rel = it->second->file.empty() ? "timelines/timeline" + std::to_string(id) + ".json" : it->second->file;
+    const std::string path = inside(m_folder, rel);
+    if (path.empty()) {
+        if (error) *error = "the file must be inside the game's folder";
+        return false;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
+    std::ofstream out(path, std::ios::binary);
+    if (!out) {
+        if (error) *error = path + ": can't write";
+        return false;
+    }
+    out << it->second->tl.toJson().dump(2) << "\n";
+    if (!out) {
+        if (error) *error = path + ": write failed";
+        return false;
+    }
+    it->second->file = rel;
+    if (where) *where = path;
+    return true;
+}
+
 void ScriptTimeline::release(const std::string& source) {
     for (auto it = m_timelines.begin(); it != m_timelines.end();) {
         if (it->second->source == source) {
@@ -309,7 +384,9 @@ void ScriptTimeline::bind(ScriptVM& vm) {
         Timeline tl;
         std::string error;
         if (!Timeline::fromJson(j, tl, &error)) return fail(path + ": " + error);
-        lua_pushinteger(L, add(L, std::move(tl), vm.currentSource()));
+        const int id = add(L, std::move(tl), vm.currentSource());
+        m_timelines[id]->file = luaL_checkstring(L, 1);
+        lua_pushinteger(L, id);
         return 1;
     });
     // timeline.play(tl [, {from, speed, wrap}])

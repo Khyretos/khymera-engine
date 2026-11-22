@@ -419,6 +419,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWfcUi.cpp
     src/modules/EditorVoxelUi.cpp
     src/modules/EditorTerrainUi.cpp
+    src/modules/EditorTimelineUi.cpp
     src/modules/EditorRagdollUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp

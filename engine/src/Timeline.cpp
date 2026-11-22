@@ -202,6 +202,92 @@ bool Timeline::addSub(float start, std::shared_ptr<Timeline> timeline, float sub
     return true;
 }
 
+bool Timeline::removeKey(size_t track, size_t key) {
+    if (track >= m_tracks.size() || key >= m_tracks[track].keys.size()) return false;
+    m_tracks[track].keys.erase(m_tracks[track].keys.begin() + std::ptrdiff_t(key));
+    m_force = true;
+    return true;
+}
+
+bool Timeline::removeTrack(size_t track) {
+    if (track >= m_tracks.size()) return false;
+    m_tracks.erase(m_tracks.begin() + std::ptrdiff_t(track));
+    m_force = true;
+    return true;
+}
+
+bool Timeline::removeEvent(size_t i) {
+    if (i >= m_events.size()) return false;
+    m_events.erase(m_events.begin() + std::ptrdiff_t(i));
+    return true;
+}
+
+bool Timeline::removeMarker(size_t i) {
+    if (i >= m_markers.size()) return false;
+    m_markers.erase(m_markers.begin() + std::ptrdiff_t(i));
+    return true;
+}
+
+bool Timeline::removeSpan(size_t i) {
+    if (i >= m_spans.size()) return false;
+    m_spans.erase(m_spans.begin() + std::ptrdiff_t(i));
+    m_force = true;
+    return true;
+}
+
+bool Timeline::removeClip(size_t i) {
+    if (i >= m_clips.size()) return false;
+    m_clips.erase(m_clips.begin() + std::ptrdiff_t(i));
+    m_force = true;
+    return true;
+}
+
+size_t Timeline::moveKey(size_t track, size_t key, float time) {
+    if (track >= m_tracks.size() || key >= m_tracks[track].keys.size() || !std::isfinite(time)) return key;
+    std::vector<TimelineKey>& keys = m_tracks[track].keys;
+    const TimelineKey k = keys[key];
+    keys.erase(keys.begin() + std::ptrdiff_t(key));
+    addKey(track, time, k.value, k.ease);
+    m_force = true;
+    const float t = std::max(time, 0.0f);
+    const auto at = std::lower_bound(keys.begin(), keys.end(), t, [](const TimelineKey& a, float x) { return a.time < x; });
+    return size_t(at - keys.begin());
+}
+
+size_t Timeline::moveEvent(size_t i, float time) {
+    if (i >= m_events.size() || !std::isfinite(time)) return i;
+    TimelineEvent e = m_events[i];
+    m_events.erase(m_events.begin() + std::ptrdiff_t(i));
+    e.time = std::max(time, 0.0f);
+    const auto at = std::upper_bound(m_events.begin(), m_events.end(), e.time, [](float t, const TimelineEvent& x) { return t < x.time; });
+    const size_t index = size_t(at - m_events.begin());
+    m_events.insert(at, std::move(e));
+    return index;
+}
+
+size_t Timeline::moveMarker(size_t i, float time) {
+    if (i >= m_markers.size() || !std::isfinite(time)) return i;
+    TimelineMarker m = m_markers[i];
+    m_markers.erase(m_markers.begin() + std::ptrdiff_t(i));
+    m.time = std::max(time, 0.0f);
+    const auto at = std::upper_bound(m_markers.begin(), m_markers.end(), m.time, [](float t, const TimelineMarker& x) { return t < x.time; });
+    const size_t index = size_t(at - m_markers.begin());
+    m_markers.insert(at, std::move(m));
+    return index;
+}
+
+void Timeline::copyDataFrom(const Timeline& o) {
+    m_tracks = o.m_tracks;
+    m_events = o.m_events;
+    m_markers = o.m_markers;
+    m_spans = o.m_spans;
+    m_clips = o.m_clips;
+    m_subs = o.m_subs;
+    m_duration = o.m_duration;
+    wrap = o.wrap;
+    m_force = true;
+}
+
 float Timeline::duration() const {
     if (m_duration > 0.0f) return m_duration;
     float end = 0.0f;

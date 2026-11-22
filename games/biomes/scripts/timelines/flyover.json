@@ -1,0 +1,26 @@
+{
+  "duration": 12,
+  "wrap": "once",
+  "tracks": [
+    { "target": "camera", "property": "position", "kind": "vec3", "keys": [
+      { "t": 0, "v": [-60, 40, -60], "ease": "inout" },
+      { "t": 4, "v": [0, 28, -40], "ease": "inout" },
+      { "t": 8, "v": [40, 22, 0], "ease": "inout" },
+      { "t": 12, "v": [0, 60, 60] } ] },
+    { "target": "camera", "property": "target", "kind": "vec3", "keys": [
+      { "t": 0, "v": [0, 5, 0], "ease": "smooth" },
+      { "t": 6, "v": [20, 8, 10], "ease": "smooth" },
+      { "t": 12, "v": [0, 0, 0] } ] },
+    { "target": "sun", "property": "intensity", "kind": "scalar", "keys": [
+      { "t": 0, "v": 0.2, "ease": "smooth" },
+      { "t": 5, "v": 1.0, "ease": "smooth" },
+      { "t": 12, "v": 0.3 } ] },
+    { "target": "sun", "property": "color", "kind": "color", "keys": [
+      { "t": 0, "v": [1, 0.55, 0.3, 1], "ease": "smooth" },
+      { "t": 5, "v": [1, 0.95, 0.85, 1], "ease": "smooth" },
+      { "t": 12, "v": [1, 0.4, 0.2, 1] } ] }
+  ],
+  "events": [ { "t": 2, "name": "birds" }, { "t": 9, "name": "wind_rises" } ],
+  "markers": [ { "t": 0, "name": "dawn" }, { "t": 5, "name": "noon" }, { "t": 10, "name": "dusk" } ],
+  "spans": [ { "target": "campfire", "start": 8, "end": -1 } ]
+}

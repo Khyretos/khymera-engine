@@ -438,3 +438,8 @@ hook.Add("CameraDone", "biomes.next", function()
     show(current + 1)
   end
 end)
+
+-- A flyover cutscene as data: tracks for the camera and the sun, events and markers. Nothing plays it;
+-- it is here to open in the editor (View > Timeline) and edit (scripts/timelines/flyover.json).
+local flyover = timeline.load("timelines/flyover.json")
+if not flyover then print("biomes: timelines/flyover.json did not load") end
