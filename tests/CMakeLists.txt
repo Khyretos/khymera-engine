@@ -358,6 +358,7 @@ add_executable(kke_tests
     test_soft_body_lab.cpp
 )
 target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src/backends/femfx) # FemfxHandles.h, for the soft-body tests
 if(KKE_ENABLE_JOLT)
     target_sources(kke_tests PRIVATE test_rigid_world.cpp test_rigid_breakables.cpp test_structures.cpp test_impact_fracture.cpp test_melt_pieces.cpp test_projectiles.cpp test_ray_debris.cpp test_shot_trails.cpp test_bullet_damage.cpp test_gun_aim.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_cloth_look.cpp test_cloth_bench.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp)
 endif()

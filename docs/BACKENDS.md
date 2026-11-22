@@ -59,15 +59,20 @@ and already live in the files named here; moving a file into `src/backends/<lib>
 | Opus, Speex, RNNoise | voice chat | `src/voice/` |
 | Monocypher | signing, secure transport | `src/net/`, `src/server/RelayService.cpp`, `CookedFile`, `License`, `PackSeal` |
 | SPIRV-Cross | GL shaders | `src/rhi/GlShaderCross.cpp` |
+| AMD FEMFX | soft bodies (deformable, breakable) | `src/backends/femfx/` |
 | Detour | navigation mesh and crowds | `src/ai/NavMesh.cpp`, `src/ai/Crowd.cpp` |
 | SQLite, libpq, Valkey | the stores | `src/storage/` |
 
 **Part of the engine's vocabulary, not behind a layer:** glm (maths), nlohmann::json (`Json` in headers), Lua (`lua_State` in
 `kke/LuaAux.h` and the script modules) and spdlog/fmt (`kke/Log.h`, `fmt::join`). Games use these through the engine's headers.
 
-**Known leaks (allowlisted, they only shrink):** AMD FEMFX types in two public headers (`kke/modules/PhysicsModule.h`,
-`kke/SoftBodyLabScene.h`: the soft-body module needs a backend interface like `PhysicsBackend`), and the Vulkan and SDL names in
-the legacy `engine/include/engine/*.h` headers (the Vulkan thread and the window backend own those).
+**Soft bodies (AMD FEMFX)** live in `src/backends/femfx/` (`PhysicsModule*.cpp`, `SoftBodyLabScene.cpp`, `FemfxTypes.h`). The public
+headers (`kke/modules/PhysicsModule.h`, `kke/SoftBodyLabScene.h`) hold only the opaque handles of `kke/SoftScene.h` (`SoftScene`,
+`SoftMesh`, `SoftBody`); `FemfxTypes.h` turns them into the solver's types (`fm(handle)`, `soft(ptr)`). `check_layer.py` fails on
+`AMD::` or an `Fm...` name anywhere else. Built only with `-DKKE_ENABLE_FEMFX=ON`.
+
+**Known leaks (allowlisted, they only shrink):** the Vulkan and SDL names in the legacy `engine/include/engine/*.h` headers (the Vulkan
+thread and the window backend own those).
 
 ImGui is now one folder (`src/backends/imgui/`), RmlUi too. Vulkan (44 engine files) goes behind `kke/rhi/` (docs/plans/rhi.md).
 =======

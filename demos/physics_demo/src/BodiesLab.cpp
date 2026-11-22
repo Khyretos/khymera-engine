@@ -46,8 +46,8 @@ public:
         return m_physics.spawnTetMeshWithOptions(mesh, glm::vec3(0.0f), material, o);
     }
     void remove(Handle handle) override { m_physics.removeObject(handle); }
-    AMD::FmScene* scene() override { return m_physics.femfxScene(); }
-    void forEachPiece(Handle handle, const std::function<void(AMD::FmTetMesh&)>& fn) override { m_physics.forEachTetMesh(handle, fn); }
+    kke::SoftScene* scene() override { return m_physics.femfxScene(); }
+    void forEachPiece(Handle handle, const std::function<void(kke::SoftMesh&)>& fn) override { m_physics.forEachTetMesh(handle, fn); }
 
 private:
     kke::PhysicsModule& m_physics;

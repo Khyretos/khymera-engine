@@ -1,3 +1,4 @@
+#include "FemfxTypes.h"
 #include "kke/SoftBodyLabScene.h"
 
 #if KKE_ENABLE_FEMFX
@@ -79,7 +80,7 @@ BareHost::~BareHost() {
 }
 
 Host::Handle BareHost::spawn(const TetMeshData& m, const Material& mat, const SpawnOptions& so) {
-    if (!m_scene || m.vertices.empty() || m.tets.empty()) {
+    if (!fm(m_scene) || m.vertices.empty() || m.tets.empty()) {
         m_lastError = "no scene or an empty mesh";
         return 0;
     }
@@ -151,8 +152,8 @@ Host::Handle BareHost::spawn(const TetMeshData& m, const Material& mat, const Sp
     for (uint32_t t = 0; t < o->flags.size(); ++t)
         if (o->flags[t]) AMD::FmSetTetFlags(o->mesh, t, o->flags[t]);
     AMD::FmEnableSelfCollision(o->mesh, false);
-    AMD::FmEnableSleeping(m_scene, o->mesh, true);
-    o->sceneId = AMD::FmAddTetMeshBufferToScene(m_scene, o->buffer);
+    AMD::FmEnableSleeping(fm(m_scene), o->mesh, true);
+    o->sceneId = AMD::FmAddTetMeshBufferToScene(fm(m_scene), o->buffer);
     const Handle h = m_next++;
     m_objects.emplace_back(h, o.release());
     return h;
@@ -162,7 +163,7 @@ void BareHost::remove(Handle h) {
     for (size_t i = 0; i < m_objects.size(); ++i) {
         if (m_objects[i].first != h) continue;
         Object* o = m_objects[i].second;
-        AMD::FmRemoveTetMeshBufferFromScene(m_scene, o->sceneId);
+        AMD::FmRemoveTetMeshBufferFromScene(fm(m_scene), o->sceneId);
         AMD::FmDestroyTetMeshBuffer(o->buffer);
         delete o;
         m_objects.erase(m_objects.begin() + static_cast<std::ptrdiff_t>(i));
@@ -170,12 +171,12 @@ void BareHost::remove(Handle h) {
     }
 }
 
-void BareHost::forEachPiece(Handle h, const std::function<void(AMD::FmTetMesh&)>& fn) {
+void BareHost::forEachPiece(Handle h, const std::function<void(SoftMesh&)>& fn) {
     for (const auto& [handle, o] : m_objects) {
         if (handle != h) continue;
         const uint32_t n = AMD::FmGetNumTetMeshes(*o->buffer);
         for (uint32_t i = 0; i < n; ++i)
-            if (AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*o->buffer, i)) fn(*piece);
+            if (AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*o->buffer, i)) fn(soft(*piece));
         return;
     }
 }
@@ -253,7 +254,7 @@ void Lab::clear() {
 }
 
 void Lab::setupGroups() {
-    AMD::FmScene* scene = m_host.scene();
+    AMD::FmScene* scene = fm(m_host.scene());
     if (!scene) return;
     const uint32_t others[] = { kDebrisGroup, kProxyGroup, kShieldGroup, kSwordGroup };
     for (uint32_t i = 0; i < kFleshGroups; ++i) {
@@ -655,7 +656,7 @@ glm::mat4 Lab::drive(const Part& p, float t) const {
 }
 
 void Lab::drivePart(Part& p, float dt) {
-    AMD::FmScene* scene = m_host.scene();
+    AMD::FmScene* scene = fm(m_host.scene());
     const glm::mat4 next = drive(p, m_time + dt);
     const bool moved = !sameMatrix(next, p.lastDrive);
     const float inv = 1.0f / dt;
@@ -663,7 +664,8 @@ void Lab::drivePart(Part& p, float dt) {
     const glm::mat4 stepNow = next * glm::inverse(p.lastDrive);
     const float follow = p.kind == Part::Flesh ? m_options.followFlesh : m_options.followHeld;
     const bool predict = follow > 0.0f && (moved || p.driven);
-    m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+    m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
         // A still driver over a sleeping piece: leave it asleep.
         if (!moved && !p.driven && AMD::FmIsTetMeshSleeping(piece)) return;
         const uint32_t nv = AMD::FmGetNumVerts(piece);
@@ -701,7 +703,8 @@ void Lab::sleepCheck(Part& p, float dt) {
     if (p.kind == Part::Sword && person.swinging) return;
     bool anyAwake = false;
     float maxSpeed = 0.0f;
-    m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+    m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
         if (AMD::FmIsTetMeshSleeping(piece)) return;
         anyAwake = true;
         const uint32_t nv = AMD::FmGetNumVerts(piece);
@@ -711,17 +714,19 @@ void Lab::sleepCheck(Part& p, float dt) {
     if (p.timer.slept()) p.timer.reset(); // woken by a hit: count again
     if (!p.timer.feed(maxSpeed, dt, m_options.sleep)) return;
     std::vector<uint32_t> ids;
-    m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+    m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
         if (!AMD::FmIsTetMeshSleeping(piece)) ids.push_back(AMD::FmGetObjectId(piece));
     });
-    if (!ids.empty()) AMD::FmCreateSleepingIsland(m_host.scene(), ids.data(), static_cast<uint32_t>(ids.size()), nullptr, 0);
+    if (!ids.empty()) AMD::FmCreateSleepingIsland(fm(m_host.scene()), ids.data(), static_cast<uint32_t>(ids.size()), nullptr, 0);
 }
 
 void Lab::armShield(Part& p, float dt) {
     (void)dt;
     if (p.armed) return;
     AMD::FmTetMesh* first = nullptr;
-    m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+    m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
         if (!first) first = &piece;
     });
     if (!first) return;
@@ -734,7 +739,7 @@ void Lab::armShield(Part& p, float dt) {
     const float base = params.fractureStressThreshold;
     for (uint32_t t = 0; t < nt; ++t) {
         params.fractureStressThreshold = base + 1.25f * p.settlePeak[t];
-        AMD::FmUpdateTetMaterialParams(m_host.scene(), first, t, params);
+        AMD::FmUpdateTetMaterialParams(fm(m_host.scene()), first, t, params);
     }
     p.armed = true;
 }
@@ -743,7 +748,8 @@ void Lab::refreshBoxes() {
     for (Part& p : m_parts) {
         if (p.kind == Part::Sword) continue;
         glm::vec3 lo(1e30f), hi(-1e30f);
-        m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+        m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
             const uint32_t nv = AMD::FmGetNumVerts(piece);
             for (uint32_t v = 0; v < nv; ++v) {
                 const glm::vec3 q = toG(AMD::FmGetVertPosition(piece, v));
@@ -756,13 +762,14 @@ void Lab::refreshBoxes() {
     }
 }
 
-TissueHit Lab::tissueAt(const glm::vec3& point, int* tetOut, AMD::FmTetMesh** pieceOut, glm::vec4* weightsOut) {
+TissueHit Lab::tissueAt(const glm::vec3& point, int* tetOut, SoftMesh** pieceOut, glm::vec4* weightsOut) {
     for (size_t i = 0; i < m_parts.size(); ++i) {
         Part& p = m_parts[i];
         if (p.kind == Part::Sword) continue;
         if (glm::any(glm::lessThan(point, p.lo)) || glm::any(glm::greaterThan(point, p.hi))) continue;
         bool found = false;
-        m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+        m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
             if (found) return;
             const uint32_t nt = AMD::FmGetNumTets(piece);
             for (uint32_t t = 0; t < nt; ++t) {
@@ -772,7 +779,7 @@ TissueHit Lab::tissueAt(const glm::vec3& point, int* tetOut, AMD::FmTetMesh** pi
                                 toG(AMD::FmGetVertPosition(piece, ids.ids[2])), toG(AMD::FmGetVertPosition(piece, ids.ids[3])), &w))
                     continue;
                 if (tetOut) *tetOut = static_cast<int>(t);
-                if (pieceOut) *pieceOut = &piece;
+                if (pieceOut) *pieceOut = soft(&piece);
                 if (weightsOut) *weightsOut = w;
                 found = true;
                 return;
@@ -786,9 +793,10 @@ TissueHit Lab::tissueAt(const glm::vec3& point, int* tetOut, AMD::FmTetMesh** pi
 void Lab::pushTissue(const glm::vec3& point, const glm::vec3& impulse, int part) {
     (void)part;
     int tet = -1;
-    AMD::FmTetMesh* piece = nullptr;
+    SoftMesh* softPiece = nullptr;
     glm::vec4 w(0.0f);
-    if (tissueAt(point, &tet, &piece, &w).object < 0 || !piece) return;
+    if (tissueAt(point, &tet, &softPiece, &w).object < 0 || !softPiece) return;
+    AMD::FmTetMesh* piece = fm(softPiece);
     const AMD::FmTetVertIds ids = AMD::FmGetTetVertIds(*piece, static_cast<uint32_t>(tet));
     for (int k = 0; k < 4; ++k) {
         const uint32_t v = ids.ids[k];
@@ -797,7 +805,7 @@ void Lab::pushTissue(const glm::vec3& point, const glm::vec3& impulse, int part)
         glm::vec3 dv = impulse * (w[k] * m_options.channelPush / mass);
         const float len = glm::length(dv);
         if (len > 4.0f) dv *= 4.0f / len; // a channel dents, it doesn't explode
-        AMD::FmSetVertVelocity(m_host.scene(), piece, v, toF(toG(AMD::FmGetVertVelocity(*piece, v)) + dv)); // wakes it
+        AMD::FmSetVertVelocity(fm(m_host.scene()), piece, v, toF(toG(AMD::FmGetVertVelocity(*piece, v)) + dv)); // wakes it
     }
 }
 
@@ -859,7 +867,8 @@ glm::vec3 Lab::swordTipNow(const Part& p) const {
     // By its rest position: FEMFX may number the vertices its own way.
     glm::vec3 tip(0.0f);
     float best = 1e30f;
-    m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+    m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
         const uint32_t nv = AMD::FmGetNumVerts(piece);
         for (uint32_t v = 0; v < nv; ++v) {
             const float d = glm::length(toG(AMD::FmGetVertRestPosition(piece, v)) - p.restTip);
@@ -879,7 +888,8 @@ Lab::Stats Lab::stats() const {
     for (const Part& p : m_parts) {
         uint32_t pieces = 0;
         bool awakePart = false;
-        m_host.forEachPiece(p.handle, [&](AMD::FmTetMesh& piece) {
+        m_host.forEachPiece(p.handle, [&](SoftMesh& piece_) {
+        AMD::FmTetMesh& piece = fm(piece_);
             const uint32_t nt = AMD::FmGetNumTets(piece);
             const bool awake = !AMD::FmIsTetMeshSleeping(piece);
             ++pieces;

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**483 headers, 10593 public declarations, 10592 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**484 headers, 10593 public declarations, 10592 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -311,6 +311,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Smaa.h` | Morphological anti-aliasing on top of MSAA (ENG-F05, the SMAA family: Jimenez et al. | 8 | 8 |
 | `SoftBodyLab.h` | The soft-body lab's building blocks (task 182, research/souls-dungeon-tools.md section 8): FEM muscle cages over a skeleton, a wooden shiel… | 29 | 29 |
 | `SoftBodyLabScene.h` | The soft-body lab as a FEMFX scene (task 182): N people with FEM muscle cages on a still skeleton, each holding a wooden shield on the left… | 36 | 36 |
+| `SoftScene.h` | Soft-body physics handles. | 0 | 0 |
 | `SoftwareBvh.h` | Software ray tracing (ENG-F86): what kke::RayScene builds on the CPU when the GPU has no ray query, for the compute shaders in engine/shade… | 11 | 11 |
 | `SoundLibrary.h` | Recorded sounds for the engine's sound events (task 145, docs/AUDIO.md "Sound library"): an impact on metal, a footstep on dirt, a menu cli… | 21 | 21 |
 | `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 21 | 21 |
@@ -427,7 +428,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
-| `modules/PhysicsModule.h` | Needed for real, not forward-declarable: unlike FmScene/FmRigidBody (opaque pointers below, forward declaration is enough), FmVector3 FmTet… | 59 | 59 |
+| `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real kke::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
 | `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 104 | 104 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |

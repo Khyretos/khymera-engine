@@ -4,7 +4,7 @@
 // the tennis ball (games/tennis), general for any ball or prop a game
 // throws around itself.
 
-#include "kke/modules/PhysicsModule.h"
+#include "FemfxTypes.h"
 
 #include <algorithm>
 
@@ -34,12 +34,12 @@ void PhysicsModule::forEachPiece(ObjectHandle handle, Fn&& fn) const {
         if (AMD::FmTetMesh* piece = AMD::FmGetTetMesh(*it->second->tetMeshBuffer, m)) fn(*piece);
 }
 
-void PhysicsModule::forEachTetMesh(ObjectHandle handle, const std::function<void(AMD::FmTetMesh&)>& fn) const {
-    if (fn) forEachPiece(handle, fn);
+void PhysicsModule::forEachTetMesh(ObjectHandle handle, const std::function<void(SoftMesh&)>& fn) const {
+    if (fn) forEachPiece(handle, [&fn](AMD::FmTetMesh& piece) { fn(soft(piece)); });
 }
 
 void PhysicsModule::setGroupsCanCollide(uint32_t a, uint32_t b, bool collide) {
-    if (m_scene && a < 32 && b < 32) AMD::FmSetGroupsCanCollide(m_scene, a, b, collide);
+    if (fm(m_scene) && a < 32 && b < 32) AMD::FmSetGroupsCanCollide(fm(m_scene), a, b, collide);
 }
 
 std::vector<PhysicsModule::ObjectView> PhysicsModule::objectsView() const {
@@ -97,50 +97,50 @@ bool PhysicsModule::objectMotion(ObjectHandle handle, glm::vec3& center, glm::ve
 
 void PhysicsModule::changeVertexVelocities(ObjectHandle handle,
                                            const std::function<glm::vec3(const glm::vec3& position, const glm::vec3& velocity)>& change) {
-    if (!m_scene || !change) return;
+    if (!fm(m_scene) || !change) return;
     forEachPiece(handle, [&](AMD::FmTetMesh& piece) {
         const uint32_t n = AMD::FmGetNumVerts(piece);
         for (uint32_t i = 0; i < n; ++i) {
             if (AMD::FmGetVertFlags(piece, i) & FM_VERT_FLAG_KINEMATIC) continue; // pinned
-            AMD::FmSetVertVelocity(m_scene, &piece, i, toF(change(toG(AMD::FmGetVertPosition(piece, i)), toG(AMD::FmGetVertVelocity(piece, i)))));
+            AMD::FmSetVertVelocity(fm(m_scene), &piece, i, toF(change(toG(AMD::FmGetVertPosition(piece, i)), toG(AMD::FmGetVertVelocity(piece, i)))));
         }
     });
 }
 
 void PhysicsModule::moveVertices(ObjectHandle handle, const std::function<glm::vec3(const glm::vec3& position)>& move) {
-    if (!m_scene || !move) return;
+    if (!fm(m_scene) || !move) return;
     forEachPiece(handle, [&](AMD::FmTetMesh& piece) {
         const uint32_t n = AMD::FmGetNumVerts(piece);
-        for (uint32_t i = 0; i < n; ++i) AMD::FmSetVertPosition(m_scene, &piece, i, toF(move(toG(AMD::FmGetVertPosition(piece, i)))));
+        for (uint32_t i = 0; i < n; ++i) AMD::FmSetVertPosition(fm(m_scene), &piece, i, toF(move(toG(AMD::FmGetVertPosition(piece, i)))));
     });
 }
 
 void PhysicsModule::sleepObject(ObjectHandle handle) {
-    if (!m_scene) return;
+    if (!fm(m_scene)) return;
     std::vector<uint32_t> ids;
     forEachPiece(handle, [&](AMD::FmTetMesh& piece) {
         if (!AMD::FmIsTetMeshSleeping(piece)) ids.push_back(AMD::FmGetObjectId(piece));
     });
-    if (!ids.empty()) AMD::FmCreateSleepingIsland(m_scene, ids.data(), static_cast<uint32_t>(ids.size()), nullptr, 0);
+    if (!ids.empty()) AMD::FmCreateSleepingIsland(fm(m_scene), ids.data(), static_cast<uint32_t>(ids.size()), nullptr, 0);
 }
 
 void PhysicsModule::translateObject(ObjectHandle handle, const glm::vec3& delta) {
-    if (!m_scene) return;
+    if (!fm(m_scene)) return;
     forEachPiece(handle, [&](AMD::FmTetMesh& piece) {
         const uint32_t n = AMD::FmGetNumVerts(piece);
-        for (uint32_t i = 0; i < n; ++i) AMD::FmSetVertPosition(m_scene, &piece, i, toF(toG(AMD::FmGetVertPosition(piece, i)) + delta));
+        for (uint32_t i = 0; i < n; ++i) AMD::FmSetVertPosition(fm(m_scene), &piece, i, toF(toG(AMD::FmGetVertPosition(piece, i)) + delta));
     });
 }
 
 void PhysicsModule::resetObject(ObjectHandle handle, const glm::vec3& center, const glm::vec3& velocity) {
-    if (!m_scene) return;
+    if (!fm(m_scene)) return;
     forEachPiece(handle, [&](AMD::FmTetMesh& piece) {
         const uint32_t n = AMD::FmGetNumVerts(piece);
         if (n == 0) return;
         glm::vec3 rest(0.0f);
         for (uint32_t i = 0; i < n; ++i) rest += toG(AMD::FmGetVertRestPosition(piece, i));
         rest /= static_cast<float>(n);
-        AMD::FmResetFromRestPositions(m_scene, &piece, AMD::FmMatrix3::identity(), toF(center - rest), toF(velocity));
+        AMD::FmResetFromRestPositions(fm(m_scene), &piece, AMD::FmMatrix3::identity(), toF(center - rest), toF(velocity));
     });
 }
 

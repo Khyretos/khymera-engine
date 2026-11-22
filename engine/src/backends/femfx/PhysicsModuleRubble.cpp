@@ -3,7 +3,7 @@
 // FEMFX for the rigid-body world, and the queries every physics engine
 // answers (kke/PhysicsWorld.h).
 
-#include "kke/modules/PhysicsModule.h"
+#include "FemfxTypes.h"
 
 #if KKE_ENABLE_FEMFX
 
@@ -267,7 +267,7 @@ IPhysicsWorld::Hit PhysicsModule::physicsRaycast(const glm::vec3& origin, const 
 }
 
 size_t PhysicsModule::physicsBlast(const glm::vec3& center, float radius, float speed) {
-    if (!m_scene || radius <= 0.0f) return 0;
+    if (!fm(m_scene) || radius <= 0.0f) return 0;
     const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
     const glm::vec3 c = center / s;
     const float r = radius / s;
@@ -287,18 +287,19 @@ size_t PhysicsModule::physicsBlast(const glm::vec3& center, float radius, float 
             for (uint32_t i = 0; i < verts; ++i) {
                 const glm::vec3 dv = blastVelocity(c, r, v, toG(AMD::FmGetVertPosition(*piece, i)));
                 if (glm::dot(dv, dv) <= 0.0f) continue;
-                AMD::FmSetVertVelocity(m_scene, piece, i, toF(blastedVelocity(toG(AMD::FmGetVertVelocity(*piece, i)), dv))); // wakes it
+                AMD::FmSetVertVelocity(fm(m_scene), piece, i, toF(blastedVelocity(toG(AMD::FmGetVertVelocity(*piece, i)), dv))); // wakes it
                 any = true;
             }
             pushed += any ? 1 : 0;
         }
     }
     for (auto& [handle, rd] : m_ragdolls) {
-        for (AMD::FmRigidBody* body : rd.bodies) {
+        for (SoftBody* softBody : rd.bodies) {
+            AMD::FmRigidBody* body = fm(softBody);
             const AMD::FmRigidBodyState st = AMD::FmGetState(*body);
             const glm::vec3 dv = blastVelocity(c, r, v, toG(st.pos));
             if (glm::dot(dv, dv) <= 0.0f) continue;
-            AMD::FmSetVelocity(m_scene, body, toF(blastedVelocity(toG(st.vel), dv)));
+            AMD::FmSetVelocity(fm(m_scene), body, toF(blastedVelocity(toG(st.vel), dv)));
             ++pushed;
         }
     }
@@ -306,7 +307,7 @@ size_t PhysicsModule::physicsBlast(const glm::vec3& center, float radius, float 
 }
 
 bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const glm::vec3& impulse, float radius) {
-    if (!m_scene || radius <= 0.0f) return false;
+    if (!fm(m_scene) || radius <= 0.0f) return false;
     const auto it = m_objects.find(static_cast<ObjectHandle>(body));
     if (it == m_objects.end()) return false;
     const float s = m_renderScale > 0.0f ? m_renderScale : 1.0f;
@@ -357,7 +358,7 @@ bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const 
         if (mi <= 0.0f) continue;
         // This corner's part of the momentum, over its own mass.
         const glm::vec3 dv = j * (k.share / weighed) / mi;
-        AMD::FmSetVertVelocity(m_scene, k.piece, k.vert, toF(toG(AMD::FmGetVertVelocity(*k.piece, k.vert)) + dv)); // wakes it
+        AMD::FmSetVertVelocity(fm(m_scene), k.piece, k.vert, toF(toG(AMD::FmGetVertVelocity(*k.piece, k.vert)) + dv)); // wakes it
     }
     return true;
 }
@@ -370,7 +371,7 @@ bool PhysicsModule::physicsImpulse(uint64_t body, const glm::vec3& point, const 
 // taken Material::wearEnergy it comes loose, like a Jolt piece crumbling
 // (kke::PieceWear). `radius` is unused: the piece is the spot.
 bool PhysicsModule::physicsWear(uint64_t body, const glm::vec3& point, float energy, float /*radius*/) {
-    if (!m_scene || !(energy > 0.0f)) return false;
+    if (!fm(m_scene) || !(energy > 0.0f)) return false;
     const auto it = m_objects.find(static_cast<ObjectHandle>(body));
     if (it == m_objects.end() || !it->second->tetMesh) return false;
     const ObjectHandle ph = static_cast<ObjectHandle>(body);

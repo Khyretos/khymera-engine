@@ -30,6 +30,7 @@
 #include "AMD_FEMFX.h"
 #include "kke/Parse.h"
 #include "kke/BreakGraph.h"
+#include "FemfxHandles.h"
 #include "kke/SoftBodyLabScene.h"
 #include "kke/ParticleFluid.h"
 #include "kke/VoronoiFracture.h"
@@ -740,7 +741,7 @@ int runBodyCase(const std::string& which, int threads) {
     if (!kke::softlab::parseCase(which, c)) { std::printf("unknown case %s (shield, arm, arrow, all)\n", which.c_str()); return 2; }
     FmScene* scene = makeLabScene(threads, 1);
     {
-        kke::softlab::BareHost host(scene);
+        kke::softlab::BareHost host(kke::soft(scene));
         kke::softlab::LabOptions o;
         if (const char* e = std::getenv("LAB_BENT")) o.swordStaysBent = kke::toInt(e) != 0;
         if (const char* e = std::getenv("LAB_WOOD")) o.wood.fractureStressThreshold = static_cast<float>(kke::toDouble(e));
@@ -786,7 +787,7 @@ int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
         for (int spread = 0; spread < 2; ++spread) {
             FmScene* scene = makeLabScene(threads, n);
             {
-                kke::softlab::BareHost host(scene);
+                kke::softlab::BareHost host(kke::soft(scene));
                 kke::softlab::LabOptions o;
                 o.bodies = n;
                 kke::softlab::Lab lab(host, o);
@@ -831,7 +832,7 @@ int runBodies(int threads, const std::string& counts, const std::string& csvPath
     for (int n : ns) {
         FmScene* scene = makeLabScene(threads, n);
         {
-            kke::softlab::BareHost host(scene);
+            kke::softlab::BareHost host(kke::soft(scene));
             kke::softlab::LabOptions o;
             o.bodies = n;
             kke::softlab::Lab lab(host, o);

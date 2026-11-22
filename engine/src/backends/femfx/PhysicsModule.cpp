@@ -1,4 +1,4 @@
-#include "kke/modules/PhysicsModule.h"
+#include "FemfxTypes.h"
 #include "kke/Parse.h"
 
 #if KKE_ENABLE_FEMFX
@@ -6,7 +6,7 @@
 #include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/Application.h"
-#include "../VulkanCheck.h"
+#include "../../VulkanCheck.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VoronoiFracture.h"
@@ -16,7 +16,6 @@
 #include "kke/Profiler.h"
 
 #include "kke/Gui.h"
-#include <AMD_FEMFX.h>
 #include <cstdio>
 #include <cstdlib>
 #include <iterator>
@@ -40,7 +39,7 @@
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
 #include <immintrin.h> // _mm_pause
 #endif
-#include "../ui/ToolPlacement.h"
+#include "../../ui/ToolPlacement.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/GlFrame.h" // tierShader
 #include "kke/EditorIcons.h"
@@ -58,6 +57,11 @@ void* FmAlignedMalloc(size_t size, size_t alignment) { return kke::platform::ali
 void FmAlignedFree(void* ptr) { kke::platform::alignedFree(ptr); }
 
 namespace kke {
+
+PhysicsModule::PhysicsModule(float renderScale, int initialObjectCount)
+    : m_renderScale(renderScale), m_initialObjectCount(initialObjectCount) {}
+
+PhysicsModule::~PhysicsModule() = default;
 
 namespace fa = ui::icons::fa;
 
@@ -476,8 +480,8 @@ void PhysicsModule::init(Application& app) {
     sceneParams.maxConstraintSolverDataSize = AMD::FmEstimateSceneConstraintSolverDataSize(sceneParams);
     log::get(name())->info("FEMFX constraint solver memory: {:.1f} MB", static_cast<double>(sceneParams.maxConstraintSolverDataSize) / (1024.0 * 1024.0));
 
-    m_scene = AMD::FmCreateScene(sceneParams);
-    if (!m_scene) {
+    m_scene = soft(AMD::FmCreateScene(sceneParams));
+    if (!fm(m_scene)) {
         throw std::runtime_error("FmCreateScene returned null");
     }
 
@@ -491,27 +495,28 @@ void PhysicsModule::init(Application& app) {
         WaitForSyncEvent,
         TriggerSyncEvent
     );
-    AMD::FmSetSceneTaskSystemCallbacks(m_scene, callbacks);
+    AMD::FmSetSceneTaskSystemCallbacks(fm(m_scene), callbacks);
     // Ragdoll limbs don't collide with each other (see createRagdoll()).
-    AMD::FmSetGroupsCanCollide(m_scene, kRagdollCollisionGroup, kRagdollCollisionGroup, false);
+    AMD::FmSetGroupsCanCollide(fm(m_scene), kRagdollCollisionGroup, kRagdollCollisionGroup, false);
     // FEMFX starts with every group colliding only with itself, so the
     // pieces (group 0) must be paired explicitly with the ragdoll limbs and
     // with the kinematic proxies of Jolt bodies (PhysicsBridgeModule).
-    AMD::FmSetGroupsCanCollide(m_scene, 0, kRagdollCollisionGroup, true);
-    AMD::FmSetGroupsCanCollide(m_scene, 0, kExternalCollisionGroup, true);
+    AMD::FmSetGroupsCanCollide(fm(m_scene), 0, kRagdollCollisionGroup, true);
+    AMD::FmSetGroupsCanCollide(fm(m_scene), 0, kExternalCollisionGroup, true);
     // The proxies are all kinematic, and FEMFX never collides two kinematic
     // bodies; with their group paired with itself (FEMFX's default) the
     // broad phase still listed every touching wall, roof and net step as a
     // pair each step only to drop it (PF2c: 620 pairs a step in tennis
     // doubles, 45 of them real).
-    AMD::FmSetGroupsCanCollide(m_scene, kExternalCollisionGroup, kExternalCollisionGroup, false);
+    AMD::FmSetGroupsCanCollide(fm(m_scene), kExternalCollisionGroup, kExternalCollisionGroup, false);
 
     // Contacts for impact sounds (frameImpacts): one per object pair per
     // step, only ones approaching faster than ~1 m/s.
     {
-        m_contactReport.assign(kMaxReportedContacts, AMD::FmCollisionReportDistanceContact());
-        AMD::FmCollisionReport& report = AMD::FmGetSceneCollisionReportRef(m_scene);
-        report.distanceContactBuffer = m_contactReport.data();
+        m_contactReport = std::make_shared<ContactReport>();
+        m_contactReport->contacts.assign(kMaxReportedContacts, AMD::FmCollisionReportDistanceContact());
+        AMD::FmCollisionReport& report = AMD::FmGetSceneCollisionReportRef(fm(m_scene));
+        report.distanceContactBuffer = m_contactReport->contacts.data();
         report.maxDistanceContacts = kMaxReportedContacts;
         report.maxDistanceContactsPerObjectPair = 1;
         report.minContactRelVel = 1.0f / std::max(1e-6f, m_renderScale);
@@ -533,9 +538,9 @@ void PhysicsModule::init(Application& app) {
     // ~0.2 ms (1-core min-spec emulation, see docs/PERFORMANCE_NOTES.md).
     // Objects rest at the same height as before (0.0020 above y=0).
     {
-        AMD::FmSceneControlParams controlParams = AMD::FmGetSceneControlParams(*m_scene);
+        AMD::FmSceneControlParams controlParams = AMD::FmGetSceneControlParams(*fm(m_scene));
         controlParams.collisionPlanes.minY = 0.0f;
-        AMD::FmSetSceneControlParams(m_scene, controlParams);
+        AMD::FmSetSceneControlParams(fm(m_scene), controlParams);
     }
 
     // --- Shared render resources (see PhysicsModule.h for why these
@@ -755,7 +760,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshWithOptions(const TetMesh
                 for (uint32_t t = 0; t < obj.numTets; ++t) {
                     if (obj.tetStrength[t] == 1.0f) continue;
                     p.fractureStressThreshold = base * obj.tetStrength[t];
-                    AMD::FmUpdateTetMaterialParams(m_scene, obj.tetMesh, t, p);
+                    AMD::FmUpdateTetMaterialParams(fm(m_scene), obj.tetMesh, t, p);
                 }
             }
         }
@@ -871,8 +876,8 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnBreakablePart(ObjectHandle bh, c
         for (uint32_t v = 0; v < bakedVert.size(); ++v) {
             auto o = oldLocal.find(bakedVert[v]);
             if (o == oldLocal.end()) continue;
-            AMD::FmSetVertPosition(m_scene, part.tetMesh, v, AMD::FmGetVertPosition(*old.tetMesh, o->second));
-            AMD::FmSetVertVelocity(m_scene, part.tetMesh, v, AMD::FmGetVertVelocity(*old.tetMesh, o->second));
+            AMD::FmSetVertPosition(fm(m_scene), part.tetMesh, v, AMD::FmGetVertPosition(*old.tetMesh, o->second));
+            AMD::FmSetVertVelocity(fm(m_scene), part.tetMesh, v, AMD::FmGetVertVelocity(*old.tetMesh, o->second));
         }
     }
     return h;
@@ -984,10 +989,10 @@ void PhysicsModule::collectImpacts(float dt) {
     }
 
     // Object against object, from FEMFX's report of this step.
-    AMD::FmCollisionReport& report = AMD::FmGetSceneCollisionReportRef(m_scene);
+    AMD::FmCollisionReport& report = AMD::FmGetSceneCollisionReportRef(fm(m_scene));
     const uint32_t count = std::min<uint32_t>(report.numDistanceContacts.val, kMaxReportedContacts);
     for (uint32_t i = 0; i < count; ++i) {
-        const AMD::FmCollisionReportDistanceContact& c = m_contactReport[i];
+        const AMD::FmCollisionReportDistanceContact& c = m_contactReport->contacts[i];
         // Ragdoll limbs (rigid bodies) and fixed points: not a soft-body sound.
         if ((c.objectIdA & FM_RB_FLAG) || c.objectIdA == FM_INVALID_ID) continue;
         const auto a = byId.find(c.objectIdA);
@@ -1346,9 +1351,9 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
     // sleep; a collision with something awake wakes their island again.
     // This is the "Sleeping" state from docs/PERFORMANCE_NOTES.md's RayFire/
     // Chaos research, and FEMFX already had it built in.
-    AMD::FmEnableSleeping(m_scene, obj->tetMesh, true);
+    AMD::FmEnableSleeping(fm(m_scene), obj->tetMesh, true);
 
-    obj->sceneBufferId = AMD::FmAddTetMeshBufferToScene(m_scene, obj->tetMeshBuffer);
+    obj->sceneBufferId = AMD::FmAddTetMeshBufferToScene(fm(m_scene), obj->tetMeshBuffer);
     obj->material = material;
 
     // Sized from FEMFX's own maxExteriorFaces bound — for a fracturable
@@ -1564,7 +1569,7 @@ void PhysicsModule::removeObject(ObjectHandle handle) {
             parts.erase(std::remove(parts.begin(), parts.end(), handle), parts.end());
         }
     }
-    AMD::FmRemoveTetMeshBufferFromScene(m_scene, it->second->sceneBufferId);
+    AMD::FmRemoveTetMeshBufferFromScene(fm(m_scene), it->second->sceneBufferId);
     AMD::FmDestroyTetMeshBuffer(it->second->tetMeshBuffer);
     // The last frames in flight may still draw from these (a piece that
     // splits is removed mid-game): free them once the GPU is done.
@@ -1615,7 +1620,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
     own[PartBridge] = lap.lapMs();
     const double femfxStartUs = Profiler::get().nowUs();
     g_pool->setStepActive(true);
-    AMD::FmUpdateScene(m_scene, ctx.fixedDt);
+    AMD::FmUpdateScene(fm(m_scene), ctx.fixedDt);
     g_pool->setStepActive(false);
     lap.lapMs(); // FEMFX's stages time themselves
     {
@@ -1655,7 +1660,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
             AMD::FmTetMaterialParams p = obj->armedParams;
             if (t < obj->tetStrength.size()) p.fractureStressThreshold *= obj->tetStrength[t];
             p.fractureStressThreshold += kRestStressFactor * obj->settleStress[t];
-            AMD::FmUpdateTetMaterialParams(m_scene, obj->tetMesh, t, p);
+            AMD::FmUpdateTetMaterialParams(fm(m_scene), obj->tetMesh, t, p);
             restMax = std::max(restMax, obj->settleStress[t]);
         }
         obj->armPending = false;
@@ -1670,7 +1675,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
     // FEMFX's own record of any capacity it ran out of this step (see
     // init()'s comment on scene capacities). Collected here, logged once
     // a second by publishTimingWindow(), then cleared.
-    AMD::FmWarningsReport& warnings = AMD::FmGetSceneWarningsReportRef(m_scene);
+    AMD::FmWarningsReport& warnings = AMD::FmGetSceneWarningsReportRef(fm(m_scene));
     if (warnings.flags.val) {
         m_lastWarningFlags |= warnings.flags.val;
         warnings.flags.val = 0;
@@ -1749,7 +1754,7 @@ void PhysicsModule::recordStepParts(double femfxStartUs, const std::array<double
         for (size_t i = 0; i < ids.size(); ++i) ids[i] = Profiler::get().intern(kZoneNames[i]);
         return ids;
     }();
-    const AMD::FmStepStageTimes& st = AMD::FmGetSceneStepStageTimes(*m_scene);
+    const AMD::FmStepStageTimes& st = AMD::FmGetSceneStepStageTimes(*fm(m_scene));
     std::array<double, PartCount> ms = ownMs;
     Profiler& profiler = Profiler::get();
     double prevUs = 0.0;
@@ -2114,7 +2119,7 @@ void PhysicsModule::render(const RenderContext& ctx) {
 }
 
 PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) {
-    if (!m_scene || desc.bodies.empty()) return 0;
+    if (!fm(m_scene) || desc.bodies.empty()) return 0;
     size_t used = 0;
     for (auto& [h, rd] : m_ragdolls) used += rd.bodies.size();
     if (used + desc.bodies.size() > kMaxRigidBodies) {
@@ -2139,16 +2144,16 @@ PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& des
             log::get(name())->error("createRagdoll: FmCreateRigidBody failed for '{}'", b.name);
             continue;
         }
-        uint32_t id = AMD::FmAddRigidBodyToScene(m_scene, body);
-        AMD::FmEnableSleeping(m_scene, body, true);
-        rd.bodies.push_back(body);
+        uint32_t id = AMD::FmAddRigidBodyToScene(fm(m_scene), body);
+        AMD::FmEnableSleeping(fm(m_scene), body, true);
+        rd.bodies.push_back(soft(body));
         rd.bodyIds.push_back(id);
         rd.halfExtents.push_back(b.halfExtents);
     }
     if (rd.bodies.size() != desc.bodies.size()) {
         for (size_t i = 0; i < rd.bodies.size(); ++i) {
-            AMD::FmRemoveRigidBodyFromScene(m_scene, rd.bodyIds[i]);
-            AMD::FmDestroyRigidBody(rd.bodies[i]);
+            AMD::FmRemoveRigidBodyFromScene(fm(m_scene), rd.bodyIds[i]);
+            AMD::FmDestroyRigidBody(fm(rd.bodies[i]));
         }
         return 0;
     }
@@ -2167,7 +2172,7 @@ PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& des
         glue.posBodySpaceB[0] = b.x; glue.posBodySpaceB[1] = b.y; glue.posBodySpaceB[2] = b.z; glue.posBodySpaceB[3] = 1.0f;
         glue.kVelCorrection = 1.0f;
         glue.kPosCorrection = 1.0f;
-        rd.glueIds.push_back(AMD::FmAddGlueConstraintToScene(m_scene, glue));
+        rd.glueIds.push_back(AMD::FmAddGlueConstraintToScene(fm(m_scene), glue));
         if (j.hinge) {
             AMD::FmRigidBodyAngleConstraintSetupParams hinge;
             hinge.objectIdA = rd.bodyIds[static_cast<size_t>(j.bodyA)];
@@ -2179,7 +2184,7 @@ PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& des
             hinge.kVelCorrection = 1.0f;
             hinge.kPosCorrection = 1.0f;
             hinge.frictionCoeff = 0.4f;
-            rd.hingeIds.push_back(AMD::FmAddRigidBodyAngleConstraintToScene(m_scene, hinge));
+            rd.hingeIds.push_back(AMD::FmAddRigidBodyAngleConstraintToScene(fm(m_scene), hinge));
         }
     }
     RagdollHandle handle = m_nextRagdoll++;
@@ -2190,13 +2195,13 @@ PhysicsModule::RagdollHandle PhysicsModule::createRagdoll(const RagdollDesc& des
 
 void PhysicsModule::destroyRagdoll(RagdollHandle handle) {
     auto it = m_ragdolls.find(handle);
-    if (it == m_ragdolls.end() || !m_scene) return;
+    if (it == m_ragdolls.end() || !fm(m_scene)) return;
     RagdollInstance& rd = it->second;
-    for (uint32_t id : rd.hingeIds) AMD::FmRemoveRigidBodyAngleConstraintFromScene(m_scene, id);
-    for (uint32_t id : rd.glueIds) AMD::FmRemoveGlueConstraintFromScene(m_scene, id);
+    for (uint32_t id : rd.hingeIds) AMD::FmRemoveRigidBodyAngleConstraintFromScene(fm(m_scene), id);
+    for (uint32_t id : rd.glueIds) AMD::FmRemoveGlueConstraintFromScene(fm(m_scene), id);
     for (size_t i = 0; i < rd.bodies.size(); ++i) {
-        AMD::FmRemoveRigidBodyFromScene(m_scene, rd.bodyIds[i]);
-        AMD::FmDestroyRigidBody(rd.bodies[i]);
+        AMD::FmRemoveRigidBodyFromScene(fm(m_scene), rd.bodyIds[i]);
+        AMD::FmDestroyRigidBody(fm(rd.bodies[i]));
     }
     m_ragdolls.erase(it);
 }
@@ -2206,8 +2211,8 @@ bool PhysicsModule::ragdollBodyTransforms(RagdollHandle handle, std::vector<glm:
     if (it == m_ragdolls.end()) return false;
     out.resize(it->second.bodies.size());
     for (size_t i = 0; i < out.size(); ++i) {
-        AMD::FmVector3 p = AMD::FmGetPosition(*it->second.bodies[i]);
-        AMD::FmQuat q = AMD::FmGetRotation(*it->second.bodies[i]);
+        AMD::FmVector3 p = AMD::FmGetPosition(*fm(it->second.bodies[i]));
+        AMD::FmQuat q = AMD::FmGetRotation(*fm(it->second.bodies[i]));
         glm::mat4 m = glm::mat4_cast(glm::quat(q.w, q.x, q.y, q.z));
         m[3] = glm::vec4(p.x, p.y, p.z, 1.0f);
         out[i] = m;
@@ -2218,9 +2223,9 @@ bool PhysicsModule::ragdollBodyTransforms(RagdollHandle handle, std::vector<glm:
 void PhysicsModule::pushRagdollBody(RagdollHandle handle, int body, const glm::vec3& dv) {
     auto it = m_ragdolls.find(handle);
     if (it == m_ragdolls.end() || body < 0 || body >= static_cast<int>(it->second.bodies.size())) return;
-    AMD::FmRigidBody* rb = it->second.bodies[static_cast<size_t>(body)];
+    AMD::FmRigidBody* rb = fm(it->second.bodies[static_cast<size_t>(body)]);
     AMD::FmVector3 v = AMD::FmGetVelocity(*rb);
-    AMD::FmSetVelocity(m_scene, rb, AMD::FmInitVector3(v.x + dv.x, v.y + dv.y, v.z + dv.z));
+    AMD::FmSetVelocity(fm(m_scene), rb, AMD::FmInitVector3(v.x + dv.x, v.y + dv.y, v.z + dv.z));
 }
 
 void PhysicsModule::publishTimingWindow(double now) {
@@ -2828,8 +2833,8 @@ void PhysicsModule::shutdown() {
     for (RagdollHandle h : ragdolls) destroyRagdoll(h);
     destroyExternalProxies();
 
-    if (m_scene) {
-        AMD::FmDestroyScene(m_scene);
+    if (fm(m_scene)) {
+        AMD::FmDestroyScene(fm(m_scene));
         m_scene = nullptr;
         log::get(name())->info("FEMFX scene destroyed");
     }
