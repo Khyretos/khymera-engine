@@ -7,7 +7,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_01.fbx` (484.8 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Brazier_01.fbx` (61.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Chest_01.fbx` (36.3 KB)
-- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Crate_01.obj` (148.7 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_Crate_Metal_01.fbx` (42.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Torch_Ornate_01.fbx` (38.3 KB)
 - `synty/POLYGON_Particle_FX/OBJ/SM_Rock_01.obj` (6.5 KB)
 - `synty/POLYGON_Nature/OBJ/SM_Rock_02.obj` (9.3 KB)
