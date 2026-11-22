@@ -28,8 +28,9 @@ void text(glm::vec2 at, const std::string& s, uint32_t colour);
 // How big the text would be.
 glm::vec2 textSize(const std::string& s);
 
-// Is the mouse over a tool window now (even mid-drag)? Does a tool field want typed text?
+// True when the mouse is over a tool window now (even mid-drag).
 bool mouseOverToolWindow();
+// True when a tool field wants typed text.
 bool toolWantsText();
 
 } // namespace kke::ui::overlay

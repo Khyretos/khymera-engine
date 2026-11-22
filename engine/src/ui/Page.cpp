@@ -226,7 +226,7 @@ bool Page::load(const std::string& path) {
     }
     m->handle = c.GetModelHandle();
     const char* base = runtimeBasePath();
-    const std::string full = std::string(base ? base : "") + path;
+    const std::string full = (!path.empty() && path[0] == '/') || (path.size() > 1 && path[1] == ':') ? path : std::string(base ? base : "") + path;
     m->doc = ctx->LoadDocument(full);
     if (!m->doc) {
         log::get("UI")->warn("Page '{}': could not load {}", m->model, full);
@@ -242,6 +242,10 @@ bool Page::loaded() const { return m->doc != nullptr; }
 
 void Page::show() {
     if (m->doc) m->doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+}
+
+void Page::toFront() {
+    if (m->doc) m->doc->PullToFront();
 }
 
 void Page::hide() {

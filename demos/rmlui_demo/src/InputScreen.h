@@ -16,6 +16,10 @@ class InputModule;
 
 namespace kke_demo {
 
+// A document in the demo's ui folder: `ui/<file>` in the runtime folder, or from the folder
+// KKE_UI_ROOT names (point it at the source ui/ and F5 shows your edits without a rebuild).
+std::string uiPath(const std::string& file);
+
 // The "Input" screen: a live tester for every connected peripheral
 // (buttons light up, axes move, hats, gyro/accel, touchpads; identical
 // twins numbered and nameable, identify/rumble, swap) and the

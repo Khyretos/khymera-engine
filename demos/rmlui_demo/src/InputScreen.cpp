@@ -1,6 +1,7 @@
 #include "InputScreen.h"
 
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
@@ -11,8 +12,14 @@
 #include <cmath>
 #include <typeindex>
 #include <cstdio>
+#include <iterator>
 
 namespace kke_demo {
+
+std::string uiPath(const std::string& file) {
+    const char* root = kke::dev::env("KKE_UI_ROOT");
+    return root && *root ? std::string(root) + "/" + file : "ui/" + file;
+}
 
 using kke::Binding;
 using kke::InputModule;
@@ -197,7 +204,7 @@ void InputScreen::init(kke::Application& app) {
         m_input->map(0).restoreDefaults();
         m_status = m_input->load() ? "Reloaded " + m_input->path() : "No saved bindings: using defaults";
     });
-    if (!p.load("ui/input.rml")) m_page.reset();
+    if (!p.load(uiPath("input.rml"))) m_page.reset();
 }
 
 void InputScreen::sync() {
@@ -342,8 +349,6 @@ void InputScreen::frameStart(const kke::UpdateContext&) {
 
 void InputScreen::refreshDevices() {
     const auto& devs = m_input->devices();
-    // determinism: ok (device activity times come from the OS clock; this screen only shows them)
-    const double now = static_cast<double>(SDL_GetTicksNS()) * 1e-9;
     m_devices.clear();
     // Pads and sticks first, then keyboards and mice.
     for (int pass = 0; pass < 2; ++pass)
@@ -357,7 +362,7 @@ void InputScreen::refreshDevices() {
             v.type = d.typeName;
             v.connected = d.connected;
             v.rumble = d.hasRumble || d.hasLed;
-            v.active = d.lastActivity >= 0.0 && now - d.lastActivity < 0.3;
+            v.active = d.secondsSinceActive() < 0.3;
             v.selected = v.ref == m_selected;
             if (joy) {
                 char buf[160];
@@ -390,8 +395,7 @@ void InputScreen::refreshLive() {
     m_selectedName = d->label() + "  (" + d->name + ")";
     m_selectedKey = d->stableKey;
     if (d->kind == kke::InputDevices::Kind::Keyboard) {
-        for (size_t k = 0; k < d->keys.size(); ++k)
-            if (d->keys[k]) m_buttons.push_back({ SDL_GetScancodeName(static_cast<SDL_Scancode>(k)), true });
+        for (kke::Key k : d->heldKeys()) m_buttons.push_back({ kke::keyName(k), true });
         return;
     }
     if (d->kind == kke::InputDevices::Kind::Mouse) {
@@ -399,20 +403,23 @@ void InputScreen::refreshLive() {
         for (int b = 1; b <= 5; ++b) m_buttons.push_back({ names[b], d->mouseButtons[static_cast<size_t>(b)] != 0 });
         return;
     }
-    if (d->gamepad) {
-        for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT; ++b)
-            if (SDL_GamepadHasButton(d->gamepad, static_cast<SDL_GamepadButton>(b)))
-                m_padButtons.push_back({ kPadButtonShort[b], d->padButtons[static_cast<size_t>(b)] != 0 });
+    if (d->kind == kke::InputDevices::Kind::Gamepad) {
+        for (int b = 0; b < static_cast<int>(std::size(kPadButtonShort)); ++b) {
+            const auto button = static_cast<kke::PadButton>(b);
+            if (d->hasPadButton(button)) m_padButtons.push_back({ kPadButtonShort[b], d->padButtonDown(button) });
+        }
         static const char* an[] = { "Left X", "Left Y", "Right X", "Right Y", "LT", "RT" };
-        for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; ++a)
-            if (SDL_GamepadHasAxis(d->gamepad, static_cast<SDL_GamepadAxis>(a))) m_axes.push_back(axisView(an[a], d->padAxes[static_cast<size_t>(a)], a < 4));
+        for (int a = 0; a < 6; ++a) {
+            const auto axis = static_cast<kke::PadAxis>(a);
+            if (d->hasPadAxis(axis)) m_axes.push_back(axisView(an[a], d->padAxisValue(axis), a < 4));
+        }
     }
     for (int b = 0; b < d->numButtons; ++b) m_buttons.push_back({ std::to_string(b + 1), d->buttons[static_cast<size_t>(b)] != 0 });
     for (int a = 0; a < d->numAxes; ++a) m_axes.push_back(axisView("Raw axis " + std::to_string(a + 1), d->axes[static_cast<size_t>(a)]));
     static const char* hd[] = { "Up", "Right", "Down", "Left" };
-    static const uint8_t bits[] = { SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT };
+    static const kke::Hat dirs[] = { kke::Hat::Up, kke::Hat::Right, kke::Hat::Down, kke::Hat::Left };
     for (int h = 0; h < d->numHats; ++h)
-        for (int k = 0; k < 4; ++k) m_hats.push_back({ "Hat " + std::to_string(h + 1) + " " + hd[k], (d->hats[static_cast<size_t>(h)] & bits[k]) != 0 });
+        for (int k = 0; k < 4; ++k) m_hats.push_back({ "Hat " + std::to_string(h + 1) + " " + hd[k], d->hatDown(h, dirs[k]) });
     char buf[200];
     if (d->hasGyro || d->hasAccel) {
         std::snprintf(buf, sizeof(buf), "Gyro (deg/s)  pitch %+7.1f  yaw %+7.1f  roll %+7.1f      Accel (m/s2)  %+5.2f %+5.2f %+5.2f", static_cast<double>(d->gyro.x), static_cast<double>(d->gyro.y),
@@ -474,8 +481,7 @@ void InputScreen::update(const kke::UpdateContext& ctx) {
     for (float& f : m_flash) f = std::max(0.0f, f - ctx.dt);
     // A readable "what did I just press" line, for testing bindings.
     for (const auto& d : m_input->devices().devices())
-        // determinism: ok (shows which device was touched, nothing reads it)
-        if (d.lastActivity >= 0.0 && static_cast<double>(SDL_GetTicksNS()) * 1e-9 - d.lastActivity < 0.05) m_lastInput = "Last touched: " + d.label();
+        if (d.secondsSinceActive() < 0.05) m_lastInput = "Last touched: " + d.label();
     refreshDevices();
     refreshLive();
     refreshActions();

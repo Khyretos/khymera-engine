@@ -101,6 +101,11 @@ public:
     static constexpr uint16_t kPortRange = 16;
 
     explicit NetModule(const net::NetConfig& config = {});
+    // Which transport carries the game (kke/net/TransportRegistry.h): "enet" by default. LAN search and the relay need ENet and are
+    // off with another one.
+    void setTransport(const std::string& name) { m_transportName = name; }
+    // The transport's name now.
+    const std::string& transport() const { return m_transportName; }
     ~NetModule() override;
 
     const char* name() const override { return "Network"; }
@@ -314,7 +319,9 @@ private:
     std::string m_status = "offline";
     std::string m_serverMessage; // the last kEventServerMessage (a dedicated server's MOTD, "say")
     std::unique_ptr<net::ConditionedTransport> m_transport;
-    net::EnetTransport* m_enet = nullptr; // inside m_transport
+    net::EnetTransport* m_enet = nullptr; // inside m_transport; null with another transport
+    std::string m_transportName = "enet";
+    std::unique_ptr<net::ITransport> makePrimaryTransport(); // by m_transportName, else ENet
     uint16_t m_browserPort = 0;           // TCP port browsers join on while hosting, 0 = none
     std::unique_ptr<net::SecureTransport> m_secure;   // over m_transport
     std::unique_ptr<net::TapeTransport> m_tape;       // over m_secure (or alone, playing a replay): what the server / client use

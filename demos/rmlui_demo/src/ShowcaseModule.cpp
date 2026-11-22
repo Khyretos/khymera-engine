@@ -103,10 +103,10 @@ void ShowcaseModule::init(kke::Application& app) {
         const std::string screen = kScreens[i];
         if (screen == "input") continue; // InputScreen loads its own page
         auto& page = m_pages[screen];
-        if (!page || !page->load(std::string("ui/") + kDocumentFiles[i]))
+        if (!page || !page->load(uiPath(kDocumentFiles[i])))
             kke::log::get(name())->error("could not load 'ui/{}' -- the build copies ui/ into the runtime folder (bin/runtime/ui/)", kDocumentFiles[i]);
     }
-    if (!m_nav->load("ui/nav.rml")) m_nav.reset();
+    if (!m_nav->load(uiPath("nav.rml"))) m_nav.reset();
     // KKE_SHOWCASE_START=<screen> opens straight on one screen: handy
     // while iterating on a single .rml file, and for screenshots.
     const char* start = kke::dev::env("KKE_SHOWCASE_START");
@@ -924,7 +924,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
 
     // Focusing a control pulls its document to the front; keep the nav
     // bar drawn over the screens (they have translucent backdrops).
-    if (m_nav) m_nav->show(); // show() pulls a page to the front (Page::toFront() would say it better)
+    if (m_nav) m_nav->toFront();
 
     // Live preview: anything a settings control changed gets applied now.
     static kke::EngineSettings lastApplied = m_settings->settings();

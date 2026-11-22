@@ -187,6 +187,7 @@ set(ENGINE_SOURCES
     src/net/BitStream.cpp
     src/net/Protocol.cpp
     src/net/Transport.cpp
+    src/net/TransportRegistry.cpp
     src/net/NetSession.cpp
     src/net/InputReplay.cpp
     src/net/ScriptSpawns.cpp

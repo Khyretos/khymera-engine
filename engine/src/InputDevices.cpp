@@ -59,6 +59,40 @@ bool sourceIsJoy(SourceKind k) { return k == SourceKind::JoyButton || k == Sourc
 
 } // namespace
 
+bool InputDevices::Device::hasPadButton(PadButton button) const {
+    return gamepad && SDL_GamepadHasButton(gamepad, static_cast<SDL_GamepadButton>(button));
+}
+bool InputDevices::Device::hasPadAxis(PadAxis axis) const { return gamepad && SDL_GamepadHasAxis(gamepad, static_cast<SDL_GamepadAxis>(axis)); }
+bool InputDevices::Device::padButtonDown(PadButton button) const {
+    const auto i = static_cast<size_t>(button);
+    return button != PadButton::Invalid && i < padButtons.size() && padButtons[i] != 0;
+}
+float InputDevices::Device::padAxisValue(PadAxis axis) const {
+    const auto i = static_cast<size_t>(axis);
+    return i < padAxes.size() ? padAxes[i] : 0.0f;
+}
+bool InputDevices::Device::keyDown(Key key) const {
+    const auto i = static_cast<size_t>(key);
+    return i < keys.size() && keys[i] != 0;
+}
+std::vector<Key> InputDevices::Device::heldKeys() const {
+    std::vector<Key> held;
+    for (size_t i = 0; i < keys.size(); ++i)
+        if (keys[i]) held.push_back(static_cast<Key>(i));
+    return held;
+}
+bool InputDevices::Device::hatDown(int hat, Hat direction) const {
+    if (hat < 0 || static_cast<size_t>(hat) >= hats.size()) return false;
+    const uint8_t mask = direction == Hat::Up ? SDL_HAT_UP : direction == Hat::Right ? SDL_HAT_RIGHT : direction == Hat::Down ? SDL_HAT_DOWN : SDL_HAT_LEFT;
+    return (hats[static_cast<size_t>(hat)] & mask) != 0;
+}
+double InputDevices::Device::secondsSinceActive() const { return lastActivity < 0.0 ? 1e9 : nowSeconds() - lastActivity; }
+
+std::string keyName(Key key) {
+    const char* name = SDL_GetScancodeName(static_cast<SDL_Scancode>(key));
+    return name ? name : "";
+}
+
 std::string InputDevices::Device::label() const {
     if (!alias.empty()) return alias;
     if (duplicateCount > 1) return name + " #" + std::to_string(duplicateIndex + 1);
