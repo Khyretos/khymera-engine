@@ -1760,7 +1760,7 @@ picked shape and lists the **Problems**: a LEAK (the space around the player sta
 start, a start inside a wall, an empty or duplicate brush, a brush off the grid; shapes with an error are red.
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KKE_EDITOR_LEVEL=1` and
-`KKE_EDITOR_LEVEL_STEP=leak,problems,fix,save,import:<file>` are the picture hooks.
+`KKE_EDITOR_LEVEL_STEP=leak,post,problems,fix,save,import:<file>` (post: a round post) are the picture hooks.
 
 ## The Wires panel (task 77)
 

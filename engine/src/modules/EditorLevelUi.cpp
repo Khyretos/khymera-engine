@@ -55,7 +55,7 @@ struct LevelViewState {
     char mapPath[256] = "";
     std::string note;        // the last thing that happened (loaded, imported ...)
     int focusFrames = 0;
-    std::vector<std::string> steps; // KKE_EDITOR_LEVEL_STEP: room, leak, fix, problems, save, import:<file>
+    std::vector<std::string> steps; // KKE_EDITOR_LEVEL_STEP: room, leak, post, fix, problems, save, import:<file>
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -161,7 +161,7 @@ bool EditorModule::saveLevel(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_LEVEL_STEP=room,leak,fix,problems,save,import:<file>: one every 90 frames once the game's scripts are up.
+// KKE_EDITOR_LEVEL_STEP=room,leak,post,fix,problems,save,import:<file>: one every 90 frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
         v.stepsRead = true;
@@ -196,6 +196,10 @@ void EditorModule::levelStep(LevelViewState& v) {
         e.classname = "info_player_start";
         v.level.entities.push_back(e);
         v.dirty = v.problemsStale = v.fit = true;
+    } else if (s == "post") { // a round post in the room (the top view draws it as an ellipse)
+        brush("post", { 1.5f, 1.5f, -1.0f }, { 0.8f, 3, 0.5f });
+        v.level.brushes.back().shape = LevelShape::Cylinder;
+        v.dirty = v.problemsStale = true;
     } else if (s == "fix") {
         brush("roof", { 0, 3.75f, 0 }, { 7, 0.5f, 7 });
         v.dirty = v.problemsStale = true;
