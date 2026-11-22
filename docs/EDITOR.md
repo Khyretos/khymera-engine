@@ -596,7 +596,10 @@ first**, then **Export**. The window shows each step as
 check, packing) and ends with **Ready: <archive>**; **Show it** opens the
 folder. It keeps running with the window closed. What goes in, and why
 paid art is refused: docs/RELEASES.md "One game". Step for pictures:
-`export.go` (`tools/editor/export_shots.sh`).
+`export.go`, and `KKE_EDITOR_EXPORT_SHOT=file.png` takes the picture of
+the window once the export has finished, then quits
+(`tools/editor/export_shots.sh`). The game picked first is the one the
+editor runs.
 
 ## Hints: what a thing is missing (158-24)
 
@@ -892,7 +895,8 @@ build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
   (greyed, with a tip).
 
 Steps for pictures: `KKE_EDITOR_UI_PICK=<page>#<id>` (the id on one
-page: `climb_hud#hint`), `ui.profile=phone` (desktop, console, game).
+page: `climb_hud#hint`; `<page>#@padded` picks the first shown element
+with padding or a margin, so the box model's bands show), `ui.profile=phone` (desktop, console, game).
 `tools/editor/ui_shots.sh` takes them on climb_race.
 
 ## The node graph view (phase 3)
@@ -1657,6 +1661,7 @@ A game's own world is listed by itself; a module with its own world adds it with
   picked (limper or stiffer strands, wind on and off, settle, revert, undo, save, strands drawn): the PC job's screenshots.
 
 Try it: `KKE_CLOTH_SCENE=Hair KKE_EDITOR=1 KKE_EDITOR_HAIR=4c KKE_EDITOR_HAIR_STEP=soft,wind,calm ./kke demo cloth_demo`.
+
 ## On a controller (task 79)
 
 A level can be built with a gamepad alone, and every step is also an

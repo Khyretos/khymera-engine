@@ -44,6 +44,7 @@ struct ExportState {
     std::vector<std::string> lines;   // what it printed
     std::string archive, folder;      // the result, once done
     int exitCode = -1;
+    int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
 };
 
 ExportState& exportState() {
@@ -60,14 +61,12 @@ void listProjects(ExportState& s) {
     for (projects::Project& p : projects::list(s.repo, s.programs))
         if (!p.library && !p.program.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host
     std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist").string().c_str());
-    // The project this editor was opened on, else the program that is running.
-    const char* project = dev::env("KKE_PROJECT_DIR");
-    const char* base = SDL_GetBasePath();
-    for (size_t i = 0; i < s.list.size(); ++i) {
+    // The project this editor was opened on, else the one whose program is running (by its name: every game's program
+    // sits in the same bin/games folder, so the folder alone picked the last of them, Tennis, on the PC).
+    const std::filesystem::path own = currentProjectFolder();
+    for (size_t i = 0; i < s.list.size() && !own.empty(); ++i) {
         std::error_code ec;
-        if ((project && *project && fs::equivalent(s.list[i].dir, project, ec)) ||
-            (!(project && *project) && base && fs::equivalent(s.list[i].program.parent_path(), base, ec) && s.list[i].kind == "game"))
-            s.pick = int(i);
+        if (fs::equivalent(s.list[i].dir, own, ec)) s.pick = int(i);
     }
 }
 
@@ -98,6 +97,7 @@ void readOutput(ExportState& s) {
         SDL_DestroyProcess(s.process);
         s.process = nullptr;
         s.exitCode = code;
+        s.shotIn = 10; // the "Ready" line drawn a few frames first
         log::get("Editor")->info("export finished ({}): {}", code, s.archive.empty() ? std::string("no archive") : s.archive);
     }
 }
@@ -141,6 +141,19 @@ bool startExport(ExportState& s, std::string* why) {
 void EditorModule::exportWindow() {
     ExportState& s = exportState();
     readOutput(s); // a running export keeps going with the window closed
+    // KKE_EDITOR_EXPORT_SHOT=file.png (pictures): once the export has finished, a picture of the window, then the game quits.
+    // A frame number came too early on a fast PC (still packing at frame 900); the end of the export doesn't.
+    if (s.shotIn > 0 && --s.shotIn == 0) {
+        s.shotIn = -1;
+        if (const char* shot = dev::env("KKE_EDITOR_EXPORT_SHOT"); shot && *shot && m_app) {
+            Application* app = m_app;
+            app->saveScreenshot(shot, [app, path = std::string(shot)](bool ok, const std::string& error) {
+                if (ok) log::get("Editor")->info("KKE_EDITOR_EXPORT_SHOT: {}", path);
+                else log::get("Editor")->error("KKE_EDITOR_EXPORT_SHOT: {}", error);
+                app->window().requestClose();
+            });
+        }
+    }
     if (!m_exportOpen) return;
     if (!s.listed) listProjects(s);
     if (m_exportGo) { // the export.go step (tests and pictures): Export, as if clicked
