@@ -1205,7 +1205,7 @@ void CharacterCreatorModule::setPreview(const std::string& preview) {
     else if (m_previewSet) {
         // UAL's names: "...|Walk_Loop", "...|Idle_Loop"; the plain word if a library names them otherwise.
         int clip = -1;
-        for (const char* part : m_preview == "walk" ? std::initializer_list<const char*>{ "Walk_Loop", "Walk" } : std::initializer_list<const char*>{ "Idle_Loop", "Idle" })
+        for (const char* part : m_preview == "walk" ? std::initializer_list<const char*>{ "|Walk_Loop", "Walk_Loop", "Walk" } : std::initializer_list<const char*>{ "|Idle_Loop", "Idle_Loop", "Idle" })
             if (clip < 0) clip = m_previewSet->find(part);
         if (clip < 0) {
             log::get(name())->warn("preview: no {} clip in the animation library", m_preview);
