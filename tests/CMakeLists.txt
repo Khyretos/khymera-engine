@@ -393,16 +393,16 @@ foreach(f ${KKE_COOKBOOK_FILES})
     string(APPEND KKE_COOKBOOK_RECIPES "    { \"${rel}\", R\"KKE_RECIPE(${lua})KKE_RECIPE\" },\n")
 endforeach()
 configure_file(cookbook_recipes.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/cookbook_recipes.h @ONLY)
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/cookbook)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/cookbook/src ${CMAKE_SOURCE_DIR}/games/cookbook/animation)
 # Climb Race's mountain files and race setup (test_climb_mountains.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/climb_race)
 # The Flying demo's flight model and island (test_flight.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo/src)
 target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SOURCE_DIR}/games/climb_race/mountains")
 # Tennis's rules, flight maths and CPU footwork (test_tennis.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis/src ${CMAKE_SOURCE_DIR}/games/tennis/animation)
 # The crowd demo's town and its life (test_life_sim.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
 # The starter player's procedural actions (task 122): built from games/template.
 target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp)

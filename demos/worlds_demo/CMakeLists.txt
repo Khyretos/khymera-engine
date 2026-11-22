@@ -21,7 +21,7 @@ kke_add_game(${GAME_NAME} main.cpp WorldsCity.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/Interiors.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

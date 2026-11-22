@@ -16,5 +16,5 @@ add_executable(kke_gen
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/Interiors.cpp)
-target_include_directories(kke_gen PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
+target_include_directories(kke_gen PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src)
 target_link_libraries(kke_gen PRIVATE kke_engine)
