@@ -6,7 +6,7 @@
 |---|---|
 | **Population map** | `cells x cells` numbers 0 to 1 over a `size` metre square (512 m, 64 cells by default). Roads grow only where it is at least `minPopulation`. |
 | **Direction map** | an angle for each painted cell: which way streets run there. A quarter turn is the same direction; where nothing is painted, streets run along x and z. |
-| **Centres** | places roads grow from: four main roads from each, along the direction map. |
+| **Centres** | places roads grow from: four main roads from each, along the direction map. With none placed, Grow starts from the most populated spot. |
 | **Roads** | nodes and edges. Main roads (from a centre) and streets (branches every `spacing` metres, a quarter turn off). A road that meets another ends on it (splitting it) or on a node close by. `manual` roads (drawn by you) stay when the city grows again. |
 | **Blocks** | the areas the roads close (faces of the road graph; dead ends cut off; areas under `minBlock` or over `maxBlock` left out). |
 | **Lots** | plots (`lotWidth` x `lotDepth`) on a grid turned to the block's smallest box, kept where all four corners are at least a road's half width inside the block. |

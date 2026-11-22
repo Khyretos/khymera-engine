@@ -1,4 +1,5 @@
 #include "kke/City.h"
+#include "kke/Random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -8,7 +9,6 @@
 #include <deque>
 #include <fstream>
 #include <map>
-#include <random>
 #include <set>
 #include <sstream>
 #include <system_error>
@@ -225,8 +225,8 @@ void City::clearRoads() {
 
 void City::grow() {
     clearRoads();
-    std::mt19937 rng(params.seed);
-    auto rand01 = [&] { return std::uniform_real_distribution<float>(0.0f, 1.0f)(rng); };
+    Rng rng(params.seed);
+    auto rand01 = [&] { return rng.unit(); };
     struct Front {
         int node;
         float heading;
@@ -235,7 +235,21 @@ void City::grow() {
     std::deque<Front> queue;
     const float half = params.size * 0.5f;
     auto inCity = [&](const glm::vec2& p) { return p.x > -half && p.x < half && p.y > -half && p.y < half; };
-    for (const glm::vec2& c : centres) {
+    // No centre placed: grow from the most populated spot, so painting people and pressing Grow is enough.
+    std::vector<glm::vec2> from = centres;
+    if (from.empty()) {
+        float best = params.minPopulation;
+        const float cell = std::max(params.size / 64.0f, 1.0f);
+        for (float y = -half + cell * 0.5f; y < half; y += cell)
+            for (float x = -half + cell * 0.5f; x < half; x += cell) {
+                const float pop = populationAt({ x, y });
+                if (pop > best) {
+                    best = pop;
+                    from.assign(1, glm::vec2(x, y));
+                }
+            }
+    }
+    for (const glm::vec2& c : from) {
         if (!inCity(c)) continue;
         int n = nodeAt(c, 1.0f);
         if (n < 0) n = addNode(c);
