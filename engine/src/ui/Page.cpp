@@ -67,6 +67,7 @@ public:
     int Size(void* ptr) override { return int(static_cast<const Value*>(ptr)->size()); }
     DataVariable Child(void* ptr, const DataAddressEntry& a) override {
         auto* v = static_cast<Value*>(ptr);
+        if (a.index < 0 && a.name == "size") return Rml::MakeLiteralIntVariable(int(v->size())); // items.size, empty list too
         if (a.index < 0 || size_t(a.index) >= v->size()) return {};
         return variableOf(&v->at(size_t(a.index)));
     }
