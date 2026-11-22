@@ -1,4 +1,5 @@
 #include "kke/modules/VoiceModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -123,7 +124,7 @@ void VoiceModule::init(Application& app) {
     m_encoder->setBitrate(settings.bitrate);
 
     if (const char* t = std::getenv("KKE_VOICE_TONE"); t && *t) {
-        m_toneHz = std::clamp(static_cast<float>(std::atof(t)), 0.0f, 8000.0f);
+        m_toneHz = std::clamp(static_cast<float>(kke::toDouble(t)), 0.0f, 8000.0f);
         if (m_toneHz > 0.0f) {
             settings.mode = TalkMode::Open;
             settings.openMicrophone = false; // the tone stands in for it

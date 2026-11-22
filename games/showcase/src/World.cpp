@@ -16,6 +16,7 @@
 // you to one.
 
 #include "ShowcaseModule.h"
+#include "kke/Steps.h"
 #include "kke/RuntimeFolder.h"
 #include "Geometry.h"
 
@@ -285,7 +286,7 @@ void ShowcaseModule::buildWorld() {
             const glm::vec2 a = r.points[k], b = r.points[k + 1];
             const float len = glm::length(b - a);
             const glm::vec2 dir = (b - a) / len;
-            for (float t = 2.0f; t + 3.0f < len; t += 8.0f)
+            for (const float t : kke::stepsBelow<float>(2.0f, len - 3.0f, 8.0f))
                 appendRibbon({ a + dir * t, a + dir * (t + 3.0f) }, 0.18f, 0.08f, glm::vec3(0.9f, 0.88f, 0.75f), ground, v, idx);
         }
     }
@@ -293,7 +294,7 @@ void ShowcaseModule::buildWorld() {
     {
         const float z = 40.0f, x0 = 185.0f, x1 = 575.0f;
         appendBox(glm::translate(glm::mat4(1.0f), glm::vec3((x0 + x1) * 0.5f, 0.0f, z)), glm::vec3((x1 - x0) * 0.5f, 0.07f, 15.0f), glm::vec3(0.25f, 0.25f, 0.27f), v, idx);
-        for (float x = x0 + 40.0f; x < x1 - 40.0f; x += 25.0f)
+        for (const float x : kke::stepsBelow<float>(x0 + 40.0f, x1 - 40.0f, 25.0f))
             appendBox(glm::translate(glm::mat4(1.0f), glm::vec3(x + 6.0f, 0.075f, z)), glm::vec3(6.0f, 0.005f, 0.4f), glm::vec3(0.92f), v, idx);
         for (float end : { x0 + 8.0f, x1 - 8.0f })
             for (int s = -5; s <= 5; ++s)

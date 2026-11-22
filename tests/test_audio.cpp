@@ -1,4 +1,5 @@
 #include "kke/AudioMixer.h"
+#include "kke/Steps.h"
 #include "kke/ImpactSynth.h"
 #include "kke/Index.h"
 #include "kke/modules/AudioModule.h"
@@ -47,7 +48,7 @@ float ringTime(const SoundBuffer& b, float db = -40.0f) {
 float brightness(const SoundBuffer& b) {
     const size_t n = std::min(b.samples.size(), size_t(b.sampleRate / 20));
     double num = 0, den = 0;
-    for (float f = 25.0f; f < 16000.0f; f += 25.0f) {
+    for (const float f : kke::stepsBelow<float>(25.0f, 16000.0f, 25.0f)) {
         const double w = glm::two_pi<double>() * static_cast<double>(f) / b.sampleRate;
         double re = 0, im = 0;
         for (size_t i = 0; i < n; ++i) { re += static_cast<double>(b.samples[i]) * std::cos(w * static_cast<double>(i)); im += static_cast<double>(b.samples[i]) * std::sin(w * static_cast<double>(i)); }

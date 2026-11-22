@@ -1,4 +1,5 @@
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "kke/TooltipAudit.h"
 #include "kke/modules/UiModule.h"
@@ -94,7 +95,7 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // (30 by default, once the game has placed its level), for pictures of a level's plan (task 162f).
         if (const char* v = dev::env("KKE_EDITOR_VIEW"); v && std::strncmp(v, "top", 3) == 0) {
             m_topViewAt = 30;
-            if (v[3] == ':' && v[4] >= '0' && v[4] <= '9') m_topViewAt = std::atoi(v + 4);
+            if (v[3] == ':' && v[4] >= '0' && v[4] <= '9') m_topViewAt = kke::toInt(v + 4);
         }
         // A graph file, an example's block id ("bat") or "new": opens the Node Graph tab with it.
         if (const char* g = dev::env("KKE_EDITOR_GRAPH"); g && *g) openGraph(g);
@@ -997,7 +998,7 @@ void EditorModule::renderUi() {
                 std::string id = list.substr(at, comma - at);
                 const size_t colon = id.find(':');
                 if (colon != std::string::npos && colon > 0 && std::all_of(id.begin(), id.begin() + std::ptrdiff_t(colon), [](char c) { return c >= '0' && c <= '9'; })) {
-                    later.emplace_back(std::atoi(id.substr(0, colon).c_str()), id.substr(colon + 1));
+                    later.emplace_back(kke::toInt(id.substr(0, colon).c_str()), id.substr(colon + 1));
                     at = comma + 1;
                     continue;
                 }

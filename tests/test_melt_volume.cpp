@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "kke/MeltVolume.h"
+#include "kke/Steps.h"
 #include "kke/ParticleFluid.h"
 
 #include <gtest/gtest.h>
@@ -169,7 +170,7 @@ float solidHeight(const kke::MeltVolume& v) {
 
 size_t settle(kke::MeltVolume& v, float seconds, double* worstMs = nullptr) {
     size_t gave = 0;
-    for (float t = 0.0f; t < seconds; t += 1.0f / 60.0f) {
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
         gave += v.carryWeight(1.0f / 60.0f, nullptr);
         v.collapse(1.0f / 60.0f);
         if (worstMs) *worstMs = std::max(*worstMs, v.weightStats().ms);
@@ -283,7 +284,9 @@ struct Pour {
         float acc = 0.0f;
         const bool log = std::getenv("KKE_MELT_TEST_LOG") != nullptr;
         for (int i = 0; i < int(seconds * 60.0f); ++i) {
-            for (acc += 120.0f / 60.0f; acc >= 1.0f; acc -= 1.0f) {
+            acc += 120.0f / 60.0f;
+            while (acc >= 1.0f) {
+                acc -= 1.0f;
                 const float a = rnd() * 6.2831853f, r = std::sqrt(rnd()) * 0.04f;
                 fluid.add(glm::vec3(spout.x + std::cos(a) * r, 1.5f + rnd() * 0.03f, spout.y + std::sin(a) * r), glm::vec3(0.0f, -1.5f, 0.0f), 1200.0f, 0);
             }

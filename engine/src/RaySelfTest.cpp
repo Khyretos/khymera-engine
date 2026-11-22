@@ -83,6 +83,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
     try {
         RayScene scene(device, RayScene::Mode::Hardware); // this test is of ray query, even when the game draws with software rays
         std::vector<RayScene::Geometry> geo;
+        geo.reserve(static_cast<size_t>(2));
         for (size_t s = 0; s < 2; ++s) geo.push_back(scene.addTriangles(shapes[s].p, shapes[s].idx));
         // The moving triangle: vec4 vertices (16-byte stride) in host memory, built at z = -3, then moved.
         const VkBufferUsageFlags input = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;

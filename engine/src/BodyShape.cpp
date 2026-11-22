@@ -1,4 +1,5 @@
 #include "kke/BodyShape.h"
+#include "kke/Steps.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -470,7 +471,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         consider(prev);
         if (bestDepth > 0.0f) consider(0.0f);
         if (bestDepth > 0.0f)
-            for (float o = -range; o <= range + 1e-3f; o += 10.0f) consider(o);
+            for (const float o : kke::steps<float>(-range, range + 1e-3f, 10.0f)) consider(o);
         return bestDepth;
     };
     const ArmGoal aimed = goal; // after step 1
@@ -571,7 +572,9 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
     if (depth > 0.0f) {
         const glm::vec3 from = humanArmPoints(world, arm, aimed, limits).hand;
         bool found = false;
-        for (float r = 0.04f; r <= avoid.maxShift + 1e-3f && !found; r += 0.04f) {
+        for (int ring = 1; !found; ++ring) {
+            const float r = 0.04f * float(ring);
+            if (r > avoid.maxShift + 1e-3f) break;
             float bestScore = 1e30f;
             // The six sides and eight corners of a cube round it.
             static const glm::vec3 dirs[14] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 },

@@ -739,6 +739,7 @@ void EditorModule::animSide() {
             ImGui::PopTextWrapPos();
         }
         std::vector<std::string> names;
+        names.reserve(params.size());
         for (const auto& [n, v] : params) names.push_back(n);
         std::sort(names.begin(), names.end());
         if (!names.empty() && ImGui::BeginTable("##params", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {

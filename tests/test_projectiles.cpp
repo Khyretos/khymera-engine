@@ -1,5 +1,6 @@
 // kke::Projectiles (bullets that fly, push, go through or bounce) and kke::Dents.
 #include "kke/Dents.h"
+#include "kke/Steps.h"
 #include "kke/Projectiles.h"
 #include "kke/RigidWorld.h"
 
@@ -41,7 +42,7 @@ struct Range {
         shots.onHit = [this](const kke::Projectiles::Hit& h) { hits.push_back(h); };
     }
     void run(float seconds) {
-        for (float t = 0.0f; t < seconds; t += 1.0f / 60.0f) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
             world.step(1.0f / 60.0f);
             shots.step(1.0f / 60.0f);
         }

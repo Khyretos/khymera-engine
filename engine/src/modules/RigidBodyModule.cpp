@@ -1,4 +1,5 @@
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/Parse.h"
 #if KKE_ENABLE_FEMFX
 #include "kke/modules/PhysicsModule.h"
 #endif
@@ -43,7 +44,7 @@ void RigidBodyModule::init(Application& app) {
     // thread), unless the game set a count. KKE_RIGID_THREADS overrides
     // both (0 = run on the calling thread only).
     if (m_settings.threads < 0) m_settings.threads = std::max(0, app.resourceBudget().workerThreads - 1);
-    if (const char* t = std::getenv("KKE_RIGID_THREADS")) m_settings.threads = std::atoi(t);
+    if (const char* t = std::getenv("KKE_RIGID_THREADS")) m_settings.threads = kke::toInt(t);
     m_world = std::make_unique<RigidWorld>(m_settings);
     watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
     // Full cloth protection searches its pairs on the GPU when the GPU has

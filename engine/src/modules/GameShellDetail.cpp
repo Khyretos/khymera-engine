@@ -323,6 +323,7 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
         line(src, does, mouseLit.count(code) > 0);
     }
     std::vector<std::string> lines;
+    lines.reserve(grouped.size());
     for (const Line& l : grouped)
         lines.push_back(std::string("<div class=\"pline") + (l.lit ? " hl" : "") + "\">" + prompts.rml(l.glyphs) + " " + esc(l.what) + "</div>");
     const size_t half = (lines.size() + 1) / 2;

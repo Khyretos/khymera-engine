@@ -1,4 +1,5 @@
 #include "DuelModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "SparringBot.h"
@@ -32,7 +33,7 @@ constexpr float kRoundTime = 90.0f;  // then the healthier fighter takes it
 
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 bool envOn(const char* name) {
     const char* v = std::getenv(name);

@@ -749,6 +749,7 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
     if (a.hidden) out.push_back("Underground in its burrow");
     // Feelings, strongest first.
     std::vector<std::pair<float, kke::ai::Emotion>> feel;
+    feel.reserve(static_cast<size_t>(kke::ai::kEmotions));
     for (size_t e = 0; e < kke::ai::kEmotions; ++e) feel.emplace_back(ag->emotions.level[e], static_cast<kke::ai::Emotion>(e));
     std::sort(feel.begin(), feel.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
     std::string f = "Feels " + std::string(ag->emotions.label());

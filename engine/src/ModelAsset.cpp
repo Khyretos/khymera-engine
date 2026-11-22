@@ -1,4 +1,5 @@
 #include "kke/ModelAsset.h"
+#include "kke/Parse.h"
 
 #include "kke/Mocap.h"
 #include "kke/CookedFile.h"
@@ -676,7 +677,7 @@ std::string authoredLodBase(const std::string& meshName, int* level) {
     while (digits > 0 && std::isdigit(static_cast<unsigned char>(meshName[digits - 1]))) --digits;
     if (digits == end || digits < 5 || end - digits > 3) return meshName;
     if (toLower(meshName.substr(digits - 4, 4)) != "_lod") return meshName;
-    if (level) *level = std::atoi(meshName.c_str() + digits);
+    if (level) *level = kke::toInt(meshName.c_str() + digits);
     return meshName.substr(0, digits - 4);
 }
 

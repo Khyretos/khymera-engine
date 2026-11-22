@@ -1,4 +1,5 @@
 #include "kke/modules/UiModule.h"
+#include "kke/Parse.h"
 #include "kke/ui/Page.h"
 #include "../ui/UiText.h"
 #include "../ui/RmlVulkanRenderInterface.h"
@@ -780,7 +781,7 @@ void UiModule::doAccessActions() {
                 const double lo = e->GetAttribute<double>("min", 0.0), hi = e->GetAttribute<double>("max", 100.0);
                 double step = e->GetAttribute<double>("step", 0.0);
                 if (step <= 0) step = (hi - lo) / 10.0;
-                double v = std::atof(control->GetValue().c_str()) + (a.kind == ui::AccessKitBridge::Action::Increment ? step : -step);
+                double v = kke::toDouble(control->GetValue().c_str()) + (a.kind == ui::AccessKitBridge::Action::Increment ? step : -step);
                 v = std::clamp(v, std::min(lo, hi), std::max(lo, hi));
                 char buf[32];
                 std::snprintf(buf, sizeof(buf), "%g", v);

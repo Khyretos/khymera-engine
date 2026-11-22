@@ -1,4 +1,5 @@
 #include "kke/City.h"
+#include "kke/Steps.h"
 #include "kke/Random.h"
 
 #include <nlohmann/json.hpp>
@@ -240,8 +241,8 @@ void City::grow() {
     if (from.empty()) {
         float best = params.minPopulation;
         const float cell = std::max(params.size / 64.0f, 1.0f);
-        for (float y = -half + cell * 0.5f; y < half; y += cell)
-            for (float x = -half + cell * 0.5f; x < half; x += cell) {
+        for (const float y : kke::stepsBelow<float>(-half + cell * 0.5f, half, cell))
+            for (const float x : kke::stepsBelow<float>(-half + cell * 0.5f, half, cell)) {
                 const float pop = populationAt({ x, y });
                 if (pop > best) {
                     best = pop;
@@ -507,8 +508,8 @@ void City::fillLots(Block& b) const {
     auto back = [&](const glm::vec2& q) { return glm::vec2(q.x * c - q.y * s, q.x * s + q.y * c); };
     const float w = std::max(params.lotWidth, 3.0f), d = std::max(params.lotDepth, 3.0f), margin = params.roadHalfWidth + 0.5f;
     size_t index = 0;
-    for (float y = bestLo.y + margin; y + d <= bestHi.y - margin + 0.01f; y += d)
-        for (float x = bestLo.x + margin; x + w <= bestHi.x - margin + 0.01f; x += w) {
+    for (const float y : kke::steps<float>(bestLo.y + margin, bestHi.y - margin + 0.01f - d, d))
+        for (const float x : kke::steps<float>(bestLo.x + margin, bestHi.x - margin + 0.01f - w, w)) {
             const glm::vec2 centre = back(glm::vec2(x + w * 0.5f, y + d * 0.5f));
             bool fits = true;
             for (const glm::vec2 corner : { glm::vec2(x, y), glm::vec2(x + w, y), glm::vec2(x + w, y + d), glm::vec2(x, y + d) }) {

@@ -4,6 +4,7 @@
 // menu the grid waits on the chosen track, every car as it'll race.
 
 #include "RacingModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -56,7 +57,7 @@ void RacingModule::setupLobby() {
         if (kke::Lobby::Option* laps = m_lobby->lobby().option("laps")) {
             int best = 0;
             for (int i = 0; i < static_cast<int>(laps->choices.size()); ++i)
-                if (std::atoi(laps->choices[static_cast<size_t>(i)].c_str()) <= t.laps) best = i;
+                if (kke::toInt(laps->choices[static_cast<size_t>(i)].c_str()) <= t.laps) best = i;
             laps->value = best;
             laps->visible = t.event != Event::Drag && t.event != Event::Derby && t.event != Event::Rally; // one run: no laps
         }
@@ -65,7 +66,7 @@ void RacingModule::setupLobby() {
     kke::Lobby::Option cars2{ "cars", "Cars", {}, 5, true, {}, {} };
     for (const char* n : kCarCounts) cars2.choices.push_back(n);
     for (size_t i = 0; i < cars2.choices.size(); ++i)
-        if (std::atoi(cars2.choices[i].c_str()) <= m_defaultCars) cars2.value = static_cast<int>(i);
+        if (kke::toInt(cars2.choices[i].c_str()) <= m_defaultCars) cars2.value = static_cast<int>(i);
     l.addOption(std::move(cars2));
     kke::Lobby::Option laps{ "laps", "Laps", {}, 3, true, {}, {} };
     for (const char* n : kLapCounts) laps.choices.push_back(n);
@@ -85,7 +86,7 @@ void RacingModule::setupLobby() {
     if (const char* carsEnv = kke::dev::env("KKE_RACE_CARS")) {
         kke::Lobby::Option* o = l.option("cars");
         for (size_t i = 0; o && i < o->choices.size(); ++i)
-            if (std::atoi(o->choices[i].c_str()) <= std::atoi(carsEnv)) o->value = static_cast<int>(i);
+            if (kke::toInt(o->choices[i].c_str()) <= kke::toInt(carsEnv)) o->value = static_cast<int>(i);
     }
     m_lobby->setTitle("RACING", "Pick your car. Another controller? Press {a} on it to join.");
     l.onJoin = [this](int seat) {
@@ -95,7 +96,7 @@ void RacingModule::setupLobby() {
     };
     // KKE_RACE_PLAYERS=<n>: n players on one screen without n controllers (the split-screen HUD for screenshots).
     if (const char* n = kke::dev::env("KKE_RACE_PLAYERS"))
-        for (int i = l.joinedCount(); i < std::clamp(std::atoi(n), 1, 4); ++i) l.join(kke::Lobby::Device::Any);
+        for (int i = l.joinedCount(); i < std::clamp(kke::toInt(n), 1, 4); ++i) l.join(kke::Lobby::Device::Any);
     // Straight into a race: demos, tests.
     const char* lobbyVar = kke::dev::env("KKE_RACE_LOBBY");
     const bool shot = kke::dev::env("KKE_RACE_SHOT") != nullptr; // a screenshot run needs a race, not the menu

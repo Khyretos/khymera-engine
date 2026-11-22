@@ -1,5 +1,6 @@
 // Movesets (task 175): weapons, combo tables, builds, directions, feints, parries (kke/Moveset.h).
 #include "kke/Moveset.h"
+#include "kke/Steps.h"
 #include "kke/ScriptCombat.h"
 #include "kke/ScriptVM.h"
 
@@ -45,7 +46,7 @@ struct Bout {
     }
     std::vector<kke::HitEvent> run(ComboRunner* r, float seconds, std::vector<std::string>* started = nullptr) {
         std::vector<kke::HitEvent> all;
-        for (float t = 0.0f; t < seconds; t += kDt) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, kDt)) {
             if (r) {
                 r->update(world.get(a), kDt);
                 if (started && r->started()) started->push_back(r->started()->move->id);
@@ -136,7 +137,9 @@ TEST(Moveset, ChainingIsQuickerThanWaiting) {
         r.press(MoveInput::Light);
         float t = 0.0f;
         int starts = 0;
-        for (; t < 3.0f && starts < 2; t += kDt) {
+        for (const float step : kke::stepsBelow<float>(0.0f, 3.0f, kDt)) {
+            if (starts >= 2) break;
+            t = step;
             Combatant& c = bout.world.get(bout.a);
             if (starts == 1 && (chain ? c.canAttack() : c.state() == Combatant::State::Idle)) r.press(MoveInput::Light);
             r.update(c, kDt);
@@ -276,7 +279,8 @@ TEST(Moveset, ABowLetsItsArrowGoAtTheEndOfTheDraw) {
     ComboRunner r(bow);
     r.press(MoveInput::Heavy);
     float shotAt = -1.0f, speed = 0.0f;
-    for (float t = 0.0f; t < 2.0f && shotAt < 0.0f; t += kDt) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, kDt)) {
+        if (shotAt >= 0.0f) break;
         r.update(bout.world.get(bout.a), kDt);
         bout.world.step(kDt);
         if (r.shot() > 0.0f) {
@@ -295,7 +299,7 @@ TEST(Moveset, TiredFightersCantChainForever) {
     int starts = 0;
     for (int i = 0; i < 12; ++i) {
         r.press(MoveInput::Heavy);
-        for (float t = 0.0f; t < 0.3f; t += kDt) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 0.3f, kDt)) {
             r.update(bout.world.get(bout.a), kDt);
             if (r.started()) ++starts;
             bout.world.step(kDt);

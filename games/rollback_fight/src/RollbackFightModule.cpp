@@ -1,4 +1,5 @@
 #include "RollbackFightModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -32,7 +33,7 @@ std::string envText(const char* name) {
 int envInt(const char* name, int fallback) {
     const std::string v = envText(name);
     if (v.empty()) return fallback;
-    return std::atoi(v.c_str());
+    return kke::toInt(v.c_str());
 }
 
 void remember(std::map<int32_t, uint64_t>& at, const State& s) {

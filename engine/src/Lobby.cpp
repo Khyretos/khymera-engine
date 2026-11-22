@@ -369,6 +369,7 @@ void Lobby::setOnlinePlayers(std::vector<OnlinePlayer> players) {
 
 std::vector<Lobby::Row> Lobby::rows(int seat) const {
     std::vector<Row> out;
+    out.reserve(m_looks.size());
     for (size_t f = 0; f < m_looks.size(); ++f) out.push_back({ Row::Kind::Look, static_cast<int>(f) });
     if (seat == 0) {
         for (size_t o = 0; o < m_options.size(); ++o)

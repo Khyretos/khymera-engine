@@ -1,4 +1,5 @@
 #include "kke/GroundMist.h"
+#include "kke/Steps.h"
 
 #include <gtest/gtest.h>
 
@@ -217,7 +218,7 @@ TEST(GroundMist, AGustThrowsTheMistAsideAndItRollsBack) {
     // Ahead, close in: cleared. Further ahead: more than at rest (a bank). Behind: still at rest.
     EXPECT_LT(mist.mistAt(0.0f, 1.5f), rest * 0.65f);
     float bank = 0.0f;
-    for (float z = 3.0f; z <= 7.0f; z += 0.25f) bank = std::max(bank, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
+    for (const float z : kke::steps<float>(3.0f, 7.0f, 0.25f)) bank = std::max(bank, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
     EXPECT_GT(bank, 0.15f) << "no bank of thrown mist ahead of the swing";
     EXPECT_NEAR(mist.mistAt(0.0f, -3.0f), mist.restAt(0.0f, -3.0f), 0.08f);
     // The air moves the way of the swing.
@@ -299,7 +300,7 @@ TEST(GroundMist, TheWindCarriesIt) {
     }
     auto deepest = [&] {
         float depth = 0.0f, where = -100.0f;
-        for (float x = -4.0f; x <= 8.0f; x += 0.1f)
+        for (const float x : kke::steps<float>(-4.0f, 8.0f, 0.1f))
             if (const float d = holed.mistAt(x, 0.0f) - holed.restAt(x, 0.0f); d < depth) {
                 depth = d;
                 where = x;
@@ -372,8 +373,8 @@ TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
         return static_cast<float>(std::exp(-before));
     };
     float worstNow = 0.0f, worstGrid = 0.0f;
-    for (float gz = -30.0f; gz <= 30.0f; gz += 0.37f)
-        for (float gx = -30.0f; gx <= 30.0f; gx += 0.37f) {
+    for (const float gz : kke::steps<float>(-30.0f, 30.0f, 0.37f))
+        for (const float gx : kke::steps<float>(-30.0f, 30.0f, 0.37f)) {
             const glm::vec3 ground(gx, 0.0f, gz);
             const glm::vec3 d = ground - eye;
             const float dist = glm::length(d);
@@ -413,8 +414,8 @@ TEST(GroundMist, TheDrawnGridKeepsThePatternsDetail) {
     walk(coarseMist, -10.0f, 2.0f);
     coarseMist.gust(glm::vec3(0.0f, 0.9f, 0.0f), glm::vec3(1.0f, 0.0f, 0.3f), 9.0f, 5.0f, 0.5f);
     run(coarseMist, 0.5f);
-    for (float z = -20.0f; z <= 20.0f; z += 0.173f)
-        for (float x = -20.0f; x <= 20.0f; x += 0.173f) {
+    for (const float z : kke::steps<float>(-20.0f, 20.0f, 0.173f))
+        for (const float x : kke::steps<float>(-20.0f, 20.0f, 0.173f)) {
             const float d = std::abs(mist.drawnAt(x, z).x - mist.mistAt(x, z));
             worst = std::max(worst, d);
             sum += d;
@@ -439,8 +440,8 @@ TEST(GroundMist, FewerStepsCostDetail) {
     walk(mist, -10.0f, 2.0f);
     auto worstFor = [&](const glm::vec3& eye, int steps) {
         float worst = 0.0f;
-        for (float gz = -24.0f; gz <= 24.0f; gz += 0.61f)
-            for (float gx = -24.0f; gx <= 24.0f; gx += 0.61f) {
+        for (const float gz : kke::steps<float>(-24.0f, 24.0f, 0.61f))
+            for (const float gx : kke::steps<float>(-24.0f, 24.0f, 0.61f)) {
                 const glm::vec3 d = glm::vec3(gx, 0.0f, gz) - eye;
                 const float dist = glm::length(d);
                 const glm::vec3 rd = d / dist;
@@ -510,7 +511,7 @@ SwingResponse swing(float heaviness) {
         back = std::max(back, -mist.totalStir().y);
         r.moved = std::max(r.moved, mist.disturbance());
         float b = 0.0f;
-        for (float z = 2.5f; z <= 8.0f; z += 0.25f) b = std::max(b, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
+        for (const float z : kke::steps<float>(2.5f, 8.0f, 0.25f)) b = std::max(b, mist.mistAt(0.0f, z) - mist.restAt(0.0f, z));
         bank.push_back(b);
     }
     size_t top = 0;

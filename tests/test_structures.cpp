@@ -663,6 +663,7 @@ TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
     d.mass = 0.0f;
     for (int i = 0; i < 3; ++i) {
         std::vector<glm::vec3> box;
+        box.reserve(static_cast<size_t>(8));
         for (int k = 0; k < 8; ++k) box.push_back(glm::vec3(float(i) + float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 0.5f);
         d.parts.push_back(box);
     }
@@ -807,6 +808,7 @@ TEST(Structure, ALooseLumpLandingHardCrumblesByItself) {
 TEST(Structure, AConvexHullOfABoxIsItsSixFacesFacingOut) {
     kke::RigidWorld w(single()); // Jolt set up
     std::vector<glm::vec3> pts;
+    pts.reserve(static_cast<size_t>(8));
     for (int i = 0; i < 8; ++i) pts.push_back(glm::vec3(i & 1 ? 0.5f : -0.5f, i & 2 ? 0.25f : -0.25f, i & 4 ? 1.0f : -1.0f));
     pts.push_back(glm::vec3(0.1f, 0.0f, 0.2f)); // inside: left out
     const std::vector<glm::vec3> tris = kke::convexHullTriangles(pts, 1e-4f);

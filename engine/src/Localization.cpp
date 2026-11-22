@@ -1,4 +1,5 @@
 #include "kke/Localization.h"
+#include "kke/Parse.h"
 
 #include "kke/Bidi.h"
 #include "kke/Concat.h"
@@ -77,7 +78,7 @@ Operands operandsOf(double n) {
     std::string frac = std::strchr(buf, '.') + 1;
     while (!frac.empty() && frac.back() == '0') frac.pop_back();
     o.v = static_cast<int>(frac.size());
-    o.f = o.t = frac.empty() ? 0 : std::atoll(frac.c_str());
+    o.f = o.t = frac.empty() ? 0 : kke::toInt64(frac.c_str());
     return o;
 }
 

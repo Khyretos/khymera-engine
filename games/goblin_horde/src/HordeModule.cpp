@@ -3,6 +3,7 @@
 // headless report. See HordeModule.h and README.md.
 
 #include "HordeModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -40,7 +41,7 @@ constexpr float kGateHalf = 2.2f; // half the width of each gateway
 
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 
 void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
@@ -369,7 +370,8 @@ void HordeModule::buildArena() {
     for (int side = 0; side < 4; ++side) {
         const bool alongX = side < 2;
         const float at = side % 2 == 0 ? kFort : -kFort;
-        for (float s = -kFort; s < kFort - 0.01f;) {
+        float s = -kFort;
+        while (s < kFort - 0.01f) {
             const float len = 2.0f + u(rng) * 2.5f;
             float a = s, b = std::min(s + len, kFort + 0.4f);
             s = b;

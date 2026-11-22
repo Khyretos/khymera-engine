@@ -1,4 +1,5 @@
 #include "kke/BodyMeasure.h"
+#include "kke/Steps.h"
 
 #include <algorithm>
 #include <cmath>
@@ -54,7 +55,7 @@ Ring ringAt(const std::vector<glm::vec3>& skin, const std::vector<uint8_t>& isAr
 // The level in [y0, y1] with the largest (or smallest) perimeter.
 Ring scan(const std::vector<glm::vec3>& skin, const std::vector<uint8_t>& isArm, float y0, float y1, bool widest) {
     std::vector<Ring> rings;
-    for (float y = y0; y <= y1; y += kStep) {
+    for (const float y : kke::steps<float>(y0, y1, kStep)) {
         const Ring r = ringAt(skin, isArm, y);
         if (r.count >= 3 && r.perimeter > 0.0f) rings.push_back(r);
     }

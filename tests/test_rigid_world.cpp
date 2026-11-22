@@ -1,4 +1,5 @@
 #include "kke/RigidWorld.h"
+#include "kke/Steps.h"
 #include "kke/Terrain.h"
 #include "GridAt.h"
 
@@ -155,8 +156,8 @@ TEST(RigidWorld, ThingsFallThroughATerrainHole) {
     ASSERT_NE(w.add(d), kke::RigidWorld::kNoBody);
     // Rays miss where Terrain::isHole says there's no ground, and hit elsewhere.
     // (Off the cells' diagonals, where the triangle either side would do.)
-    for (float x = 0.2f; x < 10.0f; x += 0.5f)
-        for (float z = 0.35f; z < 10.0f; z += 0.5f) {
+    for (const float x : kke::stepsBelow<float>(0.2f, 10.0f, 0.5f))
+        for (const float z : kke::stepsBelow<float>(0.35f, 10.0f, 0.5f)) {
             const auto hit = w.raycast(glm::vec3(x, 5.0f, z), glm::vec3(0.0f, -1.0f, 0.0f), 10.0f);
             EXPECT_EQ(hit.hit, !t.isHole(x, z)) << x << "," << z;
         }
@@ -531,8 +532,8 @@ TEST(RigidWorld, SharedPlacedMeshMatchesWorldSpaceTriangles) {
         wb.scale = scale;
         ASSERT_NE(b.add(wb), kke::RigidWorld::kNoBody) << scale.x;
         int hits = 0;
-        for (float x = -2.0f; x <= 8.0f; x += 0.37f)
-            for (float z = -6.0f; z <= 2.0f; z += 0.41f) {
+        for (const float x : kke::steps<float>(-2.0f, 8.0f, 0.37f))
+            for (const float z : kke::steps<float>(-6.0f, 2.0f, 0.41f)) {
                 const auto ha = a.raycast(glm::vec3(x, 6.0f, z), glm::vec3(0, -1, 0), 20.0f);
                 const auto hb = b.raycast(glm::vec3(x, 6.0f, z), glm::vec3(0, -1, 0), 20.0f);
                 ASSERT_EQ(ha.hit, hb.hit) << "scale.x " << scale.x << " at " << x << "," << z;

@@ -1,4 +1,5 @@
 #include "ShowcaseModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -473,7 +474,7 @@ void ShowcaseModule::syncInventory() {
 
 ShowcaseModule::Item* ShowcaseModule::slotById(const std::string& id) {
     if (id.size() < 2) return nullptr;
-    int index = std::atoi(id.c_str() + 1);
+    int index = kke::toInt(id.c_str() + 1);
     std::vector<Item>& list = (id[0] == 'e') ? m_equipment : m_bag;
     if (index < 0 || index >= static_cast<int>(list.size())) return nullptr;
     return &list[static_cast<size_t>(index)];

@@ -5,6 +5,7 @@
 // the suburb's houses stand apart in their gardens; nothing placed stands in anything else.
 
 #include "TownGrammar.h"
+#include "kke/Steps.h"
 #include "TownKit.h"
 #include "TownLayout.h"
 
@@ -186,7 +187,7 @@ TEST(TownGrammar, TheSuburbsHousesStandApartInTheirGardens) {
             if (f.role != KitRole::Fence && f.role != KitRole::Hedge) continue;
             const float fa = glm::radians(f.yaw);
             const glm::vec3 fmid = f.pos + glm::vec3(std::cos(fa), 0.0f, -std::sin(fa)) * (kke_crowd::kKitModule * 0.5f);
-            for (float s = 0.5f; s < 3.0f; s += 0.25f) EXPECT_GT(glm::length(glm::vec2(mid.x + out.x * s - fmid.x, mid.z + out.z * s - fmid.z)), 0.6f) << "a fence across a front path";
+            for (const float s : kke::stepsBelow<float>(0.5f, 3.0f, 0.25f)) EXPECT_GT(glm::length(glm::vec2(mid.x + out.x * s - fmid.x, mid.z + out.z * s - fmid.z)), 0.6f) << "a fence across a front path";
         }
         ++doors;
     }

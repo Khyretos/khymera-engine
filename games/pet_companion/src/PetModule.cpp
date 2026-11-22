@@ -1,4 +1,5 @@
 #include "PetModule.h"
+#include "kke/Parse.h"
 
 #include "kke/AnimRig.h"
 #include "kke/Application.h"
@@ -173,7 +174,7 @@ void PetModule::init(kke::Application& app) {
     // Which pet: KKE_PET_BREED, else the one you had, else the first there is.
     loadSave();
     if (const char* b = std::getenv("KKE_PET_BREED"); b && breedIndex(b) >= 0) m_breed = breedIndex(b);
-    if (const char* c = std::getenv("KKE_PET_COAT")) m_coat = std::clamp(std::atoi(c), 0, 2);
+    if (const char* c = std::getenv("KKE_PET_COAT")) m_coat = std::clamp(kke::toInt(c), 0, 2);
     if (std::find(m_breedIds.begin(), m_breedIds.end(), m_breed) == m_breedIds.end())
         m_breed = m_breedIds.empty() ? breedIndex("pug") : m_breedIds.front();
     m_dog->load(m_breed, m_coat);
@@ -186,6 +187,7 @@ void PetModule::init(kke::Application& app) {
     m_hud->build("YOUR DOG");
     m_hud->onButton = [this](int b) { pressButton(b); };
     std::vector<command_kit::CommandHud::WheelItem> wheel;
+    wheel.reserve(static_cast<size_t>(std::size(kWheel)));
     for (size_t i = 0; i < std::size(kWheel); ++i) wheel.push_back({ kWheelIcons[i], kWheelLabels[i] });
     m_hud->setWheel(std::move(wheel));
     m_cmd.wheel().setItems(static_cast<int>(std::size(kWheelLabels)));
@@ -228,8 +230,8 @@ void PetModule::init(kke::Application& app) {
 
     m_demo = envOn("KKE_PET_DEMO");
     // Self-play from a later step (a quicker check of one part).
-    if (const char* st = std::getenv("KKE_PET_DEMO_STEP")) m_demoStep = std::max(0, std::atoi(st));
-    if (const char* q = std::getenv("KKE_PET_QUIT")) m_quitAfter = float(std::atof(q));
+    if (const char* st = std::getenv("KKE_PET_DEMO_STEP")) m_demoStep = std::max(0, kke::toInt(st));
+    if (const char* q = std::getenv("KKE_PET_QUIT")) m_quitAfter = float(kke::toDouble(q));
     if (m_demo && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
     m_scenery->logUsed(name());
     kke::log::get(name())->info("the garden is ready: {} ({} pets to pick from), its brain the AI core's \"dog\"",

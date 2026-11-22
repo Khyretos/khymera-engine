@@ -1,4 +1,5 @@
 #include "kke/HumanLook.h"
+#include "kke/Parse.h"
 #include "kke/Bytes.h"
 #include "kke/Index.h"
 
@@ -79,9 +80,9 @@ nlohmann::json colourJson(const glm::vec3& c) {
 bool colourFrom(const nlohmann::json& j, glm::vec3& out) {
     if (!j.is_string()) return false;
     const std::string s = j.get<std::string>();
-    unsigned r, g, b;
-    if (s.size() != 7 || s[0] != '#' || std::sscanf(s.c_str() + 1, "%02x%02x%02x", &r, &g, &b) != 3) return false;
-    out = glm::vec3(r, g, b) / 255.0f;
+    int r = 0, g = 0, b = 0;
+    if (!parseHexColor(s, r, g, b)) return false;
+    out = glm::vec3(static_cast<float>(r), static_cast<float>(g), static_cast<float>(b)) / 255.0f;
     return true;
 }
 

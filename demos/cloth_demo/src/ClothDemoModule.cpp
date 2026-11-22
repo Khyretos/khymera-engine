@@ -1,4 +1,5 @@
 #include "ClothDemoModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Text.h"
@@ -151,24 +152,24 @@ void ClothDemoModule::init(kke::Application& app) {
         m_floor->upload(v, idx);
     }
     if (const char* e = std::getenv("KKE_CLOTH_PROTECTION")) m_protection = protectionFromName(e);
-    if (const char* e = std::getenv("KKE_CLOTH_WIND")) m_windSpeed = float(std::atof(e));
-    if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(std::atoi(e), 1, 4);
+    if (const char* e = std::getenv("KKE_CLOTH_WIND")) m_windSpeed = float(kke::toDouble(e));
+    if (const char* e = std::getenv("KKE_CLOTH_SMOOTH")) m_clothSmooth = std::clamp(kke::toInt(e), 1, 4);
     if (const char* e = std::getenv("KKE_CLOTH_SHELL")) m_clothShell = *e != '0';
-    if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) m_clothRestSubsteps = std::clamp(std::atoi(e), 0, 3); // (the engine reads it too, and keeps it: the slider shows it)
-    if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(std::atoi(e), 1, 400);
-    if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(std::atoi(e), 4, 128);
-    if (const char* e = std::getenv("KKE_CLOTH_CHECKSUM")) m_checksumEvery = std::max(0, std::atoi(e));
-    if (const char* e = std::getenv("KKE_HAIR_GUIDES")) m_hairGuides = std::clamp(std::atoi(e), 8, 4000);
+    if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) m_clothRestSubsteps = std::clamp(kke::toInt(e), 0, 3); // (the engine reads it too, and keeps it: the slider shows it)
+    if (const char* e = std::getenv("KKE_CLOTH_COUNT")) m_stressCount = std::clamp(kke::toInt(e), 1, 400);
+    if (const char* e = std::getenv("KKE_CLOTH_RES")) m_stressRes = std::clamp(kke::toInt(e), 4, 128);
+    if (const char* e = std::getenv("KKE_CLOTH_CHECKSUM")) m_checksumEvery = std::max(0, kke::toInt(e));
+    if (const char* e = std::getenv("KKE_HAIR_GUIDES")) m_hairGuides = std::clamp(kke::toInt(e), 8, 4000);
     // Phones draw half the hairs (each wider, so it looks as full): the
     // hair page is GPU-bound there (9 fps on an Adreno 730 with all drawn).
     const std::string& target = app.hardwareTarget().name;
     if (target == "android" || target == "ios") m_hairDetail = 0.5f;
-    if (const char* e = std::getenv("KKE_HAIR_MOTION")) m_hairMotion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_DETAIL")) m_hairDetail = std::clamp(float(std::atof(e)), 0.05f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_PER_GUIDE")) m_hairsPerGuide = std::clamp(std::atoi(e), 0, 256);
-    if (const char* e = std::getenv("KKE_HAIR_HEAD_MOTION")) m_headMotion = std::clamp(float(std::atof(e)), 0.0f, 2.0f);
-    if (const char* e = std::getenv("KKE_HAIR_VOLUME")) m_hairVolume = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
-    if (const char* e = std::getenv("KKE_HAIR_COHESION")) m_hairCohesion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KKE_HAIR_MOTION")) m_hairMotion = std::clamp(float(kke::toDouble(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KKE_HAIR_DETAIL")) m_hairDetail = std::clamp(float(kke::toDouble(e)), 0.05f, 1.0f);
+    if (const char* e = std::getenv("KKE_HAIR_PER_GUIDE")) m_hairsPerGuide = std::clamp(kke::toInt(e), 0, 256);
+    if (const char* e = std::getenv("KKE_HAIR_HEAD_MOTION")) m_headMotion = std::clamp(float(kke::toDouble(e)), 0.0f, 2.0f);
+    if (const char* e = std::getenv("KKE_HAIR_VOLUME")) m_hairVolume = std::clamp(float(kke::toDouble(e)), 0.0f, 1.0f);
+    if (const char* e = std::getenv("KKE_HAIR_COHESION")) m_hairCohesion = std::clamp(float(kke::toDouble(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_SHOW")) {
         for (int i = 0; i < kHairPageCount; ++i)
             if (kke::equalsNoCase(e, kHairPages[i].id)) m_hairShow = i;
@@ -309,7 +310,7 @@ void ClothDemoModule::setScene(Scene s) {
     // KKE_CLOTH_VIEW=x,y,z,distance,pitch,yaw: a fixed view (screenshots, look checks).
     if (const char* e = std::getenv("KKE_CLOTH_VIEW"); e && m_camera) {
         float v[6] = { 0, 1, 0, 3, -0.3f, 0 };
-        if (std::sscanf(e, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6)
+        if (kke::parseFloats(e, v, 6) == 6)
             m_camera->setView(glm::vec3(v[0], v[1], v[2]), v[3], v[4], v[5]);
     }
     const std::string what = std::string("cloth scene ") + kSceneNames[int(s)] + ", protection " + protectionName(m_protection);

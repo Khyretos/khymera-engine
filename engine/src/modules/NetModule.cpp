@@ -1,4 +1,5 @@
 #include "kke/modules/NetModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -36,14 +37,14 @@ namespace fa = ui::icons::fa;
 namespace {
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 // "addr", "addr:port" (the last ':' splits, so plain IPv4 and names work).
 void splitAddress(const std::string& s, std::string& address, uint16_t& port) {
     const size_t colon = s.rfind(':');
     address = s;
     if (colon == std::string::npos) return;
-    const int p = std::atoi(s.c_str() + colon + 1);
+    const int p = kke::toInt(s.c_str() + colon + 1);
     if (p > 0 && p < 65536) {
         address = s.substr(0, colon);
         port = static_cast<uint16_t>(p);
@@ -170,7 +171,7 @@ void NetModule::frameStart(const UpdateContext&) {
     std::string error;
     if (m == "host" || m.rfind("host:", 0) == 0) {
         uint16_t port = 0;
-        if (m.size() > 5) port = static_cast<uint16_t>(std::atoi(m.c_str() + 5));
+        if (m.size() > 5) port = static_cast<uint16_t>(kke::toInt(m.c_str() + 5));
         if (!host(port, &error)) log::get(name())->error("KKE_NET={}: {}", m, error);
     } else if (m.rfind("join:", 0) == 0) {
         std::string address;

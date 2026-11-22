@@ -11,6 +11,8 @@ add_executable(kke_tests
     test_game_manifest.cpp
     test_tet_mesh_asset.cpp
     test_marketplace_index.cpp
+    test_parse.cpp
+    test_steps.cpp
     test_engine_error.cpp
     test_engine_settings.cpp
     test_settings_catalog.cpp

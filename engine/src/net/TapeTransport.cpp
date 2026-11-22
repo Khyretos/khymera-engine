@@ -1,4 +1,5 @@
 #include "kke/net/TapeTransport.h"
+#include "kke/Parse.h"
 
 #include "kke/Log.h"
 
@@ -122,7 +123,15 @@ bool TapeTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
     const std::string* line = m_io.next ? m_io.next() : nullptr;
     unsigned recordedPort = 0;
     int ok = 0;
-    if (!line || std::sscanf(line->c_str(), "h %u %d", &recordedPort, &ok) != 2) {
+    std::string_view fields = line ? std::string_view(*line) : std::string_view();
+    const bool isHost = takeChar(fields, 'h');
+    const std::optional<unsigned> hostPort = isHost ? takeNumber<unsigned>(fields) : std::nullopt;
+    const std::optional<int> hostOk = hostPort ? takeNumber<int>(fields) : std::nullopt;
+    if (hostOk) {
+        recordedPort = *hostPort;
+        ok = *hostOk;
+    }
+    if (!line || !hostOk) {
         wrong("hosting on port " + std::to_string(port) + ", but the replay holds no host here");
         if (error) *error = "the replay holds no host here";
         return false;
@@ -145,7 +154,10 @@ PeerId TapeTransport::connect(const std::string& address, uint16_t port, std::st
     }
     const std::string* line = m_io.next ? m_io.next() : nullptr;
     unsigned peer = 0;
-    if (!line || std::sscanf(line->c_str(), "c %u", &peer) != 1) {
+    std::string_view fields = line ? std::string_view(*line) : std::string_view();
+    const std::optional<unsigned> peerNumber = takeChar(fields, 'c') ? takeNumber<unsigned>(fields) : std::nullopt;
+    if (peerNumber) peer = *peerNumber;
+    if (!line || !peerNumber) {
         wrong("connecting to " + address + ", but the replay holds no connection here");
         if (error) *error = "the replay holds no connection here";
         return kNoPeer;

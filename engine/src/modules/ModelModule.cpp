@@ -1,4 +1,5 @@
 #include "kke/modules/ModelModule.h"
+#include "kke/Parse.h"
 #include "kke/AnimCompress.h"
 #include "kke/AnimEdits.h"
 #include "kke/AnimPlayer.h"
@@ -2138,7 +2139,7 @@ void ModelModule::lodDumpCheck() {
         const char* v = dev::env("KKE_LOD_DUMP");
         const char* colon = v ? std::strchr(v, ':') : nullptr;
         if (colon && colon[1]) {
-            m_lodDumpAt = std::atoi(v);
+            m_lodDumpAt = kke::toInt(v);
             m_lodDumpPath = colon + 1;
         }
     }
@@ -2288,12 +2289,12 @@ void ModelModule::onSettingsChanged(const EngineSettings& settings) {
     m_lodBias = settings.graphics.lodBias;
     m_lodBusyCopies = settings.graphics.lodBusyCopies;
     // KKE_LOD_BUSY=<copies> (0: off) wins over graphics.lodBusyCopies, for comparisons (task 194b).
-    if (const char* busy = dev::env("KKE_LOD_BUSY")) m_lodBusyCopies = std::max(0, std::atoi(busy));
+    if (const char* busy = dev::env("KKE_LOD_BUSY")) m_lodBusyCopies = std::max(0, kke::toInt(busy));
     m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     m_gpuLayoutDirty = true; // levels on or off
     // KKE_LOD_FADE=<seconds> (0: switch at once) wins over graphics.lodFade, for comparisons.
     const char* fade = dev::env("KKE_LOD_FADE");
-    m_lodFade = fade ? std::clamp(static_cast<float>(std::atof(fade)), 0.0f, 1.0f) : settings.graphics.lodFade;
+    m_lodFade = fade ? std::clamp(static_cast<float>(kke::toDouble(fade)), 0.0f, 1.0f) : settings.graphics.lodFade;
     const char* impostors = dev::env("KKE_IMPOSTORS");
     m_impostors = settings.graphics.impostors && !(impostors && std::string(impostors) == "0");
 }
@@ -2418,6 +2419,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
             config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };
             std::vector<rhi::VertexAttribute> attrs;
+            attrs.reserve(static_cast<size_t>(4));
             for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
             attrs.push_back({ 12, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
             attrs.push_back({ 13, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });

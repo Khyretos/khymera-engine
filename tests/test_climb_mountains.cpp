@@ -1,6 +1,7 @@
 // Climb Race's mountains (games/climb_race/mountains/*.yaml): every shipped
 // one loads cleanly, can be climbed, and goes over the network exactly.
 #include "Ghost.h"
+#include "kke/Steps.h"
 #include "Mountains.h"
 #include "NetRace.h"
 #include "Progress.h"
@@ -57,7 +58,9 @@ TEST(ClimbMountains, EveryMountainCanBeClimbedByTheBot) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f))) << m.id;
         float t = 0.0f;
-        for (; t < 300.0f && c.state() != kke::Climber::State::Fell; t += kDt) {
+        for (const float step : kke::stepsBelow<float>(0.0f, 300.0f, kDt)) {
+            if (c.state() == kke::Climber::State::Fell) break;
+            t = step;
             c.update(bot.think(c, kDt), kDt);
             if (c.state() != kke::Climber::State::Topped) continue;
             if (c.mantleLedge() < 0) break;
@@ -185,7 +188,7 @@ TEST(ClimbGhost, RecordsSavesAndPlaysBack) {
     climb_race::Ghost g;
     g.name = "Pip";
     // Up the rock at 1 m/s, a hand on a hold 0.8 m above the feet.
-    for (float t = 0.0f; t <= 3.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::steps<float>(0.0f, 3.0f, 1.0f / 60.0f)) {
         climb_race::netrace::Pose p;
         p.feet = glm::vec3(0.5f, t, 0.3f);
         p.climbing = true;

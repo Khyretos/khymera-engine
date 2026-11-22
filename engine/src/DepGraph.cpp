@@ -723,6 +723,7 @@ struct Checker {
             for (int v : c) skip = skip || explained.count(v) > 0;
             if (skip) continue;
             std::vector<std::string> steps;
+            steps.reserve(c.size());
             for (size_t i = 0; i < c.size(); ++i)
                 steps.push_back(quoted(g.node(c[(i + 1) % c.size()])) + " needs " + quoted(g.node(c[i])));
             bool any = false, matters = false;
@@ -781,6 +782,7 @@ struct Checker {
             }
             if (anyFree || behind.empty()) continue;
             std::vector<std::string> names;
+            names.reserve(behind.size());
             for (int k : behind) names.push_back(quoted(g.node(k)));
             std::vector<int> nodes{lock};
             nodes.insert(nodes.end(), behind.begin(), behind.end());
@@ -813,6 +815,7 @@ struct Checker {
             for (size_t v = 0; v < n; ++v)
                 if (g.node(static_cast<int>(v)).minPlayers > 1 && r.reached[v]) group.push_back(static_cast<int>(v));
         std::vector<std::string> names;
+        names.reserve(group.size());
         for (int v : group) names.push_back(quoted(g.node(v)));
         add(Severity::Error, "coop-required",
             "The goal can only be reached with more than one player: " + list(names) + (group.size() == 1 ? " needs" : " need") +
@@ -1070,6 +1073,7 @@ struct Checker {
         r.coupling = any > 0 ? static_cast<float>(r.shared.size()) / static_cast<float>(any) : 0.0f;
         if (r.coupling > 0.3f) {
             std::vector<std::string> names;
+            names.reserve(r.subGoals.size());
             for (int s : r.subGoals) names.push_back(quoted(g.node(s)));
             add(Severity::Note, "tangled", "The sub-plots " + list(names) + " share " + std::to_string(r.shared.size()) +
                 " of their " + std::to_string(any) + " steps: their stories run into each other.",

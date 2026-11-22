@@ -4,6 +4,7 @@
 // any art pack).
 
 #include "FlyingModule.h"
+#include "kke/Steps.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/AssetCatalog.h"
@@ -170,7 +171,7 @@ void FlyingModule::buildWorld() {
     };
     const float x0 = w.start.x - w.width * 0.5f, x1 = w.start.x + w.width * 0.5f;
     quad(x0, x1, w.start.z - w.length, w.start.z, 0.0f, { 0.2f, 0.21f, 0.23f });
-    for (float z = w.start.z - 40.0f; z > w.start.z - w.length + 40.0f; z -= 30.0f) quad(w.start.x - 0.4f, w.start.x + 0.4f, z - 12.0f, z, 0.02f, { 0.92f, 0.92f, 0.9f });
+    for (const float z : kke::stepsBelow<float>(w.start.z - 40.0f, w.start.z - w.length + 40.0f, -30.0f)) quad(w.start.x - 0.4f, w.start.x + 0.4f, z - 12.0f, z, 0.02f, { 0.92f, 0.92f, 0.9f });
     for (int end = 0; end < 2; ++end) {
         const float z = end == 0 ? w.start.z - 6.0f : w.start.z - w.length + 26.0f;
         for (int s = 0; s < 8; ++s) {
@@ -355,7 +356,7 @@ void FlyingModule::buildTown() {
             // triangles), and a parapet.
             const glm::vec3 glass(0.16f, 0.24f, 0.34f);
             const bool tall = b.hi.y - b.lo.y > 80.0f;
-            for (float y = b.lo.y + 4.5f; y < b.hi.y - 2.0f; y += tall ? 8.0f : 4.0f) windowBand(b.lo, b.hi, y, tall ? 2.2f : 1.1f, glass, v, idx);
+            for (const float y : kke::stepsBelow<float>(b.lo.y + 4.5f, b.hi.y - 2.0f, tall ? 8.0f : 4.0f)) windowBand(b.lo, b.hi, y, tall ? 2.2f : 1.1f, glass, v, idx);
             appendBox({ mid.x, b.hi.y + 0.4f, mid.z }, { half.x * 0.35f, 0.4f, half.z * 0.35f }, b.colour * 0.8f, v, idx);
         } else {
             // A house of boxes: a roof of a darker red.

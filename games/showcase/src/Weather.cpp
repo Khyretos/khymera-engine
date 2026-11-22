@@ -24,6 +24,8 @@
 // the way demos/crowd_demo does it.
 
 #include "ShowcaseModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/GroundMist.h"
@@ -110,10 +112,10 @@ void ShowcaseModule::initWeather() {
             for (size_t i = 1; i < kWeathers.size(); ++i)
                 if (static_cast<int>(i) != kMist && want == kWeathers[i].weather) m_weatherChoice = static_cast<int>(i);
     }
-    if (const char* v = std::getenv("KKE_DEMO_MIST_AMOUNT"); v && *v) m_mistAmount = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 1.0f);
+    if (const char* v = std::getenv("KKE_DEMO_MIST_AMOUNT"); v && *v) m_mistAmount = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 1.0f);
     // KKE_DEMO_MIST_DENSITY=<0..2>, KKE_DEMO_MIST_HEAVINESS=<0..2> (0 = the 96b mist, for before/after videos).
-    if (const char* v = std::getenv("KKE_DEMO_MIST_DENSITY"); v && *v) m_mistDensity = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 2.0f);
-    if (const char* v = std::getenv("KKE_DEMO_MIST_HEAVINESS"); v && *v) m_mistHeavy = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 2.0f);
+    if (const char* v = std::getenv("KKE_DEMO_MIST_DENSITY"); v && *v) m_mistDensity = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 2.0f);
+    if (const char* v = std::getenv("KKE_DEMO_MIST_HEAVINESS"); v && *v) m_mistHeavy = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 2.0f);
     if (const char* v = std::getenv("KKE_DEMO_MIST"); v && *v && *v != '0') {
         m_demoMist = 0.0f;
         m_weatherChoice = kMist;
@@ -286,7 +288,7 @@ void ShowcaseModule::updateMist(float dt) {
         // A tree coming down: its trunk sweeps through the mist from the foot outwards.
         if (t.state != TreeState::Falling || !near(t.base)) continue;
         const float c = std::cos(t.fall), s = std::sin(t.fall);
-        for (float along = 1.5f; along < t.height; along += 1.5f) {
+        for (const float along : kke::stepsBelow<float>(1.5f, t.height, 1.5f)) {
             const glm::vec3 p = t.base + glm::vec3(0.0f, c * along, 0.0f) + t.fallDir * (s * along);
             const glm::vec3 v = (t.fallDir * c - glm::vec3(0.0f, s, 0.0f)) * (t.fallSpeed * along);
             mist->push(p, 0.6f + 0.1f * along, v);
@@ -335,8 +337,8 @@ void ShowcaseModule::updateMistDemo(float dt, bool& chop) {
         const glm::vec3 park = kZones[5].centre;
         glm::vec2 open(park.x, park.z);
         float best = -1.0f;
-        for (float dz = -70.0f; dz <= 70.0f; dz += 5.0f)
-            for (float dx = -70.0f; dx <= 70.0f; dx += 5.0f) {
+        for (const float dz : kke::steps<float>(-70.0f, 70.0f, 5.0f))
+            for (const float dx : kke::steps<float>(-70.0f, 70.0f, 5.0f)) {
                 const glm::vec2 p(park.x + dx, park.z + dz);
                 float nearest = 1e9f;
                 for (const Tree& tr : m_trees) nearest = std::min(nearest, glm::length(glm::vec2(tr.base.x, tr.base.z) - p));

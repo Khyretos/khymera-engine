@@ -1,5 +1,6 @@
 // One building model (task 158-9): kke/Blueprint.h.
 #include "kke/Blueprint.h"
+#include "kke/Parse.h"
 
 #include <nlohmann/json.hpp>
 
@@ -203,7 +204,19 @@ bool changeFromName(const std::string& name, Change& out) {
 bool parseEdgeKey(const std::string& key, Edge& out) {
     int storey = 0, x = 0, y = 0;
     char side[4] = {};
-    if (std::sscanf(key.c_str(), "e:%d:%d,%d:%1[nswe]", &storey, &x, &y, side) != 4) return false;
+    // "e:<storey>:<x>,<y>:<n|s|w|e>"
+    std::string_view rest = key;
+    if (!takeChar(rest, 'e') || !takeChar(rest, ':')) return false;
+    const std::optional<int> parsedStorey = takeNumber<int>(rest);
+    if (!parsedStorey || !takeChar(rest, ':')) return false;
+    const std::optional<int> parsedX = takeNumber<int>(rest);
+    if (!parsedX || !takeChar(rest, ',')) return false;
+    const std::optional<int> parsedY = takeNumber<int>(rest);
+    if (!parsedY || !takeChar(rest, ':') || rest.empty()) return false;
+    storey = *parsedStorey;
+    x = *parsedX;
+    y = *parsedY;
+    side[0] = rest.front();
     Edge e;
     e.storey = storey;
     e.cell = { x, y };

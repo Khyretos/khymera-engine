@@ -3,6 +3,7 @@
 // network.
 
 #include "kke/server/CrashInbox.h"
+#include "kke/Steps.h"
 #include "kke/server/CrashUploader.h"
 #include "kke/server/Directory.h"
 #include "kke/server/Leaderboard.h"
@@ -528,7 +529,7 @@ struct World {
         return *clients.back();
     }
     void run(double seconds) {
-        for (double t = 0; t < seconds; t += 1.0 / 60.0) {
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server->update(now);
@@ -782,10 +783,12 @@ TEST(RunSender, SendsARunOverUdpAndSaysHowItWent) {
     auto drive = [](RunSender& s, double seconds) {
         const auto t0 = std::chrono::steady_clock::now();
         std::vector<RunSender::State> seen;
-        for (double now = 0.0; s.busy() && now < seconds; now = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) {
+        double now = 0.0;
+        while (s.busy() && now < seconds) {
             s.update(now);
             if (seen.empty() || seen.back() != s.state()) seen.push_back(s.state());
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            now = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         }
         return seen;
     };

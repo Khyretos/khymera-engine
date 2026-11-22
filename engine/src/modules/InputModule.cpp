@@ -1,4 +1,5 @@
 #include "kke/modules/InputModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 
@@ -283,7 +284,7 @@ void InputModule::init(Application& app) {
         const std::string late = v;
         const size_t colon = late.find(':');
         if (colon != std::string::npos) {
-            m_lateAt = std::atof(late.substr(0, colon).c_str());
+            m_lateAt = kke::toDouble(late.substr(0, colon).c_str());
             m_lateSpec = late.substr(colon + 1);
         }
     }
@@ -298,11 +299,11 @@ void InputModule::init(Application& app) {
             const size_t colon = item.find(':');
             if (colon == std::string::npos) continue;
             PadStep step;
-            step.at = std::atof(item.substr(0, colon).c_str());
+            step.at = kke::toDouble(item.substr(0, colon).c_str());
             std::string control = item.substr(colon + 1);
             const size_t eq = control.find('=');
             if (eq != std::string::npos) {
-                step.value = static_cast<float>(std::atof(control.substr(eq + 1).c_str()));
+                step.value = static_cast<float>(kke::toDouble(control.substr(eq + 1).c_str()));
                 control = control.substr(0, eq);
                 // SDL's names (leftx, lefty, rightx, righty, lefttrigger,
                 // righttrigger), or the prompt names (lt, rt, ...).
@@ -311,7 +312,7 @@ void InputModule::init(Application& app) {
             } else {
                 // "a*1.5": held for 1.5 s instead of tapped.
                 if (const size_t star = control.find('*'); star != std::string::npos) {
-                    step.hold = std::max(0.05f, static_cast<float>(std::atof(control.substr(star + 1).c_str())));
+                    step.hold = std::max(0.05f, static_cast<float>(kke::toDouble(control.substr(star + 1).c_str())));
                     control = control.substr(0, star);
                 }
                 step.button = ButtonPrompts::padButtonFromName(control);
@@ -334,10 +335,26 @@ void InputModule::init(Application& app) {
             const std::string item = spec.substr(start, comma - start);
             start = comma + 1;
             TouchStep step;
-            char kind[8] = {};
+            // "<seconds>:<kind> <a> <b> <c>", e.g. "5:tap 0.4 0.6" or "2:down 1 0.2 0.3"
+            std::string_view fields = item;
             float a = 0.0f, b = 0.0f, c = 0.0f;
-            const int n = std::sscanf(item.c_str(), "%lf:%7s %f %f %f", &step.at, kind, &a, &b, &c);
-            const std::string k = n >= 2 ? kind : "";
+            int n = 0;
+            std::string k;
+            if (const std::optional<double> at = takeNumber<double>(fields); at && takeChar(fields, ':')) {
+                step.at = *at;
+                n = 1;
+                while (!fields.empty() && fields.front() == ' ') fields.remove_prefix(1);
+                const size_t kindLength = fields.find(' ');
+                k = std::string(fields.substr(0, kindLength));
+                fields = kindLength == std::string_view::npos ? std::string_view() : fields.substr(kindLength);
+                n = k.empty() ? 1 : 2;
+                for (float* value : { &a, &b, &c }) {
+                    const std::optional<float> parsed = takeNumber<float>(fields);
+                    if (!parsed) break;
+                    *value = *parsed;
+                    ++n;
+                }
+            }
             if (k == "tap" && n >= 4) {
                 step.type = SDL_EVENT_FINGER_DOWN;
                 step.finger = 99;

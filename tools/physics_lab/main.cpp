@@ -28,6 +28,7 @@
 //   kke_physics_lab bodycase [shield|arm|arrow|all] [threads]
 //       One person, one case: what it did (chips, bend, arrow speeds).
 #include "AMD_FEMFX.h"
+#include "kke/Parse.h"
 #include "kke/BreakGraph.h"
 #include "kke/SoftBodyLabScene.h"
 #include "kke/ParticleFluid.h"
@@ -169,9 +170,9 @@ FmScene* makeScene(int threads, uint maxObjects, uint maxPieces) {
     FmSetSceneTaskSystemCallbacks(scene, cb);
     FmSceneControlParams control = FmGetSceneControlParams(*scene);
     control.collisionPlanes.minY = 0.0f; // the ground, as in PhysicsModule
-    if (const char* e = std::getenv("LAB_MASSDAMP")) control.kRayleighMassDamping = static_cast<float>(std::atof(e));
-    if (const char* e = std::getenv("LAB_STIFFDAMP")) control.kRayleighStiffnessDamping = static_cast<float>(std::atof(e));
-    if (const char* e = std::getenv("LAB_CG")) control.defaultMaxCgIterations = static_cast<uint>(std::atoi(e));
+    if (const char* e = std::getenv("LAB_MASSDAMP")) control.kRayleighMassDamping = static_cast<float>(kke::toDouble(e));
+    if (const char* e = std::getenv("LAB_STIFFDAMP")) control.kRayleighStiffnessDamping = static_cast<float>(kke::toDouble(e));
+    if (const char* e = std::getenv("LAB_CG")) control.defaultMaxCgIterations = static_cast<uint>(kke::toInt(e));
     FmSetSceneControlParams(scene, control);
     if (std::getenv("LAB_NOSELF")) FmSetGroupsCanCollide(scene, 1, 1, false);
     return scene;
@@ -336,7 +337,7 @@ Object* spawnPart(FmScene* scene, LabBreakable& b, const std::vector<uint32_t>& 
     o->bakedVert = bakedVert;
     for (size_t t = 0; t < tets.size(); ++t) { b.partOf[tets[t]] = o; b.localOf[tets[t]] = static_cast<uint32_t>(t); }
     if (from) {
-        o->grace = std::getenv("LAB_GRACE") ? std::atoi(std::getenv("LAB_GRACE")) : 0;
+        o->grace = std::getenv("LAB_GRACE") ? kke::toInt(std::getenv("LAB_GRACE")) : 0;
         std::vector<uint32_t> oldLocal(b.mesh.vertices.size(), UINT32_MAX);
         for (uint32_t v = 0; v < from->bakedVert.size(); ++v) oldLocal[from->bakedVert[v]] = v;
         for (uint32_t v = 0; v < bakedVert.size(); ++v) {
@@ -352,7 +353,7 @@ Object* spawnPart(FmScene* scene, LabBreakable& b, const std::vector<uint32_t>& 
 
 void updateBreakable(FmScene* scene, LabBreakable& b) {
     std::vector<Object*> overloaded;
-    const int window = std::getenv("LAB_WINDOW") ? std::atoi(std::getenv("LAB_WINDOW")) : 0;
+    const int window = std::getenv("LAB_WINDOW") ? kke::toInt(std::getenv("LAB_WINDOW")) : 0;
     for (Object* p : b.parts) {
         if (p->grace > 0) { --p->grace; continue; }
         if (FmIsTetMeshSleeping(*p->mesh) && p->pending < 0) continue;
@@ -411,8 +412,8 @@ int runFracture(const std::string& which, int seeds, int threads) {
             bakedTotal += b.pieces;
             const Mat& mat = pane ? kGlass : (pattern == kke::FracturePattern::Splinters ? kWood : kStone);
             Mat m2 = mat;
-            if (std::getenv("LAB_TOUGH")) { const double tough = std::atof(std::getenv("LAB_TOUGH")); m2.fracture = static_cast<float>(static_cast<double>(m2.fracture) * tough); }
-            float vy = static_cast<float>(std::getenv("LAB_VY") ? std::atof(std::getenv("LAB_VY")) : -20.0);
+            if (std::getenv("LAB_TOUGH")) { const double tough = kke::toDouble(std::getenv("LAB_TOUGH")); m2.fracture = static_cast<float>(static_cast<double>(m2.fracture) * tough); }
+            float vy = static_cast<float>(std::getenv("LAB_VY") ? kke::toDouble(std::getenv("LAB_VY")) : -20.0);
             const bool femfxFracture = std::getenv("LAB_FEMFX") != nullptr; // the old way, for comparison
             Object* obj = nullptr;
             LabBreakable lb;
@@ -433,7 +434,7 @@ int runFracture(const std::string& which, int seeds, int threads) {
             float worst = 0.0f;
             for (int step = 0; step < 240; ++step) {
                 double t0 = nowMs();
-                int sub = std::getenv("LAB_SUB") ? std::atoi(std::getenv("LAB_SUB")) : 1;
+                int sub = std::getenv("LAB_SUB") ? kke::toInt(std::getenv("LAB_SUB")) : 1;
                 for (int k = 0; k < sub; ++k) FmUpdateScene(scene, 1.0f / (60.0f * static_cast<float>(sub)));
                 if (!femfxFracture) updateBreakable(scene, lb);
                 double dt = nowMs() - t0;
@@ -538,7 +539,7 @@ int runShoot(const std::string& which, float speed) {
         for (uint32_t t = 0; t < all.size(); ++t) all[t] = t;
         spawnPart(scene, lb, all, nullptr, glm::vec3(0.0f));
         std::vector<float> rest(all.size(), 0.0f);
-        const int settleSteps = std::getenv("LAB_SETTLE") ? std::atoi(std::getenv("LAB_SETTLE")) : 90;
+        const int settleSteps = std::getenv("LAB_SETTLE") ? kke::toInt(std::getenv("LAB_SETTLE")) : 90;
         for (int step = 0; step < settleSteps; ++step) {
             FmUpdateScene(scene, 1.0f / 60.0f);
             Object* p = lb.parts[0];
@@ -733,12 +734,12 @@ int runBodyCase(const std::string& which, int threads) {
     {
         kke::softlab::BareHost host(scene);
         kke::softlab::LabOptions o;
-        if (const char* e = std::getenv("LAB_BENT")) o.swordStaysBent = std::atoi(e) != 0;
-        if (const char* e = std::getenv("LAB_WOOD")) o.wood.fractureStressThreshold = static_cast<float>(std::atof(e));
-        if (const char* e = std::getenv("LAB_STEEL")) o.steel.stiffness = static_cast<float>(std::atof(e));
-        if (const char* e = std::getenv("LAB_FLESH")) o.flesh.stiffness = static_cast<float>(std::atof(e));
-        if (const char* e = std::getenv("LAB_CELL")) o.cage.cellSize = static_cast<float>(std::atof(e));
-        if (const char* e = std::getenv("LAB_PRESS")) o.swordPress = static_cast<float>(std::atof(e));
+        if (const char* e = std::getenv("LAB_BENT")) o.swordStaysBent = kke::toInt(e) != 0;
+        if (const char* e = std::getenv("LAB_WOOD")) o.wood.fractureStressThreshold = static_cast<float>(kke::toDouble(e));
+        if (const char* e = std::getenv("LAB_STEEL")) o.steel.stiffness = static_cast<float>(kke::toDouble(e));
+        if (const char* e = std::getenv("LAB_FLESH")) o.flesh.stiffness = static_cast<float>(kke::toDouble(e));
+        if (const char* e = std::getenv("LAB_CELL")) o.cage.cellSize = static_cast<float>(kke::toDouble(e));
+        if (const char* e = std::getenv("LAB_PRESS")) o.swordPress = static_cast<float>(kke::toDouble(e));
         if (std::getenv("LAB_NOSLEEP")) o.sleep.seconds = 1e9f;
         kke::softlab::Lab lab(host, o);
         lab.build();
@@ -771,7 +772,7 @@ int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
     for (size_t i = 0; i < counts.size();) {
         size_t j = counts.find(',', i);
         if (j == std::string::npos) j = counts.size();
-        const int n = std::atoi(counts.substr(i, j - i).c_str());
+        const int n = kke::toInt(counts.substr(i, j - i).c_str());
         i = j + 1;
         if (n <= 0) continue;
         for (int spread = 0; spread < 2; ++spread) {
@@ -812,7 +813,7 @@ int runBodies(int threads, const std::string& counts, const std::string& csvPath
     for (size_t i = 0; i < counts.size();) {
         size_t j = counts.find(',', i);
         if (j == std::string::npos) j = counts.size();
-        const int n = std::atoi(counts.substr(i, j - i).c_str());
+        const int n = kke::toInt(counts.substr(i, j - i).c_str());
         if (n > 0) ns.push_back(n);
         i = j + 1;
     }
@@ -858,14 +859,14 @@ int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "fracture";
     if (mode == "fracture") {
         std::string pattern = argc > 2 ? argv[2] : "all";
-        int seeds = argc > 3 ? std::atoi(argv[3]) : 20;
-        int threads = argc > 4 ? std::atoi(argv[4]) : 1;
+        int seeds = argc > 3 ? kke::toInt(argv[3]) : 20;
+        int threads = argc > 4 ? kke::toInt(argv[4]) : 1;
         return runFracture(pattern, seeds, threads);
     }
     if (mode == "volcano")
-        return runVolcano(static_cast<float>(argc > 2 ? std::atof(argv[2]) : 30.0), argc > 3 ? std::atoi(argv[3]) : 1, static_cast<float>(argc > 4 ? std::atof(argv[4]) : 2.0),
-                          argc > 5 ? std::atoi(argv[5]) : 150, argc > 6 ? std::atoi(argv[6]) : 0);
-    if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", static_cast<float>(argc > 3 ? std::atof(argv[3]) : 18.0));
+        return runVolcano(static_cast<float>(argc > 2 ? kke::toDouble(argv[2]) : 30.0), argc > 3 ? kke::toInt(argv[3]) : 1, static_cast<float>(argc > 4 ? kke::toDouble(argv[4]) : 2.0),
+                          argc > 5 ? kke::toInt(argv[5]) : 150, argc > 6 ? kke::toInt(argv[6]) : 0);
+    if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", static_cast<float>(argc > 3 ? kke::toDouble(argv[3]) : 18.0));
     if (mode == "freefall") {
         ThreadPool pool(1);
         g_pool = &pool;
@@ -882,10 +883,10 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
-    if (mode == "rest") return runRest(argc > 2 ? std::atoi(argv[2]) : 3);
-    if (mode == "bodyspawn") return runBodySpawn(argc > 2 ? std::atoi(argv[2]) : 1, argc > 3 ? std::atoi(argv[3]) : 6, argc > 4 ? argv[4] : "1,2,4,8");
-    if (mode == "bodies") return runBodies(argc > 2 ? std::atoi(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
-    if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? std::atoi(argv[3]) : 1);
+    if (mode == "rest") return runRest(argc > 2 ? kke::toInt(argv[2]) : 3);
+    if (mode == "bodyspawn") return runBodySpawn(argc > 2 ? kke::toInt(argv[2]) : 1, argc > 3 ? kke::toInt(argv[3]) : 6, argc > 4 ? argv[4] : "1,2,4,8");
+    if (mode == "bodies") return runBodies(argc > 2 ? kke::toInt(argv[2]) : 1, argc > 3 ? argv[3] : "1,2,4,8", argc > 4 ? argv[4] : "perf.csv");
+    if (mode == "bodycase") return runBodyCase(argc > 2 ? argv[2] : "all", argc > 3 ? kke::toInt(argv[3]) : 1);
     std::printf("usage: kke_physics_lab fracture [voronoi|splinters|shards|radial|all] [seeds] [threads]\n");
     return 2;
 }

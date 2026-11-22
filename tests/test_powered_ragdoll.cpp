@@ -63,6 +63,7 @@ kke::RagdollDesc smallBody() {
 
 std::vector<glm::mat4> transforms(const kke::RagdollDesc& d) {
     std::vector<glm::mat4> t;
+    t.reserve(d.bodies.size());
     for (const auto& b : d.bodies) t.push_back(b.transform);
     return t;
 }

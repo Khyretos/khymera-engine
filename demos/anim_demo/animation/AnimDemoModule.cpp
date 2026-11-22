@@ -1,4 +1,5 @@
 #include "AnimDemoModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -116,15 +117,17 @@ void AnimDemoModule::init(kke::Application& app) {
     m_arms = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_glass = std::make_unique<kke::DynamicMeshRenderer>(app);
     if (const char* move = std::getenv("KKE_ANIM_MOVE")) {
-        m_forced = std::sscanf(move, "%f,%f", &m_forcedMove.x, &m_forcedMove.y) == 2;
+        float xy[2] = {};
+        m_forced = kke::parseFloats(move, xy, 2) == 2;
+        if (m_forced) m_forcedMove = { xy[0], xy[1] };
     }
-    if (const char* circle = std::getenv("KKE_ANIM_CIRCLE")) m_circle = std::max(0.0f, static_cast<float>(std::atof(circle)));
+    if (const char* circle = std::getenv("KKE_ANIM_CIRCLE")) m_circle = std::max(0.0f, static_cast<float>(kke::toDouble(circle)));
     if (const char* rest = std::getenv("KKE_ANIM_REST")) m_showRest = rest[0] == '1';
     if (const char* mirror = std::getenv("KKE_ANIM_MIRROR")) m_mirrorFloor = mirror[0] == '1';
     if (const char* glass = std::getenv("KKE_ANIM_GLASS")) m_glassBlock = glass[0] == '1';
     // KKE_ANIM_LIGHTS=n: n small coloured lamps over the floor (the many lights, ENG-F08; try it with KKE_MOOD=night).
     if (const char* lamps = std::getenv("KKE_ANIM_LIGHTS")) {
-        const int n = std::clamp(std::atoi(lamps), 0, static_cast<int>(kke::Lighting::kMaxManyLights));
+        const int n = std::clamp(kke::toInt(lamps), 0, static_cast<int>(kke::Lighting::kMaxManyLights));
         const int side = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(std::max(n, 1)))));
         for (int i = 0; i < n; ++i) {
             kke::Light l;
@@ -142,9 +145,9 @@ void AnimDemoModule::init(kke::Application& app) {
     }
     // KKE_ANIM_VIEW=distance,pitch,yaw (metres, radians): where the camera starts, for pictures.
     if (const char* view = std::getenv("KKE_ANIM_VIEW")) {
-        float d = 0.0f, pitch = 0.0f, yaw = 0.0f;
-        if (std::sscanf(view, "%f,%f,%f", &d, &pitch, &yaw) == 3)
-            if (auto* orbit = app.getModule<kke::OrbitCameraModule>()) orbit->setView(glm::vec3(0.0f, 1.0f, 0.0f), d, pitch, yaw);
+        float dpy[3] = {};
+        if (kke::parseFloats(view, dpy, 3) == 3)
+            if (auto* orbit = app.getModule<kke::OrbitCameraModule>()) orbit->setView(glm::vec3(0.0f, 1.0f, 0.0f), dpy[0], dpy[1], dpy[2]);
     }
     // The controls every demo shares (kke/DemoControls.h): the left stick or
     // WASD walk the mannequin, the camera follows it and turns with the

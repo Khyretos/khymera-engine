@@ -2,6 +2,7 @@
 // clip when AnimationSet samples it, the editor_animation.json file, the
 // checker, and the edits reaching a named player (kke/LiveWatch.h).
 #include "kke/AnimCompress.h"
+#include "kke/Parse.h"
 #include "kke/AnimEdits.h"
 #include "kke/AnimPlayer.h"
 #include "kke/LiveWatch.h"
@@ -339,8 +340,8 @@ TEST(AnimEdits, RealClipsPassTheDefaultLimits) {
     float worstAmount = 0.0f;
     for (size_t c = 0; c < set.clipCount(); ++c) {
         kke::CheckOptions opt;
-        if (const char* j = std::getenv("KKE_CHECK_JUMP")) opt.jumpDegrees = float(std::atof(j));
-        if (const char* r = std::getenv("KKE_CHECK_RATIO")) opt.jumpRatio = float(std::atof(r));
+        if (const char* j = std::getenv("KKE_CHECK_JUMP")) opt.jumpDegrees = float(kke::toDouble(j));
+        if (const char* r = std::getenv("KKE_CHECK_RATIO")) opt.jumpRatio = float(kke::toDouble(r));
         for (const kke::ClipFinding& f : kke::checkClip(set, model, int(c), none, opt)) {
             (f.kind == kke::ClipFinding::Kind::Limit ? limits : jumps) += 1;
             if (std::getenv("KKE_CHECK_LIST"))

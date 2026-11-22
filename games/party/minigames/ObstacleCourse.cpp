@@ -8,6 +8,7 @@
 // machine), so nothing but the doors needs sending online.
 
 #include "../Minigame.h"
+#include "kke/Parse.h"
 
 #include "kke/DevTools.h"
 #include "kke/ImpactSynth.h"
@@ -232,7 +233,7 @@ public:
         yaw = 0.0f;
         // KKE_OBSTACLE_FROM=<n>: start at checkpoint n (1..5) instead, to try a later part.
         if (const char* from = kke::dev::env("KKE_OBSTACLE_FROM")) {
-            const int k = std::clamp(std::atoi(from), 0, static_cast<int>(sizeof(kCheckpoints) / sizeof(kCheckpoints[0])) - 1);
+            const int k = std::clamp(kke::toInt(from), 0, static_cast<int>(sizeof(kCheckpoints) / sizeof(kCheckpoints[0])) - 1);
             feet.z += kCheckpoints[k] - kStartZ + 1.0f;
             if (kCheckpoints[k] < kSlopeZ0) feet.y += kSlopeRise * 0.1f;
         }

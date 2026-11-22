@@ -1,4 +1,5 @@
 #include "kke/Accessibility.h"
+#include "kke/Parse.h"
 #include "kke/Localization.h"
 #include "kke/Timers.h"
 #include "kke/Concat.h"
@@ -869,7 +870,7 @@ void GameShellModule::init(Application& app) {
         SettingsTab tab = SettingsTab::Display;
         std::string tabName = v + 9;
         if (const size_t colon = tabName.find(':'); colon != std::string::npos) { // settings:controls:3, the 4th row
-            m_openFocus = std::atoi(tabName.c_str() + colon + 1);
+            m_openFocus = kke::toInt(tabName.c_str() + colon + 1);
             tabName.resize(colon);
         }
         if (!settingsTabFromName(tabName, tab)) log::get(name())->warn("KKE_MAIN_MENU={}: no such tab (display, graphics, effects, sound, controls, accessibility, game)", v);

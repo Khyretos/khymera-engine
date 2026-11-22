@@ -3,6 +3,7 @@
 // before something lands; and what happens to whoever gets hit.
 
 #include "HordeModule.h"
+#include "kke/Steps.h"
 
 #include "kke/Log.h"
 #include "kke/ParticleEffects.h"
@@ -244,8 +245,10 @@ void HordeModule::updateShots(float dt) {
                 bool headshot = t >= 0.0f;
                 if (!headshot) {
                     const glm::vec3 d = b - a;
-                    for (float k = 0.0f; k <= 1.0f && t < 0.0f; k += 0.25f)
+                    for (const float k : kke::steps<float>(0.0f, 1.0f, 0.25f)) {
+                        if (t >= 0.0f) break;
                         if (kke::distanceToCapsule(a + d * k, f.position, r, hgt) <= 0.0f) t = k;
+                    }
                 }
                 if (t < 0.0f) continue;
                 at = a + (b - a) * t;

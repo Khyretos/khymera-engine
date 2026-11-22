@@ -2,6 +2,7 @@
 // ENG-F58) and rollback matches over real UDP (kke/net/RollbackOnline.h,
 // ENG-F55): by address, by join code with a spectator, and by "find a match".
 #include "kke/net/Matchmaking.h"
+#include "kke/Steps.h"
 #include "kke/net/Relay.h"
 
 #if KKE_ENABLE_NET
@@ -113,7 +114,7 @@ struct Player {
 };
 
 void run(FakeNet& net, const std::vector<Player*>& players, double seconds) {
-    for (double t = 0; t < seconds; t += 0.1) {
+    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 0.1)) {
         net.now += 0.1;
         net.core.update(net.now);
         for (Player* p : players) p->search.update(net.now);
@@ -215,7 +216,7 @@ TEST(Matchmaker, TicketsBelongToTheirAddressAndAreCapped) {
     }
     EXPECT_LE(net.core.matchmaker().searching(), 1u + net.core.matchmaker().settings().ticketsPerAddress);
     // silent tickets are forgotten
-    run(net, {}, 8.0);
+    run(net, {}, 8.5);
     EXPECT_EQ(net.core.matchmaker().searching(), 0u);
 }
 
@@ -228,7 +229,7 @@ TEST(Matchmaker, NoAnswerFailsTheSearch) {
     r.relay = "nowhere.example";
     r.game = "g";
     ASSERT_TRUE(s.start(r, 0.0));
-    for (double t = 0; t < 6.0; t += 0.5) s.update(t);
+    for (const double t : kke::stepsBelow<double>(0, 6.0, 0.5)) s.update(t);
     EXPECT_EQ(s.state(), MatchSearch::State::Failed);
     EXPECT_NE(s.error().find("no answer"), std::string::npos) << s.error();
     MatchRequest none;

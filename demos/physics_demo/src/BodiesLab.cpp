@@ -1,4 +1,6 @@
 #include "BodiesLab.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -84,9 +86,9 @@ void BodiesLabModule::init(kke::Application& app) {
     m_app = &app;
     m_physics = app.getModule<kke::PhysicsModule>();
     m_host = std::make_unique<PhysicsHost>(*m_physics);
-    if (const char* v = kke::dev::env("KKE_OPTION_BODIES"); v && *v) m_bodies = std::clamp(std::atoi(v), 1, 16);
-    if (const char* v = kke::dev::env("KKE_OPTION_SLOWMO"); v && *v) m_slowmo = std::clamp(static_cast<float>(std::atof(v)), 0.05f, 1.0f);
-    if (const char* v = kke::dev::env("KKE_OPTION_AWAKE"); v && *v) m_options.allAwake = std::atoi(v) != 0;
+    if (const char* v = kke::dev::env("KKE_OPTION_BODIES"); v && *v) m_bodies = std::clamp(kke::toInt(v), 1, 16);
+    if (const char* v = kke::dev::env("KKE_OPTION_SLOWMO"); v && *v) m_slowmo = std::clamp(static_cast<float>(kke::toDouble(v)), 0.05f, 1.0f);
+    if (const char* v = kke::dev::env("KKE_OPTION_AWAKE"); v && *v) m_options.allAwake = kke::toInt(v) != 0;
     if (const char* v = kke::dev::env("KKE_OPTION_CASE"); v && *v) {
         Case c;
         if (kke::softlab::parseCase(v, c)) {
@@ -95,8 +97,8 @@ void BodiesLabModule::init(kke::Application& app) {
         }
     }
     if (const char* v = kke::dev::env("KKE_OPTION_LAB_CSV"); v && *v) m_benchCsv = v;
-    if (const char* v = kke::dev::env("KKE_OPTION_LAB_CAMERA"); v && *v) m_labCamera = std::atoi(v) != 0;
-    if (const char* v = kke::dev::env("KKE_OPTION_LAB_BENCH"); v && *v && std::atoi(v) != 0) {
+    if (const char* v = kke::dev::env("KKE_OPTION_LAB_CAMERA"); v && *v) m_labCamera = kke::toInt(v) != 0;
+    if (const char* v = kke::dev::env("KKE_OPTION_LAB_BENCH"); v && *v && kke::toInt(v) != 0) {
         m_bench = true;
         m_bodies = kBenchCounts[0];
     }
@@ -342,8 +344,8 @@ void BodiesLabModule::drawHelpers() {
         const glm::vec3 first = kke::softlab::personBase(o, 0), last = kke::softlab::personBase(o, std::max(1, o.bodies) - 1);
         const float z = o.origin.z + o.wallZ, x0 = first.x - 1.0f, x1 = last.x + 1.0f, top = 2.2f;
         const glm::vec3 c(0.45f, 0.42f, 0.38f);
-        for (float y = 0.0f; y <= top + 1e-3f; y += 0.25f) draw->line(glm::vec3(x0, y, z), glm::vec3(x1, y, z), c, 0.012f);
-        for (float x = x0; x <= x1 + 1e-3f; x += 0.25f) draw->line(glm::vec3(x, 0.0f, z), glm::vec3(x, top, z), c, 0.012f);
+        for (const float y : kke::steps<float>(0.0f, top + 1e-3f, 0.25f)) draw->line(glm::vec3(x0, y, z), glm::vec3(x1, y, z), c, 0.012f);
+        for (const float x : kke::steps<float>(x0, x1 + 1e-3f, 0.25f)) draw->line(glm::vec3(x, 0.0f, z), glm::vec3(x, top, z), c, 0.012f);
     }
     for (const kke::softlab::Lab::ArrowView& a : m_lab->arrows()) {
         const glm::vec3 nock = a.tip - a.dir * a.length;

@@ -1,6 +1,7 @@
 // The AI core (kke/ai/*, docs/AI.md): steering, senses, utility
 // decisions, navmesh paths and whole-world scenarios on the farm species.
 #include "kke/Orders.h"
+#include "kke/Steps.h"
 #include "kke/ai/AiWorld.h"
 #include "kke/ai/Clips.h"
 #include "kke/ai/Learning.h"
@@ -22,7 +23,7 @@ namespace {
 float flatDist(const glm::vec3& a, const glm::vec3& b) { return std::hypot(a.x - b.x, a.z - b.z); }
 
 void run(AiWorld& w, float seconds, float dt = 1.0f / 30.0f) {
-    for (float t = 0.0f; t < seconds; t += dt) w.update(dt);
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) w.update(dt);
 }
 
 bool hasEvent(const std::vector<AiEvent>& events, AiEvent::Kind kind, AgentId who, AgentId other = 0) {
@@ -673,7 +674,7 @@ struct LuaFarm {
         });
     }
     void step(float seconds) {
-        for (float t = 0.0f; t < seconds; t += 1.0f / 30.0f) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 30.0f)) {
             world.update(1.0f / 30.0f);
             fireAiEvents(vm, world.takeEvents());
         }

@@ -14,6 +14,8 @@
 // flying out, a streak along the bullet's path (kke::ShotTrails), its head
 // a glowing dot; slow motion (the panel) shows the bullet itself.
 #include "DestructionDemoModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 #include "PlayerBody.h"
 #include "PlayerModule.h"
 
@@ -102,7 +104,24 @@ SpeedSwitch speedSwitch(const char* e) {
     if (!e) return s;
     float speed = 0.0f;
     int from = 1, to = 0;
-    const int n = std::sscanf(e, "%f@%d-%d", &speed, &from, &to);
+    // "<speed>[@<from frame>[-<to frame>]]"
+    std::string_view fields = e;
+    int n = 0;
+    if (const std::optional<float> parsedSpeed = kke::takeNumber<float>(fields)) {
+        speed = *parsedSpeed;
+        n = 1;
+        if (kke::takeChar(fields, '@')) {
+            if (const std::optional<int> parsedFrom = kke::takeNumber<int>(fields)) {
+                from = *parsedFrom;
+                n = 2;
+                if (kke::takeChar(fields, '-'))
+                    if (const std::optional<int> parsedTo = kke::takeNumber<int>(fields)) {
+                        to = *parsedTo;
+                        n = 3;
+                    }
+            }
+        }
+    }
     if (n < 1 || !(speed > 0.0f)) {
         std::printf("[destruct] KKE_DESTRUCT_SPEED='%s' not understood (want e.g. 0.05 or 0.05@240 or 0.05@240-600)\n", e);
         return s;
@@ -375,7 +394,7 @@ void DestructionDemoModule::updateBreakerBody(float dt) {
         glm::vec3 upright[2];
         for (int side = 0; side < 2; ++side) upright[side] = pivot + undo * (body->shoulder(side) - pivot);
         want = m_maxLean;
-        for (float deg = 0.0f; deg <= m_maxLean; deg += 1.0f) {
+        for (const float deg : kke::steps<float>(0.0f, m_maxLean, 1.0f)) {
             const glm::quat bend = glm::angleAxis(-glm::radians(deg), right);
             bool reach = true;
             for (int side = 0; side < 2 && reach; ++side)
@@ -1022,10 +1041,10 @@ void DestructionDemoModule::updateTools(float dt) {
         // The breaker from the side (Kees 2026-11-13, through the 132 run:
         // from behind, the body hides it): the camera looks at the chisel.
         static const char* sideEnv = std::getenv("KKE_DESTRUCT_SIDECAM");
-        if (sideEnv) m_breakerSideView = std::atoi(sideEnv) != 0;
+        if (sideEnv) m_breakerSideView = kke::toInt(sideEnv) != 0;
         // KKE_DESTRUCT_HANDCAM=1 (or the panel): close on the hands on the grips instead (task 132e).
         static const char* handEnv = std::getenv("KKE_DESTRUCT_HANDCAM");
-        if (handEnv) m_breakerHandView = std::atoi(handEnv) != 0;
+        if (handEnv) m_breakerHandView = kke::toInt(handEnv) != 0;
         if (onFoot && m_tool == kJackhammer && !m_player->firstPerson()) {
             const glm::mat4 place = breakerPlace(m_player->feet(), m_player->facing());
             const kke::BreakerFit& f = m_arsenal.breaker();

@@ -1,4 +1,5 @@
 #include "kke/ui/GraphEditor.h"
+#include "kke/Parse.h"
 #include "kke/modules/UiModule.h"
 
 #include "kke/Log.h"
@@ -324,9 +325,15 @@ protected:
             const float r = std::max(1.0f, gridStep * 0.06f);
             const float x0 = std::floor(gridMin.x / gridStep) * gridStep, y0 = std::floor(gridMin.y / gridStep) * gridStep;
             int count = 0;
-            for (float y = y0; y <= gridMax.y && count < 20000; y += gridStep)
-                for (float x = x0; x <= gridMax.x && count < 20000; x += gridStep, ++count)
+            for (int row = 0; count < 20000; ++row) {
+                const float y = y0 + float(row) * gridStep;
+                if (y > gridMax.y) break;
+                for (int col = 0; count < 20000; ++col, ++count) {
+                    const float x = x0 + float(col) * gridStep;
+                    if (x > gridMax.x) break;
                     quad({ x - r, y - r }, { x + r, y - r }, { x + r, y + r }, { x - r, y + r }, dot);
+                }
+            }
         }
         // Wires: a strip along the curve.
         for (const GraphEditor::Wire& w : editor->wires()) {
@@ -646,7 +653,7 @@ void GraphEditor::applyTransform() {
 
 int GraphEditor::nodeFromElement(Rml::Element* e) const {
     Rml::Element* n = withAttribute(e, "data-node");
-    return n ? std::atoi(attr(n, "data-node").c_str()) : 0;
+    return n ? kke::toInt(attr(n, "data-node").c_str()) : 0;
 }
 
 bool GraphEditor::pinFromElement(Rml::Element* e, PinRef& out) const {
@@ -761,7 +768,7 @@ void GraphEditor::onClick(Rml::Element* target) {
     } else if (act == "open") {
         const kke::GraphNode* n = m_graph->find(node);
         const kke::NodeDef* d = n ? def(*n) : nullptr;
-        if (d && d->category == "My blocks" && n->type != "my:start" && n->type != "my:end") enter(std::atoi(n->type.c_str() + 3));
+        if (d && d->category == "My blocks" && n->type != "my:start" && n->type != "my:end") enter(kke::toInt(n->type.c_str() + 3));
     } else if (act == "back") {
         // Out to where the block is used (blocks can be inside blocks).
         int out = 0;

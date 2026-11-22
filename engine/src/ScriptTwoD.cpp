@@ -450,6 +450,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
     // Everything by z, tilemaps and sprites together; ties keep their order (maps first).
     struct Item { float z; int kind; size_t index; };
     std::vector<Item> items;
+    items.reserve(m_maps.size());
     for (size_t i = 0; i < m_maps.size(); ++i) items.push_back({ m_maps[i].z, 0, i });
     for (size_t i = 0; i < m_sprites.size(); ++i)
         if (m_sprites[i].visible) items.push_back({ m_sprites[i].z, 1, i });

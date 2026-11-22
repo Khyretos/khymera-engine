@@ -11,6 +11,7 @@
 // road:x1:z1:x2:z2, cut:x:z (take away the road there), style:x:z:Name, overlay:none|population|direction|score,
 // lots:on|off, controls:on|off (off leaves the map alone in the window, for pictures), tool:Name, save:name, load:name, undo, redo, fit.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -85,7 +86,7 @@ void EditorModule::cityStep(const std::string& step) {
         while (std::getline(ss, part, ':')) f.push_back(part);
     }
     if (f.empty()) return;
-    auto num = [&](size_t i) { return i < f.size() ? float(std::atof(f[i].c_str())) : 0.0f; };
+    auto num = [&](size_t i) { return i < f.size() ? float(kke::toDouble(f[i].c_str())) : 0.0f; };
     const std::string& cmd = f[0];
     if (!m_cityDirty || !m_citySnap) m_citySnap = std::make_unique<City>(m_city);
     bool edited = true;

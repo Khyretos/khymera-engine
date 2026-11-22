@@ -1,4 +1,5 @@
 #include "kke/Index.h"
+#include "kke/Steps.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVM.h"
@@ -70,11 +71,11 @@ TEST(Terrain, AnIslandHasALevelPlainMountainsAndFallsToTheSeaBed) {
     b.generate(n);
     EXPECT_EQ(a.heights(), b.heights());
     // The plain: flat at 30 m round the middle (to 0.2 of 1000 m, less the wobble).
-    for (float x = -100.0f; x <= 100.0f; x += 25.0f)
-        for (float z = -100.0f; z <= 100.0f; z += 25.0f) EXPECT_NEAR(a.heightAt(x, z), 30.0f, 0.01f) << x << " " << z;
+    for (const float x : kke::steps<float>(-100.0f, 100.0f, 25.0f))
+        for (const float z : kke::steps<float>(-100.0f, 100.0f, 25.0f)) EXPECT_NEAR(a.heightAt(x, z), 30.0f, 0.01f) << x << " " << z;
     // Mountains between the plain and the coast, well over the plain.
     float highest = 0.0f;
-    for (float r = 300.0f; r <= 600.0f; r += 20.0f)
+    for (const float r : kke::steps<float>(300.0f, 600.0f, 20.0f))
         for (int k = 0; k < 32; ++k) {
             const float ang = float(k) * 0.19635f;
             highest = std::max(highest, a.heightAt(r * std::cos(ang), r * std::sin(ang)));
@@ -811,9 +812,9 @@ TEST(Terrain, WaterMarksTheGroundWetAndKeepsScatterOffIt) {
     kke::Terrain t(64.0f, 65);
     t.fill(0.0f);
     // A channel 2 m deep along x = 0, banks rising 1 m per metre on each side (one sample a metre).
-    for (float x = -32.0f; x <= 32.0f; x += 1.0f) {
+    for (const float x : kke::steps<float>(-32.0f, 32.0f, 1.0f)) {
         const float h = std::min(std::abs(x), 4.0f) - 2.0f; // -2 in the middle, 2 from 4 m out
-        for (float z = -32.0f; z <= 32.0f; z += 1.0f) t.flatten(glm::vec3(x, 0.0f, z), 0.5f, h, 1.0f);
+        for (const float z : kke::steps<float>(-32.0f, 32.0f, 1.0f)) t.flatten(glm::vec3(x, 0.0f, z), 0.5f, h, 1.0f);
     }
     ASSERT_NEAR(t.heightAt(0.0f, 0.0f), -2.0f, 1e-3f);
     ASSERT_NEAR(t.heightAt(3.0f, 0.0f), 1.0f, 1e-3f);

@@ -9,6 +9,7 @@
 // it shows what the screen shows. What a mood holds is saved to the game's
 // own copy of it (Ctrl+S); the sums are in kke/EditorLook.h (tested).
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
 
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
@@ -1258,7 +1259,7 @@ void EditorModule::lookSide() {
                     }
                 }
                 const float capY = r.Max.y - r.GetHeight() * std::clamp(fog.maxOpacity, 0.0f, 1.0f);
-                for (float x = r.Min.x; x < r.Max.x; x += 8.0f) ui::line(dl, ImVec2(x, capY), ImVec2(std::min(x + 4.0f, r.Max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
+                for (const float x : kke::stepsBelow<float>(r.Min.x, r.Max.x, 8.0f)) ui::line(dl, ImVec2(x, capY), ImVec2(std::min(x + 4.0f, r.Max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
                 if (see > 0.0f) {
                     const float sx = r.Min.x + r.GetWidth() * see / range;
                     ui::line(dl, ImVec2(sx, r.Min.y), ImVec2(sx, r.Max.y), ui::colour(ui::Colour::Info, 0.7f), 1.0f);

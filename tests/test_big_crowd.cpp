@@ -1,4 +1,5 @@
 #include "kke/BigCrowd.h"
+#include "kke/Steps.h"
 #include "kke/Index.h"
 #include "kke/TaskPool.h"
 
@@ -83,7 +84,7 @@ TEST(BigCrowd, BakesTheMannequin) {
     EXPECT_EQ(b.levels[0].count % 3, 0u);
     // Every pose stays inside the culling sphere, the feet on the ground.
     float lowest = 1e9f;
-    for (float t = 0.0f; t < walk.duration; t += 0.1f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, walk.duration, 0.1f)) {
         const glm::vec4* f = kke::crowdPaletteFrame(b, kke::CrowdAction::Walk, t);
         ASSERT_NE(f, nullptr);
         for (size_t i = 0; i < b.vertices.size(); i += 7) {

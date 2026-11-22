@@ -2,6 +2,7 @@
 // the frame: controls, beans, the minigame's rules, cameras, the HUD.
 
 #include "PartyModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -36,7 +37,7 @@ constexpr float kIntroTime = 5.0f, kCountdownTime = 3.0f, kRoundOverTime = 2.5f,
 
 float envFloat(const char* name, float fallback) {
     const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 
 } // namespace

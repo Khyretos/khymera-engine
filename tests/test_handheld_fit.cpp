@@ -1,6 +1,7 @@
 // kke::fitGun / fitBreaker (kke/HandheldFit.h): grips, muzzles and chisel
 // tips found on meshes made of boxes the shape of the real thing.
 #include "kke/HandheldFit.h"
+#include "kke/Steps.h"
 
 #include <gtest/gtest.h>
 
@@ -15,6 +16,7 @@ namespace {
 // Arsenal hands it a pack's meshes.
 void box(std::vector<glm::vec3>& out, const glm::vec3& lo, const glm::vec3& hi) {
     std::vector<glm::vec3> v;
+    v.reserve(static_cast<size_t>(8));
     for (int i = 0; i < 8; ++i) v.emplace_back(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
     const std::vector<uint32_t> idx = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3 };
     kke::edgePoints(v, idx, 0.01f, out);
@@ -163,7 +165,7 @@ TEST(HandheldFit, ARakedGripTiltsItsAxis) {
         const glm::vec3 axis = glm::normalize(glm::vec3(s * std::cos(rake), std::sin(rake), 0.0f));
         const glm::vec3 n1(-s * std::sin(rake), std::cos(rake), 0.0f); // across the grip, in the upright plane
         const glm::vec3 from(s * 0.08f, -0.02f, 0.0f);
-        for (float t = 0.0f; t <= 0.25f; t += 0.005f)
+        for ([[maybe_unused]] const float t : kke::steps<float>(0.0f, 0.25f, 0.005f))
             for (int k = 0; k < 12; ++k) {
                 const float a = float(k) * 0.5236f;
                 body.push_back(from + axis * t + (n1 * std::cos(a) + glm::vec3(0.0f, 0.0f, 1.0f) * std::sin(a)) * 0.015f);

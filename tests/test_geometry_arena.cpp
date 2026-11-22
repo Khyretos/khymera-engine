@@ -64,6 +64,7 @@ TEST(GeometryArena, EveryPartReadsBackItsOwnBytesThroughGrowths) {
             m.lods.push_back(std::make_unique<Bytes>(filled(4 * (3 + rng() % 40), rng))); // it gained a level
         }
         std::vector<Arena::Source> lods;
+        lods.reserve(m.lods.size());
         for (const auto& l : m.lods) lods.push_back({ l.get(), l->size() });
         ASSERT_TRUE(arena.place(key, { m.vertices.get(), m.vertices->size() }, { m.indices.get(), m.indices->size() }, lods));
         if (arena.capacity(true) != lastCapacity) ++growths;

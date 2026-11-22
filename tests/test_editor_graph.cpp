@@ -139,6 +139,7 @@ TEST(EditorGraph, AnUnknownNodeKeepsABoxAndThePinsItsWiresUse) {
 TEST(EditorGraph, HitTestFindsPinsBeforeNodesAndWiresLast) {
     const NodeGraph bat = playBlockRecipe("bat");
     std::vector<NodeLayout> layouts;
+    layouts.reserve(bat.nodes.size());
     for (const GraphNode& n : bat.nodes) layouts.push_back(layoutNode(bat, library(), n, width8, 16.0f));
     // On a pin.
     const PinLayout& pin = layouts[1].pins.front();

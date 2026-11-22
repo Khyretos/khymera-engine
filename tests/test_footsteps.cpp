@@ -1,4 +1,5 @@
 #include "kke/Footsteps.h"
+#include "kke/Steps.h"
 #include "kke/ImpactSynth.h"
 
 #include <gtest/gtest.h>
@@ -17,7 +18,7 @@ int walk(FootstepDetector& d, float seconds, float period, float lift, float spe
          bool grounded = true) {
     const float dt = 1.0f / 60.0f;
     const size_t before = out.size();
-    for (float t = 0.0f; t < seconds; t += dt) {
+    for (const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) {
         for (int foot = 0; foot < 2; ++foot) {
             const float phase = std::fmod(t / period + 0.5f * float(foot), 1.0f);
             const float h = 0.08f + (phase < 0.5f ? lift * std::sin(phase * 2.0f * glm::pi<float>()) : 0.0f);
@@ -101,7 +102,7 @@ TEST(Footsteps, LearnsRestHeightOfAnyRig) {
     FootstepDetector d;
     std::vector<FootstepEvent> ev;
     const float dt = 1.0f / 60.0f;
-    for (float t = 0.0f; t < 6.0f; t += dt) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 6.0f, dt)) {
         const float phase = std::fmod(t, 1.0f);
         const float h = 0.3f + (phase < 0.5f ? 0.2f * std::sin(phase * 2.0f * glm::pi<float>()) : 0.0f);
         d.update(0, glm::vec3(0.0f), h, true, 1.5f, dt, ev);

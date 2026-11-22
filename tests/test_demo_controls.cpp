@@ -446,6 +446,7 @@ TEST(DemoControls, TouchLabelsAreThePromptLabelsNotTheActionNames) {
         { dc::kSceneNext, "shadows: ray-traced" }, { dc::kReset, "start again" },
     };
     std::vector<std::string> actions;
+    actions.reserve(prompts.size());
     for (const auto& p : prompts) actions.push_back(p.first);
     const auto buttons = dc::touchButtons(r.m, actions, false, false);
     const auto labels = dc::touchLabels(buttons, prompts);

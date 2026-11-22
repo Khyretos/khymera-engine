@@ -121,6 +121,7 @@ std::vector<uint8_t> encodeAstc(const uint8_t* rgba, uint32_t width, uint32_t he
     const astcenc_swizzle swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
     std::atomic<bool> ok{ true };
     std::vector<std::thread> workers;
+    workers.reserve(static_cast<size_t>(count));
     for (unsigned t = 0; t < count; ++t)
         workers.emplace_back([&, t] {
             if (astcenc_compress_image(context, &image, &swizzle, out.data(), out.size(), t) != ASTCENC_SUCCESS) ok = false;

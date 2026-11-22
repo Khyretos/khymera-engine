@@ -1,4 +1,5 @@
 #include "kke/Garment.h"
+#include "kke/Steps.h"
 
 #include "kke/ModelAsset.h"
 #include "kke/RigidWorld.h"
@@ -270,11 +271,13 @@ GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing) {
         }
         const double rowStep = double(h) * std::sqrt(3.0) * 0.5;
         int row = 0;
-        for (double y = lo.y + 0.5 * rowStep; y < hi.y; y += rowStep, ++row)
-            for (double x = lo.x + ((row & 1) ? 0.5 * double(h) : 0.0); x < hi.x; x += double(h)) {
+        for (const double y : kke::stepsBelow<double>(lo.y + 0.5 * rowStep, hi.y, rowStep)) {
+            for (const double x : kke::stepsBelow<double>(lo.x + ((row & 1) ? 0.5 * double(h) : 0.0), hi.x, double(h))) {
                 const glm::dvec2 q(x, y);
                 if (insidePolygon(outline, q) && distanceToPolygon(outline, q) > 0.55 * double(h)) pts.push_back(q);
             }
+            ++row;
+        }
         std::vector<std::array<uint32_t, 3>> tris = delaunay(pts);
         // Inside the cut only (a curve bowing in leaves Delaunay triangles across it).
         size_t kept = 0;
@@ -499,6 +502,7 @@ PatternPanel panel(std::string name, std::vector<glm::vec2> outline, std::vector
 
 std::vector<glm::mat4> dressingPose(const ModelData& model) {
     std::vector<glm::mat4> local;
+    local.reserve(model.bones.size());
     for (const ModelBone& b : model.bones) local.push_back(b.localRest);
     auto worlds = [&] {
         std::vector<glm::mat4> w(local.size());

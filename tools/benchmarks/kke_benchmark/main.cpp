@@ -28,6 +28,7 @@
 //       Results go to --out, default RUN_DIR's parent folder.
 
 #include "kke/BenchmarkReport.h"
+#include "kke/Parse.h"
 #include "kke/CpuCheck.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/Bytes.h"
@@ -337,10 +338,13 @@ LogLine parseLine(const std::string& raw) {
 }
 
 double secondsOfDay(const std::string& time) {
-    int h = 0, m = 0;
-    double sec = 0.0;
-    if (time.size() < 23 || std::sscanf(time.c_str() + 11, "%d:%d:%lf", &h, &m, &sec) != 3) return -1.0;
-    return h * 3600.0 + m * 60.0 + sec;
+    if (time.size() < 23) return -1.0;
+    std::string_view fields = std::string_view(time).substr(11); // "hh:mm:ss.sss"
+    const std::optional<int> h = kke::takeNumber<int>(fields);
+    const std::optional<int> m = kke::takeChar(fields, ':') ? kke::takeNumber<int>(fields) : std::nullopt;
+    const std::optional<double> sec = kke::takeChar(fields, ':') ? kke::takeNumber<double>(fields) : std::nullopt;
+    if (!h || !m || !sec) return -1.0;
+    return *h * 3600.0 + *m * 60.0 + *sec;
 }
 
 std::vector<LogLine> readLog(const fs::path& file) {
@@ -600,7 +604,7 @@ int run(int argc, char** argv) {
         else if (a == "--list") list = true;
         else if (a == "--no-wait") wait = false;
         else if (a == "--no-open") openFolder = false;
-        else if (a == "--seconds") secondsOverride = std::atof(next().c_str());
+        else if (a == "--seconds") secondsOverride = kke::toDouble(next().c_str());
         else if (a == "--out") outArg = next();
         else if (a == "--suite") suiteArg = next();
         else if (a == "--collect") collectArg = next();

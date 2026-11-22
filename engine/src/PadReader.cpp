@@ -1,4 +1,5 @@
 #include "PadReader.h"
+#include "kke/Parse.h"
 
 #include "kke/Log.h"
 
@@ -196,7 +197,7 @@ void PadReader::readAll() {
 
 void PadReader::loop() {
     double hz = 500.0;
-    if (const char* v = SDL_getenv("KKE_PAD_HZ"); v && *v) hz = std::clamp(std::atof(v), 30.0, 4000.0);
+    if (const char* v = SDL_getenv("KKE_PAD_HZ"); v && *v) hz = std::clamp(kke::toDouble(v), 30.0, 4000.0);
     const auto period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / hz));
     auto next = std::chrono::steady_clock::now();
     std::vector<Command> commands;

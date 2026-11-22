@@ -7,6 +7,7 @@
 // (kke/LiveWatch.h) are listed. The layout and sums are in
 // kke/EditorMachine.h (tested); this file draws.
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -110,7 +111,7 @@ void dashed(ImDrawList* dl, glm::vec2 a, glm::vec2 b, uint32_t col, float thick,
     const float len = glm::length(b - a);
     if (len < 1e-3f) return;
     const glm::vec2 d = (b - a) / len;
-    for (float t = 0.0f; t < len; t += dash * 2.0f) ui::line(dl, iv(a + d * t), iv(a + d * std::min(t + dash, len)), col, thick);
+    for (const float t : kke::stepsBelow<float>(0.0f, len, dash * 2.0f)) ui::line(dl, iv(a + d * t), iv(a + d * std::min(t + dash, len)), col, thick);
 }
 
 } // namespace
@@ -388,8 +389,8 @@ void EditorModule::machineCanvas(float) {
         const float step = fs * 2.0f * z;
         if (step > 6.0f) {
             const glm::vec2 first = cv.toScreen(glm::floor(cv.toCanvas(origin, origin) / (fs * 2.0f)) * (fs * 2.0f), origin);
-            for (float x = first.x; x < origin.x + size.x; x += step)
-                for (float y = first.y; y < origin.y + size.y; y += step) dl->AddRectFilled(ImVec2(x, y), ImVec2(x + 1.5f, y + 1.5f), ui::colour(ui::Colour::Slate, 0.35f));
+            for (const float x : kke::stepsBelow<float>(first.x, origin.x + size.x, step))
+                for (const float y : kke::stepsBelow<float>(first.y, origin.y + size.y, step)) dl->AddRectFilled(ImVec2(x, y), ImVec2(x + 1.5f, y + 1.5f), ui::colour(ui::Colour::Slate, 0.35f));
         }
     }
     auto S = [&](glm::vec2 p) { return cv.toScreen(p, origin); };

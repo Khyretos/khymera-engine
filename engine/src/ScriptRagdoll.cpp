@@ -211,6 +211,7 @@ RagdollDesc ScriptRagdoll::descOf(Body& b) {
 
 std::vector<uint32_t> ScriptRagdoll::instances() const {
     std::vector<uint32_t> out;
+    out.reserve(m_bodies.size());
     for (const auto& [id, b] : m_bodies) out.push_back(id);
     return out;
 }

@@ -1,4 +1,5 @@
 #include "kke/BodyMeasure.h"
+#include "kke/Steps.h"
 #include "kke/Human.h"
 #include "kke/HumanBodyTypes.h"
 #include "kke/HumanPack.h"
@@ -31,7 +32,7 @@ struct FakeBody {
 FakeBody makeBody(float hipScale = 1.0f) {
     FakeBody b;
     b.hipScale = hipScale;
-    for (float y = 0.0f; y <= 1.70f; y += 0.004f) {
+    for (const float y : kke::steps<float>(0.001f, 1.70f, 0.004f)) {
         const float hipBump = 0.07f * hipScale * std::exp(-std::pow((y - 0.88f) / 0.08f, 2.0f));
         const float bustBump = 0.04f * std::exp(-std::pow((y - 1.25f) / 0.08f, 2.0f));
         const float a = 0.12f + hipBump + bustBump, d = 0.6f * a;

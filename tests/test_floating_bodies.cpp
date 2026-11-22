@@ -1,4 +1,5 @@
 #include "kke/FloatingBodies.h"
+#include "kke/Steps.h"
 #include "kke/Ocean.h"
 #include "kke/OceanRenderer.h"
 
@@ -18,9 +19,9 @@ kke::OceanWaves calm() {
     return o;
 }
 float simulate(kke::FloatingBodies& fb, const kke::OceanWaves& o, float seconds) {
-    float t = 0.0f;
-    for (; t < seconds; t += 1.0f / 60.0f) fb.step(1.0f / 60.0f, o, t);
-    return t;
+    const int frames = static_cast<int>(std::ceil(seconds * 60.0f));
+    for (int i = 0; i < frames; ++i) fb.step(1.0f / 60.0f, o, static_cast<float>(i) / 60.0f);
+    return static_cast<float>(frames) / 60.0f;
 }
 } // namespace
 
@@ -31,7 +32,7 @@ TEST(Ocean, CalmWaterIsFlatAndWavesStayBounded) {
     w.setWind(8.0f, 0.4f);
     float maxAmp = 0.0f;
     for (const auto& wave : w.waves()) maxAmp += wave.amplitude;
-    for (float x = -20; x < 20; x += 1.3f) {
+    for (const float x : kke::stepsBelow<float>(-20, 20, 1.3f)) {
         float h = w.height({ x, x * 0.3f }, 2.0f);
         EXPECT_LE(std::fabs(h), maxAmp + 1e-3f);
         EXPECT_GT(w.normal({ x, 0.0f }, 2.0f).y, 0.3f);
@@ -78,7 +79,7 @@ TEST(FloatingBodies, WavesMoveFloatingThings) {
     kke::FloatingBodies fb;
     size_t crate = fb.add(glm::vec3(0.4f), 500.0f, { 0, 0.2f, 0 });
     float minY = 1e9f, maxY = -1e9f;
-    for (float t = 0.0f; t < 12.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
         fb.step(1.0f / 60.0f, w, t);
         if (t > 4.0f) { minY = std::min(minY, fb.bodies()[crate].position.y); maxY = std::max(maxY, fb.bodies()[crate].position.y); }
     }
@@ -109,7 +110,7 @@ TEST(FloatingBodies, BallastedBoatRidesSwellWithoutCapsizing) {
     fb.bodies()[boat].linearDrag = 0.8f;
     fb.bodies()[boat].centerOfMassOffset = glm::vec3(0.0f, -0.3f, 0.0f);
     float minUp = 1.0f, maxY = -1e9f;
-    for (float t = 0.0f; t < 20.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 20.0f, 1.0f / 60.0f)) {
         fb.step(1.0f / 60.0f, w, t);
         minUp = std::min(minUp, (glm::mat3_cast(fb.bodies()[boat].orientation) * glm::vec3(0, 1, 0)).y);
         maxY = std::max(maxY, fb.bodies()[boat].position.y);
@@ -223,9 +224,9 @@ TEST(OceanMask, AHullsOwnShapeLeavesNoHoleInTheSea) {
     EXPECT_FALSE(kke::OceanRenderer::masked(m, world({ 0.5f, 0.5f, 2.8f })));    // beside the bow's point
     // Everywhere: never left out outside the hull (no hole), and nearly all of its inside is.
     int inside = 0, covered = 0;
-    for (float z = -3.5f; z <= 3.5f; z += 0.07f)
-        for (float y = -1.3f; y <= 1.3f; y += 0.05f)
-            for (float x = -1.8f; x <= 1.8f; x += 0.06f) {
+    for (const float z : kke::steps<float>(-3.5f, 3.5f, 0.07f))
+        for (const float y : kke::steps<float>(-1.3f, 1.3f, 0.05f))
+            for (const float x : kke::steps<float>(-1.8f, 1.8f, 0.06f)) {
                 const glm::vec3 p(x, y, z);
                 const bool masked = kke::OceanRenderer::masked(m, world(p));
                 if (masked) {

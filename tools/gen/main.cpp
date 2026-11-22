@@ -16,6 +16,7 @@
 // Exit code 0 when it worked, 1 when the generator failed or a check found a difference,
 // 2 for a mistake on the command line (the message says which and what is allowed).
 #include "CityGen.h"
+#include "kke/Parse.h"
 
 #include "kke/DepGraph.h"
 #include "kke/DungeonRules.h"
@@ -145,13 +146,13 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         if (a == "out") out = hasValue ? v : value(i, "--out");
         else if (a == "scene") scene = hasValue ? v : value(i, "--scene");
         else if (a == "stage") stage = hasValue ? v : value(i, "--stage");
-        else if (a == "repeat") repeat = std::max(1, std::atoi((hasValue ? v : value(i, "--repeat")).c_str()));
+        else if (a == "repeat") repeat = std::max(1, kke::toInt((hasValue ? v : value(i, "--repeat")).c_str()));
         else if (a == "json") json = true;
         else if (a == "check") check = true;
         else if (a == "no-map") map = false;
         else if (a == "dep") depFull = true;
         else if (a == "dot") dot = hasValue ? v : value(i, "--dot");
-        else if (a == "seeds") seeds = std::max(1, std::atoi((hasValue ? v : value(i, "--seeds")).c_str()));
+        else if (a == "seeds") seeds = std::max(1, kke::toInt((hasValue ? v : value(i, "--seeds")).c_str()));
         else {
             const gen::Param* p = g.param(a);
             if (!p && a.rfind("no-", 0) == 0 && g.param(a.substr(3)) && g.param(a.substr(3))->type == gen::ParamType::Bool) {
@@ -175,7 +176,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
     options.stopAfter = stage;
     if (seeds > 0) {
         // Task 210: every seed of a range through every layer; a line each, then the count.
-        const long first = given.count("seed") ? std::atol(given["seed"].c_str()) : 1;
+        const long first = given.count("seed") ? kke::toInt64(given["seed"].c_str()) : 1;
         int ok = 0, failed = 0;
         for (long s = first; s < first + seeds; ++s) {
             std::map<std::string, std::string> one = given;

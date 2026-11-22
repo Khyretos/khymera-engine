@@ -8,6 +8,7 @@
 // event a few times a second. Dents go to everyone as they happen.
 
 #include "RacingModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -53,7 +54,7 @@ void RacingModule::setupNet() {
         }
     };
     if (const char* who = kke::dev::env("KKE_NET_NAME")) m_netName = who;
-    if (const char* wait = kke::dev::env("KKE_RACE_WAIT")) m_netWait = std::max(0, std::atoi(wait));
+    if (const char* wait = kke::dev::env("KKE_RACE_WAIT")) m_netWait = std::max(0, kke::toInt(wait));
     if (!m_lobby) {
         syncNetPlayers();
         return;
@@ -156,7 +157,14 @@ std::vector<RacingModule::Entry> RacingModule::onlineRoster() const {
         // Their car, as they picked it ("look:...|type/kit/paint").
         int type = 0, kit = 0, paint = 0;
         const std::string car = kke::Lobby::characterExtra(p.character).empty() ? p.character : kke::Lobby::characterExtra(p.character);
-        if (std::sscanf(car.c_str(), "%d/%d/%d", &type, &kit, &paint) == 3) {
+        std::string_view carFields = car;
+        const std::optional<int> carType = kke::takeNumber<int>(carFields);
+        const std::optional<int> carKit = kke::takeChar(carFields, '/') ? kke::takeNumber<int>(carFields) : std::nullopt;
+        const std::optional<int> carPaint = kke::takeChar(carFields, '/') ? kke::takeNumber<int>(carFields) : std::nullopt;
+        if (carType && carKit && carPaint) {
+            type = *carType;
+            kit = *carKit;
+            paint = *carPaint;
             e.type = std::clamp(type, 0, static_cast<int>(carTypes().size()) - 1);
             e.kit = std::clamp(kit, 0, kKits - 1);
             e.paint = std::clamp(paint, 0, static_cast<int>(paints().size()) - 1);

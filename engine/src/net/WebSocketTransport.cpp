@@ -2,6 +2,7 @@
 // the browser's WebSocket in a web build (connects only).
 
 #include "kke/net/WebSocketTransport.h"
+#include "kke/Parse.h"
 
 #include "kke/Platform.h"
 
@@ -488,10 +489,10 @@ PeerId WebSocketTransport::connect(const std::string& address, uint16_t port, st
         if (!host.empty() && host.front() == '[') { // [IPv6]:port
             const size_t close = host.find(']');
             if (close != std::string::npos && close + 1 < host.size() && host[close + 1] == ':')
-                port = static_cast<uint16_t>(std::atoi(host.c_str() + close + 2));
+                port = static_cast<uint16_t>(kke::toInt(host.c_str() + close + 2));
             host = host.substr(1, close == std::string::npos ? std::string::npos : close - 1);
         } else if (const size_t colon = host.rfind(':'); colon != std::string::npos) {
-            port = static_cast<uint16_t>(std::atoi(host.c_str() + colon + 1));
+            port = static_cast<uint16_t>(kke::toInt(host.c_str() + colon + 1));
             host = host.substr(0, colon);
         } else {
             port = 80;

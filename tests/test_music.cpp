@@ -1,5 +1,6 @@
 // Adaptive music (kke/MusicDirector.h, AudioMixer::playScheduled, ENG-F39).
 #include "kke/Index.h"
+#include "kke/Steps.h"
 #include "kke/MusicDirector.h"
 
 #include <gtest/gtest.h>
@@ -348,7 +349,7 @@ struct Rig {
         EXPECT_TRUE(director.defineSegment(combat()));
     }
     void run(double seconds, double step = 0.05) {
-        for (double t = 0.0; t < seconds - 1e-9; t += step) {
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0.0, seconds - 1e-9, step)) {
             backend.advance(step);
             director.update(static_cast<float>(step));
         }

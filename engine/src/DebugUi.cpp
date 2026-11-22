@@ -1,4 +1,5 @@
 #include "kke/DebugUi.h"
+#include "kke/Parse.h"
 #include <SDL3/SDL.h>
 #include <volk.h>
 #include "kke/DevTools.h"
@@ -86,7 +87,7 @@ void setupContext(Window& window, bool targetEncoded) {
 
 DebugUi::DebugUi(Window& window, Gl gl) {
     m_linear = false;
-    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(std::atoi(v)));
+    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(kke::toInt(v)));
     if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
     setupContext(window, true); // the window's back buffer: colours as they are
     ImGui_ImplSDL3_InitForOpenGL(window.handle(), SDL_GL_GetCurrentContext());
@@ -115,7 +116,7 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     VK_CHECK(vkCreateDescriptorPool(device.device(), &poolInfo, nullptr, &m_descriptorPool));
 
     m_linear = !targetEncoded;
-    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(std::atoi(v)));
+    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(kke::toInt(v)));
     if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
     setupContext(window, targetEncoded);
 

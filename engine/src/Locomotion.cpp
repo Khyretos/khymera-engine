@@ -1,4 +1,5 @@
 #include "kke/Locomotion.h"
+#include "kke/Steps.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -152,7 +153,7 @@ Locomotion::Obstacle Locomotion::probe(const glm::vec3& direction, const Sensor&
     // 3. Depth: walk across the top until it drops away.
     o.depth = 1e9f;
     const float stepLen = 0.1f;
-    for (float d = stepLen; d <= s.vaultMaxDepth + 0.5f; d += stepLen) {
+    for (const float d : kke::steps<float>(stepLen, s.vaultMaxDepth + 0.5f, stepLen)) {
         glm::vec3 p = face.point + in * (0.08f + d);
         RigidWorld::RayHit h = m_world.raycast(glm::vec3(p.x, topY + 0.3f, p.z), glm::vec3(0, -1, 0), 0.45f);
         if (!h.hit) { o.depth = d; break; }
@@ -920,7 +921,7 @@ bool Locomotion::findLeap(const glm::vec3& side, glm::vec3& outFeet, glm::vec3& 
     // the nearest edge within reach.
     const float step = 0.15f;
     bool gap = false;
-    for (float d = step; d <= s.leapReach + 1e-3f; d += step) {
+    for (const float d : kke::steps<float>(step, s.leapReach + 1e-3f, step)) {
         glm::vec3 f, e, nn;
         const glm::vec3 feet = m_hangFeet + side * d;
         if (!gap) {
@@ -987,7 +988,7 @@ bool Locomotion::tryWallClimb(const Input& in) {
     if (h <= s.sprintSensor.maxHeight || h > s.wallClimbMaxHeight) return false;
     // One wall all the way up (feet on it the whole climb): no gap
     // between a low wall and a beam above it.
-    for (float y = 1.7f; y < h - 0.3f; y += 0.5f) {
+    for (const float y : kke::stepsBelow<float>(1.7f, h - 0.3f, 0.5f)) {
         RigidWorld::RayHit up = m_world.raycast(glm::vec3(feet.x, feet.y + y, feet.z), look, s.radius + s.wallClimbReach + 0.3f);
         if (!up.hit || std::abs(up.distance - wall.distance) > 0.3f) return false;
     }
@@ -1027,7 +1028,7 @@ bool Locomotion::tryHangVault() {
     const float topY = edge.y;
     // Across the top until it drops away (a thin wall, not a platform).
     float depth = -1.0f;
-    for (float d = 0.1f; d <= s.vaultMaxDepth + 0.1f; d += 0.1f) {
+    for (const float d : kke::steps<float>(0.1f, s.vaultMaxDepth + 0.1f, 0.1f)) {
         const glm::vec3 p = edge + in * (0.05f + d);
         if (!m_world.raycast(glm::vec3(p.x, topY + 0.3f, p.z), glm::vec3(0, -1, 0), 0.45f).hit) {
             depth = d;

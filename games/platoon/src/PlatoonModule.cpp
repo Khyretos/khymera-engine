@@ -1,4 +1,6 @@
 #include "PlatoonModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -227,13 +229,14 @@ void PlatoonModule::init(kke::Application& app) {
     m_hud->build("PLATOON");
     m_hud->onButton = [this](int b) { pressButton(b); };
     std::vector<command_kit::CommandHud::WheelItem> wheel;
+    wheel.reserve(static_cast<size_t>(std::size(kWheelLabels)));
     for (size_t i = 0; i < std::size(kWheelLabels); ++i) wheel.push_back({ kWheelIcons[i], kWheelLabels[i] });
     m_hud->setWheel(std::move(wheel));
     m_cmd.wheel().setItems(static_cast<int>(std::size(kWheelLabels)));
     m_cmd.overUi = [this](const glm::vec2& p) { return m_hud->overButtons(p); };
 
     m_demo = envOn("KKE_PLATOON_DEMO");
-    if (const char* q = std::getenv("KKE_PLATOON_QUIT")) m_quitAfter = float(std::atof(q));
+    if (const char* q = std::getenv("KKE_PLATOON_QUIT")) m_quitAfter = float(kke::toDouble(q));
     if (m_demo && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
     if (const char* shot = kke::dev::env("KKE_PLATOON_SHOT"); shot && *shot) m_shot = shot;
     m_scenery->logUsed(name());
@@ -279,7 +282,7 @@ void PlatoonModule::buildField() {
     s.block({ 0, 1.5f, -24 }, { 10, 1.5f, 0.25f }, concrete);
     for (float x : { -16.0f, 16.0f }) {
         s.block({ x, 1.5f, 2.5f }, { 0.25f, 1.5f, 27.5f }, concrete);
-        for (float z = -24.0f; z <= 30.0f; z += 1.5f) m_ai.addObstacle({ { x, 0, z }, 0.8f });
+        for (const float z : kke::steps<float>(-24.0f, 30.0f, 1.5f)) m_ai.addObstacle({ { x, 0, z }, 0.8f });
     }
 }
 

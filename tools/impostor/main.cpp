@@ -14,6 +14,7 @@
 // Models with bones are skipped (an impostor cannot move). Exit code 0 = all baked.
 
 #include "kke/Impostor.h"
+#include "kke/Parse.h"
 #include "kke/ModelAsset.h"
 
 #include <algorithm>
@@ -51,8 +52,8 @@ int main(int argc, char** argv) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
         if (a == "--out") out = value();
-        else if (a == "--frames") options.frames = std::atoi(value().c_str());
-        else if (a == "--size") options.frameSize = std::atoi(value().c_str());
+        else if (a == "--frames") options.frames = kke::toInt(value().c_str());
+        else if (a == "--size") options.frameSize = kke::toInt(value().c_str());
         else if (a == "--textures") textureDirs.push_back(value());
         else if (!a.empty() && a[0] == '-') return usage(); // -h, --help, or an option it doesn't know
         else {

@@ -1,4 +1,5 @@
 #include "CrowdWorld.h"
+#include "kke/Steps.h"
 
 #include "kke/Random.h"
 
@@ -226,14 +227,14 @@ WorldLayout layoutWorld(const WorldInput& in) {
             u += w + rng.range(1.0f, 4.0f);
         }
         // The pavement: lamps along the kerb, benches looking at the square, bins.
-        for (float a = -E; a <= E; a += 24.0f) {
+        for (const float a : kke::steps<float>(-E, E, 24.0f)) {
             if (const WorldModel* m = pick(in.lamps, rng)) out.pieces.push_back({ m->id, at(roadOut + 1.0f, a), facing(-n), 1.0f });
             if (const WorldModel* m = pick(in.benches, rng)) out.pieces.push_back({ m->id, at(roadOut + 4.5f, a + 12.0f), facing(-n), 1.0f });
             if (static_cast<int>(std::lround(a / 24.0f)) % 2 == 0)
                 if (const WorldModel* m = pick(in.bins, rng)) out.pieces.push_back({ m->id, at(roadOut + 1.2f, a + 5.0f), facing(-n), 1.0f });
         }
         // Parked along the outer lane, nose along the road.
-        for (float a = -E; a <= E; a += 8.0f) {
+        for (const float a : kke::steps<float>(-E, E, 8.0f)) {
             if (!rng.chance(0.55f)) continue;
             const WorldModel* m = pick(in.vehicles, rng);
             if (!m) break;
@@ -281,8 +282,8 @@ WorldLayout layoutWorld(const WorldInput& in) {
         place(bySize.front(), glm::vec2(0.0f));
         constexpr float kSpacing = 70.0f;
         const float lim = E - 15.0f;
-        for (float z = -lim; z <= lim; z += kSpacing)
-            for (float x = -lim; x <= lim; x += kSpacing) {
+        for (const float z : kke::steps<float>(-lim, lim, kSpacing))
+            for (const float x : kke::steps<float>(-lim, lim, kSpacing)) {
                 glm::vec2 p(x + rng.range(-12.0f, 12.0f), z + rng.range(-12.0f, 12.0f));
                 if (glm::length(p) < 35.0f || std::max(std::fabs(p.x), std::fabs(p.y)) > lim || !rng.chance(0.55f)) continue;
                 place(*pick(in.landmarks, rng), p);

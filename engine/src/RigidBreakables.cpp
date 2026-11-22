@@ -549,6 +549,7 @@ void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
         float impulse, was;
     };
     std::vector<Hit> hits;
+    hits.reserve(landed.size());
     for (const Landing& l : landed) hits.push_back({ o.bodies[l.index].body, l.impulse, l.was });
     for (const auto& [body, impulse, was] : hits) {
         int index = -1;
@@ -806,6 +807,7 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
         const glm::quat rot = m_world.rotation(p.body);
         const glm::mat4 toWorld = m_world.transform(p.body);
         std::vector<glm::vec3> vel;
+        vel.reserve(p.chunks.size());
         for (uint32_t c : p.chunks) vel.push_back(m_world.pointVelocity(p.body, glm::vec3(toWorld * glm::vec4(o.fracture.chunks[c].centre, 1.0f))));
         const glm::vec3 spin = m_world.angularVelocity(p.body);
         m_owner.erase(p.body);

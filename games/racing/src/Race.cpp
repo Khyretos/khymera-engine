@@ -2,6 +2,8 @@
 // grid, laps and the order everyone is in, the lights and the finish.
 
 #include "RacingModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -124,7 +126,7 @@ int RacingModule::lapsOf(Event e) const { return e == Event::Drag || e == Event:
 
 int RacingModule::chosenCars() const {
     const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("cars") : nullptr;
-    int cars = o && o->value >= 0 && o->value < static_cast<int>(o->choices.size()) ? std::atoi(o->choices[static_cast<size_t>(o->value)].c_str())
+    int cars = o && o->value >= 0 && o->value < static_cast<int>(o->choices.size()) ? kke::toInt(o->choices[static_cast<size_t>(o->value)].c_str())
                                                                                    : m_defaultCars;
     const Event ev = m_tracks[static_cast<size_t>(chosenTrack())].event;
     if (ev == Event::Drag) cars = std::min(cars, 8);   // eight lanes
@@ -136,7 +138,7 @@ int RacingModule::chosenCars() const {
 int RacingModule::chosenLaps() const {
     if (m_forceLaps > 0) return m_forceLaps;
     const kke::Lobby::Option* o = m_lobby ? m_lobby->lobby().option("laps") : nullptr;
-    if (o && o->value >= 0 && o->value < static_cast<int>(o->choices.size())) return std::max(1, std::atoi(o->choices[static_cast<size_t>(o->value)].c_str()));
+    if (o && o->value >= 0 && o->value < static_cast<int>(o->choices.size())) return std::max(1, kke::toInt(o->choices[static_cast<size_t>(o->value)].c_str()));
     return m_tracks[static_cast<size_t>(chosenTrack())].laps;
 }
 
@@ -375,30 +377,30 @@ void RacingModule::buildScenery() {
         return;
     }
     if (d.event == Event::Drag) {
-        for (float s = 0.0f; s < t.finishS() + 200.0f; s += 60.0f)
+        for (const float s : kke::stepsBelow<float>(0.0f, t.finishS() + 200.0f, 60.0f))
             for (float side : { -1.0f, 1.0f })
                 if (spot(s, side, 6.0f, pos, face)) placeProp("SM_Prop_Pole_Large_Lights_01", pos, face);
         if (spot(t.startS(), -1.0f, 3.0f, pos, face)) placeProp("SM_Prop_Sign_Start_01", pos, face);
         if (spot(t.finishS(), -1.0f, 3.0f, pos, face)) placeProp("SM_Prop_Sign_Finish_01", pos, face);
-        for (float s = t.finishS() + 140.0f; s < t.length(); s += 12.0f)
+        for (const float s : kke::stepsBelow<float>(t.finishS() + 140.0f, t.length(), 12.0f))
             for (float side : { -1.0f, 1.0f })
                 if (spot(s, side, 1.5f, pos, face)) placeProp("SM_Prop_Barrier_Tyre_StackA_01", pos, face);
         return;
     }
     if (d.event == Event::Oval) {
-        for (float s = 0.0f; s < t.length(); s += 70.0f)
+        for (const float s : kke::stepsBelow<float>(0.0f, t.length(), 70.0f))
             if (spot(s, -1.0f, 7.0f, pos, face)) placeProp("SM_Prop_Pole_Large_Lights_01", pos, face);
         if (spot(6.0f, -1.0f, 4.0f, pos, face)) placeProp("SM_Prop_Sign_Finish_01", pos, face);
         if (t.hasPits()) {
             // The garage behind the pit lane, tyres and tools by the boxes.
             const float mid = (t.pitStart() + t.pitEnd()) * 0.5f;
             if (spot(mid, 1.0f, 16.0f, pos, face)) placeProp("SM_Bld_RepairShop_Large_01", pos, face);
-            for (float s = t.pitStart() + 16.0f; s < t.pitEnd() - 8.0f; s += 24.0f) {
+            for (const float s : kke::stepsBelow<float>(t.pitStart() + 16.0f, t.pitEnd() - 8.0f, 24.0f)) {
                 if (spot(s, 1.0f, 3.0f, pos, face)) placeProp("SM_Prop_TyreStack_01", pos, face);
                 if (spot(s + 6.0f, 1.0f, 3.0f, pos, face)) placeProp("SM_Prop_ToolCabinet_01_Preset", pos, face);
             }
         }
-        for (float s = 40.0f; s < t.length(); s += 150.0f)
+        for (const float s : kke::stepsBelow<float>(40.0f, t.length(), 150.0f))
             if (spot(s, 1.0f, 2.5f, pos, face)) placeProp("SM_Prop_Barrier_Tyre_StackB_01", pos, face);
         return;
     }
@@ -406,16 +408,17 @@ void RacingModule::buildScenery() {
     // warehouses and light towers.
     const char* stacks[] = { "SM_Prop_Container_Stack_01", "SM_Prop_Container_Stack_04", "SM_Prop_Container_Large_Stack_02", "SM_Prop_Container_Stack_07" };
     int k = 0;
-    for (float s = 0.0f; s < t.length(); s += 38.0f, ++k) {
+    for (const float s : kke::stepsBelow<float>(0.0f, t.length(), 38.0f)) {
         const float side = k % 2 ? 1.0f : -1.0f;
         if (spot(s, side, 9.0f, pos, face)) placeProp(stacks[k % 4], pos, face);
+        ++k;
     }
-    for (float s = 20.0f; s < t.length(); s += 90.0f)
+    for (const float s : kke::stepsBelow<float>(20.0f, t.length(), 90.0f))
         if (spot(s, -1.0f, 5.0f, pos, face)) placeProp("SM_Prop_Pole_Large_Lights_02", pos, face);
-    for (float s = 60.0f; s < t.length(); s += 260.0f)
+    for (const float s : kke::stepsBelow<float>(60.0f, t.length(), 260.0f))
         if (spot(s, 1.0f, 30.0f, pos, face)) placeProp("SM_Bld_Crane_01", pos, face);
     if (spot(t.length() * 0.5f, -1.0f, 34.0f, pos, face)) placeProp("SM_Bld_Warehouse_01", pos, face);
-    for (float s = 10.0f; s < t.length(); s += 55.0f)
+    for (const float s : kke::stepsBelow<float>(10.0f, t.length(), 55.0f))
         if (spot(s, 1.0f, 1.2f, pos, face)) placeProp("SM_Prop_Barrier_Tyre_StackA_02", pos, face);
 }
 
@@ -488,7 +491,8 @@ void RacingModule::buildStageScenery() {
     const char* rocks[] = { "SM_Rock_01", "SM_Rock_02", "SM_Rock_03", "SM_Rock_Small_01" };
     const float every = 26.0f - 20.0f * d.trees; // m along the road between trees, each side
     int placed = 0;
-    for (float s = 0.0f; s < t.length() && d.trees > 0.0f; s += every) {
+    for (const float s : kke::stepsBelow<float>(0.0f, t.length(), every)) {
+        if (d.trees <= 0.0f) break;
         const Track::Sample f = t.at(s);
         const glm::vec3 leftFlat(f.forward.z, 0.0f, -f.forward.x);
         for (float side : { -1.0f, 1.0f }) {

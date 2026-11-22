@@ -1,4 +1,5 @@
 #include "kke/Blueprint.h"
+#include "kke/Parse.h"
 #include "CrowdDemoModule.h"
 #include "TownStream.h"
 #include "TownWalk.h"
@@ -491,16 +492,16 @@ void CrowdDemoModule::clearScene() {
 void CrowdDemoModule::buildTown() {
     m_build.reset(); // a town still building: dropped (its worker finishes first)
     TownOptions o;
-    if (const char* v = std::getenv("KKE_TOWN_FLATS"); v && *v) o.furnishFlats = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_FLATS"); v && *v) o.furnishFlats = kke::toInt(v) != 0;
     // Task 156b (TownGrammar.h): KKE_TOWN_VARIED=0 the old ring of alike shops, KKE_TOWN_SUBURB=0 no
     // suburb, KKE_TOWN_SEED=<n> another town (the same n, the same town).
-    if (const char* v = std::getenv("KKE_TOWN_VARIED"); v && *v) o.varied = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_SUBURB"); v && *v) o.suburb = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_VARIED"); v && *v) o.varied = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_SUBURB"); v && *v) o.suburb = kke::toInt(v) != 0;
     // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
-    if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(std::atof(v));
-    if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(kke::toDouble(v));
+    if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
     // Task 158-9b (TownBlueprint.h): hand edits to the houses' inside walls, laid over the plans of this
     // seed every time the town is made: data/blueprints/city-<seed>.json (KKE_TOWN_EDITS=<file> another).
@@ -526,10 +527,10 @@ void CrowdDemoModule::buildTown() {
     }
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.
-    if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_dresser.officeFlip = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_dresser.districtKits = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_GLASS"); v && *v) m_glassOn = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_OFFICE_WALLS"); v && *v) m_dresser.officeWalls = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_OFFICE_FLIP"); v && *v) m_dresser.officeFlip = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_DISTRICT_KITS"); v && *v) m_dresser.districtKits = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_GLASS"); v && *v) m_glassOn = kke::toInt(v) != 0;
     // Task 156e (TownRules.h): KKE_TOWN_RULES=<file> each kind of generation's rules from a file
     // (demos/crowd_demo/rules/town_rules.json holds the defaults); a bad file keeps the defaults.
     if (const char* v = std::getenv("KKE_TOWN_RULES"); v && *v) {
@@ -565,10 +566,10 @@ void CrowdDemoModule::buildTown() {
     }
     // KKE_TOWN_STREAM=0: all at once. Off by default for benchmarks and recorded runs (their frames count from a whole town).
     const bool recorded = std::getenv("KKE_SHOTS") || std::getenv("KKE_FIXED_DT") || !m_bench.empty();
-    if (const char* v = std::getenv("KKE_TOWN_STREAM"); v && *v) m_streamTown = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_STREAM"); v && *v) m_streamTown = kke::toInt(v) != 0;
     else m_streamTown = !recorded;
     if (const char* v = std::getenv("KKE_TOWN_BUDGET_MS"); v && *v) {
-        m_townBudgetMs = std::clamp(std::atof(v), 0.5, 100.0);
+        m_townBudgetMs = std::clamp(kke::toDouble(v), 0.5, 100.0);
         m_townBudgetFixed = true;
     }
     m_build = std::make_unique<TownBuild>();
@@ -1263,16 +1264,16 @@ void CrowdDemoModule::init(kke::Application& app) {
     m_pool = std::make_unique<kke::TaskPool>(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
     findAssets();
     bakeBodies();
-    if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_WALLS"); v && *v) m_wallsOff = std::atoi(v) == 0;
+    if (const char* v = std::getenv("KKE_WILD"); v && *v) m_wildOn = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_WALLS"); v && *v) m_wallsOff = kke::toInt(v) == 0;
     // KKE_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KKE_TOWN_LIGHT_BRIGHT=<x>.
     if (const char* v = std::getenv("KKE_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
-    if (const char* v = std::getenv("KKE_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 10.0f);
+    if (const char* v = std::getenv("KKE_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 10.0f);
     // KKE_TOWN_LAMP_GLOW=<x>: the street lamps' lenses (0 = unlit glass).
-    if (const char* v = std::getenv("KKE_TOWN_LAMP_GLOW"); v && *v) m_lampGlow = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 10.0f);
+    if (const char* v = std::getenv("KKE_TOWN_LAMP_GLOW"); v && *v) m_lampGlow = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 10.0f);
     // KKE_TOWN_LAMP_FADE=0: street lamps light their whole reach evenly, the pools before task 133f (to compare).
-    if (const char* v = std::getenv("KKE_TOWN_LAMP_FADE"); v && *v) m_lampFade = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(std::atoi(v), 0, 400);
+    if (const char* v = std::getenv("KKE_TOWN_LAMP_FADE"); v && *v) m_lampFade = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(kke::toInt(v), 0, 400);
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
     m_town.setGround([this](float x, float z, float& y) {
         const float half = m_layout.extent * 0.5f + 1.0f;
@@ -1284,14 +1285,14 @@ void CrowdDemoModule::init(kke::Application& app) {
     else m_wildKinds.assign(m_wildManifest.species.size(), {});
     m_wild.setKinds(m_wildKinds, m_wildManifest);
     m_watch.watch("Wild edge", m_wild.ai());
-    if (const char* v = std::getenv("KKE_CROWD_PEOPLE"); v && *v) m_townPeople = std::max(0, std::atoi(v));
+    if (const char* v = std::getenv("KKE_CROWD_PEOPLE"); v && *v) m_townPeople = std::max(0, kke::toInt(v));
     if (const char* v = std::getenv("KKE_CROWD_PLANE"); v && *v) {
-        const uint32_t want = static_cast<uint32_t>(std::max(0, std::atoi(v)));
+        const uint32_t want = static_cast<uint32_t>(std::max(0, kke::toInt(v)));
         for (size_t i = 0; i < kPlaneCounts.size(); ++i)
             if (kPlaneCounts[i] <= want) m_planeChoice = static_cast<int>(i);
     }
-    if (const char* v = std::getenv("KKE_CROWD_COLLIDE"); v && *v) m_collide = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = std::atoi(v) != 0 ? 1 : 0;
+    if (const char* v = std::getenv("KKE_CROWD_COLLIDE"); v && *v) m_collide = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_CROSS"); v && *v) m_scenario = kke::toInt(v) != 0 ? 1 : 0;
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
@@ -1299,34 +1300,34 @@ void CrowdDemoModule::init(kke::Application& app) {
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
-    if (const char* v = std::getenv("KKE_CROWD_WORLD"); v && *v) m_world = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_ISLAND"); v && *v) m_island = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_CROWD_SWITCH"); v && *v) m_switchAt = std::atoi(v);
+    if (const char* v = std::getenv("KKE_CROWD_WORLD"); v && *v) m_world = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_ISLAND"); v && *v) m_island = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_CROWD_SWITCH"); v && *v) m_switchAt = kke::toInt(v);
     if (const char* v = std::getenv("KKE_CROWD_WEATHER"); v && *v)
         for (size_t i = 0; i < kWeathers.size(); ++i)
             if (std::string(v) == kWeathers[i]) m_weatherChoice = static_cast<int>(i);
     if (const char* v = std::getenv("KKE_CROWD_LIGHT"); v && *v)
         for (size_t i = 0; i < kLights.size(); ++i)
             if (std::string(v) == kLights[i]) m_lightChoice = static_cast<int>(i);
-    if (const char* v = std::getenv("KKE_CROWD_CLOUDS"); v && *v) m_cloudChoice = std::atoi(v) != 0 ? 1 : 0;
+    if (const char* v = std::getenv("KKE_CROWD_CLOUDS"); v && *v) m_cloudChoice = kke::toInt(v) != 0 ? 1 : 0;
     // The living town (docs/LIVING_TOWN.md).
-    if (const char* v = std::getenv("KKE_LIFE"); v && *v) m_lifeOn = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_LIFE_HOUR"); v && *v) m_startHour = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 23.99f);
+    if (const char* v = std::getenv("KKE_LIFE"); v && *v) m_lifeOn = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_LIFE_HOUR"); v && *v) m_startHour = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 23.99f);
     if (const char* v = std::getenv("KKE_LIFE_SPEED"); v && *v) {
-        const float want = static_cast<float>(std::atof(v));
+        const float want = static_cast<float>(kke::toDouble(v));
         for (size_t i = 0; i < kLifeSpeeds.size(); ++i)
             if (kLifeSpeeds[i] <= want) m_speedChoice = static_cast<int>(i);
     }
-    if (const char* v = std::getenv("KKE_LIFE_SKY"); v && *v) m_skyClock = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_LIFE_SKY"); v && *v) m_skyClock = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_MOON"); v && *v)
         for (size_t i = 0; i < kMoons.size(); ++i)
             if (std::string(v) == kMoons[i]) m_moonChoice = static_cast<int>(i);
-    if (const char* v = std::getenv("KKE_MOON_LIGHT"); v && *v) m_moonLight = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 3.0f);
-    if (const char* v = std::getenv("KKE_MOON_SKY"); v && *v) m_moonSky = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 3.0f);
-    if (const char* v = std::getenv("KKE_LAMP_SHADOWS"); v && *v) m_lampShadows = std::clamp(std::atoi(v), 0, 4);
-    if (const char* v = std::getenv("KKE_SHOP_SHADOWS"); v && *v) m_shopShadows = std::clamp(std::atoi(v), 0, 4);
-    if (const char* v = std::getenv("KKE_CROWD_POINT_SHADOWS"); v && *v && m_crowd) m_crowd->settings().pointShadows = std::atoi(v) != 0;
-    if (const char* v = std::getenv("KKE_TOWN_ROOM_CLIP"); v && *v) m_roomClip = std::atoi(v) != 0;
+    if (const char* v = std::getenv("KKE_MOON_LIGHT"); v && *v) m_moonLight = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 3.0f);
+    if (const char* v = std::getenv("KKE_MOON_SKY"); v && *v) m_moonSky = std::clamp(static_cast<float>(kke::toDouble(v)), 0.0f, 3.0f);
+    if (const char* v = std::getenv("KKE_LAMP_SHADOWS"); v && *v) m_lampShadows = std::clamp(kke::toInt(v), 0, 4);
+    if (const char* v = std::getenv("KKE_SHOP_SHADOWS"); v && *v) m_shopShadows = std::clamp(kke::toInt(v), 0, 4);
+    if (const char* v = std::getenv("KKE_CROWD_POINT_SHADOWS"); v && *v && m_crowd) m_crowd->settings().pointShadows = kke::toInt(v) != 0;
+    if (const char* v = std::getenv("KKE_TOWN_ROOM_CLIP"); v && *v) m_roomClip = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_LIFE_STATS"); v && *v) {
         m_lifeStatsFile = v;
         if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) {
@@ -1344,9 +1345,9 @@ void CrowdDemoModule::init(kke::Application& app) {
         m_bench.push_back({ Scene::Plane, 250000u, true, 1 });
         m_bench.push_back({ Scene::Plane, 2000000u, false, 0 });
         // KKE_CROWD_BENCH_SECONDS=<s>: each row measured that long (6 by default; 20 steadies the p95 and p99).
-        if (const char* t = std::getenv("KKE_CROWD_BENCH_SECONDS"); t && *t) m_benchSeconds = std::clamp(static_cast<float>(std::atof(t)), 1.0f, 600.0f);
+        if (const char* t = std::getenv("KKE_CROWD_BENCH_SECONDS"); t && *t) m_benchSeconds = std::clamp(static_cast<float>(kke::toDouble(t)), 1.0f, 600.0f);
         // KKE_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
-        if (const char* t = std::getenv("KKE_CROWD_BENCH_TOWN"); t && std::atoi(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
+        if (const char* t = std::getenv("KKE_CROWD_BENCH_TOWN"); t && kke::toInt(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
         if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) {
             std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms,p99_ms,lights_on,lamp_shadows,missed_refreshes,shown_p95_ms,model_copies,model_full_tris_m,model_coarsest_tris_m,models_with_levels,models_kept_full,models_small,lod_bias_now\n", f);
             std::fclose(f);
@@ -1378,7 +1379,7 @@ void CrowdDemoModule::init(kke::Application& app) {
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return !m_drone || !m_drone->flying(); });
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
-        if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && std::atoi(v) == 0 && !std::getenv("KKE_CONTROLS_BAR"))
+        if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && kke::toInt(v) == 0 && !std::getenv("KKE_CONTROLS_BAR"))
             c->setBar(kke::DemoControlsModule::Bar::Hidden);
     }
 }
@@ -1534,9 +1535,9 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
 void CrowdDemoModule::placeFreeCamera() {
     auto vec3 = [](const char* text, glm::vec3& out) {
         if (!text || !*text) return false;
-        float x = 0.0f, y = 0.0f, z = 0.0f;
-        if (std::sscanf(text, "%f,%f,%f", &x, &y, &z) != 3) return false;
-        out = { x, y, z };
+        float xyz[3] = {};
+        if (kke::parseFloats(text, xyz, 3) != 3) return false;
+        out = { xyz[0], xyz[1], xyz[2] };
         return true;
     };
     glm::vec3 eye(0.0f), look(0.0f);
@@ -2396,7 +2397,7 @@ void CrowdDemoModule::placeEdge() {
     m_edgePlaced = true;
     log->info("wild edge: {} buildings ({} furnished inside), {} animals, a lake {:.0f} m across, {} meadows", built, furnished, m_wild.size(),
               m_edge.lakeRadius * 2.0f, m_edge.meadows.size());
-    if (const char* v = std::getenv("KKE_WILD_FOLLOW"); v && std::atoi(v) != 0) {
+    if (const char* v = std::getenv("KKE_WILD_FOLLOW"); v && kke::toInt(v) != 0) {
         followNextAnimal();
         setView(View::Follow);
     }
@@ -2505,7 +2506,7 @@ void CrowdDemoModule::buildPanel() {
     auto* panel = m_app->getModule<kke::DemoPanelModule>();
     if (!panel) return;
     // Videos and screenshots without it.
-    if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && std::atoi(v) == 0) panel->setVisible(false);
+    if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && kke::toInt(v) == 0) panel->setVisible(false);
     auto town = [this] { return m_scene == Scene::Town; };
     auto plane = [this] { return m_scene == Scene::Plane; };
     kke::BigCrowdModule::Settings& cs = m_crowd->settings();

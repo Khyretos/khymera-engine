@@ -1,4 +1,5 @@
 #include "kke/VirtualTexture.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Buffer.h"
@@ -226,7 +227,7 @@ VirtualTextureOptions VirtualTextureOptions::withEnvironment() const {
     };
     flag("KKE_VT_MIPS", o.atlasMips);
     flag("KKE_VT_COMPRESS", o.compressed);
-    if (const char* v = std::getenv("KKE_VT_FEEDBACK")) o.feedbackSide = uint32_t(std::max(0, std::atoi(v)));
+    if (const char* v = std::getenv("KKE_VT_FEEDBACK")) o.feedbackSide = uint32_t(std::max(0, kke::toInt(v)));
     o.feedbackSide = o.feedbackSide >= 8 ? 8u : 4u;
     return o;
 }
@@ -397,7 +398,7 @@ VirtualTexture::VirtualTexture(Application& app, uint32_t pages, size_t cacheByt
     }
     m_readbackFull.assign(m_readback.size(), false);
     m_wantedBits.assign(m_feedbackWords, 0u);
-    if (const char* every = std::getenv("KKE_VIRTUAL_TEXTURE_LOG")) m_logEvery = uint32_t(std::max(0, std::atoi(every)));
+    if (const char* every = std::getenv("KKE_VIRTUAL_TEXTURE_LOG")) m_logEvery = uint32_t(std::max(0, kke::toInt(every)));
     log::get("Textures")->info("virtual texture: {} texels a side ({} mips), a {} px {} atlas{} holding {} pages ({:.1f} MB), feedback 1 pixel in {}",
                                m_layout.texels(), m_layout.mips(), m_atlasSize, m_options.compressed ? "BC3" : "RGBA8",
                                m_levels > 1 ? " with mips" : "", m_cache->capacity(), double(stats().atlasBytes) / 1048576.0,

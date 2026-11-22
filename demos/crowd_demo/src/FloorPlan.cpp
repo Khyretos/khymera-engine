@@ -1,4 +1,5 @@
 #include "FloorPlan.h"
+#include "kke/Steps.h"
 
 #include "TownKit.h"
 #include "TownRules.h"
@@ -784,12 +785,13 @@ std::vector<PlanFurniture> furnishPlan(const StoreyPlan& plan, int roomIndex, ui
         PlanFurniture best;
         Box bestBox{}, bestClear{};
         FurnitureRule it = base;
-        for (float scale = 1.0f; scale >= base.minScale - 1e-3f && bestScore <= -1e8f; scale -= std::max(rules.shrinkStep, 0.01f)) {
+        for (const float scale : kke::steps<float>(1.0f, base.minScale - 1e-3f, -std::max(rules.shrinkStep, 0.01f))) {
+        if (bestScore > -1e8f) break;
         it.size = base.size * scale;
         for (const Edge& e : edges) {
             if (it.tall && !e.blank) continue;
             const glm::vec2 along(e.inward.y, -e.inward.x);
-            for (float t = -0.75f; t <= 0.751f; t += 0.25f) {
+            for (const float t : kke::steps<float>(-0.75f, 0.751f, 0.25f)) {
                 const glm::vec2 at = e.mid + along * t + e.inward * (wall + 0.5f * it.size.y);
                 if (!footprintInRoom(room, at, e.inward, it.size, kKitWallHalf)) continue;
                 const Box b = footprint(at, e.inward, it.size);

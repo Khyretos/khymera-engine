@@ -1,4 +1,5 @@
 #include "Agility.h"
+#include "kke/Steps.h"
 
 #include "Scenery.h"
 
@@ -201,7 +202,7 @@ void AgilityCourse::build(command_kit::Scenery& scenery, kke::ModelModule& model
             }
             case Obstacle::Kind::Ramp:
             case Obstacle::Kind::SeeSaw: {
-                for (float a = lo; a <= hi + 1e-3f; a += kBin) {
+                for (const float a : kke::steps<float>(lo, hi + 1e-3f, kBin)) {
                     const std::vector<float> ys = at(a, 0.0f);
                     o.profile.push_back(ys.empty() ? 0.0f : ys.back());
                 }

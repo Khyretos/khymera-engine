@@ -9,6 +9,7 @@
 // the queues and the wins it sends (Board).
 
 #include "TennisModule.h"
+#include "kke/Parse.h"
 
 #include "kke/DevTools.h"
 #include "kke/Log.h"
@@ -55,7 +56,7 @@ void TennisModule::setupNet() {
         if (joined) m_newcomers.push_back(id); // the sport center and its matches, next update
         if (joined) m_lobby->lobby().toast(who + (m_inMenu || m_inCenter ? " joined online" : " joined online: plays from the next match"), 5.0f);
     };
-    if (const char* wait = kke::dev::env("KKE_TENNIS_WAIT")) m_netWait = std::max(0, std::atoi(wait));
+    if (const char* wait = kke::dev::env("KKE_TENNIS_WAIT")) m_netWait = std::max(0, kke::toInt(wait));
     if (!m_lobby) {
         syncNetPlayers();
         return;

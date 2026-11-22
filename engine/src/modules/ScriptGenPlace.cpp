@@ -405,6 +405,7 @@ void ScriptModule::bindGenPlace() {
         // The hand edits' own pieces: walls added, doors put in, items moved or added (task 158-9).
         if (bp) {
             std::vector<std::string> keys;
+            keys.reserve(bp->edits.edges.size());
             for (const auto& [k, e] : bp->edits.edges) keys.push_back(k);
             for (const auto& [k, it] : bp->edits.items) keys.push_back(k);
             for (const std::string& k : keys) {

@@ -25,6 +25,7 @@
 //   comparison logic before trusting it) forcing real multithreading
 //   even on a machine where hardware_concurrency() reports 1.
 #include "AMD_FEMFX.h"
+#include "kke/Parse.h"
 #include <cstdio>
 #include <cstdlib>
 #if defined(_WIN32)
@@ -334,11 +335,11 @@ BenchmarkResult runBenchmark(int numWorkers, int numTetObjects, int numSteps) {
 
 int main(int argc, char** argv) {
     const int kDefaultNumTets = 8; // enough real work to be a meaningful comparison, not so much it's slow to run
-    int numTets = (argc > 1) ? std::atoi(argv[1]) : kDefaultNumTets;
-    int numSteps = (argc > 2) ? std::atoi(argv[2]) : 120;
+    int numTets = (argc > 1) ? kke::toInt(argv[1]) : kDefaultNumTets;
+    int numSteps = (argc > 2) ? kke::toInt(argv[2]) : 120;
 
     unsigned int hwThreads = std::thread::hardware_concurrency();
-    int multiWorkers = (argc > 3) ? std::atoi(argv[3]) : ((hwThreads == 0) ? 1 : static_cast<int>(hwThreads));
+    int multiWorkers = (argc > 3) ? kke::toInt(argv[3]) : ((hwThreads == 0) ? 1 : static_cast<int>(hwThreads));
 
     printf("kke_physics_benchmark: %d tetrahedra, %d steps, hardware_concurrency()=%u\n\n", numTets, numSteps, hwThreads);
 

@@ -9,6 +9,7 @@
 // terrain exists (one a frame), opens the panel and leaves the ring where the last stroke was, for pictures.
 // The word closeup (or closeup:top) puts the free camera close on the land the strokes touched. The words undo, redo and save may stand among the strokes (raise:...,undo shows the stroke taken back).
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -227,10 +228,10 @@ void EditorModule::terrainPanel() {
             }
         } else if (f.size() >= 4 && terrainBrushFromName(f[0], mode)) {
             m_brush.mode = mode;
-            const float x = float(std::atof(f[1].c_str())), z = float(std::atof(f[2].c_str()));
-            m_brush.radius = float(std::atof(f[3].c_str()));
-            if (f.size() > 4) m_brush.strength = float(std::atof(f[4].c_str()));
-            if (f.size() > 5) m_brush.layer = std::clamp(std::atoi(f[5].c_str()), 0, Terrain::kLayers - 1);
+            const float x = float(kke::toDouble(f[1].c_str())), z = float(kke::toDouble(f[2].c_str()));
+            m_brush.radius = float(kke::toDouble(f[3].c_str()));
+            if (f.size() > 4) m_brush.strength = float(kke::toDouble(f[4].c_str()));
+            if (f.size() > 5) m_brush.layer = std::clamp(kke::toInt(f[5].c_str()), 0, Terrain::kLayers - 1);
             const glm::vec3 at(x, st->terrain()->heightAt(x, z), z);
             m_terrainBoxLo = glm::min(m_terrainBoxLo, glm::vec3(x - m_brush.radius, at.y - 2.0f, z - m_brush.radius));
             m_terrainBoxHi = glm::max(m_terrainBoxHi, glm::vec3(x + m_brush.radius, at.y + 8.0f, z + m_brush.radius));

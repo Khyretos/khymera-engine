@@ -1,4 +1,5 @@
 #include "kke/AnimPlayer.h"
+#include "kke/Steps.h"
 
 #include <gtest/gtest.h>
 #include <cmath>
@@ -50,7 +51,7 @@ kke::AnimPlay fade(float seconds, kke::FadeMode mode = kke::FadeMode::FixedSpeed
 }
 
 void run(kke::AnimPlayer& p, float seconds, float dt = 0.01f) {
-    for (float t = 0.0f; t < seconds - 1e-4f; t += dt) p.update(dt);
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) p.update(dt);
 }
 
 } // namespace

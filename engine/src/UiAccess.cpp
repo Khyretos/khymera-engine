@@ -1,4 +1,5 @@
 #include "kke/UiAccess.h"
+#include "kke/Parse.h"
 
 #include "kke/Localization.h"
 
@@ -174,7 +175,7 @@ struct Builder {
         case AccessRole::ProgressIndicator: {
             n.hasNumber = true;
             const std::string v = control ? control->GetValue() : attr(e, "value");
-            n.number = std::atof((v.empty() ? attr(e, "aria-valuenow") : v).c_str());
+            n.number = kke::toDouble((v.empty() ? attr(e, "aria-valuenow") : v).c_str());
             n.minimum = e.GetAttribute<double>("min", e.GetAttribute<double>("aria-valuemin", 0.0));
             n.maximum = e.GetAttribute<double>("max", e.GetAttribute<double>("aria-valuemax", role == AccessRole::Slider ? 100.0 : 1.0));
             n.step = e.GetAttribute<double>("step", 0.0);

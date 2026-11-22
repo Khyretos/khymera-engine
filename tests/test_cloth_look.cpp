@@ -13,6 +13,7 @@
 //  - gap: how far the drawn layers of the bed float over what they lie on.
 // KKE_LOOK_TRACE=1 prints the worst frames and what the pass did in them.
 #include "kke/Cloth.h"
+#include "kke/Parse.h"
 #include "kke/RigidWorld.h"
 
 #include <gtest/gtest.h>
@@ -29,7 +30,7 @@
 namespace {
 
 bool trace() { return std::getenv("KKE_LOOK_TRACE") != nullptr; }
-float envOr(const char* n, float d) { return std::getenv(n) ? float(std::atof(std::getenv(n))) : d; }
+float envOr(const char* n, float d) { return std::getenv(n) ? float(kke::toDouble(std::getenv(n))) : d; }
 
 // One cloth's drawn positions over time: the jerk of every vertex each
 // frame, and the frame it last moved.
@@ -236,8 +237,8 @@ TEST(ClothLook, TheCapeDoesNotTwitch) {
         for (glm::vec3& v : p) v = glm::vec3(inv * glm::vec4(v, 1.0f));
         watch.add(p);
         if (trace()) notes.push_back(stepNote(w, ids));
-        if (const char* e = std::getenv("KKE_LOOK_VERTEX"); e && size_t(std::atoi(e)) < p.size()) {
-            const glm::vec3 q = p[size_t(std::atoi(e))];
+        if (const char* e = std::getenv("KKE_LOOK_VERTEX"); e && size_t(kke::toInt(e)) < p.size()) {
+            const glm::vec3 q = p[size_t(kke::toInt(e))];
             std::printf("vertex %d: %.3f %.3f %.3f (torso frame), runner angle %.2f\n", i, double(q.x), double(q.y), double(q.z), double(runner.angle));
         }
     }
