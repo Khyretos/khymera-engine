@@ -64,12 +64,17 @@ def module_names(tops):
 def added_modules(game_dir, names):
     """Module names the game's own .cpp files add."""
     added = set()
-    for f in os.listdir(game_dir):
-        if f.endswith(".cpp"):
-            with open(os.path.join(game_dir, f), encoding="utf-8") as src:
-                for m in ADD.finditer(src.read()):
-                    if m.group(1) in names:
-                        added.add(names[m.group(1)])
+    # The project's root and its code folders (src/, animation/: the per-project layout, task 223c).
+    for sub in ("", "src", "animation"):
+        folder = os.path.join(game_dir, sub)
+        if not os.path.isdir(folder):
+            continue
+        for f in sorted(os.listdir(folder)):
+            if f.endswith(".cpp"):
+                with open(os.path.join(folder, f), encoding="utf-8") as src:
+                    for m in ADD.finditer(src.read()):
+                        if m.group(1) in names:
+                            added.add(names[m.group(1)])
     return added
 
 
