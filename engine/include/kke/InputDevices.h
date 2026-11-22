@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/InputKeys.h"
 #include "kke/InputMap.h"
 
 #include <SDL3/SDL.h>
@@ -30,6 +31,12 @@ namespace kke {
 // accelerometer), touchpads, rumble and LEDs are opened when present.
 // Keyboards and mice are devices too (a left-hand keypad can be bound on
 // its own) where the platform reports them separately.
+// A hat (d-pad) direction on a joystick.
+enum class Hat : uint8_t { Up, Right, Down, Left };
+
+// What a key is called on screen ("Left Shift", "Space").
+std::string keyName(Key key);
+
 class InputDevices : public InputState {
 public:
     enum class Kind : uint8_t { Keyboard, Mouse, Gamepad, Joystick };
@@ -69,6 +76,16 @@ public:
         SDL_Joystick* joystick = nullptr;
 
         std::string label() const;           // alias, or name (+ " #2")
+
+        // Raw state, in the engine's names (a gamepad's buttons and sticks, a keyboard's keys, a joystick's hats).
+        bool hasPadButton(PadButton button) const; // the pad has such a button
+        bool hasPadAxis(PadAxis axis) const;
+        bool padButtonDown(PadButton button) const;
+        float padAxisValue(PadAxis axis) const;   // -1..1 (triggers 0..1)
+        bool keyDown(Key key) const;
+        std::vector<Key> heldKeys() const;
+        bool hatDown(int hat, Hat direction) const; // joystick hat number, 0 is the first
+        double secondsSinceActive() const;        // since the player last touched it; a huge number if never
     };
 
     // Identity for keying: pure, so HOSAS numbering is unit-tested.

@@ -124,12 +124,14 @@ public:
     // onChange calls `fn` each time it changes. Works after declare(), before or after load().
     void onChange(const std::string& name, std::function<void(const Value&)> fn);
 
-    // Reads the .rml (a path under the game's folder). False, with a warning in the log, when it can't.
+    // Reads the .rml (a path under the game's folder, or an absolute path). False, with a warning in the log, when it can't.
     bool load(const std::string& path);
     bool loaded() const;
 
     // Shows the page.
     void show();
+    // Draws the page over the other pages from now on.
+    void toFront();
     // Hides the page.
     void hide();
     // True when the page is shown.

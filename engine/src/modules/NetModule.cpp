@@ -5,6 +5,7 @@
 #include "kke/modules/PhysicsModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/net/EnetTransport.h"
+#include "kke/net/TransportRegistry.h"
 #include "kke/Locomotion.h"
 #include "kke/server/DirectoryNet.h"
 #include "kke/server/DirectoryWeb.h"
@@ -63,6 +64,15 @@ constexpr float kNearPlayer = 2.0f;  // m: a body this close to our moving playe
 } // namespace
 
 NetModule::NetModule(const net::NetConfig& config) : m_config(config) {}
+
+std::unique_ptr<net::ITransport> NetModule::makePrimaryTransport() {
+    std::unique_ptr<net::ITransport> t = net::makeTransport(m_transportName);
+    if (!t && m_transportName != "enet") {
+        log::get(name())->warn("no transport called '{}': using enet", m_transportName);
+        t = net::makeTransport("enet");
+    }
+    return t;
+}
 NetModule::~NetModule() { leave(); }
 
 std::vector<ModuleDependency> NetModule::dependencies() const {
@@ -205,9 +215,9 @@ bool NetModule::host(uint16_t port, std::string* error) {
         net::MultiTransport* both = nullptr; // with browser players
 #if KKE_NET_UDP
         if (!fromTape) {
-            auto enet = std::make_unique<net::EnetTransport>();
-            raw = enet.get();
-            raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1)); // announce to VPN tunnels
+            std::unique_ptr<net::ITransport> enet = makePrimaryTransport();
+            raw = dynamic_cast<net::EnetTransport*>(enet.get());
+            if (raw) raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1)); // announce to VPN tunnels
             if (browserPlayers) {
                 // ENet for PCs and phones, WebSocket on the same number (TCP) for browsers.
                 std::vector<net::MultiTransport::Member> members;
@@ -366,9 +376,9 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     }
 #if KKE_NET_UDP
     else if (!fromTape) {
-        auto enet = std::make_unique<net::EnetTransport>();
-        raw = enet.get();
-        raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
+        std::unique_ptr<net::ITransport> enet = makePrimaryTransport();
+        raw = dynamic_cast<net::EnetTransport*>(enet.get());
+        if (raw) raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
         transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
         transport->conditions = simulated;
         secure = std::make_unique<net::SecureTransport>(*transport);
