@@ -650,3 +650,7 @@ Pitfalls the code shows:
 | [data/boxer.yml](data/boxer.yml) | The bot's species: utility actions and considerations |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable and the runtime files copied next to it |
+
+## Proof runs
+
+- `KKE_DUEL_KO=1 ./kke game duel (the blue corner knocks Red out a second into round 1: K.O. banner)`

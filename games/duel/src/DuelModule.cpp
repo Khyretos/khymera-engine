@@ -728,6 +728,15 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
         }
         break;
     case Phase::Fight:
+        // KKE_DUEL_KO=1 (a proof run): the blue corner knocks the red one out a second into the round, for the K.O. banner.
+        if (static const bool proofKo = envOn("KKE_DUEL_KO"); proofKo && m_phaseTime > 1.0f) {
+            ++m_fighters[0].wins;
+            m_roundWinner = m_fighters[0].name;
+            m_roundOnTime = false;
+            m_phase = Phase::RoundOver;
+            m_phaseTime = 0.0f;
+            break;
+        }
         if (m_phaseTime > kRoundTime) {
             // Time: the healthier fighter takes the round.
             const float h0 = m_combat.get(m_fighters[0].id).health(), h1 = m_combat.get(m_fighters[1].id).health();

@@ -233,3 +233,7 @@ Pitfalls:
   stands up along the arm's forward, a crossbow lies flat across it.
 - Online, only the host decides damage to goblins; a client that applies
   its own hits would kill goblins the host still sees alive.
+
+## Proof runs
+
+- `KKE_HORDE_INVENTORY=1 KKE_HORDE_LOBBY=0 ./kke game goblin_horde (opens player 1's inventory once the fight starts)`
