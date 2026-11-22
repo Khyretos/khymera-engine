@@ -58,9 +58,12 @@
 
 namespace kke {
 
+// Voice chat: the microphone is coded with Opus and sent through the net.
 class VoiceModule : public Module {
+// When the microphone is on: push to talk, by voice, or always.
 public:
     enum class TalkMode : uint8_t { PushToTalk, VoiceActivated, Open };
+    // The voice settings: mode, channel and volumes.
     struct Settings {
         TalkMode mode = TalkMode::PushToTalk;
         net::VoiceChannel channel = net::VoiceChannel::Proximity;
@@ -92,7 +95,9 @@ public:
     bool pushToTalk = false; // the game may hold this itself (a touch button); the action works too
     bool hearMyself = false; // loop the microphone back through the codec
 
+    // True when the microphone is open.
     bool microphoneOpen() const { return m_captureRunning; }
+    // The name of the microphone.
     const std::string& microphoneName() const { return m_captureName; }
     bool talking() const { return m_talking; }         // sending this frame
     bool speaking(uint8_t playerId) const;             // heard in the last 0.3 s

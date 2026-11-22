@@ -49,6 +49,7 @@ public:
         Idle,      // frameEnd + the frame-rate limiter's sleep
         kStageCount
     };
+    // The name of a stage.
     static const char* stageName(int stage);
 
     using Options = BenchOptions;
@@ -60,6 +61,7 @@ public:
     // "<factor>:<ms>" (KKE_BENCH_HITCH) into o's hitch rule; false (o unchanged) if it doesn't read.
     static bool parseHitchRule(const char* text, Options& o);
 
+    // The time one module took in one lifecycle call.
     struct ModuleTime {
         int module = -1;
         const char* stage = ""; // the lifecycle call ("update", "render", ...)
@@ -68,6 +70,7 @@ public:
 
     explicit BenchRecorder(Options options);
 
+    // The options.
     const Options& options() const { return m_options; }
 
     // Called once before the main loop: which modules run, in init order,
@@ -122,6 +125,7 @@ public:
         std::string slowestEvent;
         double slowestEventMs = 0.0;
     };
+    // Sets which parts of the events file to write.
     void setEventsParts(EventsParts parts);
     // gpuMs < 0 = unknown. fixedSteps: fixedUpdate ticks this frame
     // (hitting maxFixedSteps means the simulation can't keep up).
@@ -145,6 +149,7 @@ public:
         double tSeconds = 0.0; // since measuring began
         double value = 0.0;    // ms (worst-frame), fps (the seconds), 0 (views)
     };
+    // Takes the requests for screenshots and clears them.
     std::vector<ShotRequest> takeShotRequests();
     // `file` relative to the report's folder ("shots/duel_view-1-of-3_at-2.0s.jpg").
     void shotSaved(const ShotRequest& shot, const std::string& file);
@@ -180,8 +185,11 @@ public:
         std::string cause;
         const char* severity() const; // "minor" < 50 ms <= "major" < 250 ms <= "freeze"
     };
+    // The frames that took too long.
     const std::vector<Hitch>& hitches() const { return m_hitches; }
+    // How many frames took too long.
     int hitchCount() const { return m_hitchCount; }
+    // How many frames were measured.
     int measuredFrames() const { return static_cast<int>(m_frameMs.size()); }
 
     // The whole report (see docs/BENCHMARKS.md for the keys). `system` and

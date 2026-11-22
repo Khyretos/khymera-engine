@@ -43,6 +43,7 @@ struct RigidFracture {
         // UINT32_MAX for a piece the object came with.
         uint32_t parent = UINT32_MAX;
     };
+    // A bond between two pieces: its area and strength.
     struct Bond {
         uint32_t a = 0, b = 0;         // a < b
         float area = 0.0f;             // m^2 shared
@@ -50,6 +51,7 @@ struct RigidFracture {
         float health = 1.0f;           // N s per m^2 it can still take; <= 0: broken
         // From a towards b (0 = work it out from the crack faces).
         glm::vec3 normal{0.0f};
+        // True when the bond has broken.
         bool broken() const { return health <= 0.0f; }
     };
     // What pieces are made of, for structures (Chunk::material). Empty:
@@ -76,6 +78,7 @@ struct RigidFracture {
     // the median bond, so pieces touching by a sliver aren't paper thin.
     float minBondArea = 0.0f;
 
+    // How many bonds have broken.
     size_t brokenCount() const;
     // Every bond's health set to `strength` (N s per m^2: the impulse a
     // square metre of bond takes before it gives).
@@ -126,6 +129,7 @@ struct StructurePart {
     float chunk = 0.0f;            // > 0: piece size (m), cut
     uint32_t seed = 1;             // the cut (same seed, same pieces)
 };
+// How to build a structure: cell size and bond strength.
 struct StructureOptions {
     float cell = 0.1f;             // voxel size the boxes are cut at (m)
     size_t maxPiecesPerPart = 48;
@@ -139,6 +143,7 @@ struct StructureOptions {
     // crack faces, hulls that overlap a little).
     bool exact = false;
 };
+// Builds a structure of parts held together by bonds.
 RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options = {});
 
 } // namespace kke

@@ -20,13 +20,16 @@ constexpr size_t kMaxCrashParts = 0xFFFF;
 constexpr size_t kMaxCrashFileName = 64;
 constexpr size_t kMaxCrashReason = 120;
 
+// A crash report sent to the server: its file name and bytes.
 struct CrashUpload {
     std::string file;    // the file's own name, "crash-1793498810-328.txt" (no folders)
     uint32_t upload = 0; // the client's number for this file; parts of another one start over
     uint16_t part = 0, parts = 1;
     std::vector<uint8_t> bytes;
 };
+// The answer to an upload.
 struct CrashResult {
+    // Stored or refused.
     enum class Status : uint8_t { Stored, Refused };
     uint32_t upload = 0;
     Status status = Status::Refused;

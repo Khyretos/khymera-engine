@@ -4,512 +4,512 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**462 headers, 9454 public declarations, 7095 documented (75 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**462 headers, 9454 public declarations, 9453 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `AccessKitBridge.h` | The game UI's tree (kke/UiAccess.h) handed to the platform's accessibility API through AccessKit (MIT/Apache-2.0, built from source with ca… | 13 | 9 |
-| `Accessibility.h` | What lets more people play (docs/ACCESSIBILITY.md): the switches from the player's settings, in one place every module can read, plus the s… | 21 | 18 |
-| `AnimCompress.h` | Animation compression (ENG-F63, docs/PROCEDURAL_ANIMATION.md "Compression"). | 17 | 8 |
-| `AnimEdits.h` | AnimEdits: what the editor's clip viewer changes about a project's clips (docs/EDITOR.md "The clip viewer"), kept next to the game's script… | 35 | 26 |
+| `AccessKitBridge.h` | The game UI's tree (kke/UiAccess.h) handed to the platform's accessibility API through AccessKit (MIT/Apache-2.0, built from source with ca… | 13 | 13 |
+| `Accessibility.h` | What lets more people play (docs/ACCESSIBILITY.md): the switches from the player's settings, in one place every module can read, plus the s… | 21 | 21 |
+| `AnimCompress.h` | Animation compression (ENG-F63, docs/PROCEDURAL_ANIMATION.md "Compression"). | 17 | 17 |
+| `AnimEdits.h` | AnimEdits: what the editor's clip viewer changes about a project's clips (docs/EDITOR.md "The clip viewer"), kept next to the game's script… | 35 | 35 |
 | `AnimEvents.h` | Animation events (Unity's animation events, Unreal's anim notifies): a name at a point in a clip ("footstep" when a foot lands, "hit" when… | 3 | 3 |
-| `AnimPlayer.h` | AnimPlayer: animation played straight from code (docs/ANIMATION_PLAYER.md). | 109 | 96 |
-| `AnimRig.h` | Posing on top of animation, in the model's own space (the space ModelModule draws bones in; the instance transform maps it to the world). | 47 | 32 |
-| `Animator.h` | Character animation on the CPU: sampling, blending, 1D blend spaces and a crossfading state machine — the part of Unreal's AnimGraph / Unit… | 62 | 52 |
-| `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 6 |
-| `Application.h` | A basic orbit-style camera. | 206 | 184 |
-| `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 4 |
-| `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 24 | 20 |
-| `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend file (docs/BACKENDS.md). | 12 | 7 |
-| `AudioDiffraction.h` | Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound hidden behind a pillar, a car or a corner without a door is heard… | 5 | 4 |
-| `AudioMixer.h` | Mono PCM, float -1..1. | 73 | 57 |
-| `AutoRig.h` | Auto-rigging: gives a humanoid mesh that has no skeleton (an OBJ export, a sculpt, a scan) the bones and skin weights of a reference skelet… | 3 | 2 |
-| `BackgroundJobs.h` | Work that runs beside the game instead of inside a frame (ENG-F64: a scene's files read and parsed while the player keeps moving). | 12 | 6 |
-| `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 35 | 27 |
-| `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 7 |
-| `Bidi.h` | Right-to-left text for a UI that has no shaping engine of its own (docs/LOCALIZATION.md "Right to left"): the text a game stores is in logi… | 7 | 6 |
-| `BigCrowd.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people, drawn by kke::BigCrowdModule. | 61 | 46 |
-| `Bloom.h` | Bloom (ENG-F10): bright light bleeding into what is around it, as a lens does. | 8 | 7 |
-| `Blueprint.h` | One building model (task 158-9, docs/EDITOR.md "One building model"): what a generator built, as a document the editor's 2D plans and its 3… | 35 | 19 |
-| `BodyProxies.h` | Body proxies: a capsule per bone of a skinned character, fitted to the skin that bone moves, that cloth and hair collide with as the charac… | 10 | 9 |
-| `BodyShape.h` | A character's own body as a set of capsules riding its bones, so IK knows where the body is and keeps the arms (and whatever the hands hold… | 19 | 14 |
-| `BreakGraph.h` | The bookkeeping of a breakable object with pre-baked pieces (see kke/VoronoiFracture.h), with no physics engine in it: which tets touch whi… | 16 | 12 |
-| `Breakables.h` | Any prop from a model pack, bendable and breakable: a Synty crate splinters when a ragdoll lands on it, a lamp post bends, a window shatter… | 17 | 10 |
-| `Buffer.h` | Thin RAII wrapper around a VkBuffer + VMA allocation. | 12 | 9 |
-| `BulletDamage.h` | What a bullet (or a hammer blow, or a fragment) does to a rigid breakable, shared by every game and demo (Kees 2026-11-15: "we had the whol… | 12 | 10 |
-| `Buoyancy.h` | Archimedes for a box in any physics engine (kke_demo's pool floats Jolt crates with it): the box is sampled by n x n x n points, each carry… | 4 | 2 |
-| `ButtonPrompts.h` | Button prompts: the picture of the button to press, drawn with Xelu's Free Controller & Key Prompts (CC0, assets/prompts/xelu/). | 26 | 24 |
-| `Bytes.h` | bytes(text): a string's bytes as unsigned char, for loops that hash text or ask <cctype> about it. | 3 | 2 |
-| `CameraDirector.h` | Cutscene cameras (GAPS F27): a director that takes the camera away from gameplay for a while and gives it back smoothly. | 16 | 11 |
-| `CameraRig.h` | Gameplay cameras, the way the big engines structure them: FirstPerson - eyes at the character's head. | 11 | 7 |
-| `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 27 | 18 |
-| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 44 | 38 |
-| `ClimbWall.h` | A generated mountain face to climb: the rock (a height field standing up, so slabs, vertical bands and overhangs), the holds on it, and res… | 28 | 20 |
-| `Climber.h` | Free climbing on a ClimbWall: two hands and two feet on holds, a body that hangs between them, and stamina that runs out. | 63 | 49 |
-| `Cloth.h` | Cloth: capes, flags, curtains, blankets, sheets, nets. | 18 | 12 |
-| `ClothGpu.h` | The cloth protection pass's pair search on the GPU (docs/CLOTH.md, "On the GPU"): which vertices may touch which triangles and which edges… | 6 | 4 |
+| `AnimPlayer.h` | AnimPlayer: animation played straight from code (docs/ANIMATION_PLAYER.md). | 109 | 109 |
+| `AnimRig.h` | Posing on top of animation, in the model's own space (the space ModelModule draws bones in; the instance transform maps it to the world). | 47 | 47 |
+| `Animator.h` | Character animation on the CPU: sampling, blending, 1D blend spaces and a crossfading state machine — the part of Unreal's AnimGraph / Unit… | 62 | 62 |
+| `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
+| `Application.h` | The application: it owns the window, renderer, modules and the main loop. | 206 | 206 |
+| `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
+| `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 24 | 24 |
+| `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend file (docs/BACKENDS.md). | 12 | 12 |
+| `AudioDiffraction.h` | Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound hidden behind a pillar, a car or a corner without a door is heard… | 5 | 5 |
+| `AudioMixer.h` | Mono PCM, float -1..1. | 73 | 73 |
+| `AutoRig.h` | Auto-rigging: gives a humanoid mesh that has no skeleton (an OBJ export, a sculpt, a scan) the bones and skin weights of a reference skelet… | 3 | 3 |
+| `BackgroundJobs.h` | Work that runs beside the game instead of inside a frame (ENG-F64: a scene's files read and parsed while the player keeps moving). | 12 | 12 |
+| `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 35 | 35 |
+| `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 9 |
+| `Bidi.h` | Right-to-left text for a UI that has no shaping engine of its own (docs/LOCALIZATION.md "Right to left"): the text a game stores is in logi… | 7 | 7 |
+| `BigCrowd.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people, drawn by kke::BigCrowdModule. | 61 | 61 |
+| `Bloom.h` | Bloom (ENG-F10): bright light bleeding into what is around it, as a lens does. | 8 | 8 |
+| `Blueprint.h` | One building model (task 158-9, docs/EDITOR.md "One building model"): what a generator built, as a document the editor's 2D plans and its 3… | 35 | 35 |
+| `BodyProxies.h` | Body proxies: a capsule per bone of a skinned character, fitted to the skin that bone moves, that cloth and hair collide with as the charac… | 10 | 10 |
+| `BodyShape.h` | A character's own body as a set of capsules riding its bones, so IK knows where the body is and keeps the arms (and whatever the hands hold… | 19 | 19 |
+| `BreakGraph.h` | The bookkeeping of a breakable object with pre-baked pieces (see kke/VoronoiFracture.h), with no physics engine in it: which tets touch whi… | 16 | 16 |
+| `Breakables.h` | Any prop from a model pack, bendable and breakable: a Synty crate splinters when a ragdoll lands on it, a lamp post bends, a window shatter… | 17 | 17 |
+| `Buffer.h` | Thin RAII wrapper around a VkBuffer + VMA allocation. | 12 | 12 |
+| `BulletDamage.h` | What a bullet (or a hammer blow, or a fragment) does to a rigid breakable, shared by every game and demo (Kees 2026-11-15: "we had the whol… | 12 | 12 |
+| `Buoyancy.h` | Archimedes for a box in any physics engine (kke_demo's pool floats Jolt crates with it): the box is sampled by n x n x n points, each carry… | 4 | 4 |
+| `ButtonPrompts.h` | Button prompts: the picture of the button to press, drawn with Xelu's Free Controller & Key Prompts (CC0, assets/prompts/xelu/). | 26 | 26 |
+| `Bytes.h` | bytes(text): a string's bytes as unsigned char, for loops that hash text or ask <cctype> about it. | 3 | 3 |
+| `CameraDirector.h` | Cutscene cameras (GAPS F27): a director that takes the camera away from gameplay for a while and gives it back smoothly. | 16 | 16 |
+| `CameraRig.h` | Gameplay cameras, the way the big engines structure them: FirstPerson - eyes at the character's head. | 11 | 11 |
+| `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 27 | 27 |
+| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 44 | 44 |
+| `ClimbWall.h` | A generated mountain face to climb: the rock (a height field standing up, so slabs, vertical bands and overhangs), the holds on it, and res… | 28 | 28 |
+| `Climber.h` | Free climbing on a ClimbWall: two hands and two feet on holds, a body that hangs between them, and stamina that runs out. | 63 | 63 |
+| `Cloth.h` | Cloth: capes, flags, curtains, blankets, sheets, nets. | 18 | 18 |
+| `ClothGpu.h` | The cloth protection pass's pair search on the GPU (docs/CLOTH.md, "On the GPU"): which vertices may touch which triangles and which edges… | 6 | 6 |
 | `CloudNoise.h` | The noise the volumetric clouds are cut from (the living sky, engine/shaders/lighting_ubo.glsl cloudVolumeDensity). | 4 | 4 |
-| `ClusteredLights.h` | Many lights without a deferred path (ENG-F08, kke::ClusterLightPass). | 11 | 10 |
-| `CodeSyntax.h` | Syntax colours for the editor's Code tab: which stretch of a line is a keyword, a string, a comment ... | 10 | 7 |
+| `ClusteredLights.h` | Many lights without a deferred path (ENG-F08, kke::ClusterLightPass). | 11 | 11 |
+| `CodeSyntax.h` | Syntax colours for the editor's Code tab: which stretch of a line is a keyword, a string, a comment ... | 10 | 10 |
 | `ColorFormats.h` | The swapchain's colour formats (ENG-G17). | 6 | 6 |
 | `ColorLut.h` | LUT colour grading (ENG-F10 part 2): a 3D lookup table in the .cube format colourists export from DaVinci Resolve, Photoshop or any grading… | 4 | 4 |
-| `Combat.h` | Melee combat as rules and data: attacks with wind-up, active and recovery phases, health, stamina, poise, blocking, parries, dodges and kno… | 104 | 86 |
+| `Combat.h` | Melee combat as rules and data: attacks with wind-up, active and recovery phases, health, stamina, poise, blocking, parries, dodges and kno… | 104 | 104 |
 | `Concat.h` | Joins its pieces (strings, string views, C strings) into one string, sized once: `a + b + c` makes a new string for each +, which adds up i… | 2 | 2 |
 | `ContactShadows.h` | Contact shadows (ENG-F16): a short march towards the sun through the frame's depth, for the small shadows the shadow map is too coarse to d… | 3 | 3 |
-| `ContentPacks.h` | Content packs: DLC and mods (docs/MODDING.md). | 53 | 31 |
-| `CookedFile.h` | Cooked art (docs/COOKED_ART.md): how a game made with KKE ships art it may use but not redistribute as source files, such as Synty packs. | 7 | 5 |
+| `ContentPacks.h` | Content packs: DLC and mods (docs/MODDING.md). | 53 | 53 |
+| `CookedFile.h` | Cooked art (docs/COOKED_ART.md): how a game made with KKE ships art it may use but not redistribute as source files, such as Synty packs. | 7 | 7 |
 | `CpuCheck.h` | The start-up CPU check (task 107, docs/PLATFORMS.md "CPUs without AVX2"). | 7 | 7 |
-| `CrashReporter.h` | Crash reports (docs/CRASH_REPORTS.md). | 15 | 14 |
-| `DataFile.h` | Data files that can be JSON or YAML, interchangeably: pack.json or pack.yml, mods.json or mods.yaml, game.json or game.yml. | 29 | 25 |
-| `DayNight.h` | A day/night clock (ENG-F82, docs/MOODS.md "Time of day"): the sun rises in the east, crosses the south and sets in the west; the sky, the s… | 12 | 10 |
+| `CrashReporter.h` | Crash reports (docs/CRASH_REPORTS.md). | 15 | 15 |
+| `DataFile.h` | Data files that can be JSON or YAML, interchangeably: pack.json or pack.yml, mods.json or mods.yaml, game.json or game.yml. | 29 | 29 |
+| `DayNight.h` | A day/night clock (ENG-F82, docs/MOODS.md "Time of day"): the sun rises in the east, crosses the south and sets in the west; the sky, the s… | 12 | 12 |
 | `DebugUi.h` | Wraps Dear ImGui's SDL3 + Vulkan backends. | 18 | 18 |
 | `Decals.h` | Decals (ENG-F12): scorch marks, splats, cracks, bullet holes, paint and puddles laid onto whatever is there. | 14 | 14 |
 | `DemoControls.h` | The one control layout every demo shares (task 131, docs/INPUT.md "Demo controls"): the usual third-person game layout, so a player who kno… | 12 | 12 |
-| `Dents.h` | Dents: a mesh that bends where it's hit and stays bent (steel plates, car panels, a bin lid), without a soft-body solver. | 9 | 5 |
-| `DepGraph.h` | Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do, get and reach before the end, as a graph the engi… | 40 | 25 |
-| `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a kke::dep graph (kke/DepGraph.… | 22 | 9 |
+| `Dents.h` | Dents: a mesh that bends where it's hit and stays bent (steel plates, car panels, a bin lid), without a soft-body solver. | 9 | 9 |
+| `DepGraph.h` | Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do, get and reach before the end, as a graph the engi… | 40 | 40 |
+| `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a kke::dep graph (kke/DepGraph.… | 22 | 22 |
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
-| `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 8 |
-| `Door.h` | Doors you open on purpose (task 210, docs/DUNGEON_RULES.md "Doors"). | 15 | 8 |
-| `DrawGroups.h` | Draw groups kept between frames (docs/OPTIMIZATION.md #56). | 13 | 7 |
+| `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 12 |
+| `Door.h` | Doors you open on purpose (task 210, docs/DUNGEON_RULES.md "Doors"). | 15 | 15 |
+| `DrawGroups.h` | Draw groups kept between frames (docs/OPTIMIZATION.md #56). | 13 | 13 |
 | `DrawOrder.h` | Opaque geometry drawn nearest first lets the depth test reject hidden pixels before they're shaded (early-Z), instead of shading a far wall… | 1 | 1 |
 | `DroneCamera.h` | A free camera that flies like a camera drone (task 217, Kees 2026-11-15: "the free camera is annoying, it does not feel like a drone"): it… | 15 | 15 |
-| `DungeonRules.h` | The dungeon rule book, round 2 (task 210, docs/DUNGEON_RULES.md): a generated dungeon is made in layers and kept only when every layer pass… | 20 | 17 |
-| `EdgeFingers.h` | Fingers on an edge (task 121c): a hand that holds a ledge, a wall top or a crate's rim puts each finger's pads on the top and over the lip,… | 12 | 6 |
-| `EditorAnim.h` | EditorAnim: the editor's Animation panel without the drawing (docs/EDITOR.md "The Animation panel"). | 20 | 17 |
-| `EditorClip.h` | EditorClip: the editor's clip viewer without the drawing (docs/EDITOR.md "The clip viewer"). | 10 | 9 |
-| `EditorEdits.h` | The live editor's edits (ED3, docs/EDITOR.md "Edits and saving"): what a change in the inspector is, how it is undone, and how it outlives… | 22 | 16 |
-| `EditorGraph.h` | The editor's node graph view (phase 3, docs/EDITOR.md "The node graph view"): where graphs come from, how a node is laid out, what the mous… | 23 | 17 |
+| `DungeonRules.h` | The dungeon rule book, round 2 (task 210, docs/DUNGEON_RULES.md): a generated dungeon is made in layers and kept only when every layer pass… | 20 | 20 |
+| `EdgeFingers.h` | Fingers on an edge (task 121c): a hand that holds a ledge, a wall top or a crate's rim puts each finger's pads on the top and over the lip,… | 12 | 12 |
+| `EditorAnim.h` | EditorAnim: the editor's Animation panel without the drawing (docs/EDITOR.md "The Animation panel"). | 20 | 20 |
+| `EditorClip.h` | EditorClip: the editor's clip viewer without the drawing (docs/EDITOR.md "The clip viewer"). | 10 | 10 |
+| `EditorEdits.h` | The live editor's edits (ED3, docs/EDITOR.md "Edits and saving"): what a change in the inspector is, how it is undone, and how it outlives… | 22 | 22 |
+| `EditorGraph.h` | The editor's node graph view (phase 3, docs/EDITOR.md "The node graph view"): where graphs come from, how a node is laid out, what the mous… | 23 | 23 |
 | `EditorIcons.h` | Generated by tools/editor/gen_icons.py from the fonts in assets/fonts. | 0 | 0 |
 | `EditorIconsNerd.h` | Generated by tools/editor/gen_icons.py from the fonts in assets/fonts. | 0 | 0 |
-| `EditorLook.h` | The sums behind the editor's Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): colours as the screen shows them, the sky dome… | 20 | 19 |
-| `EditorMachine.h` | EditorMachine: the editor's State Machine panel without the drawing (docs/EDITOR.md "The State Machine panel"). | 17 | 9 |
-| `EditorProps.h` | The inspector's properties (phase 2, docs/EDITOR.md "The inspector"): every value of the selected thing as one Prop, with what it means, it… | 10 | 6 |
-| `EditorShell.h` | The editor's shell (phase 1, docs/EDITOR.md "The shell"): the parts of the VS Code-style layout that are plain logic, kept apart from ImGui… | 24 | 15 |
-| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 47 | 41 |
-| `EditorView.h` | The scene view's math (phase 2, docs/EDITOR.md "The scene view"): the editor's free camera, what a click picks, the sun's handle and drawin… | 22 | 21 |
-| `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 13 |
-| `EngineError.h` | Where a fault most likely originates — used to frame the Emergency Log differently depending on the answer ("check your script" vs. | 7 | 2 |
-| `EngineSettings.h` | Player-facing settings, as plain data: what a Settings menu edits and what gets saved to disk. | 14 | 11 |
-| `EngineSound.h` | A car's sound, synthesized: the engine and the tyres, from nothing but the revs, the throttle and how much the tyres slide. | 14 | 9 |
-| `EnvMap.h` | The sky prefiltered for reflections (ENG-G06). | 12 | 10 |
-| `Equipment.h` | Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of… | 33 | 23 |
-| `FaceRig.h` | Facial animation on blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weights of a face's morph targets from what you say you want (an… | 21 | 20 |
-| `FloatingBodies.h` | Rigid bodies that float, bob, roll and sink in kke::OceanWaves. | 14 | 9 |
+| `EditorLook.h` | The sums behind the editor's Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): colours as the screen shows them, the sky dome… | 20 | 20 |
+| `EditorMachine.h` | EditorMachine: the editor's State Machine panel without the drawing (docs/EDITOR.md "The State Machine panel"). | 17 | 17 |
+| `EditorProps.h` | The inspector's properties (phase 2, docs/EDITOR.md "The inspector"): every value of the selected thing as one Prop, with what it means, it… | 10 | 10 |
+| `EditorShell.h` | The editor's shell (phase 1, docs/EDITOR.md "The shell"): the parts of the VS Code-style layout that are plain logic, kept apart from ImGui… | 24 | 24 |
+| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 47 | 47 |
+| `EditorView.h` | The scene view's math (phase 2, docs/EDITOR.md "The scene view"): the editor's free camera, what a click picks, the sun's handle and drawin… | 22 | 22 |
+| `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 32 |
+| `EngineError.h` | Where a fault most likely originates — used to frame the Emergency Log differently depending on the answer ("check your script" vs. | 7 | 7 |
+| `EngineSettings.h` | Player-facing settings, as plain data: what a Settings menu edits and what gets saved to disk. | 14 | 14 |
+| `EngineSound.h` | A car's sound, synthesized: the engine and the tyres, from nothing but the revs, the throttle and how much the tyres slide. | 14 | 14 |
+| `EnvMap.h` | The sky prefiltered for reflections (ENG-G06). | 12 | 12 |
+| `Equipment.h` | Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of… | 33 | 33 |
+| `FaceRig.h` | Facial animation on blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weights of a face's morph targets from what you say you want (an… | 21 | 21 |
+| `FloatingBodies.h` | Rigid bodies that float, bob, roll and sink in kke::OceanWaves. | 14 | 14 |
 | `FluidGpu.h` | The particle liquid's neighbour search on the GPU (docs/OPTIMIZATION.md #45): the 27-cell queries that cost about half of a kke::ParticleFl… | 2 | 2 |
-| `FluidSpray.h` | Water spray: the drops a splash throws into the air, drawn as soft, see-through streaks instead of balls (task 140: lit spheres read as bea… | 7 | 4 |
-| `FluidSurface.h` | Draws a particle liquid as one smooth surface instead of a pile of balls: screen-space fluid rendering (van der Laan, Green & Sainz, "Scree… | 10 | 8 |
-| `Footsteps.h` | A foot touching down (docs/AUDIO.md "Footsteps"). | 11 | 10 |
-| `FpsCounter.h` | The frame-rate readout (Kees, 2026-11-07: "a setting for the FPS on the top left in clear numbers"): one big number, frames a second, at th… | 14 | 11 |
-| `FracturePattern.h` | How an object breaks — our take on RayFire / APEX / Chaos fracture types, done the FEMFX way. | 7 | 6 |
-| `FramePacing.h` | Frame pacing under vsync (task 148d). | 2 | 1 |
-| `FrameRetireQueue.h` | Holds GPU resources (vertex buffers of a removed object, say) until no command buffer can still be using them. | 5 | 4 |
-| `FrameStats.h` | Frame timing for the end-user stress test (docs/ACTION_PLAN.md 1.7): every frame's time, split into named phases ("walk", "crates", "breaki… | 12 | 9 |
+| `FluidSpray.h` | Water spray: the drops a splash throws into the air, drawn as soft, see-through streaks instead of balls (task 140: lit spheres read as bea… | 7 | 7 |
+| `FluidSurface.h` | Draws a particle liquid as one smooth surface instead of a pile of balls: screen-space fluid rendering (van der Laan, Green & Sainz, "Scree… | 10 | 10 |
+| `Footsteps.h` | A foot touching down (docs/AUDIO.md "Footsteps"). | 11 | 11 |
+| `FpsCounter.h` | The frame-rate readout (Kees, 2026-11-07: "a setting for the FPS on the top left in clear numbers"): one big number, frames a second, at th… | 14 | 14 |
+| `FracturePattern.h` | How an object breaks — our take on RayFire / APEX / Chaos fracture types, done the FEMFX way. | 7 | 7 |
+| `FramePacing.h` | Frame pacing under vsync (task 148d). | 2 | 2 |
+| `FrameRetireQueue.h` | Holds GPU resources (vertex buffers of a removed object, say) until no command buffer can still be using them. | 5 | 5 |
+| `FrameStats.h` | Frame timing for the end-user stress test (docs/ACTION_PLAN.md 1.7): every frame's time, split into named phases ("walk", "crates", "breaki… | 12 | 12 |
 | `GameManifest.h` | The parsed contents of a "game folder"'s game.json — see docs/HISTORY.md's "Game folder convention & marketplace" section for the full spec… | 3 | 3 |
-| `GameRules.h` | A game's "business rules" (docs/ANTI_CHEAT.md "Game rules"): what can't happen in this game unless someone injected code or typed a console… | 19 | 11 |
-| `Garment.h` | Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md, "Making clothes"). | 28 | 22 |
-| `Gen.h` | World generators as bricks of one shape (task 170, docs/WORLD_GENERATORS.md; plan research/souls-dungeon-tools.md section 3): one command m… | 71 | 47 |
-| `GeometryArena.h` | Shared vertex and index buffers that meshes are copied into on the GPU (ModelModule's GPU-culled meshes: a pass binds them once and draws r… | 14 | 4 |
-| `GlFrame.h` | The GL tier's frame (docs/plans/rhi.md R2): what Application draws with when KKE_RENDERER=gl or gles. | 33 | 29 |
-| `GpuCulling.h` | GPU culling's CPU side (docs/OPTIMIZATION.md #58): the slots the culling shader (engine/shaders/gpu_cull.comp) reads, one per rigid instanc… | 11 | 6 |
+| `GameRules.h` | A game's "business rules" (docs/ANTI_CHEAT.md "Game rules"): what can't happen in this game unless someone injected code or typed a console… | 19 | 19 |
+| `Garment.h` | Sewing patterns: clothes made the way a tailor makes them (docs/CLOTH.md, "Making clothes"). | 28 | 28 |
+| `Gen.h` | World generators as bricks of one shape (task 170, docs/WORLD_GENERATORS.md; plan research/souls-dungeon-tools.md section 3): one command m… | 71 | 71 |
+| `GeometryArena.h` | Shared vertex and index buffers that meshes are copied into on the GPU (ModelModule's GPU-culled meshes: a pass binds them once and draws r… | 14 | 14 |
+| `GlFrame.h` | The GL tier's frame (docs/plans/rhi.md R2): what Application draws with when KKE_RENDERER=gl or gles. | 33 | 33 |
+| `GpuCulling.h` | GPU culling's CPU side (docs/OPTIMIZATION.md #58): the slots the culling shader (engine/shaders/gpu_cull.comp) reads, one per rigid instanc… | 11 | 11 |
 | `GpuParticleRing.h` | The slots of one kind's GPU particles (ENG-G18 part 4): a particle is written into a slot once, when it is born, and drawn from it until it… | 6 | 6 |
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
-| `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 30 |
-| `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 6 |
-| `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 12 | 10 |
-| `HairRenderer.h` | Draws a head of hair on the GPU (docs/HAIR.md): each frame only the simulated guide strands are uploaded (RigidWorld::hairPositions, a few… | 13 | 11 |
-| `HairStrands.h` | The drawn hairs: hairsPerGuide around every guide, each following its guide, leaning towards a neighbouring one and offset from it, so they… | 21 | 20 |
-| `HandheldFit.h` | Where a hand holds a model it was never told about: a gun's grip and muzzle, a breaker's handles and chisel tip, measured from the mesh's o… | 6 | 3 |
-| `Haptics.h` | Haptics (ENG-F48, docs/INPUT.md "Haptics"): what each player's controller feels, mixed from many sources at once. | 13 | 10 |
+| `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
+| `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
+| `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 12 | 12 |
+| `HairRenderer.h` | Draws a head of hair on the GPU (docs/HAIR.md): each frame only the simulated guide strands are uploaded (RigidWorld::hairPositions, a few… | 13 | 13 |
+| `HairStrands.h` | The drawn hairs: hairsPerGuide around every guide, each following its guide, leaning towards a neighbouring one and offset from it, so they… | 21 | 21 |
+| `HandheldFit.h` | Where a hand holds a model it was never told about: a gun's grip and muzzle, a breaker's handles and chisel tip, measured from the mesh's o… | 6 | 6 |
+| `Haptics.h` | Haptics (ENG-F48, docs/INPUT.md "Haptics"): what each player's controller feels, mixed from many sources at once. | 13 | 13 |
 | `HardwareCheck.h` | Checks a game's developer-declared requirements (game.json's "requirements" section — see GameManifest.h) against the ACTUAL running hardwa… | 2 | 2 |
 | `HardwareTarget.h` | Hardware targets (docs/PLATFORMS.md): a named device class with the settings a game should START on there. | 10 | 10 |
-| `Hash.h` | hash64: a fast 64-bit hash of bytes, the same on every platform the engine runs on (all little-endian). | 2 | 0 |
-| `Hearing.h` | Hearing for enemies (task 210, docs/DUNGEON_RULES.md "Noise and stealth"): who hears a noise, how loud, and from where it seems to come. | 24 | 10 |
-| `HeldKeys.h` | Which keys are held, from the key events themselves. | 4 | 0 |
-| `HitboxHistory.h` | Where every fighter's hurt boxes were over the last few ticks, so a host can judge a swing where the attacker saw its target (lag compensat… | 9 | 4 |
+| `Hash.h` | hash64: a fast 64-bit hash of bytes, the same on every platform the engine runs on (all little-endian). | 2 | 2 |
+| `Hearing.h` | Hearing for enemies (task 210, docs/DUNGEON_RULES.md "Noise and stealth"): who hears a noise, how loud, and from where it seems to come. | 24 | 24 |
+| `HeldKeys.h` | Which keys are held, from the key events themselves. | 4 | 4 |
+| `HitboxHistory.h` | Where every fighter's hurt boxes were over the last few ticks, so a host can judge a swing where the attacker saw its target (lag compensat… | 9 | 9 |
 | `HitboxView.h` | The hitbox view (docs/HITBOXES.md): draws a CombatWorld's hurt boxes coloured by zone, every strike volume (grey at rest, orange while its… | 6 | 6 |
-| `Hitboxes.h` | Hitboxes for melee (docs/HITBOXES.md): capsules (kke::Capsule, from BodyShape.h) that ride a skeleton's bones, so a hit lands on the arm, t… | 26 | 22 |
-| `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 13 |
-| `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 16 | 14 |
+| `Hitboxes.h` | Hitboxes for melee (docs/HITBOXES.md): capsules (kke::Capsule, from BodyShape.h) that ride a skeleton's bones, so a hit lands on the arm, t… | 26 | 26 |
+| `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
+| `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 16 | 16 |
 | `HumanEyes.h` | MakeHuman's helper eyes are plain white balls: the iris is a texture the pack doesn't carry. | 2 | 2 |
-| `HumanHair.h` | Hair on a MakeHuman body (docs/HUMANS.md "Hair"): the engine's strand hair (kke/Hair.h, docs/HAIR.md) grown from this body's own scalp, so… | 5 | 4 |
+| `HumanHair.h` | Hair on a MakeHuman body (docs/HUMANS.md "Hair"): the engine's strand hair (kke/Hair.h, docs/HAIR.md) grown from this body's own scalp, so… | 5 | 5 |
 | `HumanLook.h` | What a player made in a character creator (docs/HUMANS.md): the sliders by name and the colours. | 10 | 10 |
-| `HumanPack.h` | MakeHuman's CC0 human as tools/makehuman/cook_human.py cooks it (docs/HUMANS.md): the base mesh, every morph target, the modifier lists, th… | 25 | 10 |
+| `HumanPack.h` | MakeHuman's CC0 human as tools/makehuman/cook_human.py cooks it (docs/HUMANS.md): the base mesh, every morph target, the modifier lists, th… | 25 | 25 |
 | `ImGuiPlacement.h` | Default place and size for a developer (F1) ImGui window, written in the 13 px font's pixels like the rest of the engine's panels: scaled w… | 1 | 1 |
-| `ImpactFracture.h` | ImpactFracture: pieces cut where an object is hit, at run time (task 144, docs/BREAKABLES.md "Real fracture: cut where it is hit"). | 26 | 17 |
-| `ImpactSynth.h` | How a material sounds when hit, and how much sound gets through it. | 23 | 16 |
-| `Impostor.h` | Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a far rigid model is one card showing a picture of it, taken befo… | 10 | 7 |
-| `Index.h` | An int sum used as an index or a count into a container: `y * width + x` over a grid or an image. | 2 | 1 |
+| `ImpactFracture.h` | ImpactFracture: pieces cut where an object is hit, at run time (task 144, docs/BREAKABLES.md "Real fracture: cut where it is hit"). | 26 | 26 |
+| `ImpactSynth.h` | How a material sounds when hit, and how much sound gets through it. | 23 | 23 |
+| `Impostor.h` | Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a far rigid model is one card showing a picture of it, taken befo… | 10 | 10 |
+| `Index.h` | An int sum used as an index or a count into a container: `y * width + x` over a grid or an image. | 2 | 2 |
 | `Inertialization.h` | Inertialization: switch animations at once, and let the old motion die out on its own (task 121). | 7 | 7 |
-| `InputDevices.h` | Every input device SDL can see, with an identity that survives restarts and hot-plugging, and a value for every InputSource (InputState). | 45 | 31 |
-| `InputEvent.h` | What a game hears from the player: one small struct, no library types (task 158-21). | 4 | 2 |
-| `InputKeys.h` | Generated by tools/input/gen_keys.py from SDL's headers: do not edit (task 158-20). | 4 | 0 |
-| `InputMap.h` | Action-based input, modelled on Escape from Tarkov's binding screen: games ask for *actions* ("jump", "lean.left", "move"), never for keys,… | 56 | 37 |
-| `InputSanity.h` | Input that no human hand makes (docs/ANTI_CHEAT.md "Rigged controllers and macros"). | 15 | 11 |
-| `Interactables.h` | Things the player can use in the world, and which one they would use now (task 208, docs/INTERACTION.md). | 31 | 24 |
-| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 36 | 20 |
+| `InputDevices.h` | Every input device SDL can see, with an identity that survives restarts and hot-plugging, and a value for every InputSource (InputState). | 45 | 45 |
+| `InputEvent.h` | What a game hears from the player: one small struct, no library types (task 158-21). | 4 | 4 |
+| `InputKeys.h` | Generated by tools/input/gen_keys.py from SDL's headers: do not edit (task 158-20). | 4 | 4 |
+| `InputMap.h` | Action-based input, modelled on Escape from Tarkov's binding screen: games ask for *actions* ("jump", "lean.left", "move"), never for keys,… | 56 | 56 |
+| `InputSanity.h` | Input that no human hand makes (docs/ANTI_CHEAT.md "Rigged controllers and macros"). | 15 | 15 |
+| `Interactables.h` | Things the player can use in the world, and which one they would use now (task 208, docs/INTERACTION.md). | 31 | 31 |
+| `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 36 | 36 |
 | `InteriorColor.h` | The colour of an object's broken insides (RayFire's "inner material"). | 4 | 4 |
-| `Inventory.h` | A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a… | 30 | 21 |
-| `Isosurface.h` | Isosurface: turns one chunk of a kke::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 6 |
-| `JigglePhysics.h` | Jiggle physics: secondary motion on top of animation. | 55 | 36 |
-| `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 27 |
-| `KnownPacks.h` | Which art pack a folder holds, whatever the folder is called. | 15 | 12 |
-| `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 6 |
+| `Inventory.h` | A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a… | 30 | 30 |
+| `Isosurface.h` | Isosurface: turns one chunk of a kke::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
+| `JigglePhysics.h` | Jiggle physics: secondary motion on top of animation. | 55 | 55 |
+| `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 39 |
+| `KnownPacks.h` | Which art pack a folder holds, whatever the folder is called. | 15 | 15 |
+| `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 8 |
 | `LateFiles.h` | Files that arrive after the game started. | 1 | 1 |
-| `LdtkMap.h` | Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT): a .ldtk project with its levels inside it or in .ldtkl files beside… | 11 | 3 |
-| `License.h` | Kreative DRM (docs/DRM.md): optional licences for developers who want them. | 14 | 6 |
-| `LifeSim.h` | A living town (docs/LIVING_TOWN.md): everyone in a kke::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sl… | 41 | 22 |
-| `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 4 |
-| `LightProbes.h` | How much of a lamp's light reaches `distance` metres from it (kke::Light::falloffAt, the shaders' lightFalloff, the probes' lamps): (1 - (d… | 40 | 31 |
-| `LightingBuffer.h` | update()'s signature is all this file actually needs | 24 | 19 |
-| `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 21 | 15 |
+| `LdtkMap.h` | Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT): a .ldtk project with its levels inside it or in .ldtkl files beside… | 11 | 11 |
+| `License.h` | Kreative DRM (docs/DRM.md): optional licences for developers who want them. | 14 | 14 |
+| `LifeSim.h` | A living town (docs/LIVING_TOWN.md): everyone in a kke::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sl… | 41 | 41 |
+| `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 5 |
+| `LightProbes.h` | How much of a lamp's light reaches `distance` metres from it (kke::Light::falloffAt, the shaders' lightFalloff, the probes' lamps): (1 - (d… | 40 | 40 |
+| `LightingBuffer.h` | update()'s signature is all this file actually needs | 24 | 24 |
+| `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 21 | 21 |
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
-| `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 64 |
-| `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 31 |
-| `Locomotion.h` | The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is. | 40 | 36 |
-| `LodChain.h` | Automatic levels of detail (ENG-F62, docs/LOD.md). | 15 | 13 |
-| `Log.h` | Call once, at Application startup (Application's constructor already does this using the title you pass it — see Application.cpp), before a… | 15 | 12 |
+| `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
+| `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 32 |
+| `Locomotion.h` | The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is. | 40 | 40 |
+| `LodChain.h` | Automatic levels of detail (ENG-F62, docs/LOD.md). | 15 | 15 |
+| `Log.h` | Call once, at Application startup (Application's constructor already does this using the title you pass it — see Application.cpp), before a… | 15 | 15 |
 | `LogoIntro.h` | The engine's startup intro: the Kreative Kompas logo, extruded into a bevelled 3D emblem, assembles itself piece by piece (the ring's arcs… | 7 | 7 |
 | `LogoMesh.h` | The Kreative Kompas logo as geometry: a pocket-watch compass (a ring cut into four arcs, a crown on top, a two-tone needle and two mirrored… | 6 | 6 |
-| `LuaApi.h` | What a Lua binding takes, gives back and does, written next to the binding itself (ScriptVM::registerFunction(ApiFunction, fn)), so tools b… | 4 | 1 |
-| `LuaAux.h` | Include this instead of <lauxlib.h>: Lua's auxiliary library, plus two things it lacks (tools/ci/check_lua_formats.py keeps every file on i… | 3 | 1 |
-| `LuaCheck.h` | The Lua script checker (docs/LUA_CHECK.md): finds mistakes in a game script before it runs, for the editor (squiggles, Problems, hover tips… | 22 | 14 |
-| `Magazine.h` | A gun's magazine and its reload, the same in every game and demo (Kees 2026-11-15: "I don't know how to reload or shoot"). | 11 | 6 |
-| `Mantle.h` | ALS-style mantling (docs/LOCOMOTION_ALS.md): climbing onto a ledge with the body moved in step with the mantle clip, so the hands land on t… | 37 | 23 |
-| `MarketplaceIndex.h` | Scans directories of "game folders" and maintains a deduplicated, ordered list of GameManifests, keyed by each manifest's own `id` field —… | 7 | 5 |
+| `LuaApi.h` | What a Lua binding takes, gives back and does, written next to the binding itself (ScriptVM::registerFunction(ApiFunction, fn)), so tools b… | 4 | 4 |
+| `LuaAux.h` | Include this instead of <lauxlib.h>: Lua's auxiliary library, plus two things it lacks (tools/ci/check_lua_formats.py keeps every file on i… | 3 | 3 |
+| `LuaCheck.h` | The Lua script checker (docs/LUA_CHECK.md): finds mistakes in a game script before it runs, for the editor (squiggles, Problems, hover tips… | 22 | 22 |
+| `Magazine.h` | A gun's magazine and its reload, the same in every game and demo (Kees 2026-11-15: "I don't know how to reload or shoot"). | 11 | 11 |
+| `Mantle.h` | ALS-style mantling (docs/LOCOMOTION_ALS.md): climbing onto a ledge with the body moved in step with the mantle clip, so the hands land on t… | 37 | 37 |
+| `MarketplaceIndex.h` | Scans directories of "game folders" and maintains a deduplicated, ordered list of GameManifests, keyed by each manifest's own `id` field —… | 7 | 7 |
 | `Material.h` | The shared, engine-level material concept every deformable/destructible object reads from — not FEMFX-specific vocabulary, deliberately, so… | 1 | 1 |
-| `MaterialList.h` | Synty's MaterialList_*.txt (at the root of a POLYGON / NatureBiomes pack): which material slot each mesh part uses in the pack's Unity proj… | 6 | 4 |
-| `MeltPieces.h` | MeltPieces: what breaks off a melting block falls as a real body. | 14 | 6 |
-| `MeltVolume.h` | A solid that can melt: a voxel grid of density (1 = solid, 0 = empty) and temperature, drawn as a smooth surface. | 41 | 34 |
-| `Mesh.h` | (no description yet) | 16 | 10 |
-| `MeshLod.h` | Cheaper copies of a model for crowds and distance (meshoptimizer, MIT). | 6 | 5 |
-| `Mocap.h` | Motion capture import and clean-up (ENG-F23, docs/MOVEMENT.md "Motion capture"). | 14 | 6 |
-| `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 26 | 19 |
-| `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what kke::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 12 |
-| `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 9 | 7 |
+| `MaterialList.h` | Synty's MaterialList_*.txt (at the root of a POLYGON / NatureBiomes pack): which material slot each mesh part uses in the pack's Unity proj… | 6 | 6 |
+| `MeltPieces.h` | MeltPieces: what breaks off a melting block falls as a real body. | 14 | 14 |
+| `MeltVolume.h` | A solid that can melt: a voxel grid of density (1 = solid, 0 = empty) and temperature, drawn as a smooth surface. | 41 | 41 |
+| `Mesh.h` | One vertex: position, colour, normal and texture coordinates. | 16 | 16 |
+| `MeshLod.h` | Cheaper copies of a model for crowds and distance (meshoptimizer, MIT). | 6 | 6 |
+| `Mocap.h` | Motion capture import and clean-up (ENG-F23, docs/MOVEMENT.md "Motion capture"). | 14 | 14 |
+| `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 26 | 26 |
+| `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what kke::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 13 |
+| `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 9 | 9 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
-| `Module.h` | Per-frame CPU-side timing handed to Module::update(). | 36 | 35 |
+| `Module.h` | Per-frame CPU-side timing handed to Module::update(). | 36 | 36 |
 | `Mood.h` | A mood: the sky, the sun, the fill light, fog, the colour look and exposure of a scene, in one small data file (JSON or YAML, kke::datafile… | 18 | 18 |
 | `Morph.h` | Blend shapes at runtime (ENG-F25, docs/FACIAL_ANIMATION.md). | 4 | 4 |
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
-| `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 38 |
-| `MotionWarp.h` | Motion warping (docs/LOCOMOTION_ALS.md): the body follows the clip's own path, bent so it passes through targets in the world. | 25 | 24 |
-| `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 29 |
-| `MpmWater.h` | The tank: water stays inside this box, with a wall on every side (leave the top high above the water for an open tank). | 42 | 30 |
+| `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 50 |
+| `MotionWarp.h` | Motion warping (docs/LOCOMOTION_ALS.md): the body follows the clip's own path, bent so it passes through targets in the world. | 25 | 25 |
+| `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 41 |
+| `MpmWater.h` | The water's settings: the tank box, particle size and the physics. | 42 | 42 |
 | `MpmWaterGpu.h` | kke::MpmWater on the GPU (docs/OPTIMIZATION.md #46): the particles live in GPU memory and every substep is four compute passes (engine/shad… | 8 | 8 |
-| `MusicDirector.h` | Adaptive music (ENG-F39, docs/AUDIO.md "Adaptive music"): what Wwise and FMOD's music systems and Unreal's MetaSounds music do, as data. | 56 | 39 |
-| `NodeGraph.h` | The Intermediate door of play-to-make (docs/PLAY_TO_MAKE.md): a node graph, "blueprints", where "when this happens" is wired to "do that". | 53 | 30 |
-| `Occlusion.h` | Occlusion culling (ENG-F13): models hidden behind others are neither skinned, uploaded nor drawn. | 5 | 4 |
-| `Ocean.h` | An ocean surface as a sum of Gerstner (trochoidal) waves — the classic real-time ocean (GPU Gems 1 ch. | 10 | 7 |
-| `OceanRenderer.h` | A hull's real shape for kke::WaterMask, measured from its mesh: its half-width at kSlices places along it (+Z bow) and kLevels heights from… | 11 | 8 |
+| `MusicDirector.h` | Adaptive music (ENG-F39, docs/AUDIO.md "Adaptive music"): what Wwise and FMOD's music systems and Unreal's MetaSounds music do, as data. | 56 | 56 |
+| `NodeGraph.h` | The Intermediate door of play-to-make (docs/PLAY_TO_MAKE.md): a node graph, "blueprints", where "when this happens" is wired to "do that". | 53 | 53 |
+| `Occlusion.h` | Occlusion culling (ENG-F13): models hidden behind others are neither skinned, uploaded nor drawn. | 5 | 5 |
+| `Ocean.h` | An ocean surface as a sum of Gerstner (trochoidal) waves — the classic real-time ocean (GPU Gems 1 ch. | 10 | 10 |
+| `OceanRenderer.h` | A hull's real shape for kke::WaterMask, measured from its mesh: its half-width at kSlices places along it (+Z bow) and kLevels heights from… | 11 | 11 |
 | `OrderBridge.h` | The player's orders (kke/Orders.h) carried out by the AI core (kke/ai/AiWorld.h): one order system, two halves. | 7 | 7 |
-| `OrderScript.h` | Orders as play blocks (docs/COMMANDS.md): the same orders the Simple buttons, the radial wheel and a right click give, as Lua functions and… | 8 | 4 |
-| `Orders.h` | Orders: what the player tells companions and squads to do (docs/COMMANDS.md). | 75 | 52 |
-| `Outfit.h` | A humanoid's clothes as colours (docs/OUTFITS.md): the skin, a top, the trousers and the shoes, painted onto any skinned humanoid by which… | 8 | 5 |
-| `PackSeal.h` | Tamper evidence for game data (docs/ANTI_CHEAT.md "Sealed game data"). | 24 | 14 |
-| `PadReader.h` | Reads every open joystick and gamepad on a thread of its own, so a slow controller can't hold up a frame (PF6b, docs/INPUT.md "The pad thre… | 21 | 19 |
-| `ParticleEffects.h` | Smoke, sparks, fire, flakes and rings: tyre smoke from a burnout, a cloud from a wrecked engine, dust, sparks off metal scraping a wall, fl… | 18 | 16 |
-| `ParticleFluid.h` | (no description yet) | 29 | 14 |
-| `ParticleLibrary.h` | Ready-made particle effects by name: "explosion", "campfire", "dust", "wood_chips", "glass_shatter", "confetti", "snow", "rain", "magic", "… | 34 | 24 |
+| `OrderScript.h` | Orders as play blocks (docs/COMMANDS.md): the same orders the Simple buttons, the radial wheel and a right click give, as Lua functions and… | 8 | 8 |
+| `Orders.h` | Orders: what the player tells companions and squads to do (docs/COMMANDS.md). | 75 | 75 |
+| `Outfit.h` | A humanoid's clothes as colours (docs/OUTFITS.md): the skin, a top, the trousers and the shoes, painted onto any skinned humanoid by which… | 8 | 8 |
+| `PackSeal.h` | Tamper evidence for game data (docs/ANTI_CHEAT.md "Sealed game data"). | 24 | 24 |
+| `PadReader.h` | Reads every open joystick and gamepad on a thread of its own, so a slow controller can't hold up a frame (PF6b, docs/INPUT.md "The pad thre… | 21 | 21 |
+| `ParticleEffects.h` | Smoke, sparks, fire, flakes and rings: tyre smoke from a burnout, a cloud from a wrecked engine, dust, sparks off metal scraping a wall, fl… | 18 | 18 |
+| `ParticleFluid.h` | The fluid's settings: particle size, density, gravity and the solver. | 29 | 29 |
+| `ParticleLibrary.h` | Ready-made particle effects by name: "explosion", "campfire", "dust", "wood_chips", "glass_shatter", "confetti", "snow", "rain", "magic", "… | 34 | 34 |
 | `ParticleMotion.h` | Where a particle is `t` seconds after its birth, in closed form (ENG-G18 part 4): the motion kke::ParticleSim steps frame by frame, solved… | 2 | 2 |
-| `ParticleSim.h` | The CPU half of kke::ParticleEffects (ENG-G18): every particle's motion, life and death, with no GPU in sight, so it is tested on its own (… | 29 | 25 |
-| `ParticleStep.h` | GPU particles that need a step each frame (ENG-F11). | 5 | 4 |
-| `PeopleLibrary.h` | People a player can pick as their body in a start menu (docs/OUTFITS.md "Synty people"): the POLYGON City Characters, drawn over a game's o… | 9 | 8 |
+| `ParticleSim.h` | The CPU half of kke::ParticleEffects (ENG-G18): every particle's motion, life and death, with no GPU in sight, so it is tested on its own (… | 29 | 29 |
+| `ParticleStep.h` | GPU particles that need a step each frame (ENG-F11). | 5 | 5 |
+| `PeopleLibrary.h` | People a player can pick as their body in a start menu (docs/OUTFITS.md "Synty people"): the POLYGON City Characters, drawn over a game's o… | 9 | 9 |
 | `PhysicsBridge.h` | FEMFX <-> Jolt (issue #7, docs/PHYSICS_BRIDGE.md): the two worlds don't see each other, so each fixed step the bridge 1. | 6 | 6 |
 | `PhysicsWorld.h` | Every physics engine at once (kke::IPhysicsWorld, issue #31). | 5 | 5 |
-| `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 11 | 9 |
-| `Pipeline.h` | Every knob a graphics pipeline in this engine might need to flip. | 7 | 6 |
-| `PipelineCache.h` | Pipelines kept on disk between runs (docs/OPTIMIZATION.md #57). | 14 | 12 |
-| `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 15 | 14 |
-| `PlayBlocks.h` | Building blocks for Simple mode ("make the game while playing it", docs/PLAY_TO_MAKE.md): the big-icon palette a five-year-old drags things… | 34 | 22 |
+| `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 11 | 11 |
+| `Pipeline.h` | Every knob a graphics pipeline in this engine might need to flip. | 7 | 7 |
+| `PipelineCache.h` | Pipelines kept on disk between runs (docs/OPTIMIZATION.md #57). | 14 | 14 |
+| `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 15 | 15 |
+| `PlayBlocks.h` | Building blocks for Simple mode ("make the game while playing it", docs/PLAY_TO_MAKE.md): the big-icon palette a five-year-old drags things… | 34 | 34 |
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
-| `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 12 |
-| `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 42 | 30 |
-| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 21 | 18 |
-| `Printf.h` | printf-style formatting into a std::string, with the format string checked by the compiler against the arguments (-Wformat). | 1 | 0 |
+| `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
+| `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 42 | 42 |
+| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 21 | 21 |
+| `Printf.h` | printf-style formatting into a std::string, with the format string checked by the compiler against the arguments (-Wformat). | 1 | 1 |
 | `ProbeMeshScene.h` | The level's own meshes for the light probe bake (ENG-F15): every triangle of the models placed, each with the colour of its surface (the ma… | 8 | 8 |
-| `ProbeTransfer.h` | Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit in full every frame from what their rays saw on… | 16 | 13 |
-| `ProceduralAnim.h` | Procedural animation: motion worked out every frame instead of played from a clip. | 90 | 61 |
-| `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 42 |
-| `Projectiles.h` | Projectiles: bullets that fly, drop, hit, push, go through or bounce off. | 25 | 16 |
-| `QueueWait.h` | Every vkQueueWaitIdle and vkDeviceWaitIdle the engine does goes through waitQueueIdle() or waitDeviceIdle(), so a frame that stalled on the… | 6 | 5 |
-| `Ragdoll.h` | A ragdoll as plain data: boxes and the joints between them, in world space. | 16 | 12 |
-| `Random.h` | Randomness the engine controls (docs/DETERMINISM.md). | 21 | 15 |
-| `RayScene.h` | How a ray hit looks (one per instance; the instance's custom index is its place in the table the shader reads, std430, 48 bytes): its colou… | 23 | 21 |
-| `ReflectionMarch.h` | The screen-space half of reflections (ENG-F02): from a surface point, its reflected ray marched along its line on screen in equal steps, de… | 4 | 3 |
-| `Reflections.h` | Reflections on smooth surfaces (Application::setReflections, ENG-F02): Off (the prefiltered sky alone), Screen (what is on screen, found by… | 3 | 2 |
+| `ProbeTransfer.h` | Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit in full every frame from what their rays saw on… | 16 | 16 |
+| `ProceduralAnim.h` | Procedural animation: motion worked out every frame instead of played from a clip. | 90 | 90 |
+| `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
+| `Projectiles.h` | Projectiles: bullets that fly, drop, hit, push, go through or bounce off. | 25 | 25 |
+| `QueueWait.h` | Every vkQueueWaitIdle and vkDeviceWaitIdle the engine does goes through waitQueueIdle() or waitDeviceIdle(), so a frame that stalled on the… | 6 | 6 |
+| `Ragdoll.h` | A ragdoll as plain data: boxes and the joints between them, in world space. | 16 | 16 |
+| `Random.h` | Randomness the engine controls (docs/DETERMINISM.md). | 21 | 21 |
+| `RayScene.h` | How a ray hit looks (one per instance; the instance's custom index is its place in the table the shader reads, std430, 48 bytes): its colou… | 23 | 23 |
+| `ReflectionMarch.h` | The screen-space half of reflections (ENG-F02): from a surface point, its reflected ray marched along its line on screen in equal steps, de… | 4 | 4 |
+| `Reflections.h` | Reflections on smooth surfaces (Application::setReflections, ENG-F02): Off (the prefiltered sky alone), Screen (what is on screen, found by… | 3 | 3 |
 | `Refraction.h` | Refraction through see-through surfaces (ENG-F02 part 4): where on screen the light seen through a glass or water surface comes from. | 4 | 4 |
-| `Renderer.h` | The image the overlay (UI) draws into this frame, and how to draw into it again after leaving its pass: kke::RmlVulkanRenderInterface's UI… | 114 | 95 |
+| `Renderer.h` | The image the overlay (UI) draws into this frame, and how to draw into it again after leaving its pass: kke::RmlVulkanRenderInterface's UI… | 114 | 114 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
-| `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 9 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 51 | 44 |
-| `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 17 | 12 |
-| `RigidWorld.h` | Rigid bodies, world collision and the character controller, on Jolt Physics (MIT; Horizon Forbidden West, Godot 4). | 145 | 110 |
-| `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 36 |
+| `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 51 | 51 |
+| `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 17 | 17 |
+| `RigidWorld.h` | Rigid bodies, world collision and the character controller, on Jolt Physics (MIT; Horizon Forbidden West, Godot 4). | 145 | 145 |
+| `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
 | `RmlFilters.h` | CSS filters for the RmlUi Vulkan backend (ENG-G09): what `filter`, `backdrop-filter` and a box-shadow's blur compile to, the push constants… | 13 | 13 |
-| `RmlPatch.h` | Small, careful edits to an .rml file's text (task 158-12, the editor's UI tab): set one style property, the text inside one element or add… | 7 | 6 |
+| `RmlPatch.h` | Small, careful edits to an .rml file's text (task 158-12, the editor's UI tab): set one style property, the text inside one element or add… | 7 | 7 |
 | `RmlTextSafety.h` | The one sanctioned way to place untrusted or user-generated text into RML markup that RmlUi will parse. | 1 | 1 |
 | `RmlVulkanRenderInterface.h` | The Vulkan backend for RmlUi — implements Rml::RenderInterface by compiling RmlUi's geometry into this engine's own Buffer/Pipeline primiti… | 4 | 4 |
-| `Rollback.h` | Rollback netcode (ENG-F55, docs/NETWORKING.md "Rollback"): the technique fighting games use (GGPO, Skullgirls, Street Fighter 6). | 41 | 28 |
-| `RoomAcoustics.h` | Ray-traced room acoustics (docs/AUDIO.md "Reverb and openings"): what the listener's surroundings sound like, measured with a few dozen ray… | 19 | 12 |
-| `RuleBook.h` | Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. | 39 | 20 |
-| `RulesScript.h` | A game's rules (kke/GameRules.h, docs/ANTI_CHEAT.md "Game rules") in all three play-to-make tiers (docs/PLAY_TO_MAKE.md, issue #59): Lua sc… | 4 | 3 |
+| `Rollback.h` | Rollback netcode (ENG-F55, docs/NETWORKING.md "Rollback"): the technique fighting games use (GGPO, Skullgirls, Street Fighter 6). | 41 | 41 |
+| `RoomAcoustics.h` | Ray-traced room acoustics (docs/AUDIO.md "Reverb and openings"): what the listener's surroundings sound like, measured with a few dozen ray… | 19 | 19 |
+| `RuleBook.h` | Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. | 39 | 39 |
+| `RulesScript.h` | A game's rules (kke/GameRules.h, docs/ANTI_CHEAT.md "Game rules") in all three play-to-make tiers (docs/PLAY_TO_MAKE.md, issue #59): Lua sc… | 4 | 4 |
 | `RuntimeFolder.h` | Where a program's shared files are: shaders/, assets/, ui/, scenes/ and the rest that the build copies for every game (docs/WHERE_IS_WHAT.m… | 9 | 9 |
-| `SaveSlots.h` | Save slots (ENG-F53, docs/SAVING.md): the "Continue / Load game" menu's files. | 21 | 17 |
-| `SceneFile.h` | A level made of pack assets, as JSON (assets/scenes/*.scene.json): what to put where, and how it collides. | 15 | 11 |
-| `SceneLoader.h` | Puts a SceneFile into the world: models through ModelModule (textures from the pack's atlas, via AssetCatalog) and static collision in Rigi… | 10 | 8 |
-| `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 8 |
-| `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 5 | 3 |
-| `ScriptBreakables.h` | ScriptBreakables: Lua's breakable.* on Jolt, for builds without FEMFX (ENG-F34). | 27 | 22 |
-| `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 15 |
-| `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 7 |
-| `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (kke/Combat.h, kke/Moveset.h, task 175). | 16 | 11 |
-| `ScriptFx.h` | ScriptFx remembers which Lua script started which particle emitter (fx.start, ENG-G18), so a script moves and stops only its own and its em… | 8 | 7 |
-| `ScriptGen.h` | ScriptGen: the world generators for Lua scripts, gen.* (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170). | 8 | 3 |
-| `ScriptLights.h` | ScriptLights manages point lights placed by Lua scripts in free engine slots. | 8 | 6 |
-| `ScriptMusic.h` | ScriptMusic: the music.* Lua API over kke::MusicDirector (docs/AUDIO.md "Adaptive music"). | 7 | 6 |
-| `ScriptRagdoll.h` | ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h). | 23 | 20 |
-| `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 8 |
-| `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 5 |
-| `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 11 |
-| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 23 | 20 |
-| `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 7 | 4 |
-| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 17 | 12 |
-| `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 63 | 52 |
-| `ScriptVoxels.h` | ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164). | 21 | 10 |
-| `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 14 |
-| `ScriptWeather.h` | ScriptWeather: the weather.* Lua API over kke::Weather (docs/MOODS.md "Weather"). | 21 | 17 |
-| `ScriptWfc.h` | ScriptWfc: Wave Function Collapse for Lua scripts, wfc.* (docs/WFC.md, task 162). | 9 | 4 |
-| `ScriptWorld.h` | ScriptWorld: the world.* Lua API over kke::WorldStreamer (docs/SCENES.md "Streaming"). | 6 | 3 |
+| `SaveSlots.h` | Save slots (ENG-F53, docs/SAVING.md): the "Continue / Load game" menu's files. | 21 | 21 |
+| `SceneFile.h` | A level made of pack assets, as JSON (assets/scenes/*.scene.json): what to put where, and how it collides. | 15 | 15 |
+| `SceneLoader.h` | Puts a SceneFile into the world: models through ModelModule (textures from the pack's atlas, via AssetCatalog) and static collision in Rigi… | 10 | 10 |
+| `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
+| `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 5 | 5 |
+| `ScriptBreakables.h` | ScriptBreakables: Lua's breakable.* on Jolt, for builds without FEMFX (ENG-F34). | 27 | 27 |
+| `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
+| `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
+| `ScriptCombat.h` | ScriptCombat: melee combat for Lua scripts, combat.* (kke/Combat.h, kke/Moveset.h, task 175). | 16 | 16 |
+| `ScriptFx.h` | ScriptFx remembers which Lua script started which particle emitter (fx.start, ENG-G18), so a script moves and stops only its own and its em… | 8 | 8 |
+| `ScriptGen.h` | ScriptGen: the world generators for Lua scripts, gen.* (kke/Gen.h, docs/WORLD_GENERATORS.md, task 170). | 8 | 8 |
+| `ScriptLights.h` | ScriptLights manages point lights placed by Lua scripts in free engine slots. | 8 | 8 |
+| `ScriptMusic.h` | ScriptMusic: the music.* Lua API over kke::MusicDirector (docs/AUDIO.md "Adaptive music"). | 7 | 7 |
+| `ScriptRagdoll.h` | ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h). | 23 | 23 |
+| `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
+| `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
+| `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
+| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 23 | 23 |
+| `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 7 | 7 |
+| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 17 | 17 |
+| `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 63 | 63 |
+| `ScriptVoxels.h` | ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164). | 21 | 21 |
+| `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 22 |
+| `ScriptWeather.h` | ScriptWeather: the weather.* Lua API over kke::Weather (docs/MOODS.md "Weather"). | 21 | 21 |
+| `ScriptWfc.h` | ScriptWfc: Wave Function Collapse for Lua scripts, wfc.* (docs/WFC.md, task 162). | 9 | 9 |
+| `ScriptWorld.h` | ScriptWorld: the world.* Lua API over kke::WorldStreamer (docs/SCENES.md "Streaming"). | 6 | 6 |
 | `SdlMouseIds.h` | The mouse ids SDL gives to mouse events it makes from a finger or a pen, as typed constants. | 0 | 0 |
-| `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 22 | 15 |
+| `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 22 | 22 |
 | `ShaderUtils.h` | Loads a compiled .spv file into a VkShaderModule. | 2 | 2 |
-| `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 17 | 16 |
-| `ShadowMap.h` | A real, working single-directional-light shadow map — the first concrete piece of "shadows/PBR," the one item this project's own docs/HISTO… | 23 | 18 |
-| `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 5 |
-| `ShotTrails.h` | Bullets you can see: a short glowing streak along the stretch each bullet flew this step, fading out over a few frames, the way a tracer ro… | 9 | 7 |
-| `Sidekick.h` | Synty SIDEKICK characters: modular people and creatures (the Goblin Fighters, the Sidekick starter packs). | 7 | 4 |
-| `Sky.h` | What's behind everything, and the air in between: the sky, fog and the colour look of a scene. | 44 | 38 |
+| `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 17 | 17 |
+| `ShadowMap.h` | A real, working single-directional-light shadow map — the first concrete piece of "shadows/PBR," the one item this project's own docs/HISTO… | 23 | 23 |
+| `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 6 |
+| `ShotTrails.h` | Bullets you can see: a short glowing streak along the stretch each bullet flew this step, fading out over a few frames, the way a tracer ro… | 9 | 9 |
+| `Sidekick.h` | Synty SIDEKICK characters: modular people and creatures (the Goblin Fighters, the Sidekick starter packs). | 7 | 7 |
+| `Sky.h` | What's behind everything, and the air in between: the sky, fog and the colour look of a scene. | 44 | 44 |
 | `SkyRenderer.h` | Draws kke::Lighting::sky behind every view (shaders/sky.*): one full-screen triangle at the far plane, before any module renders. | 9 | 9 |
-| `Smaa.h` | Morphological anti-aliasing on top of MSAA (ENG-F05, the SMAA family: Jimenez et al. | 8 | 7 |
-| `SoftBodyLab.h` | The soft-body lab's building blocks (task 182, research/souls-dungeon-tools.md section 8): FEM muscle cages over a skeleton, a wooden shiel… | 29 | 20 |
-| `SoftBodyLabScene.h` | The soft-body lab as a FEMFX scene (task 182): N people with FEM muscle cages on a still skeleton, each holding a wooden shield on the left… | 36 | 26 |
-| `SoftwareBvh.h` | Software ray tracing (ENG-F86): what kke::RayScene builds on the CPU when the GPU has no ray query, for the compute shaders in engine/shade… | 11 | 10 |
-| `SoundLibrary.h` | Recorded sounds for the engine's sound events (task 145, docs/AUDIO.md "Sound library"): an impact on metal, a footstep on dirt, a menu cli… | 21 | 14 |
-| `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 21 | 12 |
-| `SpriteCatalog.h` | 2D images for menus and HUDs (Synty INTERFACE packs, icon packs, your own), found in the sprite folder: KKE_SPRITES_DIR, else assets/sprite… | 7 | 6 |
-| `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 22 | 16 |
-| `StateMachine.h` | State machines (docs/STATE_MACHINES.md): one data-driven runtime that covers every kind games use. | 99 | 77 |
-| `SteamAudioSpatializer.h` | Steam Audio (Valve, Apache-2.0) as the mixer's HRTF backend (SpatialMode::Hrtf, docs/AUDIO.md "Steam Audio"): each spatial voice goes throu… | 6 | 3 |
-| `StressSolver.h` | StressSolver: how weight flows through a bonded structure to its anchors, and which bonds carry more than they can (structural collapse). | 12 | 9 |
-| `StuckRounds.h` | Bullets that stay where they stopped (task 188, Kees 2026-11-15: "having a bullet in a wall stuck or something like that ... | 10 | 7 |
-| `Subtitles.h` | Captions (docs/ACCESSIBILITY.md): what is said, and the sounds that matter, as text for a while. | 16 | 11 |
-| `SwapChain.h` | (no description yet) | 19 | 15 |
+| `Smaa.h` | Morphological anti-aliasing on top of MSAA (ENG-F05, the SMAA family: Jimenez et al. | 8 | 8 |
+| `SoftBodyLab.h` | The soft-body lab's building blocks (task 182, research/souls-dungeon-tools.md section 8): FEM muscle cages over a skeleton, a wooden shiel… | 29 | 29 |
+| `SoftBodyLabScene.h` | The soft-body lab as a FEMFX scene (task 182): N people with FEM muscle cages on a still skeleton, each holding a wooden shield on the left… | 36 | 36 |
+| `SoftwareBvh.h` | Software ray tracing (ENG-F86): what kke::RayScene builds on the CPU when the GPU has no ray query, for the compute shaders in engine/shade… | 11 | 11 |
+| `SoundLibrary.h` | Recorded sounds for the engine's sound events (task 145, docs/AUDIO.md "Sound library"): an impact on metal, a footstep on dirt, a menu cli… | 21 | 21 |
+| `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 21 | 21 |
+| `SpriteCatalog.h` | 2D images for menus and HUDs (Synty INTERFACE packs, icon packs, your own), found in the sprite folder: KKE_SPRITES_DIR, else assets/sprite… | 7 | 7 |
+| `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 22 | 22 |
+| `StateMachine.h` | State machines (docs/STATE_MACHINES.md): one data-driven runtime that covers every kind games use. | 99 | 99 |
+| `SteamAudioSpatializer.h` | Steam Audio (Valve, Apache-2.0) as the mixer's HRTF backend (SpatialMode::Hrtf, docs/AUDIO.md "Steam Audio"): each spatial voice goes throu… | 6 | 6 |
+| `StressSolver.h` | StressSolver: how weight flows through a bonded structure to its anchors, and which bonds carry more than they can (structural collapse). | 12 | 12 |
+| `StuckRounds.h` | Bullets that stay where they stopped (task 188, Kees 2026-11-15: "having a bullet in a wall stuck or something like that ... | 10 | 10 |
+| `Subtitles.h` | Captions (docs/ACCESSIBILITY.md): what is said, and the sounds that matter, as text for a while. | 16 | 16 |
+| `SwapChain.h` | The images that are shown in the window. | 19 | 19 |
 | `Taa.h` | Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2, Kees: SMAA by default, TAA beside it; docs/RENDERING_PRINCIPLES.md… | 8 | 8 |
-| `TaskPool.h` | A small fork-join pool for loops that split evenly over particles, voxels or vertices (docs/OPTIMIZATION.md rule 8: single-core first, thre… | 4 | 2 |
-| `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 75 | 56 |
-| `TerrainLook.h` | TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md). | 11 | 10 |
-| `TerrainStream.h` | Terrain that streams (ENG-F78, docs/TERRAIN.md "Streaming"): a world of terrain tiles far larger than one heightmap. | 27 | 14 |
-| `TestHarness.h` | Game test harness (ENG-F69): record a play session's keyboard, mouse and text input frame by frame, play it back, take screenshots at chose… | 60 | 52 |
+| `TaskPool.h` | A small fork-join pool for loops that split evenly over particles, voxels or vertices (docs/OPTIMIZATION.md rule 8: single-core first, thre… | 4 | 4 |
+| `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 75 | 75 |
+| `TerrainLook.h` | TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md). | 11 | 11 |
+| `TerrainStream.h` | Terrain that streams (ENG-F78, docs/TERRAIN.md "Streaming"): a world of terrain tiles far larger than one heightmap. | 27 | 27 |
+| `TestHarness.h` | Game test harness (ENG-F69): record a play session's keyboard, mouse and text input frame by frame, play it back, take screenshots at chose… | 60 | 60 |
 | `TetMeshAsset.h` | A tetrahedral mesh as plain data, and the .ktet.json file format to store one. | 2 | 2 |
 | `Texture.h` | A real, general-purpose 2D texture for the 3D rendering pipeline — the first real consumer of stb_image outside RmlUi's own RmlVulkanRender… | 9 | 9 |
 | `TextureCache.h` | The texture cache (docs/OPTIMIZATION.md #49, docs/ASSETS.md "Compressed textures"): every image kke::Texture decodes is cooked to BC7 KTX2… | 5 | 5 |
 | `TextureCompress.h` | BC7 block compression (ENG-F60), with bc7enc (MIT / public domain, third_party/bc7enc): 8 bits a texel instead of RGBA8's 32, sampled by th… | 7 | 7 |
 | `TextureMips.h` | CPU mip generation for kke::Texture, kept free of Vulkan so it can be unit-tested (docs/OPTIMIZATION.md log #14, docs/RENDERING_PRINCIPLES.… | 6 | 6 |
-| `TextureStreaming.h` | Texture streaming (ENG-F61), after Wicked Engine's (MIT, wiResourceManager.cpp UpdateStreamingResources and shaders/globals.hlsli write_mip… | 23 | 19 |
-| `Thumbnails.h` | The pure parts of asset thumbnails (kke::ThumbnailModule draws them): where each one is cached on disk, how a model is framed, and which at… | 17 | 15 |
-| `TiledMap.h` | Maps made in Tiled (https://www.mapeditor.org), the free 2D level editor: .tmx (XML) and .tmj (JSON) maps, with their tilesets inside the m… | 14 | 4 |
-| `Timeline.h` | Timelines (ENG-F27, docs/TIMELINE.md): Unreal's Sequencer and Unity's Timeline as data. | 62 | 33 |
+| `TextureStreaming.h` | Texture streaming (ENG-F61), after Wicked Engine's (MIT, wiResourceManager.cpp UpdateStreamingResources and shaders/globals.hlsli write_mip… | 23 | 23 |
+| `Thumbnails.h` | The pure parts of asset thumbnails (kke::ThumbnailModule draws them): where each one is cached on disk, how a model is framed, and which at… | 17 | 17 |
+| `TiledMap.h` | Maps made in Tiled (https://www.mapeditor.org), the free 2D level editor: .tmx (XML) and .tmj (JSON) maps, with their tilesets inside the m… | 14 | 14 |
+| `Timeline.h` | Timelines (ENG-F27, docs/TIMELINE.md): Unreal's Sequencer and Unity's Timeline as data. | 62 | 62 |
 | `Timers.h` | Countdown and count-up timers kept in a plain float, as most modules keep them: one call takes the frame's time off (or adds it on) and say… | 2 | 2 |
 | `ToneMap.h` | How scene light (unbounded) becomes displayable colour. | 6 | 6 |
-| `TooltipAudit.h` | Tooltip audit (task 158-11, docs/EDITOR.md "Tooltips everywhere"): which editor controls say nothing when the mouse rests on them. | 8 | 7 |
-| `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 45 | 41 |
-| `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 14 |
+| `TooltipAudit.h` | Tooltip audit (task 158-11, docs/EDITOR.md "Tooltips everywhere"): which editor controls say nothing when the mouse rests on them. | 8 | 8 |
+| `TouchControls.h` | On-screen controls for phones, tablets and touch screens: a stick to move, a drag anywhere else to look, round buttons for the game's actio… | 45 | 45 |
+| `TouchGestures.h` | Two-finger gestures from raw touches (SDL_EVENT_FINGER_*): drag, pinch and twist, accumulated between take() calls. | 21 | 21 |
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
-| `TwoD.h` | The 2D toolkit's pure parts (ENG-F19, docs/TWO_D.md): tilemaps, sprite animation, 2D physics for platformers and top-down games, and parall… | 60 | 52 |
-| `Tyre.h` | A tyre's life beyond its friction curve: how hot it is, how worn, how much air is in it, how load and the ground change its grip, and what'… | 31 | 28 |
-| `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): RmlUi's visible documents turned into a tree of named, role… | 9 | 5 |
+| `TwoD.h` | The 2D toolkit's pure parts (ENG-F19, docs/TWO_D.md): tilemaps, sprite animation, 2D physics for platformers and top-down games, and parall… | 60 | 60 |
+| `Tyre.h` | A tyre's life beyond its friction curve: how hot it is, how worn, how much air is in it, how load and the ground change its grip, and what'… | 31 | 31 |
+| `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): RmlUi's visible documents turned into a tree of named, role… | 9 | 9 |
 | `UiPages.h` | The engine's own UI pages (task 158-12): the menus every game gets (GameShellModule, "game_shell") and the demo panel (DemoPanelModule, "de… | 4 | 4 |
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
 | `UiText.h` | The game UI's font engine (docs/LOCALIZATION.md "Fonts"): RmlUi's HarfBuzz engine (third_party/rmlui-harfbuzz), so Devanagari, Thai and the… | 6 | 6 |
-| `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 3 |
-| `UploadQueue.h` | Which uploads the GPU has finished (task 217b), as plain numbers: each upload gets the next ticket, and the GPU finishes them in that order… | 15 | 9 |
+| `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
+| `UploadQueue.h` | Which uploads the GPU has finished (task 217b), as plain numbers: each upload gets the next ticket, and the GPU finishes them in that order… | 15 | 15 |
 | `Upscale.h` | ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests). | 3 | 3 |
-| `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 0 |
+| `Vehicle.h` | Wheeled vehicles on Jolt's vehicle physics (JPH::VehicleConstraint with a WheeledVehicleController: ray-less cylinder casts per wheel, spri… | 5 | 5 |
 | `Viewports.h` | Split screen and picture-in-picture (docs/ACTION_PLAN.md 1.3): where each view goes in the window. | 5 | 5 |
-| `VirtualPad.h` | A gamepad that isn't there: a program presses its buttons and moves its sticks. | 7 | 6 |
-| `VirtualTexture.h` | Virtual texturing (ENG-F09), after Sean Barrett's sparse virtual textures (the technique) and Wicked Engine's terrain virtual texture (MIT,… | 66 | 48 |
+| `VirtualPad.h` | A gamepad that isn't there: a program presses its buttons and moves its sticks. | 7 | 7 |
+| `VirtualTexture.h` | Virtual texturing (ENG-F09), after Sean Barrett's sparse virtual textures (the technique) and Wicked Engine's terrain virtual texture (MIT,… | 66 | 66 |
 | `VolumetricFog.h` | Volumetric fog (ENG-F03): the height fog (kke::Fog) lit for real, with the sun's shadow (light shafts) and the point lights (halos), in a g… | 5 | 5 |
-| `VoronoiFracture.h` | Natural-looking fracture for FEMFX tet meshes: cut the mesh along a Voronoi diagram, the technique behind RayFire's Voronoi shatter, Unreal… | 10 | 6 |
-| `VoxelField.h` | VoxelField: a volume of ground made of samples on a grid, for the parts of a world a heightfield can't hold: caves, overhangs, arches, clif… | 42 | 36 |
-| `VoxelTets.h` | Turns any triangle mesh into a tetrahedral volume that FEMFX can simulate, at runtime, in milliseconds — the engine's answer to "make this… | 12 | 10 |
-| `Vrm.h` | A VRM avatar (docs/ANIME.md): the glTF-based format VRoid Studio and most anime-style character tools export. | 15 | 11 |
+| `VoronoiFracture.h` | Natural-looking fracture for FEMFX tet meshes: cut the mesh along a Voronoi diagram, the technique behind RayFire's Voronoi shatter, Unreal… | 10 | 10 |
+| `VoxelField.h` | VoxelField: a volume of ground made of samples on a grid, for the parts of a world a heightfield can't hold: caves, overhangs, arches, clif… | 42 | 42 |
+| `VoxelTets.h` | Turns any triangle mesh into a tetrahedral volume that FEMFX can simulate, at runtime, in milliseconds — the engine's answer to "make this… | 12 | 12 |
+| `Vrm.h` | A VRM avatar (docs/ANIME.md): the glTF-based format VRoid Studio and most anime-style character tools export. | 15 | 15 |
 | `VrmClothes.h` | The wardrobe on a VRoid avatar (docs/ANIME.md "Clothes"): the garments of kke::garments() cut from the avatar's own skin, the same cuts the… | 2 | 2 |
 | `VrmSprings.h` | Swings a VRM avatar's spring bones (hair, skirts, ribbons, docs/ANIME.md) the way VRM 0.x specifies them: each joint's tail keeps its momen… | 4 | 4 |
-| `VulkanCheck.h` | (no description yet) | 1 | 0 |
-| `VulkanDevice.h` | VulkanProfiler's extension header (see docs/HISTORY.md "GPU profiler (VulkanProfiler) integration") — only required when this build option… | 50 | 35 |
+| `VulkanCheck.h` | Throws with a message when a Vulkan call did not succeed. | 1 | 1 |
+| `VulkanDevice.h` | VulkanProfiler's extension header (see docs/HISTORY.md "GPU profiler (VulkanProfiler) integration") — only required when this build option… | 50 | 50 |
 | `VulkanLibrary.h` | Where a game loads Vulkan from (P3, docs/MACOS.md). | 3 | 3 |
-| `WaterBodyLink.h` | Floats a RigidWorld's bodies in a kke::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 1 |
+| `WaterBodyLink.h` | Floats a RigidWorld's bodies in a kke::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |
 | `WavFile.h` | Writes interleaved float samples (-1..1, clipped) as a 16-bit PCM WAV. | 1 | 1 |
 | `WeaponSounds.h` | Sounds made in code for guns, blasts and tools, so a game needs no sound files for them (kke_demo's guns, the destruction demo's tools). | 5 | 5 |
-| `Weather.h` | Weather (ENG-F81, docs/MOODS.md "Weather"): what Unreal's Ultra Dynamic Weather and Unity's weather packs do, as a small system any game ca… | 30 | 20 |
-| `Wfc.h` | Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with tiles so that every pair of neighbours is allowed by a set of ru… | 68 | 39 |
-| `WfcModels.h` | The two ways to make Wave Function Collapse rules (kke/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs. | 37 | 28 |
-| `WfcRecipe.h` | A Wave Function Collapse problem written down as data (task 162, docs/WFC.md): what Lua's wfc.solve{...} reads, what the editor's Wave Func… | 14 | 5 |
+| `Weather.h` | Weather (ENG-F81, docs/MOODS.md "Weather"): what Unreal's Ultra Dynamic Weather and Unity's weather packs do, as a small system any game ca… | 30 | 30 |
+| `Wfc.h` | Wave Function Collapse (task 162, docs/WFC.md): fills a grid of cells with tiles so that every pair of neighbours is allowed by a set of ru… | 68 | 68 |
+| `WfcModels.h` | The two ways to make Wave Function Collapse rules (kke/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs. | 37 | 37 |
+| `WfcRecipe.h` | A Wave Function Collapse problem written down as data (task 162, docs/WFC.md): what Lua's wfc.solve{...} reads, what the editor's Wave Func… | 14 | 14 |
 | `WindSway.h` | ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything that must know where a swaying tip is): how far a vertex at `… | 1 | 1 |
-| `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 54 | 43 |
-| `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 10 |
-| `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 11 |
+| `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 54 | 54 |
+| `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
+| `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
 | `WorldFonts.h` | The fonts that let the game UI show every language (docs/LOCALIZATION.md "Fonts"): Thai and the Indic scripts ship with every game (small N… | 7 | 7 |
-| `WorldStream.h` | World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md "Streaming"): Unreal's World Partition and level streaming, Unity's additive sc… | 43 | 30 |
-| `Xr.h` | VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn, Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. | 49 | 37 |
+| `WorldStream.h` | World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md "Streaming"): Unreal's World Partition and level streaming, Unity's additive sc… | 43 | 43 |
+| `Xr.h` | VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn, Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. | 49 | 49 |
 
 ## AI (kke/ai/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
 | `ai/AiScript.h` | The AI core in Lua, as `ai.*` (docs/AI.md "Lua"), documented so every binding is also a node in the node graph (kke/NodeGraph.h) and so the… | 4 | 4 |
-| `ai/AiWorld.h` | The AI core: animals, enemies, companions and soldiers all run on this (docs/AI.md). | 77 | 63 |
-| `ai/BehaviorTree.h` | Behaviour trees (ENG-F71): the scripted layer on top of utility AI (kke/ai/Utility.h). | 88 | 44 |
-| `ai/Clips.h` | Which of a model's clips shows an AiWorld animation name (Agent::anim: "idle", "walk", "run", "eat", "drink", "rest", "attack", "alert", "s… | 2 | 1 |
-| `ai/Crowd.h` | Crowds (ENG-F73, docs/AI.md "Crowds"): hundreds of agents walking a navmesh together, steering around each other and around the walls, with… | 18 | 12 |
-| `ai/Emotion.h` | Emotions for animals (docs/AI.md "Emotions and the day"): six feelings that rise and fade over time, read from what the animal senses and n… | 9 | 5 |
+| `ai/AiWorld.h` | The AI core: animals, enemies, companions and soldiers all run on this (docs/AI.md). | 77 | 77 |
+| `ai/BehaviorTree.h` | Behaviour trees (ENG-F71): the scripted layer on top of utility AI (kke/ai/Utility.h). | 88 | 88 |
+| `ai/Clips.h` | Which of a model's clips shows an AiWorld animation name (Agent::anim: "idle", "walk", "run", "eat", "drink", "rest", "attack", "alert", "s… | 2 | 2 |
+| `ai/Crowd.h` | Crowds (ENG-F73, docs/AI.md "Crowds"): hundreds of agents walking a navmesh together, steering around each other and around the walls, with… | 18 | 18 |
+| `ai/Emotion.h` | Emotions for animals (docs/AI.md "Emotions and the day"): six feelings that rise and fade over time, read from what the animal senses and n… | 9 | 9 |
 | `ai/Learning.h` | Teaching by example (imitation learning, docs/AI.md "Teaching by example"). | 17 | 17 |
-| `ai/NavMesh.h` | Navigation mesh: where agents can walk, and paths across it. | 35 | 32 |
-| `ai/Perception.h` | Senses: sight, hearing, smell and touch. | 19 | 13 |
-| `ai/Steering.h` | Craig Reynolds' steering behaviours ("Steering Behaviors For Autonomous Characters", GDC 1999) and boids ("Flocks, Herds, and Schools", 198… | 26 | 18 |
-| `ai/Utility.h` | Utility AI: the decision layer. | 17 | 8 |
+| `ai/NavMesh.h` | Navigation mesh: where agents can walk, and paths across it. | 35 | 35 |
+| `ai/Perception.h` | Senses: sight, hearing, smell and touch. | 19 | 19 |
+| `ai/Steering.h` | Craig Reynolds' steering behaviours ("Steering Behaviors For Autonomous Characters", GDC 1999) and boids ("Flocks, Herds, and Schools", 198… | 26 | 26 |
+| `ai/Utility.h` | Utility AI: the decision layer. | 17 | 17 |
 
 ## Modules (kke/modules/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `modules/AudioModule.h` | The audio engine as a module (docs/ACTION_PLAN.md 2.2, docs/AUDIO.md). | 45 | 42 |
-| `modules/BigCrowdModule.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people. | 19 | 14 |
-| `modules/CharacterCreatorModule.h` | A character creator screen (docs/HUMANS.md "The creator screen"): a MakeHuman body in the middle, tabs of sliders on the right (body type,… | 12 | 8 |
+| `modules/AudioModule.h` | The audio engine as a module (docs/ACTION_PLAN.md 2.2, docs/AUDIO.md). | 45 | 45 |
+| `modules/BigCrowdModule.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people. | 19 | 19 |
+| `modules/CharacterCreatorModule.h` | A character creator screen (docs/HUMANS.md "The creator screen"): a MakeHuman body in the middle, tabs of sliders on the right (body type,… | 12 | 12 |
 | `modules/DebugControlModule.h` | The ImGui front-end for Application's pause/step controls and its per-module fault isolation — see Application.h for the actual mechanics;… | 1 | 1 |
-| `modules/DebugDrawModule.h` | Immediate-mode debug lines: call line()/box()/grid() from update() and they're drawn this frame (and stay while the simulation is paused). | 7 | 5 |
+| `modules/DebugDrawModule.h` | Immediate-mode debug lines: call line()/box()/grid() from update() and they're drawn this frame (and stay while the simulation is paused). | 7 | 7 |
 | `modules/DemoControlsModule.h` | The controls every demo shares (kke/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 24 | 24 |
-| `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 42 |
-| `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 6 |
-| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 97 | 84 |
-| `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 66 | 62 |
+| `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
+| `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
+| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 97 | 97 |
+| `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 66 | 66 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
-| `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 55 | 48 |
-| `modules/InteractionModule.h` | The one interaction system every 3D game and demo shares (task 208, docs/INTERACTION.md). | 12 | 5 |
+| `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 55 | 55 |
+| `modules/InteractionModule.h` | The one interaction system every 3D game and demo shares (task 208, docs/INTERACTION.md). | 12 | 12 |
 | `modules/LightingControlsModule.h` | A real, working settings panel for this engine's actual multi-light system (see Application.h's Light/Lighting structs and LightingBuffer)… | 1 | 1 |
-| `modules/LoadingBarModule.h` | A progress bar over the game while something builds in the background (task 217): the crowd demo's town while the title menu already runs a… | 5 | 1 |
-| `modules/LobbyModule.h` | The start menu and "press A to join" for local multiplayer games: a kke::Lobby fed from every connected controller and the keyboard, shown… | 16 | 13 |
+| `modules/LoadingBarModule.h` | A progress bar over the game while something builds in the background (task 217): the crowd demo's town while the title menu already runs a… | 5 | 5 |
+| `modules/LobbyModule.h` | The start menu and "press A to join" for local multiplayer games: a kke::Lobby fed from every connected controller and the keyboard, shown… | 16 | 16 |
 | `modules/MarketplaceUiModule.h` | Renders MarketplaceIndex's scanned game list as an actual RmlUi document — the first real proof that scanning game.json manifests and displ… | 1 | 1 |
 | `modules/MaterialGridModule.h` | This entire module only exists when KKE_ENABLE_FEMFX is on — same guard, same reasoning, as kke::PhysicsModule itself (see PhysicsModule.h). | 4 | 4 |
-| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 110 | 95 |
-| `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 64 | 55 |
-| `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 23 |
+| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 110 | 110 |
+| `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 64 | 64 |
+| `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |
-| `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 4 |
-| `modules/PhysicsModule.h` | Needed for real, not forward-declarable: unlike FmScene/FmRigidBody (opaque pointers below, forward declaration is enough), FmVector3 FmTet… | 59 | 53 |
-| `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 3 |
-| `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 90 | 85 |
-| `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 7 |
-| `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 6 |
+| `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
+| `modules/PhysicsModule.h` | Needed for real, not forward-declarable: unlike FmScene/FmRigidBody (opaque pointers below, forward declaration is enough), FmVector3 FmTet… | 59 | 59 |
+| `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
+| `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 90 | 90 |
+| `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
+| `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
-| `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 8 | 7 |
-| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 18 | 17 |
-| `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 6 |
-| `modules/VoiceModule.h` | Voice chat (docs/NETWORKING.md "Voice"): the microphone, coded with Opus, sent through NetModule, played back where each speaker stands. | 26 | 21 |
-| `modules/WebMicInput.h` | The microphone in a browser (web builds only; docs/WEB.md "Voice chat"). | 6 | 5 |
+| `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 8 | 8 |
+| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 18 | 18 |
+| `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 10 |
+| `modules/VoiceModule.h` | Voice chat (docs/NETWORKING.md "Voice"): the microphone, coded with Opus, sent through NetModule, played back where each speaker stands. | 26 | 26 |
+| `modules/WebMicInput.h` | The microphone in a browser (web builds only; docs/WEB.md "Voice chat"). | 6 | 6 |
 | `modules/XrModule.h` | Puts a VR headset into the frame (ENG-F20, docs/XR.md). | 7 | 7 |
 
 ## Network (kke/net/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `net/Authority.h` | Who decides what, per player role (docs/ANTI_CHEAT.md "Server authority"). | 16 | 8 |
-| `net/BitStream.h` | Bit-packed serialization, in the style of Glenn Fiedler's `serialize` library (BSD-3; docs/NETWORKING.md): each message has ONE function th… | 32 | 10 |
+| `net/Authority.h` | Who decides what, per player role (docs/ANTI_CHEAT.md "Server authority"). | 16 | 16 |
+| `net/BitStream.h` | Bit-packed serialization, in the style of Glenn Fiedler's `serialize` library (BSD-3; docs/NETWORKING.md): each message has ONE function th… | 32 | 32 |
 | `net/BreakableLink.h` | BreakableLink: what NetModule needs from a kind of breakable to make it break the same way on every machine (docs/NETWORKING.md "Breakables… | 6 | 6 |
 | `net/EnetTransport.h` | ENet's process-wide start (WSAStartup on Windows), counted: for other code using enet sockets directly (the server directory). | 14 | 14 |
 | `net/InputReplay.h` | Server-side input replay (docs/NETWORKING.md "Input replay", #28), the model of competitive shooters: a client sends its inputs, not where… | 21 | 21 |
 | `net/LevelSight.h` | Line of sight through a host's level for Visibility (fog of war): only static level geometry blocks sight; crates, doors that move and play… | 1 | 1 |
 | `net/LocalNetworks.h` | The IPv4 networks this computer is on, for finding games without any setup (docs/NETWORKING.md "Finding games"). | 5 | 5 |
-| `net/LocomotionReplay.h` | kke::Locomotion (vault, climb, hang, leap, wall run) behind Rewindable, for input replay (kke/net/InputReplay.h): the same class on the cli… | 3 | 2 |
-| `net/Matchmaking.h` | Matchmaking (ENG-F58, docs/SERVER_HOSTING.md "Matchmaking"): press "Find a match" and play someone of about your skill, with no server that… | 18 | 11 |
-| `net/NetSession.h` | Replication for action games: one authoritative server (a dedicated process, or the host's game: "host = client + server in one process"),… | 108 | 87 |
-| `net/Protocol.h` | The engine's wire protocol, version kProtocolVersion (docs/NETWORKING.md "Messages"). | 46 | 13 |
-| `net/Relay.h` | Join codes: play with friends without opening a port on anyone's router (docs/SERVER_HOSTING.md "Join codes", issue #44). | 78 | 37 |
-| `net/ReplayTape.h` | The replay's "net" stream as a TapeIo (kke/net/TapeTransport.h): while a replay plays and holds that stream, a reader (play the recording,… | 1 | 0 |
-| `net/RollbackLink.h` | Rollback over a real connection (ENG-F55, docs/NETWORKING.md "Rollback"): kke/Rollback.h does the guessing and re-running, this puts it on… | 30 | 22 |
-| `net/RollbackOnline.h` | A rollback match over the internet in a few calls (ENG-F55, F58; docs/NETWORKING.md "Rollback"). | 16 | 8 |
-| `net/ScriptSpawns.h` | What sv_ scripts spawn, as NetModule spawn descriptions (docs/SCRIPTING.md "Multiplayer"): ScriptModule's host side encodes, its client sid… | 13 | 6 |
-| `net/SecureTransport.h` | Encryption for every connection (docs/NETWORKING.md "Encryption", issue #44): an ITransport that wraps another (ENet, loopback) and encrypt… | 14 | 12 |
-| `net/SyncedTables.h` | Synced tables (docs/NETWORKING.md "Synced tables"), the idea of SpacetimeDB's tables and subscriptions: the server keeps named tables of ke… | 39 | 26 |
-| `net/TapeTransport.h` | Replays of online games (ENG-F54, docs/DETERMINISM.md "Online games"). | 11 | 9 |
-| `net/Transport.h` | What moves bytes between game instances, behind one small interface so the replication code (NetSession.h) never knows which one it runs on… | 33 | 14 |
-| `net/Visibility.h` | Server fog of war (docs/ANTI_CHEAT.md "Fog of war"): which players each player may know about. | 6 | 4 |
-| `net/WebSocketTransport.h` | WebSocket (RFC 6455) pieces that need no socket: the handshake's key, the frame format, a frame reader that takes bytes as they arrive. | 23 | 18 |
-| `net/WorldMoveCheck.h` | The host's second look at a client's move, after the speed limits (NetServer::checkMove, docs/NETWORKING.md "Movement checks"): with the le… | 7 | 5 |
+| `net/LocomotionReplay.h` | kke::Locomotion (vault, climb, hang, leap, wall run) behind Rewindable, for input replay (kke/net/InputReplay.h): the same class on the cli… | 3 | 3 |
+| `net/Matchmaking.h` | Matchmaking (ENG-F58, docs/SERVER_HOSTING.md "Matchmaking"): press "Find a match" and play someone of about your skill, with no server that… | 18 | 18 |
+| `net/NetSession.h` | Replication for action games: one authoritative server (a dedicated process, or the host's game: "host = client + server in one process"),… | 108 | 108 |
+| `net/Protocol.h` | The engine's wire protocol, version kProtocolVersion (docs/NETWORKING.md "Messages"). | 46 | 46 |
+| `net/Relay.h` | Join codes: play with friends without opening a port on anyone's router (docs/SERVER_HOSTING.md "Join codes", issue #44). | 78 | 78 |
+| `net/ReplayTape.h` | The replay's "net" stream as a TapeIo (kke/net/TapeTransport.h): while a replay plays and holds that stream, a reader (play the recording,… | 1 | 1 |
+| `net/RollbackLink.h` | Rollback over a real connection (ENG-F55, docs/NETWORKING.md "Rollback"): kke/Rollback.h does the guessing and re-running, this puts it on… | 30 | 30 |
+| `net/RollbackOnline.h` | A rollback match over the internet in a few calls (ENG-F55, F58; docs/NETWORKING.md "Rollback"). | 16 | 16 |
+| `net/ScriptSpawns.h` | What sv_ scripts spawn, as NetModule spawn descriptions (docs/SCRIPTING.md "Multiplayer"): ScriptModule's host side encodes, its client sid… | 13 | 13 |
+| `net/SecureTransport.h` | Encryption for every connection (docs/NETWORKING.md "Encryption", issue #44): an ITransport that wraps another (ENet, loopback) and encrypt… | 14 | 14 |
+| `net/SyncedTables.h` | Synced tables (docs/NETWORKING.md "Synced tables"), the idea of SpacetimeDB's tables and subscriptions: the server keeps named tables of ke… | 39 | 39 |
+| `net/TapeTransport.h` | Replays of online games (ENG-F54, docs/DETERMINISM.md "Online games"). | 11 | 11 |
+| `net/Transport.h` | What moves bytes between game instances, behind one small interface so the replication code (NetSession.h) never knows which one it runs on… | 33 | 33 |
+| `net/Visibility.h` | Server fog of war (docs/ANTI_CHEAT.md "Fog of war"): which players each player may know about. | 6 | 6 |
+| `net/WebSocketTransport.h` | WebSocket (RFC 6455) pieces that need no socket: the handshake's key, the frame format, a frame reader that takes bytes as they arrive. | 23 | 23 |
+| `net/WorldMoveCheck.h` | The host's second look at a client's move, after the speed limits (NetServer::checkMove, docs/NETWORKING.md "Movement checks"): with the le… | 7 | 7 |
 
 ## Rendering interface (kke/rhi/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `rhi/CommandList.h` | The render hardware interface (RHI, docs/plans/rhi.md): what drawing code says to the GPU without naming a graphics API, so the same module… | 13 | 10 |
-| `rhi/Device.h` | What a buffer is used for, any combination (docs/plans/rhi.md, R1c). | 26 | 20 |
-| `rhi/GlDevice.h` | The RHI on OpenGL 3.3 core and OpenGL ES 3.0 / WebGL2 (docs/plans/rhi.md, R2): for PCs and phones without a Vulkan driver, and later the br… | 16 | 13 |
+| `rhi/CommandList.h` | The render hardware interface (RHI, docs/plans/rhi.md): what drawing code says to the GPU without naming a graphics API, so the same module… | 13 | 13 |
+| `rhi/Device.h` | What a buffer is used for, any combination (docs/plans/rhi.md, R1c). | 26 | 26 |
+| `rhi/GlDevice.h` | The RHI on OpenGL 3.3 core and OpenGL ES 3.0 / WebGL2 (docs/plans/rhi.md, R2): for PCs and phones without a Vulkan driver, and later the br… | 16 | 16 |
 | `rhi/GraphicsPipeline.h` | A shader as the backend takes it: SPIR-V in, made by the Device (R1h). | 4 | 4 |
-| `rhi/PipelineState.h` | A graphics pipeline's fixed state in the RHI's own words (docs/plans/rhi.md, R1f): what kke::PipelineConfig says, so a backend other than V… | 10 | 9 |
-| `rhi/VulkanCommandList.h` | The command list on Vulkan (docs/plans/rhi.md): each call is the one vkCmd* it stands for, into the frame's command buffer. | 10 | 4 |
-| `rhi/VulkanDevice.h` | A Device buffer on Vulkan: a kke::Buffer (VMA) underneath. | 24 | 16 |
-| `rhi/VulkanPipelineState.h` | The RHI's pipeline state (kke/rhi/PipelineState.h, GraphicsPipeline.h) in Vulkan's words: what VulkanGpuDevice::createGraphicsPipeline fill… | 9 | 2 |
+| `rhi/PipelineState.h` | A graphics pipeline's fixed state in the RHI's own words (docs/plans/rhi.md, R1f): what kke::PipelineConfig says, so a backend other than V… | 10 | 10 |
+| `rhi/VulkanCommandList.h` | The command list on Vulkan (docs/plans/rhi.md): each call is the one vkCmd* it stands for, into the frame's command buffer. | 10 | 10 |
+| `rhi/VulkanDevice.h` | A Device buffer on Vulkan: a kke::Buffer (VMA) underneath. | 24 | 24 |
+| `rhi/VulkanPipelineState.h` | The RHI's pipeline state (kke/rhi/PipelineState.h, GraphicsPipeline.h) in Vulkan's words: what VulkanGpuDevice::createGraphicsPipeline fill… | 9 | 9 |
 
 ## Dedicated server (kke/server/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `server/CrashInbox.h` | Crash reports sent to a kke_server with the "crashes" role (docs/CRASH_REPORTS.md "A server for them"). | 15 | 12 |
+| `server/CrashInbox.h` | Crash reports sent to a kke_server with the "crashes" role (docs/CRASH_REPORTS.md "A server for them"). | 15 | 15 |
 | `server/CrashUploader.h` | Sends crash report files to a kke_server with the "crashes" role over a connected NetClient, a few parts a frame (docs/CRASH_REPORTS.md). | 9 | 9 |
-| `server/DedicatedServer.h` | The heart of kke_server (docs/SERVER_HOSTING.md): a headless game server with the roles its ServerConfig names, its access list, leaderboar… | 30 | 24 |
-| `server/Directory.h` | The directory role: a server list anyone can run (docs/SERVER_HOSTING.md "Servers helping each other"). | 18 | 10 |
+| `server/DedicatedServer.h` | The heart of kke_server (docs/SERVER_HOSTING.md): a headless game server with the roles its ServerConfig names, its access list, leaderboar… | 30 | 30 |
+| `server/Directory.h` | The directory role: a server list anyone can run (docs/SERVER_HOSTING.md "Servers helping each other"). | 18 | 18 |
 | `server/DirectoryNet.h` | The directory role on the network (kke/server/Directory.h has the rules and the datagrams). | 27 | 27 |
-| `server/DirectoryWeb.h` | Server lists for browsers. | 11 | 8 |
-| `server/Leaderboard.h` | The leaderboard role (docs/SERVER_HOSTING.md): named boards, each a player's best score, kept in the server's store (docs/STORAGE.md; a sav… | 50 | 16 |
-| `server/Matchmaker.h` | The relay's matchmaker (ENG-F58; the player's side and the flow are in kke/net/Matchmaking.h). | 11 | 5 |
-| `server/RelayService.h` | The relay role of kke_server (docs/SERVER_HOSTING.md "Join codes", issue #44; the protocol is in kke/net/Relay.h). | 26 | 21 |
-| `server/RunSender.h` | Sends a run to a kke_server's verified board from inside a game (docs/SERVER_HOSTING.md "Verified runs"): its own connection, so a game tha… | 11 | 7 |
-| `server/RunVerifier.h` | Verified runs (docs/DETERMINISM.md "Verifying a run", docs/ANTI_CHEAT.md "Verified runs"): a player uploads a replay, the server plays it w… | 15 | 11 |
-| `server/ServerAccess.h` | Who may join and who may run console commands (docs/SERVER_HOSTING.md "Security"), like 7 Days to Die's serveradmin.xml: saveDir/access.jso… | 16 | 11 |
-| `server/ServerConfig.h` | What a kke_server runs with (docs/SERVER_HOSTING.md "Run one"). | 13 | 10 |
+| `server/DirectoryWeb.h` | Server lists for browsers. | 11 | 11 |
+| `server/Leaderboard.h` | The leaderboard role (docs/SERVER_HOSTING.md): named boards, each a player's best score, kept in the server's store (docs/STORAGE.md; a sav… | 50 | 50 |
+| `server/Matchmaker.h` | The relay's matchmaker (ENG-F58; the player's side and the flow are in kke/net/Matchmaking.h). | 11 | 11 |
+| `server/RelayService.h` | The relay role of kke_server (docs/SERVER_HOSTING.md "Join codes", issue #44; the protocol is in kke/net/Relay.h). | 26 | 26 |
+| `server/RunSender.h` | Sends a run to a kke_server's verified board from inside a game (docs/SERVER_HOSTING.md "Verified runs"): its own connection, so a game tha… | 11 | 11 |
+| `server/RunVerifier.h` | Verified runs (docs/DETERMINISM.md "Verifying a run", docs/ANTI_CHEAT.md "Verified runs"): a player uploads a replay, the server plays it w… | 15 | 15 |
+| `server/ServerAccess.h` | Who may join and who may run console commands (docs/SERVER_HOSTING.md "Security"), like 7 Days to Die's serveradmin.xml: saveDir/access.jso… | 16 | 16 |
+| `server/ServerConfig.h` | What a kke_server runs with (docs/SERVER_HOSTING.md "Run one"). | 13 | 13 |
 | `server/ServerFiles.h` | The files a server keeps (access list, leaderboards) are replaced whole: written next to the target, then renamed over it, so a crash or a… | 2 | 2 |
-| `server/ServerScripts.h` | The `scripts` role of kke_server (issue #43, docs/SERVER_HOSTING.md "Scripts"): a game's server scripts run headless, with no GPU and no pl… | 20 | 15 |
+| `server/ServerScripts.h` | The `scripts` role of kke_server (issue #43, docs/SERVER_HOSTING.md "Scripts"): a game's server scripts run headless, with no GPU and no pl… | 20 | 20 |
 
 ## Storage (kke/storage/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
 | `storage/MemoryStore.h` | Everything in memory, gone when it is (tests, a match nobody saves). | 2 | 2 |
-| `storage/PostgresStore.h` | A store in a PostgreSQL database (PostgreSQL licence, free): for a studio or community running many servers on one big shared database, wit… | 3 | 1 |
+| `storage/PostgresStore.h` | A store in a PostgreSQL database (PostgreSQL licence, free): for a studio or community running many servers on one big shared database, wit… | 3 | 3 |
 | `storage/SqliteStore.h` | The built-in store: one SQLite file (public domain, https://sqlite.org), nothing to install or run. | 4 | 4 |
-| `storage/Store.h` | Where a game or a server keeps what outlives a session (docs/STORAGE.md): player progress, inventories, world saves, scores, bans. | 16 | 14 |
-| `storage/ValkeyStore.h` | A store on a Valkey server (BSD, https://valkey.io; Redis speaks the same protocol): fast shared state for several game servers, e.g. | 3 | 1 |
+| `storage/Store.h` | Where a game or a server keeps what outlives a session (docs/STORAGE.md): player progress, inventories, world saves, scores, bans. | 16 | 16 |
+| `storage/ValkeyStore.h` | A store on a Valkey server (BSD, https://valkey.io; Redis speaks the same protocol): fast shared state for several game servers, e.g. | 3 | 3 |
 
 ## UI pages and tools (kke/ui/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `ui/FormPanel.h` | A Build mode panel (Assets, Sandbox) in RmlUi, written like an ImGui window: every frame the sandbox says which rows it holds, between begi… | 25 | 23 |
+| `ui/FormPanel.h` | A Build mode panel (Assets, Sandbox) in RmlUi, written like an ImGui window: every frame the sandbox says which rows it holds, between begi… | 25 | 25 |
 | `ui/GraphEditor.h` | The node graph window of play-to-make's Intermediate level (docs/PLAY_TO_MAKE.md), in RmlUi and styled after Drawflow (github.com/jerosoler… | 28 | 28 |
-| `ui/Overlay.h` | Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and keyboard. | 10 | 3 |
-| `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 32 | 19 |
-| `ui/PlayPalette.h` | Play mode's row of big pictures along the bottom (play-to-make's Simple level, docs/PLAY_TO_MAKE.md), in RmlUi: what a player uses is RmlUi… | 10 | 7 |
+| `ui/Overlay.h` | Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and keyboard. | 10 | 10 |
+| `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 32 | 32 |
+| `ui/PlayPalette.h` | Play mode's row of big pictures along the bottom (play-to-make's Simple level, docs/PLAY_TO_MAKE.md), in RmlUi: what a player uses is RmlUi… | 10 | 10 |
 
 ## Voice (kke/voice/)
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `voice/JitterBuffer.h` | One speaker's incoming voice frames, put back in order and let out at a steady 20 ms pace (docs/NETWORKING.md "Voice"). | 16 | 11 |
-| `voice/VoiceCleaner.h` | Cleans up the microphone before voice chat codes it (docs/NETWORKING.md "Voice"), 20 ms at a time: | 7 | 4 |
-| `voice/VoiceCodec.h` | Opus (BSD, https://opus-codec.org), the codec for voice chat: 48 kHz mono, 20 ms frames (960 samples), with in-band forward error correctio… | 10 | 5 |
+| `voice/JitterBuffer.h` | One speaker's incoming voice frames, put back in order and let out at a steady 20 ms pace (docs/NETWORKING.md "Voice"). | 16 | 16 |
+| `voice/VoiceCleaner.h` | Cleans up the microphone before voice chat codes it (docs/NETWORKING.md "Voice"), 20 ms at a time: | 7 | 7 |
+| `voice/VoiceCodec.h` | Opus (BSD, https://opus-codec.org), the codec for voice chat: 48 kHz mono, 20 ms frames (960 samples), with in-band forward error correctio… | 10 | 10 |

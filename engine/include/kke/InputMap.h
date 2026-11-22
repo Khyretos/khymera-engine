@@ -31,6 +31,7 @@ namespace kke {
 // the engine, a fake in tests), so every rule here is unit-tested.
 // See docs/INPUT.md.
 
+// Where an input comes from: a key, a mouse button, a wheel, a pad button, a pad axis ...
 enum class SourceKind : uint8_t {
     None,
     Key,            // code = SDL_Scancode (physical position; names come from the layout)
@@ -48,16 +49,20 @@ enum class SourceKind : uint8_t {
     TouchY,
 };
 
+// One input: its kind, the device, the key or button number, and which half of an axis.
 struct InputSource {
     SourceKind kind = SourceKind::None;
     uint32_t device = 0;   // 0 = any device of this kind; else InputDevices' stable device ref
     int32_t code = 0;
     int8_t half = 0;       // axes: 0 = full range, +1 = positive half only, -1 = negative half only (reported positive)
 
+    // True when it names something.
     bool valid() const { return kind != SourceKind::None; }
     bool operator==(const InputSource& o) const { return kind == o.kind && device == o.device && code == o.code && half == o.half; }
     bool operator!=(const InputSource& o) const { return !(*this == o); }
+    // True for mouse movement and the like (changes, not positions).
     bool isRelative() const { return kind == SourceKind::MouseMotion || kind == SourceKind::MouseWheel; }
+    // True when it gives a range of values (a stick, a trigger).
     bool isAnalog() const;
 };
 
@@ -67,11 +72,14 @@ struct InputSource {
 class InputState {
 public:
     virtual ~InputState() = default;
+    // Reads the current value of an input from the devices.
     virtual float value(const InputSource& source, const std::vector<uint32_t>* allowed) const = 0;
 };
 
+// The kind of an action: a switch, an axis, a stick.
 enum class ActionType : uint8_t { Button, Axis1D, Axis2D };
 
+// When an action fires: on press, release, hold, tap, double tap.
 enum class Trigger : uint8_t {
     Press,       // fires on the down edge; held while down
     Release,     // fires on the up edge
@@ -82,6 +90,7 @@ enum class Trigger : uint8_t {
     Toggle,      // each press flips the action on/off
 };
 
+// A binding: an action and the inputs that trigger it, with modifiers.
 struct Binding {
     std::string action;
     InputSource source;
@@ -99,6 +108,7 @@ struct Binding {
     float doubleTapWindow = 0.3f;
 };
 
+// An action's definition: its id, label, group, kind and trigger.
 struct ActionDef {
     std::string id;           // "move", "jump", "ui.accept"
     std::string label;        // shown in the bindings screen
@@ -108,6 +118,7 @@ struct ActionDef {
     bool clamp = true;        // clamp the summed value to -1..1 (length 1 for 2D); off for mouse look
 };
 
+// What an action is doing: held, pressed or released this update, and its value.
 struct ActionState {
     bool held = false;        // active now
     bool pressed = false;     // became active (or fired) this update
@@ -117,10 +128,14 @@ struct ActionState {
     double heldFor = 0.0;     // seconds active
 };
 
+// The actions and bindings of a game, and what the player is doing with them.
 class InputMap {
+// Declares an action.
 public:
     void defineAction(const ActionDef& def);
+    // Every action.
     const std::vector<ActionDef>& actions() const { return m_actions; }
+    // One action by id, or null.
     const ActionDef* action(const std::string& id) const;
 
     // Bindings. Indices are stable until a removal.
@@ -134,7 +149,9 @@ public:
     // trigger: shown as conflicts in the bindings screen.
     std::vector<size_t> conflicts(size_t index) const;
 
+    // Turns a group of actions on or off (a menu takes over the controls).
     void setContextEnabled(const std::string& context, bool enabled);
+    // True when a group of actions is on.
     bool contextEnabled(const std::string& context) const;
     // Devices this map listens to for "any device" sources (split screen).
     void setDevices(std::vector<uint32_t> devices) { m_devices = std::move(devices); }
@@ -184,7 +201,9 @@ public:
         bool invertY = false;
         bool operator==(const PlayerFeel&) const = default;
     };
+    // Sets how the controls feel: sensitivity, deadzones and so on.
     void setPlayerFeel(const PlayerFeel& feel) { m_feel = feel; }
+    // How the controls feel.
     const PlayerFeel& playerFeel() const { return m_feel; }
     // What a binding's dead zone and press point are with the player's feel.
     float deadzoneOf(const Binding& b) const;

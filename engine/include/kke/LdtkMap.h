@@ -35,6 +35,7 @@ struct LdtkField {
 };
 using LdtkFields = std::map<std::string, LdtkField>;
 
+// One tileset of an LDtk project.
 struct LdtkTileset {
     int uid = 0;
     std::string identifier;
@@ -47,6 +48,7 @@ struct LdtkTileset {
     int tileAt(int x, int y) const;
 };
 
+// One tile of a layer: where it is and which tile it shows.
 struct LdtkTile {
     glm::ivec2 px{0};   // in the layer, y down, from its top-left (without the layer's offset)
     int id = 0;         // in the tileset
@@ -54,6 +56,7 @@ struct LdtkTile {
     float alpha = 1.0f;
 };
 
+// One entity of a level: its name, position and fields.
 struct LdtkEntity {
     std::string identifier, iid;
     glm::ivec2 px{0};      // its pivot, in the level
@@ -65,7 +68,9 @@ struct LdtkEntity {
     glm::ivec2 tileCorner{0};         // that tile's top-left pixel in the tileset image
 };
 
+// One layer of a level.
 struct LdtkLayer {
+    // What the layer holds: an int grid, entities, tiles or an auto layer.
     enum class Kind : uint8_t { IntGrid, Entities, Tiles, AutoLayer };
     Kind kind = Kind::Tiles;
     std::string identifier;
@@ -80,6 +85,7 @@ struct LdtkLayer {
     std::vector<LdtkEntity> entities;
 };
 
+// One level: its place, size and layers.
 struct LdtkLevel {
     std::string identifier, iid;
     int worldX = 0, worldY = 0, width = 0, height = 0; // pixels
@@ -88,11 +94,13 @@ struct LdtkLevel {
     std::vector<LdtkLayer> layers; // bottom first (LDtk lists the top layer first)
 };
 
+// An LDtk project: its tilesets and levels.
 struct LdtkProject {
     std::string version;
     int defaultGridSize = 16;
     std::vector<LdtkTileset> tilesets;
     std::vector<LdtkLevel> levels;
+    // A tileset by uid, or null.
     const LdtkTileset* tileset(int uid) const;
 };
 

@@ -70,6 +70,7 @@ bool parseRelayAddress(const std::string& text, std::string& host, uint16_t& por
 class RawSocket {
 public:
     virtual ~RawSocket() = default;
+    // Sends one datagram from the game's own socket.
     virtual bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) = 0;
     // A name to the address datagrams from it will carry ("relay.example.org"
     // -> "203.0.113.7"); "" when it can't be found. May block (DNS).
@@ -85,6 +86,7 @@ namespace relay {
 using Token = std::array<uint8_t, 16>;
 using Key = std::array<uint8_t, 32>;
 
+// The kinds of relay datagram.
 enum class Type : uint8_t {
     Register = 1, Registered, Lookup, Found, Refused, Introduce, Punch, Open, Bye,
     // matchmaking (kke/net/Matchmaking.h): a relay pairs players who queue, then the first one hosts
@@ -95,42 +97,51 @@ enum class Type : uint8_t {
 // spoofed Lookup can't turn a relay into a traffic amplifier.
 constexpr size_t kLookupSize = 200;
 
+// A server tells the relay it exists and wants a join code.
 struct Register {
     std::string game;
     Token secret{};          // proves it's the same server re-registering (keeps its code)
     std::string code;        // the code it had ("" = any): kept across restarts
     Key serverKey{};         // its encryption key, handed to players who look it up
 };
+// The relay's answer: the code and where it sees the server.
 struct Registered {
     std::string code;
     std::string publicHost;  // where the relay sees the server (its router)
     uint16_t publicPort = 0;
 };
+// A player asks the relay for a server by its code.
 struct Lookup {
     std::string code, game;
 };
+// The relay's answer to a Lookup: where the server is and its key.
 struct Found {
     Token token{};           // this join: punches and the relayed path carry it
     std::string serverHost;
     uint16_t serverPort = 0;
     Key serverKey{};
 };
+// The relay refusing, with a reason.
 struct Refused {
     std::string reason;
 };
+// The relay tells the server a player is coming and which relay port is theirs.
 struct Introduce {
     Token token{};
     std::string clientHost;
     uint16_t clientPort = 0;
     uint16_t relayPort = 0;  // the port set aside on the relay for this player
 };
+// A hole-punch packet between player and server.
 struct Punch {
     Token token{};
     bool answer = false;     // "I heard yours"
 };
+// The server opens its router toward the relay port.
 struct Open {
     Token token{};           // server -> relayPort: opens its router toward that port
 };
+// The server leaves the relay.
 struct Bye {
     Token secret{};
 };
@@ -144,11 +155,13 @@ struct Queue {
     std::string name;
     std::string hostCode;    // seat 0, once its join code is known: handed to the others
 };
+// The relay's answer to Queue: how many are searching and how long this one waited.
 struct Queued {
     Token ticket{};
     uint16_t searching = 0;  // tickets in this queue, this one included
     uint16_t waited = 0;     // seconds
 };
+// The relay's answer when a match is found: seats, names and the host's code.
 struct Matched {
     Token ticket{};
     Token match{};
@@ -156,25 +169,41 @@ struct Matched {
     std::vector<std::string> names; // by seat
     std::string code;        // seat 0's join code ("" until it has one)
 };
+// A player stops searching.
 struct Leave {
     Token ticket{};
 };
 
+// True when a datagram is one of the relay's.
 bool isRelayDatagram(const uint8_t* data, size_t size);
+// Which kind of relay datagram it is, if it is one.
 std::optional<Type> typeOf(const std::vector<uint8_t>& d);
 
+// Turns a Register into bytes.
 std::vector<uint8_t> encode(const Register& m);
+// Turns a Registered into bytes.
 std::vector<uint8_t> encode(const Registered& m);
+// Turns a Lookup into bytes.
 std::vector<uint8_t> encode(const Lookup& m);
+// Turns a Found into bytes.
 std::vector<uint8_t> encode(const Found& m);
+// Turns a Refused into bytes.
 std::vector<uint8_t> encode(const Refused& m);
+// Turns an Introduce into bytes.
 std::vector<uint8_t> encode(const Introduce& m);
+// Turns a Punch into bytes.
 std::vector<uint8_t> encode(const Punch& m);
+// Turns an Open into bytes.
 std::vector<uint8_t> encode(const Open& m);
+// Turns a Bye into bytes.
 std::vector<uint8_t> encode(const Bye& m);
+// Turns a Queue into bytes.
 std::vector<uint8_t> encode(const Queue& m);
+// Turns a Queued into bytes.
 std::vector<uint8_t> encode(const Queued& m);
+// Turns a Matched into bytes.
 std::vector<uint8_t> encode(const Matched& m);
+// Turns a Leave into bytes.
 std::vector<uint8_t> encode(const Leave& m);
 // nullopt: not that message, damaged, or out of range (it came off the network).
 std::optional<Register> decodeRegister(const std::vector<uint8_t>& d);
@@ -195,6 +224,7 @@ std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d);
 
 // ---- a server with a join code
 
+// A server's side of join codes: registers with the relays and keeps the code alive.
 class RelayHost {
 public:
     explicit RelayHost(RawSocket& socket) : m_socket(socket) {}
@@ -206,6 +236,7 @@ public:
         std::string code;
         relay::Token secret{};
     };
+    // Starts registering with the relays; false (with a reason) when it can't.
     bool start(const std::vector<std::string>& relays, const std::string& game, const relay::Key& serverKey, const Saved* saved = nullptr,
                std::string* error = nullptr);
     void stop(); // says bye, so the code frees at once
@@ -213,6 +244,7 @@ public:
     // Relay datagrams from the socket (RawSocket::onRaw).
     void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data);
 
+    // True once a relay has handed out a code.
     bool registered() const { return m_confirmed; }
     const std::string& code() const { return m_code; } // once registered()
     // What players type: "K7M-Q2P" plus "@relay" when it isn't the only relay they'd know.
@@ -222,6 +254,7 @@ public:
     // packets come from (the relay's port for them); "" = not relayed.
     std::string realAddress(const std::string& host, uint16_t port) const;
 
+    // Where its log lines go.
     std::function<void(const std::string& line)> log;
     std::function<void(const std::string& code)> onCode; // registered, or the code changed
 
@@ -240,17 +273,25 @@ private:
 
 // ---- a player joining by code
 
+// A player's side of a join code: looks the server up, punches through, and says when it is connected.
 class RelayJoin {
+// Where the join is: looking up, punching, connected or failed.
 public:
     enum class State : uint8_t { Idle, LookingUp, Punching, Direct, Relayed, Failed };
 
     explicit RelayJoin(RawSocket& socket) : m_socket(socket) {}
+    // Starts joining a code or address.
     bool start(const JoinTarget& target, const std::string& game, double now, std::string* error = nullptr);
+    // Call every frame with the time.
     void update(double now);
+    // Hand it every relay datagram that arrives.
     void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data);
 
+    // Where the join is.
     State state() const { return m_state; }
+    // True when it has finished, well or badly.
     bool done() const { return m_state == State::Direct || m_state == State::Relayed || m_state == State::Failed; }
+    // Why it failed (empty otherwise).
     const std::string& error() const { return m_error; }
     const std::string& status() const { return m_status; } // for the UI: "asking the relay", "trying a direct connection"
     // Once Direct or Relayed: connect there, and expect this server key.

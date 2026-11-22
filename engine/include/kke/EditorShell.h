@@ -48,6 +48,7 @@ struct Prefs {
     // panel's edge changes them; fitPanels keeps them within limits.
     float panelLeft = 0.2f, panelRight = 0.24f, panelBottom = 0.3f;
 
+    // The settings as JSON.
     std::string toJson() const;
     // Unknown keys are ignored and missing ones keep their defaults; false
     // (and the reason in `error`) when the text isn't a JSON object.
@@ -66,10 +67,12 @@ inline constexpr float kPanelMaxShare = 0.35f;  // one side panel, of the width
 inline constexpr float kPanelMinFonts = 12.0f;  // a side panel's narrowest, in font sizes
 inline constexpr float kBottomMinFonts = 6.0f;  // the bottom panel's lowest
 inline constexpr float kBottomMaxShare = 0.6f;  // of the height
+// How the panels fit the window: the sizes of each side.
 struct PanelFit {
     float left = 0.0f, right = 0.0f, bottom = 0.0f;
     bool tabbed = false; // the inspector sits in the side bar's place, as a tab
 };
+// Works out how to fit the panels in the window.
 PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
                    bool wasTabbed);
 // The share a panel `pixels` wide (or tall) has of `total`, as kept in Prefs
@@ -91,16 +94,21 @@ struct Command {
     std::string shortcut; // "Ctrl+Shift+M" (only shown: EditorModule handles the keys)
     ui::Icon icon;
     std::string tip;      // what it does, in a sentence
+    // What the command does.
     std::function<void()> run;
     std::function<bool()> enabled; // empty: always
     ui::Colour tint = ui::Colour::Orange; // the icon's colour: its meaning (status, kind) where it has one
 };
 
+// The commands the editor can run, and their search.
 class Commands {
+// Adds or replaces a command.
 public:
     // Adds or replaces (same id) a command.
     void add(Command c);
+    // A command by id, or null.
     const Command* find(std::string_view id) const;
+    // True when the command can run now.
     bool isEnabled(const Command& c) const { return !c.enabled || c.enabled(); }
     // Runs it when it exists and is enabled.
     bool run(std::string_view id) const;
@@ -124,6 +132,7 @@ struct TreeNode {
     std::vector<int> children; // indices into the tree's nodes
     bool folder = false;       // a folder inside a kind's group (TreeRow::folder)
 };
+// One row of a tree: its group and label.
 struct TreeRow {
     std::string group; // "Lights": rows with the same group sit under one node
     std::string label;

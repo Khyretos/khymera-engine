@@ -61,8 +61,11 @@ public:
     AnimeRenderer(const AnimeRenderer&) = delete;
     AnimeRenderer& operator=(const AnimeRenderer&) = delete;
 
+    // Makes the drawing from an avatar.
     void build(const VrmAvatar& avatar);
+    // Sets the look.
     void setLook(const Look& look) { m_look = look; }
+    // The look.
     const Look& look() const { return m_look; }
     // A material's lit and shade colours multiplied (a hair or eye colour
     // slider): `name` matches materials whose name contains it ("HAIR").
@@ -73,7 +76,9 @@ public:
     void setVisible(bool visible) { m_visible = visible; }
     bool visible() const { return m_visible; }
 
+    // Draws the avatar.
     void draw(const RenderContext& ctx);
+    // Draws the avatar into the shadow map.
     void drawShadow(const ShadowRenderContext& ctx);
 
 private:

@@ -29,6 +29,7 @@ struct VertexBinding {
     uint32_t stride = 0;
     bool perInstance = false; // advances per instance, not per vertex
 };
+// One vertex attribute: its place, binding and format.
 struct VertexAttribute {
     uint32_t location = 0;
     uint32_t binding = 0;

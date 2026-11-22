@@ -28,15 +28,19 @@ namespace kke {
 
 // ---------------------------------------------------------------- library
 
+// A pin of a node: its name, type and which way it points.
 struct PinDef {
     std::string name;     // "target"; flow pins: ">" (in / out), "then", "else", "each", "done"
     std::string type;     // api_type::..., "any", or "flow"
     std::string label;
     std::string fallback; // Lua source used when nothing is linked and no value was typed; "" = none
+    // True for pins that carry the flow of the game, not a value.
     bool flow() const { return type == "flow"; }
 };
 
+// What a node type is: its kind (event, action, value), its pins and its label.
 struct NodeDef {
+    // Event (starts a chain), action (runs in a chain), or value (computes).
     enum class Kind : uint8_t {
         Event,  // starts a chain: a hook, "When the game starts", "Every few seconds"
         Action, // flow in, flow out: a binding call, "Wait"
@@ -54,11 +58,15 @@ struct NodeDef {
     // Binding nodes: "play.ragdoll".
     std::string function;
 
+    // An input pin by name, or null.
     const PinDef* input(const std::string& name) const;
+    // An output pin by name, or null.
     const PinDef* output(const std::string& name) const;
 };
 
+// All node types a graph can use.
 class NodeLibrary {
+// Makes the library from the documented Lua functions and events.
 public:
     // Every documented binding with a label becomes a node (pure ones as
     // value nodes), every documented event an event node, plus the
@@ -66,7 +74,9 @@ public:
     // random, compare, add, place, me).
     static NodeLibrary fromApi(const std::vector<ApiFunction>& functions, const std::vector<ApiEvent>& events);
 
+    // Every node type.
     const std::vector<NodeDef>& nodes() const { return m_nodes; }
+    // A node type by name, or null.
     const NodeDef* find(const std::string& type) const;
     // Section names in the order the editor lists them.
     std::vector<std::string> categories() const;
@@ -80,6 +90,7 @@ private:
 
 // ---------------------------------------------------------------- graph
 
+// One node in a graph: its id, type, position and the values typed into its pins.
 struct GraphNode {
     int id = 0;
     std::string type;
@@ -112,6 +123,7 @@ struct GraphVariable {
     bool shared = false;
 };
 
+// A link from one node's output pin to another's input pin.
 struct GraphLink {
     int fromNode = 0;
     std::string fromPin;
@@ -120,6 +132,7 @@ struct GraphLink {
     bool operator==(const GraphLink&) const = default;
 };
 
+// A graph: nodes, links and the blocks that group them.
 struct NodeGraph {
     std::string name; // shown in the editor: "Bat", "Level", "Person 3"
     std::vector<GraphNode> nodes;
@@ -156,7 +169,9 @@ struct NodeGraph {
     // Changes a pin's type and label; wires that no longer fit come off.
     bool setBlockPin(int block, bool input, const std::string& name, const std::string& type, const std::string& label);
 
+    // A block by id, or null.
     GraphBlock* block(int id);
+    // A block by id, or null (read only).
     const GraphBlock* block(int id) const;
     // What a node is: the library's block, or one of this graph's own
     // ("my:<id>", "my:start", "my:end"). Null when it is neither.
@@ -173,8 +188,11 @@ struct NodeGraph {
     struct MadeBlock { int block = 0, use = 0; std::string error; };
     MadeBlock makeBlock(const NodeLibrary& library, const std::vector<int>& nodeIds, const std::string& title);
 
+    // True when the graph has no nodes.
     bool empty() const { return nodes.empty(); }
+    // A node by id, or null.
     GraphNode* find(int id);
+    // A node by id, or null (read only).
     const GraphNode* find(int id) const;
     int add(const std::string& type, glm::vec2 pos);   // returns the new node's id
     void remove(int nodeId);                           // and its links
@@ -207,6 +225,7 @@ private:
 
 // ---------------------------------------------------------------- compiling to Lua
 
+// How to compile: the script name and what the graph is attached to.
 struct CompileOptions {
     std::string source;  // the VM script name: hook and timer names start with it
     // Attached to one placed thing: `me` is it, and events about a thing
@@ -228,6 +247,7 @@ struct CompileOptions {
     std::string watch;
 };
 
+// A problem found in a graph: which node and what is wrong, as an error or a hint.
 struct GraphIssue {
     int node = 0;         // 0: the graph as a whole
     bool error = true;    // false: a hint (a node not connected yet)
@@ -236,6 +256,7 @@ struct GraphIssue {
     std::string pin;      // the input pin it is about, "" for the node as a whole
 };
 
+// The Lua a graph became, with which node each line came from and the issues found.
 struct CompiledGraph {
     std::string lua;
     std::vector<int> lineNode;       // per line (index = line - 1): the node that line came from, 0 = none
@@ -245,6 +266,7 @@ struct CompiledGraph {
     int nodeForError(const std::string& message, const std::string& source) const;
 };
 
+// Turns a graph into Lua.
 CompiledGraph compileGraph(const NodeGraph& graph, const NodeLibrary& library, const CompileOptions& options);
 
 // The graph's problems as the editor shows them (kke/Diagnostic.h): source
@@ -270,6 +292,7 @@ NodeGraph playBlockRecipe(const std::string& blockId);
 // A block's recipe: its own (from its block file) when it has one, else
 // the built-in one for its id.
 struct PlayBlock;
+// Makes the graph a play-to-make block stands for.
 NodeGraph playBlockRecipe(const PlayBlock& block);
 
 } // namespace kke

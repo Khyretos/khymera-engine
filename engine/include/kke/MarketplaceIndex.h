@@ -35,7 +35,9 @@ public:
     // same reason scanDirectory doesn't abort on one bad folder.
     bool importGame(const std::string& gameFolderPath);
 
+    // The games found.
     const std::vector<GameManifest>& games() const { return m_games; }
+    // How many games there are.
     size_t count() const { return m_games.size(); }
 
     // Persists the current list AND its order — "the marketplace's own

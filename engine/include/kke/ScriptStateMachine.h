@@ -52,7 +52,9 @@ public:
     // model instance, the state (anim, loop, speed, fade).
     std::function<void(uint64_t model, const fsm::State& state)> playAnimation;
 
+    // How many machines there are.
     size_t machineCount() const { return m_machines.size(); }
+    // A machine by id, or null.
     fsm::StateMachine* machine(int id);
 
     // Tools (the editor's State Machine panel): every machine scripts made,
@@ -66,6 +68,7 @@ public:
         bool autoStep = true;
         const fsm::StateMachine* machine = nullptr;
     };
+    // A summary of every machine.
     std::vector<MachineInfo> machines() const;
     // From outside Lua (the editor), as fsm.send / fsm.go from a script: the
     // machine's Lua functions run and StateChanged fires. False (with why)

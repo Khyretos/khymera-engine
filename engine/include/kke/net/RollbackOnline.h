@@ -31,6 +31,7 @@ namespace kke::net {
 class EnetTransport;
 class SecureTransport;
 
+// The settings of an online match: the link, the relay and matchmaking.
 struct RollbackOnlineConfig {
     RollbackLinkConfig link;   // the match: players, input size, game id (also the relay's game id)
     std::string relay;         // "host[:port]": join codes and matchmaking ("" = neither)
@@ -41,15 +42,21 @@ struct RollbackOnlineConfig {
     TapeIo tape;               // replays: write = record the match, next/take = play one back (no network)
 };
 
+// A rollback match over the internet in a few calls.
 class RollbackOnline {
 public:
     RollbackOnline(RollbackGame game, const RollbackOnlineConfig& config);
     ~RollbackOnline();
 
+    // Hosts a match.
     bool host(const std::string& name, std::string* error = nullptr);
+    // Joins a match by address or code, to play or watch.
     bool join(const std::string& addressOrCode, const std::string& name, bool spectate = false, std::string* error = nullptr);
+    // Looks for a match with a player of a similar rating.
     bool findMatch(const std::string& name, int rating, std::string* error = nullptr);
+    // Keeps it running; call every frame with the time.
     void update(double now);
+    // Leaves the match.
     void leave();
 
     // The match, once hosting or joining (nullptr while a code is looked up or a match searched).
@@ -62,6 +69,7 @@ public:
     bool busy() const { return m_link || m_search || m_join || m_tapeJoin || m_tapeMatch; } // anything going on
     bool playingTape() const { return static_cast<bool>(m_config.tape.next); }
 
+    // The settings, to change.
     RollbackOnlineConfig& config() { return m_config; }
 
 private:

@@ -6,6 +6,7 @@
 
 namespace kke {
 
+// Throws with a message when a Vulkan call did not succeed.
 inline void vk_check(VkResult result, const char* what) {
     if (result != VK_SUCCESS) {
         throw std::runtime_error(std::string("Vulkan error (") +

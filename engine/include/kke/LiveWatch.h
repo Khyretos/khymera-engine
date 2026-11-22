@@ -30,6 +30,7 @@ class StateMachine;
 
 namespace watch {
 
+// An animation player a game lets tools see.
 struct Player {
     std::string name;            // what the editor's picker shows ("Player")
     AnimPlayer* player = nullptr;
@@ -44,6 +45,7 @@ struct AnimatorEntry {
     const Animator* animator = nullptr;
     uint64_t instance = 0;       // the ModelModule instance it poses (0 = none)
 };
+// A state machine a game lets tools see.
 struct Machine {
     std::string name;
     fsm::StateMachine* machine = nullptr;
@@ -80,9 +82,13 @@ public:
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
     ~Scope() { clear(); }
+    // Lets tools see a player, machine or animator by name.
     void watch(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
+    // Lets tools see a state machine by name.
     void watch(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
+    // Lets tools see an animator by name.
     void watch(const std::string& name, const Animator& animator, uint64_t instance = 0);
+    // Forgets everything watched here.
     void clear();
 
 private:

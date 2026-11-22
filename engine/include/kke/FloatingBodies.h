@@ -64,9 +64,11 @@ struct FloatingBody {
     // accumulated by applyForce, cleared every step
     glm::vec3 force{0.0f}, torque{0.0f};
 
+    // The body's place in the world.
     glm::mat4 transform() const;
 };
 
+// Bodies that float, bob and sink in the waves.
 class FloatingBodies {
 public:
     float waterDensity = 1025.0f;      // sea water
@@ -85,9 +87,12 @@ public:
     // A force at a world-space point (engines, rudders, explosions).
     void applyForce(size_t index, const glm::vec3& force, const glm::vec3& worldPoint);
 
+    // Moves the bodies forward by dt seconds.
     void step(float dt, const OceanWaves& ocean, float time);
 
+    // The bodies.
     std::vector<FloatingBody>& bodies() { return m_bodies; }
+    // The bodies (read only).
     const std::vector<FloatingBody>& bodies() const { return m_bodies; }
 
     // The capsule a body pushes others with: its longest axis, as wide as

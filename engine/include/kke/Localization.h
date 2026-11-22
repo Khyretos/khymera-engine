@@ -33,6 +33,7 @@ class Localization {
 public:
     using Args = std::vector<std::pair<std::string, std::string>>;
 
+    // A language: its code, name and rules.
     struct Language {
         std::string code;     // "nl", "pt-BR", "ar"
         std::string name;     // in its own words: "Nederlands"

@@ -20,6 +20,7 @@
 
 namespace kke {
 
+// A gun's magazine: its size, reload time and rounds left.
 struct Magazine {
     int capacity = 30;          // rounds it holds
     float reloadSeconds = 1.6f; // s from the button to the rounds being in
@@ -34,8 +35,11 @@ struct Magazine {
     Magazine() = default;
     Magazine(int cap, float reload) : capacity(cap), reloadSeconds(reload) {}
 
+    // True while reloading.
     bool reloading() const { return reloadLeft > 0.0f; }
+    // True when there are no rounds.
     bool empty() const { return loaded <= 0; }
+    // True when it is full.
     bool full() const { return loaded >= capacity; }
     // 0..1 through the reload (for a ring or a bar on the HUD).
     float reloadProgress() const { return reloading() && reloadSeconds > 0.0f ? 1.0f - reloadLeft / reloadSeconds : 0.0f; }
@@ -49,6 +53,7 @@ struct Magazine {
         return true;
     }
 
+    // What a shot did: fired, empty or reloading.
     enum class Shot { Fired, Empty, Reloading };
     // The trigger: one round out, or why not.
     Shot fire() {

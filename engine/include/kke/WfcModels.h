@@ -37,6 +37,7 @@ enum class Symmetry : uint8_t {
 Symmetry symmetryFromName(const std::string& name, bool* ok = nullptr); // "X", "I", "L", "T", "F", "\\", "half", ...
 const char* symmetryName(Symmetry s);
 
+// A tile: its name, weight and symmetry.
 struct TileDef {
     std::string name;
     double weight = 1.0; // shared by the copies: a Rotate piece with weight 4 gives four copies of 1
@@ -60,10 +61,13 @@ struct Variant {
     bool flip = false;
 };
 
+// A set of tiles and how their sides fit.
 class TileSet {
 public:
     explicit TileSet(Grid grid);
+    // The grid type.
     Grid grid() const { return m_grid; }
+    // How many directions the grid has.
     int dirCount() const { return m_grid == Grid::Square ? 4 : 6; }
 
     // Adds a piece and its copies; returns the piece's index.
@@ -117,13 +121,18 @@ struct OverlapOptions {
     int symmetry = 8;         // 1 = only as drawn, 2 = and mirrored, ... 8 = every turn and mirror
 };
 
+// A model that learns rules from a sample picture, using overlapping patterns.
 class OverlapModel {
 public:
     OverlapModel(int width, int height, const std::vector<uint32_t>& sample, OverlapOptions options = {});
 
+    // How many patterns it found.
     int patternCount() const { return static_cast<int>(m_counts.size()); }
+    // The rules it learned.
     const Rules& rules() const { return m_rules; }
+    // The colours of the sample.
     const std::vector<uint32_t>& colours() const { return m_colours; }
+    // The pattern size.
     int n() const { return m_n; }
     // The solver's grid for an output of out x outH colours: one cell per
     // colour when it wraps, else (out - n + 1) per axis (the last cells' patterns

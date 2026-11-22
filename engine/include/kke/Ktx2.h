@@ -21,12 +21,14 @@ inline constexpr uint32_t kAstc4x4Srgb = 158;  // VK_FORMAT_ASTC_4x4_SRGB_BLOCK
 inline constexpr uint32_t kAstc6x6Unorm = 165; // VK_FORMAT_ASTC_6x6_UNORM_BLOCK (3.56 bits a texel)
 inline constexpr uint32_t kAstc6x6Srgb = 166;  // VK_FORMAT_ASTC_6x6_SRGB_BLOCK
 
+// A KTX 2 image: its format, size and levels.
 struct Image {
     uint32_t vkFormat = 0;
     uint32_t width = 0, height = 0;
     std::vector<std::vector<uint8_t>> levels; // level 0 (full size) first
 };
 
+// True when the bytes start like a KTX 2 file.
 bool isKtx2(const uint8_t* bytes, size_t size);
 // False (with `error`) when the bytes aren't a KTX2 file this subset
 // reads, or a level is cut short.

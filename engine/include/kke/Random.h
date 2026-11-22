@@ -69,7 +69,9 @@ constexpr uint64_t tickSeed(uint64_t sessionSeed, uint64_t tickIndex) {
 class Rng {
 public:
     using result_type = uint32_t;
+    // The smallest number it gives.
     static constexpr result_type min() { return 0; }
+    // The biggest number it gives.
     static constexpr result_type max() { return 0xffffffffu; }
 
     constexpr Rng() : Rng(0) {}
@@ -82,6 +84,7 @@ public:
     // A generator for one purpose, from the session seed.
     static Rng named(std::string_view name) { return Rng(deriveSeed(sessionSeed(), name)); }
 
+    // The next 32-bit number.
     constexpr uint32_t next() {
         const uint64_t old = m_state;
         m_state = old * 6364136223846793005ull + m_inc;
@@ -90,6 +93,7 @@ public:
         return (xorshifted >> rot) | (xorshifted << ((32u - rot) & 31u));
     }
     constexpr uint32_t operator()() { return next(); }
+    // The next 64-bit number.
     constexpr uint64_t next64() { return (static_cast<uint64_t>(next()) << 32) | next(); }
 
     // 0 .. n-1 without modulo bias (Lemire); 0 when n is 0.
@@ -155,7 +159,9 @@ public:
         uint64_t state = 0, inc = 1;
         constexpr bool operator==(const State&) const = default;
     };
+    // Saves the generator's state.
     constexpr State save() const { return {m_state, m_inc}; }
+    // Restores a saved state.
     constexpr void load(const State& s) {
         m_state = s.state;
         m_inc = s.inc | 1u;

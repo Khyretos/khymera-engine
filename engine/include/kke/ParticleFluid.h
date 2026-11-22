@@ -13,6 +13,7 @@ namespace kke {
 
 class TaskPool;
 
+// The fluid's settings: particle size, density, gravity and the solver.
 struct ParticleFluidParams {
     float radius = 0.05f;             // particle radius (m); kernel h = 4 * radius
     float restDensity = 1000.0f;      // kg/m^3
@@ -102,7 +103,9 @@ public:
 
     explicit ParticleFluid(const Params& params = Params{}, size_t maxParticles = 4000);
 
+    // The settings, to read or change.
     Params& params() { return m_params; }
+    // The settings (read only).
     const Params& params() const { return m_params; }
 
     // Adds a particle; returns false (and drops it) at the capacity cap —
@@ -112,8 +115,11 @@ public:
     // Removes particles for which `pred(index)` is true (order not kept).
     void removeIf(const std::function<bool(size_t)>& pred);
 
+    // Sets a fluid material by number.
     void setMaterial(uint8_t id, const FluidMaterial& m) { if (id < 8) { m_materials[id] = m; m_materialSet[id] = true; } }
+    // Adds something the fluid collides with.
     void addCollider(Collider c) { m_colliders.push_back(std::move(c)); }
+    // Removes every collider.
     void clearColliders() { m_colliders.clear(); }
 
     // Splits each step's passes over the pool's threads (null: one thread,
@@ -133,16 +139,25 @@ public:
         double elsewhereMs = 0.0, cpuMs = 0.0; // averages, as the step waited for them (0 = not timed yet)
         bool onCpu = false;      // the CPU is the faster here, so it searches
     };
+    // How the neighbour search did.
     const SearchStats& searchStats() const { return m_searchStats; }
 
+    // Moves the fluid forward by dt seconds.
     void step(float dt);
 
+    // How many particles there are.
     size_t size() const { return m_pos.size(); }
+    // How many it can hold.
     size_t capacity() const { return m_capacity; }
+    // The particles' positions.
     const std::vector<glm::vec3>& positions() const { return m_pos; }
+    // The particles' velocities.
     const std::vector<glm::vec3>& velocities() const { return m_vel; }
+    // The particles' temperatures, to read or change.
     std::vector<float>& temperatures() { return m_temp; }
+    // The particles' temperatures.
     const std::vector<float>& temperatures() const { return m_temp; }
+    // Each particle's material.
     const std::vector<uint8_t>& materials() const { return m_material; }
     // Density of each particle from the last step (kg/m^3), for tests/debug.
     const std::vector<float>& densities() const { return m_density; }

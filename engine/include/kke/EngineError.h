@@ -58,10 +58,15 @@ public:
     // version.
     const char* what() const noexcept override { return m_technicalMessage.c_str(); }
 
+    // The message for people.
     const std::string& friendlyMessage() const { return m_friendlyMessage; }
+    // Where the fault came from.
     ErrorSource source() const { return m_source; }
+    // The file.
     const std::string& file() const { return m_file; }
+    // The line.
     int line() const { return m_line; }
+    // True when it knows where.
     bool hasLocation() const { return !m_file.empty(); }
 
 private:

@@ -38,6 +38,7 @@ struct TerrainLayer {
     float roughness = 0.9f;
 };
 
+// A square grid of heights you can shape, erode, paint, cut rivers into and scatter things on.
 class Terrain {
 public:
     static constexpr int kMinSamples = 9;
@@ -49,10 +50,15 @@ public:
     // height: a flat terrain sits there).
     Terrain(float size, int samples, const glm::vec3& centre = glm::vec3(0.0f));
 
+    // How many samples along a side.
     int samples() const { return m_n; }
+    // The side length in metres.
     float size() const { return m_size; }
+    // The distance between two samples.
     float spacing() const { return m_size / float(m_n - 1); }
+    // The corner with the lowest x and z.
     glm::vec3 corner() const { return m_corner; }
+    // The middle of the terrain.
     glm::vec3 centre() const { return m_corner + glm::vec3(m_size * 0.5f, 0.0f, m_size * 0.5f); }
 
     // Heights relative to corner().y, row-major (z * samples + x).
@@ -60,6 +66,7 @@ public:
     float sample(int x, int z) const; // clamped to the grid
     void setSample(int x, int z, float h);
 
+    // True when the point is over the terrain.
     bool contains(float worldX, float worldZ) const;
     // World height at (x, z), on the same two triangles per cell as the
     // collision (diagonal from (x, z) to (x+1, z+1)); clamped at the edges.
@@ -115,7 +122,9 @@ public:
     // the samples it changed as a rectangle (empty when it missed).
     struct Rect {
         int x0 = 0, z0 = 0, x1 = -1, z1 = -1; // inclusive
+        // True when the rectangle holds no samples.
         bool empty() const { return x1 < x0 || z1 < z0; }
+        // Grows it to cover another rectangle.
         void add(const Rect& o);
     };
     Rect raise(const glm::vec3& at, float radius, float metres);   // negative lowers
@@ -143,6 +152,7 @@ public:
         // Called now and then with the share of drops done (the load screen's bar, task 217).
         std::function<void(float done)> progress;
     };
+    // Wears the land away like rain; returns the changed samples.
     Rect erode(const Erosion& erosion);
     // A river from `source` down the steepest way, through the cells, to the
     // terrain's edge or the first hollow it can't leave (a lake there): a
@@ -156,6 +166,7 @@ public:
         int layer = 2;       // painted along it (dirt); -1 = none
         float maxLength = 4000.0f;
     };
+    // Digs a river; returns its path in world points.
     std::vector<glm::vec3> carveRiver(const River& river, Rect* changed = nullptr);
 
     // ---- biomes (ENG-F83): each sample's ground layer from where it is.
@@ -171,6 +182,7 @@ public:
         float minSlope = 0.0f, maxSlope = 90.0f;
         float minMoisture = 0.0f, maxMoisture = 1.0f;
     };
+    // The rules that decide what a place is made of: height, slope and moisture, with a seed.
     struct Biomes {
         std::vector<Biome> rules;
         uint32_t seed = 1;
@@ -187,6 +199,7 @@ public:
     std::array<TerrainLayer, kLayers> layers;
     bool autoRock = true;
     float rockSlope = 38.0f;
+    // Paints a terrain layer in a circle; returns the changed samples.
     Rect paint(const glm::vec3& at, float radius, int layer, float strength = 1.0f);
     // Weights 0..255 per layer at a sample (they add up to 255).
     std::array<uint8_t, kLayers> weights(int x, int z) const;
@@ -245,6 +258,7 @@ public:
         float maxWet = 0.05f;     // not on ground wetter than this (markWater): no trees in a river; 1 = anywhere (reeds)
         size_t maxCount = 20000;
     };
+    // Where a scattered thing goes: position, turn, size and the way up.
     struct Placement {
         glm::vec3 position{0.0f};
         float yawDegrees = 0.0f;
@@ -252,6 +266,7 @@ public:
         glm::vec3 up{0.0f, 1.0f, 0.0f};
         glm::mat4 transform() const; // translate, lean to `up`, turn by yaw, scale
     };
+    // Picks places by a rule (height, slope, spacing, density); returns them.
     std::vector<Placement> scatter(const ScatterRule& rule) const;
 
     // ---- keeping it with a level (ENG-F75): a small binary file
@@ -303,6 +318,7 @@ private:
     uint64_t m_version = 1, m_paintVersion = 1;
 };
 
+// Marks water on a box of the terrain with a bank, using a function for the level.
 template <typename Level> Terrain::Rect Terrain::markWater(const glm::vec2& lo, const glm::vec2& hi, float bank, Level&& level) {
     Rect r;
     if (m_n <= 0) return r;
@@ -354,8 +370,11 @@ public:
         bool dirty = true;    // heights or paint changed inside it
     };
     TerrainChunks(const Terrain& terrain, int cells = 32, float lodDistance = 60.0f);
+    // How many cells a chunk has per side.
     int cells() const { return m_cells; }
+    // The chunks.
     std::vector<Chunk>& chunks() { return m_chunks; }
+    // The chunks (read only).
     const std::vector<Chunk>& chunks() const { return m_chunks; }
     // Marks the chunks touching `r` (samples) dirty.
     void touch(const Terrain::Rect& r);

@@ -26,7 +26,9 @@
 #include <lauxlib.h>
 #include <lua.h>
 
+// Raises a Lua error with a formatted message.
 int luaL_error(lua_State* L, const char* fmt, ...) KKE_PRINTF(2, 3);
+// Pushes a formatted string onto the Lua stack.
 const char* lua_pushfstring(lua_State* L, const char* fmt, ...) KKE_PRINTF(2, 3);
 
 namespace kke {

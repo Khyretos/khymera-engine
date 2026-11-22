@@ -28,7 +28,9 @@ public:
     void update(const UpdateContext& ctx) override; // clears last frame's lines
     void render(const RenderContext& ctx) override;
 
+    // Draws a line for one frame.
     void line(const glm::vec3& a, const glm::vec3& b, const glm::vec3& color, float thickness = 0.02f, bool onTop = false);
+    // Draws a box for one frame.
     void box(const glm::vec3& min, const glm::vec3& max, const glm::vec3& color, float thickness = 0.02f, bool onTop = false);
     // Box with its own transform (e.g. a rotated prop's local bounds).
     void box(const glm::mat4& transform, const glm::vec3& localMin, const glm::vec3& localMax, const glm::vec3& color,

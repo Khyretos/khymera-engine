@@ -24,6 +24,7 @@ namespace kke {
 // rotations must be interpolated as rotations (slerp), which blending
 // matrices directly gets wrong (they shrink halfway between two poses).
 
+// A bone's position, turn and scale.
 struct BoneTRS {
     glm::vec3 t{0.0f};
     glm::quat r{1.0f, 0.0f, 0.0f, 0.0f};
@@ -47,7 +48,9 @@ public:
     AnimationSet() = default;
     explicit AnimationSet(const ModelData& model);
 
+    // How many bones there are.
     size_t boneCount() const { return m_rest.size(); }
+    // How many clips there are.
     size_t clipCount() const { return m_clips.size(); }
     // First clip whose name contains `part` (e.g. "Walk_Loop"), or -1.
     int find(const std::string& part) const;
@@ -181,13 +184,18 @@ struct BlendSpace2D {
 // The weight of each point (same order) at `at`; they sum to 1.
 void blendSpace2DWeights(const BlendSpace2D& space, glm::vec2 at, std::vector<float>& weights);
 
+// Plays clips on a character: states, blends and cross-fades between them.
 class Animator {
 public:
     explicit Animator(const AnimationSet& set);
 
+    // Adds a state that plays one clip; returns its number.
     int addClipState(const std::string& name, int clip, bool loop = true, float speed = 1.0f);
+    // Adds a state that blends clips along one number.
     int addBlendState(const std::string& name, BlendSpace1D space, bool loop = true);
+    // Adds a state that blends clips along two numbers.
     int addBlendState2D(const std::string& name, BlendSpace2D space, bool loop = true);
+    // A state's number from its name, or -1.
     int findState(const std::string& name) const;
     // What tools show (the editor's inspector): the states by index, their
     // clip (-1 for a blend space) and the set they play from.
@@ -216,7 +224,9 @@ public:
     // A 2D blend space's parameters (e.g. sideways and forward speed, m/s).
     void setParameter2(glm::vec2 value) { m_param2 = value; }
 
+    // Moves the animation forward by dt seconds.
     void update(float dt);
+    // The pose now.
     const Pose& pose() const { return m_pose; }
     // Model-space root travel during the last update(), from clip states
     // (blend spaces are locomotion: the controller moves those). Zero

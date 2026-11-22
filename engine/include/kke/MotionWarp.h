@@ -64,6 +64,7 @@ struct WarpTrack {
     float obstacleHeight = 0.0f;
     std::vector<WarpContact> contacts; // bakeContactPath; the runtime pins these limbs (contact IK)
 
+    // How long the track lasts.
     float duration() const { return path.size() > 1 ? static_cast<float>(path.size() - 1) / sampleRate : 0.0f; }
     // Linear between samples, clamped.
     glm::vec3 at(float time) const;

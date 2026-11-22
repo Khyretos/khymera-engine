@@ -45,6 +45,7 @@ struct VoxelTetMesh {
     size_t solidCells = 0;
 };
 
+// Turns a triangle mesh into a volume of tetrahedra.
 VoxelTetMesh voxelizeToTets(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& triangleIndices,
                             float cellSize, size_t maxSolidCells);
 
@@ -83,6 +84,7 @@ TetEmbedding embedPoints(const TetMeshData& mesh, const std::vector<glm::vec3>& 
 struct TriangleSoup {
     std::vector<glm::vec3> positions, normals;
     std::vector<glm::vec2> uvs;
+    // How many triangles there are.
     size_t triangleCount() const { return positions.size() / 3; }
 };
 

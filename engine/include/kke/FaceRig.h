@@ -62,6 +62,7 @@ public:
     // Start a blink now.
     void blink() { m_blinkPhase = 0.0f; }
 
+    // Moves the face forward by dt seconds.
     void update(float dt);
     // The morph weights to apply now: only the targets that are not zero, 0..1.
     const std::map<std::string, float>& weights() const { return m_weights; }

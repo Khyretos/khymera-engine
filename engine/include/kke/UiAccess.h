@@ -23,6 +23,7 @@ class Element;
 
 namespace kke::ui {
 
+// What an element is to a screen reader: a window, a button, a label and so on.
 enum class AccessRole : uint8_t {
     Window,
     Document,
@@ -50,6 +51,7 @@ enum class AccessRole : uint8_t {
 // "a11y.role.<word>").
 const char* roleWord(AccessRole role);
 
+// One element: its id, role, name and state.
 struct AccessNode {
     uint64_t id = 0; // stable while the element lives (the root is kRootId)
     AccessRole role = AccessRole::Group;
@@ -69,10 +71,12 @@ struct AccessNode {
 
 constexpr uint64_t kRootId = 1;
 
+// All elements as a tree, and which one has the focus.
 struct AccessTree {
     std::vector<AccessNode> nodes; // nodes[0] is the root (the window)
     uint64_t focus = kRootId;      // the focused node: the root when nothing is
 
+    // An element by id, or null.
     const AccessNode* find(uint64_t id) const;
 };
 

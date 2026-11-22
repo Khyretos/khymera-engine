@@ -28,6 +28,7 @@ public:
     SphereImpostorRenderer(const SphereImpostorRenderer&) = delete; // the editor lists it by address
     SphereImpostorRenderer& operator=(const SphereImpostorRenderer&) = delete;
 
+    // One sphere: where, how big, what colour and how much it glows.
     struct Sphere {
         glm::vec3 center;
         float radius;
@@ -46,6 +47,7 @@ public:
         float glow = 0.0f; // the hottest
         uint64_t tick = 0;
     };
+    // How much was drawn and how much was culled.
     const Seen& seen() const { return m_seen; }
 
 private:
@@ -67,8 +69,11 @@ public:
     ~DynamicMeshRenderer();
     DynamicMeshRenderer(const DynamicMeshRenderer&) = delete;
     DynamicMeshRenderer& operator=(const DynamicMeshRenderer&) = delete;
+    // Uploads new vertices and indices.
     void upload(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
+    // Draws the mesh.
     void draw(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float metallic = 0.0f, float roughness = 0.6f);
+    // Draws the mesh into the shadow map.
     void drawShadow(const ShadowRenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f));
     // Translucent material (jelly, gummy, coloured glass, slime): what's
     // behind shows through, filtered by the colour, more so where the
@@ -122,6 +127,7 @@ public:
         glm::vec3 lo{0.0f}, hi{0.0f}; // the vertices' bounds (model space)
         glm::vec3 color{1.0f};    // their average colour, linear
     };
+    // The mesh as the ray tracer sees it for a frame.
     RayView rayView(uint32_t frame) const;
 
     // What the editor shows of it (developer builds, task 158,
@@ -133,8 +139,11 @@ public:
         glm::mat4 model{ 1.0f };
         uint64_t tick = 0;
     };
+    // How much was drawn and how much was culled.
     const Seen& seen() const { return m_seen; }
+    // How many vertices there are.
     size_t vertexCount() const { return m_vertices.size(); }
+    // How many triangles there are.
     size_t triangleCount() const { return m_indices.size() / 3; }
     glm::vec3 boundsLo() const { return m_lo; } // model space
     glm::vec3 boundsHi() const { return m_hi; }

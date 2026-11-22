@@ -68,15 +68,20 @@
 
 namespace kke::dep {
 
+// What a node is: a start, a goal, a task, a puzzle, an item, a key, a lock, an area and so on.
 enum class NodeKind : uint8_t { Start, Goal, Task, Puzzle, Item, Key, Lock, Area, Event, Beat, And, Or, Slay, Button };
+// How two nodes relate: needs, uses, unlocks or leads to.
 enum class EdgeKind : uint8_t { Needs, Uses, Unlocks, LeadsTo };
 
+// The node kind's name.
 const char* toString(NodeKind kind);
+// The edge kind's name.
 const char* toString(EdgeKind kind);
 // False for an unknown name. "item"/"items", "leads-to"/"leadsTo"/"leads_to" are all fine.
 bool parseNodeKind(const std::string& name, NodeKind& out);
 bool parseEdgeKind(const std::string& name, EdgeKind& out);
 
+// One node: its id, kind and label, whether one of its needs is enough, and whether it is optional.
 struct Node {
     std::string id;           // unique; what edges name
     NodeKind kind = NodeKind::Task;
@@ -93,9 +98,11 @@ struct Node {
     int minPlayers = 1;       // a co-op action needs this many players; never required to finish
     std::vector<std::string> tags;
 
+    // The node's name.
     const std::string& name() const { return label.empty() ? id : label; }
 };
 
+// One edge: from a node to a node, its kind, and whether it only goes one way.
 struct Edge {
     int from = -1, to = -1;   // node indices: `from` comes first
     EdgeKind kind = EdgeKind::Needs;
@@ -103,6 +110,7 @@ struct Edge {
     std::string label;        // a named key on the edge (notation 2 of The Dreams of Gerontius)
 };
 
+// A dependency graph: what a player must do or have before something else.
 class Graph {
 public:
     std::string name;
@@ -156,9 +164,12 @@ std::string toDot(const Graph& graph, const Report* report = nullptr);
 
 // ---------------------------------------------------------------- the check
 
+// How bad a problem is: an error, a warning or a note.
 enum class Severity : uint8_t { Error, Warning, Note };
+// The severity's name.
 const char* toString(Severity severity);
 
+// A problem found: how bad, a code, plain words, what to change and the nodes it is about.
 struct Problem {
     Severity severity = Severity::Error;
     std::string code;         // "cycle", "goal-unreached", ... (see the top of this file)
@@ -167,6 +178,7 @@ struct Problem {
     std::vector<int> nodes;   // the nodes it is about
 };
 
+// One act of the game: where it opens and closes, its nodes and how wide it is.
 struct Act {
     int opens = -1;           // the choke point it starts at (the start for act 1)
     int closes = -1;          // the choke point it ends at (the goal for the last)
@@ -176,6 +188,7 @@ struct Act {
     std::string shape;        // "diamond", "linear", "single step", "too wide", "mixed"
 };
 
+// The result of checking a graph: whether it is fine, the problems, and what is reachable and helpful.
 struct Report {
     bool ok = false;                  // no errors (warnings are fine)
     std::vector<Problem> problems;    // errors first, then warnings, then notes
@@ -199,7 +212,9 @@ struct Report {
     std::vector<int> shared;          // nodes that feed more than one sub-goal (not choke points)
     float coupling = 0.0f;            // shared / nodes that feed any sub-goal: 0 = stories apart
 
+    // How many errors.
     int errors() const;
+    // How many warnings.
     int warnings() const;
     // Every problem and the numbers, one per line, for a terminal.
     std::string text(const Graph& graph) const;

@@ -31,8 +31,10 @@ public:
     TaskPool(const TaskPool&) = delete;
     TaskPool& operator=(const TaskPool&) = delete;
 
+    // How many workers it has.
     int workers() const { return m_workers; }
 
+    // Runs a function for each of count tasks, in parallel, and waits.
     void run(size_t count, const std::function<void(size_t task)>& task);
 
     // Splits [0, n) into at most workers() * 4 ranges of at least `grain`

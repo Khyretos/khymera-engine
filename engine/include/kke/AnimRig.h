@@ -43,9 +43,12 @@ void updateModelBelow(const ModelData& model, const Pose& pose, int bone, std::v
 // unreachable target straightens the chain toward it.
 struct TwoBoneChain {
     int upper = -1, lower = -1, end = -1;
+    // True when all three bones were found.
     bool valid() const { return upper >= 0 && lower >= 0 && end >= 0; }
 };
+// Finds a chain of three bones by name.
 TwoBoneChain findChain(const ModelData& model, const std::string& upper, const std::string& lower, const std::string& end);
+// Bends a two-bone chain (an arm, a leg) so its end reaches a target.
 void solveTwoBone(const ModelData& model, Pose& pose, const TwoBoneChain& chain, const glm::vec3& target, const glm::vec3& pole,
                   float weight = 1.0f);
 // The same, given `world` = poseToModel(model, pose) and keeping it so.
@@ -109,10 +112,13 @@ struct HumanArm {
     glm::vec3 lowerAxis{0.0f}, lowerHinge{0.0f}; // forearm's local frame
     glm::quat handRest{1, 0, 0, 0};  // the hand's rest rotation in the forearm (the wrist's neutral)
     glm::vec3 forward{0, 0, 1};      // modelForward
+    // True when the arm is set up.
     bool valid() const { return chain.valid(); }
 };
+// Sets up a human arm from its chain (and the other arm).
 HumanArm makeHumanArm(const ModelData& model, const TwoBoneChain& arm, const TwoBoneChain& other = TwoBoneChain{});
 
+// Where a hand should go and how.
 struct ArmGoal {
     glm::vec3 hand{0.0f};                     // model space
     std::optional<glm::vec3> elbowToward;     // model-space point the elbow leans to (within `swivel`)
@@ -123,11 +129,13 @@ struct ArmGoal {
     // awareness in kke/BodyShape.h uses it to keep the arm out of the torso.
     float swivelOffset = 0.0f;
 };
+// Where the hand ended up.
 struct ArmResult {
     glm::vec3 hand{0.0f};   // where the hand went (model space)
     glm::quat handRotation{1, 0, 0, 0}; // the hand's rotation (model space)
     bool limited = false;   // the goal was outside the arm's ranges
 };
+// Moves a human arm to a goal within limits; returns where the hand went.
 ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits = ArmLimits{});
 // The same, given `world` = poseToModel(model, pose) and keeping it so
 // (updateModelBelow): no whole skeleton is computed.
@@ -140,6 +148,7 @@ struct ArmPoints {
     glm::vec3 shoulder{0.0f}, elbow{0.0f}, hand{0.0f};
     bool limited = false;
 };
+// The points of an arm for a goal, for drawing or checking.
 ArmPoints humanArmPoints(const std::vector<glm::mat4>& world, const HumanArm& arm, const ArmGoal& goal, const ArmLimits& limits = ArmLimits{});
 
 // ---------------------------------------------------------------------
@@ -163,6 +172,7 @@ public:
     // Same, plus the ground's normal there (model space, unit length).
     using SurfaceQuery = std::function<bool(const glm::vec3& from, glm::vec3& ground, glm::vec3& normal)>;
 
+    // How the foot placer behaves: how far it may drop or raise, how fast it follows and how far a foot may tilt.
     struct Settings {
         float maxDrop = 0.45f;    // how far the pelvis may go down
         float maxRaise = 0.45f;   // how far a foot may go up
@@ -248,6 +258,7 @@ public:
     FootPlacer() = default;
     FootPlacer(const ModelData& model, const TwoBoneChain& left, const TwoBoneChain& right, int pelvis);
     FootPlacer(const ModelData& model, const TwoBoneChain& left, const TwoBoneChain& right, int pelvis, const Settings& s);
+    // True when it is set up.
     bool valid() const { return m_left.valid() && m_right.valid() && m_pelvis >= 0; }
 
     // `weight` 0 = off (e.g. in the air, where feet must not reach down).
@@ -340,6 +351,7 @@ struct BoneMatch {
     std::vector<std::string> unmatchedTarget; // target bones left at rest
     int matched = 0;
 };
+// A bone name in a standard form, so names from different rigs match.
 std::string canonicalBoneName(const std::string& name);
 // The shared humanoid skeleton every rig is matched through: true for the
 // canonical names (UE mannequin style) canonicalBoneName gives a person's
@@ -360,6 +372,7 @@ BoneMatch matchBones(const ModelData& source, const ModelData& target);
 // canonical name it stands for (canonicalBoneName's: "pelvis", "thigh_l",
 // "upperarm_r", "hand_l"...). Either map may be empty.
 using BoneAliases = std::unordered_map<std::string, std::string>;
+// Matches a source model's bones to a target's by name.
 BoneMatch matchBones(const ModelData& source, const ModelData& target, const BoneAliases& sourceAliases, const BoneAliases& targetAliases);
 
 // ---------------------------------------------------------------------
@@ -386,7 +399,9 @@ public:
     PoseRetarget() = default;
     PoseRetarget(const ModelData& source, const ModelData& target);
     PoseRetarget(const ModelData& source, const ModelData& target, const BoneMatch& match, bool matchRest = true);
+    // True when it is set up.
     bool valid() const { return m_match.matched > 0; }
+    // Which bones matched.
     const BoneMatch& match() const { return m_match; }
     // sourceLocals: each source bone's local transform (a Pose made
     // into matrices, ModelModule::boneLocals); out: the target's.

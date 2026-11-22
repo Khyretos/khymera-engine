@@ -18,14 +18,17 @@
 
 namespace kke {
 
+// Shared vertex and index buffers that meshes are copied into once and drawn from.
 template <class B, class Src>
 class GeometryArena {
+// Where one mesh lives in the arena: its first vertex and its index ranges.
 public:
     struct Part {
         uint32_t vertexBase = 0;        // in vertices
         uint32_t fullFirst = 0;         // the part's own indices: first index
         std::vector<uint32_t> lodFirst; // each level-of-detail list: first index
     };
+    // One copy to the GPU: from where, to where and how many bytes.
     struct Copy {
         Src src;
         bool index = false; // into the index buffer (else the vertex buffer)
@@ -43,6 +46,7 @@ public:
     GeometryArena(Make make, SrcOf srcOf, uint32_t vertexStride, uint64_t minBytes = uint64_t(4) << 20)
         : m_make(std::move(make)), m_srcOf(std::move(srcOf)), m_stride(vertexStride), m_min(minBytes) {}
 
+    // The part for a mesh key, or null.
     const Part* find(uint64_t key) const {
         const auto it = m_parts.find(key);
         return it == m_parts.end() ? nullptr : &it->second;
@@ -94,12 +98,18 @@ public:
         m_vertices.moving = m_indices.moving = false;
         return out;
     }
+    // True when copies are waiting.
     bool pending() const { return !m_moves.empty() || !m_copies.empty(); }
 
+    // The vertex buffer.
     const B& vertices() const { return m_vertices.buffer; }
+    // The index buffer.
     const B& indices() const { return m_indices.buffer; }
+    // The bytes of vertices used.
     uint64_t vertexBytes() const { return m_vertices.used; }
+    // The bytes of indices used.
     uint64_t indexBytes() const { return m_indices.used; }
+    // How much the vertex or index buffer can hold, in bytes.
     uint64_t capacity(bool index) const { return index ? m_indices.capacity : m_vertices.capacity; }
 
 private:

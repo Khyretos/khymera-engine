@@ -75,6 +75,7 @@ std::unique_ptr<rhi::Texture> loadDeviceTexture(rhi::Device& device, const std::
 std::unique_ptr<rhi::Texture> makeDeviceTexture(rhi::Device& device, const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb,
                                                 rhi::Wrap wrap = rhi::Wrap::Repeat, bool nearest = false);
 
+// The frame of the OpenGL tier.
 class GlFrame {
 public:
     static constexpr uint32_t kCascades = 4; // ShadowMap::kCascades, in a 2x2 atlas
@@ -85,6 +86,7 @@ public:
     GlFrame(const GlFrame&) = delete;
     GlFrame& operator=(const GlFrame&) = delete;
 
+    // The device.
     rhi::GlDevice& device() { return *m_device; }
 
     // Set 0 (the lighting block, the sky's reflections) and set 1 (the
@@ -124,7 +126,9 @@ public:
     uint32_t windowWidth() const { return m_windowWidth; }
     uint32_t windowHeight() const { return m_windowHeight; }
 
+    // The width.
     uint32_t width() const { return m_width; }
+    // The height.
     uint32_t height() const { return m_height; }
 
 private:

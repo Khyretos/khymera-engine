@@ -35,6 +35,7 @@ struct ScriptRules {
     std::map<std::string, std::string> owner; // rule name -> the script that added it
 };
 
+// The rules functions that scripts can call.
 std::vector<ApiFunction> rulesApiFunctions();
 
 // <folder>/game_rules.json (or .yml): the game's own rules, the same JSON

@@ -48,6 +48,7 @@ struct HeldShape {
     float length = 0.0f;    // along `up`, m
     bool turned = false;    // it lay on its side and was turned up
 };
+// Where a held model sits in a hand, from its shape.
 HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio = 1.5f);
 
 // Which end of a long thing the hand holds, along model axis `axis` (0 x, 1 y, 2 z), task 202b:
@@ -88,6 +89,7 @@ struct HeldTrim {
     size_t trianglesDropped = 0;
     glm::vec3 droppedCentre{0.0f};  // model space: the middle of what was dropped
 };
+// How a held model should be trimmed, from its shape.
 HeldTrim modelHeldTrim(const ModelData& d, float widen = 1.25f);
 
 } // namespace kke

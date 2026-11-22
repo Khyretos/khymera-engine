@@ -25,6 +25,7 @@ namespace kke {
 // game shows it with its own screen (games/showcase/InventoryScreen.cpp
 // is an RmlUi one) and saves it with save() / load().
 
+// A kind of item: its id, name, size on the grid, weight and more.
 struct ItemDef {
     std::string id;           // "rifle", "axe", "flower_red"
     std::string name;         // "Hunting rifle"
@@ -67,13 +68,18 @@ struct InventoryItem {
     int slot = -1;            // EquipSlot when equipped, else -1
 };
 
+// A grid inventory: items occupy cells, can be turned, and add up weight.
 class Inventory {
 public:
     Inventory(int columns = 10, int rows = 6, float maxWeight = 30.0f);
 
+    // How many columns.
     int columns() const { return m_cols; }
+    // How many rows.
     int rows() const { return m_rows; }
+    // The most weight it can hold, in kg.
     float maxWeight() const { return m_maxWeight; }
+    // Sets the most weight it can hold.
     void setMaxWeight(float kg) { m_maxWeight = kg; }
 
     // Adds `count` items: first onto stacks of the same kind that have
@@ -104,7 +110,9 @@ public:
     // What's in a slot (nullptr = empty).
     const InventoryItem* equipped(EquipSlot slot) const;
 
+    // The items held.
     const std::vector<InventoryItem>& items() const { return m_items; }
+    // An item by its uid, or null.
     const InventoryItem* find(uint32_t uid) const;
     // The item covering a cell (nullptr = empty, or outside the grid).
     const InventoryItem* at(int x, int y) const;
@@ -116,6 +124,7 @@ public:
     // grid is nearly full of odd shapes.
     bool sort(const ItemCatalog& catalog);
 
+    // The inventory as JSON.
     nlohmann::json save() const;
     // Replaces the contents. Items whose id the catalog doesn't know, or
     // that no longer fit (a smaller grid), are left out; returns how many.

@@ -41,8 +41,10 @@ ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset
 // party crashed on a catalog that had gone away).
 ModelLoadOptions packLoadOptions(std::shared_ptr<const AssetCatalog> catalog, const CatalogAsset& asset);
 
+// Puts a scene into the world; returns what it made.
 LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world,
                       const glm::vec3& origin = glm::vec3(0.0f));
+// Removes a loaded scene from the world.
 void unloadScene(LoadedScene& scene, ModelModule& models, RigidWorld* world);
 
 // Loading in the background (ENG-F64, docs/SCENES.md "Streaming"): the slow half of loadScene (reading the scene file

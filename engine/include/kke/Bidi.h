@@ -27,6 +27,7 @@ namespace kke::bidi {
 // where they are. Fonts that carry these forms (Noto Sans Arabic does)
 // draw the text joined.
 
+// The direction of text: automatic, left to right or right to left.
 enum class Direction : uint8_t { Auto, LeftToRight, RightToLeft };
 
 // True when the text holds any character that needs this (Hebrew, Arabic and

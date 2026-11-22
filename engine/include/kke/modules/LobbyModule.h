@@ -50,6 +50,7 @@ public:
     void onEvent(const SDL_Event& event) override;
     void shutdown() override;
 
+    // The lobby.
     Lobby& lobby() { return m_lobby; }
     // The big line over the menu, and the one under it ({a}, {start}, ...:
     // button prompts, see ButtonPrompts::format).
@@ -86,7 +87,9 @@ public:
     // setFlightSticks)?
     bool seatable(const InputDevices::Device& d) const;
 
+    // Reads the lobby's settings from a file.
     bool load();
+    // Saves them to a file.
     bool save() const;
 
 private:

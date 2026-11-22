@@ -19,10 +19,13 @@ struct SDL_Window;
 
 namespace kke::ui {
 
+// Hands the game UI's tree to the platform's accessibility service.
 class AccessKitBridge {
+// Something a screen reader asked for.
 public:
     // What a screen reader asked for; done on the main thread (takeActions).
     struct Action {
+        // What was asked: focus, click, increment, decrement or set a value.
         enum Kind : uint8_t { Focus, Click, Increment, Decrement, SetValue } kind = Focus;
         uint64_t target = 0;
         std::string text; // SetValue on a text field
@@ -54,6 +57,7 @@ public:
     void windowChanged(SDL_Window* window);
     void windowFocus(bool focused);
 
+    // Takes the requests and clears them.
     std::vector<Action> takeActions();
 
     struct State;

@@ -36,6 +36,7 @@ namespace kke {
 
 using Bytes = std::vector<uint8_t>;
 
+// The settings: players, input size, input delay and how far to predict.
 struct RollbackConfig {
     int players = 2;            // 1 to 8
     int inputSize = 2;          // bytes of input per player per frame (1 to 64)
@@ -44,14 +45,18 @@ struct RollbackConfig {
     int checksumInterval = 10;  // compare the game's state with the others' every this many frames (0: never)
 };
 
+// A request to the game: save a frame, load one, or advance one.
 struct RollbackRequest {
+    // What is asked: save, load or advance.
     enum class Kind : uint8_t { Save, Load, Advance } kind = Kind::Advance;
     int frame = 0;                   // Save/Load: the frame whose state (the state at the start of that frame); Advance: the frame to simulate
     std::vector<Bytes> inputs;       // Advance: the input of every player for this frame
     std::vector<bool> predicted;     // Advance: whether each player's input is a guess
 };
 
+// Something that happened: a desync, a rollback or similar.
 struct RollbackEvent {
+    // What happened.
     enum class Kind : uint8_t {
         Desync,        // our state at `frame` differs from player `player`'s: the game is not deterministic (or a packet was tampered with)
         Rollback,      // a guess was wrong: the game went back `frame` frames... (`frame` = the frame it went back to, `other` = how many it re-ran)
@@ -63,6 +68,7 @@ struct RollbackEvent {
     uint64_t local = 0, remote = 0; // Desync: the two checksums
 };
 
+// Counts of frames, rollbacks, predictions and mispredictions.
 struct RollbackStats {
     uint64_t framesAdvanced = 0;    // new frames (not re-runs)
     uint64_t rollbacks = 0;
@@ -75,10 +81,12 @@ struct RollbackStats {
     uint64_t bytesSent = 0;
 };
 
+// A rollback session: it takes inputs, guesses missing ones, and asks the game to save, load and re-run frames.
 class RollbackSession {
 public:
     explicit RollbackSession(const RollbackConfig& config = {});
 
+    // The settings.
     const RollbackConfig& config() const { return m_config; }
     // The player this machine plays. Must be called once, before anything else.
     bool setLocalPlayer(int player);
@@ -89,6 +97,7 @@ public:
     // before the advance replaces it.
     bool addLocalInput(const Bytes& input);
 
+    // How adding an input went: fine, too far ahead, or no local player.
     enum class Status : uint8_t {
         Ok,
         PredictionLimit, // too far ahead of the other players' inputs: nothing was advanced, wait and try again
@@ -134,7 +143,9 @@ public:
     // Inputs of a disconnected player from their disconnect frame on are zeros and are not reported.
     std::function<void(int player, int frame, const Bytes& input)> onConfirmed;
 
+    // Takes the events and clears them.
     std::vector<RollbackEvent> takeEvents();
+    // The counts.
     const RollbackStats& stats() const { return m_stats; }
 
     static constexpr size_t kMaxPacket = 4096;
@@ -184,6 +195,7 @@ struct RollbackGame {
     std::function<uint64_t(const Bytes&)> checksum;
 };
 
+// Runs a session for a game: gives it the requests and applies them.
 class RollbackDriver {
 public:
     RollbackDriver(RollbackSession& session, RollbackGame game);
@@ -209,6 +221,7 @@ private:
 bool rollbackSyncTest(const RollbackGame& game, int players, int frames, int depth, const std::function<std::vector<Bytes>(int frame)>& inputs,
                       std::string* report = nullptr);
 
+// A fast hash of bytes (FNV-1a), used to compare game states.
 uint64_t fnv1a(const Bytes& bytes);
 
 } // namespace kke

@@ -128,6 +128,7 @@ public:
     glm::vec2 fromContext(glm::vec2 context) const { // back: the window's points (ImGui's coordinates)
         return (context + glm::vec2(m_origin.x, m_origin.y)) / (m_pixelsPerPoint > 0.0f ? m_pixelsPerPoint : 1.0f);
     }
+    // Converts pixels of the interface to points.
     glm::vec2 toPoints(glm::vec2 contextPixels) const {
         return (contextPixels + glm::vec2(m_origin.x, m_origin.y)) / m_pixelsPerPoint;
     }

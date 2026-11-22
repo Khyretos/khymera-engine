@@ -18,6 +18,7 @@ namespace kke {
 // index order for the GPU's vertex cache. Returns vertices removed.
 size_t weldModel(ModelData& model);
 
+// How much to simplify: the biggest error allowed and more.
 struct SimplifyOptions {
     // Largest allowed deviation, as a fraction of the mesh's size
     // (0.02 = 2%). The target isn't met when it would take more than this.

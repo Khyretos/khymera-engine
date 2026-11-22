@@ -16,18 +16,23 @@
 
 namespace kke::editor {
 
+// A box of a state on the canvas: its place and size.
 struct StateBox {
     fsm::StateId state = fsm::kNoState;
     glm::vec2 pos{ 0.0f }, size{ 0.0f }; // canvas units, top left
     float header = 0.0f;                 // compound and parallel: the title band's height (0 for leaves and the root)
+    // True when the point is in the box.
     bool contains(glm::vec2 p) const { return p.x >= pos.x && p.y >= pos.y && p.x <= pos.x + size.x && p.y <= pos.y + size.y; }
+    // The centre of the box.
     glm::vec2 centre() const { return pos + size * 0.5f; }
 };
 
+// Where the state boxes are on the canvas.
 struct MachineLayout {
     std::vector<StateBox> boxes; // index = StateId (0, the root, holds everything)
     glm::vec2 size{ 0.0f };
     float line = 16.0f;          // the text line it was laid out for
+    // The box of a state, or null.
     const StateBox* box(fsm::StateId s) const { return s >= 0 && size_t(s) < boxes.size() ? &boxes[size_t(s)] : nullptr; }
 };
 
@@ -37,7 +42,9 @@ MachineLayout layoutMachine(const fsm::Definition& def, const std::function<floa
 // The deepest state whose box holds `p` (the root when only it does; kNoState outside).
 fsm::StateId stateAt(const MachineLayout& layout, const fsm::Definition& def, glm::vec2 p);
 
+// An arrow for a transition: its shape and points.
 struct MachineArrow {
+    // How the arrow is drawn: a line, a loop on one box and so on.
     enum class Shape : uint8_t {
         Line,     // between two boxes (or into a child from its parent's band)
         Self,     // back into the same state: a loop on its corner
@@ -50,6 +57,7 @@ struct MachineArrow {
     glm::vec2 label{ 0.0f };        // where its label sits
     glm::vec2 bend{ 0.0f };         // a Line that would cross another box curves: not 0 then (see bendControl)
 };
+// Works out the arrows for a machine's transitions.
 std::vector<MachineArrow> machineArrows(const fsm::Definition& def, const MachineLayout& layout);
 
 // What a transition waits for, in words: "see", "after 1.5 s", "when playerNear",

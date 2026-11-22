@@ -37,12 +37,14 @@ namespace kke {
 // image (customShader: the slot's own name is then the best guess, as in
 // POLYGON Shops' Generic/Textures/Generic_Brick.png). Task 156g.
 
+// One material slot of a mesh: its name and options.
 struct MaterialListSlot {
     std::string name;
     std::vector<std::pair<std::string, std::string>> textures; // ("_Leaf_Texture", "leafPatch_04.tga"), in file order
     bool customShader = false; // "(Uses custom shader)": no image named
 };
 
+// A pack's material list: each mesh and its slots.
 struct MaterialList {
     // Lower-case mesh name -> its slots, in order. A mesh listed again
     // (another prefab, or a second list of the same pack: POLYGON Shops has

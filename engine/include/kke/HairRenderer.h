@@ -38,7 +38,9 @@ public:
     HairRenderer(const HairRenderer&) = delete;
     HairRenderer& operator=(const HairRenderer&) = delete;
 
+    // Makes the hair from its description.
     void build(const HairDesc& desc);
+    // Updates the guide strands and the head's place.
     void update(const std::vector<glm::vec3>& guides, const glm::mat4& head);
     // Builds the hairs' points for this frame (before any render pass:
     // Module::compute). Nothing is drawn until it has run once.

@@ -27,12 +27,14 @@ namespace kke {
 //
 // Pure CPU (no GPU types); tests/test_sidekick.cpp.
 
+// One part of a Sidekick character: its name, type and mesh.
 struct SidekickPart {
     std::string name;      // SK_GOBL_FIGT_01_10TORS_GO01
     std::string type;      // Torso, Head, AttachmentBack, ...
     std::string file;      // resolved FBX path ("" = not found)
 };
 
+// A Sidekick character: its parts.
 struct SidekickCharacter {
     std::string name;
     std::vector<SidekickPart> parts;
@@ -45,6 +47,7 @@ struct SidekickCharacter {
 // std::runtime_error when the file can't be read or names no parts.
 SidekickCharacter readSidekickCharacter(const std::string& skFile, const std::vector<std::string>& meshRoots = {});
 
+// How to load one: which part types to leave out.
 struct SidekickLoadOptions {
     // Part types left out (small or hidden details): e.g. { "Tongue",
     // "Teeth", "EyebrowLeft", "EyebrowRight" } for a crowd seen from afar.

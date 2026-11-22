@@ -31,7 +31,9 @@ namespace kke {
 #define KKE_HAS_TRACY 0 // set to 1 by build-setup/cmake/tracy.cmake (KKE_ENABLE_TRACY)
 #endif
 
+// Measures where CPU, GPU and memory time goes, and can record a capture file.
 class Profiler {
+// The profiler everything uses.
 public:
     // The process-wide instance KKE_PROFILE_SCOPE and Application use.
     // Tests make their own.
@@ -64,6 +66,7 @@ public:
     // frames and plots, live in Tracy's viewer. Without the option these are
     // compiled out (kTracy is false) and cost nothing.
     static constexpr bool kTracy = KKE_HAS_TRACY != 0;
+    // One Tracy zone being tracked.
     struct TracyZone {
         uint32_t id = 0;
         int32_t active = 0;
@@ -107,6 +110,7 @@ public:
     // capture when its frames are done). `frameMs` is the frame's wall time.
     void endFrame(double frameMs);
 
+    // One module's timing: average, worst and last frame time.
     struct ModuleStat {
         std::string name;
         double avgMs = 0.0;  // over the last kWindow frames
@@ -147,6 +151,7 @@ public:
         double avgBytes = 0; // bytes asked for a frame
         uint64_t maxCount = 0;
     };
+    // What was allocated in the last frame.
     AllocationStat frameAllocations() const;
     // Most allocations first, at most `limit`.
     std::vector<AllocationStat> moduleAllocations(size_t limit = 12) const;
@@ -172,6 +177,7 @@ public:
     // Samples run once a frame while capturing (the GPU time, memory).
     void setCounterSource(std::function<void(Profiler&)> source);
 
+    // How a capture is going: whether it runs, where it saves, and how much it has.
     struct CaptureState {
         bool active = false;
         std::string path;
@@ -180,6 +186,7 @@ public:
         size_t events = 0;
         size_t dropped = 0;
     };
+    // How the capture is going.
     CaptureState captureState() const;
     // Where the last finished capture went ("" before the first).
     std::string lastCapturePath() const;
@@ -283,11 +290,14 @@ private:
 // before tracking began would make the numbers lie); the process's memory
 // counter shows what stays.
 namespace alloc {
+// A count of allocations and their bytes.
 struct Counts {
     uint64_t count = 0; // allocations
     uint64_t bytes = 0; // bytes asked for
 };
+// Turns allocation counting on or off.
 void setTracking(bool on);
+// True when allocations are being counted.
 bool tracking();
 Counts total();      // every thread, since the process started (only while tracking)
 Counts thisThread(); // the calling thread's

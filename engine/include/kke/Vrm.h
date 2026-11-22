@@ -76,21 +76,25 @@ struct VrmSpringGroup {
     std::vector<uint32_t> colliderGroups; // VrmAvatar::colliderGroups
 };
 
+// One collider of a spring bone.
 struct VrmCollider {
     glm::vec3 offset{ 0.0f }; // in the bone's space
     float radius = 0.05f;
 };
 
+// A group of colliders on a bone.
 struct VrmColliderGroup {
     int bone = -1;
     std::vector<VrmCollider> colliders;
 };
 
+// The avatar's information: title, author, licence and what it allows.
 struct VrmMeta {
     std::string title, author, version, licence, contact, reference;
     std::string allowedUsers, violence, sexual, commercial, otherPermissionUrl, otherLicenseUrl;
 };
 
+// A VRM avatar: its model, toon materials, expressions and spring bones.
 struct VrmAvatar {
     ModelData model;
     std::vector<VrmToon> toon;   // one per ModelData material

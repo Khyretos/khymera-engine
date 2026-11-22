@@ -23,6 +23,7 @@ inline constexpr const char* Bool = "bool";
 inline constexpr const char* Sound = "sound";   // a sound name: "bonk", "wood", "metal", ...
 } // namespace api_type
 
+// One parameter of a Lua function: its name, type and what it means.
 struct ApiParam {
     std::string name;     // Lua name: "target"
     std::string type;     // api_type::...
@@ -30,6 +31,7 @@ struct ApiParam {
     std::string fallback; // default as Lua source ("1", "\"bonk\"", "Vec(0, 0, 0)"); "" = required
 };
 
+// One Lua function: its table, name, parameters and results.
 struct ApiFunction {
     std::string table, name; // play.spawn -> "play", "spawn"
     std::string label;       // node title, a short verb phrase: "Knock over"; "" = no node
@@ -41,6 +43,7 @@ struct ApiFunction {
     // where its value is used.
     bool pure = false;
 
+    // The full name, such as play.spawn.
     std::string qualifiedName() const { return table + "." + name; }
 };
 

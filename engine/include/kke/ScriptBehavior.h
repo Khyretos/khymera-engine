@@ -35,7 +35,9 @@ public:
     // Frees the trees, the subtree definitions and the Lua functions `source` made.
     void release(const std::string& source);
 
+    // How many trees there are.
     size_t treeCount() const { return m_trees.size(); }
+    // A tree by id, or null.
     ai::BehaviorTree* tree(int id);
 
     static constexpr size_t kMaxTrees = 512;

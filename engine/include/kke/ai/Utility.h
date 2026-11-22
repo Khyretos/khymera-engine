@@ -41,16 +41,22 @@ struct Curve {
     float b = 0.0f; // y shift
     bool invert = false; // 1 - result
 
+    // The score for an input x.
     float evaluate(float x) const;
 
+    // A straight line with this slope.
     static Curve linear(float slope = 1.0f, float yShift = 0.0f) { return { Kind::Linear, slope, 1.0f, 0.0f, yShift, false }; }
+    // The score falls as the input rises.
     static Curve inverse() { Curve c = linear(); c.invert = true; return c; }
+    // A curve of x to a power; `invert` flips it.
     static Curve quadratic(float exponent = 2.0f, bool invert = false) { return { Kind::Quadratic, 1.0f, exponent, 0.0f, 0.0f, invert }; }
     // S rising around `mid` with `steepness`.
     static Curve logistic(float mid = 0.5f, float steepness = 10.0f, bool invert = false) {
         return { Kind::Logistic, steepness, 1.0f, mid, 0.0f, invert };
     }
+    // A jump at the threshold; `invert` flips it.
     static Curve step(float threshold = 0.5f, bool invert = false) { return { Kind::Step, 1.0f, 1.0f, threshold, 0.0f, invert }; }
+    // A fixed score.
     static Curve constant(float value) { return { Kind::Constant, 0.0f, 1.0f, 0.0f, value, false }; }
 };
 
@@ -64,11 +70,13 @@ const char* curveKindName(Curve::Kind kind);
 // curiosity, prey_near, has_order, ...). Unknown names read 0.
 using InputFn = std::function<float(const std::string& input)>;
 
+// One reason for an action: an input and the curve that scores it.
 struct Consideration {
     std::string input;
     Curve curve;
 };
 
+// One thing the agent could do: its name, behaviour, weight and reasons.
 struct UtilityAction {
     std::string name;     // "flee", "graze", ...
     std::string behavior; // what runs it (AiWorld behaviours); defaults to name
@@ -85,6 +93,7 @@ struct UtilityAction {
 // An action with no considerations scores its weight.
 float scoreAction(const UtilityAction& action, const InputFn& inputs);
 
+// What was chosen: the action's index and its score.
 struct Choice {
     int index = -1;    // into the action list; -1 = none scored above 0
     float score = 0.0f;

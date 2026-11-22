@@ -30,6 +30,7 @@ struct FramePacing {
     float shownP95Ms = 0.0f; // p95 of how long each picture was on screen
 };
 
+// Works out how even the frames are under vsync.
 inline FramePacing framePacing(const std::vector<float>& intervalsMs, float refreshHz) {
     FramePacing r;
     r.frames = static_cast<int>(intervalsMs.size());

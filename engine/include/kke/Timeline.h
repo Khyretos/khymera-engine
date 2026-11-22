@@ -29,27 +29,39 @@ namespace kke {
 // t), so scrubbing, reversing and looping need no special cases.
 // Unit-tested in tests/test_timeline.cpp.
 
+// The curve of a segment between two keys: linear, step, smooth, ease in, ease out or ease in-out.
 enum class Ease : uint8_t { Linear, Step, SmoothStep, EaseIn, EaseOut, EaseInOut };
+// The ease's name.
 const char* easeName(Ease e);
+// Finds an ease from its name; false when unknown.
 bool easeFromName(const std::string& name, Ease& out);
 // The curve of a segment: 0..1 in, 0..1 out. Step holds 0 until the next key.
 float applyEase(Ease e, float t);
 
+// What a track holds: a number, a vector, a turn, a colour, ...
 enum class ValueKind : uint8_t { Scalar, Vec3, Quat, Color };
+// The kind's name.
 const char* valueKindName(ValueKind k);
+// Finds a kind from its name; false when unknown.
 bool valueKindFromName(const std::string& name, ValueKind& out);
+// How many numbers one value of this kind has.
 int valueComponents(ValueKind k);
 
+// What a timeline does at its end: play once, loop or ping-pong.
 enum class WrapMode : uint8_t { Once, Loop, PingPong };
+// The wrap mode's name.
 const char* wrapModeName(WrapMode w);
+// Finds a wrap mode from its name; false when unknown.
 bool wrapModeFromName(const std::string& name, WrapMode& out);
 
+// One keyframe: a time, a value and the curve to the next key.
 struct TimelineKey {
     float time = 0.0f;
     glm::vec4 value{ 0.0f }; // a scalar in x, a vector in xyz, a rotation as x y z w, a colour as r g b a
     Ease ease = Ease::Linear; // the curve from this key to the next
 };
 
+// A track: the property of one target, and its keys over time.
 struct TimelineTrack {
     std::string target, property;
     ValueKind kind = ValueKind::Scalar;
@@ -60,11 +72,13 @@ struct TimelineTrack {
     std::vector<TimelineKey> keys; // by time
 };
 
+// A named event at a time, with data, that the game hears when the timeline passes it.
 struct TimelineEvent {
     float time = 0.0f;
     std::string name, data;
 };
 
+// A named point in time to jump to.
 struct TimelineMarker {
     float time = 0.0f;
     std::string name;
@@ -86,6 +100,7 @@ struct TimelineClip {
 };
 
 class Timeline;
+// A timeline played inside another one, with its own start and speed.
 struct TimelineSub {
     std::string name;
     float start = 0.0f;
@@ -93,7 +108,9 @@ struct TimelineSub {
     std::shared_ptr<Timeline> timeline;
 };
 
+// A clip start, stop or seek the timeline asks for.
 struct ClipEvent {
+    // Start a clip, stop it, or seek to a time in it.
     enum class Kind : uint8_t { Start, Stop, Seek } kind = Kind::Start;
     std::string target, clip;
     float localTime = 0.0f; // seconds into the clip (already times the clip's speed)
@@ -121,6 +138,7 @@ public:
     virtual void looped(int count) { (void)count; }
 };
 
+// A timeline: tracks of keys, events, markers and clips, played over time.
 class Timeline {
 public:
     static constexpr size_t kMaxTracks = 4096, kMaxKeys = 200000, kMaxEvents = 100000, kMaxNesting = 8;
@@ -140,12 +158,19 @@ public:
     // Nested timelines play inside this one from `start`, at `speed`.
     bool addSub(float start, std::shared_ptr<Timeline> timeline, float speed = 1.0f, const std::string& name = {});
 
+    // The tracks.
     const std::vector<TimelineTrack>& tracks() const { return m_tracks; }
+    // One track by number, or null.
     TimelineTrack* track(size_t i) { return i < m_tracks.size() ? &m_tracks[i] : nullptr; }
+    // The events.
     const std::vector<TimelineEvent>& events() const { return m_events; }
+    // The markers.
     const std::vector<TimelineMarker>& markers() const { return m_markers; }
+    // The spans.
     const std::vector<TimelineSpan>& spans() const { return m_spans; }
+    // The clips.
     const std::vector<TimelineClip>& clips() const { return m_clips; }
+    // The timelines inside this one.
     const std::vector<TimelineSub>& subs() const { return m_subs; }
 
     // Seconds long: the length set, or where the last key, event, span, clip
@@ -175,9 +200,13 @@ public:
     bool seekToMarker(const std::string& name, TimelineSink& sink, bool fireEvents = false);
     void update(float dt, TimelineSink& sink);
 
+    // True while it plays.
     bool playing() const { return m_playing; }
+    // True once it has reached its end.
     bool finished() const { return m_finished; }
+    // Where it is, in seconds.
     float time() const { return m_time; }
+    // How many times it has looped.
     int loops() const { return m_loops; }
     // Negative plays backwards.
     float speed = 1.0f;

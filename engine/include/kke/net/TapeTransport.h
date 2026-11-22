@@ -45,6 +45,7 @@ struct TapeIo {
     std::function<void()> take;                       // playing: move past it
 };
 
+// A transport that records the network to a tape or plays one back.
 class TapeTransport : public ITransport {
 public:
     // Recording: every call goes to `inner`, and what it answers is written.
@@ -53,6 +54,7 @@ public:
     // disconnects and close do nothing.
     explicit TapeTransport(TapeIo io);
 
+    // True while a tape plays.
     bool playing() const { return m_inner == nullptr; }
     // Playing: the game asked for something the tape doesn't hold where it
     // asked (it took another path than the recording). The first one, or "".

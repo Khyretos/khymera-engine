@@ -33,6 +33,7 @@ public:
     ClothGpu(const ClothGpu&) = delete;
     ClothGpu& operator=(const ClothGpu&) = delete;
 
+    // Counts of searches the GPU answered and declined.
     struct Stats {
         uint64_t searches = 0; // answered by the GPU
         uint64_t declined = 0; // left to the CPU
@@ -41,6 +42,7 @@ public:
         double cpuMs = 0.0;    // the same on the CPU (0 = not timed yet)
         bool onCpu = false;    // the CPU is faster here, so it searches (the GPU is tried again now and then)
     };
+    // The counts.
     Stats stats() const { return m_stats; }
     // For RigidWorld: the averages it compares, and which one it picked.
     void setTimes(double gpuMs, double cpuMs, bool onCpu) {

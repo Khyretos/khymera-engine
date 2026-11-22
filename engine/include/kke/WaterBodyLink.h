@@ -24,7 +24,9 @@ public:
     bool includeStatic = false;
     float friction = 0.1f; // how much water drags along the bodies' sides
 
+    // Takes the bodies in the tank from the rigid world into the water.
     void pull(const RigidWorld& world, MpmWater& water);
+    // Puts the water's push back on the rigid bodies.
     void push(RigidWorld& world, const MpmWater& water) const;
 
 private:

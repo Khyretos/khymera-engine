@@ -56,8 +56,10 @@ public:
     float scale = 1.0f; // x how much a piece takes
     // The material of breakables made of one (glass panes, planks) and their crumbs.
     std::unordered_map<uint32_t, std::string> objectStuff;
+    // The material of a piece.
     std::string materialOf(uint32_t object, uint32_t chunk) const;
 
+    // A piece that broke and where.
     struct Broke {
         uint32_t object = 0;
         glm::vec3 centre{ 0.0f }; // world, where it was

@@ -29,6 +29,7 @@ public:
         float maxDegreesPerSecond = 1500.0f;
         float minDegrees = 20.0f;
     };
+    // One pop: the frame, the bone and the degrees it turned.
     struct Pop {
         uint64_t frame = 0;
         int bone = -1;
@@ -39,6 +40,7 @@ public:
 
     PosePopDetector() = default;
     explicit PosePopDetector(const Settings& s) : m_s(s) {}
+    // The settings, to change.
     Settings& settings() { return m_s; }
 
     // What is playing, said by the caller before feed(); kept with each pop.

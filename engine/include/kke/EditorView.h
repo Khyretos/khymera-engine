@@ -76,6 +76,7 @@ bool projectPoint(const glm::mat4& viewProj, const glm::vec4& rect, const glm::v
 // kMarkerFar, so a town's hundred lamps don't bury the view (task 158). A
 // picked one always shows. Clicks reach only markers that show.
 inline constexpr float kMarkerNear = 25.0f, kMarkerFar = 45.0f;
+// How strongly a marker shows at a distance.
 inline float markerFade(float metres) {
     if (metres <= kMarkerNear) return 1.0f;
     if (metres >= kMarkerFar) return 0.0f;

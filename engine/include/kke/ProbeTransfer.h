@@ -47,7 +47,9 @@ struct ProbeTransferSettings {
     float lampMoveTolerance = 0.25f;
 };
 
+// Instant bounce: light probes that react at once when a light changes.
 class ProbeTransfer {
+// Builds it for a grid, by tracing the probes' rays.
 public:
     // Traces the rays of every probe of `grid` (as LightProbeGrid::bake with `settings`) through
     // `scene` and keeps what they hit. The grid's light is not touched.
@@ -60,6 +62,7 @@ public:
     bool building() const { return m_next < m_buildProbes; }
     float buildProgress() const { return m_buildProbes ? static_cast<float>(m_next) / static_cast<float>(m_buildProbes) : 1.0f; }
 
+    // True when it has nothing.
     bool empty() const { return m_sky.empty() || building(); }
     // Whether it was built for this grid's layout (the same box and probes).
     bool matches(const LightProbeGrid& grid) const;

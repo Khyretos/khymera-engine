@@ -53,6 +53,7 @@ void writeRecentLines(int fd);
 inline constexpr size_t kKeptEntries = 4000;
 inline constexpr size_t kKeptProblems = 500;
 
+// One log message: its number, level, source and text.
 struct Entry {
     uint64_t seq = 0; // 1, 2, 3... in the order the messages were written
     spdlog::level::level_enum level = spdlog::level::info;
@@ -67,6 +68,7 @@ uint64_t lastSeq();
 // Every module that has written a message, sorted by name.
 std::vector<std::string> modulesSeen();
 
+// One warning or error kept for the problems list.
 struct Problem {
     spdlog::level::level_enum level = spdlog::level::warn; // warn, err or critical
     std::string module, text;
@@ -84,6 +86,7 @@ struct ProblemCounts {
     uint64_t total = 0;                // every warning and error message, repeats included
     uint64_t lastSeq = 0;              // the newest problem message's seq
 };
+// How many problems of each level there are.
 ProblemCounts problemCounts();
 // Forgets the problem rows (the Output's messages stay).
 void clearProblems();

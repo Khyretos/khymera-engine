@@ -56,7 +56,9 @@ struct JointRate {
     float accel = 60.0f; // rad/s^2
 };
 
+// Keeps joints from turning faster than a human can.
 class PoseRateLimiter {
+// The limits for each part of the body.
 public:
     struct Settings {
         bool on = true;
@@ -83,6 +85,7 @@ public:
     PoseRateLimiter() = default;
     explicit PoseRateLimiter(const ModelData& rig);
     PoseRateLimiter(const ModelData& rig, const Settings& settings);
+    // True when it is set up.
     bool valid() const { return !m_rate.empty(); }
 
     // `clip`: this frame's pose straight from the animation (before the
@@ -99,8 +102,11 @@ public:
     // Forget the motion so far (a teleport, the script reloading).
     void reset() { m_have = false; }
 
+    // The counts.
     const Stats& stats() const { return m_stats; }
+    // The settings, to change.
     Settings& settings() { return m_s; }
+    // The settings.
     const Settings& settings() const { return m_s; }
     // The limit used for a bone (by its canonical name), for tests and tools.
     static JointRate rateFor(const std::string& canonical, const Settings& s, bool* limited = nullptr);
@@ -135,6 +141,7 @@ public:
         float speed = 2.5f;  // m/s (4 cm a frame at 60 fps)
         float accel = 60.0f; // m/s^2
     };
+    // One joint's twitch numbers: its worst and typical speed and acceleration.
     struct Joint {
         std::string name;   // canonical bone name
         float worstSpeed = 0.0f, worstAccel = 0.0f; // m/s, m/s^2
@@ -149,9 +156,12 @@ public:
     // (whichever the rig has, by canonical name).
     explicit TwitchMeter(const ModelData& rig);
     TwitchMeter(const ModelData& rig, const std::vector<std::string>& canonicalJoints);
+    // True when it is set up.
     bool valid() const { return !m_bones.empty(); }
+    // The limits, to change.
     Limits& limits() { return m_limits; }
 
+    // Starts a new group of numbers under a label.
     void note(std::string context) { m_context = std::move(context); }
     // This frame: `clip` the animation's pose, `pose` the final one, both
     // drawn at `toWorld` (the body's place this frame). Measured in the
@@ -249,6 +259,7 @@ public:
     GaitMeter() = default;
     // `idlePelvisY`: the idle's pelvis height over the floor (model space).
     GaitMeter(const ModelData& rig, float idlePelvisY);
+    // True when it is set up.
     bool valid() const { return m_pelvis >= 0; }
     // `forward`: the way it walks (world, flat); `walking` false skips the frame.
     void feed(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2], const glm::vec3& forward, bool walking,
@@ -302,6 +313,7 @@ public:
     RetargetPins() = default;
     // `placement`: PoseRetarget::placement() (the target drawn at source * placement).
     RetargetPins(const ModelData& source, const ModelData& target, const glm::mat4& placement);
+    // True when it is set up.
     bool valid() const { return m_count > 0; }
     // After retarget.apply(sourceLocals, targetLocals): the target's limbs to the source's ends.
     void apply(const ModelData& source, const std::vector<glm::mat4>& sourceLocals, const ModelData& target, std::vector<glm::mat4>& targetLocals) const;

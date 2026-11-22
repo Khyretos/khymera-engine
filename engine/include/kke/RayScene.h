@@ -50,6 +50,7 @@ public:
     enum class Mode : uint8_t { Auto, Hardware, Software }; // Auto: software when VulkanDevice::softwareRays()
 
     explicit RayScene(VulkanDevice& device, Mode mode = Mode::Auto);
+    // True when the scene is traced in software.
     bool software() const { return m_software != nullptr; }
     // Different for every RayScene made (a new one may sit where an old one was).
     uint64_t id() const { return m_id; }
@@ -114,6 +115,7 @@ public:
         VkBuffer nodes = VK_NULL_HANDLE, tris = VK_NULL_HANDLE, dynNodes = VK_NULL_HANDLE, dynPrims = VK_NULL_HANDLE;
         VkBuffer instances = VK_NULL_HANDLE, grid = VK_NULL_HANDLE;
     };
+    // The buffers for the software tracer.
     SoftwareBuffers softwareBuffers(uint32_t slot) const;
 
 private:

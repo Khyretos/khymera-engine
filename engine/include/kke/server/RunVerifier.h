@@ -26,6 +26,7 @@ struct VerifiedBoard {
     std::map<std::string, std::string> require;
 };
 
+// How the server checks a run: the game to run and the boards that are verified.
 struct VerifySettings {
     // The game, verifying: argv, the program first. The server adds
     // KKE_REPLAY=<run> and KKE_REPLAY_VERIFY=<verdict> to its environment.
@@ -38,6 +39,7 @@ struct VerifySettings {
     bool keepRuns = true;          // keep accepted runs in <saveDir>/runs (rejected ones always stay, for review)
     std::vector<VerifiedBoard> boards;
 
+    // A verified board by name, or null.
     const VerifiedBoard* find(const std::string& board) const;
 };
 
@@ -47,11 +49,13 @@ struct VerdictClaim {
     std::string key, value;
     bool confirmed = false;
 };
+// The result of a check: whether it was verified, the claims and the reasons.
 struct VerdictSummary {
     bool verified = false;
     std::vector<VerdictClaim> claims;
     std::vector<std::string> problems;
 };
+// Reads a verdict from JSON; none (with a reason) when it is wrong.
 std::optional<VerdictSummary> parseVerdict(const std::string& json, std::string* error = nullptr);
 
 // The run's score on this board from its confirmed claims: the best of its

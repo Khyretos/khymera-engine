@@ -42,14 +42,17 @@ public:
 private:
     const char* m_previous;
 };
+// The module whose call is running now, to say who made something.
 const char* currentOwner();
 
+// A particle pool the editor can show: the effects, the simulation, who made it.
 struct Pool {
     const ParticleEffects* fx = nullptr;
     const ParticleSim* sim = nullptr;
     std::string owner; // the module that made it ("" when made outside a module call)
     uint32_t slot = 0; // stable for its life: 1, 2, 3... in the order they were made
 };
+// A particle library the editor can show.
 struct Library {
     ParticleLibrary* library = nullptr;
     const ParticleSim* sim = nullptr; // the pool it plays into
@@ -57,9 +60,13 @@ struct Library {
     uint32_t slot = 0;
 };
 
+// Tells the editor a particle pool exists.
 void addPool(const ParticleEffects* fx, const ParticleSim* sim);
+// Tells the editor a particle pool is gone.
 void removePool(const ParticleEffects* fx);
+// Tells the editor a particle library exists.
 void addLibrary(ParticleLibrary* library, const ParticleSim* sim);
+// Tells the editor a particle library is gone.
 void removeLibrary(const ParticleLibrary* library);
 // Renames what a pool, library or set of breakables is listed under (ScriptModule calls its own "Scripts").
 void setOwner(const void* poolOrLibrary, const std::string& owner);
@@ -85,10 +92,15 @@ struct Mesh {
     std::string name; // "" = not named
     uint32_t slot = 0;
 };
+// Tells the editor a mesh renderer exists.
 void addMesh(const DynamicMeshRenderer* mesh);
+// Tells the editor a sphere renderer exists.
 void addSpheres(const SphereImpostorRenderer* spheres);
+// Tells the editor a liquid renderer exists.
 void addLiquid(FluidSurfaceRenderer* liquid);
+// Tells the editor a mesh or sphere renderer is gone.
 void removeMesh(const void* meshOrSpheres);
+// Gives a mesh or sphere renderer a name in the editor.
 void name(const void* meshOrSpheres, const std::string& name);
 // The owner, if it has none yet: the module running now (called at a draw).
 void adoptOwner(const void* meshOrSpheres);
@@ -110,17 +122,24 @@ struct Breakables {
     std::string owner;
     uint32_t slot = 0;
 };
+// A melt volume the editor can show.
 struct Melt {
     const MeltVolume* volume = nullptr;
     std::string owner;
     std::string name;
     uint32_t slot = 0;
 };
+// Tells the editor a set of breakables exists.
 void addBreakables(const ScriptBreakables* set);
+// Tells the editor a set of breakables is gone.
 void removeBreakables(const ScriptBreakables* set);
+// Tells the editor a melt volume exists.
 void addMelt(const MeltVolume* volume, const std::string& name);
+// Tells the editor a melt volume is gone.
 void removeMelt(const MeltVolume* volume);
+// Every set of breakables the editor knows.
 std::vector<Breakables> breakables();
+// Every melt volume the editor knows.
 std::vector<Melt> melts();
 
 // The editor's frame count, bumped once a frame while the editor runs: a

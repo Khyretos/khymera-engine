@@ -44,6 +44,7 @@ struct ScreenGiView {
     std::function<glm::vec3(int x, int y)> light; // what the pixel shows
 };
 
+// The result for a point: the light from the surroundings.
 struct ScreenGiResult {
     glm::vec3 bounce{0.0f}; // light from the surroundings, as ambientIrradiance() gives it (times albedo = what is reflected)
     float visibility = 1.0f; // the share of the (cosine-weighted) hemisphere that sees past everything on screen

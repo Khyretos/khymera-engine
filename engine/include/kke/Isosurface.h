@@ -35,10 +35,12 @@
 
 namespace kke::voxel {
 
+// The way the surface is made: smooth, sharp, nets or blocks.
 enum class Mesher : uint8_t { Smooth, Sharp, Nets, Blocks };
 const char* mesherName(Mesher m);              // "smooth", "sharp", "nets", "blocks"
 bool mesherFromName(const std::string& name, Mesher& out);
 
+// How to mesh a chunk: the mesher and its settings.
 struct MeshOptions {
     Mesher mesher = Mesher::Smooth;
     // Sharp: how hard a vertex is pulled to the middle of its crossings
@@ -54,13 +56,16 @@ struct ChunkMesh {
     std::vector<uint8_t> materials; // per vertex
     std::vector<uint32_t> indices;  // triangles
     glm::vec3 lo{ 0.0f }, hi{ 0.0f };
+    // How many triangles it has.
     size_t triangles() const { return indices.size() / 3; }
+    // Empties it.
     void clear();
 };
 
 // The points a chunk's mesher reads: from 2 before the chunk to 4 past it.
 inline constexpr int kPad = 2;
 inline constexpr int kBlock = kChunk + 5;
+// What is needed to mesh one chunk: its samples and neighbours.
 struct ChunkInput {
     std::vector<Sample> samples; // kBlock^3, x fastest
     glm::ivec3 chunk{ 0 };       // which chunk
@@ -69,6 +74,7 @@ struct ChunkInput {
     float cell = 0.5f;
     std::vector<Material> materials; // for sharp-or-not (a copy: the job may run on a worker)
 };
+// Collects the samples of a chunk from the field.
 void gatherChunk(const Field& field, int index, ChunkInput& out);
 // Fills `out` (cleared first). Thread-safe: may run on any thread.
 void meshChunk(const ChunkInput& in, const MeshOptions& options, ChunkMesh& out);

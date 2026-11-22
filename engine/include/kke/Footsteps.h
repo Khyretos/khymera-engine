@@ -74,6 +74,7 @@ public:
                 float bodySpeed, bool grounded, float dt);
     FootstepDetector detector;
     float gain = 0.8f;
+    // How many steps were played.
     uint64_t played() const { return m_played; }
 
 private:

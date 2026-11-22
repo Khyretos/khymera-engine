@@ -36,6 +36,7 @@ bool hapticPreset(const std::string& name, float strength, HapticPulse& out);
 // The preset names, for docs and the Lua API's error message.
 const std::vector<std::string>& hapticPresetNames();
 
+// What the controller feels: the motors and triggers.
 struct HapticMix {
     float low = 0.0f, high = 0.0f, leftTrigger = 0.0f, rightTrigger = 0.0f;
     bool operator==(const HapticMix& o) const {
@@ -43,7 +44,9 @@ struct HapticMix {
     }
 };
 
+// Mixes what each source makes the controller feel.
 class HapticMixer {
+// Plays a short pulse.
 public:
     void play(const HapticPulse& pulse);
     // A steady source: `level` 0..1 scales `shape` (its motors); 0 removes it.

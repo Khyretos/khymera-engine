@@ -137,6 +137,7 @@ public:
     void renderUi() override;
     void shutdown() override;
 
+    // The script engine.
     ScriptVM& vm() { return *m_vm; }
     // The state machines scripts made with fsm.* (the editor's State Machine panel lists and drives them).
     ScriptStateMachine& stateMachines() { return m_fsm; }
@@ -194,6 +195,7 @@ public:
         glm::vec3 worldLo{ 0.0f }, worldHi{ 0.0f };
         std::string blueprint; // the blueprint key it stands for (task 158-9): "e:0:3,4:n", "i:torch@3,4"; "" none
     };
+    // Marks an instance as made by a generator.
     void markGenerated(ModelModule::InstanceId instance, GenOrigin origin);
     const GenOrigin* generatedBy(ModelModule::InstanceId instance) const; // null: no generator placed it
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
@@ -209,6 +211,7 @@ public:
         glm::vec3 origin{ 0.0f };
         std::string group, fallback;
         std::map<std::string, ModelModule::InstanceId> pieces; // blueprint key -> the piece standing for it now
+        // The blueprint document as it is now.
         blueprint::Document now() const { return blueprint::apply(doc, edits); }
     };
     const BlueprintWorld* blueprintWorld(const std::string& fingerprint) const; // null: no such world placed
@@ -306,6 +309,7 @@ public:
         size_t models = 0, lights = 0, bodies = 0, sounds = 0, emitters = 0;
         double cpuMs = 0.0;  // per frame, smoothed
     };
+    // A summary of every script.
     std::vector<ScriptSummary> scriptSummaries() const;
     // The script that started a sound (audio.play) or an effect (fx.start); "" for none.
     std::string soundOwner(uint32_t voice) const;
@@ -329,6 +333,7 @@ public:
     int sceneLoadThreads = 2;
     bool deterministicLoads = false;
     int sceneLoadFrames = 2;
+    // How many scene loads are running.
     size_t sceneLoadsInFlight() const { return m_sceneLoads.size(); }
     size_t maxSoundsPerScript = 64; // playing at once (the mixer has 32 voices; the quietest give way)
     size_t maxNavObstaclesPerScript = 256;

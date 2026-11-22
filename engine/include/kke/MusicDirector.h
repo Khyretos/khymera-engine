@@ -34,10 +34,14 @@ namespace kke {
 // needs a MusicBackend, so everything here is tested without a sound device
 // (tests/test_music.cpp).
 
+// When a change in the music happens: at once, on the next beat, the next bar, on a grid, or at the end of the segment.
 enum class MusicWhen : uint8_t { Immediate, NextBeat, NextBar, Grid, EndOfSegment };
+// The name of a timing.
 const char* musicWhenName(MusicWhen w);
+// Finds a timing from its name; false when unknown.
 bool musicWhenFromName(const std::string& name, MusicWhen& out);
 
+// One layer of a segment: a sound, the parameter that fades it in and out, and its gain.
 struct MusicLayerDef {
     std::string sound;
     std::string parameter = "intensity";
@@ -61,6 +65,7 @@ struct MusicTempoChange {
     bool ramp = false;    // needs a bpm
 };
 
+// A piece of music: its tempo, bars, loop, what plays after it and its layers.
 struct MusicSegmentDef {
     std::string name;
     float bpm = 120.0f;   // at its start
@@ -80,6 +85,7 @@ class MusicTempoMap {
 public:
     MusicTempoMap() : MusicTempoMap(MusicSegmentDef{}) {}
     explicit MusicTempoMap(const MusicSegmentDef& segment);
+    // The seconds at a beat of the tempo map.
     double secondsAtBeat(double beat) const;
     double beatAt(double seconds) const;   // fractional beats from the start
     double beatOfBar(int bar) const;       // the beat a bar starts on
@@ -101,6 +107,7 @@ private:
     std::vector<Section> m_sections;
 };
 
+// How the music moves from one segment to another: when, and the fades.
 struct MusicTransitionDef {
     std::string from = "*", to = "*"; // segment names; "*" any
     MusicWhen when = MusicWhen::NextBar;
@@ -110,12 +117,14 @@ struct MusicTransitionDef {
     std::string via;                  // a bridge segment played in between (it should not loop)
 };
 
+// A short sound played on the beat over the music.
 struct MusicStingerDef {
     std::string name, sound;
     float gain = 1.0f;
     MusicWhen when = MusicWhen::NextBar; // Immediate, NextBeat or NextBar
 };
 
+// What a music voice plays: a sound, its gain, loop and fade in.
 struct MusicVoiceSpec {
     std::string sound;
     float gain = 1.0f;
@@ -157,9 +166,11 @@ private:
     std::function<SoundHandle(const std::string&)> m_load;
 };
 
+// Plays adaptive music: segments with layers that fade in and out with a parameter, and transitions on the beat.
 class MusicDirector {
 public:
     explicit MusicDirector(MusicBackend* backend = nullptr) : m_backend(backend) {}
+    // Sets what plays the sounds.
     void setBackend(MusicBackend* b) { m_backend = b; }
 
     static constexpr size_t kMaxSegments = 256, kMaxLayers = 16, kMaxTempoChanges = 256, kMaxTransitions = 1024, kMaxStingers = 256;
@@ -187,9 +198,13 @@ public:
     // A one-shot on the next beat or bar (by its definition).
     bool stinger(const std::string& name, std::string* error = nullptr);
 
+    // Sets a named parameter that layers follow.
     void setParameter(const std::string& name, float value);
+    // A named parameter's value.
     float parameter(const std::string& name) const;
+    // Sets the intensity parameter, 0 to 1.
     void setIntensity(float v) { setParameter("intensity", v); }
+    // The intensity.
     float intensity() const { return parameter("intensity"); }
 
     // Call every frame.
@@ -212,7 +227,9 @@ public:
     double position() const;
     float layerGain(size_t layer) const { return layer < m_layerGain.size() ? m_layerGain[layer] : 0.0f; }
 
+    // Something the music did: a beat, a bar, a new segment, the end or a stinger.
     struct Event {
+        // Beat, Bar, Segment, Ended or Stinger.
         enum class Kind : uint8_t { Beat, Bar, Segment, Ended, Stinger } kind = Kind::Beat;
         std::string name;   // the segment, or the stinger
         int beat = 0;       // 0-based beat in the bar

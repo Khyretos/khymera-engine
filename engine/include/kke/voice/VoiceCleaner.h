@@ -28,7 +28,9 @@ struct SpeexPreprocessState_;
 
 namespace kke::voice {
 
+// Cleans up the microphone before it is coded: noise, echo and gain.
 class VoiceCleaner {
+// What to clean: noise, echo and loudness.
 public:
     struct Settings {
         bool noiseSuppression = true;
@@ -55,6 +57,7 @@ public:
     // Forget what the filters learned (a new microphone, a new device).
     void reset();
 
+    // How likely it is that there is a voice, 0 to 1.
     float voiceProbability() const { return m_voice; }
     // How much quieter the echo filter made the last frame, dB (0 when off
     // or nothing was playing): a check that it's working.

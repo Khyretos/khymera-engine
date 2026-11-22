@@ -54,6 +54,7 @@ int findSegment(const std::vector<Segment>& segments, const std::string& name);
 // body's forward (+Z) as the bone allows. Maps cage space to body space.
 glm::mat4 segmentFrame(const Segment& s);
 
+// How to build a muscle cage: cell size and cells across.
 struct CageOptions {
     float cellSize = 0.1f;      // m along the bone (at most 2.5x the cells across); smaller = more tets
     int crossCells = 4;         // cells across the section (even, >= 2)
@@ -68,6 +69,7 @@ struct Cage {
     std::vector<uint32_t> pinned;  // vertices on the bone
     glm::mat4 restFrame{ 1.0f };   // segmentFrame() at build time
 };
+// Builds a soft cage around a bone segment.
 Cage buildMuscleCage(const Segment& s, const CageOptions& o = {});
 
 // ---------------------------------------------------------------- held items
@@ -88,6 +90,7 @@ struct SwordOptions {
     float thickness = 0.012f; // thinner fails FEMFX's tet aspect check at 12 cells
     int cellsAlong = 12;  // fewer fail FEMFX's tet aspect check; more need more solver iterations
 };
+// Builds a sword mesh.
 HeldMesh buildSword(const SwordOptions& o = {});
 
 // A round wooden shield: a board in the XY plane, `thickness` along Z (front
@@ -99,6 +102,7 @@ struct ShieldOptions {
     int cells = 12;
     float gripRadius = 0.08f;
 };
+// Builds a shield mesh.
 HeldMesh buildShield(const ShieldOptions& o = {});
 
 // ---------------------------------------------------------------- arrows
@@ -112,9 +116,12 @@ struct Resistance {
     float quadratic = 0.02f;  // N s^2/m^2
     float friction = 60.0f;   // N per metre of shaft inside (small next to the head's cut)
 };
+// How flesh resists a cut.
 Resistance fleshResistance();
+// How wood resists a cut.
 Resistance woodResistance();
 
+// An arrow: where it is and how it flies.
 struct Arrow {
     glm::vec3 tip{ 0.0f };
     glm::vec3 dir{ 0.0f, 0.0f, -1.0f }; // unit, from nock to tip
@@ -148,6 +155,7 @@ struct ArrowStepOptions {
     float gravity = 9.81f;
     float wallZ = -1e30f;     // no wall by default
 };
+// Moves an arrow forward by dt seconds, asking the tissue what it hit.
 void stepArrow(Arrow& a, float dt, const std::function<TissueHit(const glm::vec3&)>& query,
                const std::function<void(const glm::vec3&, const glm::vec3&, int)>& push, const ArrowStepOptions& o = {});
 
@@ -173,6 +181,7 @@ struct Swing {
     float swingSeconds = 0.24f;
     float holdSeconds = 0.12f;
     float returnSeconds = 0.6f;
+    // How long the swing lasts.
     float duration() const { return swingSeconds + holdSeconds + returnSeconds; }
     // Angle at time t (0..duration): speeding up to the stop, eased on the way back.
     float angleAt(float t) const;

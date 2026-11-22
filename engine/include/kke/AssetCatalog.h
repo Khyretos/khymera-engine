@@ -43,6 +43,7 @@ struct CatalogAsset {
     bool skinned = false;  // name says it's a skinned character (SK_)
 };
 
+// One asset pack: its name, folder and texture folders.
 struct CatalogPack {
     std::string name;
     std::string root;
@@ -75,6 +76,7 @@ struct CatalogScanError {
     std::string message; // the OS error, e.g. "Input/output error (after 4 attempts)"
 };
 
+// How to scan: how often to try again when reading fails, and more.
 struct CatalogScanOptions {
     // Reads that fail with a transient error (I/O error on a network
     // share, busy, timed out, interrupted, stale handle) are retried this
@@ -102,6 +104,7 @@ bool isTextureVariantName(const std::string& lowerStem);
 // "POLYGON_Nature", "PolygonTown", "SIDEKICK_Starter", "POLYGON_Town").
 std::string packBaseName(const std::string& folder);
 
+// The packs and the assets found in them.
 struct AssetCatalog {
     std::vector<CatalogPack> packs;
     std::vector<CatalogAsset> assets;   // sorted by pack, category, name
@@ -121,6 +124,7 @@ struct AssetCatalog {
     // Returns how many models it added; a missing folder adds none.
     size_t addOwnModels(const std::string& dir, const std::string& packName = "game");
 
+    // A pack by name, or null.
     const CatalogPack* pack(const std::string& name) const;
     // Every category present, in a stable, friendly order.
     std::vector<std::string> categories() const;

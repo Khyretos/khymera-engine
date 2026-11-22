@@ -44,7 +44,9 @@ public:
         float minLoudness = 0.02f;
         bool captions = true;
         float holdSeconds = 0.8f;                // how long a mark stays after the sound
+        // Which categories of sound are shown.
         bool showCategory[size_t(SoundCategory::Count)] = {true, true, true, true, true, true, true};
+        // The colour of each category.
         glm::vec3 color[size_t(SoundCategory::Count)] = {
             {1.00f, 0.75f, 0.20f},  // Impact: amber
             {0.60f, 0.85f, 1.00f},  // Footstep: light blue
@@ -68,7 +70,9 @@ public:
     Settings settings;
     bool showPanel = false;
 
+    // Reads the settings from a file.
     bool load();
+    // Saves the settings to a file.
     bool save() const;
 
     // Where a sound at `azimuth` lands on the ring (screen pixels): exposed

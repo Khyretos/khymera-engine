@@ -65,12 +65,16 @@ public:
     void renderShadow(const ShadowRenderContext& ctx) override;
     void shutdown() override;
 
+    // Opens the creator.
     void open();
+    // Closes it.
     void close();
+    // True when it is open.
     bool isOpen() const { return m_open; }
 
     // The finished character: called by the screen's Done button.
     using DoneFn = std::function<void(const HumanLook&)>;
+    // Sets what is called when the player is done.
     void onDone(DoneFn fn) { m_onDone = std::move(fn); }
 
     // The look as other players will see it (rounded like the share code).

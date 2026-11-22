@@ -35,12 +35,17 @@ class AudioInput {
 public:
     using Samples = std::function<void(const float* mono, int frames)>;
     virtual ~AudioInput() = default;
+    // Starts the microphone; false (with a reason) on failure.
     virtual bool start(int sampleRate, Samples onSamples, std::string* why) = 0;
+    // Stops the microphone.
     virtual void stop() = 0;
+    // The microphone's name.
     virtual std::string name() const = 0;
 };
 
+// Makes the audio output.
 std::unique_ptr<AudioOutput> makeAudioOutput();
+// Makes the audio input.
 std::unique_ptr<AudioInput> makeAudioInput();
 
 // WAV, FLAC or MP3 bytes to mono floats at `sampleRate`. False and a reason when it can't be read.

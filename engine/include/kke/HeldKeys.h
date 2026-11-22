@@ -11,7 +11,9 @@
 
 namespace kke {
 
+// Remembers which keys are held, from the key events.
 class HeldKeys {
+// Feeds an event in.
 public:
     void onEvent(const SDL_Event& e) {
         switch (e.type) {
@@ -24,7 +26,9 @@ public:
         default: break;
         }
     }
+    // True when the key is held.
     bool held(SDL_Scancode sc) const { return sc > SDL_SCANCODE_UNKNOWN && sc < SDL_SCANCODE_COUNT && m_down.test(static_cast<size_t>(sc)); }
+    // Forgets all keys.
     void clear() { m_down.reset(); }
 
 private:

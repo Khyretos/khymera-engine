@@ -55,11 +55,13 @@ bool shadingRateImage();
 VkResult createGraphics(VkDevice device, const VkGraphicsPipelineCreateInfo* info, VkPipeline* pipeline);
 VkResult createCompute(VkDevice device, const VkComputePipelineCreateInfo* info, VkPipeline* pipeline);
 
+// Counts of pipelines built and found in the cache.
 struct Stats {
     uint32_t built = 0;       // pipelines created since open()
     double buildMs = 0.0;     // time inside vkCreate*Pipelines, all threads together
     size_t loadedBytes = 0;   // cache data read at open()
 };
+// The counts.
 Stats stats();
 
 // The file's bytes: our header, then the driver's data. Exposed for tests.

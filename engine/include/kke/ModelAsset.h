@@ -22,6 +22,7 @@ namespace kke {
 // Conventions after loading, whatever the source file used: meters,
 // right-handed, +Y up, counter-clockwise front faces, triangles only.
 
+// One vertex of a model: position, normal, colour and so on.
 struct ModelVertex {
     glm::vec3 position{0.0f};
     glm::vec3 normal{0.0f, 1.0f, 0.0f};
@@ -32,6 +33,7 @@ struct ModelVertex {
     glm::vec4 weights{0.0f};
 };
 
+// A material of a model: its colours and textures.
 struct ModelMaterial {
     std::string name;
     glm::vec3 baseColor{1.0f};
@@ -95,6 +97,7 @@ struct MeshTexture {
     bool twoSided = false;
 };
 
+// One mesh of a model: its vertices, indices and material.
 struct ModelMesh {
     std::string name;
     FoliagePart foliage = FoliagePart::Unknown;
@@ -111,6 +114,7 @@ struct ModelMesh {
     std::vector<float> morphWeights;
 };
 
+// One bone of a model: its name, parent and pose.
 struct ModelBone {
     std::string name;
     int parent = -1;                  // index into ModelData::bones, -1 = root
@@ -129,6 +133,7 @@ struct ModelAnimation {
     std::vector<std::vector<glm::mat4>> frames;
 };
 
+// A model loaded to memory: meshes, materials, bones and animations.
 struct ModelData {
     std::string sourcePath;
     std::vector<ModelMesh> meshes;
@@ -137,11 +142,13 @@ struct ModelData {
     std::vector<ModelAnimation> animations;
     glm::vec3 boundsMin{0.0f}, boundsMax{0.0f};
 
+    // True when the model has a skeleton.
     bool isSkinned() const;
     int findBone(const std::string& name) const; // -1 if absent (exact, case-sensitive)
     size_t triangleCount() const;
 };
 
+// How to load a model: extra folders for textures and more.
 struct ModelLoadOptions {
     // Extra folders searched (by file name) for textures the file refers
     // to with a path that doesn't exist here — the usual case for

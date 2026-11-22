@@ -41,6 +41,7 @@ struct EdgeSolid {
     float distance(const glm::vec3& p) const;
 };
 
+// How the fingers sit on an edge: how far they press in and more.
 struct EdgeFingerSettings {
     float squeeze = 0.0015f;   // m the pads press into the top (skin giving a little, not hovering)
     float maxSpeed = 9.0f;     // rad/s a joint's correction may change (about 9 degrees a frame at 60 fps; a pop is 20+)
@@ -50,7 +51,9 @@ struct EdgeFingerSettings {
     bool thumb = true;         // place the thumb too (it only opens out of the block or curls onto the top)
 };
 
+// Puts the fingers of a hand on an edge.
 class EdgeFingers {
+// How one hand's fingers sit.
 public:
     // How the fingers of one hand sit after apply(): per finger (index,
     // middle, ring, pinky, thumb), the pads' gap to the block (m, > 0 off
@@ -63,7 +66,9 @@ public:
 
     EdgeFingers() = default;
     explicit EdgeFingers(const EdgeFingerSettings& s) : m_s(s) {}
+    // The settings, to change.
     EdgeFingerSettings& settings() { return m_s; }
+    // The settings.
     const EdgeFingerSettings& settings() const { return m_s; }
 
     // After the arm IK. `side` 0 left, 1 right. `hold` 0..1: how much the
@@ -74,6 +79,7 @@ public:
     // A jump (teleport): the next apply starts from the clip's fingers.
     void reset();
 
+    // The contact of a side.
     const Contact& contact(int side) const { return m_contact[static_cast<size_t>(side & 1)]; }
 
     // Where the fingers would go with no speed limit and full hold: the

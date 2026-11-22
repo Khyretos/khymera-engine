@@ -15,6 +15,7 @@ namespace kke {
 // rendering or physics, so the three levels (Simple palette, node graph,
 // Lua) can share it and it is unit-tested (tests/test_play_blocks.cpp).
 
+// What a block is: a character, a prop, a tool or an animal.
 enum class PlayBlockKind : uint8_t {
     Character, // placed in the world; ragdolls when hit
     Prop,      // placed in the world
@@ -22,6 +23,7 @@ enum class PlayBlockKind : uint8_t {
     Animal,    // placed in the world; lives on the AI core in Play (kke::ai)
 };
 
+// One block of Simple mode: its id, label, kind and the assets it can use.
 struct PlayBlock {
     std::string id;                  // stable: "person", "bat", ...
     std::string label;               // what the palette shows under the icon
@@ -82,7 +84,9 @@ struct DoorSwing {
     float target = 0.0f;         // where it is going: 0 shut, openDegrees open
     float openDegrees = 90.0f;
     float degreesPerSecond = 200.0f;
+    // True when the door is open.
     bool open() const { return target != 0.0f; }
+    // Opens or closes the door.
     void setOpen(bool open) { target = open ? openDegrees : 0.0f; }
     // Moves toward the target; true while it is moving.
     bool update(float dt);
@@ -112,6 +116,7 @@ struct LongAxis {
     glm::vec3 handle{0.0f};
     float length = 0.0f;
 };
+// Finds the long axis of a set of points.
 LongAxis findLongAxis(const std::vector<glm::vec3>& points);
 
 // A controller as a pointer (Simple mode on a gamepad): the left stick
@@ -148,6 +153,7 @@ struct SwingSettings {
     float lift = 2.5f;            // m/s upward on a hit, so hit things leave the ground
 };
 
+// A bat swing: where to stand, how the swing turns, and what it hits.
 class BatSwing {
 public:
     explicit BatSwing(SwingSettings settings = {});
@@ -161,9 +167,13 @@ public:
     // Advances time. Returns true while the bat is out (swing + hold).
     bool update(float dt);
 
+    // True while swinging.
     bool active() const { return m_phase != Phase::Idle; }
+    // True during the part of the swing that can hit.
     bool hitting() const { return m_phase == Phase::Swing; }
+    // The swing's angle, in degrees.
     float angleDegrees() const { return m_angle; }
+    // The point the bat turns around.
     const glm::vec3& pivot() const { return m_pivot; }
     // Unit, horizontal: from the pivot along the bat, at `degrees`.
     glm::vec3 direction(float degrees) const;
@@ -179,8 +189,10 @@ public:
         glm::vec3 push{0.0f};
         float degrees = 0.0f;     // the bat's angle when it hit
     };
+    // Checks the bat against a box; returns what it hit.
     Hit sweep(const glm::vec3& boxMin, const glm::vec3& boxMax) const;
 
+    // The swing settings.
     const SwingSettings& settings() const { return m_settings; }
 
 private:

@@ -55,6 +55,7 @@ struct ServerConfig {
         size_t maxTotalMB = 1024; // all of <saveDir>/crashes: past it, new ones are refused
     } crashes;
 
+    // True when the server has the role.
     bool hasRole(const std::string& role) const;
     // Players join (UDP `port`) when any of players, physics, leaderboard
     // scripts or crashes is on; a directory or a relay alone has no players.
@@ -79,7 +80,9 @@ struct ServerConfig {
     // Multi-line summary for the log; the password as *** .
     std::string describe() const;
 
+    // The roles a server knows.
     static const std::vector<std::string>& knownRoles();
+    // Help text for the command line.
     static std::string usage();
 };
 

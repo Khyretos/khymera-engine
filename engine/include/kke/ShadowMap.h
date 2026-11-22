@@ -122,7 +122,9 @@ public:
     // baseTile, or smaller so the whole map stays within kMaxResolution.
     static uint32_t tileResolutionFor(uint32_t baseTile, uint32_t tiles);
 
+    // Starts drawing into the shadow map.
     void beginRenderPass(VkCommandBuffer cmd);
+    // Ends drawing into the shadow map.
     void endRenderPass(VkCommandBuffer cmd);
 
     // One tile per cascade of each view (views x kCascades), in the
@@ -142,8 +144,11 @@ public:
     // Inside the render pass: draw into tile `tile` from here on.
     void beginTile(VkCommandBuffer cmd, uint32_t tile);
 
+    // The Vulkan render pass.
     VkRenderPass renderPass() const { return m_renderPass; }
+    // The shadow image.
     VkImageView imageView() const { return m_imageView; }
+    // The shadow sampler.
     VkSampler sampler() const { return m_sampler; }
     uint32_t resolution() const { return m_resolution; }   // the whole map, in texels
     uint32_t tileResolution() const { return m_tile; }     // one tile (one view's shadows)

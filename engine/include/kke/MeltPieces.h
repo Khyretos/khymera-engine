@@ -39,7 +39,9 @@ namespace kke {
 
 class ParticleFluid;
 
+// What breaks off a melting block, and falls as a real body.
 class MeltPieces {
+// How readily pieces break, and the smallest that may.
 public:
     struct Options {
         float crumble = 1.0f;          // x how readily a piece breaks up landing hard (0 = never)
@@ -50,6 +52,7 @@ public:
         float reshapeInterval = 0.2f;  // s between rebuilding a melting piece's body
         float blockInterval = 0.1f;    // s between rebuilding the standing block's collider after it melted
     };
+    // Counts of pieces, detached, crumbled and torn.
     struct Stats {
         size_t pieces = 0;
         size_t detached = 0, crumbled = 0, torn = 0; // all time
@@ -75,10 +78,15 @@ public:
     // Removes every piece and the block's collider (after a reset).
     void clear();
 
+    // How many pieces there are.
     size_t count() const { return m_pieces.size(); }
+    // A piece's volume.
     MeltVolume& piece(size_t i) { return *m_pieces[i].volume; }
+    // A piece's volume (read only).
     const MeltVolume& piece(size_t i) const { return *m_pieces[i].volume; }
+    // A piece's place in the world.
     glm::mat4 transform(size_t i) const;
+    // A piece's physics body.
     RigidWorld::BodyId body(size_t i) const { return m_pieces[i].body; }
     float solidAmount() const; // all pieces, voxels' worth
     // The block and every piece: for the fluid's collider.

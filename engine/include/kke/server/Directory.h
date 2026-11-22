@@ -40,6 +40,7 @@ constexpr double kDirectoryTimeoutSeconds = 30.0;
 constexpr size_t kMaxDatagram = 1200;
 constexpr size_t kMinQueryBytes = 512;
 
+// The list of game servers that announced themselves.
 class DirectoryRegistry {
 public:
     static constexpr size_t kMaxPerAddress = 8;
@@ -63,6 +64,7 @@ private:
 class RateLimiter {
 public:
     RateLimiter(double burst = 10, double perSecond = 1) : m_burst(burst), m_rate(perSecond) {}
+    // True when the address may send another request now.
     bool allow(const std::string& address, double now);
 
 private:
@@ -73,26 +75,32 @@ private:
 
 // ---- datagrams
 
+// A question to the directory: which game and where to start.
 struct DirectoryQuery {
     std::string game;
     uint32_t from = 0; // first entry wanted (pages: DirectoryList::next)
 };
+// The directory's answer: some servers and where the next page starts.
 struct DirectoryList {
     std::vector<DirectoryEntry> servers;
     uint32_t next = 0; // 0 = that was all; else ask again with from = next
     uint32_t total = 0;
 };
+// A server announcing itself, or saying goodbye.
 struct DirectoryHeartbeat {
     DirectoryEntry entry;
     bool bye = false;
 };
 
+// Turns a DirectoryHeartbeat into bytes.
 std::vector<uint8_t> encode(const DirectoryHeartbeat& m);
 std::vector<uint8_t> encode(const DirectoryQuery& m); // padded to kMinQueryBytes
 // Fits as many of `all` from `from` as go in one datagram.
 std::vector<uint8_t> encodeList(const std::vector<DirectoryEntry>& all, uint32_t from);
 
+// The kinds of directory message.
 enum class DirectoryMessage : uint8_t { None, Heartbeat, Query, List };
+// A directory message after reading it.
 struct DirectoryDecoded {
     DirectoryMessage type = DirectoryMessage::None;
     DirectoryHeartbeat heartbeat;

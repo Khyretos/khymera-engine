@@ -15,6 +15,7 @@
 
 namespace kke::tipaudit {
 
+// One control that has no tooltip: its window and name.
 struct Gap {
     std::string window; // the panel (ImGui window) it was drawn in
     std::string label;  // its label as ImGui got it ("##hidden" ids too)

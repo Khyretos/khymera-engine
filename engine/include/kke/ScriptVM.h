@@ -58,6 +58,7 @@ public:
         // session seed (kke/Random.h), so KKE_SEED repeats a run's Lua too.
         std::optional<uint64_t> randomSeed;
     };
+    // A script problem: where it came from, what it said and its kind.
     struct Error {
         std::string source;   // script path, "console", or "engine"
         std::string message;  // with file:line and a traceback when there is one
@@ -65,6 +66,7 @@ public:
         // budget stopped a runaway script); line 0 when nobody knows.
         std::string file;
         int line = 0;
+        // What went wrong: an error, a script that ran too long, no memory left or a bad yield.
         enum class Kind : uint8_t { Error, Runaway, OutOfMemory, BadYield } kind = Kind::Error;
     };
     // An error as the editor's Problems panel and code view show it
@@ -80,6 +82,7 @@ public:
     ScriptVM(const ScriptVM&) = delete;
     ScriptVM& operator=(const ScriptVM&) = delete;
 
+    // The Lua state (engine internal).
     lua_State* state() { return m_L; }
 
     // Runs a file / a string as its own script `source`. False on a syntax
@@ -114,6 +117,7 @@ public:
         std::string file;                // where fn is written, and its first line
         int line = 0;
     };
+    // A timer: its name, script, line and when it fires next.
     struct TimerInfo {
         std::string name; // "" for timer.Simple
         std::string source, file;
@@ -121,6 +125,7 @@ public:
         double at = 0.0, interval = 0.0; // the next time it fires (on now()), and how often
         int reps = 1;                    // left; 0 = for ever
     };
+    // What the scripts have set up: hooks, timers and how often each fired.
     struct Listing {
         std::vector<HookInfo> hooks;   // by event, then script
         std::vector<TimerInfo> timers; // by script, then when
@@ -129,6 +134,7 @@ public:
         std::map<std::string, std::map<std::string, uint64_t>> firedBy;
         double now = 0.0;
     };
+    // Lists the hooks and timers.
     Listing listing();
 
     // Fires due timers. `now` in seconds, monotonic.
@@ -138,6 +144,7 @@ public:
     // Binds `table.name` (table created on first use) to a C++ function.
     // The function gets the lua_State and returns how many values it pushed.
     using Fn = std::function<int(lua_State*)>;
+    // Adds a function to a Lua table for scripts to call.
     void registerFunction(const std::string& table, const std::string& name, Fn fn);
     // The same, documented (kke/LuaApi.h): what it takes and gives back,
     // for the node graph's library and other tools.
@@ -193,9 +200,13 @@ public:
     // print() and log output.
     std::function<void(const std::string& source, const std::string& text)> printSink;
 
+    // The script problems so far.
     const std::vector<Error>& errors() const { return m_errors; }
+    // Forgets the problems.
     void clearErrors() { m_errors.clear(); }
+    // How much memory the scripts use, in bytes.
     size_t memoryUsed() const { return m_memUsed; }
+    // The limits scripts run under.
     const Limits& limits() const { return m_limits; }
     // The seed math.random started from. math.randomseed() without
     // arguments reseeds from it too (the next of a fixed series), never

@@ -21,13 +21,16 @@ class ScriptWorld {
 public:
     ScriptWorld();
     ~ScriptWorld();
+    // Adds the world.* functions to a script.
     void bind(ScriptVM& vm);
     // Advances the streamer and runs the hooks (CellLoaded, CellUnloaded, CellFailed).
     void update(float dt, ScriptVM& vm, const glm::vec3& cameraPosition);
     // The script that set the world up is gone: it is forgotten (without calling its functions).
     void release(const std::string& source);
 
+    // The streamer.
     WorldStreamer& streamer() { return m_streamer; }
+    // True when scripts are using it.
     bool active() const { return m_active; }
 
 private:

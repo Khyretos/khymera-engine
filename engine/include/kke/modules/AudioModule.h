@@ -117,6 +117,7 @@ public:
     // Everything is 0 while the window is unfocused if muteWhenUnfocused.
     static void applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused);
 
+    // The mixer.
     AudioMixer& mixer() { return *m_mixer; }
     // Stereo, Binaural or Hrtf. Hrtf starts Steam Audio the first time
     // (KKE_ENABLE_STEAM_AUDIO builds); if it can't, the reason is logged
@@ -184,7 +185,9 @@ public:
         glm::vec3 via{0.0f};
         float pathLength = 0.0f;
     };
+    // The path a sound takes from a source to the listener.
     SoundPath soundPath(const glm::vec3& listener, const glm::vec3& source);
+    // How many rays it cast in the last frame.
     int raysLastFrame() const { return m_raysLastFrame; }
     // What the room probe and pings cast. Jolt by default; replaceable.
     AcousticRayFn roomRay;

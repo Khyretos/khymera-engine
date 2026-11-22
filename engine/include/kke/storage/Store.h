@@ -37,8 +37,10 @@ public:
     static constexpr size_t kMaxValue = size_t{16} * 1024 * 1024;
 
     virtual ~Store() = default;
+    // The name of the backend.
     virtual const char* backendName() const = 0;
 
+    // Saves a value under a key in a collection; false on failure.
     virtual bool put(const std::string& collection, const std::string& key, const std::string& value) = 0;
     // nullopt: not there (lastError() empty) or it couldn't be read (lastError() says why).
     virtual std::optional<std::string> get(const std::string& collection, const std::string& key) = 0;

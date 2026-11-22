@@ -140,6 +140,7 @@ public:
         m_decalTextures = textures;
         m_decalSampler = sampler;
     }
+    // Sets the shadow image made by rays.
     void setShadowRays(VkImageView image, VkSampler sampler, const glm::mat4& viewProj, const glm::vec2& size, float slack) {
         m_shadowRays = image;
         m_shadowRaySampler = sampler;
@@ -220,14 +221,18 @@ public:
     // whenever the camera moved fast). Call it after the frame's fence
     // wait (Renderer::beginFrame). Standalone users can leave it at 0.
     static constexpr uint32_t kSlotCount = 2; // Renderer::kMaxFramesInFlight (checked in LightingBuffer.cpp)
+    // Sets the frame.
     void setFrame(uint32_t frame) { m_slot = frame % kSlotCount; }
     // The living sky (kke::SkyLife, already times the player's kke::SkyQuality) and the
     // seconds it has run, for twinkling stars and meteors. Kept apart from Lighting so a
     // game's lighting reset doesn't undo the player's settings.
     void setSky(const SkyLife& drawn, float time) { m_skyLife = drawn; m_skyTime = time; }
 
+    // The Vulkan descriptor layout.
     VkDescriptorSetLayout descriptorSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_layout); }
+    // The bind group layout.
     const rhi::BindGroupLayout& bindGroupLayout() const { return *m_layout; }
+    // The Vulkan descriptor set.
     VkDescriptorSet descriptorSet() const { return m_descriptorSets[m_slot]; }
 
 private:

@@ -25,6 +25,7 @@ struct Outfit {
     bool operator==(const Outfit&) const = default;
 };
 
+// The places of a body that take a colour: skin, top, bottom, shoes.
 enum class BodyRegion : uint8_t { Skin, Top, Bottom, Shoes };
 // Which region a bone dresses (head and hands are skin; spine, clavicles,
 // upper arms the top; pelvis and legs the bottom; feet the shoes). An
@@ -45,7 +46,9 @@ struct NamedColour {
     const char* name;
     glm::vec3 rgb;
 };
+// The skin tones.
 const std::vector<NamedColour>& skinTones();
+// The cloth colours.
 const std::vector<NamedColour>& clothColours();
 
 } // namespace kke

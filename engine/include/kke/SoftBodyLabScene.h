@@ -31,9 +31,11 @@
 
 namespace kke::softlab {
 
+// The link between the lab and the soft-body engine: it spawns and steps the bodies.
 class Host {
 public:
     using Handle = uint32_t;
+    // How to spawn a body: fracture, plastic and the pinned vertices.
     struct SpawnOptions {
         bool fracture = false;
         bool plastic = false;
@@ -80,7 +82,9 @@ private:
     Handle m_next = 1;
 };
 
+// The tests of the lab: shield block, sword on arm, arrow, or all.
 enum class Case : uint8_t { ShieldBlock, SwordOnArm, Arrow, All };
+// The case's name.
 const char* caseName(Case c);
 const char* caseLabel(Case c);  // for a panel ("Sword on the shield")
 bool parseCase(const std::string& text, Case& out);
@@ -122,6 +126,7 @@ struct LabOptions {
     LabOptions();
 };
 
+// The soft-body lab: people with soft muscle cages hit by a shield, sword or arrow.
 class Lab {
 public:
     Lab(Host& host, LabOptions options);
@@ -129,7 +134,9 @@ public:
     Lab(const Lab&) = delete;
     Lab& operator=(const Lab&) = delete;
 
+    // The options, to change.
     LabOptions& options() { return m_options; }
+    // The options.
     const LabOptions& options() const { return m_options; }
 
     // Removes what was there, spawns options().bodies people with shields and swords.
@@ -150,6 +157,7 @@ public:
     // Call once per FEMFX step, before it, with the step's dt.
     void step(float dt);
 
+    // Counts of bodies, failures and tetrahedra.
     struct Stats {
         uint32_t bodies = 0;
         uint32_t spawnFailures = 0;             // parts FEMFX refused at build() (should be 0)
@@ -165,6 +173,7 @@ public:
         bool arrowStuck = false;
         std::string arrowStuckIn;               // "wall", "floor", "shield", a body part
     };
+    // The counts.
     Stats stats() const;
 
     // For drawing: every arrow's tip, direction and length.
@@ -172,6 +181,7 @@ public:
         glm::vec3 tip, dir;
         float length;
     };
+    // The arrows in flight, to draw.
     std::vector<ArrowView> arrows() const;
     // For drawing the scripted hands: person i's sword grip frame now.
     std::vector<glm::mat4> hands() const;

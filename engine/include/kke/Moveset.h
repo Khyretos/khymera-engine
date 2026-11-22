@@ -22,8 +22,11 @@
 
 namespace kke {
 
+// The kind of attack input: light or heavy.
 enum class MoveInput : uint8_t { Light, Heavy };
+// The input's name.
 const char* toString(MoveInput in);
+// Which hand: right or left.
 enum class Hand : uint8_t { Right, Left };
 
 // A body: mass, strength and agility (Kees: "If you are a lighter built
@@ -59,6 +62,7 @@ struct ComboMove {
     // The animation it plays: names to try in order, "Sword_Regular_A|Sword_Attack"
     // (UAL 2's clip when the pack is there, UAL 1's otherwise); clipNames() splits it.
     std::string clip;
+    // The names of the clips this move plays.
     std::vector<std::string> clipNames() const;
     MoveInput input = MoveInput::Light;
     // The sides this move swings from. The first is the clip's own side;
@@ -99,6 +103,7 @@ struct StrikeSurface {
     float lead = 0.5f;              // |cos| between the motion and the striking way that still counts (60 degrees)
 };
 
+// A weapon: its name, grip, shield and the combos it has.
 struct Weapon {
     std::string name;             // "sword_shield"
     std::string title;            // "Sword and shield"
@@ -120,6 +125,7 @@ struct Weapon {
     StrikeSurface strike;    // what of it hits (task 196); a blunt weapon defaults to a face
     std::vector<ComboMove> moves;
 
+    // A combo move by id, or null.
     const ComboMove* find(const std::string& id) const;
     // The move an input starts: after `current` (its `next` list, then any
     // opener of that input) or, from rest, the first opener of that input.
@@ -160,11 +166,17 @@ public:
     ComboRunner(const ComboRunner&) = delete;
     ComboRunner& operator=(const ComboRunner&) = delete;
 
+    // Sets the weapon.
     void setWeapon(const Weapon& weapon);
+    // Sets the fighter's build.
     void setBuild(const Build& build) { m_build = build; }
+    // Sets the hand.
     void setHand(Hand hand) { m_hand = hand; }
+    // The weapon.
     const Weapon& weapon() const { return m_weapon; }
+    // The build.
     const Build& build() const { return m_build; }
+    // The hand.
     Hand hand() const { return m_hand; }
 
     // A press: light or heavy, from a side (Any = the move's own side).

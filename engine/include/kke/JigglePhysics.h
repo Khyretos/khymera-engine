@@ -58,6 +58,7 @@ namespace kke {
 //  - Sleep: a rig whose points are at rest and whose pose isn't moving
 //    skips its solve entirely. Teleports reset instead of snapping.
 
+// How a jiggle behaves: stiffness, softening, stretch, damping and limits.
 struct JiggleSettings {
     float stiffness = 0.25f;  // 0..1: pull toward the animated pose each step (0 = free, 1 = locked)
     float soften = 0.4f;      // 0..1: how much weaker that pull is near rest
@@ -125,9 +126,13 @@ public:
     // Forget the motion (after a teleport or a cut).
     void reset() { m_initialized = false; }
 
+    // True when it has points to move.
     bool valid() const { return !m_points.empty(); }
+    // How many points it moves.
     size_t pointCount() const { return m_points.size(); }
+    // True when it has settled and stopped simulating.
     bool sleeping() const { return m_sleeping; }
+    // How many steps it has run.
     uint64_t stepsRun() const { return m_stepsRun; }
     // World-space simulated / animated position of point i (debug view).
     glm::vec3 pointPosition(size_t i) const { return m_points[i].rendered; }
@@ -196,7 +201,9 @@ struct SkinJiggleOffset {
 // Sum of zone displacements at model-space point p (smooth falloff).
 glm::vec3 skinJiggleDisplacement(const std::vector<SkinJiggleOffset>& zones, const glm::vec3& p);
 
+// Jiggle on the skin itself: zones of the body that move a little with it.
 class JiggleSkin {
+// One zone: a bone, a spot in the bone's space and a radius.
 public:
     struct Zone {
         int bone = -1;
@@ -209,12 +216,19 @@ public:
     // `modelPositions`: zone centres in model space, rest pose (converted to bone space here).
     JiggleSkin(const ModelData& model, std::vector<Zone> zones, const std::vector<glm::vec3>& modelPositions,
                float stepHz = 90.0f);
+    // Works out the zones' offsets for this pose.
     void apply(const ModelData& model, const Pose& pose, const glm::mat4& toWorld, float dt);
+    // The offsets to apply to the skin.
     const std::vector<SkinJiggleOffset>& offsets() const { return m_out; }
+    // How many zones.
     size_t zoneCount() const { return m_zones.size(); }
+    // One zone's settings.
     JiggleSettings& settings(size_t zone) { return m_zones[zone].settings; }
+    // One zone.
     Zone& zone(size_t i) { return m_zones[i]; }
+    // True when it has zones.
     bool valid() const { return !m_zones.empty(); }
+    // Puts everything back at rest.
     void reset() { m_initialized = false; }
 
 private:
@@ -271,6 +285,7 @@ struct HumanoidSoftTissue {
         return s;
     }();
 };
+// What a humanoid's soft tissue needs: chains, zones and their positions.
 struct HumanoidJiggleSetup {
     std::vector<JiggleRig::Chain> chains;  // for JiggleRig
     std::vector<JiggleSkin::Zone> zones;   // for JiggleSkin
@@ -279,6 +294,7 @@ struct HumanoidJiggleSetup {
     std::vector<std::string> missing;      // what couldn't be found (logged by the caller)
     std::vector<int> addedBones;
 };
+// Adds jiggle for a humanoid's soft tissue to a model.
 HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTissue& options);
 
 // ---------------------------------------------------------------------
@@ -304,6 +320,7 @@ public:
         float mass = 4.0f;             // kg, whole body
         float stepHz = 120.0f;
     };
+    // A ball in the jelly: position, speed, size, mass and bounce.
     struct Ball {
         glm::vec3 pos{ 0.0f }, vel{ 0.0f };
         float radius = 0.1f;
@@ -314,7 +331,9 @@ public:
     JellyBody() = default;
     explicit JellyBody(const Params& p);
 
+    // Moves the jelly and the balls by dt seconds.
     void step(float dt, std::vector<Ball>& balls);
+    // Pushes the jelly at a point.
     void poke(const glm::vec3& at, const glm::vec3& impulse, float radius);
 
     // The render surface: a grid of `res` quads per box face, embedded in

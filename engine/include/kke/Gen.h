@@ -53,9 +53,12 @@ namespace kke::gen {
 
 // ---------------------------------------------------------------- parameters
 
+// The kind of a generator setting: whole number, number, flag, text or choice.
 enum class ParamType : uint8_t { Int, Float, Bool, Text, Choice };
+// The kind's name.
 const char* paramTypeName(ParamType type);
 
+// One setting of a generator: its name, kind, default, range and a one-line tip.
 struct Param {
     std::string name; // the flag (--rooms) and the Lua field (rooms =)
     ParamType type = ParamType::Int;
@@ -64,10 +67,15 @@ struct Param {
     std::string defText;                  // Text, Choice
     std::vector<std::string> choices;     // Choice
 
+    // A whole-number setting with a default and a range.
     static Param integer(std::string name, int def, int lo, int hi, std::string tip);
+    // A number setting with a default and a range.
     static Param real(std::string name, double def, double lo, double hi, std::string tip);
+    // A yes/no setting.
     static Param flag(std::string name, bool def, std::string tip);
+    // A text setting.
     static Param text(std::string name, std::string def, std::string tip);
+    // A pick-one setting with its choices.
     static Param choice(std::string name, std::vector<std::string> choices, std::string def, std::string tip);
 
     // The default as it is written on a command line ("42", "0.5", "true", "dense").
@@ -108,6 +116,7 @@ struct Node {
     std::vector<std::string> tags; // "torch-room", "chest", "kill-quota", "mist", ...
 };
 
+// A link between two nodes of a layout (a door), with a key level that opens it.
 struct Link {
     int a = 0, b = 0;   // node indices
     int lock = 0;       // > 0: the key level that opens it
@@ -144,17 +153,20 @@ struct Placement {
     std::string blueprint;
 };
 
+// A box a layout adds to the world: a wall, or a gate a game opens.
 struct Collider {
     glm::vec3 centre{ 0.0f }, half{ 0.5f };
     // "" a wall; a gate a game opens (removes): "door:<level>", "cracked" (a bomb), "outside:<item>"
     std::string gate;
 };
 
+// How long one stage took.
 struct StageTime {
     std::string stage;
     double ms = 0.0;
 };
 
+// What a generator made: its name, seed, settings, nodes, links, colliders and timings.
 struct Layout {
     std::string generator;
     int version = 1;
@@ -215,9 +227,11 @@ SceneFile toScene(const Layout& layout);
 
 // ---------------------------------------------------------------- the brick
 
+// What a stage works with: the settings and the layout it is building.
 class Context {
 public:
     Context(const Params& params, Layout& layout) : m_params(params), m_layout(layout) {}
+    // The settings.
     const Params& params() const { return m_params; }
     // The seed this try runs on: the given seed on the first try, a seed made from it and the try
     // after a reject() (so `--seed 42` is still the command that makes this layout again).
@@ -251,12 +265,15 @@ private:
     int m_attempt = 0;
 };
 
+// One step of a generator: a name, a tip and the code that runs.
 struct Stage {
     std::string name;
     std::string tip;
+    // The code that runs this stage.
     std::function<void(Context&)> run;
 };
 
+// A generator: a name, a title, its settings and its stages in order.
 struct Generator {
     std::string name;  // what follows `./kke gen`
     std::string title; // for a person ("Rooms and corridors dungeon")
@@ -265,6 +282,7 @@ struct Generator {
     std::vector<Param> params; // "seed" is added by Registry::add when missing
     std::vector<Stage> stages;
 
+    // One of its settings by name, or null.
     const Param* param(const std::string& name) const;
 };
 
@@ -273,11 +291,13 @@ struct Generator {
 // the names it has, a number out of range with the range, a choice with its choices).
 bool resolve(const Generator& generator, const std::map<std::string, std::string>& given, Params& out, std::string& error);
 
+// How to run it: stop after a stage, a way to cancel.
 struct RunOptions {
     std::string stopAfter;                 // "" every stage; else the last one to run
     const std::atomic<bool>* cancel = nullptr; // checked between stages
 };
 
+// What a run gave: success or why not, the layout and the time.
 struct Result {
     bool ok = false;
     std::string error; // why not
@@ -285,6 +305,7 @@ struct Result {
     double ms = 0.0;   // every stage
 };
 
+// Runs a generator with settings and returns the result.
 Result run(const Generator& generator, const Params& params, const RunOptions& options = {});
 // resolve + run in one call (false ok + the reason when the parameters are wrong).
 Result run(const Generator& generator, const std::map<std::string, std::string>& given, const RunOptions& options = {});
@@ -310,10 +331,13 @@ Stage rulesStage();
 
 // ---------------------------------------------------------------- the registry
 
+// All the generators the engine knows, by name.
 class Registry {
+// Adds a generator (or replaces the one with the same name).
 public:
     // Adds (or replaces) a generator; adds `seed` when it has none.
     void add(Generator generator);
+    // A generator by name, or null.
     const Generator* find(const std::string& name) const;
     std::vector<const Generator*> all() const; // by name
     // A close name for a typo ("dungen" -> "dungeon"), "" when none.

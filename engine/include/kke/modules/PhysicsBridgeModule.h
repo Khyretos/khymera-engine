@@ -56,8 +56,11 @@ public:
     int rubblePerStep = 6;         // handoffs per fixed step, at most
     size_t rubbleBudget = 800;     // Jolt debris kept; past it the oldest resting piece goes
 
+    // How many boxes it handled in the last step.
     size_t boxesLastStep() const { return m_boxes.size(); }
+    // How many rubble bodies there are.
     size_t rubbleBodies() const { return m_rubble.size(); }
+    // How many pieces went over to the rigid world.
     size_t rubbleHandedOff() const { return m_rubbleTotal; }
     // The Jolt body a handed-off piece became (kNoBody if it isn't rubble).
     RigidWorld::BodyId rubbleBody(uint32_t piece) const;

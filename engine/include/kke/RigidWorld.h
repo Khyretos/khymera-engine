@@ -46,9 +46,12 @@ public:
     enum class Feature : uint8_t { Ragdolls, Joints, Characters, Cloth, Hair, Vehicles };
     bool supports(Feature feature) const;
 
+    // How a body moves: fixed in place, driven by code, or pushed by physics.
     enum class Motion : uint8_t { Static, Kinematic, Dynamic };
+    // The shapes a body can have.
     enum class Shape : uint8_t { Box, Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound };
 
+    // Everything needed to make a body: shape and size, motion, material, start position and speed.
     struct BodyDesc {
         Shape shape = Shape::Box;
         glm::vec3 halfExtents{0.5f};         // Box
@@ -87,6 +90,7 @@ public:
         glm::vec3 scale{1.0f};               // any shape: scaled after it is built (negative = mirrored; Mesh only)
     };
 
+    // The world's settings: threads, body limit, gravity and the step rate.
     struct Settings {
         int threads = -1;                    // worker threads; -1 = cores - 1 (at least 1), 0 = none
         uint32_t maxBodies = 65536;
@@ -127,6 +131,7 @@ public:
         bool clothRestDrawn = false;
     };
 
+    // What a ray found: whether it hit, which body, where, the surface's direction and the distance.
     struct RayHit {
         bool hit = false;
         BodyId body = kNoBody;
@@ -145,6 +150,7 @@ public:
         uint32_t materialA = 0, materialB = 0;
     };
 
+    // What a character controller is made of: size, slope and step limits, speed, start position.
     struct CharacterDesc {
         float radius = 0.3f;
         float height = 1.8f;                 // total, feet to head
@@ -158,6 +164,7 @@ public:
         // out). Off by default: crowds and replayed inputs keep stepping on their own.
         bool solidToCharacters = false;
     };
+    // What a character is asked to do this step: the speed to move at, whether to jump, to crouch.
     struct CharacterInput {
         glm::vec3 move{0.0f};                // desired horizontal velocity, m/s (y ignored)
         // Jump on the next physics step. A jump set between two steps is
@@ -184,7 +191,9 @@ public:
     RigidWorld(const RigidWorld&) = delete;
     RigidWorld& operator=(const RigidWorld&) = delete;
 
+    // Makes a body and returns its id.
     BodyId add(const BodyDesc& desc);
+    // Takes a body out of the world.
     void remove(BodyId body);
     // Many at once (a level taken down): one pass in the physics engine instead of one per body.
     // Unknown ids and repeats are skipped.
@@ -213,9 +222,13 @@ public:
     bool isActive(BodyId body) const;
     bool exists(BodyId body) const; // still in the world (not removed; a stale id says false)
 
+    // Where the body is.
     glm::vec3 position(BodyId body) const;
+    // How the body is turned.
     glm::quat rotation(BodyId body) const;
+    // The body's position and turn as one matrix.
     glm::mat4 transform(BodyId body) const;
+    // How fast and which way the body moves, in metres a second.
     glm::vec3 velocity(BodyId body) const;
     // The velocity of the body's material at a world point (spin included).
     glm::vec3 pointVelocity(BodyId body, const glm::vec3& worldPoint) const;
@@ -298,7 +311,9 @@ public:
     // (Ball). Every point and axis is in world space, as the bodies stand
     // when the joint is made. Removing a body removes its joints.
     using JointId = uint32_t; // 0 = none
+    // How a joint holds two bodies: ball, hinge and so on.
     enum class JointType : uint8_t { Fixed, Ball, Hinge, Slider, Spring };
+    // A joint between two bodies (or a body and the world): type, anchor, axis and limits.
     struct JointDesc {
         JointType type = JointType::Ball;
         BodyId a = kNoBody, b = kNoBody;   // one may be kNoBody: held to the world there
@@ -332,8 +347,11 @@ public:
     bool hasJoint(JointId id) const;
     size_t jointCount() const;
 
+    // Makes a character controller and returns its id.
     CharacterId addCharacter(const CharacterDesc& desc);
+    // Takes a character out of the world.
     void removeCharacter(CharacterId id);
+    // Sets what the character should do on the next step.
     void setCharacterInput(CharacterId id, const CharacterInput& input);
     glm::vec3 characterPosition(CharacterId id) const; // feet
     // Where to draw it: the feet between the last two physics steps, by
@@ -384,7 +402,9 @@ public:
         bool kinematic = false;
         double time = 0.0;
     };
+    // Where the character is and how it is standing: position, speed, on the ground or not.
     CharacterState characterState(CharacterId id) const;
+    // Puts the character somewhere with a given state (a teleport or a rollback).
     void setCharacterState(CharacterId id, const CharacterState& state);
     // Would an upright capsule (feet at `feet`) fit without touching
     // anything? For checking a vault's landing spot or a ledge's top.
@@ -404,6 +424,7 @@ public:
         glm::vec3 normal{0.0f, 1.0f, 0.0f};  // out of the body, towards the capsule
         uint32_t material = 0;
     };
+    // Moves a capsule from one place to another in steps and says where it first hits something.
     ShapeHit sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius, int steps,
                           const std::function<bool(BodyId, Motion)>& accept = {}) const;
 
@@ -412,7 +433,9 @@ public:
     // everything else, plus the engine's clipping protection. Positions
     // are world space, one per ClothDesc::mesh vertex.
     using ClothId = uint32_t; // 0 = none
+    // Makes a piece of cloth and returns its id.
     ClothId addCloth(const ClothDesc& desc);
+    // Takes the cloth out.
     void removeCloth(ClothId id);
     size_t clothCount() const;             // cloth only (not hair)
     bool clothPositions(ClothId id, std::vector<glm::vec3>& out) const;
@@ -447,9 +470,13 @@ public:
     // stepped with the cloth and blown by setWind. Positions are world
     // space, hairStrandVertices(style) per guide, guide after guide.
     using HairId = uint32_t; // 0 = none
+    // Makes a strand of hair and returns its id.
     HairId addHair(const HairDesc& desc);
+    // Takes the hair out.
     void removeHair(HairId id);
+    // How many hairs there are.
     size_t hairCount() const;
+    // Fills `out` with the hair's current points; false for an unknown hair.
     bool hairPositions(HairId id, std::vector<glm::vec3>& out) const;
     void setHairJoint(HairId id, const glm::mat4& head); // the head's world matrix now (HairDesc::bindPose at rest)
     void resetHair(HairId id);             // back to the rest pose, at rest
@@ -482,10 +509,15 @@ public:
     // body (vehicleBody): it collides, reports contacts, can be pushed,
     // teleported (setTransform) and read like any other.
     using VehicleId = uint32_t; // 0 = none
+    // Makes a vehicle and returns its id.
     VehicleId addVehicle(const VehicleDesc& desc);
+    // Takes the vehicle out.
     void removeVehicle(VehicleId id);
+    // How many vehicles there are.
     size_t vehicleCount() const;
+    // The body of a vehicle (its chassis).
     BodyId vehicleBody(VehicleId id) const;
+    // Sets the throttle, brake and steering for the next step.
     void setVehicleInput(VehicleId id, const VehicleInput& input);
     // Speed, engine, gear and every wheel (false if the id is unknown).
     bool vehicleState(VehicleId id, VehicleState& out) const;
@@ -510,7 +542,9 @@ public:
     // A fresh set: cold, full, unworn (a pit stop).
     void replaceVehicleTyres(VehicleId id);
 
+    // Moves physics forward by dt seconds.
     void step(float dt);
+    // How long the last step took, in milliseconds.
     double lastStepMs() const;
     // The last step in parts (PF2c): characters moved, Jolt's own update
     // (broad phase, contacts, solver over its threads), vehicles' tyres.
@@ -518,6 +552,7 @@ public:
         double charactersMs = 0.0, updateMs = 0.0, vehiclesMs = 0.0;
         size_t characters = 0, awakeBodies = 0;
     };
+    // Where the last step spent its time, part by part.
     StepParts lastStepParts() const;
     // Seconds simulated by step() so far. Code that runs per rendered frame
     // measures motion against this: between steps nothing has moved.

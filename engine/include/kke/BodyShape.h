@@ -28,6 +28,7 @@ enum class BodyPart : uint8_t {
     UpperArmL, UpperArmR, ForearmL, ForearmR, HandL, HandR,
     Count
 };
+// The body part's name.
 const char* bodyPartName(BodyPart part);
 // Arms (and hands) of one side; true for the arm parts only.
 bool isArmPart(BodyPart part, bool left);
@@ -41,7 +42,9 @@ struct Capsule {
 // push `first` out of `second` (unit length; any when they don't overlap).
 float capsuleOverlap(const Capsule& first, const Capsule& second, glm::vec3& push);
 
+// A character's body as capsules on its bones.
 class BodyShape {
+// One capsule: its part, bone and ends.
 public:
     struct Part {
         BodyPart part = BodyPart::Count;
@@ -103,6 +106,7 @@ struct BodyAvoidState {
     float headTilt = 0.0f;       // how far the head leaned away (degrees), and which way
     glm::vec3 headAway{0.0f};
 };
+// What the arm solver did, and the extra elbow turn.
 struct BodyAvoidResult {
     ArmResult arm;
     float swivel = 0.0f;         // extra elbow turn used (degrees, + up and out)
@@ -110,6 +114,7 @@ struct BodyAvoidResult {
     float headTilt = 0.0f;       // degrees the head leaned away
     bool moved = false;          // the hand had to move off its goal
 };
+// Moves a human arm to a goal, around the body.
 BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm, const ArmGoal& goal, const BodyShape& body,
                               const BodyAvoid& avoid = BodyAvoid{}, BodyAvoidState* state = nullptr, const ArmLimits& limits = ArmLimits{});
 // The same, given `world` = poseToModel(model, pose) and keeping it so

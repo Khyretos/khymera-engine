@@ -10,6 +10,7 @@
 
 namespace kke {
 
+// The bytes of a string as unsigned characters.
 inline std::span<const unsigned char> bytes(std::string_view text) {
     return { reinterpret_cast<const unsigned char*>(text.data()), text.size() }; // char and unsigned char may alias
 }

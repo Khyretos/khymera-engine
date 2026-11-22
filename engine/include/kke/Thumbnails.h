@@ -45,6 +45,7 @@ glm::vec3 thumbnailCameraPosition();
 class ThumbnailSlots {
 public:
     explicit ThumbnailSlots(int capacity);
+    // How many thumbnails fit.
     int capacity() const { return int(m_slots.size()); }
     // The tile holding `key`, or -1.
     int find(const std::string& key) const;
@@ -73,6 +74,7 @@ struct ThumbnailTileRect {
     int x = 0, y = 0;
     glm::vec2 uv0{0.0f}, uv1{0.0f};
 };
+// The rectangle of a slot in the atlas.
 ThumbnailTileRect thumbnailTileRect(int slot, int atlasSize, int tile);
 
 struct PostParams;

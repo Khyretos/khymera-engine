@@ -22,6 +22,7 @@ namespace kke {
 
 class ScriptVM;
 
+// The world generators for Lua scripts (gen.*).
 class ScriptGen {
 public:
     ScriptGen();
@@ -29,19 +30,23 @@ public:
     ScriptGen(const ScriptGen&) = delete;
     ScriptGen& operator=(const ScriptGen&) = delete;
 
+    // Adds the gen.* functions to a script.
     void bind(ScriptVM& vm);
     // Hands finished jobs to their callbacks (on the main thread).
     void update(ScriptVM& vm);
     // `source` was unloaded: its jobs are cancelled, its runs forgotten.
     void release(const std::string& source);
 
+    // A generator a script made with the settings it used.
     struct Kept {
         std::string source;
         std::shared_ptr<const gen::Generator> generator;
         gen::Params params;
         std::shared_ptr<const gen::Result> result;
     };
+    // The generators made lately.
     const std::vector<Kept>& recent() const { return m_kept; }
+    // How many runs are going.
     size_t running() const { return m_running.size(); }
     static constexpr size_t kMaxKept = 8;
 

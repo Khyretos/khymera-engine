@@ -46,9 +46,11 @@ inline constexpr int kChunkPoints = kChunk * kChunk * kChunk;
 inline constexpr float kUnits = 16.0f;           // distance steps per cell
 inline constexpr int8_t kAir = 127, kSolid = -127; // the far ends of the distance
 
+// One sample: the distance to the surface and the material.
 struct Sample {
     int8_t d = kAir;   // signed distance in 1/kUnits cells; < 0 solid
     uint8_t m = 0;     // material: 0 air, else an index into Recipe::materials + 1
+    // True when the sample is inside the ground.
     bool solid() const { return d < 0; }
     bool operator==(const Sample& o) const { return d == o.d && m == o.m; }
 };
@@ -124,6 +126,7 @@ struct Edit {
     float strength = 1.0f;   // Smooth only: 0..1 a pass
 };
 
+// A volume of ground made of samples on a grid.
 class Field {
 public:
     // Makes the grid and the material table; nothing is generated yet (all air).
@@ -132,8 +135,11 @@ public:
     Field(const Field&) = delete;
     Field& operator=(const Field&) = delete;
 
+    // The recipe it was made from.
     const Recipe& recipe() const { return m_recipe; }
+    // The size of a cell in metres.
     float cell() const { return m_recipe.cell; }
+    // The corner of the grid.
     glm::vec3 origin() const { return m_recipe.origin; }
     glm::ivec3 chunks() const { return m_dims; }          // chunks per axis
     glm::ivec3 points() const { return m_dims * kChunk; } // points per axis

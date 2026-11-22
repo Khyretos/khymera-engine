@@ -66,6 +66,7 @@ class ShadingRatePass;
 class ColorLutTexture;
 struct ColorLut;
 
+// Draws the frame: the scene, the effects and the UI, on the GPU.
 class Renderer {
 public:
     explicit Renderer(Window& window);
@@ -129,6 +130,7 @@ public:
         uint32_t samples = 1;
         glm::mat4 viewProj{1.0f};
     };
+    // The depth of the last frame, for effects that need it.
     LastFrameDepth lastFrameDepth() const;
 
     // 3D resolution relative to the window (resource governor, 1.6).
@@ -207,6 +209,7 @@ public:
         VkExtent2D tiles{}, texel{};
         std::vector<uint8_t> rates;          // row major, kke::shadingrate encoding
     };
+    // Turns on recording of the shading-rate statistics.
     void setShadingRateStats(bool keep) { m_shadingRateKeepStats = keep; }
     void setShadingRateStatsForPanel(bool keep) { m_shadingRatePanelStats = keep; } // the Performance panel's, apart from the game's
     const ShadingRateStats& shadingRateStats() const { return m_shadingRateStats; }
@@ -230,6 +233,7 @@ public:
         m_upscaler = u;
         m_upscaleSharpness = sharpness;
     }
+    // Which upscaler is in use.
     Upscaler upscaler() const { return m_upscaler; }
     // A temporal upscaler (FSR 3.1 or 2) this frame: wanted (the setting, a
     // render scale below 1, no MSAA, a build with it, and it hasn't failed
@@ -243,6 +247,7 @@ public:
         glm::vec2 jitterPixels{0.0f};
         float nearPlane = 0.1f, farPlane = 100.0f, fovYRadians = 0.8f, frameMs = 16.7f;
     };
+    // Gives the FSR2 upscaler this frame's camera.
     void setFsr2Camera(const Fsr2Camera& camera) { m_fsr2Camera = camera; m_fsr2CameraSet = true; }
     // Objects that move by themselves draw their own motion into FSR 2's
     // motion vectors (over the camera's), inside a render pass on that image
@@ -255,6 +260,7 @@ public:
         glm::mat4 jitteredViewProj{1.0f}, previousViewProj{1.0f};
         glm::vec2 jitterNdc{0.0f};
     };
+    // Sets the function that writes each object's motion for the upscaler.
     void setObjectMotionWriter(std::function<void(const ObjectMotionPass&)> writer) { m_objectMotion = std::move(writer); }
     // More writers after that one (kke::BigCrowdModule's people), each under its owner's key; an empty
     // function removes it.
@@ -276,6 +282,7 @@ public:
     // The 3D picture's size on screen: the display rect's, else the window's.
     VkExtent2D displayExtent() const;
 
+    // The GPU command buffer being recorded.
     VkCommandBuffer currentCommandBuffer() const { return m_commandBuffers[m_currentFrame]; }
     // The pass render() draws in: create scene pipelines against this one.
     // Its colour is kSceneColorFormat (scene light, before tone mapping),
@@ -318,14 +325,19 @@ public:
     // The colour holds scene light; kke::toneMapCpu() turns it into display
     // colour on the CPU, as the tone-map pass does on the GPU.
     static constexpr VkFormat kSceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+    // The colour format of the image.
     VkFormat colorFormat() const { return kSceneColorFormat; }
+    // The depth format.
     VkFormat depthFormat() const { return m_swapChain->depthFormat(); }
+    // Width over height.
     float aspectRatio() const {
         const VkExtent2D e = displayExtent();
         return e.height > 0 ? static_cast<float>(e.width) / static_cast<float>(e.height) : 1.0f;
     }
+    // How many images the swap chain has.
     uint32_t swapChainImageCount() const { return static_cast<uint32_t>(m_swapChain->imageCount()); }
 
+    // The Vulkan device.
     VulkanDevice& device() { return *m_device; }
 
     // GPU time (in milliseconds) the *previous completed* frame's render
@@ -340,8 +352,11 @@ public:
     // "GPU" track. Zones may nest. -1 (and a no-op end) outside a frame, past
     // kMaxGpuZones in one frame, or when the GPU has no timestamps.
     static constexpr uint32_t kMaxGpuZones = 384; // a zone per GPU-stage call of each module, plus the engine passes
+    // Starts a timed GPU zone; returns its id.
     int beginGpuZone(uint32_t profilerId);
+    // Ends a timed GPU zone.
     void endGpuZone(int zone);
+    // Times a GPU zone for as long as it exists.
     class GpuZone {
     public:
         GpuZone(Renderer& r, uint32_t profilerId) : m_r(r), m_zone(r.beginGpuZone(profilerId)) {}
@@ -360,6 +375,7 @@ public:
     // beginFrame() returns, the GPU is guaranteed done with that index's
     // previous use, but not with the other one.
     static constexpr int kMaxFramesInFlight = 2;
+    // The number of the frame being recorded, to pick per-frame resources.
     uint32_t currentFrameIndex() const { return m_currentFrame; }
     // Keeps a GPU resource alive until every frame that may reference it
     // has finished on the GPU, then drops it. Use when an object that owns
@@ -406,6 +422,7 @@ public:
         std::vector<uint8_t> rgba; // width * height * 4, top row first, alpha 255
         std::vector<uint16_t> rgb16; // with enableDeepCapture on a 10-bit swapchain: width * height * 3, 0..65535
     };
+    // Starts keeping captures of frames.
     void enableCapture();
     // Captures also keep all ten bits of a 10-bit swapchain (FrameCapture::rgb16; KKE_SHOTS to .ppm files).
     void enableDeepCapture() { m_deepCapture = true; }
@@ -455,7 +472,9 @@ public:
     // panel out here (kke/modules/XrModule.h). One at a time; an empty
     // function removes it.
     using FrameTap = std::function<void(VkCommandBuffer cmd, const TapImages& images)>;
+    // Sets a function that gets each finished frame.
     void setFrameTap(FrameTap tap) { m_frameTap = std::move(tap); }
+    // Hands over the frames captured so far.
     std::vector<FrameCapture> takeCaptures();
 
 private:

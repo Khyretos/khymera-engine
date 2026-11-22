@@ -47,6 +47,7 @@ namespace kke::rulebook {
 
 // ---------------------------------------------------------------- the graph
 
+// A way between two places: one-way or not, and the key level that opens it.
 struct Way {
     int a = 0, b = 0;      // places
     bool oneWay = false;   // only from a to b (a drop, a ledge)
@@ -58,8 +59,10 @@ struct Way {
     int cell = -1;         // the grid cell it stands on (Grid layer), -1 none
 };
 
+// What a thing placed in a map is: a key, a pickup, a refill and so on.
 enum class ThingKind : uint8_t { Key, Pickup, Refill };
 
+// A thing in the map: its kind, place, key level and item.
 struct Thing {
     ThingKind kind = ThingKind::Key;
     int place = 0;
@@ -69,6 +72,7 @@ struct Thing {
     int cell = -1;     // the grid cell (Grid layer)
 };
 
+// A map to check: its places, the ways between, the things, and where the player starts.
 struct Map {
     int places = 0;
     std::vector<Way> ways;
@@ -77,11 +81,13 @@ struct Map {
     int end = -1;   // where the place is finished (the boss, the exit, the roof)
     int exit = -1;  // the way back out (-1: the start)
     std::vector<std::string> names; // optional, a name a place: messages use them
+    // A place's name.
     std::string placeName(int place) const;
 };
 
 // ---------------------------------------------------------------- books and rules
 
+// A rule book: a name, a title and the rules to run, with what a player may bring in.
 struct Book {
     std::string name, title, tip;
     std::vector<std::string> rules;     // run in this order
@@ -104,7 +110,9 @@ struct Analysis {
         uint64_t picked = 0; // things picked up (bit = thing index)
         uint8_t count = 0;   // used-up items carried (one kind of used-up item a map; see usedUpItem)
     };
+    // What a step of a walk was: walking through a way, or opening one.
     enum class StepKind : uint8_t { Walk, Open };
+    // One step of a walk through the map: what it was, which way, where the player ends up and what was picked up.
     struct Step {
         StepKind kind = StepKind::Walk;
         int way = -1;   // the way walked through or opened
@@ -120,14 +128,17 @@ struct Analysis {
     std::string usedUpItem;           // "bomb" (or "" when no way uses anything up)
 };
 
+// Walks every way a player could go and reports what is reachable.
 Analysis analyse(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates = 2000000);
 
+// One result of a rule: its name, whether it holds and why not.
 struct Finding {
     std::string rule;
     bool ok = true;
     std::string why; // what is wrong, for a person ("from area 3 after a bomb on the cracked wall ...")
 };
 
+// The report of a check: each rule's finding and how many states were walked.
 struct Report {
     bool ok = true;
     std::string book;
@@ -138,6 +149,7 @@ struct Report {
     std::string firstFailure() const;
 };
 
+// A rule: a name, a tip and the code that checks the map.
 struct Rule {
     std::string name, tip;
     // Writes ok/why. `withOutside` is `full`; `alone` the analysis without outside items
@@ -158,16 +170,19 @@ Report check(const Map& map, const Book& book);
 
 // ---------------------------------------------------------------- glyph grids
 
+// Which characters mean what when a grid is drawn as text.
 struct GridGlyphs {
     char rock = '#', key = 'K', bomb = 'b', flower = 'f', cracked = '=', crawl = 'o', outside = '%';
     // Doors are '1'..'9' (their key level).
 };
 
+// A key's cell and its level.
 struct GridKey {
     glm::ivec2 cell{ 0 };
     int level = 1;
 };
 
+// A grid drawn as text, with the start, the end and the keys.
 struct Grid {
     std::vector<std::string> rows; // rows[y][x]
     glm::ivec2 start{ -1 }, end{ -1 };
@@ -176,7 +191,9 @@ struct Grid {
     GridGlyphs glyphs;
     int bombsAPickup = 2;
 
+    // How many columns.
     int width() const { return rows.empty() ? 0 : static_cast<int>(rows[0].size()); }
+    // How many rows.
     int height() const { return static_cast<int>(rows.size()); }
     char at(glm::ivec2 c) const; // rock off the grid
     void set(glm::ivec2 c, char g);
@@ -184,6 +201,7 @@ struct Grid {
     bool walkable(char g) const; // open floor (not rock, not a gate)
 };
 
+// What to plan: seed, how many keys, cracked walls and shortcuts.
 struct PlanOptions {
     uint64_t seed = 1;
     int keys = -1, cracked = -1, shortcuts = -1; // -1: the book's
@@ -193,6 +211,7 @@ struct PlanOptions {
     std::string freeGlyphs = ".,";
 };
 
+// What a plan made: success or why not, and counts of what it placed.
 struct PlanResult {
     bool ok = false;
     std::string why;            // why not (the start is in rock, no way to the end, a rule failed)

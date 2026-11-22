@@ -27,7 +27,9 @@
 
 namespace kke {
 
+// Bullets that stay where they stopped.
 class StuckRounds {
+// How many are kept and how they look.
 public:
     struct Settings {
         size_t max = 128;                       // rounds kept (the oldest goes)
@@ -48,6 +50,7 @@ public:
     void clear() { m_rounds.clear(); }
     size_t count() const { return m_rounds.size(); }
 
+    // A stuck round: where it went in, and its direction.
     struct Placed {
         glm::vec3 point{ 0.0f }; // where it went in (world)
         glm::vec3 dir{ 0.0f };   // the way it went in (world, unit)

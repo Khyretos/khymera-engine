@@ -23,6 +23,7 @@ enum class GpuBackend : uint8_t; // kke/GlFrame.h
 // game's own setFullscreen. 0 x 0 = not pinned.
 struct WindowPin {
     int width = 0, height = 0;
+    // True when KKE_WINDOW pins the size.
     bool pinned() const { return width > 0 && height > 0; }
 };
 // "1280x720" -> 1280 x 720. Unset, unreadable or under 64 a side: not pinned.
@@ -34,6 +35,7 @@ struct WindowMode {
     int width = 0, height = 0;
     bool operator==(const WindowMode&) const = default;
 };
+// The mode to open with: the pinned size when there is one, else the one asked for.
 WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked);
 // The saved mode in words, for the log line that says KKE_WINDOW passed over
 // it: "full screen at the desktop size" (full screen saves no size),
@@ -45,6 +47,7 @@ std::string windowModeText(const WindowMode& mode);
 // com.kreativekompas.kke.desktop gives them the Kreative Kompas icon.
 inline constexpr const char* kAppIdentifier = "com.kreativekompas.kke";
 
+// The game window: events, mouse state, size, displays and the surface to draw on.
 class Window {
 public:
     using EventCallback = std::function<void(const SDL_Event&)>;
@@ -74,6 +77,7 @@ public:
     // Required instance extensions for creating a surface on this platform.
     std::vector<const char*> getRequiredInstanceExtensions() const;
 
+    // Makes the Vulkan surface for the window.
     VkSurfaceKHR createSurface(VkInstance instance) const;
 
     // The Vulkan library this window loaded itself (kke/VulkanLibrary.h:
@@ -120,15 +124,20 @@ public:
         uint32_t slowestEventType = 0; // an SDL_EventType
         int events = 0;
     };
+    // How long the last event pump took.
     const PumpTimes& pumpTimes() const { return m_pumpTimes; }
 
+    // The size of the drawing area, in pixels.
     void getFramebufferSize(int& width, int& height) const;
+    // True when the window changed size since the flag was cleared.
     bool wasResized() const { return m_resized; }
+    // Clears the resized flag.
     void clearResizedFlag() { m_resized = false; }
 
     // Valid for the frame between this pollEvents() call and the next.
     const MouseState& mouseState() const { return m_mouseState; }
 
+    // The SDL window (engine internal).
     SDL_Window* handle() const { return m_window; }
     // Framebuffer pixels per SDL window coordinate. SDL3 reports mouse
     // positions in window coordinates, which differ from pixels on a
@@ -176,6 +185,7 @@ public:
         float scale = 1.0f;                      // the desktop's content scale (1.5 = 150%)
         bool primary = false;
     };
+    // The screens that are connected.
     std::vector<DisplayInfo> displays() const;
     // Index in displays() of the monitor the window is on (most of it); -1 when unknown.
     int displayIndex() const;
@@ -190,6 +200,7 @@ public:
         int width = 0, height = 0;
         bool operator==(const Resolution&) const = default;
     };
+    // The sizes the screen can show.
     std::vector<Resolution> resolutions() const;
     // Windowed, borderless full screen (exclusive false) or exclusive full screen at width x height
     // (the closest mode the monitor has; 0 x 0 = its desktop mode). Windowed at 0 x 0 keeps the size.

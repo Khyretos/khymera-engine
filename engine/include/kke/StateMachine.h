@@ -59,14 +59,18 @@ using StateId = int16_t;
 inline constexpr StateId kNoState = -1;
 inline constexpr StateId kRoot = 0;
 
+// What a state is: a leaf, a compound with one active child, or a parallel with all active.
 enum class Kind : uint8_t {
     Leaf,     // no children
     Compound, // one child active at a time (its initial one, or its history)
     Parallel, // every child active at once (orthogonal regions)
 };
+// What a compound state remembers when re-entered: nothing, shallow or deep history.
 enum class History : uint8_t { None, Shallow, Deep };
 
+// The kind's name.
 const char* kindName(Kind k);
+// The history mode's name.
 const char* historyName(History h);
 
 class StateMachine;
@@ -83,19 +87,23 @@ struct Guard {
     bool expected = true;
     // Asked of Hooks::condition with this name (scripts, the node graph).
     std::string condition;
+    // The yes/no function itself.
     std::function<bool(const StateMachine&)> fn;
     // Seconds the source state has been active (a timed transition).
     float after = 0.0f;
 
+    // True when there is no guard (always passes).
     bool empty() const { return key.empty() && condition.empty() && !fn && after <= 0.0f; }
 };
 
+// What a transition does: change state, push, or pop back.
 enum class Op : uint8_t {
     Change, // leave the source branch, enter the target
     Push,   // remember the whole configuration, then Change
     Pop,    // go back to the last pushed configuration (no target)
 };
 
+// A transition: from a state to a state, on an event, with a guard and an action.
 struct Transition {
     StateId from = kNoState;
     StateId to = kNoState;  // kNoState with Op::Pop
@@ -108,6 +116,7 @@ struct Transition {
     bool internal = false;
 };
 
+// One state: its name, path, parent, children and what runs on entry and exit.
 struct State {
     std::string name;       // unique in the machine ("Attack")
     std::string path;       // "Combat.Attack"
@@ -244,12 +253,16 @@ struct Snapshot {
     double totalTime = 0.0;
 };
 
+// A running machine: which states are active, and it reacts to events.
 class StateMachine {
 public:
     explicit StateMachine(std::shared_ptr<const Definition> def, const Hooks* hooks = nullptr);
 
+    // The machine's definition.
     const Definition& definition() const { return *m_def; }
+    // The definition, shared.
     std::shared_ptr<const Definition> definitionPtr() const { return m_def; }
+    // Sets the functions it calls on enter, exit and so on.
     void setHooks(const Hooks* hooks) { m_hooks = hooks; }
 
     // Enters the root and its initial branch (hooks run). Does nothing when started.
@@ -273,7 +286,9 @@ public:
     bool popState();
     size_t stackDepth() const { return m_stackSize; }
 
+    // True when that state is active.
     bool isActive(StateId s) const { return s >= 0 && size_t(s) < m_active.size() && m_active[size_t(s)] != 0; }
+    // True when inside the state with that name or path.
     bool isIn(const std::string& nameOrPath) const;
     // Seconds `s` has been active (0 when it isn't).
     float timeIn(StateId s) const;
@@ -285,13 +300,16 @@ public:
     // The indented tree with the active states marked; for logs and panels.
     std::string describe() const;
 
+    // The machine's shared store of values.
     ai::Blackboard& blackboard() { return m_board; }
+    // The shared store (read only).
     const ai::Blackboard& blackboard() const { return m_board; }
 
     // Who this machine belongs to (a thing id, an entity, a player): the
     // engine never reads it; hooks and sets use it to find their owner.
     uint64_t owner = 0;
 
+    // Saves where the machine is, to put back later.
     Snapshot capture() const;
     // False (and nothing changed) when the snapshot is for another shape.
     bool restore(const Snapshot& s);
@@ -374,6 +392,7 @@ class MachineSet {
 public:
     struct Handle {
         uint32_t index = 0xffffffffu, generation = 0;
+        // True when the handle points at a live machine.
         bool valid() const { return index != 0xffffffffu; }
         bool operator==(const Handle& o) const { return index == o.index && generation == o.generation; }
     };
@@ -392,6 +411,7 @@ public:
     Handle find(uint64_t owner) const;
     size_t size() const { return m_owners.size(); }
 
+    // Updates every machine by dt seconds.
     void update(float dt);
     // Sends an event to every machine (an alarm all guards hear).
     void broadcast(const std::string& event);
@@ -400,7 +420,9 @@ public:
     // Calls fn(machine) for each live one.
     void forEach(const std::function<void(StateMachine&)>& fn);
 
+    // The set's definition.
     const Definition& definition() const { return *m_def; }
+    // The functions the set calls.
     Hooks& hooks() { return m_hooks; }
 
 private:

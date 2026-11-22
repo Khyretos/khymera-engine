@@ -65,19 +65,24 @@ class InputModule;
 class DemoPanelModule : public Module {
     struct Row;
 
+// How open the panel is: collapsed, open or in use.
 public:
     enum class State : uint8_t { Collapsed, Open, Active };
+    // Which side of the screen the panel is on.
     enum class Side : uint8_t { Left, Right };
 
     // A live value: the pointer to read and write this frame, or null to
     // hide the row (a setting that only exists in one scene).
     template <class T> using Ref = std::function<T*()>;
 
+    // A section of the panel: text, buttons and sliders.
     class Section {
+    // Adds a fixed line of text.
     public:
         // Text: fixed, or recomputed every frame. {action} and {name}
         // become button prompts (ButtonPrompts::format; "{{" is a brace).
         Section& text(std::string fixed);
+        // Adds a line of text worked out every frame.
         Section& text(std::function<std::string()> live);
         Section& note(std::string fixed); // smaller, muted: the "why"
         // Controls help that depends on what the player holds: the first
@@ -139,7 +144,9 @@ public:
     // A section by title: the same title gives the same section.
     Section& section(const std::string& title);
 
+    // How open the panel is.
     State state() const { return m_state; }
+    // Opens or closes the panel.
     void setState(State s);
     // True while the panel has the controller and keyboard (Active).
     bool active() const { return m_state == State::Active; }
@@ -191,10 +198,12 @@ public:
         std::vector<std::string> options;
         std::string tip;    // Section::tip, or empty
     };
+    // A titled group of rows, for tests and tools.
     struct ViewSection {
         std::string title;
         std::vector<ViewRow> rows;
     };
+    // The panel as titled groups of rows.
     std::vector<ViewSection> view() const;
     // The editor wrote a row's value: what the panel does after a change (the row's onChange).
     void changed(size_t index);

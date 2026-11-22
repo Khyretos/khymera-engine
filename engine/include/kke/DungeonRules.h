@@ -63,6 +63,7 @@ struct Tier {
     bool lure = false;         // a guard behind a window door
 };
 
+// The difficulty tiers.
 const std::vector<Tier>& tiers();
 const Tier* findTier(const std::string& name); // nullptr when unknown
 
@@ -114,6 +115,7 @@ struct Wanted {
     int enemies = 2;            // per slay room, players included
     float minutes = 0.0f;
 };
+// What a dungeon should contain for these settings.
 Wanted wanted(const Params& params);
 
 // The stages (GenDungeon.cpp puts them in order): mission after the graph, puzzles after the 195
@@ -135,6 +137,7 @@ struct Finding {
     bool ok = true;
     std::string why;
 };
+// Checks a dungeon against the rules and lists what is wrong.
 std::vector<Finding> checkRules(const Layout& layout, const dep::Graph& graph, const dep::Report& report);
 
 // The glyphs this book adds to a layout's grid (next to kke/RuleBook.h's):

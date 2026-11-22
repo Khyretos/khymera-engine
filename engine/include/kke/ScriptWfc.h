@@ -22,6 +22,7 @@ namespace kke {
 
 class ScriptVM;
 
+// Wave Function Collapse for Lua scripts (wfc.*).
 class ScriptWfc {
 public:
     ScriptWfc();
@@ -29,17 +30,21 @@ public:
     ScriptWfc(const ScriptWfc&) = delete;
     ScriptWfc& operator=(const ScriptWfc&) = delete;
 
+    // Adds the wfc.* functions to a script.
     void bind(ScriptVM& vm);
     // Hands finished jobs to their callbacks (on the main thread).
     void update(ScriptVM& vm);
     // `source` was unloaded: its jobs are cancelled, its recipes forgotten.
     void release(const std::string& source);
 
+    // A recipe kept by a script and the result of its last run.
     struct Kept {
         wfc::Recipe recipe;
         wfc::Outcome last; // the script's own run
     };
+    // The recipes kept.
     const std::vector<Kept>& recipes() const { return m_kept; }
+    // How many runs are going.
     size_t running() const;
 
     // Reads a wfc.solve{} table at `index` into a recipe (raises a Lua error on a mistake).

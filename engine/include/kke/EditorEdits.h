@@ -21,13 +21,19 @@ class UndoStack {
 public:
     struct Step {
         std::string label; // "Move crate.fbx #3"
+        // What undoing and redoing a step does.
         std::function<void()> undo, redo;
     };
     explicit UndoStack(size_t limit = 256) : m_limit(limit) {}
+    // Adds a step.
     void push(Step step);
+    // Undoes the last step; false when there is none.
     bool undo();
+    // Redoes a step; false when there is none.
     bool redo();
+    // True when there is a step to undo.
     bool canUndo() const { return m_next > 0; }
+    // True when there is a step to redo.
     bool canRedo() const { return m_next < m_steps.size(); }
     // What undo / redo would do next ("" when nothing).
     std::string undoLabel() const { return canUndo() ? m_steps[m_next - 1].label : std::string(); }

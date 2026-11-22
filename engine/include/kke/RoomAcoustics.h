@@ -20,6 +20,7 @@ namespace kke {
 // made of. The walls' distances give the echoes. Pure logic with a ray
 // callback (Jolt in the engine, a fake in tests/test_room_acoustics.cpp).
 
+// What one acoustic ray found: whether it hit, how far and what material.
 struct AcousticRay {
     bool hit = false;
     float distance = 0.0f;
@@ -43,6 +44,7 @@ struct RoomSample {
     AcousticRay ray;
 };
 
+// What the listener's surroundings are like: enclosure, size and how much they absorb.
 struct RoomAcoustics {
     float enclosure = 0.0f;     // 0..1, share of all rays that hit something
     float walls = 0.0f;         // 0..1, share of the level ring that hit a wall (not an opening)
@@ -62,6 +64,7 @@ struct RoomAcoustics {
     std::vector<RoomSample> ring;
 };
 
+// How to probe a room: how many rays and how far.
 struct RoomProbeSettings {
     int rays = 32;               // spread evenly over the sphere: size, roof, absorption
     int ringRays = 24;           // level, at ear height: walls, openings, echoes (never hit a flat floor)
@@ -78,6 +81,7 @@ struct RoomProbeSettings {
 // Evenly spread unit directions (a Fibonacci sphere): same set every time.
 std::vector<glm::vec3> fibonacciSphere(int count);
 
+// Works out the room around a point by casting rays.
 RoomAcoustics probeRoom(const glm::vec3& at, const AcousticRayFn& ray, const AudioMaterialTable& materials,
                         const RoomProbeSettings& settings = {});
 
@@ -106,8 +110,11 @@ public:
     };
     RoomTracker() : RoomTracker(Settings{}) {}
     explicit RoomTracker(const Settings& s);
+    // Moves the room tracking forward with a new probe.
     void update(const glm::vec3& listener, const RoomAcoustics& probe, const AudioMaterialTable& materials);
+    // Forgets the room.
     void reset();
+    // The room now.
     const RoomAcoustics& room() const { return m_room; }
     // The strongest distinct echoes: one per wall (bins with delays within
     // 4 ms merge), plus the ceiling. Gains fall with the extra path (there

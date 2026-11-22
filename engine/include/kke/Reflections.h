@@ -14,6 +14,7 @@ enum class Reflections : uint8_t { Off, Screen, Kke, Classic };
 // "off", "screen", "kke", "classic"; anything else gives `fallback`.
 Reflections reflectionsFromName(const std::string& name, Reflections fallback);
 
+// The settings of reflections: how rough a surface may be and more.
 struct ReflectionSettings {
     float maxRoughness = 0.3f; // rougher surfaces keep the prefiltered sky
     float maxDistance = 25.0f; // metres a reflected ray is followed

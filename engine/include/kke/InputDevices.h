@@ -34,8 +34,10 @@ class InputDevices : public InputState {
 public:
     enum class Kind : uint8_t { Keyboard, Mouse, Gamepad, Joystick };
 
+    // One finger on a touch device: down or not, where, and how hard.
     struct Finger { bool down = false; float x = 0.0f, y = 0.0f, pressure = 0.0f; };
 
+    // One input device: its stable id, kind, names, make, and whether it is plugged in.
     struct Device {
         uint32_t ref = 0;              // stable, = hash(stableKey)
         Kind kind = Kind::Joystick;
@@ -77,6 +79,7 @@ public:
     // Linux: /dev/input/eventN or /dev/hidrawN -> "usb-1-2:1.0"-style port; "" elsewhere.
     static std::string portFromPath(const std::string& path);
 
+    // How the devices are opened: driver choices, sensors, background reading and the reading thread.
     struct Options {
         bool steamControllerHidapi = true; // SDL's own Steam Controller driver (gyro, paddles, QAM)
         bool gamepadSensors = true;
@@ -86,7 +89,9 @@ public:
         enum class PadThread : uint8_t { Auto, On, Off };
         PadThread padThread = PadThread::Auto;
     };
+    // Starts the device list with these options.
     void init(const Options& options);
+    // Starts the device list with the defaults.
     void init() { init(Options{}); }
     // SDL's joystick/gamepad start-up enumerates every HID device: about
     // 450 ms on a desk with two HOTAS sticks and three receivers, plus ~50 ms
@@ -110,8 +115,11 @@ public:
     void poll();
     void endFrame();
 
+    // All the devices, plugged in or known.
     const std::vector<Device>& devices() const { return m_devices; }
+    // A device by its id, or null.
     const Device* find(uint32_t ref) const;
+    // A device by its id, to change, or null.
     Device* find(uint32_t ref);
     // The device touched most recently (buttons/axes past 0.5): for "press
     // a button on the stick you want to name".
@@ -134,11 +142,17 @@ public:
         bool allowGyro = false;        // for axis actions: turn the controller
         bool escapeCancels = true;
     };
+    // What a capture found: the button or axis and the modifiers held.
     struct Captured { InputSource source; std::vector<InputSource> modifiers; };
+    // How a capture is going: idle, listening, done or cancelled.
     enum class CaptureStatus : uint8_t { Idle, Listening, Done, Cancelled };
+    // Starts listening for the next button or axis the player uses (to bind a key).
     void beginCapture(const CaptureOptions& options);
+    // Stops listening.
     void cancelCapture() { m_capture = CaptureStatus::Cancelled; }
+    // How the capture is going.
     CaptureStatus captureStatus() const { return m_capture; }
+    // What the capture found.
     const Captured& captured() const { return m_captured; }
 
     // Replays (ENG-F54, kke/TestHarness.h PadTapeChange): what the pads and

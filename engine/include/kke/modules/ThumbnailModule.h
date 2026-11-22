@@ -48,6 +48,7 @@ public:
     static constexpr int kTile = 128;
     static constexpr int kAtlas = 2048;
 
+    // How many thumbnails are drawn and uploaded per frame.
     struct Settings {
         int rendersPerFrame = 2;
         int uploadsPerFrame = 16;

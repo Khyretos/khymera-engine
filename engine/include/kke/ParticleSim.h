@@ -34,6 +34,7 @@ public:
     static constexpr int kKindCount = 5;
     enum class Shape : uint8_t { Square, Disc, Shard }; // a flake's outline
 
+    // One particle: its kind, position, velocity and life.
     struct Particle {
         Kind kind = Kind::Smoke;
         glm::vec3 position{0.0f}, velocity{0.0f};
@@ -110,6 +111,7 @@ public:
     // nothing. raysPerFrame caps the cost: past it, the rest wait their
     // turn (next frame starts where this one stopped).
     using RayFn = std::function<bool(const glm::vec3& from, const glm::vec3& to, glm::vec3& hit, glm::vec3& normal)>;
+    // Sets what the particles bump into: a function that casts rays.
     void setCollider(RayFn ray, int raysPerFrame = 512);
 
     // Adds one (the oldest goes when full).
@@ -154,8 +156,10 @@ public:
         float floor;
         uint16_t onDeath;
     };
+    // The particles that died this step.
     const std::vector<Death>& deaths() const { return m_deaths; }
 
+    // A random number between 0 and 1.
     float random01();
 
 private:

@@ -45,20 +45,25 @@ namespace kke::dep {
 
 // ---------------------------------------------------------------- the layered drawing
 
+// How the drawing is split into lanes: none, by room, by player or by act.
 enum class Lanes : uint8_t { None, Room, Player, Act };
+// The lane kind's name.
 const char* toString(Lanes lanes);
 
+// How to lay out a graph: the lanes and how many sweeps.
 struct LayoutOptions {
     Lanes lanes = Lanes::None;
     int sweeps = 12; // barycentre sweeps (down and up count as one)
 };
 
+// The line of one edge: its points and whether it was drawn backwards.
 struct Wire {
     int edge = -1;                 // index into graph.edges()
     std::vector<glm::vec2> points; // (layer, row) from the edge's `from` to its `to`, waypoints between
     bool reversed = false;         // drawn backwards to break a loop
 };
 
+// A laid-out graph: each node's column, row and lane, and the edges' lines.
 struct Drawing {
     std::vector<int> layer;          // per node: its column (0 = leftmost)
     std::vector<float> row;          // per node: its row (0 = top), in node heights
@@ -73,6 +78,7 @@ struct Drawing {
     int crossings = 0;               // after the sweeps
 };
 
+// Lays a graph out in columns and rows.
 Drawing layOut(const Graph& graph, const LayoutOptions& options = {}, const Report* report = nullptr);
 // Wires crossing between neighbouring layers in this drawing (the number the sweeps lower).
 int countCrossings(const Graph& graph, const Drawing& drawing);
@@ -82,15 +88,18 @@ std::string laneName(const Graph& graph, int node, Lanes lanes, const Report* re
 
 // ---------------------------------------------------------------- the matrix
 
+// A dependency matrix: who needs whom, in an order that keeps it tidy.
 struct Matrix {
     std::vector<int> order;                   // nodes, rows and columns alike
     std::vector<std::vector<uint8_t>> cell;   // [row][col]: 0 none, else 1 + EdgeKind (row needs col)
     int above = 0;                            // marks above the diagonal (loops, needs on a later step)
 };
+// Builds the dependency matrix of a graph.
 Matrix dsm(const Graph& graph, const Report& report);
 
 // ---------------------------------------------------------------- the time view
 
+// One node's bar on the timeline: when it starts, how long, and whether it is critical.
 struct Bar {
     float start = 0.0f;   // minutes from the start, at the earliest
     float length = 0.0f;  // its minutes (`unknown` when it has none)
@@ -98,10 +107,12 @@ struct Bar {
     bool shown = false;   // reached: unreached nodes get no bar
     bool guessed = false; // it had no minutes
 };
+// The timeline: a bar per node and the total length.
 struct Timeline {
     std::vector<Bar> bars; // per node
     float total = 0.0f;    // the goal's finish
 };
+// Works out the timeline; `unknown` is the guess for nodes without a time.
 Timeline timeline(const Graph& graph, const Report& report, float unknown = 0.25f);
 
 // ---------------------------------------------------------------- editing
@@ -111,6 +122,7 @@ Timeline timeline(const Graph& graph, const Report& report, float unknown = 0.25
 // corridor goes both ways). `loop` gets the nodes from `to` round to `from`.
 bool wouldMakeCycle(const Graph& graph, int from, int to, EdgeKind kind, std::vector<int>* loop = nullptr);
 
+// Kinds of fix: add a copy, refill, keep it, do it first, and so on.
 enum class FixKind : uint8_t {
     AddCopy,      // one more of an item or key ("count" + 1)
     Refill,       // the item comes back
@@ -123,6 +135,7 @@ enum class FixKind : uint8_t {
     OnePlayer,    // a co-op step one player can do too
     Remove,       // remove the node
 };
+// A suggested fix for a problem: its kind, the nodes it changes and what it does.
 struct Fix {
     FixKind kind = FixKind::AddCopy;
     int problem = -1;  // index into report.problems

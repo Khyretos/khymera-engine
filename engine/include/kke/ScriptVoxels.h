@@ -39,6 +39,7 @@ class ScriptVM;
 struct RenderContext;
 struct ShadowRenderContext;
 
+// Voxel worlds for Lua scripts: it makes, meshes, draws and changes them.
 class ScriptVoxels {
 public:
     // Without an app (tests) nothing is drawn; without a world nothing collides.
@@ -47,6 +48,7 @@ public:
     ScriptVoxels(const ScriptVoxels&) = delete;
     ScriptVoxels& operator=(const ScriptVoxels&) = delete;
 
+    // Adds the voxel.* functions to a script.
     void bind(ScriptVM& vm);
     // Takes finished jobs, uploads chunks within the budget, applies edits that waited.
     void update(float dt);
@@ -59,8 +61,10 @@ public:
 
     // ground = "terrain": the height of the heightfield at (x, z); false off it.
     using Ground = std::function<bool(float x, float z, float& height)>;
+    // Sets what the ground under the voxels is.
     void setGround(Ground ground) { m_ground = std::move(ground); }
 
+    // The settings: chunk uploads per frame, colour wobble and so on.
     struct Settings {
         int uploadsPerFrame = 6;    // chunks drawn and collided each frame, at most
         float tint = 0.06f;         // colour wobble per vertex (0 flat .. 0.2 patchy)
@@ -72,6 +76,7 @@ public:
     };
     Settings settings;
 
+    // Timing of filling, meshing and uploading.
     struct Stats {
         double fillMs = 0.0;        // filling the field: wall time, all workers
         double meshMs = 0.0;        // meshing every chunk once: sum of worker time
@@ -80,10 +85,12 @@ public:
         double lastRemeshMs = 0.0;  // wall time from that edit to its chunks drawn
         size_t triangles = 0, meshBytes = 0, surfaceChunks = 0, uploads = 0;
     };
+    // The mesh a worker made and how long it took.
     struct MeshResult {
         std::shared_ptr<voxel::ChunkMesh> mesh;
         double ms = 0.0; // worker time
     };
+    // One chunk: its mesh, its body and its size.
     struct Chunk {
         std::unique_ptr<DynamicMeshRenderer> mesh;
         uint32_t body = 0xffffffffu; // RigidWorld::kNoBody
@@ -95,7 +102,9 @@ public:
         std::shared_ptr<voxel::ChunkMesh> ready; // made, waiting for an upload slot
         uint64_t readyVersion = 0;
     };
+    // How a world is doing: filling, meshing or ready.
     enum class State : uint8_t { Filling, Meshing, Ready };
+    // One voxel world: its recipe, field and chunks.
     struct World {
         int id = 0;
         std::string source, name;
@@ -113,7 +122,9 @@ public:
         double startedAt = 0.0, editAt = 0.0, fillStart = 0.0;
         bool editInFlight = false;
     };
+    // All the worlds.
     const std::vector<std::unique_ptr<World>>& worlds() const { return m_worlds; }
+    // A world by id, or null.
     World* find(int id);
 
     // Editor and Lua: the same world made again from `recipe` (another cell

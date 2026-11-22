@@ -44,6 +44,7 @@ namespace kke {
 // Basic keeps the first two (cheap), Off is raw Jolt: the developer's
 // choice when the cost matters more than the look.
 
+// How well cloth is kept from going through things: off, basic or full.
 enum class ClothProtection : uint8_t { Off, Basic, Full };
 
 // How a fabric behaves and looks. Density is real (kg/m^2). Stretch,
@@ -121,6 +122,7 @@ ClothMesh clothPillow(const glm::vec3& center, const glm::vec3& halfExtents, flo
 // Grid vertex index helpers (for pinning).
 inline uint32_t clothGridIndex(const ClothMesh& m, int column, int row) { return static_cast<uint32_t>(row * m.columns + column); }
 
+// What a piece of cloth is: its mesh, fabric, protection and pinned points.
 struct ClothDesc {
     ClothMesh mesh;
     Fabric fabric;
@@ -152,6 +154,7 @@ struct ClothDesc {
     float fill = 0.0f;
 };
 
+// Counts of the cloth: points, triangles and contacts.
 struct ClothStats {
     uint32_t vertices = 0, triangles = 0;
     bool sleeping = false;
@@ -199,6 +202,7 @@ struct ClothDrawMesh {
     std::vector<glm::vec2> uvs;
     std::vector<uint32_t> indices;
 };
+// Smooths the shading of cloth.
 void clothSmooth(const std::vector<glm::vec3>& positions, const std::vector<glm::vec3>& normals, const std::vector<glm::vec2>& uvs,
                  const std::vector<uint32_t>& indices, int level, ClothDrawMesh& out);
 
@@ -220,7 +224,9 @@ void clothSmooth(const std::vector<glm::vec3>& positions, const std::vector<glm:
 // front's, normals turned over), the back's triangles turned round, the
 // border closed. Normals must be unit length.
 constexpr float kClothShellShare = 0.4f;
+// Finds the border of cloth.
 void clothBorder(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, std::vector<uint32_t>& border);
+// Builds a shell around cloth, for thickness.
 void clothShell(ClothDrawMesh& m, float offset, const std::vector<uint32_t>& border);
 
 } // namespace kke

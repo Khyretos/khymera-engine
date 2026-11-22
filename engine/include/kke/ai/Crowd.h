@@ -28,6 +28,7 @@ struct CrowdAgentParams {
     int avoidanceQuality = 2;     // 0 (cheap) .. 3 (best): how many velocities it samples to avoid others
 };
 
+// Hundreds of agents walking a navmesh together, steering around each other.
 class Crowd {
 public:
     using AgentId = uint32_t; // 0 = none
@@ -37,6 +38,7 @@ public:
     ~Crowd();
     Crowd(const Crowd&) = delete;
     Crowd& operator=(const Crowd&) = delete;
+    // True when it is set up.
     bool valid() const;
 
     // Places an agent on the mesh nearest `position`; 0 when it's off the
@@ -50,12 +52,16 @@ public:
     bool setVelocity(AgentId id, const glm::vec3& velocity);
     bool stop(AgentId id);
 
+    // Moves the crowd forward by dt seconds.
     void update(float dt);
     // Area costs, as NavMesh::setAreaCost (the crowd starts with the mesh's).
     void setAreaCost(uint8_t area, float cost);
 
+    // True when the agent exists.
     bool alive(AgentId id) const;
+    // Where an agent is.
     glm::vec3 position(AgentId id) const;
+    // How fast an agent moves.
     glm::vec3 velocity(AgentId id) const;
     // Close enough to its target to stop (within `radius` metres).
     bool arrived(AgentId id, float radius = 0.5f) const;

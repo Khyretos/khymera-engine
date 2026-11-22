@@ -33,15 +33,20 @@
 
 namespace kke::hearing {
 
+// How a door or window lets sound through: open, closed, a window or sealed.
 enum class PortalState : unsigned char { Open, Closed, Window, Sealed };
+// The state's name.
 const char* toString(PortalState state);
+// Finds a state from its name; false when unknown.
 bool parsePortalState(const std::string& name, PortalState& out);
 
+// A box of space, such as a room, that sound stays in.
 struct Zone {
     glm::vec3 lo{ 0.0f }, hi{ 0.0f }; // a box (y is ignored for "inside")
     std::string name;
 };
 
+// A link between two zones, such as a door, and where it is.
 struct Portal {
     int a = -1, b = -1;      // zones
     glm::vec3 pos{ 0.0f };   // its middle
@@ -50,6 +55,7 @@ struct Portal {
     float windowLoss = 6.0f;  // dB when only its window is open
 };
 
+// Someone who may hear: an id and a place.
 struct Listener {
     int id = 0;
     glm::vec3 pos{ 0.0f };
@@ -58,6 +64,7 @@ struct Listener {
     static float thresholdFor(float radius);
 };
 
+// What a listener heard: how loud, how far over the threshold and where it seems to come from.
 struct Heard {
     int listener = 0;
     float level = 0.0f;       // dB that reached them
@@ -68,12 +75,18 @@ struct Heard {
     bool direct = false;      // by the straight `through` path (the sound engine's rays)
 };
 
+// The world of zones and portals, and how loud a noise gets to each listener.
 class World {
+// Adds a zone; returns its number.
 public:
     int addZone(Zone zone);
+    // Adds a portal; returns its number.
     int addPortal(Portal portal);
+    // Opens or closes a portal.
     void setState(int portal, PortalState state);
+    // The zones.
     const std::vector<Zone>& zones() const { return m_zones; }
+    // The portals.
     const std::vector<Portal>& portals() const { return m_portals; }
     // The zone holding pos (the smallest box; -1 none).
     int zoneAt(const glm::vec3& pos) const;
@@ -105,6 +118,7 @@ struct Alert {
     float level = 0.0f;           // 0 calm .. 1 alerted
     glm::vec3 lastHeard{ 0.0f };  // where to look
     float since = 1e9f;           // seconds since it last heard something
+    // How alert someone is: calm, curious or alerted.
     enum class State : unsigned char { Calm, Curious, Alerted } state = State::Calm;
     float gainPerDb = 0.05f;      // level per dB over the threshold, at once (a bash 40 dB over: alerted)
     float decay = 0.08f;          // per second after a few seconds of quiet

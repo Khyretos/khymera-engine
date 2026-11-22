@@ -36,6 +36,7 @@ namespace kke {
 // physics jitters), so the world is moved back instead of the player moving
 // out. Unit-tested in tests/test_world_stream.cpp.
 
+// One cell of the world: its name and the ground it covers.
 struct StreamCell {
     std::string name;               // unique
     glm::vec2 min{ 0.0f }, max{ 0.0f }; // the ground it covers (x, z), metres
@@ -46,11 +47,15 @@ struct StreamCell {
     std::string data;               // whatever the game ties to it: a scene's name
 };
 
+// Where a cell is: unloaded, loading, loaded or failed.
 enum class CellState : uint8_t { Unloaded, Loading, Loaded, Failed };
+// The state's name.
 const char* cellStateName(CellState s);
 
+// How a cell load is going: pending, ready or failed.
 enum class CellLoad : uint8_t { Pending, Ready, Failed };
 
+// What loads a cell for the streamer; write one to load cells your own way.
 class StreamBackend {
 public:
     virtual ~StreamBackend() = default;
@@ -64,6 +69,7 @@ public:
     virtual void unload(const StreamCell& cell) = 0;
 };
 
+// When to load and unload: distances, how many at once, and time-outs.
 struct StreamConfig {
     float loadRadius = 100.0f;      // metres from a focus to the cell's edge
     float unloadRadius = 130.0f;    // beyond this from every focus the cell goes (at least loadRadius)
@@ -76,22 +82,29 @@ struct StreamConfig {
     int maxRetries = 3;
 };
 
+// Something that happened to a cell: loaded, unloaded, failed or retrying.
 struct StreamEvent {
+    // What happened.
     enum class Kind : uint8_t { Loaded, Unloaded, Failed, Retrying } kind = Kind::Loaded;
     std::string name;
     std::string reason; // Failed: why
 };
 
+// Counts of loads, unloads, failures, retries and time-outs.
 struct StreamStats {
     uint64_t loads = 0, unloads = 0, failures = 0, retries = 0, timeouts = 0, cancelled = 0;
     int loadedNow = 0, loadingNow = 0;
 };
 
+// Loads and unloads the cells around the focus points as they move.
 class WorldStreamer {
 public:
     explicit WorldStreamer(StreamBackend* backend = nullptr, const StreamConfig& config = {});
+    // Sets what loads the cells.
     void setBackend(StreamBackend* b) { m_backend = b; }
+    // The settings, to change.
     StreamConfig& config() { return m_config; }
+    // The settings.
     const StreamConfig& config() const { return m_config; }
 
     static constexpr size_t kMaxCells = 100000, kMaxFocus = 16;

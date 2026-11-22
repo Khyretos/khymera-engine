@@ -15,6 +15,7 @@ namespace kke::net {
 
 inline constexpr const char* kReplayNetStream = "net";
 
+// Makes the tape for the replay's network stream.
 inline TapeIo replayTapeIo(Application& app, const std::string& stream = kReplayNetStream) {
     TapeIo io;
     Application* a = &app;

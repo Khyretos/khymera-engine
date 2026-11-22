@@ -30,6 +30,7 @@ public:
     // The process-wide instance. Tests make their own.
     static Accessibility& get();
 
+    // The options.
     const Options& options() const { return m_options; }
     // Replaces the options; listeners hear it when something changed.
     void set(const Options& options);
@@ -53,7 +54,9 @@ public:
     // A platform layer that has a real screen reader (NVDA, VoiceOver, Orca)
     // installs its own; speech(text, interrupt) must not block.
     using Announcer = std::function<void(const std::string& text, bool interrupt)>;
+    // Sets what speaks announcements.
     void setAnnouncer(Announcer announcer);
+    // True when something speaks announcements.
     bool hasAnnouncer() const;
     // Said aloud when `screenReader` is on and an announcer is set, and kept
     // in recent() either way. `interrupt` cuts off what is being said.

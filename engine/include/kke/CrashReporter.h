@@ -56,6 +56,7 @@ bool optedIn();
 // How a game's server takes a report: true when it did. Called with the report's path and text, then,
 // on Windows, once more with the minidump's path (".dmp") and its bytes.
 using Uploader = std::function<bool(const std::string& path, const std::string& contents)>;
+// Sets what sends a crash report.
 void setUploader(Uploader uploader);
 // Sends the pending reports of `folder` if the player opted in and an uploader is set; a sent report
 // is renamed "<name>.sent" (kept, so the player can still read it). Returns how many were sent.

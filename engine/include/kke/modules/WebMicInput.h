@@ -20,6 +20,7 @@
 
 namespace kke {
 
+// The microphone in a browser (web builds only).
 class WebMicInput {
 public:
     static constexpr uint32_t kRingFrames = 32768; // power of two: 0.68 s at 48 kHz

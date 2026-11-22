@@ -27,7 +27,9 @@ public:
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
 
+    // The settings, to change.
     EngineSettings& settings() { return m_settings; }
+    // The settings as saved.
     const EngineSettings& saved() const { return m_saved; }
 
     void apply();            // push settings() into the engine (live)

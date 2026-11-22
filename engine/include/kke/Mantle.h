@@ -44,8 +44,10 @@ struct MantleKey {
     float height = -1.0f;      // height progress, 0..1; below 0 = the same as position
 };
 
+// A mantle's motion over time as keys: where the body goes and when.
 struct MantleCurve {
     std::vector<MantleKey> keys; // sorted by time
+    // How long the curve lasts, in seconds.
     float length() const { return keys.empty() ? 0.0f : keys.back().time; }
     // Linear between keys, clamped at both ends; `height` is filled in.
     MantleKey sample(float time) const;
@@ -73,7 +75,9 @@ struct MantleAsset {
     MantleFollow follow = MantleFollow::Curve;
     WarpTrack warp; // the clip's path and windows for MantleFollow::Warp (bakeMantle fills it)
 
+    // How fast to play the mantle for a ledge of this height.
     float playRate(float height) const;
+    // Where in the mantle to start for a ledge of this height.
     float startPosition(float height) const;
     // Start positions where the curve's height progress matches a top of
     // lowHeight and highHeight (1 - height / down), so the body starts at
@@ -81,11 +85,14 @@ struct MantleAsset {
     void fitStartPositions();
 };
 
+// The mantles a character has: low, high, a catch while falling and one from a hang.
 struct MantleSet {
     MantleAsset low, high, fallingCatch, fromHang;
     float highFrom = 1.25f; // tops higher than this above the feet take the high mantle (ALS: 125 cm)
 
+    // The mantle for a type.
     const MantleAsset& get(MantleType type) const;
+    // The mantle for a type, to change.
     MantleAsset& get(MantleType type);
     // Hand-made curves that need no clip (UAL1's stand-ins), clip names for
     // the Universal Animation Library 2 (ClimbUp_1m, ClimbUp_2m).
@@ -128,11 +135,17 @@ public:
     // The pose at the current time without moving on.
     Pose pose(const glm::vec3& targetFeet, float targetYaw) const;
 
+    // True while a mantle is playing.
     bool active() const { return m_active; }
+    // True when the mantle is over.
     bool finished() const { return m_active && m_time >= m_length; }
+    // Stops the mantle at once.
     void stop() { m_active = false; }
+    // Which kind of mantle is playing.
     MantleType type() const { return m_type; }
+    // The height of the ledge being climbed.
     float height() const { return m_height; }
+    // The mantle being played.
     const MantleAsset& asset() const;
     // Seconds into the clip (start position + timeline): pose the clip here.
     float clipTime() const { return m_startPosition + m_time; }
@@ -168,6 +181,7 @@ struct MantleBake {
     float rise = 0.0f, forward = 0.0f; // metres the pelvis travelled
     float climb = 0.0f;                 // metres the feet end up higher (asset.down)
 };
+// Reads a mantle out of a clip's movement; with `makeInPlace` it also removes that movement from the clip.
 MantleBake bakeMantle(AnimationSet& set, const ModelData& model, int clip, int pelvisBone, bool makeInPlace = true);
 
 } // namespace kke

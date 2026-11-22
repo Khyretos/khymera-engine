@@ -35,7 +35,9 @@ public:
         NightSky night; // stars and moon
     };
 
+    // Events of the day: dawn, dusk and each hour.
     enum class Event : uint8_t { Dawn, Dusk, Hour };
+    // A crossing: which event and which hour.
     struct Crossed {
         Event event;
         int hour; // the hour just reached (Hour), or the clock's hour then (Dawn, Dusk)

@@ -23,7 +23,9 @@
 
 namespace kke {
 
+// Takes the camera from the game for a cutscene.
 class CameraDirector {
+// One camera shot: where it is and where it looks.
 public:
     struct Shot {
         glm::vec3 position{0.0f};
@@ -31,6 +33,7 @@ public:
         float fovDegrees = 0.0f; // 0 = the gameplay camera's
         float time = 0.0f;       // seconds from the start of the path
     };
+    // How a path is flown: loop and hold.
     struct PathOptions {
         bool loop = false;     // round and round until release (no Done)
         bool hold = false;     // stay on the last shot after it ends, until release
@@ -56,10 +59,12 @@ public:
     float duration() const { return m_shots.empty() ? 0.0f : m_shots.back().time; }
     float time() const { return m_time; }
 
+    // What the director did this frame.
     struct Result {
         bool changed = false;  // the camera is not plain gameplay this frame
         bool finished = false; // a path (not a looping one) reached its end this frame
     };
+    // Moves the camera forward by dt seconds.
     Result update(float dt, Camera& camera);
 
     // Where a path is at `time` (clamped), for tools and tests.

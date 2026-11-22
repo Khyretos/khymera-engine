@@ -25,9 +25,12 @@ namespace kke {
 
 class CrowdTown;
 
+// What kind of place it is: a home, a shop, an office, a bus stop and so on.
 enum class LifePlaceKind : uint8_t { Home, Shop, Bakery, Cafe, CornerShop, Office, CityHall, Park, Plaza, BusStop, Farm, Count };
+// The place kind's name.
 const char* lifePlaceKindName(LifePlaceKind kind);
 
+// A resident's job.
 enum class LifeJob : uint8_t {
     None,          // at home: between jobs, looking after the house
     Retired,
@@ -44,9 +47,12 @@ enum class LifeJob : uint8_t {
     Farmer,        // out in the farm's fields and paddock (at its post)
     Count
 };
+// The job's name.
 const char* lifeJobName(LifeJob job);
 
+// What a resident is doing: sleeping, at home, at work, at lunch, shopping or at leisure.
 enum class LifeActivity : uint8_t { Sleep, AtHome, Work, Lunch, Shopping, Leisure, Count };
+// The activity's name.
 const char* lifeActivityName(LifeActivity activity);
 
 // Minutes in the town's day.
@@ -54,6 +60,7 @@ constexpr int kLifeDay = 24 * 60;
 // A day's plan runs from this time (everyone asleep) to the same time the next day.
 constexpr int kLifeDayStart = 4 * 60;
 
+// A place in the town: its name, kind, doorway node, and how many homes or jobs.
 struct LifePlace {
     std::string name;
     LifePlaceKind kind = LifePlaceKind::Home;
@@ -69,6 +76,7 @@ struct LifePlace {
     // at `post` (behind the counter). When those are full, or a place isn't furnished, they're out of sight.
     bool interior = false;
     std::vector<int> beds;
+    // True when the place is open at that minute of the day.
     bool openAt(int minute) const;
 };
 
@@ -88,6 +96,7 @@ struct LifeStep {
     int32_t place = -1; // -1: out and about (a walk round the town)
 };
 
+// One resident: name, home, work place and habits.
 struct LifeResident {
     uint16_t first = 0, last = 0; // names (lifeFirstName, lifeLastName)
     int32_t home = -1;            // a Home or, for those who live out of town, a BusStop
@@ -113,6 +122,7 @@ struct LifeResident {
     float nextWalk = -1.0f;  // the walk to the next step's place, real minutes (-1: not worked out yet)
 };
 
+// How the town's day runs: how fast time goes, lunch, errands, and so on.
 struct LifeSettings {
     float timeScale = 30.0f;      // town seconds per real second (30: a day in 48 minutes)
     float lunchOut = 0.6f;        // office and hall workers who go out at lunch (times how sociable)
@@ -129,17 +139,25 @@ struct LifeCensus {
     uint32_t inside = 0, walking = 0, outside = 0;
 };
 
+// A first name by number.
 const char* lifeFirstName(uint16_t i);
+// A last name by number.
 const char* lifeLastName(uint16_t i);
 const char* lifeDayName(int day); // Monday ...
 
+// The town's life: gives each person a home and a job and decides where they are all day.
 class LifeSim {
+// Gives it the places and the jobs they offer; call before populate.
 public:
     // The town's places and the jobs they offer. Call before populate.
     void setPlaces(std::vector<LifePlace> places, std::vector<LifeJobSlot> jobs);
+    // The places.
     const std::vector<LifePlace>& places() const { return m_places; }
+    // The jobs.
     const std::vector<LifeJobSlot>& jobs() const { return m_jobs; }
+    // The settings.
     LifeSettings& settings() { return m_settings; }
+    // The settings (read only).
     const LifeSettings& settings() const { return m_settings; }
 
     // One resident per walker of `town` (populated already): homes, jobs and
@@ -159,6 +177,7 @@ public:
     float hour() const;                          // 0..24
     std::string clockText() const;               // "Tuesday 07:42"
 
+    // Counts what people are doing now.
     LifeCensus census() const;
     // People inside a place now (homes, shops, offices).
     int inside(int place) const;

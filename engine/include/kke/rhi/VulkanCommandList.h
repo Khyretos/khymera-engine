@@ -16,7 +16,9 @@ namespace kke::rhi {
 class VulkanCommandList final : public CommandList {
 public:
     explicit VulkanCommandList(VkCommandBuffer cmd = VK_NULL_HANDLE) : m_cmd(cmd) {}
+    // Starts using a Vulkan command buffer.
     void reset(VkCommandBuffer cmd) { m_cmd = cmd; }
+    // The Vulkan command buffer.
     VkCommandBuffer commandBuffer() const { return m_cmd; }
 
     // Vulkan's handles as RHI handles (a pointer on 64-bit builds, an integer on 32-bit ones).
@@ -24,11 +26,14 @@ public:
         if constexpr (std::is_pointer_v<H>) return reinterpret_cast<uint64_t>(h);
         else return static_cast<uint64_t>(h);
     }
+    // Makes the handle from a number.
     template <typename H> static H fromHandle(uint64_t h) {
         if constexpr (std::is_pointer_v<H>) return std::bit_cast<H>(static_cast<uintptr_t>(h));
         else return static_cast<H>(h);
     }
+    // Wraps a Vulkan descriptor set as a bind group.
     static BindGroup group(VkDescriptorSet set) { return BindGroup{ toHandle(set) }; }
+    // Wraps a Vulkan buffer as a buffer reference.
     static BufferRef buffer(VkBuffer buffer) { return BufferRef{ toHandle(buffer) }; }
     // Stage bits as Vulkan's.
     static VkShaderStageFlags stagesOf(uint32_t stages);
@@ -38,6 +43,7 @@ public:
         uint32_t count = 0;
         operator std::span<const BindGroup>() const { return { groups.data(), count }; }
     };
+    // Wraps Vulkan descriptor sets as groups.
     static Groups groups(const VkDescriptorSet* sets, uint32_t count) {
         Groups g;
         const uint32_t n = count < 8 ? count : 8;

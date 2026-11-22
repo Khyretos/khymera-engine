@@ -48,6 +48,7 @@
 
 namespace kke::wfc {
 
+// What shape of grid it is: square, hex or cube.
 enum class Grid : uint8_t { Square, Hex, Cube };
 
 // The shape of the grid: which cells exist and who is whose neighbour.
@@ -59,20 +60,33 @@ enum class Grid : uint8_t { Square, Hex, Cube };
 class Topology {
 public:
     Topology() = default;
+    // A flat grid of width x height; wrap either side to make it loop.
     static Topology square(int width, int height, bool wrapX = false, bool wrapY = false);
+    // A hex grid; wrap either direction to make it loop.
     static Topology hex(int width, int height, bool wrapQ = false, bool wrapR = false);
+    // A 3D grid; wrap any axis to make it loop.
     static Topology cube(int width, int height, int depth, bool wrapX = false, bool wrapY = false, bool wrapZ = false);
 
+    // Which kind of grid this is.
     Grid grid() const { return m_grid; }
+    // Cells across.
     int width() const { return m_w; }
+    // Cells down.
     int height() const { return m_h; }
+    // Cells deep (1 for a flat grid).
     int depth() const { return m_d; }
+    // How many cells there are in all.
     int cellCount() const { return m_w * m_h * m_d; }
+    // How many directions a cell has neighbours in.
     int dirCount() const { return m_grid == Grid::Square ? 4 : 6; }
+    // The direction that points back the way `dir` points.
     static constexpr int opposite(int dir) { return dir ^ 1; }
+    // Whether the grid loops round on that axis.
     bool wraps(int axis) const { return m_wrap[axis]; }
 
+    // The cell's number from its x, y, z.
     int index(int x, int y, int z = 0) const { return x + m_w * (y + m_h * z); }
+    // The x, y, z of a cell number.
     void coords(int cell, int& x, int& y, int& z) const;
     // The neighbour of `cell` in `dir`, or -1 past an edge that doesn't wrap
     // or on a cell the mask leaves out.
@@ -107,16 +121,23 @@ public:
     Rules() = default;
     Rules(int tileCount, int dirCount);
 
+    // How many tiles there are.
     int tileCount() const { return m_tiles; }
+    // How many directions the rules cover.
     int dirCount() const { return m_dirs; }
 
+    // Says tile `a` may have tile `b` next to it in direction `dir`.
     void allow(int a, int dir, int b);
+    // Says tile `a` may not have tile `b` next to it in direction `dir`.
     void disallow(int a, int dir, int b);
+    // Whether tile `a` may have tile `b` next to it in direction `dir`.
     bool allowed(int a, int dir, int b) const;
     // Every tile may sit next to `a` in `dir` (and the reverse).
     void allowAll(int a, int dir);
 
+    // Sets how often a tile is picked (higher is more common).
     void setWeight(int tile, double weight) { m_weight[static_cast<size_t>(tile)] = weight; }
+    // How often a tile is picked.
     double weight(int tile) const { return m_weight[static_cast<size_t>(tile)]; }
 
     // Optional names, for messages, files and Lua ("" when unnamed).
@@ -142,6 +163,7 @@ private:
     mutable bool m_dirty = true;
 };
 
+// How a solve is going: still running, done or failed.
 enum class Status : uint8_t { Running, Done, Failed };
 
 // Which undecided cell to fill next.
@@ -151,6 +173,7 @@ enum class Pick : uint8_t {
     Scanline, // the first undecided cell in index order: rows grow from one corner
 };
 
+// The solver's options: seed, how it picks the next cell, whether it backtracks, and limits.
 struct Options {
     uint64_t seed = 1;
     Pick pick = Pick::Entropy;
@@ -169,10 +192,13 @@ class Solver;
 class Constraint {
 public:
     virtual ~Constraint() = default;
+    // The constraint's name, for logs.
     virtual const char* name() const = 0;
+    // Applies the constraint to the solver; false when it cannot be met.
     virtual bool apply(Solver& solver) = 0;
 };
 
+// What a solve did: choices made, choices undone, tries and time.
 struct Stats {
     int decisions = 0;   // choices made (the last try)
     int backtracks = 0;  // choices undone (the last try)
@@ -181,6 +207,7 @@ struct Stats {
     double ms = 0.0;     // time spent in step()/run(), all tries
 };
 
+// Solves a grid: fills cells one at a time, spreading what each choice rules out.
 class Solver {
 public:
     Solver(const Topology& topology, const Rules& rules, Options options = {});
@@ -288,6 +315,7 @@ struct Problem {
     std::vector<int> border;                 // border cells may only be these (empty: any)
     std::vector<std::shared_ptr<Constraint>> constraints; // not shared between threads: one copy per job
 };
+// The result of a solve: status, the tile of each cell, the order cells were filled, and stats.
 struct Outcome {
     Status status = Status::Failed;
     std::vector<int> tiles; // per cell, -1 masked out / undecided
@@ -295,6 +323,7 @@ struct Outcome {
     Stats stats;
     std::string failure;
 };
+// Solves a problem and returns the outcome.
 Outcome solve(const Problem& problem);
 
 } // namespace kke::wfc

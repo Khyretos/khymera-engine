@@ -72,7 +72,9 @@ namespace kke::server {
 
 class Leaderboard;
 
+// The scripts a game server runs, with the parts they may reach.
 class ServerScripts {
+// What the scripts may reach: the physics world, players and more.
 public:
     // Everything else the scripts may reach; null = that part is absent.
     struct Services {
@@ -81,6 +83,7 @@ public:
         std::string serverName;
         storage::Store* store = nullptr;         // store.* (the server's store)
         std::string game;                        // whose collection in it ("lua.<game>")
+        // Called to remove a player, with a reason.
         std::function<void(uint8_t id, const std::string& reason)> kick;
     };
 
@@ -136,7 +139,9 @@ public:
     size_t maxMessagesWaiting = 256;
     int maxContactsPerTick = 32;
 
+    // The script engine.
     ScriptVM& vm() { return *m_vm; }
+    // How many bodies there are.
     size_t bodyCount() const { return m_bodies.size(); }
     ScriptBreakables* breakables() { return m_breakables.get(); } // null without a world
     std::vector<std::string> scripts() const; // loaded file names

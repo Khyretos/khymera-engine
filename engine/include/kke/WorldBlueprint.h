@@ -16,6 +16,7 @@
 
 namespace kke::worldview {
 
+// One node of the world graph: its label and kind.
 struct GraphNode {
     std::string label;        // "1 entrance", "4 boss"
     std::string kind;         // the generator's node kind
@@ -24,6 +25,7 @@ struct GraphNode {
     glm::vec2 at{ 0.0f };     // where the graph pane draws it, 0..1 both ways (layOut)
     int handEdits = 0;        // hand edits of the blueprint inside its rectangle (walls out, doors in ...)
 };
+// A link between two nodes and the key level that opens it.
 struct GraphLink {
     int a = 0, b = 0;
     int lock = 0;        // the key level that opens it (0: open)
@@ -31,6 +33,7 @@ struct GraphLink {
     bool byHand = false; // opened by a hand edit (a wall taken out between two rooms)
     std::string label;   // "key 1", "one way"
 };
+// The graph of a generated world: its nodes, links and where it came from.
 struct Graph {
     std::vector<GraphNode> nodes;
     std::vector<GraphLink> links;
@@ -40,7 +43,9 @@ struct Graph {
 // The hook for kke::dep (task 211): given the layout, fill the graph (nodes need cell/size for the other panes to
 // follow a pick) and return true; false leaves it to the generator's own rooms and links. One hook, process-wide.
 using GraphSource = std::function<bool(const gen::Layout& layout, Graph& out)>;
+// Sets where the graph comes from.
 void setGraphSource(GraphSource source, const std::string& name = "kke::dep");
+// True when a graph source was set.
 bool hasGraphSource();
 
 // The graph of a layout, with the hand edits counted per room and links a hand edit opened.

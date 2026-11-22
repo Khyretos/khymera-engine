@@ -30,21 +30,26 @@ namespace kke::net {
 // (which passes when the game sets no checkEvent).
 enum class Authority : uint8_t { Client, Checked, Server };
 
+// What a player does: move or send an event.
 enum class Action : uint8_t {
     Move,   // the player's own state (position, velocity, animation)
     Event,  // a game event (a shot, a push, "place block")
     Count
 };
 
+// How one role is trusted: for moves and for events.
 struct RolePolicy {
     Authority move = Authority::Checked;
     Authority events = Authority::Checked;
 
+    // How much a role is trusted for an action.
     Authority of(Action a) const { return a == Action::Move ? move : events; }
     bool operator==(const RolePolicy&) const = default;
 };
 
+// Who decides what, per player role.
 class AuthorityPolicy {
+// A policy for co-op: moves checked, events trusted.
 public:
     // Players' moves checked, events trusted unless the game checks them;
     // a "spectator" role that can do neither. Friends playing together.
@@ -69,8 +74,10 @@ public:
     const std::string& roleOf(uint8_t player) const;
     void forget(uint8_t player) { m_assigned.erase(player); }
 
+    // How much a player is trusted for an action.
     Authority authority(uint8_t player, Action action) const { return role(roleOf(player)).of(action); }
 
+    // How many roles there are.
     size_t roleCount() const { return m_roles.size(); }
 
 private:
@@ -78,6 +85,7 @@ private:
     std::map<uint8_t, std::string> m_assigned;
 };
 
+// The authority's name.
 const char* toString(Authority a);
 
 } // namespace kke::net

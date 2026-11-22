@@ -16,6 +16,7 @@ namespace kke::ai {
 // forgets it a while after it's gone. Pure logic, unit-tested in
 // tests/test_ai.cpp; kke::ai::AiWorld runs it for every agent.
 
+// The senses: sight, hearing, smell and touch, as bits.
 enum Sense : uint8_t {
     SenseNone = 0,
     SenseSight = 1,
@@ -24,6 +25,7 @@ enum Sense : uint8_t {
     SenseTouch = 8, // very close, any direction (the "someone's behind me" feeling)
 };
 
+// How well something senses: ranges and field of view of each sense.
 struct Senses {
     float sightRange = 20.0f;   // metres
     float fovDegrees = 220.0f;  // full cone; prey animals see almost all round
@@ -61,6 +63,7 @@ struct Noise {
     uint32_t source = 0;  // who made it (0 = the world)
     uint32_t tag = 0;     // game-defined kind (bark, gunshot, ...)
 };
+// How strong a noise sounds at an ear.
 float hearingStrength(const glm::vec3& ear, const Senses& s, const Noise& n);
 
 // Scent: things that smell leave marks behind them as they move; marks
@@ -88,8 +91,11 @@ public:
         glm::vec3 position{0.0f}; // of the mark (where to follow the trail)
         float strength = 0.0f;
     };
+    // Finds the smells a nose picks up.
     void smell(const glm::vec3& nose, const Senses& s, std::vector<Smelled>& out) const;
+    // The scent marks.
     const std::vector<Mark>& marks() const { return m_marks; }
+    // How many marks there are.
     size_t size() const { return m_marks.size(); }
 
 private:

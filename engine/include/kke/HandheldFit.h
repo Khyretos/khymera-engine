@@ -21,6 +21,7 @@
 
 namespace kke {
 
+// Where a gun's grip and muzzle are, found from its points.
 struct GunFit {
     bool ok = false;
     glm::vec3 forward{0.0f, 0.0f, 1.0f}; // along the barrel, toward the muzzle (model space, level)
@@ -35,8 +36,10 @@ struct GunFit {
     float height = 0.0f;                 // m, the grip's bottom to the top
     bool longGun = false;                // a rifle (two hands apart), not a pistol
 };
+// Finds the grip and muzzle of a gun from its points.
 GunFit fitGun(const std::vector<glm::vec3>& points);
 
+// Where a breaker's tip and handle are.
 struct BreakerFit {
     bool ok = false;
     glm::vec3 tip{0.0f};                 // the chisel's point, at the bottom

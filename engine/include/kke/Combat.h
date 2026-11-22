@@ -57,6 +57,7 @@ enum class AttackWindowKind : uint8_t {
     Invulnerable, // no attack lands
     Cancel,       // attack() may start the next attack (a combo) even before recovery ends
 };
+// A stretch of an attack with a property, such as super armour.
 struct AttackWindow {
     AttackWindowKind kind = AttackWindowKind::SuperArmor;
     float from = 0.0f, to = 0.0f;
@@ -79,6 +80,7 @@ SwingFrom mirrored(SwingFrom from);
 enum class GuardSide : uint8_t { Left, Right, Top };
 const char* toString(GuardSide s);
 
+// One attack: its name, where it swings from, the wind-up, active and recovery times, damage and windows.
 struct AttackDesc {
     std::string name = "attack";
     // Where the swing comes from (directional guards read it).
@@ -131,6 +133,7 @@ struct AttackDesc {
     static AttackDesc kick();      // guard breaker: mostly stamina and poise
 };
 
+// What a fighter can take: health, stamina and how fast it comes back.
 struct CombatStats {
     float maxHealth = 100.0f;
     float maxStamina = 100.0f;
@@ -160,6 +163,7 @@ struct CombatStats {
     static CombatStats grunt();    // a horde goblin: little health, little poise
 };
 
+// What a hit did: hit, blocked, guard broken or parried.
 enum class HitOutcome : uint8_t {
     Hit,        // took the damage, stunned
     Blocked,    // chip damage, stamina spent
@@ -168,10 +172,12 @@ enum class HitOutcome : uint8_t {
     Knockdown,  // poise gone: on the ground (ragdoll it)
     Killed,     // health gone
 };
+// The outcome's name.
 const char* toString(HitOutcome o);
 
 using CombatantId = uint32_t; // 0 = none
 
+// A hit that happened: who, to whom, the outcome, the damage and where.
 struct HitEvent {
     CombatantId attacker = 0, target = 0;
     HitOutcome outcome = HitOutcome::Hit;
@@ -204,7 +210,9 @@ struct HitEvent {
     float strikeScale = 1.0f;
 };
 
+// One fighter: its health, stamina, and which phase of an attack or defence it is in.
 class Combatant {
+// What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead.
 public:
     enum class State : uint8_t { Idle, Windup, Active, Recovery, Stunned, Dodging, Knockdown, Dead };
 
@@ -350,12 +358,19 @@ private:
 class CombatWorld {
 public:
     explicit CombatWorld(float cellSize = 2.0f) : m_cell(cellSize) {}
+    // Adds a fighter on a team; returns its id.
     CombatantId add(int team, const CombatStats& stats = CombatStats{});
+    // Takes a fighter out.
     void remove(CombatantId id);
+    // A fighter by id.
     Combatant& get(CombatantId id);
+    // A fighter by id (read only).
     const Combatant& get(CombatantId id) const;
+    // A fighter by id, or null.
     Combatant* find(CombatantId id);
+    // A fighter by id, or null (read only).
     const Combatant* find(CombatantId id) const;
+    // How many fighters.
     size_t size() const;
     // Every fighter still in the world, in id order.
     template <class F> void forEach(F&& f) const {
@@ -385,6 +400,7 @@ public:
         Capsule from, to;
         int steps = 1;
     };
+    // The attack sweeps checked in the last step.
     const std::vector<Sweep>& sweepsLastStep() const { return m_sweeps; }
 
     // The level, for attacks with AttackDesc::wallRecoil: where a strike
@@ -396,6 +412,7 @@ public:
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f};
     };
     using WorldCheck = std::function<WallTouch(const Capsule& from, const Capsule& to)>;
+    // Sets the function that checks whether a wall is in the way.
     void setWorldCheck(WorldCheck check) { m_worldCheck = std::move(check); }
     // The swings that hit the level last step, in order.
     struct Recoil {
@@ -403,6 +420,7 @@ public:
         std::string attack;
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f};
     };
+    // The recoils in the last step (a blocked weapon bounces).
     const std::vector<Recoil>& recoilsLastStep() const { return m_recoils; }
 
 private:

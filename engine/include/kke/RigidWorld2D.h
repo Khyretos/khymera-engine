@@ -27,7 +27,9 @@ public:
     RigidWorld2D(const RigidWorld2D&) = delete;
     RigidWorld2D& operator=(const RigidWorld2D&) = delete;
 
+    // How a 2D body moves: pushed by physics, fixed in place, or driven by code.
     enum class Kind : uint8_t { Dynamic, Static, Kinematic };
+    // What a 2D body is made of: its kind, position and angle.
     struct BodyDef {
         Kind kind = Kind::Dynamic;
         glm::vec2 position{0.0f};
@@ -40,7 +42,9 @@ public:
         bool bullet = false; // small and fast: never passes through other dynamic bodies
         int id = 0;          // the id to give it (unused and > 0), or 0: the next free one
     };
+    // One shape of a 2D body: box, circle, capsule or polygon, with its size and material.
     struct ShapeDef {
+        // The shapes a 2D body can have.
         enum class Type : uint8_t { Box, Circle, Capsule, Polygon };
         Type type = Type::Box;
         glm::vec2 size{1.0f};           // box: width, height; capsule: width (end to end), height (thickness)
@@ -62,15 +66,25 @@ public:
     size_t count() const;
     std::vector<int> ids() const; // in the order they were made
 
+    // Where the body is.
     glm::vec2 position(int id) const;
+    // The body's angle.
     float angle(int id) const;
+    // How fast and which way it moves.
     glm::vec2 velocity(int id) const;
+    // How fast it turns.
     float spin(int id) const;
+    // Its mass.
     float mass(int id) const;
+    // Its kind: dynamic, static or kinematic.
     Kind kind(int id) const;
+    // True when the body is awake (not resting).
     bool awake(int id) const;
+    // Puts the body somewhere at an angle.
     void setTransform(int id, const glm::vec2& position, float angle);
+    // Sets how fast it moves.
     void setVelocity(int id, const glm::vec2& velocity);
+    // Sets how fast it turns.
     void setSpin(int id, float spin);
     // A kinematic body (a moving platform, a lift) to reach this place and angle by the next step.
     void moveTo(int id, const glm::vec2& position, float angle, float dt);
@@ -116,8 +130,11 @@ public:
     // their velocity), for characters to collide with; call before stepping World2D.
     void obstacles(std::vector<World2D::Obstacle>& out) const;
 
+    // The gravity.
     glm::vec2 gravity() const;
+    // Sets the gravity.
     void setGravity(const glm::vec2& g);
+    // Moves the world forward by dt seconds, in sub-steps.
     void step(float dt, int subSteps = 4);
 
     // Since the last step: bodies that started touching (with how hard, along

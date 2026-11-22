@@ -16,6 +16,7 @@ inline constexpr uint32_t kVertexBuffer = 1, kIndexBuffer = 2, kUniformBuffer = 
 // that changes every frame); Device is GPU memory, filled once when made.
 enum class Memory : uint8_t { Upload, Device };
 
+// What a buffer is: its size, how it is used and where it lives.
 struct BufferDesc {
     uint64_t size = 0;
     uint32_t usage = 0; // BufferUsage bits
@@ -26,7 +27,9 @@ struct BufferDesc {
 class Buffer {
 public:
     virtual ~Buffer() = default;
+    // The reference to the buffer.
     virtual BufferRef ref() const = 0;
+    // The buffer's size in bytes.
     virtual uint64_t size() const = 0;
     // Writes `bytes` bytes at `offset` (Upload memory only).
     virtual void upload(const void* data, uint64_t bytes, uint64_t offset = 0) = 0;
@@ -35,6 +38,7 @@ public:
 // What one binding of a bind group holds (R1d).
 enum class BindingType : uint8_t { UniformBuffer, StorageBuffer, Texture };
 
+// One binding of a layout: its number, type and stages.
 struct BindingLayout {
     uint32_t binding = 0;
     BindingType type = BindingType::Texture;
@@ -72,6 +76,7 @@ enum class TextureFormat : uint8_t { RGBA8Srgb, RGBA8, RGBA16F, BC7Srgb, BC7, AS
 // How it repeats: Repeat both ways (a material), around the horizon only (an equirectangular sky), or not at all (a sprite atlas).
 enum class Wrap : uint8_t { Repeat, RepeatAroundOnly, Clamp };
 
+// What a texture is: its size, mips, format and use.
 struct TextureDesc {
     uint32_t width = 0, height = 0;
     uint32_t levels = 1; // mips, stored one after another, each half as wide and tall
@@ -86,6 +91,7 @@ struct TextureDesc {
 class Texture {
 public:
     virtual ~Texture() = default;
+    // The reference to the texture.
     virtual TextureRef ref() const = 0;
 };
 

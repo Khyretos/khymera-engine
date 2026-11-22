@@ -28,6 +28,7 @@ namespace kke {
 // tolerance, and a packed clip serializes to a compact file (cooked art).
 // Unit-tested in tests/test_anim_compress.cpp.
 
+// How much error compression may make: in position and in rotation.
 struct AnimCompressionOptions {
     float positionTolerance = 0.0005f;        // metres: 0.5 mm
     float rotationToleranceDegrees = 0.05f;
@@ -35,6 +36,7 @@ struct AnimCompressionOptions {
     bool quantize = true;                     // false keeps 32-bit floats (about twice the size)
 };
 
+// How much smaller the clip became.
 struct AnimCompressionStats {
     size_t rawBytes = 0;          // the clip as 4x4 matrices per bone per frame
     size_t packedBytes = 0;       // what it serializes to
@@ -43,19 +45,25 @@ struct AnimCompressionStats {
     float maxPositionError = 0.0f;          // against the original frames, over every frame
     float maxRotationErrorDegrees = 0.0f;
     float maxScaleError = 0.0f;
+    // The size ratio of raw to packed.
     float ratio() const { return packedBytes ? static_cast<float>(rawBytes) / static_cast<float>(packedBytes) : 0.0f; }
     AnimCompressionStats& operator+=(const AnimCompressionStats& o);
 };
 
+// A clip stored in a small form.
 class PackedClip {
 public:
     std::string name;
     float duration = 0.0f;
     float sampleRate = 30.0f;
 
+    // How many bones.
     size_t boneCount() const { return m_bones.size(); }
+    // How many frames.
     size_t frameCount() const { return m_frames; }
+    // True when it has no data.
     bool empty() const { return m_frames == 0; }
+    // True when the values are stored in fewer bits.
     bool quantized() const { return m_quantized; }
 
     // The pose at a whole frame, as the curves give it.
@@ -66,6 +74,7 @@ public:
     // Every frame (to edit a clip again).
     std::vector<Pose> unpack() const;
 
+    // How many keys it holds.
     size_t keyCount() const;
     size_t byteSize() const; // what serialize() writes
     std::vector<uint8_t> serialize() const;

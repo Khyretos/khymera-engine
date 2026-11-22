@@ -53,8 +53,11 @@ public:
     std::vector<std::string> boards() const;
     bool dirty() const { return m_dirty; }
 
+    // The boards as JSON text.
     std::string toJson() const;
+    // Reads boards from JSON text; false with the reasons in `errors`.
     bool fromJson(const std::string& text, std::vector<std::string>& errors);
+    // Reads boards from a file; false with the reasons in `errors`.
     bool load(const std::string& path, std::vector<std::string>& errors);
     bool save(const std::string& path, std::string* error = nullptr); // clears dirty
     // The same JSON as one value in a store (collection "server", key
@@ -80,14 +83,17 @@ constexpr uint16_t kEventLeaderboardReply = 0xFE12;  // server -> that client: b
 constexpr size_t kMaxLeaderboardReply = 10; // entries per reply: keeps it in one event (kMaxEventBytes)
 constexpr size_t kMaxLeaderboardError = 60;
 
+// A client sends a score for a board.
 struct LeaderboardSubmit {
     std::string board;
     int32_t score = 0;
 };
+// A client asks for the top entries of a board.
 struct LeaderboardQuery {
     std::string board;
     uint16_t count = 10;
 };
+// The answer to a query: the board and its entries, or an error.
 struct LeaderboardReply {
     std::string board;
     std::vector<Leaderboard::Entry> entries;
@@ -106,13 +112,16 @@ constexpr size_t kMaxRunReason = 120;
 // NetConfig::maxEventsPerSecond (60), and the game needs some of those.
 constexpr double kRunPartsPerSecond = 40.0;
 
+// One part of a recorded run a client uploads for checking.
 struct RunUpload {
     std::string board;
     uint32_t upload = 0; // the client's number for this run; parts of another one start over
     uint16_t part = 0, parts = 1;
     std::vector<uint8_t> bytes;
 };
+// The answer to an uploaded run.
 struct RunResult {
+    // What happened to a run: waiting to be checked, verified, rejected, or refused.
     enum class Status : uint8_t { Queued, Verified, Rejected, Refused };
     std::string board;
     uint32_t upload = 0;
@@ -136,47 +145,72 @@ constexpr uint16_t kEventServiceReply = 0xFE1B;  // leaderboard server -> game s
 constexpr uint16_t kEventServiceWelcome = 0xFE1C; // leaderboard server -> game server: linked, or why not
 constexpr size_t kMaxServiceKey = 64;
 
+// A game server says hello to the leaderboard service with its key.
 struct ServiceHello {
     std::string key;
 };
+// A game server submits a player's score to the service.
 struct ServiceSubmit {
     std::string board, player;
     int32_t score = 0;
     uint64_t time = 0;
 };
+// A game server asks the service for a board.
 struct ServiceQuery {
     uint32_t request = 0; // the game server's number: its reply carries it
     std::string board;
     uint16_t count = 10;
 };
+// The service's answer to a game server.
 struct ServiceReply {
     uint32_t request = 0; // 0: not an answer to a question (after a submit: the board now)
     LeaderboardReply reply;
 };
+// The service's answer to the hello: fine, or why not.
 struct ServiceWelcome {
     bool ok = false;
     std::string error;
 };
+// Turns a ServiceHello into bytes.
 std::vector<uint8_t> encode(const ServiceHello& m);
+// Turns a ServiceSubmit into bytes.
 std::vector<uint8_t> encode(const ServiceSubmit& m);
+// Turns a ServiceQuery into bytes.
 std::vector<uint8_t> encode(const ServiceQuery& m);
+// Turns a ServiceReply into bytes.
 std::vector<uint8_t> encode(const ServiceReply& m);
+// Turns a ServiceWelcome into bytes.
 std::vector<uint8_t> encode(const ServiceWelcome& m);
+// Reads a ServiceHello from bytes; empty when they are not one.
 std::optional<ServiceHello> decodeServiceHello(const std::vector<uint8_t>& payload);
+// Reads a ServiceSubmit from bytes; empty when they are not one.
 std::optional<ServiceSubmit> decodeServiceSubmit(const std::vector<uint8_t>& payload);
+// Reads a ServiceQuery from bytes; empty when they are not one.
 std::optional<ServiceQuery> decodeServiceQuery(const std::vector<uint8_t>& payload);
+// Reads a ServiceReply from bytes; empty when they are not one.
 std::optional<ServiceReply> decodeServiceReply(const std::vector<uint8_t>& payload);
+// Reads a ServiceWelcome from bytes; empty when they are not one.
 std::optional<ServiceWelcome> decodeServiceWelcome(const std::vector<uint8_t>& payload);
 
+// Turns a LeaderboardSubmit into bytes.
 std::vector<uint8_t> encode(const LeaderboardSubmit& m);
+// Turns a LeaderboardQuery into bytes.
 std::vector<uint8_t> encode(const LeaderboardQuery& m);
+// Turns a LeaderboardReply into bytes.
 std::vector<uint8_t> encode(const LeaderboardReply& m);
+// Reads a LeaderboardSubmit from bytes; empty when they are not one.
 std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload);
+// Reads a LeaderboardQuery from bytes; empty when they are not one.
 std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload);
+// Reads a LeaderboardReply from bytes; empty when they are not one.
 std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload);
+// Turns a RunUpload into bytes.
 std::vector<uint8_t> encode(const RunUpload& m);
+// Turns a RunResult into bytes.
 std::vector<uint8_t> encode(const RunResult& m);
+// Reads a RunUpload from bytes; empty when they are not one.
 std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload);
+// Reads a RunResult from bytes; empty when they are not one.
 std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload);
 
 } // namespace kke::server

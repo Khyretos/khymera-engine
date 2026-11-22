@@ -23,6 +23,7 @@ struct BuoyancyBox {
     glm::vec3 velocity{0.0f}, angularVelocity{0.0f};
 };
 
+// The settings: the water's density and level.
 struct BuoyancySettings {
     float waterDensity = 1000.0f;  // kg/m^3
     glm::vec3 gravity{0.0f, -9.81f, 0.0f};
@@ -34,6 +35,7 @@ struct BuoyancySettings {
 // (currents, waves); a flat still pool returns a constant and zero.
 using WaterSurface = std::function<float(float x, float z, glm::vec3& waterVelocity)>;
 
+// A point where the water pushes.
 struct BuoyancyPoint {
     glm::vec3 point{0.0f}; // world
     glm::vec3 force{0.0f}; // N

@@ -20,10 +20,12 @@ namespace rhi {
 struct BindGroup {
     uint64_t handle = 0;
 };
+// A reference to a buffer.
 struct BufferRef {
     uint64_t handle = 0;
 };
 
+// The size of an index: 16 or 32 bits.
 enum class IndexType : uint8_t { U16, U32 };
 
 // Shader stages a push constant or a binding reaches (combine with |).
@@ -35,6 +37,7 @@ class CommandList {
 public:
     virtual ~CommandList() = default;
 
+    // Uses a pipeline for what is drawn next.
     virtual void bindPipeline(const Pipeline& pipeline) = 0;
     // Sets `firstSet` .. firstSet + groups.size() - 1 of `pipeline`'s layout.
     virtual void bindGroups(const Pipeline& pipeline, uint32_t firstSet, std::span<const BindGroup> groups) = 0;

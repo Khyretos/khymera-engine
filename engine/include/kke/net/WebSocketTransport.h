@@ -20,17 +20,21 @@ namespace kke::net {
 // transport below uses them; the tests check them against the RFC.
 namespace ws {
 
+// The SHA-1 hash of bytes.
 std::array<uint8_t, 20> sha1(const void* data, size_t size);
+// Bytes as base64 text.
 std::string base64(const uint8_t* data, size_t size);
 // Sec-WebSocket-Accept for a client's Sec-WebSocket-Key (RFC 6455 4.2.2).
 std::string acceptKey(const std::string& clientKey);
 
+// The kind of WebSocket message.
 enum class Opcode : uint8_t { Continuation = 0x0, Text = 0x1, Binary = 0x2, Close = 0x8, Ping = 0x9, Pong = 0xA };
 
 // Appends one whole (FIN) frame. Clients mask what they send (RFC 6455
 // 5.3), servers never do.
 void encodeFrame(std::vector<uint8_t>& out, Opcode op, const uint8_t* payload, size_t size, bool mask, uint32_t maskKey = 0);
 
+// One WebSocket message: its kind and bytes.
 struct Message {
     Opcode op = Opcode::Binary; // Text, Binary, Close, Ping or Pong (fragments are joined)
     std::vector<uint8_t> payload;
@@ -43,6 +47,7 @@ struct Message {
 class FrameReader {
 public:
     FrameReader(bool expectMasked, size_t maxMessage) : m_expectMasked(expectMasked), m_maxMessage(maxMessage) {}
+    // Feeds bytes in; adds the whole messages to `out`; false (with a reason) when the data is wrong.
     bool feed(const uint8_t* data, size_t size, std::vector<Message>& out, std::string* error = nullptr);
 
 private:

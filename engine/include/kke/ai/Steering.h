@@ -18,6 +18,7 @@ namespace kke::ai {
 // "weighted truncated sum". Pure maths, no world: kke::ai::AiWorld and
 // games call these. Unit-tested in tests/test_ai.cpp.
 
+// What steers: position, velocity and speed limits.
 struct Mover {
     glm::vec3 position{0.0f};
     glm::vec3 velocity{0.0f};
@@ -26,6 +27,7 @@ struct Mover {
     float radius = 0.5f;   // for separation and obstacles
 };
 
+// A vector with its up part removed.
 inline glm::vec3 flat(const glm::vec3& v) { return { v.x, 0.0f, v.z }; }
 // Length of `v` limited to `max` (the zero vector stays zero).
 glm::vec3 truncate(const glm::vec3& v, float max);
@@ -51,6 +53,7 @@ struct WanderParams {
     float radius = 1.0f;
     float jitter = 2.5f;   // radians per second
 };
+// Wandering: a gentle random change of direction.
 glm::vec3 wander(const Mover& m, float& angle, float dt, float random01, const WanderParams& p = {});
 
 // Neighbours for the group behaviours: positions and velocities of the
@@ -67,6 +70,7 @@ glm::vec3 alignment(const Mover& m, std::span<const Neighbour> near);
 // Head for the neighbours' centre.
 glm::vec3 cohesion(const Mover& m, std::span<const Neighbour> near);
 
+// How strongly a flock separates, aligns and sticks together.
 struct FlockWeights {
     float separation = 1.6f;
     float alignment = 0.6f;
@@ -90,6 +94,7 @@ struct Weighted {
     glm::vec3 force{0.0f};
     float weight = 1.0f;
 };
+// Blends weighted forces into one.
 glm::vec3 blend(const Mover& m, std::span<const Weighted> forces);
 
 // Moves `m` by `steering` for `dt` seconds (explicit Euler, speed capped),
@@ -102,7 +107,9 @@ glm::vec3 integrate(Mover& m, const glm::vec3& steering, float dt);
 class SpatialGrid {
 public:
     explicit SpatialGrid(float cellSize = 4.0f) : m_cell(cellSize) {}
+    // Empties the grid.
     void clear() { m_cells.clear(); }
+    // Adds something to the grid.
     void insert(uint32_t id, const glm::vec3& position);
     // Every id within `radius` of `position` (by cell, then exact
     // distance using `positionOf`). Appends to `out`.
@@ -121,6 +128,7 @@ public:
                 }
             }
     }
+    // The size of a cell.
     float cellSize() const { return m_cell; }
 
 private:

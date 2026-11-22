@@ -24,10 +24,14 @@
 
 namespace kke::door {
 
+// How a door is locked: not, with a key, rusty or barred.
 enum class Lock : unsigned char { None, Key, Rusty, Barred };
+// The lock's name.
 const char* toString(Lock lock);
+// Finds a lock from its name; false when unknown.
 bool parseLock(const std::string& name, Lock& out);
 
+// A door: its hinge, size, angle and lock.
 struct Door {
     glm::vec3 hinge{ 0.0f };  // the hinge's foot
     float yaw = 0.0f;         // degrees: the closed door's push direction (0 = +z, 90 = +x)
@@ -45,6 +49,7 @@ struct Door {
     float said = 1e9f;        // seconds since its bubble last showed
 };
 
+// What the player does to the door: hold, push or pull.
 struct Input {
     bool hold = false;            // interact held
     float stick = 0.0f;           // -1 back (pull) .. +1 forward (push), the move stick along the facing
@@ -54,6 +59,7 @@ struct Input {
     bool fromOtherSide = false;   // a guard on the inside (opens a barred door)
 };
 
+// What the player's body should do: reach for the handle and where.
 struct Feedback {
     bool reach = false;           // in reach and held: the hand goes out to `hand`
     glm::vec3 hand{ 0.0f };       // the handle on the player's side
@@ -66,6 +72,7 @@ struct Feedback {
     bool passable = false;        // open enough to walk through
 };
 
+// How a door moves: reach, swing speed and more.
 struct Settings {
     float reach = 1.3f;           // metres from the handle the hand gets there
     float swing = 110.0f;         // degrees a second at full stick

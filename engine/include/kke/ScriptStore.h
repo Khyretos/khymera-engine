@@ -34,6 +34,7 @@
 
 namespace kke {
 
+// Keeps what scripts want to outlive a session: scores, settings and so on.
 class ScriptStore {
 public:
     static constexpr size_t kMaxValueBytes = size_t{1024} * 1024; // per saved value, encoded
@@ -50,7 +51,9 @@ public:
     // Adds store.* and saves.* to `vm`. The ScriptStore must outlive the vm's use of it.
     void bind(ScriptVM& vm);
 
+    // The name of the collection.
     const std::string& collection() const { return m_collection; }
+    // Where it is kept.
     const std::string& url() const { return m_url; }
     // Null until first used, or when it couldn't be opened (error() says why).
     storage::Store* store();

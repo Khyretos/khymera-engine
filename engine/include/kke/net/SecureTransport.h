@@ -54,8 +54,10 @@ struct ServerIdentity {
     // Short form to compare by eye: "3f9a-c2e1-77b0-19d4".
     std::string fingerprint() const;
 };
+// A short text that identifies a public key.
 std::string fingerprint(const std::array<uint8_t, 32>& publicKey);
 
+// A transport that encrypts everything sent through another one.
 class SecureTransport : public ITransport {
 public:
     // `inner` must outlive this.

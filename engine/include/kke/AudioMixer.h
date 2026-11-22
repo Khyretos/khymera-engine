@@ -21,6 +21,7 @@ struct SoundBuffer {
     std::vector<float> samples;
     int sampleRate = 48000;
     std::string name; // where it came from ("sounds/door.wav"), for the editor and logs; "" for made ones
+    // How long the sound is, in seconds.
     float seconds() const { return sampleRate > 0 ? float(samples.size()) / float(sampleRate) : 0.0f; }
 };
 using SoundHandle = std::shared_ptr<const SoundBuffer>;
@@ -35,6 +36,7 @@ public:
         m_sound = std::move(sound);
         m_ready.store(true, std::memory_order_release);
     }
+    // True when the sound has finished loading.
     bool ready() const { return m_ready.load(std::memory_order_acquire); }
     // The sound, once ready() (null before, and when it would not load).
     SoundHandle sound() const { return ready() ? m_sound : nullptr; }
@@ -53,6 +55,7 @@ using LoadingHandle = std::shared_ptr<LoadingSound>;
 class AudioStream {
 public:
     explicit AudioStream(size_t capacity = 48000) : m_capacity(capacity) {}
+    // Adds samples to the stream.
     void push(const float* samples, size_t count);
     size_t read(float* out, size_t count); // fills all `count`; returns how many were real samples
     size_t buffered() const;
@@ -84,6 +87,7 @@ const char* soundCategoryName(SoundCategory c);
 enum class SpatialMode : uint8_t { Stereo, Binaural, Hrtf };
 const char* spatialModeName(SpatialMode m);
 
+// What to play: a sound, where, how loud, how fast and whether it loops.
 struct VoiceDesc {
     SoundHandle sound;
     glm::vec3 position{0.0f};
@@ -165,7 +169,9 @@ struct ActiveSound {
 class Spatializer {
 public:
     virtual ~Spatializer() = default;
+    // The spatializer's name.
     virtual const char* name() const = 0;
+    // Spatializes one voice: takes mono samples and a direction and writes stereo.
     virtual void process(uint32_t voice, const float* mono, int frames, const glm::vec3& direction, float gainFrom, float gainTo,
                          float* out) = 0;
     // The voice has ended: its state may be reused.
@@ -201,7 +207,9 @@ public:
     explicit AudioMixer(int sampleRate = 48000, int maxVoices = 32);
     ~AudioMixer();
 
+    // The sample rate, in Hz.
     int sampleRate() const { return m_sampleRate; }
+    // How many sounds can play at once.
     int maxVoices() const { return m_maxVoices; }
 
     // 0 when the sound was dropped (budget, silent, out of range).
@@ -223,6 +231,7 @@ public:
         std::vector<uint32_t> fadeOut;
         float fadeOutSeconds = 0.05f;
     };
+    // Starts several sounds at once, timed together; returns their voices.
     std::vector<uint32_t> playScheduled(const std::vector<VoiceDesc>& descs, const VoiceSchedule& when);
     // Where a voice is in its own sound, in seconds (a looping voice: within
     // the loop); 0 for a streamed or unknown voice.
@@ -257,13 +266,16 @@ public:
     float echoLevel = 1.0f;
     // Distant sounds lose their highs in air (~22 kHz up close, ~5 kHz at 50 m).
     bool airAbsorption = true;
+    // How much the air muffles a sound at a distance: the low-pass cutoff.
     static float airCutoff(float distance) { return 22000.0f / (1.0f + std::max(0.0f, distance) / 15.0f); }
     void setSpatialMode(SpatialMode m);   // Hrtf without a spatializer set plays Binaural
     SpatialMode spatialMode() const;
     void setSpatializer(std::shared_ptr<Spatializer> s);
     bool hasSpatializer() const;
 
+    // Sets where the listener is.
     void setListener(const Listener& l);
+    // Where the listener is.
     Listener listener() const;
 
     float masterGain = 1.0f;
@@ -299,9 +311,13 @@ public:
     // chat's echo canceller (kke::voice::VoiceCleaner).
     void setOutputTap(AudioStreamHandle tap);
 
+    // The sounds playing now.
     std::vector<ActiveSound> activeSounds() const;
+    // How many voices are in use.
     size_t voiceCount() const;
+    // How many sounds were dropped for lack of voices.
     uint64_t droppedCount() const { return m_dropped; }
+    // How many voices were taken from quieter sounds.
     uint64_t stolenCount() const { return m_stolen; }
 
     // The spatial part on its own (used by mix, the visualizer and tests):

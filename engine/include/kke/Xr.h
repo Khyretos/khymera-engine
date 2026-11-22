@@ -72,7 +72,9 @@ struct PanelFollow {
     float yaw = 0.0f;       // the panel's heading (0 = -Z)
     glm::vec3 head{0.0f};   // the head position it is placed from
 };
+// Moves a panel to follow the head with some lag.
 void followHead(PanelFollow& follow, const Pose& head, float lag = 0.6f, float rate = 0.15f);
+// Where the panel is, a distance in front of the head.
 Pose panelPose(const PanelFollow& follow, float distance);
 
 // Hand tracking (XR_EXT_hand_tracking): the 26 joints of a hand, in
@@ -87,11 +89,13 @@ enum class HandJoint : uint8_t {
 };
 constexpr int kHandJoints = 26;
 
+// A hand tracked joint by joint: whether it is seen, and each joint's pose and size.
 struct TrackedHand {
     bool tracked = false;                 // the runtime sees this hand now
     std::array<Pose, kHandJoints> joints; // in tracking space
     std::array<float, kHandJoints> radius{}; // metres
     float pinch = 0.0f;                   // thumb and index together: 0 apart .. 1 touching (pinchStrength)
+    // A joint's pose.
     const Pose& joint(HandJoint j) const { return joints[static_cast<size_t>(j)]; }
 };
 
@@ -101,7 +105,9 @@ float pinchStrength(const TrackedHand& hand);
 
 } // namespace xr
 
+// A VR session: eyes, hands, controllers and the headset's runtime.
 class XrSession {
+// One hand's controller: its pose, aim and buttons.
 public:
     // One per hand: 0 = left, 1 = right.
     struct Hand {
@@ -114,6 +120,7 @@ public:
         bool primary = false;  // A / X, or the trackpad click
         bool menu = false;
     };
+    // One eye: where it is and how wide it sees.
     struct Eye {
         xr::Pose pose; // in tracking space
         xr::Fov fov;
@@ -159,7 +166,9 @@ public:
     // the panel over them when it was).
     void endFrame();
 
+    // Both eyes.
     const std::array<Eye, 2>& eyes() const;
+    // A hand (0 left, 1 right).
     const Hand& hand(int i) const;
     // Bare hands, when the runtime and headset track them (Quest, Index
     // with its knuckles, Ultraleap, Monado). False when they don't: then
@@ -177,8 +186,11 @@ public:
     // Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
     void vibrate(int hand, float amplitude, float seconds);
 
+    // The name of the VR runtime.
     std::string runtimeName() const;
+    // The name of the headset system.
     std::string systemName() const;
+    // The size of an eye's image.
     VkExtent2D eyeExtent() const;
     // OpenXR's session state (XrSessionState: 1 idle .. 5 focused, 6 stopping).
     int state() const;

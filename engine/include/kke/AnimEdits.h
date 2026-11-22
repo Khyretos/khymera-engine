@@ -52,11 +52,13 @@ struct BoneFix {
     float weight(float frame) const;
 };
 
+// The edits to one clip: the trim and the fixes.
 struct ClipEdit {
     float trimStart = 0.0f; // frames: the clip plays from here...
     float trimEnd = -1.0f;  // ...to here (< 0: to its end)
     std::vector<ClipMark> marks;
     std::vector<BoneFix> fixes;
+    // True when the clip is trimmed.
     bool trimmed() const { return trimStart > 0.0f || trimEnd >= 0.0f; }
     // Something the game sees: a trim or a fix that is on (marks are only notes).
     bool changesPose() const;
@@ -71,6 +73,7 @@ struct JointLimit {
     bool operator==(const JointLimit&) const = default;
 };
 
+// All edits of a project: per clip, limits and more.
 struct AnimEdits {
     std::map<std::string, ClipEdit> clips;    // by clip name ("Armature|Walk_Loop")
     std::map<std::string, JointLimit> limits; // by bone name; a bone not here has defaultJointLimit()
@@ -83,6 +86,7 @@ struct AnimEdits {
     std::string toJson() const;
     bool fromJson(const std::string& text, std::string* error = nullptr);
 
+    // The edit of a clip by name, or null.
     const ClipEdit* clip(const std::string& name) const;
     // The bone's limit: its own, else defaultJointLimit(name).
     JointLimit limit(const std::string& bone) const;
@@ -105,6 +109,7 @@ glm::vec3 boneAxis(const ModelData& rig, int bone);
 struct JointAngles {
     float swing = 0.0f, twist = 0.0f;
 };
+// The angles of a joint from the rest turn to the turn now, around an axis.
 JointAngles jointAngles(const glm::quat& rest, const glm::quat& now, const glm::vec3& axis);
 // `now` brought back inside `limit` (swing and twist each), the rest kept.
 glm::quat clampJoint(const glm::quat& rest, const glm::quat& now, const glm::vec3& axis, const JointLimit& limit);
@@ -112,6 +117,7 @@ glm::quat clampJoint(const glm::quat& rest, const glm::quat& now, const glm::vec
 // What AnimationSet lays over one clip: the edit with bone indices and seconds.
 struct ClipLayer {
     float trimStart = 0.0f, trimEnd = 0.0f; // seconds on the clip as authored; trimEnd <= trimStart: untrimmed
+    // One fix: a bone, its time range and the turn to add.
     struct Fix {
         int bone = -1;
         float from = 0.0f, to = 0.0f, easeIn = 0.0f, easeOut = 0.0f; // seconds
@@ -119,6 +125,7 @@ struct ClipLayer {
         glm::vec3 move{ 0.0f };
     };
     std::vector<Fix> fixes;
+    // True when the layer is trimmed.
     bool trimmed() const { return trimEnd > trimStart; }
     // The fixes onto a pose sampled at `time` seconds into the clip as authored.
     void apply(float time, Pose& pose) const;
@@ -133,6 +140,7 @@ struct LimitLayer {
         JointLimit limit;
     };
     std::vector<Held> held;
+    // Applies the limits to a pose.
     void apply(Pose& pose) const;
 };
 
@@ -158,6 +166,7 @@ struct ClipFinding {
     bool twist = false;  // Limit: the twist, not the swing
     bool held = false;   // Limit: the limit is enforced, so the game holds it there
 };
+// What counts as a problem: how big a jump or spin is.
 struct CheckOptions {
     // A jump: a bone turning at least this many degrees in one frame (at 30
     // frames a second; scaled for other rates)...

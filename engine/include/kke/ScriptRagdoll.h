@@ -44,6 +44,7 @@ struct RagdollJointTuning {
     float bendMax = -1.0f;   // hinge: degrees it may bend
     float swing = -1.0f, side = -1.0f, twist = -1.0f; // ball: half angles
 };
+// How a ragdoll is tuned: its settings and the joint strengths.
 struct RagdollTuning {
     PoweredRagdollSettings settings;
     // By joint name; "knee" applies to knee_l and knee_r unless they have their own.
@@ -59,6 +60,7 @@ void applyRagdollTuning(RagdollDesc& desc, const RagdollTuning& t);
 // What a desc has now, as tuning (every joint, for the editor's table).
 RagdollTuning ragdollTuningOf(const RagdollDesc& desc, const PoweredRagdollSettings& settings);
 
+// Powered ragdolls for Lua (ragdoll.*).
 class ScriptRagdoll {
 public:
     ScriptRagdoll();
@@ -66,6 +68,7 @@ public:
     ScriptRagdoll(const ScriptRagdoll&) = delete;
     ScriptRagdoll& operator=(const ScriptRagdoll&) = delete;
 
+    // Adds the ragdoll.* functions to a script.
     void bind(ScriptVM& vm, std::function<ModelModule*()> models, std::function<IRagdollPhysics*()> physics);
     // Folders tuning files are read from, first match wins.
     void setFolders(std::vector<std::filesystem::path> folders);

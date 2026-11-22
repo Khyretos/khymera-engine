@@ -35,6 +35,7 @@ public:
         float coilTurns = 0.0f, coilPhase = 0.0f, coilScale = 1.0f;
         glm::vec2 rope{0.0f};
     };
+    // Builds the drawn hairs around the guides.
     void build(const HairDesc& desc);
     // guides: RigidWorld::hairPositions. head: the head's world matrix now.
     // pixel: the size of a pixel one metre from the camera (2 tan(fov/2) / height).

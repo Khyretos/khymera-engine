@@ -41,6 +41,7 @@ public:
     void renderUi() override;
     void onSettingsChanged(const EngineSettings& settings) override;
 
+    // Turns the automatic orbit on or off, at a speed in degrees per second.
     void setAutoOrbit(bool enabled, float degreesPerSecond = 20.0f) { m_autoOrbit = enabled; m_autoOrbitSpeedDegPerSec = degreesPerSecond; }
 
     // Viewer (default): left-drag orbit, right-drag pan, scroll zoom.

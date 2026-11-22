@@ -52,7 +52,9 @@ struct TerrainStreamConfig {
     size_t rebuildsPerUpdate = 8; // chunk re-cuts started per update
 };
 
+// Terrain that loads and unloads tiles around the focus points, building a mesh for each.
 class TerrainStream {
+// The mesh of one terrain tile at one level of detail, with its world bounds.
 public:
     struct ChunkMesh {
         int step = 0;
@@ -78,12 +80,16 @@ public:
     TerrainStream(const TerrainStream&) = delete;
     TerrainStream& operator=(const TerrainStream&) = delete;
 
+    // The settings.
     const TerrainStreamConfig& config() const { return m_config; }
+    // The name of the tile at x, z.
     static std::string tileName(int x, int z);
     // A tile's file for this config ("" when files is empty).
     std::filesystem::path tileFile(int x, int z) const;
 
+    // Sets (or adds) a focus point such as the player; tiles near it load.
     bool setFocus(const std::string& id, const glm::vec3& position) { return m_streamer.setFocus(id, position); }
+    // Removes a focus point.
     bool removeFocus(const std::string& id) { return m_streamer.removeFocus(id); }
     // Streams tiles around the foci and re-cuts chunks for `camera`'s distance.
     void update(float dt, const glm::vec3& camera);
@@ -95,12 +101,19 @@ public:
     bool normalAt(float x, float z, glm::vec3& normal) const;
     const Terrain* tileAt(float x, float z) const;
 
+    // How many tiles are loaded.
     size_t tilesLoaded() const { return m_tiles.size(); }
+    // How many tiles are loading.
     size_t tilesLoading() const { return m_loads.size(); }
+    // How many mesh rebuilds are running.
     size_t rebuildsInFlight() const { return m_rebuilds.size(); }
+    // The names of the loaded tiles.
     std::vector<std::string> loaded() const;
+    // How much of the needed terrain is loaded, 0 to 1.
     float progress() const { return m_streamer.progress(); }
+    // True when the terrain near the focus points is loaded.
     bool ready() const { return m_streamer.ready(); }
+    // Counts of loads, unloads and failures.
     const StreamStats& stats() const { return m_streamer.stats(); }
     uint64_t chunksCut() const { return m_chunksCut.load(); } // meshes made on workers so far
     std::vector<StreamEvent> takeEvents() { return m_streamer.takeEvents(); }

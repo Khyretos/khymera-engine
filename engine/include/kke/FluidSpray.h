@@ -46,6 +46,7 @@ public:
     FluidSprayRenderer(const FluidSprayRenderer&) = delete;
     FluidSprayRenderer& operator=(const FluidSprayRenderer&) = delete;
 
+    // One drop of spray: where it is, how fast it moves and its size.
     struct Drop {
         glm::vec3 center;
         glm::vec3 velocity;  // m/s: the streak points back along it
@@ -61,7 +62,9 @@ public:
         float mist = 0.35f;        // 0 = clear drops (glints and the sky) .. 1 = white mist
         glm::vec3 tint{ 0.82f, 0.9f, 0.95f }; // sRGB: the mist's colour
     };
+    // The settings, to change.
     Settings& settings() { return m_settings; }
+    // The settings.
     const Settings& settings() const { return m_settings; }
 
     // From Module::renderTranslucent(), after the water's surface (once per view in split screen).

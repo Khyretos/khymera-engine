@@ -60,6 +60,7 @@ namespace kke::net {
 //             rewinds (kke/net/InputReplay.h). Nothing a client says
 //             about where it is counts.
 
+// How a game session is set up: the game's id, send rates, player limit, packet size and how far behind the newest data to show.
 struct NetConfig {
     std::string gameId = "kke";     // clients of another game are turned away
     uint16_t snapshotHz = 30;       // server -> each client
@@ -127,9 +128,13 @@ public:
         m_samples.push_back({ time, value });
         trim();
     }
+    // True when no data has arrived.
     bool empty() const { return m_samples.empty(); }
+    // The newest item.
     const T& newest() const { return m_samples.back().second; }
+    // The time of the newest item.
     double newestTime() const { return m_samples.back().first; }
+    // Forgets everything.
     void clear() { m_samples.clear(); }
     // a, b and t with a + (b - a) * t = the value at `time`; t > 1 past the
     // newest (extrapolate), a == b before the oldest.
@@ -164,7 +169,9 @@ private:
     std::deque<std::pair<double, T>> m_samples;
 };
 
+// Where a player is at a time, between the two states around it (or ahead of the newest, up to a limit).
 NetPlayerState interpolate(const Timeline<NetPlayerState>& line, double time, double maxExtrapolation);
+// Where a body is at a time, between the two states around it (or ahead of the newest, up to a limit).
 NetBodyState interpolate(const Timeline<NetBodyState>& line, double time, double maxExtrapolation);
 
 // Reserved event kinds (games use 0 .. 0xFEFF).
@@ -187,6 +194,7 @@ struct VoiceRules {
 
 // ------------------------------------------------------------------ server
 
+// The authoritative side: takes players' inputs, runs the game and sends each client what it needs.
 class NetServer {
 public:
     NetServer(ITransport& transport, const NetConfig& config = {});
@@ -197,6 +205,7 @@ public:
     void stop();
     bool running() const { return m_running; }
 
+    // Sets the host's own player state.
     void setLocalState(const NetPlayerState& state) { m_local = state; m_hasLocal = true; }
     // More players at the host's own screen (split screen), slots 1 ..
     // kMaxLocalPlayers - 1. Returns the player id (0: no room left).
@@ -234,6 +243,7 @@ public:
     size_t voiceRelayed() const { return m_voiceRelayed; }
     size_t spawnCount() const { return m_spawns.size(); }
 
+    // Call every frame with the time.
     void update(double now);
 
     // The other players (clients and their guests), interpolated for `now`.
@@ -308,6 +318,7 @@ public:
     std::function<void(uint8_t id)> onProfile;                 // a client's player has a new name or look (players() has it)
     std::function<void(const VoiceMsg&)> onVoice;              // a client's voice the host should hear
     VoiceRules voice;
+    // Called when a player joins (true) or leaves (false).
     std::function<void(uint8_t id, bool joined)> onPlayer;
     // Asked at every join after version, game and password: "" lets the
     // player in, anything else is the reason they're turned away (a ban,
@@ -399,23 +410,30 @@ private:
 
 // ------------------------------------------------------------------ client
 
+// A player's side: connects to a server, sends its own state, and shows what the server sends.
 class NetClient {
+// Where the connection is: idle, connecting, connected, rejected or disconnected.
 public:
     enum class Status : uint8_t { Idle, Connecting, Connected, Rejected, Disconnected };
 
     NetClient(ITransport& transport, const NetConfig& config = {});
     ~NetClient();
 
+    // Connects to a server; false (with a reason) when it can't start.
     bool connect(const std::string& address, uint16_t port, const std::string& name, const std::string& character,
                  std::string* error = nullptr);
+    // Leaves the server.
     void disconnect();
+    // Where the connection is.
     Status status() const { return m_status; }
+    // The connection's state in words, and why it failed.
     const std::string& statusText() const { return m_statusText; }
     // Rejected after we were in: the host ended the game or kicked us, and
     // said so (statusText has why). Not a lost connection.
     bool endedByServer() const { return m_endedByServer; }
     uint8_t playerId() const { return m_playerId; }
 
+    // Sets what this client's player is doing, to send.
     void setLocalState(const NetPlayerState& state) { m_local = state; m_hasLocal = true; }
     // More players on this screen, slots 1 .. kMaxLocalPlayers - 1 (split
     // screen online). May be called before connecting: they join right
@@ -442,8 +460,10 @@ public:
     // Our voice: one Opus frame on `channel` (unreliable; the server decides who hears it).
     void sendVoice(VoiceChannel channel, uint16_t seq, const std::vector<uint8_t>& opusFrame);
 
+    // Call every frame with the time.
     void update(double now);
 
+    // The other players as they should look at `now`.
     std::vector<RemotePlayer> players(double now) const;
     // A server body, interpolated for `now`; false if never seen.
     bool body(uint16_t id, double now, NetBodyState& out) const;
@@ -451,6 +471,7 @@ public:
     PeerStats stats() const { return m_transport.stats(m_server); }
     size_t badPackets() const { return m_badPackets; }
 
+    // Called for each game event the server sends.
     std::function<void(const GameEventMsg&)> onEvent;
     std::function<void(const glm::vec3&)> onCorrection;        // the server put us here
     std::function<void(uint8_t slot, const glm::vec3&)> onGuestCorrection; // ... or that guest

@@ -48,6 +48,7 @@ struct FractureSeeds {
     std::vector<uint32_t> clusterOfSeed;
 };
 
+// How to choose where to break: the pattern, the amount and more.
 struct FractureSeedOptions {
     FracturePattern pattern = FracturePattern::Voronoi;
     float chunkSize = 0.3f;     // rough piece diameter, metres
@@ -67,8 +68,10 @@ struct FractureSeedOptions {
 // breaks the same way on every run and every client.
 uint32_t fractureSeed(uint32_t globalSeed, uint32_t objectSeed);
 
+// Chooses the points a mesh breaks around.
 FractureSeeds makeFractureSeeds(const TetMeshData& mesh, const FractureSeedOptions& options);
 
+// The result of a cut: the mesh and which piece each tet belongs to.
 struct VoronoiCut {
     TetMeshData mesh;                  // same tets as the input, border vertices moved
     std::vector<uint32_t> chunkOfTet;  // piece (seed index) per tet
@@ -89,6 +92,7 @@ struct BakedFracture {
     std::vector<uint16_t> flags;
     size_t pieces = 0;
 };
+// Cuts the mesh into pieces ahead of time.
 BakedFracture bakeFracture(const TetMeshData& mesh, const FractureSeedOptions& options);
 
 // Makes a drawn surface (TriangleSoup glued with embedTriangles) break

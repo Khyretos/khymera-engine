@@ -79,6 +79,7 @@ struct LookAtSettings {
 class LookAt {
 public:
     using Settings = LookAtSettings;
+    // One bone that turns toward the target and how much of the turn it takes.
     struct Link {
         int bone = -1;
         float share = 1.0f;         // relative; the shares are normalised
@@ -127,6 +128,7 @@ private:
 // pitch limits from the chest's way; the layer fades in and out. Apply it
 // last (after IK and rate limiting): the eyes are the final word.
 
+// How a gaze behaves: the most it may turn, how fast, how long it holds.
 struct GazeSettings {
     float maxYaw = 75.0f;        // degrees from the chest's forward, left or right
     float maxPitchUp = 40.0f;    // degrees up
@@ -142,6 +144,7 @@ struct GazeSettings {
     int passes = 2;              // a second pass takes up what the limits and the chain's lever left
 };
 
+// The eyes (and the head a little) on what an action is for; run it last.
 class Gaze {
 public:
     using Settings = GazeSettings;
@@ -150,6 +153,7 @@ public:
     // spine_03 (or spine_02), neck_01 and head of a humanoid; the eyes'
     // point ahead of and above the head bone, by the rig's height.
     explicit Gaze(const ModelData& model, const Settings& settings = Settings{});
+    // True when the rig has the bones it needs.
     bool valid() const { return m_head >= 0; }
 
     // `target` in model space, nullptr = nothing to look at (the clip's own look comes back).
@@ -180,13 +184,16 @@ private:
 // N-bone IK (FABRIK), for chains two-bone IK can't do: tails, necks,
 // tentacles, spider and insect legs with three or more segments.
 
+// A chain of bones, root first and end last, for IK.
 struct IkChain {
     std::vector<int> bones; // root first, end effector last
+    // True when the chain has at least two bones.
     bool valid() const { return bones.size() >= 2; }
 };
 // The bones from `root` down to `end` (end must be below root).
 IkChain findIkChain(const ModelData& model, const std::string& root, const std::string& end);
 
+// How hard FABRIK tries: iterations and how close is close enough.
 struct FabrikSettings {
     int iterations = 12;
     float tolerance = 1e-3f; // metres: close enough
@@ -228,6 +235,7 @@ glm::vec3 kneePosition(const glm::vec3& hip, const glm::vec3& foot, float upper,
 // =====================================================================
 // Gaits: which legs are in the air when
 
+// How an animal's legs move together: walk, trot, pace, canter, gallop.
 enum class Gait : uint8_t {
     Walk,   // four-beat, lateral sequence (every quadruped's slow gait)
     Trot,   // diagonal pairs (dogs, horses at a jog)
@@ -240,6 +248,7 @@ enum class Gait : uint8_t {
     Wave,   // one leg at a time, back to front along each side (slow insects, spiders)
     Auto,   // pick from speed (gaitForSpeed)
 };
+// The gait's name.
 const char* gaitName(Gait gait);
 // "walk", "trot", ... (any case); Auto if unknown.
 Gait gaitFromName(const std::string& name);
@@ -267,11 +276,13 @@ Gait gaitForSpeed(float speed, float hipHeight, int legCount);
 // =====================================================================
 // Procedural walking for any number of legs
 
+// One leg: where the hip is, where the foot rests, and its bone lengths.
 struct LegDesc {
     glm::vec3 hip{0.0f};      // body space: +Z forward, +Y up, origin on the ground under the body
     glm::vec3 restFoot{0.0f}; // body space, where the foot stands at rest (usually y = 0)
     float upper = 0.25f;      // segment lengths (the reach is their sum)
     float lower = 0.25f;
+    // The leg's total length.
     float length() const { return upper + lower; }
 };
 
@@ -311,6 +322,7 @@ public:
 
     using Settings = GaitSettings;
 
+    // One foot: where it is, its ground normal, its hip, and whether it is down.
     struct Foot {
         glm::vec3 position{0.0f};         // world
         glm::vec3 normal{0.0f, 1.0f, 0.0f};
@@ -322,8 +334,11 @@ public:
 
     ProceduralGait() = default;
     explicit ProceduralGait(std::vector<LegDesc> legs, const Settings& settings = Settings{});
+    // True when it has legs to move.
     bool valid() const { return !m_legs.empty(); }
+    // How many legs.
     int legCount() const { return static_cast<int>(m_legs.size()); }
+    // One leg's description.
     const LegDesc& leg(int i) const { return m_legs[static_cast<size_t>(i)]; }
 
     // Plants every foot at rest under `body` (world transform: position on
@@ -333,6 +348,7 @@ public:
     // world velocity (m/s), `turnRate` its yaw speed (degrees/s, + = left).
     void update(const glm::mat4& body, const glm::vec3& velocity, float turnRate, const SurfaceQuery& ground, float dt);
 
+    // One foot's current state.
     const Foot& foot(int i) const { return m_feet[static_cast<size_t>(i)]; }
     // The body as drawn: `body` from update() raised or lowered to the
     // ground under the feet, bobbing, pitched, rolled and leaning.
@@ -342,10 +358,15 @@ public:
     // World knee position of leg i (for drawing a creature from primitives).
     glm::vec3 knee(int i) const;
 
+    // The gait it is in now.
     Gait gait() const { return m_pattern.gait; }
+    // Seconds for one full step cycle.
     float cycleSeconds() const { return m_cycle; }
+    // Where in the step cycle it is, 0 to 1.
     float phase() const { return m_phase; }
+    // Its settings, to read or change.
     Settings& settings() { return m_s; }
+    // Its settings (read only).
     const Settings& settings() const { return m_s; }
 
 private:
@@ -417,12 +438,18 @@ public:
 
     LegPlacer() = default;
     LegPlacer(std::vector<TwoBoneChain> legs, int bodyBone, const Settings& settings = Settings{});
+    // True when it has the bones it needs.
     bool valid() const;
 
+    // Puts the clip's feet on the ground under them and bends the legs to reach.
     void apply(const ModelData& model, Pose& pose, const SurfaceQuery& ground, float dt, float weight = 1.0f);
+    // How far the body was moved up or down to fit the ground.
     float bodyOffset() const { return m_bodyOffset; }
+    // The body's pitch from the slope, in degrees.
     float pitchDegrees() const { return m_pitch; }
+    // The body's roll from the slope, in degrees.
     float rollDegrees() const { return m_roll; }
+    // Its settings, to read or change.
     Settings& settings() { return m_s; }
 
 private:
@@ -494,6 +521,7 @@ public:
 
     ActiveRagdoll() = default;
     ActiveRagdoll(const RagdollDesc& desc, const Settings& settings = Settings{});
+    // True when it has bones to drive.
     bool valid() const { return !m_bodyJoint.empty(); }
 
     // Body targets from the animated skeleton (bone world transforms,
@@ -515,6 +543,7 @@ public:
     // What to send the physics this step (empty targets while Animated).
     RagdollDrive drive() const;
 
+    // What the body is doing now: animated, active (driven by physics), fallen or getting up.
     State state() const { return m_state; }
     // The ragdoll exists and the skin should follow it (Active, Fallen, GettingUp).
     bool physical() const { return m_state != State::Animated; }

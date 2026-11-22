@@ -25,7 +25,9 @@ struct BenchmarkReport {
     std::vector<std::pair<std::string, double>> results; // the headline numbers
     std::vector<std::string> notes;
 
+    // The report as JSON.
     std::string toJson() const;
+    // The report as text.
     std::string toText() const;
 
     // Writes <dir>/<name>_<stamp>_<host>.json and .txt (creating <dir>).

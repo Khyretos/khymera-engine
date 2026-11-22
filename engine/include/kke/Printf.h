@@ -17,6 +17,7 @@
 
 namespace kke {
 
+// Formats like printf into a std::string, checked by the compiler.
 KKE_PRINTF(1, 2) std::string formatf(const char* format, ...);
 
 } // namespace kke

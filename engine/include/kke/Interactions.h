@@ -23,6 +23,7 @@ namespace kke {
 
 namespace interact {
 
+// What a shape is for: a place to grab, to sit or to use something.
 enum class ShapeKind : uint8_t {
     Grab, // where a hand holds it, with a hand shape
     Sit,  // where a body sits: a box, or a plane when the height is 0
@@ -30,6 +31,7 @@ enum class ShapeKind : uint8_t {
     Count,
 };
 
+// How a hand holds something: a power grip, a pinch, two hands and so on.
 enum class Hand : uint8_t {
     Power,    // the whole hand round a handle (a torch, a sword, a hammer)
     Pinch,    // thumb and finger tips (a coin, a key, a card, a cup's ear)
@@ -39,13 +41,20 @@ enum class Hand : uint8_t {
     Count,
 };
 
+// Which hand: either, right, left or both.
 enum class Hands : uint8_t { Either, Right, Left, Both, Count };
 
+// The shape kind's name.
 const char* kindName(ShapeKind kind);
+// Finds a shape kind from its name; false when unknown.
 bool kindFromName(const std::string& name, ShapeKind& out);
+// The hand's name.
 const char* handName(Hand hand);
+// Finds a hand from its name; false when unknown.
 bool handFromName(const std::string& name, Hand& out);
+// The name of a choice of hands.
 const char* handsName(Hands hands);
+// Finds a choice of hands from its name; false when unknown.
 bool handsFromName(const std::string& name, Hands& out);
 
 // What a hand shape looks like, for the editor's ghost hand and for the IK:
@@ -58,11 +67,13 @@ struct HandLook {
     bool mirrored = false;  // a second hand on the other side (two hands)
     const char* about = "";
 };
+// How a hand looks for a grip.
 HandLook handLook(Hand hand);
 
 // The tag names offered first in the editor; any other word works too.
 const std::vector<std::string>& suggestedTags();
 
+// A place on a thing where something happens: its name, kind, position and size.
 struct Shape {
     std::string name; // unique in its entry ("grip", "seat", "front")
     ShapeKind kind = ShapeKind::Grab;
@@ -80,10 +91,12 @@ struct Shape {
     // Sit: y is up, the sitter faces +z. Use: the user stands in it facing +z.
 };
 
+// What a thing is for: its tags and its shapes.
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;
 
+    // True when the entry has the tag.
     bool hasTag(const std::string& tag) const;
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
@@ -94,9 +107,12 @@ struct Entry {
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is
 // empty (this copy has no tags, though its asset has) still counts. ownTags: true (and the list) for such an entry.
 inline constexpr const char* kOwnTagsMarker = "=";
+// An entry made from a thing's own tags.
 Entry ownTagsEntry(const std::vector<std::string>& tags);
+// Reads a thing's own tags; false when it has none.
 bool ownTags(const Entry& entry, std::vector<std::string>* out = nullptr);
 
+// Where a shape is in the world, from the thing's matrix.
 inline glm::mat4 shapeWorld(const glm::mat4& instance, const Shape& shape) { return instance * shape.local(); }
 // True when a world point is inside the shape of a thing standing at `instance`
 // (a plane sit area: within 0.3 m above it).

@@ -29,7 +29,9 @@ const char* settingsTabName(SettingsTab tab);
 // From a name, any case ("graphics"); false when there is no such tab.
 bool settingsTabFromName(std::string_view name, SettingsTab& out);
 
+// One setting a player can change: its key, label, and how to read and write it.
 struct SettingInfo {
+    // What kind of control: a toggle, a slider or a choice.
     enum class Kind : uint8_t { Toggle, Slider, Choice };
     std::string key;   // "graphics.bloom": settings.json's section and field
     SettingsTab tab = SettingsTab::Display;
@@ -48,12 +50,16 @@ struct SettingInfo {
 
     // Choice: the words shown and the value each one saves (what Lua reads and writes).
     std::vector<std::string> options, values;
+    // Reads the choice as a number.
     std::function<int(const EngineSettings&)> getIndex;
+    // Sets the choice from a number.
     std::function<void(EngineSettings&, int)> setIndex;
     // A choice whose options come from the machine (the monitors, their resolutions, the
     // languages): the menu fills them; Lua reads and writes the value as text.
     bool dynamic = false;
+    // Reads the setting as text.
     std::function<std::string(const EngineSettings&)> getText;
+    // Sets the setting from text; false when it is wrong.
     std::function<bool(EngineSettings&, const std::string&)> setText;
 
     // Shown only while this says so (subtitle size while subtitles are on); unset: always.
@@ -79,6 +85,7 @@ bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::stri
 // brightness, the weather amounts) are left as the player set them.
 enum class QualityPreset : uint8_t { Low, Medium, High, Ultra };
 inline constexpr int kQualityPresetCount = 4;
+// Sets the settings to a quality preset.
 void applyQualityPreset(EngineSettings& s, QualityPreset preset);
 // The preset the settings match, or -1 ("Custom") once one of its settings was changed by hand.
 int matchingQualityPreset(const EngineSettings& s);

@@ -11,6 +11,7 @@
 
 namespace kke {
 
+// A keyboard key, named like SDL's keys (A, Enter, F1...). Unknown means none.
 enum class Key : int32_t {
     Unknown = 0,
     A = 4,
@@ -262,6 +263,7 @@ enum class Key : int32_t {
     Endcall = 290,
 };
 
+// A gamepad button by its place (South is the bottom face button), so it means the same on every pad.
 enum class PadButton : int32_t {
     Invalid = -1, // no button: an unbound slot
     South = 0,
@@ -292,6 +294,7 @@ enum class PadButton : int32_t {
     Misc6 = 25,
 };
 
+// A gamepad stick or trigger.
 enum class PadAxis : int32_t {
     LeftX = 0,
     LeftY = 1,
@@ -301,6 +304,7 @@ enum class PadAxis : int32_t {
     RightTrigger = 5,
 };
 
+// A mouse button.
 enum class MouseButton : int32_t { Left = 1, Middle = 2, Right = 3, X1 = 4, X2 = 5 };
 
 } // namespace kke

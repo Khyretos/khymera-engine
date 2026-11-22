@@ -45,6 +45,7 @@ struct AnimRow {
     std::string parameter;     // mixers: the player parameter(s) it follows ("speed", "x, y")
 };
 
+// One row of the layers list: its index, weight and whether it adds on.
 struct AnimLayerRow {
     int index = 0;
     float weight = 1.0f;
@@ -70,6 +71,7 @@ struct AxisRange {
     float at(float v) const { return hi > lo ? (v - lo) / (hi - lo) : 0.5f; } // 0..1 across
     float value(float t) const { return lo + t * (hi - lo); }
 };
+// The range of a mixer's axis around a parameter.
 AxisRange mixerAxis(const std::vector<float>& thresholds, float parameter);
 
 // A 2D mixer's plane: a square around every point and the parameter (around 0 when polar).
@@ -78,6 +80,7 @@ struct PlaneRange {
     glm::vec2 at(glm::vec2 v) const;    // 0..1 across, 0..1 up
     glm::vec2 value(glm::vec2 t) const;
 };
+// The range of a mixer's plane around a parameter.
 PlaneRange mixerPlane(const std::vector<glm::vec2>& points, glm::vec2 parameter, bool polar);
 
 // The clips of a set whose names have every word of `query` in them (any case), by name.

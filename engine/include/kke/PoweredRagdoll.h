@@ -54,6 +54,7 @@
 
 namespace kke {
 
+// How the fighter reacts to hits: how much it absorbs, when it flinches, staggers or falls, and how it gets up.
 struct PoweredRagdollSettings {
     // ---- the hit rules (m/s of push at the struck part)
     float absorb = 4.5f;          // what full balance takes without falling
@@ -97,7 +98,9 @@ struct PoweredRagdollSettings {
     float assist = 1.0f;          // the balance assist on pelvis and chest at full balance
 };
 
+// How a hit was taken: none, flinch, stagger, fall or braced.
 enum class HitReaction : uint8_t { None, Flinch, Stagger, Fall, Braced };
+// The reaction's name.
 const char* toString(HitReaction r);
 // Why a body went limp: a hit past what it takes, the combat said so (knocked down, killed), or
 // while reacting it leaned past fallTilt, sank past fallDrop, or ran out of balance.
@@ -112,17 +115,24 @@ HitReaction hitReaction(float speed, float balance, float brace, bool forceFall,
 // pelvis's ground point plus its horizontal velocity x sqrt(height / g).
 glm::vec3 capturePoint(const glm::vec3& pelvisGround, const glm::vec3& velocity, float pelvisHeight);
 
+// A ragdoll that holds its animated pose with motors, and goes limp when hit hard.
 class PoweredRagdoll {
+// What the body is doing: animated, reacting, limp, rising or settling.
 public:
     enum class State : uint8_t { Animated, Reacting, Limp, Rising, Settling };
     using Settings = PoweredRagdollSettings;
 
     PoweredRagdoll() = default;
     explicit PoweredRagdoll(const RagdollDesc& desc, const Settings& settings = Settings{});
+    // True when it is set up.
     bool valid() const { return !m_strength.empty(); }
+    // The ragdoll's description.
     const RagdollDesc& desc() const { return m_desc; }
+    // The ragdoll's description, to change.
     RagdollDesc& desc() { return m_desc; }
+    // The settings, to change.
     Settings& settings() { return m_s; }
+    // The settings.
     const Settings& settings() const { return m_s; }
 
     // What a hit does (the rule above) and the muscles it weakens. `body`: the struck body
@@ -141,7 +151,9 @@ public:
     void update(float dt, const std::vector<glm::mat4>& bodyWorld, const std::vector<glm::mat4>& animTargets);
     RagdollDrive drive() const;
 
+    // What the body is doing.
     State state() const { return m_state; }
+    // True when physics is moving the body (not the animation).
     bool physical() const { return m_state != State::Animated; }
     // Settling: 0..1 from the ragdoll's pose back to the clip.
     float skinBlend() const;

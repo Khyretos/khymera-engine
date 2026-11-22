@@ -148,8 +148,11 @@ public:
         std::string hostName, players; // "2/8"
         bool ours = false;             // this game (the others can't be joined)
     };
+    // Starts looking for games on the local network.
     void searchLan();
+    // True while looking.
     bool searchingLan() const;
+    // The games found.
     std::vector<LanGame> lanGames() const;
     std::string relay;               // "host[:port]": join codes (hosting gets one; joining one asks here unless it names a relay)
     std::string joinCode() const;    // while hosting with a relay: "K7M-Q2P@relay" once it gave one
@@ -169,7 +172,9 @@ public:
     // another player here, in the game you host or join (now, or when you
     // do). Not with input replay (one player per connection there).
     static constexpr int kMaxLocalPlayers = static_cast<int>(net::kMaxLocalPlayers);
+    // Adds a local player in a slot.
     void addLocalPlayer(int slot, const std::string& who, const std::string& character = "");
+    // Removes a local player.
     void removeLocalPlayer(int slot);
     void setLocalPlayer(int slot, const net::NetPlayerState& state); // slot 0: the same as setLocalPlayer(state)
     // The player id that slot has in the game (slot 0: localPlayerId());
@@ -194,6 +199,7 @@ public:
     void setBodyGroup(uint16_t netId, uint16_t group);
     void setSolid(uint8_t playerId, bool solid);
 
+    // Called when a game event arrives.
     std::function<void(const net::GameEventMsg&)> onEvent;
     // More receivers of the same events, for modules other than the game's
     // own (ScriptModule's net.* takes kScriptEventKind). Each sees every event.
@@ -201,7 +207,9 @@ public:
     // The same for players coming and going (onPlayer is the game's own).
     void addPlayerListener(std::function<void(uint8_t id, bool joined)> listener) { m_playerListeners.push_back(std::move(listener)); }
     static constexpr uint16_t kScriptEventKind = script_net::kScriptEvent; // Lua net.send (docs/SCRIPTING.md)
+    // Called when the server moves the player back.
     std::function<void(const glm::vec3&)> onCorrection;
+    // Called when a player joins or leaves.
     std::function<void(uint8_t id, bool joined)> onPlayer;
 
     // --- breakables (docs/NETWORKING.md "Breakables")
@@ -268,6 +276,7 @@ public:
     net::MovementLimits movementLimits;
     bool checkMoves = true;
     net::MoveCheckSettings moveCheckSettings;
+    // How many moves the server refused.
     size_t refusedMoves() const { return m_server ? m_server->refusedMoves() : 0; }
 
     // --- fog of war (host; kke/net/Visibility.h, docs/ANTI_CHEAT.md): a

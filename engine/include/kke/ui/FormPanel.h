@@ -53,7 +53,9 @@ public:
     // Closes the document; before the UiModule shuts RmlUi down.
     void detach();
 
+    // Shows or hides the panel.
     void setVisible(bool visible);
+    // True when the panel is shown.
     bool visible() const { return m_visible; }
 
     // now: seconds (for + and - repeating); mouse: window points and the

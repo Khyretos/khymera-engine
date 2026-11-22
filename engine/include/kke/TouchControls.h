@@ -45,6 +45,7 @@ struct TouchControl {
     bool operator==(const TouchControl&) const = default;
 };
 
+// How to lay the controls out: how the player looks around and more.
 struct TouchLayoutOptions {
     // How the player looks around: a drag anywhere free (third and first
     // person), a right stick (games where a tap on the world matters,
@@ -56,7 +57,9 @@ struct TouchLayoutOptions {
     std::vector<std::string> buttons;
 };
 
+// The on-screen controls: a stick, buttons and a drag to look.
 class TouchControls {
+// Guesses a layout from the actions of a map.
 public:
     // ---- layout
     // A layout guessed from the actions: the left stick when something is
@@ -145,6 +148,7 @@ public:
     nlohmann::json save() const;
     bool load(const nlohmann::json& j, const InputMap& map);
 
+    // The control kind's name.
     static const char* kindName(TouchControl::Kind kind);
 
 private:

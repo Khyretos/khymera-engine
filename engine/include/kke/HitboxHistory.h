@@ -36,11 +36,16 @@ public:
     // Everyone back to before rewind().
     void restore(CombatWorld& world);
 
+    // How many ticks it keeps.
     size_t capacity() const { return m_frames.size(); }
+    // True when the tick is kept.
     bool has(float tick) const;
+    // The newest tick.
     uint32_t newest() const { return m_newest; }
+    // The oldest tick.
     uint32_t oldest() const;
 
+    // One fighter's place at a tick.
     struct Pose {
         CombatantId id = 0;
         glm::vec3 feet{0.0f}, facing{0.0f, 0.0f, -1.0f};

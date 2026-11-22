@@ -35,6 +35,7 @@ public:
     ScriptBreakables(const ScriptBreakables&) = delete;
     ScriptBreakables& operator=(const ScriptBreakables&) = delete;
 
+    // Adds the breakable.* functions to a script.
     void bind(ScriptVM& vm);
     // A box from its description, owned by `source`. 0 when the world is full.
     // standing: it stands on what is under it and carries its own weight
@@ -103,10 +104,14 @@ public:
     // 132c: 130 000 vertices of street were sent every frame). Use this or
     // appendMeshes on one object, not both.
     static constexpr unsigned kHeldBit = 1u, kLooseBit = 2u, kGlassBit = 4u, kRestBit = 8u;
+    // Gives the mesh lists of the pieces; returns how many.
     unsigned meshLists(const std::vector<Vertex>*& held, const std::vector<Vertex>*& loose, const std::vector<Vertex>*& resting,
                        const std::vector<Vertex>*& glass) const;
+    // Removes everything a script made.
     void release(const std::string& source);
+    // Removes everything.
     void clear();
+    // How many breakables there are.
     size_t count() const { return m_items.size(); }
     std::vector<uint32_t> ids() const; // every breakable it draws (crumbs too)
     RigidBreakables& rigid() { return m_rigid; }

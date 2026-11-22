@@ -17,6 +17,7 @@ namespace rhi {
 class CommandList;
 }
 
+// One vertex: position, colour, normal and texture coordinates.
 struct Vertex {
     glm::vec3 position;
     glm::vec3 color;
@@ -32,7 +33,9 @@ struct Vertex {
     // UV value genuinely doesn't matter.
     glm::vec2 uv{0.0f, 0.0f};
 
+    // How the vertex is laid out in memory.
     static rhi::VertexBinding bindingDescription();
+    // What each part of a vertex is.
     static std::array<rhi::VertexAttribute, 4> attributeDescriptions();
 };
 
@@ -50,7 +53,9 @@ public:
     // On any rhi::Device (docs/plans/rhi.md): the GL tier's meshes.
     Mesh(rhi::Device& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory = Memory::DeviceLocal);
 
+    // Binds the mesh for drawing.
     void bind(VkCommandBuffer cmd) const;
+    // Draws the mesh.
     void draw(VkCommandBuffer cmd) const;
     // The same through the RHI (docs/plans/rhi.md).
     void bind(rhi::CommandList& list) const;
@@ -65,6 +70,7 @@ public:
     const rhi::Buffer& indexBuffer() const { return *m_indexBuffer; }
     uint32_t indexCount() const { return m_indexCount; }
 
+    // Makes a cube.
     static Mesh createCube(VulkanDevice& device);
     static Mesh createCube(rhi::Device& device); // the same cube through the RHI device (Vulkan or the GL tier)
 

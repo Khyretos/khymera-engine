@@ -18,6 +18,7 @@ namespace kke {
 // column is the last byte of the range (inclusive). line 0 means "the
 // whole file" (a file that could not be read).
 
+// How bad a problem is: an error, a warning or a hint.
 enum class Severity : uint8_t {
     Error,   // stops the script or the build: a syntax error, a runaway loop
     Warning, // almost surely a bug: an unknown function, a typo'd global
@@ -29,6 +30,7 @@ enum class Severity : uint8_t {
 std::string_view severityName(Severity s);
 std::optional<Severity> severityFromName(std::string_view name);
 
+// A range of text: from a line and column to another.
 struct TextRange {
     int line = 0, col = 0, endLine = 0, endCol = 0;
 };
@@ -47,6 +49,7 @@ struct DiagnosticRelated {
     std::string message;
 };
 
+// One problem found: who found it, where, how bad and what to do.
 struct Diagnostic {
     std::string source;  // who found it: "lua-check", "lua-runtime", "node-graph", "cpp", "log"
     std::string file;    // as given to the checker (a path, "console", a graph's name)
@@ -75,6 +78,7 @@ std::string toText(const Diagnostic& d);
 struct DiagnosticCounts {
     int errors = 0, warnings = 0, infos = 0, hints = 0;
 };
+// Counts the problems of each kind.
 DiagnosticCounts countDiagnostics(const std::vector<Diagnostic>& list);
 
 } // namespace kke

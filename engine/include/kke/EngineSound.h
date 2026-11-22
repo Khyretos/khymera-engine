@@ -51,7 +51,9 @@ public:
     static Params v10();
 
     explicit EngineSound(const Params& p = inline4());
+    // Sets the sound's settings.
     void setParams(const Params& p);
+    // The sound's settings.
     const Params& params() const { return m_p; }
 
     // rpm: the engine's revs; throttle 0..1; slide 0..1: how hard the
@@ -64,8 +66,11 @@ public:
     // A band-pass or low-pass (Robert Bristow-Johnson's cookbook biquad).
     struct Biquad {
         float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+        // Sets a band-pass filter.
         void bandPass(float hz, float q, int sampleRate);
+        // Sets a low-pass filter.
         void lowPass(float hz, float q, int sampleRate);
+        // Filters one sample.
         float run(float x) {
             const float y = b0 * x + z1;
             z1 = b1 * x - a1 * y + z2;

@@ -46,6 +46,7 @@ class RigidBreakables;
 enum class BreakKind : uint8_t { Wood, Stone, Glass, Ceramic, Metal };
 constexpr int kBreakKindCount = 5;
 
+// A kind of breakable: its id, label and how it breaks.
 struct BreakPreset {
     const char* id;      // "wood": kke.scene's "breakable" value
     const char* label;   // "Wood (splinters)"
@@ -55,6 +56,7 @@ struct BreakPreset {
     int cellsPerCluster; // > 0: pieces are clusters of cells (stone)
     bool plastic;        // bends and stays bent
 };
+// The preset of a kind of breakable.
 const BreakPreset& breakPreset(BreakKind kind);
 // "wood", "stone", ... or a preset's label. False for anything else.
 bool breakKindFromId(const std::string& id, BreakKind& out);
@@ -65,6 +67,7 @@ bool breakKindFromId(const std::string& id, BreakKind& out);
 // road, terrain, sky, water, a building's shell): leave those static.
 bool guessBreakKind(const std::string& name, BreakKind& out);
 
+// Makes props from a model pack bendable and breakable.
 class Breakables {
 public:
     explicit Breakables(Application& app);
@@ -72,6 +75,7 @@ public:
     Breakables(const Breakables&) = delete;
     Breakables& operator=(const Breakables&) = delete;
 
+    // How a prop breaks: its kind and pattern.
     struct Options {
         BreakKind kind = BreakKind::Wood;
         bool overridePattern = false;    // use `pattern` instead of the kind's own
@@ -106,8 +110,11 @@ public:
     // PhysicsModule is still there; the destructor leaves physics alone).
     void clear();
 
+    // True when the instance is breakable.
     bool has(ModelModule::InstanceId instance) const;
+    // The instance's breakable handle.
     uint32_t handle(ModelModule::InstanceId instance) const;
+    // How many breakables there are.
     size_t count() const;
 
     // Redraws every breakable that moved from its tets (props asleep and

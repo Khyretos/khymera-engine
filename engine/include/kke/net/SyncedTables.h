@@ -37,6 +37,7 @@ constexpr uint16_t kTableSubscribe = 0x4C06;   // player -> server: watch a tabl
 constexpr uint16_t kTableUnsubscribe = 0x4C07; // player -> server: stop
 constexpr uint16_t kTableRows = 0x4C08;        // server -> player: rows, changes, ready, errors
 
+// One row of a table: its bytes and its named fields.
 struct TableRow {
     std::string bytes;
     std::map<std::string, std::string> fields; // name -> encoded value (what filters compare)
@@ -46,6 +47,7 @@ struct TableRow {
 // Every field must equal its value (an empty filter: every row).
 using TableFilter = std::vector<std::pair<std::string, std::string>>;
 
+// The limits: tables, rows, and how big a key and a row may be.
 struct TableLimits {
     size_t maxTables = 64;
     size_t maxRowsPerTable = 4096;
@@ -57,6 +59,7 @@ struct TableLimits {
     size_t maxEventBytes = 512;         // net::kMaxEventBytes
 };
 
+// The server side of synced tables: it holds the rows and tells each subscriber about changes.
 class TableServer {
 public:
     static constexpr int kLocal = -1; // the server's own machine
@@ -87,6 +90,7 @@ public:
     void endUndo();
     void rollback();
 
+    // The limits.
     const TableLimits& limits() const { return m_limits; }
 
 private:
@@ -110,9 +114,12 @@ private:
     std::map<std::pair<std::string, std::string>, std::optional<TableRow>> m_undo;
 };
 
+// The client side of synced tables: it keeps a copy of the rows it subscribed to.
 class TableClient {
+// A change to a row: insert, update, delete, ready or error.
 public:
     struct Change {
+        // What changed.
         enum class Kind : uint8_t { Insert, Update, Delete, Ready, Error };
         uint32_t watch = 0;
         Kind kind = Kind::Insert;
@@ -165,15 +172,21 @@ private:
 
 // Wire format, for tests and tools.
 namespace tables_wire {
+// The kinds of table message on the wire.
 enum Op : uint8_t { Insert = 0, Update = 1, Delete = 2, Ready = 3, Error = 4 };
+// Builds a subscribe message.
 std::vector<uint8_t> subscribe(uint32_t sub, const std::string& table, const TableFilter& filter);
+// Builds an unsubscribe message.
 std::vector<uint8_t> unsubscribe(uint32_t sub);
+// A subscribe message, decoded.
 struct Subscribe {
     uint32_t sub = 0;
     std::string table;
     TableFilter filter;
 };
+// Reads a Subscribe from bytes; empty when they are not one.
 std::optional<Subscribe> decodeSubscribe(const std::vector<uint8_t>& bytes, const TableLimits& limits);
+// Reads a uint32_t from bytes; empty when they are not one.
 std::optional<uint32_t> decodeUnsubscribe(const std::vector<uint8_t>& bytes);
 std::vector<uint8_t> error(uint32_t sub, const std::string& why); // a kTableRows payload refusing a watch
 struct RowOp {

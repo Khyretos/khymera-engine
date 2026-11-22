@@ -39,6 +39,7 @@ const char* toString(BodyZone z);
 // Which zones an attack can land on (AttackDesc::zones): a low sweep only
 // the legs, a grab only the body. Bits of zoneBit(zone).
 using ZoneMask = uint8_t;
+// The bit of a body zone, for sets of zones.
 constexpr ZoneMask zoneBit(BodyZone z) { return static_cast<ZoneMask>(1u << static_cast<unsigned>(z)); }
 constexpr ZoneMask kAllZones = 0x3f;
 
@@ -69,6 +70,7 @@ struct BoneCapsule {
     bool off = false;
 };
 
+// A set of hit capsules on the bones.
 struct HitboxSet {
     std::vector<BoneCapsule> capsules;
     int find(const std::string& name) const; // -1 if none
@@ -147,6 +149,7 @@ struct SweepHit {
     float when = 0.0f;
     glm::vec3 point{0.0f};
 };
+// Sweeps a capsule from one place to another against a target.
 SweepHit sweepCapsule(const Capsule& from, const Capsule& to, const Capsule& target, int maxSteps = 16);
 // How many tests sweepCapsule makes for this motion against a target of
 // `targetRadius` (1 = the strike didn't move far enough to need more).
@@ -174,6 +177,7 @@ struct StrikeTiming {
     float reach = 0.0f;                        // how far the bone travels along forward (model units)
     int bone = -1;                             // the bone that reached furthest
 };
+// When in a swing the strike happens.
 StrikeTiming strikeTiming(const AnimationSet& anims, int clip, const ModelData& model, const std::vector<int>& bones, const glm::vec3& forward,
                           float share = 0.8f);
 

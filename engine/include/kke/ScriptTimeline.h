@@ -21,6 +21,7 @@ class ScriptVM;
 class ScriptTimeline {
 public:
     explicit ScriptTimeline(std::string folder = {}) : m_folder(std::move(folder)) {}
+    // Adds the timeline.* functions to a script.
     void bind(ScriptVM& vm);
     // Advances every playing timeline by dt and delivers what happened.
     void update(float dt, ScriptVM& vm);
@@ -28,7 +29,9 @@ public:
     void release(const std::string& source);
     void setFolder(std::string f) { m_folder = std::move(f); }
 
+    // How many timelines there are.
     size_t count() const { return m_timelines.size(); }
+    // A timeline by id, or null.
     Timeline* timeline(int id);
     static constexpr size_t kMaxTimelines = 256, kMaxPending = 100000;
 

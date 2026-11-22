@@ -26,6 +26,7 @@ struct HumanScalp {
     float radius = 0.0f;
     glm::vec3 up{0.0f, 1.0f, 0.0f}, front{0.0f, 0.0f, 1.0f};
 };
+// Finds where the hair starts on the head.
 HumanScalp findScalp(const HumanPack& pack, const std::vector<glm::vec3>& shaped);
 
 // A hairstyle (hairstyleOnHead() names, or any hairStyleNames() type) on

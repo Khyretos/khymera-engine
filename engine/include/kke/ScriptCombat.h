@@ -41,6 +41,7 @@ struct WeaponGrip {
     float toTip = 0.0f, toEnd = 0.0f;       // m from the handle to the tip and to the pommel
     bool palm = false;                      // false: the body has no measured palm, the bone holds it
 };
+// Where a weapon sits in the hand of a body.
 WeaponGrip weaponGrip(const ModelData& body, int handBone, bool left, const ModelData& item, float gripAt = 0.12f,
                       float handleRadius = 0.02f);
 // The same from a grip someone placed (a grab point from the editor's Interactions, task 158-6 /
@@ -80,6 +81,7 @@ constexpr float kRoundFlatness = 1.6f;
 // How deep a blade may sink into a body it hits before it is held out (m): a cut goes in a little.
 constexpr float kBladeSink = 0.03f;
 
+// Melee combat for Lua scripts (combat.*).
 class ScriptCombat {
 public:
     ScriptCombat();
@@ -93,13 +95,16 @@ public:
     // interactions.json (kke/Interactions.h), item space, with its handle radius; false: none. The
     // script module sets it; combat.wield then holds the item there unless the script places it.
     using GrabLookup = std::function<bool(uint32_t item, glm::mat4& frame, float& handleRadius)>;
+    // Sets how to find where a fighter can be grabbed.
     void setGrabLookup(GrabLookup lookup) { m_grab = std::move(lookup); }
     // Folders weapons are read from, first match wins (the game's combat/, then assets/combat).
     void setFolders(std::vector<std::filesystem::path> folders);
     // `source` was unloaded: its fighters go.
     void release(const std::string& source);
 
+    // The combat world.
     CombatWorld& world() { return m_world; }
+    // How many fighters there are.
     size_t fighters() const { return m_fighters.size(); }
     // A weapon by name (loaded once), null with the reason in `error`.
     const Weapon* weapon(const std::string& name, std::string* error = nullptr);

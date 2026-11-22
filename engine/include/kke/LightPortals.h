@@ -29,6 +29,7 @@ struct LightPortal {
     int id = 0; // who placed it (Lua portal.add)
 };
 
+// Windows and doorways that let light in, up to a limit.
 struct LightPortals {
     static constexpr int kMax = 8;
     std::vector<LightPortal> portals;

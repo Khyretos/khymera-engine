@@ -22,6 +22,7 @@ struct BloomSettings {
     uint32_t levels = 6;    // halvings, from half resolution down
 };
 
+// An image for bloom: its size and light.
 struct BloomImage {
     int width = 0, height = 0;
     std::vector<glm::vec3> light;

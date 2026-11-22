@@ -44,7 +44,9 @@ public:
     ~VulkanBindGroupLayout() override;
     VulkanBindGroupLayout(const VulkanBindGroupLayout&) = delete;
     VulkanBindGroupLayout& operator=(const VulkanBindGroupLayout&) = delete;
+    // The Vulkan layout.
     VkDescriptorSetLayout vk() const { return m_layout; }
+    // The Vulkan layout of a layout.
     static VkDescriptorSetLayout vk(const BindGroupLayout& layout) { return static_cast<const VulkanBindGroupLayout&>(layout).m_layout; }
     // The binding's type (Texture when the layout has no such binding).
     BindingType type(uint32_t binding) const;
@@ -67,7 +69,9 @@ public:
     ~VulkanShaderModule() override;
     VulkanShaderModule(const VulkanShaderModule&) = delete;
     VulkanShaderModule& operator=(const VulkanShaderModule&) = delete;
+    // The Vulkan shader module.
     VkShaderModule vk() const { return m_module; }
+    // The Vulkan shader module of a module.
     static VkShaderModule vk(const ShaderModule& module) { return static_cast<const VulkanShaderModule&>(module).m_module; }
 
 private:
@@ -82,7 +86,9 @@ public:
     ~VulkanGraphicsPipeline() override;
     VulkanGraphicsPipeline(const VulkanGraphicsPipeline&) = delete;
     VulkanGraphicsPipeline& operator=(const VulkanGraphicsPipeline&) = delete;
+    // The Vulkan pipeline.
     VkPipeline pipeline() const { return m_pipeline; }
+    // The Vulkan pipeline layout.
     VkPipelineLayout layout() const { return m_layout; }
 
 private:
@@ -102,7 +108,9 @@ public:
     VulkanTexture(const VulkanTexture&) = delete;
     VulkanTexture& operator=(const VulkanTexture&) = delete;
     TextureRef ref() const override { return { VulkanCommandList::toHandle(m_view), VulkanCommandList::toHandle(m_sampler) }; }
+    // The Vulkan image view.
     VkImageView view() const { return m_view; }
+    // The Vulkan sampler.
     VkSampler sampler() const { return m_sampler; }
     // Bytes of all of desc's levels.
     static size_t byteSize(const TextureDesc& desc);

@@ -22,7 +22,9 @@
 
 namespace kke {
 
+// Buttons in the world that the player uses by walking up and pressing interact.
 class WorldButtons {
+// One button: its id, owner, place and what it does.
 public:
     struct Button {
         int id = 0;

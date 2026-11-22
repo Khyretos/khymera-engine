@@ -56,6 +56,7 @@ public:
         float gain = 1.0f;
         float pitchJitter = 0.04f;        // each play is up to this much higher or lower (0.04 = 4%)
     };
+    // A sound pack: its licence and whether it may go out in a game.
     struct Pack {
         std::string licence;  // the licence file or a short note
         // "packed" (or "yes"): may go out inside a game, cooked, never as
@@ -65,6 +66,7 @@ public:
         std::string credit;   // the line a release's SOUND_CREDITS.txt carries; empty when none is asked
         std::string note;
     };
+    // A sound picked for an event: its file, gain and pitch.
     struct Pick {
         std::string path;     // absolute; empty when the event has no file
         float gain = 1.0f;
@@ -95,10 +97,15 @@ public:
     // sequence that never repeats the last file of an event with two or more.
     Pick pick(std::string_view event, float intensity = 0.5f, uint32_t seed = 0);
 
+    // True when there are no events.
     bool empty() const { return m_events.empty(); }
+    // The events and their sounds.
     const std::map<std::string, Event, std::less<>>& events() const { return m_events; }
+    // The packs.
     const std::map<std::string, Pack, std::less<>>& packs() const { return m_packs; }
+    // The folder the sounds are in.
     const std::filesystem::path& root() const { return m_root; }
+    // The file the library was read from.
     const std::string& file() const { return m_file; }
     // Paths the mapping named but isForbidden refused.
     const std::vector<std::string>& refused() const { return m_refused; }

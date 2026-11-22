@@ -36,6 +36,7 @@ struct BodyProxy {
     float radius = 0.0f;
 };
 
+// How to fit the capsules: which share of the skin they cover.
 struct BodyProxyOptions {
     // Which share of a bone's skin vertices lie inside its capsule (by
     // their distance from its axis): 1 = all (the widest bulge decides,
