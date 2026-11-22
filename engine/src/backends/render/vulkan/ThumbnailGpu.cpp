@@ -92,7 +92,7 @@ VulkanThumbnailGpu::VulkanThumbnailGpu(Application& app, uint32_t tile, uint32_t
     fb.layers = 1;
     VK_CHECK(vkCreateFramebuffer(m_device.device(), &fb, nullptr, &m_framebuffer));
 
-    m_uiTexture = DebugUi::addTexture(m_atlas.view);
+    m_uiTexture = DebugUi::addTexture(rhi::TextureRef{ rhi::VulkanCommandList::toHandle(m_atlas.view) });
     m_lighting = std::make_unique<LightingBuffer>(m_device);
     m_lighting->update(light, thumbnailCameraPosition(), glm::mat4(1.0f), thumbnailProj() * thumbnailView());
     for (uint32_t f = 0; f < frames; ++f) {

@@ -7,6 +7,7 @@
 #include "VulkanShadowMap.h"
 #include "LightingBuffer.h"
 #include "DebugUi.h"
+#include "backends/imgui/vulkan/DebugUiVulkan.h"
 #include "VulkanGpuDevice.h"
 #include "VulkanCommandList.h"
 #include "VulkanDevice.h"
@@ -548,8 +549,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_defaultTextureGroup = group;
     }
 
-    m_debugUi = std::make_unique<DebugUi>(m_window, m_renderer->device(), m_renderer->overlayRenderPass(),
-                                           m_renderer->swapChainImageCount(), !m_renderer->outputEncodesSrgb());
+    m_debugUi = makeDebugUi(m_window, m_renderer->device(), m_renderer->overlayRenderPass(), m_renderer->swapChainImageCount(),
+                            !m_renderer->outputEncodesSrgb());
     gui::setImageProvider([this](const std::string& path) { return guiImage(path); });
     // Shipping builds start (and stay) with the developer panels hidden.
     m_debugUi->setVisible(dev::kEnabled);
@@ -2631,7 +2632,8 @@ void Application::run() {
                 }
                 const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
                 KKE_ENGINE_SECTION("developer UI");
-                m_debugUi->render(cmd);
+                rhi::VulkanCommandList uiList(cmd);
+                m_debugUi->render(uiList);
             }
 
             benchBeforeEnd = BenchClock::now();
@@ -3536,7 +3538,7 @@ uint64_t Application::guiImage(const std::string& path) {
     } catch (const std::exception& e) {
         log::get("Application")->warn("image {} for a panel: {}", path, e.what());
     }
-    if (image.texture) image.id = DebugUi::addTexture(rhi::VulkanTexture::view(image.texture->gpu()));
+    if (image.texture) image.id = DebugUi::addTexture(image.texture->ref());
     return m_guiImages.emplace(path, std::move(image)).first->second.id; // a failed one is kept as 0: it is not read again every frame
 }
 
