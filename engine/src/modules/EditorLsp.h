@@ -1,0 +1,91 @@
+#pragma once
+
+// The Code tab's language servers (task 52): clangd for C++ and lua-language-server for Lua, spoken to
+// over the Language Server Protocol (JSON-RPC on the server's stdin/stdout). Only what the tab uses:
+// open/change/close a file, the problems the server sends back, completion and hover.
+// A server that is not installed is simply not used: the built-in checker and word lists still work.
+// The message framing is plain functions so tests/test_code_check.cpp can test it without a server.
+
+#include "kke/Diagnostic.h"
+
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace kke::lsp {
+
+// "Content-Length: N\r\n\r\n<json>", what goes down the pipe.
+std::string frame(const std::string& json);
+// Takes every whole message out of `buffer` (the bytes read so far); a partial one stays for next time.
+std::vector<std::string> unframe(std::string& buffer);
+std::string fileUri(const std::string& path);
+std::string pathFromUri(const std::string& uri);
+// A "textDocument/publishDiagnostics" message's params as the engine's Diagnostic (1-based, inclusive end).
+std::vector<Diagnostic> diagnosticsFrom(const std::string& paramsJson, const std::string& source, std::string& path);
+// The completion words in a "textDocument/completion" result (a list or {items: [...]}), best first.
+std::vector<std::string> completionWords(const std::string& resultJson, size_t max);
+// The text of a "textDocument/hover" result (plain text, Markdown marks left as they are).
+std::string hoverText(const std::string& resultJson);
+
+// Where a program is: KKE_<ENV> if set, else the first match on PATH. "" when not found.
+std::string findProgram(const char* name, const char* env);
+
+class Client {
+public:
+    Client() = default;
+    ~Client();
+    Client(const Client&) = delete;
+    Client& operator=(const Client&) = delete;
+
+    // Starts `program args...` in `rootDir` and sends "initialize". False (and status() says why) when it can't.
+    bool start(const std::string& name, const std::string& program, const std::vector<std::string>& args, const std::string& rootDir);
+    void stop();
+    bool running() const { return m_running; }
+    const std::string& name() const { return m_name; }
+    const std::string& status() const { return m_status; }
+
+    void open(const std::string& path, const std::string& languageId, const std::string& text);
+    void change(const std::string& path, const std::string& text);
+    void close(const std::string& path);
+    // 0-based line and column (bytes; clangd and lua-language-server both take UTF-8 offsets when asked).
+    void requestCompletion(const std::string& path, int line, int col);
+    void requestHover(const std::string& path, int line, int col);
+
+    // Reads what the server sent; call once a frame.
+    void poll();
+
+    const std::vector<Diagnostic>& diagnostics(const std::string& path) const;
+    // The last completion answer and hover answer, and a counter that goes up with each new one.
+    const std::vector<std::string>& completions() const { return m_completions; }
+    uint64_t completionSeq() const { return m_completionSeq; }
+    const std::string& hover() const { return m_hover; }
+    uint64_t hoverSeq() const { return m_hoverSeq; }
+
+private:
+    void send(const std::string& json);
+    void request(const std::string& method, const std::string& paramsJson, int& idOut);
+    void notify(const std::string& method, const std::string& paramsJson);
+    void handle(const std::string& message);
+
+    std::string m_name, m_status;
+    bool m_running = false, m_ready = false;
+    std::vector<std::string> m_queued; // sent once "initialize" is answered
+    std::string m_in;
+    int m_nextId = 1, m_initId = 0, m_completionId = 0, m_hoverId = 0;
+    std::map<std::string, int> m_versions;
+    std::map<std::string, std::vector<Diagnostic>> m_diagnostics;
+    std::vector<std::string> m_completions;
+    uint64_t m_completionSeq = 0, m_hoverSeq = 0;
+    std::string m_hover;
+#if defined(_WIN32)
+    void* m_process = nullptr;
+    void* m_toServer = nullptr;
+    void* m_fromServer = nullptr;
+#else
+    int m_pid = -1;
+    int m_fd = -1;
+#endif
+};
+
+} // namespace kke::lsp

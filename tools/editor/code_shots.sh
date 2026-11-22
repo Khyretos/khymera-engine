@@ -1,0 +1,33 @@
+#!/bin/bash
+# Pictures of the editor's Code tab (task 222b): problems underlined, hover docs, completion, clangd, Problems.
+#
+#   tools/editor/code_shots.sh [OUT_DIR] [GAME_BINARY]
+#
+# OUT_DIR defaults to showcase/editor/task222b, GAME_BINARY to build/bin/games/kke_demo (the editor is the
+# showcase game with KKE_EDITOR=1). Uses the files in tools/editor/code_proof (each has a mistake on purpose).
+# Without a display it runs under xvfb-run. clangd on PATH adds the C++ errors; without it those pictures show
+# only the engine's own checks.
+set -u
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+OUT=${1:-$ROOT/showcase/editor/task222b}
+BIN=${2:-$ROOT/build/bin/games/kke_demo}
+P=$ROOT/tools/editor/code_proof
+mkdir -p "$OUT"
+export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60
+run() { # name files run frame
+    local name=$1 files=$2 steps=$3 frame=$4
+    local x=""
+    [ -z "${DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
+    (cd "$(dirname "$BIN")" && KKE_EDITOR_CODE="$files" KKE_EDITOR_RUN="$steps" KKE_SHOTS="$frame:$OUT/$name.png" \
+        KKE_QUIT_AT_FRAME=$((frame + 3)) eval timeout -k 5 600 $x "$BIN" > "$OUT/$name.log" 2>&1)
+    echo "$name: $( [ -f "$OUT/$name.png" ] && echo "$OUT/$name.png" || echo "no picture, see $OUT/$name.log")"
+}
+run 1-lua-problems     "$P/enemy.lua"   "code.hover=3:12"                         120
+run 2-lua-hover-api    "$P/enemy.lua"   "code.hover=2:24"                         120
+run 3-lua-complete     "$P/enemy.lua"   "code.goto=12:1,code.type=physics.bo"     120
+run 4-json-error       "$P/level.json"  ""                                        120
+run 5-rml-error        "$P/hud.rml"     "code.hover=7:46"                         120
+run 6-rcss-yaml-error  "$P/settings.yaml;$P/hud.rcss" ""                          120
+run 7-cpp-clangd       "$P/Player.cpp"  "code.goto=12:20,code.hover=12:28"        400
+run 8-cpp-complete     "$P/Player.cpp"  "code.goto=14:1,code.type=    kke::AnimPl" 300
+run 9-problems-panel   "$P/enemy.lua;$P/level.json;$P/hud.rml;$P/hud.rcss;$P/Player.cpp" "problems.checkScripts,view.problems" 400

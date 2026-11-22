@@ -8,6 +8,7 @@
 #include "kke/modules/EditorModule.h"
 #include "kke/modules/UiModule.h"
 
+#include "EditorCode.h"
 #include "EditorWindows.h"
 
 #include "kke/Application.h"
@@ -343,6 +344,10 @@ void placeNextDebugWindowHint() {
 
 bool EditorModule::runCommand(const std::string& id) {
     if (!m_commandsMade) registerCommands();
+    // "code.type=phys": a Code tab step with an argument (tests and screenshots, EditorCode.h).
+    if (const size_t eq = id.find('='); id.rfind("code.", 0) == 0 && eq != std::string::npos)
+        return codeRun(code(), id.substr(5, eq - 5), id.substr(eq + 1), [this](const std::string& path) { return openCode(path); });
+    if (id == "code.complete" || id == "code.save") return codeRun(code(), id.substr(5), "", [this](const std::string& path) { return openCode(path); });
     return m_commands.run(id);
 }
 
@@ -595,6 +600,16 @@ void EditorModule::registerCommands() {
         log::clearProblems();
         m_seenProblemSeq = 0;
     });
+    add("problems.checkScripts", "Problems", "Check All Scripts", "", nf::CodChecklist, "Check every Lua script of the game with the Lua checker and list the problems.", [this] {
+        auto* scripts = m_app->getModule<ScriptModule>();
+        const std::string root = scripts ? scripts->gameFolder() : std::string();
+        const int files = root.empty() ? 0 : codeCheckFolder(code(), root);
+        const DiagnosticCounts n = countDiagnostics(codeProblems(code()));
+        m_status = "Checked " + std::to_string(files) + " script" + (files == 1 ? "" : "s") + ": " + std::to_string(n.errors) + " errors, " +
+                   std::to_string(n.warnings) + " warnings";
+        m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+        m_showProblems = true;
+    });
     add("problems.strict", "Problems", "Toggle Strict Mode", "", nf::CodShield, "Strict: warnings count as errors, and the status bar turns red on any problem.",
         [this] { m_prefs.strict = !m_prefs.strict; keepPrefs(); });
     add("problems.pauseOnError", "Problems", "Toggle Pause on Error", "", nf::CodDebugBreakpointLog,
@@ -754,8 +769,16 @@ void EditorModule::pollProblems() {
 void EditorModule::problemsPanel() {
     if (!m_showProblems) return;
     const log::ProblemCounts counts = log::problemCounts();
+    // The Code tab's problems (open files and "Check scripts") come first: they are what a game maker fixes.
+    {
+        auto* scripts = m_app->getModule<ScriptModule>();
+        codeTick(code(), scripts ? scripts->gameFolder() : std::string());
+    }
+    const std::vector<Diagnostic> codeRows = codeProblems(code());
+    const DiagnosticCounts codeCounts = countDiagnostics(codeRows);
     char title[96];
-    std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(nf::CodWarning).s, counts.errors + counts.warnings);
+    std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(nf::CodWarning).s,
+                  counts.errors + counts.warnings + unsigned(codeCounts.errors + codeCounts.warnings));
     if (!ImGui::Begin(title, &m_showProblems)) {
         ImGui::End();
         return;
@@ -768,11 +791,11 @@ void EditorModule::problemsPanel() {
     ui::explain("Filter", "Show only the problems whose message, module or file has this text in it (any case).");
     ImGui::SameLine();
     char label[48];
-    std::snprintf(label, sizeof label, "%u##errors", counts.errors);
+    std::snprintf(label, sizeof label, "%u##errors", counts.errors + unsigned(codeCounts.errors));
     ui::pushIconTint(ui::colour(ui::Colour::Bad));
     ui::toggle(nf::CodError, label, &m_showErrors, "Show errors: something failed (a script stopped, a file is missing, a GPU call was wrong).");
     ImGui::SameLine();
-    std::snprintf(label, sizeof label, "%u##warnings", counts.warnings);
+    std::snprintf(label, sizeof label, "%u##warnings", counts.warnings + unsigned(codeCounts.warnings + codeCounts.infos));
     ui::popIconTint();
     ui::pushIconTint(ui::colour(m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn));
     ui::toggle(nf::CodWarning, label, &m_showWarnings, "Show warnings: something worked around a problem that should be fixed (zero warnings is the rule).");
@@ -794,6 +817,9 @@ void EditorModule::problemsPanel() {
     ImGui::SameLine();
     if (ui::iconButton(nf::CodClearAll, "clear", "Clear the list. New problems still come in.")) runCommand("problems.clear");
     ImGui::SameLine();
+    if (ui::iconButton(nf::CodChecklist, "checkScripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
+        runCommand("problems.checkScripts");
+    ImGui::SameLine();
     const std::vector<log::Problem> all = log::problems();
     if (ui::iconButton(nf::CodCopy, "copy", "Copy the problems shown as text, one per line, to paste into a bug report or a chat.")) {
         std::string text;
@@ -814,6 +840,41 @@ void EditorModule::problemsPanel() {
         ImGui::TableSetupColumn("Where", ImGuiTableColumnFlags_WidthStretch, 1.4f);
         ImGui::TableSetupColumn("Times", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 4.0f);
         ImGui::TableHeadersRow();
+        // The Code tab's rows: one per problem in a script, data or UI file; a click opens it on that line.
+        for (size_t i = 0; i < codeRows.size(); ++i) {
+            const Diagnostic& d = codeRows[i];
+            const bool warn = d.severity != Severity::Error;
+            if (d.severity == Severity::Hint) continue;
+            if ((warn && !m_showWarnings) || (!warn && !m_showErrors)) continue;
+            if (!m_problemModule.empty() && m_problemModule != "Code") continue;
+            if (!filter.empty() && lowerCase(d.message + " " + d.source + " " + d.file).find(filter) == std::string::npos) continue;
+            ++shown;
+            ImGui::TableNextRow();
+            ImGui::PushID(int(i) + 1000000);
+            ImGui::TableNextColumn();
+            const bool red = !warn || m_prefs.strict;
+            ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : warn && d.severity == Severity::Info ? ui::Colour::Info : ui::Colour::Warn));
+            ImGui::TableNextColumn();
+            ui::pushFont(ui::font(ui::Font::Code));
+            const std::string text = d.code.empty() ? d.message : d.message + "  [" + d.code + "]";
+            const bool go = ImGui::Selectable(text.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
+            ImGui::PopFont();
+            ui::explain(d.message.c_str(), d.tip.empty() ? "Click to open the file on this line." : (d.tip + " Click to open the file on this line.").c_str());
+            if (go && openCode(d.file)) codeGoTo(code(), d.file, d.range.line, d.range.col);
+            ImGui::TableNextColumn();
+            ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s", d.source.c_str());
+            ui::explain(("Source: " + d.source).c_str(), "Who found it: lua-check (the engine's Lua checker), json, yaml, markup or rcss (the Code tab's own checks), "
+                                                         "clangd or a Lua language server.");
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("Code");
+            ImGui::TableNextColumn();
+            ui::pushFont(ui::font(ui::Font::Code));
+            ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s:%d", std::filesystem::path(d.file).filename().string().c_str(), d.range.line);
+            ImGui::PopFont();
+            ui::explain("Where it is", d.file.c_str());
+            ImGui::TableNextColumn();
+            ImGui::PopID();
+        }
         // Newest first, as a list that grows while the game runs.
         for (auto it = all.rbegin(); it != all.rend(); ++it) {
             const log::Problem& p = *it;
@@ -847,8 +908,7 @@ void EditorModule::problemsPanel() {
             // checker (lua-check, lua-runtime), the graph checker (node-graph)
             // and clangd (cpp) add their own rows here in later phases.
             ImGui::TextColored(colourVec(ui::Colour::Slate), "log");
-            ui::explain("Source: log", "Found in the engine's log: a module logged a warning or an error. Later phases add rows from the Lua checker, "
-                                       "the node graph checker and the C++ language server, each with its own source and code.");
+            ui::explain("Source: log", "Found in the engine's log: a module logged a warning or an error.");
             ImGui::TableNextColumn();
             ImGui::TextDisabled("%s", p.module.c_str());
             ImGui::TableNextColumn();
@@ -856,7 +916,7 @@ void EditorModule::problemsPanel() {
                 ui::pushFont(ui::font(ui::Font::Code));
                 ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s:%d", p.file.c_str(), p.line);
                 ImGui::PopFont();
-                ui::explain("Where it came from", "The file and line named in the message. The code editor (a later phase) will open it on a click.");
+                ui::explain("Where it came from", "The file and line named in the message.");
             }
             ImGui::TableNextColumn();
             if (p.count > 1) ImGui::Text("x%u", p.count);
