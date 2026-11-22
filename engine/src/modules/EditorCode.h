@@ -22,6 +22,8 @@ std::vector<Diagnostic> codeProblems(const CodeState& c);
 int codeCheckFolder(CodeState& c, const std::string& gameFolder);
 // After EditorModule::openCode(path): put the cursor (and the view) on that line and column.
 void codeGoTo(CodeState& c, const std::string& path, int line, int col);
+// The name under the typing cursor, dots included ("play.spawn"): what F1 looks up. "" when on nothing.
+std::string codeWordAtCursor(const CodeState& c);
 // One line for the status: which language servers run ("clangd running, lua-language-server not installed").
 std::string codeServersStatus(const CodeState& c);
 // The Code view's ground: darker than the panels in a dark look (the page and the text box share it).

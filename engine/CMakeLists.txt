@@ -44,6 +44,7 @@ set(ENGINE_SOURCES
     src/AnimEdits.cpp
     src/ClothEdits.cpp
     src/HairEdits.cpp
+    src/ApiDocs.cpp
     src/EditorClip.cpp
     src/EditorLook.cpp
     src/EditorUi.cpp
@@ -437,6 +438,7 @@ set(ENGINE_SOURCES
     src/modules/EditorClothUi.cpp
     src/modules/EditorHairUi.cpp
     src/modules/EditorCrowdUi.cpp
+    src/modules/EditorDocsUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp
     src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp src/modules/EditorBlueprintUi.cpp src/modules/EditorWorldBlueprintUi.cpp
@@ -885,7 +887,8 @@ if(ENGINE_ENABLE_LUA)
     # built into the engine, so the editor and tools/lua_check need no files.
     file(GLOB_RECURSE _kke_luacheck_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/third_party/luacheck/luacheck/*.lua)
     set(_kke_luacheck_embed "kke_check=${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua"
-                            "api.json=${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json")
+                            "api.json=${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json"
+                            "examples.json=${CMAKE_SOURCE_DIR}/engine/api/kke_examples.json")
     foreach(_f ${_kke_luacheck_files})
         file(RELATIVE_PATH _rel ${CMAKE_SOURCE_DIR}/third_party/luacheck ${_f})
         string(REGEX REPLACE "\\.lua$" "" _mod "${_rel}")
@@ -899,7 +902,7 @@ if(ENGINE_ENABLE_LUA)
         COMMAND ${CMAKE_COMMAND} -DOUT=${_kke_luacheck_cpp} -DNAMESPACE=kke -DTABLE=kLuaCheckFiles
                 "-DFILES=${_kke_luacheck_embed}" -P ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
         DEPENDS ${_kke_luacheck_files} ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_check/kke_check.lua
-                ${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
+                ${CMAKE_SOURCE_DIR}/engine/api/kke_lua_api.json ${CMAKE_SOURCE_DIR}/engine/api/kke_examples.json ${CMAKE_SOURCE_DIR}/build-setup/cmake/embed_files.cmake
         COMMENT "Embedding the Lua checker" VERBATIM)
     target_sources(kke_engine PRIVATE src/LuaCheck.cpp ${_kke_luacheck_cpp})
 else()

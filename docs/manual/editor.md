@@ -46,6 +46,8 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./kke game biomes` | "The Terrain panel" |
 | **Cloth** | Every cloth live: state, clipping, fabric sliders with undo, saved per cloth | "The Cloth panel" |
 | **Hair** | Every hair live: stiffness, damping, wind and volume with a wind test, saved per hair | "The Hair panel" |
+| **Crowd** | Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs | "The Crowd panel" |
+| **Docs** | F1 on a name in the Code view or a block in the Node Graph view opens the API docs: signature, parameters, example, the engine source and the cookbook recipes that use it; a Recipes list by chapter | "The Docs panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |
 | **UI tab** | Edit RML screens | "The UI tab" |

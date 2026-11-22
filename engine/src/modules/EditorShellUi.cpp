@@ -661,6 +661,11 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
+    add("docs.help", "Help", "Docs on This", "F1", nf::CodBook,
+        "Opens the Docs panel on the name at the Code view's cursor, or on the function of the picked node in the Node Graph view.",
+        [this] { docsHelp(); });
+    add("view.docs", "View", "Docs", "", nf::CodBook, "The Docs panel: the engine's Lua API with its sources, and the cookbook recipes.",
+        [this] { showDocs(); });
     add("view.crowd", "View", "Crowd", "", nf::CodOrganization,
         "The Crowd panel: every AI world and navmesh crowd a game shows the editor, with its agents, paths and places in the scene view and the "
         "picked agent's needs and moods as graphs.",

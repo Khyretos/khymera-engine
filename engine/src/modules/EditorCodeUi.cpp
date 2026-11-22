@@ -581,6 +581,19 @@ void codeGoTo(CodeState& c, const std::string& path, int line, int col) {
 }
 
 
+std::string codeWordAtCursor(const CodeState& c) {
+    if (c.current < 0 || c.current >= int(c.files.size())) return {};
+    const CodeFile& f = c.files[size_t(c.current)];
+    const auto word = [](char ch) { return std::isalnum(static_cast<unsigned char>(ch)) || ch == '_' || ch == '.'; };
+    size_t a = size_t(std::clamp(f.cursor, 0, int(f.text.size()))), b = a;
+    while (a > 0 && word(f.text[a - 1])) --a;
+    while (b < f.text.size() && word(f.text[b])) ++b;
+    std::string w = f.text.substr(a, b - a);
+    while (!w.empty() && w.back() == '.') w.pop_back();
+    while (!w.empty() && w.front() == '.') w.erase(w.begin());
+    return w;
+}
+
 bool codeRun(CodeState& c, const std::string& step, const std::string& arg, const std::function<bool(const std::string&)>& open) {
     if (step == "open") return open(arg);
     if (c.current < 0 || c.current >= int(c.files.size())) return false;

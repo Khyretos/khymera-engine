@@ -1674,6 +1674,28 @@ A game's own world is listed by itself; a module with its own world adds it with
 
 Try it: `KKE_EDITOR=1 KKE_EDITOR_CLOTH=blanket KKE_EDITOR_CLOTH_STEP=marks,soft,reset ./kke demo cloth_demo` (the Bed scene).
 
+## The Docs panel (task 62)
+
+A bottom tab in every view (Scene, Code, Graph, Procedural): the engine's Lua API and the cookbook, inside the editor.
+Everything comes from the index built into the engine (`engine/api/kke_lua_api.json` and `kke_examples.json`, made by
+`tools/api_index/`), so it works in any install with no files to find.
+
+- **F1** (also *Help > Docs on This* in the palette): in the **Code** view, the name at the typing cursor (`play.spawn`,
+  `timer.Create`, a hook like `Think`; a bare name that ends only one function works too). In the **Node Graph** view, the
+  picked block: a call block opens its function, an event block its hook. A name the index doesn't know goes into the
+  search box instead.
+- **Functions:** every table, function and hook, searched by words (all of them must appear in the name, tip or docs;
+  names that start with the words come first). **Back** returns to the entry before.
+- **An entry** shows its signature, what it does, its parameters and what it returns, the errors it raises, an example
+  with a Copy button, **Where it lives** (the engine source file and line: click to open it in the Code view at that
+  line) and **Recipes that use it** (the cookbook script and line: click to open it).
+- **Recipes:** the cookbook's tested scripts by chapter. Pick one for what it teaches, open the script or its chapter page
+  (the Markdown preview with the pictures), and click any function it uses to read its docs.
+- Files open from the repository the editor runs in (`KKE_REPO` names another); an install without the sources shows the
+  file greyed out, "not in this install".
+- **Pictures and tests:** `KKE_EDITOR_DOCS=timer.Create` opens the panel on a function;
+  `KKE_EDITOR_DOCS_STEP=recipes,functions,search:<words>,recipe,source,back` does one step every 60 frames.
+
 ## The Crowd panel (task 49)
 
 A bottom tab of the **Scene** view (next to Cloth and Hair): every AI world and navmesh crowd a game lets the editor see, live.
