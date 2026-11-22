@@ -399,7 +399,7 @@ target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/climb_rac
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo)
 target_compile_definitions(kke_tests PRIVATE KKE_CLIMB_MOUNTAINS_DIR="${CMAKE_SOURCE_DIR}/games/climb_race/mountains")
 # Tennis's rules, flight maths and CPU footwork (test_tennis.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis/src ${CMAKE_SOURCE_DIR}/games/tennis/animation)
 # The crowd demo's town and its life (test_life_sim.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
@@ -409,7 +409,7 @@ target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/ga
 target_sources(kke_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 # The Unity import demo's pack library (test_unity_store.cpp).
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src)
 
 # The shipped moods (assets/moods/), built in the same way for test_sky.cpp.
 file(GLOB KKE_MOOD_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/moods/*.yaml)
