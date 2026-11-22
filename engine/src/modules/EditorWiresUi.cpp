@@ -1,0 +1,314 @@
+// The editor's Wires panel (task 77, docs/EDITOR.md "The Wires panel", docs/WIRES.md): the scene's wires (kke/Wires.h)
+// as a list, with lines drawn in the scene view between the things they join. Pick things and outputs and inputs from
+// lists, set a delay, test-fire an output, see the Lua a wire means, and Save to wires.json.
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/EditorView.h"
+#include "kke/Log.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <glm/glm.hpp>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+using namespace editor_windows;
+
+struct WiresViewState {
+    int picked = -1;
+    bool dirty = false;
+    bool draw = true;
+    bool visible = false;
+    bool showLua = false;
+    int focusFrames = 0;
+    int zonesMade = 0;
+    std::vector<std::string> steps; // KKE_EDITOR_WIRES_STEP: zones, wire, fire, lua, save
+    size_t stepNext = 0;
+    int stepWait = 0;
+    bool stepsRead = false;
+};
+
+WiresViewState& EditorModule::wiresView() const {
+    if (!m_wiresView) m_wiresView = std::make_shared<WiresViewState>();
+    return *m_wiresView;
+}
+
+bool EditorModule::wiresDirty() const { return m_wiresView && m_wiresView->dirty; }
+
+void EditorModule::showWires() {
+    openView(Workspace::Scene);
+    m_showWires = true;
+    wiresView().focusFrames = 30;
+    focusWindow(kWires);
+}
+
+bool EditorModule::saveWires(std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) {
+        if (message) *message = "Wires not saved: this game runs no scripts.";
+        return false;
+    }
+    const std::string file = scripts->scriptsDir() + "/wires.json";
+    std::string why;
+    const WireSet& w = scripts->wires().bus().wires();
+    const bool ok = w.save(file, &why);
+    const std::string msg = ok ? "Saved " + std::to_string(w.wires.size()) + " wire(s) to " + file : "Wires not saved: " + why;
+    if (ok) wiresView().dirty = false;
+    log::get(name())->info("{}", msg);
+    if (message) *message = msg;
+    return ok;
+}
+
+namespace {
+
+// A combo of names; returns whether the pick changed. `value` may name something that is not in the list (a thing
+// that is gone): it is shown and kept until another is picked.
+bool nameCombo(const char* label, std::string& value, const std::vector<std::string>& names, const char* tip) {
+    bool changed = false;
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.0f);
+    if (ImGui::BeginCombo(label, value.empty() ? "(pick)" : value.c_str())) {
+        for (const std::string& n : names)
+            if (ImGui::Selectable(n.c_str(), n == value)) {
+                value = n;
+                changed = true;
+            }
+        ImGui::EndCombo();
+    }
+    ui::tip(tip);
+    return changed;
+}
+
+} // namespace
+
+// KKE_EDITOR_WIRES_STEP=zones,wire,fire,lua,save: one every 90 frames once the game's scripts are up. `zones` makes two
+// zones called "button" and "door" (a picture needs things to wire), `wire` joins button.onEnter to door.enable.
+void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
+    if (!v.stepsRead) {
+        v.stepsRead = true;
+        if (const char* e = dev::env("KKE_EDITOR_WIRES_STEP")) {
+            const std::string all = e;
+            for (size_t a = 0, b; a < all.size(); a = b + 1) {
+                b = all.find(',', a);
+                if (b == std::string::npos) b = all.size();
+                if (b > a) v.steps.push_back(all.substr(a, b - a));
+            }
+        }
+    }
+    if (v.stepNext >= v.steps.size() || m_openFrames < 3 || ++v.stepWait < 90) return;
+    v.stepWait = 0;
+    const std::string s = v.steps[v.stepNext++];
+    WireBus& bus = scripts.wires().bus();
+    if (s == "zones") {
+        const char* names[] = { "button", "door" };
+        for (int i = 0; i < 2; ++i) {
+            ZoneDesc d;
+            d.shape = ZoneDesc::Shape::Box;
+            d.name = names[i];
+            d.position = m_app->camera().target + glm::vec3(i == 0 ? -4.0f : 4.0f, 1.0f, 0.0f);
+            d.size = glm::vec3(2.0f, 2.0f, 2.0f);
+            scripts.zones().addEditorZone(d);
+        }
+    } else if (s == "wire") {
+        Wire w;
+        w.from = "button";
+        w.output = "onEnter";
+        w.to = "door";
+        w.input = "disable";
+        w.delay = 0.5f;
+        bus.edit().wires.push_back(w);
+        v.picked = int(bus.wires().wires.size()) - 1;
+        v.dirty = true;
+    } else if (s == "fire") {
+        bus.fire("button", "onEnter");
+    } else if (s == "lua") {
+        v.showLua = true;
+    } else if (s == "save") {
+        saveWires();
+    } else {
+        log::get(name())->warn("KKE_EDITOR_WIRES_STEP: unknown step '{}' (zones, wire, fire, lua, save)", s);
+    }
+}
+
+void EditorModule::wiresPanel() {
+    WiresViewState& v = wiresView();
+    if (v.focusFrames > 0 && m_showWires) {
+        --v.focusFrames;
+        focusWindow(kWires);
+    }
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (scripts && m_showWires) wiresStep(v, *scripts);
+    if (!m_showWires) {
+        v.visible = false;
+        return;
+    }
+    const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Wires" + kWires;
+    v.visible = ImGui::Begin(title.c_str(), &m_showWires);
+    if (!v.visible) {
+        ImGui::End();
+        return;
+    }
+    if (!scripts) {
+        ImGui::TextDisabled("This game runs no scripts, so it has no wires.");
+        ImGui::End();
+        return;
+    }
+    const float fs = ImGui::GetFontSize();
+    WireBus& bus = scripts->wires().bus();
+    WireSet& set = bus.edit();
+    const std::vector<std::string> things = bus.thingNames();
+    if (v.picked >= int(set.wires.size())) v.picked = int(set.wires.size()) - 1;
+
+    ImGui::BeginChild("##wireslist", ImVec2(std::max(fs * 26.0f, ImGui::GetContentRegionAvail().x * 0.5f), 0.0f));
+    ui::toggle(nf::CodTypeHierarchy, "Draw##wires", &v.draw, "Draw", "Draws a line in the scene view from each wire's thing to the thing it drives: dim when idle, bright when it just sent.");
+    ImGui::SameLine();
+    if (ui::button(nf::CodAdd, "Wire##add", "Adds a wire: pick the thing and output, then the thing and input it drives.")) {
+        Wire w;
+        if (!things.empty()) {
+            w.from = things.front();
+            if (const WireThing* t = bus.thing(w.from); t && !t->outputs.empty()) w.output = t->outputs.front();
+        }
+        set.wires.push_back(w);
+        v.picked = int(set.wires.size()) - 1;
+        v.dirty = true;
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!v.dirty);
+    if (ui::button(nf::CodSave, "Save##wires", "Writes wires.json next to the game's scripts.")) saveWires();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ui::toggle(nf::CodCode, "Lua##wires", &v.showLua, "Show Lua", "Shows the Lua these wires mean, to read or paste into a script.");
+    if (ImGui::BeginTable("##wires", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp, ImVec2(0.0f, v.showLua ? ImGui::GetContentRegionAvail().y * 0.55f : ImGui::GetContentRegionAvail().y))) {
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupColumn("From", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("To", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+        ImGui::TableSetupColumn("Delay", ImGuiTableColumnFlags_WidthStretch, 0.7f);
+        ImGui::TableSetupColumn("Sent", ImGuiTableColumnFlags_WidthStretch, 0.6f);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, fs * 1.5f);
+        ImGui::TableHeadersRow();
+        for (int i = 0; i < int(set.wires.size()); ++i) {
+            const Wire& w = set.wires[size_t(i)];
+            ImGui::TableNextRow();
+            ImGui::PushID(i);
+            ImGui::TableSetColumnIndex(0);
+            const bool missing = !bus.thing(w.from) || !bus.thing(w.to);
+            const std::string row = (w.from.empty() ? "?" : w.from) + "." + (w.output.empty() ? "?" : w.output);
+            if (ui::selectable(nf::CodTypeHierarchy, (row + "##row").c_str(), i == v.picked, missing ? "One of its things does not exist (yet): the wire waits." : "Pick it to edit it."))
+                v.picked = i;
+            ImGui::TableSetColumnIndex(1);
+            if (missing) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Warn));
+            ImGui::Text("%s.%s", w.to.empty() ? "?" : w.to.c_str(), w.input.empty() ? "?" : w.input.c_str());
+            if (missing) ImGui::PopStyleColor();
+            ImGui::TableSetColumnIndex(2);
+            ImGui::Text("%.2f s%s", w.delay, w.once ? " once" : "");
+            ImGui::TableSetColumnIndex(3);
+            ImGui::Text("%llu", static_cast<unsigned long long>(bus.sent(size_t(i))));
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (v.showLua) {
+        ImGui::BeginChild("##wireslua", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+        const std::string lua = set.toLua();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextUnformatted(lua.empty() ? "-- no wires" : lua.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::EndChild();
+    }
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("##wirespage", ImVec2(0.0f, 0.0f));
+    if (v.picked < 0 || v.picked >= int(set.wires.size())) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("No wire picked. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}. Wire adds a wire.");
+        ImGui::PopTextWrapPos();
+        ImGui::SeparatorText("Things");
+        if (things.empty()) ImGui::TextDisabled("None yet.");
+        for (const std::string& n : things) ImGui::BulletText("%s", n.c_str());
+    } else {
+        Wire w = set.wires[size_t(v.picked)];
+        bool changed = false;
+        ui::heading(nf::CodTypeHierarchy, "When");
+        changed |= nameCombo("Thing##from", w.from, things, "The thing that fires.");
+        std::vector<std::string> outs;
+        if (const WireThing* t = bus.thing(w.from)) outs = t->outputs;
+        changed |= nameCombo("Output##from", w.output, outs, "What it fires.");
+        ui::heading(nf::CodArrowRight, "Send");
+        changed |= nameCombo("Thing##to", w.to, things, "The thing that is driven.");
+        std::vector<std::string> ins;
+        if (const WireThing* t = bus.thing(w.to)) ins = t->inputs;
+        changed |= nameCombo("Input##to", w.input, ins, "What it is sent.");
+        char arg[96];
+        std::snprintf(arg, sizeof arg, "%s", w.arg.c_str());
+        ImGui::SetNextItemWidth(fs * 11.0f);
+        if (ImGui::InputTextWithHint("Argument##w", "none", arg, sizeof arg)) {
+            w.arg = arg;
+            changed = true;
+        }
+        ui::tip("Sent along with the input when the output gives none.");
+        ImGui::SetNextItemWidth(fs * 11.0f);
+        changed |= ImGui::DragFloat("Delay##w", &w.delay, 0.01f, 0.0f, 600.0f, "%.2f s");
+        ui::tip("Seconds between the output firing and the input being sent.");
+        changed |= ImGui::Checkbox("Once##w", &w.once);
+        ui::tip("Works one time only.");
+        if (changed) {
+            set.wires[size_t(v.picked)] = w;
+            v.dirty = true;
+        }
+        ImGui::Spacing();
+        if (ui::button(nf::CodDebugStart, "Test fire##w", "Fires this wire's output now, as if the thing had: what is wired to it runs.")) bus.fire(w.from, w.output, w.arg);
+        ImGui::SameLine();
+        if (ui::button(nf::CodTrash, "Delete##w", "Takes this wire away (saved gone with Save).")) {
+            set.wires.erase(set.wires.begin() + v.picked);
+            v.picked = std::min(v.picked, int(set.wires.size()) - 1);
+            v.dirty = true;
+        }
+    }
+    ImGui::EndChild();
+    ImGui::End();
+}
+
+// Each wire as a line between the places of its two things, with an arrow head at the end that is driven.
+void EditorModule::wiresOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    if (!m_wiresView || !m_showWires || !m_wiresView->visible || !m_wiresView->draw) return;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    const WireBus& bus = scripts->wires().bus();
+    const auto& wires = bus.wires().wires;
+    for (size_t i = 0; i < wires.size(); ++i) {
+        const WireThing* a = bus.thing(wires[i].from);
+        const WireThing* b = bus.thing(wires[i].to);
+        if (!a || !b || !a->hasPosition || !b->hasPosition) continue;
+        const bool picked = int(i) == m_wiresView->picked;
+        const bool recent = bus.lastSent(i) >= 0.0 && bus.now() - bus.lastSent(i) < 1.0;
+        const ImU32 col = ui::colour(recent ? ui::Colour::Good : ui::Colour::Info, picked || recent ? 1.0f : 0.55f);
+        const glm::vec3 up(0.0f, 0.4f, 0.0f);
+        glm::vec2 pa, pb;
+        if (!editor::projectSegment(viewProj, rect, a->position + up, b->position + up, pa, pb)) continue;
+        dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), col, picked ? 3.0f : 2.0f);
+        const glm::vec2 d = pb - pa;
+        const float len = std::sqrt(d.x * d.x + d.y * d.y);
+        if (len > 8.0f) {
+            const glm::vec2 n = d / len, side(-n.y, n.x);
+            const glm::vec2 tip = pb, back = pb - n * 12.0f;
+            dl->AddTriangleFilled(ImVec2(tip.x, tip.y), ImVec2(back.x + side.x * 5.0f, back.y + side.y * 5.0f), ImVec2(back.x - side.x * 5.0f, back.y - side.y * 5.0f), col);
+        }
+        const glm::vec2 mid = (pa + pb) * 0.5f;
+        const std::string label = wires[i].output + " > " + wires[i].input;
+        dl->AddText(ImVec2(mid.x + 4.0f, mid.y - 14.0f), col, label.c_str());
+    }
+}
+
+} // namespace kke

@@ -24,6 +24,18 @@ a timer), shops and cutscenes (switch the camera). `timer.Create` with a
 name is what makes "shut it later, unless they come back" work: stepping
 back in removes the pending timer by its name.
 
+## A door wired to a button
+
+A named zone is something you can wire: it fires `onEnter` and `onLeave`. A thing made with `wire.thing` has inputs
+that do something. `wire.on(thing, output, function)` joins them; the editor's Wires panel does the same without code and
+saves it in `wires.json`. ([All about wires](../WIRES.md).)
+
+```lua title="wire_door.lua"
+--8<-- "docs/cookbook/recipes/wire_door.lua"
+```
+
+[Download wire_door.lua](recipes/wire_door.lua){ .md-button }
+
 ## Shooting with rays
 
 A ray is a line tested against the world: where it hits, what it hits,

@@ -57,6 +57,7 @@ struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
 class ScriptModule;
+struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
 struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
@@ -307,6 +308,8 @@ public:
     // The Docs panel (task 62), on `name`: an engine function, table or hook (a word it doesn't know goes into the search).
     // The Zones panel (task 98), on the first zone with `name` in its name.
     void showZones(const std::string& name = std::string());
+    // The Wires panel (task 77).
+    void showWires();
     void showDocs(const std::string& name = std::string());
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
     void docsHelp();
@@ -479,6 +482,12 @@ private:
     ZonesViewState& zonesView() const;
     bool zonesDirty() const;
     bool saveZones(std::string* message = nullptr);
+    void wiresPanel();
+    void wiresOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // each wire as a line between its things in the scene view
+    void wiresStep(WiresViewState& v, ScriptModule& scripts); // KKE_EDITOR_WIRES_STEP (EditorWiresUi.cpp)
+    WiresViewState& wiresView() const;
+    bool wiresDirty() const;
+    bool saveWires(std::string* message = nullptr);
     void docsPanel();
     void docsStep(DocsViewState& d); // KKE_EDITOR_DOCS_STEP (EditorDocsUi.cpp)
     DocsViewState& docsView() const;
@@ -953,6 +962,8 @@ private:
     mutable std::shared_ptr<ClothViewState> m_clothView;
     mutable std::shared_ptr<HairViewState> m_hairView;
     mutable std::shared_ptr<ZonesViewState> m_zonesView;
+    mutable std::shared_ptr<WiresViewState> m_wiresView;
+    bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;
     bool m_showDocs = false; // the Docs panel (EditorDocsUi.cpp)
