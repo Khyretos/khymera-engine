@@ -28,6 +28,8 @@ void ShowcaseModule::updateShotHook(float dt) {
     m_shotTime += dt;
     // The title menu is up at the start: close it first (the game hears about it a frame later), then set the state.
     if (before < 0.5f && m_shotTime >= 0.5f && m_shot != "title" && m_shot != "pause" && m_shell && m_shell->menuOpen()) m_shell->closeMenu();
+    // "title": a run with a recorder (the build thread's perf runs) skips the title, so bring it up.
+    if (before < 0.5f && m_shotTime >= 0.5f && m_shot == "title" && m_shell && !m_shell->menuOpen()) m_shell->showTitle();
     if (!(before < 1.0f && m_shotTime >= 1.0f)) return; // a second in: the world has settled
     auto log = kke::log::get(name());
     log->info("shot hook: {}", m_shot);

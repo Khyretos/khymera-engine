@@ -9,7 +9,7 @@
 #include "kke/Application.h"
 #include "kke/Bidi.h"
 #include "kke/Localization.h"
-#include "kke/SdlMouseIds.h"
+#include "../SdlMouseIds.h"
 #include "kke/Subtitles.h"
 #include "kke/LateFiles.h"
 #include "kke/Log.h"

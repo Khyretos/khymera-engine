@@ -5,7 +5,7 @@
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
-#include "kke/SdlMouseIds.h"
+#include "../SdlMouseIds.h"
 
 #include <imgui.h>
 #include <nlohmann/json.hpp>

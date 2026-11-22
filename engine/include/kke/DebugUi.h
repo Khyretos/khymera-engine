@@ -2,14 +2,15 @@
 
 #include "kke/FpsCounter.h"
 
-#include <volk.h>
-#include <SDL3/SDL.h>
 #include "kke/UiProfile.h"
+#include "kke/rhi/NativeHandles.h"
 
 #include <cstdint>
 #include <functional>
 #include <string>
 #include <utility>
+
+union SDL_Event; // the engine's own side only: a game never sees it
 
 namespace kke {
 
@@ -95,7 +96,7 @@ private:
     void drawFps();
     void renderForegroundOnly(VkCommandBuffer cmd);
     VulkanDevice* m_device = nullptr; // null on the GL tier
-    VkDescriptorPool m_descriptorPool = VK_NULL_HANDLE;
+    VkDescriptorPool m_descriptorPool{};
     bool m_visible = true;
     bool m_linear = true;     // ImGui colours converted to linear (see DebugUi.cpp)
     FpsCounter m_fps;

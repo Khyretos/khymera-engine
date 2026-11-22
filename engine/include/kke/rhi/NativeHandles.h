@@ -10,9 +10,11 @@
 struct VkCommandBuffer_T;
 struct VkRenderPass_T;
 struct VkDescriptorSet_T;
+struct VkDescriptorPool_T;
 using VkCommandBuffer = VkCommandBuffer_T*;
 using VkRenderPass = VkRenderPass_T*;
 using VkDescriptorSet = VkDescriptorSet_T*;
+using VkDescriptorPool = VkDescriptorPool_T*;
 #else
 #include <volk.h>
 #endif

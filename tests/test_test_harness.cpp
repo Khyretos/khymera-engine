@@ -2,7 +2,7 @@
 // fixed frame time and picture comparison.
 
 #include "kke/InputDevices.h"
-#include "kke/TestHarness.h"
+#include "TestHarness.h"
 
 #include <gtest/gtest.h>
 

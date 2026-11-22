@@ -13,7 +13,7 @@
 #if KKE_ENABLE_NET
 #include "kke/server/RunSender.h"
 #endif
-#include "kke/TestHarness.h"
+#include "TestHarness.h"
 
 #if KKE_ENABLE_NET
 #include "kke/net/EnetTransport.h"

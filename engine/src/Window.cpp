@@ -1,7 +1,7 @@
 #include "kke/Window.h"
 #include "kke/InputEvent.h"
 
-#include "kke/PadReader.h"
+#include "PadReader.h"
 #include "kke/GlFrame.h"
 #include "kke/DevTools.h"
 #include "kke/EngineSettings.h"

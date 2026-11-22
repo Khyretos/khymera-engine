@@ -3,9 +3,9 @@
 // (InputDevices.cpp; docs/INPUT.md). SDL's virtual joysticks stand in for
 // hardware, so this runs on any machine.
 #include "kke/InputDevices.h"
-#include "kke/PadReader.h"
-#include "kke/SdlMouseIds.h"
-#include "kke/TestHarness.h"
+#include "PadReader.h"
+#include "SdlMouseIds.h"
+#include "TestHarness.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>

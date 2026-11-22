@@ -2,9 +2,9 @@
 
 #include "kke/Bytes.h"
 #include "kke/Log.h"
-#include "kke/PadReader.h"
-#include "kke/SdlMouseIds.h"
-#include "kke/TestHarness.h"
+#include "PadReader.h"
+#include "SdlMouseIds.h"
+#include "TestHarness.h"
 
 #include <nlohmann/json.hpp>
 

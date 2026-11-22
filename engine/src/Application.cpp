@@ -6,7 +6,7 @@
 #include "kke/Xr.h"
 #include "kke/modules/XrModule.h"
 #include "kke/InputDevices.h"
-#include "kke/TestHarness.h"
+#include "TestHarness.h"
 #include "kke/Random.h"
 #include "kke/SkyRenderer.h"
 #include "BehindPass.h"

@@ -111,7 +111,7 @@ public:
         bool steamControllerHidapi = true; // SDL's own Steam Controller driver (gyro, paddles, QAM)
         bool gamepadSensors = true;
         bool backgroundEvents = false;     // keep reading pads while unfocused
-        // Read the pads on their own thread (kke/PadReader.h): Auto = where
+        // Read the pads on their own thread (engine/src/PadReader.h): Auto = where
         // PadReader::wanted() says; On/Off force it (tests, A/B).
         enum class PadThread : uint8_t { Auto, On, Off };
         PadThread padThread = PadThread::Auto;
@@ -182,7 +182,7 @@ public:
     // What the capture found.
     const Captured& captured() const { return m_captured; }
 
-    // Replays (ENG-F54, kke/TestHarness.h PadTapeChange): what the pads and
+    // Replays (ENG-F54, engine/src/TestHarness.h PadTapeChange): what the pads and
     // sticks did since the last call, as tape events (the first call lists
     // every non-zero control); with tape playback on, poll() leaves them
     // alone (the real ones read zero) and the tape's events set them in

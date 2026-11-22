@@ -233,6 +233,7 @@ set(ENGINE_SOURCES
     src/Interactables.cpp
     src/InputDevices.cpp
     src/PadReader.cpp
+    src/HeldKeys.cpp
     src/modules/InputModule.cpp
     src/Lobby.cpp
     src/Outfit.cpp

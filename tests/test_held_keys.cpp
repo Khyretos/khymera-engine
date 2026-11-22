@@ -1,5 +1,7 @@
 #include "kke/HeldKeys.h"
 
+#include <SDL3/SDL.h>
+
 #include <gtest/gtest.h>
 
 namespace {
