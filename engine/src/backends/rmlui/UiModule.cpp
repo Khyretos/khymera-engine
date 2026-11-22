@@ -619,7 +619,7 @@ void UiModule::init(Application& app) {
             Accessibility::get().setAnnouncer(std::move(speech));
             m_ownsAnnouncer = true;
         }
-    if (ui::AccessKitBridge::available()) m_access.start(app.window().handle());
+    if (ui::AccessKitBridge::available()) m_access.start(&app.window());
 
     // Languages bring their own fonts (Arabic, Hebrew...): loaded as fallback faces, so a name
     // in any of them shows in any UI. Games that load more languages later are picked up
@@ -1053,7 +1053,9 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             break;
         case SDL_EVENT_WINDOW_MOVED:
         case SDL_EVENT_WINDOW_RESIZED:
-        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: m_access.windowChanged(m_state->system.window); break;
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            if (m_app) m_access.windowChanged(&m_app->window());
+            break;
         case SDL_EVENT_WINDOW_FOCUS_GAINED: m_access.windowFocus(true); break;
         case SDL_EVENT_WINDOW_FOCUS_LOST: m_access.windowFocus(false); break;
         case SDL_EVENT_TEXT_EDITING:

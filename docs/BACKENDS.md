@@ -34,7 +34,7 @@ those files and nothing else:
 | Box2D | `src/RigidWorld2D.cpp` | one file |
 | ENet | `src/backends/enet/` (`EnetTransport.cpp`, and `DirectoryNet.cpp`, the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
 
-| SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (the UI glue: `backends/rmlui/UiModule.cpp`, `AccessKitBridge.cpp`, `AndroidAccess.cpp`); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
+| SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (only `backends/rmlui/UiModule.cpp`, the game UI's glue); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
 
 ImGui is behind `kke/Gui.h` and lives only in `src/backends/imgui/` (pinned there by the layer check, see "Write a tool UI
 backend" below). Vulkan (44 engine files) goes behind `kke/rhi/` (docs/plans/rhi.md); the layer check pins it once it gets there.

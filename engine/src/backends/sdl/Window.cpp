@@ -644,6 +644,28 @@ float Window::textScale() const {
     return density > 0.0f ? SDL_GetWindowDisplayScale(m_window) / density : 1.0f;
 }
 
+bool Window::hasFocus() const { return m_window && (SDL_GetWindowFlags(m_window) & SDL_WINDOW_INPUT_FOCUS) != 0; }
+
+void* Window::nativeWindow() const {
+    if (!m_window) return nullptr;
+#if defined(_WIN32)
+    return SDL_GetPointerProperty(SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+#elif defined(__APPLE__)
+    return SDL_GetPointerProperty(SDL_GetWindowProperties(m_window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+#else
+    return nullptr;
+#endif
+}
+
+Window::Frame Window::frame() const {
+    Frame f;
+    if (!m_window) return f;
+    SDL_GetWindowPosition(m_window, &f.x, &f.y);
+    SDL_GetWindowSizeInPixels(m_window, &f.width, &f.height);
+    SDL_GetWindowBordersSize(m_window, &f.top, &f.left, &f.bottom, &f.right);
+    return f;
+}
+
 bool Window::minimized() const { return m_window && (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MINIMIZED) != 0; }
 
 bool Window::textInputActive() const { return m_window && SDL_TextInputActive(m_window); }

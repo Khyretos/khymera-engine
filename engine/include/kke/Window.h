@@ -201,6 +201,19 @@ public:
     float textScale() const;
     // The window is minimised (nothing to draw).
     bool minimized() const;
+    // The window has the keyboard.
+    bool hasFocus() const;
+    // The system's own handle for the window, for code that talks to the system beside the engine (the screen reader bridge):
+    // the HWND on Windows, the NSWindow on macOS, null on other systems.
+    void* nativeWindow() const;
+    // Where the window is on the desktop: its inside's corner (desktop coordinates), its inside's size in pixels, and how thick
+    // the system's frame is on each side (0 when the system does not say).
+    struct Frame {
+        int x = 0, y = 0, width = 0, height = 0;
+        int top = 0, left = 0, bottom = 0, right = 0;
+    };
+    // The window's place, size and frame now.
+    Frame frame() const;
     // The system's "open file" dialog, which answers on another thread: `done` gets the chosen paths (none when cancelled).
     struct FileFilter {
         std::string name;        // "Models"

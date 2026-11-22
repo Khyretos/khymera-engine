@@ -5,8 +5,7 @@
 #ifdef KKE_HAS_ACCESSKIT
 
 #include "kke/Log.h"
-
-#include <SDL3/SDL.h>
+#include "kke/Window.h"
 
 #include <atomic>
 #include <mutex>
@@ -211,16 +210,16 @@ bool AccessKitBridge::available() {
 #endif
 }
 
-bool AccessKitBridge::start(SDL_Window* window) {
+bool AccessKitBridge::start(const Window* window) {
     State& s = *m_state;
     if (s.started || !window) return s.started;
 #if defined(KKE_AK_UNIX)
     s.adapter = accesskit_unix_adapter_new(&State::initial, &s, &State::action, &s, &State::deactivated, &s);
 #elif defined(KKE_AK_WINDOWS)
-    HWND hwnd = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    HWND hwnd = static_cast<HWND>(window->nativeWindow());
     if (hwnd) s.adapter = accesskit_windows_subclassing_adapter_new(hwnd, &State::initial, &s, &State::action, &s);
 #elif defined(KKE_AK_MACOS)
-    void* nswindow = SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+    void* nswindow = window->nativeWindow();
     if (nswindow) s.adapter = accesskit_macos_subclassing_adapter_for_window(nswindow, &State::initial, &s, &State::action, &s);
 #endif
 #if defined(KKE_AK_UNIX) || defined(KKE_AK_WINDOWS) || defined(KKE_AK_MACOS)
@@ -231,7 +230,7 @@ bool AccessKitBridge::start(SDL_Window* window) {
         // A window that already has the keyboard sends no "focus gained" later,
         // and a screen reader stays silent for a window it thinks is in the
         // background: say now whether it has the focus.
-        windowFocus((SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0);
+        windowFocus(window->hasFocus());
         log::get("UI")->info("screen reader bridge (AccessKit) ready");
     } else
         log::get("UI")->warn("screen reader bridge (AccessKit) could not attach to the window");
@@ -289,14 +288,12 @@ void AccessKitBridge::announce(const std::string& text, bool interrupt) {
     s.send();
 }
 
-void AccessKitBridge::windowChanged(SDL_Window* window) {
+void AccessKitBridge::windowChanged(const Window* window) {
 #if defined(KKE_AK_UNIX)
     State& s = *m_state;
     if (!s.started || !window) return;
-    int x = 0, y = 0, w = 0, h = 0, top = 0, left = 0, bottom = 0, right = 0;
-    SDL_GetWindowPosition(window, &x, &y);
-    SDL_GetWindowSizeInPixels(window, &w, &h);
-    SDL_GetWindowBordersSize(window, &top, &left, &bottom, &right);
+    const Window::Frame f = window->frame();
+    const int x = f.x, y = f.y, w = f.width, h = f.height, top = f.top, left = f.left, bottom = f.bottom, right = f.right;
     accesskit_unix_adapter_set_root_window_bounds(s.adapter, accesskit_rect{ double(x - left), double(y - top), double(x + w + right), double(y + h + bottom) },
                                                   accesskit_rect{ double(x), double(y), double(x + w), double(y + h) });
 #else
@@ -332,13 +329,13 @@ struct AccessKitBridge::State {};
 AccessKitBridge::AccessKitBridge() = default;
 AccessKitBridge::~AccessKitBridge() = default;
 bool AccessKitBridge::available() { return false; }
-bool AccessKitBridge::start(SDL_Window*) { return false; }
+bool AccessKitBridge::start(const Window*) { return false; }
 void AccessKitBridge::stop() {}
 bool AccessKitBridge::started() const { return false; }
 bool AccessKitBridge::active() const { return false; }
 void AccessKitBridge::publish(const AccessTree&) {}
 void AccessKitBridge::announce(const std::string&, bool) {}
-void AccessKitBridge::windowChanged(SDL_Window*) {}
+void AccessKitBridge::windowChanged(const Window*) {}
 void AccessKitBridge::windowFocus(bool) {}
 std::vector<AccessKitBridge::Action> AccessKitBridge::takeActions() { return {}; }
 

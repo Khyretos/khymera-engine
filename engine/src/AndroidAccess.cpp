@@ -6,7 +6,6 @@
 // asks for (done on the game's thread, takeActions), and the lines it
 // should say (announcements, captions).
 #include "kke/AccessKitBridge.h"
-#include <SDL3/SDL.h>
 
 #if defined(__ANDROID__) && !defined(KKE_HAS_ACCESSKIT)
 
@@ -88,7 +87,7 @@ AccessKitBridge::~AccessKitBridge() { stop(); }
 
 bool AccessKitBridge::available() { return true; }
 
-bool AccessKitBridge::start(SDL_Window*) {
+bool AccessKitBridge::start(const Window*) {
     std::lock_guard lock(shared().mutex);
     shared().started = true;
     return true;
@@ -126,7 +125,7 @@ void AccessKitBridge::announce(const std::string& text, bool interrupt) {
     if (s.said.size() < 32) s.said.push_back(text);
 }
 
-void AccessKitBridge::windowChanged(SDL_Window*) {}
+void AccessKitBridge::windowChanged(const Window*) {}
 void AccessKitBridge::windowFocus(bool) {}
 
 std::vector<AccessKitBridge::Action> AccessKitBridge::takeActions() {
