@@ -203,7 +203,9 @@ public:
         double buildMs = 0.0;   // time spent building them, all threads together
         size_t loadedBytes = 0; // cache read at the start
     };
+    // Writes the pipelines built so far to the cache on disk.
     virtual void savePipelineCache() {}
+    // How many pipelines this run built, and how long that took.
     virtual PipelineStats pipelineStats() const { return {}; }
 };
 
