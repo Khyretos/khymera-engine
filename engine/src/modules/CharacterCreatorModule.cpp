@@ -3,6 +3,7 @@
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/CharacterCreatorModule.h"
 
+#include "kke/AnimRig.h"
 #include "kke/AnimeRenderer.h"
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
@@ -14,6 +15,7 @@
 #include "kke/HumanEyes.h"
 #include "kke/HumanHair.h"
 #include "kke/Log.h"
+#include "kke/ModelAsset.h"
 #include "kke/Outfit.h"
 #include "kke/Random.h"
 #include "kke/RigidWorld.h"
@@ -326,6 +328,7 @@ void CharacterCreatorModule::init(Application& app) {
             if (!id.empty()) wear(id);
     }
     if (dev::env("KKE_CREATOR_TURN")) m_turntable = true;
+    if (const char* p = dev::env("KKE_CREATOR_PREVIEW"); p && *p) setPreview(p); // screenshots: "idle", "walk", "pose"
     if (const char* n = dev::env("KKE_CREATOR_RANDOM")) // screenshots: "Random person" pressed N times (with KKE_SEED, the same N people)
         for (int i = kke::toInt(n); i > 0; --i) randomise(true);
     open();
@@ -390,6 +393,7 @@ void CharacterCreatorModule::buildModel() {
     c.Bind("cloth_slot_label", &m_clothSlotLabel);
     c.Bind("mirror", &m_mirror);
     c.Bind("turntable", &m_turntable);
+    c.Bind("preview", &m_preview);
     c.Bind("code", &m_codeShort);
     c.Bind("status", &m_status);
     c.Bind("view", &m_view);
@@ -407,6 +411,10 @@ void CharacterCreatorModule::buildModel() {
         m_anime = !args.empty() && args[0].Get<Rml::String>() == "anime";
         h.DirtyVariable("anime");
         applyStyle();
+    });
+    c.BindEventCallback("preview", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
+        setPreview(args.empty() ? std::string("pose") : args[0].Get<Rml::String>());
+        h.DirtyVariable("preview");
     });
     c.BindEventCallback("toggle_turntable", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
         m_turntable = !m_turntable; // the figure turns (fixedUpdate), so its hair swings
@@ -1080,8 +1088,9 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
     }
     if (m_hairDirty && m_sinceEdit > 0.35f) buildHair();
     if (m_clothesDirty && m_sinceEdit > 0.35f) dressUp(); // after the hair: on the new body collider
-    if (m_hair && m_hairDrawn && m_world->hairPositions(m_hair, m_guides)) m_hairDrawn->update(m_guides, m_figure);
+    if (m_hair && m_hairDrawn && m_world->hairPositions(m_hair, m_guides)) m_hairDrawn->update(m_guides, m_figure * m_headFollow);
     if (m_anime) poseAnime(ctx.dt);
+    updatePreview(ctx.dt);
     for (auto& w : m_worn) {
         if (!w->cloth || !w->drawn || !m_world->clothPositions(w->cloth, w->positions)) continue;
         clothNormals(w->positions, w->indices, w->normals);
@@ -1184,6 +1193,87 @@ ModelData CharacterCreatorModule::bakeSkinned() const {
         }
     dress(b.model, h, look().clothes);
     return std::move(b.model);
+}
+
+// ---- the animated preview ------------------------------------------------------------------------------
+
+void CharacterCreatorModule::setPreview(const std::string& preview) {
+    m_preview = preview == "idle" || preview == "walk" ? preview : "pose";
+    if (m_preview == "pose") dropPreview();
+    else if (m_previewSet && m_previewAnimator) {
+        const int clip = m_previewSet->find(m_preview == "walk" ? "|Walk_Loop" : "|Idle_Loop");
+        m_previewAnimator = std::make_unique<Animator>(*m_previewSet);
+        m_previewAnimator->play(m_previewAnimator->addClipState(m_preview, std::max(0, clip), true), 0.0f);
+    }
+    if (m_handle) m_handle->handle.DirtyVariable("preview");
+}
+
+void CharacterCreatorModule::dropPreview() {
+    if (m_previewInstance) m_models->remove(m_previewInstance);
+    if (m_previewModel) m_models->unload(m_previewModel);
+    m_previewInstance = 0;
+    m_previewModel = 0;
+    m_previewAnimator.reset();
+    m_previewSet.reset();
+    m_previewCode.clear();
+    m_headFollow = glm::mat4(1.0f);
+    applyStyle(); // the edited body, its parts and clothes back
+}
+
+void CharacterCreatorModule::updatePreview(float dt) {
+    if (m_preview == "pose" || m_anime || !m_open) {
+        if (m_previewInstance) dropPreview();
+        return;
+    }
+    // Baked again once the sliders rest on a new person (a bake and a retarget take a moment).
+    const std::string code = shareCode(look(), *m_pack);
+    if ((!m_previewInstance || code != m_previewCode) && m_sinceEdit > 0.35f) {
+        try {
+            if (!m_ual) {
+                const char* base = runtimeBasePath();
+                const std::string dir = findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
+                const std::string file = (std::filesystem::path(dir) / "UAL1_Standard.fbx").string();
+                if (dir.empty() || !std::filesystem::exists(file)) throw std::runtime_error("no assets/animations/UAL1_Standard.fbx");
+                m_ual = std::make_unique<ModelData>(loadModel(file));
+            }
+            ModelData model = bakeSkinned();
+            const BoneMatch match = matchBones(*m_ual, model);
+            model.animations = retargetAnimations(*m_ual, model, match);
+            if (m_previewInstance) m_models->remove(m_previewInstance);
+            if (m_previewModel) m_models->unload(m_previewModel);
+            m_previewSet = std::make_unique<AnimationSet>(model);
+            m_previewHead = -1;
+            for (size_t b = 0; b < model.bones.size(); ++b)
+                if (canonicalBoneName(model.bones[b].name) == "head") m_previewHead = static_cast<int>(b);
+            m_previewModel = m_models->add(std::move(model), "character_creator/preview" + std::to_string(++m_previewSerial));
+            m_previewInstance = m_models->spawn(m_previewModel, m_figure);
+            m_models->setOverlayEnabled(m_previewInstance, false);
+            const std::vector<glm::mat4> rest = m_models->boneWorld(m_previewInstance);
+            m_previewHeadRest = m_previewHead >= 0 && size_t(m_previewHead) < rest.size() ? rest[size_t(m_previewHead)] : glm::mat4(1.0f);
+            m_previewCode = code;
+            setPreview(m_preview); // the animator on the new set
+            log::get(name())->info("preview: {} on the baked body ({} of {} bones take the clips)", m_preview, match.matched, m_previewSet->boneCount());
+        } catch (const std::exception& e) {
+            log::get(name())->warn("preview: {}", e.what());
+            m_preview = "pose";
+            dropPreview();
+            return;
+        }
+    }
+    if (!m_previewInstance || !m_previewAnimator) return;
+    // The edited body, its parts and fitted clothes hide while the baked one plays.
+    for (const ModelModule::InstanceId id : { m_body, m_parts, m_irises, m_brows })
+        if (id) m_models->setVisible(id, false);
+    for (auto& w : m_worn)
+        if (w->instance) m_models->setVisible(w->instance, false);
+    m_models->setVisible(m_previewInstance, true);
+    m_models->setTransform(m_previewInstance, m_figure);
+    m_previewAnimator->update(dt);
+    if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_previewInstance)) poseToLocals(m_previewAnimator->pose(), *locals);
+    if (m_previewHead >= 0) {
+        const std::vector<glm::mat4> now = m_models->boneWorld(m_previewInstance);
+        if (size_t(m_previewHead) < now.size()) m_headFollow = now[size_t(m_previewHead)] * glm::inverse(m_previewHeadRest);
+    }
 }
 
 std::string CharacterCreatorModule::savePath() const {
@@ -1472,7 +1562,7 @@ void CharacterCreatorModule::placeFigure() {
     if (m_parts) m_models->setTransform(m_parts, m_figure);
     if (m_irises) m_models->setTransform(m_irises, m_figure);
     if (m_brows) m_models->setTransform(m_brows, m_figure);
-    if (m_cap) m_models->setTransform(m_cap, m_figure);
+    if (m_cap) m_models->setTransform(m_cap, m_figure * m_headFollow);
     for (auto& w : m_worn)
         if (w->instance) m_models->setTransform(w->instance, m_figure);
 }
@@ -1484,7 +1574,7 @@ void CharacterCreatorModule::fixedUpdate(const FixedUpdateContext& ctx) {
     placeFigure();
     if (m_bodyCollider != RigidWorld::kNoBody && before != m_figure)
         m_world->setTransform(m_bodyCollider, glm::vec3(0.0f), glm::angleAxis(m_yaw, glm::vec3(0, 1, 0)));
-    if (m_hair) m_world->setHairJoint(m_hair, m_figure);
+    if (m_hair) m_world->setHairJoint(m_hair, m_figure * m_headFollow);
     for (auto& w : m_worn)
         if (w->cloth) m_world->setClothJoints(w->cloth, { m_figure });
     m_world->step(ctx.fixedDt);
@@ -1500,7 +1590,7 @@ void CharacterCreatorModule::render(const RenderContext& ctx) {
         return;
     }
     if (m_hairDrawn && m_hair && m_open) m_hairDrawn->draw(ctx);
-    if (m_open)
+    if (m_open && !m_previewInstance)
         for (auto& w : m_worn)
             if (w->drawn && !w->positions.empty()) w->drawn->drawCloth(ctx, w->fabric);
 }
@@ -1511,7 +1601,7 @@ void CharacterCreatorModule::renderShadow(const ShadowRenderContext& ctx) {
         return;
     }
     if (m_hairDrawn && m_hair && m_open) m_hairDrawn->drawShadow(ctx, -m_app->lighting().lights[0].direction);
-    if (m_open)
+    if (m_open && !m_previewInstance)
         for (auto& w : m_worn)
             if (w->drawn && !w->positions.empty()) w->drawn->drawShadow(ctx);
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/Animator.h"
 #include "kke/Hair.h"
 #include "kke/Human.h"
 #include "kke/HumanLook.h"
@@ -227,6 +228,24 @@ private:
     std::vector<std::unique_ptr<WornPiece>> m_worn;
     bool m_clothesDirty = false; // rebuild once the sliders rest
     uint32_t m_garmentSerial = 0; // model keys: each fitting is a model of its own
+
+    // The animated preview (Idle / Walk / A-pose buttons): bakeSkinned() with the UAL mannequin's clips
+    // retargeted onto it (kke/AnimRig.h), drawn instead of the edited body while a clip plays. Rebuilt when the
+    // share code changes; the hair and the scalp follow the head bone.
+    std::string m_preview = "pose";
+    std::string m_previewCode;             // the share code the preview was baked from
+    ModelModule::ModelId m_previewModel = 0;
+    ModelModule::InstanceId m_previewInstance = 0;
+    std::unique_ptr<ModelData> m_ual;     // UAL1_Standard.fbx, loaded the first time
+    std::unique_ptr<AnimationSet> m_previewSet;
+    std::unique_ptr<Animator> m_previewAnimator;
+    int m_previewHead = -1;
+    glm::mat4 m_previewHeadRest{ 1.0f };  // the head bone at rest, model space
+    glm::mat4 m_headFollow{ 1.0f };       // where the head moved from rest: the hair's and scalp's transform
+    uint32_t m_previewSerial = 0;
+    void setPreview(const std::string& preview);
+    void updatePreview(float dt);
+    void dropPreview();
 
     std::vector<std::map<std::string, float>> m_undo, m_redo;
     float m_sinceEdit = 1e9f;

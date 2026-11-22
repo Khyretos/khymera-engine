@@ -13,6 +13,10 @@
         <button data-class-on="view == 'back'" data-event-click="view('back')">Back</button>
         <button data-class-on="turntable" data-event-click="toggle_turntable">Turn</button>
         <span class="gap"></span>
+        <button data-class-on="preview == 'pose'" data-event-click="preview('pose')">A-pose</button>
+        <button data-class-on="preview == 'idle'" data-event-click="preview('idle')">Idle</button>
+        <button data-class-on="preview == 'walk'" data-event-click="preview('walk')">Walk</button>
+        <span class="gap"></span>
         <button data-class-on="!anime" data-event-click="style('realistic')">Realistic</button>
         <button data-class-on="anime" data-event-click="style('anime')">Anime</button>
     </div>
