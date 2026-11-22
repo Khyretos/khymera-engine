@@ -2,6 +2,13 @@
 #include "kke/QueueWait.h"
 
 #include "kke/Application.h"
+#include "kke/Buffer.h"
+#include "kke/Mesh.h"
+#include "kke/Pipeline.h"
+#include "kke/Renderer.h"
+
+#include <vk_mem_alloc.h>
+#include <volk.h>
 #include "kke/DevTools.h"
 #include "kke/EditorWatch.h"
 #include "kke/PipelineCache.h"
@@ -25,12 +32,40 @@ struct WaterPush { glm::mat4 invProj; glm::vec4 toWorld[3]; glm::vec4 deepRefrac
 static_assert(sizeof(WaterPush) == 128, "fluid_water.frag's push constants");
 } // namespace
 
-FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_device(app.device().device()) {
+struct FluidSurfaceRenderer::Gpu {
+    struct Image { VkImage image = VK_NULL_HANDLE; VmaAllocation alloc = VK_NULL_HANDLE; VkImageView view = VK_NULL_HANDLE; };
+    Application* app = nullptr;
+    VkDevice device = VK_NULL_HANDLE;
+    VkExtent2D extent{ 0, 0 };
+    Image depth, z, zTmp, color, thickness;
+    VkRenderPass pass = VK_NULL_HANDLE, thickPass = VK_NULL_HANDLE;
+    VkFramebuffer framebuffer = VK_NULL_HANDLE, thickFramebuffer = VK_NULL_HANDLE;
+    VkSampler sampler = VK_NULL_HANDLE;
+    std::unique_ptr<Pipeline> particlePipeline, compositePipeline, thickPipeline, waterPipeline;
+    // blur (compute)
+    VkDescriptorSetLayout blurLayout = VK_NULL_HANDLE, sampleLayout = VK_NULL_HANDLE;
+    VkDescriptorPool pool = VK_NULL_HANDLE;
+    VkDescriptorSet blurAB = VK_NULL_HANDLE, blurBA = VK_NULL_HANDLE, sampleSet = VK_NULL_HANDLE;
+    VkPipelineLayout blurPipelineLayout = VK_NULL_HANDLE;
+    VkPipeline blurPipeline = VK_NULL_HANDLE;
+    // particle vertices, one buffer per frame in flight
+    std::unique_ptr<Buffer> buffers[Renderer::kMaxFramesInFlight];
+    size_t capacity[Renderer::kMaxFramesInFlight] = {};
+
+    void createTargets(VkExtent2D extent);
+    void destroyTargets();
+    Image makeImage(VkExtent2D e, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect);
+    void destroyImage(Image& img);
+};
+
+FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_gpu(std::make_unique<Gpu>()) {
+    m_gpu->app = &app;
+    m_gpu->device = app.device().device();
     VkSamplerCreateInfo si{};
     si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
     si.magFilter = si.minFilter = VK_FILTER_NEAREST; // depth must not be interpolated across silhouettes
     si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    VK_CHECK(vkCreateSampler(m_device, &si, nullptr, &m_sampler));
+    VK_CHECK(vkCreateSampler(m_gpu->device, &si, nullptr, &m_gpu->sampler));
 
     auto makeLayout = [&](VkDescriptorType type, VkShaderStageFlags stage, uint32_t count) {
         VkDescriptorSetLayoutBinding b[3]{};
@@ -40,40 +75,40 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
         li.bindingCount = count;
         li.pBindings = b;
         VkDescriptorSetLayout layout;
-        VK_CHECK(vkCreateDescriptorSetLayout(m_device, &li, nullptr, &layout));
+        VK_CHECK(vkCreateDescriptorSetLayout(m_gpu->device, &li, nullptr, &layout));
         return layout;
     };
-    m_blurLayout = makeLayout(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_COMPUTE_BIT, 2);
+    m_gpu->blurLayout = makeLayout(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_COMPUTE_BIT, 2);
     // Depth, colour, and clear water's thickness.
-    m_sampleLayout = makeLayout(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 3);
+    m_gpu->sampleLayout = makeLayout(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 3);
     VkDescriptorPoolSize sizes[2] = { { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 4 }, { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 3 } };
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pi.maxSets = 3;
     pi.poolSizeCount = 2;
     pi.pPoolSizes = sizes;
-    VK_CHECK(vkCreateDescriptorPool(m_device, &pi, nullptr, &m_pool));
-    VkDescriptorSetLayout layouts[3] = { m_blurLayout, m_blurLayout, m_sampleLayout };
+    VK_CHECK(vkCreateDescriptorPool(m_gpu->device, &pi, nullptr, &m_gpu->pool));
+    VkDescriptorSetLayout layouts[3] = { m_gpu->blurLayout, m_gpu->blurLayout, m_gpu->sampleLayout };
     VkDescriptorSet sets[3];
     VkDescriptorSetAllocateInfo ai{};
     ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    ai.descriptorPool = m_pool;
+    ai.descriptorPool = m_gpu->pool;
     ai.descriptorSetCount = 3;
     ai.pSetLayouts = layouts;
-    VK_CHECK(vkAllocateDescriptorSets(m_device, &ai, sets));
-    m_blurAB = sets[0];
-    m_blurBA = sets[1];
-    m_sampleSet = sets[2];
+    VK_CHECK(vkAllocateDescriptorSets(m_gpu->device, &ai, sets));
+    m_gpu->blurAB = sets[0];
+    m_gpu->blurBA = sets[1];
+    m_gpu->sampleSet = sets[2];
 
     // Blur compute pipeline.
     VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(BlurPush) };
     VkPipelineLayoutCreateInfo pl{};
     pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     pl.setLayoutCount = 1;
-    pl.pSetLayouts = &m_blurLayout;
+    pl.pSetLayouts = &m_gpu->blurLayout;
     pl.pushConstantRangeCount = 1;
     pl.pPushConstantRanges = &range;
-    VK_CHECK(vkCreatePipelineLayout(m_device, &pl, nullptr, &m_blurPipelineLayout));
+    VK_CHECK(vkCreatePipelineLayout(m_gpu->device, &pl, nullptr, &m_gpu->blurPipelineLayout));
     VkShaderModule comp = loadShaderModule(app.device(), "shaders/fluid_blur.comp.spv");
     VkComputePipelineCreateInfo cp{};
     cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
@@ -81,9 +116,9 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
     cp.stage.module = comp;
     cp.stage.pName = "main";
-    cp.layout = m_blurPipelineLayout;
-    VK_CHECK(pipelinecache::createCompute(m_device, &cp, &m_blurPipeline));
-    vkDestroyShaderModule(m_device, comp, nullptr);
+    cp.layout = m_gpu->blurPipelineLayout;
+    VK_CHECK(pipelinecache::createCompute(m_gpu->device, &cp, &m_gpu->blurPipeline));
+    vkDestroyShaderModule(m_gpu->device, comp, nullptr);
 
     // Offscreen pass: [0] linear depth R32F, [1] colour+glow RGBA8, [2] depth.
     VkAttachmentDescription att[3]{};
@@ -121,7 +156,7 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     rp.pSubpasses = &sub;
     rp.dependencyCount = 2;
     rp.pDependencies = deps;
-    VK_CHECK(vkCreateRenderPass(m_device, &rp, nullptr, &m_pass));
+    VK_CHECK(vkCreateRenderPass(m_gpu->device, &rp, nullptr, &m_gpu->pass));
 
     PipelineConfig pc;
     pc.cullMode = rhi::CullMode::None;
@@ -133,14 +168,14 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     pc.customVertexAttributes = { { 0, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(Particle, center)) },
                                   { 1, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(Particle, color)) },
                                   { 2, 0, rhi::VertexFormat::Float, static_cast<uint32_t>(offsetof(Particle, foam)) } };
-    m_particlePipeline = std::make_unique<Pipeline>(app.device(), m_pass, "shaders/fluid_particle.vert.spv", "shaders/fluid_depth.frag.spv", pc);
+    m_gpu->particlePipeline = std::make_unique<Pipeline>(app.device(), m_gpu->pass, "shaders/fluid_particle.vert.spv", "shaders/fluid_depth.frag.spv", pc);
 
     PipelineConfig cc;
     cc.useVertexInput = false;
     cc.cullMode = rhi::CullMode::None;
     cc.pushConstantRange = { rhi::kFragment, 0, sizeof(CompositePush) };
-    cc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), m_sampleLayout };
-    m_compositePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv",
+    cc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), m_gpu->sampleLayout };
+    m_gpu->compositePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv",
                                                      "shaders/fluid_composite.frag.spv", cc);
 
     // Clear water: thickness pass (RG16F, every sphere added, no depth
@@ -166,7 +201,7 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     trp.pSubpasses = &tsub;
     trp.dependencyCount = 2;
     trp.pDependencies = tdeps;
-    VK_CHECK(vkCreateRenderPass(m_device, &trp, nullptr, &m_thickPass));
+    VK_CHECK(vkCreateRenderPass(m_gpu->device, &trp, nullptr, &m_gpu->thickPass));
     PipelineConfig tc;
     tc.cullMode = rhi::CullMode::None;
     tc.depthTestEnable = false;
@@ -180,34 +215,34 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_dev
     tc.customVertexBindings = pc.customVertexBindings;
     tc.customVertexAttributes = pc.customVertexAttributes;
     // Quads twice a particle's radius: room for Settings::softThickness's blobs.
-    m_thickPipeline = std::make_unique<Pipeline>(app.device(), m_thickPass, "shaders/fluid_particle_wide.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
+    m_gpu->thickPipeline = std::make_unique<Pipeline>(app.device(), m_gpu->thickPass, "shaders/fluid_particle_wide.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
     PipelineConfig wc = cc;
     wc.blendEnable = true;
     wc.premultipliedAlpha = true;
     wc.pushConstantRange = { rhi::kFragment, 0, sizeof(WaterPush) };
-    m_waterPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc);
+    m_gpu->waterPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc);
     if constexpr (dev::kEnabled) editor::watch::addLiquid(this);
 }
 
 FluidSurfaceRenderer::~FluidSurfaceRenderer() {
     if constexpr (dev::kEnabled) editor::watch::removeMesh(this);
-    waitDeviceIdle(m_device);
-    destroyTargets();
-    m_particlePipeline.reset();
-    m_compositePipeline.reset();
-    m_thickPipeline.reset();
-    m_waterPipeline.reset();
-    if (m_blurPipeline) vkDestroyPipeline(m_device, m_blurPipeline, nullptr);
-    if (m_blurPipelineLayout) vkDestroyPipelineLayout(m_device, m_blurPipelineLayout, nullptr);
-    if (m_pool) vkDestroyDescriptorPool(m_device, m_pool, nullptr);
-    if (m_blurLayout) vkDestroyDescriptorSetLayout(m_device, m_blurLayout, nullptr);
-    if (m_sampleLayout) vkDestroyDescriptorSetLayout(m_device, m_sampleLayout, nullptr);
-    if (m_pass) vkDestroyRenderPass(m_device, m_pass, nullptr);
-    if (m_thickPass) vkDestroyRenderPass(m_device, m_thickPass, nullptr);
-    if (m_sampler) vkDestroySampler(m_device, m_sampler, nullptr);
+    waitDeviceIdle(m_gpu->device);
+    m_gpu->destroyTargets();
+    m_gpu->particlePipeline.reset();
+    m_gpu->compositePipeline.reset();
+    m_gpu->thickPipeline.reset();
+    m_gpu->waterPipeline.reset();
+    if (m_gpu->blurPipeline) vkDestroyPipeline(m_gpu->device, m_gpu->blurPipeline, nullptr);
+    if (m_gpu->blurPipelineLayout) vkDestroyPipelineLayout(m_gpu->device, m_gpu->blurPipelineLayout, nullptr);
+    if (m_gpu->pool) vkDestroyDescriptorPool(m_gpu->device, m_gpu->pool, nullptr);
+    if (m_gpu->blurLayout) vkDestroyDescriptorSetLayout(m_gpu->device, m_gpu->blurLayout, nullptr);
+    if (m_gpu->sampleLayout) vkDestroyDescriptorSetLayout(m_gpu->device, m_gpu->sampleLayout, nullptr);
+    if (m_gpu->pass) vkDestroyRenderPass(m_gpu->device, m_gpu->pass, nullptr);
+    if (m_gpu->thickPass) vkDestroyRenderPass(m_gpu->device, m_gpu->thickPass, nullptr);
+    if (m_gpu->sampler) vkDestroySampler(m_gpu->device, m_gpu->sampler, nullptr);
 }
 
-FluidSurfaceRenderer::Image FluidSurfaceRenderer::makeImage(VkExtent2D e, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect) {
+FluidSurfaceRenderer::Gpu::Image FluidSurfaceRenderer::Gpu::makeImage(VkExtent2D e, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect) {
     Image img;
     VkImageCreateInfo ii{};
     ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -222,64 +257,64 @@ FluidSurfaceRenderer::Image FluidSurfaceRenderer::makeImage(VkExtent2D e, VkForm
     ii.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VmaAllocationCreateInfo ac{};
     ac.usage = VMA_MEMORY_USAGE_GPU_ONLY;
-    VK_CHECK(vmaCreateImage(m_app.device().allocator(), &ii, &ac, &img.image, &img.alloc, nullptr));
+    VK_CHECK(vmaCreateImage(app->device().allocator(), &ii, &ac, &img.image, &img.alloc, nullptr));
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
     vi.image = img.image;
     vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vi.format = format;
     vi.subresourceRange = { aspect, 0, 1, 0, 1 };
-    VK_CHECK(vkCreateImageView(m_device, &vi, nullptr, &img.view));
+    VK_CHECK(vkCreateImageView(device, &vi, nullptr, &img.view));
     return img;
 }
 
-void FluidSurfaceRenderer::destroyImage(Image& img) {
-    if (img.view) vkDestroyImageView(m_device, img.view, nullptr);
-    if (img.image) vmaDestroyImage(m_app.device().allocator(), img.image, img.alloc);
+void FluidSurfaceRenderer::Gpu::destroyImage(Image& img) {
+    if (img.view) vkDestroyImageView(device, img.view, nullptr);
+    if (img.image) vmaDestroyImage(app->device().allocator(), img.image, img.alloc);
     img = {};
 }
 
-void FluidSurfaceRenderer::destroyTargets() {
-    if (m_framebuffer) vkDestroyFramebuffer(m_device, m_framebuffer, nullptr);
-    m_framebuffer = VK_NULL_HANDLE;
-    if (m_thickFramebuffer) vkDestroyFramebuffer(m_device, m_thickFramebuffer, nullptr);
-    m_thickFramebuffer = VK_NULL_HANDLE;
-    destroyImage(m_thickness);
-    destroyImage(m_depth);
-    destroyImage(m_z);
-    destroyImage(m_zTmp);
-    destroyImage(m_color);
-    m_extent = { 0, 0 };
+void FluidSurfaceRenderer::Gpu::destroyTargets() {
+    if (framebuffer) vkDestroyFramebuffer(device, framebuffer, nullptr);
+    framebuffer = VK_NULL_HANDLE;
+    if (thickFramebuffer) vkDestroyFramebuffer(device, thickFramebuffer, nullptr);
+    thickFramebuffer = VK_NULL_HANDLE;
+    destroyImage(thickness);
+    destroyImage(depth);
+    destroyImage(z);
+    destroyImage(zTmp);
+    destroyImage(color);
+    extent = { 0, 0 };
 }
 
-void FluidSurfaceRenderer::createTargets(VkExtent2D e) {
-    m_z = makeImage(e, VK_FORMAT_R32_SFLOAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+void FluidSurfaceRenderer::Gpu::createTargets(VkExtent2D e) {
+    z = makeImage(e, VK_FORMAT_R32_SFLOAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                     VK_IMAGE_ASPECT_COLOR_BIT);
-    m_zTmp = makeImage(e, VK_FORMAT_R32_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
-    m_color = makeImage(e, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
-    m_depth = makeImage(e, VK_FORMAT_D32_SFLOAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT);
-    VkImageView views[3] = { m_z.view, m_color.view, m_depth.view };
+    zTmp = makeImage(e, VK_FORMAT_R32_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+    color = makeImage(e, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+    depth = makeImage(e, VK_FORMAT_D32_SFLOAT, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, VK_IMAGE_ASPECT_DEPTH_BIT);
+    VkImageView views[3] = { z.view, color.view, depth.view };
     VkFramebufferCreateInfo fi{};
     fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-    fi.renderPass = m_pass;
+    fi.renderPass = pass;
     fi.attachmentCount = 3;
     fi.pAttachments = views;
     fi.width = e.width;
     fi.height = e.height;
     fi.layers = 1;
-    VK_CHECK(vkCreateFramebuffer(m_device, &fi, nullptr, &m_framebuffer));
-    m_thickness = makeImage(e, VK_FORMAT_R16G16_SFLOAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
-    fi.renderPass = m_thickPass;
+    VK_CHECK(vkCreateFramebuffer(device, &fi, nullptr, &framebuffer));
+    thickness = makeImage(e, VK_FORMAT_R16G16_SFLOAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+    fi.renderPass = thickPass;
     fi.attachmentCount = 1;
-    fi.pAttachments = &m_thickness.view;
-    VK_CHECK(vkCreateFramebuffer(m_device, &fi, nullptr, &m_thickFramebuffer));
-    m_extent = e;
+    fi.pAttachments = &thickness.view;
+    VK_CHECK(vkCreateFramebuffer(device, &fi, nullptr, &thickFramebuffer));
+    extent = e;
 
-    VkDescriptorImageInfo zInfo{ VK_NULL_HANDLE, m_z.view, VK_IMAGE_LAYOUT_GENERAL };
-    VkDescriptorImageInfo tmpInfo{ VK_NULL_HANDLE, m_zTmp.view, VK_IMAGE_LAYOUT_GENERAL };
-    VkDescriptorImageInfo zSample{ m_sampler, m_z.view, VK_IMAGE_LAYOUT_GENERAL };
-    VkDescriptorImageInfo colorSample{ m_sampler, m_color.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-    VkDescriptorImageInfo thickSample{ m_sampler, m_thickness.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+    VkDescriptorImageInfo zInfo{ VK_NULL_HANDLE, z.view, VK_IMAGE_LAYOUT_GENERAL };
+    VkDescriptorImageInfo tmpInfo{ VK_NULL_HANDLE, zTmp.view, VK_IMAGE_LAYOUT_GENERAL };
+    VkDescriptorImageInfo zSample{ sampler, z.view, VK_IMAGE_LAYOUT_GENERAL };
+    VkDescriptorImageInfo colorSample{ sampler, color.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+    VkDescriptorImageInfo thickSample{ sampler, thickness.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
     VkWriteDescriptorSet w[7]{};
     auto write = [&](int i, VkDescriptorSet set, uint32_t binding, VkDescriptorType type, const VkDescriptorImageInfo* info) {
         w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -289,14 +324,14 @@ void FluidSurfaceRenderer::createTargets(VkExtent2D e) {
         w[i].descriptorType = type;
         w[i].pImageInfo = info;
     };
-    write(0, m_blurAB, 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &zInfo);
-    write(1, m_blurAB, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &tmpInfo);
-    write(2, m_blurBA, 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &tmpInfo);
-    write(3, m_blurBA, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &zInfo);
-    write(4, m_sampleSet, 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &zSample);
-    write(5, m_sampleSet, 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &colorSample);
-    write(6, m_sampleSet, 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &thickSample);
-    vkUpdateDescriptorSets(m_device, 7, w, 0, nullptr);
+    write(0, blurAB, 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &zInfo);
+    write(1, blurAB, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &tmpInfo);
+    write(2, blurBA, 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &tmpInfo);
+    write(3, blurBA, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &zInfo);
+    write(4, sampleSet, 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &zSample);
+    write(5, sampleSet, 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &colorSample);
+    write(6, sampleSet, 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &thickSample);
+    vkUpdateDescriptorSets(device, 7, w, 0, nullptr);
 }
 
 void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<Particle>& particles, size_t depthCount) {
@@ -317,20 +352,20 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
         }
     }
     if (particles.empty() || ctx.extent.width == 0 || ctx.extent.height == 0) return;
-    if (ctx.extent.width != m_extent.width || ctx.extent.height != m_extent.height) {
-        waitDeviceIdle(m_device); // resize only: descriptors and images are about to change
-        destroyTargets();
-        createTargets(VkExtent2D{ ctx.extent.width, ctx.extent.height });
+    if (ctx.extent.width != m_gpu->extent.width || ctx.extent.height != m_gpu->extent.height) {
+        waitDeviceIdle(m_gpu->device); // resize only: descriptors and images are about to change
+        m_gpu->destroyTargets();
+        m_gpu->createTargets(VkExtent2D{ ctx.extent.width, ctx.extent.height });
     }
     // The particles as they are: one instance each (fluid_particle.vert).
     const uint32_t f = ctx.frameIndex;
     const uint32_t count = static_cast<uint32_t>(particles.size());
-    if (m_capacity[f] < particles.size()) {
-        m_capacity[f] = std::max<size_t>(particles.size() * 3 / 2, 512);
-        m_buffers[f] = std::make_unique<Buffer>(m_app.device(), m_capacity[f] * sizeof(Particle), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+    if (m_gpu->capacity[f] < particles.size()) {
+        m_gpu->capacity[f] = std::max<size_t>(particles.size() * 3 / 2, 512);
+        m_gpu->buffers[f] = std::make_unique<Buffer>(m_app.device(), m_gpu->capacity[f] * sizeof(Particle), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
                                                 VMA_MEMORY_USAGE_CPU_TO_GPU);
     }
-    m_buffers[f]->upload(particles.data(), particles.size() * sizeof(Particle));
+    m_gpu->buffers[f]->upload(particles.data(), particles.size() * sizeof(Particle));
 
     // 1. Spheres -> linear depth + colour.
     VkClearValue clears[3];
@@ -339,21 +374,21 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     clears[2].depthStencil = { 1.0f, 0 };
     VkRenderPassBeginInfo bi{};
     bi.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    bi.renderPass = m_pass;
-    bi.framebuffer = m_framebuffer;
-    bi.renderArea = { { 0, 0 }, m_extent };
+    bi.renderPass = m_gpu->pass;
+    bi.framebuffer = m_gpu->framebuffer;
+    bi.renderArea = { { 0, 0 }, m_gpu->extent };
     bi.clearValueCount = 3;
     bi.pClearValues = clears;
     vkCmdBeginRenderPass(ctx.cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
-    VkViewport vp{ 0.0f, 0.0f, float(m_extent.width), float(m_extent.height), 0.0f, 1.0f };
-    VkRect2D sc{ { 0, 0 }, m_extent };
+    VkViewport vp{ 0.0f, 0.0f, float(m_gpu->extent.width), float(m_gpu->extent.height), 0.0f, 1.0f };
+    VkRect2D sc{ { 0, 0 }, m_gpu->extent };
     vkCmdSetViewport(ctx.cmd, 0, 1, &vp);
     vkCmdSetScissor(ctx.cmd, 0, 1, &sc);
-    m_particlePipeline->bind(ctx.cmd);
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_particlePipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
+    m_gpu->particlePipeline->bind(ctx.cmd);
+    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->particlePipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
     glm::vec4 forward(-ctx.view[0][2], -ctx.view[1][2], -ctx.view[2][2], 0.0f);
-    vkCmdPushConstants(ctx.cmd, m_particlePipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(forward), &forward);
-    VkBuffer vb = m_buffers[f]->handle();
+    vkCmdPushConstants(ctx.cmd, m_gpu->particlePipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(forward), &forward);
+    VkBuffer vb = m_gpu->buffers[f]->handle();
     VkDeviceSize off = 0;
     vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
     vkCmdDraw(ctx.cmd, 6, static_cast<uint32_t>(std::min<size_t>(count, depthCount)), 0, 0);
@@ -362,17 +397,17 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     // 1b. Clear water: how much water each pixel looks through.
     if (m_settings.clearWater) {
         VkClearValue zero{};
-        bi.renderPass = m_thickPass;
-        bi.framebuffer = m_thickFramebuffer;
+        bi.renderPass = m_gpu->thickPass;
+        bi.framebuffer = m_gpu->thickFramebuffer;
         bi.clearValueCount = 1;
         bi.pClearValues = &zero;
         vkCmdBeginRenderPass(ctx.cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
         vkCmdSetViewport(ctx.cmd, 0, 1, &vp);
         vkCmdSetScissor(ctx.cmd, 0, 1, &sc);
-        m_thickPipeline->bind(ctx.cmd);
-        vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_thickPipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
+        m_gpu->thickPipeline->bind(ctx.cmd);
+        vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->thickPipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
         const glm::vec4 params(m_settings.particleVolume, m_settings.softThickness ? 1.0f : 0.0f, 0.0f, 0.0f);
-        vkCmdPushConstants(ctx.cmd, m_thickPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(params), &params);
+        vkCmdPushConstants(ctx.cmd, m_gpu->thickPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(params), &params);
         vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
         vkCmdDraw(ctx.cmd, 6, count, 0, 0);
         vkCmdEndRenderPass(ctx.cmd);
@@ -384,14 +419,14 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     toGeneral.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // fully overwritten by the first dispatch
     toGeneral.newLayout = VK_IMAGE_LAYOUT_GENERAL;
     toGeneral.srcQueueFamilyIndex = toGeneral.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    toGeneral.image = m_zTmp.image;
+    toGeneral.image = m_gpu->zTmp.image;
     toGeneral.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
     toGeneral.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
     vkCmdPipelineBarrier(ctx.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
                          0, nullptr, 0, nullptr, 1, &toGeneral);
-    vkCmdBindPipeline(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_blurPipeline);
-    const float projScale = float(m_extent.height) * std::fabs(ctx.proj[1][1]) * 0.5f;
-    const uint32_t gx = (m_extent.width + 15) / 16, gy = (m_extent.height + 15) / 16;
+    vkCmdBindPipeline(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_gpu->blurPipeline);
+    const float projScale = float(m_gpu->extent.height) * std::fabs(ctx.proj[1][1]) * 0.5f;
+    const uint32_t gx = (m_gpu->extent.width + 15) / 16, gy = (m_gpu->extent.height + 15) / 16;
     VkMemoryBarrier mb{};
     mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
     mb.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
@@ -403,9 +438,9 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
             const bool horizontal = (pass == 0) == (it % 2 == 0);
             BlurPush bp{ horizontal ? glm::ivec2(1, 0) : glm::ivec2(0, 1), projScale, m_settings.blurWorldRadius, m_settings.depthFalloff,
                          m_settings.filter == Filter::NarrowRange ? 1 : 0 };
-            VkDescriptorSet set = pass == 0 ? m_blurAB : m_blurBA;
-            vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_blurPipelineLayout, 0, 1, &set, 0, nullptr);
-            vkCmdPushConstants(ctx.cmd, m_blurPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(bp), &bp);
+            VkDescriptorSet set = pass == 0 ? m_gpu->blurAB : m_gpu->blurBA;
+            vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_gpu->blurPipelineLayout, 0, 1, &set, 0, nullptr);
+            vkCmdPushConstants(ctx.cmd, m_gpu->blurPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(bp), &bp);
             vkCmdDispatch(ctx.cmd, gx, gy, 1);
             vkCmdPipelineBarrier(ctx.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                                  VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
@@ -418,15 +453,15 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
 
 void FluidSurfaceRenderer::drawWater(const RenderContext& ctx) {
     if (!m_hasContent || ctx.viewCount > 1 || !m_settings.clearWater) return;
-    m_waterPipeline->bind(ctx.cmd);
-    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, m_sampleSet };
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_waterPipeline->layout(), 0, 2, sets, 0, nullptr);
+    m_gpu->waterPipeline->bind(ctx.cmd);
+    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, m_gpu->sampleSet };
+    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->waterPipeline->layout(), 0, 2, sets, 0, nullptr);
     WaterPush pc{};
     pc.invProj = m_invProj;
     const glm::vec3& a = m_settings.absorption;
     for (int i = 0; i < 3; ++i) pc.toWorld[i] = glm::vec4(glm::vec3(m_invView[i]), a[i]);
     pc.deepRefract = glm::vec4(m_settings.deepColor, m_settings.refraction);
-    vkCmdPushConstants(ctx.cmd, m_waterPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
+    vkCmdPushConstants(ctx.cmd, m_gpu->waterPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
     vkCmdDraw(ctx.cmd, 3, 1, 0, 0);
 }
 
@@ -434,11 +469,11 @@ void FluidSurfaceRenderer::draw(const RenderContext& ctx) {
     // The prepass drew the whole window from the first view's camera:
     // with split screen that image fits none of the views.
     if (!m_hasContent || ctx.viewCount > 1 || m_settings.clearWater) return;
-    m_compositePipeline->bind(ctx.cmd);
-    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, m_sampleSet };
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_compositePipeline->layout(), 0, 2, sets, 0, nullptr);
+    m_gpu->compositePipeline->bind(ctx.cmd);
+    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, m_gpu->sampleSet };
+    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->compositePipeline->layout(), 0, 2, sets, 0, nullptr);
     CompositePush pc{ m_invProj, m_invView };
-    vkCmdPushConstants(ctx.cmd, m_compositePipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
+    vkCmdPushConstants(ctx.cmd, m_gpu->compositePipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
     vkCmdDraw(ctx.cmd, 3, 1, 0, 0);
 }
 

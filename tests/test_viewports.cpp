@@ -1,4 +1,5 @@
 #include "kke/Viewports.h"
+#include "kke/rhi/VulkanViews.h"
 
 #include <gtest/gtest.h>
 
