@@ -178,3 +178,18 @@ TEST(GestureRecognizer, NamesRoundTrip) {
     EXPECT_EQ(hold, K::LongPress);
     EXPECT_FALSE(kke::TouchGesture::fromName("wave", hold));
 }
+
+// Task 218-6: more fingers than two are no gesture of their own and never lose the first two's pinch.
+TEST(TouchGestures, TenFingersOnTheGlassStillPinchWithTheFirstTwo) {
+    kke::TouchGestures g;
+    g.fingerDown(1, { 100, 200 });
+    g.fingerDown(2, { 300, 200 });
+    for (uint64_t i = 3; i <= 10; ++i) g.fingerDown(i, { 50.0f * static_cast<float>(i), 600.0f });
+    EXPECT_EQ(g.fingers(), 10);
+    g.fingerMove(2, { 500, 200 }); // spread to 2x
+    const auto f = g.take();
+    EXPECT_TRUE(f.active);
+    EXPECT_NEAR(f.pinch, 2.0f, 1e-4f);
+    for (uint64_t i = 10; i >= 1; --i) g.fingerUp(i);
+    EXPECT_EQ(g.fingers(), 0);
+}
