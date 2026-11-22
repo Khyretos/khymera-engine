@@ -9,8 +9,6 @@
 #include <map>
 #include <set>
 #include <string>
-#include <cstdint>
-#include <tuple>
 #include <vector>
 
 namespace kke {
@@ -651,114 +649,6 @@ void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, const std::vector
         }
 }
 
-void fitGarment(ModelMesh& garment, const ModelMesh& skin, const std::vector<uint32_t>& under, float gap, float floor, float cap, int passes) {
-    const size_t n = garment.vertices.size();
-    if (n == 0 || under.size() != n || garment.indices.size() < 3) return;
-    // Vertices at one place are one point (a mesh splits them along its UV seams): a seam is not an open edge.
-    std::vector<uint32_t> weld(n);
-    {
-        std::map<std::tuple<long, long, long>, uint32_t> at;
-        for (size_t i = 0; i < n; ++i) {
-            const glm::vec3 p = garment.vertices[i].position * 20000.0f; // 0.05 mm
-            const auto key = std::make_tuple(std::lround(p.x), std::lround(p.y), std::lround(p.z));
-            weld[i] = at.emplace(key, static_cast<uint32_t>(i)).first->second;
-        }
-    }
-    std::vector<std::vector<uint32_t>> members(n);
-    for (size_t i = 0; i < n; ++i) members[weld[i]].push_back(static_cast<uint32_t>(i));
-    // Neighbours over the garment's own triangles, and how many triangles use each edge.
-    std::vector<std::vector<uint32_t>> next(n);
-    std::map<std::pair<uint32_t, uint32_t>, int> edgeUse;
-    for (size_t t = 0; t + 2 < garment.indices.size(); t += 3)
-        for (int e = 0; e < 3; ++e) {
-            const uint32_t ia = garment.indices[t + size_t(e)], ib = garment.indices[t + size_t((e + 1) % 3)];
-            if (ia >= n || ib >= n) continue;
-            const uint32_t a = weld[ia], b = weld[ib];
-            if (a == b) continue;
-            next[a].push_back(b);
-            next[b].push_back(a);
-            ++edgeUse[{ std::min(a, b), std::max(a, b) }];
-        }
-    for (auto& list : next) {
-        std::sort(list.begin(), list.end());
-        list.erase(std::unique(list.begin(), list.end()), list.end());
-    }
-    // 1. The height over the skin, smoothed over the welded points and kept in range; the part along the skin stays.
-    std::vector<float> height(n, gap);
-    std::vector<glm::vec3> base(n), along(n), normal(n, glm::vec3(0.0f, 1.0f, 0.0f));
-    for (size_t i = 0; i < n; ++i) {
-        if (under[i] >= skin.vertices.size()) continue;
-        const ModelVertex& s = skin.vertices[under[i]];
-        normal[i] = glm::normalize(s.normal);
-        base[i] = s.position;
-        const glm::vec3 d = garment.vertices[i].position - s.position;
-        height[i] = glm::dot(d, normal[i]);
-        along[i] = d - normal[i] * height[i];
-    }
-    const float top = std::max(cap, gap);
-    std::vector<float> pointHeight(n, 0.0f);
-    for (size_t i = 0; i < n; ++i) pointHeight[weld[i]] = height[i];
-    for (int pass = 0; pass < passes; ++pass) {
-        std::vector<float> h = pointHeight;
-        for (size_t i = 0; i < n; ++i) {
-            if (weld[i] != i || next[i].empty()) continue;
-            float sum = 0.0f;
-            for (uint32_t j : next[i]) sum += pointHeight[j];
-            h[i] = 0.5f * pointHeight[i] + 0.5f * sum / float(next[i].size());
-        }
-        pointHeight.swap(h);
-    }
-    for (size_t i = 0; i < n; ++i) {
-        if (under[i] >= skin.vertices.size()) continue;
-        garment.vertices[i].position = base[i] + along[i] + normal[i] * std::clamp(pointHeight[weld[i]], floor, top);
-    }
-    // 2. Open edge loops (edges with one triangle): onto their best-fit plane, then smoothed along the loop.
-    std::map<uint32_t, std::vector<uint32_t>> link;
-    for (const auto& [e, uses] : edgeUse)
-        if (uses == 1) {
-            link[e.first].push_back(e.second);
-            link[e.second].push_back(e.first);
-        }
-    auto pos = [&](uint32_t point) { return garment.vertices[point].position; };
-    auto place = [&](uint32_t point, const glm::vec3& p) {
-        for (uint32_t m : members[point]) garment.vertices[m].position = p;
-    };
-    std::set<uint32_t> done;
-    for (const auto& [startPoint, unused] : link) {
-        (void)unused;
-        if (done.count(startPoint)) continue;
-        std::vector<uint32_t> loop;
-        uint32_t prev = UINT32_MAX, cur = startPoint;
-        while (cur != UINT32_MAX && !done.count(cur)) {
-            done.insert(cur);
-            loop.push_back(cur);
-            uint32_t go = UINT32_MAX;
-            for (uint32_t o : link[cur])
-                if (o != prev && !done.count(o)) {
-                    go = o;
-                    break;
-                }
-            prev = cur;
-            cur = go;
-        }
-        if (loop.size() < 6) continue;
-        glm::vec3 c(0.0f);
-        for (uint32_t v : loop) c += pos(v);
-        c /= float(loop.size());
-        glm::vec3 pn(0.0f); // the loop's own normal (sum of cross products): robust for a ring
-        for (size_t k = 0; k < loop.size(); ++k) pn += glm::cross(pos(loop[k]) - c, pos(loop[(k + 1) % loop.size()]) - c);
-        if (glm::length(pn) < 1e-9f) continue;
-        pn = glm::normalize(pn);
-        for (uint32_t v : loop) place(v, pos(v) - pn * glm::dot(pos(v) - c, pn));
-        for (int pass = 0; pass < 2; ++pass) {
-            std::vector<glm::vec3> q(loop.size());
-            for (size_t k = 0; k < loop.size(); ++k)
-                q[k] = 0.5f * pos(loop[k]) + 0.25f * (pos(loop[(k + loop.size() - 1) % loop.size()]) + pos(loop[(k + 1) % loop.size()]));
-            for (size_t k = 0; k < loop.size(); ++k) place(loop[k], q[k]);
-        }
-    }
-}
-
 void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Worn>& clothes, bool skeleton) {
     if (clothes.empty()) return;
     Human::BakeOptions options;
@@ -780,9 +670,7 @@ void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Wo
                 // Gloves are the skin itself moved out: keeping them "outside"
                 // their own vertices would be a no-op, so only the suit's pieces.
                 if (shape.group != "body") {
-                    const std::vector<uint32_t> underSkin = skinUnder(mesh, skin);
-                    fitGarment(mesh, skin, underSkin, shape.offset);
-                    keepOutside(mesh, skin, underSkin, shape.offset);
+                    keepOutside(mesh, skin, skinUnder(mesh, skin), shape.offset);
                     keepSkinInside(mesh, skin, skinOver(mesh, skin), shape.offset + 0.003f);
                 }
                 model.materials.push_back(garmentMaterial(*info, worn.colour));

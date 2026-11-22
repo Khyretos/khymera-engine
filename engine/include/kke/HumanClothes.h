@@ -126,15 +126,6 @@ std::vector<std::pair<uint32_t, uint32_t>> skinOver(const ModelMesh& garment, co
 void keepSkinInside(ModelMesh& garment, const ModelMesh& skin, const std::vector<std::pair<uint32_t, uint32_t>>& pairs, float gap,
                     float reach = 0.045f);
 
-// The fitted garment evened out before keepOutside (task CC-B3): its height over the skin (along the
-// skin normal of the vertex under each garment vertex) smoothed over the garment's own edges for
-// `passes` Laplacian passes and kept between `floor` and max(`cap`, `gap`), so a tight shirt no longer
-// shows a pectoral edge or a breast's rim as a ridge; then every open edge loop (a hem, a leg or sleeve
-// opening, a neckline) pulled onto its best-fit plane and smoothed along the loop, so hems are straight
-// instead of following the cut triangles.
-void fitGarment(ModelMesh& garment, const ModelMesh& skin, const std::vector<uint32_t>& under, float gap,
-                float floor = 0.002f, float cap = 0.006f, int passes = 3);
-
 // Adds the clothes to a bake of `human` (Human::bake(), skinned or not):
 // a mesh and a material in the garment's colour per piece, on the same
 // bones, so the game animates a dressed person as one model. Skirts are

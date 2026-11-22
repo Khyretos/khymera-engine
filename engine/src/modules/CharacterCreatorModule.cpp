@@ -1260,11 +1260,7 @@ void CharacterCreatorModule::dropPreview() {
     m_previewSet.reset();
     m_previewCode.clear();
     m_headFollow = glm::mat4(1.0f);
-    if (m_hair && m_world) {
-        if (m_hairCalmed) m_world->retuneHair(m_hair, m_hairAtRest);
-        m_world->setHairMotion(m_hair, 1.0f);
-    }
-    m_hairCalmed = false;
+    if (m_hair && m_world) m_world->setHairMotion(m_hair, 1.0f);
     applyStyle(); // the edited body, its parts and clothes back
 }
 
@@ -1316,17 +1312,7 @@ void CharacterCreatorModule::updatePreview(float dt) {
         if (w->instance) m_models->setVisible(w->instance, false);
     m_models->setVisible(m_previewInstance, true);
     m_models->setTransform(m_previewInstance, m_figure);
-    if (m_hair && m_world && !m_hairCalmed) { // walking: long hair calmer than at rest, but not stiff (0.35 motion looked stiff)
-        if (const HairDesc* d = m_world->hairDesc(m_hair)) {
-            m_hairAtRest = *d;
-            HairDesc calm = *d;
-            calm.style.damping = 0.8f;                         // the swing dies down within a step or two
-            calm.style.hold = std::max(calm.style.hold, 0.15f);      // a little of the styled shape kept: no swing much past ~25 degrees
-            m_world->retuneHair(m_hair, calm);
-            m_hairCalmed = true;
-        }
-        m_world->setHairMotion(m_hair, 0.7f);
-    }
+    if (m_hair && m_world) m_world->setHairMotion(m_hair, 0.7f); // walking: long hair a little calmer than at rest (0.35 looked stiff)
     m_previewAnimator->update(dt);
     if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_previewInstance)) poseToLocals(m_previewAnimator->pose(), *locals);
     if (m_previewHead >= 0) {
@@ -1378,7 +1364,6 @@ void CharacterCreatorModule::buildWorld() {
 }
 
 void CharacterCreatorModule::buildHair() {
-    m_hairCalmed = false; // a new hair is tuned as made; the preview calms it again on its next frame
     m_hairDirty = false;
     if (!m_world) return;
     if (m_hair) m_world->removeHair(m_hair);
@@ -1557,7 +1542,6 @@ void CharacterCreatorModule::moveClothes() {
         if (!w->fromBody) { // gloves are the skin itself, moved out: nothing to stay over
             if (w->under.empty()) w->under = skinUnder(mesh, skin);
             if (w->over.empty()) w->over = skinOver(mesh, skin);
-            fitGarment(mesh, skin, w->under, w->offset); // even height over the skin, straight hems (CC-B3)
             keepOutside(mesh, skin, w->under, w->offset);
             keepSkinInside(mesh, skin, w->over, w->offset + 0.003f); // 3 mm more where skin bulges between garment vertices (the cleft)
         }
