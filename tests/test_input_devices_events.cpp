@@ -5,7 +5,7 @@
 #include "kke/InputDevices.h"
 #include "backends/sdl/PadReader.h"
 #include "backends/sdl/SdlMouseIds.h"
-#include "TestHarness.h"
+#include "backends/sdl/TestHarness.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>

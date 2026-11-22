@@ -1,7 +1,7 @@
 #include "kke/server/RunVerifier.h"
 
 #include "kke/Concat.h"
-#include "../TestHarness.h"
+#include "../backends/sdl/TestHarness.h"
 #include "kke/server/ServerFiles.h"
 
 #include <nlohmann/json.hpp>

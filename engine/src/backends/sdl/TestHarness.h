@@ -30,6 +30,10 @@
 #include <thread>
 #include <vector>
 
+namespace kke {
+class Window;
+}
+
 namespace kke::harness {
 
 // One recorded input event and the frame it was polled in.
@@ -73,6 +77,10 @@ bool isTapeEvent(const SDL_Event& e);
 void setLiveInputBlocked(bool blocked);
 bool liveInputBlocked();
 void pushTapeEvent(SDL_Event e, SDL_WindowID window);
+// Hands a frame's tape events to `window`'s queue. With `warpPointer` the real pointer follows the tape's mouse motion:
+// code that asks the system where the mouse is (ImGui does every frame no button is held) then agrees with it. The
+// warp's own motion event is real input, dropped while the tape plays.
+void pushTapeEvents(const std::vector<TapeEvent*>& events, Window& window, bool warpPointer = false);
 
 // One line of a tape: "<frame> <kind> <fields...>". Empty for an event a
 // tape doesn't hold.

@@ -209,7 +209,7 @@ public:
     // What the capture found.
     const Captured& captured() const { return m_captured; }
 
-    // Replays (ENG-F54, engine/src/TestHarness.h PadTapeChange): what the pads and
+    // Replays (ENG-F54, engine/src/backends/sdl/TestHarness.h PadTapeChange): what the pads and
     // sticks did since the last call, as tape events (the first call lists
     // every non-zero control); with tape playback on, poll() leaves them
     // alone (the real ones read zero) and the tape's events set them in

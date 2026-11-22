@@ -82,16 +82,7 @@
   "engine/src/AndroidAccess.cpp": [
    "sdl"
   ],
-  "engine/src/Application.cpp": [
-   "sdl"
-  ],
   "engine/src/backends/imgui/DebugUi.cpp": [
-   "sdl"
-  ],
-  "engine/src/TestHarness.cpp": [
-   "sdl"
-  ],
-  "engine/src/TestHarness.h": [
    "sdl"
   ],
   "engine/src/backends/rmlui/UiModule.cpp": [
