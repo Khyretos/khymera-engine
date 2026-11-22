@@ -16,7 +16,7 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Window and input | `kke/Window.h`, `kke/InputKeys.h` (Key, PadButton, PadAxis, MouseButton), `kke/InputEvent.h`, `kke/InputDevices.h`, `kke/VirtualPad.h`, `kke/Platform.h` (environment, clipboard, URL, programs, clock) | SDL, `src/backends/sdl/` (`Window.cpp`, `InputEvent.cpp`, `InputDevices.cpp`, `PadReader.*`, `VirtualPad.cpp`, `GlFrame.cpp`, ...) and `src/platform/desktop/` | write those files for the new library; `toInputEvent` is the heart of it |
 | Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, `decodeAudio` | miniaudio, `src/backends/audio/MiniaudioBackend.cpp` (browser: `WebAudioBackend.cpp`) | replace the backend file in `engine/CMakeLists.txt` |
 | Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats), `kke/net/TransportRegistry.h` (by name) | ENet `EnetTransport`; WebSocket, Loopback, Secure also implement it | `registerTransport("mine", factory)`, then `NetModule::setTransport("mine")` (see below) |
-| Physics | `kke/RigidWorld.h` | Jolt, `src/backends/physics/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write `RigidWorld`'s core, say what else you do in `supports(Feature)`; swap the file set in `engine/CMakeLists.txt` |
+| Physics | `kke/PhysicsBackend.h`: `PhysicsBackend` (what a backend implements); `kke/RigidWorld.h` is what games call and forwards to it | Jolt, `src/backends/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write a `PhysicsBackend`, register it by name (`registerPhysicsBackend`), pick it with `RigidWorld::Settings::backend`, the `KKE_PHYSICS` variable or the CMake option `KKE_PHYSICS_BACKEND` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
 | Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers) and record compute through `Module::onCompute(ComputeContext)`; no game names a Vulkan type or includes a Vulkan header |
 | UI (game) | `kke/ui/Element.h`: `Element`, `Document`, `ElementEvent`, `Mesh`; `kke/ui/Page.h`: `Page`, `Value`; `UiModule` (`load`, `loadText`, `documents`, `running`) | RmlUi, `src/backends/rmlui/` (the only folder that includes or names it: `RmlElement.cpp`, `RmlPage.cpp`, `UiModule.cpp`, the Vulkan renderer, text, filters, screen reader, touch overlay) | write the files of that folder for the new library (see below) |
@@ -30,7 +30,7 @@ those files and nothing else:
 | Library | Only these files include it | Swap work |
 |---|---|---|
 | miniaudio | `src/backends/audio/` | one file implementing `AudioOutput`, `AudioInput`, `decodeAudio` |
-| Jolt | `src/backends/physics/jolt/` | `RigidWorld` is a concrete class whose implementation is the backend: write the same class in new files (the `Rigid*` tests are the conformance suite) |
+| Jolt | `src/backends/jolt/` | a second class implementing `PhysicsBackend` in its own folder, registered next to "jolt" in `src/backends/PhysicsBackends.cpp` (the `Rigid*` tests are the conformance suite) |
 | Box2D | `src/RigidWorld2D.cpp` | one file |
 | ENet | `src/net/EnetTransport.cpp` and `src/server/DirectoryNet.cpp` (the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
 
@@ -71,10 +71,22 @@ A transport moves bytes between game instances; the replication code above it (`
 
 ## Write a physics backend
 
-Implement `kke::RigidWorld` (`kke/RigidWorld.h`): add and remove bodies, step, ray and shape casts, joints, contacts. Say what else
-you can do in `supports(Feature)` (cloth, soft bodies, ragdolls): the engine asks and a game works without what is missing. Jolt's
-files in `src/backends/physics/jolt/` are the model. Swap the file set in `engine/CMakeLists.txt`; the backend is chosen at build
-time. The engine's own tests (`kke_tests`, the `Rigid*` suites) are the conformance suite.
+`kke::RigidWorld` (`kke/RigidWorld.h`) is what games call; it makes a `kke::PhysicsBackend` (`kke/PhysicsBackend.h`) and forwards every
+call to it. Implement that class: add and remove bodies, step, ray and shape casts, contacts, and as much of the optional groups
+(ragdolls, joints, characters, cloth, hair, vehicles) as the library can. Those groups have do-nothing defaults in the interface,
+and `supports(Feature)` says what is real: the engine asks and a game works without what is missing. Jolt's `JoltWorld`
+(`src/backends/jolt/`) is the model.
+
+1. Put your class in its own folder `src/backends/<library>/` and add a `make<Library>Backend(settings)` function.
+2. Register it by name in `src/backends/PhysicsBackends.cpp` (next to `"jolt"`, guarded by your CMake option).
+3. Choose it with `RigidWorld::Settings::backend = "name"`, the `KKE_PHYSICS=name` variable, or the CMake default `KKE_PHYSICS_BACKEND`.
+4. Pin the library to the folder in `tools/ci/check_layer.py`.
+
+`PhysicsBackend.h` and the class declaration in `src/backends/jolt/JoltWorld.h` are written from `RigidWorld.h` by
+`python3 tools/physics/gen_physics_backend.py` (`--check` fails when they are out of date): add a function to `RigidWorld.h`, run
+the script, implement it. The engine's own tests (`kke_tests`, the `Rigid*` suites) are the conformance suite;
+`tests/test_physics_golden.cpp` pins the Jolt backend's results bit for bit. `convexHullTriangles` (the end of `RigidWorld.h`) is a free
+function the active backend defines too.
 
 ## Write a UI backend (game UI)
 

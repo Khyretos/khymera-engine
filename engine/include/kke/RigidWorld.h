@@ -16,6 +16,7 @@
 
 namespace kke {
 
+class PhysicsBackend;
 class BenchRecorder;
 class ClothGpu;
 struct RagdollDesc;
@@ -40,7 +41,7 @@ public:
     // every triangle touching it is taken away, a hole (kke::Terrain::hole).
     static constexpr float kHeightHole = 3.40282347e+38f; // FLT_MAX
 
-    // The physics backend is the one file set in engine/src/backends/physics/<library>/ (docs/BACKENDS.md).
+    // The physics backend is the one file set in engine/src/backends/<library>/ (docs/BACKENDS.md).
     // Core, every backend: bodies and their shapes, raycasts and boxes, contacts, step. Optional, asked with
     // supports(): ragdolls, joints, characters, cloth, hair, vehicles. A game that needs one checks first.
     enum class Feature : uint8_t { Ragdolls, Joints, Characters, Cloth, Hair, Vehicles };
@@ -92,6 +93,8 @@ public:
 
     // The world's settings: threads, body limit, gravity and the step rate.
     struct Settings {
+        // The physics backend by name (kke/PhysicsBackend.h); empty: KKE_PHYSICS, else the build's default.
+        std::string backend;
         int threads = -1;                    // worker threads; -1 = cores - 1 (at least 1), 0 = none
         uint32_t maxBodies = 65536;
         glm::vec3 gravity{0.0f, -9.81f, 0.0f};
@@ -588,11 +591,11 @@ public:
     // Contacts since the last call.
     std::vector<Contact> takeContacts();
 
+    // Which physics backend this world runs on ("jolt"): see kke/PhysicsBackend.h.
+    const char* backendName() const;
+
 private:
-    RayHit castRay(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept,
-                   bool debris) const;
-    struct Impl;
-    std::unique_ptr<Impl> m;
+    std::unique_ptr<PhysicsBackend> m; // every call above goes to it (kke/PhysicsBackend.h, written by tools/physics/gen_physics_backend.py)
 };
 
 // The convex hull of `points` as a triangle list (every 3 = one triangle,
@@ -603,3 +606,5 @@ private:
 std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points, float tolerance);
 
 } // namespace kke
+
+#include "kke/PhysicsBackend.h" // the backend interface and RigidWorld's calls forwarded to it

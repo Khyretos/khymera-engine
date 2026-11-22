@@ -45,7 +45,7 @@ LIBS = {
 # swapping the library means replacing exactly these (docs/BACKENDS.md). SDL is pinned too, except for the files in the
 # allowlist's "pending" part (moving into the backend; it only shrinks). RmlUi lives in engine/src/backends/rmlui/; ImGui is still spread over many engine modules.
 BACKEND_HOMES = {
-    "jolt": ["engine/src/backends/physics/jolt/"],
+    "jolt": ["engine/src/backends/jolt/"],
     "miniaudio": ["engine/src/backends/audio/"],
     "box2d": ["engine/src/RigidWorld2D.cpp"],
     "enet": ["engine/src/net/EnetTransport.cpp", "engine/src/server/DirectoryNet.cpp"],

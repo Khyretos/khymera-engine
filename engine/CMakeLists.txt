@@ -805,8 +805,11 @@ else()
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VALIDATION=0)
 endif()
 
+# Physics backends by name, and RigidWorld forwarding to the one it was made with (kke/PhysicsBackend.h)
+target_sources(kke_engine PRIVATE src/backends/PhysicsBackends.cpp)
+set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_PHYSICS_DEFAULT=\"${KKE_PHYSICS_BACKEND}\"")
 if(KKE_ENABLE_JOLT)
-    target_sources(kke_engine PRIVATE src/backends/physics/jolt/JoltWorld.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/BulletDamage.cpp src/backends/physics/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
+    target_sources(kke_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=1)
     target_link_libraries(kke_engine PUBLIC Jolt)
@@ -1075,7 +1078,7 @@ endif()
 # fracture setup are pure number crunching, 5-20x slower at -O0, and
 # nobody steps through them in a debugger. docs/OPTIMIZATION.md log #15.
 if(NOT MSVC)
-    set_source_files_properties(src/Sky.cpp src/CloudNoise.cpp src/EnvMap.cpp src/Texture.cpp src/TextureMips.cpp src/TextureCache.cpp src/ModelCache.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/backends/physics/jolt/JoltCloth.cpp
+    set_source_files_properties(src/Sky.cpp src/CloudNoise.cpp src/EnvMap.cpp src/Texture.cpp src/TextureMips.cpp src/TextureCache.cpp src/ModelCache.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/backends/jolt/JoltCloth.cpp
         PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>")
 endif()
 
@@ -1085,7 +1088,7 @@ endif()
 # goes"). Only for checking a speed-up; off, the compiler fuses as it likes.
 option(KKE_CLOTH_STRICT_FP "Compile the cloth pass with -ffp-contract=off, to compare two builds bit for bit (docs/CLOTH.md)" OFF)
 if(KKE_CLOTH_STRICT_FP AND NOT MSVC)
-    set_property(SOURCE src/backends/physics/jolt/JoltCloth.cpp APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
+    set_property(SOURCE src/backends/jolt/JoltCloth.cpp APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
 endif()
 
 # ---------------------------------------------------------------------------

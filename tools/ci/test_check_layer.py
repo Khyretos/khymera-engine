@@ -24,6 +24,9 @@ class CheckLayer(unittest.TestCase):
         self.assertEqual(libs_of("#include <imgui.h>"), ["imgui"])
         self.assertEqual(libs_of("#include <volk.h>"), ["vulkan"])
 
+    def test_jolt_is_pinned_to_its_backend_folder(self):
+        self.assertEqual(check_layer.BACKEND_HOMES["jolt"], ["engine/src/backends/jolt/"])
+
     def test_the_engines_own_headers_and_glm_are_fine(self):
         self.assertEqual(libs_of('#include "kke/Module.h"'), [])
         self.assertEqual(libs_of("#include <glm/glm.hpp>"), [])
