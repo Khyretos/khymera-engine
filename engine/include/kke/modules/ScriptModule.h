@@ -351,6 +351,8 @@ public:
     ScriptTerrain* terrain() { return m_terrain.get(); }
     // The timelines the scripts made (timeline.create / load), for the editor's Timeline panel.
     ScriptTimeline* timelines() { return &m_timeline; }
+    // The behaviour trees the scripts made (bt.create), for the editor's Behaviour panel.
+    ScriptBehavior* behaviors() { return &m_behavior; }
     // voxel.*: the voxel worlds scripts made (kke/ScriptVoxels.h, docs/VOXELS.md).
     ScriptVoxels* voxels() { return m_voxels.get(); }
     // The navmesh nav.build made (null before it), for a game's own C++ (an AiWorld).

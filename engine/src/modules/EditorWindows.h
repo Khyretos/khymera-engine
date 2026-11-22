@@ -24,4 +24,5 @@ inline constexpr const char* kWorldBlueprint = "###WorldBlueprint"; // EditorWor
 inline constexpr const char* kDependencies = "###Dependencies"; // EditorDependenciesUi.cpp (task 214)
 inline constexpr const char* kTerrain = "###Terrain"; // EditorTerrainUi.cpp (task 63)
 inline constexpr const char* kTimeline = "###Timeline"; // EditorTimelineUi.cpp (task 64)
+inline constexpr const char* kBehaviour = "###Behaviour"; // EditorBehaviourUi.cpp (task 65)
 } // namespace kke::editor_windows

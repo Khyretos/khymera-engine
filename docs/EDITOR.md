@@ -1398,6 +1398,28 @@ Test steps (nobody has to click): `KKE_EDITOR_TIMELINE_STEPS=step,step,...` runs
 
 Test hook (for pictures): `KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]]` opens the panel on that timeline, scrubbed to that time (or playing; `:select` picks the second key of the first track). Example: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=1:6 ./kke game biomes`.
 
+## The Behaviour panel (task 65)
+
+Where: View menu, Behaviour (command `view.behaviour`). It lists the behaviour trees the game's scripts made with `bt.create` (docs/AI.md "Behaviour trees"); the biomes game runs a small ranger tree (rest when tired, otherwise patrol), so `./kke game biomes` has one to open.
+
+What it shows: the tree as boxes from left to right, a line to each child. A box is a node: its type and detail (`sequence 1/2`), and under it its name (the `label` in the script) or, with no name, what it last answered. The colour says what it last answered: green success, red failure, amber running (the line into a running node is thicker), grey not run yet. A white border is the selected node. Click a node to select it; drag to pan, wheel to zoom, Fit shows it all.
+
+What you can do:
+
+| Do | What happens |
+|---|---|
+| Pause / Resume | A paused tree answers the script's `bt.tick` with its last answer and runs nothing, so you can read the nodes. |
+| Step | Lets the next `bt.tick` through once, then pauses again. |
+| Copy text | The tree as indented text with each node's last answer (what `bt.describe` prints). |
+| Name field | Renames the selected node (undo works). |
+| Blackboard list | Every key the nodes share, with its value: tick a bool, type a number or text, drag a vector; x forgets the key; the Set row adds one. Each change is one undo step. |
+
+The structure itself (which nodes, in which order) is written in the script: a leaf is a Lua function and cannot be drawn as data. Change the script and the next run shows the new tree.
+
+Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; `ScriptModule::behaviors()`.
+
+Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
+
 ## Edits and saving
 
 Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or

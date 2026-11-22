@@ -965,6 +965,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.terrain"); terrainPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.timeline"); timelinePanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.behaviour"); behaviourPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.events"); eventsPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.lod"); lodPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.ragdolls"); ragdollPanel(); }
@@ -1037,7 +1038,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 // no tooltip (kke/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
-                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline",
+                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour",
                                               "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "view.dependencies", "dependencies.openBroken", "dependencies.matrix",
                                               "dependencies.time", "dependencies.kids", "dependencies.kids", "palette.open" };

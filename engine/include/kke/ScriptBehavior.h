@@ -39,6 +39,15 @@ public:
     size_t treeCount() const { return m_trees.size(); }
     // A tree by id, or null.
     ai::BehaviorTree* tree(int id);
+    // The ids of the trees there are, oldest first (the editor's list).
+    std::vector<int> ids() const;
+    // The script that made tree `id` ("" when there is none).
+    std::string sourceOf(int id) const;
+    // The editor's pause: a frozen tree answers bt.tick with its last answer and runs nothing, so a leaf can be looked at;
+    // step(id) lets the next bt.tick through once. False when there is no such tree.
+    bool setFrozen(int id, bool frozen);
+    bool frozen(int id) const;
+    bool step(int id);
 
     static constexpr size_t kMaxTrees = 512;
 
@@ -48,6 +57,8 @@ private:
         std::string source;
         int proxyRef = 0; // the bb table scripts see
         bool ticking = false;
+        bool frozen = false; // the editor's pause
+        int stepsLeft = 0;   // ticks a frozen tree still lets through
     };
     // What a leaf needs while bt.tick runs: the caller's Lua state and the tree.
     struct Ticking {

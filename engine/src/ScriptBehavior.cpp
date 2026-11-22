@@ -59,6 +59,37 @@ ai::BehaviorTree* ScriptBehavior::tree(int id) {
     return t ? &t->tree : nullptr;
 }
 
+std::vector<int> ScriptBehavior::ids() const {
+    std::vector<int> out;
+    for (const auto& [id, t] : m_trees) out.push_back(id);
+    return out;
+}
+
+std::string ScriptBehavior::sourceOf(int id) const {
+    const auto it = m_trees.find(id);
+    return it == m_trees.end() ? std::string() : it->second->source;
+}
+
+bool ScriptBehavior::setFrozen(int id, bool frozen) {
+    Tree* t = find(id);
+    if (!t) return false;
+    t->frozen = frozen;
+    t->stepsLeft = 0;
+    return true;
+}
+
+bool ScriptBehavior::frozen(int id) const {
+    const auto it = m_trees.find(id);
+    return it != m_trees.end() && it->second->frozen;
+}
+
+bool ScriptBehavior::step(int id) {
+    Tree* t = find(id);
+    if (!t) return false;
+    t->stepsLeft = 1;
+    return true;
+}
+
 ScriptBehavior::Tree* ScriptBehavior::find(int id) {
     const auto it = m_trees.find(id);
     return it == m_trees.end() ? nullptr : it->second.get();
@@ -444,6 +475,13 @@ void ScriptBehavior::bind(ScriptVM& vm) {
         const double dt = luaL_checknumber(L, 2);
         if (!std::isfinite(dt)) kke::luaError(L, "bt.tick: the time step must be a number");
         if (t.ticking) kke::luaError(L, "bt.tick: this tree is already ticking (a leaf function called bt.tick on its own tree)");
+        if (t.frozen) { // the editor's pause: one tick per step()
+            if (t.stepsLeft <= 0) {
+                lua_pushstring(L, ai::btStatusName(t.tree.lastStatus()));
+                return 1;
+            }
+            --t.stepsLeft;
+        }
         const int id = static_cast<int>(lua_tointeger(L, 1));
         Ticking tk;
         tk.L = L;
