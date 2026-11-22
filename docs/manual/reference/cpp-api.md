@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**463 headers, 9440 public declarations, 9439 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**456 headers, 9390 public declarations, 9389 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -174,7 +174,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Locomotion.h` | The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is. | 40 | 40 |
 | `LodChain.h` | Automatic levels of detail (ENG-F62, docs/LOD.md). | 15 | 15 |
 | `Log.h` | Call once, at Application startup (Application's constructor already does this using the title you pass it — see Application.cpp), before a… | 15 | 15 |
-| `LogoIntro.h` | The engine's startup intro: the Kreative Kompas logo, extruded into a bevelled 3D emblem, assembles itself piece by piece (the ring's arcs… | 7 | 7 |
 | `LogoMesh.h` | The Kreative Kompas logo as geometry: a pocket-watch compass (a ring cut into four arcs, a crown on top, a two-tone needle and two mirrored… | 6 | 6 |
 | `LuaApi.h` | What a Lua binding takes, gives back and does, written next to the binding itself (ScriptVM::registerFunction(ApiFunction, fn)), so tools b… | 4 | 4 |
 | `LuaAux.h` | Include this instead of <lauxlib.h>: Lua's auxiliary library, plus two things it lacks (tools/ci/check_lua_formats.py keeps every file on i… | 3 | 3 |
@@ -223,7 +222,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `PhysicsWorld.h` | Every physics engine at once (kke::IPhysicsWorld, issue #31). | 5 | 5 |
 | `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 11 | 11 |
 | `Pipeline.h` | Every knob a graphics pipeline in this engine might need to flip. | 7 | 7 |
-| `PipelineCache.h` | Pipelines kept on disk between runs (docs/OPTIMIZATION.md #57). | 14 | 14 |
 | `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 15 | 15 |
 | `PlayBlocks.h` | Building blocks for Simple mode ("make the game while playing it", docs/PLAY_TO_MAKE.md): the big-icon palette a five-year-old drags things… | 34 | 34 |
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
@@ -236,7 +234,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ProceduralAnim.h` | Procedural animation: motion worked out every frame instead of played from a clip. | 90 | 90 |
 | `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
 | `Projectiles.h` | Projectiles: bullets that fly, drop, hit, push, go through or bounce off. | 25 | 25 |
-| `QueueWait.h` | Every vkQueueWaitIdle and vkDeviceWaitIdle the engine does goes through waitQueueIdle() or waitDeviceIdle(), so a frame that stalled on the… | 6 | 6 |
 | `Ragdoll.h` | A ragdoll as plain data: boxes and the joints between them, in world space. | 16 | 16 |
 | `Random.h` | Randomness the engine controls (docs/DETERMINISM.md). | 21 | 21 |
 | `RayScene.h` | How a ray hit looks (one per instance; the instance's custom index is its place in the table the shader reads, std430, 48 bytes): its colou… | 23 | 23 |
@@ -284,14 +281,12 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptWfc.h` | ScriptWfc: Wave Function Collapse for Lua scripts, wfc.* (docs/WFC.md, task 162). | 9 | 9 |
 | `ScriptWorld.h` | ScriptWorld: the world.* Lua API over kke::WorldStreamer (docs/SCENES.md "Streaming"). | 6 | 6 |
 | `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 22 | 22 |
-| `ShaderUtils.h` | Loads a compiled .spv file into a VkShaderModule. | 2 | 2 |
 | `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 17 | 17 |
 | `ShadowMap.h` | A real, working single-directional-light shadow map — the first concrete piece of "shadows/PBR," the one item this project's own docs/HISTO… | 23 | 23 |
 | `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 6 |
 | `ShotTrails.h` | Bullets you can see: a short glowing streak along the stretch each bullet flew this step, fading out over a few frames, the way a tracer ro… | 9 | 9 |
 | `Sidekick.h` | Synty SIDEKICK characters: modular people and creatures (the Goblin Fighters, the Sidekick starter packs). | 7 | 7 |
 | `Sky.h` | What's behind everything, and the air in between: the sky, fog and the colour look of a scene. | 44 | 44 |
-| `SkyRenderer.h` | Draws kke::Lighting::sky behind every view (shaders/sky.*): one full-screen triangle at the far plane, before any module renders. | 9 | 9 |
 | `Smaa.h` | Morphological anti-aliasing on top of MSAA (ENG-F05, the SMAA family: Jimenez et al. | 8 | 8 |
 | `SoftBodyLab.h` | The soft-body lab's building blocks (task 182, research/souls-dungeon-tools.md section 8): FEM muscle cages over a skeleton, a wooden shiel… | 29 | 29 |
 | `SoftBodyLabScene.h` | The soft-body lab as a FEMFX scene (task 182): N people with FEM muscle cages on a still skeleton, each holding a wooden shield on the left… | 36 | 36 |
@@ -310,7 +305,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `TaskPool.h` | A small fork-join pool for loops that split evenly over particles, voxels or vertices (docs/OPTIMIZATION.md rule 8: single-core first, thre… | 4 | 4 |
 | `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 78 | 78 |
 | `TerrainBrush.h` | The editor's terrain brush (task 63, docs/EDITOR.md "The Terrain panel"): one dab of a brush on a Terrain, and the ray that finds where the… | 6 | 6 |
-| `TerrainLook.h` | TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md). | 11 | 11 |
 | `TerrainStream.h` | Terrain that streams (ENG-F78, docs/TERRAIN.md "Streaming"): a world of terrain tiles far larger than one heightmap. | 27 | 27 |
 | `TetMeshAsset.h` | A tetrahedral mesh as plain data, and the .ktet.json file format to store one. | 2 | 2 |
 | `Text.h` | Small string helpers games ask for. | 1 | 1 |
@@ -348,7 +342,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Vrm.h` | A VRM avatar (docs/ANIME.md): the glTF-based format VRoid Studio and most anime-style character tools export. | 15 | 15 |
 | `VrmClothes.h` | The wardrobe on a VRoid avatar (docs/ANIME.md "Clothes"): the garments of kke::garments() cut from the avatar's own skin, the same cuts the… | 2 | 2 |
 | `VrmSprings.h` | Swings a VRM avatar's spring bones (hair, skirts, ribbons, docs/ANIME.md) the way VRM 0.x specifies them: each joint's tail keeps its momen… | 4 | 4 |
-| `VulkanCheck.h` | Throws with a message when a Vulkan call did not succeed. | 1 | 1 |
 | `VulkanDevice.h` | VulkanProfiler's extension header (see docs/HISTORY.md "GPU profiler (VulkanProfiler) integration") — only required when this build option… | 50 | 50 |
 | `VulkanLibrary.h` | Where a game loads Vulkan from (P3, docs/MACOS.md). | 3 | 3 |
 | `WaterBodyLink.h` | Floats a RigidWorld's bodies in a kke::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls a… | 3 | 3 |

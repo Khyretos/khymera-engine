@@ -1,9 +1,9 @@
 #include "kke/RayScene.h"
 
 #include "SubmitNow.h"
-#include "kke/PipelineCache.h"
-#include "kke/ShaderUtils.h"
-#include "kke/VulkanCheck.h"
+#include "PipelineCache.h"
+#include "ShaderUtils.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <glm/gtc/matrix_transform.hpp>

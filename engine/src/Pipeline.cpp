@@ -5,8 +5,8 @@
 #include "kke/rhi/VulkanDevice.h"
 #include "kke/VulkanDevice.h"
 #include "kke/Mesh.h"
-#include "kke/ShaderUtils.h"
-#include "kke/VulkanCheck.h"
+#include "ShaderUtils.h"
+#include "VulkanCheck.h"
 
 #include <array>
 #include <stdexcept>

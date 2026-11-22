@@ -319,7 +319,7 @@ print(s.pages, s.capacity, s.missing, s.mipBias, s.atlasMb)
 owner can bake its own pages into (`engine/shaders/terrain_vt.frag`,
 `terrain_vt_bake.vert/.frag` are the terrain's, shipped with the engine);
 `kke::TerrainLook`
-(`kke/TerrainLook.h`) owns the control map, the layer textures and the
+(`engine/src/TerrainLook.h`) owns the control map, the layer textures and the
 terrain shader (`engine/shaders/terrain.vert`, `terrain.frag`; a game that draws
 terrain lists both with its shaders, or gets the flat colours). `kke::TerrainChunks`
 decides which chunk is drawn at which detail. `RigidWorld::Shape::HeightField`

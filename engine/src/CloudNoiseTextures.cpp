@@ -1,9 +1,9 @@
 #include "CloudNoiseTextures.h"
 
 #include "kke/Buffer.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/CloudNoise.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <algorithm>

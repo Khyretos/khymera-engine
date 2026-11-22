@@ -1,9 +1,9 @@
 #include "ContactShadowPass.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 
-#include "kke/PipelineCache.h"
-#include "kke/ShaderUtils.h"
-#include "kke/VulkanCheck.h"
+#include "PipelineCache.h"
+#include "ShaderUtils.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <array>

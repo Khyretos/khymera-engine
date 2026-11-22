@@ -1,5 +1,5 @@
 #include "kke/rhi/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "../VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <stdexcept>

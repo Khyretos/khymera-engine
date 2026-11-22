@@ -225,7 +225,7 @@ finished everything queued, up to a whole GPU frame. While loading that is
 fine; in a running frame it is a stall on the CPU's clock, and with vsync
 on a missed frame even when the GPU itself is fast. Every such wait in the
 engine goes through `kke::waitQueueIdle` / `kke::waitDeviceIdle`
-(kke/QueueWait.h), which counts it under the caller's file and line:
+(engine/src/QueueWait.h), which counts it under the caller's file and line:
 
 - the log says `frame N waited for the whole GPU queue at <file:line>`
   once per place, and at the end of the run

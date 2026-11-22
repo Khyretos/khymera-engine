@@ -13,7 +13,7 @@
 
 #include "kke/DevTools.h"
 #include "kke/Log.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <algorithm>
 #include <chrono>

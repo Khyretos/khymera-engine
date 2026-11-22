@@ -7,9 +7,9 @@
 // and begins the next one, with explicit barriers between them.
 
 #include "ui/RmlVulkanRenderInterface.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/Log.h"
 
 #include <algorithm>

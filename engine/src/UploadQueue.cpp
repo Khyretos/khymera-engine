@@ -1,6 +1,6 @@
 #include "kke/UploadQueue.h"
 
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <chrono>

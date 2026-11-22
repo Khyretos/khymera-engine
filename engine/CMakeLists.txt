@@ -473,12 +473,12 @@ set(ENGINE_HEADERS
     include/kke/Buffer.h
     include/kke/Mesh.h
     include/kke/Renderer.h
-    include/kke/VulkanCheck.h
+    src/VulkanCheck.h
     include/kke/DebugUi.h
-    include/kke/ShaderUtils.h
+    src/ShaderUtils.h
     include/kke/Module.h
     include/kke/LogoMesh.h
-    include/kke/LogoIntro.h
+    src/LogoIntro.h
     include/kke/EngineError.h
     include/kke/Capabilities.h
     include/kke/Application.h
@@ -533,7 +533,7 @@ set(ENGINE_HEADERS
     include/kke/Texture.h
     include/kke/TextureCache.h
     include/kke/ModelCache.h
-    include/kke/PipelineCache.h
+    src/PipelineCache.h
     include/kke/GpuCulling.h
     include/kke/DrawGroups.h
     include/kke/MarketplaceIndex.h

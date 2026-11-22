@@ -1,7 +1,7 @@
 #include "kke/Buffer.h"
 #include "kke/UploadQueue.h"
 #include "kke/VulkanDevice.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <cstring>
 #include <memory>

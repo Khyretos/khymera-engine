@@ -9,7 +9,7 @@
 #include "kke/GlFrame.h"
 #include "kke/Mesh.h"
 #include "kke/Pipeline.h"
-#include "kke/ShaderUtils.h"
+#include "ShaderUtils.h"
 #include "kke/rhi/GlDevice.h"
 
 #include <SDL3/SDL.h>

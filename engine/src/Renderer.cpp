@@ -1,5 +1,5 @@
 #include "kke/Renderer.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 #include "kke/Profiler.h"
 #include "kke/Log.h"
 
@@ -18,7 +18,7 @@
 #include <cmath>
 #include "kke/Window.h"
 #include "kke/Pipeline.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <algorithm>
 #include <cstdlib>

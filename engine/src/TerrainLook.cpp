@@ -1,4 +1,4 @@
-#include "kke/TerrainLook.h"
+#include "TerrainLook.h"
 
 #include "kke/Application.h"
 #include "kke/GlFrame.h"

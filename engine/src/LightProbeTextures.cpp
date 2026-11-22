@@ -1,8 +1,8 @@
 #include "LightProbeTextures.h"
 
 #include "kke/Buffer.h"
-#include "kke/QueueWait.h"
-#include "kke/VulkanCheck.h"
+#include "QueueWait.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 
 #include <glm/gtc/packing.hpp>

@@ -5,10 +5,10 @@
 // headset from the frame tap.
 
 #include "kke/Renderer.h"
-#include "kke/QueueWait.h"
+#include "QueueWait.h"
 
 #include "kke/Pipeline.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 
 #include <algorithm>
 #include <array>

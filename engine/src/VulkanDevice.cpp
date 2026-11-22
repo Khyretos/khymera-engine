@@ -1,9 +1,9 @@
 #include "kke/VulkanDevice.h"
 #include "kke/DevTools.h"
 #include "kke/Window.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/Log.h"
-#include "kke/PipelineCache.h"
+#include "PipelineCache.h"
 #include "kke/UploadQueue.h"
 
 #if KKE_ENABLE_GPU_PROFILER

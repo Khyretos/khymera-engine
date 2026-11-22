@@ -1,12 +1,12 @@
-#include "kke/SkyRenderer.h"
-#include "kke/QueueWait.h"
+#include "SkyRenderer.h"
+#include "QueueWait.h"
 
 #include "kke/Application.h"
 #include "kke/Buffer.h"
 #include "kke/EnvMap.h"
 #include "kke/Pipeline.h"
 #include "kke/Texture.h"
-#include "kke/VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 #include "kke/rhi/VulkanDevice.h"
 

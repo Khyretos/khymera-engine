@@ -38,37 +38,19 @@
   "engine/include/kke/LightingBuffer.h": [
    "vulkan"
   ],
-  "engine/include/kke/LogoIntro.h": [
-   "vulkan"
-  ],
   "engine/include/kke/Mesh.h": [
    "vulkan"
   ],
   "engine/include/kke/Pipeline.h": [
    "vulkan"
   ],
-  "engine/include/kke/PipelineCache.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/QueueWait.h": [
-   "vulkan"
-  ],
   "engine/include/kke/RayScene.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/ShaderUtils.h": [
    "vulkan"
   ],
   "engine/include/kke/ShadowMap.h": [
    "vulkan"
   ],
-  "engine/include/kke/SkyRenderer.h": [
-   "vulkan"
-  ],
   "engine/include/kke/SwapChain.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/TerrainLook.h": [
    "vulkan"
   ],
   "engine/include/kke/Texture.h": [
@@ -84,9 +66,6 @@
    "vulkan"
   ],
   "engine/include/kke/VirtualTexture.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/VulkanCheck.h": [
    "vulkan"
   ],
   "engine/include/kke/VulkanDevice.h": [

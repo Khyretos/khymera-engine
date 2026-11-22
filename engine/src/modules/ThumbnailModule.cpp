@@ -1,11 +1,11 @@
 #include "kke/modules/ThumbnailModule.h"
-#include "kke/QueueWait.h"
+#include "../QueueWait.h"
 
 #include "kke/Application.h"
 #include "kke/Buffer.h"
 #include "kke/LightingBuffer.h"
 #include "kke/Log.h"
-#include "kke/VulkanCheck.h"
+#include "../VulkanCheck.h"
 #include "kke/VulkanDevice.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/rhi/VulkanCommandList.h"
