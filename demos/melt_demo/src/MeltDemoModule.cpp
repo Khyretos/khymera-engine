@@ -56,7 +56,7 @@ MeltDemoModule::~MeltDemoModule() {
 void MeltDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
-    m_fluidGpu = kke::FluidGpu::create(app.device());
+    m_fluidGpu = kke::FluidGpu::create(app.gpu());
     defineInput();
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_surface = std::make_unique<kke::FluidSurfaceRenderer>(app);

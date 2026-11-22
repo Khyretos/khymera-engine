@@ -781,7 +781,7 @@ pairs as the CPU (sometimes one or two more, which the fixing then finds
 aren't touching), so nothing about clipping changes.
 
 The engine turns it on by itself (`RigidBodyModule`); a game with its own
-`RigidWorld` does `world.setClothGpu(kke::ClothGpu::create(app.device()))`.
+`RigidWorld` does `world.setClothGpu(kke::ClothGpu::create(app.gpu()))`.
 `create()` gives null where there is no such queue, and the CPU searches
 as before. The CPU also takes over for a step whenever there are more pairs
 than the GPU's buffers hold (they grow for the next one), and for as long

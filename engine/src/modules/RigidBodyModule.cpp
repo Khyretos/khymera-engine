@@ -53,7 +53,7 @@ void RigidBodyModule::init(Application& app) {
         log::get(name())->info("cloth pairs are searched on the CPU: the GL tier has no compute");
     } else {
         try {
-            m_world->setClothGpu(ClothGpu::create(app.device()));
+            m_world->setClothGpu(ClothGpu::create(app.gpu()));
         } catch (const std::exception& e) {
             log::get(name())->info("cloth pairs are searched on the CPU: {}", e.what());
         }

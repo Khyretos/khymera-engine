@@ -92,3 +92,9 @@ TEST(RhiCommandList, AtMostEightGroups) {
     EXPECT_EQ(span.size(), 8u);
     EXPECT_EQ(span.back().handle, 8u);
 }
+
+TEST(RhiHandles, AHandleSurvivesTheRoundTrip) {
+    const auto set = kke::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x1234);
+    EXPECT_EQ(kke::rhi::VulkanCommandList::toHandle(set), 0x1234u);
+    EXPECT_EQ(kke::rhi::VulkanCommandList::toHandle(kke::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0)), 0u);
+}

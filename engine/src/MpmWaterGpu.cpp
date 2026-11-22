@@ -1,20 +1,16 @@
 #include "kke/MpmWaterGpu.h"
 
-#include "Buffer.h"
 #include "kke/Log.h"
 #include "kke/MpmWater.h"
-#include "PipelineCache.h"
-#include "ShaderUtils.h"
 #include "kke/TaskPool.h"
-#include "VulkanCheck.h"
-#include "VulkanDevice.h"
+#include "kke/rhi/Device.h"
+#include "ShaderFile.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
-#include <optional>
 #include <string>
 
 namespace kke {
@@ -50,28 +46,22 @@ const char* const kShaders[kPasses] = { "shaders/mpm_p2g.comp.spv",       "shade
 } // namespace
 
 struct MpmWaterGpu::Impl {
-    VulkanDevice& device;
-    VkDevice dev = VK_NULL_HANDLE;
-    VkQueue queue = VK_NULL_HANDLE;
-    uint32_t family = 0;
-    VkCommandPool pool = VK_NULL_HANDLE;
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
-    VkFence fence = VK_NULL_HANDLE;
-    VkDescriptorSetLayout setLayout = VK_NULL_HANDLE;
-    VkDescriptorPool descriptors = VK_NULL_HANDLE;
-    VkDescriptorSet set = VK_NULL_HANDLE;
-    VkPipelineLayout layout = VK_NULL_HANDLE;
-    VkPipeline pipelines[kPasses] = {};
+    rhi::Device& device;
+    std::unique_ptr<rhi::GpuJob> job;
+    rhi::CommandList* cmd = nullptr; // the job's list while recording
+    std::unique_ptr<rhi::BindGroupLayout> setLayout;
+    rhi::BindGroup set{};
+    std::unique_ptr<rhi::ComputePipeline> pipelines[kPasses];
     // On the GPU: particles, grid, bodies, impulses, out. Host side:
     // staging for uploads, readback for the results.
-    std::unique_ptr<Buffer> particles, grid, bodies, impulses, out;
-    std::unique_ptr<Buffer> staging, readback, bodyStaging, bodyReadback;
+    std::unique_ptr<rhi::Buffer> particles, grid, bodies, impulses, out;
+    std::unique_ptr<rhi::Buffer> staging, readback, bodyStaging, bodyReadback;
     // Params::thermal: per particle temperature and F, the grid's heat, the
     // step's heat settings (placeholders of a few bytes without it).
-    std::unique_ptr<Buffer> thermal, gridHeat, heat, heatStaging, thermalStaging, thermalReadback;
+    std::unique_ptr<rhi::Buffer> thermal, gridHeat, heat, heatStaging, thermalStaging, thermalReadback;
     // setSorted: the particles in grid-block order, and per block its count
     // (then where its run starts).
-    std::unique_ptr<Buffer> order, blockCount;
+    std::unique_ptr<rhi::Buffer> order, blockCount;
     size_t particleCap = 0, gridBytes = 0, stagingBytes = 0, readbackBytes = 0, blockCountBytes = 0;
     size_t thermalCap = 0, gridHeatBytes = 0, thermalStagingBytes = 0, thermalReadbackBytes = 0;
     std::mutex lock;
@@ -85,175 +75,80 @@ struct MpmWaterGpu::Impl {
     std::vector<uint32_t> pendingIds; // the pending step's bodies (Body::user): the next step's list may differ
     std::vector<float> words;
 
-    explicit Impl(VulkanDevice& d) : device(d), dev(d.device()) {}
+    explicit Impl(rhi::Device& d) : device(d) {}
     ~Impl() {
-        if (dev == VK_NULL_HANDLE) return;
-        if (fence) vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX);
-        particles.reset();
-        grid.reset();
-        bodies.reset();
-        impulses.reset();
-        out.reset();
-        staging.reset();
-        readback.reset();
-        bodyStaging.reset();
-        bodyReadback.reset();
-        order.reset();
-        blockCount.reset();
-        thermal.reset();
-        gridHeat.reset();
-        heat.reset();
-        heatStaging.reset();
-        thermalStaging.reset();
-        thermalReadback.reset();
-        for (VkPipeline p : pipelines)
-            if (p) vkDestroyPipeline(dev, p, nullptr);
-        if (layout) vkDestroyPipelineLayout(dev, layout, nullptr);
-        if (descriptors) vkDestroyDescriptorPool(dev, descriptors, nullptr);
-        if (setLayout) vkDestroyDescriptorSetLayout(dev, setLayout, nullptr);
-        if (fence) vkDestroyFence(dev, fence, nullptr);
-        if (pool) vkDestroyCommandPool(dev, pool, nullptr);
+        job.reset(); // waits for a step still running
+        if (set) device.releaseBindGroup(set);
     }
     Impl(const Impl&) = delete;
     Impl& operator=(const Impl&) = delete;
 
-    void init() {
-        VkCommandPoolCreateInfo pi{};
-        pi.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-        pi.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-        pi.queueFamilyIndex = family;
-        VK_CHECK(vkCreateCommandPool(dev, &pi, nullptr, &pool));
-        VkCommandBufferAllocateInfo ai{};
-        ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-        ai.commandPool = pool;
-        ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-        ai.commandBufferCount = 1;
-        VK_CHECK(vkAllocateCommandBuffers(dev, &ai, &cmd));
-        VkFenceCreateInfo fi{};
-        fi.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        fi.flags = VK_FENCE_CREATE_SIGNALED_BIT; // ~Impl waits on it before the first step
-        VK_CHECK(vkCreateFence(dev, &fi, nullptr, &fence));
+    // A GPU-only storage buffer the passes read, write, fill and copy.
+    std::unique_ptr<rhi::Buffer> storage(size_t bytes) {
+        return device.createBuffer({ bytes, rhi::kStorageBuffer | rhi::kCopySource | rhi::kCopyTarget, rhi::Memory::Device });
+    }
+    std::unique_ptr<rhi::Buffer> upload(size_t bytes) { return device.createBuffer({ bytes, rhi::kCopySource, rhi::Memory::Upload }); }
+    std::unique_ptr<rhi::Buffer> readBack(size_t bytes) { return device.createBuffer({ bytes, rhi::kCopyTarget, rhi::Memory::Readback }); }
 
-        VkDescriptorSetLayoutBinding b[kBindings]{};
-        for (uint32_t i = 0; i < kBindings; ++i) {
-            b[i].binding = i;
-            b[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            b[i].descriptorCount = 1;
-            b[i].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-        }
-        VkDescriptorSetLayoutCreateInfo li{};
-        li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        li.bindingCount = kBindings;
-        li.pBindings = b;
-        VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &setLayout));
-        VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kBindings };
-        VkDescriptorPoolCreateInfo dp{};
-        dp.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        dp.maxSets = 1;
-        dp.poolSizeCount = 1;
-        dp.pPoolSizes = &size;
-        VK_CHECK(vkCreateDescriptorPool(dev, &dp, nullptr, &descriptors));
-        VkDescriptorSetAllocateInfo si{};
-        si.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        si.descriptorPool = descriptors;
-        si.descriptorSetCount = 1;
-        si.pSetLayouts = &setLayout;
-        VK_CHECK(vkAllocateDescriptorSets(dev, &si, &set));
-
-        VkPushConstantRange push{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push) };
-        VkPipelineLayoutCreateInfo pl{};
-        pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pl.setLayoutCount = 1;
-        pl.pSetLayouts = &setLayout;
-        pl.pushConstantRangeCount = 1;
-        pl.pPushConstantRanges = &push;
-        VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &layout));
+    bool init() {
+        rhi::BindingLayout b[kBindings]{};
+        for (uint32_t i = 0; i < kBindings; ++i) b[i] = { i, rhi::BindingType::StorageBuffer, rhi::kCompute };
+        setLayout = device.createBindGroupLayout(b);
+        set = device.createBindGroup(*setLayout);
+        const rhi::BindGroupLayout* layouts[] = { setLayout.get() };
         for (int i = 0; i < kPasses; ++i) {
-            VkShaderModule module = loadShaderModule(device, kShaders[i]);
-            VkComputePipelineCreateInfo cp{};
-            cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-            cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-            cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-            cp.stage.module = module;
-            cp.stage.pName = "main";
-            cp.layout = layout;
-            const VkResult r = pipelinecache::createCompute(dev, &cp, &pipelines[i]);
-            vkDestroyShaderModule(dev, module, nullptr);
-            VK_CHECK(r);
+            const auto shader = device.createShaderModule(loadSpirv(kShaders[i]));
+            pipelines[i] = device.createComputePipeline({ .shader = shader.get(), .bindGroupLayouts = layouts, .pushConstantSize = sizeof(Push), .constants = {} });
+            if (!pipelines[i]) return false;
         }
-        const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
         const size_t bodyBytes = MpmWater::kMaxBodies * kBodyWords * 4;
-        bodies = std::make_unique<Buffer>(device, bodyBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        impulses = std::make_unique<Buffer>(device, MpmWater::kMaxBodies * 8 * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        bodyStaging = std::make_unique<Buffer>(device, bodyBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
-        bodyReadback = std::make_unique<Buffer>(device, bodyBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
-        heat = std::make_unique<Buffer>(device, kHeatWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        heatStaging = std::make_unique<Buffer>(device, kHeatWords * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
-        thermal = std::make_unique<Buffer>(device, kThermalWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY); // grown when the water has temperature
-        gridHeat = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        order = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY);      // grown with the particles
-        blockCount = std::make_unique<Buffer>(device, 16, storage, VMA_MEMORY_USAGE_GPU_ONLY); // and with the grid
+        bodies = storage(bodyBytes);
+        impulses = storage(MpmWater::kMaxBodies * 8 * 4);
+        bodyStaging = upload(bodyBytes);
+        bodyReadback = readBack(bodyBytes);
+        heat = storage(kHeatWords * 4);
+        heatStaging = upload(kHeatWords * 4);
+        thermal = storage(kThermalWords * 4); // grown when the water has temperature
+        gridHeat = storage(16);
+        order = storage(16);      // grown with the particles
+        blockCount = storage(16); // and with the grid
+        return bool(set);
     }
 
     void bind() {
-        VkDescriptorBufferInfo infos[kBindings] = { { particles->handle(), 0, VK_WHOLE_SIZE }, { grid->handle(), 0, VK_WHOLE_SIZE },
-                                                    { bodies->handle(), 0, VK_WHOLE_SIZE },    { impulses->handle(), 0, VK_WHOLE_SIZE },
-                                                    { out->handle(), 0, VK_WHOLE_SIZE },       { thermal->handle(), 0, VK_WHOLE_SIZE },
-                                                    { gridHeat->handle(), 0, VK_WHOLE_SIZE },  { heat->handle(), 0, VK_WHOLE_SIZE },
-                                                    { order->handle(), 0, VK_WHOLE_SIZE },     { blockCount->handle(), 0, VK_WHOLE_SIZE } };
-        VkWriteDescriptorSet w[kBindings]{};
-        for (uint32_t i = 0; i < kBindings; ++i) {
-            w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            w[i].dstSet = set;
-            w[i].dstBinding = i;
-            w[i].descriptorCount = 1;
-            w[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            w[i].pBufferInfo = &infos[i];
-        }
-        vkUpdateDescriptorSets(dev, kBindings, w, 0, nullptr);
+        const rhi::Buffer* buffers[kBindings] = { particles.get(), grid.get(), bodies.get(), impulses.get(), out.get(),
+                                                  thermal.get(),   gridHeat.get(), heat.get(), order.get(), blockCount.get() };
+        rhi::BindingWrite w[kBindings]{};
+        for (uint32_t i = 0; i < kBindings; ++i) w[i] = { .binding = i, .buffer = buffers[i]->ref() };
+        device.writeBindGroup(set, *setLayout, w);
     }
 
-    static void barrier(VkCommandBuffer c, VkPipelineStageFlags from, VkAccessFlags fromAccess, VkPipelineStageFlags to, VkAccessFlags toAccess) {
-        VkMemoryBarrier m{};
-        m.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        m.srcAccessMask = fromAccess;
-        m.dstAccessMask = toAccess;
-        vkCmdPipelineBarrier(c, from, to, 0, 1, &m, 0, nullptr, 0, nullptr);
-    }
-    static void computeBarrier(VkCommandBuffer c) {
-        barrier(c, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
-    }
-    void dispatch(VkCommandBuffer c, Pass pass, size_t threads) { dispatchGroups(c, pass, (threads + 63) / 64); }
-    void dispatchGroups(VkCommandBuffer c, Pass pass, size_t groups) {
+    void computeBarrier() const { cmd->barrier(rhi::kComputeWrite, rhi::kComputeRead); }
+    void dispatch(Pass pass, size_t threads) const { dispatchGroups(pass, (threads + 63) / 64); }
+    void dispatchGroups(Pass pass, size_t groups) const {
         if (groups == 0) return;
         const uint32_t x = static_cast<uint32_t>(std::min<size_t>(groups, kMaxGroupsX));
         const uint32_t y = static_cast<uint32_t>((groups + x - 1) / x);
-        vkCmdBindPipeline(c, VK_PIPELINE_BIND_POINT_COMPUTE, pipelines[pass]);
-        vkCmdDispatch(c, x, y, 1);
+        cmd->bindComputePipeline(*pipelines[pass]);
+        cmd->dispatch(x, y, 1);
     }
+    void push(const Push& p) const { cmd->pushComputeConstants(*pipelines[0], 0, sizeof(Push), &p); }
+    // Copies a whole range, or fills a whole buffer with zeros.
+    void copy(const rhi::Buffer& from, uint64_t fromOffset, const rhi::Buffer& to, uint64_t toOffset, uint64_t bytes) const {
+        cmd->copyBuffer(from.ref(), fromOffset, to.ref(), toOffset, bytes);
+    }
+    void clear(const rhi::Buffer& b) const { cmd->fillBuffer(b.ref(), 0, b.size() & ~uint64_t{ 3 }, 0); }
 
-    void begin() {
-        VK_CHECK(vkResetCommandBuffer(cmd, 0));
-        VkCommandBufferBeginInfo bi{};
-        bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-        VK_CHECK(vkBeginCommandBuffer(cmd, &bi));
-    }
+    void begin() { cmd = &job->begin(); }
     // Submits and waits at most `timeoutNs`; false = still running.
     bool submit(uint64_t timeoutNs) {
-        VK_CHECK(vkEndCommandBuffer(cmd));
-        VkSubmitInfo si{};
-        si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        si.commandBufferCount = 1;
-        si.pCommandBuffers = &cmd;
-        VK_CHECK(vkResetFences(dev, 1, &fence));
-        VK_CHECK(vkQueueSubmit(queue, 1, &si, fence));
-        return vkWaitForFences(dev, 1, &fence, VK_TRUE, timeoutNs) == VK_SUCCESS;
+        job->submit();
+        cmd = nullptr;
+        return job->wait(timeoutNs);
     }
     void finishLate() {
         if (!late && !pending) return;
-        vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX);
+        job->wait();
         late = false;
         pending = false; // a download reads the particles' whole state: newer than the step's readback
     }
@@ -306,13 +201,8 @@ struct MpmWaterGpu::Impl {
     }
     // Submits without waiting (setPipelined).
     void submitNoWait() {
-        VK_CHECK(vkEndCommandBuffer(cmd));
-        VkSubmitInfo si{};
-        si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        si.commandBufferCount = 1;
-        si.pCommandBuffers = &cmd;
-        VK_CHECK(vkResetFences(dev, 1, &fence));
-        VK_CHECK(vkQueueSubmit(queue, 1, &si, fence));
+        job->submit();
+        cmd = nullptr;
     }
 
     // The particles on the GPU into the water's arrays, [0, count).
@@ -322,12 +212,11 @@ struct MpmWaterGpu::Impl {
         const size_t bytes = count * kParticleWords * 4;
         if (readbackBytes < bytes) {
             readbackBytes = bytes + bytes / 2;
-            readback = std::make_unique<Buffer>(device, readbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+            readback = readBack(readbackBytes);
         }
         begin();
-        const VkBufferCopy copy{ 0, 0, bytes };
-        vkCmdCopyBuffer(cmd, particles->handle(), readback->handle(), 1, &copy);
-        barrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
+        copy(*particles, 0, *readback, 0, bytes);
+        cmd->barrier(rhi::kTransferWrite, rhi::kHostRead);
         submit(UINT64_MAX);
         words.resize(count * kParticleWords);
         readback->download(words.data(), bytes);
@@ -343,12 +232,11 @@ struct MpmWaterGpu::Impl {
         const size_t tbytes = count * kThermalWords * 4;
         if (thermalReadbackBytes < tbytes) {
             thermalReadbackBytes = tbytes + tbytes / 2;
-            thermalReadback = std::make_unique<Buffer>(device, thermalReadbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+            thermalReadback = readBack(thermalReadbackBytes);
         }
         begin();
-        const VkBufferCopy tcopy{ 0, 0, tbytes };
-        vkCmdCopyBuffer(cmd, thermal->handle(), thermalReadback->handle(), 1, &tcopy);
-        barrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
+        copy(*thermal, 0, *thermalReadback, 0, tbytes);
+        cmd->barrier(rhi::kTransferWrite, rhi::kHostRead);
         submit(UINT64_MAX);
         words.resize(count * kThermalWords);
         thermalReadback->download(words.data(), tbytes);
@@ -362,20 +250,19 @@ struct MpmWaterGpu::Impl {
     }
 };
 
-std::shared_ptr<MpmWaterGpu> MpmWaterGpu::create(VulkanDevice& device) {
+std::shared_ptr<MpmWaterGpu> MpmWaterGpu::create(rhi::Device& device) {
     const char* e = std::getenv("KKE_MPM_GPU");
     const std::string mode = e ? e : "";
     if (mode == "0" || mode == "off") return nullptr;
-    if (device.isSoftwareRasterizer() && mode != "1") {
+    if (device.softwareGpu() && mode != "1") {
         log::get("MpmWater")->info("a software GPU: the water steps on the CPU (KKE_MPM_GPU=1 to try the GPU anyway)");
         return nullptr;
     }
     auto impl = std::make_unique<Impl>(device);
-    const std::optional<uint32_t> compute = device.queueFamilies().compute;
-    const bool own = compute && device.computeQueue() != VK_NULL_HANDLE;
-    impl->queue = own ? device.computeQueue() : device.graphicsQueue();
-    impl->family = own ? *compute : device.queueFamilies().graphicsFamily();
-    impl->init();
+    impl->job = device.createJob(rhi::Queue::Compute);
+    const bool own = impl->job != nullptr;
+    if (!own) impl->job = device.createJob(rhi::Queue::Graphics);
+    if (!impl->job || !impl->init()) return nullptr;
     if (const char* s = std::getenv("KKE_MPM_GPU_SORT")) impl->sorted = std::string(s) != "0";
     log::get("MpmWater")->info("water on the GPU ({} queue{})", own ? "its own" : "the graphics",
                                impl->sorted ? "" : ", unsorted: KKE_MPM_GPU_SORT=0");
@@ -397,7 +284,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     // A late step still running: the water waits (never blocking here, so
     // a hung GPU can't stall the frame).
     if (g.late) {
-        if (vkGetFenceStatus(g.dev, g.fence) != VK_SUCCESS) return false;
+        if (!g.job->wait(0)) return false;
         g.late = false;
     }
     // Pipelined: the last step's results first. Usually done by now (a
@@ -405,14 +292,13 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     // would (skipping instead ran a slow GPU's water at half speed). A
     // second: something is wrong, the water waits a step.
     if (g.pending) {
-        if (vkWaitForFences(g.dev, 1, &g.fence, VK_TRUE, 1000000000ull) != VK_SUCCESS) return false;
+        if (!g.job->wait(1000000000ull)) return false;
         g.pending = false;
         g.readResults(w, g.pendingCount, g.pendingStride, g.pendingBodies, g.pendingThermal, &g.pendingIds);
     }
     const size_t n = w.m_x.size();
     if (n == 0 || substeps <= 0) return false;
     const bool thermalOn = w.m_params.thermal;
-    const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
     // Room for every particle (grown by half again, so it settles). A new
     // buffer starts empty: the particles there come back first.
@@ -421,12 +307,12 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         if (w.m_gpuOwns) g.download(w, std::min(w.m_gpuValid, n));
         w.m_gpuValid = 0;
         g.particleCap = std::max<size_t>(n + n / 2, 4096);
-        g.particles = std::make_unique<Buffer>(g.device, g.particleCap * kParticleWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        g.out = std::make_unique<Buffer>(g.device, 16 + g.particleCap * 48, storage, VMA_MEMORY_USAGE_GPU_ONLY);
-        g.order = std::make_unique<Buffer>(g.device, g.particleCap * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        g.particles = g.storage(g.particleCap * kParticleWords * 4);
+        g.out = g.storage(16 + g.particleCap * 48);
+        g.order = g.storage(g.particleCap * 4);
         if (thermalOn) {
             g.thermalCap = g.particleCap;
-            g.thermal = std::make_unique<Buffer>(g.device, g.thermalCap * kThermalWords * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+            g.thermal = g.storage(g.thermalCap * kThermalWords * 4);
         }
         rebind = true;
     }
@@ -434,18 +320,18 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     const size_t blockCountBytes = size_t(blocks.x) * size_t(blocks.y) * size_t(blocks.z) * 4;
     if (g.blockCountBytes != blockCountBytes) {
         g.blockCountBytes = blockCountBytes;
-        g.blockCount = std::make_unique<Buffer>(g.device, blockCountBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        g.blockCount = g.storage(blockCountBytes);
         rebind = true;
     }
     const size_t gridBytes = w.m_nodes * 16;
     if (g.gridBytes != gridBytes) {
         g.gridBytes = gridBytes;
-        g.grid = std::make_unique<Buffer>(g.device, gridBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        g.grid = g.storage(gridBytes);
         rebind = true;
     }
     if (thermalOn && g.gridHeatBytes != w.m_nodes * 4) {
         g.gridHeatBytes = w.m_nodes * 4;
-        g.gridHeat = std::make_unique<Buffer>(g.device, g.gridHeatBytes, storage, VMA_MEMORY_USAGE_GPU_ONLY);
+        g.gridHeat = g.storage(g.gridHeatBytes);
         rebind = true;
     }
     if (rebind) g.bind();
@@ -453,7 +339,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     const size_t outBytes = 16 + n * outStride * 4;
     if (g.readbackBytes < outBytes) {
         g.readbackBytes = outBytes + outBytes / 2;
-        g.readback = std::make_unique<Buffer>(g.device, g.readbackBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+        g.readback = g.readBack(g.readbackBytes);
     }
 
     // New particles (or all of them, after the CPU had them) go up.
@@ -463,7 +349,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
         const size_t bytes = upload * kParticleWords * 4;
         if (g.stagingBytes < bytes) {
             g.stagingBytes = bytes + bytes / 2;
-            g.staging = std::make_unique<Buffer>(g.device, g.stagingBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+            g.staging = g.upload(g.stagingBytes);
         }
         g.words.assign(upload * kParticleWords, 0.0f);
         for (size_t i = 0; i < upload; ++i) {
@@ -479,7 +365,7 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
             const size_t tbytes = upload * kThermalWords * 4;
             if (g.thermalStagingBytes < tbytes) {
                 g.thermalStagingBytes = tbytes + tbytes / 2;
-                g.thermalStaging = std::make_unique<Buffer>(g.device, g.thermalStagingBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+                g.thermalStaging = g.upload(g.thermalStagingBytes);
             }
             g.words.assign(upload * kThermalWords, 0.0f);
             for (size_t i = 0; i < upload; ++i) {
@@ -550,77 +436,59 @@ bool MpmWaterGpu::step(MpmWater& w, float dt, int substeps) {
     push.sort = glm::ivec4(g.sorted ? 1 : 0, blocks);
 
     g.begin();
-    VkCommandBuffer c = g.cmd;
-    if (upload > 0) {
-        const VkBufferCopy copy{ 0, from * kParticleWords * 4, upload * kParticleWords * 4 };
-        vkCmdCopyBuffer(c, g.staging->handle(), g.particles->handle(), 1, &copy);
-    }
-    if (bodies > 0) {
-        const VkBufferCopy copy{ 0, 0, bodies * kBodyWords * 4 };
-        vkCmdCopyBuffer(c, g.bodyStaging->handle(), g.bodies->handle(), 1, &copy);
-    }
+    rhi::CommandList& c = *g.cmd;
+    if (upload > 0) g.copy(*g.staging, 0, *g.particles, from * kParticleWords * 4, upload * kParticleWords * 4);
+    if (bodies > 0) g.copy(*g.bodyStaging, 0, *g.bodies, 0, bodies * kBodyWords * 4);
     if (thermalOn) {
-        if (upload > 0) {
-            const VkBufferCopy copy{ 0, from * kThermalWords * 4, upload * kThermalWords * 4 };
-            vkCmdCopyBuffer(c, g.thermalStaging->handle(), g.thermal->handle(), 1, &copy);
-        }
-        const VkBufferCopy copy{ 0, 0, kHeatWords * 4 };
-        vkCmdCopyBuffer(c, g.heatStaging->handle(), g.heat->handle(), 1, &copy);
+        if (upload > 0) g.copy(*g.thermalStaging, 0, *g.thermal, from * kThermalWords * 4, upload * kThermalWords * 4);
+        g.copy(*g.heatStaging, 0, *g.heat, 0, kHeatWords * 4);
     }
-    vkCmdFillBuffer(c, g.impulses->handle(), 0, VK_WHOLE_SIZE, 0);
-    vkCmdFillBuffer(c, g.out->handle(), 0, 16, 0);
-    vkCmdBindDescriptorSets(c, VK_PIPELINE_BIND_POINT_COMPUTE, g.layout, 0, 1, &g.set, 0, nullptr);
+    g.clear(*g.impulses);
+    c.fillBuffer(g.out->ref(), 0, 16, 0);
+    c.bindComputeGroups(*g.pipelines[0], 0, { &g.set, 1 });
     if (g.sorted) {
         // The particles by grid block, once a step: they move at most a
         // cell or two in a step, which the tiles' margin and their
         // fallback take (count, scan, scatter: mpm_sort_*.comp).
-        vkCmdFillBuffer(c, g.blockCount->handle(), 0, VK_WHOLE_SIZE, 0);
-        Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
-        vkCmdPushConstants(c, g.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push), &push);
-        g.dispatch(c, kSortCount, n);
-        Impl::computeBarrier(c);
-        g.dispatchGroups(c, kSortScan, 1);
-        Impl::computeBarrier(c);
-        g.dispatch(c, kSortScatter, n);
-        Impl::computeBarrier(c);
+        g.clear(*g.blockCount);
+        c.barrier(rhi::kTransferWrite, rhi::kComputeRead);
+        g.push(push);
+        g.dispatch(kSortCount, n);
+        g.computeBarrier();
+        g.dispatchGroups(kSortScan, 1);
+        g.computeBarrier();
+        g.dispatch(kSortScatter, n);
+        g.computeBarrier();
     }
     for (int s = 0; s < substeps; ++s) {
         push.misc2.z = s == substeps - 1 ? 1.0f : 0.0f;
-        vkCmdFillBuffer(c, g.grid->handle(), 0, VK_WHOLE_SIZE, 0);
-        if (thermalOn) vkCmdFillBuffer(c, g.gridHeat->handle(), 0, VK_WHOLE_SIZE, 0);
-        Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
-        vkCmdPushConstants(c, g.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push), &push);
-        if (g.sorted) g.dispatchGroups(c, kP2gTiled, (n + kChunk - 1) / kChunk);
-        else g.dispatch(c, kP2g, n);
-        Impl::computeBarrier(c);
-        g.dispatch(c, kGrid, w.m_nodes);
-        Impl::computeBarrier(c);
+        g.clear(*g.grid);
+        if (thermalOn) g.clear(*g.gridHeat);
+        c.barrier(rhi::kTransferWrite | rhi::kComputeWrite, rhi::kComputeRead);
+        g.push(push);
+        if (g.sorted) g.dispatchGroups(kP2gTiled, (n + kChunk - 1) / kChunk);
+        else g.dispatch(kP2g, n);
+        g.computeBarrier();
+        g.dispatch(kGrid, w.m_nodes);
+        g.computeBarrier();
         if (bodies > 0) {
-            g.dispatch(c, kBodies, bodies);
-            Impl::computeBarrier(c);
+            g.dispatch(kBodies, bodies);
+            g.computeBarrier();
         }
-        g.dispatch(c, kG2p, n);
+        g.dispatch(kG2p, n);
         // The next substep clears the grid (transfer) and reads the particles (compute).
-        Impl::barrier(c, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                      VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+        c.barrier(rhi::kComputeWrite | rhi::kComputeRead, rhi::kTransferWriteNext | rhi::kTransferRead | rhi::kComputeRead);
     }
     if (bodies > 0) {
         // The bodies take what the last substep's particles stopped, without moving.
         push.wallHi.w = 0.0f;
-        vkCmdPushConstants(c, g.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push), &push);
-        g.dispatch(c, kBodies, bodies);
-        Impl::barrier(c, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+        g.push(push);
+        g.dispatch(kBodies, bodies);
+        c.barrier(rhi::kComputeWrite, rhi::kTransferRead);
     }
-    const VkBufferCopy outCopy{ 0, 0, outBytes };
-    vkCmdCopyBuffer(c, g.out->handle(), g.readback->handle(), 1, &outCopy);
-    if (bodies > 0) {
-        const VkBufferCopy copy{ 0, 0, bodies * kBodyWords * 4 };
-        vkCmdCopyBuffer(c, g.bodies->handle(), g.bodyReadback->handle(), 1, &copy);
-    }
-    Impl::barrier(c, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
+    g.copy(*g.out, 0, *g.readback, 0, outBytes);
+    if (bodies > 0) g.copy(*g.bodies, 0, *g.bodyReadback, 0, bodies * kBodyWords * 4);
+    c.barrier(rhi::kTransferWrite, rhi::kHostRead);
     w.m_gpuValid = n;
     if (g.pipelined) {
         g.submitNoWait();

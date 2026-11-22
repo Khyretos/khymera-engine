@@ -33,33 +33,9 @@
    "names": 48,
    "includes": 27
   },
-  "engine/src/ClothGpu.cpp": {
-   "names": 158,
-   "includes": 5
-  },
-  "engine/src/FluidGpu.cpp": {
-   "names": 138,
-   "includes": 5
-  },
-  "engine/src/FluidSpray.cpp": {
-   "names": 0,
-   "includes": 1
-  },
   "engine/src/FluidSurface.cpp": {
    "names": 325,
    "includes": 12
-  },
-  "engine/src/MpmWaterGpu.cpp": {
-   "names": 230,
-   "includes": 5
-  },
-  "engine/src/OceanRenderer.cpp": {
-   "names": 0,
-   "includes": 1
-  },
-  "engine/src/ParticleEffects.cpp": {
-   "names": 270,
-   "includes": 8
   },
   "engine/src/SkyRenderer.cpp": {
    "names": 0,
@@ -88,10 +64,6 @@
   "engine/src/backends/rmlui/UiModule.cpp": {
    "names": 0,
    "includes": 2
-  },
-  "engine/src/backends/sdl/SystemInfo.cpp": {
-   "names": 24,
-   "includes": 1
   },
   "engine/src/modules/BigCrowdModule.cpp": {
    "names": 397,
@@ -129,24 +101,12 @@
    "names": 0,
    "includes": 1
   },
-  "tests/test_mpm_water_gpu.cpp": {
-   "names": 0,
-   "includes": 1
-  },
   "tests/test_queue_wait.cpp": {
    "names": 0,
    "includes": 1
   },
-  "tests/test_small_helpers.cpp": {
-   "names": 2,
-   "includes": 1
-  },
   "tests/test_upload_queue.cpp": {
    "names": 0,
-   "includes": 1
-  },
-  "tests/test_viewports.cpp": {
-   "names": 10,
    "includes": 1
   },
   "tests/test_virtual_texture.cpp": {

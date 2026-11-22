@@ -1,5 +1,6 @@
 #include "VulkanPipeline.h"
 #include "VulkanRenderer.h"
+#include "VulkanCommandList.h"
 #include "QueueWait.h"
 #include "kke/Profiler.h"
 #include "kke/Log.h"
@@ -818,11 +819,17 @@ VulkanRenderer::SceneImages VulkanRenderer::sceneImages() const {
     return SceneImages{ t.colorView, t.depthSampleView, t.extent, m_scenePassSamples };
 }
 
-VulkanRenderer::LastFrameDepth VulkanRenderer::lastFrameDepth() const {
+Renderer::SceneDepth VulkanRenderer::lastFrameDepth() const {
     if (m_lastDepthFrame < 0 || static_cast<uint32_t>(m_lastDepthFrame) == m_currentFrame) return {};
     const SceneTarget& t = m_sceneTargets[m_lastDepthFrame];
     if (!t.depthSampleView) return {};
-    return LastFrameDepth{ t.depthSampleView, t.extent, m_lastDepthSamples, m_motionBlurPrevViewProj };
+    SceneDepth d;
+    d.texture.view = rhi::VulkanCommandList::toHandle(t.depthSampleView);
+    d.texture.depth = true;
+    d.size = { t.extent.width, t.extent.height };
+    d.samples = m_lastDepthSamples;
+    d.viewProj = m_motionBlurPrevViewProj;
+    return d;
 }
 
 const DepthMap* VulkanRenderer::occlusionMap() {

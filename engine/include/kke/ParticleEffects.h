@@ -15,7 +15,6 @@
 
 namespace kke {
 
-class Buffer;
 
 class Application;
 
@@ -196,7 +195,8 @@ private:
     uint32_t m_sortChecked = 0, m_sortWrong = 0;
     void checkSort(Kind kind, uint32_t frame);
     glm::vec3 m_eye{ 0.0f }; // the first view's camera, last drawn
-    std::unique_ptr<Buffer> m_noOrder;
+    std::unique_ptr<rhi::Buffer> m_noOrder;
+    void makeStandIns(); // the one-slot state and empty order bound where a kind has none
     // Task 203: flames.
     FlameLook m_flameLook;
     std::unique_ptr<Pipeline> m_hazePipeline;
@@ -205,9 +205,9 @@ private:
     bool m_wantBehind = false; // asked Application for the behind image (the haze)
     float m_lastFlameAt = -1.0f; // sim time a flame was last drawn
     static constexpr float kHazeKeep = 10.0f; // s the behind image is still asked for after the last flame
-    // The Vulkan side (in the .cpp, until it moves onto the rhi).
-    struct VulkanSide;
-    std::unique_ptr<VulkanSide> m_vk;
+    // The GPU particles' buffers, bind groups and compute pipelines (in the .cpp).
+    struct GpuSide;
+    std::unique_ptr<GpuSide> m_side;
 };
 
 } // namespace kke

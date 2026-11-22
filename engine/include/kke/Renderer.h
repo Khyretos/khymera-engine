@@ -9,6 +9,7 @@
 #include "kke/Viewports.h"
 
 #include "kke/rhi/CommandList.h"
+#include "kke/rhi/Device.h"
 #include "kke/rhi/GraphicsPipeline.h"
 
 #include <glm/glm.hpp>
@@ -114,6 +115,16 @@ public:
     bool occlusionCulling() const { return m_occlusionOn; }
     void setOcclusionSingleView(bool single) { m_occlusionSingleView = single; }
     virtual const DepthMap* occlusionMap() = 0;
+    // The last frame's scene depth, for effects that collide with what was drawn (particles):
+    // the texture to bind (texture.view 0: none this frame), its size and samples, and the
+    // view-projection it was drawn with.
+    struct SceneDepth {
+        rhi::TextureRef texture{};
+        glm::uvec2 size{ 0 };
+        uint32_t samples = 1;
+        glm::mat4 viewProj{ 1.0f };
+    };
+    virtual SceneDepth lastFrameDepth() const = 0;
 
     // Variable-rate shading (ENG-F06, kke/ShadingRate.h): the 3D pass shades
     // coarser where it won't be seen. Available when the GPU has a

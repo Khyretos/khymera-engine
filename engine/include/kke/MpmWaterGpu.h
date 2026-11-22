@@ -9,7 +9,9 @@
 namespace kke {
 
 class MpmWater;
-class VulkanDevice;
+namespace rhi {
+class Device;
+}
 
 // kke::MpmWater on the GPU (docs/OPTIMIZATION.md #46): the particles live
 // in GPU memory and every substep is four compute passes
@@ -21,7 +23,7 @@ class VulkanDevice;
 // elastic stress, latent heat; the step also reads back each particle's
 // temperature, melt progress and whether it is solid.
 //
-//     water.setGpu(kke::MpmWaterGpu::create(app.device()));
+//     water.setGpu(kke::MpmWaterGpu::create(app.gpu()));
 //
 // Particles write the grid with integer atomics (fixed point), which every
 // Vulkan GPU has, so the sums don't depend on the order the GPU runs them
@@ -31,7 +33,7 @@ class VulkanDevice;
 // One MpmWaterGpu serves one MpmWater.
 class MpmWaterGpu {
 public:
-    static std::shared_ptr<MpmWaterGpu> create(VulkanDevice& device);
+    static std::shared_ptr<MpmWaterGpu> create(rhi::Device& device);
     ~MpmWaterGpu();
     MpmWaterGpu(const MpmWaterGpu&) = delete;
     MpmWaterGpu& operator=(const MpmWaterGpu&) = delete;

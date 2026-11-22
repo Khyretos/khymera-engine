@@ -483,7 +483,7 @@ public:
     // while the world has none.
     void reportClothParts(BenchRecorder& bench) const;
     // Full protection's pair search on the GPU (kke/ClothGpu.h;
-    // ClothGpu::create(app.device()), null = the CPU, the default).
+    // ClothGpu::create(app.gpu()), null = the CPU, the default).
     void setClothGpu(const std::shared_ptr<ClothGpu>& gpu);
 
     // Hair (kke/Hair.h, docs/HAIR.md): guide strands as Jolt soft bodies,

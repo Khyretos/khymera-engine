@@ -7,6 +7,7 @@ set(ENGINE_SOURCES
     src/backends/sdl/Window.cpp
     src/VulkanLibrary.cpp
     src/backends/render/vulkan/VulkanDevice.cpp
+    src/backends/render/vulkan/GpuInfo.cpp
     src/backends/render/vulkan/VulkanSurface.cpp
     src/backends/render/vulkan/SwapChain.cpp
     src/Pipeline.cpp

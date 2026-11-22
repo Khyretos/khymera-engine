@@ -1,18 +1,11 @@
 #include "kke/ParticleEffects.h"
-#include "Buffer.h"
-#include "QueueWait.h"
 
 #include "kke/Application.h"
-#include "VulkanRenderer.h"
 #include "kke/DevTools.h"
 #include "kke/EditorWatch.h"
 #include "kke/GlFrame.h"
 #include "kke/Log.h"
-#include "PipelineCache.h"
-#include "ShaderUtils.h"
-#include "VulkanCheck.h"
-#include "VulkanDevice.h"
-#include "VulkanCommandList.h"
+#include "ShaderFile.h"
 
 #include <algorithm>
 #include <array>
@@ -20,10 +13,11 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <stdexcept>
 
 namespace kke {
 
-struct ParticleEffects::VulkanSide {
+struct ParticleEffects::GpuSide {
     // One kind's GPU particles: the ring of slots, the CPU's copy of every
     // record, and per frame in flight its own buffer, written only while
     // that frame is recorded (its last use has finished), so no frame the
@@ -32,46 +26,40 @@ struct ParticleEffects::VulkanSide {
         GpuParticleRing ring;
         std::vector<GpuParticle> records;
         std::vector<uint32_t> pending[Renderer::kMaxFramesInFlight]; // slots this frame's buffer hasn't had yet
-        std::unique_ptr<Buffer> buffers[Renderer::kMaxFramesInFlight];
+        std::unique_ptr<rhi::Buffer> buffers[Renderer::kMaxFramesInFlight];
         size_t bufferSlots[Renderer::kMaxFramesInFlight] = {};
         rhi::BindGroup sets[Renderer::kMaxFramesInFlight] = {};
-        VkBuffer setBuffers[Renderer::kMaxFramesInFlight][3] = {}; // what each set points at now (records, state, order)
+        rhi::BufferRef setBuffers[Renderer::kMaxFramesInFlight][3] = {}; // what each set points at now (records, state, order)
         // ENG-F11: the stepped particles' state, one per slot, kept between frames.
-        std::unique_ptr<Buffer> state;
+        std::unique_ptr<rhi::Buffer> state;
         size_t stateSlots = 0;
         bool stepped = false; // any particle of this kind was stepped since the last clear()
-        VkDescriptorSet stepSets[Renderer::kMaxFramesInFlight] = {};
+        rhi::BindGroup stepSets[Renderer::kMaxFramesInFlight] = {};
         bool trails = false;  // any particle of this kind has a trail
         // ENG-F11: the back-to-front order (effect_sort.comp): (distance, slot) pairs, a power of two of them.
-        std::unique_ptr<Buffer> pairs;
+        std::unique_ptr<rhi::Buffer> pairs;
         size_t pairSlots = 0;
         bool sorted = false;  // this frame's draw follows the order
-        VkDescriptorSet sortSets[Renderer::kMaxFramesInFlight] = {};
+        rhi::BindGroup sortSets[Renderer::kMaxFramesInFlight] = {};
         // KKE_PARTICLE_SORT_CHECK=1: each frame's order read back and checked when that frame comes round again.
-        std::unique_ptr<Buffer> checks[Renderer::kMaxFramesInFlight];
+        std::unique_ptr<rhi::Buffer> checks[Renderer::kMaxFramesInFlight];
         uint32_t checkPairs[Renderer::kMaxFramesInFlight] = {};
         uint32_t checkSlots[Renderer::kMaxFramesInFlight] = {};
     };
     GpuKind m_gpu[kKindCount];
-    // ENG-F11: the step's pipeline (single-sampled depth, multisampled), its sets, its per-frame
+    // ENG-F11: the step's pipeline (single-sampled depth, multisampled), its sets' layout, its per-frame
     // uniforms, a one-slot state for kinds with none and a 1x1 depth for frames with none.
-    VkDescriptorSetLayout m_stepSetLayout = VK_NULL_HANDLE;
-    VkPipelineLayout m_stepLayout = VK_NULL_HANDLE;
-    VkPipeline m_stepPipelines[2] = { VK_NULL_HANDLE, VK_NULL_HANDLE };
-    VkDescriptorPool m_stepPool = VK_NULL_HANDLE;
-    std::unique_ptr<Buffer> m_stepFrames[Renderer::kMaxFramesInFlight];
-    std::unique_ptr<Buffer> m_noState;
-    VkImage m_noDepth = VK_NULL_HANDLE;
-    VmaAllocation m_noDepthAlloc = VK_NULL_HANDLE;
-    VkImageView m_noDepthView = VK_NULL_HANDLE;
-    VkSampler m_nearest = VK_NULL_HANDLE;
-    VkDescriptorSetLayout m_sortSetLayout = VK_NULL_HANDLE;
-    VkPipelineLayout m_sortLayout = VK_NULL_HANDLE;
-    VkPipeline m_sortPipeline = VK_NULL_HANDLE;
-    VkDescriptorPool m_sortPool = VK_NULL_HANDLE;
+    std::unique_ptr<rhi::BindGroupLayout> m_stepSetLayout;
+    std::unique_ptr<rhi::ComputePipeline> m_stepPipelines[2];
+    std::unique_ptr<rhi::Buffer> m_stepFrames[Renderer::kMaxFramesInFlight];
+    std::unique_ptr<rhi::Buffer> m_noState;
+    std::unique_ptr<rhi::Texture> m_noDepth;
+    std::unique_ptr<rhi::Sampler> m_nearest;
+    std::unique_ptr<rhi::BindGroupLayout> m_sortSetLayout;
+    std::unique_ptr<rhi::ComputePipeline> m_sortPipeline;
 };
 
-ParticleEffects::ParticleEffects(Application& app, size_t maxParticles) : m_app(app), m_sim(maxParticles), m_vk(std::make_unique<VulkanSide>()) {
+ParticleEffects::ParticleEffects(Application& app, size_t maxParticles) : m_app(app), m_sim(maxParticles), m_side(std::make_unique<GpuSide>()) {
     const char* cpu = std::getenv("KKE_PARTICLES_CPU");
     // The GL tier has no compute: every particle is the CPU's there (docs/plans/rhi.md R2).
     m_sim.setGpuBorn(!app.glTier() && (!cpu || std::strcmp(cpu, "0") == 0));
@@ -131,28 +119,17 @@ ParticleEffects::~ParticleEffects() {
     if (m_app.glTier()) return; // nothing of the GPU's was made there
     if (m_wantDepth) m_app.wantSceneDepth(this, false);
     if (m_wantBehind) m_app.wantSceneBehind(this, false);
-    VkDevice dev = m_app.device().device();
-    if (m_vk->m_stepLayout || m_vk->m_sortLayout) waitDeviceIdle(dev); // the step's and sort's buffers and pipelines may still be in use
-    for (const VulkanSide::GpuKind& g : m_vk->m_gpu)
-        for (rhi::BindGroup set : g.sets)
-            if (set) m_app.gpu().releaseBindGroup(set);
-    for (VkPipeline p : m_vk->m_stepPipelines)
-        if (p) vkDestroyPipeline(dev, p, nullptr);
-    if (m_vk->m_stepPool) vkDestroyDescriptorPool(dev, m_vk->m_stepPool, nullptr);
-    if (m_vk->m_stepLayout) vkDestroyPipelineLayout(dev, m_vk->m_stepLayout, nullptr);
-    if (m_vk->m_stepSetLayout) vkDestroyDescriptorSetLayout(dev, m_vk->m_stepSetLayout, nullptr);
-    if (m_vk->m_noDepthView) vkDestroyImageView(dev, m_vk->m_noDepthView, nullptr);
-    if (m_vk->m_noDepth) vmaDestroyImage(m_app.device().allocator(), m_vk->m_noDepth, m_vk->m_noDepthAlloc);
-    if (m_vk->m_nearest) vkDestroySampler(dev, m_vk->m_nearest, nullptr);
-    if (m_vk->m_sortPipeline) vkDestroyPipeline(dev, m_vk->m_sortPipeline, nullptr);
-    if (m_vk->m_sortPool) vkDestroyDescriptorPool(dev, m_vk->m_sortPool, nullptr);
-    if (m_vk->m_sortLayout) vkDestroyPipelineLayout(dev, m_vk->m_sortLayout, nullptr);
-    if (m_vk->m_sortSetLayout) vkDestroyDescriptorSetLayout(dev, m_vk->m_sortSetLayout, nullptr);
+    rhi::Device& gpu = m_app.gpu();
+    if (m_side->m_stepSetLayout || m_side->m_sortSetLayout) gpu.waitIdle(); // the step's and sort's buffers and pipelines may still be in use
+    for (const GpuSide::GpuKind& g : m_side->m_gpu)
+        for (const rhi::BindGroup* sets : { g.sets, g.stepSets, g.sortSets })
+            for (uint32_t f = 0; f < Renderer::kMaxFramesInFlight; ++f)
+                if (sets[f]) gpu.releaseBindGroup(sets[f]);
 }
 
 void ParticleEffects::clear() {
     m_sim.clear();
-    for (VulkanSide::GpuKind& g : m_vk->m_gpu) {
+    for (GpuSide::GpuKind& g : m_side->m_gpu) {
         g.ring.clear(); // every slot dead: drawn as nothing
         g.stepped = false;
         g.trails = false;
@@ -161,7 +138,7 @@ void ParticleEffects::clear() {
 
 size_t ParticleEffects::count() const {
     size_t n = m_sim.count();
-    for (const VulkanSide::GpuKind& g : m_vk->m_gpu) n += g.ring.alive(m_sim.time());
+    for (const GpuSide::GpuKind& g : m_side->m_gpu) n += g.ring.alive(m_sim.time());
     return n;
 }
 
@@ -171,7 +148,7 @@ void ParticleEffects::takeBorn() {
     m_sim.takeBorn(m_born);
     for (const ParticleSim::Born& b : m_born) {
         const Particle& p = b.particle;
-        VulkanSide::GpuKind& g = m_vk->m_gpu[static_cast<int>(p.kind)];
+        GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(p.kind)];
         const uint32_t slot = g.ring.allocate(m_sim.time(), b.time + p.life);
         if (g.records.size() < g.ring.capacity()) g.records.resize(g.ring.capacity());
         const float kindExtra = p.kind == Kind::Flake ? static_cast<float>(p.shape) : (p.flat ? 1.0f : 0.0f);
@@ -232,15 +209,14 @@ Pipeline& ParticleEffects::gpuPipeline(Kind kind) {
 }
 
 bool ParticleEffects::syncGpu(Kind kind, uint32_t f) {
-    VulkanSide::GpuKind& g = m_vk->m_gpu[static_cast<int>(kind)];
+    GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(kind)];
     if (g.ring.used() == 0) return false;
     std::vector<uint32_t>& pending = g.pending[f];
     if (g.bufferSlots[f] < g.ring.capacity()) {
         // A new (bigger) buffer for this frame, with every record in it.
         if (g.buffers[f]) m_app.renderer().retire(std::move(g.buffers[f]));
         g.bufferSlots[f] = g.ring.capacity();
-        g.buffers[f] = std::make_unique<Buffer>(m_app.device(), g.bufferSlots[f] * sizeof(GpuParticle), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                VMA_MEMORY_USAGE_CPU_TO_GPU);
+        g.buffers[f] = m_app.gpu().createBuffer({ g.bufferSlots[f] * sizeof(GpuParticle), rhi::kStorageBuffer, rhi::Memory::Upload });
         g.buffers[f]->upload(g.records.data(), g.records.size() * sizeof(GpuParticle));
         pending.clear();
     } else if (!pending.empty()) {
@@ -250,7 +226,7 @@ bool ParticleEffects::syncGpu(Kind kind, uint32_t f) {
         for (size_t i = 0; i < pending.size();) {
             size_t j = i + 1;
             while (j < pending.size() && pending[j] == pending[j - 1] + 1) ++j;
-            g.buffers[f]->uploadAt(pending[i] * sizeof(GpuParticle), &g.records[pending[i]], (j - i) * sizeof(GpuParticle));
+            g.buffers[f]->upload(&g.records[pending[i]], (j - i) * sizeof(GpuParticle), pending[i] * sizeof(GpuParticle));
             i = j;
         }
         pending.clear();
@@ -262,10 +238,9 @@ void ParticleEffects::drawGpu(const RenderContext& ctx, Kind kind) {
     if (m_app.glTier()) return; // none born there (the CPU has them all)
     const uint32_t f = ctx.frameIndex;
     if (!syncGpu(kind, f)) return;
-    VulkanSide::GpuKind& g = m_vk->m_gpu[static_cast<int>(kind)];
+    GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(kind)];
     Pipeline& pipe = gpuPipeline(kind);
-    if (!m_vk->m_noState) m_vk->m_noState = std::make_unique<Buffer>(m_app.device(), sizeof(GpuStepped), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
-    if (!m_noOrder) m_noOrder = std::make_unique<Buffer>(m_app.device(), 2 * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    makeStandIns();
     if (!g.sets[f]) {
         g.sets[f] = m_app.gpu().createBindGroup(*m_gpuSetLayout);
         if (!g.sets[f]) return;
@@ -274,12 +249,10 @@ void ParticleEffects::drawGpu(const RenderContext& ctx, Kind kind) {
     // frame's last use of the set has finished (its fence), and no view of this frame has bound it yet (a new
     // buffer is made before the first view draws).
     const bool sorted = g.sorted && g.pairs;
-    const auto records = g.buffers[f]->handle(), state = (g.state ? g.state : m_vk->m_noState)->handle(),
-                   order = (sorted ? g.pairs : m_noOrder)->handle();
+    const rhi::BufferRef records = g.buffers[f]->ref(), state = (g.state ? g.state : m_side->m_noState)->ref(),
+                         order = (sorted ? g.pairs : m_noOrder)->ref();
     if (g.setBuffers[f][0] != records || g.setBuffers[f][1] != state || g.setBuffers[f][2] != order) {
-        const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = rhi::VulkanCommandList::buffer(records) },
-                                         { .binding = 1, .buffer = rhi::VulkanCommandList::buffer(state) },
-                                         { .binding = 2, .buffer = rhi::VulkanCommandList::buffer(order) } };
+        const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = records }, { .binding = 1, .buffer = state }, { .binding = 2, .buffer = order } };
         m_app.gpu().writeBindGroup(g.sets[f], *m_gpuSetLayout, w);
         g.setBuffers[f][0] = records;
         g.setBuffers[f][1] = state;
@@ -356,21 +329,22 @@ struct StepFrame {
 
 } // namespace
 
+// The one-slot state, the empty order and the 1x1 depth bound where there is none (never read then).
+void ParticleEffects::makeStandIns() {
+    rhi::Device& gpu = m_app.gpu();
+    if (!m_side->m_noState) m_side->m_noState = gpu.createBuffer({ sizeof(GpuStepped), rhi::kStorageBuffer, rhi::Memory::Device });
+    if (!m_noOrder) m_noOrder = gpu.createBuffer({ 2 * sizeof(uint32_t), rhi::kStorageBuffer, rhi::Memory::Device });
+}
+
 namespace {
-VkPipeline stepPipelineFor(Application& app, VkPipelineLayout layout, VkPipeline (&made)[2], bool multisampled) {
-    VkPipeline& p = made[multisampled ? 1 : 0];
-    if (p) return p;
-    VkShaderModule comp = loadShaderModule(app.device(), multisampled ? "shaders/effect_step_ms.comp.spv" : "shaders/effect_step.comp.spv");
-    VkComputePipelineCreateInfo cp{};
-    cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-    cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-    cp.stage.module = comp;
-    cp.stage.pName = "main";
-    cp.layout = layout;
-    VK_CHECK(pipelinecache::createCompute(app.device().device(), &cp, &p));
-    vkDestroyShaderModule(app.device().device(), comp, nullptr);
-    return p;
+rhi::ComputePipeline& stepPipelineFor(rhi::Device& gpu, const rhi::BindGroupLayout& layout, std::unique_ptr<rhi::ComputePipeline> (&made)[2], bool multisampled) {
+    std::unique_ptr<rhi::ComputePipeline>& p = made[multisampled ? 1 : 0];
+    if (p) return *p;
+    const auto comp = gpu.createShaderModule(loadSpirv(multisampled ? "shaders/effect_step_ms.comp.spv" : "shaders/effect_step.comp.spv"));
+    const rhi::BindGroupLayout* layouts[] = { &layout };
+    p = gpu.createComputePipeline({ .shader = comp.get(), .bindGroupLayouts = layouts, .pushConstantSize = sizeof(glm::vec4), .constants = {} });
+    if (!p) throw std::runtime_error("ParticleEffects: the particle step's compute pipeline could not be made");
+    return *p;
 }
 } // namespace
 
@@ -383,169 +357,76 @@ void ParticleEffects::step(rhi::CommandList& list) {
 }
 
 void ParticleEffects::stepParticles(rhi::CommandList& list) {
-    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     const float now = m_sim.time();
     const float dt = m_steppedAt < 0.0f ? 0.0f : std::max(0.0f, now - m_steppedAt);
     m_steppedAt = now;
     bool any = false;
-    for (const VulkanSide::GpuKind& g : m_vk->m_gpu) any = any || (g.stepped && g.ring.used() > 0);
+    for (const GpuSide::GpuKind& g : m_side->m_gpu) any = any || (g.stepped && g.ring.used() > 0);
     if (!any) return;
-    VulkanDevice& device = m_app.device();
-    VkDevice dev = device.device();
+    rhi::Device& gpu = m_app.gpu();
     const uint32_t f = m_app.renderer().currentFrameIndex();
-    if (!m_vk->m_stepLayout) {
-        std::array<VkDescriptorSetLayoutBinding, 4> b{};
-        const VkDescriptorType types[4] = { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
-        for (uint32_t i = 0; i < 4; ++i) b[i] = { i, types[i], 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
-        VkDescriptorSetLayoutCreateInfo li{};
-        li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        li.bindingCount = static_cast<uint32_t>(b.size());
-        li.pBindings = b.data();
-        VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_vk->m_stepSetLayout));
-        VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(glm::vec4) };
-        VkPipelineLayoutCreateInfo pl{};
-        pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pl.setLayoutCount = 1;
-        pl.pSetLayouts = &m_vk->m_stepSetLayout;
-        pl.pushConstantRangeCount = 1;
-        pl.pPushConstantRanges = &range;
-        VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_vk->m_stepLayout));
-        constexpr uint32_t sets = kKindCount * Renderer::kMaxFramesInFlight;
-        const std::array<VkDescriptorPoolSize, 3> sizes{ { { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2 * sets },
-                                                           { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, sets },
-                                                           { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, sets } } };
-        VkDescriptorPoolCreateInfo pi{};
-        pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        pi.maxSets = sets;
-        pi.poolSizeCount = static_cast<uint32_t>(sizes.size());
-        pi.pPoolSizes = sizes.data();
-        VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_vk->m_stepPool));
-        VkSamplerCreateInfo si{};
-        si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-        si.magFilter = si.minFilter = VK_FILTER_NEAREST;
-        si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        VK_CHECK(vkCreateSampler(dev, &si, nullptr, &m_vk->m_nearest));
+    if (!m_side->m_stepSetLayout) {
+        const rhi::BindingLayout b[4] = { { 0, rhi::BindingType::StorageBuffer, rhi::kCompute },
+                                          { 1, rhi::BindingType::StorageBuffer, rhi::kCompute },
+                                          { 2, rhi::BindingType::Texture, rhi::kCompute },
+                                          { 3, rhi::BindingType::UniformBuffer, rhi::kCompute } };
+        m_side->m_stepSetLayout = gpu.createBindGroupLayout(b);
+        m_side->m_nearest = gpu.createSampler({ .nearest = true, .wrap = rhi::Wrap::Clamp });
         // A 1x1 stand-in bound while there is no depth (never read then).
-        VkImageCreateInfo ii{};
-        ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-        ii.imageType = VK_IMAGE_TYPE_2D;
-        ii.extent = { 1, 1, 1 };
-        ii.mipLevels = 1;
-        ii.arrayLayers = 1;
-        ii.format = VK_FORMAT_R32_SFLOAT;
-        ii.tiling = VK_IMAGE_TILING_OPTIMAL;
-        ii.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-        ii.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-        ii.samples = VK_SAMPLE_COUNT_1_BIT;
-        VmaAllocationCreateInfo ai{};
-        ai.usage = VMA_MEMORY_USAGE_GPU_ONLY;
-        VK_CHECK(vmaCreateImage(device.allocator(), &ii, &ai, &m_vk->m_noDepth, &m_vk->m_noDepthAlloc, nullptr));
-        VkImageViewCreateInfo vi{};
-        vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-        vi.image = m_vk->m_noDepth;
-        vi.viewType = VK_IMAGE_VIEW_TYPE_2D;
-        vi.format = ii.format;
-        vi.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-        VK_CHECK(vkCreateImageView(dev, &vi, nullptr, &m_vk->m_noDepthView));
-        VkImageMemoryBarrier nb{};
-        nb.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-        nb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-        nb.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-        nb.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        nb.srcQueueFamilyIndex = nb.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        nb.image = m_vk->m_noDepth;
-        nb.subresourceRange = vi.subresourceRange;
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &nb);
-        for (auto& frame : m_vk->m_stepFrames)
-            frame = std::make_unique<Buffer>(device, sizeof(StepFrame), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        const uint16_t zero[4] = {};
+        m_side->m_noDepth = gpu.createTexture({ .width = 1, .height = 1, .format = rhi::TextureFormat::RGBA16F, .wrap = rhi::Wrap::Clamp, .nearest = true }, zero);
+        for (auto& frame : m_side->m_stepFrames) frame = gpu.createBuffer({ sizeof(StepFrame), rhi::kUniformBuffer, rhi::Memory::Upload });
     }
-    if (!m_vk->m_noState) m_vk->m_noState = std::make_unique<Buffer>(device, sizeof(GpuStepped), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    makeStandIns();
 
-    const VulkanRenderer::LastFrameDepth depth = m_wantDepth ? m_app.vulkanRenderer().lastFrameDepth() : VulkanRenderer::LastFrameDepth{};
-    const bool haveDepth = depth.view != VK_NULL_HANDLE;
+    const Renderer::SceneDepth depth = m_wantDepth ? m_app.renderer().lastFrameDepth() : Renderer::SceneDepth{};
+    const bool haveDepth = depth.texture.view != 0;
     StepFrame frame{};
     frame.viewProj = depth.viewProj;
     frame.invViewProj = glm::inverse(depth.viewProj);
     frame.timeStep = glm::vec4(now, dt, haveDepth ? 1.0f : 0.0f, 0.0f);
     frame.wind = glm::vec4(m_sim.wind(), 0.0f);
-    frame.screen = glm::vec4(static_cast<float>(depth.extent.width), static_cast<float>(depth.extent.height), 0.0f, 0.0f);
-    m_vk->m_stepFrames[f]->upload(&frame, sizeof(frame));
+    frame.screen = glm::vec4(static_cast<float>(depth.size.x), static_cast<float>(depth.size.y), 0.0f, 0.0f);
+    m_side->m_stepFrames[f]->upload(&frame, sizeof(frame));
 
     // Last frame's draws read the state and its step wrote it; a grown state is copied over first.
-    VkMemoryBarrier before{};
-    before.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    before.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
-    before.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
-                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &before, 0, nullptr, 0, nullptr);
+    list.barrier(rhi::kComputeWrite | rhi::kTransferWrite | rhi::kVertexRead, rhi::kComputeRead | rhi::kTransferRead | rhi::kTransferWriteNext);
     for (int k = 0; k < kKindCount; ++k) {
-        VulkanSide::GpuKind& g = m_vk->m_gpu[k];
+        GpuSide::GpuKind& g = m_side->m_gpu[k];
         if (!g.stepped || !syncGpu(static_cast<Kind>(k), f)) continue;
         if (g.stateSlots < g.ring.capacity()) {
             // A bigger state: every slot "born never" (-1), then the old one copied over.
-            auto grown = std::make_unique<Buffer>(device, g.ring.capacity() * sizeof(GpuStepped),
-                                                  VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                                  VMA_MEMORY_USAGE_GPU_ONLY);
-            vkCmdFillBuffer(cmd, grown->handle(), 0, VK_WHOLE_SIZE, 0xbf800000u); // -1.0f
+            auto grown = gpu.createBuffer({ g.ring.capacity() * sizeof(GpuStepped), rhi::kStorageBuffer | rhi::kCopyTarget | rhi::kCopySource, rhi::Memory::Device });
+            list.fillBuffer(grown->ref(), 0, grown->size() & ~uint64_t{ 3 }, 0xbf800000u); // -1.0f
             if (g.state) {
-                VkMemoryBarrier filled{};
-                filled.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-                filled.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-                filled.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-                vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &filled, 0, nullptr, 0, nullptr);
-                const VkBufferCopy copy{ 0, 0, g.stateSlots * sizeof(GpuStepped) };
-                vkCmdCopyBuffer(cmd, g.state->handle(), grown->handle(), 1, &copy);
+                list.barrier(rhi::kTransferWrite, rhi::kTransferWriteNext);
+                list.copyBuffer(g.state->ref(), 0, grown->ref(), 0, g.stateSlots * sizeof(GpuStepped));
                 m_app.renderer().retire(std::move(g.state));
             }
-            VkMemoryBarrier copied{};
-            copied.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            copied.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            copied.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &copied, 0, nullptr, 0, nullptr);
+            list.barrier(rhi::kTransferWrite, rhi::kComputeRead);
             g.state = std::move(grown);
             g.stateSlots = g.ring.capacity();
         }
         if (!g.stepSets[f]) {
-            VkDescriptorSetAllocateInfo ai{};
-            ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-            ai.descriptorPool = m_vk->m_stepPool;
-            ai.descriptorSetCount = 1;
-            ai.pSetLayouts = &m_vk->m_stepSetLayout;
-            VK_CHECK(vkAllocateDescriptorSets(dev, &ai, &g.stepSets[f]));
+            g.stepSets[f] = gpu.createBindGroup(*m_side->m_stepSetLayout);
+            if (!g.stepSets[f]) continue;
         }
-        const std::array<VkDescriptorBufferInfo, 3> buffers{ { { g.buffers[f]->handle(), 0, VK_WHOLE_SIZE },
-                                                               { g.state->handle(), 0, VK_WHOLE_SIZE },
-                                                               { m_vk->m_stepFrames[f]->handle(), 0, VK_WHOLE_SIZE } } };
-        const VkDescriptorImageInfo image = haveDepth ? VkDescriptorImageInfo{ m_vk->m_nearest, depth.view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL }
-                                                      : VkDescriptorImageInfo{ m_vk->m_nearest, m_vk->m_noDepthView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-        std::array<VkWriteDescriptorSet, 4> w{};
-        for (uint32_t i = 0; i < 4; ++i) {
-            w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            w[i].dstSet = g.stepSets[f];
-            w[i].dstBinding = i;
-            w[i].descriptorCount = 1;
-        }
-        w[0].descriptorType = w[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-        w[0].pBufferInfo = &buffers[0];
-        w[1].pBufferInfo = &buffers[1];
-        w[2].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        w[2].pImageInfo = &image;
-        w[3].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-        w[3].pBufferInfo = &buffers[2];
-        vkUpdateDescriptorSets(dev, static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
-        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, stepPipelineFor(m_app, m_vk->m_stepLayout, m_vk->m_stepPipelines, haveDepth && depth.samples > 1));
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_stepLayout, 0, 1, &g.stepSets[f], 0, nullptr);
+        rhi::TextureRef image = haveDepth ? depth.texture : m_side->m_noDepth->ref();
+        image.sampler = m_side->m_nearest->handle();
+        const rhi::BindingWrite w[4] = { { .binding = 0, .buffer = g.buffers[f]->ref() },
+                                         { .binding = 1, .buffer = g.state->ref() },
+                                         { .binding = 2, .texture = image },
+                                         { .binding = 3, .buffer = m_side->m_stepFrames[f]->ref() } };
+        gpu.writeBindGroup(g.stepSets[f], *m_side->m_stepSetLayout, w);
+        rhi::ComputePipeline& pipe = stepPipelineFor(gpu, *m_side->m_stepSetLayout, m_side->m_stepPipelines, haveDepth && depth.samples > 1);
+        list.bindComputePipeline(pipe);
+        list.bindComputeGroups(pipe, 0, { &g.stepSets[f], 1 });
         const glm::vec4 push(static_cast<float>(k), static_cast<float>(g.ring.used()), 0.0f, 0.0f);
-        vkCmdPushConstants(cmd, m_vk->m_stepLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-        vkCmdDispatch(cmd, static_cast<uint32_t>((g.ring.used() + 63) / 64), 1, 1);
+        list.pushComputeConstants(pipe, 0, sizeof(push), &push);
+        list.dispatch(static_cast<uint32_t>((g.ring.used() + 63) / 64), 1, 1);
     }
     // Stepped before this frame's draws read where each particle is.
-    VkMemoryBarrier after{};
-    after.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    after.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    after.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, 0, 1, &after, 0, nullptr, 0, nullptr);
+    list.barrier(rhi::kComputeWrite, rhi::kVertexRead);
 }
 
 namespace {
@@ -560,14 +441,6 @@ struct SortPush {
 constexpr uint32_t kSortBlock = 512; // effect_sort.comp's kBlock
 constexpr uint32_t kSortGroup = 256; // its local size
 
-void computeBarrier(VkCommandBuffer cmd, VkPipelineStageFlags dstStage, VkAccessFlags dstAccess) {
-    VkMemoryBarrier b{};
-    b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    b.dstAccessMask = dstAccess;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, dstStage, 0, 1, &b, 0, nullptr, 0, nullptr);
-}
-
 } // namespace
 
 // ENG-F11: smoke and flakes on the GPU drawn back to front. A bitonic sort of (distance, slot) pairs
@@ -577,7 +450,7 @@ void computeBarrier(VkCommandBuffer cmd, VkPipelineStageFlags dstStage, VkAccess
 // KKE_PARTICLE_SORT_CHECK=1: the order this frame index sorted last time, read back once its fence
 // has passed: every key no larger than the one before, each slot once. Logged every 120 checks.
 void ParticleEffects::checkSort(Kind kind, uint32_t f) {
-    VulkanSide::GpuKind& g = m_vk->m_gpu[static_cast<int>(kind)];
+    GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(kind)];
     const uint32_t n = g.checkPairs[f];
     if (n == 0 || !g.checks[f]) return;
     g.checkPairs[f] = 0;
@@ -601,64 +474,33 @@ void ParticleEffects::checkSort(Kind kind, uint32_t f) {
 }
 
 void ParticleEffects::sortGpu(rhi::CommandList& list) {
-    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     bool any = false;
     for (Kind kind : { Kind::Smoke, Kind::Flake }) {
-        VulkanSide::GpuKind& g = m_vk->m_gpu[static_cast<int>(kind)];
+        GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(kind)];
         g.sorted = false;
         any = any || (m_sortGpu && g.ring.used() > 1);
     }
     if (!any) return;
-    VulkanDevice& device = m_app.device();
-    VkDevice dev = device.device();
+    rhi::Device& gpu = m_app.gpu();
     const uint32_t f = m_app.renderer().currentFrameIndex();
-    if (!m_vk->m_sortLayout) {
-        std::array<VkDescriptorSetLayoutBinding, 3> b{};
-        for (uint32_t i = 0; i < 3; ++i) b[i] = { i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
-        VkDescriptorSetLayoutCreateInfo li{};
-        li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-        li.bindingCount = static_cast<uint32_t>(b.size());
-        li.pBindings = b.data();
-        VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_vk->m_sortSetLayout));
-        VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(SortPush) };
-        VkPipelineLayoutCreateInfo pl{};
-        pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pl.setLayoutCount = 1;
-        pl.pSetLayouts = &m_vk->m_sortSetLayout;
-        pl.pushConstantRangeCount = 1;
-        pl.pPushConstantRanges = &range;
-        VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_vk->m_sortLayout));
-        constexpr uint32_t sets = kKindCount * Renderer::kMaxFramesInFlight;
-        const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 * sets };
-        VkDescriptorPoolCreateInfo pi{};
-        pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        pi.maxSets = sets;
-        pi.poolSizeCount = 1;
-        pi.pPoolSizes = &size;
-        VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_vk->m_sortPool));
-        VkShaderModule comp = loadShaderModule(device, "shaders/effect_sort.comp.spv");
-        VkComputePipelineCreateInfo cp{};
-        cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-        cp.stage.module = comp;
-        cp.stage.pName = "main";
-        cp.layout = m_vk->m_sortLayout;
-        VK_CHECK(pipelinecache::createCompute(dev, &cp, &m_vk->m_sortPipeline));
-        vkDestroyShaderModule(dev, comp, nullptr);
+    if (!m_side->m_sortSetLayout) {
+        const rhi::BindingLayout b[3] = { { 0, rhi::BindingType::StorageBuffer, rhi::kCompute },
+                                          { 1, rhi::BindingType::StorageBuffer, rhi::kCompute },
+                                          { 2, rhi::BindingType::StorageBuffer, rhi::kCompute } };
+        m_side->m_sortSetLayout = gpu.createBindGroupLayout(b);
+        const auto comp = gpu.createShaderModule(loadSpirv("shaders/effect_sort.comp.spv"));
+        const rhi::BindGroupLayout* layouts[] = { m_side->m_sortSetLayout.get() };
+        m_side->m_sortPipeline = gpu.createComputePipeline({ .shader = comp.get(), .bindGroupLayouts = layouts, .pushConstantSize = sizeof(SortPush), .constants = {} });
+        if (!m_side->m_sortPipeline) throw std::runtime_error("ParticleEffects: the particle sort's compute pipeline could not be made");
     }
-    if (!m_vk->m_noState) m_vk->m_noState = std::make_unique<Buffer>(device, sizeof(GpuStepped), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    makeStandIns();
     // The step wrote the state; last frame's draws read the order.
-    VkMemoryBarrier before{};
-    before.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    before.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT;
-    before.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1,
-                         &before, 0, nullptr, 0, nullptr);
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_sortPipeline);
+    list.barrier(rhi::kComputeWrite | rhi::kVertexRead, rhi::kComputeRead);
+    rhi::ComputePipeline& sortPipe = *m_side->m_sortPipeline;
+    list.bindComputePipeline(sortPipe);
     bool sortedAny = false;
     for (Kind kind : { Kind::Smoke, Kind::Flake }) {
-        VulkanSide::GpuKind& g = m_vk->m_gpu[static_cast<int>(kind)];
+        GpuSide::GpuKind& g = m_side->m_gpu[static_cast<int>(kind)];
         const size_t used = g.ring.used();
         if (m_sortCheck) checkSort(kind, f); // this frame index's last order, its fence passed
         if (used < 2 || !syncGpu(kind, f)) continue;
@@ -666,32 +508,18 @@ void ParticleEffects::sortGpu(rhi::CommandList& list) {
         while (n < used) n <<= 1;
         if (g.pairSlots < n) {
             if (g.pairs) m_app.renderer().retire(std::move(g.pairs));
-            g.pairs = std::make_unique<Buffer>(device, static_cast<size_t>(n) * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                               VMA_MEMORY_USAGE_GPU_ONLY);
+            g.pairs = gpu.createBuffer({ static_cast<size_t>(n) * 2 * sizeof(uint32_t), rhi::kStorageBuffer | rhi::kCopySource, rhi::Memory::Device });
             g.pairSlots = n;
         }
         if (!g.sortSets[f]) {
-            VkDescriptorSetAllocateInfo ai{};
-            ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-            ai.descriptorPool = m_vk->m_sortPool;
-            ai.descriptorSetCount = 1;
-            ai.pSetLayouts = &m_vk->m_sortSetLayout;
-            VK_CHECK(vkAllocateDescriptorSets(dev, &ai, &g.sortSets[f]));
+            g.sortSets[f] = gpu.createBindGroup(*m_side->m_sortSetLayout);
+            if (!g.sortSets[f]) continue;
         }
-        const std::array<VkDescriptorBufferInfo, 3> buffers{ { { g.buffers[f]->handle(), 0, VK_WHOLE_SIZE },
-                                                               { (g.state ? g.state : m_vk->m_noState)->handle(), 0, VK_WHOLE_SIZE },
-                                                               { g.pairs->handle(), 0, VK_WHOLE_SIZE } } };
-        std::array<VkWriteDescriptorSet, 3> w{};
-        for (uint32_t i = 0; i < 3; ++i) {
-            w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            w[i].dstSet = g.sortSets[f];
-            w[i].dstBinding = i;
-            w[i].descriptorCount = 1;
-            w[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            w[i].pBufferInfo = &buffers[i];
-        }
-        vkUpdateDescriptorSets(dev, static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_sortLayout, 0, 1, &g.sortSets[f], 0, nullptr);
+        const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = g.buffers[f]->ref() },
+                                         { .binding = 1, .buffer = (g.state ? g.state : m_side->m_noState)->ref() },
+                                         { .binding = 2, .buffer = g.pairs->ref() } };
+        gpu.writeBindGroup(g.sortSets[f], *m_side->m_sortSetLayout, w);
+        list.bindComputeGroups(sortPipe, 0, { &g.sortSets[f], 1 });
         SortPush push{};
         push.timeWind = glm::vec4(m_sim.time(), m_sim.wind());
         push.eyeKind = glm::vec4(m_eye, static_cast<float>(kind));
@@ -701,9 +529,9 @@ void ParticleEffects::sortGpu(rhi::CommandList& list) {
             push.mode = mode;
             push.j = j;
             push.k = k;
-            vkCmdPushConstants(cmd, m_vk->m_sortLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-            vkCmdDispatch(cmd, groups, 1, 1);
-            computeBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+            list.pushComputeConstants(sortPipe, 0, sizeof(push), &push);
+            list.dispatch(groups, 1, 1);
+            list.barrier(rhi::kComputeWrite, rhi::kComputeRead);
         };
         run(0, 0, 0, n / kSortGroup);             // the keys
         run(3, 0, 0, n / kSortBlock);             // every block sorted
@@ -714,23 +542,18 @@ void ParticleEffects::sortGpu(rhi::CommandList& list) {
         g.sorted = true;
         sortedAny = true;
         if (m_sortCheck) {
-            std::unique_ptr<Buffer>& check = g.checks[f];
+            std::unique_ptr<rhi::Buffer>& check = g.checks[f];
             if (!check || g.checkSlots[f] < n) {
                 if (check) m_app.renderer().retire(std::move(check));
                 g.checkSlots[f] = n;
-                check = std::make_unique<Buffer>(device, static_cast<size_t>(n) * 2 * sizeof(uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU);
+                check = gpu.createBuffer({ static_cast<size_t>(n) * 2 * sizeof(uint32_t), rhi::kCopyTarget, rhi::Memory::Readback });
             }
-            VkMemoryBarrier toCopy{};
-            toCopy.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            toCopy.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-            toCopy.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &toCopy, 0, nullptr, 0, nullptr);
-            const VkBufferCopy region{ 0, 0, static_cast<size_t>(n) * 2 * sizeof(uint32_t) };
-            vkCmdCopyBuffer(cmd, g.pairs->handle(), check->handle(), 1, &region);
+            list.barrier(rhi::kComputeWrite, rhi::kTransferRead);
+            list.copyBuffer(g.pairs->ref(), 0, check->ref(), 0, static_cast<size_t>(n) * 2 * sizeof(uint32_t));
             g.checkPairs[f] = n;
         }
     }
-    if (sortedAny) computeBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT);
+    if (sortedAny) list.barrier(rhi::kComputeWrite, rhi::kVertexRead);
 }
 
 void ParticleEffects::look(const Particle& p, glm::vec3& color, float& fade, float& radius) const {
