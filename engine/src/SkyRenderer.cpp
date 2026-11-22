@@ -1,14 +1,9 @@
 #include "SkyRenderer.h"
-#include "QueueWait.h"
 
 #include "kke/Application.h"
-#include "Buffer.h"
 #include "kke/EnvMap.h"
 #include "kke/Pipeline.h"
 #include "kke/Texture.h"
-#include "VulkanCheck.h"
-#include "VulkanDevice.h"
-#include "VulkanGpuDevice.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -32,7 +27,7 @@ SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     m_group = app.gpu().createBindGroup(*m_layout);
 
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
-    m_placeholder = std::make_unique<Texture>(app.device(), black.data(), 1, 1, Texture::HalfFloatSky{});
+    m_placeholder = std::make_unique<Texture>(app.gpu(), black.data(), 1, 1, Texture::HalfFloatSky{});
     bindImage(*m_placeholder);
 
     PipelineConfig pc;
@@ -64,13 +59,13 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
     if (wanted != m_imageSource) {
         // The old image (or the descriptor pointing at it) may still be in
         // use by a frame in flight.
-        waitDeviceIdle(m_app.device().device());
+        m_app.gpu().waitIdle();
         if (wanted) {
             // Full sphere at the image's own width; the GPU does the
             // normalising (SkyEnvironment::imageScale), so this upload is
             // shared by every intensity.
             const std::vector<uint16_t> half = wanted->toHalfRgba(1.0f);
-            auto tex = std::make_unique<Texture>(m_app.device(), half.data(), wanted->width(), wanted->fullHeight(), Texture::HalfFloatSky{});
+            auto tex = std::make_unique<Texture>(m_app.gpu(), half.data(), wanted->width(), wanted->fullHeight(), Texture::HalfFloatSky{});
             bindImage(*tex);
             m_image = std::move(tex);
         } else {
@@ -88,7 +83,7 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
         // The first map, or none: as above, a frame in flight may still read the old one, and every
         // lighting buffer points at it until its next update (LightingBuffer::setEnvironmentMap).
         m_pendingReflections.reset();
-        waitDeviceIdle(m_app.device().device());
+        m_app.gpu().waitIdle();
         m_reflections.reset();
         m_reflectionLevels = 0;
         if (env.reflections) {
@@ -96,7 +91,7 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
             const std::vector<uint16_t> half = map.toHalfRgba();
             const uint32_t w = static_cast<uint32_t>(map.levelWidth(0));
             m_reflectionLevels = static_cast<uint32_t>(map.levelCount());
-            m_reflections = std::make_unique<Texture>(m_app.device(), half.data(), w, w / 2, m_reflectionLevels, Texture::HalfFloatSkyMips{});
+            m_reflections = std::make_unique<Texture>(m_app.gpu(), half.data(), w, w / 2, m_reflectionLevels, Texture::HalfFloatSkyMips{});
         }
         m_reflectionsSource = env.reflections;
     }
@@ -109,8 +104,8 @@ void SkyRenderer::recordUploads(rhi::CommandList& list) {
     const std::vector<uint16_t> half = map.toHalfRgba();
     const uint32_t w = static_cast<uint32_t>(map.levelWidth(0));
     const uint32_t levels = static_cast<uint32_t>(map.levelCount());
-    std::unique_ptr<Buffer> staging;
-    auto fresh = std::make_unique<Texture>(m_app.device(), half.data(), w, w / 2, levels, Texture::HalfFloatSkyMips{}, list, staging);
+    std::unique_ptr<rhi::Buffer> staging;
+    auto fresh = std::make_unique<Texture>(m_app.gpu(), half.data(), w, w / 2, levels, Texture::HalfFloatSkyMips{}, list, staging);
     // The old map and the pixels' buffer go once the frames that read them are done (no wait):
     // each lighting set is rewritten for its own frame slot (LightingBuffer), so a frame in flight
     // keeps reading the old map until it ends.

@@ -213,7 +213,7 @@ void ModelModule::init(Application& app) {
     m_surfaceLayout = app.gpu().createBindGroupLayout(bindings);
     const uint8_t flat[4] = { 128, 128, 255, 0 };
     if (gl) m_flatNormalGl = app.gpu().createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA8, rhi::Wrap::Repeat, false, false }, flat);
-    else m_flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+    else m_flatNormal = std::make_unique<Texture>(app.gpu(), flat, 1, 1, Texture::LinearData{});
     m_defaultSurface = surfaceSetFor("", "", "", "");
     if (!gl) {
         // ENG-F61: streamed textures that change bring new sets.

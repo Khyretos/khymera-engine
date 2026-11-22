@@ -203,7 +203,7 @@ void LogoIntro::buildTitleTexture() {
     }
     m_titleSplit = (static_cast<float>(pad + heights[0]) + gap * 0.5f) / static_cast<float>(height);
     m_titleSize = { static_cast<float>(width), static_cast<float>(height) };
-    m_titleTexture = std::make_unique<Texture>(m_app.device(), rgba.data(), static_cast<uint32_t>(width), static_cast<uint32_t>(height));
+    m_titleTexture = std::make_unique<Texture>(m_app.gpu(), rgba.data(), static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 }
 
 bool LogoIntro::update(float dt) {

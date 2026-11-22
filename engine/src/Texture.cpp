@@ -5,10 +5,7 @@
 #include "kke/TextureCache.h"
 #include "kke/TextureCompress.h"
 #include "kke/TextureMips.h"
-#include "VulkanDevice.h"
 #include "kke/Log.h"
-#include "VulkanGpuDevice.h"
-#include "VulkanCommandList.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
@@ -105,7 +102,7 @@ void Texture::createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool
             data = toRgba8Chain(tail);
         }
     }
-    m_gpu = rhi::VulkanGpuDevice(m_device).createTexture(desc, data.data());
+    m_gpu = m_device.createTexture(desc, data.data());
 }
 
 void Texture::loadFile(const std::string& filePath, bool srgb) {
@@ -162,15 +159,15 @@ std::string Texture::cachePath(const std::string& filePath, const std::vector<ui
     return texcache::pathFor(dir, hash64(bytes.data(), bytes.size()), srgb);
 }
 
-Texture::Texture(VulkanDevice& device, const std::string& filePath) : m_device(device) { loadFile(filePath, true); }
+Texture::Texture(rhi::Device& device, const std::string& filePath) : m_device(device) { loadFile(filePath, true); }
 
-Texture::Texture(VulkanDevice& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb) : m_device(device) {
+Texture::Texture(rhi::Device& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb) : m_device(device) {
     if (ktx2::isSrgb(image.pixelFormat) != srgb) throw std::runtime_error("kke::Texture: a KTX2 image cooked as the other colour space");
     createFromKtx2(image, firstLevel, srgb);
 }
 
 // The same choice loadFile makes, without loading: the cooked twin, else the cache's copy.
-std::string Texture::ktx2Source(VulkanDevice& device, const std::string& filePath, bool srgb) {
+std::string Texture::ktx2Source(rhi::Device& device, const std::string& filePath, bool srgb) {
     if (std::string twin = compressedTwin(filePath, device.astcSupported()); !twin.empty()) return twin;
     std::vector<uint8_t> bytes;
     if (!cooked::readAssetFile(filePath, bytes, nullptr)) return {};
@@ -180,13 +177,13 @@ std::string Texture::ktx2Source(VulkanDevice& device, const std::string& filePat
     return !cached.empty() && std::filesystem::is_regular_file(cached, ec) ? cached : std::string();
 }
 
-Texture::Texture(VulkanDevice& device, const std::string& filePath, LinearData) : m_device(device) { loadFile(filePath, false); }
+Texture::Texture(rhi::Device& device, const std::string& filePath, LinearData) : m_device(device) { loadFile(filePath, false); }
 
-Texture::Texture(VulkanDevice& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height) : m_device(device) {
+Texture::Texture(rhi::Device& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height) : m_device(device) {
     createFromPixels(rgbaPixels, width, height);
 }
 
-Texture::Texture(VulkanDevice& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height, LinearData) : m_device(device) {
+Texture::Texture(rhi::Device& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height, LinearData) : m_device(device) {
     createFromPixels(rgbaPixels, width, height, false);
 }
 
@@ -202,10 +199,10 @@ void Texture::createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32
     desc.levels = mipLevels;
     desc.format = srgb ? rhi::TextureFormat::RGBA8Srgb : rhi::TextureFormat::RGBA8;
     desc.anisotropic = true;
-    m_gpu = rhi::VulkanGpuDevice(m_device).createTexture(desc, chain.data());
+    m_gpu = m_device.createTexture(desc, chain.data());
 }
 
-Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, HalfFloatSky) : m_device(device) {
+Texture::Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, HalfFloatSky) : m_device(device) {
     // Round the horizon, not over the poles; one level.
     rhi::TextureDesc desc;
     desc.width = width;
@@ -213,10 +210,10 @@ Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width,
     desc.format = rhi::TextureFormat::RGBA16F;
     desc.wrap = rhi::Wrap::RepeatAroundOnly;
     desc.blendLevels = false;
-    m_gpu = rhi::VulkanGpuDevice(m_device).createTexture(desc, halfRgba);
+    m_gpu = m_device.createTexture(desc, halfRgba);
 }
 
-Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips) : m_device(device) {
+Texture::Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips) : m_device(device) {
     // Trilinear between the roughness levels.
     rhi::TextureDesc desc;
     desc.width = width;
@@ -224,11 +221,11 @@ Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width,
     desc.levels = levels;
     desc.format = rhi::TextureFormat::RGBA16F;
     desc.wrap = rhi::Wrap::RepeatAroundOnly;
-    m_gpu = rhi::VulkanGpuDevice(m_device).createTexture(desc, halfRgba);
+    m_gpu = m_device.createTexture(desc, halfRgba);
 }
 
-Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
-                 rhi::CommandList& record, std::unique_ptr<Buffer>& staging)
+Texture::Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
+                 rhi::CommandList& record, std::unique_ptr<rhi::Buffer>& staging)
     : m_device(device) {
     rhi::TextureDesc desc;
     desc.width = width;
@@ -236,7 +233,7 @@ Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width,
     desc.levels = levels;
     desc.format = rhi::TextureFormat::RGBA16F;
     desc.wrap = rhi::Wrap::RepeatAroundOnly;
-    m_gpu = std::make_unique<rhi::VulkanTexture>(m_device, desc, halfRgba, rhi::VulkanCommandList::vk(record), staging);
+    m_gpu = m_device.createTexture(desc, halfRgba, record, staging);
 }
 
 Texture::~Texture() = default;

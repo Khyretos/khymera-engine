@@ -12,8 +12,6 @@ namespace kke {
 namespace ktx2 {
 struct Image;
 }
-class Buffer;
-class VulkanDevice;
 
 // A real, general-purpose 2D texture for the 3D rendering pipeline —
 // the first real consumer of stb_image outside RmlUi's own
@@ -36,23 +34,23 @@ class VulkanDevice;
 // object has a real texture of its own).
 class Texture {
 public:
-    Texture(VulkanDevice& device, const std::string& filePath);
-    Texture(VulkanDevice& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height);
+    Texture(rhi::Device& device, const std::string& filePath);
+    Texture(rhi::Device& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height);
     // Linear HDR light as RGBA half floats (rhi::TextureFormat::RGBA16F):
     // one level, wrapping sideways and clamped top and bottom, the way an
     // equirectangular sky is sampled (kke::SkyRenderer).
     struct HalfFloatSky {};
-    Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, HalfFloatSky);
+    Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, HalfFloatSky);
     // The same with `levels` mips stored one after another in halfRgba, level 0
     // first, each half as wide and tall as the one before (kke::EnvMap::toHalfRgba),
     // sampled trilinearly: the prefiltered sky the lit shaders reflect.
     struct HalfFloatSkyMips {};
-    Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips);
+    Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips);
     // The same, its upload recorded into `record` (a frame's commands, outside a render pass) instead
     // of waited for; `staging` gets the buffer to keep until that frame is done (Renderer::retire).
     // The sky's reflections while the day/night clock runs (task 148: no stall twice a second).
-    Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
-            rhi::CommandList& record, std::unique_ptr<Buffer>& staging);
+    Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
+            rhi::CommandList& record, std::unique_ptr<rhi::Buffer>& staging);
     // Data, not colour (ENG-G03: normal, roughness and metallic maps):
     // linear 8-bit RGBA (rhi::TextureFormat::RGBA8), so the shader reads the stored numbers, and
     // mips averaged as stored (downsampleRgba8Linear), with no alpha-test
@@ -60,13 +58,13 @@ public:
     // ENG-F61: levels `firstLevel` .. the last of a KTX2 image (texture streaming: the
     // small ones first, more as the screen wants them), as colour (`srgb`) or data.
     // Throws when the image's colour space isn't `srgb`'s.
-    Texture(VulkanDevice& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb);
+    Texture(rhi::Device& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb);
     // The KTX2 file `filePath` loads from when there is one (the cooked twin, else the
     // texture cache's copy), "" when it decodes the image itself.
-    static std::string ktx2Source(VulkanDevice& device, const std::string& filePath, bool srgb);
+    static std::string ktx2Source(rhi::Device& device, const std::string& filePath, bool srgb);
     struct LinearData {};
-    Texture(VulkanDevice& device, const std::string& filePath, LinearData);
-    Texture(VulkanDevice& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height, LinearData);
+    Texture(rhi::Device& device, const std::string& filePath, LinearData);
+    Texture(rhi::Device& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height, LinearData);
     ~Texture();
 
     Texture(const Texture&) = delete;
@@ -85,7 +83,7 @@ public:
     static std::string compressedTwin(const std::string& filePath, bool astc = false);
 
 private:
-    explicit Texture(VulkanDevice& device) : m_device(device) {} // nothing on the GPU (ktx2Source's probe)
+    explicit Texture(rhi::Device& device) : m_device(device) {} // nothing on the GPU (ktx2Source's probe)
     void loadFile(const std::string& filePath, bool srgb);
     // False when the file isn't a KTX2 this colour space can use (the
     // caller falls back to the source image), with the reason.
@@ -94,7 +92,7 @@ private:
     std::string cachePath(const std::string& filePath, const std::vector<uint8_t>& bytes, bool srgb) const;
     void createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32_t height, bool srgb = true);
 
-    VulkanDevice& m_device;
+    rhi::Device& m_device;
     std::unique_ptr<rhi::Texture> m_gpu; // made by the RHI device: the image, its view and its sampler
 };
 

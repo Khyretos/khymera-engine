@@ -229,7 +229,7 @@ void Application::startVulkanResources() {
     // a real texture of its own (see kke::Texture, CubeModule).
     {
         const uint8_t whitePixel[4] = { 255, 255, 255, 255 };
-        m_defaultWhiteTexture = std::make_unique<Texture>(m_renderer->device(), whitePixel, 1, 1);
+        m_defaultWhiteTexture = std::make_unique<Texture>(gpu(), whitePixel, 1, 1);
 
         // Set 2 (cube.frag): one texture, made by the RHI device (R1d).
         const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
@@ -1402,7 +1402,7 @@ rhi::BindGroup Application::textureSet(const std::string& path) {
     if (auto it = m_textureCache.find(path); it != m_textureCache.end()) return it->second.set;
     CachedTexture entry;
     try {
-        entry.texture = std::make_unique<Texture>(m_renderer->device(), path);
+        entry.texture = std::make_unique<Texture>(gpu(), path);
         const rhi::BindGroup group = m_gpu->createBindGroup(*m_materialTextureLayout);
         if (!group.handle) {
             log::get("Textures")->warn("no room for another texture's set; '{}' drawn untextured", path);
@@ -1432,7 +1432,7 @@ const Texture* Application::cachedTexture(const std::string& path, bool linearDa
     if (it != m_textureCache.end()) return it->second.texture.get();
     CachedTexture entry;
     try {
-        entry.texture = std::make_unique<Texture>(m_renderer->device(), path, Texture::LinearData{});
+        entry.texture = std::make_unique<Texture>(gpu(), path, Texture::LinearData{});
     } catch (const std::exception& e) {
         log::get("Textures")->warn("texture '{}' failed to load ({}); drawn without it", path, e.what());
     }

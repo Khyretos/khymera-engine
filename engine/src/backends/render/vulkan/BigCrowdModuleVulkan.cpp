@@ -465,7 +465,7 @@ void BigCrowdModule::init(Application& app) {
     VK_CHECK(vkAllocateDescriptorSets(m_vk->m_device, &ai, &m_vk->m_set));
     // A normal map that says "none" (alpha 0: model_main.glsl keeps the vertex normal).
     const uint8_t flat[4] = { 128, 128, 255, 0 };
-    m_flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+    m_flatNormal = std::make_unique<Texture>(app.gpu(), flat, 1, 1, Texture::LinearData{});
     try {
         createPipelines();
         createCompute();

@@ -114,8 +114,7 @@ TextureStreamer::Id TextureStreamer::open(const std::string& path, bool srgb) {
     const std::string key = (srgb ? "c:" : "d:") + path;
     if (auto it = m_byKey.find(key); it != m_byKey.end()) return it->second;
     Id id = 0;
-    VulkanDevice& device = m_app.device();
-    const std::string source = Texture::ktx2Source(device, path, srgb);
+    const std::string source = Texture::ktx2Source(m_app.gpu(), path, srgb);
     if (!source.empty()) {
         try {
             std::vector<uint8_t> bytes;
@@ -133,7 +132,7 @@ TextureStreamer::Id TextureStreamer::open(const std::string& path, bool srgb) {
                 e.tail = texstream::tailTop(e.pixelFormat, e.width, e.height, e.levels);
                 if (e.tail > 0) { // a texture that is all tail gains nothing
                     e.top = e.tail;
-                    e.texture = std::make_unique<Texture>(device, image, e.top, srgb);
+                    e.texture = std::make_unique<Texture>(m_app.gpu(), image, e.top, srgb);
                     m_entries.push_back(std::move(e));
                     id = static_cast<Id>(m_entries.size());
                 }
@@ -226,7 +225,7 @@ void TextureStreamer::finishLoads() {
             continue;
         }
         try {
-            auto texture = std::make_unique<Texture>(m_app.device(), *d.image, d.top, e.srgb);
+            auto texture = std::make_unique<Texture>(m_app.gpu(), *d.image, d.top, e.srgb);
             uploaded += texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, d.top);
             if (e.texture) m_app.renderer().retire(std::move(e.texture));
             e.texture = std::move(texture);

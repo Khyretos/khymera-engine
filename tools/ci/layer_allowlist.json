@@ -17,14 +17,6 @@
    "names": 0,
    "includes": 1
   },
-  "engine/src/SkyRenderer.cpp": {
-   "names": 0,
-   "includes": 5
-  },
-  "engine/src/Texture.cpp": {
-   "names": 0,
-   "includes": 3
-  },
   "engine/src/backends/imgui/DebugUi.cpp": {
    "names": 24,
    "includes": 4

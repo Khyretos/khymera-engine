@@ -76,9 +76,9 @@ struct AnimeRenderer::Shared {
         s.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
         shadow = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", s);
         const uint8_t flat[4] = { 128, 128, 255, 255 };
-        flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+        flatNormal = std::make_unique<Texture>(app.gpu(), flat, 1, 1, Texture::LinearData{});
         const uint8_t none[4] = { 0, 0, 0, 255 };
-        black = std::make_unique<Texture>(app.device(), none, 1, 1);
+        black = std::make_unique<Texture>(app.gpu(), none, 1, 1);
     }
 };
 
