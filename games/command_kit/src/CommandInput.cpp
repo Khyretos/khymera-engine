@@ -37,11 +37,6 @@ void CommandInput::defineActions(kke::InputMap& m) {
     m.addBinding(IM::bind("cmd.queue", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
 }
 
-namespace {
-// A mouse event the engine made from a finger carries this device id (SDL's touch mouse id).
-constexpr uint32_t kTouchMouseDevice = 0xFFFFFFFFu;
-} // namespace
-
 void CommandInput::onInput(const kke::InputEvent& e) {
     using T = kke::EventType;
     using B = kke::MouseButton;
@@ -74,7 +69,7 @@ void CommandInput::onInput(const kke::InputEvent& e) {
         if (e.button == B::Left) {
             m_press = Press{};
             m_press.down = true;
-            m_press.touch = e.device == kTouchMouseDevice;
+            m_press.touch = e.fromTouch;
             m_press.start = m_press.pos = m_mouse;
             m_press.blocked = overUi && overUi(m_mouse);
         }

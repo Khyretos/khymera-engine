@@ -266,9 +266,6 @@
   "games/rollback_fight/RollbackFightModule.h": [
    "rmlui"
   ],
-  "games/showcase/src/ShowcaseModule.cpp": [
-   "imgui"
-  ],
   "games/template/PlayerModule.cpp": [
    "sdl"
   ],

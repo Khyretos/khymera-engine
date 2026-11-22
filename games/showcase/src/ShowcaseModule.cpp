@@ -17,6 +17,7 @@
 #include "kke/modules/PhysicsBridgeModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/ui/Overlay.h"
+#include "kke/ui/Panel.h"
 #include "kke/modules/InteractionModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
@@ -29,9 +30,9 @@
 #endif
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
 
 #include <algorithm>
+#include <format>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -104,7 +105,7 @@ void ShowcaseModule::init(kke::Application& app) {
         m_net->replaySpawn = [this](uint8_t id) { return (m_autopilot ? m_autopilotStart : m_spawn) + glm::vec3(1.2f * static_cast<float>(id), 0.0f, 0.0f); };
     }
 #endif
-    // The showcase is a developer demo: its ImGui panel is the UI, so the
+    // The showcase is a developer demo: its developer panel (kke::ui::Panel) is the UI, so the
     // "debug overlay" setting stays on here.
     if (kke::SettingsModule* sm = app.getModule<kke::SettingsModule>()) {
         sm->settings().graphics.showDebugOverlay = true;
@@ -941,7 +942,7 @@ void ShowcaseModule::onInput(const kke::InputEvent& e) {
 // left-handed preset): see InputModule::defineCharacterActions.
 void ShowcaseModule::readActions(float dt) {
     kke::InputMap& in = m_input->map(0);
-    // Typing in an ImGui field: the game doesn't hear the keys.
+    // Typing in a panel field: the game doesn't hear the keys.
     in.setContextEnabled("game", !kke::ui::overlay::toolWantsText() && !m_menuOpen && !m_spawnOpen && !m_invOpen && !m_mapOpen); // a menu has the controls
     const bool mouseLeft = m_input->devices().value(kke::InputModule::mouse(kke::MouseButton::Left), nullptr) > 0.5f;
     if (!mouseLeft) m_swallowFire = false;
@@ -1720,55 +1721,47 @@ void ShowcaseModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 
 void ShowcaseModule::renderUi() {
     if (m_menuOpen || m_invOpen || m_mapOpen) return; // the pause menu, the bag or the map has the screen
-    const float s = ImGui::GetFontSize() / 13.0f;
+    using P = kke::ui::Panel;
+    const float s = P::fontSize() / 13.0f;
     // On a narrow screen (a phone, a small window) the score bar reaches
     // the left edge: start under it, folded (a tap on the title opens it).
     // Upright, the score bar is taller, so lower still.
-    const ImVec2 origin = ImGui::GetMainViewport()->WorkPos; // the safe area
-    const ImVec2 view = ImGui::GetMainViewport()->WorkSize;
+    const glm::vec2 origin = P::workArea(); // the safe area
+    const glm::vec2 view = P::workSize();
     const bool narrow = view.x < 1100.0f * s;
     // Wide: under the corner the fps readout uses (KKE_FPS, F3), not over it.
     const float y = !narrow ? 70.0f * s : view.y > view.x ? view.y * 0.15f : 80.0f * s;
-    // Task 166c: a layout saved in imgui.ini had this panel docked across
-    // the middle of soucouyant's screen, over the range prompt in every
-    // still. Each run it starts in its own place again (Once, not
-    // FirstUseEver): a column at the top left, at most a quarter of the
-    // width and 60% of the height, out of the middle where the game's
-    // prompts are. Moved or folded during a run, it stays where it was put.
+    // Task 166c: each run it starts in its own place (not where a saved layout left it): a column at the top left, at most a quarter
+    // of the width, out of the middle where the game's prompts are. Moved or folded during a run, it stays where it was put.
     const float width = std::min(300.0f * s, std::max(220.0f * s, view.x * 0.25f));
-    ImGui::SetNextWindowDockID(0, ImGuiCond_Once);
-    ImGui::SetNextWindowPos(ImVec2(origin.x + 10 * s, origin.y + y), ImGuiCond_Once);
-    ImGui::SetNextWindowSize(ImVec2(width, 0), ImGuiCond_Once);
-    ImGui::SetNextWindowSizeConstraints(ImVec2(160.0f * s, 0.0f), ImVec2(std::max(160.0f * s, view.x * 0.4f), view.y * 0.6f));
-    ImGui::SetNextWindowCollapsed(narrow, ImGuiCond_FirstUseEver);
-    ImGui::Begin("KKE Showcase");
-    ImGui::TextWrapped("%s", m_status.c_str());
-    ImGui::Text("%.0f FPS", static_cast<double>(m_fps));
+    P::begin("KKE Showcase", nullptr, glm::vec2(origin.x + 10 * s, origin.y + y), glm::vec2(width, 0.0f));
+    P::wrapped(m_status);
+    P::text(std::format("{:.0f} FPS", static_cast<double>(m_fps)));
     kke::RigidWorld& w = m_rigid->world();
     const kke::Locomotion::State ls = m_loco->state();
     // Measured: scripted moves (wall run, vault) have no physics velocity.
-    ImGui::Text("Speed %.1f m/s  %s", static_cast<double>(m_loco->groundSpeed()),
-                ls == kke::Locomotion::State::Hang      ? "hanging"
-                : ls == kke::Locomotion::State::Leap    ? "leaping"
-                : ls == kke::Locomotion::State::WallRun ? "wall running"
-                : w.characterOnGround(m_player)         ? "on ground"
-                                                        : "in the air");
+    P::text(std::format("Speed {:.1f} m/s  {}", static_cast<double>(m_loco->groundSpeed()),
+                        ls == kke::Locomotion::State::Hang      ? "hanging"
+                        : ls == kke::Locomotion::State::Leap    ? "leaping"
+                        : ls == kke::Locomotion::State::WallRun ? "wall running"
+                        : w.characterOnGround(m_player)         ? "on ground"
+                                                                : "in the air"));
     const glm::vec3 feet = w.characterPosition(m_player);
-    ImGui::Text("At %.1f %.1f %.1f, %s (%.1f m)", static_cast<double>(feet.x), static_cast<double>(feet.y), static_cast<double>(feet.z), m_crouch ? "crouched" : "standing", static_cast<double>(w.characterHeight(m_player)));
-    if (m_wantCrouch != m_crouch) ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "No room to stand up");
-    ImGui::Text("Rigid bodies %zu (%zu awake), %.2f ms", w.bodyCount(), w.activeBodyCount(), w.lastStepMs());
-    if (ImGui::CollapsingHeader("Controls", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextUnformatted("Keyboard: WASD move, Shift sprint, Alt walk, Space jump / vault / climb,\nC crouch / let go, mouse look, wheel zoom, V view, left click shoot or throw, E push,\nF pick up / put down, G spawn menu, R reset, Q ping, P talk, B/N toys, F1 engine panels,\nEsc menu (frees the mouse).\n"
+    P::text(std::format("At {:.1f} {:.1f} {:.1f}, {} ({:.1f} m)", static_cast<double>(feet.x), static_cast<double>(feet.y), static_cast<double>(feet.z), m_crouch ? "crouched" : "standing", static_cast<double>(w.characterHeight(m_player))));
+    if (m_wantCrouch != m_crouch) P::textColored(0xFF4DCCFFu /* rgba(255, 204, 77), as kke::ui::rgba packs it */, "No room to stand up");
+    P::text(std::format("Rigid bodies {} ({} awake), {:.2f} ms", w.bodyCount(), w.activeBodyCount(), w.lastStepMs()));
+    if (P::section("Controls", true)) {
+        P::text("Keyboard: WASD move, Shift sprint, Alt walk, Space jump / vault / climb,\nC crouch / let go, mouse look, wheel zoom, V view, left click shoot or throw, E push,\nF pick up / put down, G spawn menu, R reset, Q ping, P talk, B/N toys, F1 engine panels,\nEsc menu (frees the mouse).\n"
                                "Controller: left stick move, right stick look, A jump / vault / climb, B crouch,\nL3 sprint, RT shoot or throw, Y push, X pick up / put down, RB spawn menu,\n"
                                "R3 view, d-pad up/down zoom, d-pad left ping, LB talk, Start or View menu.");
-        ImGui::SliderFloat("Mouse sensitivity", &m_mouseSensitivity, 0.02f, 0.5f, "%.2f deg/px");
-        ImGui::SliderFloat("Stick / gyro speed", &m_stickSpeed, 45.0f, 540.0f, "%.0f deg/s");
-        if (ImGui::Button("Left-handed keys (mirror)")) kke::InputModule::mirrorKeyboard(m_input->map(0));
-        ImGui::SameLine();
-        if (ImGui::Button("Save bindings")) m_status = m_input->save() ? "Bindings saved to " + m_input->path() : "Could not save bindings";
-        ImGui::SameLine();
-        if (ImGui::Button("Defaults")) m_input->map(0).restoreDefaults();
-        if (ImGui::TreeNode("Current bindings")) {
+        P::slider("Mouse sensitivity", m_mouseSensitivity, 0.02f, 0.5f, "%.2f deg/px");
+        P::slider("Stick / gyro speed", m_stickSpeed, 45.0f, 540.0f, "%.0f deg/s");
+        if (P::button("Left-handed keys (mirror)")) kke::InputModule::mirrorKeyboard(m_input->map(0));
+        P::sameLine();
+        if (P::button("Save bindings")) m_status = m_input->save() ? "Bindings saved to " + m_input->path() : "Could not save bindings";
+        P::sameLine();
+        if (P::button("Defaults")) m_input->map(0).restoreDefaults();
+        if (P::treeNode("Current bindings")) {
             const kke::InputMap& in = m_input->map(0);
             for (const kke::ActionDef& a : in.actions()) {
                 if (a.context != "game") continue;
@@ -1779,131 +1772,130 @@ void ShowcaseModule::renderUi() {
                     for (const kke::InputSource& mod : bnd.modifiers) text += m_input->devices().describe(mod) + "+";
                     text += m_input->devices().describe(bnd.source);
                 }
-                ImGui::Text("%s%s: %s", in.held(a.id) ? "> " : "  ", a.label.c_str(), text.c_str());
+                P::text(std::format("{}{}: {}", in.held(a.id) ? "> " : "  ", a.label, text));
             }
-            ImGui::TextDisabled("Rebind everything in the RmlUi demo's Input screen (same input.json).");
-            ImGui::TreePop();
+            P::textDisabled("Rebind everything in the RmlUi demo's Input screen (same input.json).");
+            P::treePop();
         }
     }
-    if (ImGui::CollapsingHeader("Scenes", ImGuiTreeNodeFlags_DefaultOpen)) {
-        if (m_scenes.empty()) ImGui::TextWrapped("No scenes/*.scene.json found.");
+    if (P::section("Scenes", true)) {
+        if (m_scenes.empty()) P::wrapped("No scenes/*.scene.json found.");
         for (size_t k = 0; k < m_scenes.size(); ++k) {
-            ImGui::PushID(static_cast<int>(k));
-            if (ImGui::Button("Go")) visitScene(k);
-            ImGui::SameLine();
-            ImGui::TextUnformatted(m_scenes[k].file.name.c_str());
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", m_scenes[k].file.description.c_str());
-            ImGui::PopID();
+            P::pushId(static_cast<int>(k));
+            if (P::button("Go")) visitScene(k);
+            P::sameLine();
+            P::text(m_scenes[k].file.name.c_str());
+            P::tooltip(m_scenes[k].file.description);
+            P::popId();
         }
-        if (ImGui::Button("Back to the course")) { m_loco->teleport(m_spawn); m_rig.yaw = 0.0f; }
+        if (P::button("Back to the course")) { m_loco->teleport(m_spawn); m_rig.yaw = 0.0f; }
     }
-    if (ImGui::CollapsingHeader("Movement")) {
+    if (P::section("Movement")) {
         // One name per kke::Locomotion::State, in order.
         static const char* kStates[] = { "ground", "air", "vault", "climb", "hang", "leap", "wall run" };
         static_assert(std::size(kStates) == static_cast<size_t>(kke::Locomotion::State::WallRun) + 1);
         static const char* kKinds[] = { "nothing", "vault", "climb" };
-        ImGui::Text("State: %s", kStates[static_cast<int>(m_loco->state())]);
+        P::text(std::string("State: ") + kStates[static_cast<int>(m_loco->state())]);
         const kke::Locomotion::Sensor& sensor = m_sprint ? m_loco->settings().sprintSensor : m_loco->settings().walkSensor;
         kke::Locomotion::Obstacle ahead = m_loco->probe(m_loco->facing(), sensor);
-        ImGui::Text("Ahead: %s (%.2f m high, %.2f m deep)", kKinds[static_cast<int>(ahead.kind)], static_cast<double>(ahead.height),
-                    ahead.depth > 100.0f ? static_cast<double>(0.0f) : static_cast<double>(ahead.depth));
+        P::text(std::format("Ahead: {} ({:.2f} m high, {:.2f} m deep)", kKinds[static_cast<int>(ahead.kind)], static_cast<double>(ahead.height),
+                            ahead.depth > 100.0f ? 0.0 : static_cast<double>(ahead.depth)));
         kke::Locomotion::Settings& ms = m_loco->settings();
-        ImGui::SliderFloat("Turn rate", &ms.turnRate, 90.0f, 1440.0f, "%.0f deg/s");
-        ImGui::SliderFloat("Sprint turn rate", &ms.sprintTurnRate, 90.0f, 1440.0f, "%.0f deg/s");
-        ImGui::SliderFloat("Speed in sharp turns", &ms.turnSpeedFactor, 0.2f, 1.0f);
-        ImGui::SliderFloat("Air steering", &ms.airAcceleration, 0.0f, 20.0f, "%.1f m/s2");
-        ImGui::SliderFloat("Vault clearance", &ms.vaultClearance, 0.0f, 0.6f, "%.2f m");
-        ImGui::SliderFloat("Climb time", &ms.climbTime, 0.3f, 2.0f, "%.2f s");
-        ImGui::TextWrapped("Parkour lane at x = 20: fence and low wall (vault), block (climb), 2.1 m ledge (sprint, then climb), 3 m wall (jump at it to hang: A/D shimmy, also round corners, Space climb, back + Space jump off, C let go).");
+        P::slider("Turn rate", ms.turnRate, 90.0f, 1440.0f, "%.0f deg/s");
+        P::slider("Sprint turn rate", ms.sprintTurnRate, 90.0f, 1440.0f, "%.0f deg/s");
+        P::slider("Speed in sharp turns", ms.turnSpeedFactor, 0.2f, 1.0f);
+        P::slider("Air steering", ms.airAcceleration, 0.0f, 20.0f, "%.1f m/s2");
+        P::slider("Vault clearance", ms.vaultClearance, 0.0f, 0.6f, "%.2f m");
+        P::slider("Climb time", ms.climbTime, 0.3f, 2.0f, "%.2f s");
+        P::wrapped("Parkour lane at x = 20: fence and low wall (vault), block (climb), 2.1 m ledge (sprint, then climb), 3 m wall (jump at it to hang: A/D shimmy, also round corners, Space climb, back + Space jump off, C let go).");
     }
-    if (ImGui::CollapsingHeader("Performance")) {
+    if (P::section("Performance")) {
         const kke::ResourceBudget& b = m_app->resourceBudget();
-        ImGui::Text("%d worker thread(s) of %u cores, frame cap %s, now %.0f", b.workerThreads, kke::usableCpuCount(),
-                    b.frameRateLimit > 0.0f ? std::to_string(static_cast<int>(b.frameRateLimit)).c_str() : "vsync/none",
-                    static_cast<double>(m_app->effectiveFrameRateLimit()));
+        P::text(std::format("{} worker thread(s) of {} cores, frame cap {}, now {:.0f}", b.workerThreads, kke::usableCpuCount(),
+                            b.frameRateLimit > 0.0f ? std::to_string(static_cast<int>(b.frameRateLimit)) : std::string("vsync/none"),
+                            static_cast<double>(m_app->effectiveFrameRateLimit())));
         if (kke::SettingsModule* sm = m_app->getModule<kke::SettingsModule>()) {
             kke::EngineSettings::Performance& p = sm->settings().performance;
-            bool changed = ImGui::Checkbox("Use everything (all cores, no caps)", &p.useEverything);
-            changed |= ImGui::SliderFloat("Background frame cap", &p.backgroundFrameRate, 0.0f, 60.0f, "%.0f fps");
-            changed |= ImGui::SliderFloat("3D render scale", &p.renderScale, 0.5f, 1.0f, "%.2f");
-            changed |= ImGui::SliderInt("Worker threads (0 = auto, restart)", &p.workerThreads, 0, static_cast<int>(kke::usableCpuCount()) * 2);
+            bool changed = P::checkbox("Use everything (all cores, no caps)", p.useEverything);
+            changed |= P::slider("Background frame cap", p.backgroundFrameRate, 0.0f, 60.0f, "%.0f fps");
+            changed |= P::slider("3D render scale", p.renderScale, 0.5f, 1.0f, "%.2f");
+            changed |= P::slider("Worker threads (0 = auto, restart)", p.workerThreads, 0, static_cast<int>(kke::usableCpuCount()) * 2);
             if (changed) sm->apply();
-            if (ImGui::Button("Save settings")) sm->save();
+            if (P::button("Save settings")) sm->save();
         }
-        ImGui::Separator();
+        P::separator();
         if (m_stressActive) {
-            ImGui::TextUnformatted("Stress test running...");
+            P::text("Stress test running...");
         } else {
-            if (ImGui::Button("Run stress test (36 s)")) startStressTest();
-            ImGui::SameLine();
-            ImGui::TextDisabled("walk, 300 crates, impacts; writes one report");
+            if (P::button("Run stress test (36 s)")) startStressTest();
+            P::sameLine();
+            P::textDisabled("walk, 300 crates, impacts; writes one report");
         }
         if (!m_stressReport.empty()) {
             const kke::FrameStats::Summary all = m_stressStats.overall();
-            ImGui::Text("Last: %s, %.0f fps avg, %.0f fps 1%% low", kke::FrameStats::verdict(all), all.fpsAvg, all.low1Fps);
-            ImGui::TextWrapped("%s.txt", m_stressReport.c_str());
+            P::text(std::format("Last: {}, {:.0f} fps avg, {:.0f} fps 1% low", kke::FrameStats::verdict(all), all.fpsAvg, all.low1Fps));
+            P::wrapped(m_stressReport + ".txt");
         }
     }
-    if (ImGui::CollapsingHeader("Guns")) {
-        ImGui::SliderFloat("Bullet push (x its momentum)", &m_bulletPush, 0.0f, 10.0f, "%.1f");
-        ImGui::SetItemTooltip("What a bullet hands to what it hits: 1 is the round's own momentum (a rifle round ~8 N s), more feels bigger.");
-        ImGui::SliderFloat("Bullet wear (x its energy)", &m_bulletWear, 0.0f, 5.0f, "%.1f");
-        ImGui::SetItemTooltip("Hits add up on FEMFX breakables: a piece of the plank comes loose on the 3rd rifle round into it, of a stone wall on the 5th. 0 = each round on its own.");
-        ImGui::Checkbox("Bullet holes", &m_bulletHoles);
-        ImGui::SameLine();
-        ImGui::Checkbox("Bullets stay stuck", &m_bulletsStick);
-        ImGui::SliderFloat("Wait for the barrel (s)", &m_shotGate.settings.maxWait, 0.0f, 0.5f, "%.2f");
-        ImGui::SetItemTooltip("From the hip a shot waits until the arms have the gun on the crosshair, at most this long.");
-        ImGui::Text("In flight %zu, stuck %zu, holes %zu", m_shots ? m_shots->shots().size() : size_t(0), m_rounds.count(), m_holes.size());
+    if (P::section("Guns")) {
+        P::slider("Bullet push (x its momentum)", m_bulletPush, 0.0f, 10.0f, "%.1f");
+        P::tooltip("What a bullet hands to what it hits: 1 is the round's own momentum (a rifle round ~8 N s), more feels bigger.");
+        P::slider("Bullet wear (x its energy)", m_bulletWear, 0.0f, 5.0f, "%.1f");
+        P::tooltip("Hits add up on FEMFX breakables: a piece of the plank comes loose on the 3rd rifle round into it, of a stone wall on the 5th. 0 = each round on its own.");
+        P::checkbox("Bullet holes", m_bulletHoles);
+        P::sameLine();
+        P::checkbox("Bullets stay stuck", m_bulletsStick);
+        P::slider("Wait for the barrel (s)", m_shotGate.settings.maxWait, 0.0f, 0.5f, "%.2f");
+        P::tooltip("From the hip a shot waits until the arms have the gun on the crosshair, at most this long.");
+        P::text(std::format("In flight {}, stuck {}, holes {}", m_shots ? m_shots->shots().size() : size_t(0), m_rounds.count(), m_holes.size()));
     }
-    if (ImGui::CollapsingHeader("Character")) {
-        ImGui::Checkbox("Feet on the ground (foot IK)", &m_footIk);
-        ImGui::Checkbox("Hands on edges (hand IK)", &m_handIk);
-        ImGui::Text("Lean %.1f degrees", static_cast<double>(glm::length(m_ik.leanDegrees())));
+    if (P::section("Character")) {
+        P::checkbox("Feet on the ground (foot IK)", m_footIk);
+        P::checkbox("Hands on edges (hand IK)", m_handIk);
+        P::text(std::format("Lean {:.1f} degrees", static_cast<double>(glm::length(m_ik.leanDegrees()))));
         scanCatalog();
-        const char* current = m_character.empty() ? "UAL mannequin" : m_character.c_str();
-        if (ImGui::BeginCombo("Character", current)) {
-            if (ImGui::Selectable("UAL mannequin", m_character.empty())) useCharacter("");
-            for (const std::string& c : m_characters)
-                if (ImGui::Selectable(c.c_str(), c == m_character)) useCharacter(c);
-            ImGui::EndCombo();
-        }
-        ImGui::TextWrapped("Synty characters wear the UAL clips, retargeted by bone name.");
+        std::vector<std::string> names{ "UAL mannequin" };
+        names.insert(names.end(), m_characters.begin(), m_characters.end());
+        int picked = 0;
+        for (size_t c = 0; c < m_characters.size(); ++c)
+            if (m_characters[c] == m_character) picked = static_cast<int>(c) + 1;
+        if (P::combo("Character", picked, names)) useCharacter(picked == 0 ? std::string() : m_characters[static_cast<size_t>(picked) - 1]);
+        P::wrapped("Synty characters wear the UAL clips, retargeted by bone name.");
     }
-    if (ImGui::CollapsingHeader("Lighting")) {
-        ImGui::SliderFloat("Sun direction", &m_sunAzimuth, -180.0f, 180.0f, "%.0f deg");
-        ImGui::SliderFloat("Sun height", &m_sunElevation, 2.0f, 90.0f, "%.0f deg");
-        ImGui::SliderFloat("Sun strength", &m_sunIntensity, 0.0f, 3.0f);
-        ImGui::ColorEdit3("Sun colour", &m_sunColor.x);
-        ImGui::SliderFloat("Ambient", &m_ambient, 0.0f, 1.0f);
+    if (P::section("Lighting")) {
+        P::slider("Sun direction", m_sunAzimuth, -180.0f, 180.0f, "%.0f deg");
+        P::slider("Sun height", m_sunElevation, 2.0f, 90.0f, "%.0f deg");
+        P::slider("Sun strength", m_sunIntensity, 0.0f, 3.0f);
+        P::colorEdit("Sun colour", m_sunColor);
+        P::slider("Ambient", m_ambient, 0.0f, 1.0f);
     }
-    if (m_lava && ImGui::CollapsingHeader("Lava")) {
-        ImGui::Text("Block: %s, %.0f %% left", m_lava->blockName(), static_cast<double>(m_lava->blockLeft() * 100.0f));
-        ImGui::Text("Liquid: %zu / %zu particles, %.2f ms a step (%s)", m_lava->particles(), m_lava->budget(), m_lava->stepMs(),
-                    m_lava->threaded() ? "on its own thread" : "inside the frame");
-        if (ImGui::Button("Next block")) m_lava->next();
-        ImGui::TextDisabled("Runs only while a camera is within 18 m.");
+    if (m_lava && P::section("Lava")) {
+        P::text(std::format("Block: {}, {:.0f} % left", m_lava->blockName(), static_cast<double>(m_lava->blockLeft() * 100.0f)));
+        P::text(std::format("Liquid: {} / {} particles, {:.2f} ms a step ({})", m_lava->particles(), m_lava->budget(), m_lava->stepMs(),
+                            m_lava->threaded() ? "on its own thread" : "inside the frame"));
+        if (P::button("Next block")) m_lava->next();
+        P::textDisabled("Runs only while a camera is within 18 m.");
     }
-    if (ImGui::CollapsingHeader("Split screen")) {
+    if (P::section("Split screen")) {
         int players = static_cast<int>(m_locals.size()) + 1;
-        if (ImGui::SliderInt("Players", &players, 1, static_cast<int>(kke::kMaxViews))) setLocalPlayers(players);
-        ImGui::Checkbox("Two players side by side (off: stacked)", &m_splitSideBySide);
-        ImGui::Checkbox("Overhead view (picture-in-picture)", &m_overhead);
-        ImGui::TextUnformatted("Player 1: keyboard and mouse, and any controller nobody else has.");
+        if (P::slider("Players", players, 1, static_cast<int>(kke::kMaxViews))) setLocalPlayers(players);
+        P::checkbox("Two players side by side (off: stacked)", m_splitSideBySide);
+        P::checkbox("Overhead view (picture-in-picture)", m_overhead);
+        P::text("Player 1: keyboard and mouse, and any controller nobody else has.");
         for (size_t i = 0; i < m_locals.size(); ++i) {
             const kke::InputDevices::Device* d = m_locals[i].pad ? m_input->devices().find(m_locals[i].pad) : nullptr;
-            ImGui::Text("Player %zu: %s", i + 2, d ? d->label().c_str() : "no controller, runs the lane");
+            P::text(std::format("Player {}: {}", i + 2, d ? d->label() : std::string("no controller, runs the lane")));
         }
     }
-    if (ImGui::CollapsingHeader("Camera")) {
+    if (P::section("Camera")) {
         bool third = m_rig.mode == kke::CameraRig::Mode::ThirdPerson;
-        if (ImGui::Checkbox("Third person (V)", &third)) m_rig.mode = third ? kke::CameraRig::Mode::ThirdPerson : kke::CameraRig::Mode::FirstPerson;
-        ImGui::SliderFloat("Arm length", &m_rig.settings.armLength, 1.5f, 10.0f);
-        ImGui::SliderFloat("Shoulder", &m_shoulder, -1.0f, 1.0f);
-        ImGui::SliderFloat("Lag", &m_rig.settings.positionLag, 0.0f, 30.0f);
-        ImGui::SliderFloat("Field of view", &m_rig.settings.fovDegrees, 40.0f, 100.0f);
+        if (P::checkbox("Third person (V)", third)) m_rig.mode = third ? kke::CameraRig::Mode::ThirdPerson : kke::CameraRig::Mode::FirstPerson;
+        P::slider("Arm length", m_rig.settings.armLength, 1.5f, 10.0f);
+        P::slider("Shoulder", m_shoulder, -1.0f, 1.0f);
+        P::slider("Lag", m_rig.settings.positionLag, 0.0f, 30.0f);
+        P::slider("Field of view", m_rig.settings.fovDegrees, 40.0f, 100.0f);
     }
-    ImGui::End();
+    P::end();
 }
 
 } // namespace kke_showcase
