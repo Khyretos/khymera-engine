@@ -11,12 +11,15 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <regex>
 #include <sstream>
 #include <system_error>
+#include <thread>
 
 namespace kke::projects {
 
@@ -196,24 +199,29 @@ bool make(const std::filesystem::path& repo, const std::string& name, std::strin
         return false;
     }
     const std::string define = "-DNAME=" + name, script = (repo / "tools" / "new_game.cmake").string();
-    const char* args[] = { "cmake", define.c_str(), "-P", script.c_str(), nullptr };
-    const SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, static_cast<void*>(args));
-    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
-    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
-    SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, repo.string().c_str());
-    SDL_Process* process = SDL_CreateProcessWithProperties(props);
-    SDL_DestroyProperties(props);
+    platform::ProcessSpec spec;
+    spec.args = { "cmake", define, "-P", script };
+    spec.workingFolder = repo.string();
+    spec.captureOutput = true;
+    std::string why;
+    std::unique_ptr<platform::Process> process = platform::Process::start(spec, &why);
     if (!process) {
-        if (error) *error = std::string("can't start cmake: ") + SDL_GetError();
+        if (error) *error = "can't start cmake: " + why;
         return false;
     }
-    size_t size = 0;
+    // A copy of a small folder: under a second.
+    std::string text;
     int code = -1;
-    char* out = static_cast<char*>(SDL_ReadProcess(process, &size, &code)); // a copy of a small folder: under a second
-    std::string text = out ? std::string(out, size) : std::string();
-    SDL_free(out);
-    SDL_DestroyProcess(process);
+    char buf[4096];
+    for (;;) {
+        const size_t got = process->readOutput(buf, sizeof buf);
+        if (got > 0) {
+            text.append(buf, got);
+            continue;
+        }
+        if (process->finished(&code)) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
     if (code != 0) {
         while (!text.empty() && (text.back() == '\n' || text.back() == ' ')) text.pop_back();
         if (error) *error = text.substr(text.rfind('\n') == std::string::npos ? 0 : text.rfind('\n') + 1);

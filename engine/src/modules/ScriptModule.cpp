@@ -570,7 +570,7 @@ int ScriptModule::reloadScriptsShowing(const std::string& rmlFile) {
     for (const Document& d : m_documents) {
         if (!d.doc) continue;
         std::error_code e2;
-        if (std::filesystem::weakly_canonical(std::filesystem::path(d.doc->GetSourceURL().c_str()), e2) != want) continue;
+        if (std::filesystem::weakly_canonical(std::filesystem::path(d.doc.source()), e2) != want) continue;
         if (std::find(sources.begin(), sources.end(), d.source) == sources.end()) sources.push_back(d.source);
     }
     for (const std::string& src : sources) {
