@@ -3,7 +3,8 @@
 #include "kke/Pipeline.h"
 #include "Buffer.h"
 #include "VulkanRenderer.h"
-#include "RmlFilters.h"
+#include "../RmlFilters.h"
+#include "../RmlFrameRenderer.h"
 
 #include <RmlUi/Core/RenderInterface.h>
 #include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
@@ -38,7 +39,7 @@ class VulkanDevice;
 // already relies on. A file that fails to load or decode falls back to
 // the same 1x1 white default untextured geometry already uses, rather
 // than treating a missing/corrupt image as fatal.
-class RmlVulkanRenderInterface : public Rml::RenderInterface {
+class RmlVulkanRenderInterface : public RmlFrameRenderer {
 public:
     // stencilAvailable: the render pass's depth attachment has a stencil
     // aspect (Renderer::hasStencil()); without it clip masks are skipped.
@@ -57,14 +58,17 @@ public:
     // inside that area (UiModule). `target` is the frame's own image
     // (Renderer::overlayTarget()), layer 0 of RmlUi's layer stack.
     void beginFrame(VkCommandBuffer cmd, glm::vec2 screenSizePixels, glm::vec2 origin, const OverlayTarget& target);
+    // RmlFrameRenderer: the same, with `frames`'s overlay target (set by makeRmlVulkanRenderer).
+    void beginFrame(rhi::CommandList& list, glm::vec2 screenSizePixels, glm::vec2 origin) override;
+    void drawsInto(const VulkanRenderer* frames) { m_frames = frames; }
 
     // Called right after Rml::Context::Render(): leaves the frame's own
     // image's pass open again for whatever draws after the UI.
-    void endFrame();
+    void endFrame() override;
     // True once, the first time a backdrop-filter needed to read the frame's
     // own image and it could not be copied: UiModule then asks the renderer
     // for a readable swapchain (Renderer::enableCapture()).
-    bool takeReadableRequest();
+    bool takeReadableRequest() override;
 
     // Rml::RenderInterface — required
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) override;
@@ -108,6 +112,7 @@ public:
     void ReleaseFilter(Rml::CompiledFilterHandle filter) override;
 
 private:
+    const VulkanRenderer* m_frames = nullptr; // drawsInto
     struct CompiledGeometry {
         std::unique_ptr<Buffer> vertexBuffer;
         std::unique_ptr<Buffer> indexBuffer;

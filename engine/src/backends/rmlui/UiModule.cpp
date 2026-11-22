@@ -5,9 +5,7 @@
 #include "kke/ui/Page.h"
 #include "RmlBackend.h"
 #include "UiText.h"
-#include "RmlVulkanRenderInterface.h"
-#include "VulkanCommandList.h"
-#include "VulkanRenderer.h"
+#include "RmlFrameRenderer.h"
 #include "kke/RuntimeFolder.h"
 
 #include "TouchOverlay.h"
@@ -531,8 +529,7 @@ void UiModule::init(Application& app) {
         if (!*m_glRenderInterface) throw std::runtime_error("RmlUi's GL3 renderer couldn't make its shaders");
         log::get(name())->info("RmlUi on the GL tier: {}", message);
     } else {
-        m_renderInterface = std::make_unique<RmlVulkanRenderInterface>(app.device(), app.vulkanRenderer().overlayRenderPass(), app.vulkanRenderer().hasStencil(),
-                                                                       !app.renderer().outputEncodesSrgb());
+        m_renderInterface = makeRmlVulkanRenderer(app);
     }
 
     Rml::SetSystemInterface(&m_state->system);
@@ -877,8 +874,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     }
     // RenderContext only carries what 3D drawing needs, so the frame's size
     // and the safe area's corner come from renderUi(), which ran this frame.
-    m_renderInterface->beginFrame(rhi::VulkanCommandList::vk(*ctx.list), glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y),
-                                  m_app->vulkanRenderer().overlayTarget());
+    m_renderInterface->beginFrame(*ctx.list, glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y));
     m_state->context->Render();
     m_renderInterface->endFrame();
     // A backdrop-filter over the 3D scene reads the frame's own image, which

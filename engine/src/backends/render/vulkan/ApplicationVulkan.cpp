@@ -9,6 +9,7 @@
 #include "VulkanShadowMap.h"
 #include "LightingBuffer.h"
 #include "DebugUi.h"
+#include "backends/imgui/vulkan/DebugUiVulkan.h"
 #include "VulkanGpuDevice.h"
 #include "VulkanCommandList.h"
 #include "VulkanDevice.h"
@@ -240,8 +241,8 @@ void Application::startVulkanResources() {
         m_defaultTextureGroup = group;
     }
 
-    m_debugUi = std::make_unique<DebugUi>(m_window, m_renderer->device(), m_renderer->overlayRenderPass(),
-                                           m_renderer->swapChainImageCount(), !m_renderer->outputEncodesSrgb());
+    m_debugUi = makeDebugUi(m_window, m_renderer->device(), m_renderer->overlayRenderPass(), m_renderer->swapChainImageCount(),
+                            !m_renderer->outputEncodesSrgb());
     // Shipping builds start (and stay) with the developer panels hidden.
     m_debugUi->setVisible(dev::kEnabled);
 }
@@ -934,7 +935,8 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             }
             const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
             KKE_ENGINE_SECTION("developer UI");
-            m_debugUi->render(cmd);
+            rhi::VulkanCommandList uiList(cmd);
+            m_debugUi->render(uiList);
         }
 
         benchBeforeEnd = BenchClock::now();
