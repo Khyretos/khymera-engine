@@ -51,10 +51,8 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 #include <nlohmann/json.hpp>
-#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <cfloat>
@@ -1015,7 +1013,7 @@ bool EditorModule::watchGizmo(const Item& item, GizmoTarget& out) {
         const ParticleLibrary::Emitter* e = emitterIn(editor::watch::library(slot), emitter);
         if (!e) return false;
         out.matrix = glm::translate(glm::mat4(1.0f), e->spot.position);
-        out.allowed = out.fallback = ImGuizmo::TRANSLATE;
+        out.allowed = out.fallback = gui::gizmo::Translate;
         out.set = [slot, emitter](const glm::mat4& m) {
             ParticleLibrary* l = editor::watch::library(slot);
             const ParticleLibrary::Emitter* x = emitterIn(l, emitter);
@@ -1032,7 +1030,7 @@ bool EditorModule::watchGizmo(const Item& item, GizmoTarget& out) {
         for (const ActiveSound& s : m_watchView->sounds)
             if (s.id == item.id && s.spatial) {
                 out.matrix = glm::translate(glm::mat4(1.0f), s.position);
-                out.allowed = out.fallback = ImGuizmo::TRANSLATE;
+                out.allowed = out.fallback = gui::gizmo::Translate;
                 const uint32_t id = s.id;
                 out.set = [audio, id](const glm::mat4& m) { audio->mixer().setPosition(id, glm::vec3(m[3])); };
                 return true;
@@ -1061,12 +1059,12 @@ const EditorModule::Item* EditorModule::watchPick(const std::vector<Item>& items
     return best;
 }
 
-void EditorModule::watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_watchView || !m_prefs.showMarkers) return;
     const std::vector<Item>& items = frameItems();
-    ImFont* font = ui::font(ui::Font::Ui);
-    const float size = ImGui::GetFontSize() * 1.0f;
-    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    gui::Font* font = ui::font(ui::Font::Ui);
+    const float size = gui::fontSize() * 1.0f;
+    const glm::vec2 mouse = gui::mousePos();
     for (const Item& it : items) {
         if (it.kind != Kind::Effect && it.kind != Kind::Sound) continue;
         glm::vec3 lo, hi;
@@ -1091,20 +1089,20 @@ void EditorModule::watchOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
             for (const ActiveSound& s : m_watchView->sounds)
                 if (s.id == it.id) ring = std::clamp(s.loudness, 0.0f, 1.0f);
         }
-        const ImVec2 c(at.x, at.y);
-        dl->AddCircleFilled(c, size * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
-        if (ring > 0.01f) dl->AddCircle(c, size * (0.8f + ring * 0.9f), ui::colour(hue, (0.35f + ring * 0.5f) * a), 0, 1.5f);
-        dl->AddCircle(c, size * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ui::colour(hue, a), 0, selected ? 2.0f : 1.0f);
+        const glm::vec2 c(at.x, at.y);
+        dl.addCircleFilled(c, size * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
+        if (ring > 0.01f) dl.addCircle(c, size * (0.8f + ring * 0.9f), ui::colour(hue, (0.35f + ring * 0.5f) * a), 0, 1.5f);
+        dl.addCircle(c, size * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ui::colour(hue, a), 0, selected ? 2.0f : 1.0f);
         const ui::Utf8 g = ui::utf8(glyph);
-        const ImVec2 sz = font->CalcTextSizeA(size * 0.8f, FLT_MAX, 0.0f, g.s);
-        dl->AddText(font, size * 0.8f, ImVec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), ui::colour(hue, a), g.s);
+        const glm::vec2 sz = gui::fontTextSize(font, size * 0.8f, g.s);
+        dl.addText(font, size * 0.8f, glm::vec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), ui::colour(hue, a), g.s);
         // Its name under it when picked or under the mouse.
         const float dx = mouse.x - c.x, dy = mouse.y - c.y;
         if (selected || dx * dx + dy * dy < size * size) {
-            const ImVec2 tsz = ImGui::CalcTextSize(it.label.c_str());
-            const ImVec2 tat(c.x - tsz.x * 0.5f, c.y + size * 0.95f);
-            dl->AddRectFilled(ImVec2(tat.x - 4.0f, tat.y - 2.0f), ImVec2(tat.x + tsz.x + 4.0f, tat.y + tsz.y + 2.0f), ui::colour(ui::Colour::Night, 0.75f), 3.0f);
-            dl->AddText(tat, ui::colour(ui::Colour::Mist), it.label.c_str());
+            const glm::vec2 tsz = gui::calcTextSize(it.label.c_str());
+            const glm::vec2 tat(c.x - tsz.x * 0.5f, c.y + size * 0.95f);
+            dl.addRectFilled(glm::vec2(tat.x - 4.0f, tat.y - 2.0f), glm::vec2(tat.x + tsz.x + 4.0f, tat.y + tsz.y + 2.0f), ui::colour(ui::Colour::Night, 0.75f), 3.0f);
+            dl.addText(tat, ui::colour(ui::Colour::Mist), it.label.c_str());
         }
     }
 }
@@ -1165,13 +1163,13 @@ void EditorModule::characterExtras(const Item& item) {
     auto* scripts = m_app->getModule<ScriptModule>();
     const WatchViewState& w = *m_watchView;
     auto row = [](const char* what, const std::string& value, const char* tip) {
-        ImGui::TextDisabled("%s", what);
-        ImGui::SameLine(ImGui::GetFontSize() * 6.5f);
-        ImGui::TextWrapped("%s", value.c_str());
+        gui::textDisabled("%s", what);
+        gui::sameLine(gui::fontSize() * 6.5f);
+        gui::textWrapped("%s", value.c_str());
         ui::explain(what, tip);
     };
     // Animation.
-    ImGui::Spacing();
+    gui::spacing();
     ui::heading(nf::CodPerson, "Animation");
     const AnimSource* source = nullptr;
     for (const AnimSource& s : animSources(m_app))
@@ -1226,7 +1224,7 @@ void EditorModule::characterExtras(const Item& item) {
         row("States", states, "Every state this animator can play; the game's code picks one with play().");
         row("Driven by", a->name, "A kke::Animator the game's C++ code runs (watch::add): change it in that code.");
     } else {
-        ImGui::TextDisabled("No animation player: it holds the pose its file has.");
+        gui::textDisabled("No animation player: it holds the pose its file has.");
     }
     // State machines that drive it.
     if (scripts) {
@@ -1234,30 +1232,30 @@ void EditorModule::characterExtras(const Item& item) {
         for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines())
             if (m.model == id || (m.thing == int64_t(id) && m.thing != 0)) mine.push_back(m);
         if (!mine.empty()) {
-            ImGui::Spacing();
+            gui::spacing();
             ui::heading(nf::CodTypeHierarchy, "State machine");
             for (const ScriptStateMachine::MachineInfo& m : mine) {
-                ImGui::PushID(m.id);
+                gui::pushId(m.id);
                 std::string label = m.definition.empty() ? std::string("machine") : m.definition;
                 label += " #" + std::to_string(m.id);
                 row(label.c_str(), m.machine ? m.machine->activePath() : std::string("?"),
                     "A state machine a script made for it (fsm.create with model = or thing = this copy), and the state it is in now.");
                 if (ui::button(nf::CodTypeHierarchy, "Open in State Machine", "The State Machine panel: its states and arrows, the active ones lit; send it events from there."))
                     showStateMachine(label);
-                ImGui::PopID();
+                gui::popId();
             }
         }
     }
     // Scripts.
-    ImGui::Spacing();
+    gui::spacing();
     ui::heading(nf::CodFileCode, "Scripts");
     const std::string key = scripts ? scripts->placedKey(id) : std::string();
     if (key.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
+        gui::pushTextWrapPos(0.0f);
         const char* by = models->spawnedBy(id);
-        if (*by) ImGui::TextDisabled("Placed and moved by the game's C++ code (module %s), not by a script.", by);
-        else ImGui::TextDisabled("Placed and moved by the game's C++ code, not by a script.");
-        ImGui::PopTextWrapPos();
+        if (*by) gui::textDisabled("Placed and moved by the game's C++ code (module %s), not by a script.", by);
+        else gui::textDisabled("Placed and moved by the game's C++ code, not by a script.");
+        gui::popTextWrapPos();
         return;
     }
     const std::string file = key.substr(0, key.rfind('#'));
@@ -1278,7 +1276,7 @@ void EditorModule::characterExtras(const Item& item) {
 
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
-    ImGui::Spacing();
+    gui::spacing();
     if (item.kind == Kind::Model) {
         if (ui::button(nf::CodLayers, "Show its level of detail", "Opens the levels of detail panel: the level this model is drawn at now, and every model's level in the scene view."))
             showLod();
@@ -1292,7 +1290,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         const uint32_t handle = item.id;
         if (ui::button(nf::CodArrowUp, "Kick up", "Throws it up at 4 m/s (it wakes up), to see how it bends, bounces or breaks."))
             physics->changeVertexVelocities(handle, [](const glm::vec3&, const glm::vec3& v) { return v + glm::vec3(0.0f, 4.0f, 0.0f); });
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodDebugPause, "Put to sleep", "Stops it moving now; the next touch wakes it.")) physics->sleepObject(handle);
         return;
     }
@@ -1308,33 +1306,33 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         const ParticleLibrary::Spot spot = e ? e->spot : f->spot;
         if (ui::button(nf::CodPlay, "Play again", "Plays the effect once more at the same place, on top of what plays now (to see its burst again).")) lib->play(name, spot);
         if (e) {
-            ImGui::SameLine();
+            gui::sameLine();
             if (ui::button(nf::CodDebugStop, "Stop",
                            "Stops it sending out particles; those in the air live out their lives. The game may start it again (a torch relit)."))
                 lib->stop(e->id);
         }
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodCopy, "Copy as YAML", "Puts the effect, with the changes you made here, on the clipboard: paste it into the game's effects file to keep them."))
-            if (const ParticleLibrary::Effect* fx = lib->effect(name)) ImGui::SetClipboardText(effectYaml(name, *fx).c_str());
+            if (const ParticleLibrary::Effect* fx = lib->effect(name)) gui::setClipboardText(effectYaml(name, *fx).c_str());
         // Save: the changed values of every effect changed here, next to the game's scripts.
         auto* scripts = m_app->getModule<ScriptModule>();
         const bool dirty = !editedEffects().empty();
-        ImGui::BeginDisabled(!scripts || !dirty);
+        gui::beginDisabled(!scripts || !dirty);
         ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
         const bool save = ui::button(nf::CodSave, "Save for this game",
                                      scripts ? "Keeps the effects you changed (their layers' numbers) in editor_effects.json next to the game's scripts: the game "
                                                "plays them so from the next run on, editor open or not."
                                              : "This game runs no scripts, so it has no folder to save to: use Copy as YAML.");
         ui::popIconTint();
-        ImGui::EndDisabled();
+        gui::endDisabled();
         if (save && scripts) {
             std::string message;
             saveEffectEdits(ParticleLibrary::editsFileIn(scripts->scriptsDir()), &message);
             log::get(this->name())->info("{}", message);
         }
         if (dirty) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("%d changed", int(editedEffects().size()));
+            gui::sameLine();
+            gui::textDisabled("%d changed", int(editedEffects().size()));
         }
         return;
     }
@@ -1359,7 +1357,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
             std::string why;
             if (!platform::openUrl(url, &why)) log::get(name())->warn("Could not open {}: {}", url, why);
         }
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodRefresh, "Reload", "Runs the script again from its file: its hooks, timers and what it made start over.")) {
             if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && scripts->hasVm()) scripts->vm().reloadFile(path);
         }
@@ -1408,21 +1406,22 @@ void EditorModule::demoSettingsPanel() {
     if (!m_demoDocked && m_openFrames >= 3) {
         m_demoDocked = true;
         // With the inspector, as a tab: the rows are long, the bottom panel short.
-        ImGuiWindow* inspector = ImGui::FindWindowByID(ImHashStr(editor_windows::kInspector));
-        if (inspector && inspector->DockId != 0 && !ImGui::FindWindowSettingsByID(ImHashStr(editor_windows::kDemo)))
-            ImGui::DockBuilderDockWindow(title.c_str(), inspector->DockId);
+        gui::dock::Window inspector;
+        if (gui::dock::window(gui::hash(editor_windows::kInspector), inspector) && inspector.dockId != 0 &&
+            !gui::dock::hasSettings(gui::hash(editor_windows::kDemo)))
+            gui::dock::put(title.c_str(), inspector.dockId);
     }
-    if (!ImGui::Begin(title.c_str(), &m_showDemo)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showDemo)) {
+        gui::end();
         return;
     }
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("The demo's own settings, the same as its panel in the game (the panel is hidden while the editor is open).");
-    ImGui::PopTextWrapPos();
-    const float fs = ImGui::GetFontSize();
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("The demo's own settings, the same as its panel in the game (the panel is hidden while the editor is open).");
+    gui::popTextWrapPos();
+    const float fs = gui::fontSize();
     using RowKind = DemoPanelModule::ViewRow::Kind;
     for (const DemoPanelModule::ViewSection& s : sections) {
-        const bool sectionOpen = ImGui::CollapsingHeader(s.title.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        const bool sectionOpen = gui::collapsingHeader(s.title.c_str(), gui::TreeNodeFlags::DefaultOpen);
         ui::tip("Click to fold or open this group of the demo's settings.");
         if (!sectionOpen) continue;
         for (size_t at = 0; at < s.rows.size(); ++at) {
@@ -1431,31 +1430,31 @@ void EditorModule::demoSettingsPanel() {
             std::string why = r.tip;
             for (size_t n = at + 1; why.empty() && n < s.rows.size() && s.rows[n].kind == RowKind::Note; ++n) why = s.rows[n].label;
             auto rowTip = [&](const char* fallback) { ui::explain(r.label.c_str(), why.empty() ? fallback : why.c_str()); };
-            ImGui::PushID(int(r.index));
+            gui::pushId(int(r.index));
             switch (r.kind) {
-            case RowKind::Heading: ImGui::SeparatorText(r.label.c_str()); break;
-            case RowKind::Separator: ImGui::Separator(); break;
+            case RowKind::Heading: gui::separatorText(r.label.c_str()); break;
+            case RowKind::Separator: gui::separator(); break;
             case RowKind::Text:
             case RowKind::Note:
-                ImGui::PushTextWrapPos(0.0f);
-                if (r.kind == RowKind::Note) ImGui::TextDisabled("%s", r.label.c_str());
-                else ImGui::TextUnformatted(r.label.c_str());
-                ImGui::PopTextWrapPos();
+                gui::pushTextWrapPos(0.0f);
+                if (r.kind == RowKind::Note) gui::textDisabled("%s", r.label.c_str());
+                else gui::textUnformatted(r.label.c_str());
+                gui::popTextWrapPos();
                 break;
             case RowKind::SliderF:
                 if (r.f) {
                     // The panel's own number text (its format is data, never a printf format): '%' doubled for ImGui.
                     std::string shown = DemoPanelModule::formatValue(r.format, *r.f), safe;
                     for (char c : shown) safe += c == '%' ? std::string("%%") : std::string(1, c);
-                    ImGui::SetNextItemWidth(-fs * 9.0f);
-                    if (ImGui::SliderFloat(r.label.c_str(), r.f, r.min, r.max, safe.c_str())) panel->changed(r.index);
+                    gui::setNextItemWidth(-fs * 9.0f);
+                    if (gui::sliderFloat(r.label.c_str(), r.f, r.min, r.max, safe.c_str())) panel->changed(r.index);
                     rowTip("Drag to set it (Ctrl+click to type a number); the demo takes it at once, as its panel in the game does.");
                 }
                 break;
             case RowKind::SliderI:
                 if (r.i) {
-                    ImGui::SetNextItemWidth(-fs * 9.0f);
-                    if (ImGui::SliderInt(r.label.c_str(), r.i, int(r.min), int(r.max))) panel->changed(r.index);
+                    gui::setNextItemWidth(-fs * 9.0f);
+                    if (gui::sliderInt(r.label.c_str(), r.i, int(r.min), int(r.max))) panel->changed(r.index);
                     rowTip("Drag to set it (Ctrl+click to type a number); the demo takes it at once, as its panel in the game does.");
                 }
                 break;
@@ -1463,32 +1462,32 @@ void EditorModule::demoSettingsPanel() {
                 if (r.i) {
                     const int at = *r.i;
                     const char* now = at >= 0 && size_t(at) < r.options.size() ? r.options[size_t(at)].c_str() : "-";
-                    ImGui::SetNextItemWidth(-fs * 9.0f);
-                    const bool listOpen = ImGui::BeginCombo(r.label.c_str(), now);
+                    gui::setNextItemWidth(-fs * 9.0f);
+                    const bool listOpen = gui::beginCombo(r.label.c_str(), now);
                     rowTip("Click to pick one of the demo's options for it.");
                     if (listOpen) {
                         for (size_t k = 0; k < r.options.size(); ++k)
-                            if (ImGui::Selectable(r.options[k].c_str(), int(k) == at) && int(k) != at) {
+                            if (gui::selectable(r.options[k].c_str(), int(k) == at) && int(k) != at) {
                                 *r.i = int(k);
                                 panel->changed(r.index);
                             }
-                        ImGui::EndCombo();
+                        gui::endCombo();
                     }
                 }
                 break;
             case RowKind::Toggle:
-                if (r.b && ImGui::Checkbox(r.label.c_str(), r.b)) panel->changed(r.index);
+                if (r.b && gui::checkbox(r.label.c_str(), r.b)) panel->changed(r.index);
                 if (r.b != nullptr) rowTip("Click to switch it on or off; the demo takes it at once, as its panel in the game does.");
                 break;
             case RowKind::Button:
-                if (ImGui::Button(r.label.c_str())) panel->pressed(r.index);
+                if (gui::button(r.label.c_str())) panel->pressed(r.index);
                 rowTip("Click to do it now, as its button in the game's panel does.");
                 break;
             }
-            ImGui::PopID();
+            gui::popId();
         }
     }
-    ImGui::End();
+    gui::end();
 }
 
 } // namespace kke

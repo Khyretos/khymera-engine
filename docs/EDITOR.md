@@ -2001,35 +2001,45 @@ control with no tooltip asserts.
 ```cpp
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
+#include "kke/Gui.h"
 
+namespace gui = kke::gui;
 namespace ui = kke::ui;
 using namespace kke::ui::icons;
 
 if (ui::button(fa::FloppyDisk, "Save", "Write the scene to its file.")) save();
 ui::toggle(fa::Eye, "##shown", &shown, "Show or hide it.");
-if (ui::treeNode(fa::Lightbulb, "Lights", true, "Every light in the scene.")) { /* rows */ ImGui::TreePop(); }
-ImGui::Checkbox("Paused", &paused);
-ui::tip("Stop the simulation; the game keeps drawing."); // after any plain ImGui control
+if (ui::treeNode(fa::Lightbulb, "Lights", true, "Every light in the scene.")) { /* rows */ gui::treePop(); }
+gui::checkbox("Paused", &paused);
+ui::tip("Stop the simulation; the game keeps drawing."); // after any plain gui control
 ```
 
-Three helpers stand in for plain ImGui calls (Dear ImGui 1.92 and 1.93
-changed what those calls mean):
+Panels call `kke::gui` (`kke/Gui.h`), never ImGui itself: the library is a
+backend in `engine/src/backends/imgui/` (docs/BACKENDS.md, "Write a tool UI
+backend"), and `tools/ci/check_layer.py` fails on an ImGui include anywhere
+else. The names are ImGui's with a small first letter and no `Get`
+(`ImGui::GetContentRegionAvail` is `gui::contentRegionAvail`), so ImGui's
+own documentation still explains every call.
+
+Three helpers stand in for plain calls (Dear ImGui 1.92 and 1.93 changed
+what those calls mean):
 
 | Use | Not | Why |
 |---|---|---|
-| `ui::pushFont(ui::Font::Code)` ... `ImGui::PopFont()` | `ImGui::PushFont(font)` | Since 1.92 a font has no size of its own and `PushFont` asks for one. The helper pushes the font at the size the editor loaded it for. |
-| `ui::line(dl, a, b, colour, thickness)` | `dl->AddLine(a, b, ...)` | Since 1.93 `AddLine` draws between pixels when given whole numbers (a blurred, two-pixel line). The helper keeps "whole numbers name a pixel", the same rule rectangles follow. |
-| `ImGui::SameLine(ui::contentRight() - width)` | `ImGui::GetContentRegionMax()` | Removed from ImGui (obsolete since 1.90.9). |
+| `ui::pushFont(ui::Font::Code)` ... `gui::popFont()` | `gui::pushFont(font, size)` | Since 1.92 a font has no size of its own and `pushFont` asks for one. The helper pushes the font at the size the editor loaded it for. |
+| `ui::line(dl, a, b, colour, thickness)` | `dl.addLine(a, b, ...)` | Since 1.93 a line drawn with whole numbers falls between pixels (a blurred, two-pixel line). The helper keeps "whole numbers name a pixel", the same rule rectangles follow. |
+| `gui::sameLine(ui::contentRight() - width)` | ImGui's old `GetContentRegionMax()` | Removed from ImGui (obsolete since 1.90.9). |
 
-The build sets `IMGUI_DISABLE_OBSOLETE_FUNCTIONS`, so a call ImGui has
-renamed or replaced is a compile error that names its replacement, never a
-quiet redirect.
+The backend builds with `IMGUI_DISABLE_OBSOLETE_FUNCTIONS`, so a call ImGui
+has renamed or replaced is a compile error in `GuiImGui.cpp` that names its
+replacement, never a quiet redirect, and `GuiFlagChecks.inc` checks every
+flag number against ImGui's.
 
 The fonts are copied next to every game at build time. After updating a
 font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke` and
 compare the old and new `EditorIcons.h`: a name that is gone is a compile
 error where it is used, but check that sizes still match too (Font Awesome
-7 changed its line height, see `kFaSolid` in `EditorUi.cpp`). The
+7 changed its line height, see `kFaSolid` in `src/backends/imgui/EditorUi.cpp`). The
 licences are in `docs/DEPENDENCIES.md`: SIL OFL 1.1 for the fonts and
 Apache 2.0 for Material Icons. Font Awesome's brand icons are left out
 because they are trademarks.

@@ -5,11 +5,11 @@
 #include "kke/EngineSettings.h"
 #include "kke/modules/InputModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <glm/gtc/constants.hpp>
 #include <algorithm>
 #include <cmath>
-#include "../ui/ImGuiPlacement.h"
+#include "../ui/ToolPlacement.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
@@ -90,7 +90,7 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
 
     // Don't fight ImGui: if the mouse is over/dragging an ImGui widget,
     // that input belongs to the UI, not the camera.
-    bool uiWantsMouse = ImGui::GetIO().WantCaptureMouse || m_app->uiCapturesMouse();
+    bool uiWantsMouse = gui::wantCaptureMouse() || m_app->uiCapturesMouse();
     // A finger on the touch controls is SDL's mouse too, not a drag of the view.
     if (const auto* input = m_app->getModule<InputModule>(); input && input->touchHasMouse()) uiWantsMouse = true;
 
@@ -157,7 +157,7 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     }
     // WantTextInput, not WantCaptureKeyboard: ImGui claims the keyboard
     // whenever one of its windows merely has focus (BUG-041).
-    if (editor && !m_walk && !ImGui::GetIO().WantTextInput) { // with walk controls "move" does this (below)
+    if (editor && !m_walk && !gui::wantTextInput()) { // with walk controls "move" does this (below)
         auto keys = [&](kke::Key sc) { return m_app->window().keyHeld(sc) || m_keys.held(static_cast<int>(sc)); };
         glm::vec3 flatForward = glm::normalize(glm::vec3(forward.x, 0.0f, forward.z));
         glm::vec3 flatRight = glm::normalize(glm::vec3(right.x, 0.0f, right.z));
@@ -175,7 +175,7 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     // WASD and the left stick move the target across the ground (setWalkControls).
     // Not while a text box has the keyboard (a search field). The editor's
     // free flight also goes up and down: jump (Space, A) and crouch (C, B).
-    if (walk && m_walkMoves && !ImGui::GetIO().WantTextInput) {
+    if (walk && m_walkMoves && !gui::wantTextInput()) {
         const glm::vec2 move = walk->axis2("move");
         const float rise = editor ? (walk->held("jump") ? 1.0f : 0.0f) - (walk->held("crouch") ? 1.0f : 0.0f) : 0.0f;
         if (move.x != 0.0f || move.y != 0.0f || rise != 0.0f) {
@@ -242,18 +242,18 @@ void OrbitCameraModule::onInput(const InputEvent& event) {
 }
 
 void OrbitCameraModule::renderUi() {
-    placeNextDebugWindow(ImVec2(340, 110), ImVec2(300, 0));
-    ImGui::Begin(ui::title(fa::Video, "Camera").c_str());
+    placeNextDebugWindow(glm::vec2(340, 110), glm::vec2(300, 0));
+    gui::begin(ui::title(fa::Video, "Camera").c_str());
     if (m_controls == Controls::Editor && m_walk)
-        ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Space / C: up / down   Shift: faster");
-    else if (m_controls == Controls::Editor) ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD: move   Q/E: down/up   Shift: faster");
-    else if (m_walk) ImGui::TextWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Shift: faster   Right stick: turn");
-    else ImGui::TextWrapped("Left-drag: orbit   Right-drag: pan   Scroll: zoom");
-    ImGui::Checkbox("Auto-orbit", &m_autoOrbit);
+        gui::textWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Space / C: up / down   Shift: faster");
+    else if (m_controls == Controls::Editor) gui::textWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD: move   Q/E: down/up   Shift: faster");
+    else if (m_walk) gui::textWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Shift: faster   Right stick: turn");
+    else gui::textWrapped("Left-drag: orbit   Right-drag: pan   Scroll: zoom");
+    gui::checkbox("Auto-orbit", &m_autoOrbit);
     ui::tip("Circle the camera around its target by itself.");
-    ImGui::SliderFloat("Auto-orbit speed", &m_autoOrbitSpeedDegPerSec, -180.0f, 180.0f);
+    gui::sliderFloat("Auto-orbit speed", &m_autoOrbitSpeedDegPerSec, -180.0f, 180.0f);
     ui::tip("Degrees per second; negative turns the other way.");
-    ImGui::End();
+    gui::end();
 }
 
 void OrbitCameraModule::onSettingsChanged(const EngineSettings& settings) {

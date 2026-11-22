@@ -17,7 +17,7 @@
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -71,50 +71,50 @@ bool matches(const projects::Project& p, const std::string& filter) {
     return lower(all).find(lower(filter)) != std::string::npos;
 }
 
-ImVec4 hue(ui::Colour c) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c)); }
+glm::vec4 hue(ui::Colour c) { return gui::toVec4(ui::colour(c)); }
 
 } // namespace
 
 void EditorModule::projectsPage() {
     ProjectsState& s = state();
     if (!s.loaded) load(s);
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     ui::heading(nf::CodProject, "Projects");
     if (s.repo.empty()) {
-        ImGui::TextWrapped("The engine's source folder was not found next to the programs, so there are no projects to list. "
+        gui::textWrapped("The engine's source folder was not found next to the programs, so there are no projects to list. "
                            "Start the editor from the engine folder (./kke editor), or set KKE_REPO to it.");
         return;
     }
-    ImGui::TextDisabled("Every demo and game in %s. Double-click one to open it in the editor.", s.repo.string().c_str());
-    ImGui::SetNextItemWidth(fs * 18.0f);
-    ImGui::InputTextWithHint("##projectFilter", "Find a project (name, tag, idea)", s.filter, sizeof s.filter);
+    gui::textDisabled("Every demo and game in %s. Double-click one to open it in the editor.", s.repo.string().c_str());
+    gui::setNextItemWidth(fs * 18.0f);
+    gui::inputTextWithHint("##projectFilter", "Find a project (name, tag, idea)", s.filter, sizeof s.filter);
     ui::explain("Find", "Shows the projects whose name, title, tags or description hold these letters.");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodRefresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./kke new or a build).")) load(s);
-    ImGui::SameLine();
+    gui::sameLine();
     // New game: a copy of games/template under a name of your own (tools/new_game.cmake, the same as ./kke new).
     bool makeNow = false;
     if (!m_newProjectAsk.empty()) {
         std::snprintf(s.newName, sizeof s.newName, "%s", m_newProjectAsk.c_str());
         m_newProjectAsk.clear();
-        ImGui::OpenPopup("New game");
+        gui::openPopup("New game");
         makeNow = true;
     }
     if (ui::button(nf::CodNewFolder, "New game", "Make a new game from the starter template (games/template): its own folder in games/, ready to build and open.")) {
         s.newProblem.clear();
-        ImGui::OpenPopup("New game");
+        gui::openPopup("New game");
     }
-    ImGui::SetNextWindowPos(ImVec2(ImGui::GetItemRectMin().x, ImGui::GetItemRectMax().y + fs * 0.2f), ImGuiCond_Appearing); // under the button
-    if (ImGui::BeginPopup("New game")) {
-        ImGui::TextUnformatted("A new game from the starter template");
-        ImGui::TextDisabled("It gets its own folder, games/<name>, with scripts/, assets/, docs/ and a task list.");
-        ImGui::SetNextItemWidth(fs * 16.0f);
-        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-        const bool enter = ImGui::InputTextWithHint("##newName", "my_game", s.newName, sizeof s.newName, ImGuiInputTextFlags_EnterReturnsTrue);
+    gui::setNextWindowPos(glm::vec2(gui::itemRectMin().x, gui::itemRectMax().y + fs * 0.2f), gui::Cond::Appearing); // under the button
+    if (gui::beginPopup("New game")) {
+        gui::textUnformatted("A new game from the starter template");
+        gui::textDisabled("It gets its own folder, games/<name>, with scripts/, assets/, docs/ and a task list.");
+        gui::setNextItemWidth(fs * 16.0f);
+        if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+        const bool enter = gui::inputTextWithHint("##newName", "my_game", s.newName, sizeof s.newName, gui::InputTextFlags::EnterReturnsTrue);
         ui::explain("Name", "Lower-case letters, digits and _, starting with a letter. The window title is made from it (my_game: My Game).");
         const std::string problem = projects::nameProblem(s.repo, s.newName);
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!problem.empty());
+        gui::sameLine();
+        gui::beginDisabled(!problem.empty());
         if ((ui::button(nf::CodCheck, "Make", "Copy the template to games/<name> and add it to the build.") || enter || makeNow) && problem.empty()) {
             std::string error;
             const std::string made = s.newName;
@@ -125,22 +125,22 @@ void EditorModule::projectsPage() {
                     if (s.list[i].name == made) s.selected = int(i);
                 std::snprintf(s.filter, sizeof s.filter, "%s", "");
                 s.status = "Made games/" + made + ". Build it next: ./kke build " + made + " (then double-click it here).";
-                ImGui::CloseCurrentPopup();
+                gui::closeCurrentPopup();
             } else {
                 log::get(name())->warn("can't make games/{}: {}", made, error);
                 s.newProblem = error;
             }
         }
-        ImGui::EndDisabled();
-        if (!problem.empty() && s.newName[0]) ImGui::TextColored(hue(ui::Colour::Warn), "%s", problem.c_str());
-        if (!s.newProblem.empty()) ImGui::TextColored(hue(ui::Colour::Bad), "%s", s.newProblem.c_str());
-        ImGui::EndPopup();
+        gui::endDisabled();
+        if (!problem.empty() && s.newName[0]) gui::textColored(hue(ui::Colour::Warn), "%s", problem.c_str());
+        if (!s.newProblem.empty()) gui::textColored(hue(ui::Colour::Bad), "%s", s.newProblem.c_str());
+        gui::endPopup();
     }
     if (!s.status.empty()) {
-        ImGui::SameLine();
-        ImGui::TextColored(hue(ui::Colour::Warn), "%s", s.status.c_str());
+        gui::sameLine();
+        gui::textColored(hue(ui::Colour::Warn), "%s", s.status.c_str());
     }
-    ImGui::Separator();
+    gui::separator();
 
     auto openSelected = [&] {
         if (s.selected < 0) return;
@@ -155,8 +155,8 @@ void EditorModule::projectsPage() {
         }
     };
 
-    const float listWidth = std::max(fs * 22.0f, ImGui::GetContentRegionAvail().x * 0.42f);
-    ImGui::BeginChild("##projectList", ImVec2(listWidth, 0.0f), ImGuiChildFlags_Borders);
+    const float listWidth = std::max(fs * 22.0f, gui::contentRegionAvail().x * 0.42f);
+    gui::beginChild("##projectList", glm::vec2(listWidth, 0.0f), gui::ChildFlags::Borders);
     const std::string filter = s.filter;
     const char* lastKind = "";
     for (size_t i = 0; i < s.list.size(); ++i) {
@@ -164,78 +164,78 @@ void EditorModule::projectsPage() {
         if (!matches(p, filter)) continue;
         if (p.kind != lastKind) {
             lastKind = p.kind == "demo" ? "demo" : "game";
-            ImGui::TextDisabled("%s", p.kind == "demo" ? "Feature demos" : "Games");
+            gui::textDisabled("%s", p.kind == "demo" ? "Feature demos" : "Games");
         }
-        ImGui::PushID(int(i));
+        gui::pushId(int(i));
         const bool built = !p.program.empty();
         char tip[768];
         std::snprintf(tip, sizeof tip, "%s (%s). %s%s", p.title.c_str(), p.name.c_str(), p.description.c_str(),
                       built ? " Double-click to open it in the editor."
                       : p.library ? " A library: other projects build it in." : " Not built yet: ./kke build <name>.");
-        if (!built) ImGui::PushStyleColor(ImGuiCol_Text, hue(ui::Colour::Muted));
+        if (!built) gui::pushStyleColor(gui::StyleColor::Text, hue(ui::Colour::Muted));
         if (ui::selectable(p.kind == "demo" ? nf::CodBeaker : nf::CodGame, (p.title + "   " + p.name).c_str(), s.selected == int(i), tip)) s.selected = int(i);
-        if (!built) ImGui::PopStyleColor();
-        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+        if (!built) gui::popStyleColor();
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
             s.selected = int(i);
             openSelected();
         }
-        ImGui::PopID();
+        gui::popId();
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
-    ImGui::BeginChild("##projectInfo", ImVec2(0.0f, 0.0f));
+    gui::beginChild("##projectInfo", glm::vec2(0.0f, 0.0f));
     if (s.selected >= 0 && s.selected < int(s.list.size())) {
         const projects::Project& p = s.list[size_t(s.selected)];
         ui::pushFont(ui::font(ui::Font::Heading));
-        ImGui::TextUnformatted(p.title.c_str());
-        ImGui::PopFont();
-        ImGui::TextDisabled("%s  ·  %s", p.kind == "demo" ? "feature demo" : "game", p.dir.string().c_str());
-        if (!p.description.empty()) ImGui::TextWrapped("%s", p.description.c_str());
+        gui::textUnformatted(p.title.c_str());
+        gui::popFont();
+        gui::textDisabled("%s  ·  %s", p.kind == "demo" ? "feature demo" : "game", p.dir.string().c_str());
+        if (!p.description.empty()) gui::textWrapped("%s", p.description.c_str());
         if (!p.tags.empty()) {
             std::string tags;
             for (const std::string& t : p.tags) tags += (tags.empty() ? "" : ", ") + t;
-            ImGui::TextColored(hue(ui::Colour::Lilac), "%s", tags.c_str());
+            gui::textColored(hue(ui::Colour::Lilac), "%s", tags.c_str());
         }
-        ImGui::Dummy(ImVec2(0.0f, fs * 0.3f));
+        gui::dummy(glm::vec2(0.0f, fs * 0.3f));
         const bool built = !p.program.empty();
-        if (!built) ImGui::BeginDisabled();
+        if (!built) gui::beginDisabled();
         if (ui::button(nf::CodPlay, "Open in editor", "Start this project with the editor around it (and the live link on, for AI agents).")) openSelected();
         if (!built) {
-            ImGui::EndDisabled();
-            ImGui::SameLine();
+            gui::endDisabled();
+            gui::sameLine();
             if (p.library)
-                ImGui::TextDisabled("a library: other projects build it in");
+                gui::textDisabled("a library: other projects build it in");
             else
-                ImGui::TextColored(hue(ui::Colour::Warn), "not built: ./kke build %s", (p.target.empty() ? p.name : p.target).c_str());
+                gui::textColored(hue(ui::Colour::Warn), "not built: ./kke build %s", (p.target.empty() ? p.name : p.target).c_str());
         }
-        if (!p.scripts.empty()) ImGui::TextDisabled("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
-        ImGui::Separator();
+        if (!p.scripts.empty()) gui::textDisabled("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
+        gui::separator();
         // What it holds, by kind (counted once, the first time it is picked).
         auto& counts = s.counts[size_t(s.selected)];
         if (counts.empty()) counts = projects::countFiles(p.dir);
-        ImGui::TextUnformatted("What it is made of");
+        gui::textUnformatted("What it is made of");
         for (const auto& [kind, n] : counts) {
-            ImGui::BulletText("%d %s", n, kind.c_str());
+            gui::bulletText("%d %s", n, kind.c_str());
         }
-        ImGui::TextDisabled("./kke refs %s lists the shared models, animations, textures and sounds it loads.", p.name.c_str());
-        ImGui::Separator();
+        gui::textDisabled("./kke refs %s lists the shared models, animations, textures and sounds it loads.", p.name.c_str());
+        gui::separator();
         // Its notes: README (how it works, how to make a game like it), DESIGN, TASKS.
-        ImGui::TextUnformatted("Notes");
+        gui::textUnformatted("Notes");
         std::error_code ec;
         std::vector<fs::path> notes;
         for (fs::directory_iterator it(p.dir, ec), end; !ec && it != end; it.increment(ec))
             if (it->path().extension() == ".md") notes.push_back(it->path());
         std::sort(notes.begin(), notes.end());
-        if (notes.empty()) ImGui::TextDisabled("none yet");
+        if (notes.empty()) gui::textDisabled("none yet");
         for (const fs::path& n : notes) {
             const std::string file = n.filename().string();
             if (ui::selectable(nf::CodBook, file.c_str(), false, "Open it in the Code tab (Markdown shows a preview beside the text).")) openCode(n.string());
         }
     } else {
-        ImGui::TextDisabled("Pick a project on the left.");
+        gui::textDisabled("Pick a project on the left.");
     }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 } // namespace kke

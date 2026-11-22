@@ -19,7 +19,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstring>
@@ -63,7 +63,7 @@ struct GraphViewState {
     std::vector<NodeLayout> layouts; // this frame's, for the nodes at `level`
 
     enum class Drag { None, Nodes, Pan, Wire, Box } drag = Drag::None;
-    int dragButton = 0;
+    kke::MouseButton dragButton = kke::MouseButton::Left;
     glm::vec2 pressAt{ 0.0f }; // screen
     bool moved = false;
     std::map<int, glm::vec2> startPos;
@@ -230,11 +230,11 @@ ui::Colour tokenHue(LuaTokenKind k) {
     return ui::Colour::Mist;
 }
 
-ImVec2 iv(const glm::vec2& v) { return ImVec2(v.x, v.y); }
-glm::vec2 gv(const ImVec2& v) { return glm::vec2(v.x, v.y); }
+glm::vec2 iv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
+glm::vec2 gv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
 
-void drawIcon(ImDrawList* dl, ui::Icon icon, float size, const glm::vec2& at, uint32_t colour) {
-    dl->AddText(ui::fontFor(icon.set), size, iv(at), colour, ui::utf8(icon).s);
+void drawIcon(gui::DrawList dl, ui::Icon icon, float size, const glm::vec2& at, uint32_t colour) {
+    dl.addText(ui::fontFor(icon.set), size, iv(at), colour, ui::utf8(icon).s);
 }
 
 std::string pinShownLabel(const PinLayout& p) {
@@ -494,7 +494,7 @@ bool EditorModule::saveGraph(std::string* message) {
     }
     log::get(name())->info("{}", msg);
     m_status = msg;
-    m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+    m_statusUntil = float(gui::time()) + 4.0f;
     if (message) *message = msg;
     return ok;
 }
@@ -535,87 +535,87 @@ void EditorModule::graphPage() {
         g.checkedStrict = m_prefs.strict;
     }
 
-    const float fs = ImGui::GetFontSize();
-    ImGui::SetCursorPos(ImVec2(fs * 0.5f, fs * 0.35f));
-    ImGui::BeginGroup();
+    const float fs = gui::fontSize();
+    gui::setCursorPos(glm::vec2(fs * 0.5f, fs * 0.35f));
+    gui::beginGroup();
     graphToolbar();
-    ImGui::EndGroup();
-    ImGui::SetCursorPosX(0.0f);
-    ImGui::Dummy(ImVec2(0.0f, fs * 0.1f));
-    ui::line(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), ImVec2(ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x, ImGui::GetCursorScreenPos().y),
+    gui::endGroup();
+    gui::setCursorPosX(0.0f);
+    gui::dummy(glm::vec2(0.0f, fs * 0.1f));
+    ui::line(gui::windowDrawList(), gui::cursorScreenPos(), glm::vec2(gui::cursorScreenPos().x + gui::contentRegionAvail().x, gui::cursorScreenPos().y),
              ui::colour(ui::Colour::Panel), 1.0f);
 
     if (!g.has) {
         // Nothing open yet: what can be.
-        ImGui::SetCursorPos(ImVec2(fs * 1.5f, ImGui::GetCursorPosY() + fs));
-        ImGui::BeginGroup();
-        ImGui::PushTextWrapPos(fs * 42.0f);
+        gui::setCursorPos(glm::vec2(fs * 1.5f, gui::cursorPosY() + fs));
+        gui::beginGroup();
+        gui::pushTextWrapPos(fs * 42.0f);
         ui::heading(nf::CodRepoForked, "Node graphs");
-        ImGui::TextUnformatted("A node graph is a script drawn as blocks and wires: an event starts a chain, steps run along the white wires, and "
+        gui::textUnformatted("A node graph is a script drawn as blocks and wires: an event starts a chain, steps run along the white wires, and "
                                "values flow along the coloured ones into the pins that need them. The game runs the Lua it becomes.");
-        ImGui::Dummy(ImVec2(0, fs * 0.4f));
+        gui::dummy(glm::vec2(0, fs * 0.4f));
         if (!g.openError.empty()) {
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "%s", g.openError.c_str());
-            ImGui::Dummy(ImVec2(0, fs * 0.3f));
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s", g.openError.c_str());
+            gui::dummy(glm::vec2(0, fs * 0.3f));
         }
         if (ui::button(nf::CodNewFile, "New graph", "Start an empty graph. Space (or a right click on the canvas) adds a node.")) openGraph("new");
-        ImGui::Dummy(ImVec2(0, fs * 0.4f));
+        gui::dummy(glm::vec2(0, fs * 0.4f));
         ui::heading(nf::CodBook, "Examples");
         for (const editor::GraphSource& s : editor::exampleGraphs()) {
-            ImGui::PushID(s.block.c_str());
+            gui::pushId(s.block.c_str());
             const std::string tip = "The play-to-make palette's " + s.graph.name + " block: what it does, as a graph. Open it to see how it is made.";
             if (ui::selectable(nf::CodSymbolEvent, s.label.c_str(), false, tip.c_str())) openGraph(s.block);
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::Dummy(ImVec2(0, fs * 0.4f));
+        gui::dummy(glm::vec2(0, fs * 0.4f));
         ui::heading(nf::CodFiles, "In this game");
-        if (g.files.empty()) ImGui::TextDisabled("No graph files, scenes with graphs or palette blocks in the game's folder.");
+        if (g.files.empty()) gui::textDisabled("No graph files, scenes with graphs or palette blocks in the game's folder.");
         for (const std::string& f : g.files) {
-            ImGui::PushID(f.c_str());
+            gui::pushId(f.c_str());
             if (ui::selectable(nf::CodFileCode, std::filesystem::path(f).filename().string().c_str(), false, f.c_str())) openGraph(f);
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::PopTextWrapPos();
-        ImGui::EndGroup();
+        gui::popTextWrapPos();
+        gui::endGroup();
         return;
     }
 
-    const ImVec2 avail = ImGui::GetContentRegionAvail();
-    const float rowH = fs * 1.3f + ImGui::GetStyle().ItemSpacing.y;
+    const glm::vec2 avail = gui::contentRegionAvail();
+    const float rowH = fs * 1.3f + gui::style().itemSpacing.y;
     const float stripH = g.diags.empty() ? 0.0f : std::round(rowH * float(std::min<size_t>(g.diags.size(), 4)) + fs * 0.6f + 2.0f);
     const float luaW = g.showLua ? std::round(std::max(fs * 18.0f, avail.x * 0.36f)) : 0.0f;
-    const ImGuiWindowFlags still = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoMove;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, ui::colour(ui::Colour::Night));
-    if (ImGui::BeginChild("##graphCanvas", ImVec2(avail.x - luaW, avail.y - stripH), ImGuiChildFlags_None, still)) graphCanvas();
-    ImGui::EndChild();
-    ImGui::PopStyleColor();
+    const int still = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse | gui::WindowFlags::NoMove;
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
+    gui::pushStyleColor(gui::StyleColor::ChildBg, ui::colour(ui::Colour::Night));
+    if (gui::beginChild("##graphCanvas", glm::vec2(avail.x - luaW, avail.y - stripH), gui::ChildFlags::None, still)) graphCanvas();
+    gui::endChild();
+    gui::popStyleColor();
     if (g.showLua) {
-        ImGui::SameLine(0.0f, 0.0f);
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, ui::colour(ui::Colour::Plum));
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.5f, fs * 0.4f));
-        if (ImGui::BeginChild("##graphLua", ImVec2(luaW, avail.y - stripH), ImGuiChildFlags_AlwaysUseWindowPadding)) graphLuaPanel(luaW);
-        ImGui::EndChild();
-        ImGui::PopStyleVar();
-        ImGui::PopStyleColor();
+        gui::sameLine(0.0f, 0.0f);
+        gui::pushStyleColor(gui::StyleColor::ChildBg, ui::colour(ui::Colour::Plum));
+        gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.5f, fs * 0.4f));
+        if (gui::beginChild("##graphLua", glm::vec2(luaW, avail.y - stripH), gui::ChildFlags::AlwaysUseWindowPadding)) graphLuaPanel(luaW);
+        gui::endChild();
+        gui::popStyleVar();
+        gui::popStyleColor();
     }
-    ImGui::PopStyleVar();
+    gui::popStyleVar();
     if (stripH > 0.0f) {
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.5f, fs * 0.3f));
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, ui::colour(ui::Colour::Plum));
-        if (ImGui::BeginChild("##graphIssues", ImVec2(avail.x, stripH), ImGuiChildFlags_AlwaysUseWindowPadding)) graphIssueStrip();
-        ImGui::EndChild();
-        ImGui::PopStyleColor();
-        ImGui::PopStyleVar();
+        gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.5f, fs * 0.3f));
+        gui::pushStyleColor(gui::StyleColor::ChildBg, ui::colour(ui::Colour::Plum));
+        if (gui::beginChild("##graphIssues", glm::vec2(avail.x, stripH), gui::ChildFlags::AlwaysUseWindowPadding)) graphIssueStrip();
+        gui::endChild();
+        gui::popStyleColor();
+        gui::popStyleVar();
     }
 }
 
 void EditorModule::graphToolbar() {
     GraphViewState& g = graphView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     // The game's graph files, looked for every few seconds.
-    if (ImGui::GetTime() - g.filesAt > 3.0) {
-        g.filesAt = ImGui::GetTime();
+    if (gui::time() - g.filesAt > 3.0) {
+        g.filesAt = gui::time();
         g.files.clear();
         if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) {
             std::error_code ec;
@@ -635,33 +635,33 @@ void EditorModule::graphToolbar() {
     // Which graph: the picker.
     const std::string current = g.has ? std::string(ui::utf8(nf::CodRepoForked).s) + "  " + g.shown.label + (g.dirty ? std::string("  ") + ui::utf8(nf::CodCircleFilled).s : std::string())
                                       : std::string(ui::utf8(nf::CodRepoForked).s) + "  Open a graph";
-    ImGui::SetNextItemWidth(fs * 16.0f);
-    if (ImGui::BeginCombo("##graphPick", current.c_str(), ImGuiComboFlags_HeightLarge)) {
+    gui::setNextItemWidth(fs * 16.0f);
+    if (gui::beginCombo("##graphPick", current.c_str(), gui::ComboFlags::HeightLarge)) {
         if (ui::selectable(nf::CodNewFile, "New graph", false, "An empty graph to build from nothing.")) openGraph("new");
         if (g.sources.size() > 1 && !g.sources.front().file.empty()) {
-            ImGui::SeparatorText(std::filesystem::path(g.sources.front().file).filename().string().c_str());
+            gui::separatorText(std::filesystem::path(g.sources.front().file).filename().string().c_str());
             for (size_t i = 0; i < g.sources.size(); ++i) {
-                ImGui::PushID(int(i));
+                gui::pushId(int(i));
                 const editor::GraphSource& s = g.sources[i];
                 if (ui::selectable(nf::CodRepoForked, s.label.c_str(), g.has && s.label == g.shown.label, "Another graph in the same file.")) showSource(g, s);
-                ImGui::PopID();
+                gui::popId();
             }
         }
-        ImGui::SeparatorText("Examples");
+        gui::separatorText("Examples");
         for (const editor::GraphSource& s : editor::exampleGraphs()) {
-            ImGui::PushID(s.block.c_str());
+            gui::pushId(s.block.c_str());
             const std::string tip = "The play-to-make palette's " + s.graph.name + " block, as a graph. Save makes your own copy.";
             if (ui::selectable(nf::CodBook, s.label.c_str(), g.has && g.shown.label == s.label, tip.c_str())) openGraph(s.block);
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::SeparatorText("In this game");
-        if (g.files.empty()) ImGui::TextDisabled("No files with graphs yet.");
+        gui::separatorText("In this game");
+        if (g.files.empty()) gui::textDisabled("No files with graphs yet.");
         for (const std::string& f : g.files) {
-            ImGui::PushID(f.c_str());
+            gui::pushId(f.c_str());
             if (ui::selectable(nf::CodFileCode, std::filesystem::path(f).filename().string().c_str(), g.has && g.shown.file == f, f.c_str())) openGraph(f);
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::EndCombo();
+        gui::endCombo();
     }
     {
         std::string why = "Which graph is shown. A file can hold several (a scene's level graph, its recipes and its things' graphs); the examples are "
@@ -671,12 +671,12 @@ void EditorModule::graphToolbar() {
         ui::explain("Graph", why.c_str());
     }
     if (!g.has) return;
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodSave, "graphSave", "Save", g.shown.ownFile ? "Write the graph back to its file." : "Write a copy of the graph to the game's graphs/ folder.", "Ctrl+S"))
         saveGraph();
     // Inside one of the graph's own blocks: the way back.
     if (g.level != 0) {
-        ImGui::SameLine();
+        gui::sameLine();
         const GraphBlock* b = g.shown.graph.block(g.level);
         const std::string label = std::string("Back to ") + g.shown.graph.name;
         if (ui::button(nf::CodArrowLeft, label.c_str(), "Leave the block and go back to the graph that uses it (Backspace).")) {
@@ -684,30 +684,30 @@ void EditorModule::graphToolbar() {
             g.selected.clear();
             g.fitPending = true;
         }
-        ImGui::SameLine();
+        gui::sameLine();
         ui::icon(nf::CodChevronRight, ui::colour(ui::Colour::Muted));
-        ImGui::SameLine();
+        gui::sameLine();
         ui::icon(nf::CodSymbolStructure, ui::colour(ui::Colour::Periwinkle));
-        ImGui::SameLine();
-        ImGui::TextUnformatted(b ? b->title.c_str() : "block");
+        gui::sameLine();
+        gui::textUnformatted(b ? b->title.c_str() : "block");
     }
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
+    gui::sameLine();
+    gui::textDisabled("|");
+    gui::sameLine();
     if (ui::iconButton(nf::CodAdd, "graphAdd", "Add a node", "Search the node library and put one where the canvas's middle is.", "Space")) {
         g.addWanted = true;
         g.addLinks = false;
         g.addAt = glm::vec2(1e30f);
     }
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodScreenFull, "graphFrame", "Frame", "Fit the picked nodes (or all of them) in the view.", "F")) g.fitPending = true;
-    ImGui::SameLine();
+    gui::sameLine();
     char zoom[32];
     std::snprintf(zoom, sizeof zoom, "%d%%", int(std::lround(g.canvas.zoom * 100.0f)));
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", zoom);
+    gui::alignTextToFramePadding();
+    gui::textDisabled("%s", zoom);
     ui::explain("Zoom", "How big the canvas is drawn. The wheel zooms around the mouse; Frame (F) fits the graph in the view.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
     if (ui::toggle(nf::CodCode, "Show Lua", &g.showLua, "Show Lua", "The Lua the graph becomes, beside it. Hover a line to see which node made it; click to pick that node."))
         g.fitPending = true; // the canvas got narrower or wider
@@ -728,12 +728,12 @@ void EditorModule::graphToolbar() {
         icon = errors > 0 || m_prefs.strict ? nf::CodError : nf::CodWarning;
         hue = errors > 0 || m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn;
     }
-    const float w = ImGui::CalcTextSize(verdict).x + fs * 2.0f;
-    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + fs, ui::contentRight() - w - fs * 0.5f));
-    ImGui::AlignTextToFramePadding();
+    const float w = gui::calcTextSize(verdict).x + fs * 2.0f;
+    gui::sameLine(std::max(gui::cursorPosX() + fs, ui::contentRight() - w - fs * 0.5f));
+    gui::alignTextToFramePadding();
     ui::icon(icon, ui::colour(hue));
-    ImGui::SameLine();
-    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(hue)), "%s", verdict);
+    gui::sameLine();
+    gui::textColored(gui::toVec4(ui::colour(hue)), "%s", verdict);
     ui::explain("The graph checker",
                 m_prefs.strict ? "Checked as you edit: every node's pins, every wire, and the Lua it becomes. Strict mode is on, so warnings count as errors."
                                : "Checked as you edit: every node's pins, every wire, and the Lua it becomes. The list under the canvas has each finding; "
@@ -745,21 +745,20 @@ void EditorModule::graphToolbar() {
 void EditorModule::graphCanvas() {
     GraphViewState& g = graphView();
     NodeGraph& graph = g.shown.graph;
-    ImGuiIO& io = ImGui::GetIO();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float fs = ImGui::GetFontSize();
-    const glm::vec2 origin = gv(ImGui::GetCursorScreenPos());
-    const glm::vec2 size = gv(ImGui::GetContentRegionAvail());
+    gui::DrawList dl = gui::windowDrawList();
+    const float fs = gui::fontSize();
+    const glm::vec2 origin = gv(gui::cursorScreenPos());
+    const glm::vec2 size = gv(gui::contentRegionAvail());
     if (size.x < 8.0f || size.y < 8.0f) return;
-    ImGui::InvisibleButton("##area", iv(size), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
-    const bool hovered = ImGui::IsItemHovered();
-    const bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+    gui::invisibleButton("##area", iv(size), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight | gui::ButtonFlags::MouseButtonMiddle);
+    const bool hovered = gui::isItemHovered();
+    const bool focused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
     editor::GraphCanvas& cv = g.canvas;
-    const glm::vec2 mouse = gv(io.MousePos);
+    const glm::vec2 mouse = gv(gui::mousePos());
     const glm::vec2 mouseCanvas = cv.toCanvas(mouse, origin);
 
     // Layouts of the nodes on this level.
-    auto textWidth = [](const std::string& s) { return ImGui::CalcTextSize(s.c_str()).x; };
+    auto textWidth = [](const std::string& s) { return gui::calcTextSize(s.c_str()).x; };
     g.layouts.clear();
     for (const GraphNode& n : graph.nodes)
         if (n.inside == g.level) g.layouts.push_back(editor::layoutNode(graph, g.library, n, textWidth, fs));
@@ -808,14 +807,14 @@ void EditorModule::graphCanvas() {
             g.addFromInput = g.wireFromInput;
         }
     };
-    const bool ctrl = io.KeyCtrl, shift = io.KeyShift;
+    const bool ctrl = gui::keyCtrl(), shift = gui::keyShift();
 
     // ---- the mouse
-    if (hovered && io.MouseWheel != 0.0f && g.drag == GraphViewState::Drag::None) cv.zoomAround(io.MouseWheel, mouse, origin);
-    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    if (hovered && gui::mouseWheel() != 0.0f && g.drag == GraphViewState::Drag::None) cv.zoomAround(gui::mouseWheel(), mouse, origin);
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
         g.pressAt = mouse;
         g.moved = false;
-        g.dragButton = 0;
+        g.dragButton = kke::MouseButton::Left;
         const GraphViewState::ValueBox* box = valueBoxAt(mouse);
         if (box) {
             g.editWanted = true;
@@ -848,7 +847,7 @@ void EditorModule::graphCanvas() {
             } else if (!g.selected.count(hit.node)) {
                 g.selected = { hit.node };
             }
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
                 const GraphNode* n = graph.find(hit.node);
                 if (n && n->type.rfind("my:", 0) == 0 && n->type != "my:start" && n->type != "my:end") {
                     // Open the block: its insides fill the canvas.
@@ -863,7 +862,7 @@ void EditorModule::graphCanvas() {
                 for (int id : g.selected)
                     if (const GraphNode* n = graph.find(id)) g.startPos[id] = n->pos;
             }
-        } else if (hit.what == GraphHit::What::Wire && io.KeyAlt) {
+        } else if (hit.what == GraphHit::What::Wire && gui::keyAlt()) {
             const std::string before = graph.toJson();
             graph.disconnect(graph.links[size_t(hit.link)]);
             g.changed();
@@ -873,8 +872,8 @@ void EditorModule::graphCanvas() {
             if (!ctrl && !shift) g.selected.clear();
         }
     }
-    for (int b : { 1, 2 }) {
-        if (hovered && ImGui::IsMouseClicked(b) && g.drag == GraphViewState::Drag::None) {
+    for (kke::MouseButton b : { kke::MouseButton::Right, kke::MouseButton::Middle }) {
+        if (hovered && gui::isMouseClicked(b) && g.drag == GraphViewState::Drag::None) {
             g.pressAt = mouse;
             g.moved = false;
             g.dragButton = b;
@@ -885,10 +884,10 @@ void EditorModule::graphCanvas() {
         if (glm::length(mouse - g.pressAt) > 4.0f) g.moved = true;
         switch (g.drag) {
         case GraphViewState::Drag::Pan:
-            cv.pan += gv(io.MouseDelta) / z;
-            if (!ImGui::IsMouseDown(g.dragButton)) {
+            cv.pan += gv(gui::mouseDelta()) / z;
+            if (!gui::isMouseDown(g.dragButton)) {
                 g.drag = GraphViewState::Drag::None;
-                if (!g.moved && g.dragButton == 1) {
+                if (!g.moved && g.dragButton == kke::MouseButton::Right) {
                     // A right click, not a drag: the node's menu, the wire's, or the node search.
                     const GraphHit at = editor::hitTest(g.layouts, graph, cv.toCanvas(g.pressAt, origin), pinR);
                     g.menuNode = 0;
@@ -896,10 +895,10 @@ void EditorModule::graphCanvas() {
                     if (at.what == GraphHit::What::Node || at.what == GraphHit::What::Pin) {
                         g.menuNode = at.node;
                         if (!g.selected.count(at.node)) g.selected = { at.node };
-                        ImGui::OpenPopup("##nodeMenu");
+                        gui::openPopup("##nodeMenu");
                     } else if (at.what == GraphHit::What::Wire) {
                         g.menuLink = at.link;
-                        ImGui::OpenPopup("##wireMenu");
+                        gui::openPopup("##wireMenu");
                     } else {
                         openAdd(cv.toCanvas(g.pressAt, origin), false);
                     }
@@ -912,7 +911,7 @@ void EditorModule::graphCanvas() {
                 for (const auto& [id, start] : g.startPos)
                     if (GraphNode* n = graph.find(id)) n->pos = glm::round(start + d);
             }
-            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (!gui::isMouseDown(kke::MouseButton::Left)) {
                 g.drag = GraphViewState::Drag::None;
                 if (g.moved) {
                     g.changed();
@@ -923,7 +922,7 @@ void EditorModule::graphCanvas() {
             }
             break;
         case GraphViewState::Drag::Wire:
-            if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+            if (gui::isKeyPressed(kke::Key::Escape)) {
                 g.drag = GraphViewState::Drag::None;
                 try {
                     graph = NodeGraph::fromJson(g.before, graph.name);
@@ -933,7 +932,7 @@ void EditorModule::graphCanvas() {
                 }
                 break;
             }
-            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (!gui::isMouseDown(kke::MouseButton::Left)) {
                 g.drag = GraphViewState::Drag::None;
                 const GraphHit at = editor::hitTest(g.layouts, graph, mouseCanvas, pinR);
                 if (at.what == GraphHit::What::Pin && at.input != g.wireFromInput && at.node != g.wireNode) {
@@ -944,7 +943,7 @@ void EditorModule::graphCanvas() {
                     } else {
                         m_status = "Those two pins don't fit together: " + pinType(graph, g.library, k.fromNode, k.fromPin, false) + " into " +
                                    pinType(graph, g.library, k.toNode, k.toPin, true) + ".";
-                        m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+                        m_statusUntil = float(gui::time()) + 4.0f;
                         pushGraphStep(m_undo, m_graphView, "Remove link", g.before);
                     }
                 } else if (at.what == GraphHit::What::None && g.moved) {
@@ -957,7 +956,7 @@ void EditorModule::graphCanvas() {
             }
             break;
         case GraphViewState::Drag::Box:
-            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (!gui::isMouseDown(kke::MouseButton::Left)) {
                 g.drag = GraphViewState::Drag::None;
                 if (g.moved) {
                     const glm::vec2 a = cv.toCanvas(g.pressAt, origin), b = mouseCanvas;
@@ -972,23 +971,23 @@ void EditorModule::graphCanvas() {
     }
 
     // ---- keys (the mouse is over the canvas or it has focus, nothing is being typed)
-    if ((focused || hovered) && !io.WantTextInput && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)) {
-        if ((ImGui::IsKeyPressed(ImGuiKey_Delete) || (ImGui::IsKeyPressed(ImGuiKey_Backspace) && !g.selected.empty())) && !g.selected.empty()) {
+    if ((focused || hovered) && !gui::wantTextInput() && !gui::isPopupOpen("", gui::PopupFlags::AnyPopupId)) {
+        if ((gui::isKeyPressed(kke::Key::Delete) || (gui::isKeyPressed(kke::Key::Backspace) && !g.selected.empty())) && !g.selected.empty()) {
             const std::string before = graph.toJson();
             for (int id : g.selected) graph.remove(id);
             const size_t n = g.selected.size();
             g.selected.clear();
             g.changed();
             pushGraphStep(m_undo, m_graphView, n == 1 ? "Delete node" : "Delete nodes", before);
-        } else if (ImGui::IsKeyPressed(ImGuiKey_Backspace) && g.level != 0) {
+        } else if (gui::isKeyPressed(kke::Key::Backspace) && g.level != 0) {
             g.level = 0;
             g.fitPending = true;
         }
-        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_A))
+        if (ctrl && gui::isKeyPressed(kke::Key::A))
             for (const NodeLayout& l : g.layouts) g.selected.insert(l.node);
-        if (!ctrl && ImGui::IsKeyPressed(ImGuiKey_F)) g.fitPending = true;
-        if (!ctrl && (ImGui::IsKeyPressed(ImGuiKey_Space) || ImGui::IsKeyPressed(ImGuiKey_Tab))) openAdd(hovered ? mouseCanvas : glm::vec2(1e30f), false);
-        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_D) && !g.selected.empty()) {
+        if (!ctrl && gui::isKeyPressed(kke::Key::F)) g.fitPending = true;
+        if (!ctrl && (gui::isKeyPressed(kke::Key::Space) || gui::isKeyPressed(kke::Key::Tab))) openAdd(hovered ? mouseCanvas : glm::vec2(1e30f), false);
+        if (ctrl && gui::isKeyPressed(kke::Key::D) && !g.selected.empty()) {
             const std::string before = graph.toJson();
             std::map<int, int> copies;
             std::set<int> made;
@@ -1016,7 +1015,7 @@ void EditorModule::graphCanvas() {
     }
 
     // ---- drawing
-    dl->PushClipRect(iv(origin), iv(origin + size), true);
+    dl.pushClipRect(iv(origin), iv(origin + size), true);
     // The grid: fine lines every 32 units, strong ones every 160.
     {
         const float step = 32.0f;
@@ -1029,12 +1028,12 @@ void EditorModule::graphCanvas() {
             for (int i = 0;; ++i) {
                 const float x = firstX + float(i) * s;
                 if (cv.toScreen({ x, 0.0f }, origin).x >= origin.x + size.x) break;
-                ui::line(dl, ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y), ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y + size.y), col);
+                ui::line(dl, glm::vec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y), glm::vec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y + size.y), col);
             }
             for (int i = 0;; ++i) {
                 const float y = firstY + float(i) * s;
                 if (cv.toScreen({ 0.0f, y }, origin).y >= origin.y + size.y) break;
-                ui::line(dl, ImVec2(origin.x, cv.toScreen({ 0.0f, y }, origin).y), ImVec2(origin.x + size.x, cv.toScreen({ 0.0f, y }, origin).y), col);
+                ui::line(dl, glm::vec2(origin.x, cv.toScreen({ 0.0f, y }, origin).y), glm::vec2(origin.x + size.x, cv.toScreen({ 0.0f, y }, origin).y), col);
             }
         }
     }
@@ -1042,13 +1041,13 @@ void EditorModule::graphCanvas() {
     // The controls, faint, bottom left (under the wires and nodes).
     {
         const char* help = "Drag: move   Wheel: zoom   Right drag: pan   Drag a pin: wire   Space: add   Del: delete   F: frame";
-        dl->AddText(ImVec2(origin.x + fs * 0.6f, origin.y + size.y - fs * 1.5f), ui::colour(ui::Colour::Muted, 0.7f), help);
+        dl.addText(glm::vec2(origin.x + fs * 0.6f, origin.y + size.y - fs * 1.5f), ui::colour(ui::Colour::Muted, 0.7f), help);
     }
 
     // Wires under the nodes.
     auto wire = [&](const glm::vec2& a, const glm::vec2& b, uint32_t col, float thick) {
         const float reach = std::max(std::abs(b.x - a.x) * 0.5f, 60.0f);
-        dl->AddBezierCubic(iv(cv.toScreen(a, origin)), iv(cv.toScreen(a + glm::vec2(reach, 0.0f), origin)), iv(cv.toScreen(b - glm::vec2(reach, 0.0f), origin)),
+        dl.addBezierCubic(iv(cv.toScreen(a, origin)), iv(cv.toScreen(a + glm::vec2(reach, 0.0f), origin)), iv(cv.toScreen(b - glm::vec2(reach, 0.0f), origin)),
                            iv(cv.toScreen(b, origin)), col, thick);
     };
     for (size_t i = 0; i < graph.links.size(); ++i) {
@@ -1091,10 +1090,10 @@ void EditorModule::graphCanvas() {
         const float headerB = p0.y + l.header * z;
         const bool picked = g.selected.count(l.node) > 0;
         const auto mk = marks.find(l.node);
-        dl->AddRectFilled(iv(p0 + glm::vec2(3.0f * z)), iv(p1 + glm::vec2(4.0f * z)), ui::rgba(0, 0, 0, 90), r);
-        dl->AddRectFilled(iv(p0), iv(p1), ui::colour(ui::Colour::Panel), r);
-        dl->AddRectFilled(iv(p0), ImVec2(p1.x, headerB), ui::colour(hue, 0.30f), r, ImDrawFlags_RoundTop);
-        ui::line(dl, ImVec2(p0.x + 1.0f, headerB), ImVec2(p1.x - 1.0f, headerB), ui::colour(hue, 0.85f), std::max(1.0f, 1.5f * z));
+        dl.addRectFilled(iv(p0 + glm::vec2(3.0f * z)), iv(p1 + glm::vec2(4.0f * z)), ui::rgba(0, 0, 0, 90), r);
+        dl.addRectFilled(iv(p0), iv(p1), ui::colour(ui::Colour::Panel), r);
+        dl.addRectFilled(iv(p0), glm::vec2(p1.x, headerB), ui::colour(hue, 0.30f), r, gui::DrawFlags::RoundTop);
+        ui::line(dl, glm::vec2(p0.x + 1.0f, headerB), glm::vec2(p1.x - 1.0f, headerB), ui::colour(hue, 0.85f), std::max(1.0f, 1.5f * z));
         // The border says what is going on: picked, a finding, the Lua panel's line.
         uint32_t border = ui::colour(ui::Colour::Violet, 0.6f);
         float bw = 1.0f;
@@ -1114,12 +1113,12 @@ void EditorModule::graphCanvas() {
             border = ui::colour(ui::Colour::Lilac);
             bw = 2.5f;
         }
-        dl->AddRect(iv(p0), iv(p1), border, r, bw);
+        dl.addRect(iv(p0), iv(p1), border, r, bw);
         // Title with its kind's icon.
         const std::string title = def ? def->title : n->type;
         const float ty = p0.y + (l.header * z - text) * 0.5f;
         drawIcon(dl, kindIcon(def, *n), text, { p0.x + pad * 0.7f * z, ty }, ui::colour(hue));
-        dl->AddText(nullptr, text, ImVec2(p0.x + (pad * 0.7f + fs * 1.4f) * z, ty), ui::colour(ui::Colour::Mist), title.c_str());
+        dl.addText(nullptr, text, glm::vec2(p0.x + (pad * 0.7f + fs * 1.4f) * z, ty), ui::colour(ui::Colour::Mist), title.c_str());
         // The finding's badge, at the title's right end.
         if (mk != marks.end()) {
             const ui::Icon ic = severityIcon(mk->second.worst);
@@ -1144,20 +1143,20 @@ void EditorModule::graphCanvas() {
             }
             const uint32_t pc = ui::colour(ph, dim ? 0.25f : 1.0f);
             if (p.type == "flow") {
-                const ImVec2 a(s.x - pr, s.y - pr * 1.15f), b(s.x + pr * 1.1f, s.y), c(s.x - pr, s.y + pr * 1.15f);
-                if (on) dl->AddTriangleFilled(a, b, c, pc);
-                else dl->AddTriangle(a, b, c, pc, 1.5f);
+                const glm::vec2 a(s.x - pr, s.y - pr * 1.15f), b(s.x + pr * 1.1f, s.y), c(s.x - pr, s.y + pr * 1.15f);
+                if (on) dl.addTriangleFilled(a, b, c, pc);
+                else dl.addTriangle(a, b, c, pc, 1.5f);
             } else {
-                dl->AddCircleFilled(iv(s), pr, on ? pc : ui::colour(ui::Colour::Night));
-                dl->AddCircle(iv(s), pr, pc, 0, 1.5f);
+                dl.addCircleFilled(iv(s), pr, on ? pc : ui::colour(ui::Colour::Night));
+                dl.addCircle(iv(s), pr, pc, 0, 1.5f);
             }
             const bool pinHot = hit.what == GraphHit::What::Pin && hit.node == l.node && hit.pin == p.name && hit.input == p.input;
             if (pinHot) {
-                dl->AddCircle(iv(s), pr * 1.9f, ui::colour(ui::Colour::Lilac), 0, 1.5f);
+                dl.addCircle(iv(s), pr * 1.9f, ui::colour(ui::Colour::Lilac), 0, 1.5f);
                 hoverKey = "pin:" + std::to_string(l.node) + ":" + (p.input ? "in:" : "out:") + p.name;
             }
             if (mk != marks.end() && p.input && mk->second.pins.count(p.name))
-                dl->AddCircle(iv(s), pr * 1.7f, ui::colour(severityHue(mk->second.worst, m_prefs.strict)), 0, 1.5f);
+                dl.addCircle(iv(s), pr * 1.7f, ui::colour(severityHue(mk->second.worst, m_prefs.strict)), 0, 1.5f);
             if (small) continue;
             const std::string label = pinShownLabel(p);
             const uint32_t tc = ui::colour(on ? ui::Colour::Mist : ui::Colour::Muted, dim ? 0.4f : 1.0f);
@@ -1165,7 +1164,7 @@ void EditorModule::graphCanvas() {
             if (p.input) {
                 float x = s.x + fs * 0.75f * z;
                 if (!label.empty()) {
-                    dl->AddText(nullptr, text, ImVec2(x, ly), tc, label.c_str());
+                    dl.addText(nullptr, text, glm::vec2(x, ly), tc, label.c_str());
                     x += textWidth(label) * z;
                 }
                 if (p.type != "flow" && !on) {
@@ -1179,39 +1178,39 @@ void EditorModule::graphCanvas() {
                     const glm::vec2 lo{ x + pad * 0.6f * z, s.y - fs * 0.62f * z }, hi{ lo.x + bwid, s.y + fs * 0.62f * z };
                     const bool needs = !typed && !isMe && (!pd || pd->fallback.empty());
                     const bool boxHot = hovered && mouse.x >= lo.x && mouse.y >= lo.y && mouse.x <= hi.x && mouse.y <= hi.y;
-                    dl->AddRectFilled(iv(lo), iv(hi), ui::colour(ui::Colour::Night, 0.85f), fs * 0.25f * z);
-                    dl->AddRect(iv(lo), iv(hi), ui::colour(boxHot ? ui::Colour::Lilac : (needs ? ui::Colour::Warn : ph), boxHot ? 1.0f : 0.45f), fs * 0.25f * z);
-                    dl->AddText(nullptr, text, ImVec2(lo.x + pad * 0.4f * z, ly), ui::colour(typed ? ui::Colour::Mist : (needs ? ui::Colour::Warn : ui::Colour::Muted)),
+                    dl.addRectFilled(iv(lo), iv(hi), ui::colour(ui::Colour::Night, 0.85f), fs * 0.25f * z);
+                    dl.addRect(iv(lo), iv(hi), ui::colour(boxHot ? ui::Colour::Lilac : (needs ? ui::Colour::Warn : ph), boxHot ? 1.0f : 0.45f), fs * 0.25f * z);
+                    dl.addText(nullptr, text, glm::vec2(lo.x + pad * 0.4f * z, ly), ui::colour(typed ? ui::Colour::Mist : (needs ? ui::Colour::Warn : ui::Colour::Muted)),
                                 shown.c_str());
                     g.valueBoxes.push_back({ l.node, p.name, lo, hi });
                     if (boxHot) hoverKey = "value:" + std::to_string(l.node) + ":" + p.name;
                 }
             } else if (!label.empty()) {
                 const float w = textWidth(label) * z;
-                dl->AddText(nullptr, text, ImVec2(s.x - fs * 0.75f * z - w, ly), tc, label.c_str());
+                dl.addText(nullptr, text, glm::vec2(s.x - fs * 0.75f * z - w, ly), tc, label.c_str());
             }
         }
     }
     // The box being dragged out.
     if (g.drag == GraphViewState::Drag::Box && g.moved) {
-        dl->AddRectFilled(iv(glm::min(g.pressAt, mouse)), iv(glm::max(g.pressAt, mouse)), ui::colour(ui::Colour::Lilac, 0.12f));
-        dl->AddRect(iv(glm::min(g.pressAt, mouse)), iv(glm::max(g.pressAt, mouse)), ui::colour(ui::Colour::Lilac, 0.8f));
+        dl.addRectFilled(iv(glm::min(g.pressAt, mouse)), iv(glm::max(g.pressAt, mouse)), ui::colour(ui::Colour::Lilac, 0.12f));
+        dl.addRect(iv(glm::min(g.pressAt, mouse)), iv(glm::max(g.pressAt, mouse)), ui::colour(ui::Colour::Lilac, 0.8f));
     }
     // An empty graph says how to start.
     if (g.layouts.empty()) {
         const char* hint = g.level ? "This block is empty. Space adds a node inside it." : "An empty graph. Press Space (or right-click) to add a node: start with an event, like When the game starts.";
-        const ImVec2 ts = ImGui::CalcTextSize(hint);
-        dl->AddText(ImVec2(origin.x + (size.x - ts.x) * 0.5f, origin.y + size.y * 0.45f), ui::colour(ui::Colour::Muted), hint);
+        const glm::vec2 ts = gui::calcTextSize(hint);
+        dl.addText(glm::vec2(origin.x + (size.x - ts.x) * 0.5f, origin.y + size.y * 0.45f), ui::colour(ui::Colour::Muted), hint);
     }
-    dl->PopClipRect();
+    dl.popClipRect();
 
     // ---- tooltips, after the mouse rests a moment
     if (hoverKey != g.hoverKey) {
         g.hoverKey = hoverKey;
-        g.hoverSince = ImGui::GetTime();
+        g.hoverSince = gui::time();
     }
-    if (!hoverKey.empty() && ImGui::GetTime() - g.hoverSince > 0.45 && g.drag == GraphViewState::Drag::None && ImGui::BeginTooltip()) {
-        ImGui::PushTextWrapPos(fs * 26.0f);
+    if (!hoverKey.empty() && gui::time() - g.hoverSince > 0.45 && g.drag == GraphViewState::Drag::None && gui::beginTooltip()) {
+        gui::pushTextWrapPos(fs * 26.0f);
         const size_t c1 = hoverKey.find(':');
         const std::string what = hoverKey.substr(0, c1);
         const int nodeId = kke::toInt(hoverKey.c_str() + c1 + 1);
@@ -1219,23 +1218,23 @@ void EditorModule::graphCanvas() {
         const NodeDef* def = n ? graph.nodeDef(g.library, *n) : nullptr;
         if (what == "node" && n) {
             ui::icon(kindIcon(def, *n), ui::colour(kindHue(def, *n)));
-            ImGui::SameLine();
-            ImGui::TextUnformatted(def ? def->title.c_str() : n->type.c_str());
-            ImGui::TextDisabled("%s", kindName(def, *n));
-            if (def && !def->doc.empty()) ImGui::TextUnformatted(def->doc.c_str());
-            if (!def) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\". It is kept, but the graph can't run it.", n->type.c_str());
+            gui::sameLine();
+            gui::textUnformatted(def ? def->title.c_str() : n->type.c_str());
+            gui::textDisabled("%s", kindName(def, *n));
+            if (def && !def->doc.empty()) gui::textUnformatted(def->doc.c_str());
+            if (!def) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\". It is kept, but the graph can't run it.", n->type.c_str());
             if (def && !def->function.empty()) {
                 ui::pushFont(ui::font(ui::Font::Code));
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
-                ImGui::PopFont();
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
+                gui::popFont();
             }
-            ImGui::TextDisabled("Drag to move, double-click a block of your own to open it, right-click for more.");
+            gui::textDisabled("Drag to move, double-click a block of your own to open it, right-click for more.");
         } else if (what == "issues") {
             for (const Diagnostic& d : g.diags) {
                 if (!d.nodeId || *d.nodeId != nodeId) continue;
                 ui::icon(severityIcon(d.severity), ui::colour(severityHue(d.severity, m_prefs.strict)));
-                ImGui::SameLine();
-                ImGui::TextUnformatted((d.code.empty() ? d.message : d.code + "  " + d.message).c_str());
+                gui::sameLine();
+                gui::textUnformatted((d.code.empty() ? d.message : d.code + "  " + d.message).c_str());
             }
         } else if (what == "pin" && n) {
             const size_t c2 = hoverKey.find(':', c1 + 1), c3 = hoverKey.find(':', c2 + 1);
@@ -1244,32 +1243,32 @@ void EditorModule::graphCanvas() {
             const PinDef* pd = def ? (input ? def->input(pin) : def->output(pin)) : nullptr;
             const std::string type = pd ? pd->type : "any";
             ui::icon(type == "flow" ? nf::CodTriangleRight : nf::CodCircleFilled, ui::colour(pinHue(type)));
-            ImGui::SameLine();
-            ImGui::Text("%s (%s %s)", pd && !pd->label.empty() ? pd->label.c_str() : pin.c_str(), input ? "in," : "out,", type.c_str());
-            ImGui::TextUnformatted(typeExplained(type));
-            ImGui::TextDisabled(input ? (type == "flow" ? "Drag from an arrow out to here: this step runs after that one." : "Drag a wire here from a value out, or type a value in its box.")
+            gui::sameLine();
+            gui::text("%s (%s %s)", pd && !pd->label.empty() ? pd->label.c_str() : pin.c_str(), input ? "in," : "out,", type.c_str());
+            gui::textUnformatted(typeExplained(type));
+            gui::textDisabled(input ? (type == "flow" ? "Drag from an arrow out to here: this step runs after that one." : "Drag a wire here from a value out, or type a value in its box.")
                                       : (type == "flow" ? "Drag to a step's arrow in: it runs next." : "Drag to the inputs that need this value: one value can feed many."));
-            if (pd && !pd->fallback.empty()) ImGui::TextDisabled("When nothing goes in: %s", pd->fallback.c_str());
+            if (pd && !pd->fallback.empty()) gui::textDisabled("When nothing goes in: %s", pd->fallback.c_str());
         } else if (what == "value" && n) {
             const std::string pin = hoverKey.substr(hoverKey.find(':', c1 + 1) + 1);
             const PinDef* pd = def ? def->input(pin) : nullptr;
-            ImGui::Text("%s: click to type it", pd && !pd->label.empty() ? pd->label.c_str() : pin.c_str());
-            ImGui::TextUnformatted(typeExplained(pd ? pd->type : "any"));
+            gui::text("%s: click to type it", pd && !pd->label.empty() ? pd->label.c_str() : pin.c_str());
+            gui::textUnformatted(typeExplained(pd ? pd->type : "any"));
             if (pd && pd->type == api_type::Thing && n->values.count(pin) == 0 && (!g.shown.block.empty() || g.shown.ownThing))
-                ImGui::TextDisabled("Left empty, it is me: the thing this graph belongs to.");
-            else if (pd && pd->fallback.empty() && (n->values.count(pin) == 0)) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "Needed: wire something in or type a value.");
-            else if (pd && !pd->fallback.empty()) ImGui::TextDisabled("Left empty, it is %s.", pd->fallback.c_str());
+                gui::textDisabled("Left empty, it is me: the thing this graph belongs to.");
+            else if (pd && pd->fallback.empty() && (n->values.count(pin) == 0)) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "Needed: wire something in or type a value.");
+            else if (pd && !pd->fallback.empty()) gui::textDisabled("Left empty, it is %s.", pd->fallback.c_str());
         }
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
+        gui::popTextWrapPos();
+        gui::endTooltip();
     }
 
     // ---- menus and popups
-    if (ImGui::BeginPopup("##nodeMenu")) {
+    if (gui::beginPopup("##nodeMenu")) {
         const GraphNode* n = graph.find(g.menuNode);
         const NodeDef* def = n ? graph.nodeDef(g.library, *n) : nullptr;
-        ImGui::TextDisabled("%s", def ? def->title.c_str() : "Node");
-        ImGui::Separator();
+        gui::textDisabled("%s", def ? def->title.c_str() : "Node");
+        gui::separator();
         if (ui::menuItem(nf::CodTrash, "Delete", "Del", false, "Take the picked nodes away, with their wires.")) {
             const std::string before = graph.toJson();
             for (int id : g.selected) graph.remove(id);
@@ -1279,10 +1278,10 @@ void EditorModule::graphCanvas() {
         }
         if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "A copy of the picked nodes next to them, with the wires between them (events are left out: one per chain).")) {
             // Same as Ctrl+D, next frame (the canvas has focus again then).
-            ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
-            ImGui::GetIO().AddKeyEvent(ImGuiKey_D, true);
-            ImGui::GetIO().AddKeyEvent(ImGuiKey_D, false);
-            ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
+            gui::injectMods(gui::Mod::Ctrl, true);
+            gui::injectKey(kke::Key::D, true);
+            gui::injectKey(kke::Key::D, false);
+            gui::injectMods(gui::Mod::Ctrl, false);
         }
         if (ui::menuItem(nf::CodDebugDisconnect, "Remove Its Wires", nullptr, false, "Unplug every wire into and out of this node.")) {
             const std::string before = graph.toJson();
@@ -1302,19 +1301,19 @@ void EditorModule::graphCanvas() {
                 pushGraphStep(m_undo, m_graphView, "Make a block", before);
             } else {
                 m_status = "Can't make a block: " + made.error;
-                m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+                m_statusUntil = float(gui::time()) + 5.0f;
             }
         }
-        ImGui::EndPopup();
+        gui::endPopup();
     }
-    if (ImGui::BeginPopup("##wireMenu")) {
+    if (gui::beginPopup("##wireMenu")) {
         if (g.menuLink >= 0 && size_t(g.menuLink) < graph.links.size() && ui::menuItem(nf::CodDebugDisconnect, "Remove Wire", "Alt+Click", false, "Unplug this wire.")) {
             const std::string before = graph.toJson();
             graph.disconnect(graph.links[size_t(g.menuLink)]);
             g.changed();
             pushGraphStep(m_undo, m_graphView, "Remove link", before);
         }
-        ImGui::EndPopup();
+        gui::endPopup();
     }
 
     // The node search.
@@ -1325,17 +1324,17 @@ void EditorModule::graphCanvas() {
         g.addRow = 0;
         g.addJustOpened = true;
         if (!g.addLinks) g.addBefore = graph.toJson();
-        ImGui::SetNextWindowPos(iv(cv.toScreen(g.addAt, origin)));
-        ImGui::OpenPopup("##addNode");
+        gui::setNextWindowPos(iv(cv.toScreen(g.addAt, origin)));
+        gui::openPopup("##addNode");
     }
-    ImGui::SetNextWindowSizeConstraints(ImVec2(fs * 20.0f, 0.0f), ImVec2(fs * 26.0f, fs * 24.0f));
-    if (ImGui::BeginPopup("##addNode")) {
+    gui::setNextWindowSizeConstraints(glm::vec2(fs * 20.0f, 0.0f), glm::vec2(fs * 26.0f, fs * 24.0f));
+    if (gui::beginPopup("##addNode")) {
         if (g.addJustOpened) {
-            ImGui::SetKeyboardFocusHere();
+            gui::setKeyboardFocusHere();
             g.addJustOpened = false;
         }
-        ImGui::SetNextItemWidth(-1.0f);
-        if (ImGui::InputTextWithHint("##q", "Search nodes (name, section or function)", g.query, sizeof g.query)) g.addRow = 0;
+        gui::setNextItemWidth(-1.0f);
+        if (gui::inputTextWithHint("##q", "Search nodes (name, section or function)", g.query, sizeof g.query)) g.addRow = 0;
         ui::tip("Type part of a node's name, its section or the Lua function it calls; Up/Down pick, Enter adds it.");
         // With a wire hanging: only the nodes it can plug into.
         const std::string fromType = g.addLinks ? pinType(graph, g.library, g.addFromNode, g.addFromPin, g.addFromInput) : std::string();
@@ -1348,33 +1347,33 @@ void EditorModule::graphCanvas() {
             found.push_back(d);
             if (found.size() >= 60) break;
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) g.addRow = std::min(g.addRow + 1, int(found.size()) - 1);
-        if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) g.addRow = std::max(g.addRow - 1, 0);
+        if (gui::isKeyPressed(kke::Key::Down)) g.addRow = std::min(g.addRow + 1, int(found.size()) - 1);
+        if (gui::isKeyPressed(kke::Key::Up)) g.addRow = std::max(g.addRow - 1, 0);
         const NodeDef* chosen = nullptr;
-        if (ImGui::IsKeyPressed(ImGuiKey_Enter) && !found.empty()) chosen = found[size_t(std::clamp(g.addRow, 0, int(found.size()) - 1))];
-        ImGui::BeginChild("##found", ImVec2(0.0f, std::min(fs * 1.6f * float(std::max<size_t>(found.size(), 1)), fs * 18.0f)));
+        if (gui::isKeyPressed(kke::Key::Return) && !found.empty()) chosen = found[size_t(std::clamp(g.addRow, 0, int(found.size()) - 1))];
+        gui::beginChild("##found", glm::vec2(0.0f, std::min(fs * 1.6f * float(std::max<size_t>(found.size(), 1)), fs * 18.0f)));
         for (size_t i = 0; i < found.size(); ++i) {
             const NodeDef* d = found[i];
-            ImGui::PushID(int(i));
+            gui::pushId(int(i));
             GraphNode probe;
             probe.type = d->type;
-            const ImVec2 rowStart = ImGui::GetCursorScreenPos();
-            if (ImGui::Selectable("##row", int(i) == g.addRow, 0, ImVec2(0.0f, fs * 1.3f))) chosen = d;
-            if (int(i) == g.addRow && ImGui::IsKeyPressed(ImGuiKey_DownArrow, false)) ImGui::SetScrollHereY();
-            if (ImGui::IsItemHovered()) {
+            const glm::vec2 rowStart = gui::cursorScreenPos();
+            if (gui::selectable("##row", int(i) == g.addRow, 0, glm::vec2(0.0f, fs * 1.3f))) chosen = d;
+            if (int(i) == g.addRow && gui::isKeyPressed(kke::Key::Down, false)) gui::setScrollHereY();
+            if (gui::isItemHovered()) {
                 g.addRow = int(i);
                 if (!d->doc.empty()) ui::itemTip("%s", d->doc.c_str());
             }
-            ImDrawList* pl = ImGui::GetWindowDrawList();
+            gui::DrawList pl = gui::windowDrawList();
             const float ty = rowStart.y + (fs * 1.3f - fs) * 0.5f;
             drawIcon(pl, kindIcon(d, probe), fs, { rowStart.x + fs * 0.2f, ty }, ui::colour(kindHue(d, probe)));
-            pl->AddText(ImVec2(rowStart.x + fs * 1.6f, ty), ui::colour(ui::Colour::Mist), d->title.c_str());
-            const ImVec2 cs = ImGui::CalcTextSize(d->category.c_str());
-            pl->AddText(ImVec2(rowStart.x + ImGui::GetContentRegionAvail().x - cs.x - fs * 0.3f, ty), ui::colour(ui::Colour::Muted), d->category.c_str());
-            ImGui::PopID();
+            pl.addText(glm::vec2(rowStart.x + fs * 1.6f, ty), ui::colour(ui::Colour::Mist), d->title.c_str());
+            const glm::vec2 cs = gui::calcTextSize(d->category.c_str());
+            pl.addText(glm::vec2(rowStart.x + gui::contentRegionAvail().x - cs.x - fs * 0.3f, ty), ui::colour(ui::Colour::Muted), d->category.c_str());
+            gui::popId();
         }
-        if (found.empty()) ImGui::TextDisabled(g.addLinks ? "No node takes that wire." : "Nothing matches.");
-        ImGui::EndChild();
+        if (found.empty()) gui::textDisabled(g.addLinks ? "No node takes that wire." : "Nothing matches.");
+        gui::endChild();
         if (chosen) {
             const std::string type = chosen->type;
             const std::string title = chosen->title;
@@ -1396,14 +1395,14 @@ void EditorModule::graphCanvas() {
             g.selected = { id };
             g.changed();
             pushGraphStep(m_undo, m_graphView, "Add " + title, g.addBefore);
-            ImGui::CloseCurrentPopup();
+            gui::closeCurrentPopup();
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+        if (gui::isKeyPressed(kke::Key::Escape)) {
             if (g.addLinks) pushGraphStep(m_undo, m_graphView, "Remove link", g.addBefore);
-            ImGui::CloseCurrentPopup();
+            gui::closeCurrentPopup();
         }
-        ImGui::EndPopup();
-    } else if (g.addLinks && !g.addBefore.empty() && !ImGui::IsPopupOpen("##addNode")) {
+        gui::endPopup();
+    } else if (g.addLinks && !g.addBefore.empty() && !gui::isPopupOpen("##addNode")) {
         // Closed by a click elsewhere: the wire that was picked up stays off, as one step.
         pushGraphStep(m_undo, m_graphView, "Remove link", g.addBefore);
         g.addLinks = false;
@@ -1414,38 +1413,38 @@ void EditorModule::graphCanvas() {
     if (g.editWanted) {
         g.editWanted = false;
         for (const GraphViewState::ValueBox& b : g.valueBoxes)
-            if (b.node == g.editNode && b.pin == g.editPin) ImGui::SetNextWindowPos(ImVec2(b.lo.x - fs * 0.4f, b.lo.y - fs * 0.4f));
-        ImGui::OpenPopup("##editValue");
+            if (b.node == g.editNode && b.pin == g.editPin) gui::setNextWindowPos(glm::vec2(b.lo.x - fs * 0.4f, b.lo.y - fs * 0.4f));
+        gui::openPopup("##editValue");
         g.addJustOpened = true;
     }
-    if (ImGui::BeginPopup("##editValue")) {
+    if (gui::beginPopup("##editValue")) {
         GraphNode* n = graph.find(g.editNode);
         const NodeDef* def = n ? graph.nodeDef(g.library, *n) : nullptr;
         const PinDef* pd = def ? def->input(g.editPin) : nullptr;
         const std::string type = pd ? pd->type : "any";
-        ImGui::TextDisabled("%s (%s)", pd && !pd->label.empty() ? pd->label.c_str() : g.editPin.c_str(), type.c_str());
+        gui::textDisabled("%s (%s)", pd && !pd->label.empty() ? pd->label.c_str() : g.editPin.c_str(), type.c_str());
         if (g.addJustOpened) {
-            ImGui::SetKeyboardFocusHere();
+            gui::setKeyboardFocusHere();
             g.addJustOpened = false;
         }
-        ImGui::SetNextItemWidth(fs * 14.0f);
+        gui::setNextItemWidth(fs * 14.0f);
         ui::pushFont(ui::font(ui::Font::Code));
-        const bool enter = ImGui::InputText("##v", g.editText, sizeof g.editText, ImGuiInputTextFlags_EnterReturnsTrue);
-        ImGui::PopFont();
+        const bool enter = gui::inputText("##v", g.editText, sizeof g.editText, gui::InputTextFlags::EnterReturnsTrue);
+        gui::popFont();
         std::string lua;
         const bool valid = g.editText[0] == 0 || valueToLua(type, g.editText, lua);
-        if (!valid) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "Not a %s: %s", type.c_str(), typeExplained(type));
-        else ImGui::TextDisabled(g.editText[0] ? "Enter keeps it, Esc leaves it." : "Empty: the pin's default (%s).", pd && !pd->fallback.empty() ? pd->fallback.c_str() : "none");
+        if (!valid) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "Not a %s: %s", type.c_str(), typeExplained(type));
+        else gui::textDisabled(g.editText[0] ? "Enter keeps it, Esc leaves it." : "Empty: the pin's default (%s).", pd && !pd->fallback.empty() ? pd->fallback.c_str() : "none");
         if (enter && valid && n) {
             const std::string before = graph.toJson();
             if (g.editText[0]) n->values[g.editPin] = g.editText;
             else n->values.erase(g.editPin);
             g.changed();
             pushGraphStep(m_undo, m_graphView, "Set " + (pd ? pd->label : g.editPin), before);
-            ImGui::CloseCurrentPopup();
+            gui::closeCurrentPopup();
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
-        ImGui::EndPopup();
+        if (gui::isKeyPressed(kke::Key::Escape)) gui::closeCurrentPopup();
+        gui::endPopup();
     }
 }
 
@@ -1453,14 +1452,14 @@ void EditorModule::graphCanvas() {
 
 void EditorModule::graphLuaPanel(float) {
     GraphViewState& g = graphView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     ui::heading(nf::CodCode, "Lua");
-    ImGui::SameLine();
-    ImGui::TextDisabled("what the game runs");
+    gui::sameLine();
+    gui::textDisabled("what the game runs");
     ui::explain("The graph as Lua",
                 "Made from the graph every time it changes: this is what the game runs. Hover a line to light up the node it came from; click to pick it. "
                 "Lines the checker found something in have a mark in the gutter.");
-    ImGui::Separator();
+    gui::separator();
     std::map<int, Severity> marked; // Lua line -> worst finding on it
     for (const Diagnostic& d : g.diags)
         for (const DiagnosticRelated& r : d.related)
@@ -1469,63 +1468,63 @@ void EditorModule::graphLuaPanel(float) {
                 if (it == marked.end() || int(d.severity) < int(it->second)) marked[r.line] = d.severity;
             }
     ui::pushFont(ui::font(ui::Font::Code));
-    ImGui::BeginChild("##lua", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
-    const float lineH = ImGui::GetTextLineHeightWithSpacing();
-    const float gutter = ImGui::CalcTextSize("0000").x + fs * 1.2f;
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    gui::beginChild("##lua", glm::vec2(0, 0), gui::ChildFlags::None, gui::WindowFlags::HorizontalScrollbar);
+    const float lineH = gui::textLineHeightWithSpacing();
+    const float gutter = gui::calcTextSize("0000").x + fs * 1.2f;
+    gui::DrawList dl = gui::windowDrawList();
     int hoverNode = 0;
     // Tokens by line, for colouring.
     std::vector<std::vector<const LuaToken*>> byLine(g.luaLines.size());
     for (const LuaToken& t : g.tokens)
         if (t.line >= 1 && size_t(t.line) <= byLine.size()) byLine[size_t(t.line - 1)].push_back(&t);
-    ImGuiListClipper clip;
-    clip.Begin(int(g.luaLines.size()), lineH);
-    while (clip.Step()) {
-        for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) {
+    gui::ListClipper clip;
+    clip.begin(int(g.luaLines.size()), lineH);
+    while (clip.step()) {
+        for (int i = clip.displayStart; i < clip.displayEnd; ++i) {
             const std::string& text = g.luaLines[size_t(i)];
             const int node = size_t(i) < g.compiled.lineNode.size() ? g.compiled.lineNode[size_t(i)] : 0;
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            const float w = std::max(ImGui::GetContentRegionAvail().x, ImGui::CalcTextSize(text.c_str()).x + gutter + fs);
-            ImGui::PushID(i);
-            ImGui::InvisibleButton("##line", ImVec2(w, lineH));
-            const bool hot = ImGui::IsItemHovered();
+            const glm::vec2 at = gui::cursorScreenPos();
+            const float w = std::max(gui::contentRegionAvail().x, gui::calcTextSize(text.c_str()).x + gutter + fs);
+            gui::pushId(i);
+            gui::invisibleButton("##line", glm::vec2(w, lineH));
+            const bool hot = gui::isItemHovered();
             if (hot && node) hoverNode = node;
-            if (ImGui::IsItemClicked() && node) {
+            if (gui::isItemClicked() && node) {
                 g.selected = { node };
                 if (const GraphNode* n = g.shown.graph.find(node); n && n->inside != g.level) g.level = n->inside;
                 g.focusNode = node;
             }
-            ImGui::PopID();
+            gui::popId();
             const bool lit = node && (g.selected.count(node) || node == g.luaHoverNode);
-            if (lit || hot) dl->AddRectFilled(at, ImVec2(at.x + w, at.y + lineH), ui::colour(hot ? ui::Colour::Panel : ui::Colour::Violet, hot ? 1.0f : 0.35f));
+            if (lit || hot) dl.addRectFilled(at, glm::vec2(at.x + w, at.y + lineH), ui::colour(hot ? ui::Colour::Panel : ui::Colour::Violet, hot ? 1.0f : 0.35f));
             char num[12];
             std::snprintf(num, sizeof num, "%4d", i + 1);
-            dl->AddText(at, ui::colour(ui::Colour::Muted, 0.8f), num);
+            dl.addText(at, ui::colour(ui::Colour::Muted, 0.8f), num);
             if (auto m = marked.find(i + 1); m != marked.end()) {
                 const ui::Icon ic = severityIcon(m->second);
-                drawIcon(dl, ic, fs * 0.9f, { at.x + ImGui::CalcTextSize("0000").x + fs * 0.15f, at.y }, ui::colour(severityHue(m->second, m_prefs.strict)));
+                drawIcon(dl, ic, fs * 0.9f, { at.x + gui::calcTextSize("0000").x + fs * 0.15f, at.y }, ui::colour(severityHue(m->second, m_prefs.strict)));
             }
             // The line, span by span (what no token covers is plain text).
             const float x0 = at.x + gutter;
-            const float cw = ImGui::CalcTextSize("M").x; // Fira Code: every character is as wide
-            dl->AddText(ImVec2(x0, at.y), ui::colour(ui::Colour::Mist, 0.85f), text.c_str());
+            const float cw = gui::calcTextSize("M").x; // Fira Code: every character is as wide
+            dl.addText(glm::vec2(x0, at.y), ui::colour(ui::Colour::Mist, 0.85f), text.c_str());
             for (const LuaToken* t : byLine[size_t(i)]) {
                 if (t->col < 1 || size_t(t->col - 1) >= text.size()) continue;
                 const size_t from = size_t(t->col - 1), len = std::min(size_t(t->len), text.size() - from);
                 const float x = x0 + cw * float(from);
                 // Paint over the plain text with the token's colour.
-                dl->AddRectFilled(ImVec2(x, at.y), ImVec2(x + cw * float(len), at.y + lineH), ui::colour(lit || hot ? (hot ? ui::Colour::Panel : ui::Colour::Plum) : ui::Colour::Plum));
-                if (lit && !hot) dl->AddRectFilled(ImVec2(x, at.y), ImVec2(x + cw * float(len), at.y + lineH), ui::colour(ui::Colour::Violet, 0.35f));
-                dl->AddText(ImVec2(x, at.y), ui::colour(tokenHue(t->kind)), text.c_str() + from, text.c_str() + from + len);
+                dl.addRectFilled(glm::vec2(x, at.y), glm::vec2(x + cw * float(len), at.y + lineH), ui::colour(lit || hot ? (hot ? ui::Colour::Panel : ui::Colour::Plum) : ui::Colour::Plum));
+                if (lit && !hot) dl.addRectFilled(glm::vec2(x, at.y), glm::vec2(x + cw * float(len), at.y + lineH), ui::colour(ui::Colour::Violet, 0.35f));
+                dl.addText(glm::vec2(x, at.y), ui::colour(tokenHue(t->kind)), text.c_str() + from, text.c_str() + from + len);
                 if (t->kind == LuaTokenKind::Deprecated)
-                    ui::line(dl, ImVec2(x, at.y + lineH * 0.5f), ImVec2(x + cw * float(len), at.y + lineH * 0.5f), ui::colour(ui::Colour::Muted));
+                    ui::line(dl, glm::vec2(x, at.y + lineH * 0.5f), glm::vec2(x + cw * float(len), at.y + lineH * 0.5f), ui::colour(ui::Colour::Muted));
                 if (t->kind == LuaTokenKind::Unknown || t->kind == LuaTokenKind::Error)
-                    ui::line(dl, ImVec2(x, at.y + lineH - 2.0f), ImVec2(x + cw * float(len), at.y + lineH - 2.0f), ui::colour(ui::Colour::Bad), 1.5f);
+                    ui::line(dl, glm::vec2(x, at.y + lineH - 2.0f), glm::vec2(x + cw * float(len), at.y + lineH - 2.0f), ui::colour(ui::Colour::Bad), 1.5f);
             }
         }
     }
-    ImGui::EndChild();
-    ImGui::PopFont();
+    gui::endChild();
+    gui::popFont();
     g.luaHoverNode = hoverNode;
 }
 
@@ -1533,39 +1532,39 @@ void EditorModule::graphLuaPanel(float) {
 
 void EditorModule::graphIssueStrip() {
     GraphViewState& g = graphView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     for (size_t i = 0; i < g.diags.size(); ++i) {
         const Diagnostic& d = g.diags[i];
-        ImGui::PushID(int(i));
+        gui::pushId(int(i));
         const ui::Colour hue = severityHue(d.severity, m_prefs.strict);
         const GraphNode* n = d.nodeId ? g.shown.graph.find(*d.nodeId) : nullptr;
         const NodeDef* def = n ? g.shown.graph.nodeDef(g.library, *n) : nullptr;
         std::string line = d.message;
         if (def) line = def->title + ": " + line;
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        if (ImGui::Selectable("##issue", n && g.selected.count(n->id), 0, ImVec2(0.0f, fs * 1.3f)) && n) {
+        const glm::vec2 at = gui::cursorScreenPos();
+        if (gui::selectable("##issue", n && g.selected.count(n->id), 0, glm::vec2(0.0f, fs * 1.3f)) && n) {
             g.selected = { n->id };
             if (n->inside != g.level) g.level = n->inside;
             g.focusNode = n->id;
         }
-        if (ImGui::IsItemHovered()) {
+        if (gui::isItemHovered()) {
             std::string tip = d.tip.empty() ? d.message : d.message + "\n\n" + d.tip;
             for (const DiagnosticRelated& r : d.related) tip += "\n" + r.message + " (line " + std::to_string(r.line) + ")";
             if (n) tip += "\n\nClick to go to the node.";
             ui::itemTip("%s", tip.c_str());
         }
-        ImDrawList* dl = ImGui::GetWindowDrawList();
+        gui::DrawList dl = gui::windowDrawList();
         const float ty = at.y + (fs * 1.3f - fs) * 0.5f;
         drawIcon(dl, severityIcon(d.severity), fs, { at.x + fs * 0.2f, ty }, ui::colour(hue));
         float x = at.x + fs * 1.6f;
         if (!d.code.empty()) {
             ui::pushFont(ui::font(ui::Font::Code));
-            dl->AddText(ImVec2(x, ty), ui::colour(hue), d.code.c_str());
-            x += ImGui::CalcTextSize(d.code.c_str()).x + fs * 0.7f;
-            ImGui::PopFont();
+            dl.addText(glm::vec2(x, ty), ui::colour(hue), d.code.c_str());
+            x += gui::calcTextSize(d.code.c_str()).x + fs * 0.7f;
+            gui::popFont();
         }
-        dl->AddText(ImVec2(x, ty), ui::colour(d.severity == Severity::Hint ? ui::Colour::Muted : ui::Colour::Mist), line.c_str());
-        ImGui::PopID();
+        dl.addText(glm::vec2(x, ty), ui::colour(d.severity == Severity::Hint ? ui::Colour::Muted : ui::Colour::Mist), line.c_str());
+        gui::popId();
     }
 }
 
@@ -1574,52 +1573,52 @@ void EditorModule::graphIssueStrip() {
 bool EditorModule::graphInspector() {
     if (m_tab != Tab::Graph) return false;
     GraphViewState& g = graphView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (!g.has) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Open a graph in the Node Graph tab: a picked node's pins and values show here.");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Open a graph in the Node Graph tab: a picked node's pins and values show here.");
+        gui::popTextWrapPos();
         return true;
     }
     NodeGraph& graph = g.shown.graph;
     auto row = [&](const char* name, const char* tip) {
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(0);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(name);
+        gui::tableNextRow();
+        gui::tableSetColumnIndex(0);
+        gui::alignTextToFramePadding();
+        gui::textUnformatted(name);
         if (tip) ui::itemTip("%s", tip);
-        ImGui::TableSetColumnIndex(1);
+        gui::tableSetColumnIndex(1);
     };
     auto table = [&](const char* id) {
-        if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingStretchProp)) return false;
-        ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthStretch, 0.4f);
-        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch, 0.6f);
+        if (!gui::beginTable(id, 2, gui::TableFlags::SizingStretchProp)) return false;
+        gui::tableSetupColumn("name", gui::TableColumnFlags::WidthStretch, 0.4f);
+        gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch, 0.6f);
         return true;
     };
     if (g.selected.size() != 1) {
         // The graph as a whole.
         ui::heading(nf::CodRepoForked, graph.name.c_str());
-        ImGui::Separator();
+        gui::separator();
         if (table("##graph")) {
             row("From", "Where the graph is kept.");
-            ImGui::TextWrapped("%s", g.shown.file.empty() ? "not saved yet" : g.shown.file.c_str());
+            gui::textWrapped("%s", g.shown.file.empty() ? "not saved yet" : g.shown.file.c_str());
             row("Runs as", "How the game runs it.");
-            ImGui::TextWrapped("%s", !g.shown.block.empty() ? ("the " + g.shown.block + " block's recipe: for every one placed").c_str()
+            gui::textWrapped("%s", !g.shown.block.empty() ? ("the " + g.shown.block + " block's recipe: for every one placed").c_str()
                                      : g.shown.ownThing                ? "one thing's own graph"
                                                                         : "a graph of its own (the level's)");
             row("Nodes", nullptr);
-            ImGui::Text("%zu", graph.nodes.size());
+            gui::text("%zu", graph.nodes.size());
             row("Wires", nullptr);
-            ImGui::Text("%zu", graph.links.size());
+            gui::text("%zu", graph.links.size());
             row("Your blocks", "Blocks made from picked nodes (Make a Block): double-click one to open it.");
-            ImGui::Text("%zu", graph.blocks.size());
+            gui::text("%zu", graph.blocks.size());
             row("Variables", nullptr);
-            ImGui::Text("%zu", graph.variables.size());
-            ImGui::EndTable();
+            gui::text("%zu", graph.variables.size());
+            gui::endTable();
         }
         if (g.selected.size() > 1) {
-            ImGui::Dummy(ImVec2(0, fs * 0.4f));
-            ImGui::Text("%zu nodes picked", g.selected.size());
+            gui::dummy(glm::vec2(0, fs * 0.4f));
+            gui::text("%zu nodes picked", g.selected.size());
             if (ui::button(nf::CodTrash, "Delete them", "Take the picked nodes away, with their wires (Del).")) {
                 const std::string before = graph.toJson();
                 for (int id : g.selected) graph.remove(id);
@@ -1628,10 +1627,10 @@ bool EditorModule::graphInspector() {
                 pushGraphStep(m_undo, m_graphView, "Delete nodes", before);
             }
         } else {
-            ImGui::Dummy(ImVec2(0, fs * 0.4f));
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("Click a node to see its pins here. Shift or Ctrl adds to the pick; drag on empty canvas to pick with a box.");
-            ImGui::PopTextWrapPos();
+            gui::dummy(glm::vec2(0, fs * 0.4f));
+            gui::pushTextWrapPos(0.0f);
+            gui::textDisabled("Click a node to see its pins here. Shift or Ctrl adds to the pick; drag on empty canvas to pick with a box.");
+            gui::popTextWrapPos();
         }
         return true;
     }
@@ -1643,26 +1642,26 @@ bool EditorModule::graphInspector() {
     }
     const NodeDef* def = graph.nodeDef(g.library, *n);
     ui::icon(kindIcon(def, *n), ui::colour(kindHue(def, *n)));
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushFont(ui::font(ui::Font::Heading));
-    ImGui::TextUnformatted(def ? def->title.c_str() : n->type.c_str());
-    ImGui::PopFont();
-    ImGui::TextDisabled("%s", kindName(def, *n));
-    ImGui::Separator();
-    ImGui::PushTextWrapPos(0.0f);
-    if (def && !def->doc.empty()) ImGui::TextUnformatted(def->doc.c_str());
-    if (!def) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\".", n->type.c_str());
-    ImGui::PopTextWrapPos();
+    gui::textUnformatted(def ? def->title.c_str() : n->type.c_str());
+    gui::popFont();
+    gui::textDisabled("%s", kindName(def, *n));
+    gui::separator();
+    gui::pushTextWrapPos(0.0f);
+    if (def && !def->doc.empty()) gui::textUnformatted(def->doc.c_str());
+    if (!def) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\".", n->type.c_str());
+    gui::popTextWrapPos();
     if (def && !def->function.empty()) {
         ui::pushFont(ui::font(ui::Font::Code));
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
-        ImGui::PopFont();
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
+        gui::popFont();
         ui::itemTip("The Lua function this node calls.");
     }
     if (!def) return true;
     auto pinIcon = [&](const PinDef& p) {
         ui::icon(p.flow() ? nf::CodTriangleRight : nf::CodCircleFilled, ui::colour(pinHue(p.type)));
-        ImGui::SameLine(0.0f, fs * 0.3f);
+        gui::sameLine(0.0f, fs * 0.3f);
     };
     auto nodeTitle = [&](int other) {
         const GraphNode* o = graph.find(other);
@@ -1670,28 +1669,28 @@ bool EditorModule::graphInspector() {
         return od ? od->title : std::string("node ") + std::to_string(other);
     };
     if (!def->inputs.empty()) {
-        ImGui::Dummy(ImVec2(0, fs * 0.3f));
+        gui::dummy(glm::vec2(0, fs * 0.3f));
         ui::heading(nf::CodArrowLeft, "In");
         if (table("##in")) {
             for (const PinDef& p : def->inputs) {
-                ImGui::PushID(p.name.c_str());
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::AlignTextToFramePadding();
+                gui::pushId(p.name.c_str());
+                gui::tableNextRow();
+                gui::tableSetColumnIndex(0);
+                gui::alignTextToFramePadding();
                 pinIcon(p);
-                ImGui::TextUnformatted(p.flow() && p.name == ">" ? "Runs after" : (p.label.empty() ? p.name.c_str() : p.label.c_str()));
+                gui::textUnformatted(p.flow() && p.name == ">" ? "Runs after" : (p.label.empty() ? p.name.c_str() : p.label.c_str()));
                 ui::itemTip("%s (%s)", typeExplained(p.type), p.type.c_str());
-                ImGui::TableSetColumnIndex(1);
+                gui::tableSetColumnIndex(1);
                 if (p.flow()) {
                     int count = 0;
                     for (const GraphLink& k : graph.links)
                         if (k.toNode == id && k.toPin == p.name) ++count;
-                    ImGui::AlignTextToFramePadding();
-                    if (count) ImGui::Text("%d step%s", count, count == 1 ? "" : "s");
-                    else ImGui::TextDisabled("nothing yet");
+                    gui::alignTextToFramePadding();
+                    if (count) gui::text("%d step%s", count, count == 1 ? "" : "s");
+                    else gui::textDisabled("nothing yet");
                 } else if (const GraphLink* k = graph.linkInto(id, p.name)) {
                     const std::string from = nodeTitle(k->fromNode) + " \xc2\xb7 " + k->fromPin;
-                    if (ImGui::Selectable(from.c_str())) {
+                    if (gui::selectable(from.c_str())) {
                         g.selected = { k->fromNode };
                         g.focusNode = k->fromNode;
                     }
@@ -1700,56 +1699,56 @@ bool EditorModule::graphInspector() {
                     char buf[160];
                     const auto v = n->values.find(p.name);
                     std::snprintf(buf, sizeof buf, "%s", v != n->values.end() ? v->second.c_str() : "");
-                    ImGui::SetNextItemWidth(-1.0f);
+                    gui::setNextItemWidth(-1.0f);
                     ui::pushFont(ui::font(ui::Font::Code));
-                    const bool edited = ImGui::InputTextWithHint("##v", p.fallback.empty() ? "needed" : p.fallback.c_str(), buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue);
-                    ImGui::PopFont();
+                    const bool edited = gui::inputTextWithHint("##v", p.fallback.empty() ? "needed" : p.fallback.c_str(), buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue);
+                    gui::popFont();
                     std::string lua;
                     const bool valid = buf[0] == 0 || valueToLua(p.type, buf, lua);
                     ui::itemTip("%s\n%s", typeExplained(p.type), p.fallback.empty() ? "Needed: type one or wire one in." : ("Left empty, it is " + p.fallback + ".").c_str());
-                    if ((edited || ImGui::IsItemDeactivatedAfterEdit()) && valid && (v == n->values.end() ? std::string() : v->second) != buf) {
+                    if ((edited || gui::isItemDeactivatedAfterEdit()) && valid && (v == n->values.end() ? std::string() : v->second) != buf) {
                         const std::string before = graph.toJson();
                         if (buf[0]) n->values[p.name] = buf;
                         else n->values.erase(p.name);
                         g.changed();
                         pushGraphStep(m_undo, m_graphView, "Set " + (p.label.empty() ? p.name : p.label), before);
                     }
-                    if (!valid) ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "not a %s", p.type.c_str());
+                    if (!valid) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "not a %s", p.type.c_str());
                 }
-                ImGui::PopID();
+                gui::popId();
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
     }
     if (!def->outputs.empty()) {
-        ImGui::Dummy(ImVec2(0, fs * 0.3f));
+        gui::dummy(glm::vec2(0, fs * 0.3f));
         ui::heading(nf::CodArrowRight, "Out");
         if (table("##out")) {
             for (const PinDef& p : def->outputs) {
-                ImGui::PushID(p.name.c_str());
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::AlignTextToFramePadding();
+                gui::pushId(p.name.c_str());
+                gui::tableNextRow();
+                gui::tableSetColumnIndex(0);
+                gui::alignTextToFramePadding();
                 pinIcon(p);
-                ImGui::TextUnformatted(p.flow() && p.name == ">" ? "Then" : (p.label.empty() ? p.name.c_str() : p.label.c_str()));
+                gui::textUnformatted(p.flow() && p.name == ">" ? "Then" : (p.label.empty() ? p.name.c_str() : p.label.c_str()));
                 ui::itemTip("%s (%s)", typeExplained(p.type), p.type.c_str());
-                ImGui::TableSetColumnIndex(1);
+                gui::tableSetColumnIndex(1);
                 std::vector<int> to;
                 for (const GraphLink& k : graph.links)
                     if (k.fromNode == id && k.fromPin == p.name) to.push_back(k.toNode);
-                ImGui::AlignTextToFramePadding();
-                if (to.empty()) ImGui::TextDisabled("not wired");
+                gui::alignTextToFramePadding();
+                if (to.empty()) gui::textDisabled("not wired");
                 for (size_t i = 0; i < to.size(); ++i) {
-                    ImGui::PushID(int(i));
-                    if (ImGui::Selectable(nodeTitle(to[i]).c_str())) {
+                    gui::pushId(int(i));
+                    if (gui::selectable(nodeTitle(to[i]).c_str())) {
                         g.selected = { to[i] };
                         g.focusNode = to[i];
                     }
-                    ImGui::PopID();
+                    gui::popId();
                 }
-                ImGui::PopID();
+                gui::popId();
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
     }
     // What the checker says about this node.
@@ -1757,15 +1756,15 @@ bool EditorModule::graphInspector() {
     for (const Diagnostic& d : g.diags) {
         if (!d.nodeId || *d.nodeId != id) continue;
         if (!any) {
-            ImGui::Dummy(ImVec2(0, fs * 0.3f));
+            gui::dummy(glm::vec2(0, fs * 0.3f));
             ui::heading(nf::CodChecklist, "Checker");
             any = true;
         }
         ui::icon(severityIcon(d.severity), ui::colour(severityHue(d.severity, m_prefs.strict)));
-        ImGui::SameLine();
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextUnformatted((d.code.empty() ? d.message : d.code + "  " + d.message).c_str());
-        ImGui::PopTextWrapPos();
+        gui::sameLine();
+        gui::pushTextWrapPos(0.0f);
+        gui::textUnformatted((d.code.empty() ? d.message : d.code + "  " + d.message).c_str());
+        gui::popTextWrapPos();
     }
     return true;
 }

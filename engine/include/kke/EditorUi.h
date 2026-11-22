@@ -1,12 +1,11 @@
 #pragma once
 
+#include "kke/Gui.h"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
 
-struct ImFont;
-struct ImDrawList;
-struct ImVec2;
 
 namespace kke::ui {
 
@@ -82,13 +81,13 @@ uint32_t themeHex(Theme which, Colour token);
 // converted to linear (see DebugUi.cpp). A missing font file falls back
 // to ImGui's built-in font with a warning, and its icons draw as '?'.
 void setup(float scale, bool linear);
-ImFont* font(Font f);
-ImFont* fontFor(IconSet set);
+gui::Font* font(Font f);
+gui::Font* fontFor(IconSet set);
 // ImGui::PushFont at the size the font was loaded for (pair with ImGui::PopFont).
 // Since ImGui 1.92 a font has no size of its own and PushFont asks for one.
-void pushFont(ImFont* f);
+void pushFont(gui::Font* f);
 inline void pushFont(Font f) { pushFont(font(f)); }
-// The right edge of the space widgets fill, in the units ImGui::SameLine(x)
+// The right edge of the space widgets fill, in the units gui::sameLine(x)
 // takes: SameLine(contentRight() - w) puts a w-wide item against that edge.
 float contentRight();
 // A stroked line the way the editor's drawings mean it: whole-number
@@ -97,9 +96,9 @@ float contentRight();
 // thickness shared over both sides); a slanted one runs through pixel
 // centres. ImGui 1.93 took the hidden half-pixel shift out of
 // ImDrawList::AddLine, so custom drawing goes through this instead.
-void line(ImDrawList* dl, const ImVec2& a, const ImVec2& b, uint32_t colour, float thickness = 1.0f);
+void line(gui::DrawList dl, const glm::vec2& a, const glm::vec2& b, uint32_t colour, float thickness = 1.0f);
 
-// The brand colours as ImGui colours (ImU32), already converted when the
+// The brand colours as ImGui colours (uint32_t), already converted when the
 // swapchain needs it: pass them to draw lists and PushStyleColor.
 //
 // Colour has one meaning each (docs/EDITOR.md "Colours"), and colour is

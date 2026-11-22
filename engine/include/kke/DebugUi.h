@@ -17,8 +17,8 @@ namespace kke {
 class Window;
 class VulkanDevice;
 
-// Wraps Dear ImGui's SDL3 + Vulkan backends. Nothing outside this file
-// touches an ImGui header — same rule as Window.h hiding SDL3, so ImGui
+// Wraps Dear ImGui's SDL3 + Vulkan backends (engine/src/backends/imgui/DebugUi.cpp). Panels draw
+// through kke/Gui.h; nothing outside the backend folder touches an ImGui header — same rule as Window.h hiding SDL3, so ImGui
 // stays swappable/removable as its own lego piece.
 class DebugUi {
 public:

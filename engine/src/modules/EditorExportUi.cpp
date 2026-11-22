@@ -12,7 +12,7 @@
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <nlohmann/json.hpp>
 
@@ -153,41 +153,41 @@ void EditorModule::exportWindow() {
         std::string why;
         if (!s.list.empty() && !s.process && !startExport(s, &why)) s.lines = { why };
     }
-    const float fs = ImGui::GetFontSize();
-    ImGui::SetNextWindowSize(ImVec2(fs * 38.0f, fs * 26.0f), ImGuiCond_Appearing);
-    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    const float fs = gui::fontSize();
+    gui::setNextWindowSize(glm::vec2(fs * 38.0f, fs * 26.0f), gui::Cond::Appearing);
+    gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
     static const std::string title = ui::title(nf::CodPackage, "Export Game");
-    if (!ImGui::Begin(title.c_str(), &m_exportOpen, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_exportOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
+        gui::end();
         return;
     }
     if (s.list.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled(s.repo.empty() ? "The engine's source folder was not found next to this program (KKE_REPO names it): export runs its "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled(s.repo.empty() ? "The engine's source folder was not found next to this program (KKE_REPO names it): export runs its "
                                              "tools/packaging/export_game.py."
                                            : "No project is built yet: build one (./kke build <name>), then export it.");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
     const bool running = s.process != nullptr;
-    ImGui::BeginDisabled(running);
-    ImGui::SetNextItemWidth(fs * 16.0f);
-    if (ImGui::BeginCombo("Game", s.list[size_t(s.pick)].title.c_str())) {
+    gui::beginDisabled(running);
+    gui::setNextItemWidth(fs * 16.0f);
+    if (gui::beginCombo("Game", s.list[size_t(s.pick)].title.c_str())) {
         for (size_t i = 0; i < s.list.size(); ++i)
-            if (ImGui::Selectable((s.list[i].title + "  (" + s.list[i].kind + ")").c_str(), int(i) == s.pick)) s.pick = int(i);
-        ImGui::EndCombo();
+            if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + ")").c_str(), int(i) == s.pick)) s.pick = int(i);
+        gui::endCombo();
     }
     ui::explain("Game", "Which project to export: every game and demo that is built. Its program, its files and the libraries go in.");
-    ImGui::SetNextItemWidth(fs * 8.0f);
-    ImGui::InputText("Version", s.version, sizeof s.version);
+    gui::setNextItemWidth(fs * 8.0f);
+    gui::inputText("Version", s.version, sizeof s.version);
     ui::explain("Version", "Put in the folder's and the archive's names (letters, digits, '.', '_', '-'): v0.1, 2026-11-22.");
-    ImGui::SetNextItemWidth(-fs * 4.0f);
-    ImGui::InputText("Into", s.out, sizeof s.out);
+    gui::setNextItemWidth(-fs * 4.0f);
+    gui::inputText("Into", s.out, sizeof s.out);
     ui::explain("Into", "The folder the export goes in: <game>-<version>-<platform>/ and its .tar.gz (.zip on Windows).");
-    ImGui::Checkbox("Build it first", &s.rebuild);
+    gui::checkbox("Build it first", &s.rebuild);
     ui::explain("Build it first", "Build the game's program before packing it (cmake --build), so the export has your last change.");
-    ImGui::TextDisabled("For %s: the platform this build is for (a Windows export comes from a Windows build).",
+    gui::textDisabled("For %s: the platform this build is for (a Windows export comes from a Windows build).",
 #ifdef _WIN32
                         "Windows"
 #elif defined(__APPLE__)
@@ -196,33 +196,33 @@ void EditorModule::exportWindow() {
                         "Linux"
 #endif
     );
-    ImGui::EndDisabled();
+    gui::endDisabled();
     if (running) {
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Info)), "Exporting...");
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
     } else if (ui::button(nf::CodPackage, "Export", "Run tools/packaging/export_game.py with these choices. Paid art never goes out: the art check refuses it.")) {
         std::string why;
         if (!startExport(s, &why)) s.lines = { why };
     }
     if (!running && !s.archive.empty()) {
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodFolderOpened, "Show it", "Open the folder the export is in.")) {
             const std::string url = "file://" + fs::path(s.archive).parent_path().generic_string();
             platform::openUrl(url);
         }
     }
-    ImGui::Separator();
-    ImGui::BeginChild("exportLog", ImVec2(0, 0), ImGuiChildFlags_Borders);
-    for (const std::string& l : s.lines) ImGui::TextWrapped("%s", l.c_str());
+    gui::separator();
+    gui::beginChild("exportLog", glm::vec2(0, 0), gui::ChildFlags::Borders);
+    for (const std::string& l : s.lines) gui::textWrapped("%s", l.c_str());
     if (!running && s.exitCode >= 0) {
         if (s.exitCode == 0 && !s.archive.empty())
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Good)), "Ready: %s", s.archive.c_str());
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "Ready: %s", s.archive.c_str());
         else
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "The export stopped (exit %d): the lines above say why.", s.exitCode);
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "The export stopped (exit %d): the lines above say why.", s.exitCode);
     }
     // Follow the end while it runs, and once more when it ends so the Ready line shows (unless scrolled up to read).
-    if (running || ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 3.0f * ImGui::GetTextLineHeightWithSpacing()) ImGui::SetScrollHereY(1.0f);
-    ImGui::EndChild();
-    ImGui::End();
+    if (running || gui::scrollY() >= gui::scrollMaxY() - 3.0f * gui::textLineHeightWithSpacing()) gui::setScrollHereY(1.0f);
+    gui::endChild();
+    gui::end();
 }
 
 } // namespace kke

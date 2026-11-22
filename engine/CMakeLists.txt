@@ -25,7 +25,8 @@ set(ENGINE_SOURCES
     src/Renderer.cpp
     src/RendererHeadset.cpp
     src/RendererFrameGen.cpp
-    src/DebugUi.cpp
+    src/backends/imgui/DebugUi.cpp
+    src/backends/imgui/GuiImGui.cpp
     src/EditorShell.cpp
     src/EditorHints.cpp
     src/AssetImport.cpp
@@ -53,7 +54,7 @@ set(ENGINE_SOURCES
     src/PartSync.cpp
     src/EditorClip.cpp
     src/EditorLook.cpp
-    src/EditorUi.cpp
+    src/backends/imgui/EditorUi.cpp
     src/EditorEdits.cpp
     src/TriangleBvh.cpp
     src/ProbeMeshScene.cpp

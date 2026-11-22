@@ -18,9 +18,8 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
-#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <array>
@@ -117,13 +116,13 @@ bool localBounds(ModelModule& models, uint32_t inst, glm::vec3& lo, glm::vec3& h
 
 // Lines in 3D, drawn projected; a segment with an end behind the camera is left out.
 struct Pen {
-    ImDrawList* dl;
+    gui::DrawList dl;
     const glm::mat4& viewProj;
     const glm::vec4& rect;
     void line(const glm::vec3& a, const glm::vec3& b, uint32_t col, float width) const {
         glm::vec2 pa, pb;
         if (editor::projectPoint(viewProj, rect, a, pa) && editor::projectPoint(viewProj, rect, b, pb))
-            dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), col, width);
+            dl.addLine(glm::vec2(pa.x, pa.y), glm::vec2(pb.x, pb.y), col, width);
     }
     void strip(const std::vector<glm::vec3>& pts, uint32_t col, float width) const {
         for (size_t i = 1; i < pts.size(); ++i) line(pts[i - 1], pts[i], col, width);
@@ -236,8 +235,8 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     const int index = e ? e->find(m_interShape) : -1;
     if (index < 0) return false;
     out.matrix = interact::shapeWorld(models->transform(instance), e->shapes[size_t(index)]);
-    out.allowed = ImGuizmo::TRANSLATE | ImGuizmo::ROTATE;
-    out.fallback = ImGuizmo::TRANSLATE;
+    out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+    out.fallback = gui::gizmo::Translate;
     out.label = key + ": move " + m_interShape;
     const std::string shape = m_interShape;
     out.set = [this, instance, key, shape](const glm::mat4& world) {
@@ -265,7 +264,7 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
 
 // ---------------------------------------------------------------- the shapes in the scene view
 
-void EditorModule::interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_hasSelection || m_selected.kind != Kind::Model) return;
     auto* scripts = m_app->getModule<ScriptModule>();
     auto* models = m_app->getModule<ModelModule>();
@@ -273,7 +272,7 @@ void EditorModule::interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, co
     if (!e || e->shapes.empty()) return;
     const glm::mat4 at = models->transform(m_selected.id);
     const Pen pen{ dl, viewProj, rect };
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     for (const interact::Shape& s : e->shapes) {
         const glm::mat4 frame = interact::shapeWorld(at, s);
         const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
@@ -288,8 +287,8 @@ void EditorModule::interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, co
         }
         glm::vec2 c;
         if (editor::projectPoint(viewProj, rect, glm::vec3(frame[3]), c)) {
-            dl->AddCircleFilled(ImVec2(c.x, c.y), fs * 0.22f, col);
-            dl->AddText(ImVec2(c.x + fs * 0.4f, c.y + fs * 0.1f), col, s.name.c_str());
+            dl.addCircleFilled(glm::vec2(c.x, c.y), fs * 0.22f, col);
+            dl.addText(glm::vec2(c.x + fs * 0.4f, c.y + fs * 0.1f), col, s.name.c_str());
         }
     }
 }
@@ -341,24 +340,24 @@ void EditorModule::interactInspector(const Item& item) {
         m_interShape.clear();
         m_interShapeOf = item.id;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     std::string key;
     const interact::Entry* found = scripts->interactionsOf(item.id, &key);
     interact::Table& table = scripts->interactions();
-    ImGui::Spacing();
+    gui::spacing();
     ui::heading(nf::CodInspect, m_interactDirty ? "Interactions  (not saved)" : "Interactions");
     ui::explain("Interactions", "What this thing is to the game (its tags) and where a body meets it: grab points with a hand shape, a sit area, "
                                 "use zones. Kept per asset in the game's interactions.json, so every copy of it shares them. Any shape works on any "
                                 "object: a square torch can be held like a box.");
     if (key.empty()) {
-        ImGui::TextDisabled("This model's file is in neither a pack nor the game's folder: its interactions could not be kept.");
+        gui::textDisabled("This model's file is in neither a pack nor the game's folder: its interactions could not be kept.");
         return;
     }
-    ImGui::TextDisabled("For every copy of");
-    ImGui::SameLine();
-    ImGui::TextWrapped("%s", key.c_str());
+    gui::textDisabled("For every copy of");
+    gui::sameLine();
+    gui::textWrapped("%s", key.c_str());
     if (!table.problem().empty())
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "interactions.json: %s", table.problem().c_str());
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "interactions.json: %s", table.problem().c_str());
     const interact::Entry empty;
     const interact::Entry& cur = found ? *found : empty;
     // A prefab copy without its own entry shows its model's (found under the model's key): edits go there too.
@@ -384,8 +383,8 @@ void EditorModule::interactInspector(const Item& item) {
 
     // Tags: the usual ones to click on and off, then any others it has, then a box for a new word. Every copy of the asset
     // shares them, or (Only this copy, task 158-10) this copy keeps its own list under "copy:<key>".
-    ImGui::Spacing();
-    ImGui::TextDisabled("Tags");
+    gui::spacing();
+    gui::textDisabled("Tags");
     ui::explain("Tags", "Words the game's rules read: pickup (it can be taken), inventory (it goes in the bag), garbage (it goes in a bin), sittable, "
                         "openable... Lua: interact.has(inst, \"pickup\"), interact.near(pos, 2, \"sittable\"); a generator's gen.place "
                         "ontag = { garbage = function(inst) ... end } runs for each placed piece with that tag.");
@@ -401,8 +400,8 @@ void EditorModule::interactInspector(const Item& item) {
             putTags(item.id, true, only ? &tagsNow : nullptr); // on: starts from the tags it has now
             ownTags = only;
         }
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s", copy.c_str());
+        gui::sameLine();
+        gui::textDisabled("%s", copy.c_str());
         ui::tip("This copy's key: generated pieces \"gen:<generator>/<seed>#<placement>\", script-placed ones \"<script>#<n>\".");
     }
     std::vector<std::string> shown = interact::suggestedTags();
@@ -416,54 +415,54 @@ void EditorModule::interactInspector(const Item& item) {
         putTags(item.id, ownTags, &next);
     };
     float x = 0.0f;
-    const float avail = ImGui::GetContentRegionAvail().x;
+    const float avail = gui::contentRegionAvail().x;
     for (const std::string& t : shown) {
         const bool on = hasNow(t);
-        const float wdt = ImGui::CalcTextSize(t.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-        if (x > 0.0f && x + wdt < avail) ImGui::SameLine();
+        const float wdt = gui::calcTextSize(t.c_str()).x + gui::style().framePadding.x * 2.0f;
+        if (x > 0.0f && x + wdt < avail) gui::sameLine();
         else x = 0.0f;
-        x += wdt + ImGui::GetStyle().ItemSpacing.x;
+        x += wdt + gui::style().itemSpacing.x;
         // On: lit in the accent; off: the dim field colour, so the set ones read at a glance.
-        ImGui::PushStyleColor(ImGuiCol_Button, on ? ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Neon, 0.85f)) : ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
-        ImGui::PushStyleColor(ImGuiCol_Text, on ? ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Night)) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-        const bool clicked = ImGui::Button(t.c_str());
-        ImGui::PopStyleColor(2);
+        gui::pushStyleColor(gui::StyleColor::Button, on ? gui::toVec4(ui::colour(ui::Colour::Neon, 0.85f)) : gui::styleColorVec4(gui::StyleColor::FrameBg));
+        gui::pushStyleColor(gui::StyleColor::Text, on ? gui::toVec4(ui::colour(ui::Colour::Night)) : gui::styleColorVec4(gui::StyleColor::TextDisabled));
+        const bool clicked = gui::button(t.c_str());
+        gui::popStyleColor(2);
         if (clicked) setTag(t, !on);
         if (ownTags) ui::tip(on ? "On: click to take this tag off (this copy only)." : "Off: click to give it this tag (this copy only).");
         else ui::tip(on ? "On: click to take this tag off (every copy)." : "Off: click to give it this tag (every copy).");
     }
     static char newTag[64] = "";
-    ImGui::SetNextItemWidth(fs * 10.0f);
-    if (ImGui::InputTextWithHint("##newtag", "another tag, Enter", newTag, sizeof newTag, ImGuiInputTextFlags_EnterReturnsTrue) && *newTag) {
+    gui::setNextItemWidth(fs * 10.0f);
+    if (gui::inputTextWithHint("##newtag", "another tag, Enter", newTag, sizeof newTag, gui::InputTextFlags::EnterReturnsTrue) && *newTag) {
         if (!hasNow(newTag) && std::string(newTag) != interact::kOwnTagsMarker) setTag(newTag, true);
         newTag[0] = 0;
     }
     ui::explain("New tag", "Any word your game's rules read (\"fuel\", \"key\", \"food\"). Enter adds it.");
 
     // The shapes: a row each (pick it: the gizmo moves it), the picked one's settings under the list.
-    ImGui::Spacing();
-    ImGui::TextDisabled("Shapes");
+    gui::spacing();
+    gui::textDisabled("Shapes");
     ui::explain("Shapes", "Click a shape to move and turn it with the gizmo (click it again for the whole model). Grab points show a ghost hand "
                           "in the scene view, sit areas and use zones a box with an arrow for the way the body faces.");
-    if (cur.shapes.empty()) ImGui::TextDisabled("None yet: add one below.");
+    if (cur.shapes.empty()) gui::textDisabled("None yet: add one below.");
     int remove = -1;
     for (size_t i = 0; i < cur.shapes.size(); ++i) {
         const interact::Shape& s = cur.shapes[i];
-        ImGui::PushID(int(1000 + i));
+        gui::pushId(int(1000 + i));
         ui::icon(kindIcon(s.kind), ui::colour(kindColour(s.kind)));
-        ImGui::SameLine();
+        gui::sameLine();
         const bool picked = m_interShape == s.name;
         char label[160];
         std::snprintf(label, sizeof label, "%s  (%s%s%s)", s.name.c_str(), interact::kindName(s.kind), s.kind == interact::ShapeKind::Grab ? ": " : "",
                       s.kind == interact::ShapeKind::Grab ? handLabel(s.hand) : "");
-        if (ImGui::Selectable(label, picked, 0, ImVec2(ImGui::GetContentRegionAvail().x - fs * 1.8f, 0.0f))) {
+        if (gui::selectable(label, picked, 0, glm::vec2(gui::contentRegionAvail().x - fs * 1.8f, 0.0f))) {
             m_interShape = picked ? std::string() : s.name;
             if (!m_interShape.empty()) m_prefabPart.clear(); // one thing on the gizmo
         }
         ui::explain(s.name.c_str(), kindWhy(s.kind));
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::iconButton(nf::CodTrash, "del", "Take this shape away (every copy).")) remove = int(i);
-        ImGui::PopID();
+        gui::popId();
     }
     if (remove >= 0) {
         interact::Entry next = cur;
@@ -475,51 +474,51 @@ void EditorModule::interactInspector(const Item& item) {
 
     if (const int index = cur.find(m_interShape); index >= 0) {
         const interact::Shape& s = cur.shapes[size_t(index)];
-        ImGui::Spacing();
-        ImGui::SeparatorText(s.name.c_str());
+        gui::spacing();
+        gui::separatorText(s.name.c_str());
         interact::Shape edit = s;
         bool changed = false;
-        ImGui::SetNextItemWidth(-1.0f);
-        changed |= ImGui::DragFloat3("##ipos", &edit.position.x, 0.005f, -100.0f, 100.0f, "%.3f m");
+        gui::setNextItemWidth(-1.0f);
+        changed |= gui::dragFloat3("##ipos", &edit.position.x, 0.005f, -100.0f, 100.0f, "%.3f m");
         ui::explain("Place", "Its middle, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.");
-        ImGui::SetNextItemWidth(-1.0f);
-        changed |= ImGui::DragFloat3("##irot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
+        gui::setNextItemWidth(-1.0f);
+        changed |= gui::dragFloat3("##irot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
         ui::explain("Turn", s.kind == interact::ShapeKind::Grab ? "Pitch, yaw and roll: the handle runs along the shape's y, the palm comes from its +z."
                                                                  : "Pitch, yaw and roll: the body faces the shape's +z (the arrow).");
-        ImGui::SetNextItemWidth(-1.0f);
-        changed |= ImGui::DragFloat3("##ihalf", &edit.halfSize.x, 0.002f, 0.0f, 20.0f, "%.3f m");
+        gui::setNextItemWidth(-1.0f);
+        changed |= gui::dragFloat3("##ihalf", &edit.halfSize.x, 0.002f, 0.0f, 20.0f, "%.3f m");
         ui::explain("Half size", s.kind == interact::ShapeKind::Grab ? "x: the handle's radius (where the palm sits), y: half the handle's length, z: unused."
                                  : s.kind == interact::ShapeKind::Sit ? "Half the seat's width, height and depth. Height 0: a plane (the seat's top)."
                                                                       : "Half the zone's width, height and depth: where a body stands to use it.");
         if (s.kind == interact::ShapeKind::Grab) {
-            ImGui::SetNextItemWidth(-fs * 5.0f);
-            if (ImGui::BeginCombo("Hand", handLabel(s.hand))) {
+            gui::setNextItemWidth(-fs * 5.0f);
+            if (gui::beginCombo("Hand", handLabel(s.hand))) {
                 for (int h = 0; h < int(interact::Hand::Count); ++h) {
-                    if (ImGui::Selectable(handLabel(interact::Hand(h)), int(s.hand) == h)) {
+                    if (gui::selectable(handLabel(interact::Hand(h)), int(s.hand) == h)) {
                         edit.hand = interact::Hand(h);
                         changed = true;
                     }
                     ui::tip(interact::handLook(interact::Hand(h)).about);
                 }
-                ImGui::EndCombo();
+                gui::endCombo();
             }
             ui::explain("Hand", interact::handLook(s.hand).about);
         }
-        ImGui::SetNextItemWidth(-fs * 5.0f);
-        if (ImGui::BeginCombo("Who", handsLabel(s.hands))) {
+        gui::setNextItemWidth(-fs * 5.0f);
+        if (gui::beginCombo("Who", handsLabel(s.hands))) {
             for (int h = 0; h < int(interact::Hands::Count); ++h)
-                if (ImGui::Selectable(handsLabel(interact::Hands(h)), int(s.hands) == h)) {
+                if (gui::selectable(handsLabel(interact::Hands(h)), int(s.hands) == h)) {
                     edit.hands = interact::Hands(h);
                     changed = true;
                 }
-            ImGui::EndCombo();
+            gui::endCombo();
         }
         ui::explain("Who", s.kind == interact::ShapeKind::Grab ? "Which hand holds it here: either, right, left, or both at once (a two-handed sword)."
                                                                 : "A note for the game's rules (which side a body uses). Either: no rule.");
         char buf[128];
         std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
-        ImGui::SetNextItemWidth(-fs * 5.0f);
-        if (ImGui::InputText("Name", buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue) && *buf && cur.find(buf) < 0) {
+        gui::setNextItemWidth(-fs * 5.0f);
+        if (gui::inputText("Name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && cur.find(buf) < 0) {
             edit.name = buf;
             m_interShape = edit.name;
             changed = true;
@@ -528,7 +527,7 @@ void EditorModule::interactInspector(const Item& item) {
         if (changed) {
             interact::Entry next = cur;
             next.shapes[size_t(index)] = edit;
-            if (ImGui::IsAnyItemActive()) { // still dragging: live, one undo step when it ends
+            if (gui::isAnyItemActive()) { // still dragging: live, one undo step when it ends
                 if (!g_pending.active) g_pending = { true, key, cur };
                 table.put(key, next);
                 m_interactDirty = true;
@@ -538,22 +537,22 @@ void EditorModule::interactInspector(const Item& item) {
             }
         }
     }
-    if (g_pending.active && !ImGui::IsAnyItemActive()) {
+    if (g_pending.active && !gui::isAnyItemActive()) {
         if (const interact::Entry* now = table.get(g_pending.key)) change(g_pending.before, *now);
         g_pending.active = false;
         return;
     }
 
     // Add a shape where it usually belongs on a thing this size.
-    ImGui::Spacing();
-    ImGui::TextDisabled("Add");
+    gui::spacing();
+    gui::textDisabled("Add");
     ui::explain("Add", "A new shape, placed where it usually goes on a thing this size (a grab point a third of the way up, a seat on top, "
                        "a use zone in front), picked so the gizmo can put it right.");
     static constexpr interact::ShapeKind kAdd[] = { interact::ShapeKind::Grab, interact::ShapeKind::Sit, interact::ShapeKind::Use,
                                                     interact::ShapeKind::Body };
     static constexpr const char* kAddLabel[] = { "Grab point", "Sit area", "Use zone", "Collider" };
     for (size_t i = 0; i < std::size(kAdd); ++i) {
-        if (i) ImGui::SameLine();
+        if (i) gui::sameLine();
         if (!ui::button(kindIcon(kAdd[i]), kAddLabel[i], kindWhy(kAdd[i]))) continue;
         interact::Entry next = cur;
         interact::Shape s;
@@ -568,15 +567,15 @@ void EditorModule::interactInspector(const Item& item) {
         change(cur, next);
         break;
     }
-    ImGui::Spacing();
-    ImGui::BeginDisabled(!m_interactDirty);
+    gui::spacing();
+    gui::beginDisabled(!m_interactDirty);
     if (ui::button(nf::CodSave, "Save interactions", "Write interactions.json now (Ctrl+S saves it too, with the rest).")) {
         std::string msg;
         saveInteractions(&msg);
         m_status = msg;
-        m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+        m_statusUntil = float(gui::time()) + 5.0f;
     }
-    ImGui::EndDisabled();
+    gui::endDisabled();
 }
 
 bool EditorModule::saveInteractions(std::string* message) {

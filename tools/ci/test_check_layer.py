@@ -42,6 +42,10 @@ class CheckLayer(unittest.TestCase):
         outside = sorted(path for path, libs in check_layer.scan().items() if "rmlui" in libs)
         self.assertEqual(outside, [])
 
+    def test_imgui_stays_in_its_backend(self):
+        self.assertIn("engine/src/backends/imgui/", check_layer.PINS["imgui"])
+        self.assertEqual(check_layer.pinned(), [])
+
     def test_the_allowlist_matches_the_tree(self):
         self.assertEqual(check_layer.main([]), 0)
 

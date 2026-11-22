@@ -23,7 +23,7 @@
 #include "kke/ScriptTimeline.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -66,7 +66,7 @@ glm::vec4 sampleTrack(const TimelineTrack& tr, float t) {
     return glm::mix(a.value, b.value, k);
 }
 
-ImU32 rowColour(int row) { return row % 2 ? IM_COL32(255, 255, 255, 10) : IM_COL32(255, 255, 255, 4); }
+uint32_t rowColour(int row) { return row % 2 ? kke::ui::rgba(255, 255, 255, 10) : kke::ui::rgba(255, 255, 255, 4); }
 
 } // namespace
 
@@ -257,15 +257,15 @@ void EditorModule::timelinePanel() {
     ScriptTimeline* st = scriptTimelines();
     if (!m_showTimeline) return;
     const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Timeline" + editor_windows::kTimeline;
-    if (!ImGui::Begin(title.c_str(), &m_showTimeline)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showTimeline)) {
+        gui::end();
         return;
     }
     const std::vector<int> ids = st ? st->ids() : std::vector<int>{};
     if (ids.empty()) {
-        ImGui::TextWrapped("No timelines here: the game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). "
+        gui::textWrapped("No timelines here: the game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). "
                            "The biomes game loads a flyover (scripts/timelines/flyover.json).");
-        ImGui::End();
+        gui::end();
         return;
     }
     if (std::find(ids.begin(), ids.end(), m_tlId) == ids.end()) {
@@ -280,57 +280,57 @@ void EditorModule::timelinePanel() {
     {
         const std::string file = st->fileOf(m_tlId);
         const std::string now = "#" + std::to_string(m_tlId) + "  " + (file.empty() ? st->sourceOf(m_tlId) : file);
-        ImGui::SetNextItemWidth(260.0f);
-        if (ImGui::BeginCombo("##tlpick", now.c_str())) {
+        gui::setNextItemWidth(260.0f);
+        if (gui::beginCombo("##tlpick", now.c_str())) {
             for (int id : ids) {
                 const std::string f = st->fileOf(id);
                 const std::string label = "#" + std::to_string(id) + "  " + (f.empty() ? st->sourceOf(id) : f);
-                if (ImGui::Selectable(label.c_str(), id == m_tlId)) {
+                if (gui::selectable(label.c_str(), id == m_tlId)) {
                     m_tlId = id;
                     m_tlSel = SelNone;
                     m_tlSnap.reset();
                 }
             }
-            ImGui::EndCombo();
+            gui::endCombo();
         }
         ui::tip("The timelines the game's scripts made. A name with a file was read by timeline.load and saves back to it.");
     }
     tl = st->timeline(m_tlId);
     const float length = std::max(tl->duration(), 0.1f);
     // Transport.
-    ImGui::SameLine();
-    if (ImGui::Button(tl->playing() ? "Pause" : "Play")) tl->playing() ? st->pause(m_tlId) : st->play(m_tlId);
+    gui::sameLine();
+    if (gui::button(tl->playing() ? "Pause" : "Play")) tl->playing() ? st->pause(m_tlId) : st->play(m_tlId);
     ui::itemTip("Plays the timeline in the running game: whatever its scripts bound to it moves.");
-    ImGui::SameLine();
-    if (ImGui::Button("Stop")) st->stop(m_tlId);
+    gui::sameLine();
+    if (gui::button("Stop")) st->stop(m_tlId);
     ui::itemTip("Back to the start; what the timeline switched on goes off.");
-    ImGui::SameLine();
+    gui::sameLine();
     float time = tl->time();
-    ImGui::SetNextItemWidth(220.0f);
-    if (ImGui::SliderFloat("##tltime", &time, 0.0f, length, "%.2f s")) {
+    gui::setNextItemWidth(220.0f);
+    if (gui::sliderFloat("##tltime", &time, 0.0f, length, "%.2f s")) {
         st->pause(m_tlId);
         st->seek(m_tlId, time);
     }
     ui::itemTip("The playhead: drag to scrub. The game's bound functions get the values at that time.");
-    ImGui::SameLine();
-    ImGui::TextDisabled("%.1f s%s", double(length), tl->playing() ? ", playing" : "");
+    gui::sameLine();
+    gui::textDisabled("%.1f s%s", double(length), tl->playing() ? ", playing" : "");
 
     // What can be added.
     bool changed = false;
     const char* kinds[] = { "scalar", "vec3", "quat", "color" };
-    ImGui::SetNextItemWidth(90.0f);
-    ImGui::InputText("##tltarget", m_tlTarget, sizeof(m_tlTarget));
+    gui::setNextItemWidth(90.0f);
+    gui::inputText("##tltarget", m_tlTarget, sizeof(m_tlTarget));
     ui::itemTip("A track's target: the name the game's bind() function listens to (camera, door, sun ...).");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(90.0f);
-    ImGui::InputText("##tlprop", m_tlProp, sizeof(m_tlProp));
+    gui::sameLine();
+    gui::setNextItemWidth(90.0f);
+    gui::inputText("##tlprop", m_tlProp, sizeof(m_tlProp));
     ui::itemTip("A track's property (position, height, color ...).");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(70.0f);
-    ImGui::Combo("##tlkind", &m_tlKindIdx, kinds, 4);
+    gui::sameLine();
+    gui::setNextItemWidth(70.0f);
+    gui::combo("##tlkind", &m_tlKindIdx, kinds, 4);
     ui::itemTip("What the track holds: a number, a vector, a turn or a colour.");
-    ImGui::SameLine();
-    if (ImGui::Button("Add track") && m_tlTarget[0] && m_tlProp[0]) {
+    gui::sameLine();
+    if (gui::button("Add track") && m_tlTarget[0] && m_tlProp[0]) {
         ValueKind k = ValueKind::Scalar;
         valueKindFromName(kinds[m_tlKindIdx], k);
         const size_t n = tl->addTrack(m_tlTarget, m_tlProp, k);
@@ -342,26 +342,26 @@ void EditorModule::timelinePanel() {
         m_tlLabel = "add track";
     }
     ui::itemTip("A new track with one key at the playhead.");
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(90.0f);
-    ImGui::InputText("##tlname", m_tlName, sizeof(m_tlName));
+    gui::sameLine();
+    gui::setNextItemWidth(90.0f);
+    gui::inputText("##tlname", m_tlName, sizeof(m_tlName));
     ui::itemTip("The name of the event or marker to add.");
-    ImGui::SameLine();
-    if (ImGui::Button("Event") && m_tlName[0]) {
+    gui::sameLine();
+    if (gui::button("Event") && m_tlName[0]) {
         tl->addEvent(tl->time(), m_tlName);
         changed = true;
         m_tlLabel = "add event";
     }
     ui::itemTip("An event at the playhead: the game hears TimelineEvent when playback passes it.");
-    ImGui::SameLine();
-    if (ImGui::Button("Marker") && m_tlName[0]) {
+    gui::sameLine();
+    if (gui::button("Marker") && m_tlName[0]) {
         tl->addMarker(tl->time(), m_tlName);
         changed = true;
         m_tlLabel = "add marker";
     }
     ui::itemTip("A named time to jump to (timeline.seekToMarker).");
-    ImGui::SameLine();
-    if (ImGui::Button("Key camera")) {
+    gui::sameLine();
+    if (gui::button("Key camera")) {
         auto keyCam = [&](const char* prop, const glm::vec3& v) {
             size_t n = tl->tracks().size();
             for (size_t i = 0; i < tl->tracks().size(); ++i)
@@ -376,11 +376,11 @@ void EditorModule::timelinePanel() {
         m_tlLabel = "key camera";
     }
     ui::itemTip("Keys the game camera's position and target at the playhead (tracks camera.position and camera.target).");
-    ImGui::SameLine();
-    ImGui::Checkbox("Record", &m_tlRecord);
+    gui::sameLine();
+    gui::checkbox("Record", &m_tlRecord);
     ui::itemTip("While the timeline plays, keys the game camera every quarter second: fly the camera in play, then edit the keys.");
     if (m_tlRecord && tl->playing()) {
-        m_tlRecordAt += ImGui::GetIO().DeltaTime;
+        m_tlRecordAt += gui::deltaTime();
         if (m_tlRecordAt >= kRecordEvery) {
             m_tlRecordAt = 0.0f;
             auto keyCam = [&](const char* prop, const glm::vec3& v) {
@@ -412,13 +412,13 @@ void EditorModule::timelinePanel() {
     for (size_t i = 0; i < tl->spans().size(); ++i) rows.push_back({ SelSpan, i, "span: " + tl->spans()[i].target });
     for (size_t i = 0; i < tl->clips().size(); ++i) rows.push_back({ SelClip, i, "clip: " + tl->clips()[i].target });
     const float viewH = kRulerHeight + kRowHeight * float(rows.size()) + 4.0f;
-    const float inspectorH = ImGui::GetTextLineHeightWithSpacing() * 4.5f + 30.0f;
-    const float avail = ImGui::GetContentRegionAvail().y;
-    ImGui::BeginChild("##tltracks", ImVec2(0, std::max(60.0f, std::min(viewH, avail - inspectorH))), true);
+    const float inspectorH = gui::textLineHeightWithSpacing() * 4.5f + 30.0f;
+    const float avail = gui::contentRegionAvail().y;
+    gui::beginChild("##tltracks", glm::vec2(0, std::max(60.0f, std::min(viewH, avail - inspectorH))), true);
     {
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        const ImVec2 p0 = ImGui::GetCursorScreenPos();
-        const float width = std::max(ImGui::GetContentRegionAvail().x, 200.0f);
+        gui::DrawList dl = gui::windowDrawList();
+        const glm::vec2 p0 = gui::cursorScreenPos();
+        const float width = std::max(gui::contentRegionAvail().x, 200.0f);
         const float areaX = p0.x + kLabelWidth;
         const float areaW = width - kLabelWidth;
         if (m_tlPxPerSec <= 0.0f) m_tlPxPerSec = 60.0f;
@@ -432,26 +432,26 @@ void EditorModule::timelinePanel() {
         }
         auto toX = [&](float t) { return areaX + (t - m_tlScroll) * m_tlPxPerSec; };
         auto toT = [&](float x) { return (x - areaX) / m_tlPxPerSec + m_tlScroll; };
-        const ImVec2 size(width, viewH);
-        ImGui::InvisibleButton("##tlcanvas", size, ImGuiButtonFlags_MouseButtonLeft);
-        const bool hovered = ImGui::IsItemHovered();
-        const bool active = ImGui::IsItemActive();
-        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const glm::vec2 size(width, viewH);
+        gui::invisibleButton("##tlcanvas", size, gui::ButtonFlags::MouseButtonLeft);
+        const bool hovered = gui::isItemHovered();
+        const bool active = gui::isItemActive();
+        const glm::vec2 mouse = gui::mousePos();
         // Zoom with the wheel, around the mouse.
-        if (hovered && ImGui::GetIO().MouseWheel != 0.0f && mouse.x > areaX) {
+        if (hovered && gui::mouseWheel() != 0.0f && mouse.x > areaX) {
             const float before = toT(mouse.x);
-            m_tlPxPerSec = std::clamp(m_tlPxPerSec * (ImGui::GetIO().MouseWheel > 0 ? 1.15f : 1.0f / 1.15f), 4.0f, 2000.0f);
+            m_tlPxPerSec = std::clamp(m_tlPxPerSec * (gui::mouseWheel() > 0 ? 1.15f : 1.0f / 1.15f), 4.0f, 2000.0f);
             m_tlScroll = std::max(0.0f, before - (mouse.x - areaX) / m_tlPxPerSec);
         }
-        if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) {
-            m_tlScroll = std::max(0.0f, m_tlScroll - ImGui::GetIO().MouseDelta.x / m_tlPxPerSec);
+        if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) {
+            m_tlScroll = std::max(0.0f, m_tlScroll - gui::mouseDelta().x / m_tlPxPerSec);
         }
         // Backgrounds, ruler, grid.
-        dl->AddRectFilled(p0, ImVec2(p0.x + width, p0.y + viewH), IM_COL32(0, 0, 0, 40));
+        dl.addRectFilled(p0, glm::vec2(p0.x + width, p0.y + viewH), kke::ui::rgba(0, 0, 0, 40));
         for (size_t r = 0; r < rows.size(); ++r) {
             const float y = p0.y + kRulerHeight + kRowHeight * float(r);
-            dl->AddRectFilled(ImVec2(p0.x, y), ImVec2(p0.x + width, y + kRowHeight), rowColour(int(r)));
-            dl->AddText(ImVec2(p0.x + 6.0f, y + 3.0f), ui::colour(ui::Colour::Warn, 0.9f), rows[r].label.c_str());
+            dl.addRectFilled(glm::vec2(p0.x, y), glm::vec2(p0.x + width, y + kRowHeight), rowColour(int(r)));
+            dl.addText(glm::vec2(p0.x + 6.0f, y + 3.0f), ui::colour(ui::Colour::Warn, 0.9f), rows[r].label.c_str());
         }
         float step = 1.0f;
         for (float s : { 0.05f, 0.1f, 0.25f, 0.5f, 1.0f, 2.0f, 5.0f, 10.0f, 30.0f, 60.0f })
@@ -465,14 +465,14 @@ void EditorModule::timelinePanel() {
             if (toX(t) >= p0.x + width) break;
             const float x = toX(t);
             if (x < areaX) continue;
-            dl->AddLine(ImVec2(x, p0.y + kRulerHeight - 6.0f), ImVec2(x, p0.y + viewH), IM_COL32(255, 255, 255, 28));
+            dl.addLine(glm::vec2(x, p0.y + kRulerHeight - 6.0f), glm::vec2(x, p0.y + viewH), kke::ui::rgba(255, 255, 255, 28));
             char buf[24];
             std::snprintf(buf, sizeof(buf), "%g", double(t));
-            dl->AddText(ImVec2(x + 3.0f, p0.y + 3.0f), IM_COL32(255, 255, 255, 150), buf);
+            dl.addText(glm::vec2(x + 3.0f, p0.y + 3.0f), kke::ui::rgba(255, 255, 255, 150), buf);
         }
-        dl->PushClipRect(ImVec2(areaX, p0.y), ImVec2(p0.x + width, p0.y + viewH), true);
+        dl.pushClipRect(glm::vec2(areaX, p0.y), glm::vec2(p0.x + width, p0.y + viewH), true);
         // The end of the timeline.
-        dl->AddLine(ImVec2(toX(length), p0.y), ImVec2(toX(length), p0.y + viewH), ui::colour(ui::Colour::Lilac, 0.6f), 1.0f);
+        dl.addLine(glm::vec2(toX(length), p0.y), glm::vec2(toX(length), p0.y + viewH), ui::colour(ui::Colour::Lilac, 0.6f), 1.0f);
         struct Hit {
             int kind = SelNone;
             size_t track = 0, index = 0;
@@ -482,10 +482,10 @@ void EditorModule::timelinePanel() {
             const float d = std::hypot(mouse.x - x, mouse.y - y);
             if (d < hit.d) hit = { kind, track, index, d };
         };
-        auto diamond = [&](float x, float y, ImU32 col, bool sel) {
+        auto diamond = [&](float x, float y, uint32_t col, bool sel) {
             const float r = kKeyRadius;
-            dl->AddQuadFilled(ImVec2(x, y - r), ImVec2(x + r, y), ImVec2(x, y + r), ImVec2(x - r, y), col);
-            if (sel) dl->AddQuad(ImVec2(x, y - r - 2), ImVec2(x + r + 2, y), ImVec2(x, y + r + 2), ImVec2(x - r - 2, y), IM_COL32(255, 255, 255, 255), 2.0f);
+            dl.addQuadFilled(glm::vec2(x, y - r), glm::vec2(x + r, y), glm::vec2(x, y + r), glm::vec2(x - r, y), col);
+            if (sel) dl.addQuad(glm::vec2(x, y - r - 2), glm::vec2(x + r + 2, y), glm::vec2(x, y + r + 2), glm::vec2(x - r - 2, y), kke::ui::rgba(255, 255, 255, 255), 2.0f);
         };
         for (size_t r = 0; r < rows.size(); ++r) {
             const float cy = p0.y + kRulerHeight + kRowHeight * (float(r) + 0.5f);
@@ -496,7 +496,7 @@ void EditorModule::timelinePanel() {
                 for (size_t k = 0; k < tr.keys.size(); ++k) {
                     const bool sel = m_tlSel == SelKey && m_tlTrack == row.index && m_tlIndex == k;
                     if (k + 1 < tr.keys.size())
-                        dl->AddLine(ImVec2(toX(tr.keys[k].time), cy), ImVec2(toX(tr.keys[k + 1].time), cy), IM_COL32(255, 255, 255, tr.muted ? 20 : 60), 2.0f);
+                        dl.addLine(glm::vec2(toX(tr.keys[k].time), cy), glm::vec2(toX(tr.keys[k + 1].time), cy), kke::ui::rgba(255, 255, 255, tr.muted ? 20 : 60), 2.0f);
                     diamond(toX(tr.keys[k].time), cy, ui::colour(ui::Colour::Orange, tr.muted ? 0.4f : 1.0f), sel);
                     consider(SelKey, row.index, k, toX(tr.keys[k].time), cy);
                 }
@@ -505,16 +505,16 @@ void EditorModule::timelinePanel() {
                     const TimelineEvent& e = tl->events()[i];
                     const float x = toX(e.time);
                     diamond(x, cy, ui::colour(ui::Colour::Warn), m_tlSel == SelEvent && m_tlIndex == i);
-                    dl->AddText(ImVec2(x + 9.0f, cy - 7.0f), IM_COL32(255, 255, 255, 190), e.name.c_str());
+                    dl.addText(glm::vec2(x + 9.0f, cy - 7.0f), kke::ui::rgba(255, 255, 255, 190), e.name.c_str());
                     consider(SelEvent, 0, i, x, cy);
                 }
             } else if (row.kind == SelMarker) {
                 for (size_t i = 0; i < tl->markers().size(); ++i) {
                     const TimelineMarker& m = tl->markers()[i];
                     const float x = toX(m.time);
-                    dl->AddLine(ImVec2(x, p0.y + kRulerHeight), ImVec2(x, p0.y + viewH), ui::colour(ui::Colour::Lilac, 0.35f));
+                    dl.addLine(glm::vec2(x, p0.y + kRulerHeight), glm::vec2(x, p0.y + viewH), ui::colour(ui::Colour::Lilac, 0.35f));
                     diamond(x, cy, ui::colour(ui::Colour::Lilac), m_tlSel == SelMarker && m_tlIndex == i);
-                    dl->AddText(ImVec2(x + 9.0f, cy - 7.0f), IM_COL32(255, 255, 255, 190), m.name.c_str());
+                    dl.addText(glm::vec2(x + 9.0f, cy - 7.0f), kke::ui::rgba(255, 255, 255, 190), m.name.c_str());
                     consider(SelMarker, 0, i, x, cy);
                 }
             } else if (row.kind == SelSpan || row.kind == SelClip) {
@@ -523,26 +523,26 @@ void EditorModule::timelinePanel() {
                 float end = span ? tl->spans()[row.index].end : tl->clips()[row.index].end;
                 if (end < 0.0f) end = length;
                 const bool sel = m_tlSel == row.kind && m_tlIndex == row.index;
-                const ImVec2 a(toX(start), cy - 7.0f), b(std::max(toX(end), toX(start) + 4.0f), cy + 7.0f);
-                dl->AddRectFilled(a, b, span ? ui::colour(ui::Colour::Warn, 0.55f) : ui::colour(ui::Colour::Lilac, 0.6f), 3.0f);
-                if (sel) dl->AddRect(a, b, IM_COL32(255, 255, 255, 255), 3.0f, 2.0f);
-                if (!span) dl->AddText(ImVec2(a.x + 4.0f, cy - 7.0f), IM_COL32(255, 255, 255, 220), tl->clips()[row.index].clip.c_str());
+                const glm::vec2 a(toX(start), cy - 7.0f), b(std::max(toX(end), toX(start) + 4.0f), cy + 7.0f);
+                dl.addRectFilled(a, b, span ? ui::colour(ui::Colour::Warn, 0.55f) : ui::colour(ui::Colour::Lilac, 0.6f), 3.0f);
+                if (sel) dl.addRect(a, b, kke::ui::rgba(255, 255, 255, 255), 3.0f, 2.0f);
+                if (!span) dl.addText(glm::vec2(a.x + 4.0f, cy - 7.0f), kke::ui::rgba(255, 255, 255, 220), tl->clips()[row.index].clip.c_str());
                 if (mouse.x >= a.x && mouse.x <= b.x && std::fabs(mouse.y - cy) <= 8.0f && hit.kind == SelNone) hit = { row.kind, 0, row.index, 0.0f };
             }
         }
         // The playhead.
         const float px = toX(tl->time());
-        dl->AddLine(ImVec2(px, p0.y), ImVec2(px, p0.y + viewH), ui::colour(ui::Colour::Orange), 2.0f);
-        dl->AddTriangleFilled(ImVec2(px - 6.0f, p0.y), ImVec2(px + 6.0f, p0.y), ImVec2(px, p0.y + 9.0f), ui::colour(ui::Colour::Orange));
-        dl->PopClipRect();
+        dl.addLine(glm::vec2(px, p0.y), glm::vec2(px, p0.y + viewH), ui::colour(ui::Colour::Orange), 2.0f);
+        dl.addTriangleFilled(glm::vec2(px - 6.0f, p0.y), glm::vec2(px + 6.0f, p0.y), glm::vec2(px, p0.y + 9.0f), ui::colour(ui::Colour::Orange));
+        dl.popClipRect();
         // The mouse.
         auto snap = [&](float t) {
-            if (ImGui::GetIO().KeyAlt) return std::max(t, 0.0f);
+            if (gui::keyAlt()) return std::max(t, 0.0f);
             const float s = 1.0f / 30.0f; // a frame of a 30 fps video
             return std::max(std::round(t / s) * s, 0.0f);
         };
         const bool inRuler = mouse.y < p0.y + kRulerHeight;
-        if (ImGui::IsItemActivated()) {
+        if (gui::isItemActivated()) {
             m_tlDragKind = SelNone;
             m_tlScrub = false;
             if (inRuler && mouse.x >= areaX) {
@@ -561,7 +561,7 @@ void EditorModule::timelinePanel() {
             st->pause(m_tlId);
             st->seek(m_tlId, std::clamp(snap(toT(mouse.x)), 0.0f, length));
         }
-        if (active && m_tlDragKind != SelNone && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f)) {
+        if (active && m_tlDragKind != SelNone && gui::isMouseDragging(kke::MouseButton::Left, 3.0f)) {
             const float want = snap(toT(mouse.x));
             if (m_tlDragKind == SelKey) {
                 if (const TimelineTrack* tr = tl->track(m_tlTrack); tr && m_tlIndex < tr->keys.size() && tr->keys[m_tlIndex].time != want) {
@@ -602,7 +602,7 @@ void EditorModule::timelinePanel() {
             }
         }
         // Double click on a track row: a key there.
-        if (hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !inRuler && mouse.x >= areaX && hit.kind == SelNone) {
+        if (hovered && gui::isMouseDoubleClicked(kke::MouseButton::Left) && !inRuler && mouse.x >= areaX && hit.kind == SelNone) {
             const int r = int((mouse.y - p0.y - kRulerHeight) / kRowHeight);
             if (r >= 0 && size_t(r) < rows.size() && rows[size_t(r)].kind == SelKey) {
                 const size_t track = rows[size_t(r)].index;
@@ -619,9 +619,9 @@ void EditorModule::timelinePanel() {
         if (!active && m_tlDragKind != SelNone) m_tlDragKind = SelNone;
         if (!active) m_tlScrub = false;
     }
-    ImGui::EndChild();
-    if (ImGui::IsItemHovered() || ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
-        if (ImGui::IsKeyPressed(ImGuiKey_Delete) && m_tlSel != SelNone && !ImGui::GetIO().WantTextInput) {
+    gui::endChild();
+    if (gui::isItemHovered() || gui::isWindowHovered(gui::HoveredFlags::ChildWindows))
+        if (gui::isKeyPressed(kke::Key::Delete) && m_tlSel != SelNone && !gui::wantTextInput()) {
             if (m_tlSel == SelKey) tl->removeKey(m_tlTrack, m_tlIndex);
             else if (m_tlSel == SelEvent) tl->removeEvent(m_tlIndex);
             else if (m_tlSel == SelMarker) tl->removeMarker(m_tlIndex);
@@ -639,57 +639,57 @@ void EditorModule::timelinePanel() {
             m_tlDirty = true;
             m_tlLabel = label;
         }
-        if (m_tlDirty && !ImGui::IsItemActive() && (edited || ImGui::IsItemDeactivated())) timelineCommit(m_tlLabel.c_str());
+        if (m_tlDirty && !gui::isItemActive() && (edited || gui::isItemDeactivated())) timelineCommit(m_tlLabel.c_str());
     };
-    ImGui::Separator();
+    gui::separator();
     if (m_tlSel == SelKey && tl->track(m_tlTrack) && m_tlIndex < tl->track(m_tlTrack)->keys.size()) {
         TimelineTrack& tr = *tl->track(m_tlTrack);
         TimelineKey& k = tr.keys[m_tlIndex];
-        ImGui::TextDisabled("%s.%s (%s), key %zu", tr.target.c_str(), tr.property.c_str(), valueKindName(tr.kind), m_tlIndex + 1);
+        gui::textDisabled("%s.%s (%s), key %zu", tr.target.c_str(), tr.property.c_str(), valueKindName(tr.kind), m_tlIndex + 1);
         float t = k.time;
-        ImGui::SetNextItemWidth(90.0f);
-        const bool tEdited = ImGui::DragFloat("time", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
+        gui::setNextItemWidth(90.0f);
+        const bool tEdited = gui::dragFloat("time", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
         if (tEdited && t != k.time) m_tlIndex = tl->moveKey(m_tlTrack, m_tlIndex, t);
         field(tEdited, "key time");
         TimelineKey& kk = tr.keys[std::min(m_tlIndex, tr.keys.size() - 1)];
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(260.0f);
+        gui::sameLine();
+        gui::setNextItemWidth(260.0f);
         bool ve = false;
-        if (tr.kind == ValueKind::Scalar) ve = ImGui::DragFloat("##v", &kk.value.x, 0.01f);
-        else if (tr.kind == ValueKind::Vec3) ve = ImGui::DragFloat3("##v", &kk.value.x, 0.05f);
-        else if (tr.kind == ValueKind::Quat) ve = ImGui::DragFloat4("##v", &kk.value.x, 0.01f);
-        else ve = ImGui::ColorEdit4("##v", &kk.value.x);
+        if (tr.kind == ValueKind::Scalar) ve = gui::dragFloat("##v", &kk.value.x, 0.01f);
+        else if (tr.kind == ValueKind::Vec3) ve = gui::dragFloat3("##v", &kk.value.x, 0.05f);
+        else if (tr.kind == ValueKind::Quat) ve = gui::dragFloat4("##v", &kk.value.x, 0.01f);
+        else ve = gui::colorEdit4("##v", &kk.value.x);
         field(ve, "key value");
         ui::itemTip("The key's value: a number, a vector (x y z), a rotation (x y z w) or a colour.");
-        ImGui::SameLine();
+        gui::sameLine();
         int ease = int(kk.ease);
-        ImGui::SetNextItemWidth(110.0f);
+        gui::setNextItemWidth(110.0f);
         const char* eases[] = { "linear", "step", "smooth", "in", "out", "inout" };
-        const bool ee = ImGui::Combo("ease", &ease, eases, 6);
+        const bool ee = gui::combo("ease", &ease, eases, 6);
         if (ee) kk.ease = Ease(ease);
         field(ee, "key ease");
         ui::itemTip("The curve from this key to the next one.");
-        ImGui::SameLine();
-        if (ImGui::Button("Delete key")) {
+        gui::sameLine();
+        if (gui::button("Delete key")) {
             tl->removeKey(m_tlTrack, m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
             m_tlLabel = "delete key";
         }
         bool muted = tr.muted, additive = tr.additive;
-        if (ImGui::Checkbox("muted", &muted)) {
+        if (gui::checkbox("muted", &muted)) {
             tr.muted = muted;
             m_tlDirty = true;
             timelineCommit("mute track");
         }
-        ImGui::SameLine();
-        if (ImGui::Checkbox("additive", &additive)) {
+        gui::sameLine();
+        if (gui::checkbox("additive", &additive)) {
             tr.additive = additive;
             m_tlDirty = true;
             timelineCommit("additive track");
         }
-        ImGui::SameLine();
-        if (ImGui::Button("Delete track")) {
+        gui::sameLine();
+        if (gui::button("Delete track")) {
             tl->removeTrack(m_tlTrack);
             m_tlSel = SelNone;
             changed = true;
@@ -700,23 +700,23 @@ void EditorModule::timelinePanel() {
         char name[64], data[128];
         std::snprintf(name, sizeof(name), "%s", e.name.c_str());
         std::snprintf(data, sizeof(data), "%s", e.data.c_str());
-        ImGui::SetNextItemWidth(140.0f);
-        const bool ne = ImGui::InputText("event", name, sizeof(name));
+        gui::setNextItemWidth(140.0f);
+        const bool ne = gui::inputText("event", name, sizeof(name));
         if (ne) e.name = name;
         field(ne, "event name");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(160.0f);
-        const bool de = ImGui::InputText("data", data, sizeof(data));
+        gui::sameLine();
+        gui::setNextItemWidth(160.0f);
+        const bool de = gui::inputText("data", data, sizeof(data));
         if (de) e.data = data;
         field(de, "event data");
-        ImGui::SameLine();
+        gui::sameLine();
         float t = e.time;
-        ImGui::SetNextItemWidth(90.0f);
-        const bool te = ImGui::DragFloat("at", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
+        gui::setNextItemWidth(90.0f);
+        const bool te = gui::dragFloat("at", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
         if (te && t != e.time) m_tlIndex = tl->moveEvent(m_tlIndex, t);
         field(te, "event time");
-        ImGui::SameLine();
-        if (ImGui::Button("Delete event")) {
+        gui::sameLine();
+        if (gui::button("Delete event")) {
             tl->removeEvent(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -726,23 +726,23 @@ void EditorModule::timelinePanel() {
         TimelineMarker& m = *tl->markerAt(m_tlIndex);
         char name[64];
         std::snprintf(name, sizeof(name), "%s", m.name.c_str());
-        ImGui::SetNextItemWidth(140.0f);
-        const bool ne = ImGui::InputText("marker", name, sizeof(name));
+        gui::setNextItemWidth(140.0f);
+        const bool ne = gui::inputText("marker", name, sizeof(name));
         if (ne) m.name = name;
         field(ne, "marker name");
-        ImGui::SameLine();
+        gui::sameLine();
         float t = m.time;
-        ImGui::SetNextItemWidth(90.0f);
-        const bool te = ImGui::DragFloat("at", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
+        gui::setNextItemWidth(90.0f);
+        const bool te = gui::dragFloat("at", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
         if (te && t != m.time) m_tlIndex = tl->moveMarker(m_tlIndex, t);
         field(te, "marker time");
-        ImGui::SameLine();
-        if (ImGui::Button("Go to")) {
+        gui::sameLine();
+        if (gui::button("Go to")) {
             st->pause(m_tlId);
             st->seek(m_tlId, tl->markerAt(m_tlIndex)->time);
         }
-        ImGui::SameLine();
-        if (ImGui::Button("Delete marker")) {
+        gui::sameLine();
+        if (gui::button("Delete marker")) {
             tl->removeMarker(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -750,14 +750,14 @@ void EditorModule::timelinePanel() {
         }
     } else if (m_tlSel == SelSpan && tl->spanAt(m_tlIndex)) {
         TimelineSpan& s = *tl->spanAt(m_tlIndex);
-        ImGui::TextDisabled("span: %s is on from start to end (end < 0: to the end)", s.target.c_str());
-        ImGui::SetNextItemWidth(90.0f);
-        field(ImGui::DragFloat("start", &s.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "span start");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(90.0f);
-        field(ImGui::DragFloat("end", &s.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "span end");
-        ImGui::SameLine();
-        if (ImGui::Button("Delete span")) {
+        gui::textDisabled("span: %s is on from start to end (end < 0: to the end)", s.target.c_str());
+        gui::setNextItemWidth(90.0f);
+        field(gui::dragFloat("start", &s.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "span start");
+        gui::sameLine();
+        gui::setNextItemWidth(90.0f);
+        field(gui::dragFloat("end", &s.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "span end");
+        gui::sameLine();
+        if (gui::button("Delete span")) {
             tl->removeSpan(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -765,62 +765,62 @@ void EditorModule::timelinePanel() {
         }
     } else if (m_tlSel == SelClip && tl->clipAt(m_tlIndex)) {
         TimelineClip& c = *tl->clipAt(m_tlIndex);
-        ImGui::TextDisabled("clip: %s plays %s", c.target.c_str(), c.clip.c_str());
-        ImGui::SetNextItemWidth(80.0f);
-        field(ImGui::DragFloat("start", &c.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "clip start");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(80.0f);
-        field(ImGui::DragFloat("end", &c.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "clip end");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(70.0f);
-        field(ImGui::DragFloat("speed", &c.speed, 0.01f, 0.05f, 10.0f), "clip speed");
-        ImGui::SameLine();
-        field(ImGui::Checkbox("loop", &c.loop), "clip loop");
-        ImGui::SameLine();
-        if (ImGui::Button("Delete clip")) {
+        gui::textDisabled("clip: %s plays %s", c.target.c_str(), c.clip.c_str());
+        gui::setNextItemWidth(80.0f);
+        field(gui::dragFloat("start", &c.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "clip start");
+        gui::sameLine();
+        gui::setNextItemWidth(80.0f);
+        field(gui::dragFloat("end", &c.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "clip end");
+        gui::sameLine();
+        gui::setNextItemWidth(70.0f);
+        field(gui::dragFloat("speed", &c.speed, 0.01f, 0.05f, 10.0f), "clip speed");
+        gui::sameLine();
+        field(gui::checkbox("loop", &c.loop), "clip loop");
+        gui::sameLine();
+        if (gui::button("Delete clip")) {
             tl->removeClip(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
             m_tlLabel = "delete clip";
         }
     } else {
-        ImGui::TextDisabled("Click a key, event, marker, span or clip. Drag to move (Alt: no frame snap). Double-click a track row: new key. Wheel zooms, middle drag scrolls, Delete removes.");
+        gui::textDisabled("Click a key, event, marker, span or clip. Drag to move (Alt: no frame snap). Double-click a track row: new key. Wheel zooms, middle drag scrolls, Delete removes.");
     }
 
     // Length and wrap, saving, rendering.
-    ImGui::Separator();
+    gui::separator();
     float dur = tl->duration();
-    ImGui::SetNextItemWidth(90.0f);
-    const bool de = ImGui::DragFloat("length", &dur, 0.05f, 0.1f, 3600.0f, "%.2f s");
+    gui::setNextItemWidth(90.0f);
+    const bool de = gui::dragFloat("length", &dur, 0.05f, 0.1f, 3600.0f, "%.2f s");
     if (de) tl->setDuration(dur);
     field(de, "length");
     ui::itemTip("How long the timeline is. Left alone it ends where its last key, event, span or clip does.");
-    ImGui::SameLine();
+    gui::sameLine();
     int wrap = int(tl->wrap);
     const char* wraps[] = { "once", "loop", "pingpong" };
-    ImGui::SetNextItemWidth(100.0f);
-    const bool we = ImGui::Combo("wrap", &wrap, wraps, 3);
+    gui::setNextItemWidth(100.0f);
+    const bool we = gui::combo("wrap", &wrap, wraps, 3);
     if (we) tl->wrap = WrapMode(wrap);
     field(we, "wrap");
-    ImGui::SameLine();
-    if (ImGui::Button("Save timeline")) {
+    gui::sameLine();
+    if (gui::button("Save timeline")) {
         m_tlEditedIds.insert(m_tlId);
         timelineSave(&m_tlMsg);
     }
     ui::itemTip("Writes the timeline as JSON: back to the file timeline.load read, else timelines/timeline<id>.json in the game's scripts folder.");
-    ImGui::SameLine();
-    if (ImGui::Button("Render to video")) timelineRender(&m_tlMsg);
+    gui::sameLine();
+    if (gui::button("Render to video")) timelineRender(&m_tlMsg);
     ui::itemTip("Writes a frame plan (one picture a frame at a fixed time step) and shows the command to run: the game then plays the timeline from 0 and the pictures are the video.");
-    if (!m_tlMsg.empty()) ImGui::TextWrapped("%s", m_tlMsg.c_str());
+    if (!m_tlMsg.empty()) gui::textWrapped("%s", m_tlMsg.c_str());
 
     if (changed) {
         m_tlDirty = true;
         timelineCommit(m_tlLabel.c_str());
-    } else if (m_tlDirty && m_tlDragKind == SelNone && !ImGui::IsAnyItemActive() && !(m_tlRecord && tl->playing())) {
+    } else if (m_tlDirty && m_tlDragKind == SelNone && !gui::isAnyItemActive() && !(m_tlRecord && tl->playing())) {
         timelineCommit(m_tlLabel.c_str()); // a drag ended, or Record stopped
     }
     if (changed || m_tlDirty) st->seek(m_tlId, tl->time()); // the game sees what the edit did
-    ImGui::End();
+    gui::end();
 }
 
 void EditorModule::timelineRender(std::string* message) {

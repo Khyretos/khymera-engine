@@ -30,9 +30,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
-#include <imgui_internal.h>
-#include <ImGuizmo.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -133,7 +131,7 @@ struct ClipViewState {
 
 namespace {
 
-ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
+glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -183,42 +181,42 @@ float turnBetween(const glm::quat& a, const glm::quat& b) {
 
 // x y z side by side, each marked with Godot's red, green and blue.
 bool dragAxes(const char* id, glm::vec3& v, float speed, float lo, float hi, const char* format, bool* activated, bool* released) {
-    ImGui::PushID(id);
+    gui::pushId(id);
     bool changed = false;
-    const float gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.75f);
-    const float w = std::max(20.0f, (ImGui::GetContentRegionAvail().x - gap * 2.0f) / 3.0f);
+    const float gap = std::round(gui::style().itemSpacing.x * 0.75f);
+    const float w = std::max(20.0f, (gui::contentRegionAvail().x - gap * 2.0f) / 3.0f);
     static constexpr ui::Colour kAxis[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
     static constexpr const char* kNames[] = { "x", "y", "z" };
     for (int k = 0; k < 3; ++k) {
-        if (k) ImGui::SameLine(0.0f, gap);
-        ImGui::PushID(k);
-        ImGui::SetNextItemWidth(w);
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        changed |= ImGui::DragFloat("##c", &v[k], speed, lo, hi, format);
-        if (activated) *activated |= ImGui::IsItemActivated();
-        if (released) *released |= ImGui::IsItemDeactivatedAfterEdit();
+        if (k) gui::sameLine(0.0f, gap);
+        gui::pushId(k);
+        gui::setNextItemWidth(w);
+        const glm::vec2 at = gui::cursorScreenPos();
+        changed |= gui::dragFloat("##c", &v[k], speed, lo, hi, format);
+        if (activated) *activated |= gui::isItemActivated();
+        if (released) *released |= gui::isItemDeactivatedAfterEdit();
         ui::itemTip("%s (Ctrl+click to type)", kNames[k]);
-        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + ImGui::GetItemRectSize().y), ui::colour(kAxis[k]), 2.0f);
-        ImGui::PopID();
+        gui::windowDrawList().addRectFilled(at, glm::vec2(at.x + 3.0f, at.y + gui::itemRectSize().y), ui::colour(kAxis[k]), 2.0f);
+        gui::popId();
     }
-    ImGui::PopID();
+    gui::popId();
     return changed;
 }
 
 // A bar from 0 to `limit`, filled to `value`: green inside, yellow near it, red past it.
 void limitBar(float value, float limit, const char* text) {
-    const float w = ImGui::GetContentRegionAvail().x, h = ImGui::GetFrameHeight();
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    ImGui::Dummy(ImVec2(w, h));
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float w = gui::contentRegionAvail().x, h = gui::frameHeight();
+    const glm::vec2 at = gui::cursorScreenPos();
+    gui::dummy(glm::vec2(w, h));
+    gui::DrawList dl = gui::windowDrawList();
     const float top = std::max(limit * 1.25f, value) + 1e-3f;
-    dl->AddRectFilled(at, ImVec2(at.x + w, at.y + h), ui::colour(ui::Colour::Night, 0.8f), 3.0f);
+    dl.addRectFilled(at, glm::vec2(at.x + w, at.y + h), ui::colour(ui::Colour::Night, 0.8f), 3.0f);
     const ui::Colour c = value > limit ? ui::Colour::Bad : value > limit * 0.9f ? ui::Colour::Warn : ui::Colour::Good;
-    dl->AddRectFilled(at, ImVec2(at.x + w * std::min(1.0f, value / top), at.y + h), ui::colour(c, 0.75f), 3.0f);
+    dl.addRectFilled(at, glm::vec2(at.x + w * std::min(1.0f, value / top), at.y + h), ui::colour(c, 0.75f), 3.0f);
     const float lx = at.x + w * (limit / top);
-    ui::line(dl, ImVec2(lx, at.y), ImVec2(lx, at.y + h), ui::colour(ui::Colour::Mist), 2.0f);
-    const ImVec2 sz = ImGui::CalcTextSize(text);
-    dl->AddText(ImVec2(at.x + 6.0f, at.y + (h - sz.y) * 0.5f), ui::colour(ui::Colour::Mist), text);
+    ui::line(dl, glm::vec2(lx, at.y), glm::vec2(lx, at.y + h), ui::colour(ui::Colour::Mist), 2.0f);
+    const glm::vec2 sz = gui::calcTextSize(text);
+    dl.addText(glm::vec2(at.x + 6.0f, at.y + (h - sz.y) * 0.5f), ui::colour(ui::Colour::Mist), text);
 }
 
 } // namespace
@@ -461,7 +459,7 @@ void EditorModule::clipFrame() {
     if (c.inTrim) trimFrames(edit, last, first, end);
     const float rate = set.sampleRate(c.clip);
     if (c.playing && c.drag == 0) {
-        c.frame += ImGui::GetIO().DeltaTime * c.speed * rate;
+        c.frame += gui::deltaTime() * c.speed * rate;
         if (c.frame > end || c.frame < first) {
             if (c.loop && end > first)
                 c.frame = c.frame > end ? first + std::fmod(c.frame - first, end - first) : end - std::fmod(first - c.frame, end - first);
@@ -522,21 +520,21 @@ void EditorModule::clipPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(nf::CodFileMedia).s) + "  Clip Viewer" + kClips;
-    c.visible = ImGui::Begin(title.c_str(), &m_showClips);
+    c.visible = gui::begin(title.c_str(), &m_showClips);
     if (!c.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const std::vector<AnimSource>& sources = animSources(m_app);
     // The toolbar: whose clips, then how they show.
     ui::icon(nf::CodPerson, ui::colour(ui::Colour::Orange));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(fs * 11.0f);
-    if (ImGui::BeginCombo("##clipplayer", c.has ? c.src.label.c_str() : "No character")) {
+    gui::sameLine();
+    gui::setNextItemWidth(fs * 11.0f);
+    if (gui::beginCombo("##clipplayer", c.has ? c.src.label.c_str() : "No character")) {
         for (const AnimSource& s : sources) {
             if (!s.clips || !s.rig) continue;
-            if (ImGui::Selectable(s.label.c_str(), s.key == c.picked) && s.key != c.picked) {
+            if (gui::selectable(s.label.c_str(), s.key == c.picked) && s.key != c.picked) {
                 c.picked = s.key;
                 c.src = s;
                 c.has = true;
@@ -546,32 +544,32 @@ void EditorModule::clipPanel() {
                 c.scanWanted = true;
             }
         }
-        ImGui::EndCombo();
+        gui::endCombo();
     }
     ui::explain("Character", "Whose clips to show. A game's own player shows here once it names it with its clips (kke::watch::add with its "
                              "AnimationSet and rig); models a script animates show by name.");
     if (c.has) {
-        ImGui::SameLine();
+        gui::sameLine();
         ui::pushIconTint(ui::colour(c.onCharacter ? ui::Colour::Good : ui::Colour::Mist));
         ui::toggle(nf::CodPerson, "On the character", &c.onCharacter, "Play it on the character",
                    "The character in the game takes the clip's pose at the playhead, where it stands, in the game's light. Off gives it back "
                    "to the game.");
         ui::popIconTint();
-        ImGui::SameLine();
+        gui::sameLine();
         ui::pushIconTint(ui::colour(c.original ? ui::Colour::Warn : ui::Colour::Mist));
         ui::toggle(nf::CodDiff, "Original", &c.original, "The clip as made",
                    "Shows the clip without its trim, fixes and held limits, to compare. Off: as the game plays it now.");
         ui::popIconTint();
-        ImGui::SameLine();
+        gui::sameLine();
         ui::pushIconTint(ui::colour(c.bones ? ui::Colour::Lime : ui::Colour::Mist));
         ui::toggle(nf::CodTypeHierarchy, "Bones", &c.bones, "Draw the bones",
                    "The skeleton over the model in the scene view: left cyan, right magenta, the middle lime, the picked bone orange with its x y "
                    "z, a bone past its limit red. Click a joint to pick it.");
         ui::popIconTint();
     }
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
+    gui::sameLine();
+    gui::textDisabled("|");
+    gui::sameLine();
     const bool dirty = clipEditsDirty();
     ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
     if (ui::iconButton(nf::CodSave, "##clipsave", dirty ? "Save the clip edits" : "Clip edits saved",
@@ -580,72 +578,72 @@ void EditorModule::clipPanel() {
         std::string msg;
         saveClipEdits(&msg);
         m_status = msg;
-        m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+        m_statusUntil = float(gui::time()) + 4.0f;
     }
     ui::popIconTint();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!dirty);
+    gui::sameLine();
+    gui::beginDisabled(!dirty);
     if (ui::iconButton(nf::CodDiscard, "##cliprevert", "Back to the saved edits", "Drops what changed since the last save (one undo step).")) {
         const AnimEdits before = c.edits;
         c.edits = c.saved;
         clipEditStep("Clip edits: back to saved", before);
     }
-    ImGui::EndDisabled();
-    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight());
+    gui::endDisabled();
+    gui::sameLine(ui::contentRight() - gui::frameHeight());
     bool tall = m_tallPanel;
     if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##cliptall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
     if (!c.has) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No character shows its clips yet. The starter game's body is \"Player\"; a game's own player shows once it names it with "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No character shows its clips yet. The starter game's body is \"Player\"; a game's own player shows once it names it with "
                             "its clips: kke::watch::add(name, player, instance, &set, &rig) (kke/LiveWatch.h).");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
-    const float h = ImGui::GetContentRegionAvail().y;
+    const float h = gui::contentRegionAvail().y;
     // Too short for the toolbar, the ruler, a lane and the swing curve (a 1080p window, a big font): the panel
     // is made taller once. The button above puts it back, and then it stays as the person left it.
-    if (!c.madeTall && !m_tallPanel && h < ImGui::GetFrameHeight() * 12.0f) {
+    if (!c.madeTall && !m_tallPanel && h < gui::frameHeight() * 12.0f) {
         c.madeTall = true;
         setTallPanel(true);
     }
-    const float listW = std::max(fs * 14.0f, ImGui::GetContentRegionAvail().x * 0.22f);
-    const float sideW = std::max(fs * 16.0f, ImGui::GetContentRegionAvail().x * 0.26f);
-    ImGui::BeginChild("##cliplist", ImVec2(listW, h), ImGuiChildFlags_None);
+    const float listW = std::max(fs * 14.0f, gui::contentRegionAvail().x * 0.22f);
+    const float sideW = std::max(fs * 16.0f, gui::contentRegionAvail().x * 0.26f);
+    gui::beginChild("##cliplist", glm::vec2(listW, h), gui::ChildFlags::None);
     clipList();
-    ImGui::EndChild();
-    ImGui::SameLine();
-    const float midW = ImGui::GetContentRegionAvail().x - sideW - ImGui::GetStyle().ItemSpacing.x;
-    ImGui::BeginChild("##cliptime", ImVec2(midW, h), ImGuiChildFlags_None);
+    gui::endChild();
+    gui::sameLine();
+    const float midW = gui::contentRegionAvail().x - sideW - gui::style().itemSpacing.x;
+    gui::beginChild("##cliptime", glm::vec2(midW, h), gui::ChildFlags::None);
     clipTimeline();
-    ImGui::EndChild();
-    ImGui::SameLine();
-    ImGui::BeginChild("##clipside", ImVec2(0, h), ImGuiChildFlags_None);
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##clipside", glm::vec2(0, h), gui::ChildFlags::None);
     clipSide();
-    ImGui::EndChild();
+    gui::endChild();
     // Space plays and pauses, the arrows step a frame, while the panel has the keys.
-    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput && c.clip >= 0) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Space, false)) c.playing = !c.playing;
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow)) {
+    if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput() && c.clip >= 0) {
+        if (gui::isKeyPressed(kke::Key::Space, false)) c.playing = !c.playing;
+        if (gui::isKeyPressed(kke::Key::Left)) {
             c.playing = false;
             c.frame = std::max(0.0f, std::floor(c.frame + 0.5f) - 1.0f);
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_RightArrow)) {
+        if (gui::isKeyPressed(kke::Key::Right)) {
             c.playing = false;
             c.frame = std::min(float(lastFrame(*c.src.clips, c.clip)), std::floor(c.frame + 0.5f) + 1.0f);
         }
     }
-    ImGui::End();
+    gui::end();
 }
 
 void EditorModule::clipList() {
     ClipViewState& c = clipView();
     AnimationSet& set = *c.src.clips;
-    const float fs = ImGui::GetFontSize();
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::InputTextWithHint("##clipfilter", "Filter clips (words)", c.filter, sizeof c.filter);
+    const float fs = gui::fontSize();
+    gui::setNextItemWidth(-FLT_MIN);
+    gui::inputTextWithHint("##clipfilter", "Filter clips (words)", c.filter, sizeof c.filter);
     ui::explain("Filter", "Shows the clips whose names have every word typed here (any case).");
     const std::vector<int> shown = editor::findClips(set, c.filter);
     auto usesOf = [&](int clip) -> const std::vector<editor::ClipUse>* {
@@ -657,7 +655,7 @@ void EditorModule::clipList() {
         const auto* u = usesOf(i);
         ((u && !u->empty()) || c.seen.count(set.clipName(i)) ? used : other).push_back(i);
     }
-    ImGui::BeginChild("##clips", ImVec2(0, 0), ImGuiChildFlags_None);
+    gui::beginChild("##clips", glm::vec2(0, 0), gui::ChildFlags::None);
     auto rows = [&](const std::vector<int>& list) {
         for (int i : list) {
             const std::string& name = set.clipName(i);
@@ -665,41 +663,41 @@ void EditorModule::clipList() {
             const ClipEdit* e = c.edits.clip(name);
             const auto* u = usesOf(i);
             const bool seen = c.seen.count(name) > 0;
-            ImGui::PushID(i);
+            gui::pushId(i);
             const bool sel = i == c.clip;
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            if (ImGui::Selectable("##row", sel, ImGuiSelectableFlags_AllowOverlap, ImVec2(0, ImGui::GetFrameHeight()))) pickClip(i);
+            const glm::vec2 at = gui::cursorScreenPos();
+            if (gui::selectable("##row", sel, gui::SelectableFlags::AllowOverlap, glm::vec2(0, gui::frameHeight()))) pickClip(i);
             ui::hasTip(); // its name, length, where the game names it (below)
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
-                ImGui::TextUnformatted(name.c_str());
-                ImGui::TextColored(colourVec(ui::Colour::Muted), "%d frames, %.2f s at %.0f a second", lastFrame(set, i) + 1, double(set.fullDuration(i)),
+            if (gui::isItemHovered(gui::HoveredFlags::ForTooltip) && gui::beginTooltip()) {
+                gui::textUnformatted(name.c_str());
+                gui::textColored(colourVec(ui::Colour::Muted), "%d frames, %.2f s at %.0f a second", lastFrame(set, i) + 1, double(set.fullDuration(i)),
                                    double(set.sampleRate(i)));
-                if (seen) ImGui::TextColored(colourVec(ui::Colour::Good), "Seen playing on %s", c.src.label.c_str());
+                if (seen) gui::textColored(colourVec(ui::Colour::Good), "Seen playing on %s", c.src.label.c_str());
                 if (u && !u->empty()) {
-                    ImGui::TextColored(colourVec(ui::Colour::Info), "Named in the game's files:");
+                    gui::textColored(colourVec(ui::Colour::Info), "Named in the game's files:");
                     for (size_t k = 0; k < u->size() && k < 8; ++k)
-                        ImGui::TextColored(colourVec(ui::Colour::Muted), "  %s:%d  %s", std::filesystem::path((*u)[k].file).filename().string().c_str(),
+                        gui::textColored(colourVec(ui::Colour::Muted), "  %s:%d  %s", std::filesystem::path((*u)[k].file).filename().string().c_str(),
                                            (*u)[k].line, (*u)[k].text.c_str());
-                    if (u->size() > 8) ImGui::TextColored(colourVec(ui::Colour::Muted), "  and %zu more", u->size() - 8);
+                    if (u->size() > 8) gui::textColored(colourVec(ui::Colour::Muted), "  and %zu more", u->size() - 8);
                 }
                 if (e && !e->empty())
-                    ImGui::TextColored(colourVec(ui::Colour::Warn), "%zu mark(s), %zu fix(es)%s", e->marks.size(), e->fixes.size(), e->trimmed() ? ", trimmed" : "");
-                ImGui::EndTooltip();
+                    gui::textColored(colourVec(ui::Colour::Warn), "%zu mark(s), %zu fix(es)%s", e->marks.size(), e->fixes.size(), e->trimmed() ? ", trimmed" : "");
+                gui::endTooltip();
             }
             // The row: an icon by what it is, the name, then its badges.
-            ImDrawList* dl = ImGui::GetWindowDrawList();
-            const float y = at.y + (ImGui::GetFrameHeight() - fs) * 0.5f;
+            gui::DrawList dl = gui::windowDrawList();
+            const float y = at.y + (gui::frameHeight() - fs) * 0.5f;
             const bool cycle = lower(name).find("loop") != std::string::npos;
             const ui::Utf8 icon = ui::utf8(cycle ? nf::CodSync : nf::CodPlay);
-            dl->AddText(ImVec2(at.x + 2.0f, y), ui::colour(seen ? ui::Colour::Good : cycle ? ui::Colour::Teal : ui::Colour::Orange), icon.s);
-            dl->AddText(ImVec2(at.x + fs * 1.4f, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), label.c_str());
-            float right = at.x + ImGui::GetContentRegionAvail().x - 2.0f;
+            dl.addText(glm::vec2(at.x + 2.0f, y), ui::colour(seen ? ui::Colour::Good : cycle ? ui::Colour::Teal : ui::Colour::Orange), icon.s);
+            dl.addText(glm::vec2(at.x + fs * 1.4f, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), label.c_str());
+            float right = at.x + gui::contentRegionAvail().x - 2.0f;
             auto badge = [&](ui::Icon ic, ui::Colour col, const char* text) {
                 const ui::Utf8 g = ui::utf8(ic);
-                const float gw = ImGui::CalcTextSize(g.s).x, tw = ImGui::CalcTextSize(text).x;
+                const float gw = gui::calcTextSize(g.s).x, tw = gui::calcTextSize(text).x;
                 right -= gw + fs * 0.2f + tw;
-                dl->AddText(ImVec2(right, y), ui::colour(col), g.s);
-                dl->AddText(ImVec2(right + gw + fs * 0.2f, y), ui::colour(col), text);
+                dl.addText(glm::vec2(right, y), ui::colour(col), g.s);
+                dl.addText(glm::vec2(right + gw + fs * 0.2f, y), ui::colour(col), text);
                 right -= fs * 0.5f;
             };
             char t[24]; // any size_t, so GCC 16 sees no truncation
@@ -718,39 +716,39 @@ void EditorModule::clipList() {
                 std::snprintf(t, sizeof t, "%zu", u->size());
                 badge(nf::CodReferences, ui::Colour::Info, t);
             }
-            ImGui::PopID();
+            gui::popId();
         }
     };
     char head[64];
     std::snprintf(head, sizeof head, "Used by the game (%zu)", used.size());
     if (ui::treeNode(nf::CodGame, head, true, "Clips the game's scripts or code name, or that played on this character while the editor watched.")) {
         rows(used);
-        if (used.empty()) ImGui::TextDisabled(c.scan.valid() ? "Looking through the game's files..." : "None named or seen yet.");
-        ImGui::TreePop();
+        if (used.empty()) gui::textDisabled(c.scan.valid() ? "Looking through the game's files..." : "None named or seen yet.");
+        gui::treePop();
     }
     std::snprintf(head, sizeof head, "Other clips (%zu)", other.size());
     if (ui::treeNode(nf::CodLibrary, head, used.empty(), "The rest of this character's clips: in its files, not named by the game.")) {
         rows(other);
-        ImGui::TreePop();
+        gui::treePop();
     }
-    ImGui::Dummy(ImVec2(0, fs * 0.2f));
+    gui::dummy(glm::vec2(0, fs * 0.2f));
     if (ui::button(nf::CodRefresh, "Look again", "Looks through the game's files again for the clips they name (after you changed a script)."))
         c.scanWanted = true;
     std::string where;
     for (const auto& f : c.folders) where += (where.empty() ? "" : ", ") + f.string();
     ui::itemTip("Looked in: %s", where.empty() ? "nothing (no scripts folder)" : where.c_str());
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 void EditorModule::clipTimeline() {
     ClipViewState& c = clipView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (c.clip < 0) {
-        ImGui::Dummy(ImVec2(0, fs));
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Pick a clip on the left: it plays on %s in the scene, frame by frame. The ones the game uses are at the top.",
+        gui::dummy(glm::vec2(0, fs));
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Pick a clip on the left: it plays on %s in the scene, frame by frame. The ones the game uses are at the top.",
                             c.src.label.c_str());
-        ImGui::PopTextWrapPos();
+        gui::popTextWrapPos();
         return;
     }
     AnimationSet& set = *c.src.clips;
@@ -767,50 +765,50 @@ void EditorModule::clipTimeline() {
     };
     const float startAt = c.inTrim ? trimA : 0.0f, endAt = c.inTrim ? trimB : float(last);
     if (ui::iconButton(nf::CodDebugStepBack, "##first", "To the start", "The first frame (of the trim, when it plays inside it).", "Home")) jump(startAt);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodTriangleLeft, "##prev", "A frame back", "Pauses and goes back one frame.", "Left")) jump(std::floor(c.frame + 0.5f) - 1.0f);
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushIconTint(ui::colour(c.playing ? ui::Colour::Warn : ui::Colour::Good));
     if (ui::iconButton(c.playing ? nf::CodDebugPause : nf::CodPlay, "##play", c.playing ? "Pause" : "Play", "Plays the clip on the character, or holds it.",
                        "Space"))
         c.playing = !c.playing;
     ui::popIconTint();
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodTriangleRight, "##next", "A frame on", "Pauses and goes on one frame.", "Right")) jump(std::floor(c.frame + 0.5f) + 1.0f);
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodDebugStepOver, "##last", "To the end", "The last frame (of the trim, when it plays inside it).", "End")) jump(endAt);
-    ImGui::SameLine();
+    gui::sameLine();
     // The clip's name, then the frame, large: what a note or a fix refers to.
     {
-        ImGui::AlignTextToFramePadding();
+        gui::alignTextToFramePadding();
         const size_t bar = c.clipName.rfind('|'); // "Armature|Idle_Loop": the part after the rig's name
-        ImGui::TextUnformatted(bar == std::string::npos ? c.clipName.c_str() : c.clipName.c_str() + bar + 1);
+        gui::textUnformatted(bar == std::string::npos ? c.clipName.c_str() : c.clipName.c_str() + bar + 1);
         ui::explain("Clip", "The clip shown (picked in the list on the left).");
-        ImGui::SameLine();
+        gui::sameLine();
         char text[32];
         std::snprintf(text, sizeof text, "%d / %d", int(std::floor(c.frame + 0.5f)), last);
         ui::pushFont(ui::font(ui::Font::Heading));
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(colourVec(ui::Colour::Orange), "%s", text);
-        ImGui::PopFont();
+        gui::alignTextToFramePadding();
+        gui::textColored(colourVec(ui::Colour::Orange), "%s", text);
+        gui::popFont();
         ui::explain("Frame", "The frame shown now and the clip's last frame (frames count from 0). Notes and fixes are by frame.");
-        ImGui::SameLine();
-        ImGui::TextColored(colourVec(ui::Colour::Muted), "%.2f s", double(c.frame / rate));
+        gui::sameLine();
+        gui::textColored(colourVec(ui::Colour::Muted), "%.2f s", double(c.frame / rate));
     }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(fs * 6.5f);
-    ImGui::SliderFloat("##clipspeed", &c.speed, 0.05f, 2.0f, "speed x%.2f", ImGuiSliderFlags_Logarithmic);
+    gui::sameLine();
+    gui::setNextItemWidth(fs * 6.5f);
+    gui::sliderFloat("##clipspeed", &c.speed, 0.05f, 2.0f, "speed x%.2f", gui::SliderFlags::Logarithmic);
     ui::explain("Speed", "How fast it plays here: 0.1 to see a quick move, 1 as made. Only the viewer; the game plays at its own speed.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodSync, "##cliploop", &c.loop, "Loop", "Starts again at the end; off, it stops on the last frame.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushIconTint(ui::colour(c.mirror ? ui::Colour::Magenta : ui::Colour::Mist));
     ui::toggle(nf::CodMirror, "##clipmirror", &c.mirror, "Mirror",
                "Plays it on the other side: left and right swap (kke/AnimRig.h mirrorAnimation, one pose at a time). Only the viewer.");
     ui::popIconTint();
-    ImGui::SameLine();
-    ImGui::TextDisabled("|");
-    ImGui::SameLine();
+    gui::sameLine();
+    gui::textDisabled("|");
+    gui::sameLine();
     auto trimTo = [&](float a, float b, const char* label) {
         const AnimEdits before = c.edits;
         ClipEdit& e = c.edits.clips[c.clipName];
@@ -826,20 +824,20 @@ void EditorModule::clipTimeline() {
     const float here = std::floor(c.frame + 0.5f);
     if (ui::iconButton(nf::CodFoldUp, "##trimin", "Trim: start here", "The clip starts at this frame in game (the frames before it are left out).", "["))
         trimTo(std::min(here, trimB - 1.0f), trimB, "Trim start");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodFoldDown, "##trimout", "Trim: end here", "The clip ends at this frame in game (the frames after it are left out).", "]"))
         trimTo(trimA, std::max(here, trimA + 1.0f), "Trim end");
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!(edit && edit->trimmed()));
+    gui::sameLine();
+    gui::beginDisabled(!(edit && edit->trimmed()));
     if (ui::iconButton(nf::CodClose, "##trimclear", "Untrim", "The whole clip again.")) trimTo(0.0f, float(last), "Untrim");
-    ImGui::EndDisabled();
-    ImGui::SameLine();
+    gui::endDisabled();
+    gui::sameLine();
     ui::toggle(nf::CodScreenNormal, "##intrim", &c.inTrim, "Play inside the trim", "Plays and loops only the trimmed part, as the game does. Off: the whole clip.");
-    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput) {
-        if (ImGui::IsKeyPressed(ImGuiKey_Home)) jump(startAt);
-        if (ImGui::IsKeyPressed(ImGuiKey_End)) jump(endAt);
-        if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket)) trimTo(std::min(here, trimB - 1.0f), trimB, "Trim start");
-        if (ImGui::IsKeyPressed(ImGuiKey_RightBracket)) trimTo(trimA, std::max(here, trimA + 1.0f), "Trim end");
+    if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
+        if (gui::isKeyPressed(kke::Key::Home)) jump(startAt);
+        if (gui::isKeyPressed(kke::Key::End)) jump(endAt);
+        if (gui::isKeyPressed(kke::Key::LeftBracket)) trimTo(std::min(here, trimB - 1.0f), trimB, "Trim start");
+        if (gui::isKeyPressed(kke::Key::RightBracket)) trimTo(trimA, std::max(here, trimA + 1.0f), "Trim end");
     }
 
     // The timeline: the ruler with the checker's ticks and the playhead, the
@@ -857,23 +855,23 @@ void EditorModule::clipTimeline() {
     for (int l = 0; l < 4 && warp; ++l)
         if (std::any_of(warp->contacts.begin(), warp->contacts.end(), [&](const WarpContact& k) { return k.limb == l; })) warpLanes.push_back(l);
     const size_t laneCount = lanes.size() + warpLanes.size();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float line = ImGui::GetFrameHeight();
+    gui::DrawList dl = gui::windowDrawList();
+    const float line = gui::frameHeight();
     const float rulerH = line * 1.25f, markH = line, laneH = line * 0.9f;
-    const float avail = ImGui::GetContentRegionAvail().x;
+    const float avail = gui::contentRegionAvail().x;
     const float labelW = std::min(fs * 7.5f, avail * 0.25f);
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const float height = std::max(rulerH + markH + laneH * float(std::max<size_t>(laneCount, 1)), ImGui::GetContentRegionAvail().y - line * 0.2f);
+    const glm::vec2 origin = gui::cursorScreenPos();
+    const float height = std::max(rulerH + markH + laneH * float(std::max<size_t>(laneCount, 1)), gui::contentRegionAvail().y - line * 0.2f);
     const float x0 = origin.x + labelW, x1 = origin.x + avail - fs * 1.4f; // room for the last frame's number
     auto xOf = [&](float f) { return x0 + (x1 - x0) * (f / float(last)); };
     auto frameAt = [&](float x) { return std::clamp((x - x0) / std::max(1.0f, x1 - x0) * float(last), 0.0f, float(last)); };
-    ImGui::InvisibleButton("##timeline", ImVec2(avail, height));
-    const bool hovered = ImGui::IsItemHovered();
-    const ImVec2 mouse = ImGui::GetIO().MousePos;
-    dl->AddRectFilled(origin, ImVec2(origin.x + avail, origin.y + height), ui::colour(ui::Colour::Night, 0.55f), 4.0f);
+    gui::invisibleButton("##timeline", glm::vec2(avail, height));
+    const bool hovered = gui::isItemHovered();
+    const glm::vec2 mouse = gui::mousePos();
+    dl.addRectFilled(origin, glm::vec2(origin.x + avail, origin.y + height), ui::colour(ui::Colour::Night, 0.55f), 4.0f);
     // The ruler.
     const float ry = origin.y;
-    dl->AddRectFilled(ImVec2(x0, ry), ImVec2(x1, ry + rulerH), ui::colour(ui::Colour::Panel, 0.9f), 3.0f);
+    dl.addRectFilled(glm::vec2(x0, ry), glm::vec2(x1, ry + rulerH), ui::colour(ui::Colour::Panel, 0.9f), 3.0f);
     int step = 1;
     for (int s : { 1, 2, 5, 10, 20, 50, 100, 200, 500 }) {
         step = s;
@@ -884,23 +882,23 @@ void EditorModule::clipTimeline() {
         const bool major = f % step == 0;
         const float tick = major ? rulerH * 0.45f : rulerH * 0.18f;
         if (!major && (x1 - x0) / float(last) < 3.0f) continue;
-        ui::line(dl, ImVec2(x, ry + rulerH - tick), ImVec2(x, ry + rulerH), ui::colour(ui::Colour::Muted, major ? 0.9f : 0.45f), 1.0f);
+        ui::line(dl, glm::vec2(x, ry + rulerH - tick), glm::vec2(x, ry + rulerH), ui::colour(ui::Colour::Muted, major ? 0.9f : 0.45f), 1.0f);
         if (major) {
             char t[12];
             std::snprintf(t, sizeof t, "%d", f);
-            dl->AddText(ImVec2(x + 2.0f, ry + 1.0f), ui::colour(ui::Colour::Muted), t);
+            dl.addText(glm::vec2(x + 2.0f, ry + 1.0f), ui::colour(ui::Colour::Muted), t);
         }
     }
-    dl->AddText(ImVec2(origin.x + fs * 0.4f, ry + (rulerH - fs) * 0.5f), ui::colour(ui::Colour::Muted), "Frame");
+    dl.addText(glm::vec2(origin.x + fs * 0.4f, ry + (rulerH - fs) * 0.5f), ui::colour(ui::Colour::Muted), "Frame");
     // The trim: the frames left out are shaded, its ends are handles.
     const float yBottom = origin.y + height;
-    if (trimA > 0.0f) dl->AddRectFilled(ImVec2(x0, ry), ImVec2(xOf(trimA), yBottom), ui::colour(ui::Colour::Night, 0.55f));
-    if (trimB < float(last)) dl->AddRectFilled(ImVec2(xOf(trimB), ry), ImVec2(x1, yBottom), ui::colour(ui::Colour::Night, 0.55f));
+    if (trimA > 0.0f) dl.addRectFilled(glm::vec2(x0, ry), glm::vec2(xOf(trimA), yBottom), ui::colour(ui::Colour::Night, 0.55f));
+    if (trimB < float(last)) dl.addRectFilled(glm::vec2(xOf(trimB), ry), glm::vec2(x1, yBottom), ui::colour(ui::Colour::Night, 0.55f));
     auto handle = [&](float f, bool start) { // at the ruler's foot, pointing in, clear of the numbers
         const float x = xOf(f), foot = ry + rulerH;
-        const ImVec2 a(x, foot), b(x + (start ? fs * 0.6f : -fs * 0.6f), foot), d(x, foot - fs * 0.7f);
-        ui::line(dl, ImVec2(x, ry + rulerH * 0.5f), ImVec2(x, yBottom), ui::colour(ui::Colour::Teal, 0.8f), 1.5f);
-        dl->AddTriangleFilled(a, b, d, ui::colour(ui::Colour::Teal));
+        const glm::vec2 a(x, foot), b(x + (start ? fs * 0.6f : -fs * 0.6f), foot), d(x, foot - fs * 0.7f);
+        ui::line(dl, glm::vec2(x, ry + rulerH * 0.5f), glm::vec2(x, yBottom), ui::colour(ui::Colour::Teal, 0.8f), 1.5f);
+        dl.addTriangleFilled(a, b, d, ui::colour(ui::Colour::Teal));
     };
     handle(trimA, true);
     handle(trimB, false);
@@ -908,11 +906,11 @@ void EditorModule::clipTimeline() {
     for (const ClipFinding& f : c.findings) {
         const float x = xOf(float(f.frame));
         const ui::Colour col = f.kind == ClipFinding::Kind::Limit ? ui::Colour::Bad : ui::Colour::Orange;
-        dl->AddRectFilled(ImVec2(x - 1.5f, ry + rulerH - 5.0f), ImVec2(x + 1.5f, ry + rulerH), ui::colour(col));
+        dl.addRectFilled(glm::vec2(x - 1.5f, ry + rulerH - 5.0f), glm::vec2(x + 1.5f, ry + rulerH), ui::colour(col));
     }
     // The notes.
     const float my = ry + rulerH;
-    dl->AddText(ImVec2(origin.x + fs * 0.4f, my + (markH - fs) * 0.5f), ui::colour(ui::Colour::Periwinkle), "Notes");
+    dl.addText(glm::vec2(origin.x + fs * 0.4f, my + (markH - fs) * 0.5f), ui::colour(ui::Colour::Periwinkle), "Notes");
     int hoverMark = -1;
     if (edit)
         for (size_t i = 0; i < edit->marks.size(); ++i) {
@@ -920,16 +918,16 @@ void EditorModule::clipTimeline() {
             const float x = xOf(m.frame);
             const ui::Colour col = m.problem ? ui::Colour::Bad : ui::Colour::Periwinkle;
             const bool sel = c.pick == ClipViewState::Pick::Mark && c.mark == int(i);
-            ui::line(dl, ImVec2(x, my + 2.0f), ImVec2(x, my + markH - 2.0f), ui::colour(col), sel ? 2.5f : 1.5f);
-            dl->AddTriangleFilled(ImVec2(x, my + 2.0f), ImVec2(x + fs * 0.9f, my + 2.0f + fs * 0.4f), ImVec2(x, my + 2.0f + fs * 0.8f), ui::colour(col));
+            ui::line(dl, glm::vec2(x, my + 2.0f), glm::vec2(x, my + markH - 2.0f), ui::colour(col), sel ? 2.5f : 1.5f);
+            dl.addTriangleFilled(glm::vec2(x, my + 2.0f), glm::vec2(x + fs * 0.9f, my + 2.0f + fs * 0.4f), glm::vec2(x, my + 2.0f + fs * 0.8f), ui::colour(col));
             // Its text beside it, as far as the next note.
             float room = x1 - x;
             for (const ClipMark& o : edit->marks)
                 if (o.frame > m.frame) room = std::min(room, xOf(o.frame) - x);
             if (room > fs * 3.0f && !m.text.empty()) {
-                dl->PushClipRect(ImVec2(x + fs * 1.0f, my), ImVec2(x + room - fs * 0.3f, my + markH), true);
-                dl->AddText(ImVec2(x + fs * 1.05f, my + (markH - fs) * 0.5f), ui::colour(col, 0.9f), m.text.c_str());
-                dl->PopClipRect();
+                dl.pushClipRect(glm::vec2(x + fs * 1.0f, my), glm::vec2(x + room - fs * 0.3f, my + markH), true);
+                dl.addText(glm::vec2(x + fs * 1.05f, my + (markH - fs) * 0.5f), ui::colour(col, 0.9f), m.text.c_str());
+                dl.popClipRect();
             }
             if (hovered && std::abs(mouse.x - x) < fs * 0.6f && mouse.y >= my && mouse.y < my + markH) hoverMark = int(i);
         }
@@ -940,7 +938,7 @@ void EditorModule::clipTimeline() {
     for (size_t l = 0; l < lanes.size(); ++l) {
         const float y = ly + laneH * float(l);
         const int side = sideOf(lanes[l]);
-        dl->AddText(ImVec2(origin.x + fs * 0.4f, y + (laneH - fs) * 0.5f), ui::colour(sideColour(side)), editor::clipShortName(lanes[l]).c_str());
+        dl.addText(glm::vec2(origin.x + fs * 0.4f, y + (laneH - fs) * 0.5f), ui::colour(sideColour(side)), editor::clipShortName(lanes[l]).c_str());
         for (size_t i = 0; i < edit->fixes.size(); ++i) {
             const BoneFix& f = edit->fixes[i];
             if (f.bone != lanes[l]) continue;
@@ -950,10 +948,10 @@ void EditorModule::clipTimeline() {
             const bool sel = c.pick == ClipViewState::Pick::Fix && c.fix == int(i);
             const float top = y + 3.0f, bot = y + laneH - 3.0f;
             // The ease as a slope either side of the full bar.
-            dl->AddQuadFilled(ImVec2(ea, bot), ImVec2(a, top), ImVec2(a, bot), ImVec2(ea, bot), ui::colour(col, 0.35f));
-            dl->AddQuadFilled(ImVec2(b, top), ImVec2(eb, bot), ImVec2(b, bot), ImVec2(b, bot), ui::colour(col, 0.35f));
-            dl->AddRectFilled(ImVec2(a, top), ImVec2(std::max(b, a + 2.0f), bot), ui::colour(col, sel ? 0.95f : 0.7f), 2.0f);
-            if (sel) dl->AddRect(ImVec2(a, top), ImVec2(std::max(b, a + 2.0f), bot), ui::colour(ui::Colour::Orange), 2.0f, 2.0f);
+            dl.addQuadFilled(glm::vec2(ea, bot), glm::vec2(a, top), glm::vec2(a, bot), glm::vec2(ea, bot), ui::colour(col, 0.35f));
+            dl.addQuadFilled(glm::vec2(b, top), glm::vec2(eb, bot), glm::vec2(b, bot), glm::vec2(b, bot), ui::colour(col, 0.35f));
+            dl.addRectFilled(glm::vec2(a, top), glm::vec2(std::max(b, a + 2.0f), bot), ui::colour(col, sel ? 0.95f : 0.7f), 2.0f);
+            if (sel) dl.addRect(glm::vec2(a, top), glm::vec2(std::max(b, a + 2.0f), bot), ui::colour(ui::Colour::Orange), 2.0f, 2.0f);
             if (hovered && mouse.x >= ea - 3.0f && mouse.x <= eb + 3.0f && mouse.y >= top && mouse.y <= bot) hoverFix = int(i);
         }
     }
@@ -970,15 +968,15 @@ void EditorModule::clipTimeline() {
         const bool hand = limb == 0 || limb == 1;
         const ui::Colour col = limb < 0 ? ui::Colour::Info : hand ? ui::Colour::Good : ui::Colour::Lime;
         const char* label = limb < 0 ? "warp" : limb == 0 ? "hand_l holds" : limb == 1 ? "hand_r holds" : limb == 2 ? "foot_l holds" : "foot_r holds";
-        dl->AddText(ImVec2(origin.x + fs * 0.4f, y + (laneH - fs) * 0.5f), ui::colour(col), label);
+        dl.addText(glm::vec2(origin.x + fs * 0.4f, y + (laneH - fs) * 0.5f), ui::colour(col), label);
         const float top = y + 3.0f, bot = y + laneH - 3.0f;
         const float rate = warp->sampleRate > 0.0f ? warp->sampleRate : 30.0f;
         auto bar = [&](const std::string& name, int index, float start, float end, const char* text) {
             const float a = xOf(start * rate), b = std::max(xOf(end * rate), a + 2.0f);
             const bool moved = c.drag == 4 && c.warpDrag.name == name && c.warpDrag.index == index && c.warpDragWindow == (limb < 0);
-            dl->AddRectFilled(ImVec2(a, top), ImVec2(b, bot), ui::colour(col, moved ? 0.95f : 0.6f), 2.0f);
-            ui::line(dl, ImVec2(b, top - 1.0f), ImVec2(b, bot + 1.0f), ui::colour(ui::Colour::Mist), 2.0f); // the end that counts: the target is reached here
-            if (text && b - a > ImGui::CalcTextSize(text).x + fs * 0.6f) dl->AddText(ImVec2(a + fs * 0.3f, top + (bot - top - fs) * 0.5f), ui::colour(ui::Colour::Night), text);
+            dl.addRectFilled(glm::vec2(a, top), glm::vec2(b, bot), ui::colour(col, moved ? 0.95f : 0.6f), 2.0f);
+            ui::line(dl, glm::vec2(b, top - 1.0f), glm::vec2(b, bot + 1.0f), ui::colour(ui::Colour::Mist), 2.0f); // the end that counts: the target is reached here
+            if (text && b - a > gui::calcTextSize(text).x + fs * 0.6f) dl.addText(glm::vec2(a + fs * 0.3f, top + (bot - top - fs) * 0.5f), ui::colour(ui::Colour::Night), text);
             if (hovered && mouse.y >= top && mouse.y <= bot && mouse.x >= a - fs * 0.5f && mouse.x <= b + fs * 0.5f) {
                 hoverWarp.any = true;
                 hoverWarp.window = limb < 0;
@@ -995,7 +993,7 @@ void EditorModule::clipTimeline() {
         }
     }
     if (laneCount == 0)
-        dl->AddText(ImVec2(x0 + fs * 0.4f, ly + (laneH - fs) * 0.5f), ui::colour(ui::Colour::Muted, 0.8f),
+        dl.addText(glm::vec2(x0 + fs * 0.4f, ly + (laneH - fs) * 0.5f), ui::colour(ui::Colour::Muted, 0.8f),
                     "Fixes show here (pick a bone, then Fix it here)");
     // Under the lanes: the picked bone's swing and twist through the clip with
     // its limits, or how much the whole body turns each frame (a pop is a spike).
@@ -1032,21 +1030,21 @@ void EditorModule::clipTimeline() {
         top *= 1.25f;
         const bool swingIn = boneCurve && lim.swing < 180.0f && lim.swing <= top, twistIn = boneCurve && lim.twist < 180.0f && lim.twist <= top;
         auto yOf = [&](float v) { return py1 - (py1 - py0) * std::clamp(v / top, 0.0f, 1.0f); };
-        dl->AddRectFilled(ImVec2(x0, py0), ImVec2(x1, py1), ui::colour(ui::Colour::Panel, 0.45f), 3.0f);
+        dl.addRectFilled(glm::vec2(x0, py0), glm::vec2(x1, py1), ui::colour(ui::Colour::Panel, 0.45f), 3.0f);
         // Frames past a limit, shaded red.
         if (boneCurve)
             for (int f = 0; f <= last; ++f)
                 if (c.curve.a[size_t(f)] > lim.swing || c.curve.b[size_t(f)] > lim.twist) {
                     const float xa = xOf(std::max(0.0f, float(f) - 0.5f)), xb = xOf(std::min(float(last), float(f) + 0.5f));
-                    dl->AddRectFilled(ImVec2(xa, py0), ImVec2(xb, py1), ui::colour(ui::Colour::Bad, 0.22f));
+                    dl.addRectFilled(glm::vec2(xa, py0), glm::vec2(xb, py1), ui::colour(ui::Colour::Bad, 0.22f));
                 }
         auto dashed = [&](float v, ui::Colour col) {
             const float y = yOf(v);
-            for (const float x : kke::stepsBelow<float>(x0, x1, 9.0f)) ui::line(dl, ImVec2(x, y), ImVec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
+            for (const float x : kke::stepsBelow<float>(x0, x1, 9.0f)) ui::line(dl, glm::vec2(x, y), glm::vec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
         };
         auto curveLine = [&](const std::vector<float>& v, ui::Colour col) {
             for (int f = 1; f <= last; ++f)
-                ui::line(dl, ImVec2(xOf(float(f - 1)), yOf(v[size_t(f - 1)])), ImVec2(xOf(float(f)), yOf(v[size_t(f)])), ui::colour(col), 2.0f);
+                ui::line(dl, glm::vec2(xOf(float(f - 1)), yOf(v[size_t(f - 1)])), glm::vec2(xOf(float(f)), yOf(v[size_t(f)])), ui::colour(col), 2.0f);
         };
         if (boneCurve) {
             if (swingIn) dashed(lim.swing, ui::Colour::Lime);
@@ -1059,12 +1057,12 @@ void EditorModule::clipTimeline() {
         // Its name and what the lines are, on the left.
         const float lx = origin.x + fs * 0.4f;
         if (boneCurve) {
-            dl->AddText(ImVec2(lx, py0), ui::colour(sideColour(sideOf(rig.bones[size_t(c.bone)].name))), rig.bones[size_t(c.bone)].name.c_str());
-            dl->AddText(ImVec2(lx, py0 + fs * 1.25f), ui::colour(ui::Colour::Lime), "swing");
-            dl->AddText(ImVec2(lx, py0 + fs * 2.4f), ui::colour(ui::Colour::Periwinkle), "twist");
+            dl.addText(glm::vec2(lx, py0), ui::colour(sideColour(sideOf(rig.bones[size_t(c.bone)].name))), rig.bones[size_t(c.bone)].name.c_str());
+            dl.addText(glm::vec2(lx, py0 + fs * 1.25f), ui::colour(ui::Colour::Lime), "swing");
+            dl.addText(glm::vec2(lx, py0 + fs * 2.4f), ui::colour(ui::Colour::Periwinkle), "twist");
         } else {
-            dl->AddText(ImVec2(lx, py0), ui::colour(ui::Colour::Orange), "Movement");
-            dl->AddText(ImVec2(lx, py0 + fs * 1.25f), ui::colour(ui::Colour::Muted), "all bones");
+            dl.addText(glm::vec2(lx, py0), ui::colour(ui::Colour::Orange), "Movement");
+            dl.addText(glm::vec2(lx, py0 + fs * 1.25f), ui::colour(ui::Colour::Muted), "all bones");
         }
         char t[96];
         const bool swingAbove = boneCurve && lim.swing < 180.0f && !swingIn, twistAbove = boneCurve && lim.twist < 180.0f && !twistIn;
@@ -1074,17 +1072,17 @@ void EditorModule::clipTimeline() {
             std::snprintf(t, sizeof t, "top %.0f deg; %s limit %.0f above", double(top), swingAbove ? "swing" : "twist", double(swingAbove ? lim.swing : lim.twist));
         else
             std::snprintf(t, sizeof t, "top %.0f deg", double(top));
-        dl->AddText(ImVec2(x1 - ImGui::CalcTextSize(t).x - 4.0f, py0 + 2.0f), ui::colour(ui::Colour::Muted, 0.8f), t);
+        dl.addText(glm::vec2(x1 - gui::calcTextSize(t).x - 4.0f, py0 + 2.0f), ui::colour(ui::Colour::Muted, 0.8f), t);
         if (hovered && mouse.y >= py0 && mouse.y <= py1) hoverPlot = int(std::floor(frameAt(mouse.x) + 0.5f));
     }
     // The playhead.
     {
         const float x = xOf(c.frame);
-        ui::line(dl, ImVec2(x, ry), ImVec2(x, yBottom), ui::colour(ui::Colour::Orange), 2.0f);
-        dl->AddTriangleFilled(ImVec2(x - fs * 0.4f, ry), ImVec2(x + fs * 0.4f, ry), ImVec2(x, ry + fs * 0.5f), ui::colour(ui::Colour::Orange));
+        ui::line(dl, glm::vec2(x, ry), glm::vec2(x, yBottom), ui::colour(ui::Colour::Orange), 2.0f);
+        dl.addTriangleFilled(glm::vec2(x - fs * 0.4f, ry), glm::vec2(x + fs * 0.4f, ry), glm::vec2(x, ry + fs * 0.5f), ui::colour(ui::Colour::Orange));
     }
     // Clicks and drags: a trim handle, a note, a fix, else the playhead.
-    if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
         const float grab = fs * 0.5f;
         if (std::abs(mouse.x - xOf(trimA)) < grab && mouse.y < ry + rulerH) {
             c.drag = 2;
@@ -1113,7 +1111,7 @@ void EditorModule::clipTimeline() {
         }
     }
     if (c.drag != 0) {
-        if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        if (gui::isMouseDown(kke::MouseButton::Left)) {
             const float f = std::floor(frameAt(mouse.x) + 0.5f);
             if (c.drag == 1) {
                 c.playing = false;
@@ -1159,27 +1157,27 @@ void EditorModule::clipTimeline() {
     if (hovered && c.drag == 0) {
         if (hoverMark >= 0) {
             const ClipMark& m = edit->marks[size_t(hoverMark)];
-            ImGui::SetTooltip("Frame %d: %s%s", int(m.frame), m.text.empty() ? "(no text)" : m.text.c_str(), m.problem ? "  (looks wrong here)" : "");
+            gui::setTooltip("Frame %d: %s%s", int(m.frame), m.text.empty() ? "(no text)" : m.text.c_str(), m.problem ? "  (looks wrong here)" : "");
         } else if (hoverFix >= 0) {
             const BoneFix& f = edit->fixes[size_t(hoverFix)];
-            ImGui::SetTooltip("%s: frames %d to %d, eased %d in and %d out%s%s%s", f.bone.c_str(), int(f.from), int(f.to), int(f.easeIn), int(f.easeOut),
+            gui::setTooltip("%s: frames %d to %d, eased %d in and %d out%s%s%s", f.bone.c_str(), int(f.from), int(f.to), int(f.easeIn), int(f.easeOut),
                               f.enabled ? "" : " (off)", f.note.empty() ? "" : "\n", f.note.c_str());
         } else if (hoverWarp.any) {
             const WarpSpan& w = hoverWarp.span;
             if (hoverWarp.window)
-                ImGui::SetTooltip("Warp window %s: frames %d to %d\nAt frame %d the body reaches its target (%s). Drag an end to move it;\n"
+                gui::setTooltip("Warp window %s: frames %d to %d\nAt frame %d the body reaches its target (%s). Drag an end to move it;\n"
                                   "the game's vault or mantle plays it from the next one.",
                                   w.name.c_str(), int(std::lround(w.from)), int(std::lround(w.to)), int(std::lround(w.to)),
                                   w.name == "frontLedge" ? "the hands on the near edge" : w.name == "backLedge" ? "over the far edge" : w.name == "backFloor" ? "the feet on the floor" : "a named target");
             else
-                ImGui::SetTooltip("%s holds on (contact %d): frames %d to %d\nThe body keeps that hand or foot where it took hold. Drag an end to move it.",
+                gui::setTooltip("%s holds on (contact %d): frames %d to %d\nThe body keeps that hand or foot where it took hold. Drag an end to move it.",
                                   w.name.c_str(), w.index + 1, int(std::lround(w.from)), int(std::lround(w.to)));
         } else if (hoverPlot >= 0 && size_t(hoverPlot) < c.curve.a.size()) {
             if (c.bone >= 0 && size_t(c.bone) < rig.bones.size())
-                ImGui::SetTooltip("Frame %d: %s %.0f deg off its rest direction, %.0f twisted\nThe dashed lines are its limits; red frames go past them.", hoverPlot,
+                gui::setTooltip("Frame %d: %s %.0f deg off its rest direction, %.0f twisted\nThe dashed lines are its limits; red frames go past them.", hoverPlot,
                                   rig.bones[size_t(c.bone)].name.c_str(), double(c.curve.a[size_t(hoverPlot)]), double(c.curve.b[size_t(hoverPlot)]));
             else
-                ImGui::SetTooltip("Frame %d: every bone together turns %.0f deg from the frame before\nA spike that stands alone is a pop. Pick a bone to "
+                gui::setTooltip("Frame %d: every bone together turns %.0f deg from the frame before\nA spike that stands alone is a pop. Pick a bone to "
                                   "see its own swing and twist.",
                                   hoverPlot, double(c.curve.a[size_t(hoverPlot)]));
         } else if (mouse.y < ry + rulerH) {
@@ -1188,31 +1186,31 @@ void EditorModule::clipTimeline() {
             for (const ClipFinding& x : c.findings)
                 if (std::abs(x.frame - f) <= 0 && x.bone >= 0 && size_t(x.bone) < rig.bones.size())
                     found += "\n" + rig.bones[size_t(x.bone)].name + (x.kind == ClipFinding::Kind::Jump ? " jumps" : " past its limit");
-            ImGui::SetTooltip("Frame %d%s%s", f, found.empty() ? "  (click or drag to go there; drag the teal ends to trim)" : "", found.c_str());
+            gui::setTooltip("Frame %d%s%s", f, found.empty() ? "  (click or drag to go there; drag the teal ends to trim)" : "", found.c_str());
         }
     }
 }
 
 void EditorModule::clipSide() {
     ClipViewState& c = clipView();
-    const float fs = ImGui::GetFontSize();
-    if (!ImGui::BeginTabBar("##clipside")) return;
+    const float fs = gui::fontSize();
+    if (!gui::beginTabBar("##clipside")) return;
     const ModelData& rig = *c.src.rig;
-    const bool narrow = ImGui::GetContentRegionAvail().x < fs * 22.0f; // four tabs with words need about this much
+    const bool narrow = gui::contentRegionAvail().x < fs * 22.0f; // four tabs with words need about this much
     auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
         const std::string label = std::string(ui::utf8(icon).s) + (narrow ? std::string("##") : std::string("  ")) + name;
         const bool want = c.wantTab == i;
-        const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, want ? ImGuiTabItemFlags_SetSelected : 0);
+        const bool open = gui::beginTabItem(label.c_str(), nullptr, want ? gui::TabItemFlags::SetSelected : 0);
         ui::itemTip("%s: %s", name, tip);
         if (want) c.wantTab = -1;
         if (open) c.sideTab = i;
         return open;
     };
     if (tab(0, nf::CodTypeHierarchy, "Bones", "The skeleton as a tree: pick a bone to see its angles and limit, and to fix it.")) {
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputTextWithHint("##bonefilter", "Filter bones", c.boneFilter, sizeof c.boneFilter);
+        gui::setNextItemWidth(-FLT_MIN);
+        gui::inputTextWithHint("##bonefilter", "Filter bones", c.boneFilter, sizeof c.boneFilter);
         ui::tip("Only the bones whose name has this in it (spine, hand, l_...); empty shows the whole tree.");
-        ImGui::BeginChild("##bones");
+        gui::beginChild("##bones");
         const std::string want = lower(c.boneFilter);
         const ClipEdit* edit = c.clip >= 0 ? c.edits.clip(c.clipName) : nullptr;
         std::vector<int> depth(rig.bones.size(), 0);
@@ -1223,51 +1221,51 @@ void EditorModule::clipSide() {
         for (size_t b = 0; b < rig.bones.size(); ++b) {
             const std::string& name = rig.bones[b].name;
             if (!want.empty() && lower(name).find(want) == std::string::npos) continue;
-            ImGui::PushID(int(b));
-            const ImVec2 at = ImGui::GetCursorScreenPos();
+            gui::pushId(int(b));
+            const glm::vec2 at = gui::cursorScreenPos();
             const float indent = want.empty() ? float(std::min(depth[b], 14)) * fs * 0.65f : 0.0f;
-            if (ImGui::Selectable("##bone", c.bone == int(b), 0, ImVec2(0, ImGui::GetTextLineHeightWithSpacing()))) pickBone(int(b));
+            if (gui::selectable("##bone", c.bone == int(b), 0, glm::vec2(0, gui::textLineHeightWithSpacing()))) pickBone(int(b));
             ui::hasTip(); // its angles and limit (below)
             const bool fixed = edit && std::any_of(edit->fixes.begin(), edit->fixes.end(), [&](const BoneFix& f) { return f.bone == name; });
             const bool over = b < c.over.size() && c.over[b] > 0.0f;
             const JointLimit lim = c.edits.limit(name);
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+            if (gui::isItemHovered(gui::HoveredFlags::ForTooltip)) {
                 if (b < c.angles.size())
-                    ImGui::SetTooltip("%s\nNow %.0f deg off its rest direction, %.0f twisted; its limit %.0f and %.0f%s", name.c_str(), double(c.angles[b].swing),
+                    gui::setTooltip("%s\nNow %.0f deg off its rest direction, %.0f twisted; its limit %.0f and %.0f%s", name.c_str(), double(c.angles[b].swing),
                                       double(c.angles[b].twist), double(lim.swing), double(lim.twist), over ? "\nPast its limit on this frame." : "");
                 else
-                    ImGui::SetTooltip("%s\nPick a clip to see its angles; click to pick the bone.", name.c_str());
+                    gui::setTooltip("%s\nPick a clip to see its angles; click to pick the bone.", name.c_str());
             }
-            ImDrawList* dl = ImGui::GetWindowDrawList();
+            gui::DrawList dl = gui::windowDrawList();
             const float y = at.y + 1.0f;
             const ui::Colour col = over ? ui::Colour::Bad : sideColour(sideOf(name));
-            dl->AddCircleFilled(ImVec2(at.x + indent + fs * 0.45f, y + fs * 0.55f), fs * 0.26f, ui::colour(col));
-            dl->AddText(ImVec2(at.x + indent + fs * 1.0f, y), ui::colour(ui::Colour::Mist), name.c_str());
-            float right = at.x + ImGui::GetContentRegionAvail().x - fs * 0.2f;
+            dl.addCircleFilled(glm::vec2(at.x + indent + fs * 0.45f, y + fs * 0.55f), fs * 0.26f, ui::colour(col));
+            dl.addText(glm::vec2(at.x + indent + fs * 1.0f, y), ui::colour(ui::Colour::Mist), name.c_str());
+            float right = at.x + gui::contentRegionAvail().x - fs * 0.2f;
             if (fixed) {
                 const ui::Utf8 g = ui::utf8(nf::CodTools);
                 right -= fs * 1.1f;
-                dl->AddText(ImVec2(right, y), ui::colour(ui::Colour::Warn), g.s);
+                dl.addText(glm::vec2(right, y), ui::colour(ui::Colour::Warn), g.s);
             }
             if (lim.enforce) {
                 const ui::Utf8 g = ui::utf8(nf::CodLock);
                 right -= fs * 1.1f;
-                dl->AddText(ImVec2(right, y), ui::colour(ui::Colour::Teal), g.s);
+                dl.addText(glm::vec2(right, y), ui::colour(ui::Colour::Teal), g.s);
             }
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
     if (c.clip >= 0 && tab(1, nf::CodBookmark, "Notes", "Notes on frames of this clip: where it starts to look wrong, what to change.")) {
         const int frame = int(std::floor(c.frame + 0.5f));
-        ImGui::TextColored(colourVec(ui::Colour::Muted), "On frame %d:", frame);
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        const bool enter = ImGui::InputTextWithHint("##marktext", "What you see (left elbow cracks)", c.markText, sizeof c.markText,
-                                                    ImGuiInputTextFlags_EnterReturnsTrue);
-        ImGui::Checkbox("Looks wrong here", &c.markProblem);
+        gui::textColored(colourVec(ui::Colour::Muted), "On frame %d:", frame);
+        gui::setNextItemWidth(-FLT_MIN);
+        const bool enter = gui::inputTextWithHint("##marktext", "What you see (left elbow cracks)", c.markText, sizeof c.markText,
+                                                    gui::InputTextFlags::EnterReturnsTrue);
+        gui::checkbox("Looks wrong here", &c.markProblem);
         ui::itemTip("A red note: something to fix. Off: a plain note (a footstep, a cue).");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodAdd, "Note it", "Adds the note on this frame (Enter in the text does the same).") || enter) {
             const AnimEdits before = c.edits;
             ClipEdit& e = c.edits.clips[c.clipName];
@@ -1276,14 +1274,14 @@ void EditorModule::clipSide() {
             c.markText[0] = 0;
             clipEditStep("Note on frame " + std::to_string(frame), before);
         }
-        ImGui::Separator();
-        ImGui::BeginChild("##marks");
+        gui::separator();
+        gui::beginChild("##marks");
         const ClipEdit* edit = c.edits.clip(c.clipName);
-        if (!edit || edit->marks.empty()) ImGui::TextDisabled("No notes on this clip yet.");
+        if (!edit || edit->marks.empty()) gui::textDisabled("No notes on this clip yet.");
         if (edit)
             for (size_t i = 0; i < edit->marks.size(); ++i) {
                 const ClipMark& m = edit->marks[i];
-                ImGui::PushID(int(i));
+                gui::pushId(int(i));
                 char label[200];
                 std::snprintf(label, sizeof label, "%3d  %s", int(m.frame), m.text.empty() ? "(no text)" : m.text.c_str());
                 ui::pushIconTint(ui::colour(m.problem ? ui::Colour::Bad : ui::Colour::Periwinkle));
@@ -1295,27 +1293,27 @@ void EditorModule::clipSide() {
                     inspectClip();
                 }
                 ui::popIconTint();
-                ImGui::PopID();
+                gui::popId();
             }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
     if (c.clip >= 0 && tab(2, nf::CodTools, "Fixes", "The bone fixes on this clip: one bone turned or moved over some frames, on top of the clip.")) {
         const ClipEdit* edit = c.edits.clip(c.clipName);
-        ImGui::BeginDisabled(c.bone < 0);
+        gui::beginDisabled(c.bone < 0);
         char label[160];
         std::snprintf(label, sizeof label, "Fix %s here", c.bone >= 0 ? rig.bones[size_t(c.bone)].name.c_str() : "a bone");
         if (ui::button(nf::CodAdd, label, "A new fix on the picked bone, around this frame (5 frames, eased 3 in and 3 out). Turn it in the inspector."))
             addClipFix();
-        ImGui::EndDisabled();
-        if (c.bone < 0) ImGui::TextDisabled("Pick a bone first (Bones, or click a joint in the scene).");
-        ImGui::Separator();
-        ImGui::BeginChild("##fixes");
-        if (!edit || edit->fixes.empty()) ImGui::TextDisabled("No fixes on this clip.");
+        gui::endDisabled();
+        if (c.bone < 0) gui::textDisabled("Pick a bone first (Bones, or click a joint in the scene).");
+        gui::separator();
+        gui::beginChild("##fixes");
+        if (!edit || edit->fixes.empty()) gui::textDisabled("No fixes on this clip.");
         if (edit)
             for (size_t i = 0; i < edit->fixes.size(); ++i) {
                 const BoneFix& f = edit->fixes[i];
-                ImGui::PushID(int(i));
+                gui::pushId(int(i));
                 std::snprintf(label, sizeof label, "%s  %d-%d%s", f.bone.c_str(), int(f.from), int(f.to), f.enabled ? "" : "  (off)");
                 ui::pushIconTint(ui::colour(f.enabled ? ui::Colour::Warn : ui::Colour::Slate));
                 if (ui::selectable(nf::CodTools, label, c.pick == ClipViewState::Pick::Fix && c.fix == int(i), "Pick it: the inspector edits it.")) {
@@ -1327,22 +1325,22 @@ void EditorModule::clipSide() {
                     inspectClip();
                 }
                 ui::popIconTint();
-                ImGui::PopID();
+                gui::popId();
             }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
     if (c.clip >= 0 && tab(3, nf::CodBeaker, "Check", "The checker: frames where a bone goes past its limit, and frames where a bone jumps.")) {
         const int limits = int(std::count_if(c.findings.begin(), c.findings.end(), [](const ClipFinding& f) { return f.kind == ClipFinding::Kind::Limit; }));
         const int jumps = int(c.findings.size()) - limits;
         if (c.findings.empty())
-            ImGui::TextColored(colourVec(ui::Colour::Good), "%s  Nothing found in this clip.", ui::utf8(nf::CodPass).s);
+            gui::textColored(colourVec(ui::Colour::Good), "%s  Nothing found in this clip.", ui::utf8(nf::CodPass).s);
         else
-            ImGui::TextColored(colourVec(ui::Colour::Warn), "%d past a limit, %d jump%s", limits, jumps, jumps == 1 ? "" : "s");
+            gui::textColored(colourVec(ui::Colour::Warn), "%d past a limit, %d jump%s", limits, jumps, jumps == 1 ? "" : "s");
         ui::explain("The checker", "Runs again whenever the clip or the edits change. Past a limit: the bone turned further from its rest pose than "
                                    "its joint limit (Bones: pick it to change the limit). A jump: a bone turned much more in one frame than in the frames "
                                    "around it (a pop). For a cycle (a clip named *_Loop) the step from the last frame back to the first counts too.");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodRunAll, "Every clip", "Checks every clip of this character, and lists how many each has (click one to show it).")) {
             c.allFindings.clear();
             AnimationSet& set = *c.src.clips;
@@ -1355,18 +1353,18 @@ void EditorModule::clipSide() {
             }
             if (c.allFindings.empty()) c.allFindings.push_back(ClipViewState::ClipCount{ -1, 0, 0 });
         }
-        ImGui::Separator();
-        ImGui::BeginChild("##findings");
+        gui::separator();
+        gui::beginChild("##findings");
         if (!c.allFindings.empty()) {
             if (c.allFindings.front().clip < 0)
-                ImGui::TextColored(colourVec(ui::Colour::Good), "Every clip is clean.");
+                gui::textColored(colourVec(ui::Colour::Good), "Every clip is clean.");
             else
                 for (const ClipViewState::ClipCount& x : c.allFindings) {
                     char label[200];
                     std::snprintf(label, sizeof label, "%s  (%d limit, %d jump)", editor::clipShortName(c.src.clips->clipName(x.clip)).c_str(), x.limits, x.jumps);
                     if (ui::selectable(nf::CodBeaker, label, x.clip == c.clip, "Show this clip.")) pickClip(x.clip);
                 }
-            ImGui::Separator();
+            gui::separator();
         }
         for (size_t i = 0; i < c.findings.size(); ++i) {
             const ClipFinding& f = c.findings[i];
@@ -1377,7 +1375,7 @@ void EditorModule::clipSide() {
                               f.twist ? "twist" : "swing", f.held ? " (held in game)" : "");
             else
                 std::snprintf(label, sizeof label, "%3d  %s jumps %.0f deg", f.frame, rig.bones[size_t(f.bone)].name.c_str(), double(f.amount));
-            ImGui::PushID(int(i));
+            gui::pushId(int(i));
             ui::pushIconTint(ui::colour(f.kind == ClipFinding::Kind::Limit ? ui::Colour::Bad : ui::Colour::Orange));
             const std::string tip = std::string(label + 5) + ". Click: go to that frame and pick the bone.";
             if (ui::selectable(f.kind == ClipFinding::Kind::Limit ? nf::CodError : nf::CodPulse, label, c.finding == int(i), tip.c_str())) {
@@ -1387,17 +1385,17 @@ void EditorModule::clipSide() {
                 pickBone(f.bone);
             }
             ui::popIconTint();
-            ImGui::PopID();
+            gui::popId();
         }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
     if (c.clip >= 0 && tab(4, nf::CodGitCompare, "Warp",
                            "Motion warping: the windows that end where the hands land, the body is over and the feet land, and when each hand and foot holds on.")) {
         clipWarpTab();
-        ImGui::EndTabItem();
+        gui::endTabItem();
     }
-    ImGui::EndTabBar();
+    gui::endTabBar();
 }
 
 // The Warp tab (task 46b): the game's baked track for this clip, its windows and contacts as frames to type or drag,
@@ -1406,35 +1404,35 @@ void EditorModule::clipWarpTab() {
     ClipViewState& c = clipView();
     const std::shared_ptr<const WarpTrack> baked = watch::warp(c.clipName);
     if (!baked) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("The game warps no path for this clip. A game bakes one for its vault and mantles (kke/MotionWarp.h); "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("The game warps no path for this clip. A game bakes one for its vault and mantles (kke/MotionWarp.h); "
                             "the starter game does for SafetyVault and its climbs when UAL2 is there.");
-        ImGui::PopTextWrapPos();
+        gui::popTextWrapPos();
         if (ui::button(nf::CodSearch, "Find vault windows", "Reads the clip's own path (the pelvis) and looks for a rise and fall like a vault. "
                                                              "Shows what warping would do with it; the game uses a clip only when it bakes one."))
             clipFindWarp();
-        ImGui::SameLine();
+        gui::sameLine();
         const int clipLast = c.src.clips && c.clip >= 0 ? lastFrame(*c.src.clips, c.clip) : 0;
         if (clipLast > 0 && ui::button(nf::CodAdd, "Add a window by hand", "Bakes the clip's own path and puts one window (\"window\") in its middle half. "
                                                               "Drag its ends on the timeline or here."))
             clipWarpStep("window:" + std::to_string(clipLast / 4) + "-" + std::to_string(clipLast * 3 / 4));
-        if (!c.warpNote.empty()) ImGui::TextColored(colourVec(ui::Colour::Warn), "%s", c.warpNote.c_str());
+        if (!c.warpNote.empty()) gui::textColored(colourVec(ui::Colour::Warn), "%s", c.warpNote.c_str());
         return;
     }
     const std::shared_ptr<const WarpTrack> shown = editedWarp(baked, &c.edits);
     const float rate = shown->sampleRate > 0.0f ? shown->sampleRate : 30.0f;
     const float last = std::max(0.0f, shown->duration() * rate);
-    ImGui::TextDisabled("Rises %.2f m", double(shown->peak()));
+    gui::textDisabled("Rises %.2f m", double(shown->peak()));
     if (shown->obstacleHeight > 0.0f) {
-        ImGui::SameLine();
-        ImGui::TextDisabled(", made for a %.2f m edge", double(shown->obstacleHeight));
+        gui::sameLine();
+        gui::textDisabled(", made for a %.2f m edge", double(shown->obstacleHeight));
     }
     bool changed = false, done = false;
     auto spanRow = [&](const std::string& name, int index, float from, float to, bool window, const char* label) {
-        ImGui::PushID((name + std::to_string(index) + (window ? "w" : "c")).c_str());
+        gui::pushId((name + std::to_string(index) + (window ? "w" : "c")).c_str());
         float range[2] = { from, to };
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ImGui::DragFloat2("##span", range, 0.2f, 0.0f, last, "%.0f")) {
+        gui::setNextItemWidth(-FLT_MIN);
+        if (gui::dragFloat2("##span", range, 0.2f, 0.0f, last, "%.0f")) {
             range[0] = std::clamp(std::round(range[0]), 0.0f, last);
             range[1] = std::clamp(std::round(range[1]), range[0], last);
             std::vector<WarpSpan>& list = window ? c.edits.clips[c.clipName].warpWindows : c.edits.clips[c.clipName].warpContacts;
@@ -1446,14 +1444,14 @@ void EditorModule::clipWarpTab() {
             c.playing = false;
             c.frame = range[1];
         }
-        if (ImGui::IsItemDeactivatedAfterEdit()) done = true;
+        if (gui::isItemDeactivatedAfterEdit()) done = true;
         ui::itemTip("%s: from frame and to frame. %s", label,
                     window ? "At the second the body reaches the window's target." : "Between them that hand or foot stays where it took hold.");
-        ImGui::PopID();
+        gui::popId();
     };
     ui::heading(nf::CodGitCompare, "Windows (frames)");
     for (const WarpWindow& w : shown->windows) {
-        ImGui::TextUnformatted(w.target.c_str());
+        gui::textUnformatted(w.target.c_str());
         spanRow(w.target, 0, std::round(w.start * rate), std::round(w.end * rate), true, w.target.c_str());
     }
     static const char* kLimbs[] = { "handL", "handR", "footL", "footR" };
@@ -1463,14 +1461,14 @@ void EditorModule::clipWarpTab() {
     for (const WarpContact& k : shown->contacts) {
         if (k.limb > 3) continue;
         const int index = seen[k.limb]++;
-        ImGui::TextUnformatted(kLimbWords[k.limb]);
+        gui::textUnformatted(kLimbWords[k.limb]);
         spanRow(kLimbs[k.limb], index, std::round(k.start * rate), std::round(k.end * rate), false, kLimbWords[k.limb]);
     }
     if (changed) setClipEdits(c.edits);
     if (done && !(c.warpBefore == c.edits)) clipEditStep("Warp", c.warpBefore);
-    if (!changed && !ImGui::IsAnyItemActive()) c.warpBefore = c.edits; // the state a drag starts from
+    if (!changed && !gui::isAnyItemActive()) c.warpBefore = c.edits; // the state a drag starts from
     const ClipEdit* e = c.edits.clip(c.clipName);
-    ImGui::BeginDisabled(!e || (e->warpWindows.empty() && e->warpContacts.empty()));
+    gui::beginDisabled(!e || (e->warpWindows.empty() && e->warpContacts.empty()));
     if (ui::button(nf::CodDiscard, "Back to the game's", "Drops the moves made here: the windows and contacts as the game baked them (Ctrl+Z brings them back).")) {
         const AnimEdits snapshot = c.edits;
         ClipEdit& ce = c.edits.clips[c.clipName];
@@ -1479,7 +1477,7 @@ void EditorModule::clipWarpTab() {
         if (ce.empty()) c.edits.clips.erase(c.clipName);
         clipEditStep("Warp: back to the game's", snapshot);
     }
-    ImGui::EndDisabled();
+    gui::endDisabled();
 }
 
 // The shown clip's pelvis path as a track with no windows yet, or none (why says so).
@@ -1587,7 +1585,7 @@ glm::mat4 unitFrame(const glm::mat4& m) {
 glm::quat turnOf(const glm::mat4& m) { return glm::normalize(glm::quat_cast(glm::mat3(m))); }
 } // namespace
 
-bool EditorModule::clipBoneHandle(ImDrawList* dl, const glm::vec4& rect, const glm::mat4& boneWorld) {
+bool EditorModule::clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld) {
     ClipViewState& c = *m_clipView;
     // The clip as made, the mirror and the game's own input have nothing to fix.
     if (!c.onCharacter || c.clip < 0 || c.original || c.mirror || m_gameInput) {
@@ -1600,19 +1598,19 @@ bool EditorModule::clipBoneHandle(ImDrawList* dl, const glm::vec4& rect, const g
     glm::mat4 m = c.handleDrag ? c.handleM : w;
     glm::mat4 glProj = proj;
     glProj[1][1] *= -1.0f; // ImGuizmo wants OpenGL's Y up
-    ImGuizmo::PushID(0xB0E5);
-    ImGuizmo::SetDrawlist(dl);
-    ImGuizmo::SetRect(rect.x, rect.y, rect.z, rect.w);
-    ImGuizmo::SetOrthographic(false);
-    ImGuizmo::SetGizmoSizeClipSpace(0.11f);
+    gui::gizmo::pushId(0xB0E5);
+    gui::gizmo::setDrawList(dl);
+    gui::gizmo::setRect(rect.x, rect.y, rect.z, rect.w);
+    gui::gizmo::setOrthographic(false);
+    gui::gizmo::setSize(0.11f);
     static const float kSteps[3] = { 5.0f, 5.0f, 5.0f }; // Ctrl: whole 5 degree steps
-    dl->PushDrawFlag(ImDrawFlags_StrokeLegacy, true);    // as the scene's handles (EditorViewport.cpp)
-    const bool changed = ImGuizmo::Manipulate(&view[0][0], &glProj[0][0], ImGuizmo::ROTATE, ImGuizmo::LOCAL, &m[0][0], nullptr,
-                                              ImGui::GetIO().KeyCtrl ? kSteps : nullptr);
-    dl->PopDrawFlag();
-    const bool using_ = ImGuizmo::IsUsing();
-    if (ImGuizmo::IsOver() || using_) m_overHandle = true;
-    ImGuizmo::PopID();
+    dl.pushDrawFlag(gui::DrawFlags::StrokeLegacy, true);    // as the scene's handles (EditorViewport.cpp)
+    const bool changed = gui::gizmo::manipulate(&view[0][0], &glProj[0][0], gui::gizmo::Rotate, gui::gizmo::Space::Local, &m[0][0], nullptr,
+                                              gui::keyCtrl() ? kSteps : nullptr);
+    dl.popDrawFlag();
+    const bool using_ = gui::gizmo::isUsing();
+    if (gui::gizmo::isOver() || using_) m_overHandle = true;
+    gui::gizmo::popId();
     if (using_ && !c.handleDrag) {
         c.handleBefore = c.edits;
         c.handleFix = clipFixHere(true); // no fix whole here yet: the drag makes one (5 frames, eased)
@@ -1674,21 +1672,21 @@ bool EditorModule::clipInspector() {
     ClipViewState& c = *m_clipView;
     if (!c.has || !c.src.rig) return false;
     const ModelData& rig = *c.src.rig;
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const AnimEdits snapshot = c.edits; // before this frame's widgets: a drag's undo starts here
     bool activated = false, released = false, changed = false;
     auto note = [&] {
-        activated |= ImGui::IsItemActivated();
-        released |= ImGui::IsItemDeactivatedAfterEdit();
+        activated |= gui::isItemActivated();
+        released |= gui::isItemDeactivatedAfterEdit();
     };
     auto rowName = [&](const char* name, const char* tip) {
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(0);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(name);
+        gui::tableNextRow();
+        gui::tableSetColumnIndex(0);
+        gui::alignTextToFramePadding();
+        gui::textUnformatted(name);
         if (tip) ui::itemTip("%s", tip);
-        ImGui::TableSetColumnIndex(1);
-        ImGui::SetNextItemWidth(-FLT_MIN);
+        gui::tableSetColumnIndex(1);
+        gui::setNextItemWidth(-FLT_MIN);
     };
     const int here = int(std::floor(c.frame + 0.5f));
 
@@ -1702,33 +1700,33 @@ bool EditorModule::clipInspector() {
         ui::pushIconTint(ui::colour(m.problem ? ui::Colour::Bad : ui::Colour::Periwinkle));
         ui::heading(nf::CodBookmark, "Note");
         ui::popIconTint();
-        ImGui::TextColored(colourVec(ui::Colour::Muted), "%s, frame %d", editor::clipShortName(c.clipName).c_str(), int(m.frame));
-        ImGui::Separator();
-        if (ImGui::BeginTable("##mark", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("n", ImGuiTableColumnFlags_WidthStretch, 0.35f);
-            ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch, 0.65f);
+        gui::textColored(colourVec(ui::Colour::Muted), "%s, frame %d", editor::clipShortName(c.clipName).c_str(), int(m.frame));
+        gui::separator();
+        if (gui::beginTable("##mark", 2, gui::TableFlags::SizingStretchProp)) {
+            gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.35f);
+            gui::tableSetupColumn("v", gui::TableColumnFlags::WidthStretch, 0.65f);
             rowName("Text", "What you see on this frame.");
             char text[256];
             std::snprintf(text, sizeof text, "%s", m.text.c_str());
-            if (ImGui::InputText("##text", text, sizeof text)) {
+            if (gui::inputText("##text", text, sizeof text)) {
                 m.text = text;
                 changed = true;
             }
             note();
             rowName("Frame", "Which frame it is on (drag, or Ctrl+click to type).");
             int f = int(m.frame);
-            if (ImGui::DragInt("##frame", &f, 0.2f, 0, lastFrame(*c.src.clips, c.clip))) {
+            if (gui::dragInt("##frame", &f, 0.2f, 0, lastFrame(*c.src.clips, c.clip))) {
                 m.frame = float(f);
                 changed = true;
             }
             note();
             rowName("Looks wrong", "Red on the timeline: something to fix. Off: a plain note.");
-            if (ImGui::Checkbox("##problem", &m.problem)) {
+            if (gui::checkbox("##problem", &m.problem)) {
                 changed = true;
                 released = true;
                 activated = true;
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
         if (ui::button(nf::CodTrash, "Delete the note", "Removes it (Ctrl+Z brings it back).")) {
             e->marks.erase(e->marks.begin() + c.mark);
@@ -1743,9 +1741,9 @@ bool EditorModule::clipInspector() {
         ui::heading(nf::CodTypeHierarchy, bone.c_str());
         ui::popIconTint();
         const int parent = rig.bones[size_t(c.bone)].parent;
-        ImGui::TextColored(colourVec(ui::Colour::Muted), "Bone of %s%s%s", c.src.label.c_str(), parent >= 0 ? ", under " : "",
+        gui::textColored(colourVec(ui::Colour::Muted), "Bone of %s%s%s", c.src.label.c_str(), parent >= 0 ? ", under " : "",
                            parent >= 0 ? rig.bones[size_t(parent)].name.c_str() : "");
-        ImGui::Separator();
+        gui::separator();
         // Now: how far it is turned, against its limit.
         JointLimit lim = c.edits.limit(bone);
         const bool own = c.edits.limits.count(bone) > 0;
@@ -1759,24 +1757,24 @@ bool EditorModule::clipInspector() {
             limitBar(c.angles[size_t(c.bone)].twist, lim.twist, t);
             ui::explain("Twist", "How far it is turned about itself from the rest pose, either way, and its limit (the white line).");
         }
-        ImGui::Dummy(ImVec2(0, fs * 0.2f));
+        gui::dummy(glm::vec2(0, fs * 0.2f));
         ui::heading(nf::CodLock, "Joint limit");
-        if (ImGui::BeginTable("##limit", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("n", ImGuiTableColumnFlags_WidthStretch, 0.35f);
-            ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch, 0.65f);
+        if (gui::beginTable("##limit", 2, gui::TableFlags::SizingStretchProp)) {
+            gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.35f);
+            gui::tableSetupColumn("v", gui::TableColumnFlags::WidthStretch, 0.65f);
             rowName("Swing", "Degrees it may point away from its rest direction (180: anywhere).");
-            if (ImGui::SliderFloat("##swing", &lim.swing, 0.0f, 180.0f, "%.0f deg")) changed = true;
+            if (gui::sliderFloat("##swing", &lim.swing, 0.0f, 180.0f, "%.0f deg")) changed = true;
             note();
             rowName("Twist", "Degrees it may turn about itself, either way (180: any).");
-            if (ImGui::SliderFloat("##twist", &lim.twist, 0.0f, 180.0f, "%.0f deg")) changed = true;
+            if (gui::sliderFloat("##twist", &lim.twist, 0.0f, 180.0f, "%.0f deg")) changed = true;
             note();
             rowName("Hold in game", "On: the game keeps the bone inside its limit on every clip (a clip that goes past it is bent back). Off: the "
                                     "checker only flags it.");
-            if (ImGui::Checkbox("##enforce", &lim.enforce)) {
+            if (gui::checkbox("##enforce", &lim.enforce)) {
                 changed = true;
                 activated = released = true;
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
         if (changed) c.edits.limits[bone] = lim;
         if (own) {
@@ -1786,11 +1784,11 @@ bool EditorModule::clipInspector() {
                 return true;
             }
         } else {
-            ImGui::TextColored(colourVec(ui::Colour::Muted), "The default for a %s.", canonicalBoneName(bone).c_str());
+            gui::textColored(colourVec(ui::Colour::Muted), "The default for a %s.", canonicalBoneName(bone).c_str());
         }
         // Its fix on this clip.
         if (c.clip >= 0) {
-            ImGui::Dummy(ImVec2(0, fs * 0.2f));
+            gui::dummy(glm::vec2(0, fs * 0.2f));
             ui::heading(nf::CodTools, "Fix on this clip");
             ClipEdit* e = c.edits.clip(c.clipName) ? &c.edits.clips[c.clipName] : nullptr;
             if (c.pick != ClipViewState::Pick::Fix || !e || c.fix < 0 || size_t(c.fix) >= e->fixes.size() || e->fixes[size_t(c.fix)].bone != bone) {
@@ -1800,18 +1798,18 @@ bool EditorModule::clipInspector() {
                         if (e->fixes[i].bone == bone && float(here) >= e->fixes[i].from - e->fixes[i].easeIn && float(here) <= e->fixes[i].to + e->fixes[i].easeOut) c.fix = int(i);
             }
             if (c.fix < 0) {
-                ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextDisabled("No fix on this bone at frame %d. A fix turns or moves it over a few frames, eased in and out, on top of the clip.", here);
-                ImGui::PopTextWrapPos();
+                gui::pushTextWrapPos(0.0f);
+                gui::textDisabled("No fix on this bone at frame %d. A fix turns or moves it over a few frames, eased in and out, on top of the clip.", here);
+                gui::popTextWrapPos();
                 if (ui::button(nf::CodAdd, "Fix it here", "A new fix on this bone around this frame: 5 frames, eased 3 in and 3 out.")) addClipFix();
             } else {
                 BoneFix& f = e->fixes[size_t(c.fix)];
                 const int last = lastFrame(*c.src.clips, c.clip);
-                if (ImGui::BeginTable("##fix", 2, ImGuiTableFlags_SizingStretchProp)) {
-                    ImGui::TableSetupColumn("n", ImGuiTableColumnFlags_WidthStretch, 0.35f);
-                    ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch, 0.65f);
+                if (gui::beginTable("##fix", 2, gui::TableFlags::SizingStretchProp)) {
+                    gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.35f);
+                    gui::tableSetupColumn("v", gui::TableColumnFlags::WidthStretch, 0.65f);
                     rowName("On", "Off keeps the fix but plays the clip without it (to compare).");
-                    if (ImGui::Checkbox("##on", &f.enabled)) {
+                    if (gui::checkbox("##on", &f.enabled)) {
                         changed = true;
                         activated = released = true;
                     }
@@ -1821,51 +1819,51 @@ bool EditorModule::clipInspector() {
                     if (dragAxes("##move", f.move, 0.001f, -1.0f, 1.0f, "%.3f", &activated, &released)) changed = true;
                     rowName("From frame", "The first frame with the whole fix.");
                     int from = int(f.from), to = int(f.to);
-                    const float hereW = ImGui::GetFrameHeight() * 1.6f;
-                    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - hereW - ImGui::GetStyle().ItemSpacing.x);
-                    if (ImGui::DragInt("##from", &from, 0.2f, 0, last)) {
+                    const float hereW = gui::frameHeight() * 1.6f;
+                    gui::setNextItemWidth(gui::contentRegionAvail().x - hereW - gui::style().itemSpacing.x);
+                    if (gui::dragInt("##from", &from, 0.2f, 0, last)) {
                         f.from = float(std::min(from, to));
                         changed = true;
                     }
                     note();
-                    ImGui::SameLine();
-                    if (ImGui::Button("here##from", ImVec2(hereW, 0))) {
+                    gui::sameLine();
+                    if (gui::button("here##from", glm::vec2(hereW, 0))) {
                         f.from = float(std::min(here, int(f.to)));
                         changed = activated = released = true;
                     }
                     ui::itemTip("The frame shown now.");
                     rowName("To frame", "The last frame with the whole fix.");
-                    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - hereW - ImGui::GetStyle().ItemSpacing.x);
-                    if (ImGui::DragInt("##to", &to, 0.2f, 0, last)) {
+                    gui::setNextItemWidth(gui::contentRegionAvail().x - hereW - gui::style().itemSpacing.x);
+                    if (gui::dragInt("##to", &to, 0.2f, 0, last)) {
                         f.to = float(std::max(to, int(f.from)));
                         changed = true;
                     }
                     note();
-                    ImGui::SameLine();
-                    if (ImGui::Button("here##to", ImVec2(hereW, 0))) {
+                    gui::sameLine();
+                    if (gui::button("here##to", glm::vec2(hereW, 0))) {
                         f.to = float(std::max(here, int(f.from)));
                         changed = activated = released = true;
                     }
                     ui::itemTip("The frame shown now.");
                     rowName("Ease in", "Frames it fades in over before From (0: at once).");
-                    if (ImGui::SliderFloat("##easein", &f.easeIn, 0.0f, 30.0f, "%.0f frames")) changed = true;
+                    if (gui::sliderFloat("##easein", &f.easeIn, 0.0f, 30.0f, "%.0f frames")) changed = true;
                     note();
                     rowName("Ease out", "Frames it fades out over after To (0: at once).");
-                    if (ImGui::SliderFloat("##easeout", &f.easeOut, 0.0f, 30.0f, "%.0f frames")) changed = true;
+                    if (gui::sliderFloat("##easeout", &f.easeOut, 0.0f, 30.0f, "%.0f frames")) changed = true;
                     note();
                     rowName("Note", "Why this fix (for you, later).");
                     char text[256];
                     std::snprintf(text, sizeof text, "%s", f.note.c_str());
-                    if (ImGui::InputText("##note", text, sizeof text)) {
+                    if (gui::inputText("##note", text, sizeof text)) {
                         f.note = text;
                         changed = true;
                     }
                     note();
-                    ImGui::EndTable();
+                    gui::endTable();
                 }
                 char t[64];
                 std::snprintf(t, sizeof t, "Here: %.0f%% of it", double(f.weight(c.frame) * 100.0f));
-                ImGui::TextColored(colourVec(ui::Colour::Muted), "%s", t);
+                gui::textColored(colourVec(ui::Colour::Muted), "%s", t);
                 ui::explain("Weight", "How much of the fix is on at the frame shown: 100% between From and To, less in the eases.");
                 if (ui::button(nf::CodTrash, "Delete the fix", "Removes it (Ctrl+Z brings it back).")) {
                     e->fixes.erase(e->fixes.begin() + c.fix);
@@ -1886,7 +1884,7 @@ bool EditorModule::clipInspector() {
         c.dragging = true;
     }
     if (changed) setClipEdits(c.edits);
-    if (released || (c.dragging && !ImGui::IsAnyItemActive())) {
+    if (released || (c.dragging && !gui::isAnyItemActive())) {
         if (c.dragging && !(c.before == c.edits)) clipEditStep("Clip edit", c.before);
         c.dragging = false;
     }
@@ -1895,7 +1893,7 @@ bool EditorModule::clipInspector() {
 
 // ---------------------------------------------------------------- the bones in the scene view
 
-bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_clipView || !m_showClips) return false;
     ClipViewState& c = *m_clipView;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -1913,7 +1911,7 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         glm::vec2 s;
         if (editor::projectPoint(viewProj, rect, at[b], s)) c.joints[b] = s;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const bool live = c.onCharacter && c.clip >= 0; // the over-limit colours belong to the clip shown
     auto colourOf = [&](size_t b) {
         if (int(b) == c.bone) return ui::colour(ui::Colour::Orange);
@@ -1927,15 +1925,15 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         glm::vec2 a, d;
         if (!editor::projectSegment(viewProj, rect, at[size_t(p)], at[b], a, d)) continue;
         const float w = int(b) == c.bone ? 3.5f : 2.0f;
-        ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.7f), w + 2.0f);
-        ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), colourOf(b), w);
+        ui::line(dl, glm::vec2(a.x, a.y), glm::vec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.7f), w + 2.0f);
+        ui::line(dl, glm::vec2(a.x, a.y), glm::vec2(d.x, d.y), colourOf(b), w);
     }
     for (size_t b = 0; b < n; ++b) {
         const glm::vec2 j = c.joints[b];
         if (std::isnan(j.x)) continue;
         const float r = int(b) == c.bone ? 4.5f : 2.6f;
-        dl->AddCircleFilled(ImVec2(j.x, j.y), r + 1.2f, ui::colour(ui::Colour::Night, 0.75f));
-        dl->AddCircleFilled(ImVec2(j.x, j.y), r, colourOf(b));
+        dl.addCircleFilled(glm::vec2(j.x, j.y), r + 1.2f, ui::colour(ui::Colour::Night, 0.75f));
+        dl.addCircleFilled(glm::vec2(j.x, j.y), r, colourOf(b));
     }
     // The clip's motion-warp path (task 46b): where the body goes through the clip, drawn so the frame shown sits on
     // the character; a dot where each window ends (its target), a ring where a hand or foot holds on.
@@ -1947,21 +1945,21 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         for (size_t i = 1; i < warp->path.size(); ++i) {
             glm::vec2 a, d;
             if (!editor::projectSegment(viewProj, rect, world(warp->path[i - 1]), world(warp->path[i]), a, d)) continue;
-            ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.6f), 4.0f);
-            ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Info, 0.9f), 2.0f);
+            ui::line(dl, glm::vec2(a.x, a.y), glm::vec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.6f), 4.0f);
+            ui::line(dl, glm::vec2(a.x, a.y), glm::vec2(d.x, d.y), ui::colour(ui::Colour::Info, 0.9f), 2.0f);
         }
         for (const WarpWindow& w : warp->windows) {
             glm::vec2 sp;
             if (!editor::projectPoint(viewProj, rect, world(warp->at(w.end)), sp)) continue;
-            dl->AddCircleFilled(ImVec2(sp.x, sp.y), 5.0f, ui::colour(ui::Colour::Info));
-            dl->AddText(ImVec2(sp.x + 7.0f, sp.y - fs * 0.5f), ui::colour(ui::Colour::Info), w.target.c_str());
+            dl.addCircleFilled(glm::vec2(sp.x, sp.y), 5.0f, ui::colour(ui::Colour::Info));
+            dl.addText(glm::vec2(sp.x + 7.0f, sp.y - fs * 0.5f), ui::colour(ui::Colour::Info), w.target.c_str());
         }
         for (const WarpContact& k : warp->contacts) {
             glm::vec2 sp;
             if (!editor::projectPoint(viewProj, rect, world(warp->at(k.start) + k.offset), sp)) continue;
             const bool holding = c.frame / rate >= k.start && c.frame / rate <= k.end;
             const ui::Colour col = k.limb <= WarpHandR ? ui::Colour::Good : ui::Colour::Lime;
-            dl->AddCircle(ImVec2(sp.x, sp.y), holding ? 8.0f : 6.0f, ui::colour(col, holding ? 1.0f : 0.6f), 16, holding ? 3.0f : 1.5f);
+            dl.addCircle(glm::vec2(sp.x, sp.y), holding ? 8.0f : 6.0f, ui::colour(col, holding ? 1.0f : 0.6f), 16, holding ? 3.0f : 1.5f);
         }
     }
     // The picked bone's own axes: what a fix's Turn x y z turns about.
@@ -1975,24 +1973,23 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         for (int k = 0; k < 3; ++k) {
             glm::vec2 a, d;
             const glm::vec3 dir = glm::normalize(glm::vec3(world[k]));
-            if (editor::projectSegment(viewProj, rect, at[b], at[b] + dir * len, a, d)) ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(kAxis[k]), 2.5f);
+            if (editor::projectSegment(viewProj, rect, at[b], at[b] + dir * len, a, d)) ui::line(dl, glm::vec2(a.x, a.y), glm::vec2(d.x, d.y), ui::colour(kAxis[k]), 2.5f);
         }
         m_boneHandleShown = clipBoneHandle(dl, rect, world); // rings to turn it: drag them to fix the pose here
         const glm::vec2 j = c.joints[b];
         if (!std::isnan(j.x)) {
             const char* name = rig.bones[b].name.c_str();
-            const ImVec2 sz = ImGui::CalcTextSize(name);
-            const ImVec2 p(j.x + fs * 0.6f, j.y - fs * 1.4f);
-            dl->AddRectFilled(ImVec2(p.x - 4.0f, p.y - 2.0f), ImVec2(p.x + sz.x + 4.0f, p.y + sz.y + 2.0f), ui::colour(ui::Colour::Night, 0.8f), 3.0f);
-            dl->AddText(p, ui::colour(ui::Colour::Orange), name);
+            const glm::vec2 sz = gui::calcTextSize(name);
+            const glm::vec2 p(j.x + fs * 0.6f, j.y - fs * 1.4f);
+            dl.addRectFilled(glm::vec2(p.x - 4.0f, p.y - 2.0f), glm::vec2(p.x + sz.x + 4.0f, p.y + sz.y + 2.0f), ui::colour(ui::Colour::Night, 0.8f), 3.0f);
+            dl.addText(p, ui::colour(ui::Colour::Orange), name);
         }
     }
     // Hover shows a joint's name; a click on one picks it (and isn't a pick in the scene).
-    const ImGuiIO& io = ImGui::GetIO();
-    const bool mouseIn = io.MousePos.x >= rect.x && io.MousePos.y >= rect.y && io.MousePos.x < rect.x + rect.z && io.MousePos.y < rect.y + rect.w;
+    const bool mouseIn = gui::mousePos().x >= rect.x && gui::mousePos().y >= rect.y && gui::mousePos().x < rect.x + rect.z && gui::mousePos().y < rect.y + rect.w;
     if (!mouseIn || m_flying || m_gameInput) return false;
-    const int near = editor::nearestJoint(c.joints, glm::vec2(io.MousePos.x, io.MousePos.y), 9.0f);
-    if (near >= 0 && !io.WantCaptureMouse) ImGui::SetTooltip("%s  (click to pick)", rig.bones[size_t(near)].name.c_str());
+    const int near = editor::nearestJoint(c.joints, glm::vec2(gui::mousePos().x, gui::mousePos().y), 9.0f);
+    if (near >= 0 && !gui::wantCaptureMouse()) gui::setTooltip("%s  (click to pick)", rig.bones[size_t(near)].name.c_str());
     if (m_click) {
         const int hit = editor::nearestJoint(c.joints, *m_click, 9.0f);
         if (hit >= 0) {

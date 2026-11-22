@@ -11,7 +11,7 @@
 #include "kke/EditorUi.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,12 +37,12 @@ blueprint::Change undoOf(const ScriptModule::BlueprintWorld& w, const std::strin
 }
 
 // A dashed line (removed walls).
-void dashed(ImDrawList* dl, ImVec2 a, ImVec2 b, uint32_t col, float thick) {
+void dashed(gui::DrawList dl, glm::vec2 a, glm::vec2 b, uint32_t col, float thick) {
     const float len = std::hypot(b.x - a.x, b.y - a.y);
     const int n = std::max(1, int(len / 6.0f));
     for (int i = 0; i < n; i += 2) {
         const float t0 = float(i) / float(n), t1 = std::min(1.0f, float(i + 1) / float(n));
-        dl->AddLine(ImVec2(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0), ImVec2(a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1), col, thick);
+        dl.addLine(glm::vec2(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0), glm::vec2(a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1), col, thick);
     }
 }
 } // namespace
@@ -122,7 +122,7 @@ bool EditorModule::regenerateWorld() {
     return true;
 }
 
-void EditorModule::blueprintPlanDraw(ImDrawList* dl, const std::function<ImVec2(const glm::vec3&)>& toScreen, float pixelsPerMetre, bool editing,
+void EditorModule::blueprintPlanDraw(gui::DrawList dl, const std::function<glm::vec2(const glm::vec3&)>& toScreen, float pixelsPerMetre, bool editing,
                                      const glm::vec2& mouse) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
@@ -142,7 +142,7 @@ void EditorModule::blueprintPlanDraw(ImDrawList* dl, const std::function<ImVec2(
             if (e.kind == blueprint::EdgeKind::Door) col = door;
             else if (e.kind == blueprint::EdgeKind::Window) col = window;
             if (e.kind == blueprint::EdgeKind::Open) dashed(dl, at(a), at(b), ui::srgb(0.7f, 0.75f, 0.85f, 0.6f), 1.0f);
-            else dl->AddLine(at(a), at(b), col, e.kind == blueprint::EdgeKind::Door ? thick * 1.4f : thick);
+            else dl.addLine(at(a), at(b), col, e.kind == blueprint::EdgeKind::Door ? thick * 1.4f : thick);
         }
         for (const std::string& key : w->edits.removed) { // taken out by hand: red, dashed
             if (const blueprint::Edge* e = w->doc.edge(key)) {
@@ -150,19 +150,19 @@ void EditorModule::blueprintPlanDraw(ImDrawList* dl, const std::function<ImVec2(
                 blueprint::edgeLine(w->doc, *e, a, b);
                 dashed(dl, at(a), at(b), gone, thick + 1.0f);
                 // A ring round it: one taken-out wall in a level of hundreds is found at a glance.
-                const ImVec2 pa = at(a), pb = at(b);
-                dl->AddCircle(ImVec2((pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f), std::max(8.0f, std::hypot(pb.x - pa.x, pb.y - pa.y) * 0.75f), gone, 0, 2.0f);
+                const glm::vec2 pa = at(a), pb = at(b);
+                dl.addCircle(glm::vec2((pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f), std::max(8.0f, std::hypot(pb.x - pa.x, pb.y - pa.y) * 0.75f), gone, 0, 2.0f);
             } else if (const blueprint::Item* it = w->doc.item(key)) {
-                const ImVec2 c = at(glm::vec2(it->pos.x, it->pos.z));
+                const glm::vec2 c = at(glm::vec2(it->pos.x, it->pos.z));
                 const float r = std::max(3.0f, thick);
-                dl->AddLine(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), gone, 2.0f);
-                dl->AddLine(ImVec2(c.x - r, c.y + r), ImVec2(c.x + r, c.y - r), gone, 2.0f);
+                dl.addLine(glm::vec2(c.x - r, c.y - r), glm::vec2(c.x + r, c.y + r), gone, 2.0f);
+                dl.addLine(glm::vec2(c.x - r, c.y + r), glm::vec2(c.x + r, c.y - r), gone, 2.0f);
             }
         }
         for (const blueprint::Item& it : now.items) {
-            const ImVec2 c = at(glm::vec2(it.pos.x, it.pos.z));
+            const glm::vec2 c = at(glm::vec2(it.pos.x, it.pos.z));
             const float r = std::max(3.0f, thick);
-            dl->AddQuadFilled(ImVec2(c.x, c.y - r), ImVec2(c.x + r, c.y), ImVec2(c.x, c.y + r), ImVec2(c.x - r, c.y), item);
+            dl.addQuadFilled(glm::vec2(c.x, c.y - r), glm::vec2(c.x + r, c.y), glm::vec2(c.x, c.y + r), glm::vec2(c.x - r, c.y), item);
         }
         if (editing) { // Alt held: the wall place under the mouse
             const glm::vec2 local = mouse - glm::vec2(w->origin.x, w->origin.z);
@@ -171,10 +171,10 @@ void EditorModule::blueprintPlanDraw(ImDrawList* dl, const std::function<ImVec2(
             if (!key.empty() && blueprint::parseEdgeKey(key, e)) {
                 glm::vec2 a, b;
                 blueprint::edgeLine(now, e, a, b);
-                dl->AddLine(at(a), at(b), hover, thick + 3.0f);
-                const ImVec2 m = at((a + b) * 0.5f);
+                dl.addLine(at(a), at(b), hover, thick + 3.0f);
+                const glm::vec2 m = at((a + b) * 0.5f);
                 const char* what = now.edge(key) ? "click: take out, Shift+click: door" : w->edits.removed.count(key) ? "click: put back" : "click: a wall, Shift+click: a door";
-                dl->AddText(ImVec2(m.x + 6.0f, m.y - ImGui::GetFontSize() * 1.2f), hover, (key + "   " + what).c_str());
+                dl.addText(glm::vec2(m.x + 6.0f, m.y - gui::fontSize() * 1.2f), hover, (key + "   " + what).c_str());
             }
         }
     }

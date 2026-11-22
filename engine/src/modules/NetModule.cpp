@@ -21,7 +21,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1230,30 +1230,30 @@ void NetModule::lanSearchUi() {
     if (ui::button(fa::MagnifyingGlass, "Search LAN", "Look for games hosted on this network.")) searchLan();
     if (!m_search) return;
 #else
-    ImGui::TextDisabled("No LAN search in a browser: type the host's address");
+    gui::textDisabled("No LAN search in a browser: type the host's address");
     return;
 #endif
-    ImGui::SameLine();
+    gui::sameLine();
     const std::vector<LanGame> games = lanGames();
-    ImGui::TextDisabled(searchingLan() ? "searching..." : "%zu found", games.size());
+    gui::textDisabled(searchingLan() ? "searching..." : "%zu found", games.size());
     for (const LanGame& g : games) {
         const std::string& hostName = g.hostName;
         const std::string& players = g.players;
-        ImGui::PushID(static_cast<int>(g.port) ^ static_cast<int>(std::hash<std::string>{}(g.address)));
+        gui::pushId(static_cast<int>(g.port) ^ static_cast<int>(std::hash<std::string>{}(g.address)));
         const bool ours = g.ours;
-        ImGui::BeginDisabled(!ours);
+        gui::beginDisabled(!ours);
         if (ui::button(fa::RightToBracket, "Join", "Join this game.")) {
             const std::string address = g.address;
             const uint16_t port = g.port;
             join(address, port);
-            ImGui::EndDisabled();
-            ImGui::PopID();
+            gui::endDisabled();
+            gui::popId();
             return; // m_search is gone
         }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        ImGui::Text("%s  %s  %s:%u%s", hostName.c_str(), players.c_str(), g.address.c_str(), g.port, ours ? "" : "  (another game)");
-        ImGui::PopID();
+        gui::endDisabled();
+        gui::sameLine();
+        gui::text("%s  %s  %s:%u%s", hostName.c_str(), players.c_str(), g.address.c_str(), g.port, ours ? "" : "  (another game)");
+        gui::popId();
     }
 }
 
@@ -1311,17 +1311,17 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
 }
 
 void NetModule::directoryUi() {
-    ImGui::TextUnformatted("Internet servers");
-    ImGui::InputTextWithHint("##directory", "directory host:port", m_directoryInput, sizeof(m_directoryInput));
+    gui::textUnformatted("Internet servers");
+    gui::inputTextWithHint("##directory", "directory host:port", m_directoryInput, sizeof(m_directoryInput));
     ui::tip("A game directory server (host:port) to list public games from.");
-    ImGui::SameLine();
-    ImGui::BeginDisabled(m_directoryInput[0] == 0);
+    gui::sameLine();
+    gui::beginDisabled(m_directoryInput[0] == 0);
     if (ui::button(fa::ArrowsRotate, "Refresh", "Ask the directory for its list of games again.")) browseDirectory(m_directoryInput);
-    ImGui::EndDisabled();
-    if (!m_browseStatus.empty()) ImGui::TextDisabled("%s", m_browseStatus.c_str());
-    else if (m_directoryInput[0] == 0) ImGui::TextDisabled("No server list set: type a directory's address (docs/SERVER_HOSTING.md)");
+    gui::endDisabled();
+    if (!m_browseStatus.empty()) gui::textDisabled("%s", m_browseStatus.c_str());
+    else if (m_directoryInput[0] == 0) gui::textDisabled("No server list set: type a directory's address (docs/SERVER_HOSTING.md)");
     for (const server::DirectoryEntry& e : directoryServers()) {
-        ImGui::PushID(static_cast<int>(e.port) ^ static_cast<int>(std::hash<std::string>{}(e.address)));
+        gui::pushId(static_cast<int>(e.port) ^ static_cast<int>(std::hash<std::string>{}(e.address)));
         const bool sameVersion = e.protocol == net::kProtocolVersion;
         const bool full = e.maxPlayers > 0 && e.players >= e.maxPlayers;
 #if KKE_NET_UDP
@@ -1329,22 +1329,22 @@ void NetModule::directoryUi() {
 #else
         const bool noBrowsers = !e.browsers; // this game can only join over WebSocket
 #endif
-        ImGui::BeginDisabled(!sameVersion || full || noBrowsers);
+        gui::beginDisabled(!sameVersion || full || noBrowsers);
         const bool clicked = ui::button(fa::RightToBracket, "Join", "Join this game.");
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        ImGui::Text("%s  %u/%u%s  %s:%u", e.name.c_str(), e.players, e.maxPlayers, e.password ? "  (password)" : "", e.address.c_str(), e.port);
+        gui::endDisabled();
+        gui::sameLine();
+        gui::text("%s  %u/%u%s  %s:%u", e.name.c_str(), e.players, e.maxPlayers, e.password ? "  (password)" : "", e.address.c_str(), e.port);
         if (!sameVersion) {
-            ImGui::SameLine();
-            ImGui::TextDisabled(e.protocol > net::kProtocolVersion ? "(newer version)" : "(older version)");
+            gui::sameLine();
+            gui::textDisabled(e.protocol > net::kProtocolVersion ? "(newer version)" : "(older version)");
         } else if (full) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("(full)");
+            gui::sameLine();
+            gui::textDisabled("(full)");
         } else if (noBrowsers) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("(no browser players)");
+            gui::sameLine();
+            gui::textDisabled("(no browser players)");
         }
-        ImGui::PopID();
+        gui::popId();
         if (clicked) {
             if (e.password && m_config.password.empty()) {
                 m_browseStatus = "'" + e.name + "' needs a password: type it above, then Join";
@@ -1359,93 +1359,93 @@ void NetModule::directoryUi() {
 }
 
 void NetModule::renderUi() {
-    const float s = ImGui::GetFontSize() / 13.0f;
-    ImGui::SetNextWindowSize(ImVec2(320 * s, 0), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(ui::title(fa::NetworkWired, "Network").c_str())) { ImGui::End(); return; }
-    ImGui::TextWrapped("%s", m_status.c_str());
+    const float s = gui::fontSize() / 13.0f;
+    gui::setNextWindowSize(glm::vec2(320 * s, 0), gui::Cond::FirstUseEver);
+    if (!gui::begin(ui::title(fa::NetworkWired, "Network").c_str())) { gui::end(); return; }
+    gui::textWrapped("%s", m_status.c_str());
     if (const std::string code = joinCode(); !code.empty()) {
-        ImGui::Text("Join code: %s", code.c_str());
-        ImGui::SameLine();
-        if (ui::button(fa::Copy, "Copy", "Copy the join code to the clipboard.")) ImGui::SetClipboardText(code.c_str());
+        gui::text("Join code: %s", code.c_str());
+        gui::sameLine();
+        if (ui::button(fa::Copy, "Copy", "Copy the join code to the clipboard.")) gui::setClipboardText(code.c_str());
     }
-    if (m_role == Role::Client && !m_serverMessage.empty()) ImGui::TextWrapped("Server: %s", m_serverMessage.c_str());
+    if (m_role == Role::Client && !m_serverMessage.empty()) gui::textWrapped("Server: %s", m_serverMessage.c_str());
     if (m_role == Role::Offline) {
-        if (ImGui::InputText("Name", m_nameInput, sizeof(m_nameInput))) playerName = m_nameInput;
+        if (gui::inputText("Name", m_nameInput, sizeof(m_nameInput))) playerName = m_nameInput;
         ui::tip("Your name as other players see it.");
-        if (ImGui::InputText("Password", m_passwordInput, sizeof(m_passwordInput), ImGuiInputTextFlags_Password)) m_config.password = m_passwordInput;
+        if (gui::inputText("Password", m_passwordInput, sizeof(m_passwordInput), gui::InputTextFlags::Password)) m_config.password = m_passwordInput;
         ui::tip("A password players need to join your game. Empty: anyone can join.");
         if (ui::button(fa::Server, "Host", "Host a game others can join.")) host(0);
-        ImGui::SameLine();
-        ImGui::Checkbox("Input replay (competitive)", &inputReplay);
+        gui::sameLine();
+        gui::checkbox("Input replay (competitive)", &inputReplay);
         ui::tip("Competitive mode: the host replays every player's input instead of trusting their results.");
-        ImGui::Separator();
-        ImGui::InputText("Address or code", m_addressInput, sizeof(m_addressInput));
+        gui::separator();
+        gui::inputText("Address or code", m_addressInput, sizeof(m_addressInput));
         ui::tip("The host's address (host or host:port) or a join code.");
-        ImGui::InputInt("Port", &m_portInput);
+        gui::inputInt("Port", &m_portInput);
         ui::tip("The host's port, when the address has none.");
         m_portInput = std::clamp(m_portInput, 1, 65535);
         if (ui::button(fa::RightToBracket, "Join", "Join the game at that address.")) join(m_addressInput, static_cast<uint16_t>(m_portInput));
-        ImGui::Separator();
+        gui::separator();
         lanSearchUi();
-        ImGui::Separator();
+        gui::separator();
         directoryUi();
     } else {
         if (ui::button(fa::RightFromBracket, m_role == Role::Host ? "Stop hosting" : "Leave", m_role == Role::Host ? "Stop the game for everyone." : "Leave the game.")) leave();
-        ImGui::Text("Up %.1f kbit/s, down %.1f kbit/s", static_cast<double>(m_upKbps), static_cast<double>(m_downKbps));
+        gui::text("Up %.1f kbit/s, down %.1f kbit/s", static_cast<double>(m_upKbps), static_cast<double>(m_downKbps));
         for (const auto& [slot, g] : m_localGuests) {
             const uint8_t id = localPlayerId(slot);
-            if (id) ImGui::Text("On this screen: %u %s", id, g.name.c_str());
-            else ImGui::TextDisabled("On this screen: %s (not in the game)", g.name.c_str());
+            if (id) gui::text("On this screen: %u %s", id, g.name.c_str());
+            else gui::textDisabled("On this screen: %s (not in the game)", g.name.c_str());
         }
         if (m_client) {
             const auto st = m_client->stats();
-            ImGui::Text("Host: RTT %.0f ms, loss %.1f%%", static_cast<double>(st.rttMs), static_cast<double>(st.lossPercent));
-            if (m_client->inputReplay()) ImGui::Text("Input replay: %zu corrections", predictionCorrections());
+            gui::text("Host: RTT %.0f ms, loss %.1f%%", static_cast<double>(st.rttMs), static_cast<double>(st.lossPercent));
+            if (m_client->inputReplay()) gui::text("Input replay: %zu corrections", predictionCorrections());
         }
-        if (ImGui::BeginTable("peers", 3, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("Player");
-            ImGui::TableSetupColumn("RTT");
-            ImGui::TableSetupColumn("Loss");
-            ImGui::TableHeadersRow();
+        if (gui::beginTable("peers", 3, gui::TableFlags::SizingStretchProp)) {
+            gui::tableSetupColumn("Player");
+            gui::tableSetupColumn("RTT");
+            gui::tableSetupColumn("Loss");
+            gui::tableHeadersRow();
             for (const auto& p : m_remote) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::Text("%u %s", p.id, p.name.c_str());
+                gui::tableNextRow();
+                gui::tableNextColumn();
+                gui::text("%u %s", p.id, p.name.c_str());
                 if (m_server) {
                     const auto st = m_server->stats(p.id);
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%.0f ms", static_cast<double>(st.rttMs));
-                    ImGui::TableNextColumn();
-                    ImGui::Text("%.1f%%", static_cast<double>(st.lossPercent));
+                    gui::tableNextColumn();
+                    gui::text("%.0f ms", static_cast<double>(st.rttMs));
+                    gui::tableNextColumn();
+                    gui::text("%.1f%%", static_cast<double>(st.lossPercent));
                 } else {
-                    ImGui::TableNextColumn();
-                    ImGui::TextDisabled("-");
-                    ImGui::TableNextColumn();
-                    ImGui::TextDisabled("-");
+                    gui::tableNextColumn();
+                    gui::textDisabled("-");
+                    gui::tableNextColumn();
+                    gui::textDisabled("-");
                 }
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
         if (m_server) {
-            ImGui::Text("Corrections sent: %zu, bad packets: %zu", m_server->corrections(), m_server->badPackets());
-            if (m_hostingReplay) ImGui::Text("Input replay: %zu players moved here", m_replayed.size());
-            ImGui::Checkbox("Check moves (walls, flying)", &checkMoves);
+            gui::text("Corrections sent: %zu, bad packets: %zu", m_server->corrections(), m_server->badPackets());
+            if (m_hostingReplay) gui::text("Input replay: %zu players moved here", m_replayed.size());
+            gui::checkbox("Check moves (walls, flying)", &checkMoves);
             ui::tip("The host turns down moves through walls and flying (against cheating).");
-            if (m_moveCheck) ImGui::Text("Refused: %zu through walls, %zu flying", m_moveCheck->throughWalls, m_moveCheck->flying);
-            ImGui::Text("Spawned objects: %zu, breakables: %zu", m_spawned.size(), m_breakables.size());
+            if (m_moveCheck) gui::text("Refused: %zu through walls, %zu flying", m_moveCheck->throughWalls, m_moveCheck->flying);
+            gui::text("Spawned objects: %zu, breakables: %zu", m_spawned.size(), m_breakables.size());
         }
     }
-    const bool badOpen = ImGui::CollapsingHeader("Simulate a bad connection");
+    const bool badOpen = gui::collapsingHeader("Simulate a bad connection");
     ui::tip("Add lag, jitter and loss to feel how the game plays on a poor network.");
     if (badOpen) {
-        ImGui::SliderFloat("Lag (ms, one way)", &simulated.latencyMs, 0.0f, 500.0f, "%.0f");
+        gui::sliderFloat("Lag (ms, one way)", &simulated.latencyMs, 0.0f, 500.0f, "%.0f");
         ui::tip("Delay added to every packet, one way.");
-        ImGui::SliderFloat("Jitter (ms)", &simulated.jitterMs, 0.0f, 100.0f, "%.0f");
+        gui::sliderFloat("Jitter (ms)", &simulated.jitterMs, 0.0f, 100.0f, "%.0f");
         ui::tip("Random variation of that delay.");
-        ImGui::SliderFloat("Loss (%)", &simulated.lossPercent, 0.0f, 50.0f, "%.0f");
+        gui::sliderFloat("Loss (%)", &simulated.lossPercent, 0.0f, 50.0f, "%.0f");
         ui::tip("Share of packets dropped.");
     }
-    ImGui::End();
+    gui::end();
 }
 
 } // namespace kke

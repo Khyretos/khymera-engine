@@ -15,7 +15,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -83,16 +83,16 @@ namespace {
 
 // One field drawn from its description. Returns true when the value changed this frame.
 bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const std::string label = f.name + "##" + id;
     const std::string fmtUnit = f.unit.empty() ? "%.3f" : "%.3f " + f.unit;
     bool changed = false;
     const bool ranged = f.max > f.min;
-    ImGui::SetNextItemWidth(fs * 12.0f);
+    gui::setNextItemWidth(fs * 12.0f);
     switch (f.type) {
     case FieldType::Bool: {
         bool b = std::get<bool>(v);
-        if (ImGui::Checkbox(label.c_str(), &b)) {
+        if (gui::checkbox(label.c_str(), &b)) {
             v = b;
             changed = true;
         }
@@ -100,7 +100,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Int: {
         int n = int(std::get<int64_t>(v));
-        if (ImGui::DragInt(label.c_str(), &n, 1.0f, ranged ? int(f.min) : 0, ranged ? int(f.max) : 0)) {
+        if (gui::dragInt(label.c_str(), &n, 1.0f, ranged ? int(f.min) : 0, ranged ? int(f.max) : 0)) {
             v = int64_t(n);
             changed = true;
         }
@@ -109,7 +109,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     case FieldType::Float: {
         float x = float(std::get<double>(v));
         const float speed = ranged ? float((f.max - f.min) / 400.0) : 0.05f;
-        if (ImGui::DragFloat(label.c_str(), &x, speed, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, fmtUnit.c_str())) {
+        if (gui::dragFloat(label.c_str(), &x, speed, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, fmtUnit.c_str())) {
             v = double(x);
             changed = true;
         }
@@ -118,7 +118,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     case FieldType::String: {
         char buf[256];
         std::snprintf(buf, sizeof buf, "%s", std::get<std::string>(v).c_str());
-        if (ImGui::InputText(label.c_str(), buf, sizeof buf)) {
+        if (gui::inputText(label.c_str(), buf, sizeof buf)) {
             v = std::string(buf);
             changed = true;
         }
@@ -126,8 +126,8 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Vec3: {
         glm::vec3 g = std::get<glm::vec3>(v);
-        ImGui::SetNextItemWidth(fs * 18.0f);
-        if (ImGui::DragFloat3(label.c_str(), &g.x, ranged ? float((f.max - f.min) / 400.0) : 0.05f, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, "%.2f")) {
+        gui::setNextItemWidth(fs * 18.0f);
+        if (gui::dragFloat3(label.c_str(), &g.x, ranged ? float((f.max - f.min) / 400.0) : 0.05f, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, "%.2f")) {
             v = g;
             changed = true;
         }
@@ -135,7 +135,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Colour: {
         glm::vec3 g = std::get<glm::vec3>(v);
-        if (ImGui::ColorEdit3(label.c_str(), &g.x, ImGuiColorEditFlags_Float)) {
+        if (gui::colorEdit3(label.c_str(), &g.x, gui::ColorEditFlags::Float)) {
             v = g;
             changed = true;
         }
@@ -143,13 +143,13 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     default: {
         const std::string cur = std::get<std::string>(v);
-        if (ImGui::BeginCombo(label.c_str(), cur.c_str())) {
+        if (gui::beginCombo(label.c_str(), cur.c_str())) {
             for (const std::string& o : f.options)
-                if (ImGui::Selectable(o.c_str(), o == cur)) {
+                if (gui::selectable(o.c_str(), o == cur)) {
                     v = o;
                     changed = true;
                 }
-            ImGui::EndCombo();
+            gui::endCombo();
         }
         break;
     }
@@ -216,17 +216,17 @@ void EditorModule::thingsPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(nf::CodSymbolMisc).s) + "  Things" + kThings;
-    v.visible = ImGui::Begin(title.c_str(), &m_showThings);
+    v.visible = gui::begin(title.c_str(), &m_showThings);
     if (!v.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
     if (!scripts) {
-        ImGui::TextDisabled("This game runs no scripts, so it has no things.");
-        ImGui::End();
+        gui::textDisabled("This game runs no scripts, so it has no things.");
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     parts::Store& store = scripts->things().store();
     if (v.picked && !store.get(v.picked)) v.picked = 0;
     // A structural edit (a thing or a part added or removed) is one undo step: the whole store before and after.
@@ -239,14 +239,14 @@ void EditorModule::thingsPanel() {
                       [this, after] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { sc->things().store().fromJson(after); thingsView().dirty = true; } } });
     };
 
-    ImGui::BeginChild("##thingslist", ImVec2(std::max(fs * 22.0f, ImGui::GetContentRegionAvail().x * 0.4f), 0.0f));
+    gui::beginChild("##thingslist", glm::vec2(std::max(fs * 22.0f, gui::contentRegionAvail().x * 0.4f), 0.0f));
     if (ui::button(nf::CodAdd, "Thing##add", "A new empty thing: add parts to it.")) structural("New thing", [&] { v.picked = store.create("thing " + std::to_string(store.size() + 1)); });
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!v.dirty);
+    gui::sameLine();
+    gui::beginDisabled(!v.dirty);
     if (ui::button(nf::CodSave, "Save##things", "Writes every thing and part to <game>/scripts/things.json (Ctrl+S too).")) saveThings();
-    ImGui::EndDisabled();
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##thingsquery", "find by parts: model light ...", v.query, sizeof v.query);
+    gui::endDisabled();
+    gui::setNextItemWidth(-1.0f);
+    gui::inputTextWithHint("##thingsquery", "find by parts: model light ...", v.query, sizeof v.query);
     ui::tip("Only things that have all of these parts (space separated kinds).");
     std::vector<std::string> wanted;
     {
@@ -254,46 +254,46 @@ void EditorModule::thingsPanel() {
         for (std::string w; is >> w;) wanted.push_back(w);
     }
     const std::vector<ThingId> shown = store.with(wanted);
-    if (ImGui::BeginTable("##things", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp, ImVec2(0.0f, ImGui::GetContentRegionAvail().y - fs * 1.6f))) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Thing", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("Parts", ImGuiTableColumnFlags_WidthStretch, 3.0f);
-        ImGui::TableSetupColumn("Id", ImGuiTableColumnFlags_WidthStretch, 0.5f);
-        ImGui::TableHeadersRow();
+    if (gui::beginTable("##things", 3, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, gui::contentRegionAvail().y - fs * 1.6f))) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("Thing", gui::TableColumnFlags::WidthStretch, 2.0f);
+        gui::tableSetupColumn("Parts", gui::TableColumnFlags::WidthStretch, 3.0f);
+        gui::tableSetupColumn("Id", gui::TableColumnFlags::WidthStretch, 0.5f);
+        gui::tableHeadersRow();
         for (ThingId id : shown) {
             const parts::Thing* t = store.get(id);
-            ImGui::TableNextRow();
-            ImGui::PushID(int(id));
-            ImGui::TableSetColumnIndex(0);
+            gui::tableNextRow();
+            gui::pushId(int(id));
+            gui::tableSetColumnIndex(0);
             if (ui::selectable(nf::CodSymbolMisc, ((t->name.empty() ? "thing" : t->name) + "##row").c_str(), id == v.picked, "Pick it to see and edit its parts.")) v.picked = id;
-            ImGui::TableSetColumnIndex(1);
+            gui::tableSetColumnIndex(1);
             std::string kinds;
             for (const parts::Part& p : t->parts) kinds += (kinds.empty() ? "" : ", ") + p.kind;
-            ImGui::TextUnformatted(kinds.c_str());
-            ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%u", id);
-            ImGui::PopID();
+            gui::textUnformatted(kinds.c_str());
+            gui::tableSetColumnIndex(2);
+            gui::text("%u", id);
+            gui::popId();
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
-    ImGui::TextDisabled("%zu thing(s), full sync %zu bytes", store.size(), parts::fullSyncBytes(store));
+    gui::textDisabled("%zu thing(s), full sync %zu bytes", store.size(), parts::fullSyncBytes(store));
     ui::tip("What one message to a new player costs for every thing (docs/PARTS.md \"Online\"). Moving things cost a few bytes each.");
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
-    ImGui::BeginChild("##thingspage", ImVec2(0.0f, 0.0f));
+    gui::beginChild("##thingspage", glm::vec2(0.0f, 0.0f));
     const parts::Thing* cur = store.get(v.picked);
     if (!cur) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Pick a thing. A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Each part is edited from its description, and scripts add their own kinds with thing.register.");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Pick a thing. A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Each part is edited from its description, and scripts add their own kinds with thing.register.");
+        gui::popTextWrapPos();
     } else {
         const ThingId id = cur->id;
         ui::heading(nf::CodSymbolMisc, cur->name.empty() ? "thing" : cur->name.c_str());
         char nm[64];
         std::snprintf(nm, sizeof nm, "%s", cur->name.c_str());
-        ImGui::SetNextItemWidth(fs * 12.0f);
-        if (ImGui::InputText("Name##thing", nm, sizeof nm)) {
+        gui::setNextItemWidth(fs * 12.0f);
+        if (gui::inputText("Name##thing", nm, sizeof nm)) {
             store.rename(id, nm);
             v.dirty = true;
         }
@@ -303,22 +303,22 @@ void EditorModule::thingsPanel() {
         for (const parts::Part& part : partsNow) {
             const parts::KindDesc* k = store.kind(part.kind);
             if (!k) continue;
-            ImGui::PushID(part.kind.c_str());
-            const bool open = ImGui::CollapsingHeader((part.kind + "##part").c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+            gui::pushId(part.kind.c_str());
+            const bool open = gui::collapsingHeader((part.kind + "##part").c_str(), gui::TreeNodeFlags::DefaultOpen);
             ui::tip(k->tip.c_str());
-            ImGui::SameLine(ImGui::GetContentRegionAvail().x - fs * 1.2f);
+            gui::sameLine(gui::contentRegionAvail().x - fs * 1.2f);
             if (ui::iconButton(nf::CodTrash, "##removepart", "Take this part off the thing (undo puts it back).")) removeKind = part.kind;
             if (open) {
                 for (const FieldDesc& f : k->fields) {
                     Value value = part.values.at(f.name);
                     const std::string fid = part.kind + "." + f.name;
                     const bool changed = drawField(f, value, fid);
-                    if (ImGui::IsItemActivated()) v.editStart = part.values.at(f.name);
+                    if (gui::isItemActivated()) v.editStart = part.values.at(f.name);
                     if (changed) {
                         store.setField(id, part.kind, f.name, value);
                         v.dirty = true;
                     }
-                    if (ImGui::IsItemDeactivatedAfterEdit()) {
+                    if (gui::isItemDeactivatedAfterEdit()) {
                         const Value before = v.editStart, after = store.get(id)->find(part.kind)->values.at(f.name);
                         const std::string kind = part.kind, field = f.name;
                         m_undo.push({ "Edit " + kind + "." + field, [this, id, kind, field, before] { if (auto* sc = m_app->getModule<ScriptModule>()) sc->things().store().setField(id, kind, field, before); thingsView().dirty = true; },
@@ -328,7 +328,7 @@ void EditorModule::thingsPanel() {
                 if (k->open) { // script state: whatever fields it has, numbers and words and yes/no
                     for (const auto& [fname, fv] : part.values) {
                         if (k->find(fname) >= 0) continue;
-                        ImGui::PushID(fname.c_str());
+                        gui::pushId(fname.c_str());
                         FieldDesc d;
                         d.name = fname;
                         d.type = std::holds_alternative<bool>(fv) ? FieldType::Bool : std::holds_alternative<std::string>(fv) ? FieldType::String : std::holds_alternative<glm::vec3>(fv) ? FieldType::Vec3 : FieldType::Float;
@@ -338,14 +338,14 @@ void EditorModule::thingsPanel() {
                             store.setField(id, part.kind, fname, value);
                             v.dirty = true;
                         }
-                        ImGui::PopID();
+                        gui::popId();
                     }
-                    ImGui::SetNextItemWidth(fs * 8.0f);
-                    ImGui::InputTextWithHint("##openname", "new field", v.openName, sizeof v.openName);
-                    ImGui::SameLine();
-                    ImGui::SetNextItemWidth(fs * 6.0f);
-                    ImGui::DragFloat("##openvalue", &v.openValue, 0.1f);
-                    ImGui::SameLine();
+                    gui::setNextItemWidth(fs * 8.0f);
+                    gui::inputTextWithHint("##openname", "new field", v.openName, sizeof v.openName);
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 6.0f);
+                    gui::dragFloat("##openvalue", &v.openValue, 0.1f);
+                    gui::sameLine();
                     if (ui::button(nf::CodAdd, "Add##open", "Adds a number field to this state.") && v.openName[0]) {
                         store.setField(id, part.kind, v.openName, double(v.openValue));
                         v.openName[0] = 0;
@@ -353,28 +353,28 @@ void EditorModule::thingsPanel() {
                     }
                 }
             }
-            ImGui::PopID();
+            gui::popId();
         }
         if (!removeKind.empty()) structural("Remove part", [&] { store.removePart(id, removeKind); });
-        ImGui::Spacing();
-        ImGui::SetNextItemWidth(fs * 10.0f);
-        if (ImGui::BeginCombo("##addpart", "Add a part...")) {
+        gui::spacing();
+        gui::setNextItemWidth(fs * 10.0f);
+        if (gui::beginCombo("##addpart", "Add a part...")) {
             for (const std::string& kn : store.kindNames())
-                if (!store.hasPart(id, kn) && ImGui::Selectable(kn.c_str())) structural("Add part", [&] { store.addPart(id, kn); });
-            ImGui::EndCombo();
+                if (!store.hasPart(id, kn) && gui::selectable(kn.c_str())) structural("Add part", [&] { store.addPart(id, kn); });
+            gui::endCombo();
         }
         ui::tip("Adds a part of this kind with its default values. Scripts do the same with thing.add.");
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodTrash, "Delete thing##t", "Removes the thing and everything its parts made (undo brings it back).")) structural("Delete thing", [&] { store.destroy(id); v.picked = 0; });
         // How big it is online.
         parts::Store one = store;
         one.onChange = nullptr;
         for (ThingId other : one.ids())
             if (other != id) one.destroy(other);
-        ImGui::TextDisabled("Online: %zu bytes first time (docs/PARTS.md)", parts::fullSyncBytes(one));
+        gui::textDisabled("Online: %zu bytes first time (docs/PARTS.md)", parts::fullSyncBytes(one));
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 } // namespace kke

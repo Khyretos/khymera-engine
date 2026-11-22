@@ -11,7 +11,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -914,7 +914,7 @@ void InputModule::onInput(const kke::InputEvent& event) {
     // a pad player has no use for the cursor.
     if (m_cursorFree) {
         if (event.type == kke::EventType::MouseDown && !event.fromTouch && m_app && !m_app->uiCapturesMouse() &&
-            !(ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)) {
+            !(gui::hasContext() && gui::wantCaptureMouse())) {
             int ww = 0, wh = 0;
             m_app->window().size(ww, wh);
             const bool onUi = m_uiHit && ww > 0 && wh > 0 && m_uiHit(event.x / float(ww), event.y / float(wh));

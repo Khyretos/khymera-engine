@@ -27,7 +27,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -75,12 +75,12 @@ void restore(WorldStreamer& s, const WorldSnap& w) {
     for (const std::string& l : w.disabled) s.setLayerEnabled(l, false);
 }
 
-ImU32 stateColour(CellState st) {
+uint32_t stateColour(CellState st) {
     switch (st) {
-    case CellState::Loaded: return IM_COL32(70, 190, 115, 255);
-    case CellState::Loading: return IM_COL32(235, 170, 60, 255);
-    case CellState::Failed: return IM_COL32(220, 70, 70, 255);
-    default: return IM_COL32(52, 56, 70, 255);
+    case CellState::Loaded: return kke::ui::rgba(70, 190, 115, 255);
+    case CellState::Loading: return kke::ui::rgba(235, 170, 60, 255);
+    case CellState::Failed: return kke::ui::rgba(220, 70, 70, 255);
+    default: return kke::ui::rgba(52, 56, 70, 255);
     }
 }
 
@@ -380,7 +380,7 @@ void EditorModule::worldStep(const std::string& step) {
                 std::string cellList;
                 for (const std::string& c : h.cells) cellList += (cellList.empty() ? "\"" : ", \"") + c + "\"";
                 const std::string line = "world.hlod { name = \"" + h.name + "\", cells = { " + cellList + " }, model = \"scripts/hlod/" + h.name + ".obj\", distance = 400 }";
-                ImGui::SetClipboardText(line.c_str());
+                gui::setClipboardText(line.c_str());
                 m_worldMsg = "Copied: " + line;
             }
     } else if (cmd == "hlodhide" && f.size() > 1) {
@@ -432,14 +432,14 @@ void EditorModule::worldTick() {
 void EditorModule::worldPanel() {
     if (!m_showWorld) return;
     const std::string title = std::string(ui::utf8(nf::CodMap).s) + "  World" + editor_windows::kWorldCells;
-    if (!ImGui::Begin(title.c_str(), &m_showWorld)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showWorld)) {
+        gui::end();
         return;
     }
     ScriptWorld* w = scriptWorld();
     if (!w) {
-        ImGui::TextDisabled("No streamed world yet. A script makes one with world.stream{...}; it shows here.");
-        ImGui::End();
+        gui::textDisabled("No streamed world yet. A script makes one with world.stream{...}; it shows here.");
+        gui::end();
         return;
     }
     WorldStreamer& s = w->streamer();
@@ -450,118 +450,118 @@ void EditorModule::worldPanel() {
     const std::vector<const StreamCell*> cells = s.cells();
     if (m_worldControls) {
         const std::string sel = std::to_string(m_worldSel.size()) + " picked";
-        ImGui::TextDisabled("%zu cells, %zu loaded, %zu foci, %s", cells.size(), s.loaded().size(), s.focusCount(), sel.c_str());
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Pick all")) {
+        gui::textDisabled("%zu cells, %zu loaded, %zu foci, %s", cells.size(), s.loaded().size(), s.focusCount(), sel.c_str());
+        gui::sameLine();
+        if (gui::smallButton("Pick all")) {
             m_worldSel.clear();
             for (const StreamCell* c : cells) m_worldSel.insert(c->name);
         }
-        ImGui::SameLine();
-        if (ImGui::SmallButton("None")) m_worldSel.clear();
-        ImGui::SameLine();
-        if (ImGui::SmallButton("Remove my focus")) s.removeFocus("editor");
+        gui::sameLine();
+        if (gui::smallButton("None")) m_worldSel.clear();
+        gui::sameLine();
+        if (gui::smallButton("Remove my focus")) s.removeFocus("editor");
         ui::itemTip("The editor's own focus (right-click the map to put it somewhere) streams cells like the player does; this takes it away.");
         const bool any = !m_worldSel.empty();
-        ImGui::BeginDisabled(!any);
-        if (ImGui::Button("Force load")) worldStep("force");
+        gui::beginDisabled(!any);
+        if (gui::button("Force load")) worldStep("force");
         ui::itemTip("Loads the picked cells from anywhere: a load region.");
-        ImGui::SameLine();
-        if (ImGui::Button("Release")) worldStep("release");
+        gui::sameLine();
+        if (gui::button("Release")) worldStep("release");
         ui::itemTip("Takes the force off: distance decides again.");
-        ImGui::SameLine();
-        if (ImGui::Button("Pin")) worldStep("pin");
+        gui::sameLine();
+        if (gui::button("Pin")) worldStep("pin");
         ui::itemTip("Keeps the picked cells loaded once they are in.");
-        ImGui::SameLine();
-        if (ImGui::Button("Unpin")) worldStep("unpin");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(90.0f);
-        ImGui::InputText("##worldlayer", m_worldLayerName, sizeof(m_worldLayerName));
+        gui::sameLine();
+        if (gui::button("Unpin")) worldStep("unpin");
+        gui::sameLine();
+        gui::setNextItemWidth(90.0f);
+        gui::inputText("##worldlayer", m_worldLayerName, sizeof(m_worldLayerName));
         ui::itemTip("A data layer's name.");
-        ImGui::SameLine();
-        if (ImGui::Button("Put in layer")) worldStep(std::string("layer:") + m_worldLayerName);
+        gui::sameLine();
+        if (gui::button("Put in layer")) worldStep(std::string("layer:") + m_worldLayerName);
         ui::itemTip("The picked cells join this data layer. A layer switched off keeps its cells unloaded.");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(90.0f);
-        ImGui::InputText("##worldregion", m_worldRegionName, sizeof(m_worldRegionName));
-        ImGui::SameLine();
-        if (ImGui::Button("Make region")) worldStep(std::string("region:") + m_worldRegionName);
+        gui::sameLine();
+        gui::setNextItemWidth(90.0f);
+        gui::inputText("##worldregion", m_worldRegionName, sizeof(m_worldRegionName));
+        gui::sameLine();
+        if (gui::button("Make region")) worldStep(std::string("region:") + m_worldRegionName);
         ui::itemTip("Keeps the picked cells as a named region you can load and release together.");
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        if (ImGui::Button("Undo")) undo();
-        ImGui::SameLine();
-        if (ImGui::Button("Redo")) redo();
-        ImGui::SameLine();
-        if (ImGui::Button("Fit")) m_worldFitted = false;
-        ImGui::SameLine();
-        if (ImGui::Button("Save")) worldSave(&m_worldMsg);
+        gui::endDisabled();
+        gui::sameLine();
+        if (gui::button("Undo")) undo();
+        gui::sameLine();
+        if (gui::button("Redo")) redo();
+        gui::sameLine();
+        if (gui::button("Fit")) m_worldFitted = false;
+        gui::sameLine();
+        if (gui::button("Save")) worldSave(&m_worldMsg);
         ui::itemTip("Writes the layers, their on/off state, pins, forces and regions to world_editor.json in the game's scripts folder; they come back when the panel opens.");
         // Data layers and regions.
         for (const std::string& l : s.layers()) {
             bool on = s.layerEnabled(l);
             size_t n = 0;
             for (const StreamCell* c : cells) n += c->layer == l;
-            ImGui::PushID(l.c_str());
-            if (ImGui::Checkbox(l.c_str(), &on)) worldStep(std::string(on ? "layeron:" : "layeroff:") + l);
+            gui::pushId(l.c_str());
+            if (gui::checkbox(l.c_str(), &on)) worldStep(std::string(on ? "layeron:" : "layeroff:") + l);
             ui::itemTip("A data layer: switched off, none of its cells load.");
-            ImGui::SameLine();
-            ImGui::TextDisabled("(%zu)", n);
-            ImGui::SameLine();
-            ImGui::PopID();
+            gui::sameLine();
+            gui::textDisabled("(%zu)", n);
+            gui::sameLine();
+            gui::popId();
         }
         for (const auto& r : m_worldRegions) {
             bool all = !r.second.empty();
             for (const std::string& n : r.second) all = all && s.forced(n);
-            ImGui::PushID(r.first.c_str());
+            gui::pushId(r.first.c_str());
             bool on = all;
-            if (ImGui::Checkbox(("region " + r.first).c_str(), &on)) worldStep(std::string(on ? "regionload:" : "regionrelease:") + r.first);
+            if (gui::checkbox(("region " + r.first).c_str(), &on)) worldStep(std::string(on ? "regionload:" : "regionrelease:") + r.first);
             ui::itemTip("A region: all its cells loaded together (forced).");
-            ImGui::SameLine();
-            ImGui::PopID();
+            gui::sameLine();
+            gui::popId();
         }
-        ImGui::NewLine();
+        gui::newLine();
         // HLOD: one cheap stand-in for what the picked cells hold.
         {
             size_t held = 0;
             for (const std::string& n : m_worldSel)
                 if (const auto* items = w->contents(n)) held += items->size();
-            ImGui::TextDisabled("HLOD: the picked cells hold %zu models", held);
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(80.0f);
-            ImGui::InputText("##hlodname", m_worldHlodName, sizeof(m_worldHlodName));
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(110.0f);
-            ImGui::SliderFloat("keep##hlod", &m_worldHlodRatio, 0.02f, 1.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+            gui::textDisabled("HLOD: the picked cells hold %zu models", held);
+            gui::sameLine();
+            gui::setNextItemWidth(80.0f);
+            gui::inputText("##hlodname", m_worldHlodName, sizeof(m_worldHlodName));
+            gui::sameLine();
+            gui::setNextItemWidth(110.0f);
+            gui::sliderFloat("keep##hlod", &m_worldHlodRatio, 0.02f, 1.0f, "%.2f", gui::SliderFlags::Logarithmic);
             ui::itemTip("About this share of the triangles stays in the stand-in.");
-            ImGui::SameLine();
-            ImGui::Checkbox("colours##hlod", &m_worldHlodFlat);
+            gui::sameLine();
+            gui::checkbox("colours##hlod", &m_worldHlodFlat);
             ui::itemTip("Bake each texture to its average colour: the stand-in then needs no texture at all.");
-            ImGui::SameLine();
-            ImGui::BeginDisabled(held == 0);
-            if (ImGui::Button("Bake HLOD")) worldBake(m_worldHlodName, m_worldHlodRatio);
+            gui::sameLine();
+            gui::beginDisabled(held == 0);
+            if (gui::button("Bake HLOD")) worldBake(m_worldHlodName, m_worldHlodRatio);
             ui::itemTip("Merges every model the picked cells hold, where they stand, into one mesh (same material, one part), simplifies it and writes hlod/<name>.obj in the game's scripts folder. The stand-in shows in the scene.");
-            ImGui::EndDisabled();
+            gui::endDisabled();
             for (const WorldHlod& h : m_worldHlods) {
-                ImGui::PushID(h.name.c_str());
+                gui::pushId(h.name.c_str());
                 bool shown = h.instance != 0;
-                ImGui::SameLine();
-                if (ImGui::Checkbox(("HLOD " + h.name + " (" + std::to_string(h.before) + " > " + std::to_string(h.after) + ")").c_str(), &shown)) worldShowHlod(h.name, shown);
+                gui::sameLine();
+                if (gui::checkbox(("HLOD " + h.name + " (" + std::to_string(h.before) + " > " + std::to_string(h.after) + ")").c_str(), &shown)) worldShowHlod(h.name, shown);
                 ui::itemTip("Show or hide the baked stand-in in the scene.");
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Frame")) worldStep("hlodframe:" + h.name);
-                ImGui::SameLine();
-                if (ImGui::SmallButton("Copy Lua")) worldStep("hlodlua:" + h.name);
+                gui::sameLine();
+                if (gui::smallButton("Frame")) worldStep("hlodframe:" + h.name);
+                gui::sameLine();
+                if (gui::smallButton("Copy Lua")) worldStep("hlodlua:" + h.name);
                 ui::itemTip("Copies the world.hlod line that draws this stand-in in the game while its cells are not loaded.");
-                ImGui::PopID();
+                gui::popId();
             }
         }
-        if (!m_worldMsg.empty()) ImGui::TextDisabled("%s", m_worldMsg.c_str());
+        if (!m_worldMsg.empty()) gui::textDisabled("%s", m_worldMsg.c_str());
     }
     // The map.
-    ImGui::BeginChild("##worldmap", ImVec2(0, std::max(100.0f, ImGui::GetContentRegionAvail().y - 4.0f)), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    gui::beginChild("##worldmap", glm::vec2(0, std::max(100.0f, gui::contentRegionAvail().y - 4.0f)), true, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     {
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        const ImVec2 p0 = ImGui::GetCursorScreenPos(), size = ImGui::GetContentRegionAvail();
+        gui::DrawList dl = gui::windowDrawList();
+        const glm::vec2 p0 = gui::cursorScreenPos(), size = gui::contentRegionAvail();
         glm::vec2 lo(1e30f), hi(-1e30f);
         for (const StreamCell* c : cells) {
             lo = glm::min(lo, c->min);
@@ -573,57 +573,56 @@ void EditorModule::worldPanel() {
             m_worldFitted = true;
             ++m_worldFitFrames;
         }
-        const ImVec2 mid(p0.x + size.x * 0.5f, p0.y + size.y * 0.5f);
-        auto toScreen = [&](const glm::vec2& g) { return ImVec2(mid.x + (g.x - m_worldView.x) * m_worldZoom, mid.y + (g.y - m_worldView.y) * m_worldZoom); };
-        auto toGround = [&](const ImVec2& sp) { return glm::vec2((sp.x - mid.x) / m_worldZoom + m_worldView.x, (sp.y - mid.y) / m_worldZoom + m_worldView.y); };
-        ImGui::InvisibleButton("##worldcanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight);
-        const bool hovered = ImGui::IsItemHovered();
-        const ImGuiIO& io = ImGui::GetIO();
-        const glm::vec2 at = toGround(io.MousePos);
-        if (hovered && io.MouseWheel != 0.0f) {
-            const glm::vec2 before = toGround(io.MousePos);
-            m_worldZoom = std::clamp(m_worldZoom * (io.MouseWheel > 0 ? 1.15f : 1.0f / 1.15f), 0.01f, 200.0f);
-            m_worldView += before - toGround(io.MousePos);
+        const glm::vec2 mid(p0.x + size.x * 0.5f, p0.y + size.y * 0.5f);
+        auto toScreen = [&](const glm::vec2& g) { return glm::vec2(mid.x + (g.x - m_worldView.x) * m_worldZoom, mid.y + (g.y - m_worldView.y) * m_worldZoom); };
+        auto toGround = [&](const glm::vec2& sp) { return glm::vec2((sp.x - mid.x) / m_worldZoom + m_worldView.x, (sp.y - mid.y) / m_worldZoom + m_worldView.y); };
+        gui::invisibleButton("##worldcanvas", size, gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonMiddle | gui::ButtonFlags::MouseButtonRight);
+        const bool hovered = gui::isItemHovered();
+        const glm::vec2 at = toGround(gui::mousePos());
+        if (hovered && gui::mouseWheel() != 0.0f) {
+            const glm::vec2 before = toGround(gui::mousePos());
+            m_worldZoom = std::clamp(m_worldZoom * (gui::mouseWheel() > 0 ? 1.15f : 1.0f / 1.15f), 0.01f, 200.0f);
+            m_worldView += before - toGround(gui::mousePos());
         }
-        if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) m_worldView -= glm::vec2(io.MouseDelta.x, io.MouseDelta.y) / m_worldZoom;
-        dl->PushClipRect(p0, ImVec2(p0.x + size.x, p0.y + size.y), true);
+        if (hovered && gui::isMouseDragging(kke::MouseButton::Middle)) m_worldView -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / m_worldZoom;
+        dl.pushClipRect(p0, glm::vec2(p0.x + size.x, p0.y + size.y), true);
         for (const StreamCell* c : cells) {
-            const ImVec2 a = toScreen(c->min), b = toScreen(c->max);
+            const glm::vec2 a = toScreen(c->min), b = toScreen(c->max);
             const CellState st = s.state(c->name);
             const bool off = !s.layerEnabled(c->layer);
-            dl->AddRectFilled(a, b, stateColour(st));
+            dl.addRectFilled(a, b, stateColour(st));
             if (off) {
-                dl->AddRectFilled(a, b, IM_COL32(15, 15, 25, 170));
-                dl->AddLine(a, b, IM_COL32(255, 255, 255, 90), 1.0f);
+                dl.addRectFilled(a, b, kke::ui::rgba(15, 15, 25, 170));
+                dl.addLine(a, b, kke::ui::rgba(255, 255, 255, 90), 1.0f);
             }
-            dl->AddRect(a, b, IM_COL32(255, 255, 255, 40));
-            if (s.forced(c->name)) dl->AddRect(ImVec2(a.x + 2, a.y + 2), ImVec2(b.x - 2, b.y - 2), IM_COL32(120, 200, 255, 255), 0.0f, 2.0f);
-            if (s.pinned(c->name)) dl->AddCircleFilled(ImVec2(a.x + 8, a.y + 8), 4.0f, IM_COL32(255, 255, 255, 255));
-            if (c->persistent) dl->AddRectFilled(ImVec2(b.x - 10, a.y + 3), ImVec2(b.x - 3, a.y + 10), IM_COL32(255, 230, 140, 255));
-            if (m_worldSel.count(c->name)) dl->AddRect(a, b, IM_COL32(255, 230, 140, 255), 0.0f, 3.0f);
-            if ((b.x - a.x) > 46.0f && !c->layer.empty()) dl->AddText(ImVec2(a.x + 4, b.y - 16), IM_COL32(20, 20, 30, 255), c->layer.c_str());
+            dl.addRect(a, b, kke::ui::rgba(255, 255, 255, 40));
+            if (s.forced(c->name)) dl.addRect(glm::vec2(a.x + 2, a.y + 2), glm::vec2(b.x - 2, b.y - 2), kke::ui::rgba(120, 200, 255, 255), 0.0f, 2.0f);
+            if (s.pinned(c->name)) dl.addCircleFilled(glm::vec2(a.x + 8, a.y + 8), 4.0f, kke::ui::rgba(255, 255, 255, 255));
+            if (c->persistent) dl.addRectFilled(glm::vec2(b.x - 10, a.y + 3), glm::vec2(b.x - 3, a.y + 10), kke::ui::rgba(255, 230, 140, 255));
+            if (m_worldSel.count(c->name)) dl.addRect(a, b, kke::ui::rgba(255, 230, 140, 255), 0.0f, 3.0f);
+            if ((b.x - a.x) > 46.0f && !c->layer.empty()) dl.addText(glm::vec2(a.x + 4, b.y - 16), kke::ui::rgba(20, 20, 30, 255), c->layer.c_str());
         }
         // The foci with their rings: load (blue) and unload (orange).
         const StreamConfig& cfg = s.config();
         for (const auto& [id, p] : s.foci()) {
-            const ImVec2 c = toScreen({ p.x, p.z });
-            dl->AddCircle(c, cfg.loadRadius * m_worldZoom, IM_COL32(110, 200, 255, 200), 64, 2.0f);
-            dl->AddCircle(c, cfg.unloadRadius * m_worldZoom, IM_COL32(255, 170, 80, 160), 64, 1.5f);
-            dl->AddCircleFilled(c, 6.0f, IM_COL32(255, 255, 255, 255));
-            dl->AddText(ImVec2(c.x + 9, c.y - 7), IM_COL32(255, 255, 255, 255), id.c_str());
+            const glm::vec2 c = toScreen({ p.x, p.z });
+            dl.addCircle(c, cfg.loadRadius * m_worldZoom, kke::ui::rgba(110, 200, 255, 200), 64, 2.0f);
+            dl.addCircle(c, cfg.unloadRadius * m_worldZoom, kke::ui::rgba(255, 170, 80, 160), 64, 1.5f);
+            dl.addCircleFilled(c, 6.0f, kke::ui::rgba(255, 255, 255, 255));
+            dl.addText(glm::vec2(c.x + 9, c.y - 7), kke::ui::rgba(255, 255, 255, 255), id.c_str());
         }
-        if (m_worldDrag) dl->AddRect(toScreen(glm::min(m_worldDragFrom, at)), toScreen(glm::max(m_worldDragFrom, at)), IM_COL32(255, 230, 140, 255), 0.0f, 2.0f);
-        dl->PopClipRect();
+        if (m_worldDrag) dl.addRect(toScreen(glm::min(m_worldDragFrom, at)), toScreen(glm::max(m_worldDragFrom, at)), kke::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
+        dl.popClipRect();
         // The mouse.
-        if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
             m_worldDrag = true;
             m_worldDragFrom = at;
         }
-        if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) s.setFocus("editor", glm::vec3(at.x, 0.0f, at.y));
-        if (m_worldDrag && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        if (hovered && gui::isMouseClicked(kke::MouseButton::Right)) s.setFocus("editor", glm::vec3(at.x, 0.0f, at.y));
+        if (m_worldDrag && !gui::isMouseDown(kke::MouseButton::Left)) {
             m_worldDrag = false;
             const bool click = glm::length(at - m_worldDragFrom) * m_worldZoom < 4.0f;
-            if (!io.KeyShift) m_worldSel.clear();
+            if (!gui::keyShift()) m_worldSel.clear();
             const glm::vec2 a = glm::min(m_worldDragFrom, at), b = glm::max(m_worldDragFrom, at);
             for (const StreamCell* c : cells) {
                 const bool hit = click ? (at.x >= c->min.x && at.x < c->max.x && at.y >= c->min.y && at.y < c->max.y) : (c->max.x > a.x && c->min.x < b.x && c->max.y > a.y && c->min.y < b.y);
@@ -633,13 +632,13 @@ void EditorModule::worldPanel() {
         if (hovered)
             for (const StreamCell* c : cells)
                 if (at.x >= c->min.x && at.x < c->max.x && at.y >= c->min.y && at.y < c->max.y) {
-                    ImGui::SetTooltip("%s: %s%s%s%s%s, %.0f m away", c->name.c_str(), cellStateName(s.state(c->name)), s.forced(c->name) ? ", forced" : "", s.pinned(c->name) ? ", pinned" : "",
+                    gui::setTooltip("%s: %s%s%s%s%s, %.0f m away", c->name.c_str(), cellStateName(s.state(c->name)), s.forced(c->name) ? ", forced" : "", s.pinned(c->name) ? ", pinned" : "",
                                       c->layer.empty() ? "" : ", layer ", c->layer.c_str(), double(s.distance(c->name)));
                     break;
                 }
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 } // namespace kke

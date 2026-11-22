@@ -14,7 +14,7 @@
 #include "kke/Log.h"
 
 #include <cstdio>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -164,48 +164,48 @@ void EditorModule::docsPanel() {
     if (!m_showDocs) return;
     docsStep(d);
     const std::string title = std::string(ui::utf8(nf::CodBook).s) + "  Docs" + kDocs;
-    if (!ImGui::Begin(title.c_str(), &m_showDocs)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showDocs)) {
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (apidocs::entries().empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("This build has no API index (built without Lua), so there are no docs to show.");
-        ImGui::PopTextWrapPos();
-        ImGui::End();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("This build has no API index (built without Lua), so there are no docs to show.");
+        gui::popTextWrapPos();
+        gui::end();
         return;
     }
-    const float listW = std::max(fs * 18.0f, ImGui::GetContentRegionAvail().x * 0.34f);
-    ImGui::BeginChild("##docslist", ImVec2(listW, 0.0f));
+    const float listW = std::max(fs * 18.0f, gui::contentRegionAvail().x * 0.34f);
+    gui::beginChild("##docslist", glm::vec2(listW, 0.0f));
     bool onFunctions = !d.recipes, onRecipes = d.recipes;
     if (ui::toggle(nf::CodSymbolMethod, "Functions", &onFunctions, "Functions", "Every engine Lua table, function and hook, with its docs.")) d.recipes = false;
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::toggle(nf::CodBook, "Recipes", &onRecipes, "Recipes", "The cookbook's tested scripts, by chapter: pick one to read what it does and open it.")) d.recipes = true;
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##docsfilter", d.recipes ? "Filter recipes" : "Search the API (words)", d.filter, sizeof d.filter);
-    ImGui::BeginChild("##docsrows", ImVec2(0.0f, 0.0f));
+    gui::setNextItemWidth(-1.0f);
+    gui::inputTextWithHint("##docsfilter", d.recipes ? "Filter recipes" : "Search the API (words)", d.filter, sizeof d.filter);
+    gui::beginChild("##docsrows", glm::vec2(0.0f, 0.0f));
     if (!d.recipes) {
         const std::vector<const apidocs::Entry*> rows = d.filter[0] ? apidocs::search(d.filter, 400) : [] {
             std::vector<const apidocs::Entry*> all;
             for (const apidocs::Entry& e : apidocs::entries()) all.push_back(&e);
             return all;
         }();
-        ImGuiListClipper clip;
-        clip.Begin(int(rows.size()));
-        while (clip.Step())
-            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) {
+        gui::ListClipper clip;
+        clip.begin(int(rows.size()));
+        while (clip.step())
+            for (int i = clip.displayStart; i < clip.displayEnd; ++i) {
                 const apidocs::Entry& e = *rows[size_t(i)];
-                ImGui::PushID(int(i));
+                gui::pushId(int(i));
                 const ui::Icon icon = e.kind == apidocs::Entry::Kind::Table ? nf::CodSymbolNamespace
                                       : e.kind == apidocs::Entry::Kind::Hook ? nf::CodSymbolEvent : nf::CodSymbolMethod;
                 if (ui::selectable(icon, (e.qualified + "##row").c_str(), e.qualified == d.picked, e.tip.c_str()) && e.qualified != d.picked) {
                     if (!d.picked.empty()) d.back.push_back(d.picked);
                     d.picked = e.qualified;
                 }
-                ImGui::PopID();
+                gui::popId();
             }
-        if (rows.empty()) ImGui::TextDisabled("Nothing matches. Try fewer words.");
+        if (rows.empty()) gui::textDisabled("Nothing matches. Try fewer words.");
     } else {
         std::string chapter;
         bool open = true;
@@ -215,25 +215,25 @@ void EditorModule::docsPanel() {
                 continue;
             if (r.chapter != chapter) {
                 chapter = r.chapter;
-                open = ImGui::CollapsingHeader((chapter + "##chapter").c_str(), filter.empty() ? 0 : ImGuiTreeNodeFlags_DefaultOpen);
+                open = gui::collapsingHeader((chapter + "##chapter").c_str(), filter.empty() ? 0 : gui::TreeNodeFlags::DefaultOpen);
             }
             if (!open) continue;
-            ImGui::PushID(r.id.c_str());
+            gui::pushId(r.id.c_str());
             if (ui::selectable(nf::CodFileCode, r.title.c_str(), r.file == d.pickedRecipe, r.summary.c_str())) d.pickedRecipe = r.file;
-            ImGui::PopID();
+            gui::popId();
         }
     }
-    ImGui::EndChild();
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::endChild();
+    gui::sameLine();
 
-    ImGui::BeginChild("##docspage", ImVec2(0.0f, 0.0f));
+    gui::beginChild("##docspage", glm::vec2(0.0f, 0.0f));
     auto openAt = [&](const std::string& rel, int line, const char* what) {
         const std::string f = repoFile(rel);
         if (f.empty()) {
-            ImGui::BeginDisabled();
+            gui::beginDisabled();
             ui::selectable(nf::CodFile, (what + std::string(" (not in this install)##") + rel).c_str(), false, "This install has no copy of the file.");
-            ImGui::EndDisabled();
+            gui::endDisabled();
         } else if (ui::selectable(nf::CodGoToFile, what, false, "Opens it in the Code view at the line.")) {
             if (openCode(f)) codeGoTo(code(), f, line, 1);
         }
@@ -243,51 +243,51 @@ void EditorModule::docsPanel() {
         for (const apidocs::Recipe& x : apidocs::recipes())
             if (x.file == d.pickedRecipe) r = &x;
         if (!r) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("Pick a recipe: a tested script with what it teaches. Open it to read and run it.");
-            ImGui::PopTextWrapPos();
+            gui::pushTextWrapPos(0.0f);
+            gui::textDisabled("Pick a recipe: a tested script with what it teaches. Open it to read and run it.");
+            gui::popTextWrapPos();
         } else {
             ui::heading(nf::CodFileCode, r->title.c_str());
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", r->chapter.c_str());
-            ImGui::TextUnformatted(r->summary.c_str());
-            ImGui::PopTextWrapPos();
+            gui::pushTextWrapPos(0.0f);
+            gui::textDisabled("%s", r->chapter.c_str());
+            gui::textUnformatted(r->summary.c_str());
+            gui::popTextWrapPos();
             if (ui::button(nf::CodGoToFile, "Open the script", "Opens the recipe in the Code view.")) {
                 const std::string f = repoFile(r->file);
                 if (!f.empty()) openCode(f);
             }
             if (!r->page.empty()) {
-                ImGui::SameLine();
+                gui::sameLine();
                 if (ui::button(nf::CodBook, "Cookbook page", "Opens the chapter's page, with the pictures, in the Code view's Markdown preview.")) {
                     const std::string f = repoFile(r->page);
                     if (!f.empty()) openCode(f);
                 }
             }
             if (!r->functions.empty()) {
-                ImGui::SeparatorText("Uses");
+                gui::separatorText("Uses");
                 for (const std::string& fn : r->functions) {
-                    ImGui::PushID(fn.c_str());
+                    gui::pushId(fn.c_str());
                     if (apidocs::find(fn) && ui::selectable(nf::CodSymbolMethod, fn.c_str(), false, "Its docs.")) {
                         if (!d.picked.empty()) d.back.push_back(d.picked);
                         d.picked = fn;
                         d.recipes = false;
                     }
-                    ImGui::PopID();
+                    gui::popId();
                 }
             }
         }
-        ImGui::EndChild();
-        ImGui::End();
+        gui::endChild();
+        gui::end();
         return;
     }
     const apidocs::Entry* e = d.picked.empty() ? nullptr : apidocs::find(d.picked);
     if (!e) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Pick a function in the list, or put the cursor on a name in the Code view and press F1. In the Node Graph view, F1 on a picked "
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Pick a function in the list, or put the cursor on a name in the Code view and press F1. In the Node Graph view, F1 on a picked "
                             "block opens the function it calls.");
-        ImGui::PopTextWrapPos();
-        ImGui::EndChild();
-        ImGui::End();
+        gui::popTextWrapPos();
+        gui::endChild();
+        gui::end();
         return;
     }
     if (!d.back.empty()) {
@@ -295,65 +295,65 @@ void EditorModule::docsPanel() {
             d.picked = d.back.back();
             d.back.pop_back();
         }
-        ImGui::SameLine();
+        gui::sameLine();
     }
     ui::heading(nf::CodSymbolMethod, e->qualified.c_str());
-    ImGui::TextDisabled("%s%s%s", kindName(e->kind), e->side.empty() ? "" : ", ", e->side.c_str());
-    ImGui::PushTextWrapPos(0.0f);
-    if (!e->signature.empty() && e->kind != apidocs::Entry::Kind::Table) ImGui::TextUnformatted(e->signature.c_str());
-    if (!e->doc.empty()) ImGui::TextUnformatted(e->doc.c_str());
-    else if (!e->tip.empty()) ImGui::TextUnformatted(e->tip.c_str());
-    ImGui::PopTextWrapPos();
+    gui::textDisabled("%s%s%s", kindName(e->kind), e->side.empty() ? "" : ", ", e->side.c_str());
+    gui::pushTextWrapPos(0.0f);
+    if (!e->signature.empty() && e->kind != apidocs::Entry::Kind::Table) gui::textUnformatted(e->signature.c_str());
+    if (!e->doc.empty()) gui::textUnformatted(e->doc.c_str());
+    else if (!e->tip.empty()) gui::textUnformatted(e->tip.c_str());
+    gui::popTextWrapPos();
     auto paramTable = [&](const char* label, const std::vector<apidocs::Param>& ps) {
         if (ps.empty()) return;
-        ImGui::SeparatorText(label);
-        if (ImGui::BeginTable(label, 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+        gui::separatorText(label);
+        if (gui::beginTable(label, 3, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp)) {
             for (const apidocs::Param& p : ps) {
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::TextUnformatted((p.name + (p.optional ? "?" : "")).c_str());
-                ImGui::TableSetColumnIndex(1);
-                ImGui::TextDisabled("%s", p.type.c_str());
-                ImGui::TableSetColumnIndex(2);
-                ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextUnformatted(p.doc.c_str());
-                ImGui::PopTextWrapPos();
+                gui::tableNextRow();
+                gui::tableSetColumnIndex(0);
+                gui::textUnformatted((p.name + (p.optional ? "?" : "")).c_str());
+                gui::tableSetColumnIndex(1);
+                gui::textDisabled("%s", p.type.c_str());
+                gui::tableSetColumnIndex(2);
+                gui::pushTextWrapPos(0.0f);
+                gui::textUnformatted(p.doc.c_str());
+                gui::popTextWrapPos();
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
     };
     paramTable(e->kind == apidocs::Entry::Kind::Hook ? "Arguments" : "Parameters", e->params);
     paramTable("Returns", e->returns);
     if (!e->errors.empty()) {
-        ImGui::SeparatorText("Errors");
-        for (const std::string& er : e->errors) ImGui::BulletText("%s", er.c_str());
+        gui::separatorText("Errors");
+        for (const std::string& er : e->errors) gui::bulletText("%s", er.c_str());
     }
     if (!e->example.empty()) {
-        ImGui::SeparatorText("Example");
-        if (ui::button(nf::CodCopy, "Copy", "Copies the example to the clipboard.")) ImGui::SetClipboardText(e->example.c_str());
-        ImGui::TextUnformatted(e->example.c_str());
+        gui::separatorText("Example");
+        if (ui::button(nf::CodCopy, "Copy", "Copies the example to the clipboard.")) gui::setClipboardText(e->example.c_str());
+        gui::textUnformatted(e->example.c_str());
     }
     if (!e->sources.empty()) {
-        ImGui::SeparatorText("Where it lives");
+        gui::separatorText("Where it lives");
         for (size_t i = 0; i < e->sources.size(); ++i) {
-            ImGui::PushID(int(i));
+            gui::pushId(int(i));
             openAt(e->sources[i].path, e->sources[i].line, (e->sources[i].path + ":" + std::to_string(e->sources[i].line)).c_str());
-            ImGui::PopID();
+            gui::popId();
         }
     }
     if (!e->examples.empty()) {
-        ImGui::SeparatorText("Recipes that use it");
+        gui::separatorText("Recipes that use it");
         for (size_t i = 0; i < e->examples.size() && i < 24; ++i) {
             const apidocs::Where& w = e->examples[i];
             const apidocs::Recipe* r = apidocs::recipeFor(w.path);
-            ImGui::PushID(int(i) + 1000);
+            gui::pushId(int(i) + 1000);
             openAt(w.path, w.line, ((r ? r->title : w.path) + "  " + fs::path(w.path).filename().string() + ":" + std::to_string(w.line)).c_str());
-            ImGui::PopID();
+            gui::popId();
         }
-        if (e->examples.size() > 24) ImGui::TextDisabled("and %zu more (the Recipes list has them all)", e->examples.size() - 24);
+        if (e->examples.size() > 24) gui::textDisabled("and %zu more (the Recipes list has them all)", e->examples.size() - 24);
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 // F1: the Code view's word at the cursor, the Node Graph view's picked node, or just the panel.

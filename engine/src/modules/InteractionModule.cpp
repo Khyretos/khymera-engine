@@ -14,7 +14,7 @@
 #include "kke/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -347,13 +347,12 @@ void InteractionModule::layoutOutline() {
 // is in reach. The white outline itself is RmlUi (layoutOutline).
 void InteractionModule::renderUi() {
     if (!m_settings.debug) return;
-    const ImGuiIO& io = ImGui::GetIO();
-    const glm::vec2 viewport(io.DisplaySize.x, io.DisplaySize.y);
+    const glm::vec2 viewport(gui::displaySize().x, gui::displaySize().y);
     if (viewport.x < 1.0f || viewport.y < 1.0f) return;
     const Camera& c = m_app->camera();
     const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
     const glm::mat4 viewProj = engineProjection(c.fovDegrees, viewport.x / viewport.y, c.nearPlane, c.farPlane) * view;
-    ImDrawList* dl = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
+    gui::DrawList dl = gui::backgroundDrawList();
     const Interactable* f = m_blocked ? nullptr : m_things.focused();
     const float r2 = m_settings.debugRadius * m_settings.debugRadius;
     auto each = [&](const Interactable& t) {
@@ -361,16 +360,16 @@ void InteractionModule::renderUi() {
         if (glm::dot(d, d) > r2 || (f && t.id == f->id)) return;
         const std::vector<glm::vec2> hull = outlineHull(viewProj, viewport, t.world, t.center, t.half, 0.0f);
         if (hull.size() < 3) return;
-        std::vector<ImVec2> pts;
+        std::vector<glm::vec2> pts;
         pts.reserve(hull.size());
         for (const glm::vec2& p : hull) pts.emplace_back(p.x, p.y);
-        dl->AddPolyline(pts.data(), int(pts.size()), ui::srgb(0.7f, 0.7f, 0.7f, t.enabled ? 0.6f : 0.3f), 1.2f, ImDrawFlags_Closed);
+        dl.addPolyline(pts.data(), int(pts.size()), ui::srgb(0.7f, 0.7f, 0.7f, t.enabled ? 0.6f : 0.3f), 1.2f, gui::DrawFlags::Closed);
         const glm::vec4 clip = viewProj * glm::vec4(t.worldCenter(), 1.0f);
         if (clip.w <= 1e-3f) return;
         const glm::vec2 ndc = glm::vec2(clip) / clip.w;
         char label[160];
         std::snprintf(label, sizeof(label), "%s  %s", t.name.empty() ? "(no name)" : t.name.c_str(), m_things.score(t, m_player) < 0.0f ? "out of reach" : "in reach");
-        dl->AddText(ImVec2((ndc.x * 0.5f + 0.5f) * viewport.x, (ndc.y * 0.5f + 0.5f) * viewport.y), ui::srgb(0.85f, 0.85f, 0.85f, 0.85f), label);
+        dl.addText(glm::vec2((ndc.x * 0.5f + 0.5f) * viewport.x, (ndc.y * 0.5f + 0.5f) * viewport.y), ui::srgb(0.85f, 0.85f, 0.85f, 0.85f), label);
     };
     for (const Interactable& t : m_things.all()) each(t);
     for (const Interactable& t : m_things.offers()) each(t);

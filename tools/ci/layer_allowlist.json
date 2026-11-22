@@ -85,7 +85,7 @@
   "engine/src/Application.cpp": [
    "sdl"
   ],
-  "engine/src/DebugUi.cpp": [
+  "engine/src/backends/imgui/DebugUi.cpp": [
    "sdl"
   ],
   "engine/src/TestHarness.cpp": [

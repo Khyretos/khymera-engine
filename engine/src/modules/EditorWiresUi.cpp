@@ -15,7 +15,7 @@
 
 #include <cstdio>
 #include <glm/glm.hpp>
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cmath>
@@ -80,14 +80,14 @@ namespace {
 // that is gone): it is shown and kept until another is picked.
 bool nameCombo(const char* label, std::string& value, const std::vector<std::string>& names, const char* tip) {
     bool changed = false;
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 11.0f);
-    if (ImGui::BeginCombo(label, value.empty() ? "(pick)" : value.c_str())) {
+    gui::setNextItemWidth(gui::fontSize() * 11.0f);
+    if (gui::beginCombo(label, value.empty() ? "(pick)" : value.c_str())) {
         for (const std::string& n : names)
-            if (ImGui::Selectable(n.c_str(), n == value)) {
+            if (gui::selectable(n.c_str(), n == value)) {
                 value = n;
                 changed = true;
             }
-        ImGui::EndCombo();
+        gui::endCombo();
     }
     ui::tip(tip);
     return changed;
@@ -157,25 +157,25 @@ void EditorModule::wiresPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Wires" + kWires;
-    v.visible = ImGui::Begin(title.c_str(), &m_showWires);
+    v.visible = gui::begin(title.c_str(), &m_showWires);
     if (!v.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
     if (!scripts) {
-        ImGui::TextDisabled("This game runs no scripts, so it has no wires.");
-        ImGui::End();
+        gui::textDisabled("This game runs no scripts, so it has no wires.");
+        gui::end();
         return;
     }
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     WireBus& bus = scripts->wires().bus();
     WireSet& set = bus.edit();
     const std::vector<std::string> things = bus.thingNames();
     if (v.picked >= int(set.wires.size())) v.picked = int(set.wires.size()) - 1;
 
-    ImGui::BeginChild("##wireslist", ImVec2(std::max(fs * 26.0f, ImGui::GetContentRegionAvail().x * 0.5f), 0.0f));
+    gui::beginChild("##wireslist", glm::vec2(std::max(fs * 26.0f, gui::contentRegionAvail().x * 0.5f), 0.0f));
     ui::toggle(nf::CodTypeHierarchy, "Draw##wires", &v.draw, "Draw", "Draws a line in the scene view from each wire's thing to the thing it drives: dim when idle, bright when it just sent.");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::button(nf::CodAdd, "Wire##add", "Adds a wire: pick the thing and output, then the thing and input it drives.")) {
         Wire w;
         if (!things.empty()) {
@@ -186,59 +186,59 @@ void EditorModule::wiresPanel() {
         v.picked = int(set.wires.size()) - 1;
         v.dirty = true;
     }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!v.dirty);
+    gui::sameLine();
+    gui::beginDisabled(!v.dirty);
     if (ui::button(nf::CodSave, "Save##wires", "Writes the wires into the scene file (editor_placed.json) with the placed models.")) saveWires();
-    ImGui::EndDisabled();
-    ImGui::SameLine();
+    gui::endDisabled();
+    gui::sameLine();
     ui::toggle(nf::CodCode, "Lua##wires", &v.showLua, "Show Lua", "Shows the Lua these wires mean, to read or paste into a script.");
-    if (ImGui::BeginTable("##wires", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp, ImVec2(0.0f, v.showLua ? ImGui::GetContentRegionAvail().y * 0.55f : ImGui::GetContentRegionAvail().y))) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("From", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("To", ImGuiTableColumnFlags_WidthStretch, 2.0f);
-        ImGui::TableSetupColumn("Delay", ImGuiTableColumnFlags_WidthStretch, 0.7f);
-        ImGui::TableSetupColumn("Sent", ImGuiTableColumnFlags_WidthStretch, 0.6f);
-        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, fs * 1.5f);
-        ImGui::TableHeadersRow();
+    if (gui::beginTable("##wires", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, v.showLua ? gui::contentRegionAvail().y * 0.55f : gui::contentRegionAvail().y))) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("From", gui::TableColumnFlags::WidthStretch, 2.0f);
+        gui::tableSetupColumn("To", gui::TableColumnFlags::WidthStretch, 2.0f);
+        gui::tableSetupColumn("Delay", gui::TableColumnFlags::WidthStretch, 0.7f);
+        gui::tableSetupColumn("Sent", gui::TableColumnFlags::WidthStretch, 0.6f);
+        gui::tableSetupColumn("", gui::TableColumnFlags::WidthFixed, fs * 1.5f);
+        gui::tableHeadersRow();
         for (int i = 0; i < int(set.wires.size()); ++i) {
             const Wire& w = set.wires[size_t(i)];
-            ImGui::TableNextRow();
-            ImGui::PushID(i);
-            ImGui::TableSetColumnIndex(0);
+            gui::tableNextRow();
+            gui::pushId(i);
+            gui::tableSetColumnIndex(0);
             const bool missing = !bus.thing(w.from) || !bus.thing(w.to);
             const std::string row = (w.from.empty() ? "?" : w.from) + "." + (w.output.empty() ? "?" : w.output);
             if (ui::selectable(nf::CodTypeHierarchy, (row + "##row").c_str(), i == v.picked, missing ? "One of its things does not exist (yet): the wire waits." : "Pick it to edit it."))
                 v.picked = i;
-            ImGui::TableSetColumnIndex(1);
-            if (missing) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Warn));
-            ImGui::Text("%s.%s", w.to.empty() ? "?" : w.to.c_str(), w.input.empty() ? "?" : w.input.c_str());
-            if (missing) ImGui::PopStyleColor();
-            ImGui::TableSetColumnIndex(2);
-            ImGui::Text("%.2f s%s", w.delay, w.once ? " once" : "");
-            ImGui::TableSetColumnIndex(3);
-            ImGui::Text("%llu", static_cast<unsigned long long>(bus.sent(size_t(i))));
-            ImGui::PopID();
+            gui::tableSetColumnIndex(1);
+            if (missing) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Warn));
+            gui::text("%s.%s", w.to.empty() ? "?" : w.to.c_str(), w.input.empty() ? "?" : w.input.c_str());
+            if (missing) gui::popStyleColor();
+            gui::tableSetColumnIndex(2);
+            gui::text("%.2f s%s", w.delay, w.once ? " once" : "");
+            gui::tableSetColumnIndex(3);
+            gui::text("%llu", static_cast<unsigned long long>(bus.sent(size_t(i))));
+            gui::popId();
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
     if (v.showLua) {
-        ImGui::BeginChild("##wireslua", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+        gui::beginChild("##wireslua", glm::vec2(0.0f, 0.0f), gui::ChildFlags::Borders);
         const std::string lua = set.toLua();
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextUnformatted(lua.empty() ? "-- no wires" : lua.c_str());
-        ImGui::PopTextWrapPos();
-        ImGui::EndChild();
+        gui::pushTextWrapPos(0.0f);
+        gui::textUnformatted(lua.empty() ? "-- no wires" : lua.c_str());
+        gui::popTextWrapPos();
+        gui::endChild();
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
-    ImGui::BeginChild("##wirespage", ImVec2(0.0f, 0.0f));
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##wirespage", glm::vec2(0.0f, 0.0f));
     if (v.picked < 0 || v.picked >= int(set.wires.size())) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("No wire picked. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}. Wire adds a wire.");
-        ImGui::PopTextWrapPos();
-        ImGui::SeparatorText("Things");
-        if (things.empty()) ImGui::TextDisabled("None yet.");
-        for (const std::string& n : things) ImGui::BulletText("%s", n.c_str());
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("No wire picked. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}. Wire adds a wire.");
+        gui::popTextWrapPos();
+        gui::separatorText("Things");
+        if (things.empty()) gui::textDisabled("None yet.");
+        for (const std::string& n : things) gui::bulletText("%s", n.c_str());
     } else {
         Wire w = set.wires[size_t(v.picked)];
         bool changed = false;
@@ -254,36 +254,36 @@ void EditorModule::wiresPanel() {
         changed |= nameCombo("Input##to", w.input, ins, "What it is sent.");
         char arg[96];
         std::snprintf(arg, sizeof arg, "%s", w.arg.c_str());
-        ImGui::SetNextItemWidth(fs * 11.0f);
-        if (ImGui::InputTextWithHint("Argument##w", "none", arg, sizeof arg)) {
+        gui::setNextItemWidth(fs * 11.0f);
+        if (gui::inputTextWithHint("Argument##w", "none", arg, sizeof arg)) {
             w.arg = arg;
             changed = true;
         }
         ui::tip("Sent along with the input when the output gives none.");
-        ImGui::SetNextItemWidth(fs * 11.0f);
-        changed |= ImGui::DragFloat("Delay##w", &w.delay, 0.01f, 0.0f, 600.0f, "%.2f s");
+        gui::setNextItemWidth(fs * 11.0f);
+        changed |= gui::dragFloat("Delay##w", &w.delay, 0.01f, 0.0f, 600.0f, "%.2f s");
         ui::tip("Seconds between the output firing and the input being sent.");
-        changed |= ImGui::Checkbox("Once##w", &w.once);
+        changed |= gui::checkbox("Once##w", &w.once);
         ui::tip("Works one time only.");
         if (changed) {
             set.wires[size_t(v.picked)] = w;
             v.dirty = true;
         }
-        ImGui::Spacing();
+        gui::spacing();
         if (ui::button(nf::CodDebugStart, "Test fire##w", "Fires this wire's output now, as if the thing had: what is wired to it runs.")) bus.fire(w.from, w.output, w.arg);
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodTrash, "Delete##w", "Takes this wire away (saved gone with Save).")) {
             set.wires.erase(set.wires.begin() + v.picked);
             v.picked = std::min(v.picked, int(set.wires.size()) - 1);
             v.dirty = true;
         }
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 // Each wire as a line between the places of its two things, with an arrow head at the end that is driven.
-void EditorModule::wiresOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_wiresView || !m_showWires || !m_wiresView->visible || !m_wiresView->draw) return;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
@@ -295,21 +295,21 @@ void EditorModule::wiresOverlay(ImDrawList* dl, const glm::mat4& viewProj, const
         if (!a || !b || !a->hasPosition || !b->hasPosition) continue;
         const bool picked = int(i) == m_wiresView->picked;
         const bool recent = bus.lastSent(i) >= 0.0 && bus.now() - bus.lastSent(i) < 1.0;
-        const ImU32 col = ui::colour(recent ? ui::Colour::Good : ui::Colour::Info, picked || recent ? 1.0f : 0.55f);
+        const uint32_t col = ui::colour(recent ? ui::Colour::Good : ui::Colour::Info, picked || recent ? 1.0f : 0.55f);
         const glm::vec3 up(0.0f, 0.4f, 0.0f);
         glm::vec2 pa, pb;
         if (!editor::projectSegment(viewProj, rect, a->position + up, b->position + up, pa, pb)) continue;
-        dl->AddLine(ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), col, picked ? 3.0f : 2.0f);
+        dl.addLine(glm::vec2(pa.x, pa.y), glm::vec2(pb.x, pb.y), col, picked ? 3.0f : 2.0f);
         const glm::vec2 d = pb - pa;
         const float len = std::sqrt(d.x * d.x + d.y * d.y);
         if (len > 8.0f) {
             const glm::vec2 n = d / len, side(-n.y, n.x);
             const glm::vec2 tip = pb, back = pb - n * 12.0f;
-            dl->AddTriangleFilled(ImVec2(tip.x, tip.y), ImVec2(back.x + side.x * 5.0f, back.y + side.y * 5.0f), ImVec2(back.x - side.x * 5.0f, back.y - side.y * 5.0f), col);
+            dl.addTriangleFilled(glm::vec2(tip.x, tip.y), glm::vec2(back.x + side.x * 5.0f, back.y + side.y * 5.0f), glm::vec2(back.x - side.x * 5.0f, back.y - side.y * 5.0f), col);
         }
         const glm::vec2 mid = (pa + pb) * 0.5f;
         const std::string label = wires[i].output + " > " + wires[i].input;
-        dl->AddText(ImVec2(mid.x + 4.0f, mid.y - 14.0f), col, label.c_str());
+        dl.addText(glm::vec2(mid.x + 4.0f, mid.y - 14.0f), col, label.c_str());
     }
 }
 

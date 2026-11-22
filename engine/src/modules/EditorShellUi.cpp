@@ -25,8 +25,7 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -59,7 +58,7 @@ std::string lowerCase(std::string s) {
     return s;
 }
 
-ImVec4 colourVec(ui::Colour c, float alpha = 1.0f) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c, alpha)); }
+glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
 // The Godot look: each kind of node has its icon in its own colour.
 ui::Icon kindIcon(Kind k) {
@@ -164,33 +163,33 @@ const char* kindExplain(Kind k) {
 
 // Whether a status-bar or toolbar item was clicked, as a borderless button.
 bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0) {
-    ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetColorU32(ImGuiCol_Text, 0.12f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImGui::GetColorU32(ImGuiCol_Text, 0.2f));
+    gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+    gui::pushStyleColor(gui::StyleColor::ButtonHovered, gui::colorU32(gui::StyleColor::Text, 0.12f));
+    gui::pushStyleColor(gui::StyleColor::ButtonActive, gui::colorU32(gui::StyleColor::Text, 0.2f));
     ui::pushFont(ui::fontFor(icon.set));
-    const ImGuiStyle& st = ImGui::GetStyle();
+    const gui::Style& st = gui::style();
     const ui::Utf8 g = ui::utf8(icon);
-    const float fs = ImGui::GetFontSize();
-    const float iconW = icon.code ? ImGui::GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x : 0.0f;
-    const char* end = ImGui::FindRenderedTextEnd(label);
-    const float textW = ImGui::CalcTextSize(label, end).x;
-    const float gap = (icon.code && end != label) ? st.ItemInnerSpacing.x : 0.0f;
-    ImGui::PushID(label);
-    ImGui::PushID(int(icon.code));
-    const bool pressed = ImGui::Button("##flat", ImVec2(iconW + gap + textW + st.FramePadding.x * 2.0f, ImGui::GetFrameHeight()));
-    ImGui::PopID();
-    ImGui::PopID();
-    const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+    const float fs = gui::fontSize();
+    const float iconW = icon.code ? gui::fontTextSize(gui::font(), fs, g.s).x : 0.0f;
+    const char* end = gui::renderedTextEnd(label);
+    const float textW = gui::calcTextSize(label, end).x;
+    const float gap = (icon.code && end != label) ? st.itemInnerSpacing.x : 0.0f;
+    gui::pushId(label);
+    gui::pushId(int(icon.code));
+    const bool pressed = gui::button("##flat", glm::vec2(iconW + gap + textW + st.framePadding.x * 2.0f, gui::frameHeight()));
+    gui::popId();
+    gui::popId();
+    const glm::vec2 mn = gui::itemRectMin(), mx = gui::itemRectMax();
     const float y = std::round((mn.y + mx.y - fs) * 0.5f);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    float at = mn.x + st.FramePadding.x;
+    gui::DrawList dl = gui::windowDrawList();
+    float at = mn.x + st.framePadding.x;
     if (icon.code) {
-        dl->AddText(ImGui::GetFont(), fs, ImVec2(at, y), iconTint ? iconTint : ImGui::GetColorU32(ImGuiCol_Text), g.s);
+        dl.addText(gui::font(), fs, glm::vec2(at, y), iconTint ? iconTint : gui::colorU32(gui::StyleColor::Text), g.s);
         at += iconW + gap;
     }
-    if (end != label) dl->AddText(ImGui::GetFont(), fs, ImVec2(at, y), ImGui::GetColorU32(ImGuiCol_Text), label, end);
-    ImGui::PopFont();
-    ImGui::PopStyleColor(3);
+    if (end != label) dl.addText(gui::font(), fs, glm::vec2(at, y), gui::colorU32(gui::StyleColor::Text), label, end);
+    gui::popFont();
+    gui::popStyleColor(3);
     ui::explain(what, explanation);
     return pressed;
 }
@@ -200,34 +199,34 @@ bool flatButton(ui::Icon icon, const char* label, const char* what, const char* 
 // empty) is a count in a small pill at the corner, in `badgeColour`.
 bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, const char* what, const char* explanation, const char* shortcut, float side,
                     const char* badge = nullptr, ui::Colour badgeColour = ui::Colour::Bad) {
-    ImGui::PushID(id);
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const bool pressed = ImGui::InvisibleButton("##activity", ImVec2(side, side));
-    const bool hovered = ImGui::IsItemHovered();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    gui::pushId(id);
+    const glm::vec2 at = gui::cursorScreenPos();
+    const bool pressed = gui::invisibleButton("##activity", glm::vec2(side, side));
+    const bool hovered = gui::isItemHovered();
+    gui::DrawList dl = gui::windowDrawList();
     if (active) {
-        dl->AddRectFilled(at, ImVec2(at.x + side, at.y + side), ui::colour(ui::Colour::Panel));
-        dl->AddRectFilled(at, ImVec2(at.x + std::round(side * 0.06f), at.y + side), ui::colour(hue));
+        dl.addRectFilled(at, glm::vec2(at.x + side, at.y + side), ui::colour(ui::Colour::Panel));
+        dl.addRectFilled(at, glm::vec2(at.x + std::round(side * 0.06f), at.y + side), ui::colour(hue));
     }
     // Codicons from the bar's own font, drawn at the size they were baked
     // at: scaling a baked glyph up blurs it.
-    const bool own = icon.set == ui::IconSet::Nerd && ui::font(ui::Font::Bar) != ImGui::GetFont();
-    ImFont* f = own ? ui::font(ui::Font::Bar) : ui::fontFor(icon.set);
-    const float fs = own ? ui::barIconSize() : ImGui::GetFontSize();
+    const bool own = icon.set == ui::IconSet::Nerd && ui::font(ui::Font::Bar) != gui::font();
+    gui::Font* f = own ? ui::font(ui::Font::Bar) : ui::fontFor(icon.set);
+    const float fs = own ? ui::barIconSize() : gui::fontSize();
     const ui::Utf8 g = ui::utf8(icon);
-    const ImVec2 sz = f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s);
+    const glm::vec2 sz = gui::fontTextSize(f, fs, g.s);
     const uint32_t tint = active ? ui::colour(hue) : hovered ? ui::colour(ui::Colour::Mist) : ui::colour(ui::Colour::Muted);
-    dl->AddText(f, fs, ImVec2(std::round(at.x + (side - sz.x) * 0.5f), std::round(at.y + (side - sz.y) * 0.5f)), tint, g.s);
+    dl.addText(f, fs, glm::vec2(std::round(at.x + (side - sz.x) * 0.5f), std::round(at.y + (side - sz.y) * 0.5f)), tint, g.s);
     if (badge && *badge) {
-        const float bfs = std::round(ImGui::GetFontSize() * 0.75f);
-        const ImVec2 tsz = ImGui::GetFont()->CalcTextSizeA(bfs, FLT_MAX, 0.0f, badge);
+        const float bfs = std::round(gui::fontSize() * 0.75f);
+        const glm::vec2 tsz = gui::fontTextSize(gui::font(), bfs, badge);
         const float h = bfs + 2.0f, w = std::max(h, tsz.x + bfs * 0.6f);
-        const ImVec2 bmin(at.x + side - w - side * 0.1f, at.y + side - h - side * 0.12f);
-        dl->AddRectFilled(bmin, ImVec2(bmin.x + w, bmin.y + h), ui::colour(badgeColour), h * 0.5f);
-        dl->AddText(ImGui::GetFont(), bfs, ImVec2(std::round(bmin.x + (w - tsz.x) * 0.5f), std::round(bmin.y + 1.0f)), ui::colour(ui::Colour::Night), badge);
+        const glm::vec2 bmin(at.x + side - w - side * 0.1f, at.y + side - h - side * 0.12f);
+        dl.addRectFilled(bmin, glm::vec2(bmin.x + w, bmin.y + h), ui::colour(badgeColour), h * 0.5f);
+        dl.addText(gui::font(), bfs, glm::vec2(std::round(bmin.x + (w - tsz.x) * 0.5f), std::round(bmin.y + 1.0f)), ui::colour(ui::Colour::Night), badge);
     }
     ui::explain(what, explanation, shortcut);
-    ImGui::PopID();
+    gui::popId();
     return pressed;
 }
 
@@ -333,8 +332,8 @@ const char* levelName(spdlog::level::level_enum l) {
 
 // Where an undocked side bar opens the first time.
 void placeNextDebugWindowHint() {
-    ImGui::SetNextWindowPos(ImVec2(ImGui::GetFontSize() * 4.0f, ImGui::GetFontSize() * 4.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 20.0f, ImGui::GetFontSize() * 30.0f), ImGuiCond_FirstUseEver);
+    gui::setNextWindowPos(glm::vec2(gui::fontSize() * 4.0f, gui::fontSize() * 4.0f), gui::Cond::FirstUseEver);
+    gui::setNextWindowSize(glm::vec2(gui::fontSize() * 20.0f, gui::fontSize() * 30.0f), gui::Cond::FirstUseEver);
 }
 
 
@@ -358,7 +357,7 @@ bool EditorModule::runCommand(const std::string& id) {
         std::string msg;
         const bool ok = importNow(id.substr(7), "", true, &msg);
         m_status = msg;
-        m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+        m_statusUntil = float(gui::time()) + 6.0f;
         return ok;
     }
     if (id.rfind("import.ask=", 0) == 0) {
@@ -423,9 +422,10 @@ void EditorModule::keepPrefs() {
 
 void EditorModule::focusWindow(const char* id) {
     // A docked window's full name is its title; find it by its "###id".
-    for (ImGuiWindow* w : GImGui->Windows)
-        if (std::strstr(w->Name, id)) {
-            m_focusWindow = w->Name;
+    gui::dock::Window w;
+    for (int i = 0; gui::dock::windowAt(i, w); ++i)
+        if (std::strstr(w.name, id)) {
+            m_focusWindow = w.name;
             return;
         }
 }
@@ -733,7 +733,7 @@ void EditorModule::registerCommands() {
     auto said = [this] {
         if (m_builderNote.empty()) return;
         m_status = m_builderNote;
-        m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+        m_statusUntil = float(gui::time()) + 6.0f;
     };
     add("edit.duplicate", "Edit", "Duplicate", "Ctrl+D", nf::CodCopy,
         "A copy of the picked model beside it, kept by Save (editor_placed.json). Models made in code can't be copied (no file to load).",
@@ -764,7 +764,7 @@ void EditorModule::registerCommands() {
         const DiagnosticCounts n = countDiagnostics(codeProblems(code()));
         m_status = "Checked " + std::to_string(files) + " script" + (files == 1 ? "" : "s") + ": " + std::to_string(n.errors) + " errors, " +
                    std::to_string(n.warnings) + " warnings";
-        m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+        m_statusUntil = float(gui::time()) + 6.0f;
         m_showProblems = true;
     });
     add("problems.strict", "Problems", "Toggle Strict Mode", "", nf::CodShield, "Strict: warnings count as errors, and the status bar turns red on any problem.",
@@ -874,38 +874,39 @@ void EditorModule::registerCommands() {
 }
 
 void EditorModule::shortcuts() {
-    auto chord = [](ImGuiKeyChord c) { return ImGui::Shortcut(c, ImGuiInputFlags_RouteGlobal); };
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_Z)) undo();
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_Y) || chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z)) redo();
-    if (chord(ImGuiMod_Ctrl | ImGuiKey_S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
-    if (chord(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U)) m_tab = Tab::Ui;
+    auto chord = [](int mods, kke::Key key) { return gui::shortcut(key, mods); };
+    if (chord(gui::Mod::Ctrl, kke::Key::Z)) undo();
+    if (chord(gui::Mod::Ctrl, kke::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::Z)) redo();
+    if (chord(gui::Mod::Ctrl, kke::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
+    if (chord(gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::U)) m_tab = Tab::Ui;
     struct Key {
-        ImGuiKeyChord chord;
+        int mods;
+        kke::Key key;
         const char* command;
     };
     static constexpr Key keys[] = {
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_P, "palette.open" },
-        { ImGuiMod_Ctrl | ImGuiKey_P, "palette.goto" },
-        { ImGuiMod_Ctrl | ImGuiKey_B, "view.sideBar" },
-        { ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_B, "view.inspector" },
-        { ImGuiMod_Ctrl | ImGuiKey_J, "view.panel" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_E, "view.scene" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F, "view.search" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_M, "view.problems" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U, "view.output" },
-        { ImGuiMod_Ctrl | ImGuiKey_GraveAccent, "view.console" },
-        { ImGuiMod_Ctrl | ImGuiKey_Comma, "view.settings" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_O, "view.projects" },
-        { ImGuiMod_Ctrl | ImGuiKey_G, "scene.gameInput" },
-        { ImGuiKey_F5, "run.play" },
-        { ImGuiMod_Ctrl | ImGuiKey_D, "edit.duplicate" },
-        { ImGuiKey_Delete, "edit.delete" },
-        { ImGuiKey_End, "edit.dropToSurface" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_A, "view.assets" },
-        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_4, "scene.blueprint" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::P, "palette.open" },
+        { gui::Mod::Ctrl, kke::Key::P, "palette.goto" },
+        { gui::Mod::Ctrl, kke::Key::B, "view.sideBar" },
+        { gui::Mod::Ctrl | gui::Mod::Alt, kke::Key::B, "view.inspector" },
+        { gui::Mod::Ctrl, kke::Key::J, "view.panel" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::E, "view.scene" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::F, "view.search" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::M, "view.problems" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::U, "view.output" },
+        { gui::Mod::Ctrl, kke::Key::Grave, "view.console" },
+        { gui::Mod::Ctrl, kke::Key::Comma, "view.settings" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::O, "view.projects" },
+        { gui::Mod::Ctrl, kke::Key::G, "scene.gameInput" },
+        { 0, kke::Key::F5, "run.play" },
+        { gui::Mod::Ctrl, kke::Key::D, "edit.duplicate" },
+        { 0, kke::Key::Delete, "edit.delete" },
+        { 0, kke::Key::End, "edit.dropToSurface" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::A, "view.assets" },
+        { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::Num4, "scene.blueprint" },
     };
     for (const Key& k : keys)
-        if (chord(k.chord)) runCommand(k.command);
+        if (chord(k.mods, k.key)) runCommand(k.command);
 }
 
 // ---------------------------------------------------------------- problems
@@ -921,7 +922,7 @@ void EditorModule::pollProblems() {
         if (counts && p.lastSeq > seen) {
             m_app->setPaused(true);
             m_status = "Paused on " + std::string(levelName(p.level)) + " from " + p.module + ": " + p.text;
-            m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+            m_statusUntil = float(gui::time()) + 6.0f;
             log::get(name())->info("Paused: a new {} came in (Settings: pause on error)", levelName(p.level));
             return;
         }
@@ -941,67 +942,67 @@ void EditorModule::problemsPanel() {
     char title[96];
     std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(nf::CodWarning).s,
                   counts.errors + counts.warnings + unsigned(codeCounts.errors + codeCounts.warnings));
-    if (!ImGui::Begin(title, &m_showProblems)) {
-        ImGui::End();
+    if (!gui::begin(title, &m_showProblems)) {
+        gui::end();
         return;
     }
     // The toolbar: filter, which levels, which module, strict, clear, copy.
     ui::icon(nf::CodFilter, ui::colour(ui::Colour::Muted));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.0f);
-    ImGui::InputTextWithHint("##filter", "Filter (text, module, file)", m_problemFilter, sizeof m_problemFilter);
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 14.0f);
+    gui::inputTextWithHint("##filter", "Filter (text, module, file)", m_problemFilter, sizeof m_problemFilter);
     ui::explain("Filter", "Show only the problems whose message, module or file has this text in it (any case).");
-    ImGui::SameLine();
+    gui::sameLine();
     char label[48];
     std::snprintf(label, sizeof label, "%u##errors", counts.errors + unsigned(codeCounts.errors));
     ui::pushIconTint(ui::colour(ui::Colour::Bad));
     ui::toggle(nf::CodError, label, &m_showErrors, "Show errors: something failed (a script stopped, a file is missing, a GPU call was wrong).");
-    ImGui::SameLine();
+    gui::sameLine();
     std::snprintf(label, sizeof label, "%u##warnings", counts.warnings + unsigned(codeCounts.warnings + codeCounts.infos));
     ui::popIconTint();
     ui::pushIconTint(ui::colour(m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn));
     ui::toggle(nf::CodWarning, label, &m_showWarnings, "Show warnings: something worked around a problem that should be fixed (zero warnings is the rule).");
     ui::popIconTint();
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
-    if (ImGui::BeginCombo("##module", m_problemModule.empty() ? "All modules" : m_problemModule.c_str())) {
-        if (ImGui::Selectable("All modules", m_problemModule.empty())) m_problemModule.clear();
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 9.0f);
+    if (gui::beginCombo("##module", m_problemModule.empty() ? "All modules" : m_problemModule.c_str())) {
+        if (gui::selectable("All modules", m_problemModule.empty())) m_problemModule.clear();
         for (const std::string& m : log::modulesSeen())
-            if (ImGui::Selectable(m.c_str(), m == m_problemModule)) m_problemModule = m;
-        ImGui::EndCombo();
+            if (gui::selectable(m.c_str(), m == m_problemModule)) m_problemModule = m;
+        gui::endCombo();
     }
     ui::explain("Module", "Show the problems of one module only (the name in the log line's [brackets]).");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
     if (ui::toggle(nf::CodShield, "Strict", &m_prefs.strict, "Strict mode: warnings count as errors and the status bar turns red on any problem."))
         keepPrefs();
     ui::popIconTint();
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodClearAll, "clear", "Clear the list. New problems still come in.")) runCommand("problems.clear");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodChecklist, "checkScripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
         runCommand("problems.checkScripts");
-    ImGui::SameLine();
+    gui::sameLine();
     const std::vector<log::Problem> all = log::problems();
     if (ui::iconButton(nf::CodCopy, "copy", "Copy the problems shown as text, one per line, to paste into a bug report or a chat.")) {
         std::string text;
         for (const log::Problem& p : all)
             text += std::string(levelName(p.level)) + " [" + p.module + "] " + p.text + (p.count > 1 ? " (x" + std::to_string(p.count) + ")" : "") + "\n";
-        ImGui::SetClipboardText(text.c_str());
+        gui::setClipboardText(text.c_str());
     }
     const std::string filter = lowerCase(m_problemFilter);
     int shown = 0;
-    const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp |
-                                  ImGuiTableFlags_BordersInnerV;
-    if (ImGui::BeginTable("problems", 6, flags)) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("##level", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 1.4f);
-        ImGui::TableSetupColumn("Message", ImGuiTableColumnFlags_WidthStretch, 6.0f);
-        ImGui::TableSetupColumn("Source", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 5.0f);
-        ImGui::TableSetupColumn("Module", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-        ImGui::TableSetupColumn("Where", ImGuiTableColumnFlags_WidthStretch, 1.4f);
-        ImGui::TableSetupColumn("Times", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 4.0f);
-        ImGui::TableHeadersRow();
+    const int flags = gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::Resizable | gui::TableFlags::SizingStretchProp |
+                                  gui::TableFlags::BordersInnerV;
+    if (gui::beginTable("problems", 6, flags)) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("##level", gui::TableColumnFlags::WidthFixed, gui::fontSize() * 1.4f);
+        gui::tableSetupColumn("Message", gui::TableColumnFlags::WidthStretch, 6.0f);
+        gui::tableSetupColumn("Source", gui::TableColumnFlags::WidthFixed, gui::fontSize() * 5.0f);
+        gui::tableSetupColumn("Module", gui::TableColumnFlags::WidthStretch, 1.2f);
+        gui::tableSetupColumn("Where", gui::TableColumnFlags::WidthStretch, 1.4f);
+        gui::tableSetupColumn("Times", gui::TableColumnFlags::WidthFixed, gui::fontSize() * 4.0f);
+        gui::tableHeadersRow();
         // The Code tab's rows: one per problem in a script, data or UI file; a click opens it on that line.
         for (size_t i = 0; i < codeRows.size(); ++i) {
             const Diagnostic& d = codeRows[i];
@@ -1011,31 +1012,31 @@ void EditorModule::problemsPanel() {
             if (!m_problemModule.empty() && m_problemModule != "Code") continue;
             if (!filter.empty() && lowerCase(d.message + " " + d.source + " " + d.file).find(filter) == std::string::npos) continue;
             ++shown;
-            ImGui::TableNextRow();
-            ImGui::PushID(int(i) + 1000000);
-            ImGui::TableNextColumn();
+            gui::tableNextRow();
+            gui::pushId(int(i) + 1000000);
+            gui::tableNextColumn();
             const bool red = !warn || m_prefs.strict;
             ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : warn && d.severity == Severity::Info ? ui::Colour::Info : ui::Colour::Warn));
-            ImGui::TableNextColumn();
+            gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
             const std::string text = d.code.empty() ? d.message : d.message + "  [" + d.code + "]";
-            const bool go = ImGui::Selectable(text.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
-            ImGui::PopFont();
+            const bool go = gui::selectable(text.c_str(), false, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap);
+            gui::popFont();
             ui::explain(d.message.c_str(), d.tip.empty() ? "Click to open the file on this line." : (d.tip + " Click to open the file on this line.").c_str());
             if (go && openCode(d.file)) codeGoTo(code(), d.file, d.range.line, d.range.col);
-            ImGui::TableNextColumn();
-            ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s", d.source.c_str());
+            gui::tableNextColumn();
+            gui::textColored(colourVec(ui::Colour::Lilac), "%s", d.source.c_str());
             ui::explain(("Source: " + d.source).c_str(), "Who found it: lua-check (the engine's Lua checker), json, yaml, markup or rcss (the Code tab's own checks), "
                                                          "clangd or a Lua language server.");
-            ImGui::TableNextColumn();
-            ImGui::TextDisabled("Code");
-            ImGui::TableNextColumn();
+            gui::tableNextColumn();
+            gui::textDisabled("Code");
+            gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
-            ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s:%d", std::filesystem::path(d.file).filename().string().c_str(), d.range.line);
-            ImGui::PopFont();
+            gui::textColored(colourVec(ui::Colour::Lilac), "%s:%d", std::filesystem::path(d.file).filename().string().c_str(), d.range.line);
+            gui::popFont();
             ui::explain("Where it is", d.file.c_str());
-            ImGui::TableNextColumn();
-            ImGui::PopID();
+            gui::tableNextColumn();
+            gui::popId();
         }
         // Newest first, as a list that grows while the game runs.
         for (auto it = all.rbegin(); it != all.rend(); ++it) {
@@ -1045,52 +1046,52 @@ void EditorModule::problemsPanel() {
             if (!m_problemModule.empty() && p.module != m_problemModule) continue;
             if (!filter.empty() && lowerCase(p.text + " " + p.module + " " + p.file).find(filter) == std::string::npos) continue;
             ++shown;
-            ImGui::TableNextRow();
-            ImGui::PushID(int(p.lastSeq));
-            ImGui::TableNextColumn();
+            gui::tableNextRow();
+            gui::pushId(int(p.lastSeq));
+            gui::tableNextColumn();
             const bool red = !warn || m_prefs.strict;
             ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : ui::Colour::Warn));
-            ImGui::TableNextColumn();
+            gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
-            ImGui::Selectable(p.text.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap);
-            ImGui::PopFont();
+            gui::selectable(p.text.c_str(), false, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap);
+            gui::popFont();
             char when[160];
             std::snprintf(when, sizeof when, "%s from %s. First at %.1f s, last at %.1f s after the start, %u time%s.%s", levelName(p.level), p.module.c_str(),
                           p.first, p.last, p.count, p.count == 1 ? "" : "s", m_prefs.strict && warn ? " Strict mode counts it as an error." : "");
             ui::explain(p.text.c_str(), when);
-            if (ImGui::BeginPopupContextItem("row")) {
-                if (ui::menuItem(nf::CodCopy, "Copy message", nullptr, false, "Copy this problem's message.")) ImGui::SetClipboardText(p.text.c_str());
+            if (gui::beginPopupContextItem("row")) {
+                if (ui::menuItem(nf::CodCopy, "Copy message", nullptr, false, "Copy this problem's message.")) gui::setClipboardText(p.text.c_str());
                 if (!p.file.empty() && ui::menuItem(nf::CodGoToFile, "Copy location", nullptr, false, "Copy file:line, to open it in your code editor."))
-                    ImGui::SetClipboardText((p.file + ":" + std::to_string(p.line)).c_str());
+                    gui::setClipboardText((p.file + ":" + std::to_string(p.line)).c_str());
                 if (ui::menuItem(nf::CodFilter, "Only this module", nullptr, false, "Show only this module's problems.")) m_problemModule = p.module;
-                ImGui::EndPopup();
+                gui::endPopup();
             }
-            ImGui::TableNextColumn();
+            gui::tableNextColumn();
             // Every row says who found it. In phase 1 that is the log; the Lua
             // checker (lua-check, lua-runtime), the graph checker (node-graph)
             // and clangd (cpp) add their own rows here in later phases.
-            ImGui::TextColored(colourVec(ui::Colour::Slate), "log");
+            gui::textColored(colourVec(ui::Colour::Slate), "log");
             ui::explain("Source: log", "Found in the engine's log: a module logged a warning or an error.");
-            ImGui::TableNextColumn();
-            ImGui::TextDisabled("%s", p.module.c_str());
-            ImGui::TableNextColumn();
+            gui::tableNextColumn();
+            gui::textDisabled("%s", p.module.c_str());
+            gui::tableNextColumn();
             if (!p.file.empty()) {
                 ui::pushFont(ui::font(ui::Font::Code));
-                ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s:%d", p.file.c_str(), p.line);
-                ImGui::PopFont();
+                gui::textColored(colourVec(ui::Colour::Lilac), "%s:%d", p.file.c_str(), p.line);
+                gui::popFont();
                 ui::explain("Where it came from", "The file and line named in the message.");
             }
-            ImGui::TableNextColumn();
-            if (p.count > 1) ImGui::Text("x%u", p.count);
-            ImGui::PopID();
+            gui::tableNextColumn();
+            if (p.count > 1) gui::text("x%u", p.count);
+            gui::popId();
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
     if (shown == 0) {
-        ImGui::SetCursorPosY(ImGui::GetCursorPosY() - ImGui::GetContentRegionAvail().y * 0.0f);
-        ImGui::TextDisabled(all.empty() ? "No problems so far: no warnings or errors were logged." : "No problems match the filter.");
+        gui::setCursorPosY(gui::cursorPosY() - gui::contentRegionAvail().y * 0.0f);
+        gui::textDisabled(all.empty() ? "No problems so far: no warnings or errors were logged." : "No problems match the filter.");
     }
-    ImGui::End();
+    gui::end();
 }
 
 void EditorModule::outputPanel() {
@@ -1104,34 +1105,34 @@ void EditorModule::outputPanel() {
         if (m_output.size() > log::kKeptEntries) m_output.erase(m_output.begin(), m_output.begin() + std::ptrdiff_t(m_output.size() - log::kKeptEntries));
     }
     const std::string title = std::string(ui::utf8(nf::CodOutput).s) + "  Output" + kOutput;
-    if (!ImGui::Begin(title.c_str(), &m_showOutput)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showOutput)) {
+        gui::end();
         return;
     }
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-    if (ImGui::BeginCombo("##channel", m_outputModule.empty() ? "All modules" : m_outputModule.c_str())) {
-        if (ImGui::Selectable("All modules", m_outputModule.empty())) m_outputModule.clear();
+    gui::setNextItemWidth(gui::fontSize() * 10.0f);
+    if (gui::beginCombo("##channel", m_outputModule.empty() ? "All modules" : m_outputModule.c_str())) {
+        if (gui::selectable("All modules", m_outputModule.empty())) m_outputModule.clear();
         for (const std::string& m : log::modulesSeen())
-            if (ImGui::Selectable(m.c_str(), m == m_outputModule)) m_outputModule = m;
-        ImGui::EndCombo();
+            if (gui::selectable(m.c_str(), m == m_outputModule)) m_outputModule = m;
+        gui::endCombo();
     }
     ui::explain("Channel", "Which module's messages to show, like VS Code's Output channels.");
-    ImGui::SameLine();
+    gui::sameLine();
     static constexpr const char* kLevels[] = { "trace", "debug", "info", "warning", "error" };
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.0f);
-    ImGui::Combo("##level", &m_outputLevel, kLevels, 5);
+    gui::setNextItemWidth(gui::fontSize() * 6.0f);
+    gui::combo("##level", &m_outputLevel, kLevels, 5);
     ui::explain("Lowest level", "Show messages of this level and above. The engine logs info and above unless started with more.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::icon(nf::CodFilter, ui::colour(ui::Colour::Muted));
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
-    ImGui::InputTextWithHint("##filter", "Filter", m_outputFilter, sizeof m_outputFilter);
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 12.0f);
+    gui::inputTextWithHint("##filter", "Filter", m_outputFilter, sizeof m_outputFilter);
     ui::explain("Filter", "Show only the lines with this text in them (any case).");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodWordWrap, "##wrap", &m_outputWrap, "Wrap long lines instead of scrolling sideways.");
-    ImGui::SameLine();
+    gui::sameLine();
     ui::toggle(nf::CodArrowDown, "##follow", &m_outputFollow, "Follow: keep the newest line in view while messages come in.");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodClearAll, "clear", "Empty this panel. The messages stay in the log file and the terminal.")) runCommand("output.clear");
     // A console look: a near-black well with a frame, a monospace face, a
     // level tag per line in its own colour, and a red or amber bar beside
@@ -1144,23 +1145,23 @@ void EditorModule::outputPanel() {
     // and copied: click a line, Shift+click to pick a run, Ctrl+C or the
     // right-click menu copies them as text (time, level, module, message).
     const uint32_t kConsoleBack = ui::srgb(0.024f, 0.022f, 0.034f), kConsoleEdge = ui::srgb(0.22f, 0.2f, 0.3f), kConsoleText = ui::srgb(0.86f, 0.85f, 0.9f);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, kConsoleBack);
-    ImGui::PushStyleColor(ImGuiCol_Border, kConsoleEdge);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ImGui::GetFontSize() * 0.5f, ImGui::GetFontSize() * 0.35f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, ImGui::GetFontSize() * 0.25f);
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1.0f);
-    ImGui::BeginChild("lines", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding, m_outputWrap ? 0 : ImGuiWindowFlags_HorizontalScrollbar);
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 1.0f));
+    gui::pushStyleColor(gui::StyleColor::ChildBg, kConsoleBack);
+    gui::pushStyleColor(gui::StyleColor::Border, kConsoleEdge);
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(gui::fontSize() * 0.5f, gui::fontSize() * 0.35f));
+    gui::pushStyleVar(gui::StyleVar::ChildRounding, gui::fontSize() * 0.25f);
+    gui::pushStyleVar(gui::StyleVar::ChildBorderSize, 1.0f);
+    gui::beginChild("lines", glm::vec2(0, 0), gui::ChildFlags::Borders | gui::ChildFlags::AlwaysUseWindowPadding, m_outputWrap ? 0 : gui::WindowFlags::HorizontalScrollbar);
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::style().itemSpacing.x, 1.0f));
     ui::pushFont(ui::font(ui::Font::Code));
-    ImGui::PushStyleColor(ImGuiCol_Text, kConsoleText);
+    gui::pushStyleColor(gui::StyleColor::Text, kConsoleText);
     const std::string filter = lowerCase(m_outputFilter);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->ChannelsSplit(2); // 0: line backgrounds (picked, warning tint), 1: the text over them
-    dl->ChannelsSetCurrent(1);
-    const float barW = std::max(2.0f, ImGui::GetFontSize() * 0.18f);
-    const float left = ImGui::GetWindowPos().x + 1.0f;
+    gui::DrawList dl = gui::windowDrawList();
+    dl.channelsSplit(2); // 0: line backgrounds (picked, warning tint), 1: the text over them
+    dl.channelsSetCurrent(1);
+    const float barW = std::max(2.0f, gui::fontSize() * 0.18f);
+    const float left = gui::windowPos().x + 1.0f;
     const uint64_t selLo = std::min(m_outputSelFrom, m_outputSelTo), selHi = std::max(m_outputSelFrom, m_outputSelTo);
-    const bool linesHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+    const bool linesHovered = gui::isWindowHovered(gui::HoveredFlags::ChildWindows);
     std::vector<const log::Entry*> shown;
     shown.reserve(m_output.size());
     auto lineText = [](const log::Entry& e) {
@@ -1179,30 +1180,30 @@ void EditorModule::outputPanel() {
         const bool err = e.level >= spdlog::level::err, warn = e.level == spdlog::level::warn, quiet = e.level < spdlog::level::info;
         const ui::Colour hue = err || (warn && m_prefs.strict) ? ui::Colour::Bad : warn ? ui::Colour::Warn : quiet ? ui::Colour::Slate : ui::Colour::Info;
         const char* tag = err ? "ERR " : warn ? "WARN" : e.level == spdlog::level::info ? "INFO" : e.level == spdlog::level::debug ? "DBUG" : "TRCE";
-        const float y0 = ImGui::GetCursorScreenPos().y;
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::srgb(0.45f, 0.43f, 0.52f)), "%8.2f", e.seconds);
-        ImGui::SameLine();
-        ImGui::TextColored(colourVec(hue), "%s", tag);
-        ImGui::SameLine();
-        ImGui::TextColored(colourVec(ui::Colour::Lilac), "[%s]", e.module.c_str());
-        ImGui::SameLine();
-        if (err || warn || quiet) ImGui::PushStyleColor(ImGuiCol_Text, quiet ? ui::srgb(0.55f, 0.533f, 0.61f) : ui::colour(hue));
-        if (m_outputWrap) ImGui::TextWrapped("%s", e.text.c_str());
-        else ImGui::TextUnformatted(e.text.c_str());
-        if (err || warn || quiet) ImGui::PopStyleColor();
-        const float y1 = ImGui::GetItemRectMax().y;
-        const ImVec2 lineLo(left, y0), lineHi(left + std::max(ImGui::GetWindowWidth(), ImGui::GetItemRectMax().x - left), y1 + 1.0f);
-        dl->ChannelsSetCurrent(0);
+        const float y0 = gui::cursorScreenPos().y;
+        gui::textColored(gui::toVec4(ui::srgb(0.45f, 0.43f, 0.52f)), "%8.2f", e.seconds);
+        gui::sameLine();
+        gui::textColored(colourVec(hue), "%s", tag);
+        gui::sameLine();
+        gui::textColored(colourVec(ui::Colour::Lilac), "[%s]", e.module.c_str());
+        gui::sameLine();
+        if (err || warn || quiet) gui::pushStyleColor(gui::StyleColor::Text, quiet ? ui::srgb(0.55f, 0.533f, 0.61f) : ui::colour(hue));
+        if (m_outputWrap) gui::textWrapped("%s", e.text.c_str());
+        else gui::textUnformatted(e.text.c_str());
+        if (err || warn || quiet) gui::popStyleColor();
+        const float y1 = gui::itemRectMax().y;
+        const glm::vec2 lineLo(left, y0), lineHi(left + std::max(gui::windowWidth(), gui::itemRectMax().x - left), y1 + 1.0f);
+        dl.channelsSetCurrent(0);
         const bool picked = selLo && e.seq >= selLo && e.seq <= selHi;
-        if (picked) dl->AddRectFilled(lineLo, lineHi, ui::colour(ui::Colour::Violet, 0.55f));
-        else if (err || warn) dl->AddRectFilled(ImVec2(left + barW, y0), ImVec2(left + ImGui::GetWindowWidth(), y1), ui::colour(hue, 0.015f)); // blended in linear light: a little goes a long way on near black
-        if (err || warn) dl->AddRectFilled(ImVec2(left, y0), ImVec2(left + barW, y1), ui::colour(hue));
-        dl->ChannelsSetCurrent(1);
-        if (linesHovered && ImGui::IsMouseHoveringRect(lineLo, lineHi)) {
-            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                if (ImGui::GetIO().KeyShift && m_outputSelFrom) m_outputSelTo = e.seq;
+        if (picked) dl.addRectFilled(lineLo, lineHi, ui::colour(ui::Colour::Violet, 0.55f));
+        else if (err || warn) dl.addRectFilled(glm::vec2(left + barW, y0), glm::vec2(left + gui::windowWidth(), y1), ui::colour(hue, 0.015f)); // blended in linear light: a little goes a long way on near black
+        if (err || warn) dl.addRectFilled(glm::vec2(left, y0), glm::vec2(left + barW, y1), ui::colour(hue));
+        dl.channelsSetCurrent(1);
+        if (linesHovered && gui::isMouseHoveringRect(lineLo, lineHi)) {
+            if (gui::isMouseClicked(kke::MouseButton::Left)) {
+                if (gui::keyShift() && m_outputSelFrom) m_outputSelTo = e.seq;
                 else m_outputSelFrom = m_outputSelTo = e.seq;
-            } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !picked) {
+            } else if (gui::isMouseClicked(kke::MouseButton::Right) && !picked) {
                 m_outputSelFrom = m_outputSelTo = e.seq; // the menu acts on the line under the mouse
             }
         }
@@ -1212,12 +1213,12 @@ void EditorModule::outputPanel() {
     if (m_outputWrap) {
         for (const log::Entry* e : shown) drawLine(*e);
     } else {
-        ImGuiListClipper clip;
-        clip.Begin(int(shown.size()));
-        while (clip.Step())
-            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) drawLine(*shown[size_t(i)]);
+        gui::ListClipper clip;
+        clip.begin(int(shown.size()));
+        while (clip.step())
+            for (int i = clip.displayStart; i < clip.displayEnd; ++i) drawLine(*shown[size_t(i)]);
     }
-    dl->ChannelsMerge();
+    dl.channelsMerge();
     auto copyLines = [&](bool all) {
         std::string text;
         int n = 0;
@@ -1227,39 +1228,39 @@ void EditorModule::outputPanel() {
                 text += '\n';
                 ++n;
             }
-        ImGui::SetClipboardText(text.c_str());
+        gui::setClipboardText(text.c_str());
         m_status = "Copied " + std::to_string(n) + (n == 1 ? " line" : " lines");
-        m_statusUntil = float(ImGui::GetTime()) + 3.0f;
+        m_statusUntil = float(gui::time()) + 3.0f;
     };
-    if (linesHovered || ImGui::IsWindowFocused()) {
-        const bool ctrl = ImGui::GetIO().KeyCtrl;
-        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_A, false) && !shown.empty()) {
+    if (linesHovered || gui::isWindowFocused()) {
+        const bool ctrl = gui::keyCtrl();
+        if (ctrl && gui::isKeyPressed(kke::Key::A, false) && !shown.empty()) {
             m_outputSelFrom = shown.front()->seq;
             m_outputSelTo = shown.back()->seq;
         }
-        if (ctrl && ImGui::IsKeyPressed(ImGuiKey_C, false) && m_outputSelFrom) copyLines(false);
-        if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) m_outputSelFrom = m_outputSelTo = 0;
+        if (ctrl && gui::isKeyPressed(kke::Key::C, false) && m_outputSelFrom) copyLines(false);
+        if (gui::isKeyPressed(kke::Key::Escape, false)) m_outputSelFrom = m_outputSelTo = 0;
     }
-    if (ImGui::BeginPopupContextWindow("lineMenu", ImGuiPopupFlags_MouseButtonRight)) {
+    if (gui::beginPopupContextWindow("lineMenu", gui::PopupFlags::MouseButtonRight)) {
         ui::pushFont(ui::font(ui::Font::Ui));
-        if (ImGui::MenuItem(m_outputSelFrom != m_outputSelTo ? "Copy picked lines" : "Copy line", "Ctrl+C", false, m_outputSelFrom != 0)) copyLines(false);
-        if (ImGui::MenuItem("Copy all shown")) copyLines(true);
-        if (ImGui::MenuItem("Pick all shown", "Ctrl+A", false, !shown.empty())) {
+        if (gui::menuItem(m_outputSelFrom != m_outputSelTo ? "Copy picked lines" : "Copy line", "Ctrl+C", false, m_outputSelFrom != 0)) copyLines(false);
+        if (gui::menuItem("Copy all shown")) copyLines(true);
+        if (gui::menuItem("Pick all shown", "Ctrl+A", false, !shown.empty())) {
             m_outputSelFrom = shown.front()->seq;
             m_outputSelTo = shown.back()->seq;
         }
-        if (ImGui::MenuItem("Unpick", "Esc", false, m_outputSelFrom != 0)) m_outputSelFrom = m_outputSelTo = 0;
-        ImGui::PopFont();
-        ImGui::EndPopup();
+        if (gui::menuItem("Unpick", "Esc", false, m_outputSelFrom != 0)) m_outputSelFrom = m_outputSelTo = 0;
+        gui::popFont();
+        gui::endPopup();
     }
-    ImGui::PopStyleColor();
-    ImGui::PopFont();
-    ImGui::PopStyleVar();
-    if (m_outputFollow && !fresh.empty()) ImGui::SetScrollHereY(1.0f);
-    ImGui::EndChild();
-    ImGui::PopStyleVar(3);
-    ImGui::PopStyleColor(2);
-    ImGui::End();
+    gui::popStyleColor();
+    gui::popFont();
+    gui::popStyleVar();
+    if (m_outputFollow && !fresh.empty()) gui::setScrollHereY(1.0f);
+    gui::endChild();
+    gui::popStyleVar(3);
+    gui::popStyleColor(2);
+    gui::end();
 }
 
 // ---------------------------------------------------------------- menu bar, activity bar, status bar
@@ -1277,15 +1278,15 @@ void EditorModule::playHint() {
     const float left = float(m_playHintUntil - now) / 1000.0f;
     const float a = std::clamp(left, 0.0f, 1.0f); // fades out over its last second
     const char* text = "Playing.  F2: back to the editor";
-    const ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImFont* font = ui::font(ui::Font::Heading);
-    const float size = font->LegacySize;
-    const ImVec2 sz = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+    const gui::Viewport* vp = gui::mainViewport();
+    gui::Font* font = ui::font(ui::Font::Heading);
+    const float size = gui::fontLoadedSize(font);
+    const glm::vec2 sz = gui::fontTextSize(font, size, text);
     const float pad = size * 0.6f;
-    const ImVec2 at(vp->Pos.x + (vp->Size.x - sz.x) * 0.5f, vp->Pos.y + size * 1.5f);
-    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
-    dl->AddRectFilled(ImVec2(at.x - pad, at.y - pad * 0.6f), ImVec2(at.x + sz.x + pad, at.y + sz.y + pad * 0.6f), ui::colour(ui::Colour::Night, 0.8f * a), pad);
-    dl->AddText(font, size, at, ui::colour(ui::Colour::Mist, a), text);
+    const glm::vec2 at(vp->pos.x + (vp->size.x - sz.x) * 0.5f, vp->pos.y + size * 1.5f);
+    gui::DrawList dl = gui::foregroundDrawList();
+    dl.addRectFilled(glm::vec2(at.x - pad, at.y - pad * 0.6f), glm::vec2(at.x + sz.x + pad, at.y + sz.y + pad * 0.6f), ui::colour(ui::Colour::Night, 0.8f * a), pad);
+    dl.addText(font, size, at, ui::colour(ui::Colour::Mist, a), text);
 }
 
 void EditorModule::playControls() {
@@ -1296,7 +1297,7 @@ void EditorModule::playControls() {
         if (ui::button(nf::CodPlay, "Play", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
             playGame();
     }
-    ImGui::SameLine();
+    gui::sameLine();
     if (app.isPaused()) {
         const Tint t(ui::Colour::Good);
         if (ui::iconButton(nf::CodDebugStart, "play", "Play: the game runs again.")) app.setPaused(false);
@@ -1304,13 +1305,13 @@ void EditorModule::playControls() {
         const Tint t(ui::Colour::Warn);
         if (ui::iconButton(nf::CodDebugPause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) app.setPaused(true);
     }
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!app.isPaused());
+    gui::sameLine();
+    gui::beginDisabled(!app.isPaused());
     {
         const Tint t(ui::Colour::Info);
         if (ui::iconButton(nf::CodDebugStepOver, "step", "Step: advance the paused game by one frame (pause first).")) app.stepOneFrame();
     }
-    ImGui::EndDisabled();
+    gui::endDisabled();
 }
 
 void EditorModule::chrome() {
@@ -1322,7 +1323,7 @@ void EditorModule::chrome() {
 
 void EditorModule::menuBar() {
     Application& app = *m_app;
-    if (!ImGui::BeginMainMenuBar()) return;
+    if (!gui::beginMainMenuBar()) return;
     ui::icon(fa::Compass, ui::colour(ui::Colour::Lilac));
     ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
@@ -1334,124 +1335,124 @@ void EditorModule::menuBar() {
     if (ui::beginMenu({}, "File", "Save, settings, and closing the editor.")) {
         item("file.save");
         item("file.export");
-        ImGui::Separator();
+        gui::separator();
         item("view.settings");
-        ImGui::Separator();
+        gui::separator();
         item("editor.close");
-        ImGui::EndMenu();
+        gui::endMenu();
     }
     if (ui::beginMenu({}, "Edit", "Undo and redo the inspector's edits.")) {
-        ImGui::BeginDisabled(!m_undo.canUndo());
+        gui::beginDisabled(!m_undo.canUndo());
         if (ui::menuItem(nf::CodDiscard, ("Undo " + m_undo.undoLabel()).c_str(), "Ctrl+Z", false, "Undo the last edit.")) undo();
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(!m_undo.canRedo());
+        gui::endDisabled();
+        gui::beginDisabled(!m_undo.canRedo());
         if (ui::menuItem(nf::CodRedo, ("Redo " + m_undo.redoLabel()).c_str(), "Ctrl+Y", false, "Redo the edit just undone.")) redo();
-        ImGui::EndDisabled();
-        ImGui::Separator();
+        gui::endDisabled();
+        gui::separator();
         item("palette.open");
-        ImGui::EndMenu();
+        gui::endMenu();
     }
     if (ui::beginMenu({}, "View", "Which panels show, and where.")) {
         item("palette.open");
         item("palette.goto");
-        ImGui::Separator();
+        gui::separator();
         item("view.scene");
         item("view.files");
         item("view.search");
         item("view.systems");
-        ImGui::Separator();
+        gui::separator();
         if (ui::menuItem(nf::CodLayoutSidebarLeft, "Side Bar", "Ctrl+B", m_prefs.showSideBar, "Show or hide the side bar on the left.")) runCommand("view.sideBar");
         if (ui::menuItem(nf::CodLayoutSidebarRight, "Inspector", "Ctrl+Alt+B", m_showInspector, "Show or hide the inspector on the right.")) runCommand("view.inspector");
         if (ui::menuItem(nf::CodLayoutPanel, "Bottom Panel", "Ctrl+J", m_prefs.showPanel, "Show or hide the bottom panel.")) runCommand("view.panel");
-        ImGui::Separator();
+        gui::separator();
         item("view.problems");
         item("view.output");
         item("view.console");
         item("view.modulePanels");
-        ImGui::Separator();
+        gui::separator();
         if (ui::beginMenu(nf::CodEditorLayout, "Layout", "Save the panel layout on screen or bring back a saved one.")) {
             item("layout.reset");
-            ImGui::Separator();
+            gui::separator();
             const std::vector<std::string> saved = layouts();
-            if (saved.empty()) ImGui::TextDisabled("No saved layouts yet");
+            if (saved.empty()) gui::textDisabled("No saved layouts yet");
             for (const std::string& n : saved) {
-                ImGui::PushID(n.c_str());
+                gui::pushId(n.c_str());
                 if (ui::menuItem(nf::CodFolderOpened, n.c_str(), nullptr, false, "Bring back this saved layout.")) loadLayout(n);
-                ImGui::PopID();
+                gui::popId();
             }
-            ImGui::Separator();
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.0f);
-            ImGui::InputTextWithHint("##layoutname", "layout name", m_layoutName, sizeof m_layoutName);
+            gui::separator();
+            gui::setNextItemWidth(gui::fontSize() * 10.0f);
+            gui::inputTextWithHint("##layoutname", "layout name", m_layoutName, sizeof m_layoutName);
             ui::tip("A name for the layout on screen: letters, digits, spaces, - and _.");
-            ImGui::SameLine();
+            gui::sameLine();
             const std::string name(m_layoutName);
             const bool valid = !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
                 return std::isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == '-' || c == '_';
             });
-            ImGui::BeginDisabled(!valid);
+            gui::beginDisabled(!valid);
             if (ui::button(nf::CodSave, "Save", "Keep the layout on screen under this name.") && saveLayout(m_layoutName)) {
                 m_layoutName[0] = 0;
-                ImGui::CloseCurrentPopup();
+                gui::closeCurrentPopup();
             }
-            ImGui::EndDisabled();
-            ImGui::EndMenu();
+            gui::endDisabled();
+            gui::endMenu();
         }
-        ImGui::EndMenu();
+        gui::endMenu();
     }
     if (ui::beginMenu({}, "Run", "Play, pause and step the game.")) {
         item("run.play");
-        ImGui::Separator();
+        gui::separator();
         if (ui::menuItem(app.isPaused() ? nf::CodDebugStart : nf::CodDebugPause, app.isPaused() ? "Play" : "Pause", nullptr, false,
                          "Pause the game (it stays drawn so it can be looked at) or let it run again."))
             runCommand("run.toggle");
         item("run.step");
-        ImGui::Separator();
+        gui::separator();
         if (ui::menuItem(nf::CodDebugBreakpointLog, "Pause on Error", nullptr, m_prefs.pauseOnError, "Pause the game when a new error comes in."))
             runCommand("problems.pauseOnError");
-        ImGui::EndMenu();
+        gui::endMenu();
     }
     if (ui::beginMenu({}, "Help", "The welcome page, the commands and the docs.")) {
         item("view.welcome");
         item("palette.open");
-        ImGui::Separator();
-        ImGui::TextDisabled("Docs: docs/EDITOR.md");
-        ImGui::EndMenu();
+        gui::separator();
+        gui::textDisabled("Docs: docs/EDITOR.md");
+        gui::endMenu();
     }
     // Undo, redo and save, then the command centre in the middle: a search
     // box that opens the palette, with play, pause and step beside it.
-    ImGui::Separator();
-    ImGui::BeginDisabled(!m_undo.canUndo());
+    gui::separator();
+    gui::beginDisabled(!m_undo.canUndo());
     if (ui::iconButton(nf::CodDiscard, "undo", ("Undo " + m_undo.undoLabel() + " (Ctrl+Z)").c_str())) undo();
-    ImGui::EndDisabled();
-    ImGui::BeginDisabled(!m_undo.canRedo());
+    gui::endDisabled();
+    gui::beginDisabled(!m_undo.canRedo());
     if (ui::iconButton(nf::CodRedo, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
-    ImGui::EndDisabled();
+    gui::endDisabled();
     if (ui::iconButton(nf::CodSave, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Everything is saved.")) save();
     if (m_undo.dirty()) {
-        ImGui::SameLine(0.0f, 0.0f);
+        gui::sameLine(0.0f, 0.0f);
         ui::icon(nf::CodCircleFilled, ui::colour(ui::Colour::Warn));
         ui::tip("Unsaved edits.");
     }
-    const float fs = ImGui::GetFontSize();
-    const float boxW = std::min(fs * 26.0f, ImGui::GetWindowWidth() * 0.32f);
-    const float side = ImGui::GetFrameHeight();
-    const float startX = std::max(ImGui::GetCursorPosX() + fs, (ImGui::GetWindowWidth() - boxW) * 0.5f - side * 3.5f);
-    ImGui::SetCursorPosX(startX);
+    const float fs = gui::fontSize();
+    const float boxW = std::min(fs * 26.0f, gui::windowWidth() * 0.32f);
+    const float side = gui::frameHeight();
+    const float startX = std::max(gui::cursorPosX() + fs, (gui::windowWidth() - boxW) * 0.5f - side * 3.5f);
+    gui::setCursorPosX(startX);
     playControls();
-    ImGui::Dummy(ImVec2(fs * 0.5f, 0.0f));
+    gui::dummy(glm::vec2(fs * 0.5f, 0.0f));
     // The command centre.
     const std::string centre = std::string(ui::utf8(nf::CodSearch).s) + "  " + gameName(app) + "   (Ctrl+Shift+P)";
-    ImGui::PushStyleColor(ImGuiCol_Button, ui::colour(ui::Colour::Panel));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ui::colour(ui::Colour::Violet, 0.6f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, fs * 0.4f);
-    if (ImGui::Button(centre.c_str(), ImVec2(boxW, 0.0f))) runCommand("palette.open");
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor(2);
+    gui::pushStyleColor(gui::StyleColor::Button, ui::colour(ui::Colour::Panel));
+    gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Violet, 0.6f));
+    gui::pushStyleVar(gui::StyleVar::FrameRounding, fs * 0.4f);
+    if (gui::button(centre.c_str(), glm::vec2(boxW, 0.0f))) runCommand("palette.open");
+    gui::popStyleVar();
+    gui::popStyleColor(2);
     ui::explain("Command centre", "Click (or Ctrl+Shift+P) to find any editor command by typing part of its name. Ctrl+P goes to a scene node instead.",
                 "Ctrl+Shift+P");
     // Layout toggles on the right, as in VS Code's title bar.
-    const float w = side * 3.0f + ImGui::GetStyle().ItemSpacing.x * 3.0f;
-    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowWidth() - w));
+    const float w = side * 3.0f + gui::style().itemSpacing.x * 3.0f;
+    gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
     const Tint layoutTint(ui::Colour::Slate);
     ui::toggle(m_prefs.showSideBar ? nf::CodLayoutSidebarLeft : nf::CodLayoutSidebarLeftOff, "##sidebar", &m_prefs.showSideBar, "Side bar (Ctrl+B)");
     ui::toggle(m_prefs.showPanel ? nf::CodLayoutPanel : nf::CodLayoutPanelOff, "##panel", &m_prefs.showPanel, "Bottom panel (Ctrl+J)");
@@ -1460,17 +1461,16 @@ void EditorModule::menuBar() {
         togglePanelArea();
     }
     ui::toggle(m_showInspector ? nf::CodLayoutSidebarRight : nf::CodLayoutSidebarRightOff, "##inspector", &m_showInspector, "Inspector (Ctrl+Alt+B)");
-    ImGui::EndMainMenuBar();
+    gui::endMainMenuBar();
 }
 
 void EditorModule::activityBar() {
     const float side = std::round(ui::barIconSize() * 2.25f); // 36 px at scale 1, the icon 16
-    ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
-    if (ImGui::BeginViewportSideBar("##ActivityBar", vp, ImGuiDir_Left, side, flags)) {
+    gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Night));
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0, 0));
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0, 0));
+    const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
+    if (gui::beginViewportSideBar("##ActivityBar", gui::Dir::Left, side, flags)) {
         // The Systems icon carries the problem count, red with errors, amber with only warnings.
         const log::ProblemCounts c = log::problemCounts();
         char badge[16] = {};
@@ -1515,8 +1515,8 @@ void EditorModule::activityBar() {
             }
         }
         // The welcome page and the settings at the bottom.
-        const float bottom = ImGui::GetWindowHeight() - side * 2.0f;
-        if (ImGui::GetCursorPosY() < bottom) ImGui::SetCursorPosY(bottom);
+        const float bottom = gui::windowHeight() - side * 2.0f;
+        if (gui::cursorPosY() < bottom) gui::setCursorPosY(bottom);
         if (activityButton(nf::CodHome, "welcome", m_tab == Tab::Welcome, ui::Colour::Lilac, "Welcome",
                            "The layout explained, the shortcuts, and what the next phases add.", nullptr, side)) {
             if (m_tab == Tab::Welcome) openView(m_view);
@@ -1528,54 +1528,53 @@ void EditorModule::activityBar() {
             else m_tab = Tab::Settings;
         }
     }
-    ImGui::End();
-    ImGui::PopStyleVar(2);
-    ImGui::PopStyleColor();
+    gui::end();
+    gui::popStyleVar(2);
+    gui::popStyleColor();
 }
 
 void EditorModule::statusBar() {
     Application& app = *m_app;
     const log::ProblemCounts c = log::problemCounts();
     const bool alarm = m_prefs.strict && (c.errors > 0 || c.warnings > 0);
-    ImGuiViewport* vp = ImGui::GetMainViewport();
     // A dark bar with a coloured top line: violet normally, red in strict mode
     // while problems are listed (then the bar itself goes dark red too).
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, alarm ? ui::colour(ui::Colour::Bad, 0.28f) : ui::colour(ui::Colour::Panel));
-    ImGui::PushStyleColor(ImGuiCol_Border, ui::rgba(0, 0, 0, 0));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(ImGui::GetFontSize() * 0.4f, 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetFontSize() * 0.15f, 0.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetFontSize() * 0.45f, 2.0f));
-    const float height = ImGui::GetFontSize() + 4.0f + 3.0f;
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
-    if (ImGui::BeginViewportSideBar("##StatusBar", vp, ImGuiDir_Down, height, flags)) {
-        const ImVec2 wp = ImGui::GetWindowPos();
-        ImGui::GetWindowDrawList()->AddRectFilled(wp, ImVec2(wp.x + ImGui::GetWindowWidth(), wp.y + 2.0f),
+    gui::pushStyleColor(gui::StyleColor::WindowBg, alarm ? ui::colour(ui::Colour::Bad, 0.28f) : ui::colour(ui::Colour::Panel));
+    gui::pushStyleColor(gui::StyleColor::Border, ui::rgba(0, 0, 0, 0));
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(gui::fontSize() * 0.4f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::fontSize() * 0.15f, 0.0f));
+    gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(gui::fontSize() * 0.45f, 2.0f));
+    const float height = gui::fontSize() + 4.0f + 3.0f;
+    const int flags = gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoFocusOnAppearing;
+    if (gui::beginViewportSideBar("##StatusBar", gui::Dir::Down, height, flags)) {
+        const glm::vec2 wp = gui::windowPos();
+        gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f),
                                                   ui::colour(alarm ? ui::Colour::Bad : ui::Colour::Violet));
-        ImGui::SetCursorPosY(3.0f);
+        gui::setCursorPosY(3.0f);
         char text[96];
         // Left: problems, strict, play state, the selection.
         std::snprintf(text, sizeof text, "%u", c.errors);
         const bool openProblems1 = flatButton(nf::CodError, text, "Errors",
                                               "Distinct errors logged so far: something failed. Click to show Problems (Ctrl+Shift+M).",
                                               ui::colour(c.errors ? ui::Colour::Bad : ui::Colour::Muted));
-        ImGui::SameLine();
+        gui::sameLine();
         std::snprintf(text, sizeof text, "%u", c.warnings);
         const bool openProblems2 = flatButton(nf::CodWarning, text, "Warnings",
                                               "Distinct warnings logged so far: zero is the rule. Click to show Problems.",
                                               ui::colour(c.warnings ? (m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn) : ui::Colour::Muted));
         if (openProblems1 || openProblems2) runCommand("view.problems");
-        ImGui::SameLine();
+        gui::sameLine();
         if (m_prefs.strict) {
             if (flatButton(nf::CodShield, "Strict", "Strict mode is on",
                            "Warnings count as errors, and this bar turns red while any problem is listed. Click to turn it off.", ui::colour(ui::Colour::Lilac)))
                 runCommand("problems.strict");
-            ImGui::SameLine();
+            gui::sameLine();
         }
         if (m_prefs.pauseOnError) {
             if (flatButton(nf::CodDebugBreakpointLog, "Pause on error", "Pause on error is on", "A new error pauses the game. Click to turn it off.",
                            ui::colour(ui::Colour::Bad)))
                 runCommand("problems.pauseOnError");
-            ImGui::SameLine();
+            gui::sameLine();
         }
         if (flatButton(app.isPaused() ? nf::CodDebugPause : nf::CodDebugStart, app.isPaused() ? "Paused" : "Running",
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause or play.",
@@ -1583,47 +1582,47 @@ void EditorModule::statusBar() {
             runCommand("run.toggle");
         if (m_tab == Tab::Code) codeStatus(); // the open file: its problems, the cursor, the language servers
         if (m_hasSelection && m_tab != Tab::Code) {
-            ImGui::SameLine();
+            gui::sameLine();
             flatButton(kindIcon(m_selected.kind), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
                        kindColour(m_selected.kind));
         }
-        if (!m_status.empty() && float(ImGui::GetTime()) < m_statusUntil) {
-            ImGui::SameLine();
+        if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
+            gui::sameLine();
             flatButton(nf::CodInfo, m_status.c_str(), "Last action", "What the editor did last (saving, pausing on an error).", ui::colour(ui::Colour::Info));
         }
         // Right: frame time against the budget, frame rate, renderer, game.
-        const float ms = ImGui::GetIO().Framerate > 0.0f ? 1000.0f / ImGui::GetIO().Framerate : 0.0f;
+        const float ms = gui::framerate() > 0.0f ? 1000.0f / gui::framerate() : 0.0f;
         char frame[64], rate[32], budget[220];
         std::snprintf(frame, sizeof frame, "%.1f / %.1f ms", double(ms), double(m_prefs.budgetMs));
-        std::snprintf(rate, sizeof rate, "%.0f fps", double(ImGui::GetIO().Framerate));
+        std::snprintf(rate, sizeof rate, "%.0f fps", double(gui::framerate()));
         std::snprintf(budget, sizeof budget,
                       "This frame took %.1f ms of its %.1f ms budget (%.0f fps). Green: under 80%% of it. Amber: under the budget. Red: over it. "
                       "Click to change the budget in Settings.",
                       double(ms), double(m_prefs.budgetMs), double(1000.0f / m_prefs.budgetMs));
         const std::string game = gameName(app);
         const char* renderer = app.glTier() ? "OpenGL" : "Vulkan";
-        const ImGuiStyle& st = ImGui::GetStyle();
+        const gui::Style& st = gui::style();
         auto width = [&](ui::Icon ic, const char* t) {
             ui::pushFont(ui::fontFor(ic.set));
-            const float w = ImGui::CalcTextSize(ui::utf8(ic).s).x + st.ItemInnerSpacing.x + ImGui::CalcTextSize(t).x + st.FramePadding.x * 2.0f + st.ItemSpacing.x;
-            ImGui::PopFont();
+            const float w = gui::calcTextSize(ui::utf8(ic).s).x + st.itemInnerSpacing.x + gui::calcTextSize(t).x + st.framePadding.x * 2.0f + st.itemSpacing.x;
+            gui::popFont();
             return w;
         };
         const float right = width(nf::CodPulse, frame) + width(nf::CodDashboard, rate) + width(nf::CodChip, renderer) + width(nf::CodGame, game.c_str());
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX(), ImGui::GetWindowWidth() - right - st.WindowPadding.x));
+        gui::sameLine(std::max(gui::cursorPosX(), gui::windowWidth() - right - st.windowPadding.x));
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(nf::CodPulse, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
-        ImGui::SameLine();
+        gui::sameLine();
         flatButton(nf::CodDashboard, rate, "Frame rate", "Frames drawn per second, averaged over the last second.", ui::colour(ui::Colour::Slate));
-        ImGui::SameLine();
+        gui::sameLine();
         flatButton(nf::CodChip, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
                    ui::colour(ui::Colour::Cyan));
-        ImGui::SameLine();
+        gui::sameLine();
         flatButton(nf::CodGame, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange));
     }
-    ImGui::End();
-    ImGui::PopStyleVar(3);
-    ImGui::PopStyleColor(2);
+    gui::end();
+    gui::popStyleVar(3);
+    gui::popStyleColor(2);
 }
 
 // ---------------------------------------------------------------- side bar
@@ -1663,21 +1662,21 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     const std::string title = std::string(ui::utf8(kIcons[int(a)]).s) + "  " + kViewNames[int(m_view)] + kSideBar;
     placeNextDebugWindowHint();
     bool open = true;
-    if (ImGui::Begin(title.c_str(), &open)) {
+    if (gui::begin(title.c_str(), &open)) {
         if (shown.size() > 1) {
             for (A s : shown) {
-                ImGui::PushID(int(s));
+                gui::pushId(int(s));
                 bool on = s == a;
                 if (ui::toggle(kIcons[int(s)], "##part", &on, kTitles[int(s)], kWhy[int(s)]) && s != a) {
                     a = s;
                     m_prefs.activity = int(s);
                     keepPrefs();
                 }
-                ImGui::PopID();
-                ImGui::SameLine();
+                gui::popId();
+                gui::sameLine();
             }
-            ImGui::TextDisabled("%s", kTitles[int(a)]);
-            ImGui::Separator();
+            gui::textDisabled("%s", kTitles[int(a)]);
+            gui::separator();
         }
         switch (a) {
         case A::Scene: sceneTree(items); break;
@@ -1689,7 +1688,7 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
         case A::Count: break;
         }
     }
-    ImGui::End();
+    gui::end();
     if (!open) {
         m_prefs.showSideBar = false;
         keepPrefs();
@@ -1699,18 +1698,18 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
 void EditorModule::sceneTree(const std::vector<Item>& items) {
     Application& app = *m_app;
     // The toolbar: filter, collapse all, expand all.
-    const float fs = ImGui::GetFontSize();
-    ImGui::SetNextItemWidth(-(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x) * 2.0f);
-    ImGui::InputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
+    const float fs = gui::fontSize();
+    gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemSpacing.x) * 2.0f);
+    gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodCollapseAll, "collapse", "Collapse every group.")) {
         for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert("/" + gameName(app) + "/" + kindGroup(Kind(k)));
         m_openFolders.clear();
     }
-    ImGui::SameLine();
+    gui::sameLine();
     if (ui::iconButton(nf::CodExpandAll, "expand", "Expand every group.")) m_collapsed.clear();
-    ImGui::Separator();
+    gui::separator();
 
     // Rows: everything but the modules (those are in Systems).
     std::vector<const Item*> rowsItems;
@@ -1789,12 +1788,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             if (nodes[size_t(at)].folder) m_openFolders.insert(p);
             else m_collapsed.erase(p);
         }
-        if (revealNode >= 0 && newPick) m_treeFlashUntil = ImGui::GetTime() + 1.2;
+        if (revealNode >= 0 && newPick) m_treeFlashUntil = gui::time() + 1.2;
     }
     if (!m_hasSelection) m_treeSeen = false;
 
-    ImGui::BeginChild("tree");
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    gui::beginChild("tree");
+    gui::DrawList dl = gui::windowDrawList();
     const float indent = fs * 1.25f;
     const float rowH = std::round(fs * 1.5f);
     const uint32_t lineCol = ui::colour(ui::Colour::Violet, 0.8f);
@@ -1822,28 +1821,28 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool hasKids = !n.children.empty();
         // Kind groups start open and folders closed; a filter opens both.
         const bool open = hasKids && (i == 0 || !filter.empty() || (n.folder ? m_openFolders.count(path) > 0 : !m_collapsed.count(path)));
-        const ImVec2 start = ImGui::GetCursorScreenPos();
+        const glm::vec2 start = gui::cursorScreenPos();
         const float x = start.x + float(n.depth) * indent;
         const float midY = std::round(start.y + rowH * 0.5f);
-        ImGui::PushID(path.c_str());
+        gui::pushId(path.c_str());
         const bool selected = item && selectable(*item);
-        const bool clicked = ImGui::Selectable("##row", selected, ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0.0f, rowH));
-        const bool rowHovered = ImGui::IsItemHovered();
+        const bool clicked = gui::selectable("##row", selected, gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH));
+        const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
-        const ImVec2 rowLo = ImGui::GetItemRectMin(), rowHi = ImGui::GetItemRectMax();
+        const glm::vec2 rowLo = gui::itemRectMin(), rowHi = gui::itemRectMax();
         if (i == revealNode) {
             // In the middle of the list (Kees: "show it in the center of the list").
-            ImGui::SetScrollHereY(0.5f);
+            gui::setScrollHereY(0.5f);
         }
-        if (selected && ImGui::GetTime() < m_treeFlashUntil) {
-            const float a = float(m_treeFlashUntil - ImGui::GetTime()) / 1.2f;
-            dl->AddRect(rowLo, rowHi, ui::colour(ui::Colour::Neon, a), fs * 0.2f, 2.0f);
+        if (selected && gui::time() < m_treeFlashUntil) {
+            const float a = float(m_treeFlashUntil - gui::time()) / 1.2f;
+            dl.addRect(rowLo, rowHi, ui::colour(ui::Colour::Neon, a), fs * 0.2f, 2.0f);
         }
         // The arrow, the coloured icon, the name.
         if (hasKids && i != 0) {
             const float arrowSize = fs * 0.8f;
-            const ImVec2 arrowAt(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f);
-            ImGui::RenderArrow(dl, arrowAt, ui::colour(ui::Colour::Muted), open ? ImGuiDir_Down : ImGuiDir_Right, 0.8f);
+            const glm::vec2 arrowAt(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f);
+            dl.addArrow(arrowAt, ui::colour(ui::Colour::Muted), open ? gui::Dir::Down : gui::Dir::Right, 0.8f);
         }
         ui::Icon icon = nf::CodGame;
         uint32_t tint = ui::colour(ui::Colour::Lilac);
@@ -1860,17 +1859,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             icon = kindIcon(groupKind);
             tint = kindColour(groupKind);
         }
-        ImFont* iconFont = ui::fontFor(icon.set);
+        gui::Font* iconFont = ui::fontFor(icon.set);
         const auto glyphText = ui::utf8(icon); // keep the bytes alive: .s points into it
         const char* glyph = glyphText.s;
-        const float glyphW = iconFont->CalcTextSizeA(fs, FLT_MAX, 0.0f, glyph).x;
+        const float glyphW = gui::fontTextSize(iconFont, fs, glyph).x;
         const float iconX = x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
-        dl->AddText(iconFont, fs, ImVec2(std::round(iconX), midY - fs * 0.5f), tint, glyph);
+        dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), tint, glyph);
         iconLeft[size_t(i)] = std::round(iconX);
         const float textX = x + fs * kTextL;
         // The name stops before the eye button (models) or the edge: long names are cut, not drawn under it.
         const bool eye = item && item->kind == Kind::Model && models;
-        const float clipRight = rowHi.x - (eye ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.x : 0.0f);
+        const float clipRight = rowHi.x - (eye ? gui::frameHeight() + gui::style().itemSpacing.x : 0.0f);
         char count[24] = {};
         if (!item && hasKids && i != 0) {
             size_t shownCount = n.children.size();
@@ -1883,10 +1882,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             std::snprintf(count, sizeof count, "%zu", shownCount);
         }
-        dl->PushClipRect(ImVec2(textX, rowLo.y), ImVec2(std::max(textX, clipRight), rowHi.y), true);
-        dl->AddText(ImVec2(textX, midY - fs * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), n.label.c_str());
-        if (count[0]) dl->AddText(ImVec2(textX + ImGui::CalcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
-        dl->PopClipRect();
+        dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, clipRight), rowHi.y), true);
+        dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
+        if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
+        dl.popClipRect();
         // Tooltips: what it is, and how to use it.
         if (rowHovered) {
             if (item) ui::explain(n.label.c_str(), kindExplain(item->kind));
@@ -1899,11 +1898,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // Godot's eye on the right for things that can be shown and hidden.
         if (eye) {
             const bool shown = models->instanceVisible(item->id);
-            const float side = ImGui::GetFrameHeight();
-            ImGui::SameLine(ui::contentRight() - side);
-            ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
+            const float side = gui::frameHeight();
+            gui::sameLine(ui::contentRight() - side);
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const bool scriptPlaced = m_app->getModule<ScriptModule>() && !m_app->getModule<ScriptModule>()->placedKey(item->id).empty();
-            ImGui::BeginDisabled(!scriptPlaced);
+            gui::beginDisabled(!scriptPlaced);
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
             if (ui::iconButton(shown ? nf::CodEye : nf::CodEyeClosed, "eye",
                                scriptPlaced ? "Show or hide this model (one undo step, kept by Save)." : "Shown or hidden by the game's code; only models a script placed can be hidden here.")) {
@@ -1912,8 +1911,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 p.visible = !shown;
                 placeModel(item->id, p);
             }
-            ImGui::EndDisabled();
-            ImGui::PopStyleColor();
+            gui::endDisabled();
+            gui::popStyleColor();
         }
         if (clicked) {
             if (item) {
@@ -1929,21 +1928,21 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 else m_collapsed.insert(path);
             }
         }
-        if (ImGui::BeginPopupContextItem("node")) {
+        if (gui::beginPopupContextItem("node")) {
             if (item && ui::menuItem(nf::CodInspect, "Show in Inspector", nullptr, false, "Pick it, so the inspector shows its values.")) {
                 m_selected = *item;
                 m_hasSelection = true;
                 m_showInspector = true;
             }
-            if (ui::menuItem(nf::CodCopy, "Copy Name", nullptr, false, "Copy the node's name.")) ImGui::SetClipboardText(n.label.c_str());
+            if (ui::menuItem(nf::CodCopy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
             if (item && item->kind == Kind::Model)
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
                     if (ui::menuItem(nf::CodSymbolKey, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))
-                        ImGui::SetClipboardText(scripts->placedKey(item->id).c_str());
+                        gui::setClipboardText(scripts->placedKey(item->id).c_str());
             if (item && item->kind == Kind::Model && models) {
-                ImGui::Separator();
+                gui::separator();
                 const std::string& now = models->group(item->id);
-                if (ImGui::BeginMenu("Put in group")) {
+                if (gui::beginMenu("Put in group")) {
                     // The groups this game has, then a new one.
                     std::vector<std::string> known;
                     for (const Item* other : rowsItems)
@@ -1952,35 +1951,35 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     std::sort(known.begin(), known.end());
                     for (const std::string& g : known)
                         if (ui::menuItem(nf::CodFolder, g.c_str(), nullptr, g == now, "File it under this group.")) setModelGroup(item->id, g);
-                    if (!known.empty()) ImGui::Separator();
-                    ImGui::SetNextItemWidth(fs * 12.0f);
-                    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-                    const bool enter = ImGui::InputTextWithHint("##newgroup", "New group (Enter)", m_newGroup, sizeof m_newGroup, ImGuiInputTextFlags_EnterReturnsTrue);
+                    if (!known.empty()) gui::separator();
+                    gui::setNextItemWidth(fs * 12.0f);
+                    if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+                    const bool enter = gui::inputTextWithHint("##newgroup", "New group (Enter)", m_newGroup, sizeof m_newGroup, gui::InputTextFlags::EnterReturnsTrue);
                     ui::explain("New group", "Type a name and press Enter. Slashes nest groups: Town/Shop 3. Kept by Save for models a script placed "
                                              "(editor_placed.json); for the game's own models until the game stops (set it in code: models.group).");
                     if (enter && m_newGroup[0]) {
                         setModelGroup(item->id, m_newGroup);
                         m_newGroup[0] = 0;
-                        ImGui::CloseCurrentPopup();
+                        gui::closeCurrentPopup();
                     }
-                    ImGui::EndMenu();
+                    gui::endMenu();
                 }
                 if (!now.empty() && ui::menuItem(nf::CodClose, "Take out of group", nullptr, false, "Back to the kind's list (or its file's fold)."))
                     setModelGroup(item->id, "");
             }
             if (item) {
                 glm::vec3 lo, hi;
-                ImGui::BeginDisabled(!selectionBounds(*item, lo, hi));
+                gui::beginDisabled(!selectionBounds(*item, lo, hi));
                 if (ui::menuItem(nf::CodTarget, "Frame in View", "F", false, "Pick it and fly the free camera to it so it fills the scene view.")) {
                     m_selected = *item;
                     m_hasSelection = true;
                     m_tab = Tab::Scene;
                     frameSelection();
                 }
-                ImGui::EndDisabled();
+                gui::endDisabled();
             }
             if (item && item->kind == Kind::Model) {
-                ImGui::Separator();
+                gui::separator();
                 if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "A copy beside it, kept by Save.")) {
                     m_selected = *item;
                     m_hasSelection = true;
@@ -1997,9 +1996,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     deleteSelection();
                 }
             }
-            ImGui::EndPopup();
+            gui::endPopup();
         }
-        ImGui::PopID();
+        gui::popId();
         // Children, with Godot's guide lines from under this node's arrow to
         // each child. Each dash stops the same small gap before the child's
         // arrow, or before its icon where the icon really starts (a narrow
@@ -2019,21 +2018,21 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 const float childX = start.x + float(cn.depth) * indent;
                 const float arrowLeft = childX + (fs * kArrowW - fs * 0.8f) * 0.5f;
                 const float endX = std::round((cn.children.empty() ? iconLeft[size_t(c)] : arrowLeft) - gap);
-                if (endX > lineX + 1.0f) ui::line(dl, ImVec2(lineX, childMid), ImVec2(endX, childMid), lineCol);
+                if (endX > lineX + 1.0f) ui::line(dl, glm::vec2(lineX, childMid), glm::vec2(endX, childMid), lineCol);
                 lastMid = childMid;
             }
-            if (i != 0) ui::line(dl, ImVec2(lineX, topY), ImVec2(lineX, lastMid), lineCol);
+            if (i != 0) ui::line(dl, glm::vec2(lineX, topY), glm::vec2(lineX, lastMid), lineCol);
         }
         return midY;
     };
     if (!nodes.empty()) draw(0, "");
     if (hiddenRows > 0) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%d more not listed (each group and folder shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("%d more not listed (each group and folder shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
                             hiddenRows, kMaxGroupRows);
-        ImGui::PopTextWrapPos();
+        gui::popTextWrapPos();
     }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 void EditorModule::filesView() {
@@ -2042,15 +2041,15 @@ void EditorModule::filesView() {
     // Opened from the Projects page or ./kke open: the project's own folder, scripts or not (task 227).
     if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) root = project;
     if (root.empty()) {
-        ImGui::TextDisabled("This game has no folder of its own (no scripts module).");
+        gui::textDisabled("This game has no folder of its own (no scripts module).");
         return;
     }
-    ImGui::TextDisabled("%s", std::filesystem::path(root).filename().string().c_str());
+    gui::textDisabled("%s", std::filesystem::path(root).filename().string().c_str());
     ui::explain("The game's folder", root.c_str());
-    ImGui::SameLine(ui::contentRight() - ImGui::GetFrameHeight());
+    gui::sameLine(ui::contentRight() - gui::frameHeight());
     if (ui::iconButton(nf::CodRefresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
-    ImGui::Separator();
-    ImGui::BeginChild("files");
+    gui::separator();
+    gui::beginChild("files");
     std::function<void(const std::string&, int)> folder = [&](const std::string& dir, int depth) {
         if (depth > 8) return;
         const std::vector<FileRow>& rows = listFolder(dir);
@@ -2059,21 +2058,21 @@ void EditorModule::filesView() {
         size_t firstFile = 0;
         while (firstFile < rows.size() && rows[firstFile].folder) ++firstFile;
         auto row = [&](const FileRow& f) {
-            ImGui::PushID(f.path.c_str());
+            gui::pushId(f.path.c_str());
             char tip[512];
             if (f.folder) {
                 std::snprintf(tip, sizeof tip, "Folder %s", f.path.c_str());
-                const bool open = ImGui::TreeNodeEx("##dir", ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick);
-                const ImVec2 mn = ImGui::GetItemRectMin();
-                const float fs = ImGui::GetFontSize();
+                const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::OpenOnArrow | gui::TreeNodeFlags::OpenOnDoubleClick);
+                const glm::vec2 mn = gui::itemRectMin();
+                const float fs = gui::fontSize();
                 const ui::Icon ic = fileIcon(f, open);
-                ImGui::GetWindowDrawList()->AddText(ui::fontFor(ic.set), fs, ImVec2(mn.x + fs * 1.6f, mn.y + ImGui::GetStyle().FramePadding.y),
+                gui::windowDrawList().addText(ui::fontFor(ic.set), fs, glm::vec2(mn.x + fs * 1.6f, mn.y + gui::style().framePadding.y),
                                                     ui::colour(fileHue(f)), ui::utf8(ic).s);
-                ImGui::GetWindowDrawList()->AddText(ImVec2(mn.x + fs * 3.0f, mn.y + ImGui::GetStyle().FramePadding.y), ImGui::GetColorU32(ImGuiCol_Text), f.name.c_str());
+                gui::windowDrawList().addText(glm::vec2(mn.x + fs * 3.0f, mn.y + gui::style().framePadding.y), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
                 ui::explain(f.name.c_str(), tip);
                 if (open) {
                     folder(f.path, depth + 1);
-                    ImGui::TreePop();
+                    gui::treePop();
                 }
             } else {
                 const bool graphs = editor::mayHoldGraphs(f.path);
@@ -2081,46 +2080,46 @@ void EditorModule::filesView() {
                               graphs ? "%s, %s. Holds node graphs: double-click opens them in the Node Graph tab; right-click opens it in the Code tab or copies the path."
                                      : "%s, %s. Double-click opens it in the Code tab; right-click copies the path.",
                               f.path.c_str(), sizeText(f.bytes).c_str());
-                ImGui::Indent(ImGui::GetFontSize() * 1.1f);
+                gui::indent(gui::fontSize() * 1.1f);
                 const Tint t(fileHue(f));
                 if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, tip)) m_fileSelected = f.path;
-                if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
                     if (graphs) openGraph(f.path);
                     else openCode(f.path);
                 }
-                ImGui::Unindent(ImGui::GetFontSize() * 1.1f);
-                if (ImGui::BeginPopupContextItem("file")) {
-                    if (ui::menuItem(nf::CodCopy, "Copy Path", nullptr, false, "Copy the file's path.")) ImGui::SetClipboardText(f.path.c_str());
+                gui::unindent(gui::fontSize() * 1.1f);
+                if (gui::beginPopupContextItem("file")) {
+                    if (ui::menuItem(nf::CodCopy, "Copy Path", nullptr, false, "Copy the file's path.")) gui::setClipboardText(f.path.c_str());
                     if (graphs && ui::menuItem(nf::CodRepoForked, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
                         openGraph(f.path);
                     if (ui::menuItem(nf::CodGoToFile, "Open in Code Editor", nullptr, false, "Open the file's text in the Code tab: edit it and save.")) openCode(f.path);
-                    ImGui::EndPopup();
+                    gui::endPopup();
                 }
             }
-            ImGui::PopID();
+            gui::popId();
         };
         for (size_t i = 0; i < firstFile; ++i) row(rows[i]);
-        ImGuiListClipper clip;
-        clip.Begin(int(rows.size() - firstFile));
-        while (clip.Step())
-            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) row(rows[firstFile + size_t(i)]);
+        gui::ListClipper clip;
+        clip.begin(int(rows.size() - firstFile));
+        while (clip.step())
+            for (int i = clip.displayStart; i < clip.displayEnd; ++i) row(rows[firstFile + size_t(i)]);
     };
     folder(root, 0);
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 void EditorModule::searchView(const std::vector<Item>& items) {
-    ImGui::SetNextItemWidth(-1.0f);
-    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-    ImGui::InputTextWithHint("##search", "Search nodes, files, commands", m_search, sizeof m_search);
+    gui::setNextItemWidth(-1.0f);
+    if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+    gui::inputTextWithHint("##search", "Search nodes, files, commands", m_search, sizeof m_search);
     ui::explain("Search", "Type part of a name. Scene nodes, the game's files and the editor's commands that match are listed below, best first.");
-    ImGui::Separator();
+    gui::separator();
     const std::string q = m_search;
     if (q.empty()) {
-        ImGui::TextDisabled("Type to search.");
+        gui::textDisabled("Type to search.");
         return;
     }
-    ImGui::BeginChild("results");
+    gui::beginChild("results");
     // Scene nodes.
     std::vector<std::pair<int, const Item*>> hits;
     for (const Item& it : items)
@@ -2128,15 +2127,15 @@ void EditorModule::searchView(const std::vector<Item>& items) {
     std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     ui::heading(nf::CodListTree, "Scene");
     for (size_t k = 0; k < hits.size() && k < 30; ++k) {
-        ImGui::PushID(int(k));
+        gui::pushId(int(k));
         const Tint t(kindHue(hits[k].second->kind));
         if (ui::selectable(kindIcon(hits[k].second->kind), hits[k].second->label.c_str(), selectable(*hits[k].second), "Pick it, so the inspector shows its values.")) {
             m_selected = *hits[k].second;
             m_hasSelection = true;
         }
-        ImGui::PopID();
+        gui::popId();
     }
-    if (hits.empty()) ImGui::TextDisabled("No nodes match.");
+    if (hits.empty()) gui::textDisabled("No nodes match.");
     // Files (the folders already listed, and the game folder's first two levels).
     ui::heading(nf::CodFiles, "Files");
     int files = 0;
@@ -2150,42 +2149,42 @@ void EditorModule::searchView(const std::vector<Item>& items) {
                 }
                 if (editor::fuzzyScore(q, f.name) < 0) continue;
                 ++files;
-                ImGui::PushID(f.path.c_str());
+                gui::pushId(f.path.c_str());
                 const Tint t(fileHue(f));
                 if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, f.path.c_str())) m_fileSelected = f.path;
-                ImGui::PopID();
+                gui::popId();
             }
         };
         walk(scripts->gameFolder(), 0);
     }
-    if (files == 0) ImGui::TextDisabled("No files match.");
+    if (files == 0) gui::textDisabled("No files match.");
     ui::heading(nf::CodSymbolKeyword, "Commands");
     int n = 0;
     for (const editor::Command* c : m_commands.search(q)) {
         if (++n > 12) break;
-        ImGui::PushID(c->id.c_str());
+        gui::pushId(c->id.c_str());
         const Tint t(c->tint);
-        ImGui::BeginDisabled(!m_commands.isEnabled(*c));
+        gui::beginDisabled(!m_commands.isEnabled(*c));
         if (ui::selectable(c->icon, (c->category + ": " + c->title).c_str(), false, c->tip.c_str())) c->run();
-        ImGui::EndDisabled();
-        ImGui::PopID();
+        gui::endDisabled();
+        gui::popId();
     }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 void EditorModule::systemsView() {
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("The engine's systems. The eye shows or hides a system's own panel; the badge counts its problems.");
-    ImGui::PopTextWrapPos();
-    ImGui::Separator();
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("The engine's systems. The eye shows or hides a system's own panel; the badge counts its problems.");
+    gui::popTextWrapPos();
+    gui::separator();
     // Problems per module, by the logger's name.
     std::map<std::string, std::pair<int, int>> perModule; // errors, warnings
     for (const log::Problem& p : log::problems()) (p.level == spdlog::level::warn ? perModule[p.module].second : perModule[p.module].first) += 1;
-    ImGui::BeginChild("systems");
+    gui::beginChild("systems");
     const auto& mods = m_app->modules();
     for (size_t i = 0; i < mods.size(); ++i) {
         Module* m = mods[i];
-        ImGui::PushID(int(i));
+        gui::pushId(int(i));
         const Item item{ Kind::Module, uint32_t(i), m->name() };
         const bool picked = selectable(item);
         const Tint t(ui::Colour::Magenta);
@@ -2194,102 +2193,102 @@ void EditorModule::systemsView() {
             m_hasSelection = true;
         }
         const auto found = perModule.find(m->name());
-        const float side = ImGui::GetFrameHeight();
+        const float side = gui::frameHeight();
         float right = ui::contentRight() - side;
         if (m != this) {
-            ImGui::SameLine(right);
+            gui::sameLine(right);
             bool shown = m->uiVisible();
-            ImGui::PushStyleColor(ImGuiCol_Button, ui::rgba(0, 0, 0, 0));
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
             if (ui::iconButton(shown ? nf::CodEye : nf::CodEyeClosed, "eye", shown ? "Hide this system's developer panel." : "Show this system's developer panel."))
                 m->setUiVisible(!shown);
-            ImGui::PopStyleColor();
+            gui::popStyleColor();
         }
         if (found != perModule.end()) {
             char badge[32];
             std::snprintf(badge, sizeof badge, "%d %d", found->second.first, found->second.second);
-            right -= ImGui::CalcTextSize(badge).x + ImGui::GetFontSize() * 2.5f;
-            ImGui::SameLine(right);
+            right -= gui::calcTextSize(badge).x + gui::fontSize() * 2.5f;
+            gui::sameLine(right);
             const bool errs = found->second.first > 0;
             ui::icon(errs ? nf::CodError : nf::CodWarning, ui::colour(errs ? ui::Colour::Bad : ui::Colour::Warn));
-            ImGui::SameLine();
-            ImGui::Text("%d", errs ? found->second.first : found->second.second);
+            gui::sameLine();
+            gui::text("%d", errs ? found->second.first : found->second.second);
             ui::explain("Problems from this system", "Errors (or warnings when there are no errors) it logged. Show Problems and pick it as the module to read them.");
         }
-        ImGui::PopID();
+        gui::popId();
     }
-    ImGui::Separator();
+    gui::separator();
     ui::heading(nf::CodSparkle, "Coming in later phases");
     static constexpr const char* kLater[] = { "Animation player (anim.*): clips, layers, fades, events", "State machines (kke::fsm): states, transitions, live state",
                                               "Lighting: probes GI, leaks, glow", "Cloth and hair", "Crowds", "Node graph view: nodes, pins and the graph checker's marks",
                                               "Weather, sky and effects" };
     for (const char* s : kLater) {
-        ImGui::BeginDisabled();
+        gui::beginDisabled();
         ui::selectable(nf::CodCircleSmall, s, false, "Each system gets its own editor here, one phase at a time; Kees checks each phase.");
-        ImGui::EndDisabled();
+        gui::endDisabled();
     }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 // ---------------------------------------------------------------- the middle: tabs, toolbar, pages
 
 void EditorModule::centre() {
     const unsigned dock = m_app->debugUi().dockSpaceId();
-    ImGuiDockNode* central = dock ? ImGui::DockBuilderGetCentralNode(dock) : nullptr;
-    if (!central) return;
-    const float fs = ImGui::GetFontSize();
-    const ImVec2 pos = central->Pos, size = central->Size;
+    gui::dock::Node central;
+    if (!gui::dock::centralNode(dock, central)) return;
+    const float fs = gui::fontSize();
+    const glm::vec2 pos = central.pos, size = central.size;
     if (size.x < fs * 8.0f || size.y < fs * 4.0f) return;
     // One strip along the top of the middle, holding what the view needs: the scene toolbar, the open files,
     // the view's tools, the UI toolbar; Welcome and Settings as a tab that closes back to the view.
-    const float stripH = ImGui::GetFrameHeight() + 6.0f;
-    ImGui::SetNextWindowPos(pos);
-    ImGui::SetNextWindowSize(ImVec2(size.x, stripH));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.3f, 3.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
-                                   ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus;
-    if (ImGui::Begin("##EditorTabs", nullptr, flags)) {
+    const float stripH = gui::frameHeight() + 6.0f;
+    gui::setNextWindowPos(pos);
+    gui::setNextWindowSize(glm::vec2(size.x, stripH));
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.3f, 3.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
+    gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Night));
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
+                                   gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
+    if (gui::begin("##EditorTabs", nullptr, flags)) {
         if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects) {
-            if (ImGui::BeginTabBar("##pageTab")) {
+            if (gui::beginTabBar("##pageTab")) {
                 const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects;
                 bool keep = true;
                 const char* name = welcome ? "Welcome" : projects ? "Projects" : "Settings";
                 const std::string label = std::string(ui::utf8(welcome ? nf::CodHome : projects ? nf::CodProject : nf::CodSettingsGear).s) + "  " + name;
-                if (ImGui::BeginTabItem(label.c_str(), &keep)) ImGui::EndTabItem();
+                if (gui::beginTabItem(label.c_str(), &keep)) gui::endTabItem();
                 ui::explain(name, "Close it (or click its icon at the bottom left again) to go back to the view.");
                 if (!keep) openView(m_view);
-                ImGui::EndTabBar();
+                gui::endTabBar();
             }
         } else if (m_tab == Tab::Scene) {
             // The scene toolbar (Godot's): tools, camera, play.
             sceneToolbar();
-            ImGui::SameLine();
-            ImGui::TextDisabled("|");
-            ImGui::SameLine();
+            gui::sameLine();
+            gui::textDisabled("|");
+            gui::sameLine();
             playControls();
-            ImGui::SameLine();
-            ImGui::TextColored(colourVec(m_app->isPaused() ? ui::Colour::Warn : ui::Colour::Good), m_app->isPaused() ? "paused" : "running");
-            ImGui::SameLine();
-            ImGui::TextDisabled("|");
-            ImGui::SameLine();
+            gui::sameLine();
+            gui::textColored(colourVec(m_app->isPaused() ? ui::Colour::Warn : ui::Colour::Good), m_app->isPaused() ? "paused" : "running");
+            gui::sameLine();
+            gui::textDisabled("|");
+            gui::sameLine();
             bool shown = gameUiShown();
             if (ui::toggle(nf::CodEye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
                 setGameUiShown(shown);
         } else if (m_tab == Tab::Ui) {
             uiToolbar();
-            ImGui::SameLine();
-            ImGui::TextDisabled("|");
-            ImGui::SameLine();
+            gui::sameLine();
+            gui::textDisabled("|");
+            gui::sameLine();
             playControls();
         } else {
             viewStrip(); // Code: the open files; Graph and Procedural: their tools (EditorViews.cpp)
         }
     }
-    ImGui::End();
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(2);
+    gui::end();
+    gui::popStyleColor();
+    gui::popStyleVar(2);
     // The game draws in the space left under the strip: its own view, at
     // that size, instead of under the panels (Settings: "Game in its own view").
     m_sceneUi = m_tab == Tab::Scene ? glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH) : glm::vec4(0.0f);
@@ -2297,10 +2296,9 @@ void EditorModule::centre() {
     m_planArea = m_prefs.blueprint ? m_sceneUi : glm::vec4(0.0f);
     if (m_prefs.blueprint && m_tab == Tab::Scene) m_sceneUi = glm::vec4(m_sceneUi.x, m_sceneUi.y, std::floor(m_sceneUi.z * 0.5f), std::floor(m_sceneUi.w * 0.5f));
     {
-        const ImGuiIO& io = ImGui::GetIO();
         const glm::uvec2 frame = m_app->frameSize();
-        if ((m_prefs.sceneView || m_tab == Tab::Ui) && io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f) {
-            const float sx = float(frame.x) / io.DisplaySize.x, sy = float(frame.y) / io.DisplaySize.y;
+        if ((m_prefs.sceneView || m_tab == Tab::Ui) && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
+            const float sx = float(frame.x) / gui::displaySize().x, sy = float(frame.y) / gui::displaySize().y;
             const glm::vec4 page(pos.x, pos.y + stripH, size.x, size.y - stripH);
             const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : page;
             m_sceneRect = ScreenRect{ std::round(area.x * sx), std::round(area.y * sy), std::round(area.z * sx), std::round(area.w * sy) };
@@ -2321,17 +2319,17 @@ void EditorModule::centre() {
         return;
     }
     // A page over the rest of the middle (the game keeps running under it).
-    ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y + stripH));
-    ImGui::SetNextWindowSize(ImVec2(size.x, size.y - stripH));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    gui::setNextWindowPos(glm::vec2(pos.x, pos.y + stripH));
+    gui::setNextWindowSize(glm::vec2(size.x, size.y - stripH));
+    gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
     // The node graph fills the page edge to edge (its canvas pans and zooms instead of scrolling).
     // The code fills it edge to edge too, on its own darker ground (codeBackground, EditorCodeUi.cpp).
     const bool canvasPage = m_tab == Tab::Graph || m_tab == Tab::Code;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, canvasPage ? ImVec2(0.0f, 0.0f) : ImVec2(fs * 1.5f, fs * 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, m_tab == Tab::Code ? codeBackground() : ui::colour(ui::Colour::Plum));
-    const ImGuiWindowFlags pageFlags = (flags & ~ImGuiWindowFlags_NoBringToFrontOnFocus) |
-                                       (canvasPage ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None);
-    if (ImGui::Begin("##EditorPage", nullptr, pageFlags)) {
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, canvasPage ? glm::vec2(0.0f, 0.0f) : glm::vec2(fs * 1.5f, fs * 1.0f));
+    gui::pushStyleColor(gui::StyleColor::WindowBg, m_tab == Tab::Code ? codeBackground() : ui::colour(ui::Colour::Plum));
+    const int pageFlags = (flags & ~gui::WindowFlags::NoBringToFrontOnFocus) |
+                                       (canvasPage ? gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse : gui::WindowFlags::None);
+    if (gui::begin("##EditorPage", nullptr, pageFlags)) {
         switch (m_tab) {
         case Tab::Welcome: welcomePage(); break;
         case Tab::Settings: settingsPage(); break;
@@ -2341,20 +2339,20 @@ void EditorModule::centre() {
         default: break;
         }
     }
-    ImGui::End();
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(2);
+    gui::end();
+    gui::popStyleColor();
+    gui::popStyleVar(2);
 }
 
 void EditorModule::welcomePage() {
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     ui::pushFont(ui::font(ui::Font::Heading));
-    ImGui::TextUnformatted("Kreative Kompas Editor");
-    ImGui::PopFont();
-    ImGui::TextDisabled("Phase 2: the scene view and the inspector. Opening a project is playing it; the editor sits around the running game.");
-    ImGui::Dummy(ImVec2(0, fs * 0.5f));
-    if (ImGui::BeginTable("welcome", 2, ImGuiTableFlags_SizingStretchSame)) {
-        ImGui::TableNextColumn();
+    gui::textUnformatted("Kreative Kompas Editor");
+    gui::popFont();
+    gui::textDisabled("Phase 2: the scene view and the inspector. Opening a project is playing it; the editor sits around the running game.");
+    gui::dummy(glm::vec2(0, fs * 0.5f));
+    if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame)) {
+        gui::tableNextColumn();
         ui::heading(nf::CodRocket, "Start");
         auto link = [this](const char* id) {
             const editor::Command* c = m_commands.find(id);
@@ -2370,7 +2368,7 @@ void EditorModule::welcomePage() {
         link("view.console");
         link("view.settings");
         link("layout.reset");
-        ImGui::Dummy(ImVec2(0, fs * 0.5f));
+        gui::dummy(glm::vec2(0, fs * 0.5f));
         ui::heading(nf::CodLayout, "The layout");
         struct Part {
             ui::Icon icon;
@@ -2388,17 +2386,17 @@ void EditorModule::welcomePage() {
         };
         for (const Part& p : parts) {
             ui::icon(p.icon, ui::colour(p.hue));
-            ImGui::SameLine();
-            ImGui::TextUnformatted(p.name);
-            ImGui::Indent(fs * 1.8f);
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("%s", p.text);
-            ImGui::PopTextWrapPos();
-            ImGui::Unindent(fs * 1.8f);
+            gui::sameLine();
+            gui::textUnformatted(p.name);
+            gui::indent(fs * 1.8f);
+            gui::pushTextWrapPos(0.0f);
+            gui::textDisabled("%s", p.text);
+            gui::popTextWrapPos();
+            gui::unindent(fs * 1.8f);
         }
-        ImGui::TableNextColumn();
+        gui::tableNextColumn();
         ui::heading(nf::CodKey, "Shortcuts");
-        if (ImGui::BeginTable("keys", 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg)) {
+        if (gui::beginTable("keys", 2, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
             static constexpr const char* keys[][2] = {
                 { "F2", "Show or hide the editor" }, { "Ctrl+Shift+P", "Command palette" }, { "Ctrl+P", "Go to a scene node" },
                 { "Ctrl+B", "Side bar" }, { "Ctrl+Alt+B", "Inspector" }, { "Ctrl+J", "Bottom panel" },
@@ -2410,51 +2408,51 @@ void EditorModule::welcomePage() {
                 { "Ctrl (dragging)", "Snap, or not" }, { "Ctrl+G", "Game input: the game gets the mouse and keys" },
             };
             for (const auto& k : keys) {
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
+                gui::tableNextRow();
+                gui::tableNextColumn();
                 ui::pushFont(ui::font(ui::Font::Code));
-                ImGui::TextColored(colourVec(ui::Colour::Lilac), "%s", k[0]);
-                ImGui::PopFont();
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(k[1]);
+                gui::textColored(colourVec(ui::Colour::Lilac), "%s", k[0]);
+                gui::popFont();
+                gui::tableNextColumn();
+                gui::textUnformatted(k[1]);
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
-        ImGui::Dummy(ImVec2(0, fs * 0.5f));
+        gui::dummy(glm::vec2(0, fs * 0.5f));
         ui::heading(nf::CodMilestone, "Next phases");
         static constexpr const char* phases[] = {
             "3  System editors: the node graph view is in (the Node Graph tab); next come animation and state machines, then lighting, weather and sky, then cloth, hair and crowds",
             "4  Console and code editor: Lua and C++ with highlighting, autocomplete, hover docs from the API index, and the Lua checker's squiggles (syntax, unknown functions, loops that never wait)",
             "5  Launcher, new project from template, examples page",
         };
-        ImGui::PushTextWrapPos(0.0f);
+        gui::pushTextWrapPos(0.0f);
         for (const char* p : phases) {
             ui::icon(nf::CodCircleSmall, ui::colour(ui::Colour::Muted));
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", p);
+            gui::sameLine();
+            gui::textDisabled("%s", p);
         }
-        ImGui::PopTextWrapPos();
-        ImGui::EndTable();
+        gui::popTextWrapPos();
+        gui::endTable();
     }
 }
 
 void EditorModule::settingsPage() {
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     ui::heading(nf::CodSettingsGear, "Editor settings");
-    ImGui::TextDisabled("Kept in %s, shared by every game.", editor::prefsPath().string().c_str());
-    ImGui::Dummy(ImVec2(0, fs * 0.5f));
+    gui::textDisabled("Kept in %s, shared by every game.", editor::prefsPath().string().c_str());
+    gui::dummy(glm::vec2(0, fs * 0.5f));
     bool changed = false;
     auto row = [&](const char* name, const char* why) {
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(name);
+        gui::tableNextRow();
+        gui::tableNextColumn();
+        gui::alignTextToFramePadding();
+        gui::textUnformatted(name);
         ui::explain(name, why);
-        ImGui::TableNextColumn();
+        gui::tableNextColumn();
     };
-    if (ImGui::BeginTable("settings", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
-        ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, fs * 14.0f);
-        ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+    if (gui::beginTable("settings", 2, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
+        gui::tableSetupColumn("name", gui::TableColumnFlags::WidthFixed, fs * 14.0f);
+        gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch);
         row("Text font", "The panels' letters. Inter is drawn for screens and easy to read at small sizes. Fira Code is monospaced (every letter the "
                          "same width). Noto Sans is the game menus' font. Code, values and the console always use Fira Code. Applies at the next start.");
         int face = int(m_prefs.textFace);
@@ -2463,34 +2461,34 @@ void EditorModule::settingsPage() {
                                                    "A code font: every letter the same width, so values line up.",
                                                    "A document font, the one the game's own menus use." };
         for (int k = 0; k < 3; ++k) {
-            if (k) ImGui::SameLine();
-            if (ImGui::RadioButton(faces[k], &face, k)) changed = true;
+            if (k) gui::sameLine();
+            if (gui::radioButton(faces[k], &face, k)) changed = true;
             ui::explain(faces[k], faceWhy[k]);
         }
         m_prefs.textFace = editor::Prefs::TextFace(face);
         const int loaded = int(ui::textFace());
         if (face != loaded) {
-            ImGui::SameLine();
+            gui::sameLine();
             ui::icon(nf::CodInfo, ui::colour(ui::Colour::Info));
-            ImGui::SameLine();
-            ImGui::TextColored(colourVec(ui::Colour::Info), "restart the game to see it");
+            gui::sameLine();
+            gui::textColored(colourVec(ui::Colour::Info), "restart the game to see it");
         }
         row("Theme", "The editor's colours and shape. Kreative Kompas is the engine's own look. The others are there for anyone who would rather "
                      "have something else: the same look on a light background, the plain light and dark greys most programs use, and a square "
                      "grey one like a 1990s desktop. Changes at once.");
         {
             const ui::Theme now = ui::theme(); // what is on screen (KKE_EDITOR_THEME may differ from the saved one)
-            ImGui::SetNextItemWidth(fs * 16.0f);
-            if (ImGui::BeginCombo("##theme", ui::themeName(now))) {
+            gui::setNextItemWidth(fs * 16.0f);
+            if (gui::beginCombo("##theme", ui::themeName(now))) {
                 for (int k = 0; k < int(ui::Theme::Count); ++k) {
                     const ui::Theme t = ui::Theme(k);
-                    if (ImGui::Selectable(ui::themeName(t), t == now) && t != now) {
+                    if (gui::selectable(ui::themeName(t), t == now) && t != now) {
                         m_prefs.theme = ui::themeId(t);
                         ui::setTheme(t);
                         changed = true;
                     }
                 }
-                ImGui::EndCombo();
+                gui::endCombo();
             }
             ui::tip("Pick the editor's look.");
         }
@@ -2513,19 +2511,19 @@ void EditorModule::settingsPage() {
         }
         row("Frame budget", "The frame time the status bar compares against. 16.7 ms is 60 frames a second; the engine's default target.");
         float fps = 1000.0f / m_prefs.budgetMs;
-        ImGui::SetNextItemWidth(fs * 12.0f);
-        if (ImGui::SliderFloat("##fps", &fps, 20.0f, 240.0f, "%.0f fps")) {
+        gui::setNextItemWidth(fs * 12.0f);
+        if (gui::sliderFloat("##fps", &fps, 20.0f, 240.0f, "%.0f fps")) {
             m_prefs.budgetMs = 1000.0f / std::max(fps, 1.0f);
             changed = true;
         }
         ui::explain("Target frame rate", "Drag to set the frame rate the budget is for; double-click to type it.");
-        ImGui::SameLine();
-        ImGui::TextDisabled("%.1f ms", double(m_prefs.budgetMs));
+        gui::sameLine();
+        gui::textDisabled("%.1f ms", double(m_prefs.budgetMs));
         for (float f : { 30.0f, 60.0f, 120.0f, 144.0f }) {
-            ImGui::SameLine();
+            gui::sameLine();
             char b[16];
             std::snprintf(b, sizeof b, "%.0f", double(f));
-            if (ImGui::SmallButton(b)) {
+            if (gui::smallButton(b)) {
                 m_prefs.budgetMs = 1000.0f / f;
                 changed = true;
             }
@@ -2533,7 +2531,7 @@ void EditorModule::settingsPage() {
         }
         row("Layout", "Where the panels are. The layout on screen is kept next to the game (imgui.ini); named layouts are in the View menu.");
         if (ui::button(nf::CodEditorLayout, "Reset layout", "Put every panel back where it starts.")) runCommand("layout.reset");
-        ImGui::EndTable();
+        gui::endTable();
     }
     if (changed) keepPrefs();
 }
@@ -2542,26 +2540,26 @@ void EditorModule::settingsPage() {
 
 void EditorModule::palette(const std::vector<Item>& items) {
     if (!m_paletteOpen) return;
-    const float fs = ImGui::GetFontSize();
-    ImGuiViewport* vp = ImGui::GetMainViewport();
-    const float w = std::min(fs * 40.0f, vp->WorkSize.x * 0.9f);
-    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + (vp->WorkSize.x - w) * 0.5f, vp->WorkPos.y + fs * 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(w, 0.0f));
-    if (m_paletteJustOpened) ImGui::SetNextWindowFocus();
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Panel));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.4f, fs * 0.4f));
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
-                                   ImGuiWindowFlags_AlwaysAutoResize;
-    if (ImGui::Begin("##CommandPalette", nullptr, flags)) {
+    const float fs = gui::fontSize();
+    const gui::Viewport* vp = gui::mainViewport();
+    const float w = std::min(fs * 40.0f, vp->workSize.x * 0.9f);
+    gui::setNextWindowPos(glm::vec2(vp->workPos.x + (vp->workSize.x - w) * 0.5f, vp->workPos.y + fs * 0.5f));
+    gui::setNextWindowSize(glm::vec2(w, 0.0f));
+    if (m_paletteJustOpened) gui::setNextWindowFocus();
+    gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Panel));
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.4f, fs * 0.4f));
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
+                                   gui::WindowFlags::AlwaysAutoResize;
+    if (gui::begin("##CommandPalette", nullptr, flags)) {
         if (m_paletteJustOpened) {
-            ImGui::SetKeyboardFocusHere();
+            gui::setKeyboardFocusHere();
             m_paletteJustOpened = false;
         }
-        ImGui::SetNextItemWidth(-1.0f);
-        const bool enter = ImGui::InputTextWithHint("##q", m_quickOpen ? "Go to a scene node by name (type > for commands)" : "> Type a command",
-                                                    m_paletteText, sizeof m_paletteText, ImGuiInputTextFlags_EnterReturnsTrue);
+        gui::setNextItemWidth(-1.0f);
+        const bool enter = gui::inputTextWithHint("##q", m_quickOpen ? "Go to a scene node by name (type > for commands)" : "> Type a command",
+                                                    m_paletteText, sizeof m_paletteText, gui::InputTextFlags::EnterReturnsTrue);
         ui::tip("Type a scene node's name to go to it, or > and a command's name to run it; Up/Down pick, Enter runs, Esc closes.");
-        if (ImGui::IsItemEdited()) m_paletteRow = 0;
+        if (gui::isItemEdited()) m_paletteRow = 0;
         const bool commandsMode = m_paletteText[0] == '>';
         std::string q = commandsMode ? std::string(m_paletteText + 1) : std::string(m_paletteText);
         while (!q.empty() && q.front() == ' ') q.erase(q.begin());
@@ -2592,37 +2590,37 @@ void EditorModule::palette(const std::vector<Item>& items) {
             }
         }
         const int count = int(std::min<size_t>(rows.size(), 14));
-        if (ImGui::IsKeyPressed(ImGuiKey_DownArrow)) m_paletteRow = count ? (m_paletteRow + 1) % count : 0;
-        if (ImGui::IsKeyPressed(ImGuiKey_UpArrow)) m_paletteRow = count ? (m_paletteRow + count - 1) % count : 0;
+        if (gui::isKeyPressed(kke::Key::Down)) m_paletteRow = count ? (m_paletteRow + 1) % count : 0;
+        if (gui::isKeyPressed(kke::Key::Up)) m_paletteRow = count ? (m_paletteRow + count - 1) % count : 0;
         m_paletteRow = std::clamp(m_paletteRow, 0, std::max(count - 1, 0));
-        bool close = ImGui::IsKeyPressed(ImGuiKey_Escape);
+        bool close = gui::isKeyPressed(kke::Key::Escape);
         std::function<void()> chosen;
         for (int k = 0; k < count; ++k) {
             const Row& r = rows[size_t(k)];
-            ImGui::PushID(k);
-            ImGui::BeginDisabled(!r.enabled);
+            gui::pushId(k);
+            gui::beginDisabled(!r.enabled);
             const Tint t(r.tint);
             if (ui::selectable(r.icon, r.text.c_str(), k == m_paletteRow, r.tip.c_str()) && r.enabled) chosen = r.run;
             if (!r.right.empty()) {
-                ImGui::SameLine(ui::contentRight() - ImGui::CalcTextSize(r.right.c_str()).x);
-                ImGui::TextDisabled("%s", r.right.c_str());
+                gui::sameLine(ui::contentRight() - gui::calcTextSize(r.right.c_str()).x);
+                gui::textDisabled("%s", r.right.c_str());
             }
-            ImGui::EndDisabled();
-            ImGui::PopID();
+            gui::endDisabled();
+            gui::popId();
         }
-        if (count == 0) ImGui::TextDisabled(commandsMode ? "No command matches." : "No scene node matches.");
+        if (count == 0) gui::textDisabled(commandsMode ? "No command matches." : "No scene node matches.");
         if (enter && count > 0 && rows[size_t(m_paletteRow)].enabled) chosen = rows[size_t(m_paletteRow)].run;
         if (chosen) {
             close = true;
             chosen();
         }
         // A click outside closes it, like VS Code's.
-        if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::IsWindowAppearing() && !m_paletteJustOpened) close = true;
+        if (!gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::isWindowAppearing() && !m_paletteJustOpened) close = true;
         if (close) m_paletteOpen = false;
     }
-    ImGui::End();
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
+    gui::end();
+    gui::popStyleVar();
+    gui::popStyleColor();
 }
 
 } // namespace kke

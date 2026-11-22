@@ -33,8 +33,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -112,7 +111,7 @@ void EditorModule::lightsPanel() {
     LightsViewState& c = lightsView();
     Application* app = m_app;
     Lighting& l = app->lighting();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const Mood& mood = app->mood();
     const bool hasMood = !mood.name.empty();
     ScriptModule* scripts = app->getModule<ScriptModule>();
@@ -176,18 +175,18 @@ void EditorModule::lightsPanel() {
     // The budget line: what the engine has room for.
     auto meter = [&](ui::Icon icon, const char* text, int used, int most, const char* what, const char* why) {
         ui::icon(icon, ui::colour(used >= most ? ui::Colour::Warn : ui::Colour::Orange));
-        ImGui::SameLine();
-        ImGui::Text("%s %d of %d", text, used, most);
+        gui::sameLine();
+        gui::text("%s %d of %d", text, used, most);
         ui::explain(what, why);
-        ImGui::SameLine();
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        const float w = fs * 3.5f, hgt = fs * 0.4f, y = at.y + (ImGui::GetTextLineHeight() - hgt) * 0.5f;
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(ImVec2(at.x, y), ImVec2(at.x + w, y + hgt), ui::colour(ui::Colour::Night), 2.0f);
-        dl->AddRectFilled(ImVec2(at.x, y), ImVec2(at.x + w * std::clamp(float(used) / float(std::max(most, 1)), 0.0f, 1.0f), y + hgt),
+        gui::sameLine();
+        const glm::vec2 at = gui::cursorScreenPos();
+        const float w = fs * 3.5f, hgt = fs * 0.4f, y = at.y + (gui::textLineHeight() - hgt) * 0.5f;
+        gui::DrawList dl = gui::windowDrawList();
+        dl.addRectFilled(glm::vec2(at.x, y), glm::vec2(at.x + w, y + hgt), ui::colour(ui::Colour::Night), 2.0f);
+        dl.addRectFilled(glm::vec2(at.x, y), glm::vec2(at.x + w * std::clamp(float(used) / float(std::max(most, 1)), 0.0f, 1.0f), y + hgt),
                           ui::colour(used >= most ? ui::Colour::Warn : ui::Colour::Violet), 2.0f);
-        ImGui::Dummy(ImVec2(w, ImGui::GetTextLineHeight()));
-        ImGui::SameLine(0.0f, fs * 1.2f);
+        gui::dummy(glm::vec2(w, gui::textLineHeight()));
+        gui::sameLine(0.0f, fs * 1.2f);
     };
     meter(nf::CodLightbulb, "Key lights", keyUsed, Lighting::kMaxLights, "Key lights",
           "Every lit pixel looks at each of the 16 (skipping ones off or out of range): the sun, the fill and the lamps that matter. A script's lamp "
@@ -197,21 +196,21 @@ void EditorModule::lightsPanel() {
           "No shadows.");
     meter(nf::CodEye, "Point shadows", shadowsUsed, int(ShadowMap::kMaxPointShadows), "Point shadows",
           "Lamps that cast shadows: six extra shadow passes each, so the first four that ask get them.");
-    ImGui::NewLine();
+    gui::newLine();
 
     // The table's toolbar: sort, the reach in the scene view, a light alone.
     {
-        ImGui::TextDisabled("Sort");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(fs * 11.0f);
+        gui::textDisabled("Sort");
+        gui::sameLine();
+        gui::setNextItemWidth(fs * 11.0f);
         const char* sorts[] = { "In slot order", "Brightest here first" };
-        ImGui::Combo("##lightsort", &c.sort, sorts, 2);
+        gui::combo("##lightsort", &c.sort, sorts, 2);
         ui::explain("Sort", "Brightest here first: by how much each lights the spot the camera is at, to find which lights matter there.");
-        ImGui::SameLine();
+        gui::sameLine();
         ui::toggle(nf::CodCircleLarge, "Reach", &c.showRanges, "The picked lamp's reach",
                    "Draws how far the picked lamp reaches (where it fades to nothing) in the scene view.");
         if (c.solo >= 0) {
-            ImGui::SameLine();
+            gui::sameLine();
             ui::pushIconTint(ui::colour(ui::Colour::Warn));
             if (ui::button(nf::CodEyeClosed, "All lights back", "Puts back the lights that were on before one was shown alone.")) {
                 for (int s = 0; s < Lighting::kMaxLights && size_t(s) < c.soloWas.size(); ++s) l.lights[size_t(s)].enabled = c.soloWas[size_t(s)] != 0;
@@ -224,19 +223,19 @@ void EditorModule::lightsPanel() {
     }
 
     // The table.
-    const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp |
-                                  ImGuiTableFlags_Resizable;
-    if (!ImGui::BeginTable("##lights", 9, flags, ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) return;
-    ImGui::TableSetupScrollFreeze(0, 1);
-    ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
-    ImGui::TableSetupColumn("Light", ImGuiTableColumnFlags_WidthStretch, 1.1f);
-    ImGui::TableSetupColumn("From", ImGuiTableColumnFlags_WidthStretch, 1.4f);
-    ImGui::TableSetupColumn("Colour", ImGuiTableColumnFlags_WidthStretch, 0.7f);
-    ImGui::TableSetupColumn("Strength", ImGuiTableColumnFlags_WidthStretch, 0.7f);
-    ImGui::TableSetupColumn("Reach", ImGuiTableColumnFlags_WidthStretch, 0.7f);
-    ImGui::TableSetupColumn("Shadows", ImGuiTableColumnFlags_WidthStretch, 0.6f);
-    ImGui::TableSetupColumn("Here", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-    ImGui::TableSetupColumn("Alone", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
+    const int flags = gui::TableFlags::RowBg | gui::TableFlags::BordersInnerV | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp |
+                                  gui::TableFlags::Resizable;
+    if (!gui::beginTable("##lights", 9, flags, glm::vec2(0.0f, gui::contentRegionAvail().y))) return;
+    gui::tableSetupScrollFreeze(0, 1);
+    gui::tableSetupColumn("On", gui::TableColumnFlags::WidthFixed, gui::frameHeight());
+    gui::tableSetupColumn("Light", gui::TableColumnFlags::WidthStretch, 1.1f);
+    gui::tableSetupColumn("From", gui::TableColumnFlags::WidthStretch, 1.4f);
+    gui::tableSetupColumn("Colour", gui::TableColumnFlags::WidthStretch, 0.7f);
+    gui::tableSetupColumn("Strength", gui::TableColumnFlags::WidthStretch, 0.7f);
+    gui::tableSetupColumn("Reach", gui::TableColumnFlags::WidthStretch, 0.7f);
+    gui::tableSetupColumn("Shadows", gui::TableColumnFlags::WidthStretch, 0.6f);
+    gui::tableSetupColumn("Here", gui::TableColumnFlags::WidthStretch, 1.0f);
+    gui::tableSetupColumn("Alone", gui::TableColumnFlags::WidthFixed, gui::frameHeight());
     // The headers, each with what it means.
     struct Head {
         const char* name;
@@ -254,27 +253,27 @@ void EditorModule::lightsPanel() {
         { "Here", "Here", "How much it lights the spot the camera is at, against the brightest light there: which lights matter here." },
         { "", "Alone", "Shows this light alone (the others off) to see what it does; again, or All lights back, to put them back." },
     };
-    ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
+    gui::tableNextRow(gui::TableRowFlags::Headers);
     for (int i = 0; i < 9; ++i) {
-        ImGui::TableSetColumnIndex(i);
-        ImGui::TableHeader(i == 8 ? "##alonehead" : kHeads[i].name);
+        gui::tableSetColumnIndex(i);
+        gui::tableHeader(i == 8 ? "##alonehead" : kHeads[i].name);
         ui::explain(kHeads[i].what, kHeads[i].why);
     }
     if (rows.empty()) {
-        ImGui::TableNextRow();
-        ImGui::TableSetColumnIndex(1);
-        ImGui::TextDisabled("No lights: the scene is lit by its sky only.");
+        gui::tableNextRow();
+        gui::tableSetColumnIndex(1);
+        gui::textDisabled("No lights: the scene is lit by its sky only.");
     }
     for (const Row& r : rows) {
         Light* li = slotLight(*app, r.slot);
         if (!li) continue;
-        ImGui::PushID(r.slot);
-        ImGui::TableNextRow();
+        gui::pushId(r.slot);
+        gui::tableNextRow();
         const bool picked = m_hasSelection && m_selected.kind == Item::Kind::Light && m_selected.id == uint32_t(r.slot);
         // On
-        ImGui::TableSetColumnIndex(0);
+        gui::tableSetColumnIndex(0);
         bool on = li->enabled;
-        if (ImGui::Checkbox("##on", &on)) {
+        if (gui::checkbox("##on", &on)) {
             const int slot = r.slot;
             auto set = [app, slot](bool v) {
                 if (Light* t = slotLight(*app, slot)) t->enabled = v;
@@ -284,44 +283,44 @@ void EditorModule::lightsPanel() {
         }
         ui::itemTip("%s", on ? "On: click to switch it off" : "Off: click to switch it on");
         // Light: the pick
-        ImGui::TableSetColumnIndex(1);
+        gui::tableSetColumnIndex(1);
         const ui::Icon icon = r.sun ? nf::OctSun : r.fill ? nf::CodColorMode : li->isDirectional ? nf::CodArrowDown : nf::CodLightbulb;
         ui::icon(icon, ui::colour(li->enabled ? (r.sun ? ui::Colour::Orange : ui::Colour::Warn) : ui::Colour::Muted));
-        ImGui::SameLine();
-        if (ImGui::Selectable(r.name.c_str(), picked, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap |
-                                                          ImGuiSelectableFlags_AllowDoubleClick)) {
+        gui::sameLine();
+        if (gui::selectable(r.name.c_str(), picked, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap |
+                                                          gui::SelectableFlags::AllowDoubleClick)) {
             pickInScene(int(Item::Kind::Light), uint32_t(r.slot));
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) frameSelection();
+            if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) frameSelection();
         }
         // From
-        ImGui::TableSetColumnIndex(2);
-        ImGui::TextColored(colourVec(r.script ? ui::Colour::Teal : ui::Colour::Muted), "%s", r.from.c_str());
+        gui::tableSetColumnIndex(2);
+        gui::textColored(colourVec(r.script ? ui::Colour::Teal : ui::Colour::Muted), "%s", r.from.c_str());
         ui::itemTip("%s", r.fromWhy.c_str());
         // Colour, as shown
-        ImGui::TableSetColumnIndex(3);
+        gui::tableSetColumnIndex(3);
         {
             const glm::vec3 shown = editor::displayColour(li->color * std::max(li->intensity, 0.0f) * 0.5f, post, nullptr);
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            const float w = ImGui::GetContentRegionAvail().x, hgt = ImGui::GetTextLineHeight();
-            ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + w, at.y + hgt), ui::srgb(shown.r, shown.g, shown.b), 3.0f);
-            ImGui::Dummy(ImVec2(w, hgt));
+            const glm::vec2 at = gui::cursorScreenPos();
+            const float w = gui::contentRegionAvail().x, hgt = gui::textLineHeight();
+            gui::windowDrawList().addRectFilled(at, glm::vec2(at.x + w, at.y + hgt), ui::srgb(shown.r, shown.g, shown.b), 3.0f);
+            gui::dummy(glm::vec2(w, hgt));
             ui::itemTip("Linear %.2f, %.2f, %.2f: half its light on a grey card, as the screen shows it", double(li->color.r), double(li->color.g),
                                   double(li->color.b));
         }
-        ImGui::TableSetColumnIndex(4);
-        ImGui::Text("%.2f", double(li->intensity));
-        ImGui::TableSetColumnIndex(5);
-        if (li->isDirectional) ImGui::TextDisabled("everywhere");
-        else if (li->range <= 0.0f) ImGui::TextDisabled("no end");
-        else ImGui::Text("%.1f m", double(li->range));
+        gui::tableSetColumnIndex(4);
+        gui::text("%.2f", double(li->intensity));
+        gui::tableSetColumnIndex(5);
+        if (li->isDirectional) gui::textDisabled("everywhere");
+        else if (li->range <= 0.0f) gui::textDisabled("no end");
+        else gui::text("%.1f m", double(li->range));
         // Shadows
-        ImGui::TableSetColumnIndex(6);
+        gui::tableSetColumnIndex(6);
         if (li->isDirectional) {
-            if (r.sun) ImGui::TextDisabled("%s", l.shadowsEnabled ? "map" : "off");
-            else ImGui::TextDisabled("-");
+            if (r.sun) gui::textDisabled("%s", l.shadowsEnabled ? "map" : "off");
+            else gui::textDisabled("-");
         } else if (r.slot < Lighting::kMaxLights) {
             bool sh = li->castsShadows;
-            if (ImGui::Checkbox("##sh", &sh)) {
+            if (gui::checkbox("##sh", &sh)) {
                 const int slot = r.slot;
                 auto set = [app, slot](bool v) {
                     if (Light* t = slotLight(*app, slot)) t->castsShadows = v;
@@ -331,25 +330,25 @@ void EditorModule::lightsPanel() {
             }
             ui::itemTip("%s", sh ? "Casts shadows (six extra passes)" : "No shadows (cheap)");
         } else {
-            ImGui::TextDisabled("none");
+            gui::textDisabled("none");
             ui::itemTip("The many lights cast no shadows.");
         }
         // Here
-        ImGui::TableSetColumnIndex(7);
+        gui::tableSetColumnIndex(7);
         {
             const float share = brightest > 0.0f ? r.here / brightest : 0.0f;
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            const float w = ImGui::GetContentRegionAvail().x, hgt = ImGui::GetTextLineHeight();
-            ImDrawList* dl = ImGui::GetWindowDrawList();
-            dl->AddRectFilled(ImVec2(at.x, at.y + hgt * 0.3f), ImVec2(at.x + w, at.y + hgt * 0.7f), ui::colour(ui::Colour::Night), 2.0f);
+            const glm::vec2 at = gui::cursorScreenPos();
+            const float w = gui::contentRegionAvail().x, hgt = gui::textLineHeight();
+            gui::DrawList dl = gui::windowDrawList();
+            dl.addRectFilled(glm::vec2(at.x, at.y + hgt * 0.3f), glm::vec2(at.x + w, at.y + hgt * 0.7f), ui::colour(ui::Colour::Night), 2.0f);
             if (share > 0.0f)
-                dl->AddRectFilled(ImVec2(at.x, at.y + hgt * 0.3f), ImVec2(at.x + w * share, at.y + hgt * 0.7f), ui::colour(ui::Colour::Orange), 2.0f);
-            ImGui::Dummy(ImVec2(w, hgt));
+                dl.addRectFilled(glm::vec2(at.x, at.y + hgt * 0.3f), glm::vec2(at.x + w * share, at.y + hgt * 0.7f), ui::colour(ui::Colour::Orange), 2.0f);
+            gui::dummy(glm::vec2(w, hgt));
             if (li->isDirectional) ui::itemTip("%.0f%% of the brightest here (it reaches everywhere)", double(share * 100.0f));
             else ui::itemTip("%.0f%% of the brightest here; %.1f m from the camera", double(share * 100.0f), double(glm::length(li->position - eye)));
         }
         // Alone
-        ImGui::TableSetColumnIndex(8);
+        gui::tableSetColumnIndex(8);
         {
             const bool alone = c.solo == r.slot;
             ui::pushIconTint(ui::colour(alone ? ui::Colour::Warn : ui::Colour::Muted));
@@ -372,9 +371,9 @@ void EditorModule::lightsPanel() {
             }
             ui::popIconTint();
         }
-        ImGui::PopID();
+        gui::popId();
     }
-    ImGui::EndTable();
+    gui::endTable();
 }
 
 // ---------------------------------------------------------------- bounce light
@@ -383,24 +382,24 @@ void EditorModule::giPanel() {
     LightsViewState& c = lightsView();
     Application* app = m_app;
     Lighting& l = app->lighting();
-    const float fs = ImGui::GetFontSize();
-    const float h = ImGui::GetContentRegionAvail().y;
-    const float colW = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2.0f) / 3.0f;
+    const float fs = gui::fontSize();
+    const float h = gui::contentRegionAvail().y;
+    const float colW = (gui::contentRegionAvail().x - gui::style().itemSpacing.x * 2.0f) / 3.0f;
     auto heading = [&](ui::Icon icon, ui::Colour tint, const char* name, const char* what, const char* why) {
         ui::icon(icon, ui::colour(tint));
-        ImGui::SameLine();
+        gui::sameLine();
         ui::pushFont(ui::font(ui::Font::Heading));
-        ImGui::TextUnformatted(name);
-        ImGui::PopFont();
+        gui::textUnformatted(name);
+        gui::popFont();
         ui::explain(what, why);
     };
     auto say = [&](const std::string& s) {
         m_status = s;
-        m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+        m_statusUntil = float(gui::time()) + 4.0f;
     };
 
     // ---- screen-space GI
-    ImGui::BeginChild("##giscreen", ImVec2(colW, h), ImGuiChildFlags_None);
+    gui::beginChild("##giscreen", glm::vec2(colW, h), gui::ChildFlags::None);
     heading(nf::CodVm, ui::Colour::Cyan, "On screen", "Screen-space GI",
             "Light bounced off what is on screen (a red wall tints the floor beside it) and shadow in corners and under things, one frame late. "
             "A compute pass; the player's Graphics settings switch it (Global illumination).");
@@ -416,42 +415,42 @@ void EditorModule::giPanel() {
         ScreenGiSettings& gi = app->screenGiSettings();
         const ScreenGiSettings start = gi;
         EditTrack t;
-        ImGui::BeginDisabled(!app->screenGi());
+        gui::beginDisabled(!app->screenGi());
         if (beginRows("##girows")) {
             rowName("Directions", "Slices", "How many directions each pixel looks along (each both ways). More: smoother, slower.");
-            t.changed |= ImGui::SliderInt("##slices", &gi.slices, 1, 8);
+            t.changed |= gui::sliderInt("##slices", &gi.slices, 1, 8);
             t.note();
             rowName("Steps", "Steps", "Depth samples each way. More: finds thin things further off, slower.");
-            t.changed |= ImGui::SliderInt("##steps", &gi.steps, 2, 32);
+            t.changed |= gui::sliderInt("##steps", &gi.steps, 2, 32);
             t.note();
             rowName("Reach", "Radius", "How far a surface gathers light from, in metres.");
-            slider("##radius", gi.radius, 0.1f, 10.0f, "%.2f m", t, ImGuiSliderFlags_Logarithmic);
+            slider("##radius", gi.radius, 0.1f, 10.0f, "%.2f m", t, gui::SliderFlags::Logarithmic);
             rowName("Thickness", "Thickness", "How deep each thing on screen is taken to be: light passes behind thinner things (a pole doesn't darken the wall).");
-            slider("##thick", gi.thickness, 0.01f, 2.0f, "%.2f m", t, ImGuiSliderFlags_Logarithmic);
+            slider("##thick", gi.thickness, 0.01f, 2.0f, "%.2f m", t, gui::SliderFlags::Logarithmic);
             rowName("Old way", "Horizon only", "Every sample infinitely thick, as GTAO does: the reference this method beats. To compare.");
-            t.changed |= ImGui::Checkbox("##horizon", &gi.horizonOnly);
+            t.changed |= gui::checkbox("##horizon", &gi.horizonOnly);
             t.note();
-            ImGui::EndTable();
+            gui::endTable();
         }
-        ImGui::EndDisabled();
+        gui::endDisabled();
         if (t.activated && !c.giDragging) {
             c.giStart = start;
             c.giDragging = true;
         }
-        if (c.giDragging && !ImGui::IsAnyItemActive()) {
+        if (c.giDragging && !gui::isAnyItemActive()) {
             c.giDragging = false;
             const ScreenGiSettings was = c.giStart, is = gi;
             m_undo.push({ "Bounce light: screen GI settings", [app, was] { app->screenGiSettings() = was; }, [app, is] { app->screenGiSettings() = is; } });
         }
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("It only sees what is on screen: light from behind the camera comes from the probes.");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("It only sees what is on screen: light from behind the camera comes from the probes.");
+        gui::popTextWrapPos();
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- light probes
-    ImGui::BeginChild("##giprobes", ImVec2(colW, h), ImGuiChildFlags_None);
+    gui::beginChild("##giprobes", glm::vec2(colW, h), gui::ChildFlags::None);
     heading(nf::CodCircuitBoard, ui::Colour::Teal, "Probes", "Light probes",
             "Points through the level that hold the light from all round them, baked by tracing rays: in rooms the sky's blue goes, beside a sunlit "
             "wall its colour comes. Used in place of the sky's light inside their box.");
@@ -459,10 +458,10 @@ void EditorModule::giPanel() {
         const LightProbeGrid& grid = app->lightProbes();
         const float progress = app->lightProbeBakeProgress();
         if (grid.empty() && progress < 0.0f) {
-            ImGui::TextDisabled("None baked: bake some below (or the game's probes.bake / probes.load).");
+            gui::textDisabled("None baked: bake some below (or the game's probes.bake / probes.load).");
         } else if (!grid.empty()) {
             const glm::ivec3 d = grid.dims();
-            ImGui::Text("%d x %d x %d probes, %.1f m apart", d.x, d.y, d.z, double(grid.cell().x));
+            gui::text("%d x %d x %d probes, %.1f m apart", d.x, d.y, d.z, double(grid.cell().x));
             ui::itemTip("From %.1f, %.1f, %.1f to %.1f, %.1f, %.1f; %d inside walls (they take their neighbours' light)", double(grid.min().x),
                                   double(grid.min().y), double(grid.min().z), double(grid.max().x), double(grid.max().y), double(grid.max().z),
                                   grid.invalidProbes());
@@ -474,62 +473,62 @@ void EditorModule::giPanel() {
             }
         }
         if (progress >= 0.0f) {
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, colourVec(ui::Colour::Teal));
-            ImGui::ProgressBar(progress, ImVec2(-FLT_MIN, 0.0f), "baking");
-            ImGui::PopStyleColor();
+            gui::pushStyleColor(gui::StyleColor::PlotHistogram, colourVec(ui::Colour::Teal));
+            gui::progressBar(progress, glm::vec2(-FLT_MIN, 0.0f), "baking");
+            gui::popStyleColor();
         }
         if (app->lightProbesLive()) {
-            ImGui::PushTextWrapPos(0.0f);
+            gui::pushTextWrapPos(0.0f);
             if (app->lightProbesInstant())
-                ImGui::TextColored(colourVec(ui::Colour::Good), "Instant bounce: %.1f ms a frame, %zu patches", double(app->instantProbeMs()),
+                gui::textColored(colourVec(ui::Colour::Good), "Instant bounce: %.1f ms a frame, %zu patches", double(app->instantProbeMs()),
                                    app->instantProbePatches());
             else
-                ImGui::TextColored(colourVec(ui::Colour::Good), "Live: %llu sweeps", static_cast<unsigned long long>(app->liveProbeSweeps()));
-            ImGui::PopTextWrapPos();
+                gui::textColored(colourVec(ui::Colour::Good), "Live: %llu sweeps", static_cast<unsigned long long>(app->liveProbeSweeps()));
+            gui::popTextWrapPos();
             if (app->lightProbesInstant() && app->instantProbeBuild() < 1.0f) {
-                ImGui::ProgressBar(app->instantProbeBuild(), ImVec2(-FLT_MIN, 0.0f), "building");
+                gui::progressBar(app->instantProbeBuild(), glm::vec2(-FLT_MIN, 0.0f), "building");
             }
         }
         if (beginRows("##proberows")) {
             rowName("Used", "Probes used", "Lit surfaces take their light (off: the sky's light as if there were none, to compare). They stay baked.");
             bool shown = app->lightProbesShown();
-            if (ImGui::Checkbox("##shown", &shown)) {
+            if (gui::checkbox("##shown", &shown)) {
                 app->setLightProbesShown(shown);
                 m_undo.push({ "Bounce light: probes used", [app, shown] { app->setLightProbesShown(!shown); },
                               [app, shown] { app->setLightProbesShown(shown); } });
             }
             rowName("No leaks", "Probe visibility", "Each probe lights only what its rays could see, so light doesn't leak through walls (DDGI's depth test).");
             bool vis = app->lightProbeVisibility();
-            if (ImGui::Checkbox("##vis", &vis)) {
+            if (gui::checkbox("##vis", &vis)) {
                 app->setLightProbeVisibility(vis);
                 m_undo.push({ "Bounce light: probe visibility", [app, vis] { app->setLightProbeVisibility(!vis); },
                               [app, vis] { app->setLightProbeVisibility(vis); } });
             }
             rowName("Glow", "Glow lights", "How much glowing materials light the probes: the game's scale (probes.glow); the player's setting scales it again.");
             float glow = app->glowLightGame();
-            if (ImGui::SliderFloat("##glow", &glow, 0.0f, 4.0f, "%.2f")) app->setGlowLight(glow, app->glowLightPlayer());
+            if (gui::sliderFloat("##glow", &glow, 0.0f, 4.0f, "%.2f")) app->setGlowLight(glow, app->glowLightPlayer());
             rowName("In view", "Show the probes", "Draws each probe in the scene view, coloured by the light it holds (towards the camera), and their box.");
-            ImGui::Checkbox("##showprobes", &c.showProbes);
-            ImGui::EndTable();
+            gui::checkbox("##showprobes", &c.showProbes);
+            gui::endTable();
         }
-        ImGui::SeparatorText("Bake");
+        gui::separatorText("Bake");
         if (beginRows("##bakerows")) {
             rowName("From", "The box's low corner", "Where the probes start (metres).");
-            ImGui::DragFloat3("##bmin", &c.bake.min.x, 0.1f, -10000.0f, 10000.0f, "%.1f");
+            gui::dragFloat3("##bmin", &c.bake.min.x, 0.1f, -10000.0f, 10000.0f, "%.1f");
             rowName("To", "The box's high corner", "Where they end.");
-            ImGui::DragFloat3("##bmax", &c.bake.max.x, 0.1f, -10000.0f, 10000.0f, "%.1f");
+            gui::dragFloat3("##bmax", &c.bake.max.x, 0.1f, -10000.0f, 10000.0f, "%.1f");
             rowName("Apart", "Spacing", "Metres between probes (grown if the box would need more than 32 768).");
-            ImGui::SliderFloat("##spacing", &c.bake.spacing, 0.25f, 50.0f, "%.2f m", ImGuiSliderFlags_Logarithmic);
+            gui::sliderFloat("##spacing", &c.bake.spacing, 0.25f, 50.0f, "%.2f m", gui::SliderFlags::Logarithmic);
             rowName("Rays", "Rays per probe", "More: less noise in the probes, a slower bake.");
-            ImGui::SliderInt("##rays", &c.bake.rays, 16, 2048, "%d", ImGuiSliderFlags_Logarithmic);
+            gui::sliderInt("##rays", &c.bake.rays, 16, 2048, "%d", gui::SliderFlags::Logarithmic);
             rowName("Bounces", "Bounces", "1: the sky, and the sun on what the rays hit; 2 and more: the light on those from the probes too.");
-            ImGui::SliderInt("##bounces", &c.bake.bounces, 1, 4);
+            gui::sliderInt("##bounces", &c.bake.bounces, 1, 4);
             rowName("Surfaces", "Albedo", "What surfaces reflect where the game doesn't say (a body's colour when it does).");
-            ImGui::SliderFloat("##albedo", &c.bake.albedo, 0.0f, 0.95f, "%.2f");
-            ImGui::EndTable();
+            gui::sliderFloat("##albedo", &c.bake.albedo, 0.0f, 0.95f, "%.2f");
+            gui::endTable();
         }
         const glm::ivec3 would = glm::max(glm::ivec3(glm::floor((c.bake.max - c.bake.min) / std::max(c.bake.spacing, 0.25f))) + 1, glm::ivec3(1));
-        ImGui::TextDisabled("About %d x %d x %d = %d probes", would.x, would.y, would.z, would.x * would.y * would.z);
+        gui::textDisabled("About %d x %d x %d = %d probes", would.x, would.y, would.z, would.x * would.y * would.z);
         if (ui::button(nf::CodScreenFull, "Fit the level", "The box round the level's static bodies, a metre past the walls and from the floor up (as probes.bake does).")) {
             glm::vec3 lo, hi;
             if (app->staticSceneBounds(lo, hi)) {
@@ -539,27 +538,27 @@ void EditorModule::giPanel() {
                 say("No static bodies to fit the box round.");
             }
         }
-        ImGui::SameLine();
+        gui::sameLine();
         ui::pushIconTint(ui::colour(ui::Colour::Teal));
         if (ui::button(nf::CodPlay, "Bake", "Bakes the probes in this box, a few milliseconds a frame (the old ones stay until it is done).")) {
             if (!app->bakeLightProbes(c.bake)) say("Light probes need the physics world or models to bake through.");
         }
         ui::popIconTint();
         bool autoBake = app->lightProbeAutoBake();
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::toggle(nf::CodSync, "Again by itself", &autoBake, "Bake again by itself",
                        "Bakes again with these settings once what the probes see (models, the sun, lamps, static bodies) has changed and held still a second.")) {
             app->setLightProbeAutoBake(autoBake, c.bake);
         }
-        ImGui::SeparatorText("Live");
-        ImGui::BeginDisabled(app->lightProbes().empty());
+        gui::separatorText("Live");
+        gui::beginDisabled(app->lightProbes().empty());
         bool live = app->lightProbesLive();
         if (ui::toggle(nf::CodPulse, "Live", &live, "Live probes",
                        "The grid keeps relighting itself, a slice of probes a frame: a sun going down, a lamp switched on or a door opened, and the light "
                        "off screen follows in a second or two.")) {
             app->setLightProbesLive(live, c.bake, c.keep, c.budget, c.instant);
         }
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::toggle(nf::WeatherLightning, "Instant", &c.instant, "Instant bounce",
                        "The whole grid relit every frame from what its rays saw once: a light change shows in the next frame. The player's \"Instant bounce "
                        "light\" setting can turn it off.")) {
@@ -573,38 +572,38 @@ void EditorModule::giPanel() {
             slider("##budget", c.budget, 0.25f, 8.0f, "%.2f ms", t);
             // Taken when a drag ends: starting live probes again on every step would restart them.
             if (t.released && app->lightProbesLive()) app->setLightProbesLive(true, c.bake, c.keep, c.budget, c.instant);
-            ImGui::EndTable();
+            gui::endTable();
         }
-        ImGui::EndDisabled();
-        ImGui::SeparatorText("Keep");
-        ImGui::SetNextItemWidth(fs * 8.0f);
-        ImGui::InputText("##probename", c.saveName, sizeof c.saveName, ImGuiInputTextFlags_CharsNoBlank);
+        gui::endDisabled();
+        gui::separatorText("Keep");
+        gui::setNextItemWidth(fs * 8.0f);
+        gui::inputText("##probename", c.saveName, sizeof c.saveName, gui::InputTextFlags::CharsNoBlank);
         ui::explain("Name", "The file's name: probes/<name>.kkprobes; the game loads it with probes.load(\"name\").");
-        ImGui::SameLine();
-        ImGui::BeginDisabled(app->lightProbes().empty() || c.saveName[0] == 0);
+        gui::sameLine();
+        gui::beginDisabled(app->lightProbes().empty() || c.saveName[0] == 0);
         if (ui::button(nf::CodSave, "Save", "Writes the probes as they are now, so the game can load them instead of baking.")) {
             std::error_code ec;
             std::filesystem::create_directories("probes", ec);
             const std::string path = std::string("probes/") + c.saveName + ".kkprobes";
             say(app->lightProbes().save(path) ? "Saved " + path + " (probes.load(\"" + c.saveName + "\"))" : "Not saved: " + path);
         }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
+        gui::endDisabled();
+        gui::sameLine();
         if (ui::button(nf::CodCopy, "Copy as Lua", "Copies probes.bake{...} with these settings, for the game's script.")) {
             char t[512];
             std::snprintf(t, sizeof t, "probes.bake{ min = {%.1f, %.1f, %.1f}, max = {%.1f, %.1f, %.1f}, spacing = %.2f, rays = %d, bounces = %d, albedo = %.2f%s%s }",
                           double(c.bake.min.x), double(c.bake.min.y), double(c.bake.min.z), double(c.bake.max.x), double(c.bake.max.y), double(c.bake.max.z),
                           double(c.bake.spacing), c.bake.rays, c.bake.bounces, double(c.bake.albedo), app->lightProbeAutoBake() ? ", auto = true" : "",
                           app->lightProbesLive() ? (c.instant ? ", live = true, instant = true" : ", live = true") : "");
-            ImGui::SetClipboardText(t);
+            gui::setClipboardText(t);
             say(std::string("Copied: ") + t);
         }
     }
-    ImGui::EndChild();
-    ImGui::SameLine();
+    gui::endChild();
+    gui::sameLine();
 
     // ---- light portals
-    ImGui::BeginChild("##giportals", ImVec2(0, h), ImGuiChildFlags_None);
+    gui::beginChild("##giportals", glm::vec2(0, h), gui::ChildFlags::None);
     heading(nf::CodWindow, ui::Colour::Lilac, "Portals", "Light portals",
             "Windows and doorways that let the sky into a room: inside a portal's room the sky's light is what comes in through its windows (and a "
             "little more), so a room is dim except where its windows face, live with the time of day. Placed by the game (portal.add).");
@@ -613,57 +612,57 @@ void EditorModule::giPanel() {
         if (beginRows("##portalrows")) {
             rowName("Left over", "Leak", "The share of the open sky's light left inside a portal's room (light that bounced about it). portal.leak(x).");
             const float was = set.leak;
-            ImGui::SliderFloat("##leak", &set.leak, 0.0f, 1.0f, "%.2f");
-            if (ImGui::IsItemActivated()) c.leakStart = was;
-            if (ImGui::IsItemDeactivatedAfterEdit()) {
+            gui::sliderFloat("##leak", &set.leak, 0.0f, 1.0f, "%.2f");
+            if (gui::isItemActivated()) c.leakStart = was;
+            if (gui::isItemDeactivatedAfterEdit()) {
                 const float before = c.leakStart, after = set.leak;
                 m_undo.push({ "Bounce light: portal leak", [app, before] { app->lighting().portals.leak = before; },
                               [app, after] { app->lighting().portals.leak = after; } });
             }
             rowName("In view", "Show the portals", "Draws each portal and its room's box in the scene view.");
-            ImGui::Checkbox("##showportals", &c.showPortals);
-            ImGui::EndTable();
+            gui::checkbox("##showportals", &c.showPortals);
+            gui::endTable();
         }
         if (set.portals.empty()) {
-            ImGui::PushTextWrapPos(0.0f);
-            ImGui::TextDisabled("None: this level has no portals (portal.add{...} in its script).");
-            ImGui::PopTextWrapPos();
+            gui::pushTextWrapPos(0.0f);
+            gui::textDisabled("None: this level has no portals (portal.add{...} in its script).");
+            gui::popTextWrapPos();
         }
         for (size_t i = 0; i < set.portals.size(); ++i) {
             const LightPortal& p = set.portals[i];
-            ImGui::PushID(int(i));
+            gui::pushId(int(i));
             const bool picked = m_hasSelection && m_selected.kind == Item::Kind::Portal && m_selected.id == uint32_t(i);
             char label[96];
             std::snprintf(label, sizeof label, "Portal %zu   %.1f x %.1f m", i, double(glm::length(p.halfU) * 2.0f), double(glm::length(p.halfV) * 2.0f));
             ui::icon(nf::CodWindow, ui::colour(int(i) < LightPortals::kMax ? ui::Colour::Lilac : ui::Colour::Muted));
-            ImGui::SameLine();
-            if (ImGui::Selectable(label, picked, ImGuiSelectableFlags_AllowDoubleClick)) {
+            gui::sameLine();
+            if (gui::selectable(label, picked, gui::SelectableFlags::AllowDoubleClick)) {
                 pickInScene(int(Item::Kind::Portal), uint32_t(i));
-                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) frameSelection();
+                if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) frameSelection();
             }
             ui::itemTip("At %.1f, %.1f, %.1f; strength %.2f%s. Click: pick it (the inspector shows its tint and strength, the handles move it with "
                                   "its room).",
                                   double(p.center.x), double(p.center.y), double(p.center.z), double(p.intensity),
                                   int(i) < LightPortals::kMax ? "" : "; past the 8 the engine uses, so it does nothing");
-            ImGui::PopID();
+            gui::popId();
         }
     }
-    ImGui::EndChild();
+    gui::endChild();
 }
 
 // ---------------------------------------------------------------- the scene view
 
-void EditorModule::lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::lookOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_lookView || !m_lightsView) return;
     const int view = lookViewShown();
     if (view < 0) return;
     LightsViewState& c = lightsView();
     Application* app = m_app;
-    auto line = [&](const glm::vec3& a, const glm::vec3& b, ImU32 colour, float width) {
+    auto line = [&](const glm::vec3& a, const glm::vec3& b, uint32_t colour, float width) {
         glm::vec2 pa, pb;
-        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) ui::line(dl, ImVec2(pa.x, pa.y), ImVec2(pb.x, pb.y), colour, width);
+        if (editor::projectSegment(viewProj, rect, a, b, pa, pb)) ui::line(dl, glm::vec2(pa.x, pa.y), glm::vec2(pb.x, pb.y), colour, width);
     };
-    auto box = [&](const glm::vec3& lo, const glm::vec3& hi, ImU32 colour, float width) {
+    auto box = [&](const glm::vec3& lo, const glm::vec3& hi, uint32_t colour, float width) {
         for (const auto& e : editor::boxEdges()) line(editor::boxCorner(lo, hi, e[0]), editor::boxCorner(lo, hi, e[1]), colour, width);
     };
     // Lights view: the picked lamp's reach, as three rings.
@@ -671,7 +670,7 @@ void EditorModule::lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         const Light* li = slotLight(*app, int(m_selected.id));
         if (li && !li->isDirectional && li->range > 0.0f) {
             constexpr int kSteps = 64;
-            const ImU32 col = ui::colour(ui::Colour::Warn, 0.7f);
+            const uint32_t col = ui::colour(ui::Colour::Warn, 0.7f);
             for (int axis = 0; axis < 3; ++axis) {
                 glm::vec3 prev{ 0.0f };
                 for (int s = 0; s <= kSteps; ++s) {
@@ -699,7 +698,7 @@ void EditorModule::lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         const Lighting& l = app->lighting();
         const PostParams post = makePostParams(l.toneMapper, l.exposure, l.grade);
         const glm::vec3 eye = app->camera().position;
-        const float r = std::max(2.0f, ImGui::GetFontSize() * 0.22f);
+        const float r = std::max(2.0f, gui::fontSize() * 0.22f);
         for (int z = 0; z < d.z; z += stride)
             for (int y = 0; y < d.y; y += stride)
                 for (int x = 0; x < d.x; x += stride) {
@@ -710,8 +709,8 @@ void EditorModule::lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
                     const glm::vec3 n = glm::length(toEye) > 1e-4f ? glm::normalize(toEye) : glm::vec3(0.0f, 1.0f, 0.0f);
                     const glm::vec3 light = glm::max(LightProbeGrid::evaluate(grid.at(x, y, z), n), glm::vec3(0.0f));
                     const glm::vec3 shown = editor::displayColour(light * 0.5f, post, nullptr); // on a grey card, as the Lights view's swatches
-                    dl->AddCircleFilled(ImVec2(at.x, at.y), r + 1.0f, ui::colour(ui::Colour::Night, 0.8f));
-                    dl->AddCircleFilled(ImVec2(at.x, at.y), r, ui::srgb(shown.r, shown.g, shown.b));
+                    dl.addCircleFilled(glm::vec2(at.x, at.y), r + 1.0f, ui::colour(ui::Colour::Night, 0.8f));
+                    dl.addCircleFilled(glm::vec2(at.x, at.y), r, ui::srgb(shown.r, shown.g, shown.b));
                 }
     }
     // The portals: the opening, which way the light comes in, and the room it lights.
@@ -720,7 +719,7 @@ void EditorModule::lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         for (size_t i = 0; i < set.portals.size(); ++i) {
             const LightPortal& p = set.portals[i];
             const bool picked = m_hasSelection && m_selected.kind == Item::Kind::Portal && m_selected.id == uint32_t(i);
-            const ImU32 col = ui::colour(ui::Colour::Lilac, picked ? 1.0f : 0.8f);
+            const uint32_t col = ui::colour(ui::Colour::Lilac, picked ? 1.0f : 0.8f);
             const glm::vec3 a = p.center - p.halfU - p.halfV, b = p.center + p.halfU - p.halfV, cc = p.center + p.halfU + p.halfV, dd = p.center - p.halfU + p.halfV;
             line(a, b, col, 2.0f);
             line(b, cc, col, 2.0f);

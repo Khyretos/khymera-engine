@@ -29,8 +29,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
-#include <imgui.h>
-#include <imgui_internal.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -197,13 +196,13 @@ std::vector<LookViewState::Card> readMoods() {
     return out;
 }
 
-ImVec2 domePoint(ImVec2 centre, float radius, float azimuth, float elevation) {
+glm::vec2 domePoint(glm::vec2 centre, float radius, float azimuth, float elevation) {
     const glm::vec2 o = editor::domeOffset(azimuth, elevation);
-    return ImVec2(centre.x + o.x * radius, centre.y + o.y * radius);
+    return glm::vec2(centre.x + o.x * radius, centre.y + o.y * radius);
 }
 
 // The dome's cells, ring by ring from the zenith, as kke::editor::skyDomeLight lays them out.
-void drawDomeCells(ImDrawList* dl, ImVec2 c, float radius, const std::vector<uint32_t>& colours, int rings, int segments) {
+void drawDomeCells(gui::DrawList dl, glm::vec2 c, float radius, const std::vector<uint32_t>& colours, int rings, int segments) {
     if (colours.size() < kke::toIndex(rings * segments)) return;
     for (int r = 0; r < rings; ++r) {
         const float r0 = radius * float(r) / float(rings), r1 = radius * float(r + 1) / float(rings);
@@ -212,8 +211,8 @@ void drawDomeCells(ImDrawList* dl, ImVec2 c, float radius, const std::vector<uin
             // A hair wider than the cell so no seams show between them.
             const float s0 = std::sin(a0 - 0.004f), c0 = std::cos(a0 - 0.004f), s1 = std::sin(a1 + 0.004f), c1 = std::cos(a1 + 0.004f);
             const uint32_t col = colours[kke::toIndex(r * segments + g)];
-            dl->AddQuadFilled(ImVec2(c.x + r0 * s0, c.y - r0 * c0), ImVec2(c.x + (r1 + 0.5f) * s0, c.y - (r1 + 0.5f) * c0),
-                              ImVec2(c.x + (r1 + 0.5f) * s1, c.y - (r1 + 0.5f) * c1), ImVec2(c.x + r0 * s1, c.y - r0 * c1), col);
+            dl.addQuadFilled(glm::vec2(c.x + r0 * s0, c.y - r0 * c0), glm::vec2(c.x + (r1 + 0.5f) * s0, c.y - (r1 + 0.5f) * c0),
+                              glm::vec2(c.x + (r1 + 0.5f) * s1, c.y - (r1 + 0.5f) * c1), glm::vec2(c.x + r0 * s1, c.y - r0 * c1), col);
         }
     }
 }
@@ -222,39 +221,39 @@ void drawDomeCells(ImDrawList* dl, ImVec2 c, float radius, const std::vector<uin
 // picker (in sRGB, as pickers are; brighter-than-white colours keep their
 // brightness). `v` is linear.
 bool colourRow(const char* id, glm::vec3& v, float most, EditTrack& t) {
-    ImGui::PushID(id);
+    gui::pushId(id);
     bool changed = false;
-    const float gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.6f), swatch = ImGui::GetFrameHeight();
-    const float w = std::max(16.0f, (ImGui::GetContentRegionAvail().x - swatch - gap * 3.0f) / 3.0f);
+    const float gap = std::round(gui::style().itemSpacing.x * 0.6f), swatch = gui::frameHeight();
+    const float w = std::max(16.0f, (gui::contentRegionAvail().x - swatch - gap * 3.0f) / 3.0f);
     static constexpr ui::Colour kBar[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
     static constexpr const char* kNames[] = { "red", "green", "blue" };
     for (int k = 0; k < 3; ++k) {
-        if (k) ImGui::SameLine(0.0f, gap);
-        ImGui::PushID(k);
-        ImGui::SetNextItemWidth(w);
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        changed |= ImGui::DragFloat("##c", &v[k], 0.005f, 0.0f, most, "%.3f");
+        if (k) gui::sameLine(0.0f, gap);
+        gui::pushId(k);
+        gui::setNextItemWidth(w);
+        const glm::vec2 at = gui::cursorScreenPos();
+        changed |= gui::dragFloat("##c", &v[k], 0.005f, 0.0f, most, "%.3f");
         t.note();
         ui::itemTip("%s, linear light (Ctrl+click to type)", kNames[k]);
-        ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + ImGui::GetItemRectSize().y), ui::colour(kBar[k]), 2.0f);
-        ImGui::PopID();
+        gui::windowDrawList().addRectFilled(at, glm::vec2(at.x + 3.0f, at.y + gui::itemRectSize().y), ui::colour(kBar[k]), 2.0f);
+        gui::popId();
     }
-    ImGui::SameLine(0.0f, gap);
+    gui::sameLine(0.0f, gap);
     const float peak = std::max({ v.r, v.g, v.b, 1.0f });
     const glm::vec3 unit = v / peak;
-    ImVec4 shown(linearToSrgb(unit.r), linearToSrgb(unit.g), linearToSrgb(unit.b), 1.0f);
-    if (ImGui::ColorButton("##swatch", shown, ImGuiColorEditFlags_NoTooltip, ImVec2(swatch, swatch))) ImGui::OpenPopup("##pick");
+    glm::vec4 shown(linearToSrgb(unit.r), linearToSrgb(unit.g), linearToSrgb(unit.b), 1.0f);
+    if (gui::colorButton("##swatch", shown, gui::ColorEditFlags::NoTooltip, glm::vec2(swatch, swatch))) gui::openPopup("##pick");
     ui::itemTip("Pick the colour (the wheel, hex, HSV)%s", peak > 1.0f ? "; it stays as bright as it is" : "");
-    if (ImGui::BeginPopup("##pick")) {
+    if (gui::beginPopup("##pick")) {
         float rgb[3] = { shown.x, shown.y, shown.z };
-        if (ImGui::ColorPicker3("##picker", rgb, ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_DisplayHex)) {
+        if (gui::colorPicker3("##picker", rgb, gui::ColorEditFlags::PickerHueWheel | gui::ColorEditFlags::DisplayHex)) {
             v = glm::vec3(srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2])) * peak;
             changed = true;
         }
         t.note();
-        ImGui::EndPopup();
+        gui::endPopup();
     }
-    ImGui::PopID();
+    gui::popId();
     t.changed |= changed;
     return changed;
 }
@@ -296,10 +295,10 @@ void EditorModule::lookFinish(const char* label, const Mood& start, const Mood& 
     if (released && c.dragging) {
         c.dragging = false;
         lookStep(std::string("Lighting: ") + label, c.dragStart, now);
-    } else if (changed && !ImGui::IsAnyItemActive()) {
+    } else if (changed && !gui::isAnyItemActive()) {
         c.dragging = false;
         lookStep(std::string("Lighting: ") + label, start, now);
-    } else if (c.dragging && !ImGui::IsAnyItemActive()) {
+    } else if (c.dragging && !gui::isAnyItemActive()) {
         c.dragging = false; // ended without a change
     }
 }
@@ -401,9 +400,9 @@ void EditorModule::lookPanel() {
         return;
     }
     const std::string title = std::string(ui::utf8(nf::CodLightbulb).s) + "  Lighting" + kLook;
-    c.visible = ImGui::Begin(title.c_str(), &m_showLook);
+    c.visible = gui::begin(title.c_str(), &m_showLook);
     if (!c.visible) {
-        ImGui::End();
+        gui::end();
         return;
     }
     // The gallery's moods, read on a worker.
@@ -414,69 +413,69 @@ void EditorModule::lookPanel() {
     if (c.scan.valid() && c.scan.wait_for(std::chrono::seconds(0)) == std::future_status::ready) c.cards = c.scan.get();
 
     // Two views: the mood (its sky, sun, day, fog and colour) and the weather over it.
-    if (ImGui::BeginTabBar("##lookviews")) {
+    if (gui::beginTabBar("##lookviews")) {
         auto view = [&](int i, ui::Icon icon, const char* name, const char* tip) {
             const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "###lookview" + std::to_string(i);
             ui::pushFont(ui::font(ui::Font::Nerd)); // the weather's glyphs are in the Nerd font only
             // Its width from this font, or the bar measures it with another and cuts the name short.
-            ImGui::SetNextItemWidth(ImGui::CalcTextSize(label.c_str(), nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.0f + 2.0f);
-            const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, c.viewWant == i ? ImGuiTabItemFlags_SetSelected : 0);
-            ImGui::PopFont();
+            gui::setNextItemWidth(gui::calcTextSize(label.c_str(), nullptr, true).x + gui::style().framePadding.x * 2.0f + 2.0f);
+            const bool open = gui::beginTabItem(label.c_str(), nullptr, c.viewWant == i ? gui::TabItemFlags::SetSelected : 0);
+            gui::popFont();
             ui::itemTip("%s: %s", name, tip);
             if (c.viewWant == i) c.viewWant = -1;
             if (open) c.view = i;
             return open;
         };
         const std::string tallLabel = std::string(ui::utf8(m_tallPanel ? nf::CodScreenNormal : nf::CodScreenFull).s);
-        if (ImGui::TabItemButton(tallLabel.c_str(), ImGuiTabItemFlags_Trailing | ImGuiTabItemFlags_NoTooltip)) setTallPanel(!m_tallPanel);
+        if (gui::tabItemButton(tallLabel.c_str(), gui::TabItemFlags::Trailing | gui::TabItemFlags::NoTooltip)) setTallPanel(!m_tallPanel);
         ui::explain(m_tallPanel ? "Back to the normal panel" : "Taller panel",
                     "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.");
         if (view(0, nf::CodPaintcan, "Mood", "The named look: sky, sun, the clock's day, fog and colour, saved to the mood's file.")) {
             lookMoodView();
-            ImGui::EndTabItem();
+            gui::endTabItem();
         }
         if (view(1, nf::WeatherDayStormShowers, "Weather",
                  "The weather over the mood: its types, how it changes, live graphs, the wind and lightning. Live: the game's scripts set it.")) {
             weatherPanel();
-            ImGui::EndTabItem();
+            gui::endTabItem();
         }
         if (view(2, nf::CodLightbulb, "Lights",
                  "Every light in the scene in one table: where it comes from, its colour, strength, reach and shadows, and which light this spot.")) {
             lightsPanel();
-            ImGui::EndTabItem();
+            gui::endTabItem();
         }
         if (view(3, nf::CodCircuitBoard, "Bounce light",
                  "The light that comes back off things: screen-space GI, the light probes (bake, live, instant) and the light portals.")) {
             giPanel();
-            ImGui::EndTabItem();
+            gui::endTabItem();
         }
-        ImGui::EndTabBar();
+        gui::endTabBar();
     }
-    ImGui::End();
+    gui::end();
 }
 
 void EditorModule::lookMoodView() {
     LookViewState& c = lookView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const Mood& mood = m_app->mood();
     const bool hasMood = !mood.name.empty();
     // The toolbar: which mood, then compare, save, revert, save as.
     ui::icon(nf::CodPaintcan, ui::colour(ui::Colour::Cyan));
-    ImGui::SameLine();
+    gui::sameLine();
     if (hasMood) {
-        ImGui::TextUnformatted(mood.title.empty() ? mood.name.c_str() : mood.title.c_str());
+        gui::textUnformatted(mood.title.empty() ? mood.name.c_str() : mood.title.c_str());
         ui::explain("The mood", "The named look the scene uses (kke/Mood.h): its sky, sun, fill light, fog, colour look and exposure, in one small file. "
                                 "Pick another on the left.");
-        ImGui::SameLine();
-        ImGui::TextDisabled("%s%s", mood.name.c_str(), m_moodEdited ? "  (changed)" : "");
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", mood.file.generic_string().c_str());
+        gui::sameLine();
+        gui::textDisabled("%s%s", mood.name.c_str(), m_moodEdited ? "  (changed)" : "");
+        if (gui::isItemHovered(gui::HoveredFlags::ForTooltip)) gui::setTooltip("%s", mood.file.generic_string().c_str());
     } else {
-        ImGui::TextDisabled("No mood: the game sets its light in code. Pick a mood on the left to start from one.");
+        gui::textDisabled("No mood: the game sets its light in code. Pick a mood on the left to start from one.");
     }
     if (hasMood) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("|");
-        ImGui::SameLine();
+        gui::sameLine();
+        gui::textDisabled("|");
+        gui::sameLine();
         bool before = c.before;
         ui::pushIconTint(ui::colour(before ? ui::Colour::Warn : ui::Colour::Mist));
         if (ui::toggle(nf::CodDiff, "Before", &before, "The mood as saved",
@@ -489,7 +488,7 @@ void EditorModule::lookMoodView() {
                     c.before = true;
                 } else {
                     m_status = err;
-                    m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+                    m_statusUntil = float(gui::time()) + 4.0f;
                 }
             } else {
                 m_app->setMoodValues(c.live);
@@ -497,8 +496,8 @@ void EditorModule::lookMoodView() {
             }
         }
         ui::popIconTint();
-        ImGui::SameLine();
-        ImGui::BeginDisabled(c.before);
+        gui::sameLine();
+        gui::beginDisabled(c.before);
         ui::pushIconTint(ui::colour(m_moodEdited ? ui::Colour::Warn : ui::Colour::Muted));
         if (ui::iconButton(nf::CodSave, "##looksave", m_moodEdited ? "Save the mood" : "Mood saved",
                            "Writes the changed values to the game's own copy of the mood (its moods folder), keeping the file's comments and "
@@ -506,11 +505,11 @@ void EditorModule::lookMoodView() {
             std::string msg;
             saveMood(&msg);
             m_status = msg;
-            m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+            m_statusUntil = float(gui::time()) + 4.0f;
         }
         ui::popIconTint();
-        ImGui::SameLine();
-        ImGui::BeginDisabled(!m_moodEdited);
+        gui::sameLine();
+        gui::beginDisabled(!m_moodEdited);
         if (ui::iconButton(nf::CodDiscard, "##lookrevert", "Back to the saved mood", "Drops what changed since the mood was saved (one undo step).")) {
             std::string err;
             if (std::optional<Mood> saved = loadMood(mood.name, &err)) {
@@ -520,30 +519,30 @@ void EditorModule::lookMoodView() {
                 m_moodEdited = false;
             }
         }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
+        gui::endDisabled();
+        gui::sameLine();
         if (ui::iconButton(nf::CodSaveAs, "##looksaveas", "Save as a new mood",
                            "Keeps the mood as it is now under a new name in the game's moods folder, and switches to it. The one it came from stays as "
                            "it was.")) {
             std::snprintf(c.newName, sizeof c.newName, "%s_2", mood.name.c_str());
             std::snprintf(c.newTitle, sizeof c.newTitle, "%s (2)", (mood.title.empty() ? mood.name : mood.title).c_str());
-            ImGui::OpenPopup("##lookas");
+            gui::openPopup("##lookas");
         }
-        ImGui::EndDisabled();
-        if (ImGui::BeginPopup("##lookas")) {
-            ImGui::TextUnformatted("A new mood from this one");
-            ImGui::SetNextItemWidth(fs * 14.0f);
-            ImGui::InputText("Name", c.newName, sizeof c.newName, ImGuiInputTextFlags_CharsNoBlank);
+        gui::endDisabled();
+        if (gui::beginPopup("##lookas")) {
+            gui::textUnformatted("A new mood from this one");
+            gui::setNextItemWidth(fs * 14.0f);
+            gui::inputText("Name", c.newName, sizeof c.newName, gui::InputTextFlags::CharsNoBlank);
             ui::explain("Name", "The file's name (letters, digits and _): the game asks for it by this name, mood.set(\"name\").");
-            ImGui::SetNextItemWidth(fs * 14.0f);
-            ImGui::InputText("Title", c.newTitle, sizeof c.newTitle);
+            gui::setNextItemWidth(fs * 14.0f);
+            gui::inputText("Title", c.newTitle, sizeof c.newTitle);
             ui::explain("Title", "What menus and this panel call it.");
             std::string name = c.newName;
             for (char& ch : name)
                 if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
             const bool can = !name.empty() && !gameMoodFolder().empty();
-            if (gameMoodFolder().empty()) ImGui::TextColored(colourVec(ui::Colour::Warn), "This game has no moods folder (it runs no scripts).");
-            ImGui::BeginDisabled(!can);
+            if (gameMoodFolder().empty()) gui::textColored(colourVec(ui::Colour::Warn), "This game has no moods folder (it runs no scripts).");
+            gui::beginDisabled(!can);
             if (ui::button(nf::CodSave, "Save and use it", "Writes it and switches the scene to it.")) {
                 Mood m = mood;
                 m.title = c.newTitle;
@@ -557,89 +556,89 @@ void EditorModule::lookMoodView() {
                 } else {
                     m_status = "Not saved: " + error;
                 }
-                m_statusUntil = float(ImGui::GetTime()) + 4.0f;
-                ImGui::CloseCurrentPopup();
+                m_statusUntil = float(gui::time()) + 4.0f;
+                gui::closeCurrentPopup();
             }
-            ImGui::EndDisabled();
-            ImGui::EndPopup();
+            gui::endDisabled();
+            gui::endPopup();
         }
     }
 
     // Three columns: the moods, the sky and the day, the details.
-    const float h = ImGui::GetContentRegionAvail().y;
-    const float listW = std::max(fs * 12.0f, ImGui::GetContentRegionAvail().x * 0.19f);
-    const float sideW = std::max(fs * 17.0f, ImGui::GetContentRegionAvail().x * 0.30f);
-    ImGui::BeginChild("##lookmoods", ImVec2(listW, h), ImGuiChildFlags_None);
+    const float h = gui::contentRegionAvail().y;
+    const float listW = std::max(fs * 12.0f, gui::contentRegionAvail().x * 0.19f);
+    const float sideW = std::max(fs * 17.0f, gui::contentRegionAvail().x * 0.30f);
+    gui::beginChild("##lookmoods", glm::vec2(listW, h), gui::ChildFlags::None);
     lookGallery();
-    ImGui::EndChild();
-    ImGui::SameLine();
-    const float midW = ImGui::GetContentRegionAvail().x - sideW - ImGui::GetStyle().ItemSpacing.x;
-    ImGui::BeginChild("##looksky", ImVec2(midW, h), ImGuiChildFlags_None);
-    ImGui::BeginDisabled(c.before);
+    gui::endChild();
+    gui::sameLine();
+    const float midW = gui::contentRegionAvail().x - sideW - gui::style().itemSpacing.x;
+    gui::beginChild("##looksky", glm::vec2(midW, h), gui::ChildFlags::None);
+    gui::beginDisabled(c.before);
     const float dayH = std::min(fs * 7.2f, h * 0.42f);
-    const float topH = ImGui::GetContentRegionAvail().y - dayH - ImGui::GetStyle().ItemSpacing.y;
+    const float topH = gui::contentRegionAvail().y - dayH - gui::style().itemSpacing.y;
     const float domeW = std::min(topH, midW * 0.48f);
-    ImGui::BeginChild("##lookdome", ImVec2(domeW, topH), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    gui::beginChild("##lookdome", glm::vec2(domeW, topH), gui::ChildFlags::None, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     lookDome();
-    ImGui::EndChild();
-    ImGui::SameLine();
-    ImGui::BeginChild("##looksun", ImVec2(0, topH), ImGuiChildFlags_None);
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##looksun", glm::vec2(0, topH), gui::ChildFlags::None);
     lookSun();
-    ImGui::EndChild();
-    ImGui::BeginChild("##lookday", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    gui::endChild();
+    gui::beginChild("##lookday", glm::vec2(0, 0), gui::ChildFlags::None, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     lookDay();
-    ImGui::EndChild();
-    ImGui::EndDisabled();
-    ImGui::EndChild();
-    ImGui::SameLine();
-    ImGui::BeginChild("##lookside", ImVec2(0, h), ImGuiChildFlags_None);
-    ImGui::BeginDisabled(c.before);
+    gui::endChild();
+    gui::endDisabled();
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##lookside", glm::vec2(0, h), gui::ChildFlags::None);
+    gui::beginDisabled(c.before);
     lookSide();
-    ImGui::EndDisabled();
-    ImGui::EndChild();
+    gui::endDisabled();
+    gui::endChild();
 
     // Switching away from a mood with unsaved changes asks first.
-    if (!c.switchTo.empty() && !ImGui::IsPopupOpen("##lookswitch")) ImGui::OpenPopup("##lookswitch");
-    if (ImGui::BeginPopupModal("##lookswitch", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("%s has changes that aren't saved.", mood.name.c_str());
+    if (!c.switchTo.empty() && !gui::isPopupOpen("##lookswitch")) gui::openPopup("##lookswitch");
+    if (gui::beginPopupModal("##lookswitch", nullptr, gui::WindowFlags::AlwaysAutoResize)) {
+        gui::text("%s has changes that aren't saved.", mood.name.c_str());
         auto go = [&] {
             const std::string to = c.switchTo;
             c.switchTo.clear();
             showLook(to);
-            ImGui::CloseCurrentPopup();
+            gui::closeCurrentPopup();
         };
         if (ui::button(nf::CodSave, "Save them", "Saves the mood, then switches.")) {
             std::string msg;
             if (saveMood(&msg)) go();
             m_status = msg;
-            m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+            m_statusUntil = float(gui::time()) + 4.0f;
         }
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodDiscard, "Drop them", "Switches without saving (Ctrl+Z still brings them back).")) go();
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodClose, "Stay", "Keeps this mood.")) {
             c.switchTo.clear();
-            ImGui::CloseCurrentPopup();
+            gui::closeCurrentPopup();
         }
-        ImGui::EndPopup();
+        gui::endPopup();
     }
 }
 
 void EditorModule::lookGallery() {
     LookViewState& c = lookView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     const Lighting& l = m_app->lighting();
     if (c.cards.empty()) {
-        ImGui::TextDisabled(c.scan.valid() ? "Reading the moods..." : "No moods found (assets/moods, or the game's moods folder).");
+        gui::textDisabled(c.scan.valid() ? "Reading the moods..." : "No moods found (assets/moods, or the game's moods folder).");
         return;
     }
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    gui::DrawList dl = gui::windowDrawList();
     const float rowH = fs * 3.1f, r = fs * 1.3f;
     for (LookViewState::Card& card : c.cards) {
-        ImGui::PushID(card.name.c_str());
+        gui::pushId(card.name.c_str());
         const bool current = card.name == m_app->mood().name;
-        const ImVec2 at = ImGui::GetCursorScreenPos();
-        const bool pickCard = ImGui::Selectable("##card", current, 0, ImVec2(0, rowH));
+        const glm::vec2 at = gui::cursorScreenPos();
+        const bool pickCard = gui::selectable("##card", current, 0, glm::vec2(0, rowH));
         ui::hasTip(); // the mood's title, description, sun and exposure (below)
         if (pickCard && !current) {
             if (m_moodEdited)
@@ -647,15 +646,15 @@ void EditorModule::lookGallery() {
             else
                 showLook(card.name);
         }
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+        if (gui::isItemHovered(gui::HoveredFlags::ForTooltip)) {
             if (card.ok)
-                ImGui::SetTooltip("%s (%s)\n%s\nSun from %.0f (%s), %.0f up; exposure %.2f%s", card.title.c_str(), card.name.c_str(), card.description.c_str(),
+                gui::setTooltip("%s (%s)\n%s\nSun from %.0f (%s), %.0f up; exposure %.2f%s", card.title.c_str(), card.name.c_str(), card.description.c_str(),
                                   double(card.sunAzimuth), compassName(card.sunAzimuth), double(card.sunElevation), double(card.exposure),
                                   card.fog ? "; fog" : "");
             else
-                ImGui::SetTooltip("%s doesn't read: %s", card.name.c_str(), card.error.c_str());
+                gui::setTooltip("%s doesn't read: %s", card.name.c_str(), card.error.c_str());
         }
-        const ImVec2 centre(at.x + fs * 0.4f + r, at.y + rowH * 0.5f);
+        const glm::vec2 centre(at.x + fs * 0.4f + r, at.y + rowH * 0.5f);
         if (card.ok) {
             // Its sky in miniature, as the screen would show it with the mood's own exposure and look.
             const int tone = int(l.toneMapper);
@@ -666,38 +665,38 @@ void EditorModule::lookGallery() {
                 card.toneShown = tone;
             }
             drawDomeCells(dl, centre, r, card.shown, kThumbRings, kThumbSegments);
-            dl->AddCircle(centre, r, ui::colour(current ? ui::Colour::Neon : ui::Colour::Slate), 32, current ? 2.0f : 1.0f);
-            const ImVec2 sun = domePoint(centre, r, card.sunAzimuth, std::max(card.sunElevation, -9.0f));
+            dl.addCircle(centre, r, ui::colour(current ? ui::Colour::Neon : ui::Colour::Slate), 32, current ? 2.0f : 1.0f);
+            const glm::vec2 sun = domePoint(centre, r, card.sunAzimuth, std::max(card.sunElevation, -9.0f));
             const glm::vec3 sc = glm::clamp(card.sunColour / std::max({ card.sunColour.r, card.sunColour.g, card.sunColour.b, 1e-3f }), 0.0f, 1.0f);
-            dl->AddCircleFilled(sun, fs * 0.22f, ui::srgb(linearToSrgb(sc.r), linearToSrgb(sc.g), linearToSrgb(sc.b)));
-            dl->AddCircle(sun, fs * 0.22f, ui::colour(ui::Colour::Night, 0.8f));
+            dl.addCircleFilled(sun, fs * 0.22f, ui::srgb(linearToSrgb(sc.r), linearToSrgb(sc.g), linearToSrgb(sc.b)));
+            dl.addCircle(sun, fs * 0.22f, ui::colour(ui::Colour::Night, 0.8f));
         } else {
-            dl->AddCircle(centre, r, ui::colour(ui::Colour::Bad), 24, 1.5f);
+            dl.addCircle(centre, r, ui::colour(ui::Colour::Bad), 24, 1.5f);
         }
         const float tx = centre.x + r + fs * 0.6f;
-        dl->AddText(ImVec2(tx, at.y + rowH * 0.5f - fs * 1.05f), ui::colour(current ? ui::Colour::Neon : ui::Colour::Mist), card.ok ? card.title.c_str() : card.name.c_str());
+        dl.addText(glm::vec2(tx, at.y + rowH * 0.5f - fs * 1.05f), ui::colour(current ? ui::Colour::Neon : ui::Colour::Mist), card.ok ? card.title.c_str() : card.name.c_str());
         std::string sub = card.name;
         if (card.fog) sub += "  fog";
         if (current && m_moodEdited) sub += "  changed";
-        dl->AddText(ImVec2(tx, at.y + rowH * 0.5f + fs * 0.05f), ui::colour(current && m_moodEdited ? ui::Colour::Warn : ui::Colour::Muted), sub.c_str());
-        ImGui::PopID();
+        dl.addText(glm::vec2(tx, at.y + rowH * 0.5f + fs * 0.05f), ui::colour(current && m_moodEdited ? ui::Colour::Warn : ui::Colour::Muted), sub.c_str());
+        gui::popId();
     }
 }
 
 void EditorModule::lookDome() {
     LookViewState& c = lookView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     Lighting& l = m_app->lighting();
     const Mood& mood = m_app->mood();
-    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const glm::vec2 avail = gui::contentRegionAvail();
     const float side = std::max(fs * 6.0f, std::min(avail.x, avail.y));
-    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const glm::vec2 at = gui::cursorScreenPos();
     const float R = side * 0.5f / kDomeOver - fs * 0.7f; // room for N E S W outside
-    const ImVec2 centre(at.x + avail.x * 0.5f, at.y + side * 0.5f);
-    ImGui::InvisibleButton("##dome", ImVec2(std::max(avail.x, 1.0f), side));
+    const glm::vec2 centre(at.x + avail.x * 0.5f, at.y + side * 0.5f);
+    gui::invisibleButton("##dome", glm::vec2(std::max(avail.x, 1.0f), side));
     ui::hasTip(); // what the dome shows, the angles under the mouse (below)
-    const bool hovered = ImGui::IsItemHovered();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const bool hovered = gui::isItemHovered();
+    gui::DrawList dl = gui::windowDrawList();
 
     // The sky's cells, made again when it or the look changes.
     const PostParams post = makePostParams(l.toneMapper, l.exposure, l.grade);
@@ -719,11 +718,11 @@ void EditorModule::lookDome() {
         if (sky.kind == Sky::Kind::None) sky.kind = Sky::Kind::Gradient;
         const glm::vec3 ground = sky.kind == Sky::Kind::Image && image ? image->sample(glm::vec3(0.0f, -0.2f, -1.0f)) * imageScale
                                                                        : gradientSkyRadiance(sky, glm::normalize(glm::vec3(0.0f, -0.15f, -1.0f)));
-        dl->AddCircleFilled(centre, R * kDomeOver, shownColour(ground, post, l.lut.get()), 96);
+        dl.addCircleFilled(centre, R * kDomeOver, shownColour(ground, post, l.lut.get()), 96);
     }
     drawDomeCells(dl, centre, R, c.dome, kRings, kSegments);
     // Clouds and stars over it, as the weather and the clock have them.
-    if (l.weather.clouds > 0.01f) dl->AddCircleFilled(centre, R, ui::srgb(0.85f, 0.87f, 0.9f, std::min(0.75f, l.weather.clouds * 0.7f)), 96);
+    if (l.weather.clouds > 0.01f) dl.addCircleFilled(centre, R, ui::srgb(0.85f, 0.87f, 0.9f, std::min(0.75f, l.weather.clouds * 0.7f)), 96);
     if (l.night.stars > 0.01f) {
         uint32_t seed = 12345u;
         for (int i = 0; i < 90; ++i) {
@@ -731,26 +730,26 @@ void EditorModule::lookDome() {
             const float a = float(seed >> 8) / float(1u << 24) * 6.2831853f;
             seed = seed * 1664525u + 1013904223u;
             const float rr = std::sqrt(float(seed >> 8) / float(1u << 24)) * R * 0.97f;
-            dl->AddCircleFilled(ImVec2(centre.x + rr * std::sin(a), centre.y - rr * std::cos(a)), 1.2f, ui::srgb(1.0f, 1.0f, 1.0f, l.night.stars * 0.9f));
+            dl.addCircleFilled(glm::vec2(centre.x + rr * std::sin(a), centre.y - rr * std::cos(a)), 1.2f, ui::srgb(1.0f, 1.0f, 1.0f, l.night.stars * 0.9f));
         }
     }
     // Height rings at 30 and 60 degrees, and the horizon.
     for (float el : { 30.0f, 60.0f }) {
         const float rr = R * (90.0f - el) / 90.0f;
-        dl->AddCircle(centre, rr, ui::colour(ui::Colour::Night, 0.35f), 64, 1.0f);
+        dl.addCircle(centre, rr, ui::colour(ui::Colour::Night, 0.35f), 64, 1.0f);
         char t[8];
         std::snprintf(t, sizeof t, "%.0f", double(el));
-        const ImVec2 p = domePoint(centre, R, 135.0f, el);
-        dl->AddText(ImVec2(p.x + 2.0f, p.y - 2.0f), ui::colour(ui::Colour::Night, 0.65f), t);
+        const glm::vec2 p = domePoint(centre, R, 135.0f, el);
+        dl.addText(glm::vec2(p.x + 2.0f, p.y - 2.0f), ui::colour(ui::Colour::Night, 0.65f), t);
     }
-    dl->AddCircle(centre, R, ui::colour(ui::Colour::Mist, 0.55f), 96, 1.5f);
+    dl.addCircle(centre, R, ui::colour(ui::Colour::Mist, 0.55f), 96, 1.5f);
     // North, east, south, west round it.
     const char* kDir[] = { "N", "E", "S", "W" };
     for (int i = 0; i < 4; ++i) {
         const float a = glm::radians(90.0f * float(i));
         const float rr = R * kDomeOver + fs * 0.45f;
-        const ImVec2 sz = ImGui::CalcTextSize(kDir[i]);
-        dl->AddText(ImVec2(centre.x + rr * std::sin(a) - sz.x * 0.5f, centre.y - rr * std::cos(a) - sz.y * 0.5f),
+        const glm::vec2 sz = gui::calcTextSize(kDir[i]);
+        dl.addText(glm::vec2(centre.x + rr * std::sin(a) - sz.x * 0.5f, centre.y - rr * std::cos(a) - sz.y * 0.5f),
                     ui::colour(i == 0 ? ui::Colour::Bad : ui::Colour::Muted), kDir[i]);
     }
     // Where the camera looks: a wedge from the middle.
@@ -760,12 +759,12 @@ void EditorModule::lookDome() {
         if (glm::length(glm::vec2(d.x, d.z)) > 1e-4f) {
             const float az = azimuthOf(d);
             const float half = 30.0f;
-            dl->PathLineTo(centre);
-            for (int k = 0; k <= 12; ++k) dl->PathLineTo(domePoint(centre, R, az - half + 2.0f * half * float(k) / 12.0f, 0.0f));
-            dl->PathFillConvex(ui::colour(ui::Colour::Lilac, 0.16f));
+            dl.pathLineTo(centre);
+            for (int k = 0; k <= 12; ++k) dl.pathLineTo(domePoint(centre, R, az - half + 2.0f * half * float(k) / 12.0f, 0.0f));
+            dl.pathFillConvex(ui::colour(ui::Colour::Lilac, 0.16f));
             ui::line(dl, centre, domePoint(centre, R, az, 0.0f), ui::colour(ui::Colour::Lilac, 0.6f), 1.5f);
-            const ImVec2 tip = domePoint(centre, R * 0.55f, az, 0.0f);
-            dl->AddText(ImVec2(tip.x + 3.0f, tip.y), ui::colour(ui::Colour::Lilac, 0.85f), "camera");
+            const glm::vec2 tip = domePoint(centre, R * 0.55f, az, 0.0f);
+            dl.addText(glm::vec2(tip.x + 3.0f, tip.y), ui::colour(ui::Colour::Lilac, 0.85f), "camera");
         }
     }
     // The key light (the sun, or the moon at night) and the fill light.
@@ -774,30 +773,30 @@ void EditorModule::lookDome() {
     const bool moonKey = l.night.keyIsMoon;
     if (l.night.moonBrightness > 0.01f && glm::length(l.night.towardsMoon) > 0.5f) {
         const glm::vec3 m = glm::normalize(l.night.towardsMoon);
-        const ImVec2 p = domePoint(centre, R, azimuthOf(m), glm::degrees(std::asin(std::clamp(m.y, -1.0f, 1.0f))));
-        dl->AddCircleFilled(p, fs * 0.42f, ui::srgb(0.85f, 0.88f, 0.95f, 0.4f + 0.6f * l.night.moonBrightness));
-        dl->AddText(ImVec2(p.x + fs * 0.5f, p.y - fs * 0.5f), ui::colour(ui::Colour::Periwinkle), "moon");
+        const glm::vec2 p = domePoint(centre, R, azimuthOf(m), glm::degrees(std::asin(std::clamp(m.y, -1.0f, 1.0f))));
+        dl.addCircleFilled(p, fs * 0.42f, ui::srgb(0.85f, 0.88f, 0.95f, 0.4f + 0.6f * l.night.moonBrightness));
+        dl.addText(glm::vec2(p.x + fs * 0.5f, p.y - fs * 0.5f), ui::colour(ui::Colour::Periwinkle), "moon");
     }
     if (mood.fillIntensity > 0.0f && l.lights[1].enabled) {
-        const ImVec2 p = domePoint(centre, R, mood.sunAzimuthDegrees + 180.0f, 25.0f);
-        dl->AddCircleFilled(p, fs * 0.28f, ui::colour(ui::Colour::Periwinkle, 0.9f));
-        dl->AddText(ImVec2(p.x + fs * 0.4f, p.y - fs * 0.45f), ui::colour(ui::Colour::Periwinkle), "fill");
+        const glm::vec2 p = domePoint(centre, R, mood.sunAzimuthDegrees + 180.0f, 25.0f);
+        dl.addCircleFilled(p, fs * 0.28f, ui::colour(ui::Colour::Periwinkle, 0.9f));
+        dl.addText(glm::vec2(p.x + fs * 0.4f, p.y - fs * 0.45f), ui::colour(ui::Colour::Periwinkle), "fill");
     }
-    const ImVec2 sun = domePoint(centre, R, sunAz, std::max(sunEl, -10.0f));
+    const glm::vec2 sun = domePoint(centre, R, sunAz, std::max(sunEl, -10.0f));
     if (!moonKey) {
         const glm::vec3 k = l.lights[0].color / std::max({ l.lights[0].color.r, l.lights[0].color.g, l.lights[0].color.b, 1e-3f });
-        dl->AddCircleFilled(sun, fs * 0.95f, ui::srgb(linearToSrgb(k.r), linearToSrgb(k.g), linearToSrgb(k.b), 0.25f), 32);
-        dl->AddCircleFilled(sun, fs * 0.5f, ui::srgb(linearToSrgb(k.r), linearToSrgb(k.g), linearToSrgb(k.b)), 32);
-        dl->AddCircle(sun, fs * 0.5f, ui::colour(c.sunDrag ? ui::Colour::Neon : ui::Colour::Orange), 32, 2.0f);
+        dl.addCircleFilled(sun, fs * 0.95f, ui::srgb(linearToSrgb(k.r), linearToSrgb(k.g), linearToSrgb(k.b), 0.25f), 32);
+        dl.addCircleFilled(sun, fs * 0.5f, ui::srgb(linearToSrgb(k.r), linearToSrgb(k.g), linearToSrgb(k.b)), 32);
+        dl.addCircle(sun, fs * 0.5f, ui::colour(c.sunDrag ? ui::Colour::Neon : ui::Colour::Orange), 32, 2.0f);
         // Its shadow's direction: from the middle, away from the sun.
-        ui::line(dl, centre, ImVec2(centre.x - (sun.x - centre.x) * 0.35f, centre.y - (sun.y - centre.y) * 0.35f), ui::colour(ui::Colour::Night, 0.55f), 3.0f);
+        ui::line(dl, centre, glm::vec2(centre.x - (sun.x - centre.x) * 0.35f, centre.y - (sun.y - centre.y) * 0.35f), ui::colour(ui::Colour::Night, 0.55f), 3.0f);
     }
     // Drag the sun (the mood's; the clock moves it when it runs).
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     const bool clock = scripts && scripts->clock() && scripts->clock()->active();
     const bool canDrag = !mood.name.empty() && !clock && !c.before;
-    const ImVec2 mouse = ImGui::GetIO().MousePos;
-    if (hovered && canDrag && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    const glm::vec2 mouse = gui::mousePos();
+    if (hovered && canDrag && gui::isMouseClicked(kke::MouseButton::Left)) {
         const float dx = mouse.x - centre.x, dy = mouse.y - centre.y;
         if (std::sqrt(dx * dx + dy * dy) <= R * kDomeOver) {
             c.sunDrag = true;
@@ -805,7 +804,7 @@ void EditorModule::lookDome() {
         }
     }
     if (c.sunDrag) {
-        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        if (!gui::isMouseDown(kke::MouseButton::Left)) {
             c.sunDrag = false;
             lookStep("Lighting: sun", c.dragStart, m_app->mood());
         } else {
@@ -813,31 +812,31 @@ void EditorModule::lookDome() {
             editor::domeAngles(glm::vec2((mouse.x - centre.x) / R, (mouse.y - centre.y) / R), az, el);
             Mood m = mood;
             m.sunAzimuthDegrees = std::round(az * 2.0f) * 0.5f;
-            if (!ImGui::GetIO().KeyShift) m.sunElevationDegrees = std::clamp(std::round(el * 2.0f) * 0.5f, -10.0f, 90.0f);
+            if (!gui::keyShift()) m.sunElevationDegrees = std::clamp(std::round(el * 2.0f) * 0.5f, -10.0f, 90.0f);
             m_app->setMoodValues(m);
             m_moodEdited = true;
         }
     }
-    if (hovered && !c.sunDrag && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_DelayNormal)) {
+    if (hovered && !c.sunDrag && gui::isItemHovered(gui::HoveredFlags::ForTooltip | gui::HoveredFlags::DelayNormal)) {
         float az = 0.0f, el = 0.0f;
         editor::domeAngles(glm::vec2((mouse.x - centre.x) / R, (mouse.y - centre.y) / R), az, el);
-        ImGui::BeginTooltip();
-        ImGui::TextUnformatted("The sky from above: north up, east right, straight up in the middle, the horizon on the ring.");
-        ImGui::TextDisabled("Here: from %.0f (%s), %.0f up", double(az), compassName(az), double(el));
+        gui::beginTooltip();
+        gui::textUnformatted("The sky from above: north up, east right, straight up in the middle, the horizon on the ring.");
+        gui::textDisabled("Here: from %.0f (%s), %.0f up", double(az), compassName(az), double(el));
         if (clock)
-            ImGui::TextColored(colourVec(ui::Colour::Warn), "The clock moves the sun now: set the hour under the dome.");
+            gui::textColored(colourVec(ui::Colour::Warn), "The clock moves the sun now: set the hour under the dome.");
         else if (canDrag)
-            ImGui::TextDisabled("Drag to move the sun; with Shift only round, at the same height.");
-        ImGui::EndTooltip();
+            gui::textDisabled("Drag to move the sun; with Shift only round, at the same height.");
+        gui::endTooltip();
     }
     if (c.sunDrag) {
-        ImGui::SetTooltip("Sun from %.1f (%s), %.1f up", double(m_app->mood().sunAzimuthDegrees), compassName(m_app->mood().sunAzimuthDegrees),
+        gui::setTooltip("Sun from %.1f (%s), %.1f up", double(m_app->mood().sunAzimuthDegrees), compassName(m_app->mood().sunAzimuthDegrees),
                           double(m_app->mood().sunElevationDegrees.value_or(sunEl)));
     }
 }
 
 void EditorModule::lookSun() {
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     Lighting& l = m_app->lighting();
     const Mood& mood = m_app->mood();
     const glm::vec3 towards = -glm::normalize(l.lights[0].direction);
@@ -846,23 +845,23 @@ void EditorModule::lookSun() {
     ui::heading(nf::WeatherDaySunny, "Sun and fill");
     ui::popIconTint();
     if (mood.name.empty()) {
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("The game sets its light in code; the inspector edits its lights (Lights in the scene tree). Pick a mood on the left to edit one here.");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("The game sets its light in code; the inspector edits its lights (Lights in the scene tree). Pick a mood on the left to edit one here.");
+        gui::popTextWrapPos();
         return;
     }
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     const bool clock = scripts && scripts->clock() && scripts->clock()->active();
     if (clock) {
-        ImGui::PushStyleColor(ImGuiCol_Text, colourVec(ui::Colour::Warn));
-        ImGui::TextWrapped("The clock lights the scene now: the sun from %.0f (%s), %.0f up, follows the hour. Turn the clock off below to edit the mood's sun.",
+        gui::pushStyleColor(gui::StyleColor::Text, colourVec(ui::Colour::Warn));
+        gui::textWrapped("The clock lights the scene now: the sun from %.0f (%s), %.0f up, follows the hour. Turn the clock off below to edit the mood's sun.",
                            double(azimuthOf(towards)), compassName(azimuthOf(towards)), double(sunEl));
-        ImGui::PopStyleColor();
+        gui::popStyleColor();
     }
     Mood m = mood;
     const Mood start = mood;
     EditTrack t;
-    ImGui::BeginDisabled(clock);
+    gui::beginDisabled(clock);
     if (beginRows("##sun")) {
         rowName("From", "Where the sun stands round the horizon", "0 is north (-z), 90 east (+x), 180 south, 270 west. Or drag the sun on the dome.");
         char fmt[32];
@@ -873,7 +872,7 @@ void EditorModule::lookSun() {
         float el = m.sunElevationDegrees.value_or(sunEl);
         if (slider("##el", el, -10.0f, 90.0f, "%.1f deg", t)) m.sunElevationDegrees = el;
         rowName("Strength", "How strong the sunlight is", "2 to 3 is a clear day at exposure 1; under 1 an overcast or late light.");
-        slider("##sunk", m.sunIntensity, 0.0f, 10.0f, "%.2f", t, ImGuiSliderFlags_Logarithmic);
+        slider("##sunk", m.sunIntensity, 0.0f, 10.0f, "%.2f", t, gui::SliderFlags::Logarithmic);
         rowName("Colour", "The sunlight's colour (linear)", "From the sky photo when the mood names none; set it to override.");
         glm::vec3 sc = m.sunColor.value_or(l.lights[0].color);
         if (colourRow("##sunc", sc, 4.0f, t)) m.sunColor = sc;
@@ -882,34 +881,34 @@ void EditorModule::lookSun() {
         rowName("Fill colour", "The fill light's colour (linear)", "A blue fill reads as sky light; warm as light bounced off sunlit ground.");
         colourRow("##fillc", m.fillColor, 4.0f, t);
         rowName("Exposure", "How bright the whole picture is", "Scene light times this before the tone curve: 1 neutral, 2 one stop brighter, 0.5 one darker.");
-        slider("##exp", m.exposure, 0.05f, 8.0f, "%.2f", t, ImGuiSliderFlags_Logarithmic);
-        ImGui::EndTable();
+        slider("##exp", m.exposure, 0.05f, 8.0f, "%.2f", t, gui::SliderFlags::Logarithmic);
+        gui::endTable();
     }
-    ImGui::EndDisabled();
+    gui::endDisabled();
     lookFinish("sun and fill", start, m, t.activated, t.released, t.changed);
     // What the shadows get: the sky's fill as a swatch, with the sun's light beside it.
     const PostParams post = makePostParams(l.toneMapper, l.exposure, l.grade);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x, hh = fs * 1.3f;
+    gui::DrawList dl = gui::windowDrawList();
+    const glm::vec2 at = gui::cursorScreenPos();
+    const float w = gui::contentRegionAvail().x, hh = fs * 1.3f;
     const glm::vec3 lit = l.lights[0].color * l.lights[0].intensity * std::max(0.0f, towards.y) * 0.18f / 3.14159f + l.ambientColor * 0.18f;
     const glm::vec3 shade = l.ambientColor * 0.18f;
-    dl->AddRectFilled(at, ImVec2(at.x + w * 0.5f, at.y + hh), shownColour(lit, post, l.lut.get()), 3.0f, ImDrawFlags_RoundLeft);
-    dl->AddRectFilled(ImVec2(at.x + w * 0.5f, at.y), ImVec2(at.x + w, at.y + hh), shownColour(shade, post, l.lut.get()), 3.0f, ImDrawFlags_RoundRight);
-    dl->AddText(ImVec2(at.x + 6.0f, at.y + (hh - fs) * 0.5f), ui::colour(ui::Colour::Night), "grey in sun");
-    dl->AddText(ImVec2(at.x + w * 0.5f + 6.0f, at.y + (hh - fs) * 0.5f), ui::colour(ui::Colour::Mist), "in shade");
-    ImGui::Dummy(ImVec2(w, hh));
+    dl.addRectFilled(at, glm::vec2(at.x + w * 0.5f, at.y + hh), shownColour(lit, post, l.lut.get()), 3.0f, gui::DrawFlags::RoundLeft);
+    dl.addRectFilled(glm::vec2(at.x + w * 0.5f, at.y), glm::vec2(at.x + w, at.y + hh), shownColour(shade, post, l.lut.get()), 3.0f, gui::DrawFlags::RoundRight);
+    dl.addText(glm::vec2(at.x + 6.0f, at.y + (hh - fs) * 0.5f), ui::colour(ui::Colour::Night), "grey in sun");
+    dl.addText(glm::vec2(at.x + w * 0.5f + 6.0f, at.y + (hh - fs) * 0.5f), ui::colour(ui::Colour::Mist), "in shade");
+    gui::dummy(glm::vec2(w, hh));
     ui::explain("A grey card", "A mid-grey surface (18%) facing up in the sun and in the shade, through the game's tone curve, exposure and look: how "
                                "bright and what colour the lit and the shadowed sides come out. The shade is the sky's fill alone.");
 }
 
 void EditorModule::lookDay() {
     LookViewState& c = lookView();
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     ScriptClock* clk = scripts ? scripts->clock() : nullptr;
     if (!clk) {
-        ImGui::TextDisabled("No clock: this game runs no scripts (clock.* starts the time of day).");
+        gui::textDisabled("No clock: this game runs no scripts (clock.* starts the time of day).");
         return;
     }
     const bool active = clk->active();
@@ -926,31 +925,31 @@ void EditorModule::lookDay() {
         changed = true;
     }
     ui::popIconTint();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!active);
+    gui::sameLine();
+    gui::beginDisabled(!active);
     bool running = s.running;
     if (ui::toggle(running ? nf::CodDebugPause : nf::CodPlay, running ? "##daypause" : "##dayplay", &running, running ? "Stop the clock" : "Run the clock",
                    "Running, the hours pass at the day's length; stopped, it holds the hour (drag on the strip to set it).")) {
         s.running = running;
         changed = true;
     }
-    ImGui::SameLine();
+    gui::sameLine();
     ui::pushFont(ui::font(ui::Font::Heading));
-    ImGui::TextColored(colourVec(active ? ui::Colour::Orange : ui::Colour::Muted), "%s", hourText(d.hour).c_str());
-    ImGui::PopFont();
+    gui::textColored(colourVec(active ? ui::Colour::Orange : ui::Colour::Muted), "%s", hourText(d.hour).c_str());
+    gui::popFont();
     ui::explain("The hour", "What time it is on the clock. Drag on the strip below to set it.");
     // The day's settings fill the rest of the row, or a row of their own when it is narrow.
-    const float spacing = ImGui::GetStyle().ItemSpacing.x;
-    float rowLeft = ImGui::GetContentRegionAvail().x - (ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x) - spacing;
+    const float spacing = gui::style().itemSpacing.x;
+    float rowLeft = gui::contentRegionAvail().x - (gui::itemRectMax().x - gui::windowPos().x) - spacing;
     bool first = true;
-    if (rowLeft < fs * 26.0f) rowLeft = ImGui::GetContentRegionAvail().x + spacing; // a row of their own
+    if (rowLeft < fs * 26.0f) rowLeft = gui::contentRegionAvail().x + spacing; // a row of their own
     else first = false;
     const float itemW = std::max(fs * 3.0f, rowLeft / 5.0f - spacing);
     auto num = [&](const char* id, float& v, float lo, float hi, const char* fmt, const char* what, const char* why) {
-        if (!first) ImGui::SameLine();
+        if (!first) gui::sameLine();
         first = false;
-        ImGui::SetNextItemWidth(itemW);
-        const bool ch = ImGui::DragFloat(id, &v, (hi - lo) / 400.0f, lo, hi, fmt, ImGuiSliderFlags_AlwaysClamp);
+        gui::setNextItemWidth(itemW);
+        const bool ch = gui::dragFloat(id, &v, (hi - lo) / 400.0f, lo, hi, fmt, gui::SliderFlags::AlwaysClamp);
         ui::explain(what, why);
         changed |= ch;
     };
@@ -962,7 +961,7 @@ void EditorModule::lookDay() {
     num("##noon", s.noon, 5.0f, 90.0f, "noon %.0f", "How high the sun climbs (degrees)",
         "Its height at midday: about 60 for a summer's day in the middle of Europe, 15 in winter, 90 at the equator.");
     num("##moon", s.moon, 0.0f, 1.0f, "moon %.2f", "The moon's phase", "0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter.");
-    ImGui::EndDisabled();
+    gui::endDisabled();
 
     // The day as a strip: the sky's colour hour by hour, the sun's height as a line, the hour now.
     const std::string key = std::to_string(d.noonElevation) + "|" + std::to_string(d.sunrise) + "|" + std::to_string(d.sunset) + "|" +
@@ -977,56 +976,56 @@ void EditorModule::lookDay() {
             c.dayShown.push_back(shownColour(glm::mix(hr.horizon, hr.zenith, 0.45f), post, nullptr));
         }
     }
-    const ImVec2 at = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x, hh = std::max(fs * 2.2f, ImGui::GetContentRegionAvail().y - fs * 1.5f);
-    ImGui::InvisibleButton("##daystrip", ImVec2(std::max(w, 1.0f), hh + fs * 1.3f));
+    const glm::vec2 at = gui::cursorScreenPos();
+    const float w = gui::contentRegionAvail().x, hh = std::max(fs * 2.2f, gui::contentRegionAvail().y - fs * 1.5f);
+    gui::invisibleButton("##daystrip", glm::vec2(std::max(w, 1.0f), hh + fs * 1.3f));
     ui::hasTip(); // the hour under the mouse and the sun's height then (below)
-    const bool hovered = ImGui::IsItemHovered();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const bool hovered = gui::isItemHovered();
+    gui::DrawList dl = gui::windowDrawList();
     const float x0 = at.x, x1 = at.x + w, y0 = at.y, y1 = at.y + hh, mid = (y0 + y1) * 0.5f;
     auto xOf = [&](float hour) { return x0 + (x1 - x0) * hour / 24.0f; };
     auto yOf = [&](float elevation) { return mid - (y1 - y0) * 0.5f * elevation / 90.0f; };
     for (size_t i = 0; i < c.day.size(); ++i) {
         const float a = xOf(c.day[i].hour), b = xOf(c.day[i].hour + 24.0f / float(kDaySamples));
-        dl->AddRectFilled(ImVec2(a, y0), ImVec2(b + 0.5f, y1), c.dayShown[i]);
+        dl.addRectFilled(glm::vec2(a, y0), glm::vec2(b + 0.5f, y1), c.dayShown[i]);
     }
-    if (!active) dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), ui::colour(ui::Colour::Night, 0.45f));
-    ui::line(dl, ImVec2(x0, mid), ImVec2(x1, mid), ui::colour(ui::Colour::Night, 0.6f), 1.0f); // the horizon
+    if (!active) dl.addRectFilled(glm::vec2(x0, y0), glm::vec2(x1, y1), ui::colour(ui::Colour::Night, 0.45f));
+    ui::line(dl, glm::vec2(x0, mid), glm::vec2(x1, mid), ui::colour(ui::Colour::Night, 0.6f), 1.0f); // the horizon
     // The sun's height through the day: yellow above the horizon, periwinkle (the moon's time) below.
     for (size_t i = 0; i + 1 < c.day.size(); ++i) {
-        const ImVec2 p(xOf(c.day[i].hour), yOf(c.day[i].sunElevation)), q(xOf(c.day[i + 1].hour), yOf(c.day[i + 1].sunElevation));
+        const glm::vec2 p(xOf(c.day[i].hour), yOf(c.day[i].sunElevation)), q(xOf(c.day[i + 1].hour), yOf(c.day[i + 1].sunElevation));
         const bool up = c.day[i].sunElevation > 0.0f;
         ui::line(dl, p, q, ui::colour(up ? ui::Colour::Warn : ui::Colour::Periwinkle, active ? 1.0f : 0.6f), 2.0f);
     }
     // Sunrise and sunset, and the hours.
     for (float hr : { d.sunrise, d.sunset }) {
-        ui::line(dl, ImVec2(xOf(hr), y0), ImVec2(xOf(hr), y1), ui::colour(ui::Colour::Orange, 0.6f), 1.0f);
+        ui::line(dl, glm::vec2(xOf(hr), y0), glm::vec2(xOf(hr), y1), ui::colour(ui::Colour::Orange, 0.6f), 1.0f);
         const ui::Utf8 icon = ui::utf8(hr == d.sunrise ? nf::WeatherSunrise : nf::WeatherSunset);
-        dl->AddText(ui::font(ui::Font::Nerd), fs, ImVec2(xOf(hr) + 3.0f, y0 + 2.0f), ui::colour(ui::Colour::Orange), icon.s);
+        dl.addText(ui::font(ui::Font::Nerd), fs, glm::vec2(xOf(hr) + 3.0f, y0 + 2.0f), ui::colour(ui::Colour::Orange), icon.s);
     }
     for (int hr = 0; hr <= 24; hr += 3) {
         const float x = std::clamp(xOf(float(hr)), x0, x1 - fs * 1.2f);
-        ui::line(dl, ImVec2(xOf(float(hr)), y1), ImVec2(xOf(float(hr)), y1 + 4.0f), ui::colour(ui::Colour::Muted));
-        dl->AddText(ImVec2(hr == 0 ? x0 : x - fs * 0.35f, y1 + 3.0f), ui::colour(ui::Colour::Muted), std::to_string(hr).c_str());
+        ui::line(dl, glm::vec2(xOf(float(hr)), y1), glm::vec2(xOf(float(hr)), y1 + 4.0f), ui::colour(ui::Colour::Muted));
+        dl.addText(glm::vec2(hr == 0 ? x0 : x - fs * 0.35f, y1 + 3.0f), ui::colour(ui::Colour::Muted), std::to_string(hr).c_str());
     }
     // The hour now.
     if (active) {
         const float x = xOf(d.hour);
-        ui::line(dl, ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Night, 0.7f), 4.0f);
-        ui::line(dl, ImVec2(x, y0), ImVec2(x, y1), ui::colour(ui::Colour::Orange), 2.0f);
-        dl->AddTriangleFilled(ImVec2(x - 6.0f, y0), ImVec2(x + 6.0f, y0), ImVec2(x, y0 + 8.0f), ui::colour(ui::Colour::Orange));
-        dl->AddCircleFilled(ImVec2(x, yOf(c.day.empty() ? 0.0f : d.sunElevationAt(d.hour))), 4.5f, ui::colour(ui::Colour::Orange));
+        ui::line(dl, glm::vec2(x, y0), glm::vec2(x, y1), ui::colour(ui::Colour::Night, 0.7f), 4.0f);
+        ui::line(dl, glm::vec2(x, y0), glm::vec2(x, y1), ui::colour(ui::Colour::Orange), 2.0f);
+        dl.addTriangleFilled(glm::vec2(x - 6.0f, y0), glm::vec2(x + 6.0f, y0), glm::vec2(x, y0 + 8.0f), ui::colour(ui::Colour::Orange));
+        dl.addCircleFilled(glm::vec2(x, yOf(c.day.empty() ? 0.0f : d.sunElevationAt(d.hour))), 4.5f, ui::colour(ui::Colour::Orange));
     } else {
         const char* t = "The clock is off: the mood lights the scene. Turn it on to see the day.";
-        const ImVec2 sz = ImGui::CalcTextSize(t);
-        dl->AddText(ImVec2((x0 + x1 - sz.x) * 0.5f, mid - sz.y * 0.5f), ui::colour(ui::Colour::Mist), t);
+        const glm::vec2 sz = gui::calcTextSize(t);
+        dl.addText(glm::vec2((x0 + x1 - sz.x) * 0.5f, mid - sz.y * 0.5f), ui::colour(ui::Colour::Mist), t);
     }
-    dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y1), ui::colour(ui::Colour::Slate), 3.0f);
-    const ImVec2 mouse = ImGui::GetIO().MousePos;
+    dl.addRect(glm::vec2(x0, y0), glm::vec2(x1, y1), ui::colour(ui::Colour::Slate), 3.0f);
+    const glm::vec2 mouse = gui::mousePos();
     const float hourAt = std::clamp((mouse.x - x0) / std::max(x1 - x0, 1.0f) * 24.0f, 0.0f, 23.999f);
-    if (hovered && active && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) c.dayDrag = true;
+    if (hovered && active && gui::isMouseClicked(kke::MouseButton::Left)) c.dayDrag = true;
     if (c.dayDrag) {
-        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        if (!gui::isMouseDown(kke::MouseButton::Left)) {
             c.dayDrag = false;
         } else {
             s.hour = hourAt;
@@ -1035,7 +1034,7 @@ void EditorModule::lookDay() {
     }
     if (hovered && !c.day.empty()) {
         const editor::DayHour& hr = c.day[std::min(c.day.size() - 1, size_t(hourAt / 24.0f * float(kDaySamples)))];
-        ImGui::SetTooltip("%s: the sun %.0f deg %s%s\n%s", hourText(hourAt).c_str(), double(std::abs(hr.sunElevation)),
+        gui::setTooltip("%s: the sun %.0f deg %s%s\n%s", hourText(hourAt).c_str(), double(std::abs(hr.sunElevation)),
                           hr.sunElevation >= 0.0f ? "up" : "down", hr.moonlit ? ", moonlit" : "",
                           active ? "Click or drag to set the hour." : "Turn the clock on to set the hour.");
     }
@@ -1049,13 +1048,13 @@ void EditorModule::lookDay() {
 
 void EditorModule::lookSide() {
     LookViewState& c = lookView();
-    const float fs = ImGui::GetFontSize();
-    if (!ImGui::BeginTabBar("##lookside")) return;
-    const bool narrow = ImGui::GetContentRegionAvail().x < fs * 21.0f;
+    const float fs = gui::fontSize();
+    if (!gui::beginTabBar("##lookside")) return;
+    const bool narrow = gui::contentRegionAvail().x < fs * 21.0f;
     auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
         const std::string label = std::string(ui::utf8(icon).s) + (narrow ? std::string("##") : std::string("  ")) + name;
         const bool want = c.wantTab == i;
-        const bool open = ImGui::BeginTabItem(label.c_str(), nullptr, want ? ImGuiTabItemFlags_SetSelected : 0);
+        const bool open = gui::beginTabItem(label.c_str(), nullptr, want ? gui::TabItemFlags::SetSelected : 0);
         ui::itemTip("%s: %s", name, tip);
         if (want) c.wantTab = -1;
         if (open) c.sideTab = i;
@@ -1072,16 +1071,16 @@ void EditorModule::lookSide() {
     }
     auto needMood = [&] {
         if (hasMood) return true;
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("The game sets its light in code. Pick a mood on the left to edit its sky, fog and look here.");
-        ImGui::PopTextWrapPos();
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("The game sets its light in code. Pick a mood on the left to edit its sky, fog and look here.");
+        gui::popTextWrapPos();
         return false;
     };
     const PostParams post = makePostParams(l.toneMapper, l.exposure, l.grade);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
+    gui::DrawList dl = gui::windowDrawList();
 
     if (tab(0, nf::CodGlobe, "Sky", "A sky photo or a gradient of colours, and how it lights the scene.")) {
-        ImGui::BeginChild("##skytab");
+        gui::beginChild("##skytab");
         if (needMood()) {
             Mood m = mood;
             const Mood start = mood;
@@ -1090,14 +1089,14 @@ void EditorModule::lookSide() {
                 rowName("Sky", "What is behind everything", "A photo: an HDR picture of a real sky (Poly Haven, CC0). Colours: a gradient from the ground "
                                                             "through the horizon to straight up, with a sun disc.");
                 int kind = m.sky.kind == Sky::Kind::Image ? 1 : 0;
-                const bool toColours = ImGui::RadioButton("Colours", kind == 0);
+                const bool toColours = gui::radioButton("Colours", kind == 0);
                 ui::tip("A gradient from the ground through the horizon to straight up, with a sun disc.");
                 if (toColours) {
                     kind = 0;
                     t.changed = true;
                 }
-                ImGui::SameLine();
-                const bool toPhoto = ImGui::RadioButton("Photo", kind == 1);
+                gui::sameLine();
+                const bool toPhoto = gui::radioButton("Photo", kind == 1);
                 ui::tip("An HDR picture of a real sky (assets/skies, Poly Haven CC0).");
                 if (toPhoto) {
                     kind = 1;
@@ -1110,20 +1109,20 @@ void EditorModule::lookSide() {
                 if (m.sky.kind == Sky::Kind::Image) {
                     rowName("Photo", "Which sky photo", "The .hdr pictures in assets/skies (fetched when the engine is built) and next to the game's moods.");
                     const std::string current = skyImageName(m.sky.image, moodDir);
-                    if (ImGui::BeginCombo("##skyimg", current.c_str())) {
+                    if (gui::beginCombo("##skyimg", current.c_str())) {
                         for (const std::string& s : c.skies)
-                            if (ImGui::Selectable(s.c_str(), s == current)) {
+                            if (gui::selectable(s.c_str(), s == current)) {
                                 m.sky.image = findSkyImage(s, moodDir);
                                 t.changed = true;
                             }
-                        if (c.skies.empty()) ImGui::TextDisabled("No sky photos found (assets/skies)");
-                        ImGui::EndCombo();
+                        if (c.skies.empty()) gui::textDisabled("No sky photos found (assets/skies)");
+                        gui::endCombo();
                     }
                     float scale = 1.0f;
                     const auto img = skyImageOf(m.sky, scale);
                     if (!img) {
                         rowName("", "Missing", "The photo isn't there.");
-                        ImGui::TextColored(colourVec(ui::Colour::Warn), "Not found: the gradient shows instead");
+                        gui::textColored(colourVec(ui::Colour::Warn), "Not found: the gradient shows instead");
                     }
                     rowName("Brightness", "How bright the photo is drawn", "1 as measured (the engine evens skies out); more for a brighter sky.");
                     slider("##skyint", m.sky.intensity, 0.0f, 4.0f, "%.2f", t);
@@ -1139,9 +1138,9 @@ void EditorModule::lookSide() {
                     rowName("Ground", "Below the horizon", "What fills the view under the horizon line, and the light from below.");
                     colourRow("##gnd", m.sky.ground, 4.0f, t);
                     rowName("Haze band", "How thin the horizon's glow is", "1 blends evenly to straight up; more keeps the horizon colour to a thinner band.");
-                    slider("##hfall", m.sky.horizonFalloff, 0.2f, 10.0f, "%.2f", t, ImGuiSliderFlags_Logarithmic);
+                    slider("##hfall", m.sky.horizonFalloff, 0.2f, 10.0f, "%.2f", t, gui::SliderFlags::Logarithmic);
                     rowName("Sun disc", "How bright the sun's disc is drawn", "Times the sun's colour, inside the disc. The light itself is the sun's Strength.");
-                    slider("##disc", m.sky.sunDiscIntensity, 0.0f, 200.0f, "%.0f", t, ImGuiSliderFlags_Logarithmic);
+                    slider("##disc", m.sky.sunDiscIntensity, 0.0f, 200.0f, "%.0f", t, gui::SliderFlags::Logarithmic);
                     rowName("Sun size", "The disc's width in degrees", "The real sun is 0.53; a little more reads better on screen.");
                     slider("##ssize", m.sky.sunSizeDegrees, 0.1f, 6.0f, "%.2f deg", t);
                     rowName("Glow", "The halo round the sun", "Light scattered in the air near the sun.");
@@ -1149,21 +1148,21 @@ void EditorModule::lookSide() {
                 }
                 rowName("Lights the scene", "The sky fills the shadows", "On: the shade takes the sky's colours from every direction (blue from "
                                                                          "above, warm or dark from below). Off: a flat grey fill instead.");
-                if (ImGui::Checkbox("##lights", &m.sky.lightsScene)) t.changed = true;
+                if (gui::checkbox("##lights", &m.sky.lightsScene)) t.changed = true;
                 rowTip();
                 t.note();
-                ImGui::BeginDisabled(!m.sky.lightsScene);
+                gui::beginDisabled(!m.sky.lightsScene);
                 rowName("Sky fill", "How strong the sky's fill light is", "1 as the sky is; less for deeper shadows.");
                 slider("##amb", m.sky.ambientStrength, 0.0f, 3.0f, "%.2f", t);
                 rowName("Fill colour", "How much of the sky's colour the shade keeps", "1 all of it (a blue sky fills shadows blue); 0 none (grey, as bright).");
                 slider("##ambsat", m.sky.ambientSaturation, 0.0f, 1.5f, "%.2f", t);
-                ImGui::EndDisabled();
-                ImGui::EndTable();
+                gui::endDisabled();
+                gui::endTable();
             }
             lookFinish("sky", start, m, t.activated, t.released, t.changed);
             // The sky from the ground up to straight overhead, as the screen shows it.
-            ImGui::Spacing();
-            const ImRect r = plotFrame("##skyside", fs * 2.2f, "The sky from just below the horizon (left) up to straight overhead (right), looking towards "
+            gui::spacing();
+            const gui::Rect r = plotFrame("##skyside", fs * 2.2f, "The sky from just below the horizon (left) up to straight overhead (right), looking towards "
                                                                 "the sun, as the screen shows it.");
             float scale = 1.0f;
             const auto img = skyImageOf(l.sky, scale);
@@ -1178,37 +1177,37 @@ void EditorModule::lookSide() {
                 const float yaw = glm::radians(sky.yawDegrees), cs = std::cos(yaw), sn = -std::sin(yaw);
                 const glm::vec3 light = sky.kind == Sky::Kind::Image && img ? img->sample(glm::vec3(cs * d.x + sn * d.z, d.y, -sn * d.x + cs * d.z)) * scale
                                                                             : gradientSkyRadiance(sky, d);
-                const float a = r.Min.x + r.GetWidth() * float(i) / float(n), b = r.Min.x + r.GetWidth() * float(i + 1) / float(n);
-                dl->AddRectFilled(ImVec2(a, r.Min.y), ImVec2(b + 0.5f, r.Max.y), shownColour(light, post, l.lut.get()));
+                const float a = r.min.x + r.width() * float(i) / float(n), b = r.min.x + r.width() * float(i + 1) / float(n);
+                dl.addRectFilled(glm::vec2(a, r.min.y), glm::vec2(b + 0.5f, r.max.y), shownColour(light, post, l.lut.get()));
             }
-            const float hx = r.Min.x + r.GetWidth() * 10.0f / 100.0f;
-            ui::line(dl, ImVec2(hx, r.Min.y), ImVec2(hx, r.Max.y), ui::colour(ui::Colour::Night, 0.6f), 1.0f);
-            dl->AddText(ImVec2(hx + 3.0f, r.Min.y), ui::colour(ui::Colour::Night, 0.8f), "horizon");
-            const ImVec2 sz = ImGui::CalcTextSize("overhead");
-            dl->AddText(ImVec2(r.Max.x - sz.x - 3.0f, r.Min.y), ui::colour(ui::Colour::Night, 0.8f), "overhead");
+            const float hx = r.min.x + r.width() * 10.0f / 100.0f;
+            ui::line(dl, glm::vec2(hx, r.min.y), glm::vec2(hx, r.max.y), ui::colour(ui::Colour::Night, 0.6f), 1.0f);
+            dl.addText(glm::vec2(hx + 3.0f, r.min.y), ui::colour(ui::Colour::Night, 0.8f), "horizon");
+            const glm::vec2 sz = gui::calcTextSize("overhead");
+            dl.addText(glm::vec2(r.max.x - sz.x - 3.0f, r.min.y), ui::colour(ui::Colour::Night, 0.8f), "overhead");
         }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
 
     if (tab(1, nf::CodCloud, "Fog", "Height fog: thick near the ground, thinning upwards, and how far one sees.")) {
-        ImGui::BeginChild("##fogtab");
+        gui::beginChild("##fogtab");
         if (needMood()) {
             Mood m = mood;
             const Mood start = mood;
             EditTrack t;
             if (beginRows("##fog")) {
                 rowName("Fog", "Height fog", "Thick near the ground and thinning upwards (analytic per pixel: no noise, no flicker). The weather adds to it.");
-                if (ImGui::Checkbox("##fogon", &m.fog.enabled)) {
+                if (gui::checkbox("##fogon", &m.fog.enabled)) {
                     t.changed = true;
                     if (m.fog.enabled && m.fog.density <= 0.0f) m.fog.density = 0.004f;
                 }
                 t.note();
-                ImGui::BeginDisabled(!m.fog.enabled);
+                gui::beginDisabled(!m.fog.enabled);
                 rowName("Thickness", "How thick it is at its height, per metre", "0.001 a light haze, 0.01 a misty morning, 0.05 a thick fog.");
-                slider("##den", m.fog.density, 0.0001f, 0.2f, "%.4f /m", t, ImGuiSliderFlags_Logarithmic);
+                slider("##den", m.fog.density, 0.0001f, 0.2f, "%.4f /m", t, gui::SliderFlags::Logarithmic);
                 rowName("Thins upward", "How fast it thins going up, per metre", "More hugs the ground (a valley mist); less stands tall (haze).");
-                slider("##fall", m.fog.heightFalloff, 0.001f, 2.0f, "%.3f /m", t, ImGuiSliderFlags_Logarithmic);
+                slider("##fall", m.fog.heightFalloff, 0.001f, 2.0f, "%.3f /m", t, gui::SliderFlags::Logarithmic);
                 rowName("Height", "Where it is as thick as Thickness", "World height in metres; below it the fog is thicker still.");
                 slider("##fh", m.fog.height, -50.0f, 300.0f, "%.1f m", t);
                 rowName("At most", "How much it hides at most", "Keeps far hills from vanishing: 1 can hide everything, 0.8 always shows a fifth.");
@@ -1216,14 +1215,14 @@ void EditorModule::lookSide() {
                 rowName("Sun glow", "How much it glows towards the sun", "Light scattered forward: looking into the sun the fog turns bright and warm.");
                 slider("##fsun", m.fog.sunScatter, 0.0f, 4.0f, "%.2f", t);
                 rowName("Colour", "The fog's colour", "From the sky: the horizon's colour (it matches the sky). Off: a colour of its own.");
-                if (ImGui::Checkbox("From the sky##fogsky", &m.fog.colorFromSky)) t.changed = true;
+                if (gui::checkbox("From the sky##fogsky", &m.fog.colorFromSky)) t.changed = true;
                 t.note();
                 if (!m.fog.colorFromSky) {
                     rowName("Own colour", "The fog's own colour (linear)", "Used when its colour doesn't come from the sky.");
                     colourRow("##fogc", m.fog.color, 4.0f, t);
                 }
-                ImGui::EndDisabled();
-                ImGui::EndTable();
+                gui::endDisabled();
+                gui::endTable();
             }
             lookFinish("fog", start, m, t.activated, t.released, t.changed);
             // How much it hides with distance, from the camera, looking level and a little up.
@@ -1236,66 +1235,66 @@ void EditorModule::lookSide() {
                     const float d = editor::fogDensityAt(fog, eye.y);
                     range = d > 0.0f ? std::clamp(4.0f / d, 50.0f, 20000.0f) : 2000.0f;
                 }
-                ImGui::Spacing();
-                ImGui::PushStyleColor(ImGuiCol_Text, colourVec(ui::Colour::Info));
+                gui::spacing();
+                gui::pushStyleColor(gui::StyleColor::Text, colourVec(ui::Colour::Info));
                 if (see > 0.0f)
-                    ImGui::TextWrapped("From the camera (%.0f m up) you see about %.0f m.", double(eye.y), double(see));
+                    gui::textWrapped("From the camera (%.0f m up) you see about %.0f m.", double(eye.y), double(see));
                 else
-                    ImGui::TextWrapped("From the camera (%.0f m up) the far stays in sight: at most %.0f%% is hidden.", double(eye.y),
+                    gui::textWrapped("From the camera (%.0f m up) the far stays in sight: at most %.0f%% is hidden.", double(eye.y),
                                        double(fog.maxOpacity * 100.0f));
-                ImGui::PopStyleColor();
+                gui::popStyleColor();
                 ui::explain("Seeing distance", "Where the fog hides 95% of what is there, looking level from the camera's height.");
-                const ImRect r = plotFrame("##fogplot", fs * 6.0f, "How much the fog hides (up) with distance from the camera (across): looking level (cyan) "
+                const gui::Rect r = plotFrame("##fogplot", fs * 6.0f, "How much the fog hides (up) with distance from the camera (across): looking level (cyan) "
                                                                     "and looking 10 degrees up (lime). The dashed line is the most it hides.");
                 const glm::vec3 level(0.0f, 0.0f, -1.0f), up = glm::normalize(glm::vec3(0.0f, std::tan(glm::radians(10.0f)), -1.0f));
                 for (int k = 0; k < 2; ++k) {
                     const glm::vec3 dir = k == 0 ? level : up;
-                    ImVec2 prev;
+                    glm::vec2 prev{ 0.0f };
                     for (int i = 0; i <= 80; ++i) {
                         const float dist = range * float(i) / 80.0f;
                         const float a = editor::fogAmount(fog, eye, dir, dist);
-                        const ImVec2 p(r.Min.x + r.GetWidth() * float(i) / 80.0f, r.Max.y - r.GetHeight() * a);
+                        const glm::vec2 p(r.min.x + r.width() * float(i) / 80.0f, r.max.y - r.height() * a);
                         if (i) ui::line(dl, prev, p, ui::colour(k == 0 ? ui::Colour::Cyan : ui::Colour::Lime), 2.0f);
                         prev = p;
                     }
                 }
-                const float capY = r.Max.y - r.GetHeight() * std::clamp(fog.maxOpacity, 0.0f, 1.0f);
-                for (const float x : kke::stepsBelow<float>(r.Min.x, r.Max.x, 8.0f)) ui::line(dl, ImVec2(x, capY), ImVec2(std::min(x + 4.0f, r.Max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
+                const float capY = r.max.y - r.height() * std::clamp(fog.maxOpacity, 0.0f, 1.0f);
+                for (const float x : kke::stepsBelow<float>(r.min.x, r.max.x, 8.0f)) ui::line(dl, glm::vec2(x, capY), glm::vec2(std::min(x + 4.0f, r.max.x), capY), ui::colour(ui::Colour::Muted), 1.0f);
                 if (see > 0.0f) {
-                    const float sx = r.Min.x + r.GetWidth() * see / range;
-                    ui::line(dl, ImVec2(sx, r.Min.y), ImVec2(sx, r.Max.y), ui::colour(ui::Colour::Info, 0.7f), 1.0f);
+                    const float sx = r.min.x + r.width() * see / range;
+                    ui::line(dl, glm::vec2(sx, r.min.y), glm::vec2(sx, r.max.y), ui::colour(ui::Colour::Info, 0.7f), 1.0f);
                 }
                 char t1[32];
                 std::snprintf(t1, sizeof t1, "%.0f m", double(range));
-                const ImVec2 sz = ImGui::CalcTextSize(t1);
-                dl->AddText(ImVec2(r.Max.x - sz.x, r.Max.y - sz.y), ui::colour(ui::Colour::Muted), t1);
-                dl->AddText(ImVec2(r.Min.x + 2.0f, r.Min.y), ui::colour(ui::Colour::Muted), "hidden");
+                const glm::vec2 sz = gui::calcTextSize(t1);
+                dl.addText(glm::vec2(r.max.x - sz.x, r.max.y - sz.y), ui::colour(ui::Colour::Muted), t1);
+                dl.addText(glm::vec2(r.min.x + 2.0f, r.min.y), ui::colour(ui::Colour::Muted), "hidden");
                 // Its thickness by height, the camera's height marked.
-                ImGui::Spacing();
-                const ImRect h = plotFrame("##fogheight", fs * 5.0f, "How thick the fog is (across) at each height (up), from 20 m under its height to 150 m "
+                gui::spacing();
+                const gui::Rect h = plotFrame("##fogheight", fs * 5.0f, "How thick the fog is (across) at each height (up), from 20 m under its height to 150 m "
                                                                       "over it. The orange line is the camera.");
                 const float lo = fog.height - 20.0f, hi = fog.height + 150.0f, most = editor::fogDensityAt(fog, lo);
-                ImVec2 prev;
+                glm::vec2 prev{ 0.0f };
                 for (int i = 0; i <= 60; ++i) {
                     const float y = lo + (hi - lo) * float(i) / 60.0f;
                     const float dd = most > 0.0f ? editor::fogDensityAt(fog, y) / most : 0.0f;
-                    const ImVec2 p(h.Min.x + h.GetWidth() * dd, h.Max.y - h.GetHeight() * float(i) / 60.0f);
+                    const glm::vec2 p(h.min.x + h.width() * dd, h.max.y - h.height() * float(i) / 60.0f);
                     if (i) ui::line(dl, prev, p, ui::colour(ui::Colour::Teal), 2.0f);
                     prev = p;
                 }
-                const float camY = h.Max.y - h.GetHeight() * std::clamp((eye.y - lo) / (hi - lo), 0.0f, 1.0f);
-                ui::line(dl, ImVec2(h.Min.x, camY), ImVec2(h.Max.x, camY), ui::colour(ui::Colour::Orange, 0.8f), 1.0f);
-                dl->AddText(ImVec2(h.Max.x - ImGui::CalcTextSize("camera").x, camY - fs), ui::colour(ui::Colour::Orange), "camera");
-                const float baseY = h.Max.y - h.GetHeight() * 20.0f / (hi - lo);
-                ui::line(dl, ImVec2(h.Min.x, baseY), ImVec2(h.Max.x, baseY), ui::colour(ui::Colour::Muted, 0.6f), 1.0f);
+                const float camY = h.max.y - h.height() * std::clamp((eye.y - lo) / (hi - lo), 0.0f, 1.0f);
+                ui::line(dl, glm::vec2(h.min.x, camY), glm::vec2(h.max.x, camY), ui::colour(ui::Colour::Orange, 0.8f), 1.0f);
+                dl.addText(glm::vec2(h.max.x - gui::calcTextSize("camera").x, camY - fs), ui::colour(ui::Colour::Orange), "camera");
+                const float baseY = h.max.y - h.height() * 20.0f / (hi - lo);
+                ui::line(dl, glm::vec2(h.min.x, baseY), glm::vec2(h.max.x, baseY), ui::colour(ui::Colour::Muted, 0.6f), 1.0f);
             }
         }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
 
     if (tab(2, nf::CodSymbolColor, "Colour", "The colour look: presets, the four grading controls, the LUT, the tone curve, and what they do.")) {
-        ImGui::BeginChild("##colourtab");
+        gui::beginChild("##colourtab");
         // The tone curve is the game's (not the mood's): live only.
         static constexpr const char* kTones[] = { "AgX", "ACES", "Reinhard", "None" };
         int tone = int(l.toneMapper);
@@ -1303,13 +1302,13 @@ void EditorModule::lookSide() {
             rowName("Tone curve", "How scene light becomes screen colour", "AgX (the default): highlights go towards white without changing hue. ACES: more "
                                                                            "contrast, the film look. Reinhard: the engine's first curve. Live only: the game "
                                                                            "picks it in code (KKE_TONEMAP to try one).");
-            if (ImGui::Combo("##tonecurve", &tone, kTones, 4)) {
+            if (gui::combo("##tonecurve", &tone, kTones, 4)) {
                 const ToneMapper was = l.toneMapper, now = ToneMapper(tone);
                 l.toneMapper = now;
                 Application* app = m_app;
                 m_undo.push({ "Lighting: tone curve", [app, was] { app->lighting().toneMapper = was; }, [app, now] { app->lighting().toneMapper = now; } });
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
         if (needMood()) {
             Mood m = mood;
@@ -1320,15 +1319,15 @@ void EditorModule::lookSide() {
             static const glm::vec3 kChart[] = { { 0.43f, 0.27f, 0.2f }, { 0.12f, 0.24f, 0.55f }, { 0.08f, 0.18f, 0.05f }, { 0.5f, 0.05f, 0.04f },
                                                 { 0.62f, 0.5f, 0.06f }, { 0.85f, 0.85f, 0.85f }, { 0.18f, 0.18f, 0.18f }, { 0.03f, 0.03f, 0.035f } };
             const std::string preset = gradePresetName(m.grade);
-            const float pw = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 4.0f) / 5.0f;
+            const float pw = (gui::contentRegionAvail().x - gui::style().itemSpacing.x * 4.0f) / 5.0f;
             for (int i = 0; i < 5; ++i) {
-                if (i) ImGui::SameLine();
-                ImGui::PushID(i);
-                const ImVec2 at = ImGui::GetCursorScreenPos();
+                if (i) gui::sameLine();
+                gui::pushId(i);
+                const glm::vec2 at = gui::cursorScreenPos();
                 ColorGrade g;
                 ColorGrade::preset(kPresets[i], g);
                 const bool picked = preset == kPresets[i];
-                if (ImGui::Selectable("##preset", false, 0, ImVec2(pw, fs * 2.7f))) {
+                if (gui::selectable("##preset", false, 0, glm::vec2(pw, fs * 2.7f))) {
                     m.grade = g;
                     t.changed = true;
                 }
@@ -1341,31 +1340,31 @@ void EditorModule::lookSide() {
                 const float sw = (pw - 8.0f) / 4.0f;
                 for (int k = 0; k < 8; ++k) { // two rows of four
                     const float x = at.x + 4.0f + sw * float(k % 4), y = at.y + 3.0f + float(k / 4) * fs * 0.7f;
-                    dl->AddRectFilled(ImVec2(x, y), ImVec2(x + sw, y + fs * 0.7f), shownColour(kChart[k], pp, l.lut.get()));
+                    dl.addRectFilled(glm::vec2(x, y), glm::vec2(x + sw, y + fs * 0.7f), shownColour(kChart[k], pp, l.lut.get()));
                 }
-                if (picked) dl->AddRect(at, ImVec2(at.x + pw, at.y + fs * 2.7f), ui::colour(ui::Colour::Neon), 4.0f, 2.0f);
-                const ImVec2 sz = ImGui::CalcTextSize(kPresets[i]);
-                dl->AddText(ImVec2(at.x + (pw - sz.x) * 0.5f, at.y + fs * 1.55f), ui::colour(picked ? ui::Colour::Neon : ui::Colour::Mist), kPresets[i]);
-                ImGui::PopID();
+                if (picked) dl.addRect(at, glm::vec2(at.x + pw, at.y + fs * 2.7f), ui::colour(ui::Colour::Neon), 4.0f, 2.0f);
+                const glm::vec2 sz = gui::calcTextSize(kPresets[i]);
+                dl.addText(glm::vec2(at.x + (pw - sz.x) * 0.5f, at.y + fs * 1.55f), ui::colour(picked ? ui::Colour::Neon : ui::Colour::Mist), kPresets[i]);
+                gui::popId();
             }
             if (beginRows("##grade")) {
                 auto rgb = [&](const char* id, glm::vec3& v, float lo, float hi) {
-                    ImGui::PushID(id);
-                    const float gap = std::round(ImGui::GetStyle().ItemSpacing.x * 0.6f);
-                    const float w = std::max(16.0f, (ImGui::GetContentRegionAvail().x - gap * 2.0f) / 3.0f);
+                    gui::pushId(id);
+                    const float gap = std::round(gui::style().itemSpacing.x * 0.6f);
+                    const float w = std::max(16.0f, (gui::contentRegionAvail().x - gap * 2.0f) / 3.0f);
                     static constexpr ui::Colour kBar[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colour::Info };
                     for (int k = 0; k < 3; ++k) {
-                        if (k) ImGui::SameLine(0.0f, gap);
-                        ImGui::PushID(k);
-                        ImGui::SetNextItemWidth(w);
-                        const ImVec2 at = ImGui::GetCursorScreenPos();
-                        t.changed |= ImGui::DragFloat("##c", &v[k], 0.002f, lo, hi, "%.3f");
+                        if (k) gui::sameLine(0.0f, gap);
+                        gui::pushId(k);
+                        gui::setNextItemWidth(w);
+                        const glm::vec2 at = gui::cursorScreenPos();
+                        t.changed |= gui::dragFloat("##c", &v[k], 0.002f, lo, hi, "%.3f");
                         t.note();
                         ui::itemTip("%s (Ctrl+click to type)", k == 0 ? "red" : k == 1 ? "green" : "blue");
-                        dl->AddRectFilled(at, ImVec2(at.x + 3.0f, at.y + ImGui::GetItemRectSize().y), ui::colour(kBar[k]), 2.0f);
-                        ImGui::PopID();
+                        dl.addRectFilled(at, glm::vec2(at.x + 3.0f, at.y + gui::itemRectSize().y), ui::colour(kBar[k]), 2.0f);
+                        gui::popId();
                     }
-                    ImGui::PopID();
+                    gui::popId();
                 };
                 rowName("Slope", "Gain: multiplies each colour", "More than 1 brightens that channel, mostly in the highlights (ASC CDL slope).");
                 rgb("slope", m.grade.slope, 0.0f, 4.0f);
@@ -1377,14 +1376,14 @@ void EditorModule::lookSide() {
                 slider("##sat", m.grade.saturation, 0.0f, 2.5f, "%.2f", t);
                 rowName("LUT", "A colour lookup table on top", "A .cube file colourists export (DaVinci Resolve, Photoshop): applied after everything else. "
                                                                "From assets/luts and the game's luts folder.");
-                if (ImGui::BeginCombo("##lut", m.lutName.empty() ? "none" : m.lutName.c_str())) {
-                    if (ImGui::Selectable("none", m.lutName.empty())) {
+                if (gui::beginCombo("##lut", m.lutName.empty() ? "none" : m.lutName.c_str())) {
+                    if (gui::selectable("none", m.lutName.empty())) {
                         m.lutName.clear();
                         m.lut.reset();
                         t.changed = true;
                     }
                     for (const std::string& name : c.luts)
-                        if (ImGui::Selectable(name.c_str(), name == m.lutName)) {
+                        if (gui::selectable(name.c_str(), name == m.lutName)) {
                             std::string err;
                             if (auto lut = findMoodLut(name, moodDir, &err)) {
                                 m.lutName = name;
@@ -1392,17 +1391,17 @@ void EditorModule::lookSide() {
                                 t.changed = true;
                             } else {
                                 m_status = err;
-                                m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+                                m_statusUntil = float(gui::time()) + 4.0f;
                             }
                         }
-                    ImGui::EndCombo();
+                    gui::endCombo();
                 }
-                ImGui::EndTable();
+                gui::endTable();
             }
             lookFinish("colour look", start, m, t.activated, t.released, t.changed);
             // The response: scene light (across, in stops round mid grey) to screen (up), per channel, with the plain curve dashed.
-            ImGui::Spacing();
-            const ImRect r = plotFrame("##curve", fs * 6.5f, "What the screen shows (up) for each brightness of grey light (across, from 6 stops under mid "
+            gui::spacing();
+            const gui::Rect r = plotFrame("##curve", fs * 6.5f, "What the screen shows (up) for each brightness of grey light (across, from 6 stops under mid "
                                                               "grey to 5 over): red, green and blue with the look, the dashed line without it. Apart, they "
                                                               "tint; steeper is more contrast.");
             const PostParams plain = makePostParams(l.toneMapper, l.exposure, ColorGrade{});
@@ -1415,32 +1414,32 @@ void EditorModule::lookSide() {
                 withLook[size_t(i)] = editor::displayColour(grey, post, l.lut.get());
                 without[size_t(i)] = editor::displayColour(grey, plain, nullptr);
             }
-            auto pt = [&](int i, float v) { return ImVec2(r.Min.x + r.GetWidth() * float(i) / float(n), r.Max.y - r.GetHeight() * v); };
+            auto pt = [&](int i, float v) { return glm::vec2(r.min.x + r.width() * float(i) / float(n), r.max.y - r.height() * v); };
             for (int i = 0; i < n; i += 2) ui::line(dl, pt(i, without[size_t(i)].g), pt(i + 1, without[kke::toIndex(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
             for (int ch = 0; ch < 3; ++ch)
                 for (int i = 0; i < n; ++i) ui::line(dl, pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[kke::toIndex(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
-            const float midX = r.Min.x + r.GetWidth() * 6.0f / 11.0f;
-            ui::line(dl, ImVec2(midX, r.Min.y), ImVec2(midX, r.Max.y), ui::colour(ui::Colour::Slate), 1.0f);
-            dl->AddText(ImVec2(midX + 3.0f, r.Max.y - fs), ui::colour(ui::Colour::Muted), "mid grey");
+            const float midX = r.min.x + r.width() * 6.0f / 11.0f;
+            ui::line(dl, glm::vec2(midX, r.min.y), glm::vec2(midX, r.max.y), ui::colour(ui::Colour::Slate), 1.0f);
+            dl.addText(glm::vec2(midX + 3.0f, r.max.y - fs), ui::colour(ui::Colour::Muted), "mid grey");
             // A chart: each colour without the look (top) and with it (bottom).
-            ImGui::Spacing();
-            const ImRect ch = plotFrame("##chart", fs * 3.0f, "Skin, sky, foliage, red, yellow, white, grey and black: without the look on top, with it below.");
-            const float cw = ch.GetWidth() / 8.0f, midY = (ch.Min.y + ch.Max.y) * 0.5f;
+            gui::spacing();
+            const gui::Rect ch = plotFrame("##chart", fs * 3.0f, "Skin, sky, foliage, red, yellow, white, grey and black: without the look on top, with it below.");
+            const float cw = ch.width() / 8.0f, midY = (ch.min.y + ch.max.y) * 0.5f;
             for (int k = 0; k < 8; ++k) {
-                const float a = ch.Min.x + cw * float(k), b = a + cw - 2.0f;
-                dl->AddRectFilled(ImVec2(a, ch.Min.y), ImVec2(b, midY), shownColour(kChart[k], plain, nullptr), 2.0f, ImDrawFlags_RoundTop);
-                dl->AddRectFilled(ImVec2(a, midY), ImVec2(b, ch.Max.y), shownColour(kChart[k], post, l.lut.get()), 2.0f, ImDrawFlags_RoundBottom);
+                const float a = ch.min.x + cw * float(k), b = a + cw - 2.0f;
+                dl.addRectFilled(glm::vec2(a, ch.min.y), glm::vec2(b, midY), shownColour(kChart[k], plain, nullptr), 2.0f, gui::DrawFlags::RoundTop);
+                dl.addRectFilled(glm::vec2(a, midY), glm::vec2(b, ch.max.y), shownColour(kChart[k], post, l.lut.get()), 2.0f, gui::DrawFlags::RoundBottom);
             }
         }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
 
     if (tab(3, nf::CodSparkle, "Life", "How alive the sky is: stars, meteors, clouds that change and light up.")) {
-        ImGui::BeginChild("##lifetab");
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Live: the game sets these with sky.* in its scripts; Copy as Lua gives the lines for it.");
-        ImGui::PopTextWrapPos();
+        gui::beginChild("##lifetab");
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Live: the game sets these with sky.* in its scripts; Copy as Lua gives the lines for it.");
+        gui::popTextWrapPos();
         struct Knob {
             const char* name;
             float SkyLife::*field;
@@ -1465,13 +1464,13 @@ void EditorModule::lookSide() {
         if (beginRows("##life")) {
             for (const Knob& k : kKnobs) {
                 rowName(k.what, k.what, k.why);
-                ImGui::PushID(k.name);
-                changed |= ImGui::SliderFloat("##v", &(l.life.*(k.field)), 0.0f, k.most, "%.2f");
-                activated |= ImGui::IsItemActivated();
-                released |= ImGui::IsItemDeactivatedAfterEdit();
-                ImGui::PopID();
+                gui::pushId(k.name);
+                changed |= gui::sliderFloat("##v", &(l.life.*(k.field)), 0.0f, k.most, "%.2f");
+                activated |= gui::isItemActivated();
+                released |= gui::isItemDeactivatedAfterEdit();
+                gui::popId();
             }
-            ImGui::EndTable();
+            gui::endTable();
         }
         if (activated && !c.lifeDragging) {
             c.lifeStart = start;
@@ -1493,14 +1492,14 @@ void EditorModule::lookSide() {
                 lua += t;
             }
             lua += " }";
-            ImGui::SetClipboardText(lua.c_str());
+            gui::setClipboardText(lua.c_str());
             m_status = "Copied: " + lua;
-            m_statusUntil = float(ImGui::GetTime()) + 4.0f;
+            m_statusUntil = float(gui::time()) + 4.0f;
         }
-        ImGui::EndChild();
-        ImGui::EndTabItem();
+        gui::endChild();
+        gui::endTabItem();
     }
-    ImGui::EndTabBar();
+    gui::endTabBar();
 }
 
 } // namespace kke

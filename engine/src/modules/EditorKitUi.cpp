@@ -10,7 +10,7 @@
 #include "kke/EditorUi.h"
 #include "kke/Kit.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -103,17 +103,17 @@ bool EditorModule::showKit() {
 void EditorModule::kitPanel() {
     if (!m_showKit) return;
     const std::string title = std::string(ui::utf8(nf::CodTag).s) + "  Kit" + editor_windows::kKit;
-    if (!ImGui::Begin(title.c_str(), &m_showKit)) {
-        ImGui::End();
+    if (!gui::begin(title.c_str(), &m_showKit)) {
+        gui::end();
         return;
     }
     KitView& v = view();
     const std::vector<const kit::Kit*> kits = kit::all();
     if (kits.empty()) {
-        ImGui::TextWrapped("No kit files found (assets/kits/*.kit.json next to the program, or KKE_KITS_DIR). `./kke kit guess --pack NAME "
+        gui::textWrapped("No kit files found (assets/kits/*.kit.json next to the program, or KKE_KITS_DIR). `./kke kit guess --pack NAME "
                            "--folder assets/synty/NAME --measure` makes one (docs/KITS.md).");
-        if (!kit::lastProblem().empty()) ImGui::TextWrapped("A file failed: %s", kit::lastProblem().c_str());
-        ImGui::End();
+        if (!kit::lastProblem().empty()) gui::textWrapped("A file failed: %s", kit::lastProblem().c_str());
+        gui::end();
         return;
     }
     // First open: the dungeon's pack when it is there (what the generators ask first).
@@ -122,107 +122,107 @@ void EditorModule::kitPanel() {
     for (const kit::Kit* c : kits)
         if (c->pack == v.pack) k = c;
     v.pack = k->pack;
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 16.0f);
-    const bool open = ImGui::BeginCombo("Pack", k->pack.c_str());
+    gui::setNextItemWidth(gui::fontSize() * 16.0f);
+    const bool open = gui::beginCombo("Pack", k->pack.c_str());
     ui::tip("Which pack's kit: one file a pack in assets/kits. Generators ask it for pieces by role and tag.");
     if (open) {
         for (const kit::Kit* c : kits)
-            if (ImGui::Selectable(c->pack.c_str(), c == k)) v.pack = c->pack;
-        ImGui::EndCombo();
+            if (gui::selectable(c->pack.c_str(), c == k)) v.pack = c->pack;
+        gui::endCombo();
     }
     const kit::Report r = kit::report(*k);
-    ImGui::SameLine();
-    ImGui::Text("%d pieces, hit rate %.1f%%, %d measured, %d by hand, %d grips", r.pieces, static_cast<double>(r.hitRate()) * 100.0, r.measured, r.byHand, r.grips);
+    gui::sameLine();
+    gui::text("%d pieces, hit rate %.1f%%, %d measured, %d by hand, %d grips", r.pieces, static_cast<double>(r.hitRate()) * 100.0, r.measured, r.byHand, r.grips);
     ui::tip("Hit rate: the share of pieces a rule named from the name's words; the rest are props until a person says. Measured: their "
             "bounds were read from the model files on the PC.");
     if (k->module > 0.0f) {
-        ImGui::Text("Grid: %.2f m cells, %.2f m storeys", static_cast<double>(k->module), static_cast<double>(k->height));
+        gui::text("Grid: %.2f m cells, %.2f m storeys", static_cast<double>(k->module), static_cast<double>(k->height));
         ui::tip("The pack's module: the plainest wall's width and height, rounded to half a metre. The dungeon generator uses it as its cell.");
     }
     // What each scenario still lacks, on its own line.
-    ImGui::TextUnformatted("Generators:");
+    gui::textUnformatted("Generators:");
     ui::tip("Whether this pack has every piece each generator asks for (a weapons pack is not meant to have a dungeon).");
     for (const std::string& s : kit::scenarios()) {
         const auto miss = kit::missing(*k, s);
-        ImGui::SameLine();
-        if (miss.empty()) ImGui::TextColored(ImVec4(0.5f, 0.85f, 0.5f, 1.0f), "%s: all there", s.c_str());
-        else ImGui::TextColored(ImVec4(0.95f, 0.7f, 0.3f, 1.0f), "%s: %zu missing", s.c_str(), miss.size());
+        gui::sameLine();
+        if (miss.empty()) gui::textColored(glm::vec4(0.5f, 0.85f, 0.5f, 1.0f), "%s: all there", s.c_str());
+        else gui::textColored(glm::vec4(0.95f, 0.7f, 0.3f, 1.0f), "%s: %zu missing", s.c_str(), miss.size());
         std::string why = "What a " + s + " generator asks this kit for. ";
         for (const std::string& m : miss) why += "Missing " + m + ". ";
         ui::tip(why.c_str());
     }
     // Filters.
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.0f);
+    gui::setNextItemWidth(gui::fontSize() * 9.0f);
     const char* roleLabel = v.role < 0 ? "every role" : kit::roleName(static_cast<kit::Role>(v.role));
-    const bool roles = ImGui::BeginCombo("Role", roleLabel);
+    const bool roles = gui::beginCombo("Role", roleLabel);
     ui::tip("Show only the pieces of one role.");
     if (roles) {
-        if (ImGui::Selectable("every role", v.role < 0)) v.role = -1;
+        if (gui::selectable("every role", v.role < 0)) v.role = -1;
         for (int i = 0; i < static_cast<int>(kit::Role::Count); ++i) {
             const char* name = kit::roleName(static_cast<kit::Role>(i));
             const auto it = r.perRole.find(name);
             if (it == r.perRole.end()) continue;
             char label[64];
             std::snprintf(label, sizeof label, "%s (%d)", name, it->second);
-            if (ImGui::Selectable(label, v.role == i)) v.role = i;
+            if (gui::selectable(label, v.role == i)) v.role = i;
         }
-        ImGui::EndCombo();
+        gui::endCombo();
     }
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
-    ImGui::InputTextWithHint("##kitfilter", "name or tag", v.filter, sizeof v.filter);
+    gui::sameLine();
+    gui::setNextItemWidth(gui::fontSize() * 12.0f);
+    gui::inputTextWithHint("##kitfilter", "name or tag", v.filter, sizeof v.filter);
     ui::tip("Show only the pieces whose name or tags have this in them.");
-    ImGui::SameLine();
-    ImGui::Checkbox("Only unknown names", &v.onlyGuessed);
+    gui::sameLine();
+    gui::checkbox("Only unknown names", &v.onlyGuessed);
     ui::tip("Only the pieces no rule knew (props by default): the ones a person should look at and fix in the kit file.");
 
     const std::string want = lowerOf(v.filter);
-    const float detailsWidth = ImGui::GetFontSize() * 22.0f;
-    const float tableWidth = std::max(ImGui::GetContentRegionAvail().x - detailsWidth, ImGui::GetFontSize() * 20.0f);
+    const float detailsWidth = gui::fontSize() * 22.0f;
+    const float tableWidth = std::max(gui::contentRegionAvail().x - detailsWidth, gui::fontSize() * 20.0f);
     const kit::Piece* picked = nullptr;
-    if (ImGui::BeginTable("kitpieces", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV,
-                          ImVec2(tableWidth, 0.0f))) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Piece", ImGuiTableColumnFlags_WidthStretch, 3.0f);
-        ImGui::TableSetupColumn("Role", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-        ImGui::TableSetupColumn("Cells", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-        ImGui::TableSetupColumn("By", ImGuiTableColumnFlags_WidthStretch, 0.7f);
-        ImGui::TableSetupColumn("Tags", ImGuiTableColumnFlags_WidthStretch, 4.0f);
-        ImGui::TableHeadersRow();
+    if (gui::beginTable("kitpieces", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::Resizable | gui::TableFlags::BordersInnerV,
+                          glm::vec2(tableWidth, 0.0f))) {
+        gui::tableSetupScrollFreeze(0, 1);
+        gui::tableSetupColumn("Piece", gui::TableColumnFlags::WidthStretch, 3.0f);
+        gui::tableSetupColumn("Role", gui::TableColumnFlags::WidthStretch, 1.0f);
+        gui::tableSetupColumn("Cells", gui::TableColumnFlags::WidthStretch, 0.8f);
+        gui::tableSetupColumn("By", gui::TableColumnFlags::WidthStretch, 0.7f);
+        gui::tableSetupColumn("Tags", gui::TableColumnFlags::WidthStretch, 4.0f);
+        gui::tableHeadersRow();
         for (const kit::Piece& p : k->pieces) {
             if (v.role >= 0 && static_cast<int>(p.role) != v.role) continue;
             if (v.onlyGuessed && !p.fallback) continue;
             const std::string tags = joinTags(p);
             if (!want.empty() && lowerOf(p.name).find(want) == std::string::npos && tags.find(want) == std::string::npos) continue;
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            if (ImGui::Selectable(p.name.c_str(), v.picked == p.name, ImGuiSelectableFlags_SpanAllColumns)) v.picked = p.name;
+            gui::tableNextRow();
+            gui::tableNextColumn();
+            if (gui::selectable(p.name.c_str(), v.picked == p.name, gui::SelectableFlags::SpanAllColumns)) v.picked = p.name;
             ui::tip("Pick it: its size, pivot, sockets and grip show on the right.");
-            ImGui::TableNextColumn();
-            if (p.fallback) ImGui::TextColored(ImVec4(0.95f, 0.7f, 0.3f, 1.0f), "%s?", kit::roleName(p.role));
-            else ImGui::TextUnformatted(kit::roleName(p.role));
-            ImGui::TableNextColumn();
-            if (p.bounds.known) ImGui::Text("%dx%d%s", p.cells.x, p.cells.y, p.fitsCell ? "" : "~");
-            else ImGui::TextDisabled("-");
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(p.by.c_str());
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted(tags.c_str());
+            gui::tableNextColumn();
+            if (p.fallback) gui::textColored(glm::vec4(0.95f, 0.7f, 0.3f, 1.0f), "%s?", kit::roleName(p.role));
+            else gui::textUnformatted(kit::roleName(p.role));
+            gui::tableNextColumn();
+            if (p.bounds.known) gui::text("%dx%d%s", p.cells.x, p.cells.y, p.fitsCell ? "" : "~");
+            else gui::textDisabled("-");
+            gui::tableNextColumn();
+            gui::textUnformatted(p.by.c_str());
+            gui::tableNextColumn();
+            gui::textUnformatted(tags.c_str());
         }
-        ImGui::EndTable();
+        gui::endTable();
     }
     if (!v.picked.empty()) picked = k->find(v.picked);
-    ImGui::SameLine();
-    ImGui::BeginChild("kitpiece", ImVec2(0.0f, 0.0f));
+    gui::sameLine();
+    gui::beginChild("kitpiece", glm::vec2(0.0f, 0.0f));
     if (picked) pieceDetails(*k, *picked);
     else {
-        ImGui::TextWrapped("Pick a piece to see its size, pivot, sockets and grip. A '?' role is the guess's default (a prop): no rule "
+        gui::textWrapped("Pick a piece to see its size, pivot, sockets and grip. A '?' role is the guess's default (a prop): no rule "
                            "knew the name. '~' cells: measured, but not whole cells. Fix a piece in this pack's file in assets/kits "
                            "with \"by\": \"hand\".");
-        for (const std::string& n : k->notes) ImGui::TextWrapped("Note: %s", n.c_str());
+        for (const std::string& n : k->notes) gui::textWrapped("Note: %s", n.c_str());
     }
-    ImGui::EndChild();
-    ImGui::End();
+    gui::endChild();
+    gui::end();
 }
 
 } // namespace kke

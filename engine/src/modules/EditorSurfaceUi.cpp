@@ -20,7 +20,7 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cctype>
@@ -143,7 +143,7 @@ bool EditorModule::setSelectedTexture(const std::string& file, bool everyCopy, s
 
 // ---------------------------------------------------------------- faces in the scene view
 
-void EditorModule::surfaceOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+void EditorModule::surfaceOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     if (!m_showFaces || !m_hasSelection || m_selected.kind != Kind::Model) return;
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -160,9 +160,9 @@ void EditorModule::surfaceOverlay(ImDrawList* dl, const glm::mat4& viewProj, con
         const float len = std::clamp(f.size * scale * 0.5f, 0.08f, 0.8f);
         glm::vec2 pc, pf, pb;
         if (!editor::projectPoint(viewProj, rect, c, pc)) continue;
-        if (editor::projectPoint(viewProj, rect, c + n * len, pf)) dl->AddLine(ImVec2(pc.x, pc.y), ImVec2(pf.x, pf.y), front, 2.0f);
-        if (editor::projectPoint(viewProj, rect, c - n * len * 0.4f, pb)) dl->AddLine(ImVec2(pc.x, pc.y), ImVec2(pb.x, pb.y), back, 2.0f);
-        dl->AddCircleFilled(ImVec2(pc.x, pc.y), 2.5f, front);
+        if (editor::projectPoint(viewProj, rect, c + n * len, pf)) dl.addLine(glm::vec2(pc.x, pc.y), glm::vec2(pf.x, pf.y), front, 2.0f);
+        if (editor::projectPoint(viewProj, rect, c - n * len * 0.4f, pb)) dl.addLine(glm::vec2(pc.x, pc.y), glm::vec2(pb.x, pb.y), back, 2.0f);
+        dl.addCircleFilled(glm::vec2(pc.x, pc.y), 2.5f, front);
     }
 }
 
@@ -175,8 +175,8 @@ void EditorModule::surfaceInspector(const Item& item) {
     const auto model = models->instanceModel(item.id);
     const ModelData* d = models->model(model);
     if (!d) return;
-    const float fs = ImGui::GetFontSize();
-    ImGui::Spacing();
+    const float fs = gui::fontSize();
+    gui::spacing();
     ui::heading(nf::CodSymbolColor, "Surfaces");
     ui::explain("Surfaces", "What this model is painted with: each material, its colour and its images (albedo, normal, roughness, metallic), "
                             "and how many meshes and triangles use it. Swap its texture below for this copy or every copy.");
@@ -194,96 +194,96 @@ void EditorModule::surfaceInspector(const Item& item) {
     const std::string override = models->textureOverride(item.id);
     for (size_t i = 0; i < d->materials.size(); ++i) {
         const ModelMaterial& mat = d->materials[i];
-        ImGui::PushID(int(2000 + i));
-        ImGui::ColorButton("##c", ImVec4(mat.baseColor.r, mat.baseColor.g, mat.baseColor.b, 1.0f), ImGuiColorEditFlags_NoTooltip, ImVec2(fs, fs));
-        ImGui::SameLine();
-        ImGui::Text("%s", mat.name.empty() ? "(no name)" : mat.name.c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled("%zu mesh%s, %zu tris", meshes[i], meshes[i] == 1 ? "" : "es", tris[i]);
+        gui::pushId(int(2000 + i));
+        gui::colorButton("##c", glm::vec4(mat.baseColor.r, mat.baseColor.g, mat.baseColor.b, 1.0f), gui::ColorEditFlags::NoTooltip, glm::vec2(fs, fs));
+        gui::sameLine();
+        gui::text("%s", mat.name.empty() ? "(no name)" : mat.name.c_str());
+        gui::sameLine();
+        gui::textDisabled("%zu mesh%s, %zu tris", meshes[i], meshes[i] == 1 ? "" : "es", tris[i]);
         char tip[1024];
         std::snprintf(tip, sizeof tip, "Colour %.2f %.2f %.2f, metallic %.2f, roughness %.2f%s%s%s", mat.baseColor.r, mat.baseColor.g, mat.baseColor.b, mat.metallic,
                       mat.roughness, mat.alphaTest ? ", cut-out (the albedo's alpha cuts holes)" : "", mat.opaque ? ", opaque" : "",
                       glm::length(mat.emissive) > 0.0f ? ", glows" : "");
         ui::tip(tip);
         const std::string albedo = !override.empty() && !mat.albedoTexture.empty() ? override : mat.albedoTexture;
-        ImGui::Indent(fs * 1.2f);
+        gui::indent(fs * 1.2f);
         if (!albedo.empty()) {
-            ImGui::TextDisabled("albedo");
-            ImGui::SameLine(fs * 4.5f);
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(albedo == override ? ui::Colour::Neon : ui::Colour::Mist)), "%s", fileName(albedo).c_str());
+            gui::textDisabled("albedo");
+            gui::sameLine(fs * 4.5f);
+            gui::textColored(gui::toVec4(ui::colour(albedo == override ? ui::Colour::Neon : ui::Colour::Mist)), "%s", fileName(albedo).c_str());
             ui::tip((albedo + (albedo == override ? "\nSwapped in for this model (below)." : "")).c_str());
         } else if (!mat.albedoTextureOriginal.empty()) {
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn)), "albedo not found: %s", fileName(mat.albedoTextureOriginal).c_str());
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "albedo not found: %s", fileName(mat.albedoTextureOriginal).c_str());
             ui::tip(("The file names " + mat.albedoTextureOriginal + ", which is not on this machine: the colour alone is drawn.").c_str());
         } else {
-            ImGui::TextDisabled("no albedo: colour only");
+            gui::textDisabled("no albedo: colour only");
         }
         for (const auto& [label, path] : { std::pair<const char*, const std::string*>{ "normal", &mat.normalTexture }, { "rough", &mat.roughnessTexture },
                                            { "metal", &mat.metallicTexture }, { "glow", &mat.emissiveTexture } })
             if (!path->empty()) {
-                ImGui::TextDisabled("%s", label);
-                ImGui::SameLine(fs * 4.5f);
-                ImGui::TextUnformatted(fileName(*path).c_str());
+                gui::textDisabled("%s", label);
+                gui::sameLine(fs * 4.5f);
+                gui::textUnformatted(fileName(*path).c_str());
                 ui::tip(path->c_str());
             }
-        ImGui::Unindent(fs * 1.2f);
-        ImGui::PopID();
+        gui::unindent(fs * 1.2f);
+        gui::popId();
     }
 
     // Another texture: for this copy or every copy of its asset.
     if (!scripts) return;
-    ImGui::Spacing();
-    ImGui::TextDisabled("Texture");
+    gui::spacing();
+    gui::textDisabled("Texture");
     ui::explain("Texture", "Draw this model with another image in place of its albedo textures: Synty packs ship recoloured versions of one atlas "
                            "(Texture_01_A, _B, _C). Kept by Save; drop a texture from Assets > Textures here, or pick one of the list.");
     bool every = false;
     const std::string stored = scripts->surfaceTexture(item.id, &every);
-    if (stored.empty()) ImGui::TextDisabled("Its own");
-    else ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Neon)), "%s (%s)", fileName(stored).c_str(), every ? "every copy" : "this copy");
+    if (stored.empty()) gui::textDisabled("Its own");
+    else gui::textColored(gui::toVec4(ui::colour(ui::Colour::Neon)), "%s (%s)", fileName(stored).c_str(), every ? "every copy" : "this copy");
     if (!stored.empty()) ui::tip(stored.c_str());
-    if (ImGui::BeginDragDropTarget()) {
-        if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload(kTexturePayload)) {
+    if (gui::beginDragDropTarget()) {
+        if (gui::Payload p; gui::acceptDragDropPayload(kTexturePayload, p)) {
             std::string why;
-            if (!setSelectedTexture(std::string(static_cast<const char*>(p->Data), size_t(p->DataSize)), m_textureEveryCopy, &why)) {
+            if (!setSelectedTexture(std::string(static_cast<const char*>(p.data), size_t(p.size)), m_textureEveryCopy, &why)) {
                 m_status = "Texture not set: " + why;
-                m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+                m_statusUntil = float(gui::time()) + 5.0f;
             }
         }
-        ImGui::EndDragDropTarget();
+        gui::endDragDropTarget();
     }
-    ImGui::Checkbox("Every copy", &m_textureEveryCopy);
+    gui::checkbox("Every copy", &m_textureEveryCopy);
     ui::explain("Every copy", "On: the texture goes to every copy of this asset (kept by its asset name). Off: only this copy (a model a script or the "
                               "editor placed). A copy's own texture wins over its asset's.");
     if (!stored.empty()) {
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodDiscard, "Its own", "Back to the model's own textures (for this copy, or every copy when Every copy is on).")) {
             std::string why;
             if (!setSelectedTexture({}, m_textureEveryCopy, &why)) {
                 m_status = "Not reset: " + why;
-                m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+                m_statusUntil = float(gui::time()) + 5.0f;
             }
         }
     }
     // The images beside its own textures: the pack's recoloured atlases.
     const std::vector<std::string> folders = textureFolders(*d);
     if (folders.empty()) return;
-    const bool nearOpen = ImGui::TreeNode("##near", "Beside its textures (%s)", fileName(folders.front()).c_str());
+    const bool nearOpen = gui::treeNode("##near", "Beside its textures (%s)", fileName(folders.front()).c_str());
     ui::tip("The other images in the folders of its own textures (a pack's recoloured atlases): click one to draw the model with it.");
     if (nearOpen) {
         const std::string current = scripts->resolveTexture(stored);
         for (const std::string& folder : folders)
             for (const std::string& img : imagesIn(folder)) {
                 const bool on = img == current;
-                if (ImGui::Selectable(fileName(img).c_str(), on)) {
+                if (gui::selectable(fileName(img).c_str(), on)) {
                     std::string why;
                     if (!setSelectedTexture(img, m_textureEveryCopy, &why)) {
                         m_status = "Texture not set: " + why;
-                        m_statusUntil = float(ImGui::GetTime()) + 5.0f;
+                        m_statusUntil = float(gui::time()) + 5.0f;
                     }
                 }
                 ui::tip((img + "\nClick: draw this model with it (" + (m_textureEveryCopy ? "every copy" : "this copy") + ").").c_str());
             }
-        ImGui::TreePop();
+        gui::treePop();
     }
 }
 
@@ -305,33 +305,33 @@ void EditorModule::surfaceAssets() {
             for (const std::string& f : textureFolders(*d))
                 if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
     ui::icon(nf::CodSymbolColor, ui::colour(ui::Colour::Teal));
-    ImGui::SameLine();
-    const bool open = ImGui::TreeNodeEx("##textures", ImGuiTreeNodeFlags_SpanAvailWidth, "Textures");
+    gui::sameLine();
+    const bool open = gui::treeNodeEx("##textures", gui::TreeNodeFlags::SpanAvailWidth, "Textures");
     ui::explain("Textures", "Images in the game's textures/ and models/ folders and beside the picked model's own textures (a pack's recoloured "
                             "atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it.");
     if (!open) return;
     const std::string filter = lower(m_assetFilter);
     int shown = 0;
     for (const std::string& folder : folders) {
-        ImGui::TextDisabled("  %s", fileName(folder).c_str());
+        gui::textDisabled("  %s", fileName(folder).c_str());
         ui::tip(folder.c_str());
         for (const std::string& img : imagesIn(folder)) {
             const std::string n = fileName(img);
             if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
-            ImGui::Selectable(("    " + n).c_str(), false);
-            if (ImGui::BeginDragDropSource()) {
-                ImGui::SetDragDropPayload(kTexturePayload, img.data(), img.size());
-                ImGui::Text("Texture %s", n.c_str());
-                ImGui::TextDisabled("Let go over Inspector > Surfaces > Texture");
-                ImGui::EndDragDropSource();
+            gui::selectable(("    " + n).c_str(), false);
+            if (gui::beginDragDropSource()) {
+                gui::setDragDropPayload(kTexturePayload, img.data(), img.size());
+                gui::text("Texture %s", n.c_str());
+                gui::textDisabled("Let go over Inspector > Surfaces > Texture");
+                gui::endDragDropSource();
             }
             ui::tip(img.c_str());
             ++shown;
         }
     }
-    if (shown == 0) ImGui::TextDisabled("  None here%s.", filter.empty() ? "" : " match the filter");
-    ImGui::TreePop();
-    ImGui::Separator();
+    if (shown == 0) gui::textDisabled("  None here%s.", filter.empty() ? "" : " match the filter");
+    gui::treePop();
+    gui::separator();
 }
 
 } // namespace kke
