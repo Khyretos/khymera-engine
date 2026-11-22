@@ -1,0 +1,292 @@
+// The editor's Terrain panel (task 63, docs/EDITOR.md "The Terrain panel"): a brush for the land a game's
+// scripts made with terrain.create. Raise, Lower, Smooth, Flatten, Paint (a ground layer), Cut hole and
+// Fill hole, with a ring in the scene view where the brush would land. Hold the left mouse button over the
+// scene to work; Ctrl swaps Raise and Lower; [ and ] change the radius. Every stroke is one undo step.
+// Save keeps the work in terrain_editor.kkterrain in the game's folder, and terrain.create puts it back
+// on the land it makes the next run (when the size and place match).
+//
+// Test hook: KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],... makes those strokes by itself once the
+// terrain exists (one a frame), opens the panel and leaves the ring where the last stroke was, for pictures.
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/EditorView.h"
+#include "kke/Log.h"
+#include "kke/Picking.h"
+#include "kke/ScriptTerrain.h"
+#include "kke/TerrainBrush.h"
+#include "kke/Text.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <imgui.h>
+
+#include <ImGuizmo.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+#include <string>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+
+namespace {
+
+// The part of a whole-land copy that lies inside `r`.
+Terrain::Patch cropPatch(const Terrain::Patch& whole, const Terrain::Rect& r) {
+    Terrain::Patch p;
+    p.rect = r;
+    const int w = whole.rect.x1 - whole.rect.x0 + 1;
+    for (int z = r.z0; z <= r.z1; ++z)
+        for (int x = r.x0; x <= r.x1; ++x) {
+            const size_t i = size_t(z - whole.rect.z0) * size_t(w) + size_t(x - whole.rect.x0);
+            p.heights.push_back(whole.heights[i]);
+            p.weights.push_back(whole.weights[i]);
+            p.holes.push_back(whole.holes[i]);
+        }
+    return p;
+}
+
+ImU32 modeColour(TerrainBrushMode m) {
+    switch (m) {
+    case TerrainBrushMode::Raise: return ui::colour(ui::Colour::Orange);
+    case TerrainBrushMode::Lower: return ui::colour(ui::Colour::Lilac);
+    case TerrainBrushMode::Paint: return ui::colour(ui::Colour::Warn);
+    default: return ui::colour(ui::Colour::Orange, 0.9f);
+    }
+}
+
+} // namespace
+
+bool EditorModule::showTerrain() {
+    m_showTerrain = true;
+    focusWindow(editor_windows::kTerrain);
+    return true;
+}
+
+ScriptTerrain* EditorModule::scriptTerrain() const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    ScriptTerrain* st = scripts ? scripts->terrain() : nullptr;
+    return st && st->terrain() ? st : nullptr;
+}
+
+void EditorModule::terrainBegin(ScriptTerrain& st, float flattenHeight) {
+    Terrain& t = *st.terrain();
+    Terrain::Rect all;
+    all.x1 = all.z1 = t.samples() - 1;
+    m_terrainBefore = t.copyPatch(all);
+    m_terrainRect = Terrain::Rect{};
+    m_terrainStroking = true;
+    m_brush.flattenHeight = flattenHeight;
+}
+
+void EditorModule::terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds) {
+    const Terrain::Rect r = applyBrush(*st.terrain(), m_brush, at, seconds);
+    if (r.empty()) return;
+    m_terrainRect.add(r);
+    st.edited(r);
+}
+
+void EditorModule::terrainEnd(ScriptTerrain& st) {
+    m_terrainStroking = false;
+    if (m_terrainRect.empty()) return;
+    Terrain& t = *st.terrain();
+    const Terrain::Patch before = cropPatch(m_terrainBefore, m_terrainRect), after = t.copyPatch(m_terrainRect);
+    m_terrainBefore = Terrain::Patch{};
+    ScriptModule* scripts = m_app->getModule<ScriptModule>();
+    auto put = [scripts](const Terrain::Patch& p) {
+        ScriptTerrain* now = scripts ? scripts->terrain() : nullptr;
+        if (!now || !now->terrain()) return;
+        now->edited(now->terrain()->putPatch(p));
+    };
+    m_undo.push({ std::string("Terrain: ") + terrainBrushName(m_brush.mode), [put, before] { put(before); }, [put, after] { put(after); } });
+    m_terrainEdited = true;
+    m_terrainRect = Terrain::Rect{};
+}
+
+bool EditorModule::terrainSave(std::string* message) {
+    ScriptTerrain* st = scriptTerrain();
+    std::string where, err;
+    if (!st) {
+        if (message) *message = "No terrain to save.";
+        return false;
+    }
+    if (!st->saveEdits(&where, &err)) {
+        if (message) *message = "Terrain not saved: " + err;
+        return false;
+    }
+    m_terrainEdited = false;
+    if (message) *message = "Saved the terrain to " + where;
+    return true;
+}
+
+void EditorModule::terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    ScriptTerrain* st = scriptTerrain();
+    if (!st || !m_showTerrain || !m_brushOn) {
+        m_terrainRing = false;
+        if (m_terrainStroking && st) terrainEnd(*st);
+        return;
+    }
+    Terrain& t = *st->terrain();
+    ImGuiIO& io = ImGui::GetIO();
+    const bool mouseIn = io.MousePos.x >= rect.x && io.MousePos.y >= rect.y && io.MousePos.x < rect.x + rect.z && io.MousePos.y < rect.y + rect.w;
+    const bool canWork = mouseIn && !m_flying && !m_gameInput && !io.WantCaptureMouse;
+    glm::mat4 view, proj;
+    if (canWork && viewMatrices(view, proj)) {
+        const glm::vec2 local((io.MousePos.x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (io.MousePos.y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+        const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+        glm::vec3 hit;
+        m_terrainRing = rayTerrain(t, ray.origin, ray.direction, 2000.0f, hit);
+        if (m_terrainRing) m_terrainAt = hit;
+    } else if (!m_terrainScripted) {
+        m_terrainRing = false;
+    }
+    // Radius keys.
+    if (canWork) {
+        if (ImGui::IsKeyPressed(ImGuiKey_LeftBracket)) m_brush.radius = std::max(1.0f, m_brush.radius * 0.8f);
+        if (ImGui::IsKeyPressed(ImGuiKey_RightBracket)) m_brush.radius = std::min(128.0f, m_brush.radius * 1.25f);
+    }
+    // The stroke.
+    const bool down = canWork && m_terrainRing && ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing();
+    if (down) {
+        const TerrainBrushMode shown = m_brush.mode;
+        if (io.KeyCtrl && (shown == TerrainBrushMode::Raise || shown == TerrainBrushMode::Lower))
+            m_brush.mode = shown == TerrainBrushMode::Raise ? TerrainBrushMode::Lower : TerrainBrushMode::Raise;
+        if (!m_terrainStroking) terrainBegin(*st, m_terrainAt.y);
+        terrainDab(*st, m_terrainAt, io.DeltaTime);
+        m_brush.mode = shown;
+        m_click.reset(); // this press worked the land, it doesn't pick
+    } else if (m_terrainStroking) {
+        terrainEnd(*st);
+    }
+    if (!m_terrainRing) return;
+    // The ring: the brush's reach, and the half-strength core.
+    auto ring = [&](float radius, ImU32 col, float thick) {
+        glm::vec2 prev{};
+        bool havePrev = false;
+        constexpr int kSegments = 64;
+        for (int i = 0; i <= kSegments; ++i) {
+            const float a = float(i) / float(kSegments) * 6.2831853f;
+            glm::vec3 p(m_terrainAt.x + std::cos(a) * radius, 0.0f, m_terrainAt.z + std::sin(a) * radius);
+            p.y = t.contains(p.x, p.z) ? t.heightAt(p.x, p.z) + 0.15f : m_terrainAt.y;
+            glm::vec2 at;
+            const bool ok = editor::projectPoint(viewProj, rect, p, at);
+            if (ok && havePrev) dl->AddLine(ImVec2(prev.x, prev.y), ImVec2(at.x, at.y), col, thick);
+            prev = at;
+            havePrev = ok;
+        }
+    };
+    const ImU32 col = modeColour(m_brush.mode);
+    ring(m_brush.radius, col, 2.0f);
+    ring(m_brush.radius * 0.5f, ui::colour(ui::Colour::Orange, 0.35f), 1.0f);
+}
+
+void EditorModule::terrainPanel() {
+    ScriptTerrain* st = scriptTerrain();
+    // The hook: strokes made by themselves, one a frame once the land exists.
+    if (!m_terrainHookRead) {
+        m_terrainHookRead = true;
+        if (const char* h = dev::env("KKE_EDITOR_TERRAIN"); h && *h) {
+            std::stringstream all(h);
+            std::string one;
+            while (std::getline(all, one, ',')) m_terrainScript.push_back(one);
+            m_showTerrain = true;
+            m_brushOn = true;
+            m_terrainScripted = true;
+        }
+    }
+    if (st && !m_terrainScript.empty() && m_open && ++m_terrainFrames > 20) {
+        std::vector<std::string> f;
+        std::stringstream ss(m_terrainScript.front());
+        std::string part;
+        while (std::getline(ss, part, ':')) f.push_back(part);
+        m_terrainScript.erase(m_terrainScript.begin());
+        focusWindow(editor_windows::kTerrain);
+        TerrainBrushMode mode;
+        if (f.size() >= 4 && terrainBrushFromName(f[0], mode)) {
+            m_brush.mode = mode;
+            const float x = float(std::atof(f[1].c_str())), z = float(std::atof(f[2].c_str()));
+            m_brush.radius = float(std::atof(f[3].c_str()));
+            if (f.size() > 4) m_brush.strength = float(std::atof(f[4].c_str()));
+            if (f.size() > 5) m_brush.layer = std::clamp(std::atoi(f[5].c_str()), 0, Terrain::kLayers - 1);
+            const glm::vec3 at(x, st->terrain()->heightAt(x, z), z);
+            terrainBegin(*st, at.y);
+            for (int i = 0; i < 20; ++i) terrainDab(*st, at, 0.1f); // two seconds of holding the button
+            terrainEnd(*st);
+            m_terrainAt = at;
+            m_terrainRing = true;
+        } else {
+            log::get(name())->warn("KKE_EDITOR_TERRAIN: '{}' is not mode:x:z:radius[:strength[:layer]]", m_terrainScript.empty() ? part : f.empty() ? part : f[0]);
+        }
+    }
+    if (!m_showTerrain) return;
+    const std::string title = std::string(ui::utf8(nf::CodGlobe).s) + "  Terrain" + editor_windows::kTerrain;
+    if (!ImGui::Begin(title.c_str(), &m_showTerrain)) {
+        ImGui::End();
+        return;
+    }
+    if (!st) {
+        ImGui::TextWrapped("No terrain here: the game's scripts haven't called terrain.create (docs/TERRAIN.md). "
+                           "Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
+        ImGui::End();
+        return;
+    }
+    Terrain& t = *st->terrain();
+    ImGui::Checkbox("Brush on", &m_brushOn);
+    ui::itemTip("While it is on, the left mouse button in the scene view works the land and does not pick. Off: the scene view picks again.");
+    ImGui::SameLine();
+    ui::tip("Hold the left button over the land. Ctrl swaps Raise and Lower. [ and ] make the brush smaller and bigger.");
+    ImGui::TextDisabled("Hold the left button over the land. Ctrl: Raise <-> Lower. [ ]: radius.");
+    const TerrainBrushMode modes[] = { TerrainBrushMode::Raise,  TerrainBrushMode::Lower,   TerrainBrushMode::Smooth, TerrainBrushMode::Flatten,
+                                       TerrainBrushMode::Paint, TerrainBrushMode::CutHole, TerrainBrushMode::FillHole };
+    for (size_t i = 0; i < std::size(modes); ++i) {
+        if (i) ImGui::SameLine();
+        if (ImGui::RadioButton(terrainBrushName(modes[i]), m_brush.mode == modes[i])) m_brush.mode = modes[i];
+    }
+    ui::tip("Raise and Lower move the ground; Smooth evens it out; Flatten levels it to the height where the stroke began; "
+            "Paint puts down a ground layer; Cut hole and Fill hole make a gap (a cave mouth) or close it.");
+    ImGui::SliderFloat("radius (m)", &m_brush.radius, 1.0f, 128.0f, "%.1f");
+    ui::itemTip("How far the brush reaches. It fades to nothing at the rim.");
+    ImGui::SliderFloat("strength", &m_brush.strength, 0.0f, 1.0f, "%.2f");
+    ui::itemTip("How hard it works. Raise and Lower: strength x the speed below, every second the button is held.");
+    ImGui::SliderFloat("raise speed (m/s)", &m_brush.metresPerSecond, 0.5f, 30.0f, "%.1f");
+    ui::itemTip("Metres a second Raise and Lower move the middle of the brush at full strength.");
+    if (m_brush.mode == TerrainBrushMode::Paint) {
+        for (int i = 0; i < Terrain::kLayers; ++i) {
+            if (i) ImGui::SameLine();
+            const std::string label = (t.layers[size_t(i)].name.empty() ? "layer " + std::to_string(i) : t.layers[size_t(i)].name) + "##l" + std::to_string(i);
+            if (ImGui::RadioButton(label.c_str(), m_brush.layer == i)) m_brush.layer = i;
+        }
+        ui::tip("The ground layer Paint puts down (the terrain's four layers, set by terrain.create{layers = ...}).");
+    }
+    if (m_brush.mode == TerrainBrushMode::Flatten) {
+        ImGui::DragFloat("level (m)", &m_brush.flattenHeight, 0.1f);
+        ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
+    }
+    ImGui::Separator();
+    if (ImGui::Button("Undo")) undo();
+    ImGui::SameLine();
+    if (ImGui::Button("Redo")) redo();
+    ImGui::SameLine();
+    if (ImGui::Button("Save terrain")) {
+        std::string msg;
+        terrainSave(&msg);
+        m_terrainMsg = msg;
+    }
+    ui::itemTip("Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.");
+    if (!m_terrainMsg.empty()) ImGui::TextWrapped("%s", m_terrainMsg.c_str());
+    ImGui::Separator();
+    ImGui::TextDisabled("%d x %d samples, %.0f m, %.2f m apart%s", t.samples(), t.samples(), double(t.size()), double(t.spacing()),
+                        m_terrainEdited ? ", changed since saved" : "");
+    ImGui::TextDisabled("work file: %s", st->editsFile().string().c_str());
+    ImGui::End();
+}
+
+} // namespace kke

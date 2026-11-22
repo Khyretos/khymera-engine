@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo unity_import`. The page that describes the d
 ## What it is made of
 
 - Engine modules (from its `game.json`): `UnityImportDemo`, `Models`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`.
-- 15 files in the folder; C++ of its own besides `main.cpp`.
+- 53 files in the folder; C++ of its own besides `main.cpp`.
 - Read next: [ASSETS.md](../../ASSETS.md), [INPUT.md](../../INPUT.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

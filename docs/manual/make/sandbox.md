@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game sandbox`. The page that describes the game: 
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Models`, `DebugDraw`, `OrbitCamera`, `Physics`, `Audio`, `DebugControl`, `GameShell`, `Input`, `PhysicsBridge`, `RigidBodies`, `Sandbox`, `SoundVisualizer`, `Stats`, `Thumbnails`, `UI`.
-- 14 files in the folder; C++ of its own besides `main.cpp`.
+- 54 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `play`, `ragdoll`, `scene`.
 - C++ headers worth reading: `kke/NodeGraph.h`, `kke/PlayBlocks.h`, `kke/PlayScript.h`, `kke/ui/PlayPalette.h`, `kke/ui/GraphEditor.h`, `kke/ui/FormPanel.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PLAY_TO_MAKE.md](../../PLAY_TO_MAKE.md), [SCRIPTING.md](../../SCRIPTING.md), [RAGDOLLS.md](../../RAGDOLLS.md), [DEMO_PANEL.md](../../DEMO_PANEL.md).

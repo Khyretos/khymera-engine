@@ -1360,6 +1360,30 @@ and range: the same list feeds the inspector, the text dump (`inspect`)
 and the tests.
 
 
+## The Terrain panel (task 63)
+
+Where: View menu, Terrain (command `view.terrain`), or the command palette. It lists nothing until the game's scripts have made land with `terrain.create` (docs/TERRAIN.md); the biomes game (`./kke game biomes`) is the one to try.
+
+What it does: a brush for the land. Pick a mode, then hold the left mouse button over the land in the scene view. A ring shows the reach (outer) and the half-strength core (inner); its colour tells the mode.
+
+| Mode | What it does |
+|---|---|
+| Raise / Lower | Moves the ground up or down: strength x raise speed (m/s) at the middle, fading to nothing at the rim. Ctrl swaps the two while you hold it. |
+| Smooth | Evens the ground out. |
+| Flatten | Levels the ground to the height under the first spot of the stroke (the `level` box shows it and can be typed over). |
+| Paint | Puts down one of the terrain's four ground layers (named as `terrain.create{layers = ...}` names them). |
+| Cut hole / Fill hole | Opens a gap (a cave mouth) or closes it again. |
+
+Keys: `[` and `]` make the brush smaller and bigger. With **Brush on** unticked the scene view picks things again; while it is on, a click works the land and does not pick.
+
+Undo: one stroke (press to release) is one undo step, `Ctrl+Z` / `Ctrl+Y` or the Undo and Redo buttons. Each step keeps only the rectangle of samples it touched (`Terrain::copyPatch` and `putPatch`).
+
+Saving: Save terrain (or the editor's normal Save) writes `terrain_editor.kkterrain` in the game's folder. The next run `terrain.create` puts it on top of the land it makes when the size, sample count and place are the same; otherwise it is ignored. Delete the file to go back to what the script makes.
+
+In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(terrain, origin, direction, maxDistance, hit)` (kke/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
+
+Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+
 ## Edits and saving
 
 Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or

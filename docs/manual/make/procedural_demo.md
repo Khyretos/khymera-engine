@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo procedural`. The page that describes the dem
 
 - Engine modules (from its `game.json`): `Settings`, `RigidBodies`, `OrbitCamera`, `ProceduralDemo`, `Stats`, `Audio`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`.
 - Screens (RML/RCSS): `ui/tour_card.rml`.
-- 14 files in the folder; C++ of its own besides `main.cpp`.
+- 19 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/ProceduralAnim.h`, `kke/AnimRig.h`, `kke/Animator.h`, `kke/Ragdoll.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [RAGDOLLS.md](../../RAGDOLLS.md).
 

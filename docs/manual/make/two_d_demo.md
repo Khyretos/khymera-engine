@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke demo two_d`. The page that describes the demo: [t
 
 - Engine modules (from its `game.json`): none, it is Lua only.
 - Lua scripts: `scripts/cave.lua`.
-- 8 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- 14 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `twod`.
 - Read next: [TWO_D.md](../../TWO_D.md).
 

@@ -549,6 +549,9 @@ void EditorModule::registerCommands() {
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });
+    add("view.terrain", "View", "Terrain", "", nf::CodGlobe,
+        "The Terrain panel: a brush for the land the scripts made with terrain.create. Raise, lower, smooth, flatten, paint a ground layer, cut and fill holes; every stroke undoes; Save keeps the work.",
+        [this] { showTerrain(); });
     add("view.ragdolls", "View", "Ragdolls", "", nf::CodPerson,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
         [this] { showRagdolls(); });

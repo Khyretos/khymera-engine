@@ -387,6 +387,21 @@ size_t ScriptTerrain::waterAdded(const glm::vec2& lo, const glm::vec2& hi, float
     return gone;
 }
 
+std::filesystem::path ScriptTerrain::editsFile() const {
+    return (searchDirs.empty() ? std::filesystem::path(".") : searchDirs.front()) / "terrain_editor.kkterrain";
+}
+
+bool ScriptTerrain::saveEdits(std::string* where, std::string* error) const {
+    if (!m_terrain) {
+        if (error) *error = "there is no terrain";
+        return false;
+    }
+    const std::filesystem::path file = editsFile();
+    if (!m_terrain->save(file, error)) return false;
+    if (where) *where = file.string();
+    return true;
+}
+
 void ScriptTerrain::touched(const Terrain::Rect& r) {
     if (r.empty() || !m_chunks) return;
     m_chunks->touch(r);
@@ -778,6 +793,19 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         n.plainHeight = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "plainHeight", 0.0f));
         n.rim = std::clamp(ScriptVM::fieldNumber(L, 1, "rim", 0.0f), 0.0f, 0.9f);
         t->generate(n);
+    }
+    // The editor's brush work from last time (saveEdits) goes on top when it is the same land.
+    {
+        std::error_code ec;
+        const std::filesystem::path edits = editsFile();
+        if (std::filesystem::is_regular_file(edits, ec)) {
+            std::string err;
+            if (auto e = Terrain::load(edits, &err); e && e->samples() == t->samples() && e->size() == t->size() && e->corner() == t->corner()) {
+                Terrain::Rect all;
+                all.x1 = all.z1 = t->samples() - 1;
+                t->putPatch(e->copyPatch(all));
+            }
+        }
     }
     t->autoRock = ScriptVM::fieldBool(L, 1, "rock", t->autoRock);
     t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", t->rockSlope), 5.0f, 89.0f);

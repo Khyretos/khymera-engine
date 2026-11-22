@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo wfc`. The page that describes the demo: [wfc
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `Stats`.
 - Lua scripts: `scripts/wfc_world.lua`.
-- 8 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- 51 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `wfc`, `gen`, `rulebook`, `models`.
 - Read next: [WFC.md](../../WFC.md), [RULE_BOOKS.md](../../RULE_BOOKS.md), [DUNGEON_RULES.md](../../DUNGEON_RULES.md).
 

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**469 headers, 9527 public declarations, 9526 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**466 headers, 9518 public declarations, 9517 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -141,7 +141,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `HumanHair.h` | Hair on a MakeHuman body (docs/HUMANS.md "Hair"): the engine's strand hair (kke/Hair.h, docs/HAIR.md) grown from this body's own scalp, so… | 5 | 5 |
 | `HumanLook.h` | What a player made in a character creator (docs/HUMANS.md): the sliders by name and the colours. | 10 | 10 |
 | `HumanPack.h` | MakeHuman's CC0 human as tools/makehuman/cook_human.py cooks it (docs/HUMANS.md): the base mesh, every morph target, the modifier lists, th… | 25 | 25 |
-| `ImGuiPlacement.h` | Default place and size for a developer (F1) ImGui window, written in the 13 px font's pixels like the rest of the engine's panels: scaled w… | 1 | 1 |
 | `ImpactFracture.h` | ImpactFracture: pieces cut where an object is hit, at run time (task 144, docs/BREAKABLES.md "Real fracture: cut where it is hit"). | 26 | 26 |
 | `ImpactSynth.h` | How a material sounds when hit, and how much sound gets through it. | 23 | 23 |
 | `Impostor.h` | Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a far rigid model is one card showing a picture of it, taken befo… | 10 | 10 |
@@ -252,10 +251,8 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 17 | 17 |
 | `RigidWorld.h` | Rigid bodies, world collision and the character controller, on Jolt Physics (MIT; Horizon Forbidden West, Godot 4). | 145 | 145 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
-| `RmlFilters.h` | CSS filters for the RmlUi Vulkan backend (ENG-G09): what `filter`, `backdrop-filter` and a box-shadow's blur compile to, the push constants… | 13 | 13 |
 | `RmlPatch.h` | Small, careful edits to an .rml file's text (task 158-12, the editor's UI tab): set one style property, the text inside one element or add… | 7 | 7 |
 | `RmlTextSafety.h` | The one sanctioned way to place untrusted or user-generated text into RML markup that RmlUi will parse. | 1 | 1 |
-| `RmlVulkanRenderInterface.h` | The Vulkan backend for RmlUi — implements Rml::RenderInterface by compiling RmlUi's geometry into this engine's own Buffer/Pipeline primiti… | 4 | 4 |
 | `Rollback.h` | Rollback netcode (ENG-F55, docs/NETWORKING.md "Rollback"): the technique fighting games use (GGPO, Skullgirls, Street Fighter 6). | 41 | 41 |
 | `RoomAcoustics.h` | Ray-traced room acoustics (docs/AUDIO.md "Reverb and openings"): what the listener's surroundings sound like, measured with a few dozen ray… | 19 | 19 |
 | `RuleBook.h` | Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. | 39 | 39 |
@@ -278,7 +275,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
 | `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
-| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 23 | 23 |
+| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 7 | 7 |
 | `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 17 | 17 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 63 | 63 |
@@ -313,7 +310,8 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `SwapChain.h` | The images that are shown in the window. | 19 | 19 |
 | `Taa.h` | Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2, Kees: SMAA by default, TAA beside it; docs/RENDERING_PRINCIPLES.md… | 8 | 8 |
 | `TaskPool.h` | A small fork-join pool for loops that split evenly over particles, voxels or vertices (docs/OPTIMIZATION.md rule 8: single-core first, thre… | 4 | 4 |
-| `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 75 | 75 |
+| `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 78 | 78 |
+| `TerrainBrush.h` | The editor's terrain brush (task 63, docs/EDITOR.md "The Terrain panel"): one dab of a brush on a Terrain, and the ray that finds where the… | 6 | 6 |
 | `TerrainLook.h` | TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md). | 11 | 11 |
 | `TerrainStream.h` | Terrain that streams (ENG-F78, docs/TERRAIN.md "Streaming"): a world of terrain tiles far larger than one heightmap. | 27 | 27 |
 | `TestHarness.h` | Game test harness (ENG-F69): record a play session's keyboard, mouse and text input frame by frame, play it back, take screenshots at chose… | 60 | 60 |
@@ -338,7 +336,6 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): RmlUi's visible documents turned into a tree of named, role… | 9 | 9 |
 | `UiPages.h` | The engine's own UI pages (task 158-12): the menus every game gets (GameShellModule, "game_shell") and the demo panel (DemoPanelModule, "de… | 4 | 4 |
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
-| `UiText.h` | The game UI's font engine (docs/LOCALIZATION.md "Fonts"): RmlUi's HarfBuzz engine (third_party/rmlui-harfbuzz), so Devanagari, Thai and the… | 6 | 6 |
 | `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
 | `UploadQueue.h` | Which uploads the GPU has finished (task 217b), as plain numbers: each upload gets the next ticket, and the GPU finishes them in that order… | 15 | 15 |
 | `Upscale.h` | ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests). | 3 | 3 |
@@ -400,7 +397,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/DemoControlsModule.h` | The controls every demo shares (kke/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 24 | 24 |
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
-| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 97 | 97 |
+| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 99 | 99 |
 | `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 66 | 66 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 55 | 55 |
@@ -508,7 +505,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ui/FormPanel.h` | A Build mode panel (Assets, Sandbox) in RmlUi, written like an ImGui window: every frame the sandbox says which rows it holds, between begi… | 25 | 25 |
 | `ui/GraphEditor.h` | The node graph window of play-to-make's Intermediate level (docs/PLAY_TO_MAKE.md), in RmlUi and styled after Drawflow (github.com/jerosoler… | 28 | 28 |
 | `ui/Overlay.h` | Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and keyboard. | 10 | 10 |
-| `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 40 | 40 |
+| `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 41 | 41 |
 | `ui/Panel.h` | A developer panel in the immediate-mode style: call these every frame from Module::renderUi, in the order the controls should appear. | 35 | 35 |
 | `ui/PlayPalette.h` | Play mode's row of big pictures along the bottom (play-to-make's Simple level, docs/PLAY_TO_MAKE.md), in RmlUi: what a player uses is RmlUi… | 10 | 10 |
 | `ui/Tools.h` | The developer tool panels (F1): a few helpers for demos that show or arrange them. | 3 | 3 |

@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game party`. The page that describes the game: [p
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `UI`, `Audio`, `Lobby`, `Network`, `Voice`, `Party`, `Stats`, `DemoPanel`, `GameShell`, `Models`, `VoiceHud`.
 - Screens (RML/RCSS): `ui/party_hud.rml`.
-- 34 files in the folder; C++ of its own besides `main.cpp`.
+- 57 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/ImpactSynth.h`, `kke/Viewports.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [LOBBY.md](../../LOBBY.md), [MOODS.md](../../MOODS.md), [NETWORKING.md](../../NETWORKING.md), [SCENES.md](../../SCENES.md).
 

@@ -201,6 +201,18 @@ public:
     float rockSlope = 38.0f;
     // Paints a terrain layer in a circle; returns the changed samples.
     Rect paint(const glm::vec3& at, float radius, int layer, float strength = 1.0f);
+
+    // A copy of the heights, paint and holes inside a rectangle of samples: what the editor keeps to undo a brush stroke.
+    struct Patch {
+        Rect rect;                                          // the samples it covers (inclusive)
+        std::vector<float> heights;                         // row by row
+        std::vector<std::array<uint8_t, kLayers>> weights;  // the same order
+        std::vector<uint8_t> holes;                         // 1 = hole
+    };
+    // Copies the samples inside `r` (cut to the grid).
+    Patch copyPatch(const Rect& r) const;
+    // Puts a copy back; returns the rectangle it changed.
+    Rect putPatch(const Patch& patch);
     // Weights 0..255 per layer at a sample (they add up to 255).
     std::array<uint8_t, kLayers> weights(int x, int z) const;
     // What is shown at a sample: the painted weights with autoRock's slope

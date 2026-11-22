@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke demo worlds`. The page that describes the demo: [
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `WorldsCity`, `Player`, `DebugControl`, `Stats`.
 - Lua scripts: `scripts/scene_01_land.lua`, `scripts/scene_02_voxels.lua`, `scripts/scene_03_marching.lua`, `scripts/scene_04_dual.lua`, `scripts/scene_05_farland.lua`, `scripts/scene_06_wfc_tiled.lua`, `scripts/scene_07_wfc_sample.lua`, `scripts/scene_08_kits.lua`, `scripts/scene_09_dungeon.lua`, `scripts/scene_10_city.lua`, `scripts/scene_11_deform.lua`, `scripts/worlds.lua`.
-- 19 files in the folder; C++ of its own besides `main.cpp`.
+- 49 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `terrain`, `voxel`, `wfc`, `gen`, `world`.
 - Read next: [PROCEDURAL_WORLDS.md](../../PROCEDURAL_WORLDS.md), [TERRAIN.md](../../TERRAIN.md), [VOXELS.md](../../VOXELS.md), [WFC.md](../../WFC.md), [WORLD_GENERATORS.md](../../WORLD_GENERATORS.md).
 

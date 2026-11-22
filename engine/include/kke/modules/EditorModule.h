@@ -10,6 +10,7 @@
 #include "kke/HitboxView.h"
 #include "kke/Log.h"
 #include "kke/Module.h"
+#include "kke/TerrainBrush.h"
 #include "kke/Mood.h"
 #include "kke/UiProfile.h"
 
@@ -28,6 +29,8 @@ struct ImDrawList;
 struct ImVec2;
 
 namespace kke {
+
+class ScriptTerrain;
 
 struct AnimEdits;
 struct ClipViewState;  // the clip viewer's (EditorClipUi.cpp)
@@ -230,6 +233,10 @@ public:
     // The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
+    // The Terrain panel (task 63, docs/EDITOR.md "The Terrain panel"): a brush for the land the scripts made with terrain.create.
+    bool showTerrain();
+    // Keeps the terrain brush work in the game's folder (terrain_editor.kkterrain); false with `message` saying why.
+    bool terrainSave(std::string* message = nullptr);
     // The World Blueprint view (task 174, EditorWorldBlueprintUi.cpp, docs/EDITOR.md "World Blueprint"): one generated
     // world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in
     // one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
@@ -346,6 +353,12 @@ private:
     void worldBlueprintPanel(); // EditorWorldBlueprintUi.cpp
     bool m_showWorldBlueprint = false;
     void voxelsPanel(); // EditorVoxelUi.cpp
+    void terrainPanel(); // EditorTerrainUi.cpp
+    void terrainOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    ScriptTerrain* scriptTerrain() const;
+    void terrainBegin(ScriptTerrain& st, float flattenHeight);
+    void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
+    void terrainEnd(ScriptTerrain& st);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
     void kitPanel(); // EditorKitUi.cpp
@@ -644,6 +657,16 @@ private:
     bool m_showKit = false; // the Kit panel (EditorKitUi.cpp)
     bool m_showDependencies = false, m_dependenciesPlace = false; // the Dependencies window, and placing it big the next frame
     bool m_showVoxels = false, m_voxelsSeen = false;
+    // The terrain brush (EditorTerrainUi.cpp).
+    bool m_showTerrain = false, m_brushOn = true, m_terrainStroking = false, m_terrainEdited = false, m_terrainRing = false;
+    bool m_terrainHookRead = false, m_terrainScripted = false;
+    int m_terrainFrames = 0; // frames the hook has waited for the land
+    TerrainBrush m_brush;
+    Terrain::Patch m_terrainBefore;   // the whole land as the stroke began, for undo
+    Terrain::Rect m_terrainRect;      // the samples the stroke has changed
+    glm::vec3 m_terrainAt{ 0.0f };    // where the ring is
+    std::string m_terrainMsg;
+    std::vector<std::string> m_terrainScript; // KKE_EDITOR_TERRAIN strokes still to make
     bool m_showEvents = false;
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     bool m_showRagdolls = false;

@@ -47,6 +47,7 @@ add_executable(kke_tests
     test_ai.cpp
     test_ai_wild.cpp
     test_terrain.cpp
+    test_terrain_brush.cpp
     test_day_night.cpp
     test_touch_gestures.cpp
     test_touch_controls.cpp
