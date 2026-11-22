@@ -98,7 +98,8 @@ void RacingModule::setupLobby() {
         for (int i = l.joinedCount(); i < std::clamp(std::atoi(n), 1, 4); ++i) l.join(kke::Lobby::Device::Any);
     // Straight into a race: demos, tests.
     const char* lobbyVar = kke::dev::env("KKE_RACE_LOBBY");
-    if (m_autopilot || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) m_lobby->close();
+    const bool shot = kke::dev::env("KKE_RACE_SHOT") != nullptr; // a screenshot run needs a race, not the menu
+    if (m_autopilot || shot || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) m_lobby->close();
 }
 
 // The grid in the menu: online, the other screens' players' cars too (as

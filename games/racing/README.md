@@ -48,7 +48,7 @@ For demos and tests:
 | `KKE_RACE_AUTOPILOT=1` | the CPU drives player 1; races start by themselves and restart 10 s after the finish |
 | `KKE_RACE_TRACK=speedway` | this track (`speedway`, `harbour_drift`, `quarter_mile`, `scrapyard_bowl`, `forest_stage`, or any file in `tracks/`) |
 | `KKE_RACE_CARS=16`, `KKE_RACE_LAPS=3` | the field and the laps |
-| `KKE_RACE_SHOT=howto` or `results` | screenshots: shows the how-to card, or ends the race for everyone after 2 s so the results table shows (with `KKE_RACE_PLAYERS` and the lobby skipped) |
+| `KKE_RACE_SHOT=howto` or `results` | screenshots (skips the lobby by itself): shows the how-to card, or ends the race for everyone after 2 s so the results table shows (with `KKE_RACE_PLAYERS` and the lobby skipped) |
 | `KKE_RACE_PLAYERS=2..4` | joins that many players at once (split screen) |
 | `KKE_RACE_DAMAGE=0/1/2` | damage off, normal, brutal |
 | `KKE_RACE_CRASH=1` | the damage test: CPU drivers aim at the car in front |

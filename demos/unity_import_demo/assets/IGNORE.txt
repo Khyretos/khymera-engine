@@ -1,0 +1,4 @@
+# Names that are only examples in the README and code comments, not files this project uses.
+Name.fbx
+Name@Clip.fbx
+RPG-Character@Attack1.FBX

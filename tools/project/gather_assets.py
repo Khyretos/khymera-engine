@@ -68,10 +68,15 @@ def main():
             if f.endswith((".cpp", ".h", ".lua", ".rml", ".rcss", ".json", ".yaml", ".yml", ".md")):
                 for m in STR.finditer(open(os.path.join(dp, f), encoding="utf-8", errors="replace").read()):
                     names.add(m.group(1))
+    # assets/IGNORE.txt: names that only appear as examples in docs and code comments (one per line).
+    ignore = set()
+    ignore_file = os.path.join(dest, "IGNORE.txt")
+    if os.path.exists(ignore_file):
+        ignore = {l.strip().lower() for l in open(ignore_file, encoding="utf-8") if l.strip() and not l.startswith("#")}
     found, missing = [], []
     for n in sorted(names):
         base = os.path.basename(n.replace("\\", "/")).lower()
-        if len(base) < 3 or base.startswith("."):
+        if len(base) < 3 or base.startswith(".") or base in ignore or n.lower() in ignore:
             continue
         cands = by_name.get(base) if base.endswith(EXT) else by_stem.get(base)
         if not cands:
