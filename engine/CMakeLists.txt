@@ -444,6 +444,7 @@ set(ENGINE_SOURCES
     src/modules/EditorCrowdUi.cpp
     src/modules/EditorDocsUi.cpp
     src/modules/EditorZonesUi.cpp
+    src/modules/EditorWiresUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp
     src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp src/modules/EditorBlueprintUi.cpp src/modules/EditorWorldBlueprintUi.cpp

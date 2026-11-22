@@ -672,6 +672,9 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
+    add("view.wires", "View", "Wires", "", nf::CodTypeHierarchy,
+        "The Wires panel: join one thing's output to another's input (a button to a door), drawn as lines in the scene view; saved in wires.json.",
+        [this] { showWires(); });
     add("view.zones", "View", "Zones", "", nf::CodSymbolRuler,
         "The Zones panel: every trigger area live, drawn in the scene view, with its place and size edited while the game runs; saved in zones.json.",
         [this] { showZones(); });

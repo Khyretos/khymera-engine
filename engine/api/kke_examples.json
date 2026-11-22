@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 65,
-  "functions_shown": 228,
+  "examples": 66,
+  "functions_shown": 231,
   "functions": 736,
-  "tables_shown": 53,
+  "tables_shown": 54,
   "tables": 67
  },
  "chapters": [
@@ -934,6 +934,36 @@
    "hooks": [
     "Think"
    ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/wire_door",
+   "file": "docs/cookbook/recipes/wire_door.lua",
+   "title": "A door wired to a button",
+   "summary": "The button is a trigger zone (a named zone is a thing: it fires onEnter and onLeave), the door is a thing with two inputs. The wires are one line each, the same as the editor's Wires panel writes to wires.json.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 30,
+   "functions": [
+    "Vec",
+    "physics.box",
+    "physics.remove",
+    "timer.Simple",
+    "wire.on",
+    "wire.send",
+    "wire.thing",
+    "zone.add",
+    "zone.track"
+   ],
+   "tables": [
+    "Vec",
+    "physics",
+    "timer",
+    "wire",
+    "zone"
+   ],
+   "hooks": [],
    "level": "intermediate"
   },
   {
@@ -2252,6 +2282,7 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/compass",
@@ -2540,6 +2571,7 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
@@ -2628,6 +2660,7 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/compass",
@@ -2658,11 +2691,14 @@
   "window": [
    "example:cookbook/recipes/window"
   ],
-  "wire": [],
+  "wire": [
+   "example:cookbook/recipes/wire_door"
+  ],
   "world": [
    "example:cookbook/recipes/endless_field"
   ],
   "zone": [
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door"
   ]
  },
@@ -2692,6 +2728,7 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/compass",
@@ -3334,6 +3371,7 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/maze",
@@ -3380,6 +3418,7 @@
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/maze",
@@ -3665,6 +3704,7 @@
    "example:cookbook/recipes/launch_pad",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/shooter",
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/talking_head",
    "example:cookbook/recipes/play/ouch"
   ],
@@ -3727,6 +3767,15 @@
   "window.fullscreen": [
    "example:cookbook/recipes/window"
   ],
+  "wire.on": [
+   "example:cookbook/recipes/wire_door"
+  ],
+  "wire.send": [
+   "example:cookbook/recipes/wire_door"
+  ],
+  "wire.thing": [
+   "example:cookbook/recipes/wire_door"
+  ],
   "world.focus": [
    "example:cookbook/recipes/endless_field"
   ],
@@ -3743,9 +3792,11 @@
    "example:cookbook/recipes/endless_field"
   ],
   "zone.add": [
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door"
   ],
   "zone.track": [
+   "example:cookbook/recipes/wire_door",
    "example:cookbook/recipes/zone_door"
   ]
  },
@@ -3762,7 +3813,6 @@
   "ragdoll",
   "rulebook",
   "voxel",
-  "wfc",
-  "wire"
+  "wfc"
  ]
 }

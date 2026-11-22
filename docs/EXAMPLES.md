@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-65 examples call 228 of the engine's 736 Lua functions, from 53 of its 67 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+66 examples call 231 of the engine's 736 Lua functions, from 54 of its 67 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -69,6 +69,7 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [round.lua](cookbook/recipes/round.lua) | A whole game round | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `store.load` ... |
 | [shading_rate.lua](cookbook/recipes/shading_rate.lua) | ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.start`, `hook.Add`, `kke.log` ... |
 | [shooter.lua](cookbook/recipes/shooter.lua) | Click to shoot where the camera looks | intermediate | `Vec`, `camera.forward`, `camera.position`, `hook.Add`, `input.pressed`, `physics.box` ... |
+| [wire_door.lua](cookbook/recipes/wire_door.lua) | A door wired to a button | intermediate | `Vec`, `physics.box`, `physics.remove`, `timer.Simple`, `wire.on`, `wire.send` ... |
 | [zone_door.lua](cookbook/recipes/zone_door.lua) | A trigger zone | intermediate | `Vec`, `physics.box`, `physics.remove`, `timer.Create`, `timer.Remove`, `zone.add` ... |
 
 ## Algorithms
@@ -243,7 +244,7 @@ so the gaps are plain to see.
 | `subtitles` | [languages.lua](cookbook/recipes/languages.lua), [talking_head.lua](cookbook/recipes/talking_head.lua) |
 | `terrain` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `timeline` | [stroll.lua](cookbook/recipes/stroll.lua) |
-| `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua), [compass.lua](cookbook/recipes/compass.lua) ... |
+| `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua) ... |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |
 | `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
 | `voxel` | none yet: see its functions in the Lua API reference |
@@ -251,9 +252,9 @@ so the gaps are plain to see.
 | `weather` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
 | `wfc` | none yet: see its functions in the Lua API reference |
 | `window` | [window.lua](cookbook/recipes/window.lua) |
-| `wire` | none yet: see its functions in the Lua API reference |
+| `wire` | [wire_door.lua](cookbook/recipes/wire_door.lua) |
 | `world` | [endless_field.lua](cookbook/recipes/endless_field.lua) |
-| `zone` | [zone_door.lua](cookbook/recipes/zone_door.lua) |
+| `zone` | [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua) |
 
 ## In the editor
 

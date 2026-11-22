@@ -745,6 +745,7 @@ void EditorModule::sceneOverlay() {
     hairOverlay(dl, viewProj, rect);
     crowdOverlay(dl, viewProj, rect);
     zonesOverlay(dl, viewProj, rect);
+    wiresOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

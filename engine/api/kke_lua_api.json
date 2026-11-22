@@ -7531,7 +7531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:248"
+      "engine/src/modules/EditorModule.cpp:250"
      ],
      "stability": "stable",
      "examples": [
@@ -7583,7 +7583,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:348"
+      "engine/src/modules/EditorModule.cpp:350"
      ],
      "stability": "stable"
     },
@@ -7610,7 +7610,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:406"
+      "engine/src/modules/EditorModule.cpp:408"
      ],
      "stability": "stable",
      "errors": [
@@ -7634,7 +7634,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:418"
+      "engine/src/modules/EditorModule.cpp:420"
      ],
      "stability": "stable",
      "examples": [
@@ -7667,7 +7667,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:411"
+      "engine/src/modules/EditorModule.cpp:413"
      ],
      "stability": "stable",
      "errors": [
@@ -7702,7 +7702,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:396"
+      "engine/src/modules/EditorModule.cpp:398"
      ],
      "stability": "stable",
      "errors": [
@@ -7726,7 +7726,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:285"
+      "engine/src/modules/EditorModule.cpp:287"
      ],
      "stability": "stable",
      "examples": [
@@ -7758,7 +7758,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:239"
+      "engine/src/modules/EditorModule.cpp:241"
      ],
      "stability": "stable",
      "errors": [
@@ -7819,7 +7819,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:221"
+      "engine/src/modules/EditorModule.cpp:223"
      ],
      "stability": "stable",
      "errors": [
@@ -7887,7 +7887,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:201"
+      "engine/src/modules/EditorModule.cpp:203"
      ],
      "stability": "stable",
      "errors": [
@@ -7922,7 +7922,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:314"
+      "engine/src/modules/EditorModule.cpp:316"
      ],
      "stability": "stable"
     },
@@ -7957,7 +7957,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:373"
+      "engine/src/modules/EditorModule.cpp:375"
      ],
      "stability": "stable"
     },
@@ -8001,7 +8001,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:333"
+      "engine/src/modules/EditorModule.cpp:335"
      ],
      "stability": "stable",
      "errors": [
@@ -8032,7 +8032,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:171"
+      "engine/src/modules/EditorModule.cpp:173"
      ],
      "stability": "stable"
     },
@@ -8059,7 +8059,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:261"
+      "engine/src/modules/EditorModule.cpp:263"
      ],
      "stability": "stable",
      "examples": [
@@ -8129,7 +8129,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:177"
+      "engine/src/modules/EditorModule.cpp:179"
      ],
      "stability": "stable",
      "errors": [
@@ -8172,7 +8172,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:380"
+      "engine/src/modules/EditorModule.cpp:382"
      ],
      "stability": "stable"
     },
@@ -8193,7 +8193,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:417"
+      "engine/src/modules/EditorModule.cpp:419"
      ],
      "stability": "stable",
      "examples": [
@@ -8226,7 +8226,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:271"
+      "engine/src/modules/EditorModule.cpp:273"
      ],
      "stability": "stable",
      "examples": [
@@ -8270,7 +8270,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:420"
+      "engine/src/modules/EditorModule.cpp:422"
      ],
      "stability": "stable",
      "examples": [
@@ -8297,7 +8297,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:392"
+      "engine/src/modules/EditorModule.cpp:394"
      ],
      "stability": "stable",
      "errors": [
@@ -8339,7 +8339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:342"
+      "engine/src/modules/EditorModule.cpp:344"
      ],
      "stability": "stable"
     },
@@ -8366,7 +8366,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:290"
+      "engine/src/modules/EditorModule.cpp:292"
      ],
      "stability": "stable",
      "examples": [
@@ -8411,7 +8411,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:361"
+      "engine/src/modules/EditorModule.cpp:363"
      ],
      "stability": "stable"
     },
@@ -8459,7 +8459,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:296"
+      "engine/src/modules/EditorModule.cpp:298"
      ],
      "stability": "stable",
      "examples": [
@@ -8504,7 +8504,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:276"
+      "engine/src/modules/EditorModule.cpp:278"
      ],
      "stability": "stable",
      "examples": [
@@ -8531,7 +8531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:416"
+      "engine/src/modules/EditorModule.cpp:418"
      ],
      "stability": "stable",
      "examples": [
@@ -30181,7 +30181,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWires.cpp:158"
+      "engine/src/ScriptWires.cpp:157"
      ],
      "stability": "stable"
     },
@@ -30202,7 +30202,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWires.cpp:200"
+      "engine/src/ScriptWires.cpp:199"
      ],
      "stability": "stable"
     },
@@ -30239,9 +30239,15 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWires.cpp:179"
+      "engine/src/ScriptWires.cpp:178"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/wire_door.lua",
+       "line": 29
+      }
+     ]
     },
     {
      "id": "lua:wire.send",
@@ -30277,9 +30283,15 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWires.cpp:174"
+      "engine/src/ScriptWires.cpp:173"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/wire_door.lua",
+       "line": 29
+      }
+     ]
     },
     {
      "id": "lua:wire.thing",
@@ -30323,12 +30335,18 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWires.cpp:109"
+      "engine/src/ScriptWires.cpp:108"
      ],
      "stability": "stable",
      "example": "wire.thing{name = \"door\", pos = Vec(0, 1, 2), inputs = {open = function() print(\"open\") end}}\n",
      "errors": [
       "name is missing"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/wire_door.lua",
+       "line": 25
+      }
      ]
     },
     {
@@ -30348,7 +30366,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWires.cpp:190"
+      "engine/src/ScriptWires.cpp:189"
      ],
      "stability": "stable"
     }
@@ -31029,7 +31047,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:197"
+      "engine/src/ScriptZones.cpp:196"
      ],
      "stability": "stable",
      "example": "local door = zone.add{name = \"door\", pos = Vec(0, 1, 2), size = Vec(2, 2, 2), who = \"player\",\n  onEnter = function(e) print(\"open\") end,\n  onLeave = function(e) print(\"shut\") end}\n",
@@ -31037,6 +31055,10 @@
       "shape must be box, sphere or capsule"
      ],
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/wire_door.lua",
+       "line": 22
+      },
       {
        "path": "docs/cookbook/recipes/zone_door.lua",
        "line": 28
@@ -31066,7 +31088,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:296"
+      "engine/src/ScriptZones.cpp:295"
      ],
      "stability": "stable"
     },
@@ -31093,7 +31115,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:241"
+      "engine/src/ScriptZones.cpp:240"
      ],
      "stability": "stable"
     },
@@ -31132,7 +31154,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:301"
+      "engine/src/ScriptZones.cpp:300"
      ],
      "stability": "stable"
     },
@@ -31159,7 +31181,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:257"
+      "engine/src/ScriptZones.cpp:256"
      ],
      "stability": "stable"
     },
@@ -31180,7 +31202,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:247"
+      "engine/src/ScriptZones.cpp:246"
      ],
      "stability": "stable"
     },
@@ -31201,7 +31223,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:234"
+      "engine/src/ScriptZones.cpp:233"
      ],
      "stability": "stable",
      "errors": [
@@ -31230,7 +31252,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:224"
+      "engine/src/ScriptZones.cpp:223"
      ],
      "stability": "stable",
      "errors": [
@@ -31264,7 +31286,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:269"
+      "engine/src/ScriptZones.cpp:268"
      ],
      "stability": "stable",
      "errors": [
@@ -31272,6 +31294,10 @@
       "kind is empty"
      ],
      "examples": [
+      {
+       "path": "docs/cookbook/recipes/wire_door.lua",
+       "line": 21
+      },
       {
        "path": "docs/cookbook/recipes/zone_door.lua",
        "line": 25
@@ -31300,7 +31326,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptZones.cpp:285"
+      "engine/src/ScriptZones.cpp:284"
      ],
      "stability": "stable"
     }

@@ -111,6 +111,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* c = dev::env("KKE_EDITOR_CLOTH"); c && *c) showCloth(std::strcmp(c, "1") == 0 ? std::string() : std::string(c));
         // KKE_EDITOR_HAIR=afro (or 1): the Hair panel, picking the first hair with that in its name once one exists.
         // KKE_EDITOR_ZONES=door (or 1): the Zones panel (KKE_EDITOR_ZONES_STEP: add, sphere, capsule, next, move, grow, save).
+        // KKE_EDITOR_WIRES=1: the Wires panel (KKE_EDITOR_WIRES_STEP: zones, wire, fire, lua, save).
+        if (const char* wn = dev::env("KKE_EDITOR_WIRES"); wn && *wn) showWires();
         if (const char* zn = dev::env("KKE_EDITOR_ZONES"); zn && *zn) showZones(std::strcmp(zn, "1") == 0 ? std::string() : std::string(zn));
         // KKE_EDITOR_DOCS=timer.Create (or 1): the Docs panel on that function (KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back).
         if (const char* dc = dev::env("KKE_EDITOR_DOCS"); dc && *dc) showDocs(std::strcmp(dc, "1") == 0 ? std::string() : std::string(dc));
@@ -880,6 +882,11 @@ bool EditorModule::save(std::string* message) {
             std::string hairMsg;
             ok = saveHairEdits(&hairMsg);
             msg += "; " + hairMsg;
+        }
+        if (ok && wiresDirty()) {
+            std::string wiresMsg;
+            ok = saveWires(&wiresMsg);
+            msg += "; " + wiresMsg;
         }
         if (ok && zonesDirty()) {
             std::string zonesMsg;
