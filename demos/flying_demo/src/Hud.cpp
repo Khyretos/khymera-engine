@@ -120,7 +120,7 @@ void FlyingModule::buildHud() {
     m_hudPage = std::make_unique<ui::Page>(*m_app, "flying");
     for (const char* name : { "players", "standings", "pause", "devices" }) m_hudPage->declare(name, ui::Value::list());
     for (const char* name : { "banner", "sub", "hint", "flash", "clock", "art_status", "pause_title", "pause_hint" }) m_hudPage->declare(name, std::string());
-    for (const char* name : { "flying", "results", "paused" }) m_hudPage->declare(name, false);
+    for (const char* name : { "flying", "results", "paused", "has_standings", "has_devices" }) m_hudPage->declare(name, false);
     if (!m_hudPage->load("ui/flying_hud.rml")) {
         kke::log::get(name())->warn("HUD: could not load ui/flying_hud.rml");
         return;
@@ -295,6 +295,7 @@ void FlyingModule::updateHud(float) {
     if (dirty) {
         m_hud.standings = std::move(rows);
         m_hudPage->set("standings", rowsValue(m_hud.standings));
+        m_hudPage->set("has_standings", !m_hud.standings.empty());
     }
 
     // The middle of the screen.
@@ -401,6 +402,7 @@ void FlyingModule::updateHud(float) {
     if (devices != m_hud.devices) {
         m_hud.devices = std::move(devices);
         m_hudPage->set("devices", textsValue(m_hud.devices));
+        m_hudPage->set("has_devices", !m_hud.devices.empty());
     }
 }
 

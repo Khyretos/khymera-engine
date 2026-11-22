@@ -32,7 +32,7 @@
 #include <sstream>
 #include <memory>
 #include <fstream>
-#include <SDL3/SDL.h>
+#include "kke/UserData.h"
 #include <lua.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/constants.hpp>
@@ -2130,11 +2130,8 @@ void CrowdDemoModule::lifeStats() {
 namespace {
 // The demo's saves: a SQLite file in the player's folder (docs/SAVING.md).
 std::string townSaveFile() {
-    char* pref = SDL_GetPrefPath("KreativeKompas", "crowd_demo");
-    if (!pref) return "crowd_demo_town.sqlite";
-    std::string path = std::string(pref) + "town.sqlite";
-    SDL_free(pref);
-    return path;
+    const std::string folder = kke::userDataFolder("crowd_demo");
+    return folder.empty() ? "crowd_demo_town.sqlite" : folder + "town.sqlite";
 }
 } // namespace
 

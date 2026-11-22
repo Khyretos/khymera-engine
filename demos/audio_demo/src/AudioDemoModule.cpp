@@ -15,7 +15,7 @@
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <imgui.h>
+#include "kke/ui/Tools.h"
 
 #include <algorithm>
 #include <cmath>
@@ -485,16 +485,10 @@ void AudioDemoModule::update(const kke::UpdateContext& ctx) {
 }
 
 void AudioDemoModule::renderUi() {
-    // The engine's own F1 panels (ImGui, developer tools) start folded,
-    // once every window exists (the second frame): the demo is the RmlUi
-    // panel (buildPanel).
+    // The engine's own F1 panels (developer tools) start folded, once every window exists
+    // (the second frame): the demo is the RmlUi panel (buildPanel).
     if (++m_uiFrames != 2) return;
-    const float s = ImGui::GetFontSize() / 13.0f;
-    const char* panels[] = {"###Performance", "###Audio", "###Rigid bodies (Jolt)", "###Camera"}; // ids: titles carry icons (kke::ui::title)
-    for (int i = 0; i < 4; ++i) {
-        ImGui::SetWindowCollapsed(panels[i], true, ImGuiCond_Always);
-        ImGui::SetWindowPos(panels[i], ImVec2(10 * s, (10 + 26 * float(i)) * s), ImGuiCond_Always);
-    }
+    kke::ui::tools::foldPanels({ "Performance", "Audio", "Rigid bodies (Jolt)", "Camera" });
 }
 
 void AudioDemoModule::defineInput() {

@@ -4,27 +4,17 @@
 
 namespace kke_demo {
 
-// Wraps Dear ImGui's own built-in ImGui::ShowDemoWindow() — genuinely
-// the canonical "showcase everything this UI library can do": every
-// widget type (buttons, sliders, color pickers, drag/drop, tables,
-// trees, tabs, menus, popups, text editing, plotting), all in one
-// place, maintained by ImGui itself rather than hand-curated here.
-// Confirmed available before writing this: imgui_demo.cpp is already
-// compiled into this engine's imgui target (see root CMakeLists.txt),
-// and nothing defines IMGUI_DISABLE_DEMO_WINDOWS.
+// Shows the tool UI's widget catalogue (kke::ui::tools::showWidgetCatalogue()): every widget the developer
+// panels have (buttons, sliders, colour pickers, drag and drop, tables, trees, tabs, menus, text editing,
+// plotting) in one window, kept by the library itself rather than hand-curated here.
 //
-// Deliberately lives in demos/imgui_demo/, not engine/kke/modules/ —
-// unlike OrbitCameraModule or GridModule, this isn't a building block
-// a real game would want; it's explicitly a "look what the UI library
-// can do" tech demo, matching where CubeModule/DestructionModule/
-// NetworkModule live for the same reason.
+// Deliberately lives in demos/imgui_demo/, not engine/kke/modules/: unlike OrbitCameraModule or GridModule
+// this isn't a building block a real game would want; it is a "look what the tool UI can do" tech demo.
 class ImGuiShowcaseModule : public kke::Module {
 public:
     const char* name() const override { return "ImGuiShowcase"; }
     void renderUi() override;
 
-private:
-    bool m_demoPlaced = false; // phone-sized screens: ShowDemoWindow() moved into view once
 };
 
 } // namespace kke_demo

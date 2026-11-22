@@ -1,6 +1,7 @@
 #include "ClothDemoModule.h"
 
 #include "kke/Application.h"
+#include "kke/Text.h"
 #include "kke/BenchRecorder.h"
 #include "kke/ClothGpu.h"
 #include "kke/EditorWatch.h"
@@ -15,7 +16,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
-#include <cctype>
 #include <utility>
 #include <chrono>
 #include <cmath>
@@ -26,13 +26,6 @@
 namespace kke_cloth {
 
 namespace {
-// The environment's choices match without regard to case.
-bool sameName(const char* a, const char* b) {
-    for (; *a && *b; ++a, ++b)
-        if (std::tolower(static_cast<unsigned char>(*a)) != std::tolower(static_cast<unsigned char>(*b))) return false;
-    return *a == *b;
-}
-
 
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
@@ -114,8 +107,8 @@ glm::quat fromTo(const glm::vec3& a, const glm::vec3& b) {
 }
 
 kke::ClothProtection protectionFromName(const char* s) {
-    if (sameName(s, "off")) return kke::ClothProtection::Off;
-    if (sameName(s, "basic")) return kke::ClothProtection::Basic;
+    if (kke::equalsNoCase(s, "off")) return kke::ClothProtection::Off;
+    if (kke::equalsNoCase(s, "basic")) return kke::ClothProtection::Basic;
     return kke::ClothProtection::Full;
 }
 
@@ -161,14 +154,14 @@ void ClothDemoModule::init(kke::Application& app) {
     if (const char* e = std::getenv("KKE_HAIR_COHESION")) m_hairCohesion = std::clamp(float(std::atof(e)), 0.0f, 1.0f);
     if (const char* e = std::getenv("KKE_HAIR_SHOW")) {
         for (int i = 0; i < kHairPageCount; ++i)
-            if (sameName(e, kHairPages[i].id)) m_hairShow = i;
+            if (kke::equalsNoCase(e, kHairPages[i].id)) m_hairShow = i;
     }
     m_tour = app.benchmark() != nullptr;
     if (const char* e = std::getenv("KKE_CLOTH_TOUR")) m_tour = *e == '1';
     Scene start = Scene::Fabrics;
     if (const char* e = std::getenv("KKE_CLOTH_SCENE")) {
         for (int i = 0; i < kSceneCount; ++i)
-            if (sameName(e, kSceneNames[i])) start = Scene(i);
+            if (kke::equalsNoCase(e, kSceneNames[i])) start = Scene(i);
     }
     setScene(start);
     defineInput();
