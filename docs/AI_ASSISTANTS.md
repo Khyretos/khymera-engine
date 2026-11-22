@@ -44,6 +44,15 @@ links, or download the file and attach it.
 fits (usually `lua-scripting`) at the start of the conversation. That
 is enough to write working scripts.
 
+## Connect an agent to the engine (MCP)
+
+Every command of `./kke` is also an MCP tool: projects, build, run,
+screenshots, logs, files, JSON values, the manual search and the live link
+into a running game. Claude Code finds the server by itself (`.mcp.json`);
+any other client starts `python3 tools/agent/kke_mcp.py`. Without MCP, the
+same commands answer in JSON with `--json`. Everything is in
+[AGENT_TOOLS.md](AGENT_TOOLS.md).
+
 ## When the assistant can run commands
 
 `tools/check_game` lets an assistant (or you) test a game without

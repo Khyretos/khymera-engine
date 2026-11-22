@@ -1,0 +1,189 @@
+// The Projects page (task 227, was task 53): every demo and game as a
+// project, the way Godot's project manager lists them. Pick one to see what
+// it is made of (its notes, how many scripts, models, animations, sounds);
+// double-click it (or Open) to start it with the editor around it. The
+// program it opens is the project's own, so every system it uses is there.
+//
+// The list is the same one ./kke projects prints (ProjectList.h,
+// tools/agent/kke_agent.py); a project opened here has the live link on, so
+// an AI agent can work in it next to you (docs/AGENT_TOOLS.md).
+#include "kke/modules/EditorModule.h"
+
+#include "../ProjectList.h"
+
+#include "kke/Application.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke {
+
+namespace fs = std::filesystem;
+namespace nf = ui::icons::nf;
+
+namespace {
+
+struct ProjectsState {
+    bool loaded = false;
+    fs::path repo;
+    std::vector<projects::Project> list;
+    std::vector<std::vector<std::pair<std::string, int>>> counts; // per project, filled when first shown
+    int selected = -1;
+    char filter[96] = {};
+    std::string status;
+};
+
+ProjectsState& state() {
+    static ProjectsState s;
+    return s;
+}
+
+void load(ProjectsState& s) {
+    s.loaded = true;
+    s.repo = projects::findRepo(programsRoot());
+    s.list = s.repo.empty() ? std::vector<projects::Project>{} : projects::list(s.repo, programsRoot());
+    s.counts.assign(s.list.size(), {});
+    s.selected = s.list.empty() ? -1 : std::clamp(s.selected, 0, int(s.list.size()) - 1);
+}
+
+std::string lower(std::string t) {
+    std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return t;
+}
+
+bool matches(const projects::Project& p, const std::string& filter) {
+    if (filter.empty()) return true;
+    std::string all = p.name + " " + p.title + " " + p.description;
+    for (const std::string& t : p.tags) all += " " + t;
+    return lower(all).find(lower(filter)) != std::string::npos;
+}
+
+ImVec4 hue(ui::Colour c) { return ImGui::ColorConvertU32ToFloat4(ui::colour(c)); }
+
+} // namespace
+
+void EditorModule::projectsPage() {
+    ProjectsState& s = state();
+    if (!s.loaded) load(s);
+    const float fs = ImGui::GetFontSize();
+    ui::heading(nf::CodProject, "Projects");
+    if (s.repo.empty()) {
+        ImGui::TextWrapped("The engine's source folder was not found next to the programs, so there are no projects to list. "
+                           "Start the editor from the engine folder (./kke editor), or set KKE_REPO to it.");
+        return;
+    }
+    ImGui::TextDisabled("Every demo and game in %s. Double-click one to open it in the editor.", s.repo.string().c_str());
+    ImGui::SetNextItemWidth(fs * 18.0f);
+    ImGui::InputTextWithHint("##projectFilter", "Find a project (name, tag, idea)", s.filter, sizeof s.filter);
+    ui::explain("Find", "Shows the projects whose name, title, tags or description hold these letters.");
+    ImGui::SameLine();
+    if (ui::iconButton(nf::CodRefresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./kke new or a build).")) load(s);
+    if (!s.status.empty()) {
+        ImGui::SameLine();
+        ImGui::TextColored(hue(ui::Colour::Warn), "%s", s.status.c_str());
+    }
+    ImGui::Separator();
+
+    auto openSelected = [&] {
+        if (s.selected < 0) return;
+        const projects::Project& p = s.list[size_t(s.selected)];
+        std::string error;
+        if (projects::open(p, &error)) {
+            log::get(name())->info("opened {} ({})", p.name, p.program.string());
+            s.status = "Opened " + p.title + ".";
+        } else {
+            log::get(name())->warn("can't open {}: {}", p.name, error);
+            s.status = error;
+        }
+    };
+
+    const float listWidth = std::max(fs * 22.0f, ImGui::GetContentRegionAvail().x * 0.42f);
+    ImGui::BeginChild("##projectList", ImVec2(listWidth, 0.0f), ImGuiChildFlags_Borders);
+    const std::string filter = s.filter;
+    const char* lastKind = "";
+    for (size_t i = 0; i < s.list.size(); ++i) {
+        const projects::Project& p = s.list[i];
+        if (!matches(p, filter)) continue;
+        if (p.kind != lastKind) {
+            lastKind = p.kind == "demo" ? "demo" : "game";
+            ImGui::TextDisabled("%s", p.kind == "demo" ? "Feature demos" : "Games");
+        }
+        ImGui::PushID(int(i));
+        const bool built = !p.program.empty();
+        char tip[768];
+        std::snprintf(tip, sizeof tip, "%s (%s). %s%s", p.title.c_str(), p.name.c_str(), p.description.c_str(),
+                      built ? " Double-click to open it in the editor." : " Not built yet: ./kke build <name>.");
+        if (!built) ImGui::PushStyleColor(ImGuiCol_Text, hue(ui::Colour::Muted));
+        if (ui::selectable(p.kind == "demo" ? nf::CodBeaker : nf::CodGame, (p.title + "   " + p.name).c_str(), s.selected == int(i), tip)) s.selected = int(i);
+        if (!built) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            s.selected = int(i);
+            openSelected();
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+    ImGui::SameLine();
+
+    ImGui::BeginChild("##projectInfo", ImVec2(0.0f, 0.0f));
+    if (s.selected >= 0 && s.selected < int(s.list.size())) {
+        const projects::Project& p = s.list[size_t(s.selected)];
+        ui::pushFont(ui::font(ui::Font::Heading));
+        ImGui::TextUnformatted(p.title.c_str());
+        ImGui::PopFont();
+        ImGui::TextDisabled("%s  ·  %s", p.kind == "demo" ? "feature demo" : "game", p.dir.string().c_str());
+        if (!p.description.empty()) ImGui::TextWrapped("%s", p.description.c_str());
+        if (!p.tags.empty()) {
+            std::string tags;
+            for (const std::string& t : p.tags) tags += (tags.empty() ? "" : ", ") + t;
+            ImGui::TextColored(hue(ui::Colour::Lilac), "%s", tags.c_str());
+        }
+        ImGui::Dummy(ImVec2(0.0f, fs * 0.3f));
+        const bool built = !p.program.empty();
+        if (!built) ImGui::BeginDisabled();
+        if (ui::button(nf::CodPlay, "Open in editor", "Start this project with the editor around it (and the live link on, for AI agents).")) openSelected();
+        if (!built) {
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextColored(hue(ui::Colour::Warn), "not built: ./kke build %s", p.name.c_str());
+        }
+        ImGui::Separator();
+        // What it holds, by kind (counted once, the first time it is picked).
+        auto& counts = s.counts[size_t(s.selected)];
+        if (counts.empty()) counts = projects::countFiles(p.dir);
+        ImGui::TextUnformatted("What it is made of");
+        for (const auto& [kind, n] : counts) {
+            ImGui::BulletText("%d %s", n, kind.c_str());
+        }
+        ImGui::TextDisabled("./kke refs %s lists the shared models, animations, textures and sounds it loads.", p.name.c_str());
+        ImGui::Separator();
+        // Its notes: README (how it works, how to make a game like it), DESIGN, TASKS.
+        ImGui::TextUnformatted("Notes");
+        std::error_code ec;
+        std::vector<fs::path> notes;
+        for (fs::directory_iterator it(p.dir, ec), end; !ec && it != end; it.increment(ec))
+            if (it->path().extension() == ".md") notes.push_back(it->path());
+        std::sort(notes.begin(), notes.end());
+        if (notes.empty()) ImGui::TextDisabled("none yet");
+        for (const fs::path& n : notes) {
+            const std::string file = n.filename().string();
+            if (ui::selectable(nf::CodBook, file.c_str(), false, "Open it in the Code tab (Markdown shows a preview beside the text).")) openCode(n.string());
+        }
+    } else {
+        ImGui::TextDisabled("Pick a project on the left.");
+    }
+    ImGui::EndChild();
+}
+
+} // namespace kke

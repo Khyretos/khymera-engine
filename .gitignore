@@ -62,3 +62,7 @@ assets/animations/**/*.fbx
 # tools/sounds/map_sounds.py with its sound_events.yaml, stays local.
 assets/sounds/
 .clangd
+
+# ./kke refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
+/games/*/references/
+/demos/*/references/

@@ -1,0 +1,875 @@
+#!/usr/bin/env python3
+"""kke agent tools: everything you can do with the engine, as commands.
+
+One list of operations (OPS, below) serves three ways in:
+
+  ./kke <op> ...            the command line, for people (plain text)
+  ./kke <op> ... --json     the same, as one JSON object (scripts, AI agents)
+  ./kke mcp                 an MCP server on stdio (tools/agent/kke_mcp.py):
+                            Claude, a local model or any MCP client calls the
+                            same operations as tools
+
+So a command, its JSON and its MCP tool never disagree, and the reference in
+docs/AGENT_TOOLS.md is written from this list (`./kke help --markdown`).
+
+Python 3 standard library only. Works in the repository (build/bin) and in
+the play folder (the `kke` launcher passes KKE_BIN and KKE_REPO).
+"""
+
+import argparse
+import fnmatch
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True  # no __pycache__ in the checkout
+
+ROOT = pathlib.Path(os.environ.get("KKE_REPO") or pathlib.Path(__file__).resolve().parents[2]).resolve()
+
+
+class Fail(Exception):
+    """An operation that could not do what was asked: the message says why and what to do."""
+
+
+# ---------------------------------------------------------------- where things are
+
+def build_dir():
+    """The build folder: KKE_BUILD, else build/ (or build-release/) in the repository."""
+    if os.environ.get("KKE_BUILD"):
+        return pathlib.Path(os.environ["KKE_BUILD"]).resolve()
+    for name in ("build", "build-release"):
+        if (ROOT / name / "CMakeCache.txt").exists():
+            return ROOT / name
+    return ROOT / "build"
+
+
+def bin_dir():
+    """Where the built programs are: KKE_BIN (the play folder), else <build>/bin."""
+    if os.environ.get("KKE_BIN"):
+        return pathlib.Path(os.environ["KKE_BIN"]).resolve()
+    return build_dir() / "bin"
+
+
+def work_dir(project=None):
+    """Where runs keep their logs and pictures: <build>/agent/<project>/ (never committed)."""
+    d = build_dir() / "agent" / (project or "_")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def rel(p):
+    """A path as the repository sees it (games/x/y.lua), or absolute when outside it."""
+    p = pathlib.Path(p).resolve()
+    try:
+        return p.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(p)
+
+
+def inside_repo(path, write=False):
+    """`path` (relative to the repository or absolute) when it is inside the repository.
+    Writing is refused in .git and the build folders."""
+    p = (ROOT / path).resolve() if not os.path.isabs(path) else pathlib.Path(path).resolve()
+    try:
+        r = p.relative_to(ROOT)
+    except ValueError:
+        raise Fail(f"{path}: outside the engine folder ({ROOT}); only files in it can be used")
+    if write and r.parts and (r.parts[0] == ".git" or r.parts[0].startswith("build")):
+        raise Fail(f"{path}: .git and build folders are not written by hand")
+    return p
+
+
+# ---------------------------------------------------------------- projects
+
+# What a file is, by extension: the groups `project` and `refs` show.
+KINDS = {
+    "scripts": (".lua",),
+    "code": (".cpp", ".h", ".hpp", ".cc", ".c"),
+    "build": ("CMakeLists.txt", ".cmake"),
+    "data": (".json", ".yaml", ".yml", ".toml", ".csv", ".tape"),
+    "ui": (".rml", ".rcss"),
+    "docs": (".md", ".txt"),
+    "models": (".glb", ".gltf", ".fbx", ".obj", ".vox", ".kkm"),
+    "animations": (".anim", ".kka", ".bvh"),
+    "textures": (".png", ".jpg", ".jpeg", ".ktx2", ".dds", ".tga", ".hdr", ".exr", ".webp"),
+    "sounds": (".wav", ".ogg", ".mp3", ".flac", ".opus"),
+    "shaders": (".vert", ".frag", ".comp", ".glsl"),
+    "fonts": (".ttf", ".otf"),
+}
+# Folder names that say "animation" even when the file is a model format (Mixamo clips are .fbx).
+ANIM_FOLDERS = ("animations", "anims", "clips", "mixamo")
+
+
+def kind_of(path):
+    p = pathlib.PurePosixPath(str(path).replace("\\", "/"))
+    name, ext = p.name, p.suffix.lower()
+    if ext in KINDS["models"] and any(part.lower() in ANIM_FOLDERS for part in p.parts[:-1]):
+        return "animations"
+    for kind, exts in KINDS.items():
+        if name in exts or ext in exts:
+            return kind
+    return "other"
+
+
+TARGET = re.compile(r"^\s*kke_add_game\(\s*([A-Za-z0-9_]+|\$\{GAME_NAME\})", re.M)
+GAME_NAME = re.compile(r"set\(\s*GAME_NAME\s+([A-Za-z0-9_]+)\s*\)")
+
+
+def target_of(folder):
+    """The executable a project folder builds (kke_add_game in its CMakeLists.txt), or None."""
+    cm = folder / "CMakeLists.txt"
+    if not cm.exists():
+        return None
+    text = cm.read_text(encoding="utf-8", errors="replace")
+    m = TARGET.search(text)
+    if not m:
+        return None
+    if m.group(1) == "${GAME_NAME}":
+        g = GAME_NAME.search(text)
+        return g.group(1) if g else None
+    return m.group(1)
+
+
+def exe_of(target, kind):
+    if not target:
+        return None
+    suffix = ".exe" if os.name == "nt" else ""
+    for sub in (kind + "s", "games", "demos", ""):
+        p = bin_dir() / sub / (target + suffix)
+        if p.exists():
+            return p
+    return None
+
+
+def all_projects():
+    out = []
+    for kind, folder in (("demo", "demos"), ("game", "games")):
+        base = ROOT / folder
+        if not base.is_dir():
+            continue
+        for d in sorted(base.iterdir()):
+            if not d.is_dir() or not ((d / "game.json").exists() or (d / "CMakeLists.txt").exists()):
+                continue
+            info = {"name": d.name, "kind": kind, "dir": rel(d), "title": d.name, "description": "", "tags": []}
+            try:
+                j = json.loads((d / "game.json").read_text(encoding="utf-8"))
+                info["title"] = j.get("title") or d.name
+                info["description"] = j.get("description", "")
+                info["tags"] = j.get("tags", [])
+            except (OSError, ValueError):
+                info["manifest_problem"] = "no game.json" if not (d / "game.json").exists() else "game.json does not parse"
+            t = target_of(d)
+            exe = exe_of(t, kind)
+            info["target"] = t
+            info["built"] = exe is not None
+            info["exe"] = str(exe) if exe else None
+            out.append(info)
+    return out
+
+
+def find_project(name):
+    """A project by folder name or target, with or without _demo."""
+    for p in all_projects():
+        if name in (p["name"], p["target"]) or p["name"] == name + "_demo":
+            return p
+    names = " ".join(p["name"] for p in all_projects())
+    raise Fail(f"no project '{name}'. Projects: {names}")
+
+
+def files_of(folder, pattern=None):
+    groups = {}
+    for dirpath, dirs, files in os.walk(folder):
+        # Hidden folders and build folders are not the project's files.
+        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not (pathlib.Path(dirpath) == ROOT and x.startswith("build")))
+        for f in sorted(files):
+            p = pathlib.Path(dirpath) / f
+            r = rel(p)
+            if pattern and not fnmatch.fnmatch(r, pattern) and not fnmatch.fnmatch(f, pattern):
+                continue
+            groups.setdefault(kind_of(r), []).append(r)
+    return groups
+
+
+# ---------------------------------------------------------------- running things
+
+def sh(cmd, cwd=None, env=None, timeout=None):
+    """Runs a command; returns (exit code, combined output)."""
+    try:
+        r = subprocess.run(cmd, cwd=cwd or ROOT, env=env, timeout=timeout, capture_output=True, text=True, errors="replace")
+        return r.returncode, r.stdout + r.stderr
+    except FileNotFoundError:
+        raise Fail(f"{cmd[0]}: not installed")
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        return 124, out + f"\n(stopped after {timeout} s)"
+
+
+def tail(text, n=30):
+    return "\n".join(text.strip().splitlines()[-n:])
+
+
+COMPILER = re.compile(r"^(?P<file>[^:\s]+):(?P<line>\d+):(?:\d+:)? (?P<level>warning|error): (?P<text>.*)$")
+
+
+def compiler_problems(text):
+    seen, out = set(), []
+    for line in text.splitlines():
+        m = COMPILER.match(line.strip())
+        if m and (m["file"], m["line"], m["text"]) not in seen:
+            seen.add((m["file"], m["line"], m["text"]))
+            out.append({"level": m["level"], "file": m["file"], "line": int(m["line"]), "text": m["text"]})
+    return out
+
+
+# ---------------------------------------------------------------- the operations
+
+def op_projects(a):
+    """Every demo and game as a project: name, title, whether it is built."""
+    ps = all_projects()
+    if a.kind:
+        ps = [p for p in ps if p["kind"] == a.kind]
+    return {"projects": ps, "count": len(ps)}
+
+
+def op_project(a):
+    """One project: its manifest, its docs (README, DESIGN, TASKS) and every file it holds, by kind."""
+    p = find_project(a.name)
+    d = ROOT / p["dir"]
+    manifest = None
+    if (d / "game.json").exists():
+        try:
+            manifest = json.loads((d / "game.json").read_text(encoding="utf-8"))
+        except ValueError as e:
+            manifest = {"problem": str(e)}
+    docs = [rel(x) for x in sorted(d.glob("*.md"))]
+    refs = work_dir(p["name"]) / "refs.txt"
+    return dict(p, manifest=manifest, docs=docs, files=files_of(d),
+                refs_known=refs.exists(), hint=f"./kke refs {p['name']} lists the models, animations, textures and sounds it loads")
+
+
+def op_new(a):
+    """Make a new game from games/template (lower-case name, e.g. my_game). Build it next: ./kke build NAME."""
+    code, out = sh(["cmake", "-DNAME=" + a.name, "-P", str(ROOT / "tools" / "new_game.cmake")])
+    if code:
+        raise Fail(tail(out, 5) or "new_game.cmake failed")
+    return {"created": f"games/{a.name}", "next": [f"./kke build {a.name}", f"./kke run {a.name}"], "output": tail(out, 10)}
+
+
+def op_build(a):
+    """Build one project (its executable) or everything. Problems come back with file and line."""
+    b = build_dir()
+    if not (b / "CMakeCache.txt").exists():
+        raise Fail(f"no build folder at {b}: configure first (cmake --preset default, docs/BUILDING.md) or set KKE_BUILD")
+    cmd = ["cmake", "--build", str(b)]
+    target = None
+    if a.name:
+        target = find_project(a.name)["target"] if a.name not in ("kke_tests", "kke_editor", "all") else a.name
+        if target != "all":
+            cmd += ["--target", target]
+    if a.jobs:
+        cmd += ["--parallel", str(a.jobs)]
+    t0 = time.monotonic()
+    code, out = sh(cmd, timeout=a.timeout)
+    probs = compiler_problems(out)
+    return {"ok": code == 0, "target": target or "all", "seconds": round(time.monotonic() - t0, 1),
+            "errors": [x for x in probs if x["level"] == "error"], "warnings": [x for x in probs if x["level"] == "warning"],
+            "tail": "" if code == 0 else tail(out, 40)}
+
+
+def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=None, pad=False, headless=True, seconds=None):
+    p = find_project(name)
+    if not p["built"]:
+        raise Fail(f"{name} is not built: ./kke build {name}")
+    wd = work_dir(p["name"])
+    log = wd / "last.log"
+    cmd = [sys.executable, str(ROOT / "tools" / "check_game"), p["target"], "--bin", str(bin_dir()), "--json", "--log", str(log)]
+    if frames:
+        cmd += ["--frames", str(frames)]
+    # The time limit: software Vulkan on a virtual screen draws 3 to 5 frames a second, so give it room.
+    cmd += ["--seconds", str(seconds or max(60, frames // 2 + 60 if frames else 60))]
+    if shots:
+        cmd += ["--shots", ",".join(f"{f}:{path}" for f, path in shots)]
+    if scripts:
+        cmd += ["--scripts", str(inside_repo(scripts))]
+    if keys:
+        cmd += ["--keys", keys]
+    if pad:
+        cmd += ["--pad"]
+    if headless:
+        cmd += ["--headless"]
+    env = dict(os.environ)
+    env.update(extra_env or {})
+    code, out = sh(cmd, env=env)
+    lines = [ln for ln in out.splitlines() if ln.startswith("{")]
+    if not lines:
+        raise Fail("check_game printed no result:\n" + tail(out, 20))
+    r = json.loads(lines[-1])
+    r["log"] = str(log)
+    return r
+
+
+def parse_env(items):
+    env = {}
+    for item in items or []:
+        k, sep, v = item.partition("=")
+        if not sep or not k.startswith("KKE_"):
+            raise Fail(f"--env {item}: give KKE_NAME=value (docs/WHERE_IS_WHAT.md lists the switches)")
+        env[k] = v
+    return env
+
+
+def op_run(a):
+    """Run a project for a number of frames (fixed 1/60 s each) on a virtual screen; returns its errors, warnings, what scripts printed, and the log."""
+    shots = []
+    wd = work_dir(find_project(a.name)["name"])
+    for spec in filter(None, (a.shots or "").split(",")):
+        f, _, path = spec.partition(":")
+        shots.append((int(f), str((ROOT / path).resolve()) if path else str(wd / f"frame-{f}.png")))
+    env = parse_env(a.env)
+    if a.editor:
+        env["KKE_EDITOR"] = "1"
+    return _check_game(a.name, a.frames, shots, env, a.scripts, a.keys, a.pad, not a.window)
+
+
+def op_shot(a):
+    """Take a picture of a project at a frame (the game, or with --editor the editor around it). Returns the PNG's path."""
+    p = find_project(a.name)
+    path = (ROOT / a.out).resolve() if a.out else work_dir(p["name"]) / f"{'editor' if a.editor else 'game'}-{a.frame}.png"
+    env = parse_env(a.env)
+    if a.editor:
+        env["KKE_EDITOR"] = "1"
+        env.setdefault("XDG_DATA_HOME", str(work_dir(p["name"]) / "prefs"))  # the editor's saved layout stays out of it
+    r = _check_game(a.name, a.frame + 10, [(a.frame, str(path))], env, None, None, False, not a.window)
+    r["picture"] = str(path) if path.exists() else None
+    if not r["picture"]:
+        r["ok"] = False
+    return r
+
+
+def op_log(a):
+    """The last run's log (./kke run or shot): every line, or only warnings and errors."""
+    p = find_project(a.name)
+    log = work_dir(p["name"]) / "last.log"
+    if not log.exists():
+        raise Fail(f"no run of {p['name']} yet: ./kke run {p['name']}")
+    lines = log.read_text(errors="replace").splitlines()
+    if a.problems:
+        lines = [ln for ln in lines if re.search(r"\]\[(warning|error|critical)\]", ln) or "Fatal error" in ln]
+    if a.grep:
+        lines = [ln for ln in lines if re.search(a.grep, ln)]
+    return {"log": str(log), "lines": lines[-a.lines:], "total": len(lines)}
+
+
+def op_refs(a):
+    """The art and sound a project really loads (models, animations, textures, sounds), found by running it with KKE_ASSET_TRACE."""
+    p = find_project(a.name)
+    trace = work_dir(p["name"]) / "refs.txt"
+    if a.fresh or not trace.exists():
+        if trace.exists():
+            trace.unlink()
+        r = _check_game(a.name, a.frames, None, {"KKE_ASSET_TRACE": str(trace)})
+        if not trace.exists():
+            raise Fail(f"{p['name']} loaded no art files in {a.frames} frames (or the run failed: {r.get('errors')})")
+    used = sorted(set(x for x in trace.read_text(errors="replace").splitlines() if x))
+    groups = {}
+    for u in used:
+        groups.setdefault(kind_of(u), []).append(rel(u))
+    out = {"project": p["name"], "trace": str(trace), "count": len(used), "refs": groups}
+    if a.link:
+        out["linked"] = link_refs(ROOT / p["dir"], used)
+    return out
+
+
+def link_refs(project_dir, used):
+    """<project>/references/<kind>/<file>: a link to each shared file the project loads, so its folder (and the
+    editor's Files view) shows every model, animation, texture and sound it uses. Links, not copies: the packs stay
+    where their licences keep them (assets/ is not in git), and references/ is not committed (.gitignore)."""
+    base = project_dir / "references"
+    if base.exists():
+        shutil.rmtree(base)
+    made, failed = 0, []
+    for u in used:
+        src = pathlib.Path(u)
+        if not src.exists():
+            continue
+        try:
+            src.resolve().relative_to(project_dir.resolve())
+            continue  # the project's own file: already in its folder
+        except ValueError:
+            pass
+        dest = base / kind_of(u) / src.name
+        if dest.exists():
+            dest = dest.with_name(f"{src.parent.name}-{src.name}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            dest.symlink_to(src.resolve())
+            made += 1
+        except OSError as e:
+            failed.append(f"{src.name}: {e}")
+    (base / "README.md").parent.mkdir(parents=True, exist_ok=True)
+    (base / "README.md").write_text("# References\n\nLinks to the shared files this project loads, made by `./kke refs "
+                                     f"{project_dir.name} --link`. Not committed; made again by that command.\n", encoding="utf-8")
+    return {"folder": rel(base), "links": made, "failed": failed}
+
+
+def op_test(a):
+    """Run the engine's unit tests (all, or those matching a filter such as 'Climb*'). Returns the failures."""
+    exe = bin_dir() / "tests" / ("kke_tests.exe" if os.name == "nt" else "kke_tests")
+    if not exe.exists():
+        raise Fail(f"{exe} not built: ./kke build kke_tests")
+    cmd = [str(exe), "--gtest_brief=1"]
+    if a.filter:
+        cmd.append("--gtest_filter=" + a.filter)
+    code, out = sh(cmd, cwd=exe.parent.parent, timeout=a.timeout)  # from bin/ (a Mood test reads a relative path)
+    passed = re.search(r"\[  PASSED  \] (\d+) test", out)
+    skipped = re.search(r"\[  SKIPPED \] (\d+) test", out)
+    failed = sorted(set(re.findall(r"^\[  FAILED  \] ([\w/.]+)", out, re.M)))
+    return {"ok": code == 0, "passed": int(passed.group(1)) if passed else 0, "skipped": int(skipped.group(1)) if skipped else 0,
+            "failed": failed, "tail": "" if code == 0 else tail(out, 40)}
+
+
+# The repository checks CI runs (.github/workflows/ci.yml), by short name.
+CHECKS = {
+    "layer": ["tools/ci/check_layer.py"],
+    "includes": ["tools/ci/check_std_includes.py"],
+    "lua-formats": ["tools/ci/check_lua_formats.py"],
+    "sdl-events": ["tools/ci/check_sdl_events.py"],
+    "game-modules": ["tools/ci/check_game_modules.py"],
+    "demo-coverage": ["tools/ci/check_demo_coverage.py"],
+    "dependencies": ["tools/ci/check_dependencies.py"],
+    "sounds": ["tools/ci/check_sound_events.py"],
+    "lessons": ["tools/ci/check_lessons.py"],
+    "agent": ["-m", "unittest", "discover", "-s", "tools/agent", "-p", "test_*.py"],
+}
+
+
+def op_check(a):
+    """Run the repository checks (layering, includes, manifests, lessons...) or one of them; with a project name, also run that project and fail on any warning."""
+    names = list(CHECKS) if a.what in (None, "all") else [a.what]
+    out = {"ok": True, "checks": []}
+    for n in names:
+        if n not in CHECKS:
+            # A project name: run it and count its problems.
+            r = _check_game(n, 300)
+            ok = r["ok"] and not r["warnings"]
+            out["checks"].append({"name": "run " + n, "ok": ok, "errors": r["errors"], "warnings": r["warnings"]})
+            out["ok"] &= ok
+            continue
+        code, text = sh([sys.executable, "-W", "error"] + CHECKS[n], timeout=600)
+        out["checks"].append({"name": n, "ok": code == 0, "tail": "" if code == 0 else tail(text, 15)})
+        out["ok"] &= code == 0
+    return out
+
+
+def op_files(a):
+    """The files of a project (or of any folder in the repository), by kind; a pattern such as '*.lua' narrows them."""
+    if not a.name:
+        raise Fail("give a project (./kke projects) or a folder of the repository, e.g. docs or engine/include/kke")
+    folder = inside_repo(a.name)
+    d = folder if folder.is_dir() and a.name not in {p["name"] for p in all_projects()} else ROOT / find_project(a.name)["dir"]
+    if not d.is_dir():
+        raise Fail(f"{rel(d)} is not a folder")
+    groups = files_of(d, a.pattern)
+    return {"folder": rel(d), "files": groups, "count": sum(len(v) for v in groups.values())}
+
+
+TEXT_LIMIT = 400_000
+
+
+def op_read(a):
+    """Read a text file of the repository (a line range with --start/--count)."""
+    p = inside_repo(a.path)
+    if not p.is_file():
+        raise Fail(f"{a.path}: no such file")
+    if p.stat().st_size > TEXT_LIMIT and not a.count:
+        raise Fail(f"{a.path}: {p.stat().st_size} bytes; read part of it with --start and --count")
+    raw = p.read_bytes()
+    if b"\0" in raw[:4096]:
+        raise Fail(f"{a.path}: not a text file ({kind_of(a.path)})")
+    lines = raw.decode("utf-8", errors="replace").splitlines()
+    s = max(1, a.start or 1)
+    chunk = lines[s - 1:s - 1 + a.count] if a.count else lines[s - 1:]
+    return {"path": rel(p), "start": s, "lines": len(chunk), "total_lines": len(lines), "text": "\n".join(chunk)}
+
+
+def op_write(a):
+    """Write a text file in the repository (whole file). Use with care: git shows the change."""
+    p = inside_repo(a.path, write=True)
+    text = sys.stdin.read() if a.text == "-" else a.text
+    p.parent.mkdir(parents=True, exist_ok=True)
+    existed = p.exists()
+    p.write_text(text, encoding="utf-8", newline="\n")
+    return {"path": rel(p), "bytes": len(text.encode()), "created": not existed}
+
+
+KEY = re.compile(r"([^.\[\]]+)|\[(\d+)\]")
+
+
+def key_parts(key):
+    parts = []
+    for name, index in KEY.findall(key):
+        parts.append(int(index) if index else name)
+    if not parts:
+        raise Fail(f"'{key}': give a key such as title, modules[0] or requirements.minimum.vram_mb")
+    return parts
+
+
+def walk(doc, parts, create=False):
+    cur = doc
+    for i, k in enumerate(parts[:-1]):
+        nxt = parts[i + 1]
+        if isinstance(k, int):
+            if not isinstance(cur, list) or k >= len(cur):
+                raise Fail(f"index [{k}] is not there")
+            cur = cur[k]
+        else:
+            if not isinstance(cur, dict):
+                raise Fail(f"'{k}': its parent is not an object")
+            if k not in cur:
+                if not create:
+                    raise Fail(f"'{k}' is not there")
+                cur[k] = [] if isinstance(nxt, int) else {}
+            cur = cur[k]
+    return cur
+
+
+def load_json(path):
+    p = inside_repo(path)
+    try:
+        return p, json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise Fail(f"{path}: no such file")
+    except ValueError as e:
+        raise Fail(f"{path}: not valid JSON ({e})")
+
+
+def op_get(a):
+    """Read a value from a JSON file (game.json, a .scene.json, any data file) by key: title, modules[0], requirements.minimum.vram_mb. No key: the top-level keys."""
+    p, doc = load_json(a.file)
+    if not a.key:
+        return {"file": rel(p), "keys": list(doc) if isinstance(doc, dict) else f"a list of {len(doc)}"}
+    parts = key_parts(a.key)
+    parent = walk(doc, parts)
+    last = parts[-1]
+    try:
+        value = parent[last]
+    except (KeyError, IndexError, TypeError):
+        raise Fail(f"{a.key}: not in {rel(p)}")
+    return {"file": rel(p), "key": a.key, "value": value}
+
+
+def op_set(a):
+    """Set a value in a JSON file by key; the value is read as JSON when it parses (3, true, [1,2], {"a":1}), else as text. --delete removes the key."""
+    p, doc = load_json(a.file)
+    parts = key_parts(a.key)
+    parent = walk(doc, parts, create=True)
+    last = parts[-1]
+    old = None
+    if a.delete:
+        try:
+            old = parent.pop(last)
+        except (KeyError, IndexError, AttributeError):
+            raise Fail(f"{a.key}: not in {rel(p)}")
+        value = None
+    else:
+        if a.value is None:
+            raise Fail("give the value to set (or --delete)")
+        try:
+            value = json.loads(a.value)
+        except ValueError:
+            value = a.value
+        if isinstance(last, int):
+            if not isinstance(parent, list):
+                raise Fail(f"{a.key}: not a list")
+            if last == len(parent):
+                parent.append(value)
+            elif last < len(parent):
+                old = parent[last]
+                parent[last] = value
+            else:
+                raise Fail(f"[{last}]: the list has {len(parent)} items (use [{len(parent)}] to add one)")
+        else:
+            old = parent.get(last) if isinstance(parent, dict) else None
+            parent[last] = value
+    inside_repo(a.file, write=True)
+    p.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return {"file": rel(p), "key": a.key, "old": old, "value": value, "deleted": bool(a.delete)}
+
+
+def op_assets(a):
+    """The shared asset folders (assets/): packs, animations, models, sounds; a pattern ('*Knight*', '*.glb') finds files."""
+    base = ROOT / "assets"
+    if a.pattern:
+        hits = []
+        for dirpath, dirs, files in os.walk(base, followlinks=True):
+            dirs[:] = [x for x in dirs if not x.startswith(".")]
+            for f in files:
+                r = rel(pathlib.Path(dirpath) / f)
+                if fnmatch.fnmatch(f, a.pattern) or fnmatch.fnmatch(r, a.pattern):
+                    hits.append({"path": r, "kind": kind_of(r)})
+                    if len(hits) >= a.limit:
+                        return {"pattern": a.pattern, "files": hits, "more": True}
+        return {"pattern": a.pattern, "files": hits, "more": False}
+    folders = []
+    for d in sorted(x for x in base.iterdir() if x.is_dir()):
+        n = sum(len(f) for _, _, f in os.walk(d, followlinks=True))
+        folders.append({"folder": rel(d), "files": n})
+    return {"folders": folders, "hint": "docs/ASSETS.md says what each holds; ./kke assets '*.glb' finds files"}
+
+
+DOC_ROOTS = ("AGENTS.md", "README.md", "docs", "games", "demos", "tools/README.md")
+
+
+def op_docs(a):
+    """Search the manual (docs/, every project's README and design notes) for words; returns the best places with file:line. Read one with ./kke read."""
+    words = [w.lower() for w in re.findall(r"[\w-]+", a.words) if len(w) > 1]
+    if not words:
+        raise Fail("give some words to look for")
+    hits = []
+    for top in DOC_ROOTS:
+        base = ROOT / top
+        paths = [base] if base.is_file() else sorted(base.rglob("*.md")) if base.is_dir() else []
+        for p in paths:
+            if "lessons" in p.parts and top == "docs" and not a.lessons:
+                continue
+            try:
+                lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                continue
+            heading = ""
+            for i, line in enumerate(lines):
+                if line.startswith("#"):
+                    heading = line.lstrip("#").strip()
+                low = line.lower()
+                score = sum(low.count(w) for w in words)
+                if not score:
+                    continue
+                covered = sum(1 for w in words if w in low or w in heading.lower())
+                score += 3 * covered + (5 if line.startswith("#") else 0) + (2 if any(w in p.name.lower() for w in words) else 0)
+                hits.append((score, rel(p), i + 1, heading, line.strip()[:200]))
+    hits.sort(key=lambda h: (-h[0], h[1], h[2]))
+    seen, out = set(), []
+    for s, path, line, heading, text in hits:
+        if (path, heading) in seen:
+            continue
+        seen.add((path, heading))
+        out.append({"file": path, "line": line, "section": heading, "text": text, "score": s})
+        if len(out) >= a.limit:
+            break
+    return {"words": a.words, "hits": out}
+
+
+def op_lessons(a):
+    """Lessons learned (docs/lessons): the fixes already made and the settings that worked. Look before tuning how something looks, moves or sounds."""
+    sys.path.insert(0, str(ROOT / "tools" / "lessons"))
+    import lessons  # noqa: E402  (tools/lessons/lessons.py)
+    entries = lessons.load_all()
+    found = lessons.search(entries, a.words.split(), limit=a.limit)
+    return {"words": a.words, "lessons": [lessons.card(e) for e in found]}
+
+
+def op_open(a):
+    """Open a project in the editor in a window on this computer (it keeps running; this returns at once)."""
+    p = find_project(a.name)
+    if not p["built"]:
+        raise Fail(f"{p['name']} is not built: ./kke build {p['name']}")
+    env = dict(os.environ, KKE_EDITOR="1", KKE_LIVE="1", KKE_PROJECT_DIR=str(ROOT / p["dir"]))
+    env.pop("KKE_EDITOR_PAGE", None)
+    if a.page:
+        env["KKE_EDITOR_PAGE"] = a.page
+    log = open(work_dir(p["name"]) / "editor.log", "w")
+    proc = subprocess.Popen([p["exe"]], cwd=pathlib.Path(p["exe"]).parent, env=env, stdout=log, stderr=subprocess.STDOUT,
+                            start_new_session=True)
+    return {"started": p["name"], "pid": proc.pid, "log": log.name}
+
+
+def op_live(a):
+    """Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command, take a picture, read the problems."""
+    sys.path.insert(0, str(pathlib.Path(__file__).parent))
+    import kke_live  # noqa: E402
+    try:
+        return kke_live.request(a.what, a.arg, port=a.port)
+    except kke_live.Fail as e:
+        raise Fail(str(e))
+
+
+# ---------------------------------------------------------------- the list every way in uses
+
+def arg(*names, **kw):
+    return (names, kw)
+
+
+# name -> (function, [arguments]). An argument's `help` is also its MCP description.
+OPS = {
+    "projects": (op_projects, [arg("--kind", choices=["demo", "game"], help="only demos or only games")]),
+    "project": (op_project, [arg("name", help="the project's folder name, e.g. climb_race or cloth_demo")]),
+    "new": (op_new, [arg("name", help="the new game's name: lower-case letters, digits and _")]),
+    "build": (op_build, [arg("name", nargs="?", help="a project, kke_tests, kke_editor, or nothing for everything"),
+                         arg("--jobs", type=int, help="how many compile jobs at once"),
+                         arg("--timeout", type=int, default=7200, help="give up after this many seconds")]),
+    "run": (op_run, [arg("name", help="the project to run"),
+                     arg("--frames", type=int, default=300, help="frames to run at 1/60 s each (default 300 = 5 s of game time)"),
+                     arg("--shots", help="pictures at frames: 60,240 or 60:out/a.png,240:out/b.png"),
+                     arg("--editor", action="store_true", help="with the editor open around the game"),
+                     arg("--scripts", help="run this scripts folder instead of the project's own"),
+                     arg("--keys", help="X key names to press after 3 s, e.g. 'w space'"),
+                     arg("--pad", action="store_true", help="a virtual gamepad that moves its sticks"),
+                     arg("--env", action="append", help="an engine switch, KKE_NAME=value (repeat for more)"),
+                     arg("--window", action="store_true", help="in a real window on this desktop instead of a virtual screen")]),
+    "shot": (op_shot, [arg("name", help="the project"),
+                       arg("--frame", type=int, default=120, help="the frame to take it at (default 120)"),
+                       arg("--editor", action="store_true", help="the editor around the game"),
+                       arg("--out", help="where to save the PNG (default build/agent/<project>/)"),
+                       arg("--env", action="append", help="an engine switch, KKE_NAME=value (repeat for more)"),
+                       arg("--window", action="store_true", help="in a real window (real GPU) instead of a virtual screen")]),
+    "log": (op_log, [arg("name", help="the project"),
+                     arg("--problems", action="store_true", help="only warnings and errors"),
+                     arg("--grep", help="only lines matching this regular expression"),
+                     arg("--lines", type=int, default=200, help="at most this many (the last ones)")]),
+    "refs": (op_refs, [arg("name", help="the project"),
+                       arg("--frames", type=int, default=600, help="how long to run it to see what it loads"),
+                       arg("--fresh", action="store_true", help="run again instead of using the last list"),
+                       arg("--link", action="store_true", help="also put a link to each file in <project>/references/<kind>/ (not committed)")]),
+    "test": (op_test, [arg("filter", nargs="?", help="a gtest filter, e.g. 'Climb*' or 'Mood.*:Ui.*'"),
+                       arg("--timeout", type=int, default=3600, help="give up after this many seconds")]),
+    "check": (op_check, [arg("what", nargs="?", help="all (default), one of: " + ", ".join(CHECKS) + ", or a project name to run it and fail on warnings")]),
+    "files": (op_files, [arg("name", help="a project, or a folder of the repository such as docs or engine/include/kke"),
+                         arg("--pattern", help="only files matching this, e.g. '*.lua'")]),
+    "read": (op_read, [arg("path", help="a file, relative to the engine folder"),
+                       arg("--start", type=int, help="first line (1 = the top)"),
+                       arg("--count", type=int, help="how many lines")]),
+    "write": (op_write, [arg("path", help="a file, relative to the engine folder"),
+                         arg("text", help="the whole new text ('-' reads it from stdin)")]),
+    "get": (op_get, [arg("file", help="a JSON file, e.g. games/climb_race/game.json"),
+                     arg("key", nargs="?", help="title, modules[0], requirements.minimum.vram_mb ...")]),
+    "set": (op_set, [arg("file", help="a JSON file"),
+                     arg("key", help="the key, as for get"),
+                     arg("value", nargs="?", help="the new value: JSON (3, true, [1,2]) or text"),
+                     arg("--delete", action="store_true", help="remove the key instead")]),
+    "assets": (op_assets, [arg("pattern", nargs="?", help="find files: '*Knight*', '*.glb', 'assets/animations/*'"),
+                           arg("--limit", type=int, default=200, help="at most this many")]),
+    "docs": (op_docs, [arg("words", help="what to look for, e.g. 'voxel minecraft' or 'how to add a sound'"),
+                       arg("--limit", type=int, default=10, help="at most this many places"),
+                       arg("--lessons", action="store_true", help="search the lessons too (./kke lessons is better for them)")]),
+    "lessons": (op_lessons, [arg("words", help="what to look for, e.g. 'ledge grab hands'"),
+                             arg("--limit", type=int, default=5, help="at most this many")]),
+    "open": (op_open, [arg("name", help="the project to open in the editor"),
+                       arg("--page", choices=["projects"], help="start on this editor page (projects: the project list)")]),
+    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
+                       arg("arg", nargs="?", help="lua: the code; command: an editor command id (./kke live command list); shot: the PNG path; open: a project name; log: how many lines"),
+                       arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+}
+
+
+def parser():
+    ap = argparse.ArgumentParser(prog="kke", description="The engine's commands. Add --json to any of them for JSON.")
+    sub = ap.add_subparsers(dest="op", required=True)
+    for name, (fn, args) in OPS.items():
+        sp = sub.add_parser(name, help=fn.__doc__.split(".")[0], description=fn.__doc__)
+        for names, kw in args:
+            sp.add_argument(*names, **kw)
+        sp.add_argument("--json", action="store_true", help="print one JSON object")
+    return ap
+
+
+# ---------------------------------------------------------------- plain text for people
+
+def show(value, indent=0):
+    pad = "  " * indent
+    if isinstance(value, dict):
+        for k, v in value.items():
+            if v in (None, "", [], {}):
+                continue
+            if isinstance(v, (dict, list)):
+                print(f"{pad}{k}:")
+                show(v, indent + 1)
+            else:
+                text = str(v)
+                if "\n" in text:
+                    print(f"{pad}{k}:")
+                    for line in text.splitlines():
+                        print(f"{pad}  {line}")
+                else:
+                    print(f"{pad}{k}: {text}")
+    elif isinstance(value, list):
+        for v in value:
+            if isinstance(v, dict) and all(not isinstance(x, (dict, list)) for x in v.values()):
+                print(pad + "- " + "  ".join(f"{k}={x}" for k, x in v.items() if x not in (None, "", [])))
+            elif isinstance(v, (dict, list)):
+                print(pad + "-")
+                show(v, indent + 1)
+            else:
+                print(f"{pad}- {v}")
+    else:
+        print(pad + str(value))
+
+
+def markdown():
+    """The command reference, for docs/AGENT_TOOLS.md."""
+    out = ["| Command | What it does | Arguments |", "|---|---|---|"]
+    for name, (fn, args) in OPS.items():
+        parts = []
+        for names, kw in args:
+            n = names[0] if names[0].startswith("-") else f"`{names[0]}`" if kw.get("nargs") != "?" else f"[`{names[0]}`]"
+            parts.append(f"{n if not n.startswith('-') else '`' + n + '`'}: {kw.get('help', '')}")
+        out.append(f"| `./kke {name}` | {' '.join(fn.__doc__.split())} | {'<br>'.join(parts)} |")
+    return "\n".join(out)
+
+
+def call(op, /, **kwargs):
+    """Runs an operation from Python (the MCP server, tests): `call('get', file='games/x/game.json', key='title')`."""
+    fn, args = OPS[op]
+    ns = argparse.Namespace()
+    for names, kw in args:
+        dest = names[0].lstrip("-").replace("-", "_")
+        default = kw.get("default", False if kw.get("action") == "store_true" else None)
+        setattr(ns, dest, kwargs.pop(dest, default))
+    if kwargs:
+        raise Fail(f"{op}: unknown argument(s) {', '.join(kwargs)}")
+    return fn(ns)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["help"] and "--markdown" in argv:
+        print(markdown())
+        return 0
+    if argv[:1] == ["help"] and "--write-docs" in argv:
+        page = ROOT / "docs" / "AGENT_TOOLS.md"
+        text = page.read_text(encoding="utf-8")
+        text = re.sub(r"<!-- AGENT-TOOLS-START -->.*<!-- AGENT-TOOLS-END -->",
+                      lambda m: "<!-- AGENT-TOOLS-START -->\n" + markdown() + "\n<!-- AGENT-TOOLS-END -->", text, flags=re.S)
+        page.write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote the command table into {rel(page)}")
+        return 0
+    if argv[:1] == ["mcp"]:
+        sys.path.insert(0, str(pathlib.Path(__file__).parent))
+        import kke_mcp  # noqa: E402
+        return kke_mcp.serve()
+    a = parser().parse_args(argv)
+    try:
+        result = OPS[a.op][0](a)
+        code = 0 if result.get("ok", True) else 1
+    except Fail as e:
+        result, code = {"ok": False, "error": str(e)}, 2
+    if a.json:
+        print(json.dumps(result, indent=1, ensure_ascii=False))
+    elif a.op == "projects" and "projects" in result:
+        for pr in result["projects"]:
+            print(f"{pr['kind']:5} {pr['name']:22} {'built  ' if pr['built'] else 'not built'}  {pr['title']}")
+        print(f"{result['count']} projects. ./kke project NAME shows one; ./kke open NAME opens it in the editor.")
+    else:
+        show(result)
+    return code
+
+
+if __name__ == "__main__":
+    if hasattr(signal, "SIGPIPE"):
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # ./kke projects | head: quiet, like any command
+    sys.exit(main())

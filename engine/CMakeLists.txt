@@ -399,6 +399,10 @@ set(ENGINE_SOURCES
     src/modules/XrModule.cpp
     src/modules/StatsModule.cpp
     src/modules/EditorModule.cpp
+    src/modules/EditorProjectsUi.cpp
+    src/modules/LiveLinkModule.cpp
+    src/live/LiveServer.cpp
+    src/ProjectList.cpp
     src/modules/EditorShellUi.cpp
     src/modules/EditorInspector.cpp
     src/modules/EditorViewport.cpp

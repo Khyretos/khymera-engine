@@ -1,0 +1,46 @@
+#pragma once
+
+// Every demo and game as a project (task 227): what the editor's Projects
+// page lists and opens. The same rules as ./kke projects
+// (tools/agent/kke_agent.py): a project is a folder in demos/ or games/ with
+// a game.json or a CMakeLists.txt; its program is the kke_add_game() target
+// in that CMakeLists.txt, built into bin/demos/ or bin/games/.
+
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke::projects {
+
+struct Project {
+    std::string name;  // the folder's name: climb_race, cloth_demo
+    std::string kind;  // "demo" or "game"
+    std::string title; // game.json's title, else the name
+    std::string description;
+    std::vector<std::string> tags;
+    std::string target;           // the program's name (kke_add_game), "" when it has none
+    std::filesystem::path dir;    // the project's folder
+    std::filesystem::path program;// the built program, empty when it is not built
+};
+
+// The engine's source folder: KKE_REPO, else the first folder up from `from`
+// (the programs' folder) that holds demos/, games/ and engine/include/kke/. Empty when none.
+std::filesystem::path findRepo(const std::filesystem::path& from);
+// The kke_add_game() target a CMakeLists.txt names ("${GAME_NAME}" read from its set()), or "".
+std::string targetOf(const std::string& cmakeText);
+// Every project under `repo`, demos then games, by name; `programs` is the bin/ folder.
+std::vector<Project> list(const std::filesystem::path& repo, const std::filesystem::path& programs);
+
+// What a file is, by extension (the same groups as ./kke project): scripts, code, data, ui, docs,
+// models, animations (a model file in an animations/ folder too), textures, sounds, shaders, other.
+std::string kindOf(const std::filesystem::path& file);
+// A project's files counted by kind, most first.
+std::vector<std::pair<std::string, int>> countFiles(const std::filesystem::path& dir);
+
+// Starts the project's program with the editor open and the live link on
+// (KKE_EDITOR=1, KKE_LIVE=1, KKE_PROJECT_DIR), on its own, in its folder.
+// False and why when it isn't built or can't start.
+bool open(const Project& project, std::string* error);
+
+} // namespace kke::projects

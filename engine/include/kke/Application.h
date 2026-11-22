@@ -908,6 +908,11 @@ public:
     bool toolsCaptureMouse() const;
     // A tool text field has the keyboard (the search box of a panel): skip hotkeys while it does.
     bool toolsWantText() const;
+    // Saves the next frame the window shows as a PNG at `path` (the live link and other tools, task 227):
+    // `done` runs on the main thread once the file is written (ok) or could not be (the reason).
+    // The first one makes the swapchain readable (a rebuild, a frame or two later). False, and `done` not called,
+    // when there is no renderer.
+    bool saveScreenshot(const std::string& path, std::function<void(bool ok, const std::string& error)> done = {});
 
     // True while the game is paused.
     bool isPaused() const { return m_paused; }
@@ -1003,6 +1008,15 @@ private:
     std::unique_ptr<Renderer> m_renderer; // created after window, needs it for the surface
     std::unique_ptr<GlFrame> m_glFrame;   // instead of m_renderer on the GL tier
     rhi::Device* m_device = nullptr;      // gpu(): m_gpu, or m_glFrame's device
+    struct ScreenshotRequest {
+        uint64_t tag = 0;
+        std::string path;
+        std::function<void(bool, const std::string&)> done;
+        int waited = 0; // frames waited for the swapchain to turn readable
+    };
+    std::vector<ScreenshotRequest> m_screenshotsWanted, m_screenshotsTaken; // saveScreenshot(): asked for, then requested from the renderer
+    uint64_t m_screenshotSerial = 0;
+    void finishScreenshot(Renderer::FrameCapture&& capture);
     std::vector<uint64_t> m_glShots;      // the test harness's screenshots this frame (GL tier)
     std::unordered_map<std::string, std::unique_ptr<rhi::Texture>> m_glTextures; // materialTexture() on GL ("linear:" keys for data maps)
     std::unique_ptr<rhi::Texture> m_glWhite;

@@ -9,6 +9,7 @@ assistant that can run commands but can't see a window (docs/AI_ASSISTANTS.md).
     tools/check_game my_game --shot look.jpg       # and a screenshot
     tools/check_game my_game --keys "space w"      # press keys while it runs
     tools/check_game my_game --pad --headless      # virtual gamepad, Xvfb even on a desktop
+    tools/check_game my_game --json                # one JSON object at the end (./kke run uses it)
 
 Repeatable test runs (docs/TEST_HARNESS.md): a fixed frame count at
 1/60 s a frame, input recorded or played back, screenshots compared:
@@ -27,6 +28,7 @@ Keys go through xdotool, or python-xlib when xdotool isn't installed.
 """
 
 import argparse
+import json
 import os
 import pathlib
 import re
@@ -76,8 +78,14 @@ def main():
     ap.add_argument("--replay", help="play this input tape back, frame for frame")
     ap.add_argument("--shots", help="screenshots at frames, e.g. 60:start.png,240:end.png (PNG, taken by the engine)")
     ap.add_argument("--expect", help="folder of reference pictures: compare the --shots with them (kke_imgdiff)")
+    ap.add_argument("--json", action="store_true", help="the report on stderr and, as the last line on stdout, one JSON object (ok, errors, warnings, printed, screenshots)")
     ap.add_argument("--arg", action="append", default=[], help="pass this to the game on its command line (repeat for more), e.g. sandbox --arg games/my_game")
     args = ap.parse_args()
+    # --json: the people's report goes to stderr, the JSON alone to stdout.
+    out = sys.stderr if args.json else sys.stdout
+
+    def say(*a):
+        print(*a, file=out)
 
     # The game runs in its own folder: a path given here means this one.
     args.arg = [str(pathlib.Path(a).resolve()) if pathlib.Path(a).exists() else a for a in args.arg]
@@ -123,6 +131,7 @@ def main():
             proc = subprocess.Popen([str(binary), *args.arg], cwd=binary.parent, env=env, stdout=log, stderr=subprocess.STDOUT)
             started = time.monotonic()
             hung = False
+            too_slow = False  # --frames not reached within --seconds
             try:
                 if args.keys:
                     time.sleep(3)
@@ -132,10 +141,11 @@ def main():
                     try:
                         proc.wait(max(0.0, args.seconds - (time.monotonic() - started)))
                     except subprocess.TimeoutExpired:
-                        print(f"-- still running after {args.seconds:g} s: it never reached frame {args.frames}")
+                        say(f"-- still running after {args.seconds:g} s: it never reached frame {args.frames}")
+                        too_slow = True
                 time.sleep(max(0.0, args.seconds - (time.monotonic() - started) - (0.5 if args.shot else 0)) if not args.frames else 0)
                 if args.shot and proc.poll() is not None:
-                    print("-- no screenshot: the game had already quit")
+                    say("-- no screenshot: the game had already quit")
                     args.shot = None
                 if args.shot:
                     # On a desktop, only the game's own window.
@@ -159,7 +169,7 @@ def main():
         if xvfb:
             xvfb.stop()
 
-    print(f"-- mode: {mode}; Vulkan device: {xdisplay.device_used(text)}")
+    say(f"-- mode: {mode}; Vulkan device: {xdisplay.device_used(text)}")
     printed, warnings, errors = [], [], []
     for raw in text.splitlines():
         m = LINE.match(raw)
@@ -179,8 +189,8 @@ def main():
 
     for title, lines in (("printed by scripts", printed), ("warnings", warnings), ("errors", errors)):
         if lines:
-            print(f"-- {title} ({len(lines)}):")
-            print("\n".join("  " + line for line in lines[-40:]))
+            say(f"-- {title} ({len(lines)}):")
+            say("\n".join("  " + line for line in lines[-40:]))
     for path in shot_files:
         if not path.exists():
             errors.append(f"screenshot {path.name} was not taken")
@@ -195,27 +205,33 @@ def main():
             if not tool.exists():
                 break
             if not ref.exists():
-                print(f"-- no reference {ref}: copy {path} there once it looks right")
+                say(f"-- no reference {ref}: copy {path} there once it looks right")
                 continue
             out = subprocess.run([str(tool), "--diff", str(path.parent / "diff"), str(ref), str(path)], capture_output=True, text=True)
-            print("-- " + out.stdout.strip().splitlines()[0] if out.stdout.strip() else f"-- kke_imgdiff: {out.stderr.strip()}")
+            say("-- " + out.stdout.strip().splitlines()[0] if out.stdout.strip() else f"-- kke_imgdiff: {out.stderr.strip()}")
             if out.returncode != 0:
                 errors.append(f"{path.name} differs from {ref}")
     if exited is not None and exited != 0:
         errors.append(f"the game stopped by itself with exit code {exited}")
-        print(f"-- the game stopped by itself with exit code {exited}; last lines:")
-        print("\n".join("  " + line for line in text.splitlines()[-15:]))
+        say(f"-- the game stopped by itself with exit code {exited}; last lines:")
+        say("\n".join("  " + line for line in text.splitlines()[-15:]))
+    if too_slow:
+        errors.append(f"it never reached frame {args.frames} within {args.seconds:g} s (give more --seconds)")
     if hung:
         errors.append("it did not quit within 10 s of being asked to")
-        print("-- it did not quit within 10 s of being asked to (killed)")
+        say("-- it did not quit within 10 s of being asked to (killed)")
     if args.shot:
-        print(f"-- screenshot: {args.shot}")
+        say(f"-- screenshot: {args.shot}")
     for path in shot_files:
         if path.exists():
-            print(f"-- screenshot: {path}")
+            say(f"-- screenshot: {path}")
     ran = f"{args.frames} frames" if args.frames else f"{args.seconds:g} s"
-    print("FAILED" if errors else f"OK: {args.game} ran {ran} with no errors" +
-          (f" ({len(warnings)} warning(s) to fix)" if warnings else ""))
+    say("FAILED" if errors else f"OK: {args.game} ran {ran} with no errors" +
+        (f" ({len(warnings)} warning(s) to fix)" if warnings else ""))
+    if args.json:
+        shots = ([args.shot] if args.shot else []) + [str(p) for p in shot_files if p.exists()]
+        print(json.dumps({"ok": not errors, "game": args.game, "ran": ran, "mode": mode, "device": xdisplay.device_used(text),
+                          "errors": errors, "warnings": warnings, "printed": printed, "screenshots": shots}))
     return 1 if errors else 0
 
 

@@ -18,6 +18,7 @@
 #include "CloudNoiseTextures.h"
 #include "CloudPass.h"
 #include "kke/modules/EditorModule.h"
+#include "modules/LiveLinkModule.h"
 #include "kke/modules/DroneCameraModule.h"
 #include "kke/EditorWatch.h"
 #include "kke/modules/RigidBodyModule.h"
@@ -550,6 +551,8 @@ namespace {
 // name() too), so the watchdog can read them while the main thread
 // destroys things.
 constexpr int kQuitGraceSeconds = 8;
+// saveScreenshot()'s capture tags (the benchmark's are small numbers, the harness's have bit 62).
+constexpr uint64_t kScreenshotTag = 1ull << 61;
 std::atomic<const char*> g_quitStep{ nullptr };
 std::atomic<const char*> g_quitModule{ nullptr };
 
@@ -1444,6 +1447,8 @@ void Application::run() {
         bool drone = false;
         for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
         if (!drone) addModule<DroneCameraModule>();
+        // The live link (task 227): KKE_LIVE=1 lets ./kke live and AI agents talk to this run.
+        if (dev::flag("KKE_LIVE")) addModule<LiveLinkModule>();
     }
     resolveInitOrder();
     // The profiler (kke/Profiler.h): this thread is "main"; a capture also
@@ -1857,6 +1862,23 @@ void Application::run() {
                     if (m_renderer->canCapture()) m_renderer->requestCapture(Harness::kTag | h.nextShot);
             }
         }
+        // saveScreenshot() (the live link): this frame is the picture.
+        // The swapchain turns readable at the next rebuild (enableCapture): the request waits for it, a few frames at most.
+        for (size_t i = 0; i < m_screenshotsWanted.size();) {
+            ScreenshotRequest& r = m_screenshotsWanted[i];
+            if (!m_glFrame && !m_renderer->canCapture()) {
+                if (++r.waited < 30) {
+                    ++i;
+                    continue;
+                }
+                if (r.done) r.done(false, "this screen can't be read back (the surface doesn't allow copies)");
+            } else {
+                if (m_glFrame) m_glShots.push_back(r.tag);
+                else m_renderer->requestCapture(r.tag);
+                m_screenshotsTaken.push_back(std::move(r));
+            }
+            m_screenshotsWanted.erase(m_screenshotsWanted.begin() + static_cast<std::ptrdiff_t>(i));
+        }
 
         // --- Pause/step: see Application.h for the full reasoning.
         // Rendering below always runs regardless of m_paused — only
@@ -2168,14 +2190,15 @@ void Application::run() {
             const EngineSection timed(zone, "begin frame", nullptr);
             return m_renderer->beginFrame();
         }();
-        if (m_benchShots || m_harness) {
+        if (m_benchShots || m_harness || !m_screenshotsTaken.empty()) {
             // beginFrame() read back an earlier frame's screenshot: this
             // frame paid for the copy, so it isn't measured either.
             const auto handOver = BenchClock::now();
             std::vector<Renderer::FrameCapture> captures = m_renderer->takeCaptures();
             if (m_bench && !captures.empty()) m_bench->excludeFrame();
             for (Renderer::FrameCapture& c : captures) {
-                if (m_harness && (c.tag & Harness::kTag)) m_harness->save(std::move(c));
+                if (c.tag & kScreenshotTag) finishScreenshot(std::move(c));
+                else if (m_harness && (c.tag & Harness::kTag)) m_harness->save(std::move(c));
                 else if (m_benchShots) m_benchShots->keep(c.tag, std::move(c));
             }
             // The frame-rate readout leaves the copy and the hand-over out (kke/FpsCounter.h): a
@@ -3739,6 +3762,15 @@ void Application::drawGlFrame(float time) {
     const auto readBack = std::chrono::steady_clock::now(); // determinism: ok (times the read-back for the frame-rate readout)
     const std::vector<uint8_t> pixels = m_glFrame->device().readWindow(m_glFrame->windowWidth(), m_glFrame->windowHeight());
     for (uint64_t tag : m_glShots) {
+        if (tag & kScreenshotTag) {
+            Renderer::FrameCapture shot;
+            shot.tag = tag;
+            shot.width = m_glFrame->windowWidth();
+            shot.height = m_glFrame->windowHeight();
+            shot.rgba = pixels;
+            finishScreenshot(std::move(shot));
+            continue;
+        }
         if (!m_harness || !(tag & Harness::kTag)) continue;
         Renderer::FrameCapture shot;
         shot.tag = tag;
@@ -3756,5 +3788,29 @@ void Application::drawGlFrame(float time) {
 
 bool Application::toolsCaptureMouse() const { return m_debugUi && m_debugUi->wantsMouse(); }
 bool Application::toolsWantText() const { return m_debugUi && m_debugUi->wantsText(); }
+
+bool Application::saveScreenshot(const std::string& path, std::function<void(bool ok, const std::string& error)> done) {
+    if (!m_glFrame && !m_renderer) return false;
+    if (!m_glFrame) m_renderer->enableCapture(); // readable from the next swapchain rebuild on
+    m_screenshotsWanted.push_back({ kScreenshotTag | ++m_screenshotSerial, path, std::move(done) });
+    return true;
+}
+
+void Application::finishScreenshot(Renderer::FrameCapture&& capture) {
+    const auto it = std::find_if(m_screenshotsTaken.begin(), m_screenshotsTaken.end(), [&](const ScreenshotRequest& r) { return r.tag == capture.tag; });
+    if (it == m_screenshotsTaken.end()) return;
+    ScreenshotRequest r = std::move(*it);
+    m_screenshotsTaken.erase(it);
+    const int w = static_cast<int>(capture.width), h = static_cast<int>(capture.height);
+    std::string error;
+    std::error_code ec;
+    const std::filesystem::path file(r.path);
+    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    if (w <= 0 || h <= 0 || capture.rgba.size() < static_cast<size_t>(w) * static_cast<size_t>(h) * 4) error = "the frame came back empty";
+    else if (stbi_write_png(r.path.c_str(), w, h, 4, capture.rgba.data(), w * 4) == 0) error = "can't write " + r.path;
+    if (error.empty()) log::get("Screenshot")->info("{} ({}x{})", r.path, w, h);
+    else log::get("Screenshot")->error("{}", error);
+    if (r.done) r.done(error.empty(), error);
+}
 
 } // namespace kke
