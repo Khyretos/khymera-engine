@@ -292,6 +292,9 @@ bool Client::start(const std::string& name, const std::string& program, const st
 #endif
     m_running = true;
     m_ready = false;
+    m_progress.clear();
+    m_progressText.clear();
+    m_sawDiagnostics = false;
     m_status = name + " starting";
     json params = { { "processId", nullptr },
                     { "rootUri", rootDir.empty() ? json(nullptr) : json(fileUri(rootDir)) },
@@ -300,6 +303,8 @@ bool Client::start(const std::string& name, const std::string& program, const st
                         // Without these lua-language-server never asks for the settings (workspace/configuration),
                         // so the engine's API library was not loaded and physics, Vec ... read as undefined globals.
                         { "workspace", { { "configuration", true }, { "didChangeConfiguration", { { "dynamicRegistration", false } } } } },
+                        // Progress reports ($/progress): the editor knows when LuaLS has loaded the workspace (settled()).
+                        { "window", { { "workDoneProgress", true } } },
                         { "textDocument",
                           { { "publishDiagnostics", json::object() },
                             { "completion", { { "completionItem", { { "snippetSupport", false } } } } },
@@ -495,7 +500,26 @@ void Client::handle(const std::string& message) {
         return;
     }
     if (m.contains("method")) {
+        if (m["method"] == "$/progress" && m.contains("params") && m["params"].is_object()) {
+            const json& p = m["params"];
+            const std::string token = p.contains("token") ? p["token"].dump() : std::string();
+            const json v = p.value("value", json::object());
+            const std::string kind = v.is_object() ? v.value("kind", std::string()) : std::string();
+            // clangd's background index of the whole project ("indexing", minutes) is not loading this file: not waited for.
+            if (kind == "begin" && token.find("backgroundIndexProgress") != std::string::npos) return;
+            if (kind == "begin") m_progress[token] = v.value("title", std::string());
+            else if (kind == "end") m_progress.erase(token);
+            m_progressText.clear();
+            if (kind != "end" && m_progress.count(token)) {
+                m_progressText = m_progress[token];
+                if (v.is_object() && v.contains("message") && v["message"].is_string()) m_progressText += " " + v["message"].get<std::string>();
+            } else if (!m_progress.empty()) {
+                m_progressText = m_progress.begin()->second;
+            }
+            return;
+        }
         if (m["method"] == "textDocument/publishDiagnostics" && m.contains("params")) {
+            m_sawDiagnostics = true;
             std::string path;
             auto list = diagnosticsFrom(m["params"].dump(), m_name, path);
             // Store under the path as the editor opened it.

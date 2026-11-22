@@ -23,8 +23,13 @@ run() { # name files run frame
     if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" ${name%%-*} "* ]]; then return; fi # ONLY="10 11": just those pictures
     local x=""
     [ -z "${DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-    (cd "$(dirname "$BIN")" && KKE_EDITOR_CODE="$files" KKE_EDITOR_RUN="$steps" KKE_SHOTS="$frame:$OUT/$name.png" \
-        KKE_QUIT_AT_FRAME=$((frame + 3)) eval timeout -k 5 600 $x "$BIN" > "$OUT/$name.log" 2>&1)
+    if [ "$frame" = 0 ]; then # the steps take the picture (shot=) and quit (app.quit) themselves, after waiting
+        (cd "$(dirname "$BIN")" && KKE_EDITOR_CODE="$files" KKE_EDITOR_RUN="${steps//@OUT@/$OUT/$name.png}" \
+            eval timeout -k 5 600 $x "$BIN" > "$OUT/$name.log" 2>&1)
+    else
+        (cd "$(dirname "$BIN")" && KKE_EDITOR_CODE="$files" KKE_EDITOR_RUN="$steps" KKE_SHOTS="$frame:$OUT/$name.png" \
+            KKE_QUIT_AT_FRAME=$((frame + 3)) eval timeout -k 5 600 $x "$BIN" > "$OUT/$name.log" 2>&1)
+    fi
     echo "$name: $( [ -f "$OUT/$name.png" ] && echo "$OUT/$name.png" || echo "no picture, see $OUT/$name.log")"
 }
 run 1-lua-problems     "$P/enemy.lua"   "code.hover=3:12"                         120
@@ -42,7 +47,9 @@ run 11-lua-fixed       "$P/enemy.lua"   "code.goto=3:1,90:code.fix="            
 # lua-language-server (158-30): with it installed, line 14's chase shows LuaLS's own hover ("function chase(speed)"), and
 # its problems join the Problems list; the status bar says "lua-language-server on". Without it the picture shows the
 # built-in checker only.
-run 12-luals-hover     "$P/enemy.lua"   "code.hover=14:4"                         400
+# code.waitServer holds the steps after it until lua-language-server has loaded the workspace (its "Workspace loading"
+# progress is over and its first problems are in; at most 2 minutes), so the hover asks a server that knows the file.
+run 12-luals-hover     "$P/enemy.lua"   "30:code.waitServer,40:code.hover=14:4,160:shot=@OUT@,200:app.quit" 0
 # The Lua console (158-30): three lines run in the game as typed there; the third is a mistake on purpose (red).
 KKE_EDITOR_TALL=1 run 13-lua-console "" '60:console=print("camera at"\c camera.position()),70:console=print(1 + 1),80:console=oops()' 140
 # Live pages (task 222): first_lua_game's HUD page, copied, open in the Code view; "Total " typed before Score and saved:

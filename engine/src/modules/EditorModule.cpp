@@ -1,4 +1,6 @@
 #include "kke/modules/EditorModule.h"
+
+#include "EditorCode.h"
 #include "kke/Parse.h"
 #include "kke/InputEvent.h"
 #include "kke/InputKeys.h"
@@ -33,6 +35,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -985,8 +988,20 @@ void EditorModule::renderUi() {
     // show script frames the level first, then the camera flies away).
     static std::vector<std::pair<int, std::string>> later; // one editor per program
     static int editorFrames = 0;
-    ++editorFrames;
-    for (size_t i = 0; i < later.size();)
+    bool held = false;
+    if (m_stepWaitSince >= 0) { // code.waitServer
+        const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        std::string busy;
+        const bool settled = codeServerSettled(code(), &busy);
+        if (settled || now - m_stepWaitSince > 120000) {
+            log::get(name())->info("code.waitServer: {} after {:.1f} s", settled ? "ready" : "gave up (" + busy + ")", double(now - m_stepWaitSince) / 1000.0);
+            m_stepWaitSince = -1;
+        } else {
+            held = true;
+        }
+    }
+    if (!held) ++editorFrames;
+    for (size_t i = 0; !held && i < later.size();)
         if (later[i].first <= editorFrames) {
             if (!runCommand(later[i].second)) log::get(name())->warn("KKE_EDITOR_RUN: no command '{}' (or it is disabled now)", later[i].second);
             later.erase(later.begin() + std::ptrdiff_t(i));

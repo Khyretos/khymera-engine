@@ -1457,6 +1457,12 @@ void EditorModule::clipWarpTab() {
     static const char* kLimbs[] = { "handL", "handR", "footL", "footR" };
     static const char* kLimbWords[] = { "Left hand holds", "Right hand holds", "Left foot holds", "Right foot holds" };
     if (!shown->contacts.empty()) ui::heading(nf::CodPinned, "Hands and feet (frames)");
+    else {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("No hand or foot holds in this track: the game pins hands to the edge only on mantles and climbs "
+                            "(ClimbUp_1m, ClimbUp_2m), whose holds show here and as lanes. A vault's hands follow the clip.");
+        ImGui::PopTextWrapPos();
+    }
     int seen[4] = {};
     for (const WarpContact& k : shown->contacts) {
         if (k.limb > 3) continue;

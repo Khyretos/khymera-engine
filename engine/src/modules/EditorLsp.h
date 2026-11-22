@@ -71,6 +71,11 @@ public:
     uint64_t completionSeq() const { return m_completionSeq; }
     const std::string& hover() const { return m_hover; }
     uint64_t hoverSeq() const { return m_hoverSeq; }
+    // Done loading: initialized, no work in progress ($/progress, such as LuaLS's "Workspace loading"), and its first
+    // problems sent. A hover asked before this can come back empty.
+    bool settled() const { return m_ready && m_progress.empty() && m_sawDiagnostics; }
+    // What it is busy with now ("Workspace loading 3/40"), "" when nothing.
+    const std::string& progress() const { return m_progressText; }
 
 private:
     void send(const std::string& json);
@@ -89,6 +94,9 @@ private:
     uint64_t m_completionSeq = 0, m_hoverSeq = 0;
     std::string m_hover;
     std::string m_settings = "{}";
+    std::map<std::string, std::string> m_progress; // $/progress tokens begun and not ended -> their title
+    std::string m_progressText;
+    bool m_sawDiagnostics = false;
 #if defined(_WIN32)
     void* m_process = nullptr;
     void* m_toServer = nullptr;

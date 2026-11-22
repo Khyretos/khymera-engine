@@ -28,6 +28,7 @@
 #include "kke/Gui.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cfloat>
 #include <cmath>
@@ -408,6 +409,21 @@ bool EditorModule::runCommand(const std::string& id) {
         const float fx = std::strtof(arg.c_str(), nullptr), fy = std::strtof(arg.c_str() + colon + 1, nullptr);
         const bool hit = pickAt(m_sceneUi.x + fx * m_sceneUi.z, m_sceneUi.y + fy * m_sceneUi.w);
         log::get(name())->info("scene.click {}: {}", arg, hit ? selectedTitle() : std::string("nothing there"));
+        return true;
+    }
+    if (id == "code.waitServer") { // pictures: the timed steps after this wait until the language server has loaded
+        m_stepWaitSince = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        return true;
+    }
+    if (id.rfind("shot=", 0) == 0 && m_app) { // a picture of the next frame, for steps that wait (code.waitServer)
+        std::error_code ec;
+        const std::string path = std::filesystem::absolute(id.substr(5), ec).string();
+        return m_app->saveScreenshot(path, [path](bool ok, const std::string& error) {
+            log::get("Editor")->info("shot={}: {}", path, ok ? "saved" : error);
+        });
+    }
+    if (id == "app.quit" && m_app) {
+        m_app->window().requestClose();
         return true;
     }
     if (id == "code.save") return saveCode(); // as Ctrl+S: a page the game shows changes at once (task 222)

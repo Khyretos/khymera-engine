@@ -363,6 +363,14 @@ preview beside it ("Show preview" at the end of the tabs).
   `tools/api_index/lua_index.py`), so `physics`, `hook`, `Vec` and the
   rest are known, with their docs, instead of "undefined global".
   `KKE_LSP=0` turns them off. The status bar says which ones run.
+- **Waiting for a language server (pictures).** The step `code.waitServer`
+  holds the timed `KKE_EDITOR_RUN` steps after it until the open file's
+  server has loaded (lua-language-server's "Workspace loading" is over and
+  its first problems are in; clangd's background index is not waited for),
+  at most two minutes; `shot=<file>` then takes a picture and `app.quit`
+  closes the program, so a picture never comes before the server is ready.
+  A hover asked while the server was still loading is asked again once it
+  is. Picture 12 of `tools/editor/code_shots.sh` uses them.
 - **Live pages (task 222).** Saving an `.rml` page (Ctrl+S, or the step
   `code.save`) runs the scripts that show it (`ui.load`) again, so the game
   shows the new page at once; the Output says "reloaded (its page ... was
