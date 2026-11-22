@@ -52,20 +52,20 @@ class RmlVulkanRenderInterface; // the engine's Vulkan backend for RmlUi (engine
 // Resizing IS handled now: update() compares the current swapchain
 // extent against the context's own dimensions every frame and calls
 // SetDimensions() when they differ. Checked once per frame rather than
-// reacting to the SDL resize event directly, specifically to sidestep
+// reacting to the window's resize event directly, specifically to sidestep
 // an event-ordering question that wasn't worth resolving cleverly: by
 // the time update() runs, the swapchain has already been recreated for
 // this frame (if needed), so its extent is always trustworthy here —
 // whereas reacting to the resize event itself would require knowing
 // whether that recreation has already happened yet in the same frame.
 //
-// Input (mouse/keyboard) IS wired now, via onRawEvent() — see its
-// implementation for the SDL-to-RmlUi key mapping, which covers common
+// Input (mouse/keyboard) IS wired now, via onInput() — see its
+// implementation for the engine-key-to-RmlUi key mapping, which covers common
 // keys (letters, digits, arrows, enter/escape/backspace/tab/delete,
 // F1-F12, shift/ctrl) but isn't exhaustive (no numpad-specific keys, no
 // non-US-layout punctuation beyond period/comma). Extend the mapping
 // table as real need for a specific key comes up rather than trying to
-// cover SDL's entire keycode space speculatively.
+// cover every key the engine knows speculatively.
 class UiModule : public Module, public ISettingsListener {
 public:
     UiModule();
@@ -77,7 +77,7 @@ public:
     void renderUi() override; // RmlUi layout/animation tick — see the .cpp for why not update()
     bool playerUi() const override { return true; } // menus and HUDs: also in shipping builds
     void renderOverlay(const RenderContext& ctx) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     // Controller navigation: the InputModule's ui.* actions become RmlUi
     // arrow/Enter/Tab keys (spatial navigation needs `nav: auto` in RCSS).
     void frameStart(const UpdateContext& ctx) override;
@@ -111,7 +111,7 @@ public:
     float uiScale() const { return m_uiScale; }
     float dpRatio() const { return m_dpRatio; }
     // The context covers the screen's safe area, not the whole window
-    // (Application::uiSafeRect), so a point from SDL (window points) and a
+    // (Application::uiSafeRect), so a point from the window (window points) and a
     // point in the context (what GetAbsoluteOffset() and RmlUi events give)
     // differ by more than pixelsPerPoint. Convert with these.
     float pixelsPerPoint() const { return m_pixelsPerPoint; }
@@ -175,7 +175,7 @@ private:
     // On-screen buttons (ButtonPrompts::touchButton): the one under a
     // point of the window (0..1 each way), for InputModule; and the ones
     // held now (by finger id, the mouse as ~0), drawn pressed.
-    // (nx, ny) = a point on the whole frame, 0..1 (SDL touch coordinates).
+    // (nx, ny) = a point on the whole frame, 0..1 (as a touch InputEvent gives it).
     ui::Element screenButtonAt(float nx, float ny) const;
     void showScreenButtonPressed(uint64_t pointer, ui::Element button);
         bool m_finderSet = false;

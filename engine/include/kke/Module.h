@@ -11,8 +11,6 @@
 #include <typeindex>
 #include <vector>
 
-union SDL_Event;
-
 namespace kke {
 
 class Application;
@@ -281,13 +279,8 @@ public:
     // skinning writes the vertices every draw pass of this slot reads).
     virtual void computeEveryFrame(VkCommandBuffer /*cmd*/) {}
 
-    // The engine's own hook: called for every raw SDL event, before update()/fixedUpdate() for that frame
-    // (UiModule forwards these into RmlUi, InputModule into the device state). Engine-internal: a game
-    // overrides onInput below, which hears the same events in the engine's own terms, in the same order.
-    virtual void onRawEvent(const SDL_Event& /*event*/) {}
-
-    // What the player did, in the engine's own terms (kke/InputEvent.h): key, mouse, pad, touch, quit.
-    // A game overrides this one; onRawEvent above is the engine's own raw hook. Same moment, same order.
+    // What the player did, in the engine's own terms (kke/InputEvent.h): key, mouse, pad, touch, quit. Called for every event,
+    // before update()/fixedUpdate() of that frame, module by module in init order (UiModule hands them to the UI library).
     virtual void onInput(const InputEvent& /*event*/) {}
 
     // Whether Application calls this module's renderUi(). Lets a game

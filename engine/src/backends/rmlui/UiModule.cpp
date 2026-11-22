@@ -13,7 +13,6 @@
 #include "kke/Application.h"
 #include "kke/Bidi.h"
 #include "kke/Localization.h"
-#include "../sdl/SdlMouseIds.h"
 #include "kke/Subtitles.h"
 #include "kke/LateFiles.h"
 #include "kke/Log.h"
@@ -50,7 +49,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
-#include <SDL3/SDL.h>
 
 namespace kke {
 
@@ -71,7 +69,7 @@ public:
         const Rml::String inputType = target->GetAttribute<Rml::String>("type", "");
         if (type == "focus") {
             // A click focuses too; the click's own sound is enough.
-            if (SDL_GetMouseState(nullptr, nullptr) != 0) return;
+            if (m_app.window().anyMouseButtonDown()) return;
             audio->playEarcon(Earcon::Focus);
         } else if (type == "click") {
             if (tag == "button" || inputType == "submit" || inputType == "button" || target->HasAttribute("data-kke-script-doc") ||
@@ -144,8 +142,8 @@ class UiModule::EngineSystemInterface : public Rml::SystemInterface {
 public:
     double GetElapsedTime() override;
     bool LogMessage(Rml::Log::Type type, const Rml::String& message) override;
-    // Called by RmlUi when a text field gains/loses focus. SDL3 only delivers SDL_EVENT_TEXT_INPUT between SDL_StartTextInput() and
-    // SDL_StopTextInput(), so without these, typing did nothing.
+    // Called by RmlUi when a text field gains/loses focus. Typed text only arrives while the window's text input is on
+    // (Window::setTextInput), so without these, typing did nothing.
     void ActivateKeyboard(Rml::Vector2f caretPosition, float lineHeight) override;
     void DeactivateKeyboard() override;
     // RmlUi reads "/x" as relative to the program's folder and drops the slash. A path that is a real absolute file on this machine
@@ -155,7 +153,7 @@ public:
     // English text that has a translation in the current language is replaced by it, "@menu.start" is a named key, and right-to-left
     // text is joined and put in visual order. Anything else is left alone.
     int TranslateString(Rml::String& translated, const Rml::String& input) override;
-    SDL_Window* window = nullptr;
+    Window* window = nullptr;
     std::function<std::string(const std::string&)> resolver; // setPathResolver
 };
 
@@ -166,7 +164,7 @@ struct UiModule::State {
     std::unique_ptr<Rml::EventListener> earcons;
     std::unique_ptr<Rml::FontEngineInterface> fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
     Rml::ElementDocument* subtitleDoc = nullptr;
-    // The slider a mouse drag moves now, and the panel (UiModule::m_dragPanelStartOffset). Real slider-drag state -- see onRawEvent()'s own comment on why this
+    // The slider a mouse drag moves now, and the panel (UiModule::m_dragPanelStartOffset). Real slider-drag state -- see onInput()'s own comment on why this
     // exists at all (RmlUi's own <input type="range"> internals never
     // receive click/drag events directly, confirmed by reading its
     // source, not assumed). Without this, mousedown could jump a
@@ -192,74 +190,63 @@ void UiModule::setPathResolver(std::function<std::string(const std::string&)> re
 
 namespace {
 
-int sdlButtonToRmlButton(Uint8 sdlButton) {
-    switch (sdlButton) {
-        case SDL_BUTTON_LEFT: return 0;
-        case SDL_BUTTON_RIGHT: return 1;
-        case SDL_BUTTON_MIDDLE: return 2;
+int rmlButton(MouseButton button) {
+    switch (button) {
+        case MouseButton::Left: return 0;
+        case MouseButton::Right: return 1;
+        case MouseButton::Middle: return 2;
         default: return -1;
     }
 }
 
-int currentRmlModifiers() {
-    SDL_Keymod mod = SDL_GetModState();
+int rmlModifiers(uint16_t mods) {
     int result = 0;
-    if (mod & SDL_KMOD_CTRL) result |= Rml::Input::KM_CTRL;
-    if (mod & SDL_KMOD_SHIFT) result |= Rml::Input::KM_SHIFT;
-    if (mod & SDL_KMOD_ALT) result |= Rml::Input::KM_ALT;
-    if (mod & SDL_KMOD_GUI) result |= Rml::Input::KM_META;
-    if (mod & SDL_KMOD_CAPS) result |= Rml::Input::KM_CAPSLOCK;
-    if (mod & SDL_KMOD_NUM) result |= Rml::Input::KM_NUMLOCK;
+    if (mods & Mod::Ctrl) result |= Rml::Input::KM_CTRL;
+    if (mods & Mod::Shift) result |= Rml::Input::KM_SHIFT;
+    if (mods & Mod::Alt) result |= Rml::Input::KM_ALT;
+    if (mods & Mod::Super) result |= Rml::Input::KM_META;
+    if (mods & Mod::CapsLock) result |= Rml::Input::KM_CAPSLOCK;
+    if (mods & Mod::NumLock) result |= Rml::Input::KM_NUMLOCK;
     return result;
 }
 
 // Common keys only — see UiModule.h for why this isn't (and shouldn't
 // try to be) exhaustive. Returns KI_UNKNOWN for anything not mapped,
-// which UiModule::onRawEvent() treats as "don't forward this key."
-Rml::Input::KeyIdentifier sdlKeyToRmlKey(SDL_Keycode key) {
+// which UiModule::onInput() treats as "don't forward this key." Keys are
+// where they sit on the keyboard (kke::Key), so the letters are a US
+// layout's: Ctrl+A in a text field is the key left of S.
+Rml::Input::KeyIdentifier rmlKey(Key key) {
     using namespace Rml::Input;
-    if (key >= SDLK_A && key <= SDLK_Z) {
-        return static_cast<KeyIdentifier>(KI_A + (key - SDLK_A));
-    }
-    if (key >= SDLK_0 && key <= SDLK_9) {
-        return static_cast<KeyIdentifier>(KI_0 + (key - SDLK_0));
-    }
+    const int k = static_cast<int>(key);
+    if (k >= static_cast<int>(Key::A) && k <= static_cast<int>(Key::Z)) return static_cast<KeyIdentifier>(KI_A + (k - static_cast<int>(Key::A)));
+    // Num1 .. Num9, then Num0 (the keyboard's order)
+    if (k >= static_cast<int>(Key::Num1) && k <= static_cast<int>(Key::Num9)) return static_cast<KeyIdentifier>(KI_1 + (k - static_cast<int>(Key::Num1)));
+    if (k >= static_cast<int>(Key::F1) && k <= static_cast<int>(Key::F12)) return static_cast<KeyIdentifier>(KI_F1 + (k - static_cast<int>(Key::F1)));
     switch (key) {
-        case SDLK_SPACE: return KI_SPACE;
-        case SDLK_RETURN: return KI_RETURN;
-        case SDLK_ESCAPE: return KI_ESCAPE;
-        case SDLK_BACKSPACE: return KI_BACK;
-        case SDLK_TAB: return KI_TAB;
-        case SDLK_DELETE: return KI_DELETE;
-        case SDLK_HOME: return KI_HOME;
-        case SDLK_END: return KI_END;
-        case SDLK_PAGEUP: return KI_PRIOR;
-        case SDLK_PAGEDOWN: return KI_NEXT;
-        case SDLK_LEFT: return KI_LEFT;
-        case SDLK_RIGHT: return KI_RIGHT;
-        case SDLK_UP: return KI_UP;
-        case SDLK_DOWN: return KI_DOWN;
-        case SDLK_LSHIFT: return KI_LSHIFT;
-        case SDLK_RSHIFT: return KI_RSHIFT;
-        case SDLK_LCTRL: return KI_LCONTROL;
-        case SDLK_RCTRL: return KI_RCONTROL;
-        case SDLK_PERIOD: return KI_OEM_PERIOD;
-        case SDLK_KP_ENTER: return KI_NUMPADENTER;
-        case SDLK_MINUS: return KI_OEM_MINUS;
-        case SDLK_COMMA: return KI_OEM_COMMA;
-        case SDLK_INSERT: return KI_INSERT;
-        case SDLK_F1: return KI_F1;
-        case SDLK_F2: return KI_F2;
-        case SDLK_F3: return KI_F3;
-        case SDLK_F4: return KI_F4;
-        case SDLK_F5: return KI_F5;
-        case SDLK_F6: return KI_F6;
-        case SDLK_F7: return KI_F7;
-        case SDLK_F8: return KI_F8;
-        case SDLK_F9: return KI_F9;
-        case SDLK_F10: return KI_F10;
-        case SDLK_F11: return KI_F11;
-        case SDLK_F12: return KI_F12;
+        case Key::Num0: return KI_0;
+        case Key::Space: return KI_SPACE;
+        case Key::Return: return KI_RETURN;
+        case Key::Escape: return KI_ESCAPE;
+        case Key::Backspace: return KI_BACK;
+        case Key::Tab: return KI_TAB;
+        case Key::Delete: return KI_DELETE;
+        case Key::Home: return KI_HOME;
+        case Key::End: return KI_END;
+        case Key::PageUp: return KI_PRIOR;
+        case Key::PageDown: return KI_NEXT;
+        case Key::Left: return KI_LEFT;
+        case Key::Right: return KI_RIGHT;
+        case Key::Up: return KI_UP;
+        case Key::Down: return KI_DOWN;
+        case Key::LeftShift: return KI_LSHIFT;
+        case Key::RightShift: return KI_RSHIFT;
+        case Key::LeftCtrl: return KI_LCONTROL;
+        case Key::RightCtrl: return KI_RCONTROL;
+        case Key::Period: return KI_OEM_PERIOD;
+        case Key::KeypadEnter: return KI_NUMPADENTER;
+        case Key::Minus: return KI_OEM_MINUS;
+        case Key::Comma: return KI_OEM_COMMA;
+        case Key::Insert: return KI_INSERT;
         default: return KI_UNKNOWN;
     }
 }
@@ -268,7 +255,7 @@ Rml::Input::KeyIdentifier sdlKeyToRmlKey(SDL_Keycode key) {
 // extracted so both the initial click (mousedown) and every
 // subsequent drag frame (mousemove while held) go through the exact
 // same value computation, rather than two separately-maintained
-// copies that could quietly drift apart. See UiModule::onRawEvent()'s
+// copies that could quietly drift apart. See UiModule::onInput()'s
 // own comment for why this direct approach exists at all instead of
 // relying on RmlUi's own WidgetSlider internals.
 void setRangeSliderValueFromMouseX(Rml::Element* rangeInput, float mouseX) {
@@ -329,13 +316,12 @@ Rml::Element* findDraggablePanelAncestor(Rml::Element* handle) {
 
 void UiModule::EngineSystemInterface::ActivateKeyboard(Rml::Vector2f caretPosition, float lineHeight) {
     if (!window) return;
-    SDL_Rect area{ static_cast<int>(caretPosition.x), static_cast<int>(caretPosition.y), 1, static_cast<int>(lineHeight) };
-    SDL_SetTextInputArea(window, &area, 0);
-    SDL_StartTextInput(window);
+    window->setTextInputArea(static_cast<int>(caretPosition.x), static_cast<int>(caretPosition.y), 1, static_cast<int>(lineHeight));
+    window->setTextInput(true);
 }
 
 void UiModule::EngineSystemInterface::DeactivateKeyboard() {
-    if (window) SDL_StopTextInput(window);
+    if (window) window->setTextInput(false);
 }
 
 int UiModule::EngineSystemInterface::TranslateString(Rml::String& translated, const Rml::String& input) {
@@ -532,12 +518,12 @@ public:
 void UiModule::init(Application& app) {
     m_app = &app;
     m_pixelsPerPoint = app.window().pixelsPerPoint();
-    m_state->system.window = app.window().handle();
+    m_state->system.window = &app.window();
     if (app.glTier()) {
         // The GL tier: RmlUi's own GL3 renderer, over the window's back buffer.
         const bool es = static_cast<rhi::GlDevice&>(app.gpu()).caps().es;
         Rml::String message;
-        if (!RmlGL3::Initialize(&message, [](const char* name) { return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name)); }, es))
+        if (!RmlGL3::Initialize(&message, [](const char* name) { return Window::glProcAddress(name); }, es))
             throw std::runtime_error("RmlUi's GL3 renderer: " + message);
         m_glRenderInterface = std::make_unique<KkeRmlGl3>();
         if (!*m_glRenderInterface) throw std::runtime_error("RmlUi's GL3 renderer couldn't make its shaders");
@@ -756,8 +742,7 @@ void UiModule::syncAccessibility(bool force) {
     if (!force && !focusMoved && !m_accessDirty && --m_accessCountdown > 0) return;
     m_accessCountdown = 10;
     m_accessDirty = false;
-    const char* title = m_state->system.window ? SDL_GetWindowTitle(m_state->system.window) : nullptr;
-    m_accessTree = ui::accessTree(*m_state->context, title ? title : "");
+    m_accessTree = ui::accessTree(*m_state->context, m_state->system.window ? m_state->system.window->title() : std::string());
     // Context pixels -> window pixels (the context starts at the safe area's corner).
     for (ui::AccessNode& n : m_accessTree.nodes)
         if (n.id != ui::kRootId) {
@@ -899,19 +884,20 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     if (m_renderInterface->takeReadableRequest()) m_app->renderer().enableCapture();
 }
 
-void UiModule::onRawEvent(const SDL_Event& event) {
+void UiModule::onInput(const InputEvent& event) {
     if (!m_state->context || m_hidden) return;
 
-    int modifiers = currentRmlModifiers();
-    // Window coordinates -> framebuffer pixels (see Window::pixelsPerPoint()),
+    // Held keys now, not the event's own: a wheel or text event carries none, and RmlUi wants them on every call.
+    const int modifiers = rmlModifiers(m_app ? m_app->window().heldMods() : event.mods);
+    // Window points -> framebuffer pixels (see Window::pixelsPerPoint()),
     // then -> context pixels (the context starts at the safe area's corner).
     const float ppp = m_pixelsPerPoint;
     const auto cx = [&](float x) { return x * ppp - m_origin.x; };
     const auto cy = [&](float y) { return y * ppp - m_origin.y; };
 
     switch (event.type) {
-        case SDL_EVENT_MOUSE_MOTION:
-            m_state->context->ProcessMouseMove(static_cast<int>(cx(event.motion.x)), static_cast<int>(cy(event.motion.y)), modifiers);
+        case EventType::MouseMove:
+            m_state->context->ProcessMouseMove(static_cast<int>(cx(event.x)), static_cast<int>(cy(event.y)), modifiers);
             // Real slider dragging -- see this class's own header
             // comment on m_state->draggingSlider for why this exists. Every
             // motion event while a range input is being dragged
@@ -919,7 +905,7 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             // the same real fix already applied to the initial click
             // below, just repeated continuously instead of once.
             if (m_state->draggingSlider) {
-                setRangeSliderValueFromMouseX(m_state->draggingSlider, cx(event.motion.x));
+                setRangeSliderValueFromMouseX(m_state->draggingSlider, cx(event.x));
             }
             // Real panel dragging — see m_state->draggingPanel's own header
             // comment. A pixel delta from the drag's own start point,
@@ -932,8 +918,8 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             // the window is resized mid-drag.
             if (m_state->draggingPanel) {
                 Rml::Vector2i ctxSize = m_state->context->GetDimensions();
-                float dx = event.motion.x * ppp - m_dragStartMouse.x;
-                float dy = event.motion.y * ppp - m_dragStartMouse.y;
+                float dx = event.x * ppp - m_dragStartMouse.x;
+                float dy = event.y * ppp - m_dragStartMouse.y;
                 float newLeftPx = m_dragPanelStartOffset.x + dx;
                 float newTopPx = m_dragPanelStartOffset.y + dy;
                 if (ctxSize.x > 0 && ctxSize.y > 0) {
@@ -942,11 +928,10 @@ void UiModule::onRawEvent(const SDL_Event& event) {
                 }
             }
             break;
-        case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-            if (event.button.which != kke::kTouchMouseId && event.button.button == SDL_BUTTON_LEFT && m_frameSize.x > 0.0f &&
-                m_frameSize.y > 0.0f)
-                showScreenButtonPressed(~uint64_t{0}, screenButtonAt(event.button.x * ppp / m_frameSize.x, event.button.y * ppp / m_frameSize.y));
-            int button = sdlButtonToRmlButton(event.button.button);
+        case EventType::MouseDown: {
+            if (!event.fromTouch && event.button == MouseButton::Left && m_frameSize.x > 0.0f && m_frameSize.y > 0.0f)
+                showScreenButtonPressed(~uint64_t{0}, screenButtonAt(event.x * ppp / m_frameSize.x, event.y * ppp / m_frameSize.y));
+            int button = rmlButton(event.button);
             if (button >= 0) m_state->context->ProcessMouseButtonDown(button, modifiers);
 
             // A real, working fix for a real, deeply-diagnosed RmlUi
@@ -973,7 +958,7 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             if (button == 0) {
                 Rml::Element* hover = m_state->context->GetHoverElement();
                 if (isRangeSliderInput(hover)) {
-                    setRangeSliderValueFromMouseX(hover, cx(event.button.x));
+                    setRangeSliderValueFromMouseX(hover, cx(event.x));
                     // Real drag start, not just a one-time click — a
                     // genuine, reported gap this closes: clicking
                     // alone could set a value, but holding and moving
@@ -1004,22 +989,21 @@ void UiModule::onRawEvent(const SDL_Event& event) {
                             const Rml::Vector2f offset = panel->GetAbsoluteOffset(Rml::BoxArea::Border);
                             m_dragPanelStartOffset = glm::vec2(offset.x, offset.y);
                         }
-                        m_dragStartMouse = glm::vec2(event.button.x * ppp, event.button.y * ppp);
+                        m_dragStartMouse = glm::vec2(event.x * ppp, event.y * ppp);
                     }
                 }
             }
             break;
         }
-        case SDL_EVENT_FINGER_DOWN:
-            showScreenButtonPressed(event.tfinger.fingerID, screenButtonAt(event.tfinger.x, event.tfinger.y));
+        case EventType::TouchDown: // x, y: 0..1 of the window
+            showScreenButtonPressed(event.finger, screenButtonAt(event.x, event.y));
             break;
-        case SDL_EVENT_FINGER_UP:
-        case SDL_EVENT_FINGER_CANCELED:
-            showScreenButtonPressed(event.tfinger.fingerID, nullptr);
+        case EventType::TouchUp: // lifted or cancelled
+            showScreenButtonPressed(event.finger, nullptr);
             break;
-        case SDL_EVENT_MOUSE_BUTTON_UP: {
-            if (event.button.which != kke::kTouchMouseId && event.button.button == SDL_BUTTON_LEFT) showScreenButtonPressed(~uint64_t{0}, nullptr);
-            int button = sdlButtonToRmlButton(event.button.button);
+        case EventType::MouseUp: {
+            if (!event.fromTouch && event.button == MouseButton::Left) showScreenButtonPressed(~uint64_t{0}, nullptr);
+            int button = rmlButton(event.button);
             if (button >= 0) m_state->context->ProcessMouseButtonUp(button, modifiers);
             // Ends the drag unconditionally on any button-up, even if
             // the mouse has moved off the slider by then (a real,
@@ -1031,35 +1015,34 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             m_state->draggingPanel = nullptr;
             break;
         }
-        case SDL_EVENT_MOUSE_WHEEL:
-            m_state->context->ProcessMouseWheel(Rml::Vector2f(-event.wheel.x, -event.wheel.y), modifiers);
+        case EventType::MouseWheel:
+            m_state->context->ProcessMouseWheel(Rml::Vector2f(-event.dx, -event.dy), modifiers);
             break;
-        case SDL_EVENT_KEY_DOWN: {
-            if (event.key.key == SDLK_F5 || (event.key.key == SDLK_R && (event.key.mod & SDL_KMOD_CTRL))) {
+        case EventType::KeyDown: {
+            if (event.key == Key::F5 || (event.key == Key::R && (event.mods & Mod::Ctrl))) {
                 reloadStyleSheets();
                 break;
             }
-            Rml::Input::KeyIdentifier key = sdlKeyToRmlKey(event.key.key);
+            Rml::Input::KeyIdentifier key = rmlKey(event.key);
             if (key != Rml::Input::KI_UNKNOWN) m_state->context->ProcessKeyDown(key, modifiers);
             break;
         }
-        case SDL_EVENT_KEY_UP: {
-            Rml::Input::KeyIdentifier key = sdlKeyToRmlKey(event.key.key);
+        case EventType::KeyUp: {
+            Rml::Input::KeyIdentifier key = rmlKey(event.key);
             if (key != Rml::Input::KI_UNKNOWN) m_state->context->ProcessKeyUp(key, modifiers);
             break;
         }
-        case SDL_EVENT_TEXT_INPUT:
-            m_state->context->ProcessTextInput(Rml::String(event.text.text));
+        case EventType::TextInput:
+            m_state->context->ProcessTextInput(Rml::String(event.text));
             break;
-        case SDL_EVENT_WINDOW_MOVED:
-        case SDL_EVENT_WINDOW_RESIZED:
-        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        case EventType::WindowMoved:
+        case EventType::WindowResized:
             if (m_app) m_access.windowChanged(&m_app->window());
             break;
-        case SDL_EVENT_WINDOW_FOCUS_GAINED: m_access.windowFocus(true); break;
-        case SDL_EVENT_WINDOW_FOCUS_LOST: m_access.windowFocus(false); break;
-        case SDL_EVENT_TEXT_EDITING:
-            m_state->composition.edit(event.edit.text ? event.edit.text : "", event.edit.start, event.edit.length);
+        case EventType::WindowFocusGained: m_access.windowFocus(true); break;
+        case EventType::WindowFocusLost: m_access.windowFocus(false); break;
+        case EventType::TextEditing:
+            m_state->composition.edit(event.text, event.editStart, event.editLength);
             break;
         default:
             break;

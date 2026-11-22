@@ -38,6 +38,8 @@ enum class EventType : uint8_t {
     JoystickButtonDown, // a joystick that is not a gamepad (a flight stick): `joyButton`, `device`
     JoystickButtonUp,
     FileDropped,   // a file dragged onto the window: its path is in `text`
+    TextEditing,   // a word being composed (Japanese, Chinese ...): `text` so far, the cursor at `editStart`, `editLength` selected
+    WindowMoved,   // the window moved (to another screen, too)
 };
 
 // Held modifier keys, as bit flags: `if (e.mods & Mod::Ctrl)`.
@@ -47,6 +49,8 @@ enum class Mod : uint16_t {
     Ctrl = 2,
     Alt = 4,
     Super = 8,
+    CapsLock = 16, // caps lock is on
+    NumLock = 32,  // num lock is on
 };
 constexpr uint16_t operator&(uint16_t a, Mod b) { return a & static_cast<uint16_t>(b); }
 constexpr uint16_t operator|(Mod a, Mod b) { return static_cast<uint16_t>(a) | static_cast<uint16_t>(b); }
@@ -73,8 +77,9 @@ struct InputEvent {
     int joyButton = 0;       // JoystickButton*: the button's number on that joystick
     PadAxis padAxis = PadAxis::LeftX;
     float value = 0.0f;      // PadAxisMove: -1 to 1 (triggers 0 to 1)
-    // TextInput: the typed text. FileDropped: the file's path.
+    // TextInput: the typed text. FileDropped: the file's path. TextEditing: the composition so far.
     std::string text;
+    int editStart = 0, editLength = 0; // TextEditing: the cursor and the selected part, in characters
     // WindowResized: the new size in pixels in x, y
 };
 

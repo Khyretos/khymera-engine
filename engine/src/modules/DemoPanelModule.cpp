@@ -244,9 +244,9 @@ void DemoPanelModule::init(Application& app) {
             m.addBinding(InputModule::bind("panel.toggle", InputModule::key(kke::Key::F3)));
         }
     }
-    if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onRawEvent)
+    if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onInput)
     if (m_escapeMenu) {
-        app.window().setQuitOnEscape(false); // Esc opens and closes the panel (onRawEvent)
+        app.window().setQuitOnEscape(false); // Esc opens and closes the panel (onInput)
         Row quit;
         quit.kind = Row::Kind::Button;
         quit.label = "Quit";
