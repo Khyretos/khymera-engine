@@ -12,6 +12,7 @@
 #include "kke/Module.h"
 #include "kke/TerrainBrush.h"
 #include "kke/Timeline.h"
+#include "kke/City.h"
 #include "kke/ai/BehaviorTree.h"
 #include "kke/Mood.h"
 #include "kke/UiProfile.h"
@@ -254,6 +255,12 @@ public:
     bool timelineSave(std::string* message = nullptr);
     // The Behaviour panel (task 65, docs/EDITOR.md "The Behaviour panel"): the behaviour trees the scripts made, as nodes with their live state.
     bool showBehaviour();
+    // The City panel (task 93, docs/CITY.md and docs/EDITOR.md "The City panel"): paint a city's population and street directions, grow roads, drag them, style the blocks.
+    bool showCity();
+    // Writes the city to city/<name>.json in the game's scripts folder (the name box); false with `message` saying why.
+    bool citySave(std::string* message = nullptr);
+    // Reads city/<name>.json back; false with `message` saying why.
+    bool cityLoad(std::string* message = nullptr);
     // The World Blueprint view (task 174, EditorWorldBlueprintUi.cpp, docs/EDITOR.md "World Blueprint"): one generated
     // world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in
     // one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
@@ -382,6 +389,9 @@ private:
     void timelineRender(std::string* message);
     void behaviourPanel(); // EditorBehaviourUi.cpp
     ScriptBehavior* scriptBehaviors() const;
+    void cityPanel(); // EditorCityUi.cpp
+    void cityCommit(const char* label);
+    void cityStep(const std::string& step);
     void behaviourRename(const std::vector<int>& path, const std::string& name);
     void behaviourBlackboardStep(const std::string& key, std::optional<ai::Blackboard::Value> before, std::optional<ai::Blackboard::Value> after);
     void eventsPanel(); // EditorEventsUi.cpp
@@ -731,6 +741,16 @@ private:
     std::vector<std::string> m_btSteps;  // KKE_EDITOR_BEHAVIOUR_STEPS still to run
     std::string m_btMsg;
     char m_btNewKey[48] = "", m_btNewVal[48] = "";
+    // The city panel (EditorCityUi.cpp).
+    city::City m_city;
+    std::unique_ptr<city::City> m_citySnap; // the city as it was before the edit in progress (for undo)
+    bool m_showCity = false, m_cityDirty = false, m_cityFitted = false, m_cityHookRead = false, m_cityLots = true, m_cityDragRoad = false, m_cityHaveLast = false, m_cityControls = true;
+    int m_cityTool = 0, m_cityOverlay = 1, m_citySel = -1, m_cityDragNode = -1, m_cityFitFrames = 0, m_cityStepWait = 0;
+    float m_cityZoom = 1.0f, m_cityBrush = 40.0f, m_cityAmount = 0.5f;
+    glm::vec2 m_cityView{ 0.0f }, m_cityRoadFrom{ 0.0f }, m_cityLastPaint{ 0.0f };
+    std::vector<std::string> m_citySteps; // KKE_EDITOR_CITY_STEPS still to run
+    std::string m_cityLabel, m_cityMsg;
+    char m_cityName[48] = "city";
     char m_tlTarget[48] = "camera", m_tlProp[48] = "position", m_tlName[48] = "cue";
     bool m_showEvents = false;
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view

@@ -1480,6 +1480,22 @@ Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; 
 
 Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
 
+## The City panel (task 93)
+
+Where: View menu, City (command `view.city`). A top-down map of a city made of data ([CITY.md](CITY.md)); it starts empty, so paint something.
+
+| Tool | Do |
+|---|---|
+| Population | Hold the left button to paint where people live (Shift erases). Roads grow only where there is enough. The brush and amount sliders are under the map. |
+| Direction | Drag: streets under the brush turn to the way you drag (a quarter turn is the same direction). |
+| Centre | Click to drop a centre roads grow from; Shift+click or right-click removes the nearest. |
+| Road | Drag a node (white dot) to move it and watch the blocks and lots follow; drag on empty ground to add a road (kept when you Grow again); right-click a road to remove it. |
+| Style | Click a block, then pick Auto, Residential, Shops, Mixed, Park or Work. |
+
+Grow makes the roads from every centre; Clear roads keeps the ones you drew. The overlay box colours the map: population (orange), direction (blue ticks) or score (each block red to green: red has little within a walk, green has home, shop, work and park). Lots shows the plots. Spacing, min population, seed, lot size, walk and road width are on the sliders; the lot, walk and width ones remake the blocks at once. Save and Load use `city/<name>.json` in the game's scripts folder (the name box). Wheel zooms, middle drag pans, Fit shows it all. Every stroke, drag and button is one undo step.
+
+Test steps (nobody has to click): `KKE_EDITOR_CITY_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `new:size`, `centre:x:z`, `pop:x:z:radius:amount`, `dir:x:z:radius:degrees`, `grow`, `seed:n`, `move:node:x:z`, `road:x1:z1:x2:z2`, `cut:x:z`, `style:x:z:Name`, `overlay:none|population|direction|score`, `lots:on|off`, `controls:on|off` (off leaves the map alone in the window), `tool:Name`, `save:name`, `load:name`, `undo`, `redo`, `fit`. Example: `KKE_EDITOR=1 KKE_EDITOR_CITY_STEPS="new:512,pop:0:0:150:1,pop:0:0:150:1,dir:0:0:120:20,centre:0:0,grow,style:0:0:Park,overlay:score,controls:off" ./kke game biomes`.
+
 ## Edits and saving
 
 Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or
