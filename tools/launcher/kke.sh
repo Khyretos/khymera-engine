@@ -37,7 +37,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # Started from the source folder (tools/launcher/kke.sh, not the copy in bin/ or play/): use the build's programs.
 if [ ! -d "$here/editor" ]; then
-	for b in "$here/../../build" "$here/../../build-release"; do
+	for b in "${KKE_BUILD:-$here/../../build}" "$here/../../build-release" "$here"/../../build-*; do
 		if [ -f "$b/CMakeCache.txt" ] && [ -d "$b/bin/editor" ]; then
 			here="$(cd "$b/bin" && pwd)"
 			break

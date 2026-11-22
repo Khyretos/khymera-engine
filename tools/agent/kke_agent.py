@@ -40,13 +40,16 @@ class Fail(Exception):
 # ---------------------------------------------------------------- where things are
 
 def build_dir():
-    """The build folder: KKE_BUILD, else build/ (or build-release/) in the repository."""
+    """The build folder: KKE_BUILD, else the one in the repository (build/, build-release/ or any build-*/) that has
+    programs, else build/."""
     if os.environ.get("KKE_BUILD"):
         return pathlib.Path(os.environ["KKE_BUILD"]).resolve()
-    for name in ("build", "build-release"):
-        if (ROOT / name / "CMakeCache.txt").exists():
-            return ROOT / name
-    return ROOT / "build"
+    found = [d for d in [ROOT / "build", ROOT / "build-release", *sorted(ROOT.glob("build-*"))]
+             if (d / "CMakeCache.txt").exists()]
+    for d in found:
+        if (d / "bin" / "editor").is_dir():
+            return d
+    return found[0] if found else ROOT / "build"
 
 
 def bin_dir():

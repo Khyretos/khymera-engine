@@ -1,8 +1,9 @@
 // kke_assets: what is in your asset folders, which pack each folder is,
 // and what every game needs (kke/KnownPacks.h, docs/ASSETS.md).
 //
-//   kke_assets                    the asset folder (KKE_ASSETS_DIR or assets/synty)
-//                                 and the sprite folder (KKE_SPRITES_DIR or assets/sprites)
+//   kke_assets                    the asset folder (KKE_ASSETS_DIR or assets/synty), any pack the games use
+//                                 in the other folders beside it, and the sprite folder (KKE_SPRITES_DIR
+//                                 or assets/sprites)
 //   kke_assets FOLDER [FOLDER2]   these folders instead
 //   kke_assets needs [GAME]       the packs each game uses, nothing read from disk
 //
@@ -101,9 +102,16 @@ std::vector<Found> look(const fs::path& root) {
     return out;
 }
 
-void report(const fs::path& root, const char* role, std::map<std::string, std::string>& have) {
+// `onlyKnown`: show just the packs the games use, and nothing at all when there are none (for folders that sit
+// beside the asset folder and may hold anything).
+void report(const fs::path& root, const char* role, std::map<std::string, std::string>& have, bool onlyKnown = false) {
+    std::vector<Found> found = look(root);
+    if (onlyKnown) {
+        found.erase(std::remove_if(found.begin(), found.end(), [](const Found& f) { return f.how == kke::PackIdentity::How::Unknown || !kke::knownPack(f.pack); }),
+                    found.end());
+        if (found.empty()) return;
+    }
     std::printf("%s: %s\n", role, root.string().c_str());
-    const std::vector<Found> found = look(root);
     if (found.empty()) std::printf("  (no pack folders here)\n");
     // Which folder this is: the sprite folder, the asset folder, or one
     // named on the command line (then each pack just says where it goes).
@@ -149,6 +157,18 @@ int main(int argc, char** argv) {
         const std::string models = kke::findAssetFolder("assets/synty", { "KKE_ASSETS_DIR", "KKE_SYNTY_DIR" }, exeDir, &searched);
         if (models.empty()) std::printf("Asset folder: none found (set KKE_ASSETS_DIR, or make assets/synty). Looked in:\n  %s\n", join(searched, "\n  ").c_str());
         else report(models, "Asset folder", have);
+        // Packs also sit in other folders beside it (assets/<anything>): each one that holds a pack the games use counts.
+        if (!models.empty()) {
+            const fs::path parent = fs::path(models).parent_path();
+            std::vector<fs::path> beside;
+            std::error_code ec;
+            for (fs::directory_iterator it(parent, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+                const std::string name = it->path().filename().string();
+                if (it->is_directory(ec) && name.rfind('.', 0) != 0 && !fs::equivalent(it->path(), models, ec)) beside.push_back(it->path());
+            }
+            std::sort(beside.begin(), beside.end());
+            for (const fs::path& d : beside) report(d, "Other asset folder", have, true);
+        }
         const std::string sprites = kke::findSpriteFolder(exeDir);
         if (sprites.empty()) std::printf("Sprite folder: none (set KKE_SPRITES_DIR, or make assets/sprites)\n");
         else report(sprites, "Sprite folder", have);
