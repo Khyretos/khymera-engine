@@ -16,15 +16,18 @@
 
 #include "EditorCode.h"
 #include "EditorLsp.h"
+#include "../ProjectList.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -304,7 +307,7 @@ void codeTooltip(CodeState& c, CodeFile& f, const std::vector<Diagnostic>& probl
         ImGui::SameLine();
         ImGui::TextUnformatted(d.message.c_str());
         if (!d.tip.empty()) ImGui::TextDisabled("%s", d.tip.c_str());
-        if (d.fix) ImGui::TextColored(colourVec(ui::Colour::Good), "Fix: %s", d.fix->title.c_str());
+        if (d.fix) ImGui::TextColored(colourVec(ui::Colour::Good), "Fix: %s (the lightbulb, or Ctrl+.)", d.fix->title.c_str());
     }
     if (any && !api.empty()) ImGui::Separator();
     if (!api.empty()) {
@@ -507,6 +510,15 @@ void attachServer(CodeState& c, CodeFile& f, const std::string& gameFolder) {
             if (!compileDir.empty()) args.push_back("--compile-commands-dir=" + compileDir);
             s.start("clangd", lsp::findProgram("clangd", "KKE_CLANGD"), args, root);
         } else {
+            // The engine's API as LuaLS annotation files (engine/api/lua/*.lua, ---@meta, made by lua_index.py), so
+            // physics, hook, Vec ... are known with their docs instead of "undefined global".
+            nlohmann::json lua = { { "runtime", { { "version", "Lua 5.4" } } }, // the engine runs Lua 5.5; LuaLS knows 5.4 as the closest
+                                   { "workspace", { { "checkThirdParty", false }, { "library", nlohmann::json::array() } } },
+                                   { "telemetry", { { "enable", false } } } };
+            const std::filesystem::path repo = projects::findRepo(programsRoot());
+            if (std::error_code ec; !repo.empty() && fs::is_directory(repo / "engine" / "api" / "lua", ec))
+                lua["workspace"]["library"].push_back((repo / "engine" / "api" / "lua").string());
+            s.setSettings(nlohmann::json{ { "Lua", lua } }.dump());
             s.start("lua-language-server", lsp::findProgram("lua-language-server", "KKE_LUA_LS"), {}, root);
         }
         log::get("Editor")->info("Code: {}", s.status());
@@ -595,6 +607,28 @@ std::string codeWordAtCursor(const CodeState& c) {
     return w;
 }
 
+// A problem's one-click repair (the checker's "Change to physics.box"): the first fixable problem on `line`, or in the
+// file when `line` is 0, applied as one edit. Only while the problems are of this text (not before the check after an
+// edit has run): an old fix's place may have moved. The range's end column is the last character replaced.
+bool applyFix(const CodeState& c, CodeFile& f, int line, std::string* title) {
+    if (f.checkedSeq != f.editSeq) return false;
+    for (const Diagnostic& d : fileProblems(c, f)) {
+        if (!d.fix || (line > 0 && d.range.line != line)) continue;
+        const DiagnosticFix& x = *d.fix;
+        const size_t from = code::offsetOf(f.text, x.range.line, x.range.col);
+        const size_t to = std::min(f.text.size(), code::offsetOf(f.text, x.range.endLine, x.range.endCol) + 1);
+        if (to < from) continue;
+        if (ImGui::GetInputTextState(ImGui::GetActiveID())) ImGui::ClearActiveID(); // the text box takes the new text when it is clicked again
+        f.text.replace(from, to - from, x.text);
+        f.cursor = f.setCursor = int(from + x.text.size());
+        f.refocus = true;
+        f.touched();
+        if (title) *title = x.title;
+        return true;
+    }
+    return false;
+}
+
 bool codeRun(CodeState& c, const std::string& step, const std::string& arg, const std::function<bool(const std::string&)>& open) {
     if (step == "open") return open(arg);
     if (c.current < 0 || c.current >= int(c.files.size())) return false;
@@ -627,6 +661,15 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         codeGoTo(c, f.path, line, col);
         f.cursor = f.setCursor;
         return true;
+    }
+    // "code.fix=": the fix of the first fixable problem on the cursor's line, else the first in the file (the lightbulb).
+    if (step == "fix") {
+        int line = 0, col = 0;
+        code::lineColOf(f.text, std::min(size_t(std::max(f.cursor, 0)), f.text.size()), line, col);
+        std::string title;
+        const bool done = applyFix(c, f, line, &title) || applyFix(c, f, 0, &title);
+        c.status = done ? "Fixed: " + title : "No fix here (or the check after the last edit has not run yet).";
+        return done;
     }
     if (step == "edit") return true; // the text is always editable and coloured now (kept for older run lists)
     if (step == "hover") {
@@ -913,10 +956,15 @@ void EditorModule::codePage() {
         const int first = std::clamp(int(box->Scroll.y / lineH) - 1, 0, count);
         const int last = std::min(count, first + int(box->Size.y / lineH) + 3);
         std::vector<int8_t> worst(size_t(count) + 1, -1); // the worst problem per line, for the gutter
+        std::vector<const DiagnosticFix*> fixOn(size_t(count) + 1, nullptr); // a line's first fix: a lightbulb instead of the dot
+        const bool fresh = f.checkedSeq == f.editSeq;
         for (const Diagnostic& d : problems) {
             const size_t l = size_t(std::clamp(d.range.line, 1, count));
             if (worst[l] < 0 || int(d.severity) < worst[l]) worst[l] = int8_t(d.severity);
+            if (d.fix && fresh && !fixOn[l]) fixOn[l] = &*d.fix;
         }
+        int fixLine = 0; // a lightbulb clicked: its line is fixed after the drawing
+        const DiagnosticFix* fixTip = nullptr;
         int cursorLine = 0, cursorCol = 0;
         const size_t cursor = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
         code::lineColOf(f.text, cursor, cursorLine, cursorCol);
@@ -936,8 +984,18 @@ void EditorModule::codePage() {
             const std::string num = std::to_string(l + 1);
             page->AddText(ImVec2(top.x + gutter - charW * 1.2f - ImGui::CalcTextSize(num.c_str()).x, at.y),
                           ui::colour(l + 1 == cursorLine ? ui::Colour::Mist : ui::Colour::Muted, l + 1 == cursorLine ? 0.9f : 0.6f), num.c_str());
-            if (worst[size_t(l) + 1] >= 0)
+            if (const DiagnosticFix* fx = fixOn[size_t(l) + 1]) {
+                const ui::Icon bulb = nf::CodLightbulb;
+                const ImVec2 lo(top.x, at.y), hi(top.x + charW * 1.6f, at.y + lineH);
+                const bool over = ImGui::IsMouseHoveringRect(lo, hi) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+                page->AddText(ui::fontFor(bulb.set), lineH, ImVec2(top.x + charW * 0.1f, at.y), ui::colour(over ? ui::Colour::Good : ui::Colour::Warn), ui::utf8(bulb).s);
+                if (over) {
+                    fixTip = fx;
+                    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) fixLine = l + 1;
+                }
+            } else if (worst[size_t(l) + 1] >= 0) {
                 page->AddCircleFilled(ImVec2(top.x + charW * 0.7f, at.y + lineH * 0.5f), charW * 0.3f, severityColour(Severity(worst[size_t(l) + 1])));
+            }
             // The text in colour, measured as the text box measures it (tabs are ImGui's tab glyph).
             code::State hs = f.lineState[size_t(l)];
             code::highlightLine(f.lang, line, hs, spans);
@@ -963,6 +1021,14 @@ void EditorModule::codePage() {
         }
         page->PopClipRect();
         dl->PopClipRect();
+        if (fixTip) ImGui::SetTooltip("%s (click; Ctrl+. on its line)", fixTip->title.c_str());
+        // Ctrl+. fixes the cursor's line, as in VS Code.
+        if (!fixLine && textActive && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Period, false) && fixOn[size_t(std::clamp(cursorLine, 1, count))])
+            fixLine = cursorLine;
+        if (fixLine) {
+            std::string title;
+            if (applyFix(c, f, fixLine, &title)) c.status = "Fixed: " + title;
+        }
     }
     ImGui::PopFont();
     if (hoverAt != std::string::npos && hoverAt <= f.text.size()) codeTooltip(c, f, problems, hoverAt);

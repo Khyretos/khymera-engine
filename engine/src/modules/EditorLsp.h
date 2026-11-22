@@ -27,6 +27,9 @@ std::vector<Diagnostic> diagnosticsFrom(const std::string& paramsJson, const std
 std::vector<std::string> completionWords(const std::string& resultJson, size_t max);
 // The text of a "textDocument/hover" result (plain text, Markdown marks left as they are).
 std::string hoverText(const std::string& resultJson);
+// The answer to a server's workspace/configuration request: for each asked item, its "section" looked up in
+// `settingsJson` (an object of sections, {"Lua": {...}}), else null. lua-language-server asks for "Lua" this way.
+std::string configurationResult(const std::string& settingsJson, const std::string& paramsJson);
 
 // Where a program is: KKE_<ENV> if set, else the first match on PATH. "" when not found.
 std::string findProgram(const char* name, const char* env);
@@ -40,6 +43,9 @@ public:
 
     // Starts `program args...` in `rootDir` and sends "initialize". False (and status() says why) when it can't.
     bool start(const std::string& name, const std::string& program, const std::vector<std::string>& args, const std::string& rootDir);
+    // The settings the server asks for (workspace/configuration) and is sent once it is ready
+    // (workspace/didChangeConfiguration): an object of sections as JSON. Set before start().
+    void setSettings(const std::string& settingsJson) { m_settings = settingsJson; }
     void stop();
     bool running() const { return m_running; }
     const std::string& name() const { return m_name; }
@@ -78,6 +84,7 @@ private:
     std::vector<std::string> m_completions;
     uint64_t m_completionSeq = 0, m_hoverSeq = 0;
     std::string m_hover;
+    std::string m_settings = "{}";
 #if defined(_WIN32)
     void* m_process = nullptr;
     void* m_toServer = nullptr;

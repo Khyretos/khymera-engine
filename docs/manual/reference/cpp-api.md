@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**468 headers, 9623 public declarations, 9622 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**468 headers, 9625 public declarations, 9624 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -144,7 +144,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Hitboxes.h` | Hitboxes for melee (docs/HITBOXES.md): capsules (kke::Capsule, from BodyShape.h) that ride a skeleton's bones, so a hit lands on the arm, t… | 26 | 26 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
 | `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
-| `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 16 | 16 |
+| `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 17 | 17 |
 | `HumanEyes.h` | MakeHuman's helper eyes are plain white balls: the iris is a texture the pack doesn't carry. | 2 | 2 |
 | `HumanHair.h` | Hair on a MakeHuman body (docs/HUMANS.md "Hair"): the engine's strand hair (kke/Hair.h, docs/HAIR.md) grown from this body's own scalp, so… | 5 | 5 |
 | `HumanLook.h` | What a player made in a character creator (docs/HUMANS.md): the sliders by name and the colours. | 10 | 10 |
@@ -415,7 +415,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Needed for real, not forward-declarable: unlike FmScene/FmRigidBody (opaque pointers below, forward declaration is enough), FmVector3 FmTet… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 95 | 95 |
+| `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 96 | 96 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

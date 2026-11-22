@@ -366,6 +366,17 @@ bool EditorModule::runCommand(const std::string& id) {
         return true;
     }
     if (id.rfind("ui.profile=", 0) == 0) return uiProfileStep(id.substr(11));
+    // "console=print(camera.position())": the Lua console opened and that line run in the game, as typed there and
+    // Enter (tests and pictures; the console is compiled out of shipping builds).
+    if (id.rfind("console=", 0) == 0) {
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!scripts || !dev::kEnabled) return false;
+        m_commands.run("view.console");
+        std::string line = id.substr(8); // the steps are split at commas: \c is a comma (as in code.type)
+        for (size_t at; (at = line.find("\\c")) != std::string::npos;) line.replace(at, 2, ",");
+        scripts->consoleRun(line);
+        return true;
+    }
     // "project.new=my_game": the Projects page's New game, Make (tests and pictures, EditorProjectsUi.cpp).
     if (id.rfind("project.new=", 0) == 0) {
         m_tab = Tab::Projects;

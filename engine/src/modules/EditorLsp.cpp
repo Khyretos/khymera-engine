@@ -306,6 +306,18 @@ bool Client::start(const std::string& name, const std::string& program, const st
     return true;
 }
 
+std::string configurationResult(const std::string& settingsJson, const std::string& paramsJson) {
+    const json settings = json::parse(settingsJson, nullptr, false);
+    const json params = json::parse(paramsJson, nullptr, false);
+    json out = json::array();
+    if (params.is_object() && params.contains("items") && params["items"].is_array())
+        for (const json& item : params["items"]) {
+            const std::string section = item.is_object() ? item.value("section", std::string()) : std::string();
+            out.push_back(settings.is_object() && !section.empty() && settings.contains(section) ? settings[section] : json(nullptr));
+        }
+    return out.dump();
+}
+
 void Client::stop() {
     if (!m_running) return;
     m_ready = true; // send straight away, not queued
@@ -452,10 +464,8 @@ void Client::handle(const std::string& message) {
     if (m.contains("method") && m.contains("id")) {
         // A request from the server (workspace/configuration, window/workDoneProgress/create ...): answer with nothing.
         json reply = { { "jsonrpc", "2.0" }, { "id", m["id"] }, { "result", nullptr } };
-        if (m["method"] == "workspace/configuration" && m.contains("params") && m["params"].contains("items"))
-            reply["result"] = json::array();
-        if (reply["result"].is_array())
-            for (size_t i = 0; i < m["params"]["items"].size(); ++i) reply["result"].push_back(nullptr);
+        if (m["method"] == "workspace/configuration" && m.contains("params"))
+            reply["result"] = json::parse(configurationResult(m_settings, m["params"].dump()), nullptr, false);
         send(reply.dump());
         return;
     }
@@ -476,6 +486,9 @@ void Client::handle(const std::string& message) {
         m_ready = true;
         m_status = m_name + " running";
         send(R"({"jsonrpc":"2.0","method":"initialized","params":{}})");
+        if (m_settings != "{}") // the settings pushed too: some servers read them only this way
+            send(json{ { "jsonrpc", "2.0" }, { "method", "workspace/didChangeConfiguration" },
+                       { "params", { { "settings", json::parse(m_settings, nullptr, false) } } } }.dump());
         for (const std::string& q : m_queued) send(q);
         m_queued.clear();
         return;
