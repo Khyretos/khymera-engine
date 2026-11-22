@@ -168,6 +168,7 @@ const WireThing* WireBus::thing(const std::string& name) const {
 
 std::vector<std::string> WireBus::thingNames() const {
     std::vector<std::string> out;
+    out.reserve(m_things.size());
     for (const auto& [name, t] : m_things) out.push_back(name);
     return out;
 }

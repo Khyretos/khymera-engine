@@ -1,4 +1,5 @@
 #include "kke/ScriptTwoD.h"
+#include "kke/Index.h"
 #include "QueueWait.h"
 #include "kke/LuaAux.h"
 
@@ -265,7 +266,7 @@ void ScriptTwoD::addMap(MapLayer&& m) {
                 const auto& t = l["tiles"];
                 if (int(t.size()) != m.map.width() * m.map.height()) continue;
                 for (int y = 0; y < m.map.height(); ++y)
-                    for (int x = 0; x < m.map.width(); ++x) m.map.set(x, y, uint16_t(t[size_t(y * m.map.width() + x)].get<int>()));
+                    for (int x = 0; x < m.map.width(); ++x) m.map.set(x, y, uint16_t(t[kke::toIndex(y * m.map.width() + x)].get<int>()));
                 const std::string solid = l.value("solid", std::string());
                 for (size_t i = 0; i < solid.size(); ++i) m.map.setSolid(uint16_t(i + 1), solid[i] == '1');
             }
@@ -300,8 +301,8 @@ const std::vector<uint32_t>& ScriptTwoD::tileColours(int mapId) const {
         it->second.assign(size_t(cells), 0u);
         for (int c = 0; c < cells; ++c) {
             const glm::vec4 uv = a.cellUv(c);
-            const int x0 = std::clamp(int(uv.x * float(w) + 0.5f), 0, w), x1 = std::clamp(int(uv.z * float(w) + 0.5f), 0, w);
-            const int y0 = std::clamp(int(uv.y * float(h) + 0.5f), 0, h), y1 = std::clamp(int(uv.w * float(h) + 0.5f), 0, h);
+            const int x0 = std::clamp(int(std::lround(uv.x * float(w))), 0, w), x1 = std::clamp(int(std::lround(uv.z * float(w))), 0, w);
+            const int y0 = std::clamp(int(std::lround(uv.y * float(h))), 0, h), y1 = std::clamp(int(std::lround(uv.w * float(h))), 0, h);
             double sum[3] = { 0, 0, 0 }, weight = 0;
             for (int y = y0; y < y1; ++y)
                 for (int x = x0; x < x1; ++x) {
@@ -349,6 +350,7 @@ Tilemap* ScriptTwoD::editableMap(int id) {
 
 std::vector<ScriptTwoD::Mark> ScriptTwoD::marks() const {
     std::vector<Mark> out;
+    out.reserve(m_lights.size() + m_sprites.size() + m_occluders.size());
     for (const Light& l : m_lights) out.push_back({ l.id, "light", l.source, l.light.position, l.light.radius });
     for (const Sprite& s : m_sprites) out.push_back({ s.id, "sprite", s.source, s.position, std::max(s.size.x, s.size.y) * 0.5f });
     for (const Occluder& o : m_occluders) {
@@ -374,6 +376,7 @@ bool ScriptTwoD::saveMapEdits(std::string* where, std::string* error) const {
         l["width"] = m.map.width();
         l["height"] = m.map.height();
         nlohmann::json t = nlohmann::json::array();
+        t.get_ref<nlohmann::json::array_t&>().reserve(static_cast<size_t>(m.map.width()) * static_cast<size_t>(m.map.height()));
         for (int y = 0; y < m.map.height(); ++y)
             for (int x = 0; x < m.map.width(); ++x) t.push_back(int(m.map.at(x, y)));
         l["tiles"] = std::move(t);

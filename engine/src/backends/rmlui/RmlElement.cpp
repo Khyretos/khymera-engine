@@ -6,6 +6,7 @@
 #include "kke/modules/UiModule.h"
 #include "RmlBackend.h"
 
+#include <cmath>
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -101,7 +102,7 @@ protected:
         if (m.indices.empty()) return;
         Rml::Mesh mesh;
         mesh.vertices.reserve(m.vertices.size());
-        auto byte = [](float v) { return Rml::byte(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+        auto byte = [](float v) { return Rml::byte(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
         for (const Mesh::Vertex& v : m.vertices) {
             const Rml::Colourb c(byte(v.colour.r), byte(v.colour.g), byte(v.colour.b), byte(v.colour.a));
             mesh.vertices.push_back(Rml::Vertex{ Rml::Vector2f(v.at.x, v.at.y), c.ToPremultiplied(), Rml::Vector2f(0.0f, 0.0f) });

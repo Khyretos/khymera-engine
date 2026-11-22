@@ -534,6 +534,7 @@ std::unique_ptr<Process> Process::start(const ProcessSpec& spec, std::string* er
         return nullptr;
     }
     std::vector<const char*> argv;
+    argv.reserve(spec.args.size() + 1);
     for (const std::string& a : spec.args) argv.push_back(a.c_str());
     argv.push_back(nullptr);
     SDL_Environment* env = nullptr;

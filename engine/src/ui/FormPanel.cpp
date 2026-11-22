@@ -291,6 +291,7 @@ bool FormPanel::slider(const std::string& label, float& value, float min, float 
     const size_t i = add(Kind::Slider, label);
     if (started) *started = false;
     if (step <= 0.0f) step = (max - min) / 50.0f;
+    const float perUnit = max > min ? 1.0f / (max - min) : 0.0f; // the bar fills 0 to 1 over min to max (stays empty when the range is)
     bool changed = false;
     for (const Event& e : take(i)) {
         if (e.start && started) *started = true;
@@ -307,7 +308,7 @@ bool FormPanel::slider(const std::string& label, float& value, float min, float 
     Row& r = m_rows[i];
     r.label = label;
     r.value = kke::DemoPanelModule::formatValue(format, value);
-    r.fill[0] = max > min ? std::clamp((value - min) / (max - min), 0.0f, 1.0f) : 0.0f;
+    r.fill[0] = std::clamp((value - min) * perUnit, 0.0f, 1.0f);
     return changed;
 }
 

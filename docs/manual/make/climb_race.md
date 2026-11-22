@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game climb_race`. The page that describes the gam
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `ClimbRace`, `Stats`, `GameShell`.
 - Screens (RML/RCSS): `ui/climb_hud.rml`.
-- 41 files in the folder; C++ of its own besides `main.cpp`.
+- 28 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/ClimbWall.h`, `kke/Climber.h`, `kke/Viewports.h`, `kke/CameraRig.h`, `kke/ui/Page.h`, `kke/net/BitStream.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md), [ANTI_CHEAT.md](../../ANTI_CHEAT.md), [EQUIPMENT.md](../../EQUIPMENT.md), [MOVEMENT.md](../../MOVEMENT.md).
 

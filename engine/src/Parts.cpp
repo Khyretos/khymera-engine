@@ -189,6 +189,7 @@ const KindDesc* Store::kind(const std::string& name) const {
 
 std::vector<std::string> Store::kindNames() const {
     std::vector<std::string> out;
+    out.reserve(m_kinds.size());
     for (const KindDesc& k : m_kinds) out.push_back(k.name);
     return out;
 }
@@ -363,6 +364,7 @@ std::vector<ThingId> Store::with(const std::vector<std::string>& kinds) const {
         if (it == m_byKind.end() || it->second.empty()) return {};
         if (!smallest || it->second.size() < smallest->size()) smallest = &it->second;
     }
+    if (!smallest) return {};
     std::vector<ThingId> out;
     for (ThingId id : *smallest) {
         bool all = true;

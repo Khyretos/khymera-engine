@@ -32,7 +32,7 @@ void pushVec(lua_State* L, const glm::vec3& v, const char* key) {
 
 } // namespace
 
-void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder) {
+void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) {
     // blockout.read(name) -> { grid, brushes = { {name, shape, pos, size, yaw, material} }, entities = { {class, pos, yaw, props} } }
     vm.registerFunction("blockout", "read", [gameFolder](lua_State* L) {
         const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
@@ -56,7 +56,7 @@ void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder) {
             lua_setfield(L, -2, "yaw");
             lua_pushstring(L, b.material.c_str());
             lua_setfield(L, -2, "material");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "brushes");
         lua_createtable(L, int(level.entities.size()), 0);
@@ -74,7 +74,7 @@ void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder) {
                 lua_setfield(L, -2, k.c_str());
             }
             lua_setfield(L, -2, "props");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "entities");
         return 1;
@@ -98,7 +98,7 @@ void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder) {
                 lua_pushinteger(L, problems[i].brush + 1);
                 lua_setfield(L, -2, "brush");
             }
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -121,7 +121,7 @@ void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder) {
         lua_createtable(L, int(notes.size()), 0);
         for (size_t i = 0; i < notes.size(); ++i) {
             lua_pushstring(L, notes[i].c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 3;
     });

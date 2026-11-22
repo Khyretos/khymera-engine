@@ -162,6 +162,7 @@ TEST(Zones, ThousandZonesCostLittle) {
     kke::ZoneSet set;
     for (int i = 0; i < 1000; ++i) set.add(box({ float(i % 40) * 5.0f, 0.0f, float(i / 40) * 5.0f }, { 2, 2, 2 }));
     std::vector<kke::ZoneSubject> subjects;
+    subjects.reserve(200);
     for (int i = 0; i < 200; ++i) subjects.push_back({ "body", uint32_t(i), { float(i) * 1.0f, 0.5f, float(i % 20) * 3.0f } });
     set.update(subjects);
     const auto t0 = std::chrono::steady_clock::now();

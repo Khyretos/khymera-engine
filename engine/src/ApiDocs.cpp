@@ -1,4 +1,5 @@
 #include "kke/ApiDocs.h"
+#include "kke/Parse.h"
 
 #include <functional>
 #include <nlohmann/json.hpp>
@@ -68,7 +69,7 @@ std::vector<Where> wheres(const json& j, const char* key) {
             const std::string s = w.get<std::string>();
             const size_t colon = s.rfind(':');
             x.path = colon == std::string::npos ? s : s.substr(0, colon);
-            if (colon != std::string::npos) x.line = std::atoi(s.c_str() + colon + 1);
+            if (colon != std::string::npos) x.line = kke::toInt(s.c_str() + colon + 1);
         } else if (w.is_object()) {
             x.path = str(w, "path");
             x.line = w.value("line", 0);

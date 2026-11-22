@@ -14,6 +14,7 @@
 // release, pin, unpin, layer:name (the picked cells join it), layeroff:name, layeron:name, region:name (the picked cells
 // become a region), regionload:name, regionrelease:name, save, load, undo, redo, controls:on|off, fit.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -116,7 +117,7 @@ void EditorModule::worldEdit(const char* label, const std::function<void()>& cha
         return true;
     };
     if (same(*before, *after)) return;
-    auto put = [this](std::shared_ptr<WorldSnap> snap) {
+    auto put = [this](const std::shared_ptr<WorldSnap>& snap) {
         return [this, snap] {
             if (ScriptWorld* sw = scriptWorld()) restore(sw->streamer(), *snap);
         };
@@ -179,7 +180,7 @@ bool EditorModule::worldBake(const std::string& name, float ratio) {
     WorldHlod h;
     h.name = name;
     h.file = file.string();
-    h.cells = cells;
+    h.cells = std::move(cells);
     h.ratio = o.ratio;
     h.items = r.items;
     h.before = r.trianglesBefore;
@@ -313,7 +314,7 @@ void EditorModule::worldStep(const std::string& step) {
     ScriptWorld* w = scriptWorld();
     if (!w) return;
     WorldStreamer& s = w->streamer();
-    auto num = [&](size_t i) { return i < f.size() ? float(std::atof(f[i].c_str())) : 0.0f; };
+    auto num = [&](size_t i) { return i < f.size() ? kke::toFloat(f[i].c_str()) : 0.0f; };
     const std::string& cmd = f[0];
     auto each = [&](const std::function<void(const std::string&)>& fn) {
         for (const std::string& n : m_worldSel) fn(n);
