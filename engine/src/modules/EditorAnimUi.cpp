@@ -247,7 +247,7 @@ void EditorModule::applyTallPanel() {
     const bool tall = m_tallPanel;
     // The bottom panel is the dock node the Problems window sits in (any of
     // its tabs would do): its height is kept in SizeRef, the middle takes the rest.
-    for (const char* id : { kAnimation, kMachine, kClips, kLook, kProblems, kOutput }) {
+    for (const char* id : { kAnimation, kMachine, kClips, kLook, kCloth, kProblems, kOutput }) {
         ImGuiWindow* w = nullptr;
         for (ImGuiWindow* win : GImGui->Windows)
             if (std::strstr(win->Name, id) && !(win->Flags & ImGuiWindowFlags_ChildWindow && !win->DockNode)) {

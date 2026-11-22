@@ -50,6 +50,8 @@ struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.c
 struct CodeState;        // the Code tab's open files (EditorCodeUi.cpp)
 struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
+class RigidWorld;
+struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
 struct Mood;
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
@@ -277,6 +279,13 @@ public:
     bool showKit();    // the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
     bool showDependencies(); // the Dependencies window: a kke::dep graph laid out, checked live, fixed in a click (EditorDependenciesUi.cpp, task 214)
     bool dependenciesAction(const char* action); // its palette commands ("openBroken", "fixFirst", "kids", ...)
+    // The Cloth panel (phase 3, docs/EDITOR.md "The Cloth panel"): every cloth of the
+    // worlds a game shows (kke/LiveWatch.h), tuned live. Shows it, picking the first
+    // cloth whose name has `name` in it once one exists (KKE_EDITOR_CLOTH; "" any).
+    void showCloth(const std::string& name = std::string());
+    // Cloth tunes changed since they were saved; saving them to editor_cloth.json (save() does too).
+    bool clothEditsDirty() const;
+    bool saveClothEdits(std::string* message = nullptr);
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -412,6 +421,10 @@ private:
     // The Lights view's lamp reach, the Bounce light view's probes and portals, in the scene view.
     void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     LightsViewState& lightsView() const;
+    void clothPanel();
+    void clothStep(ClothViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_CLOTH_STEP (EditorClothUi.cpp)
+    void clothOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // pins, seams, clipping in the scene view
+    ClothViewState& clothView() const;
     // The Lighting panel's view in front while it shows (-1 when it doesn't).
     int lookViewShown() const;
     // Picks the scene row of this kind (Item::Kind) and id, as a click in the scene tree does.
@@ -771,8 +784,10 @@ private:
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
     int m_dumpAt = -1, m_dumpFrames = 0;
     bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
+    bool m_showCloth = false; // the Cloth panel (EditorClothUi.cpp)
     bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
     bool m_demoDocked = false; // docked with the inspector once, the first time it shows
+    mutable std::shared_ptr<ClothViewState> m_clothView;
     bool m_tallPanel = false;
     int m_tallFrames = 0;
     // fitPanelsToWindow: the dock space size the panels were last fitted to,
@@ -797,7 +812,7 @@ private:
     void buildOutline(std::vector<Item>& out, size_t* modelsAt) const; // modelsAt: leave the models out, say where they go
     void appendModelRows(std::vector<Item>& out) const;
     std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
-    bool m_dockNew[4] = { false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting: no saved place yet
+    bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
     // Animation or State Machine panel (until the scene's selection changes).
     enum class InspectorFor : uint8_t { Scene, Animation, Machine, Clip } m_inspectorFor = InspectorFor::Scene;

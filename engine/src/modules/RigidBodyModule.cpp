@@ -7,6 +7,7 @@
 #include "kke/BenchRecorder.h"
 #include "kke/Profiler.h"
 #include "kke/ClothGpu.h"
+#include "kke/LiveWatch.h"
 #include "kke/Log.h"
 #include "kke/PhysicsBridge.h"
 #include "kke/PhysicsWorld.h"
@@ -44,6 +45,7 @@ void RigidBodyModule::init(Application& app) {
     if (m_settings.threads < 0) m_settings.threads = std::max(0, app.resourceBudget().workerThreads - 1);
     if (const char* t = std::getenv("KKE_RIGID_THREADS")) m_settings.threads = std::atoi(t);
     m_world = std::make_unique<RigidWorld>(m_settings);
+    watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
     // Full cloth protection searches its pairs on the GPU when the GPU has
     // a queue of its own for it (kke/ClothGpu.h); otherwise on the CPU.
     if (app.glTier()) {

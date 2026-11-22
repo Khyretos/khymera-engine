@@ -44,7 +44,13 @@ public:
     ClothSystem(const ClothSystem&) = delete;
     ClothSystem& operator=(const ClothSystem&) = delete;
 
-    uint32_t add(const ClothDesc& desc);
+    // reuse: the id to give it (retune()), 0 = a new one.
+    uint32_t add(const ClothDesc& desc, uint32_t reuse = 0);
+    // RigidWorld::clothIds / clothDesc / retuneCloth / clothInsideSolids.
+    std::vector<uint32_t> clothIds() const;
+    const ClothDesc* desc(uint32_t id) const;
+    bool retune(uint32_t id, const ClothDesc& desc);
+    size_t insideSolids(uint32_t id, std::vector<uint32_t>* vertices) const;
     // Hair: guide strands (chains of distance constraints), in soft bodies of up to
     // kHairPart guides each (Jolt steps each body on its own thread).
     uint32_t addHair(const HairDesc& desc);
@@ -98,6 +104,7 @@ public:
 private:
     struct Cloth {
         JPH::BodyID body;
+        std::shared_ptr<const ClothDesc> desc; // as added (null: a hair part); retune() makes it anew from this
         ClothProtection level = ClothProtection::Full;
         float contactInvMassScale = 1.0f;    // ClothDesc::contactMass as Jolt's inverse mass scale
         Fabric fabric;

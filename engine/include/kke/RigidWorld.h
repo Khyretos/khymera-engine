@@ -446,6 +446,21 @@ public:
     ClothProtection clothProtection(ClothId id) const;
     void resetCloth(ClothId id);           // back to the rest pose, at rest
     ClothStats clothStats(ClothId id) const;
+    // Every cloth (not hair), in the order they were added: the editor's Cloth panel.
+    std::vector<ClothId> clothIds() const;
+    // The description it was made from (as last retuned); null for an unknown id.
+    const ClothDesc* clothDesc(ClothId id) const;
+    // Makes it anew from `desc` (a changed fabric, gravity, wind, back-stop;
+    // the same mesh), keeping its id, where every vertex is and how fast it
+    // moves, and how far its seams are sewn: a live change of stiffness
+    // without the cloth jumping back to its rest pose. false: unknown id or
+    // a different number of vertices.
+    bool retuneCloth(ClothId id, const ClothDesc& desc);
+    // How many of its vertices are inside a solid (not cloth, not a sensor):
+    // clipping through a table, a mattress or a body's collider. `vertices`
+    // (optional) gets which. One point query per vertex: a tool's check, not
+    // for every frame of a game.
+    size_t clothInsideSolids(ClothId id, std::vector<uint32_t>* vertices = nullptr) const;
     // ClothMesh::seams: their threads at `share` of the length they started
     // at (1 = as placed, 0 = sewn shut). Draw it down over half a second or
     // so: all at once yanks the panels across.

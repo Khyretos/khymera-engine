@@ -9,7 +9,9 @@
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/CollideSoftBodyVertexIterator.h>
+#include <Jolt/Physics/Collision/CollidePointResult.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/NarrowPhaseQuery.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseQuery.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -388,11 +390,12 @@ ClothSystem::~ClothSystem() {
     }
 }
 
-uint32_t ClothSystem::add(const ClothDesc& d) {
+uint32_t ClothSystem::add(const ClothDesc& d, uint32_t reuse) {
     const ClothMesh& mesh = d.mesh;
     const size_t n = mesh.positions.size();
     if (n < 2) return 0;
     Cloth c;
+    c.desc = std::make_shared<const ClothDesc>(d);
     c.level = d.protection;
     c.fabric = d.fabric;
     c.wind = std::max(0.0f, d.wind);
@@ -543,7 +546,7 @@ uint32_t ClothSystem::add(const ClothDesc& d) {
         if (volume > 0.0) cs.mPressure = float(double(d.fill) * volume);
     }
     cs.mFacesDoubleSided = true;
-    const uint32_t id = m_next++;
+    const uint32_t id = reuse != 0 ? reuse : m_next++;
     cs.mUserData = id; // OnSoftBodyContactValidate finds the cloth by it
     // Full protection puts it to sleep itself (settle()), lifted off the
     // solids' corners first; Jolt would put it to sleep as it is.
@@ -850,6 +853,95 @@ HairStats ClothSystem::hairStats(uint32_t id) const {
         if (c->second.hairMotion > 0.0f) h.iterations += uint32_t(c->second.iterations);
     }
     return h;
+}
+
+std::vector<uint32_t> ClothSystem::clothIds() const {
+    std::vector<uint32_t> ids;
+    for (const auto& [id, c] : m_cloths)
+        if (!c.hair) ids.push_back(id);
+    std::sort(ids.begin(), ids.end()); // the order they were added in
+    return ids;
+}
+
+const ClothDesc* ClothSystem::desc(uint32_t id) const {
+    auto it = m_cloths.find(id);
+    return it == m_cloths.end() || it->second.hair ? nullptr : it->second.desc.get();
+}
+
+// A fabric's stiffness is built into Jolt's shared settings (each edge's
+// compliance, the tethers), so a change makes the soft body anew from the
+// new description, under the same id, and carries over where every vertex
+// is and how fast it moves: the cloth goes on from where it was instead of
+// jumping back to its rest pose. Seams keep how far they are sewn.
+bool ClothSystem::retune(uint32_t id, const ClothDesc& d) {
+    auto it = m_cloths.find(id);
+    if (it == m_cloths.end() || it->second.hair || d.mesh.positions.size() != it->second.rest.size()) return false;
+    std::vector<glm::vec3> pos, vel;
+    {
+        JPH::BodyLockRead lock(m_system.GetBodyLockInterface(), it->second.body);
+        if (!lock.Succeeded()) return false;
+        const JPH::Body& b = lock.GetBody();
+        const JPH::RMat44 com = b.GetCenterOfMassTransform();
+        const auto& verts = static_cast<const JPH::SoftBodyMotionProperties*>(b.GetMotionProperties())->GetVertices();
+        pos.resize(verts.size());
+        vel.resize(verts.size());
+        for (size_t i = 0; i < verts.size(); ++i) {
+            const JPH::RVec3 w = com * verts[i].mPosition;
+            pos[i] = glm::vec3(float(w.GetX()), float(w.GetY()), float(w.GetZ()));
+            vel[i] = toG(verts[i].mVelocity);
+        }
+    }
+    const Cloth& old = it->second;
+    std::vector<float> sewn; // per ClothMesh::seams pair: the share of its start length it is at
+    if (old.shared) {
+        sewn.assign(old.desc ? old.desc->mesh.seams.size() / 2 : 0, 1.0f);
+        for (size_t i = 0; i < old.seamEdges.size(); ++i)
+            if (old.seamPair[i] < sewn.size() && old.seamEdges[i] < old.shared->mEdgeConstraints.size() && old.seamStart[i] > 0.0f)
+                sewn[old.seamPair[i]] = old.shared->mEdgeConstraints[old.seamEdges[i]].mRestLength / old.seamStart[i];
+    }
+    ClothDesc next = d;
+    next.protection = old.level; // setProtection() since it was added
+    remove(id);
+    if (add(next, id) != id) return false;
+    Cloth& c = m_cloths.at(id);
+    {
+        JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), c.body);
+        if (!lock.Succeeded()) return false;
+        JPH::Body& b = lock.GetBody();
+        const JPH::RMat44 inv = b.GetCenterOfMassTransform().InversedRotationTranslation();
+        auto& verts = softOf(b)->GetVertices();
+        for (size_t i = 0; i < verts.size() && i < pos.size(); ++i) {
+            verts[i].mPosition = JPH::Vec3(inv * JPH::RVec3(pos[i].x, pos[i].y, pos[i].z));
+            verts[i].mPreviousPosition = verts[i].mPosition;
+            if (verts[i].mInvMass > 0.0f) verts[i].mVelocity = toJ(vel[i]);
+        }
+    }
+    if (!sewn.empty()) setSewing(id, sewn);
+    m_system.GetBodyInterface().ActivateBody(c.body);
+    return true;
+}
+
+// Every vertex that is inside a solid (not cloth, not a sensor): through
+// the mattress, the table or a body's collider, which the solver and the
+// protection pass are there to stop. The editor's Cloth panel marks them.
+size_t ClothSystem::insideSolids(uint32_t id, std::vector<uint32_t>* vertices) const {
+    if (vertices) vertices->clear();
+    std::vector<glm::vec3> pos;
+    if (!desc(id) || !positions(id, pos)) return 0;
+    class Solids final : public JPH::BodyFilter {
+    public:
+        bool ShouldCollideLocked(const JPH::Body& b) const override { return !b.IsSoftBody() && !b.IsSensor(); }
+    } solids;
+    const JPH::NarrowPhaseQuery& q = m_system.GetNarrowPhaseQueryNoLock();
+    size_t inside = 0;
+    for (size_t i = 0; i < pos.size(); ++i) {
+        JPH::AnyHitCollisionCollector<JPH::CollidePointCollector> hit;
+        q.CollidePoint(JPH::RVec3(pos[i].x, pos[i].y, pos[i].z), hit, {}, {}, solids);
+        if (!hit.HadHit()) continue;
+        ++inside;
+        if (vertices) vertices->push_back(uint32_t(i));
+    }
+    return inside;
 }
 
 void ClothSystem::remove(uint32_t id) {

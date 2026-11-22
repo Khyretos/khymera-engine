@@ -726,6 +726,8 @@ void EditorModule::sceneOverlay() {
     generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)
     terrainOverlay(dl, viewProj, rect); // the terrain brush ring, and its strokes (EditorTerrainUi.cpp)
     lodOverlay(dl, viewProj, rect); // each model's level of detail, while the LOD panel shows them (EditorLodUi.cpp)
+    // The Cloth panel's: the picked cloth's pins, seams and clipping vertices.
+    clothOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;
