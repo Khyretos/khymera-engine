@@ -181,6 +181,7 @@ void WireBus::setPosition(const std::string& name, const glm::vec3& at) {
 }
 
 int WireBus::fire(const std::string& thing, const std::string& output, const std::string& arg) {
+    if (observer) observer(thing, output);
     int started = 0;
     for (size_t i = 0; i < m_wires.wires.size(); ++i) {
         const Wire& w = m_wires.wires[i];

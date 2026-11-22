@@ -18,6 +18,10 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Gen.h"
+#include "kke/DepScene.h"
+#include "kke/Interactables.h"
+#include "kke/modules/InteractionModule.h"
+#include "kke/modules/ScriptModule.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
 
@@ -32,6 +36,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <set>
 #include <vector>
 #include <utility>
 
@@ -72,6 +77,14 @@ struct DepView {
     int refusedFrames = 0;
     std::string note;                // the last action, for the status line
     int dungeonSeed = 7;
+    // Game to graph (task 215): the graph read from the running scene, and what has happened in it since.
+    bool fromScene = false;
+    std::set<std::string> done;      // things that fired an output since the last reset
+    dep::PlayOrder order;            // the same, in the order it happened
+    std::vector<dep::Token> tokens;  // per node, when fromScene
+    bool wantScene = false;          // asked for before the scene had scripts: read it as soon as it has
+    int sceneWait = 0;               // frames since the scene was read again
+    WireBus* watched = nullptr;      // the bus the observer is on
 };
 DepView& state() {
     static DepView v;
@@ -115,6 +128,7 @@ void take(DepView& v, dep::Graph g, std::string source) {
     v.undo.clear();
     v.redo.clear();
     v.refused.clear();
+    v.fromScene = false;
 }
 
 bool openFile(DepView& v, const std::string& file) {
@@ -138,6 +152,68 @@ bool openSample(DepView& v, const char* name) {
         return false;
     }
     return openFile(v, (fs::path(dir) / name).string());
+}
+
+dep::SceneFacts sceneFacts(Application* app, WireBus** busOut) {
+    dep::SceneFacts facts;
+    facts.name = "scene";
+    auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return facts;
+    WireBus& bus = scripts->wires().bus();
+    if (busOut) *busOut = &bus;
+    facts.wires = bus.wires();
+    for (const std::string& name : bus.thingNames()) {
+        dep::SceneThing t;
+        t.name = name;
+        if (const WireThing* w = bus.thing(name); w && w->source.empty()) t.tags.push_back("zone");
+        facts.things.push_back(std::move(t));
+    }
+    if (auto* im = app->getModule<InteractionModule>()) {
+        for (const Interactable& it : im->things().all()) {
+            auto found = std::find_if(facts.things.begin(), facts.things.end(), [&](const dep::SceneThing& t) { return t.name == it.name; });
+            if (found == facts.things.end()) facts.things.push_back({ it.name, it.tags, {} });
+            else found->tags.insert(found->tags.end(), it.tags.begin(), it.tags.end());
+        }
+    }
+    return facts;
+}
+
+// Reads the graph out of what the scene has: the wire things (zones, buttons, a script's doors), the interactables
+// and the wires between them (kke/DepScene.h). While the window shows it, it is read again whenever the scene changes
+// (a wire added, a thing made) with what has happened so far kept.
+bool openScene(DepView& v, Application* app, bool refresh = false) {
+    WireBus* bus = nullptr;
+    dep::SceneFacts facts = sceneFacts(app, &bus);
+    if (!bus) {
+        v.note = "No scene is open: open a project first.";
+        return false;
+    }
+    dep::Extracted x = dep::fromScene(facts);
+    if (refresh && x.graph.size() == v.graph.size() && x.graph.edges().size() == v.graph.edges().size()) return true;
+    const bool wasTiny = v.graph.size() <= 2;
+    const std::set<std::string> keepDone = v.done;
+    const dep::PlayOrder keepOrder = v.order;
+    take(v, std::move(x.graph), "this scene");
+    v.fromScene = true;
+    v.done.clear();
+    v.order = {};
+    v.order.name = "this play";
+    if (refresh) {
+        v.done = keepDone;
+        v.order = keepOrder;
+        v.fit = wasTiny;
+    }
+    v.note = "Read " + std::to_string(v.graph.size()) + " steps from the scene's wires and tags.";
+    for (const std::string& n : x.notes) v.note += " " + n;
+    if (v.watched != bus) {
+        v.watched = bus;
+        bus->observer = [](const std::string& thing, const std::string&) {
+            DepView& d = state();
+            if (!d.fromScene || d.graph.find(thing) < 0) return;
+            if (d.done.insert(thing).second) d.order.steps.push_back(thing);
+        };
+    }
+    return true;
 }
 
 bool openDungeon(DepView& v) {
@@ -405,6 +481,12 @@ void depGraphView(DepView& v, glm::vec2 size) {
         float th = (bad[i] ? 3.0f : 1.5f) * std::max(0.7f, z) * big;
         if (lit && inList(lit->nodes, n)) th *= 2.0f;
         dl.addRect(a, b, ring, rounding, th);
+        if (v.fromScene && i < v.tokens.size()) {
+            // The token view: green once done, amber when it can be done now, a dim dot when it waits.
+            const dep::Token tk = v.tokens[i];
+            if (tk == dep::Token::Done) dl.addRectFilled(glm::vec2(a.x + 3, a.y + 3), glm::vec2(a.x + 3 + 8 * z, a.y + 3 + 8 * z), ui::colour(ui::Colour::Good), 4.0f * z);
+            else if (tk == dep::Token::Available) dl.addRect(glm::vec2(a.x - 4, a.y - 4), glm::vec2(b.x + 4, b.y + 4), ui::colour(ui::Colour::Warn), rounding + 4, 2.5f);
+        }
         if (inList(v.report.critical, n)) dl.addRect(glm::vec2(a.x - 3, a.y - 3), glm::vec2(b.x + 3, b.y + 3), ui::colour(ui::Colour::Neon, 0.6f), rounding + 3, 1.0f);
         if (v.selected == n) dl.addRect(glm::vec2(a.x - 5, a.y - 5), glm::vec2(b.x + 5, b.y + 5), ui::colour(ui::Colour::Cyan), rounding + 5, 2.0f);
         if (v.refusedFrames > 0 && inList(v.refusedLoop, n))
@@ -775,6 +857,11 @@ bool EditorModule::dependenciesAction(const char* action) {
         if (v.kids) v.view = View::Graph;
         return true;
     }
+    if (a == "fromScene") {
+        if (openScene(v, m_app)) return true;
+        v.wantScene = true;
+        return false;
+    }
     if (a == "fixFirst") {
         if (v.dirty) recheck(v);
         return !v.fixes.empty() && applyFix(v, v.fixes.front());
@@ -811,11 +898,30 @@ void EditorModule::dependenciesPanel() {
         gui::end();
         return;
     }
-    if (!v.loaded) openSample(v, "dungeon-broken.json");
+    if (v.wantScene && openScene(v, m_app)) v.wantScene = false;
+    if (!v.loaded && !v.wantScene) openSample(v, "dungeon-broken.json");
     if (v.dirty) recheck(v);
+    // KKE_EDITOR_WIRES_STEP (zones, wire, win) also runs from here, so a picture can make a puzzle with this window open instead of the Wires panel.
+    if (!m_showWires && dev::env("KKE_EDITOR_WIRES_STEP"))
+        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) wiresStep(wiresView(), *scripts);
+    if (v.fromScene && ++v.sceneWait >= 20) {
+        v.sceneWait = 0;
+        openScene(v, m_app, true);
+    }
+    if (v.dirty) recheck(v);
+    if (v.fromScene) v.tokens = dep::tokenView(v.graph, v.done);
     const bool bigFont = v.kids;
     if (bigFont) gui::pushFont(nullptr, gui::style().fontSizeBase * 1.3f);
     const float fs = gui::fontSize();
+
+    // ---- game to graph: what has happened in the scene so far, and whether that order was possible
+    if (v.fromScene) {
+        std::string played;
+        for (const std::string& st : v.order.steps) played += (played.empty() ? "" : ", ") + st;
+        const std::string verdict = v.order.steps.empty() ? std::string() : dep::replay(v.graph, v.order);
+        gui::textDisabled("Played so far: %s%s", played.empty() ? "nothing yet" : played.c_str(),
+                          v.order.steps.empty() ? "" : (verdict.empty() ? "  (the level is finished)" : ("  (" + verdict + ")").c_str()));
+    }
 
     // ---- the bar: open, save, undo; the view, lanes, link kind, kids mode
     {
@@ -831,6 +937,16 @@ void EditorModule::dependenciesPanel() {
         gui::sameLine();
         if (ui::button(nf::CodSymbolArray, "Generated dungeon", "Make a dungeon with the dungeon generator (rule book zelda) and open its rooms, locked doors and keys here."))
             openDungeon(v);
+        gui::sameLine();
+        if (ui::button(nf::CodGraph, "From this scene", "Read the graph out of the open scene: its wires, its zones, its pickups, locks and goals (tags key, lock, goal, needs:name). The check runs on it, and while the game plays the steps colour in: green done, amber can be done now."))
+            openScene(v, m_app);
+        if (v.fromScene) {
+            gui::sameLine();
+            if (ui::button(nf::CodDebugRestart, "Reset play", "Forget what has happened in the scene so far.")) {
+                v.done.clear();
+                v.order.steps.clear();
+            }
+        }
         gui::sameLine();
         gui::setNextItemWidth(fs * 4.0f);
         gui::inputInt("##depSeed", &v.dungeonSeed, 0);

@@ -126,6 +126,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* dc = dev::env("KKE_EDITOR_DOCS"); dc && *dc) showDocs(std::strcmp(dc, "1") == 0 ? std::string() : std::string(dc));
         // KKE_EDITOR_CROWD=wild (or 1): the Crowd panel, picking the first AI world or crowd with that in its name once one exists.
         if (const char* w = dev::env("KKE_EDITOR_CROWD"); w && *w) showCrowd(std::strcmp(w, "1") == 0 ? std::string() : std::string(w));
+        // KKE_EDITOR_DEP=scene: the Dependencies window reading the open scene (a wire step "win" adds door -> game.win).
+        if (const char* dn = dev::env("KKE_EDITOR_DEP"); dn && *dn) dependenciesAction(std::strcmp(dn, "scene") == 0 ? "fromScene" : dn);
         if (const char* h = dev::env("KKE_EDITOR_HAIR"); h && *h) showHair(std::strcmp(h, "1") == 0 ? std::string() : std::string(h));
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera

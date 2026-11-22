@@ -652,6 +652,10 @@ void EditorModule::registerCommands() {
     add("dependencies.openDungeon", "View", "Dependencies: Open a Generated Dungeon", "", nf::CodSymbolArray,
         "Makes a dungeon (rule book zelda, the seed in the window) and opens its rooms, locked doors and keys as a dependency graph.",
         [this] { dependenciesAction("openDungeon"); });
+    add("dependencies.fromScene", "View", "Dependencies: Read the Open Scene", "", nf::CodGraph,
+        "Reads the dependency graph out of the open scene's wires, zones and tagged things (key, lock, goal, needs:name), checks it, and while the game plays "
+        "colours the steps: green done, amber can be done now.",
+        [this] { dependenciesAction("fromScene"); });
     add("dependencies.fixFirst", "View", "Dependencies: Apply the First Fix", "", nf::CodLightbulbAutofix,
         "Applies the first fix the check suggests (for the broken sample: a spare small key), and checks again.",
         [this] { dependenciesAction("fixFirst"); });

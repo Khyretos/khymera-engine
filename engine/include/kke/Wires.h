@@ -53,6 +53,8 @@ struct WireThing {
 class WireBus {
 public:
     using Handler = std::function<void(const std::string& arg)>;
+    // Told of every output a thing fires, before its wires run (the dependency view's token view, task 215).
+    std::function<void(const std::string& thing, const std::string& output)> observer;
     // Asked for inputs no thing handles: a script's "Wire" hook, say. Returns whether anything took it.
     std::function<bool(const std::string& to, const std::string& input, const std::string& arg, const std::string& from, const std::string& output)> unhandled;
 

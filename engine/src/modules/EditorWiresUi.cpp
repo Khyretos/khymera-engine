@@ -95,7 +95,7 @@ bool nameCombo(const char* label, std::string& value, const std::vector<std::str
 
 } // namespace
 
-// KKE_EDITOR_WIRES_STEP=zones,wire,fire,lua,save: one every 90 frames once the game's scripts are up. `zones` makes two
+// KKE_EDITOR_WIRES_STEP=zones,wire,win,fire,lua,save: one every 90 frames once the game's scripts are up. `zones` makes two
 // zones called "button" and "door" (a picture needs things to wire), `wire` joins button.onEnter to door.enable.
 void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
     if (!v.stepsRead) {
@@ -133,6 +133,14 @@ void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
         bus.edit().wires.push_back(w);
         v.picked = int(bus.wires().wires.size()) - 1;
         v.dirty = true;
+    } else if (s == "win") {
+        Wire w; // the end of the level: sent to "game" (a picture of the Dependencies window needs a goal)
+        w.from = "door";
+        w.output = "onEnter";
+        w.to = "game";
+        w.input = "win";
+        bus.edit().wires.push_back(w);
+        v.dirty = true;
     } else if (s == "fire") {
         bus.fire("button", "onEnter");
     } else if (s == "lua") {
@@ -140,7 +148,7 @@ void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
     } else if (s == "save") {
         saveWires();
     } else {
-        log::get(name())->warn("KKE_EDITOR_WIRES_STEP: unknown step '{}' (zones, wire, fire, lua, save)", s);
+        log::get(name())->warn("KKE_EDITOR_WIRES_STEP: unknown step '{}' (zones, wire, win, fire, lua, save)", s);
     }
 }
 
