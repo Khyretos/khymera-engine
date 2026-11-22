@@ -99,7 +99,7 @@ void VirtualPad::setHat(Hat direction) {
 
 void VirtualPad::setSensors(const float gyro[3], const float accel[3]) {
     if (!m_joystick) return;
-    const Uint64 ns = SDL_GetTicksNS();
+    const Uint64 ns = SDL_GetTicksNS(); // determinism: ok (the sensor event's own time stamp, as a real pad gives it; no game state reads it)
     SDL_SendJoystickVirtualSensorData(m_joystick, SDL_SENSOR_GYRO, ns, gyro, 3);
     SDL_SendJoystickVirtualSensorData(m_joystick, SDL_SENSOR_ACCEL, ns, accel, 3);
 }
