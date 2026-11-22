@@ -2979,7 +2979,9 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     std::error_code ec;
     if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
-    return m_placed.save(file, error);
+    const bool ok = m_placed.save(file, error);
+    noteDataFiles();
+    return ok;
 }
 
 void ScriptModule::releaseScript(const std::string& source) {

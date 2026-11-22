@@ -2051,3 +2051,14 @@ error where it is used, but check that sizes still match too (Font Awesome
 licences are in `docs/DEPENDENCIES.md`: SIL OFL 1.1 for the fonts and
 Apache 2.0 for Material Icons. Font Awesome's brand icons are left out
 because they are trademarks.
+
+
+## Sounds, tables and live data files (task 222 coverage)
+- **Files list, double-click**: a sound (.wav, .ogg, .mp3, .flac) plays at once in a small Sound window (Play, Stop, length) and the Assets
+  view is filtered to it; a model or image opens the Assets view; a .csv or .tsv opens the **Table** window (cells editable, Row and Column
+  add, Save writes the file back with the same separator; kke/Csv.h); everything else opens as text in the Code tab.
+- **Live reload of data files** (developer builds): `editor_placed.json` (the scene: placed models, lights, wires) and `things.json` are
+  polled twice a second. A changed scene file re-runs the scripts so they put their models down with the new edits; a changed
+  `things.json` replaces the things the file and the editor made (things scripts made stay). A file that does not parse is
+  reported in the log and changes nothing. The editor's own saves are remembered, so Save does not reload.
+- Python and CMake files are coloured in the Code tab; Tiled maps (.tmj, .tsj, .tmx, .tsx) open as JSON or markup.

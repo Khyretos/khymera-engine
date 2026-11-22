@@ -49,6 +49,7 @@ set(ENGINE_SOURCES
     src/Zones.cpp
     src/ZoneEdits.cpp
     src/Wires.cpp
+    src/Csv.cpp
     src/Level.cpp
     src/Parts.cpp
     src/PartSync.cpp
@@ -469,6 +470,7 @@ set(ENGINE_SOURCES
     src/modules/EditorAssetUi.cpp
     src/modules/EditorHintsUi.cpp src/modules/EditorPadUi.cpp
     src/modules/EditorImportUi.cpp
+    src/modules/EditorMediaUi.cpp
     src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp

@@ -1093,6 +1093,7 @@ void EditorModule::renderUi() {
         inspectorPanel();
     }
     problemsPanel();
+    mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
     exportWindow(); // File > Export Game (EditorExportUi.cpp)
     {

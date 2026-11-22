@@ -2055,6 +2055,11 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
     const std::string ext = lowerCase(std::filesystem::path(path).extension().string());
     static const char* const kMedia[] = { ".png", ".jpg", ".jpeg", ".ktx2", ".hdr", ".exr", ".tga", ".bmp", ".wav", ".ogg", ".mp3", ".flac",
                                           ".glb", ".gltf", ".fbx", ".obj", ".vrm" };
+    if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") { // a sound plays; the browser shows it too
+        std::string why;
+        previewSound(path, &why);
+        if (error) *error = why;
+    }
     for (const char* e : kMedia)
         if (ext == e) {
             const std::string stem = std::filesystem::path(path).stem().string();
@@ -2062,6 +2067,7 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
             openView(Workspace::Assets);
             return true;
         }
+    if (ext == ".csv" || ext == ".tsv") return openTable(path, error);
     if (editor::mayHoldGraphs(path)) return openGraph(path, error);
     return openCode(path, error);
 }

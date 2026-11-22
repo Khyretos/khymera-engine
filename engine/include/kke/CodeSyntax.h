@@ -12,9 +12,9 @@
 namespace kke::code {
 
 // The languages the Code tab knows.
-enum class Lang : uint8_t { Plain, Lua, Cpp, Json, Yaml, Markup, Markdown };
+enum class Lang : uint8_t { Plain, Lua, Cpp, Json, Yaml, Markup, Markdown, Python, Cmake };
 
-// The language a file's name says (.lua, .cpp/.h/..., .json, .yaml/.yml, .rml/.rcss/.xml/.html, .md).
+// The language a file's name says (.lua, .cpp/.h/..., .json, .yaml/.yml, .rml/.rcss/.xml/.html, .md, .py, CMakeLists.txt/.cmake).
 Lang langForPath(const std::string& path);
 const char* langName(Lang lang);
 

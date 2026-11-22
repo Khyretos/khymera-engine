@@ -58,6 +58,7 @@ class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
 class ScriptModule;
 struct ThingsViewState;  // the Things panel's (EditorThingsUi.cpp)
+struct MediaState;       // the sound preview and the table view (EditorMediaUi.cpp)
 struct LevelViewState;   // the Level panel's (EditorLevelUi.cpp)
 struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
@@ -797,7 +798,12 @@ private:
     void exportWindow();
     size_t m_importRowsSized = 0;            // how many files the window was last sized for
     void importButton();                     // the asset browser's Import button
-    void importWindow();                     // the files waiting to be imported, with their options
+    void importWindow();
+    // Sound preview and the .csv table (EditorMediaUi.cpp): the Files list opens them by what a file is.
+    bool previewSound(const std::string& path, std::string* error = nullptr);
+    bool openTable(const std::string& path, std::string* error = nullptr);
+    void mediaWindows();
+    MediaState& media() const;                     // the files waiting to be imported, with their options
     std::string importFolder();              // the game folder files are imported into (KKE_PROJECT_DIR, else the scripts' game)
     bool importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message);
     std::vector<int> m_assetGridItems;  // the pictures' catalog indices (m_assetRows without the pack rows)
@@ -994,6 +1000,7 @@ private:
     mutable std::shared_ptr<ThingsViewState> m_thingsView;
     bool m_showThings = false; // the Things panel (EditorThingsUi.cpp)
     mutable std::shared_ptr<LevelViewState> m_levelView;
+    mutable std::shared_ptr<MediaState> m_media;
     bool m_showLevel = false; // the Level panel (EditorLevelUi.cpp)
     mutable std::shared_ptr<WiresViewState> m_wiresView;
     bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
