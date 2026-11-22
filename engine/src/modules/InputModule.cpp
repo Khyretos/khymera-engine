@@ -1,12 +1,15 @@
 #include "kke/modules/InputModule.h"
 #include "kke/Parse.h"
+#include "kke/InputDevices.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
+#include "kke/Platform.h"
 
 #include "kke/Application.h"
 
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
-#include "../SdlMouseIds.h"
 
 #include <imgui.h>
 #include <nlohmann/json.hpp>
@@ -16,7 +19,6 @@
 #include <fstream>
 #include <algorithm>
 #include <cstdio>
-#include <SDL3/SDL.h>
 
 namespace kke {
 
@@ -63,7 +65,7 @@ void InputModule::sendHaptics(float dt) {
         // whatever the game clock does): refresh a steady one before it runs
         // out, send a change at once, and a stop once.
         const bool changed = !(mix == h.sent);
-        const uint64_t wallMs = SDL_GetTicks();
+        const uint64_t wallMs = platform::ticksMs();
         if (!changed && (silent || wallMs - h.sentAtMs < 150)) continue;
         std::vector<uint32_t> pads;
         if (p < m_maps.size()) pads = m_maps[p]->devices();
@@ -80,7 +82,7 @@ void InputModule::sendHaptics(float dt) {
                 const InputDevices::Device* d = m_devices.find(ref);
                 const std::string name = d ? d->name : "controller";
                 if (sent) log::get("Input")->info("rumble: '{}' takes it", name);
-                else log::get("Input")->warn("rumble: '{}' refused it: {}", name, SDL_GetError());
+                else log::get("Input")->warn("rumble: '{}' refused it", name);
             }
         }
         h.sent = mix;
@@ -112,20 +114,20 @@ void InputModule::defineUiActions(InputMap& m) {
     // Every game: the mouse back on screen (setCursorFree), in a context of
     // its own that no menu or game turns off.
     m.defineAction({ kCursorFree, "Free the mouse (menus, panels)", "Menus", "cursor" });
-    m.addBinding(bind(kCursorFree, key(SDL_SCANCODE_F6)));
-    m.addBinding(bind(kCursorFree, key(SDL_SCANCODE_F1))); // F1 brings the mouse back (task 218-9)
-    m.addBinding(bind("ui.up", pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
-    m.addBinding(bind("ui.down", pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
-    m.addBinding(bind("ui.left", pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
-    m.addBinding(bind("ui.right", pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
-    m.addBinding(bind("ui.up", padAxis(SDL_GAMEPAD_AXIS_LEFTY, -1)));
-    m.addBinding(bind("ui.down", padAxis(SDL_GAMEPAD_AXIS_LEFTY, 1)));
-    m.addBinding(bind("ui.left", padAxis(SDL_GAMEPAD_AXIS_LEFTX, -1)));
-    m.addBinding(bind("ui.right", padAxis(SDL_GAMEPAD_AXIS_LEFTX, 1)));
-    m.addBinding(bind("ui.accept", pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-    m.addBinding(bind("ui.back", pad(SDL_GAMEPAD_BUTTON_EAST)));
-    m.addBinding(bind("ui.prev", pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
-    m.addBinding(bind("ui.next", pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
+    m.addBinding(bind(kCursorFree, key(kke::Key::F6)));
+    m.addBinding(bind(kCursorFree, key(kke::Key::F1))); // F1 brings the mouse back (task 218-9)
+    m.addBinding(bind("ui.up", pad(kke::PadButton::DpadUp)));
+    m.addBinding(bind("ui.down", pad(kke::PadButton::DpadDown)));
+    m.addBinding(bind("ui.left", pad(kke::PadButton::DpadLeft)));
+    m.addBinding(bind("ui.right", pad(kke::PadButton::DpadRight)));
+    m.addBinding(bind("ui.up", padAxis(kke::PadAxis::LeftY, -1)));
+    m.addBinding(bind("ui.down", padAxis(kke::PadAxis::LeftY, 1)));
+    m.addBinding(bind("ui.left", padAxis(kke::PadAxis::LeftX, -1)));
+    m.addBinding(bind("ui.right", padAxis(kke::PadAxis::LeftX, 1)));
+    m.addBinding(bind("ui.accept", pad(kke::PadButton::South)));
+    m.addBinding(bind("ui.back", pad(kke::PadButton::East)));
+    m.addBinding(bind("ui.prev", pad(kke::PadButton::LeftShoulder)));
+    m.addBinding(bind("ui.next", pad(kke::PadButton::RightShoulder)));
 }
 
 void InputModule::defineCharacterActions(InputMap& m) {
@@ -147,18 +149,18 @@ void InputModule::defineCharacterActions(InputMap& m) {
     def("audio.ping", "Ping surroundings (hear the walls)", "Accessibility");
     def("voice.talk", "Push to talk (voice chat)", "Voice");
 
-    auto dirKey = [&](SDL_Scancode sc, int component, float scale) {
+    auto dirKey = [&](kke::Key sc, int component, float scale) {
         Binding b = bind("move", key(sc), Trigger::Continuous);
         b.component = component;
         b.scale = scale;
         m.addBinding(b);
     };
-    dirKey(SDL_SCANCODE_W, 1, 1.0f);
-    dirKey(SDL_SCANCODE_S, 1, -1.0f);
-    dirKey(SDL_SCANCODE_D, 0, 1.0f);
-    dirKey(SDL_SCANCODE_A, 0, -1.0f);
-    Binding stick = bind("move", padAxis(SDL_GAMEPAD_AXIS_LEFTX), Trigger::Continuous);
-    stick.sourceY = padAxis(SDL_GAMEPAD_AXIS_LEFTY);
+    dirKey(kke::Key::W, 1, 1.0f);
+    dirKey(kke::Key::S, 1, -1.0f);
+    dirKey(kke::Key::D, 0, 1.0f);
+    dirKey(kke::Key::A, 0, -1.0f);
+    Binding stick = bind("move", padAxis(kke::PadAxis::LeftX), Trigger::Continuous);
+    stick.sourceY = padAxis(kke::PadAxis::LeftY);
     stick.deadzone = 0.15f;
     stick.invert = true; // SDL's stick Y is down-positive; +Y is forward
     m.addBinding(stick);
@@ -168,65 +170,65 @@ void InputModule::defineCharacterActions(InputMap& m) {
     my.invert = true; // mouse down = look down
     m.addBinding(mx);
     m.addBinding(my);
-    Binding rs = bind("look.rate", padAxis(SDL_GAMEPAD_AXIS_RIGHTX), Trigger::Continuous);
-    rs.sourceY = padAxis(SDL_GAMEPAD_AXIS_RIGHTY);
+    Binding rs = bind("look.rate", padAxis(kke::PadAxis::RightX), Trigger::Continuous);
+    rs.sourceY = padAxis(kke::PadAxis::RightY);
     rs.deadzone = 0.12f;
     rs.curve = 1.6f; // fine aim near the centre
     rs.invert = true;
     m.addBinding(rs);
-    m.addBinding(bind("jump", key(SDL_SCANCODE_SPACE)));
-    m.addBinding(bind("jump", pad(SDL_GAMEPAD_BUTTON_SOUTH)));
-    m.addBinding(bind("sprint", key(SDL_SCANCODE_LSHIFT), Trigger::Continuous));
-    m.addBinding(bind("sprint", pad(SDL_GAMEPAD_BUTTON_LEFT_STICK), Trigger::Toggle));
+    m.addBinding(bind("jump", key(kke::Key::Space)));
+    m.addBinding(bind("jump", pad(kke::PadButton::South)));
+    m.addBinding(bind("sprint", key(kke::Key::LeftShift), Trigger::Continuous));
+    m.addBinding(bind("sprint", pad(kke::PadButton::LeftStick), Trigger::Toggle));
     m.setToggleRelease("sprint", "move", 0.3f); // a stick-click sprint ends when the stick comes back to the middle
-    m.addBinding(bind("walk", key(SDL_SCANCODE_LALT), Trigger::Continuous));
-    m.addBinding(bind("crouch", key(SDL_SCANCODE_C), Trigger::Toggle));
-    m.addBinding(bind("crouch", pad(SDL_GAMEPAD_BUTTON_EAST), Trigger::Toggle));
-    m.addBinding(bind("fire", mouse(SDL_BUTTON_LEFT), Trigger::Continuous));
-    Binding rt = bind("fire", padAxis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1), Trigger::Continuous);
+    m.addBinding(bind("walk", key(kke::Key::LeftAlt), Trigger::Continuous));
+    m.addBinding(bind("crouch", key(kke::Key::C), Trigger::Toggle));
+    m.addBinding(bind("crouch", pad(kke::PadButton::East), Trigger::Toggle));
+    m.addBinding(bind("fire", mouse(kke::MouseButton::Left), Trigger::Continuous));
+    Binding rt = bind("fire", padAxis(kke::PadAxis::RightTrigger, 1), Trigger::Continuous);
     rt.threshold = 0.4f;
     m.addBinding(rt);
-    m.addBinding(bind("aim", mouse(SDL_BUTTON_RIGHT), Trigger::Continuous));
-    m.addBinding(bind("aim", padAxis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1), Trigger::Continuous));
-    m.addBinding(bind("interact", key(SDL_SCANCODE_E)));
-    m.addBinding(bind("interact", pad(SDL_GAMEPAD_BUTTON_NORTH)));
-    m.addBinding(bind("camera.toggle", key(SDL_SCANCODE_V)));
-    m.addBinding(bind("camera.toggle", pad(SDL_GAMEPAD_BUTTON_RIGHT_STICK)));
+    m.addBinding(bind("aim", mouse(kke::MouseButton::Right), Trigger::Continuous));
+    m.addBinding(bind("aim", padAxis(kke::PadAxis::LeftTrigger, 1), Trigger::Continuous));
+    m.addBinding(bind("interact", key(kke::Key::E)));
+    m.addBinding(bind("interact", pad(kke::PadButton::North)));
+    m.addBinding(bind("camera.toggle", key(kke::Key::V)));
+    m.addBinding(bind("camera.toggle", pad(kke::PadButton::RightStick)));
     m.addBinding(bind("camera.zoom", { SourceKind::MouseWheel, 0, 0, 0 }, Trigger::Continuous));
     // Ctrl+Q, not Q alone: a ping out of nowhere when a player reaches for
     // a nearby key was a surprise (Kees 2026-11-13, task 118). Q picks the
     // next item in games that have items (kke/DemoControls.h).
-    Binding ping = bind("audio.ping", key(SDL_SCANCODE_Q));
-    ping.modifiers.push_back(key(SDL_SCANCODE_LCTRL));
+    Binding ping = bind("audio.ping", key(kke::Key::Q));
+    ping.modifiers.push_back(key(kke::Key::LeftCtrl));
     m.addBinding(ping);
-    m.addBinding(bind("voice.talk", key(SDL_SCANCODE_B))); // held while down
+    m.addBinding(bind("voice.talk", key(kke::Key::B))); // held while down
 }
 
 int InputModule::mirrorScancode(int scancode) {
-    const auto sc = static_cast<SDL_Scancode>(scancode);
+    const auto sc = static_cast<kke::Key>(scancode);
     // Pairs mirrored across the G/H line (and the modifiers across the space bar).
-    static const SDL_Scancode pairs[][2] = {
-        { SDL_SCANCODE_1, SDL_SCANCODE_0 }, { SDL_SCANCODE_2, SDL_SCANCODE_9 }, { SDL_SCANCODE_3, SDL_SCANCODE_8 },
-        { SDL_SCANCODE_4, SDL_SCANCODE_7 }, { SDL_SCANCODE_5, SDL_SCANCODE_6 },
-        { SDL_SCANCODE_Q, SDL_SCANCODE_P }, { SDL_SCANCODE_W, SDL_SCANCODE_O }, { SDL_SCANCODE_E, SDL_SCANCODE_I },
-        { SDL_SCANCODE_R, SDL_SCANCODE_U }, { SDL_SCANCODE_T, SDL_SCANCODE_Y },
-        { SDL_SCANCODE_A, SDL_SCANCODE_SEMICOLON }, { SDL_SCANCODE_S, SDL_SCANCODE_L }, { SDL_SCANCODE_D, SDL_SCANCODE_K },
-        { SDL_SCANCODE_F, SDL_SCANCODE_J }, { SDL_SCANCODE_G, SDL_SCANCODE_H },
-        { SDL_SCANCODE_Z, SDL_SCANCODE_SLASH }, { SDL_SCANCODE_X, SDL_SCANCODE_PERIOD }, { SDL_SCANCODE_C, SDL_SCANCODE_COMMA },
-        { SDL_SCANCODE_V, SDL_SCANCODE_M }, { SDL_SCANCODE_B, SDL_SCANCODE_N },
-        { SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT }, { SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL }, { SDL_SCANCODE_LALT, SDL_SCANCODE_RALT },
-        { SDL_SCANCODE_TAB, SDL_SCANCODE_BACKSLASH }, { SDL_SCANCODE_CAPSLOCK, SDL_SCANCODE_RETURN },
+    static const kke::Key pairs[][2] = {
+        { kke::Key::Num1, kke::Key::Num0 }, { kke::Key::Num2, kke::Key::Num9 }, { kke::Key::Num3, kke::Key::Num8 },
+        { kke::Key::Num4, kke::Key::Num7 }, { kke::Key::Num5, kke::Key::Num6 },
+        { kke::Key::Q, kke::Key::P }, { kke::Key::W, kke::Key::O }, { kke::Key::E, kke::Key::I },
+        { kke::Key::R, kke::Key::U }, { kke::Key::T, kke::Key::Y },
+        { kke::Key::A, kke::Key::Semicolon }, { kke::Key::S, kke::Key::L }, { kke::Key::D, kke::Key::K },
+        { kke::Key::F, kke::Key::J }, { kke::Key::G, kke::Key::H },
+        { kke::Key::Z, kke::Key::Slash }, { kke::Key::X, kke::Key::Period }, { kke::Key::C, kke::Key::Comma },
+        { kke::Key::V, kke::Key::M }, { kke::Key::B, kke::Key::N },
+        { kke::Key::LeftShift, kke::Key::RightShift }, { kke::Key::LeftCtrl, kke::Key::RightCtrl }, { kke::Key::LeftAlt, kke::Key::RightAlt },
+        { kke::Key::Tab, kke::Key::Backslash }, { kke::Key::CapsLock, kke::Key::Return },
     };
     for (const auto& p : pairs) {
-        if (sc == p[0]) return p[1];
-        if (sc == p[1]) return p[0];
+        if (sc == p[0]) return kke::asInt(p[1]);
+        if (sc == p[1]) return kke::asInt(p[0]);
     }
-    return sc;
+    return scancode;
 }
 
 void InputModule::mirrorKeyboard(InputMap& m) {
     auto mirror = [](InputSource& s) {
-        if (s.kind == SourceKind::Key) s.code = mirrorScancode(static_cast<SDL_Scancode>(s.code));
+        if (s.kind == SourceKind::Key) s.code = mirrorScancode(s.code);
     };
     for (size_t i = 0; i < m.bindings().size(); ++i) {
         Binding& b = m.binding(i);
@@ -244,12 +246,11 @@ void InputModule::mirrorKeyboard(InputMap& m) {
 
 void InputModule::init(Application& app) {
     m_app = &app;
-    m_claimId = app.addEventClaim([this](const SDL_Event& e) { return claimTouch(e); });
+    m_claimId = app.addEventClaim([this](const kke::InputEvent& e) { return claimTouch(e); });
     m_devices.init();
     m_devices.setTapePlayback(app.inputTapePlaying()); // before the first frame's tape events arrive
-#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
-    for (PromptStyle& s : m_promptStyles) s = PromptStyle::Touch;
-#endif
+    if (platform::isTouchDevice())
+        for (PromptStyle& s : m_promptStyles) s = PromptStyle::Touch;
     if (dev::kEnabled) {
         if (const char* forced = std::getenv("KKE_PROMPT_STYLE"); forced && *forced) {
             PromptStyle s{};
@@ -305,10 +306,9 @@ void InputModule::init(Application& app) {
             if (eq != std::string::npos) {
                 step.value = static_cast<float>(kke::toDouble(control.substr(eq + 1).c_str()));
                 control = control.substr(0, eq);
-                // SDL's names (leftx, lefty, rightx, righty, lefttrigger,
-                // righttrigger), or the prompt names (lt, rt, ...).
-                step.axis = SDL_GetGamepadAxisFromString(control.c_str());
-                if (step.axis == SDL_GAMEPAD_AXIS_INVALID) step.axis = ButtonPrompts::padAxisFromName(control);
+                // The axis names (leftx, lefty, rightx, righty, lefttrigger,
+                // righttrigger) or the prompt names (lt, rt, ...).
+                step.axis = ButtonPrompts::padAxisFromName(control);
             } else {
                 // "a*1.5": held for 1.5 s instead of tapped.
                 if (const size_t star = control.find('*'); star != std::string::npos) {
@@ -355,18 +355,18 @@ void InputModule::init(Application& app) {
                 }
             }
             if (k == "tap" && n >= 4) {
-                step.type = SDL_EVENT_FINGER_DOWN;
+                step.type = kke::EventType::TouchDown;
                 step.finger = 99;
                 step.pos = { a, b };
                 m_touchScript.push_back(step);
                 step.at += 0.1;
-                step.type = SDL_EVENT_FINGER_UP;
+                step.type = kke::EventType::TouchUp;
             } else if ((k == "down" || k == "move") && n >= 5) {
-                step.type = k == "down" ? SDL_EVENT_FINGER_DOWN : SDL_EVENT_FINGER_MOTION;
+                step.type = k == "down" ? kke::EventType::TouchDown : kke::EventType::TouchMove;
                 step.finger = static_cast<uint64_t>(a);
                 step.pos = { b, c };
             } else if (k == "up" && n >= 3) {
-                step.type = SDL_EVENT_FINGER_UP;
+                step.type = kke::EventType::TouchUp;
                 step.finger = static_cast<uint64_t>(a);
             } else {
                 log::get(name())->warn("KKE_VIRTUAL_TOUCH_SCRIPT: can't read '{}' (want <s>:down|move <finger> <x> <y>, <s>:up <finger>, <s>:tap <x> <y>)", item);
@@ -382,34 +382,24 @@ void InputModule::playTouchScript(double now) {
     while (!m_touchScript.empty() && now >= m_touchScript.front().at) {
         TouchStep s = m_touchScript.front();
         m_touchScript.erase(m_touchScript.begin());
-        if (s.type == SDL_EVENT_FINGER_UP) {
+        if (s.type == kke::EventType::TouchUp) {
             if (auto it = m_scriptFingers.find(s.finger); it != m_scriptFingers.end()) s.pos = it->second;
             m_scriptFingers.erase(s.finger);
         } else {
             m_scriptFingers[s.finger] = s.pos;
         }
-        SDL_Event e;
-        SDL_zero(e);
-        e.type = s.type;
-        e.tfinger.timestamp = SDL_GetTicksNS();
-        e.tfinger.touchID = 1;
-        e.tfinger.fingerID = s.finger;
-        e.tfinger.x = s.pos.x;
-        e.tfinger.y = s.pos.y;
-        e.tfinger.pressure = s.type == SDL_EVENT_FINGER_UP ? 0.0f : 1.0f;
-        if (m_app) e.tfinger.windowID = SDL_GetWindowID(m_app->window().handle());
-        SDL_PushEvent(&e);
+        if (m_app) m_app->window().injectTouch(s.type, s.finger, s.pos.x, s.pos.y);
     }
 }
 
 void InputModule::playPadScript(double now) {
-    const Virtual* pad = nullptr;
+    VirtualPad* pad = nullptr;
     for (const Virtual& v : m_virtual)
-        if (v.pad && v.joy) { pad = &v; break; }
+        if (v.pad && v.device) { pad = v.device.get(); break; }
     if (!pad) return;
     for (auto it = m_padReleases.begin(); it != m_padReleases.end();) {
         if (now >= it->first) {
-            SDL_SetJoystickVirtualButton(pad->joy, it->second, false);
+            pad->setButton(static_cast<kke::PadButton>(it->second), false);
             it = m_padReleases.erase(it);
         } else {
             ++it;
@@ -419,64 +409,25 @@ void InputModule::playPadScript(double now) {
     for (; done < m_padScript.size() && m_padScript[done].at <= now; ++done) {
         const PadStep& s = m_padScript[done];
         if (s.button >= 0) {
-            SDL_SetJoystickVirtualButton(pad->joy, s.button, true);
+            pad->setButton(static_cast<kke::PadButton>(s.button), true);
             m_padReleases.emplace_back(now + double(s.hold), s.button);
         } else {
-            // A virtual trigger's raw axis spans the whole range (SDL maps
-            // -32768..32767 onto released..pressed), so 0 is half pulled:
-            // map the script's 0..1 onto it.
-            const bool trigger = s.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || s.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
-            const float raw = trigger ? std::clamp(s.value, 0.0f, 1.0f) * 65535.0f - 32768.0f : std::clamp(s.value, -1.0f, 1.0f) * 32767.0f;
-            SDL_SetJoystickVirtualAxis(pad->joy, s.axis, static_cast<Sint16>(raw));
+            pad->setAxis(static_cast<kke::PadAxis>(s.axis), s.value); // the pad maps a trigger's 0..1 onto its axis
         }
     }
     m_padScript.erase(m_padScript.begin(), m_padScript.begin() + static_cast<std::ptrdiff_t>(done));
 }
 
 void InputModule::attachVirtualDevices(const std::string& spec) {
-    InputDevices::finishEarly(); // SDL's joystick subsystem must be up; poll() adds the pads
     auto attach = [&](bool pad, int index) {
-        SDL_VirtualJoystickDesc d;
-        SDL_INIT_INTERFACE(&d);
-        SDL_VirtualJoystickSensorDesc sensors[2] = { { SDL_SENSOR_GYRO, 100.0f }, { SDL_SENSOR_ACCEL, 100.0f } };
-        if (pad) {
-            d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-            d.name = "KKE virtual gamepad";
-            d.vendor_id = 0x28de; // Valve-style ids so it reads like a Steam Controller
-            d.product_id = 0x1302;
-            d.naxes = SDL_GAMEPAD_AXIS_COUNT;
-            d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
-            d.button_mask = 0;
-            for (int b = 0; b <= SDL_GAMEPAD_BUTTON_LEFT_PADDLE2; ++b) d.button_mask |= 1u << b;
-            d.axis_mask = (1u << SDL_GAMEPAD_AXIS_COUNT) - 1u;
-            d.nsensors = 2;
-            d.sensors = sensors;
-            // Haptics reach it (ENG-F48): each change is logged, so headless checks can see what a pad would feel.
-            d.Rumble = [](void*, Uint16 low, Uint16 high) {
-                log::get("Input")->info("virtual gamepad rumble: low {:.2f} high {:.2f}", static_cast<float>(low) / 65535.0f, static_cast<float>(high) / 65535.0f);
-                return true;
-            };
-            d.RumbleTriggers = [](void*, Uint16 left, Uint16 right) {
-                if (left || right) log::get("Input")->info("virtual gamepad triggers: left {:.2f} right {:.2f}", static_cast<float>(left) / 65535.0f, static_cast<float>(right) / 65535.0f);
-                return true;
-            };
-        } else {
-            d.type = SDL_JOYSTICK_TYPE_FLIGHT_STICK;
-            d.name = "KKE virtual flight stick"; // two of these = a HOSAS pair
-            d.vendor_id = 0x231d;
-            d.product_id = 0x7777;
-            d.naxes = 5;
-            d.nbuttons = 24;
-            d.nhats = 1;
-        }
-        SDL_JoystickID id = SDL_AttachVirtualJoystick(&d);
-        if (!id) {
-            log::get(name())->warn("virtual device failed: {}", SDL_GetError());
+        auto device = std::make_unique<VirtualPad>();
+        const char* name = pad ? "KKE virtual gamepad" : "KKE virtual flight stick"; // two flight sticks = a HOSAS pair
+        if (!device->attach(name, pad ? VirtualPad::Kind::Gamepad : VirtualPad::Kind::FlightStick, true)) {
+            log::get(this->name())->warn("virtual device failed: {}", device->error());
             return;
         }
-        Virtual v{ id, SDL_OpenJoystick(id), pad, index };
-        m_virtual.push_back(v);
-        log::get(name())->info("attached {} (virtual)", d.name);
+        m_virtual.push_back({ std::move(device), pad, index });
+        log::get(this->name())->info("attached {} (virtual)", name);
     };
     if (spec.find("hosas") != std::string::npos) {
         attach(false, 0);
@@ -488,36 +439,33 @@ void InputModule::attachVirtualDevices(const std::string& spec) {
 }
 
 void InputModule::animateVirtualDevices(float t) {
-    auto s16 = [](float v) { return static_cast<Sint16>(std::clamp(v, -1.0f, 1.0f) * 32767.0f); };
     for (const Virtual& v : m_virtual) {
-        if (!v.joy) continue;
+        if (!v.device) continue;
+        VirtualPad& d = *v.device;
         const float ph = t * (v.index ? 0.6f : 1.0f) + static_cast<float>(v.index) * 1.7f;
         if (v.pad) {
             // Right stick (the left one navigates menus).
-            SDL_SetJoystickVirtualAxis(v.joy, SDL_GAMEPAD_AXIS_RIGHTX, s16(std::sin(ph)));
-            SDL_SetJoystickVirtualAxis(v.joy, SDL_GAMEPAD_AXIS_RIGHTY, s16(std::cos(ph)));
-            SDL_SetJoystickVirtualAxis(v.joy, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, s16(0.5f + 0.5f * std::sin(ph * 2.0f)));
+            d.setAxis(kke::PadAxis::RightX, std::sin(ph));
+            d.setAxis(kke::PadAxis::RightY, std::cos(ph));
+            d.setAxis(kke::PadAxis::RightTrigger, 0.5f + 0.5f * std::sin(ph * 2.0f));
             // Only buttons that don't drive menus (not D-pad/A/B/LB/RB/Back),
             // so an animated pad can't wander off the screen being tested.
-            static const int safe[] = { SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK,
-                                        SDL_GAMEPAD_BUTTON_MISC1, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, SDL_GAMEPAD_BUTTON_LEFT_PADDLE1,
-                                        SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2 };
-            const int b = safe[static_cast<size_t>(static_cast<int>(t * 2.0f)) % std::size(safe)];
-            for (int k = 0; k < SDL_GAMEPAD_BUTTON_COUNT; ++k) SDL_SetJoystickVirtualButton(v.joy, k, k == b);
+            static const kke::PadButton safe[] = { kke::PadButton::West, kke::PadButton::North, kke::PadButton::LeftStick, kke::PadButton::RightStick,
+                                                   kke::PadButton::Misc1, kke::PadButton::RightPaddle1, kke::PadButton::LeftPaddle1,
+                                                   kke::PadButton::RightPaddle2, kke::PadButton::LeftPaddle2 };
+            const kke::PadButton b = safe[static_cast<size_t>(static_cast<int>(t * 2.0f)) % std::size(safe)];
+            for (int k = 0; k < kPadButtons; ++k) d.setButton(static_cast<kke::PadButton>(k), static_cast<kke::PadButton>(k) == b);
             const float gyro[3] = { 0.3f * std::sin(ph), 1.5f * std::cos(ph * 0.5f), 0.0f }; // rad/s
             const float accel[3] = { 0.0f, 9.81f, 0.0f };
-            const Uint64 ns = SDL_GetTicksNS();
-            SDL_SendJoystickVirtualSensorData(v.joy, SDL_SENSOR_GYRO, ns, gyro, 3);
-            SDL_SendJoystickVirtualSensorData(v.joy, SDL_SENSOR_ACCEL, ns, accel, 3);
+            d.setSensors(gyro, accel);
         } else {
-            SDL_SetJoystickVirtualAxis(v.joy, 0, s16(std::sin(ph)));
-            SDL_SetJoystickVirtualAxis(v.joy, 1, s16(std::sin(ph * 1.3f)));
-            SDL_SetJoystickVirtualAxis(v.joy, 2, s16(std::sin(ph * 0.4f)));
-            SDL_SetJoystickVirtualAxis(v.joy, 3, s16(-1.0f + std::fmod(t * 0.2f, 2.0f))); // throttle sweep
+            d.setStickAxis(0, std::sin(ph));
+            d.setStickAxis(1, std::sin(ph * 1.3f));
+            d.setStickAxis(2, std::sin(ph * 0.4f));
+            d.setStickAxis(3, -1.0f + std::fmod(t * 0.2f, 2.0f)); // throttle sweep
             const int b = static_cast<int>(t * 3.0f + static_cast<float>(v.index * 5)) % 24;
-            for (int k = 0; k < 24; ++k) SDL_SetJoystickVirtualButton(v.joy, k, k == b);
-            static const Uint8 hats[] = { SDL_HAT_UP, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_LEFT };
-            SDL_SetJoystickVirtualHat(v.joy, 0, hats[static_cast<int>(t) % 4]);
+            for (int k = 0; k < 24; ++k) d.setStickButton(k, k == b);
+            d.setHat(static_cast<Hat>(static_cast<int>(t) % 4));
         }
     }
 }
@@ -597,20 +545,20 @@ void InputModule::updateTouch(double now) {
     if (!m_maps.empty()) m_touch.apply(*m_maps[0], dt);
 }
 
-bool InputModule::claimTouch(const SDL_Event& e) {
+bool InputModule::claimTouch(const kke::InputEvent& e) {
     // A finger the look drag took (anywhere free, not a stick or button)
     // is a gesture too: a tap on the world while looking around is still
     // a tap. Fingers on the sticks and buttons never are.
     bool lookFinger = false;
-    if (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_FINGER_MOTION || e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) {
-        const uint64_t id = e.tfinger.fingerID;
-        if (e.type == SDL_EVENT_FINGER_DOWN && m_app) {
+    if (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchMove || e.type == kke::EventType::TouchUp || e.type == kke::EventType::TouchUp) {
+        const uint64_t id = e.finger;
+        if (e.type == kke::EventType::TouchDown && m_app) {
             const glm::uvec2 x = m_app->frameSize();
-            const glm::vec2 px(e.tfinger.x * static_cast<float>(x.x), e.tfinger.y * static_cast<float>(x.y));
+            const glm::vec2 px(e.x * static_cast<float>(x.x), e.y * static_cast<float>(x.y));
             if (touchEnabled() && !m_touch.editing() && m_touch.controlAt(px) < 0) m_lookFingers.push_back(id);
         }
         lookFinger = std::find(m_lookFingers.begin(), m_lookFingers.end(), id) != m_lookFingers.end();
-        if (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED)
+        if (e.type == kke::EventType::TouchUp || e.type == kke::EventType::TouchUp)
             m_lookFingers.erase(std::remove(m_lookFingers.begin(), m_lookFingers.end(), id), m_lookFingers.end());
     }
     const bool claimed = claimTouchControls(e);
@@ -618,21 +566,21 @@ bool InputModule::claimTouch(const SDL_Event& e) {
     return claimed;
 }
 
-void InputModule::feedGesture(const SDL_Event& e) {
-    if (e.type != SDL_EVENT_FINGER_DOWN && e.type != SDL_EVENT_FINGER_MOTION && e.type != SDL_EVENT_FINGER_UP && e.type != SDL_EVENT_FINGER_CANCELED) return;
+void InputModule::feedGesture(const kke::InputEvent& e) {
+    if (e.type != kke::EventType::TouchDown && e.type != kke::EventType::TouchMove && e.type != kke::EventType::TouchUp && e.type != kke::EventType::TouchUp) return;
     glm::vec2 frame(1.0f);
     if (m_app) {
         const glm::uvec2 x = m_app->frameSize();
         frame = glm::vec2(static_cast<float>(x.x), static_cast<float>(x.y));
     }
-    const glm::vec2 n(e.tfinger.x, e.tfinger.y);
+    const glm::vec2 n(e.x, e.y);
     switch (e.type) {
-    case SDL_EVENT_FINGER_DOWN:
+    case kke::EventType::TouchDown:
         if (m_uiHit && m_uiHit(n.x, n.y)) return; // a button on the HUD, not the game
-        m_gestures.fingerDown(e.tfinger.fingerID, n * frame, m_now);
+        m_gestures.fingerDown(e.finger, n * frame, m_now);
         break;
-    case SDL_EVENT_FINGER_MOTION: m_gestures.fingerMove(e.tfinger.fingerID, n * frame, m_now); break;
-    case SDL_EVENT_FINGER_UP: m_gestures.fingerUp(e.tfinger.fingerID, m_now); break;
+    case kke::EventType::TouchMove: m_gestures.fingerMove(e.finger, n * frame, m_now); break;
+    case kke::EventType::TouchUp: m_gestures.fingerUp(e.finger, m_now); break;
     default: m_gestures.clear(); break; // cancelled: nothing it was doing counts
     }
 }
@@ -650,7 +598,7 @@ void InputModule::unbindGestures(const std::string& action) {
                             m_gestureBindings.end());
 }
 
-bool InputModule::claimTouchControls(const SDL_Event& e) {
+bool InputModule::claimTouchControls(const kke::InputEvent& e) {
     if (!touchEnabled()) return false;
     const glm::vec2 frame = [&] {
         if (!m_app) return glm::vec2(0.0f);
@@ -658,10 +606,10 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
         return glm::vec2(static_cast<float>(x.x), static_cast<float>(x.y));
     }();
     // Window points (mouse events) to 0..1.
-    auto normalized = [](SDL_WindowID id, float x, float y, glm::vec2& out) {
+    auto normalized = [this](float x, float y, glm::vec2& out) {
         int w = 0, h = 0;
-        SDL_Window* window = SDL_GetWindowFromID(id);
-        if (!window || !SDL_GetWindowSize(window, &w, &h) || w <= 0 || h <= 0) return false;
+        if (m_app) m_app->window().size(w, h);
+        if (w <= 0 || h <= 0) return false;
         out = { x / static_cast<float>(w), y / static_cast<float>(h) };
         return true;
     };
@@ -672,20 +620,19 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
     };
     constexpr uint64_t kMouse = ~uint64_t{ 0 }; // the real mouse, while editing
     switch (e.type) {
-    case SDL_EVENT_FINGER_DOWN: {
-        const glm::vec2 n(e.tfinger.x, e.tfinger.y);
-        if (onUi(n) || !m_touch.fingerDown(e.tfinger.fingerID, n * frame)) return false;
+    case kke::EventType::TouchDown: {
+        const glm::vec2 n(e.x, e.y);
+        if (onUi(n) || !m_touch.fingerDown(e.finger, n * frame)) return false;
         notePromptDevice(0, false, PromptStyle::Touch);
         return true;
     }
-    case SDL_EVENT_FINGER_MOTION: return m_touch.fingerMove(e.tfinger.fingerID, glm::vec2(e.tfinger.x, e.tfinger.y) * frame);
-    case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_CANCELED: return m_touch.fingerUp(e.tfinger.fingerID);
-    case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-        if (e.button.button != SDL_BUTTON_LEFT) return false;
+    case kke::EventType::TouchMove: return m_touch.fingerMove(e.finger, glm::vec2(e.x, e.y) * frame);
+    case kke::EventType::TouchUp: return m_touch.fingerUp(e.finger);
+    case kke::EventType::MouseDown: {
+        if (e.button != kke::MouseButton::Left) return false;
         glm::vec2 n;
-        if (!normalized(e.button.windowID, e.button.x, e.button.y, n) || onUi(n)) return false;
-        if (e.button.which == kke::kTouchMouseId) {
+        if (!normalized(e.x, e.y, n) || onUi(n)) return false;
+        if (e.fromTouch) {
             // SDL's mouse made from the first finger: the finger's own
             // events above decide; the copy mustn't click in the game.
             m_touchMouse = m_touch.wouldTake(n * frame);
@@ -693,15 +640,15 @@ bool InputModule::claimTouchControls(const SDL_Event& e) {
         }
         return m_touch.editing() && m_touch.fingerDown(kMouse, n * frame);
     }
-    case SDL_EVENT_MOUSE_MOTION: {
-        if (e.motion.which == kke::kTouchMouseId) return m_touchMouse;
+    case kke::EventType::MouseMove: {
+        if (e.fromTouch) return m_touchMouse;
         if (!m_touch.owns(kMouse)) return false;
         glm::vec2 n;
-        return normalized(e.motion.windowID, e.motion.x, e.motion.y, n) && m_touch.fingerMove(kMouse, n * frame);
+        return normalized(e.x, e.y, n) && m_touch.fingerMove(kMouse, n * frame);
     }
-    case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (e.button.button != SDL_BUTTON_LEFT) return false;
-        if (e.button.which == kke::kTouchMouseId) {
+    case kke::EventType::MouseUp:
+        if (e.button != kke::MouseButton::Left) return false;
+        if (e.fromTouch) {
             const bool mine = m_touchMouse;
             m_touchMouse = false;
             return mine;
@@ -716,7 +663,7 @@ namespace {
 // demo controls now put "next item" (task 131): it moves to Ctrl+Q, as
 // the new default has it. A game whose own default is plain Q keeps it.
 void migratePing(InputMap& m) {
-    auto plainQ = [](const Binding& b) { return b.source.kind == SourceKind::Key && b.source.code == SDL_SCANCODE_Q && b.modifiers.empty(); };
+    auto plainQ = [](const Binding& b) { return b.source.kind == SourceKind::Key && b.source.code == kke::asInt(kke::Key::Q) && b.modifiers.empty(); };
     const std::vector<Binding> defaults = m.defaultsFor("audio.ping");
     if (std::any_of(defaults.begin(), defaults.end(), plainQ)) return;
     std::vector<Binding> ping;
@@ -724,7 +671,7 @@ void migratePing(InputMap& m) {
     if (std::none_of(ping.begin(), ping.end(), plainQ)) return;
     m.clearBindings("audio.ping");
     for (Binding b : ping) {
-        if (plainQ(b)) b.modifiers.push_back(InputModule::key(SDL_SCANCODE_LCTRL));
+        if (plainQ(b)) b.modifiers.push_back(InputModule::key(kke::Key::LeftCtrl));
         m.addBinding(b);
     }
 }
@@ -790,9 +737,7 @@ void InputModule::frameStart(const UpdateContext& ctx) {
     if (m_app) m_devices.setTapePlayback(m_app->inputTapePlaying());
     m_devices.poll();
     if (m_app && m_app->inputTapeRecording() && !m_devices.tapePlayback()) {
-        m_tapeEvents.clear();
-        m_devices.takeTapeEvents(m_tapeEvents);
-        for (const SDL_Event& e : m_tapeEvents) m_app->recordInputEvent(e);
+        m_devices.recordTapeChanges(*m_app);
     }
     if (!m_haptics.empty()) sendHaptics(ctx.dt);
     if (!m_promptTouched) {
@@ -834,7 +779,7 @@ void InputModule::frameStart(const UpdateContext& ctx) {
     private:
         const InputState& m_base;
     };
-    if (m_mouseMasked && !m_cursorFree && SDL_GetMouseState(nullptr, nullptr) == 0) m_mouseMasked = false;
+    if (m_mouseMasked && !m_cursorFree && !m_app->window().anyMouseButtonDown()) m_mouseMasked = false;
     for (size_t i = 0; i < m_maps.size(); ++i) {
         const InputState& base = i == 0 && touchEnabled() ? static_cast<const InputState&>(withTouch) : m_devices;
         const WithoutMouse masked(base);
@@ -842,41 +787,41 @@ void InputModule::frameStart(const UpdateContext& ctx) {
     }
     if (!m_maps.empty() && m_maps[0]->pressed(kCursorFree)) setCursorFree(!m_cursorFree);
     // The game took the mouse itself (its bag closed and it grabbed again): it has it back.
-    if (m_cursorFree && m_app && SDL_GetWindowRelativeMouseMode(m_app->window().handle())) {
+    if (m_cursorFree && m_app && m_app->window().mouseCaptured()) {
         m_cursorFree = false;
         m_cursorWasGrabbed = false;
         log::get(name())->info("mouse: the game took it back");
     }
-    m_sanity.update(static_cast<double>(SDL_GetTicksNS()) * 1e-9); // same clock as event timestamps
+    m_sanity.update(static_cast<double>(platform::ticksNs()) * 1e-9); // same clock as event timestamps
 }
 
 void InputModule::frameEnd() { m_devices.endFrame(); }
 
 void InputModule::setCursorFree(bool free) {
     if (!m_app || free == m_cursorFree) return;
-    SDL_Window* w = m_app->window().handle();
+    Window& w = m_app->window();
     m_cursorFree = free;
     if (free) {
-        m_cursorWasGrabbed = SDL_GetWindowRelativeMouseMode(w);
-        SDL_SetWindowRelativeMouseMode(w, false);
+        m_cursorWasGrabbed = w.mouseCaptured();
+        w.setMouseCaptured(false);
         m_mouseMasked = true;
         log::get(name())->info("mouse: free (F1 or F6, a click in the game or a controller button takes it back)");
     } else {
-        if (m_cursorWasGrabbed) SDL_SetWindowRelativeMouseMode(w, true);
+        if (m_cursorWasGrabbed) w.setMouseCaptured(true);
         m_cursorWasGrabbed = false;
         log::get(name())->info("mouse: back to the game");
     }
 }
 
-uint32_t InputModule::sanityControl(const SDL_Event& e) {
+uint32_t InputModule::sanityControl(const kke::InputEvent& e) {
     switch (e.type) {
-    case SDL_EVENT_KEY_DOWN:
-    case SDL_EVENT_KEY_UP: return (1u << 28) | (static_cast<uint32_t>(e.key.scancode) & 0xFFFFu);
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-    case SDL_EVENT_MOUSE_BUTTON_UP: return (2u << 28) | e.button.button;
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-    case SDL_EVENT_GAMEPAD_BUTTON_UP: return (3u << 28) | ((static_cast<uint32_t>(e.gbutton.which) & 0xFFFu) << 8) | e.gbutton.button;
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION: return (4u << 28) | ((static_cast<uint32_t>(e.gaxis.which) & 0xFFFu) << 8) | e.gaxis.axis;
+    case kke::EventType::KeyDown:
+    case kke::EventType::KeyUp: return (1u << 28) | (static_cast<uint32_t>(e.key) & 0xFFFFu);
+    case kke::EventType::MouseDown:
+    case kke::EventType::MouseUp: return (2u << 28) | static_cast<uint32_t>(e.button);
+    case kke::EventType::PadButtonDown:
+    case kke::EventType::PadButtonUp: return (3u << 28) | ((static_cast<uint32_t>(e.device) & 0xFFFu) << 8) | static_cast<uint32_t>(e.padButton);
+    case kke::EventType::PadAxisMove: return (4u << 28) | ((static_cast<uint32_t>(e.device) & 0xFFFu) << 8) | static_cast<uint32_t>(e.padAxis);
     default: return 0;
     }
 }
@@ -906,41 +851,40 @@ std::string InputModule::padName(int pad) const {
     return d ? d->label() : std::string();
 }
 
-bool InputModule::screenButtonEvent(const SDL_Event& event) {
+bool InputModule::screenButtonEvent(const kke::InputEvent& event) {
     auto press = [&](const HeldScreenButton& b, bool down) {
         if (b.player >= 0 && b.player < players()) m_maps[static_cast<size_t>(b.player)]->setScreenButton(b.action, down);
     };
     auto find = [&](float nx, float ny, HeldScreenButton& out) { return m_screenButtonAt && m_screenButtonAt(nx, ny, out.player, out.action); };
-    auto windowPoint = [](SDL_WindowID id, float x, float y, float& nx, float& ny) {
+    auto windowPoint = [this](float x, float y, float& nx, float& ny) {
         int w = 0, h = 0;
-        SDL_Window* window = SDL_GetWindowFromID(id);
-        if (!window || !SDL_GetWindowSize(window, &w, &h) || w <= 0 || h <= 0) return false;
+        if (m_app) m_app->window().size(w, h);
+        if (w <= 0 || h <= 0) return false;
         nx = x / static_cast<float>(w);
         ny = y / static_cast<float>(h);
         return true;
     };
     switch (event.type) {
-    case SDL_EVENT_FINGER_DOWN: {
+    case kke::EventType::TouchDown: {
         HeldScreenButton b;
-        if (!find(event.tfinger.x, event.tfinger.y, b)) return false;
+        if (!find(event.x, event.y, b)) return false;
         press(b, true);
-        m_fingerButtons[event.tfinger.fingerID] = std::move(b);
+        m_fingerButtons[event.finger] = std::move(b);
         return true;
     }
-    case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_CANCELED: {
-        auto it = m_fingerButtons.find(event.tfinger.fingerID);
+    case kke::EventType::TouchUp: {
+        auto it = m_fingerButtons.find(event.finger);
         if (it == m_fingerButtons.end()) return false;
         press(it->second, false);
         m_fingerButtons.erase(it);
         return true;
     }
-    case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-        if (event.button.button != SDL_BUTTON_LEFT) return false;
+    case kke::EventType::MouseDown: {
+        if (event.button != kke::MouseButton::Left) return false;
         float nx = 0.0f, ny = 0.0f;
         HeldScreenButton b;
-        if (!windowPoint(event.button.windowID, event.button.x, event.button.y, nx, ny) || !find(nx, ny, b)) return false;
-        if (event.button.which == kke::kTouchMouseId) {
+        if (!windowPoint(event.x, event.y, nx, ny) || !find(nx, ny, b)) return false;
+        if (event.fromTouch) {
             m_touchMouseOnButton = true; // the finger's own event pressed it
         } else {
             press(b, true);
@@ -948,13 +892,13 @@ bool InputModule::screenButtonEvent(const SDL_Event& event) {
         }
         return true;
     }
-    case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (event.button.button != SDL_BUTTON_LEFT) return false;
-        if (event.button.which == kke::kTouchMouseId && m_touchMouseOnButton) {
+    case kke::EventType::MouseUp:
+        if (event.button != kke::MouseButton::Left) return false;
+        if (event.fromTouch && m_touchMouseOnButton) {
             m_touchMouseOnButton = false;
             return true;
         }
-        if (event.button.which != kke::kTouchMouseId && m_mouseButton) {
+        if (!event.fromTouch && m_mouseButton) {
             press(*m_mouseButton, false);
             m_mouseButton.reset();
             return true;
@@ -964,66 +908,66 @@ bool InputModule::screenButtonEvent(const SDL_Event& event) {
     }
 }
 
-void InputModule::onRawEvent(const SDL_Event& event) {
+void InputModule::onInput(const kke::InputEvent& event) {
     // A free mouse goes back to the game on a click in its view (not on a
     // menu, a panel or the HUD's buttons), or as soon as a controller is used:
     // a pad player has no use for the cursor.
     if (m_cursorFree) {
-        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.which != kke::kTouchMouseId && m_app && !m_app->uiCapturesMouse() &&
+        if (event.type == kke::EventType::MouseDown && !event.fromTouch && m_app && !m_app->uiCapturesMouse() &&
             !(ImGui::GetCurrentContext() && ImGui::GetIO().WantCaptureMouse)) {
             int ww = 0, wh = 0;
-            SDL_GetWindowSize(m_app->window().handle(), &ww, &wh);
-            const bool onUi = m_uiHit && ww > 0 && wh > 0 && m_uiHit(event.button.x / float(ww), event.button.y / float(wh));
+            m_app->window().size(ww, wh);
+            const bool onUi = m_uiHit && ww > 0 && wh > 0 && m_uiHit(event.x / float(ww), event.y / float(wh));
             if (!onUi) setCursorFree(false);
-        } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+        } else if (event.type == kke::EventType::PadButtonDown) {
             setCursorFree(false);
         }
     }
     // A press on an on-screen button is the button's, not a click in the game.
-    if (!screenButtonEvent(event)) m_devices.handleEvent(event);
+    if (!screenButtonEvent(event) && m_app) m_app->feedInputDevices(m_devices);
     // OS timestamps (ns), not frame times: frames would make every human
     // look machine-regular (kke/InputSanity.h).
-    const double t = static_cast<double>(event.common.timestamp) * 1e-9;
+    const double t = static_cast<double>(event.timestampNs) * 1e-9;
     switch (event.type) {
-    case SDL_EVENT_KEY_DOWN:
-    case SDL_EVENT_KEY_UP:
-        if (!event.key.repeat) m_sanity.button(sanityControl(event), event.type == SDL_EVENT_KEY_DOWN, t);
+    case kke::EventType::KeyDown:
+    case kke::EventType::KeyUp:
+        if (!event.repeat) m_sanity.button(sanityControl(event), event.type == kke::EventType::KeyDown, t);
         break;
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-    case SDL_EVENT_MOUSE_BUTTON_UP:
-        m_sanity.button(sanityControl(event), event.type == SDL_EVENT_MOUSE_BUTTON_DOWN, t);
+    case kke::EventType::MouseDown:
+    case kke::EventType::MouseUp:
+        m_sanity.button(sanityControl(event), event.type == kke::EventType::MouseDown, t);
         break;
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-    case SDL_EVENT_GAMEPAD_BUTTON_UP:
-        m_sanity.button(sanityControl(event), event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN, t);
+    case kke::EventType::PadButtonDown:
+    case kke::EventType::PadButtonUp:
+        m_sanity.button(sanityControl(event), event.type == kke::EventType::PadButtonDown, t);
         break;
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-        m_sanity.axis(sanityControl(event), static_cast<float>(event.gaxis.value) / 32767.0f, t);
+    case kke::EventType::PadAxisMove:
+        m_sanity.axis(sanityControl(event), event.value, t);
         break;
     default: break;
     }
 
     // Button prompts follow the device that was just used.
     switch (event.type) {
-    case SDL_EVENT_KEY_DOWN:
-        if (!event.key.repeat) notePromptDevice(0, true, PromptStyle::Keyboard);
+    case kke::EventType::KeyDown:
+        if (!event.repeat) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (event.button.which != kke::kTouchMouseId) notePromptDevice(0, true, PromptStyle::Keyboard);
+    case kke::EventType::MouseDown:
+        if (!event.fromTouch) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case SDL_EVENT_MOUSE_WHEEL:
-        if (event.wheel.which != kke::kTouchMouseId) notePromptDevice(0, true, PromptStyle::Keyboard);
+    case kke::EventType::MouseWheel:
+        if (!event.fromTouch) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case SDL_EVENT_MOUSE_MOTION:
+    case kke::EventType::MouseMove:
         // A real push of the mouse, not a jitter or a finger's emulated one.
-        if (event.motion.which != kke::kTouchMouseId && std::abs(event.motion.xrel) + std::abs(event.motion.yrel) > 6.0f)
+        if (!event.fromTouch && std::abs(event.dx) + std::abs(event.dy) > 6.0f)
             notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
-    case SDL_EVENT_FINGER_DOWN: notePromptDevice(0, false, PromptStyle::Touch); break;
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
-        const SDL_JoystickID which = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ? event.gbutton.which : event.gaxis.which;
-        if (event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && std::abs(static_cast<int>(event.gaxis.value)) < 16384) break;
+    case kke::EventType::TouchDown: notePromptDevice(0, false, PromptStyle::Touch); break;
+    case kke::EventType::PadButtonDown:
+    case kke::EventType::PadAxisMove: {
+        const uint32_t which = event.device;
+        if (event.type == kke::EventType::PadAxisMove && std::abs(event.value) < 0.5f) break;
         for (const InputDevices::Device& d : m_devices.devices())
             if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == which) notePromptDevice(d.ref, false, promptStyleFor(d));
         break;
@@ -1092,11 +1036,7 @@ std::string InputModule::promptText(const std::string& text, int player) const {
 void InputModule::shutdown() {
     if (m_app && m_claimId) m_app->removeEventClaim(m_claimId);
     m_claimId = 0;
-    for (Virtual& v : m_virtual) {
-        if (v.joy) SDL_CloseJoystick(v.joy);
-        SDL_DetachVirtualJoystick(v.id);
-    }
-    m_virtual.clear();
+    m_virtual.clear(); // unplugs them
     m_devices.shutdown();
 }
 

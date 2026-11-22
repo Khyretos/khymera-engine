@@ -16,6 +16,7 @@ static uint16_t modsOf(SDL_Keymod m) {
 
 bool toInputEvent(const SDL_Event& e, InputEvent& o) {
     o = InputEvent{};
+    o.timestampNs = e.common.timestamp;
     switch (e.type) {
     case SDL_EVENT_QUIT: o.type = EventType::Quit; return true;
     case SDL_EVENT_KEY_DOWN:
@@ -65,11 +66,18 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
         return true;
     case SDL_EVENT_GAMEPAD_ADDED: o.type = EventType::PadAdded; o.device = e.gdevice.which; return true;
     case SDL_EVENT_GAMEPAD_REMOVED: o.type = EventType::PadRemoved; o.device = e.gdevice.which; return true;
+    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+    case SDL_EVENT_JOYSTICK_BUTTON_UP:
+        o.type = e.type == SDL_EVENT_JOYSTICK_BUTTON_DOWN ? EventType::JoystickButtonDown : EventType::JoystickButtonUp;
+        o.joyButton = e.jbutton.button;
+        o.device = e.jbutton.which;
+        return true;
     case SDL_EVENT_FINGER_DOWN:
     case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED: // a cancelled touch ends it, like lifting the finger
     case SDL_EVENT_FINGER_MOTION:
         o.type = e.type == SDL_EVENT_FINGER_DOWN ? EventType::TouchDown
-                 : e.type == SDL_EVENT_FINGER_UP ? EventType::TouchUp : EventType::TouchMove;
+                 : e.type == SDL_EVENT_FINGER_MOTION ? EventType::TouchMove : EventType::TouchUp;
         o.finger = e.tfinger.fingerID;
         o.device = static_cast<uint32_t>(e.tfinger.touchID);
         o.x = e.tfinger.x; o.y = e.tfinger.y; o.dx = e.tfinger.dx; o.dy = e.tfinger.dy;
@@ -81,6 +89,11 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
         return true;
     case SDL_EVENT_WINDOW_FOCUS_GAINED: o.type = EventType::WindowFocusGained; return true;
     case SDL_EVENT_WINDOW_FOCUS_LOST: o.type = EventType::WindowFocusLost; return true;
+    case SDL_EVENT_DROP_FILE:
+        if (!e.drop.data) return false;
+        o.type = EventType::FileDropped;
+        o.text = e.drop.data;
+        return true;
     default: return false;
     }
 }

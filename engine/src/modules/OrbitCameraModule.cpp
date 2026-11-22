@@ -1,10 +1,11 @@
 #include "kke/modules/OrbitCameraModule.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
 #include "kke/Application.h"
 #include "kke/EngineSettings.h"
 #include "kke/modules/InputModule.h"
 
 #include <imgui.h>
-#include <SDL3/SDL.h>
 #include <glm/gtc/constants.hpp>
 #include <algorithm>
 #include <cmath>
@@ -46,20 +47,20 @@ void OrbitCameraModule::definePadActions() {
         if (!m.action("camera.zoom")) m.defineAction({ "camera.zoom", "Camera closer / further", "Camera", "game", ActionType::Axis1D, true });
         if (!m.action("camera.pan")) m.defineAction({ "camera.pan", "Move the camera", "Camera", "game", ActionType::Axis2D, true });
         if (m.bindingsFor("camera.pan").empty()) {
-            Binding b = InputModule::bind("camera.pan", InputModule::padAxis(SDL_GAMEPAD_AXIS_LEFTX), Trigger::Continuous);
-            b.sourceY = InputModule::padAxis(SDL_GAMEPAD_AXIS_LEFTY);
+            Binding b = InputModule::bind("camera.pan", InputModule::padAxis(kke::PadAxis::LeftX), Trigger::Continuous);
+            b.sourceY = InputModule::padAxis(kke::PadAxis::LeftY);
             b.deadzone = 0.2f;
             m.addBinding(b);
         }
         if (m.bindingsFor("camera.orbit").empty()) {
-            Binding b = InputModule::bind("camera.orbit", InputModule::padAxis(SDL_GAMEPAD_AXIS_RIGHTX), Trigger::Continuous);
-            b.sourceY = InputModule::padAxis(SDL_GAMEPAD_AXIS_RIGHTY);
+            Binding b = InputModule::bind("camera.orbit", InputModule::padAxis(kke::PadAxis::RightX), Trigger::Continuous);
+            b.sourceY = InputModule::padAxis(kke::PadAxis::RightY);
             b.deadzone = 0.2f;
             m.addBinding(b);
         }
         if (m.bindingsFor("camera.zoom").empty()) {
-            Binding in = InputModule::bind("camera.zoom", InputModule::pad(SDL_GAMEPAD_BUTTON_DPAD_UP), Trigger::Continuous);
-            Binding out = InputModule::bind("camera.zoom", InputModule::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), Trigger::Continuous);
+            Binding in = InputModule::bind("camera.zoom", InputModule::pad(kke::PadButton::DpadUp), Trigger::Continuous);
+            Binding out = InputModule::bind("camera.zoom", InputModule::pad(kke::PadButton::DpadDown), Trigger::Continuous);
             out.scale = -1.0f;
             m.addBinding(in);
             m.addBinding(out);
@@ -157,18 +158,17 @@ void OrbitCameraModule::update(const UpdateContext& ctx) {
     // WantTextInput, not WantCaptureKeyboard: ImGui claims the keyboard
     // whenever one of its windows merely has focus (BUG-041).
     if (editor && !m_walk && !ImGui::GetIO().WantTextInput) { // with walk controls "move" does this (below)
-        const bool* state = SDL_GetKeyboardState(nullptr);
-        auto keys = [&](SDL_Scancode sc) { return state[sc] || m_keys.held(sc); };
+        auto keys = [&](kke::Key sc) { return m_app->window().keyHeld(sc) || m_keys.held(static_cast<int>(sc)); };
         glm::vec3 flatForward = glm::normalize(glm::vec3(forward.x, 0.0f, forward.z));
         glm::vec3 flatRight = glm::normalize(glm::vec3(right.x, 0.0f, right.z));
         glm::vec3 move(0.0f);
-        if (keys(SDL_SCANCODE_W)) move += flatForward;
-        if (keys(SDL_SCANCODE_S)) move -= flatForward;
-        if (keys(SDL_SCANCODE_D)) move += flatRight;
-        if (keys(SDL_SCANCODE_A)) move -= flatRight;
-        if (keys(SDL_SCANCODE_E)) move.y += 1.0f;
-        if (keys(SDL_SCANCODE_Q)) move.y -= 1.0f;
-        float speed = std::max(2.0f, m_distance) * (keys(SDL_SCANCODE_LSHIFT) ? 3.0f : 1.0f);
+        if (keys(kke::Key::W)) move += flatForward;
+        if (keys(kke::Key::S)) move -= flatForward;
+        if (keys(kke::Key::D)) move += flatRight;
+        if (keys(kke::Key::A)) move -= flatRight;
+        if (keys(kke::Key::E)) move.y += 1.0f;
+        if (keys(kke::Key::Q)) move.y -= 1.0f;
+        float speed = std::max(2.0f, m_distance) * (keys(kke::Key::LeftShift) ? 3.0f : 1.0f);
         camera.target += move * speed * ctx.dt;
     }
 
@@ -218,25 +218,22 @@ void OrbitCameraModule::nudge(float yawRadians, float pitchRadians, float zoomFa
     if (zoomFactor > 0.0f) m_distance = std::clamp(m_distance * zoomFactor, m_minDistance, m_maxDistance);
 }
 
-void OrbitCameraModule::onRawEvent(const SDL_Event& event) {
+void OrbitCameraModule::onInput(const InputEvent& event) {
     m_keys.onEvent(event);
     switch (event.type) {
-    case SDL_EVENT_FINGER_DOWN:
-    case SDL_EVENT_FINGER_MOTION:
-    case SDL_EVENT_FINGER_UP: {
-        // SDL gives 0..1 of the window; pixels keep pinch and twist unskewed.
+    case EventType::TouchDown:
+    case EventType::TouchMove:
+    case EventType::TouchUp: {
+        // The touch comes as 0..1 of the window; pixels keep pinch and twist unskewed.
         int w = 1, h = 1;
-        SDL_GetWindowSize(m_app->window().handle(), &w, &h);
-        const glm::vec2 pos(event.tfinger.x * static_cast<float>(w), event.tfinger.y * static_cast<float>(h));
-        if (event.type == SDL_EVENT_FINGER_DOWN) m_touches.fingerDown(event.tfinger.fingerID, pos);
-        else if (event.type == SDL_EVENT_FINGER_MOTION) m_touches.fingerMove(event.tfinger.fingerID, pos);
-        else m_touches.fingerUp(event.tfinger.fingerID);
+        m_app->window().size(w, h);
+        const glm::vec2 pos(event.x * static_cast<float>(w), event.y * static_cast<float>(h));
+        if (event.type == EventType::TouchDown) m_touches.fingerDown(event.finger, pos);
+        else if (event.type == EventType::TouchMove) m_touches.fingerMove(event.finger, pos);
+        else m_touches.fingerUp(event.finger);
         break;
     }
-    case SDL_EVENT_FINGER_CANCELED:
-        m_touches.fingerUp(event.tfinger.fingerID);
-        break;
-    case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case EventType::WindowFocusLost:
         m_touches.clear();
         break;
     default:

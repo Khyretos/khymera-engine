@@ -1,5 +1,8 @@
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
+#include "kke/UserData.h"
 
 #include "kke/TooltipAudit.h"
 #include "kke/modules/UiModule.h"
@@ -26,7 +29,6 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/quaternion.hpp>
-#include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <lua.h>
@@ -68,7 +70,7 @@ void EditorModule::init(Application& app) {
     m_app = &app;
     if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') m_openAtStart = true;
     // The scene view's mouse (and the tool keys) are the editor's while it is open (EditorViewport.cpp).
-    if constexpr (dev::kEnabled) m_eventClaim = app.addEventClaim([this](const SDL_Event& e) { return claimEvent(e); });
+    if constexpr (dev::kEnabled) m_eventClaim = app.addEventClaim([this](const InputEvent& e) { return claimEvent(e); });
 }
 
 void EditorModule::shutdown() {
@@ -498,10 +500,10 @@ void EditorModule::setOpen(bool open) {
     if (open && m_app) m_app->debugUi().setVisible(true); // the panels draw through the developer UI
 }
 
-void EditorModule::onRawEvent(const SDL_Event& e) {
-    if (dev::kEnabled && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F2) setOpen(!m_open);
+void EditorModule::onInput(const InputEvent& e) {
+    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2) setOpen(!m_open);
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
-    if (m_open && e.type == SDL_EVENT_DROP_FILE && e.drop.data) queueImport(e.drop.data);
+    if (m_open && e.type == EventType::FileDropped) queueImport(e.text);
 }
 
 std::string EditorModule::rowTitle(const Item& item, const Mood& mood) {
@@ -594,12 +596,7 @@ namespace {
 
 
 std::filesystem::path layoutDir() {
-    std::filesystem::path dir;
-    if (char* pref = SDL_GetPrefPath("KreativeKompas", "editor-layouts")) {
-        dir = pref;
-        SDL_free(pref);
-    }
-    return dir;
+    return std::filesystem::path(userDataFolder("editor-layouts"));
 }
 
 bool validLayoutName(const std::string& n) {

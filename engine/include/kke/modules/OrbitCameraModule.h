@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/Module.h"
+#include "kke/InputEvent.h"
 #include "kke/Capabilities.h"
 #include "kke/HeldKeys.h"
 #include "kke/TouchGestures.h"
@@ -37,7 +38,7 @@ public:
 
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void renderUi() override;
     void onSettingsChanged(const EngineSettings& settings) override;
 

@@ -1,4 +1,6 @@
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
 
 #include "kke/Application.h"
 #include "kke/DebugUi.h"
@@ -12,7 +14,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -239,8 +240,8 @@ void DemoPanelModule::init(Application& app) {
         InputMap& m = m_input->map(p);
         if (!m.action("panel.toggle")) m.defineAction({ "panel.toggle", "Settings panel", "Menus", "panel" });
         if (m.bindingsFor("panel.toggle").empty()) {
-            if (!shell) m.addBinding(InputModule::bind("panel.toggle", InputModule::pad(SDL_GAMEPAD_BUTTON_BACK)));
-            m.addBinding(InputModule::bind("panel.toggle", InputModule::key(SDL_SCANCODE_F3)));
+            if (!shell) m.addBinding(InputModule::bind("panel.toggle", InputModule::pad(kke::PadButton::Back)));
+            m.addBinding(InputModule::bind("panel.toggle", InputModule::key(kke::Key::F3)));
         }
     }
     if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onRawEvent)
@@ -682,41 +683,41 @@ void DemoPanelModule::onClick(ui::Element target, float mouseX, bool down) {
     else press(index);
 }
 
-void DemoPanelModule::onRawEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_MOUSE_MOTION && m_dragRow >= 0) {
+void DemoPanelModule::onInput(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::MouseMove && m_dragRow >= 0) {
         const UiModule* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
-        if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.motion.x, e.motion.y)).x);
-    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+        if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.x, e.y)).x);
+    } else if (e.type == kke::EventType::MouseUp) {
         m_dragRow = -1;
     }
     // The key left of 1 (the console key of Morrowind and the Bethesda games, task 218-9): it hides and shows
     // the settings and scenario panel; with Ctrl, in developer builds only (shipping builds never show the
     // ImGui panels), the developer panels. F1 is the mouse (InputModule: it comes back on screen).
-    if (m_app && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_GRAVE && !m_editorOpen) {
-        if (dev::kEnabled && m_devPanelsKey && (e.key.mod & SDL_KMOD_CTRL)) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (m_app && e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Grave && !m_editorOpen) {
+        if (dev::kEnabled && m_devPanelsKey && (e.mods & kke::Mod::Ctrl)) m_app->debugUi().setVisible(!m_app->debugUi().visible());
         else if (m_visible && uiVisible() && m_hasContent) setState(m_state == State::Collapsed ? State::Open : State::Collapsed);
     }
     // Esc is the pause-menu key (setEscapeMenu): it opens the panel with
     // the keyboard on it; while Active it goes back (below).
-    if (m_escapeMenu && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE && m_state != State::Active &&
+    if (m_escapeMenu && e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape && m_state != State::Active &&
         m_visible && !m_editorOpen && uiVisible()) {
         setState(State::Active);
         return;
     }
-    if (e.type != SDL_EVENT_KEY_DOWN || m_state != State::Active || !m_visible || m_editorOpen) return;
+    if (e.type != kke::EventType::KeyDown || m_state != State::Active || !m_visible || m_editorOpen) return;
     // The keyboard reaches the panel directly (ui.* are pad-only by
     // default, see InputModule::defineUiActions); key repeat repeats.
-    switch (e.key.key) {
-    case SDLK_UP: move(-1); break;
-    case SDLK_DOWN: move(1); break;
-    case SDLK_LEFT: change(-1); break;
-    case SDLK_RIGHT: change(1); break;
-    case SDLK_RETURN:
-    case SDLK_KP_ENTER:
-        if (!e.key.repeat) press();
+    switch (e.key) {
+    case kke::Key::Up: move(-1); break;
+    case kke::Key::Down: move(1); break;
+    case kke::Key::Left: change(-1); break;
+    case kke::Key::Right: change(1); break;
+    case kke::Key::Return:
+    case kke::Key::KeypadEnter:
+        if (!e.repeat) press();
         break;
-    case SDLK_ESCAPE:
-        if (!e.key.repeat) setState(State::Open);
+    case kke::Key::Escape:
+        if (!e.repeat) setState(State::Open);
         break;
     default: break;
     }

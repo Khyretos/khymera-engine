@@ -2,6 +2,7 @@
 // docs/INTERACTION.md): focus, the white outline, the prompt and its list,
 // and the press as an event to the thing's owner.
 #include "kke/modules/InteractionModule.h"
+#include "kke/InputKeys.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -12,7 +13,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 
@@ -90,18 +90,18 @@ void InteractionModule::init(Application& app) {
         InputMap& m = m_input->map(p);
         if (!m.action("interact")) {
             m.defineAction({ "interact", "Interact / push", "Combat", "game" });
-            m.addBinding(InputModule::bind("interact", InputModule::key(SDL_SCANCODE_E)));
-            m.addBinding(InputModule::bind("interact", InputModule::pad(SDL_GAMEPAD_BUTTON_NORTH)));
+            m.addBinding(InputModule::bind("interact", InputModule::key(kke::Key::E)));
+            m.addBinding(InputModule::bind("interact", InputModule::pad(kke::PadButton::North)));
         }
         if (!m.action(kPrev)) m.defineAction({ kPrev, "Choose the action above", "Interact", kListContext });
         if (!m.action(kNext)) m.defineAction({ kNext, "Choose the action below", "Interact", kListContext });
         if (m.bindingsFor(kPrev).empty()) {
             m.addBinding(InputModule::bind(kPrev, { SourceKind::MouseWheel, 0, 0, 1 }));
-            m.addBinding(InputModule::bind(kPrev, InputModule::pad(SDL_GAMEPAD_BUTTON_DPAD_UP)));
+            m.addBinding(InputModule::bind(kPrev, InputModule::pad(kke::PadButton::DpadUp)));
         }
         if (m.bindingsFor(kNext).empty()) {
             m.addBinding(InputModule::bind(kNext, { SourceKind::MouseWheel, 0, 0, -1 }));
-            m.addBinding(InputModule::bind(kNext, InputModule::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN)));
+            m.addBinding(InputModule::bind(kNext, InputModule::pad(kke::PadButton::DpadDown)));
         }
         m.setContextEnabled(kListContext, false);
     }

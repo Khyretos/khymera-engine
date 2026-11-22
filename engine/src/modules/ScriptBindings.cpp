@@ -52,7 +52,6 @@
 #include <set>
 #include <unordered_set>
 
-#include <SDL3/SDL.h>
 #include <lua.h>
 
 #include <glm/gtc/matrix_transform.hpp>

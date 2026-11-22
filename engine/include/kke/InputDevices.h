@@ -18,6 +18,8 @@ struct SDL_Joystick;
 
 namespace kke {
 
+class Application;
+
 // How many buttons and axes a gamepad has in SDL's standard layout (checked against SDL in InputDevices.cpp).
 inline constexpr int kPadButtons = 26;
 inline constexpr int kPadAxes = 6;
@@ -43,6 +45,19 @@ enum class Hat : uint8_t { Up, Right, Down, Left };
 
 // What a key is called on screen ("Left Shift", "Space").
 std::string keyName(Key key);
+// The name of the key the player's keyboard layout puts at that position (AZERTY: the Q position says "A"); keyName() when unknown.
+std::string keyLayoutName(Key key);
+// The key with that name ("Space", "Left Shift", "F5"); Key::Unknown when there is none.
+Key keyFromName(const std::string& name);
+// A pad button's or axis's own short name ("a", "leftx", "lefttrigger"); "" when it has none.
+std::string padButtonName(PadButton button);
+std::string padAxisName(PadAxis axis);
+// The pad axis for such a name ("leftx", "righttrigger"); -1 when it is none.
+int padAxisFromName(const std::string& name);
+// The make of a pad, as far as button pictures care.
+enum class PadFamily : uint8_t { Generic, PlayStation, Switch };
+// The family from the number the controller library reports for its type.
+PadFamily padFamilyOf(int gamepadType);
 
 // Every input device the engine sees (keyboards, mice, pads, touch), with its live state and its name for players.
 class InputDevices : public InputState {
@@ -118,7 +133,7 @@ public:
         bool steamControllerHidapi = true; // SDL's own Steam Controller driver (gyro, paddles, QAM)
         bool gamepadSensors = true;
         bool backgroundEvents = false;     // keep reading pads while unfocused
-        // Read the pads on their own thread (engine/src/PadReader.h): Auto = where
+        // Read the pads on their own thread (engine/src/backends/sdl/PadReader.h): Auto = where
         // PadReader::wanted() says; On/Off force it (tests, A/B).
         enum class PadThread : uint8_t { Auto, On, Off };
         PadThread padThread = PadThread::Auto;
@@ -200,6 +215,8 @@ public:
     // alone (the real ones read zero) and the tape's events set them in
     // handleEvent, on a stand-in device when this machine lacks it.
     void takeTapeEvents(std::vector<SDL_Event>& out);
+    // Hands this frame's pad changes to the app's input tape while it records.
+    void recordTapeChanges(Application& app);
     void setTapePlayback(bool on);
     bool tapePlayback() const { return m_tapePlayback; }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/EngineSettings.h"
+#include "kke/InputEvent.h"
 #include "kke/InputMap.h"
 #include "kke/Module.h"
 #include "kke/ui/Element.h"
@@ -113,7 +114,7 @@ public:
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void frameEnd() override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void shutdown() override;
 
     // --- What the game tells it (before or after init) ---------------
@@ -332,7 +333,7 @@ private:
     void addGameRows(const std::vector<Row>& source, const std::vector<size_t>& indices);
     void startCapture(const std::string& action);
     void finishCapture(const InputSource* source);
-    void captureEvent(const SDL_Event& e);
+    void captureEvent(const InputEvent& e);
     void setGameInput(bool enabled);
     void definePauseAction();
     void setFrozen(bool frozen);

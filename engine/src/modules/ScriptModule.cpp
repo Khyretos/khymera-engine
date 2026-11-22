@@ -1,4 +1,6 @@
 #include "kke/modules/ScriptModule.h"
+#include "kke/InputDevices.h"
+#include "kke/InputKeys.h"
 #include "kke/modules/InteractionModule.h"
 #include "kke/Capabilities.h"
 #include "kke/RuntimeFolder.h"
@@ -26,7 +28,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/UiModule.h"
-#include <SDL3/SDL.h>
 #if KKE_ENABLE_JOLT
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"
@@ -982,8 +983,8 @@ void ScriptModule::bindAll() {
             if (!map.action(id)) {
                 map.defineAction({id, label, "Scripts", "game"});
                 if (lua_isstring(L, 3)) {
-                    const SDL_Scancode sc = SDL_GetScancodeFromName(lua_tostring(L, 3));
-                    if (sc == SDL_SCANCODE_UNKNOWN) return luaL_error(L, "input.define: unknown key name '%s'", lua_tostring(L, 3));
+                    const kke::Key sc = keyFromName(lua_tostring(L, 3));
+                    if (sc == kke::Key::Unknown) return luaL_error(L, "input.define: unknown key name '%s'", lua_tostring(L, 3));
                     map.addBinding(InputModule::bind(id, InputModule::key(sc)));
                 }
                 // A controller button too ("a", "rb", "rt", "dpad_up"...), so
@@ -991,9 +992,9 @@ void ScriptModule::bindAll() {
                 if (lua_isstring(L, 4)) {
                     const std::string pad = lua_tostring(L, 4);
                     if (const int b = ButtonPrompts::padButtonFromName(pad); b >= 0)
-                        map.addBinding(InputModule::bind(id, InputModule::pad(static_cast<SDL_GamepadButton>(b))));
-                    else if (const int a = ButtonPrompts::padAxisFromName(pad); a >= 0 && (a == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER))
-                        map.addBinding(InputModule::bind(id, InputModule::padAxis(static_cast<SDL_GamepadAxis>(a), 1)));
+                        map.addBinding(InputModule::bind(id, InputModule::pad(static_cast<kke::PadButton>(b))));
+                    else if (const int a = ButtonPrompts::padAxisFromName(pad); a >= 0 && (a == kke::asInt(kke::PadAxis::LeftTrigger) || a == kke::asInt(kke::PadAxis::RightTrigger)))
+                        map.addBinding(InputModule::bind(id, InputModule::padAxis(static_cast<kke::PadAxis>(a), 1)));
                     else
                         return luaL_error(L, "input.define: unknown controller button '%s' (a, b, x, y, lb, rb, lt, rt, start, back, ls, rs, dpad_up...)", pad.c_str());
                 }

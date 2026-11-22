@@ -1,4 +1,6 @@
 #include "kke/Timers.h"
+#include "kke/InputEvent.h"
+#include "kke/Platform.h"
 #include "kke/modules/AudioModule.h"
 
 
@@ -26,7 +28,6 @@
 
 #include <glm/gtc/constants.hpp>
 #include <imgui.h>
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -79,9 +80,9 @@ void AudioModule::onSettingsChanged(const EngineSettings& s) {
     if (m_mixer) applyVolumes(*m_mixer, m_volumes, m_focused);
 }
 
-void AudioModule::onRawEvent(const SDL_Event& event) {
-    if (event.type != SDL_EVENT_WINDOW_FOCUS_GAINED && event.type != SDL_EVENT_WINDOW_FOCUS_LOST) return;
-    m_focused = event.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
+void AudioModule::onInput(const InputEvent& event) {
+    if (event.type != EventType::WindowFocusGained && event.type != EventType::WindowFocusLost) return;
+    m_focused = event.type == EventType::WindowFocusGained;
     if (m_mixer && m_volumes.muteWhenUnfocused) applyVolumes(*m_mixer, m_volumes, m_focused);
 }
 
@@ -341,8 +342,7 @@ void AudioModule::loadLibrary() {
         log->info("KKE_SOUNDS_DIR={}: no sound library", dir);
         return;
     }
-    const char* exe = SDL_GetBasePath();
-    const std::string file = !settings.soundLibrary.empty() ? settings.soundLibrary : SoundLibrary::findMappingFile(exe ? exe : "");
+    const std::string file = !settings.soundLibrary.empty() ? settings.soundLibrary : SoundLibrary::findMappingFile(platform::programFolder());
     if (file.empty()) {
         log->warn("No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): impacts, footsteps and menus are {}. "
                   "docs/AUDIO.md \"Sound library\" says how to set it up.",

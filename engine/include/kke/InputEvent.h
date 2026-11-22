@@ -35,6 +35,9 @@ enum class EventType : uint8_t {
     WindowResized,
     WindowFocusGained,
     WindowFocusLost,
+    JoystickButtonDown, // a joystick that is not a gamepad (a flight stick): `joyButton`, `device`
+    JoystickButtonUp,
+    FileDropped,   // a file dragged onto the window: its path is in `text`
 };
 
 // Held modifier keys, as bit flags: `if (e.mods & Mod::Ctrl)`.
@@ -52,6 +55,7 @@ constexpr uint16_t operator|(Mod a, Mod b) { return static_cast<uint16_t>(a) | s
 struct InputEvent {
     EventType type = EventType::None;
     uint16_t mods = 0;       // Mod flags held when it happened (keys and mouse buttons)
+    uint64_t timestampNs = 0; // when the system saw it (nanoseconds, a steady clock), not the frame's time
     uint32_t device = 0;     // which pad, or which touch device
     bool fromTouch = false;  // a mouse event the system made from a finger (or a pen): a tap, not a real mouse
     // Key
@@ -66,9 +70,10 @@ struct InputEvent {
     float pressure = 0.0f;
     // Pad
     PadButton padButton = PadButton::Invalid;
+    int joyButton = 0;       // JoystickButton*: the button's number on that joystick
     PadAxis padAxis = PadAxis::LeftX;
     float value = 0.0f;      // PadAxisMove: -1 to 1 (triggers 0 to 1)
-    // TextInput
+    // TextInput: the typed text. FileDropped: the file's path.
     std::string text;
     // WindowResized: the new size in pixels in x, y
 };

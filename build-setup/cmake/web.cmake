@@ -94,7 +94,7 @@ set(KKE_WEB_LINK_OPTIONS
     # problem, instead of a page that hangs without one.
     -sPTHREAD_POOL_SIZE_STRICT=2
     # The main loop yields to the browser once a frame (Window::pollEvents,
-    # engine/src/Window.cpp). Asyncify rewrites only the functions on the
+    # engine/src/backends/sdl/Window.cpp). Asyncify rewrites only the functions on the
     # stack at that moment (web_asyncify.json: main, Application::run,
     # Window::pollEvents), so the rest of the engine runs at full speed.
     -sASYNCIFY=1 -sASYNCIFY_ONLY=@${CMAKE_CURRENT_LIST_DIR}/web_asyncify.json -sASYNCIFY_STACK_SIZE=65536

@@ -57,7 +57,7 @@ INFRASTRUCTURE = {
     "engine/src/net/": "networking: timeouts, pings and handshakes run on real time",
     "engine/include/kke/net/": "networking",
     "engine/src/server/": "the server's own clock (sessions, bans, scheduling)",
-    "engine/src/InputDevices.cpp": "input timestamps from the operating system",
+    "engine/src/backends/sdl/InputDevices.cpp": "input timestamps from the operating system",
     "engine/src/modules/InputModule.cpp": "input timestamps from the operating system",
     "engine/include/kke/modules/InputModule.h": "input timestamps",
     "engine/generated/baked/": "generated code",

@@ -1,5 +1,7 @@
 #include "kke/Timers.h"
 #include "kke/Parse.h"
+#include "kke/Platform.h"
+#include "kke/UserData.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/CharacterCreatorModule.h"
 #include "kke/ui/Page.h"
@@ -28,7 +30,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -535,13 +536,11 @@ void CharacterCreatorModule::buildModel() {
     c.on("save", [this](const ui::Args&) { save(); });
     c.on("load", [this](const ui::Args&) { load(); });
     c.on("copy_code", [this](const ui::Args&) {
-        SDL_SetClipboardText(shareCode().c_str());
+        platform::setClipboardText(shareCode());
         setStatus("Share code copied");
     });
     c.on("paste_code", [this](const ui::Args&) {
-        char* text = SDL_GetClipboardText();
-        const std::string code = text ? text : "";
-        SDL_free(text);
+        const std::string code = platform::clipboardText();
         HumanLook look;
         std::string error;
         if (!fromShareCode(code, *m_pack, look, &error)) return setStatus("Can't use that code: " + error);
@@ -1323,11 +1322,9 @@ void CharacterCreatorModule::updatePreview(float dt) {
 }
 
 std::string CharacterCreatorModule::savePath() const {
-    char* pref = SDL_GetPrefPath("KreativeKompas", "characters");
-    if (!pref) return {};
-    std::string path = std::string(pref) + m_saveName + ".kkhuman";
-    SDL_free(pref);
-    return path;
+    const std::string folder = userDataFolder("characters");
+    if (folder.empty()) return {};
+    return folder + m_saveName + ".kkhuman";
 }
 
 void CharacterCreatorModule::save() {

@@ -1,4 +1,5 @@
 #include "kke/TouchControls.h"
+#include "kke/InputKeys.h"
 
 #include "kke/InputMap.h"
 
@@ -7,13 +8,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <SDL3/SDL.h>
 
 namespace kke {
 
 namespace {
 
-// SDL_GamepadAxis and SDL_GamepadButton numbers (kept free of SDL here).
+// kke::PadAxis and kke::PadButton numbers (kept free of SDL here).
 constexpr int kLeftX = 0, kLeftY = 1, kRightX = 2, kRightY = 3, kLeftTrigger = 4, kRightTrigger = 5;
 constexpr int kPadBack = 4, kPadGuide = 5, kPadStart = 6;
 

@@ -141,7 +141,7 @@
   }
   // index.html?stats: the frame times, against the 16.7 ms a 60 fps frame has.
   // "work" is the game's own time in a frame (the engine times it while it
-  // waits for the browser, engine/src/Window.cpp); "shown" is the time between
+  // waits for the browser, engine/src/backends/sdl/Window.cpp); "shown" is the time between
   // frames on screen, which the display's refresh sets as long as work fits.
   if (new URLSearchParams(location.search).has('stats')) {
     const box = document.getElementById('stats');

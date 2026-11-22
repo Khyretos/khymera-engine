@@ -2,7 +2,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 // The operating-system services the engine needs that SDL3 does not
 // already cover, behind one small interface (docs/PLATFORMS.md).
@@ -101,5 +104,54 @@ struct DeviceHints {
 };
 // What the device is like: hints for the quality.
 DeviceHints deviceHints();
+
+// ---- Small OS services (every game, tool and module goes through these, never a window or system library)
+
+// The environment variable `name` as UTF-8, or "" when it is not set.
+std::string environment(const char* name);
+
+// Opens `url` (or a file path) in the user's browser or default program. False, with the reason in *error when given, if it can't.
+bool openUrl(const std::string& url, std::string* error = nullptr);
+
+// The text on the system clipboard ("" when empty), and replacing it.
+std::string clipboardText();
+void setClipboardText(const std::string& text);
+
+// The folder the running program sits in, ending in a separator ("" when unknown).
+std::string programFolder();
+
+// A program the engine starts (the editor opens a project, the exporter runs its script).
+struct ProcessSpec {
+    std::vector<std::string> args;      // the program first, then its arguments
+    std::string workingFolder;          // "" = this program's
+    std::vector<std::pair<std::string, std::string>> setEnvironment; // added to a copy of this program's environment
+    std::vector<std::string> unsetEnvironment;                       // removed from that copy
+    bool detached = false;              // it keeps running on its own, however soon the Process object is gone
+    bool captureOutput = false;         // read what it prints (error output joined to it) with Process::readOutput
+};
+
+class Process {
+public:
+    // Starts it. nullptr, with the reason in *error when given, if it can't.
+    static std::unique_ptr<Process> start(const ProcessSpec& spec, std::string* error = nullptr);
+    ~Process();
+    Process(const Process&) = delete;
+    Process& operator=(const Process&) = delete;
+    // Up to `size` bytes of what it printed so far (needs captureOutput); 0 once it has ended.
+    size_t readOutput(char* out, size_t size);
+    // True once it has ended, with its exit code in *exitCode when given. Never waits.
+    bool finished(int* exitCode = nullptr);
+private:
+    Process();
+    struct Impl;
+    std::unique_ptr<Impl> m;
+};
+
+// True on a phone or tablet (Android, iOS): the screen is the controller, and button prompts start as touch.
+bool isTouchDevice();
+
+// Milliseconds and nanoseconds since the program started. Steady (never goes back); the same clock the input events are stamped with.
+uint64_t ticksMs();
+uint64_t ticksNs();
 
 } // namespace kke::platform

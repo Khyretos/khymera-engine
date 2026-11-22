@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/InputEvent.h"
 #include "kke/rhi/VulkanViews.h"
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
@@ -1791,15 +1792,19 @@ void Application::run() {
                 m_bench->addEvent("window resized to " + std::to_string(e.window.data1) + "x" + std::to_string(e.window.data2));
         }
         if (introLeftover(e)) return; // the end of the press that skipped the intro
-        for (const auto& [id, claim] : m_eventClaims)
-            if (claim(e)) return;
-        if (m_debugUi) m_debugUi->processEvent(e);
-        for (Module* m : m_initOrder) {
-            safeInvoke(m, "onRawEvent", [&] { m->onRawEvent(e); });
-        }
         InputEvent in;
-        if (toInputEvent(e, in))
+        const bool mapped = toInputEvent(e, in);
+        m_dispatching = &e;
+        if (mapped)
+            for (const auto& [id, claim] : m_eventClaims)
+                if (claim(in)) {
+                    m_dispatching = nullptr;
+                    return;
+                }
+        if (m_debugUi) m_debugUi->processEvent(e);
+        if (mapped)
             for (Module* m : m_initOrder) safeInvoke(m, "onInput", [&] { m->onInput(in); });
+        m_dispatching = nullptr;
     })) {
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
@@ -3555,6 +3560,14 @@ const Texture* Application::cachedTexture(const std::string& path, bool linearDa
 int Application::addEventClaim(EventClaim claim) {
     m_eventClaims.emplace_back(m_nextEventClaim, std::move(claim));
     return m_nextEventClaim++;
+}
+
+void Application::feedInputDevices(InputDevices& devices) {
+    if (m_dispatching) devices.handleEvent(*m_dispatching);
+}
+
+void Application::feedTools() {
+    if (m_dispatching && m_debugUi) m_debugUi->processEvent(*m_dispatching);
 }
 
 void Application::removeEventClaim(int id) {

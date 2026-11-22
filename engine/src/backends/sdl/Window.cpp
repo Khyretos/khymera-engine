@@ -1,5 +1,6 @@
 #include "kke/Window.h"
 #include "kke/Parse.h"
+#include "kke/InputKeys.h"
 #include "kke/InputEvent.h"
 
 #include "PadReader.h"
@@ -8,7 +9,7 @@
 #include "kke/EngineSettings.h"
 #include "kke/Log.h"
 #include "kke/VulkanLibrary.h"
-#include "VulkanCheck.h"
+#include "../../VulkanCheck.h"
 
 #include <stb_image.h>
 
@@ -18,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -464,6 +466,44 @@ float Window::pixelsPerPoint() const {
     SDL_GetWindowSize(m_window, &w, &h);
     SDL_GetWindowSizeInPixels(m_window, &pw, &ph);
     return (w > 0 && pw > 0) ? static_cast<float>(pw) / static_cast<float>(w) : 1.0f;
+}
+
+void Window::setTextInputArea(int x, int y, int width, int height) {
+    if (!m_window) return;
+    const SDL_Rect area{ x, y, width, height };
+    SDL_SetTextInputArea(m_window, &area, 0);
+}
+
+bool Window::keyHeld(Key key) const {
+    int count = 0;
+    const bool* state = SDL_GetKeyboardState(&count);
+    const int index = static_cast<int>(key);
+    return state && index > 0 && index < count && state[index];
+}
+
+void Window::mousePosition(float& x, float& y) const {
+    x = y = 0.0f;
+    SDL_GetMouseState(&x, &y);
+}
+
+bool Window::anyMouseButtonDown() const { return SDL_GetMouseState(nullptr, nullptr) != 0; }
+
+void Window::openFileDialog(const std::vector<FileFilter>& filters, bool multiple, std::function<void(const std::vector<std::string>&)> done) {
+    struct Request {
+        std::vector<FileFilter> filters;
+        std::vector<SDL_DialogFileFilter> sdl;
+        std::function<void(const std::vector<std::string>&)> done;
+    };
+    auto* request = new Request{ filters, {}, std::move(done) }; // freed when the dialog answers
+    for (const FileFilter& f : request->filters) request->sdl.push_back({ f.name.c_str(), f.extensions.c_str() });
+    SDL_ShowOpenFileDialog(
+        [](void* user, const char* const* files, int) {
+            std::unique_ptr<Request> r(static_cast<Request*>(user));
+            std::vector<std::string> paths;
+            for (; files && *files; ++files) paths.emplace_back(*files);
+            if (r->done) r->done(paths);
+        },
+        request, m_window, request->sdl.data(), static_cast<int>(request->sdl.size()), nullptr, multiple);
 }
 
 } // namespace kke

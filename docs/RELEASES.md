@@ -128,7 +128,7 @@ switches to the runtime folder before anything is loaded and logs that it
 did (engine/src/Application.cpp, `enterRuntimeDirectory`). The runtime folder
 is `runtime/` next to the program's kind folder (`bin/games/kke_demo` uses
 `bin/runtime/`), or the program's own folder in a flat build (web, Android)
-(engine/src/RuntimeFolder.cpp). Path settings given as relative paths
+(engine/src/backends/sdl/RuntimeFolder.cpp). Path settings given as relative paths
 (`KKE_ASSETS_DIR=../packs`, `KKE_INPUT_RECORD=run.tape`) are made absolute first,
 from the folder you started in, so they still mean what you typed. So
 `./build/bin/games/kke_demo` from the repository root, `./kke editor`, a

@@ -2,6 +2,7 @@
 // downloads and runs. The work is tools/packaging/export_game.py (the same for people, the editor and agents); this
 // window picks the project, the version and where it goes, runs the script on its own and shows each line it prints.
 #include "kke/modules/EditorModule.h"
+#include "kke/Platform.h"
 
 #include "../ProjectList.h"
 #include "kke/Application.h"
@@ -11,9 +12,6 @@
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
 
-#include <SDL3/SDL_filesystem.h>
-#include <SDL3/SDL_misc.h>
-#include <SDL3/SDL_process.h>
 #include <imgui.h>
 
 #include <nlohmann/json.hpp>
@@ -39,7 +37,7 @@ struct ExportState {
     char version[32] = "v0.1";
     char out[512] = {};
     bool rebuild = true;
-    SDL_Process* process = nullptr;
+    std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
     std::vector<std::string> lines;   // what it printed
     std::string archive, folder;      // the result, once done
@@ -72,9 +70,8 @@ void listProjects(ExportState& s) {
 
 void readOutput(ExportState& s) {
     if (!s.process) return;
-    SDL_IOStream* io = SDL_GetProcessOutput(s.process);
     char buf[4096];
-    for (size_t n; io && (n = SDL_ReadIO(io, buf, sizeof buf)) > 0;) {
+    for (size_t n; (n = s.process->readOutput(buf, sizeof buf)) > 0;) {
         s.pending.append(buf, n);
         for (size_t nl; (nl = s.pending.find('\n')) != std::string::npos;) {
             std::string line = s.pending.substr(0, nl);
@@ -91,11 +88,10 @@ void readOutput(ExportState& s) {
         }
     }
     int code = 0;
-    if (SDL_WaitProcess(s.process, false, &code)) {
+    if (s.process->finished(&code)) {
         if (!s.pending.empty()) s.lines.push_back(s.pending);
         s.pending.clear();
-        SDL_DestroyProcess(s.process);
-        s.process = nullptr;
+        s.process.reset();
         s.exitCode = code;
         s.shotIn = 10; // the "Ready" line drawn a few frames first
         log::get("Editor")->info("export finished ({}): {}", code, s.archive.empty() ? std::string("no archive") : s.archive);
@@ -113,19 +109,14 @@ bool startExport(ExportState& s, std::string* why) {
 #endif
     std::vector<std::string> args = { python, script, "--build", build, "--game", p.target, "--out", s.out, "--version", s.version, "--json" };
     if (s.rebuild) args.push_back("--rebuild");
-    std::vector<const char*> argv;
-    argv.reserve(args.size());
-    for (const std::string& a : args) argv.push_back(a.c_str());
-    argv.push_back(nullptr);
-    SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, argv.data());
-    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
-    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
-    SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, s.repo.string().c_str());
-    s.process = SDL_CreateProcessWithProperties(props);
-    SDL_DestroyProperties(props);
+    platform::ProcessSpec spec;
+    spec.args = args;
+    spec.workingFolder = s.repo.string();
+    spec.captureOutput = true;
+    std::string error;
+    s.process = platform::Process::start(spec, &error);
     if (!s.process) {
-        if (why) *why = std::string("can't start ") + python + ": " + SDL_GetError();
+        if (why) *why = std::string("can't start ") + python + ": " + error;
         return false;
     }
     s.lines.clear();
@@ -216,7 +207,7 @@ void EditorModule::exportWindow() {
         ImGui::SameLine();
         if (ui::button(nf::CodFolderOpened, "Show it", "Open the folder the export is in.")) {
             const std::string url = "file://" + fs::path(s.archive).parent_path().generic_string();
-            SDL_OpenURL(url.c_str());
+            platform::openUrl(url);
         }
     }
     ImGui::Separator();

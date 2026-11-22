@@ -4,9 +4,10 @@
 // focused window: keys played back from an input tape (KKE_INPUT_PLAYBACK pushes events) never reach it, and a
 // window run silently never has focus. Code that moves while a key is held reads both: held(key) || the window's state.
 
-#include <bitset>
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
 
-union SDL_Event; // the engine's own side only: a game never sees it
+#include <bitset>
 
 namespace kke {
 
@@ -14,9 +15,10 @@ namespace kke {
 class HeldKeys {
 public:
     // Feeds an event in.
-    void onEvent(const SDL_Event& e);
-    // True when the key is held. `key` is a kke::Key (SDL's scancode numbers).
+    void onEvent(const InputEvent& e);
+    // True when the key is held. `key` is a kke::Key (a keyboard position number).
     bool held(int key) const { return key > 0 && key < keyCount && m_down.test(static_cast<size_t>(key)); }
+    bool held(Key key) const { return held(static_cast<int>(key)); }
     // Forgets all keys.
     void clear() { m_down.reset(); }
 

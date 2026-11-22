@@ -1,4 +1,5 @@
 #include "kke/Breakables.h"
+#include "kke/Platform.h"
 
 #include "kke/Application.h"
 #include "kke/InteriorColor.h"
@@ -12,7 +13,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #endif
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cctype>
@@ -189,7 +189,7 @@ uint32_t Breakables::make(ModelModule::InstanceId instance, const glm::mat4& t, 
     if (!d) return 0;
     for (const ModelMesh& mesh : d->meshes)
         if (mesh.skinned) return 0; // a character: ragdolls, not tets
-    const double start = static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency());
+    const double start = static_cast<double>(platform::ticksNs()) * 1e-9;
     const glm::mat3 rot(glm::transpose(glm::inverse(glm::mat3(t)))); // normals, also right when scaled
 
     // 1. World-space vertices and triangles of every mesh part.
@@ -374,7 +374,7 @@ uint32_t Breakables::make(ModelModule::InstanceId instance, const glm::mat4& t, 
     models->setDeformedTopology(instance, topology);
     m_entries.push_back(std::move(e));
     if (stats) {
-        const double ms = (static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency()) - start) * 1000.0;
+        const double ms = (static_cast<double>(platform::ticksNs()) * 1e-9 - start) * 1000.0;
         char buf[256];
         std::snprintf(buf, sizeof(buf), "%s%s, %zu cells (%.2fx%.2fx%.2f m), %zu tets, %zu pieces (%s, seed %u), %zu triangles glued (reach %.1f), %.1f ms",
                       bp.id, opts.pinnedVerts.empty() ? "" : " anchored at its foot",
@@ -510,7 +510,7 @@ uint32_t Breakables::make(ModelModule::InstanceId instance, const glm::mat4& t, 
     const BreakPreset& bp = breakPreset(options.kind);
     const FracturePattern pattern = options.overridePattern ? options.pattern : bp.pattern;
     if (pattern == FracturePattern::Solid) return 0; // bends, doesn't break: needs FEMFX
-    const double start = static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency());
+    const double start = static_cast<double>(platform::ticksNs()) * 1e-9;
     const glm::mat3 rot(glm::transpose(glm::inverse(glm::mat3(t))));
 
     std::vector<glm::vec3> points;
@@ -649,7 +649,7 @@ uint32_t Breakables::make(ModelModule::InstanceId instance, const glm::mat4& t, 
     const uint32_t id = e->object;
     m_entries.push_back(std::move(e));
     if (stats) {
-        const double ms = (static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency()) - start) * 1000.0;
+        const double ms = (static_cast<double>(platform::ticksNs()) * 1e-9 - start) * 1000.0;
         char buf[256];
         std::snprintf(buf, sizeof(buf), "%s on Jolt, %zu cells, %zu pieces held by %zu bonds (%s, seed %u), %.1f ms", bp.id, vox.solidCells, pieceCount,
                       bondCount, fracturePatternName(pattern), fo.seed, ms);
@@ -687,7 +687,7 @@ void Breakables::update() {
     auto* rigidModule = m_app.getModule<RigidBodyModule>();
     auto* models = m_app.getModule<ModelModule>();
     if (!m_rigid || !rigidModule || !models) return;
-    const double now = static_cast<double>(SDL_GetPerformanceCounter()) / static_cast<double>(SDL_GetPerformanceFrequency());
+    const double now = static_cast<double>(platform::ticksNs()) * 1e-9;
     const float dt = m_lastUpdate < 0.0 ? 0.0f : float(std::min(now - m_lastUpdate, 0.25));
     m_lastUpdate = now;
     m_rigid->step(dt, rigidModule->frameContacts());

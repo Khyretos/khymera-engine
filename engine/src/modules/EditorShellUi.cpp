@@ -6,6 +6,7 @@
 // status bar, and the command palette.
 
 #include "kke/modules/EditorModule.h"
+#include "kke/Platform.h"
 #include "kke/modules/UiModule.h"
 
 #include "EditorCode.h"
@@ -24,7 +25,6 @@
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 
@@ -305,7 +305,7 @@ std::string sizeText(uintmax_t bytes) {
 
 // The game's name: its window title ("Starter Game"), else its folder's name.
 std::string gameName(Application& app) {
-    if (const char* t = SDL_GetWindowTitle(app.window().handle()); t && *t) {
+    if (const std::string& t = app.window().title(); !t.empty()) {
         // "Kreative Kompas Engine - Crowds": the game's part only.
         std::string title = t;
         static constexpr std::string_view kEngine = "Kreative Kompas Engine - ";
@@ -1268,11 +1268,11 @@ void EditorModule::playGame() {
     if (!m_app) return;
     m_app->setPaused(false);
     setOpen(false);
-    m_playHintUntil = SDL_GetTicks() + 5000; // determinism: ok (how long the editor's on-screen hint stays; nothing in the game reads it)
+    m_playHintUntil = platform::ticksMs() + 5000; // determinism: ok (how long the editor's on-screen hint stays; nothing in the game reads it)
 }
 
 void EditorModule::playHint() {
-    const uint64_t now = SDL_GetTicks(); // determinism: ok (the editor hint's timer, UI only)
+    const uint64_t now = platform::ticksMs(); // determinism: ok (the editor hint's timer, UI only)
     if (m_open || now >= m_playHintUntil) return;
     const float left = float(m_playHintUntil - now) / 1000.0f;
     const float a = std::clamp(left, 0.0f, 1.0f); // fades out over its last second

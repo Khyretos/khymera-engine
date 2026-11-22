@@ -1,6 +1,8 @@
 #pragma once
 
 #include "kke/Blueprint.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
 #include "kke/EditorEdits.h"
 #include "kke/EditorProps.h"
 #include "kke/EditorShell.h"
@@ -86,7 +88,7 @@ public:
     const char* name() const override { return "Editor"; }
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void frameStart(const UpdateContext& ctx) override;
     void renderUi() override;
     void shutdown() override;
@@ -574,7 +576,7 @@ private:
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
-    bool claimEvent(const SDL_Event& e);
+    bool claimEvent(const InputEvent& e);
     HeldKeys m_heldKeys; // keys held, from their events: input tapes' keys too, which SDL_GetKeyboardState never sees
     void updateFlight(float dt);
     void startFlying();

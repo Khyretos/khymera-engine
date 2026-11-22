@@ -471,7 +471,7 @@ so a headless run shows the haptics a game sends.
 ## The pad thread
 
 On Linux desktops the engine reads every joystick and gamepad on a thread
-of its own (`engine/src/PadReader.h`, task PF6b). That thread calls
+of its own (`engine/src/backends/sdl/PadReader.h`, task PF6b). That thread calls
 `SDL_UpdateJoysticks()` about 500 times a second (`KKE_PAD_HZ`), copies
 each device's buttons, axes, hats, gyro and touchpads, and the frame reads
 that copy in `InputDevices::poll()`. Rumble and LED requests are queued
