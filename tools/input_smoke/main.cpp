@@ -60,7 +60,7 @@ public:
 
     void init(kke::Application& app) override {
         m_app = &app;
-        app.debugUi().setVisible(true); // the tool windows (renderUi below) show
+        app.setPanelsVisible(true); // the tool windows (renderUi below) show
         m_ui = app.getModule<kke::UiModule>();
         m_shell = app.getModule<kke::GameShellModule>();
         if (!m_ui || !m_shell) {
