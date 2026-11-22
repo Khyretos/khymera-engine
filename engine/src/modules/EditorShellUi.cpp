@@ -612,6 +612,12 @@ void EditorModule::registerCommands() {
     add("lod.flyAway", "View", "Levels of Detail: Fly Away", "", nf::CodRocket,
         "Opens the levels of detail panel and flies the scene camera back for five seconds, faster and faster: the bars and the history line show copies dropping to simpler levels.",
         [this] { lodFlyAway(); });
+    add("lod.build", "View", "Levels of Detail: Build the Picked Model's Levels", "", nf::CodLayers,
+        "Makes the picked model's levels now (they are made the first time a copy is small enough), so the panel shows their triangles and distances.",
+        [this] { lodBuildPicked(); });
+    add("lod.bakeCard", "View", "Levels of Detail: Bake the Picked Model's Card", "", nf::CodFileMedia,
+        "Bakes an impostor card for the picked model (no bones) into the game's impostors/ folder, as kke_impostor does, and uses it at once.",
+        [this] { lodBakePickedCard(); });
     add("view.kit", "View", "Kit", "", nf::CodTag,
         "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
         "and what a dungeon or a city still lacks. Read-only: fix pieces in assets/kits.",

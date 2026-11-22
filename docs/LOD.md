@@ -83,7 +83,12 @@ and model-space normals.
 
 ```
 kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a folder: every model under it
+./kke bake my_game     # task 125: every model in assets/ and models/: levels into the model cache, missing cards into impostors/
 ```
+
+- `--missing` bakes only models with no card yet; `--lods` also builds every part's levels of detail into the model cache
+  (`kke/ModelCache.h`, the default `LodSettings`), so the first time a copy is small enough costs nothing. `./kke bake` uses both
+  (`--all` bakes every card again). The editor's LOD panel shows a picked model's levels and bakes its card (EDITOR.md).
 
 - A game's `impostors/` folder is searched by the model's file name (`SM_Env_Tree_01.impostor.json` next to `.impostor.png` and
   `.impostor_normal.png`), then the model's own folder. A model with bones gets none (a card cannot move).

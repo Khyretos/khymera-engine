@@ -79,3 +79,6 @@ demos/*/assets/**
 # ./kke refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
 /games/*/references/
 /demos/*/references/
+# ./kke bake NAME: impostor cards drawn from the project's art (task 125); made again on each machine, never committed.
+/games/*/impostors/
+/demos/*/impostors/

@@ -462,6 +462,9 @@ private:
     void behaviourBlackboardStep(const std::string& key, const std::optional<ai::Blackboard::Value>& before, const std::optional<ai::Blackboard::Value>& after);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
+    void lodBuildPicked();    // lod.build: the picked model's levels now (task 125)
+    bool lodBakePickedCard(); // lod.bakeCard: its impostor card into <game>/impostors, used at once
+    std::string m_lodNote;    // what the last bake said
     void kitPanel(); // EditorKitUi.cpp
     void dependenciesPanel(); // EditorDependenciesUi.cpp
     void lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it

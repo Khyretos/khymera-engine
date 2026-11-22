@@ -322,6 +322,22 @@ public:
     // The level number an impostor is drawn at (lodOf() says this for an instance shown as a card).
     int impostorLevel() const { return static_cast<int>(m_lodSwitch.size()) + 1; }
     bool hasImpostor(ModelId model) const;
+    // The editor's LOD panel (task 125): one model's levels. Triangles at full detail and at each level (a part with
+    // nothing coarser counts in full), whether it has a card, and from how far away a copy at its own size uses each
+    // level, then the card, with the view that drew last and the bias now (no cross-fade margin). built: the levels
+    // exist; they are made the first time a copy is small enough to want one, or by buildLods.
+    struct ModelLods {
+        bool built = false, card = false;
+        size_t full = 0;
+        std::vector<size_t> levels;    // triangles at level 1, 2, ...
+        std::vector<float> fromMetres; // where each level starts, then the card (when it has one)
+    };
+    // The model's levels as above (empty for an unknown model).
+    ModelLods modelLods(ModelId model) const;
+    // Makes the model's levels (and looks for its card) now.
+    void buildLods(ModelId model);
+    // Looks for the model's card again, after kke_impostor or the LOD panel baked one. True when it has one now.
+    bool findImpostorAgain(ModelId model);
     size_t impostorsLastFrame() const { return m_impostorsDrawn; }
     // Last frame: instances drawn below full detail, and the triangles that saved.
     size_t lodInstancesLastFrame() const { return m_lodInstances; }

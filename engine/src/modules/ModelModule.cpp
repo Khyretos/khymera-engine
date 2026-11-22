@@ -2402,6 +2402,50 @@ bool ModelModule::hasImpostor(ModelId model) const {
     return it != m_models.end() && it->second->impostor != nullptr;
 }
 
+ModelModule::ModelLods ModelModule::modelLods(ModelId model) const {
+    ModelLods out;
+    const auto it = m_models.find(model);
+    if (it == m_models.end()) return out;
+    const LoadedModel& lm = *it->second;
+    out.built = lm.lodsBuilt;
+    out.card = lm.impostor != nullptr;
+    const std::vector<float>& switches = lm.impostor ? lm.lodSwitch : m_lodSwitch;
+    if (lm.lodsBuilt) out.levels.assign(m_lodSwitch.size(), 0);
+    for (const GpuMesh& gm : lm.meshes) {
+        const size_t full = lm.data.meshes[gm.meshIndex].indices.size() / 3;
+        out.full += full;
+        for (size_t i = 0; i < out.levels.size(); ++i) {
+            const int slot = i < gm.lodSlots.size() ? gm.lodSlots[i] : -1;
+            out.levels[i] += slot >= 0 ? gm.lods[static_cast<size_t>(slot)].count / 3 : full;
+        }
+    }
+    // A level starts where radius * bias / (distance * tan) falls below its switch size (kke::selectLod).
+    const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin);
+    const float tanHalf = m_lodTanHalf > 0.0f ? m_lodTanHalf : std::tan(glm::radians(30.0f));
+    for (float below : switches) out.fromMetres.push_back(radius * std::max(m_lodBiasNow, 1e-3f) / (tanHalf * std::max(below, 1e-6f)));
+    if (!lm.impostor) out.fromMetres.resize(std::min(out.fromMetres.size(), m_lodSwitch.size()));
+    return out;
+}
+
+void ModelModule::buildLods(ModelId model) {
+    const auto it = m_models.find(model);
+    if (it != m_models.end()) ensureLods(*it->second);
+}
+
+bool ModelModule::findImpostorAgain(ModelId model) {
+    const auto it = m_models.find(model);
+    if (it == m_models.end()) return false;
+    LoadedModel& lm = *it->second;
+    lm.impostor.reset();
+    lm.lodSwitch.clear();
+    findImpostorFor(lm);
+    if (lm.lodsBuilt)
+        for (const auto& group : m_drawGroups.groups())
+            if (m_models.at(static_cast<uint32_t>(group.key.model)).get() == &lm)
+                for (Instance* member : group.members) refreshDrawEntry(*member);
+    return lm.impostor != nullptr;
+}
+
 void ModelModule::findImpostorFor(LoadedModel& lm) {
     if (!m_impostors || m_impostorPipelineFailed || lm.data.sourcePath.empty() || !lm.data.bones.empty()) return;
     for (const ModelMesh& m : lm.data.meshes)
