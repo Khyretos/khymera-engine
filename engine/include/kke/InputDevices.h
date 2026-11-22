@@ -37,8 +37,10 @@ enum class Hat : uint8_t { Up, Right, Down, Left };
 // What a key is called on screen ("Left Shift", "Space").
 std::string keyName(Key key);
 
+// Every input device the engine sees (keyboards, mice, pads, touch), with its live state and its name for players.
 class InputDevices : public InputState {
 public:
+    // What sort of device it is.
     enum class Kind : uint8_t { Keyboard, Mouse, Gamepad, Joystick };
 
     // One finger on a touch device: down or not, where, and how hard.
