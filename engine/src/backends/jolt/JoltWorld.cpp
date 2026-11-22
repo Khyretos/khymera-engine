@@ -1963,8 +1963,8 @@ void JoltWorld::reportClothParts(BenchRecorder& bench) const {
     bench.addPart("Cloth: after", p.after);
     bench.addPart("Cloth: corners", p.corners);
 }
-void JoltWorld::setClothGpu(std::shared_ptr<ClothGpu> gpu) {
-    m->clothGpu = std::move(gpu);
+void JoltWorld::setClothGpu(const std::shared_ptr<ClothGpu>& gpu) {
+    m->clothGpu = gpu;
     if (m->cloth) m->cloth->setGpu(m->clothGpu);
 }
 RigidWorld::HairId JoltWorld::addHair(const HairDesc& desc) {

@@ -66,6 +66,7 @@ std::vector<std::string> audioBackendNames() {
     Registry& r = registry();
     std::lock_guard<std::mutex> lock(r.mutex);
     std::vector<std::string> out;
+    out.reserve(r.backends.size());
     for (const auto& [name, b] : r.backends) out.push_back(name);
     return out;
 }

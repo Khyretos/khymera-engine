@@ -262,7 +262,7 @@ public:
     // RigidWorld::reportClothParts: what it does is written there (kke/RigidWorld.h).
     virtual void reportClothParts([[maybe_unused]] BenchRecorder& bench) const {}
     // RigidWorld::setClothGpu: what it does is written there (kke/RigidWorld.h).
-    virtual void setClothGpu([[maybe_unused]] std::shared_ptr<ClothGpu> gpu) {}
+    virtual void setClothGpu([[maybe_unused]] const std::shared_ptr<ClothGpu>& gpu) {}
     // RigidWorld::addHair: what it does is written there (kke/RigidWorld.h).
     virtual HairId addHair([[maybe_unused]] const HairDesc& desc) { return {}; }
     // RigidWorld::removeHair: what it does is written there (kke/RigidWorld.h).
@@ -451,7 +451,7 @@ inline auto RigidWorld::lastClothMs() const -> double { return m->lastClothMs();
 inline auto RigidWorld::lastClothPasses() const -> uint32_t { return m->lastClothPasses(); }
 inline auto RigidWorld::lastClothParts() const -> ClothStepParts { return m->lastClothParts(); }
 inline auto RigidWorld::reportClothParts(BenchRecorder& bench) const -> void { return m->reportClothParts(bench); }
-inline auto RigidWorld::setClothGpu(std::shared_ptr<ClothGpu> gpu) -> void { return m->setClothGpu(gpu); }
+inline auto RigidWorld::setClothGpu(const std::shared_ptr<ClothGpu>& gpu) -> void { return m->setClothGpu(gpu); }
 inline auto RigidWorld::addHair(const HairDesc& desc) -> HairId { return m->addHair(desc); }
 inline auto RigidWorld::removeHair(HairId id) -> void { return m->removeHair(id); }
 inline auto RigidWorld::hairIds() const -> std::vector<HairId> { return m->hairIds(); }

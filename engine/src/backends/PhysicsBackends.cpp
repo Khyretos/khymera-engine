@@ -49,6 +49,7 @@ std::vector<std::string> physicsBackendNames() {
     Registry& r = registry();
     std::lock_guard<std::mutex> lock(r.mutex);
     std::vector<std::string> out;
+    out.reserve(r.factories.size());
     for (const auto& [name, f] : r.factories) out.push_back(name);
     return out;
 }

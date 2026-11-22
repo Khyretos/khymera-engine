@@ -112,7 +112,7 @@ public:
     uint32_t lastClothPasses() const override;
     ClothStepParts lastClothParts() const override;
     void reportClothParts(BenchRecorder& bench) const override;
-    void setClothGpu(std::shared_ptr<ClothGpu> gpu) override;
+    void setClothGpu(const std::shared_ptr<ClothGpu>& gpu) override;
     HairId addHair(const HairDesc& desc) override;
     void removeHair(HairId id) override;
     std::vector<HairId> hairIds() const override;
