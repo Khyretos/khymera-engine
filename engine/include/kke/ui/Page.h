@@ -82,6 +82,18 @@ private:
 using Args = std::vector<Value>;
 using Handler = std::function<void(const Args&)>;
 
+// What an element event tells: which element, where the pointer is, and for a drop what was dragged onto it.
+struct ElementEvent {
+    std::string type;          // "click", "dragdrop" ...
+    std::string targetId;      // the id of the element the selector matched (empty if it has none)
+    float x = 0.0f, y = 0.0f;  // the pointer, window points
+    // Attributes (data-slot="b3") of the matched element, of the one dragged (dragdrop and dragend), and of the one dropped on.
+    std::function<std::string(const std::string&)> attr;
+    std::function<std::string(const std::string&)> draggedAttr;
+    std::function<std::string(const std::string&)> dropTargetAttr;
+};
+using ElementHandler = std::function<void(const ElementEvent&)>;
+
 // Where an element is, in the page's pixels.
 struct Box {
     float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
@@ -98,6 +110,9 @@ public:
     // Before load(): the values the page reads and the handlers it calls.
     void declare(const std::string& name, Value start);
     void on(const std::string& event, Handler handler);
+    // A value an input in the .rml writes (<input data-value="address"/>, a checkbox): get(name) reads what the player typed, and
+    // onChange calls `fn` each time it changes. Works after declare(), before or after load().
+    void onChange(const std::string& name, std::function<void(const Value&)> fn);
 
     // Reads the .rml (a path under the game's folder). False, with a warning in the log, when it can't.
     bool load(const std::string& path);
@@ -118,6 +133,12 @@ public:
     void setProperty(const std::string& id, const std::string& property, const std::string& value);
     void setAttribute(const std::string& id, const std::string& attribute, const std::string& value);
     Box box(const std::string& id) const;
+    // Hears an event of the elements a selector names: "#id" or ".class". Events: click, dblclick, mouseover, mouseout, focus, blur,
+    // dragstart, dragover, dragdrop, dragend (the .rml marks what can be dragged with drag="drag"). It reaches `fn` for the matching
+    // element or the one inside it. Before or after load().
+    void listen(const std::string& selector, const std::string& event, ElementHandler fn);
+    // Is the point (window points, like a mouse event's x, y) inside the element? False if there is no such element or it is hidden.
+    bool over(const std::string& id, float x, float y) const;
 
 private:
     struct Impl;

@@ -292,5 +292,6 @@ void DebugUi::setVisible(bool visible) {
 }
 
 bool DebugUi::wantsMouse() const { return ImGui::GetIO().WantCaptureMouse; }
+bool DebugUi::wantsText() const { return ImGui::GetIO().WantTextInput; }
 
 } // namespace kke

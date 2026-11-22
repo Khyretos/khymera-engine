@@ -2527,7 +2527,7 @@ void Application::run() {
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric fog"));
                 m_volumetricFog->record(cmd, drawViews[0].lighting->descriptorSet(), m_shadowMapDescriptorSet, glm::inverse(proj * view));
             }
-            PrepassContext prepassCtx{ cmd, view, proj, drawViews[0].camera.position, sceneExtent, m_lightingBuffer->descriptorSet(),
+            PrepassContext prepassCtx{ cmd, view, proj, drawViews[0].camera.position, { sceneExtent.width, sceneExtent.height }, m_lightingBuffer->descriptorSet(),
                                        m_renderer->currentFrameIndex(), m_sceneCovered };
             for (Module* m : m_initOrder) {
                 safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
@@ -3755,5 +3755,6 @@ void Application::drawGlFrame(float time) {
 }
 
 bool Application::toolsCaptureMouse() const { return m_debugUi && m_debugUi->wantsMouse(); }
+bool Application::toolsWantText() const { return m_debugUi && m_debugUi->wantsText(); }
 
 } // namespace kke

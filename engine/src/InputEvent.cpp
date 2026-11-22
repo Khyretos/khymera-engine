@@ -1,4 +1,5 @@
 #include "kke/InputEvent.h"
+#include "kke/SdlMouseIds.h"
 
 #include <SDL3/SDL.h>
 
@@ -32,6 +33,7 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
     case SDL_EVENT_MOUSE_MOTION:
         o.type = EventType::MouseMove;
         o.x = e.motion.x; o.y = e.motion.y; o.dx = e.motion.xrel; o.dy = e.motion.yrel;
+        o.fromTouch = e.motion.which == kTouchMouseId || e.motion.which == kPenMouseId;
         o.mods = modsOf(SDL_GetModState());
         return true;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -41,6 +43,7 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
         o.clicks = e.button.clicks;
         o.x = e.button.x; o.y = e.button.y;
         o.device = e.button.which;
+        o.fromTouch = e.button.which == kTouchMouseId || e.button.which == kPenMouseId;
         o.mods = modsOf(SDL_GetModState());
         return true;
     case SDL_EVENT_MOUSE_WHEEL:

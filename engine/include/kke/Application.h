@@ -883,6 +883,8 @@ public:
     bool uiCapturesMouse() const { return m_uiCapturesMouse; }
     // The developer panels (the debug UI) want the mouse: a game does not take a click they are using.
     bool toolsCaptureMouse() const;
+    // A tool text field has the keyboard (the search box of a panel): skip hotkeys while it does.
+    bool toolsWantText() const;
 
     bool isPaused() const { return m_paused; }
     void setPaused(bool paused) { m_paused = paused; }
