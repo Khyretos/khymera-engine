@@ -1571,6 +1571,15 @@ void Application::run() {
             } else {
                 m_glFrame->setSkyAsync(false); // the reflections in the first picture
             }
+            // A recording (KKE_SHOTS) shows the frame-rate readout in its video: with vsync on, the readout counted the wait for the
+            // display and read 63 fps where the benchmark measures 168 (task 15k). Recordings run without vsync and without the frame
+            // cap, as the replay check does; the game's time is the fixed step anyway, so nothing runs faster than it should.
+            ResourceBudget b = m_budget;
+            b.frameRateLimit = 0.0f;
+            b.backgroundFrameRate = 0.0f;
+            setResourceBudget(b);
+            if (m_renderer) m_renderer->setVSync(false);
+            log::get("TestHarness")->info("recording: no vsync and no frame cap, so the readout shows the game's own frame rate");
         }
         m_harness->pushDue(m_window);
     }

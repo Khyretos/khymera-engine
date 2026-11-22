@@ -20,7 +20,7 @@
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
-   "count": 8
+   "count": 9
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 4
+   "count": 5
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 24
+   "count": 25
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 316,
+ "count": 319,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -111,6 +111,7 @@
   ],
   "15k": [
    "testing/measurement-must-not-include-the-measuring",
+   "testing/recording-without-vsync",
    "testing/speed-videos-show-fps"
   ],
   "31b": [
@@ -727,6 +728,7 @@
   ],
   "218": [
    "controls/panel-keys",
+   "controls/touch-stick-and-button",
    "destruction/bullets-break-glass",
    "destruction/c4-blast-reaches-round-it",
    "destruction/dust-rollback-popped-too-many",
@@ -734,6 +736,7 @@
    "destruction/whole-ground-breaks",
    "network/hot-potato-no-dead-holder",
    "platforms/smaller-debug-info",
+   "ui/scene-bar-names",
    "ui/tap-that-skips-the-intro",
    "world/walls-seen-from-inside"
   ],
@@ -4030,6 +4033,31 @@
    ],
    "path": "controls/touch-buttons-from-prompts.md",
    "words": 66
+  },
+  {
+   "id": "controls/touch-stick-and-button",
+   "title": "A stick and a button work with two fingers at once",
+   "area": "controls",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-22",
+   "tasks": [
+    "218"
+   ],
+   "tags": [
+    "touch",
+    "phone",
+    "multi-touch",
+    "jackhammer"
+   ],
+   "what": "Kees's phone note (VN35) said only one touch worked at a time: holding the stick stopped the jackhammer button.",
+   "why": "A phone game is played with two thumbs, one on the stick and one on the buttons.",
+   "how": "A test now holds a finger on the stick and another on the fire button, wanders the stick for 30 frames and lets the button go while the stick holds. The touch model passes it, so the fault is in the phone path, not in TouchControls; the test stays as the guard and the phone path needs a real-device repro.",
+   "purpose": "A touch layout may rely on several fingers; the model keeps each finger's control until that finger lifts.",
+   "settings": [],
+   "proof": [],
+   "path": "controls/touch-stick-and-button.md",
+   "words": 147
   },
   {
    "id": "destruction/a-thrown-stone-is-a-rigid-sphere",
@@ -10598,6 +10626,31 @@
    "words": 320
   },
   {
+   "id": "testing/recording-without-vsync",
+   "title": "A recording runs without vsync so the fps readout is true",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-22",
+   "tasks": [
+    "15k"
+   ],
+   "tags": [
+    "fps counter",
+    "recording",
+    "vsync",
+    "KKE_SHOTS"
+   ],
+   "what": "A recorded clip's on-screen fps read 63 where the benchmark measures 168, because recordings ran with vsync on and the readout counted the wait for the display.",
+   "why": "Speed videos show the fps counter; a wrong number there makes every clip look slower than the game is.",
+   "how": "When KKE_SHOTS is set the application turns vsync off and lifts the frame cap before the loop starts (as the replay check does), and logs it. The game's time stays the fixed step, so nothing runs faster than it should.",
+   "purpose": "A recording shows the game's own frame rate, not the monitor's.",
+   "settings": [],
+   "proof": [],
+   "path": "testing/recording-without-vsync.md",
+   "words": 158
+  },
+  {
    "id": "testing/rule-out-the-cheap-cause-first",
    "title": "Rule out the cheap cause first: reverse the walk and compare",
    "area": "testing",
@@ -10971,6 +11024,30 @@
    ],
    "path": "ui/prompts-stay-clear-of-dev-panels.md",
    "words": 144
+  },
+  {
+   "id": "ui/scene-bar-names",
+   "title": "Every scene has a name in the demo's bottom bar",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-22",
+   "tasks": [
+    "218"
+   ],
+   "tags": [
+    "demo controls",
+    "scenes",
+    "destruction demo"
+   ],
+   "what": "The destruction demo's bottom bar said \"Breach a house\" on the concrete slab scene, because the list of scene names had 7 entries for 8 scenes.",
+   "why": "The bar is how a player (and a video) knows which scene is loaded; a wrong name reads as a bug in the scene.",
+   "how": "One name list in the enum's order, with a static_assert that its size equals the scene count, so a new scene without a name does not compile.",
+   "purpose": "A demo that adds a scene adds its name in the same place, and the compiler says when it forgot.",
+   "settings": [],
+   "proof": [],
+   "path": "ui/scene-bar-names.md",
+   "words": 115
   },
   {
    "id": "ui/tap-that-skips-the-intro",

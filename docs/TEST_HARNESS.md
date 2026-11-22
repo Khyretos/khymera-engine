@@ -80,6 +80,8 @@ On an 8-bit swapchain a `.ppm` is 8 bits a channel. A PPM is bigger than a PNG
 
 ## Frame rate in a recording
 
+A run with `KKE_SHOTS` also runs **without vsync and without the frame cap** (the log says so): the readout would otherwise count the wait for the display and read far under the benchmark's number (task 15k).
+
 A video is a screenshot every frame or every second frame (`KKE_SHOTS` with
 a long list, `KKE_FIXED_DT=60`, then ffmpeg). Saving a picture costs time
 that the game does not cost: the copy out of GPU memory, and packing the
