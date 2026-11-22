@@ -24,8 +24,7 @@
 #include "kke/Renderer.h"
 
 #include <glm/glm.hpp>
-#include <volk.h>
-#include <vk_mem_alloc.h>
+#include "kke/rhi/NativeHandles.h"
 
 #include <array>
 #include <cstdint>
@@ -138,10 +137,10 @@ private:
         uint32_t vertexBase = 0, indexBase = 0, paletteBase = 0;
     };
     struct Layered {
-        VkImage image = VK_NULL_HANDLE;
-        VmaAllocation alloc = VK_NULL_HANDLE;
-        VkImageView view = VK_NULL_HANDLE;
-        VkSampler sampler = VK_NULL_HANDLE;
+        VkImage image = nullptr;
+        VmaAllocation alloc = nullptr;
+        VkImageView view = nullptr;
+        VkSampler sampler = nullptr;
     };
     void destroyLayered(Layered& l);
     Layered makeLayered(const std::vector<std::vector<uint8_t>>& layers, uint32_t w, uint32_t h, bool srgb, bool mips, bool nearest);
@@ -159,7 +158,7 @@ private:
     uint32_t passCount() const;
 
     Application* m_app = nullptr;
-    VkDevice m_device = VK_NULL_HANDLE;
+    VkDevice m_device = nullptr;
     bool m_supported = false;
     bool m_ready = false;
     Settings m_settings;
@@ -203,22 +202,22 @@ private:
     uint32_t m_drawCallsThisFrame = 0;
 
     // Set 2 of the draws, made by hand (storage buffers and texture arrays).
-    VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
+    VkDescriptorSetLayout m_setLayout = nullptr;
     std::unique_ptr<rhi::BindGroupLayout> m_setLayoutRhi;
-    VkDescriptorPool m_pool = VK_NULL_HANDLE;
-    VkDescriptorSet m_set = VK_NULL_HANDLE;
+    VkDescriptorPool m_pool = nullptr;
+    VkDescriptorSet m_set = nullptr;
     std::unique_ptr<Pipeline> m_meshPipeline, m_cardPipeline, m_shadowPipeline;
-    VkDescriptorSetLayout m_emptySetLayout = VK_NULL_HANDLE; // sets 0 and 1 of the motion pipeline
-    VkPipelineLayout m_motionLayout = VK_NULL_HANDLE;
-    VkPipeline m_motionPipeline = VK_NULL_HANDLE;
-    VkRenderPass m_motionPass = VK_NULL_HANDLE;
+    VkDescriptorSetLayout m_emptySetLayout = nullptr; // sets 0 and 1 of the motion pipeline
+    VkPipelineLayout m_motionLayout = nullptr;
+    VkPipeline m_motionPipeline = nullptr;
+    VkRenderPass m_motionPass = nullptr;
 
     // Compute: culling and the plane's simulation.
-    VkDescriptorSetLayout m_cullSetLayout = VK_NULL_HANDLE, m_simSetLayout = VK_NULL_HANDLE;
-    VkPipelineLayout m_cullLayout = VK_NULL_HANDLE, m_simLayout = VK_NULL_HANDLE;
-    VkPipeline m_cullPipeline = VK_NULL_HANDLE, m_simPipeline = VK_NULL_HANDLE;
-    VkDescriptorPool m_computePool = VK_NULL_HANDLE;
-    VkDescriptorSet m_cullSet = VK_NULL_HANDLE, m_simSet = VK_NULL_HANDLE;
+    VkDescriptorSetLayout m_cullSetLayout = nullptr, m_simSetLayout = nullptr;
+    VkPipelineLayout m_cullLayout = nullptr, m_simLayout = nullptr;
+    VkPipeline m_cullPipeline = nullptr, m_simPipeline = nullptr;
+    VkDescriptorPool m_computePool = nullptr;
+    VkDescriptorSet m_cullSet = nullptr, m_simSet = nullptr;
     bool m_setsStale = true;
 };
 
