@@ -16,6 +16,7 @@
 #include "kke/ai/BehaviorTree.h"
 #include "kke/Mood.h"
 #include "kke/UiProfile.h"
+#include "kke/VirtualPad.h"
 
 #include <glm/glm.hpp>
 
@@ -582,8 +583,39 @@ public:
     bool dropSelectionToSurface();
     // The surface a ray meets first: physics shapes, then models' boxes, then the ground (y = 0).
     bool surfaceHit(const glm::vec3& origin, const glm::vec3& direction, uint32_t ignoreModel, glm::vec3& hit) const;
+    // Puts the picked model of the asset browser where the middle of the scene view looks (on the surface there, snapped).
+    uint32_t placeAtViewCentre(const std::string& asset);
+    // Moves the picked model by `move` metres and turns it by `yawDegrees`, one undo step. False (m_builderNote says why) if it can't.
+    bool nudgeSelection(const glm::vec3& move, float yawDegrees);
+    // True while a controller drives the editor (task 79, EditorPadUi.cpp).
+    bool padMode() const { return m_padMode; }
 private:
     void assetsView();
+    // The asset browser's next model (`step` +1 / -1) or next pack (`pack`): it becomes the picked one. Its name.
+    std::string stepPickedAsset(int step, bool pack);
+
+    // ---- the editor on a controller (task 79, EditorPadUi.cpp)
+    struct PadPress { int button; bool shoulder; };     // a kke::PadButton, and whether RB was held then
+    struct PadTapeStep { int frame; std::string control; float value; };
+    void padFrame(float dt);                            // frameStart: reads the pads, turns pad mode on, queues presses
+    void padFly(float dt);                              // updateFlight: the sticks and triggers fly the free camera
+    void padOverlay();                                  // after the scene overlay: runs the presses, draws the crosshair and the card
+    void runPadPress(const PadPress& p);
+    void setPadMode(bool on);
+    void padTapeFrame();                                // KKE_EDITOR_PAD: a virtual pad plays timed presses (pictures, tests)
+    bool m_padMode = false;
+    std::vector<bool> m_padWas;                         // each button's state last frame
+    std::vector<PadPress> m_padQueue;
+    glm::vec2 m_padLeft{ 0.0f }, m_padRight{ 0.0f };
+    float m_padLift = 0.0f, m_padBoost = 1.0f;
+    int m_padHeldDpad = -1;                             // the D-pad direction held (repeats), -1 none
+    float m_padHeldFor = 0.0f;
+    std::string m_padNote;
+    float m_padNoteUntil = 0.0f;
+    std::vector<PadTapeStep> m_padTape;
+    size_t m_padTapeAt = 0;
+    int m_padTapeFrame = -1;                            // the tape's frame; -1 not read yet, -2 no tape
+    std::unique_ptr<VirtualPad> m_padTapePad;           // the virtual pad the tape presses
     void builderOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     // Prefabs (task 158-5, EditorPrefabUi.cpp): the Prefab section of a copy's
     // inspector (its parts, each picked to move with the gizmo), markers on

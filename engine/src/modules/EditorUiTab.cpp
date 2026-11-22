@@ -454,7 +454,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     auto* uiModule = m_app->getModule<UiModule>();
     Rml::Context* ctx = uiModule ? uiModule->context() : nullptr;
     if (s.picked && !alive(ctx, s.picked)) s.picked = nullptr;
-    // Pictures and tests: KKE_EDITOR_UI_PICK=<element id> picks it once it is open.
+    // Pictures and tests: KKE_EDITOR_UI_PICK=<element id> picks it once it is open (<page>#@padded: one with padding).
     if (!s.picked && ctx && !s.autoPicked) {
         if (const char* want = dev::env("KKE_EDITOR_UI_PICK"); want && *want) {
             // "<id>", or "<page>#<id>" for the id on one page only (climb_hud#hint: several pages have a #hint).
@@ -462,9 +462,25 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             const size_t hash = w.find('#');
             const std::string page = hash == std::string::npos ? std::string() : w.substr(0, hash);
             const std::string id = hash == std::string::npos ? w : w.substr(hash + 1);
+            // "<page>#@padded": the first shown element on that page with padding or a margin, so the box model's bands show.
+            auto padded = [](Rml::Element* root) -> Rml::Element* {
+                std::vector<Rml::Element*> todo{ root };
+                while (!todo.empty()) {
+                    Rml::Element* e = todo.front();
+                    todo.erase(todo.begin());
+                    const Rml::Box& b = e->GetBox();
+                    const bool shown = e->IsVisible() && b.GetSize(Rml::BoxArea::Border).x > 1.0f;
+                    if (shown && e != root &&
+                        (b.GetSize(Rml::BoxArea::Padding).x > b.GetSize(Rml::BoxArea::Content).x + 0.5f ||
+                         b.GetSize(Rml::BoxArea::Margin).x > b.GetSize(Rml::BoxArea::Border).x + 0.5f))
+                        return e;
+                    for (int c = 0; shown && c < e->GetNumChildren(); ++c) todo.push_back(e->GetChild(c));
+                }
+                return nullptr;
+            };
             for (int d = 0; d < ctx->GetNumDocuments() && !s.picked; ++d)
                 if (Rml::Element* found = (page.empty() || docLabel(ctx->GetDocument(d)).find(page) != std::string::npos)
-                                              ? ctx->GetDocument(d)->GetElementById(id) : nullptr) {
+                                              ? (id == "@padded" ? padded(ctx->GetDocument(d)) : ctx->GetDocument(d)->GetElementById(id)) : nullptr) {
                     s.picked = found;
                     s.reveal = true;
                     s.autoPicked = true;

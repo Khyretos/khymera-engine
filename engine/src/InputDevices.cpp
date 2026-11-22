@@ -919,6 +919,7 @@ float InputDevices::deviceValue(const Device& d, const InputSource& s) const {
 }
 
 float InputDevices::value(const InputSource& s, const std::vector<uint32_t>* allowed) const {
+    if (m_padsMuted && s.kind >= SourceKind::GamepadButton && s.kind <= SourceKind::TouchY) return 0.0f;
     if (s.device) {
         const Device* d = find(s.device);
         return d && d->connected ? deviceValue(*d, s) : 0.0f;

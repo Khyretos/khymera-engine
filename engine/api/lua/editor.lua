@@ -14,6 +14,13 @@ editor = {}
 ---@return string why Why not (only with nil)
 function editor.add(asset, pos, yaw) end
 
+--- The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down.
+---@param view? table {pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}
+---@return Vec pos Where it is
+---@return number yaw Degrees
+---@return number pitch Degrees
+function editor.camera(view) end
+
 --- A model placed in the editor is removed (Save forgets it); one a script makes is hidden (kept by Save); one the game's C++ makes is hidden until the game stops. One undo step.
 ---@param inst InstanceId The model
 ---@return boolean ok Something changed
@@ -59,6 +66,20 @@ function editor.look(edit) end
 ---@return string msg The prefab's name, or why not
 function editor.makePrefab(inst) end
 
+--- A name (as models.load takes it) sets it; a number steps to the next (1) or the previous (-1) model in the browser's order, or the next pack with byPack. The browser's filter is kept.
+---@param which? string|number An asset name, or 1 / -1 to step
+---@param byPack? boolean Step a pack at a time (default false)
+---@return string asset The model picked now ("" when the game has none)
+function editor.model(which, byPack) end
+
+--- The model is picked (as editor.select) and moved by the offset, then turned by the degrees about its up axis. Kept by Save. Models the game's C++ made can't be moved here.
+---@param inst InstanceId The model
+---@param by Vec How far, in metres
+---@param turnDegrees? number How far to turn it (default 0)
+---@return boolean ok Moved
+---@return string why Why not (only with false)
+function editor.move(inst, by, turnDegrees) end
+
 --- Opens or closes the editor and returns whether it is open.
 ---@param on? boolean Open (true) or close
 ---@return boolean open Open now
@@ -74,6 +95,12 @@ function editor.part(name) end
 ---@param edit {pos?: Vec, yaw?: number, scale?: number|Vec, tint?: Color, visible?: boolean} What to change
 ---@return string key The key the edit is saved under
 function editor.place(instance, edit) end
+
+--- On the surface there (Land on surfaces), else on the ground, snapped to the grid. Kept by Save. Needs the editor open on the Scene view.
+---@param asset? string The model; the picked one (editor.model) when left out
+---@return InstanceId inst The new model, or nil
+---@return string why Why not (only with nil)
+function editor.placeHere(asset) end
 
 --- Redoes the last undone edit.
 ---@return boolean done False when there was nothing to redo
@@ -93,10 +120,21 @@ function editor.save() end
 ---@param inst InstanceId The model
 function editor.select(inst) end
 
+--- The model the scene view, the tree or the controller's A picked last; nil when nothing is picked or the pick is not a model.
+---@return InstanceId inst The picked model, or nil
+function editor.selected() end
+
 --- The grab point, sit area or use zone gets the gizmo and its fields show in the Interactions section. Select the model first (editor.select). An empty name picks none.
 ---@param name string The shape's name ("grip", "seat")
 ---@return boolean ok The selected model's asset has that shape
 function editor.shape(name) end
+
+--- The steps that dragging, dropping, placing and the controller's D-pad move and turn by (Preferences > Snap).
+---@param metres? number The grid step; 0 turns snapping off
+---@param degrees? number The turn step
+---@return number metres The grid step (0 when off)
+---@return number degrees The turn step
+function editor.snap(metres, degrees) end
 
 --- As the Interactions section's tag buttons (one undo step; Save writes interactions.json). With thisCopy the copy keeps its own list, filed under its copy key (a generated piece's generator, seed and placement; a script's key otherwise), and stops following its asset.
 ---@param inst InstanceId The model

@@ -207,7 +207,7 @@ In developer builds, `editor.*` makes the editor's edits (docs/EDITOR.md "Edits 
 `editor.light(slot, {pos=, color=, intensity=, range=})` does the same for a `light.point` light,
 `editor.look{exposure=, sunFrom=, sunHeight=, sun=, fill=, fog=}` changes the mood (saved into the game's
 `moods/`), `editor.undo()`, `editor.redo()`, `editor.dirty()`, `editor.save()` (true and what it wrote, or false and why),
-`editor.open([on])`.
+`editor.open([on])`. What the editor does on a controller is Lua too (docs/EDITOR.md "On a controller"): `editor.camera`, `editor.selected`, `editor.move`, `editor.snap`, `editor.model` and `editor.placeHere`.
 
 Groups: `models.group(inst, "Trees")` (or `models.spawn(m, { pos = p, group = "Trees" })`) files a model under a folder of
 that name in the editor's scene tree; slashes nest (`"Town/Shop 3"`), `""` takes it out, `models.group(inst)` returns it.

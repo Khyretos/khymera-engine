@@ -99,6 +99,75 @@ bool EditorModule::surfaceHit(const glm::vec3& origin, const glm::vec3& directio
     return true;
 }
 
+// Where the middle of the scene view looks: on the surface there (Land on surfaces), else on the ground plane, snapped like a drop.
+uint32_t EditorModule::placeAtViewCentre(const std::string& asset) {
+    glm::mat4 view, proj;
+    if (!viewMatrices(view, proj)) return 0;
+    const Ray ray = screenToRay(glm::vec2(0.5f), glm::vec2(1.0f), view, proj);
+    glm::vec3 at;
+    if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
+        const float t = rayPlaneY(ray, 0.0f);
+        at = ray.at(t > 0.0f ? t : 8.0f);
+    }
+    if (m_prefs.snap) {
+        at.x = snapTo(at.x, m_prefs.snapMove);
+        at.z = snapTo(at.z, m_prefs.snapMove);
+    }
+    return placeAsset(asset, at);
+}
+
+bool EditorModule::nudgeSelection(const glm::vec3& move, float yawDegrees) {
+    m_builderNote.clear();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_hasSelection || m_selected.kind != Kind::Model || !models) {
+        m_builderNote = "Pick a model first.";
+        return false;
+    }
+    const uint32_t id = m_selected.id;
+    PlacedOverride p = decomposePlacement(models->transform(id));
+    p.tint = models->instanceTint(id);
+    p.visible = models->instanceVisible(id);
+    p.position += move;
+    p.yawDegrees += yawDegrees;
+    if (placeModel(id, p).empty()) {
+        m_builderNote = "This model was made in code, so it can't be moved here.";
+        return false;
+    }
+    return true;
+}
+
+std::string EditorModule::stepPickedAsset(int step, bool pack) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return {};
+    const AssetCatalog& cat = scripts->catalog();
+    // The rows the filter lets through (or every model), in the browser's order.
+    std::vector<int> rows;
+    for (int r : m_assetRows)
+        if (r >= 0 && size_t(r) < cat.assets.size()) rows.push_back(r);
+    if (rows.empty())
+        for (size_t i = 0; i < cat.assets.size(); ++i) rows.push_back(int(i));
+    if (rows.empty()) return {};
+    int at = -1;
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (qualified(cat.assets[size_t(rows[i])]) == m_assetPicked) at = int(i);
+    const int n = int(rows.size());
+    if (at < 0) at = step > 0 ? n - 1 : 0; // nothing picked yet: the first (or the last) model
+    if (!pack) at = (at + step + n) % n;
+    else {
+        const std::string from = cat.assets[size_t(rows[size_t(at)])].pack;
+        for (int k = 1; k < n; ++k) { // the first model of the next (or the previous) pack
+            const int i = (at + step * k + n * k) % n;
+            const std::string& p = cat.assets[size_t(rows[size_t(i)])].pack;
+            if (p == from) continue;
+            at = i;
+            while (step < 0 && at > 0 && cat.assets[size_t(rows[size_t(at - 1)])].pack == p) --at;
+            break;
+        }
+    }
+    m_assetPicked = qualified(cat.assets[size_t(rows[size_t(at)])]);
+    return cat.assets[size_t(rows[size_t(at)])].name;
+}
+
 uint32_t EditorModule::placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees) {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -291,23 +360,7 @@ void EditorModule::assetsView() {
             ++m_assetCount;
         }
     }
-    // Place where the middle of the scene view looks: on the surface there
-    // (Land on surfaces), else on the ground plane, snapped like a drop.
-    auto placeAtCentre = [this](const std::string& asset) {
-        glm::mat4 view, proj;
-        if (!viewMatrices(view, proj)) return;
-        const Ray ray = screenToRay(glm::vec2(0.5f), glm::vec2(1.0f), view, proj);
-        glm::vec3 at;
-        if (!(m_prefs.surfaceSnap && surfaceHit(ray.origin, ray.direction, 0, at))) {
-            const float t = rayPlaneY(ray, 0.0f);
-            at = ray.at(t > 0.0f ? t : 8.0f);
-        }
-        if (m_prefs.snap) {
-            at.x = snapTo(at.x, m_prefs.snapMove);
-            at.z = snapTo(at.z, m_prefs.snapMove);
-        }
-        placeAsset(asset, at);
-    };
+    auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
     ImGui::TextDisabled("%zu of %zu models", m_assetCount, cat.assets.size());
     ImGui::SameLine();
     {

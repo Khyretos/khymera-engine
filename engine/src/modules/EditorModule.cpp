@@ -123,6 +123,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         m_topViewAt = -1;
         if (!topView()) log::get(name())->warn("KKE_EDITOR_VIEW=top: nothing shown to look down on yet (a later frame: top:<frame>)");
     }
+    padTapeFrame();
+    padFrame(ctx.dt); // a controller drives the editor (task 79, EditorPadUi.cpp)
     updateFlight(ctx.dt);
     updateWorkLight();
     // KKE_EDITOR_DUMP=file[:frame]: what the scene tree shows, as text, once the game has run a while (task 158).
@@ -321,6 +323,66 @@ void EditorModule::bindLua() {
         kke::luaError(L, "%s: %d is not a model", what, int(inst));
         return false;
     };
+    // Task 79: what the controller does, from Lua too.
+    // editor.move(inst, {x, y, z} [, turnDegrees]) -> ok [, why]: moves a model by that much and turns it, one undo step (the D-pad).
+    vm.registerFunction("editor", "move", [this, pickModel](lua_State* L) {
+        pickModel(L, "editor.move");
+        const bool ok = nudgeSelection(ScriptVM::toVec3(L, 2, glm::vec3(0.0f)), float(luaL_optnumber(L, 3, 0.0)));
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, m_builderNote.c_str());
+        return 2;
+    });
+    // editor.selected() -> the picked model's instance, or nil.
+    vm.registerFunction("editor", "selected", [this](lua_State* L) {
+        if (m_hasSelection && m_selected.kind == Item::Kind::Model) lua_pushinteger(L, lua_Integer(m_selected.id));
+        else lua_pushnil(L);
+        return 1;
+    });
+    // editor.camera([{pos=, yaw=, pitch=}]) -> pos, yaw, pitch: the editor's own camera (turned on), degrees; what is left out stays.
+    vm.registerFunction("editor", "camera", [this](lua_State* L) {
+        setFreeCamera(true);
+        if (lua_istable(L, 1)) {
+            m_fly.position = ScriptVM::fieldVec3(L, 1, "pos", m_fly.position);
+            m_fly.yaw = glm::radians(ScriptVM::fieldNumber(L, 1, "yaw", glm::degrees(m_fly.yaw)));
+            m_fly.pitch = glm::radians(std::clamp(ScriptVM::fieldNumber(L, 1, "pitch", glm::degrees(m_fly.pitch)), -89.0f, 89.0f));
+        }
+        ScriptVM::pushVec3(L, m_fly.position);
+        lua_pushnumber(L, double(glm::degrees(m_fly.yaw)));
+        lua_pushnumber(L, double(glm::degrees(m_fly.pitch)));
+        return 3;
+    });
+    // editor.snap([metres [, degrees]]) -> metres, degrees: the grid step and the turn step (0 metres turns snapping off).
+    vm.registerFunction("editor", "snap", [this](lua_State* L) {
+        if (lua_isnumber(L, 1)) {
+            const float m = float(lua_tonumber(L, 1));
+            m_prefs.snap = m > 0.0f;
+            if (m > 0.0f) m_prefs.snapMove = m;
+        }
+        if (lua_isnumber(L, 2)) m_prefs.snapAngle = std::max(float(lua_tonumber(L, 2)), 1.0f);
+        lua_pushnumber(L, m_prefs.snap ? double(m_prefs.snapMove) : 0.0);
+        lua_pushnumber(L, double(m_prefs.snapAngle));
+        return 2;
+    });
+    // editor.model([asset | step [, byPack]]) -> the asset Place and the controller's Y put down: sets it, or steps through the browser.
+    vm.registerFunction("editor", "model", [this](lua_State* L) {
+        if (lua_type(L, 1) == LUA_TSTRING) m_assetPicked = lua_tostring(L, 1);
+        else if (lua_isnumber(L, 1)) stepPickedAsset(lua_tonumber(L, 1) < 0 ? -1 : 1, lua_toboolean(L, 2) != 0);
+        lua_pushstring(L, m_assetPicked.c_str());
+        return 1;
+    });
+    // editor.placeHere([asset]) -> instance, or nil + why: that model (or the picked one) where the middle of the view looks (Y).
+    vm.registerFunction("editor", "placeHere", [this](lua_State* L) {
+        const std::string asset = luaL_optstring(L, 1, m_assetPicked.c_str());
+        const uint32_t inst = asset.empty() ? 0 : placeAtViewCentre(asset);
+        if (!inst) {
+            lua_pushnil(L);
+            lua_pushstring(L, asset.empty() ? "no model picked (editor.model)" : m_builderNote.empty() ? "the scene view isn't showing" : m_builderNote.c_str());
+            return 2;
+        }
+        lua_pushinteger(L, lua_Integer(inst));
+        return 1;
+    });
     // editor.select(inst): picks a model as a click does (the inspector and gizmo follow).
     vm.registerFunction("editor", "select", [pickModel](lua_State* L) {
         pickModel(L, "editor.select");
@@ -1008,6 +1070,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.sceneOverlay");
         sceneOverlay();
+        padOverlay();
     }
     {
         KKE_PROFILE_SCOPE("Editor.blueprint");

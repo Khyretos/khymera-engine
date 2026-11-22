@@ -19,5 +19,5 @@ shot() { # name steps frame [env]
     echo "ui_shots: $OUT/$1.png"
 }
 shot 1-box-layers-values "60:workspace.ui" 200
-shot 2-box-model "60:workspace.ui" 200 "KKE_EDITOR_UI_PICK=kke_lobby#hint"
+shot 2-box-model "60:workspace.ui" 200 "KKE_EDITOR_UI_PICK=kke_lobby#@padded"
 shot 3-phone "60:workspace.ui,70:ui.profile=phone" 200 "KKE_EDITOR_UI_SCREEN=3 KKE_EDITOR_UI_PICK=kke_lobby#title"

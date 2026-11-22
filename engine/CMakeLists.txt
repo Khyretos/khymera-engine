@@ -449,7 +449,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLsp.cpp
     src/modules/EditorViews.cpp
     src/modules/EditorAssetUi.cpp
-    src/modules/EditorHintsUi.cpp
+    src/modules/EditorHintsUi.cpp src/modules/EditorPadUi.cpp
     src/modules/EditorImportUi.cpp
     src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp

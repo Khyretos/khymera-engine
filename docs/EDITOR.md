@@ -596,7 +596,10 @@ first**, then **Export**. The window shows each step as
 check, packing) and ends with **Ready: <archive>**; **Show it** opens the
 folder. It keeps running with the window closed. What goes in, and why
 paid art is refused: docs/RELEASES.md "One game". Step for pictures:
-`export.go` (`tools/editor/export_shots.sh`).
+`export.go`, and `KKE_EDITOR_EXPORT_SHOT=file.png` takes the picture of
+the window once the export has finished, then quits
+(`tools/editor/export_shots.sh`). The game picked first is the one the
+editor runs.
 
 ## Hints: what a thing is missing (158-24)
 
@@ -892,7 +895,8 @@ build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
   (greyed, with a tip).
 
 Steps for pictures: `KKE_EDITOR_UI_PICK=<page>#<id>` (the id on one
-page: `climb_hud#hint`), `ui.profile=phone` (desktop, console, game).
+page: `climb_hud#hint`; `<page>#@padded` picks the first shown element
+with padding or a margin, so the box model's bands show), `ui.profile=phone` (desktop, console, game).
 `tools/editor/ui_shots.sh` takes them on climb_race.
 
 ## The node graph view (phase 3)
@@ -1657,6 +1661,46 @@ A game's own world is listed by itself; a module with its own world adds it with
   picked (limper or stiffer strands, wind on and off, settle, revert, undo, save, strands drawn): the PC job's screenshots.
 
 Try it: `KKE_CLOTH_SCENE=Hair KKE_EDITOR=1 KKE_EDITOR_HAIR=4c KKE_EDITOR_HAIR_STEP=soft,wind,calm ./kke demo cloth_demo`.
+
+## On a controller (task 79)
+
+A level can be built with a gamepad alone, and every step is also an
+`editor.*` call, so the same tool can run inside a game for player
+building. While the editor is open on the Scene view, touching a pad hands
+it the scene view: the free camera turns on, a crosshair sits in the
+middle, and a card at the bottom left lists what each button does now. The
+game doesn't hear the pad meanwhile (its bindings read 0 and Start doesn't
+open its pause menu); **Play** in the editor gives the pad back to the game.
+
+| Button | Does | Lua |
+|---|---|---|
+| Left stick / right stick | fly / look (L3 held: four times faster); LT / RT down / up | `editor.camera{pos=, yaw=, pitch=}` |
+| A | picks what the crosshair points at | `editor.select(inst)`, `editor.selected()` |
+| Y | places the browser's model at the crosshair, on the surface, snapped; it is picked | `editor.placeHere([asset])`, `editor.add(asset, pos, yaw)` |
+| D-pad Left / Right (nothing picked) | chooses the model Y places (RB: a pack at a time) | `editor.model(name or 1 / -1 [, byPack])` |
+| D-pad (a model picked) | moves it one grid step away, back, left, right (from where you look) | `editor.move(inst, Vec(x, y, z))` |
+| RB + D-pad | Up / Down raise and lower it a step; Left / Right turn it a turn step | `editor.move(inst, Vec(0, 0.5, 0))`, `editor.move(inst, Vec(), 15)` |
+| X / LB | a copy beside it / down onto the surface under it | `editor.duplicate(inst)`, `editor.drop(inst)` |
+| B / RB + B | lets go / deletes it | `editor.delete(inst)` |
+| R3 | flies to the pick | `editor.run("scene.frame")` |
+| View / RB + View | undo / redo | `editor.undo()`, `editor.redo()` |
+| Menu | save | `editor.save()` |
+
+The steps are the grid and turn steps of Preferences > Snap
+(`editor.snap(metres, degrees)`). A held D-pad repeats, as a key does.
+
+`tools/editor/build_level.lua` builds a small blockout room (floor tiles,
+walls with a doorway, pillars, a ramp to a platform) with `editor.*` calls
+only, from the blockout kit in `assets/blockout/` (a block, a floor tile, a
+wall, a pillar and a ramp, plain .obj; Import them into a game first). Run
+it from the console, `./kke live lua`, or the step `lua=<file>`.
+
+For pictures and tests, `KKE_EDITOR_PAD="40:RX=0.6,70:Right=1,72:Right=0,76:Y=1,78:Y=0"`
+plugs in a virtual pad that presses those controls at those frames
+(buttons A B X Y LB RB Back Start L3 R3 Up Down Left Right, 1 down and 0
+up; sticks and triggers LX LY RX RY LT RT). `tools/editor/pad_shots.sh`
+takes the three proof pictures: the level built from Lua, the card, and a
+level built with the pad alone.
 
 ## Edits and saving
 

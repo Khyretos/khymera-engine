@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Pictures of level editing from Lua and on a controller (task 79, docs/EDITOR.md "On a controller"). The blockout kit
+# (assets/blockout) is imported into a scratch project (nothing lands in the repository), then:
+#   1-lua-level.png   tools/editor/build_level.lua builds a room with editor.* calls only
+#   2-pad-card.png    a controller (a virtual one, KKE_EDITOR_PAD) wakes the editor: crosshair and the button card
+#   3-pad-built.png   the same pad alone chose models, placed, picked, moved, turned, copied, undid and saved
+# Usage: tools/editor/pad_shots.sh [OUT_DIR] [GAME_BINARY]   (defaults: showcase/editor/pad, build/bin/games/kke_demo)
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+OUT=${1:-$ROOT/showcase/editor/pad}
+BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
+x=""
+[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
+export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=1920x1080
+IMPORT=""
+for f in "$ROOT"/assets/blockout/*.obj; do IMPORT="${IMPORT}50:import=$f,"; done
+shot() { # name steps frame [pad tape]
+    (cd "$(dirname "$BIN")" && KKE_EDITOR_RUN="$2" KKE_EDITOR_PAD="${4:-}" KKE_SHOTS="$3:$OUT/$1.png" KKE_QUIT_AT_FRAME=$(($3 + 3)) \
+        eval timeout -k 5 600 $x "$BIN" > "$OUT/$1.log" 2>&1) || true
+    echo "pad_shots: $OUT/$1.png"
+}
+PROJECT=$(mktemp -d)
+export KKE_PROJECT_DIR=$PROJECT
+# Save writes the game's editor_placed.json in its runtime scripts folder: the game's own one is put back at the end.
+PLACED=$(cd "$(dirname "$BIN")/.." && pwd)/runtime/scripts/editor_placed.json
+[ -f "$PLACED" ] && cp "$PLACED" "$PROJECT/placed.kept"
+restore() { rm -f "$PLACED"; [ -f "$PROJECT/placed.kept" ] && cp "$PROJECT/placed.kept" "$PLACED"; rm -rf "$PROJECT"; }
+trap restore EXIT
+rm -f "$PLACED"
+shot 1-lua-level "${IMPORT}60:lua=$ROOT/tools/editor/build_level.lua" 120
+rm -f "$PLACED" # the Lua level out again: the pad starts from the bare scene
+
+# The pad: wake it (the right stick looks right and down, away from the mannequin), then build: Right chooses a model, Y
+# places it (and picks it), Up Up moves it away, RB+Left Left turns it, X X copies it twice, B lets go, Right Right chooses
+# another, Y places it, View undoes that, Y places it again, Menu saves.
+p() { echo -n "$1:$2=1,$(($1 + 2)):$2=0,"; }
+TAPE="40:RX=0.6,40:RY=0.4,58:RX=0,58:RY=0,"
+TAPE+="$(p 70 Right)$(p 76 Y)$(p 82 Up)$(p 88 Up)"
+TAPE+="92:RB=1,$(p 96 Left)$(p 102 Left)106:RB=0,"
+TAPE+="$(p 112 X)$(p 118 X)$(p 124 B)$(p 130 Right)$(p 136 Right)$(p 142 Y)$(p 148 Back)$(p 154 Y)$(p 160 Start)"
+shot 2-pad-card "${IMPORT}" 66 "$TAPE"
+shot 3-pad-built "${IMPORT}" 175 "$TAPE"
+grep -h "build_level:\|controller:\|KKE_EDITOR_PAD\|Saved\|Placed" "$OUT"/*.log | sed 's/.*\]: //' | sort -u

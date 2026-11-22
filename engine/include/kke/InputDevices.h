@@ -167,6 +167,11 @@ public:
     void identify(uint32_t ref); // rumble + LED flash where supported
 
     float value(const InputSource& source, const std::vector<uint32_t>* allowed) const override;
+    // Controllers muted (the editor on a controller, task 79): bindings read 0 from pads and joysticks, so the game doesn't
+    // hear them; the devices' own state (Device::padButtonDown) still reads them.
+    void setPadsMuted(bool muted) { m_padsMuted = muted; }
+    // True while setPadsMuted(true) holds.
+    bool padsMuted() const { return m_padsMuted; }
     std::string describe(const InputSource& s) const; // "Keyboard W", "Pad Cross", "HOSAS #2 Button 5"
 
     // Rebinding: press a combination, release to finish. Earlier inputs
@@ -221,6 +226,7 @@ private:
                       std::array<float, kPadAxes> padAxes{}; };
     std::unordered_map<uint32_t, TapeSeen> m_tapeSeen;
     bool m_tapePlayback = false;
+    bool m_padsMuted = false;
     void applyTapeChange(const SDL_Event& e);
     std::map<std::string, std::string> m_aliases;  // stableKey -> alias
     std::map<std::string, std::string> m_swapped;  // stableKey -> the key it answers to
