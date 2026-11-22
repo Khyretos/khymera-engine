@@ -62,7 +62,7 @@ and are rebindable actions in the "Fight" and "Match" groups.
 | Second player takes the red corner, or hands it back (`duel.two`) | F2 | none | the pause menu (Select) |
 | Pause menu: settings, controls, quit | Esc | none | Start (during a round) or Select |
 | Developer panels (`panels`) | F1 | none | no controller binding yet |
-| Hitbox view (`duel.hitboxes`, on at the start; `KKE_DUEL_HITBOXES=0` starts it off); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
+| Hitbox view (`duel.hitboxes`, off at the start; `KKE_DUEL_HITBOXES=1` starts it on); while it shows, F4 pauses and F5 steps one frame | F3 | none | none |
 
 Notes from the code:
 
@@ -650,3 +650,7 @@ Pitfalls the code shows:
 | [data/boxer.yml](data/boxer.yml) | The bot's species: utility actions and considerations |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable and the runtime files copied next to it |
+
+## Proof runs
+
+- `KKE_DUEL_KO=1 ./kke game duel (the blue corner knocks Red out a second into round 1: K.O. banner)`

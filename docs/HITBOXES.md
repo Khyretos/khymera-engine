@@ -146,8 +146,8 @@ older swings are judged where everyone is now.
 - each sweep's path in yellow,
 - each hit as a red cross on the box it hit, fading over half a second.
 
-In the duel it's on from the start and F3 hides or shows it
-(`KKE_DUEL_HITBOXES=0` starts it off). While it's showing,
+In the duel it's off at the start; F3 shows or hides it
+(`KKE_DUEL_HITBOXES=1` starts it on). While it's showing,
 F4 pauses and F5 steps one frame.
 
 ## Cost

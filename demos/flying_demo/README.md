@@ -486,3 +486,7 @@ synthesised impact.
 | [Net.cpp](src/Net.cpp) | Online: host, join, the setup, planes in and out |
 | [Hud.cpp](src/Hud.cpp), [ui/flying_hud.rml](ui/flying_hud.rml) | The HUD and the pause menu |
 | [game.json](game.json) | The marketplace entry |
+
+## Proof runs
+
+- `KKE_FLY_PAUSE=1 KKE_FLY_LOBBY=0 ./kke demo flying_demo (opens the pause menu a few seconds into the flight)`

@@ -721,8 +721,12 @@ void FlyingModule::update(const kke::UpdateContext& ctx) {
     // Pause: whoever presses it runs the menu with their controller.
     if (m_pauseSeat < 0 && m_phase != Phase::Results) {
         const bool touchPause = m_input && m_input->touch().takePause(); // player 1's on-screen pause button
+        // KKE_FLY_PAUSE=1 (a proof run): the pause menu opens by itself a few seconds in, once.
+        static bool proofPause = kke::dev::flag("KKE_FLY_PAUSE");
+        const bool proofNow = proofPause && m_runTime > 3.0f;
         for (const Pilot& p : m_pilots)
-            if (p.seat >= 0 && !p.remote && (pressedBy(p.player, "fly.pause") || (touchPause && p.player == 0))) {
+            if (p.seat >= 0 && !p.remote && (pressedBy(p.player, "fly.pause") || (touchPause && p.player == 0) || proofNow)) {
+                if (proofNow) proofPause = false;
                 openPause(p.seat);
                 if (m_audio) m_audio->playEarcon(kke::Earcon::Focus, 0.6f);
                 break;

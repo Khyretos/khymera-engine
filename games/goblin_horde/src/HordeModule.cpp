@@ -678,6 +678,12 @@ void HordeModule::update(const kke::UpdateContext& ctx) {
 
 void HordeModule::report(float dt) {
     m_clock += dt;
+    // KKE_HORDE_INVENTORY=1 (a proof run): the first player's inventory opens by itself once the fight has started, once.
+    static bool proofInventory = std::getenv("KKE_HORDE_INVENTORY") != nullptr;
+    if (proofInventory && m_phase != Phase::Lobby && m_clock > 2.0f && !m_heroes.empty()) {
+        proofInventory = false;
+        openInventory(0);
+    }
     if (m_quitAfter <= 0.0f) return;
     if (m_clock >= m_reportAt) {
         m_reportAt += 10.0f;

@@ -188,9 +188,8 @@ void DuelModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
     m_debugDraw = app.getModule<kke::DebugDrawModule>();
-    // The hitbox view starts on (F3 hides it; KKE_DUEL_HITBOXES=0 starts it off).
-    const char* hb = std::getenv("KKE_DUEL_HITBOXES");
-    m_hitboxView.setVisible(!hb || *hb != '0');
+    // Debug views start off: KKE_DUEL_HITBOXES=1 or F3 shows the hitbox capsules.
+    m_hitboxView.setVisible(envOn("KKE_DUEL_HITBOXES"));
 
     m_allBots = envOn("KKE_DUEL_BOTS");
     m_quitAfter = envFloat("KKE_DUEL_QUIT", -1.0f);
@@ -728,6 +727,15 @@ void DuelModule::update(const kke::UpdateContext& ctx) {
         }
         break;
     case Phase::Fight:
+        // KKE_DUEL_KO=1 (a proof run): the blue corner knocks the red one out a second into the round, for the K.O. banner.
+        if (static const bool proofKo = envOn("KKE_DUEL_KO"); proofKo && m_phaseTime > 1.0f) {
+            ++m_fighters[0].wins;
+            m_roundWinner = m_fighters[0].name;
+            m_roundOnTime = false;
+            m_phase = Phase::RoundOver;
+            m_phaseTime = 0.0f;
+            break;
+        }
         if (m_phaseTime > kRoundTime) {
             // Time: the healthier fighter takes the round.
             const float h0 = m_combat.get(m_fighters[0].id).health(), h1 = m_combat.get(m_fighters[1].id).health();
