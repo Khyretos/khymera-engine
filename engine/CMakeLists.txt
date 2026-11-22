@@ -451,6 +451,7 @@ set(ENGINE_SOURCES
     src/modules/EditorAssetUi.cpp
     src/modules/EditorHintsUi.cpp
     src/modules/EditorImportUi.cpp
+    src/modules/EditorExportUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

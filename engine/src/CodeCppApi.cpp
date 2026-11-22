@@ -3214,6 +3214,7 @@ constexpr ApiEntry kEntries[] = {
     { "expire", "void expire(double now)", "", "kke/server/Directory.h" },
     { "Expired", "kke::license::Status::Expired", "", "kke/License.h" },
     { "explain", "void explain(const char* what, const char* explanation, const char* shortcut = nullptr)", "A longer tooltip for the last item: what it is (one line, white) and an explanation under it (dimmed, wrapped), plus an optional shortcut.", "kke/EditorUi.h" },
+    { "exportWindow", "void exportWindow()", "", "kke/modules/EditorModule.h" },
     { "expression", "int expression(const std::string& nameOrPreset) const", "", "kke/Vrm.h" },
     { "Expression", "struct kke::Expression", "", "kke/FaceRig.h" },
     { "expressions", "std::vector<std::string> expressions() const", "Every expression this model can do (the recipe resolved), in a fixed order.", "kke/FaceRig.h" },

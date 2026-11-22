@@ -365,6 +365,11 @@ bool EditorModule::runCommand(const std::string& id) {
         queueImport(id.substr(11));
         return true;
     }
+    // "export.go": File > Export Game, then Export with what it shows (tests and pictures, EditorExportUi.cpp).
+    if (id == "export.go") {
+        m_exportOpen = m_exportGo = true;
+        return true;
+    }
     // "hint=collider": a guided hint's button on the picked model (EditorHintsUi.cpp).
     if (id.rfind("hint=", 0) == 0) return runHint(id.substr(5));
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
@@ -781,6 +786,10 @@ void EditorModule::registerCommands() {
         [this] { regenerateWorld(); });
     add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
         "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
+    add("file.export", "File", "Export Game...", "", nf::CodPackage,
+        "Make a folder and an archive of one game that a player downloads and runs: its program, its files, the libraries, a start script "
+        "(tools/packaging/export_game.py). Paid art never goes out.",
+        [this] { m_exportOpen = true; });
     add("run.play", "Run", "Play the Game", "F5", nf::CodPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
         [this] { playGame(); });
     add("editor.close", "View", "Close Editor", "F2", nf::CodClose, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
@@ -1253,6 +1262,7 @@ void EditorModule::menuBar() {
     };
     if (ui::beginMenu({}, "File", "Save, settings, and closing the editor.")) {
         item("file.save");
+        item("file.export");
         ImGui::Separator();
         item("view.settings");
         ImGui::Separator();

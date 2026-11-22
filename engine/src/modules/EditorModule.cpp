@@ -989,6 +989,7 @@ void EditorModule::renderUi() {
     }
     problemsPanel();
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
+    exportWindow(); // File > Export Game (EditorExportUi.cpp)
     {
         KKE_PROFILE_SCOPE("Editor.panels");
         { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }

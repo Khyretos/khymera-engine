@@ -585,6 +585,19 @@ Steps for pictures and tests: `import=<path>` imports at once (replacing),
 `tools/editor/import_shots.sh` imports three repository files into a
 scratch project and takes both pictures.
 
+## Export (task 66)
+
+**File > Export Game** makes a folder and an archive of one game that a
+player downloads and runs. Pick the **Game** (every built game and demo;
+the one the editor was opened on comes first), the **Version** (in the
+names), **Into** (the repository's `dist/` by default) and **Build it
+first**, then **Export**. The window shows each step as
+`tools/packaging/export_game.py` prints it (build, copy, the paid-art
+check, packing) and ends with **Ready: <archive>**; **Show it** opens the
+folder. It keeps running with the window closed. What goes in, and why
+paid art is refused: docs/RELEASES.md "One game". Step for pictures:
+`export.go` (`tools/editor/export_shots.sh`).
+
 ## Hints: what a thing is missing (158-24)
 
 Pick a model and the inspector (and the Asset tab) says what it is missing,
