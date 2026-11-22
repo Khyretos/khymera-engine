@@ -81,6 +81,9 @@ public:
     std::vector<MapInfo> mapInfos() const;
     // The tiles of a layer, to paint on (`set` and `setSolid` bump its version, so shadows and collision follow); null for an unknown id.
     Tilemap* editableMap(int id);
+    // The average colour of every cell of a layer's atlas picture, one packed RGBA (red lowest byte) per cell, cell 0 first (the editor paints tiles with them);
+    // empty when the layer has no atlas or the picture cannot be read. Read once per atlas, then remembered.
+    const std::vector<uint32_t>& tileColours(int mapId) const;
     // A light, a sprite or an occluder, for the 2D editor's overlay.
     struct Mark {
         int id = 0;
@@ -158,6 +161,7 @@ private:
     Application* m_app;
     std::vector<Atlas> m_atlases;
     std::vector<MapLayer> m_maps;
+    mutable std::map<std::pair<std::string, std::string>, std::vector<uint32_t>> m_tileColourCache; // atlas name + path
     std::vector<Sprite> m_sprites;
     std::vector<Light> m_lights;
     std::vector<std::pair<int, std::string>> m_bodies; // body id, owner

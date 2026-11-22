@@ -20,6 +20,7 @@
 #include "kke/rhi/GlDevice.h"
 #include "kke/GlFrame.h"
 #include <glm/gtc/packing.hpp>
+#include <stb_image.h>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <lua.h>
@@ -273,6 +274,50 @@ void ScriptTwoD::addMap(MapLayer&& m) {
         }
     }
     m_maps.push_back(std::move(m));
+}
+
+const std::vector<uint32_t>& ScriptTwoD::tileColours(int mapId) const {
+    static const std::vector<uint32_t> none;
+    for (const MapLayer& m : m_maps) {
+        if (m.id != mapId) continue;
+        if (m.atlas < 0 || size_t(m.atlas) >= m_atlases.size()) return none;
+        const Atlas& a = m_atlases[size_t(m.atlas)];
+        auto [it, fresh] = m_tileColourCache.try_emplace({ a.name, a.path });
+        if (!fresh) return it->second;
+        int w = 0, h = 0, n = 0;
+        stbi_uc* px = nullptr;
+        const stbi_uc* data = nullptr;
+        if (a.pixels && a.width > 0 && a.height > 0 && a.pixels->size() == size_t(a.width) * size_t(a.height) * 4) {
+            w = a.width;
+            h = a.height;
+            data = a.pixels->data();
+        } else {
+            px = stbi_load(a.path.c_str(), &w, &h, &n, 4);
+            data = px;
+        }
+        if (!data) return it->second;
+        const int cells = std::max(1, a.columns * a.rows);
+        it->second.assign(size_t(cells), 0u);
+        for (int c = 0; c < cells; ++c) {
+            const glm::vec4 uv = a.cellUv(c);
+            const int x0 = std::clamp(int(uv.x * float(w) + 0.5f), 0, w), x1 = std::clamp(int(uv.z * float(w) + 0.5f), 0, w);
+            const int y0 = std::clamp(int(uv.y * float(h) + 0.5f), 0, h), y1 = std::clamp(int(uv.w * float(h) + 0.5f), 0, h);
+            double sum[3] = { 0, 0, 0 }, weight = 0;
+            for (int y = y0; y < y1; ++y)
+                for (int x = x0; x < x1; ++x) {
+                    const stbi_uc* p = data + (size_t(y) * size_t(w) + size_t(x)) * 4;
+                    const double al = p[3] / 255.0; // see-through pixels do not darken the colour
+                    for (int k = 0; k < 3; ++k) sum[k] += double(p[k]) * al;
+                    weight += al;
+                }
+            if (weight <= 0.0) continue; // an empty cell stays 0: the editor falls back to the number colour
+            const auto b = [&](int k) { return uint32_t(std::clamp(sum[k] / weight, 0.0, 255.0)); };
+            it->second[size_t(c)] = b(0) | (b(1) << 8) | (b(2) << 16) | (255u << 24);
+        }
+        if (px) stbi_image_free(px);
+        return it->second;
+    }
+    return none;
 }
 
 std::vector<ScriptTwoD::MapInfo> ScriptTwoD::mapInfos() const {

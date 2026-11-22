@@ -193,6 +193,8 @@ void EditorModule::twodStep(const std::string& step) {
         }
     } else if (cmd == "marks") {
         m_twodMarks = f.size() < 2 || f[1] != "off";
+    } else if (cmd == "picture") {
+        m_twodPicture = f.size() < 2 || f[1] != "off";
     } else if (cmd == "controls") {
         m_twodControls = f.size() < 2 || f[1] != "off";
     } else if (cmd == "undo") {
@@ -258,6 +260,12 @@ void EditorModule::twodPanel() {
         m_twodFitted = false;
     }
     Tilemap* map = t->editableMap(m_twodMap);
+    static const std::vector<uint32_t> kNoColours;
+    const std::vector<uint32_t>& atlasColours = m_twodPicture ? t->tileColours(info->id) : kNoColours;
+    const auto look = [&atlasColours](int tile, int alpha) -> ImU32 { // the atlas picture's average colour of the cell, else the number's colour
+        if (tile >= 1 && size_t(tile) <= atlasColours.size() && atlasColours[size_t(tile - 1)]) return (atlasColours[size_t(tile - 1)] & 0x00FFFFFFu) | (uint32_t(alpha) << 24);
+        return tileColour(tile, alpha);
+    };
     if (m_twodControls) {
         // Layer and tools.
         ImGui::SetNextItemWidth(220.0f);
@@ -281,6 +289,9 @@ void EditorModule::twodPanel() {
         }
         ui::tip("Paint: left button paints, right button erases. Erase. Fill: flood the tiles of the same kind. Rect: drag a box. Pick: take the tile under the mouse. Middle button drags the view, the wheel zooms.");
         ImGui::SameLine();
+        ImGui::Checkbox("picture", &m_twodPicture);
+        ui::itemTip("Paint each tile in the average colour of its cell in the atlas picture, so the map looks like the tileset. Off: one colour per tile number.");
+        ImGui::SameLine();
         ImGui::Checkbox("marks", &m_twodMarks);
         ui::itemTip("Show the lights (with their reach), sprites and occluders the scripts made.");
         ImGui::SameLine();
@@ -298,7 +309,7 @@ void EditorModule::twodPanel() {
         for (int tile = 1; tile <= cells; ++tile) {
             ImGui::SameLine();
             ImGui::PushID(tile);
-            const ImVec4 col = ImGui::ColorConvertU32ToFloat4(tileColour(tile));
+            const ImVec4 col = ImGui::ColorConvertU32ToFloat4(look(tile, 255));
             if (ImGui::ColorButton("##tile", col, ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoAlpha, ImVec2(20, 20))) m_twodTile = tile;
             if (m_twodTile == tile) ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), IM_COL32(255, 255, 255, 255), 0.0f, 2.0f);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("Tile %d (atlas cell %d)%s", tile, tile - 1, map->solid(uint16_t(tile)) ? ", solid" : "");
@@ -343,7 +354,7 @@ void EditorModule::twodPanel() {
                 const uint16_t tile = map->at(x, y);
                 const ImVec2 a = toScreen({ float(x), float(y + 1) }), b = toScreen({ float(x + 1), float(y) });
                 if (tile) {
-                    dl->AddRectFilled(a, b, tileColour(tile, map->solid(tile) ? 255 : 150));
+                    dl->AddRectFilled(a, b, look(tile, map->solid(tile) ? 255 : 150));
                     if (map->oneWay(tile)) dl->AddLine(a, ImVec2(b.x, a.y), IM_COL32(255, 255, 255, 255), 2.0f);
                     if (m_twodZoom >= 14.0f) {
                         char n[8];
