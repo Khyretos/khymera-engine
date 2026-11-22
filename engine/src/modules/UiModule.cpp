@@ -1,5 +1,7 @@
 #include "kke/modules/UiModule.h"
 #include "kke/ui/Page.h"
+#include "../ui/UiText.h"
+#include "../ui/RmlVulkanRenderInterface.h"
 #include "kke/RuntimeFolder.h"
 
 #include "../TouchOverlay.h"
@@ -23,6 +25,9 @@
 #include <stb_image.h>
 
 #include <RmlUi/Core/Core.h>
+#include <RmlUi/Core/ObserverPtr.h>
+#include <RmlUi/Core/SystemInterface.h>
+#include <RmlUi/Core/Texture.h>
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/EventListener.h>
@@ -129,8 +134,36 @@ public:
     std::vector<Rml::Element*> live;
 };
 
-UiModule::UiModule() = default;
+// The UI library's system interface (time, log, paths, translated text, the soft keyboard).
+class UiModule::EngineSystemInterface : public Rml::SystemInterface {
+public:
+    double GetElapsedTime() override;
+    bool LogMessage(Rml::Log::Type type, const Rml::String& message) override;
+    // Called by RmlUi when a text field gains/loses focus. SDL3 only delivers SDL_EVENT_TEXT_INPUT between SDL_StartTextInput() and
+    // SDL_StopTextInput(), so without these, typing did nothing.
+    void ActivateKeyboard(Rml::Vector2f caretPosition, float lineHeight) override;
+    void DeactivateKeyboard() override;
+    // RmlUi reads "/x" as relative to the program's folder and drops the slash. A path that is a real absolute file on this machine
+    // (a thumbnail or screenshot in the user's cache, <img src>) is kept as it is; everything else joins the RmlUi way.
+    void JoinPath(Rml::String& translatedPath, const Rml::String& documentPath, const Rml::String& path) override;
+    // Every text node RmlUi makes (static text in a document, innerRML, data-bound text) comes through here (docs/LOCALIZATION.md):
+    // English text that has a translation in the current language is replaced by it, "@menu.start" is a named key, and right-to-left
+    // text is joined and put in visual order. Anything else is left alone.
+    int TranslateString(Rml::String& translated, const Rml::String& input) override;
+    SDL_Window* window = nullptr;
+    std::function<std::string(const std::string&)> resolver; // setPathResolver
+};
+
+struct UiModule::State {
+    EngineSystemInterface system;
+    std::unordered_map<uint64_t, Rml::ObserverPtr<Rml::Element>> pressedButtons; // on-screen buttons held now, by finger id (the mouse as ~0)
+    ui::TextComposition composition; // IME: the text being composed, shown in the focused field
+};
+
+UiModule::UiModule() : m_state(std::make_unique<State>()) {}
 UiModule::~UiModule() = default;
+
+void UiModule::setPathResolver(std::function<std::string(const std::string&)> resolver) { m_state->system.resolver = std::move(resolver); }
 
 
 namespace {
@@ -341,13 +374,13 @@ Rml::Element* UiModule::screenButtonAt(float nx, float ny) const {
 }
 
 void UiModule::showScreenButtonPressed(uint64_t pointer, Rml::Element* button) {
-    if (auto it = m_pressedButtons.find(pointer); it != m_pressedButtons.end()) {
+    if (auto it = m_state->pressedButtons.find(pointer); it != m_state->pressedButtons.end()) {
         if (it->second) it->second->RemoveProperty("opacity");
-        m_pressedButtons.erase(it);
+        m_state->pressedButtons.erase(it);
     }
     if (!button) return;
     button->SetProperty("opacity", "0.6");
-    m_pressedButtons[pointer] = button->GetObserverPtr();
+    m_state->pressedButtons[pointer] = button->GetObserverPtr();
 }
 
 void UiModule::frameStart(const UpdateContext& ctx) {
@@ -473,7 +506,7 @@ public:
 void UiModule::init(Application& app) {
     m_app = &app;
     m_pixelsPerPoint = app.window().pixelsPerPoint();
-    m_systemInterface.window = app.window().handle();
+    m_state->system.window = app.window().handle();
     if (app.glTier()) {
         // The GL tier: RmlUi's own GL3 renderer, over the window's back buffer.
         const bool es = static_cast<rhi::GlDevice&>(app.gpu()).caps().es;
@@ -488,14 +521,14 @@ void UiModule::init(Application& app) {
                                                                        !app.renderer().outputEncodesSrgb());
     }
 
-    Rml::SetSystemInterface(&m_systemInterface);
+    Rml::SetSystemInterface(&m_state->system);
     if (m_glRenderInterface) Rml::SetRenderInterface(m_glRenderInterface.get());
     else Rml::SetRenderInterface(m_renderInterface.get());
     // Text is shaped (HarfBuzz) so Devanagari, Thai and the other scripts that build
     // syllables from several letters show right, and IME composition shows in the field.
     m_fontEngine = ui::makeShapingFontEngine();
     Rml::SetFontEngineInterface(m_fontEngine.get());
-    Rml::SetTextInputHandler(&m_composition);
+    Rml::SetTextInputHandler(&m_state->composition);
 
     if (!Rml::Initialise()) {
         throw std::runtime_error("Rml::Initialise() failed");
@@ -612,12 +645,12 @@ void UiModule::renderUi() {
     // Menus keep to the safe area: clear of notches, rounded corners, the
     // system bars and the profile's standard margin (kke/UiProfile.h).
     const ScreenRect safe = m_app->uiSafeRect();
-    m_frameSize = Rml::Vector2f(static_cast<float>(extent.x), static_cast<float>(extent.y));
+    m_frameSize = glm::vec2(static_cast<float>(extent.x), static_cast<float>(extent.y));
     // The screen the UI is laid out for: the game's own area when it has one (the
     // editor's scene view, the UI tab's phone or monitor frame), else the window.
     const std::optional<ScreenRect>& area = m_app->gameArea();
     const glm::vec2 screen = area && area->w >= 1.0f && area->h >= 1.0f ? glm::vec2(area->w, area->h) : glm::vec2(extent);
-    m_origin = Rml::Vector2f(std::round(safe.x), std::round(safe.y));
+    m_origin = glm::vec2(std::round(safe.x), std::round(safe.y));
     const Rml::Vector2i wanted(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
                                std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
     if (m_context->GetDimensions() != wanted) m_context->SetDimensions(wanted);
@@ -696,7 +729,7 @@ void UiModule::syncAccessibility(bool force) {
     if (!force && !focusMoved && !m_accessDirty && --m_accessCountdown > 0) return;
     m_accessCountdown = 10;
     m_accessDirty = false;
-    const char* title = m_systemInterface.window ? SDL_GetWindowTitle(m_systemInterface.window) : nullptr;
+    const char* title = m_state->system.window ? SDL_GetWindowTitle(m_state->system.window) : nullptr;
     m_accessTree = ui::accessTree(*m_context, title ? title : "");
     // Context pixels -> window pixels (the context starts at the safe area's corner).
     for (ui::AccessNode& n : m_accessTree.nodes)
@@ -940,8 +973,11 @@ void UiModule::onEvent(const SDL_Event& event) {
                     // following the mouse.
                     if (Rml::Element* panel = findDraggablePanelAncestor(hover)) {
                         m_draggingPanel = panel;
-                        m_dragPanelStartOffset = panel->GetAbsoluteOffset(Rml::BoxArea::Border);
-                        m_dragStartMouse = Rml::Vector2f(event.button.x * ppp, event.button.y * ppp);
+                        {
+                            const Rml::Vector2f offset = panel->GetAbsoluteOffset(Rml::BoxArea::Border);
+                            m_dragPanelStartOffset = glm::vec2(offset.x, offset.y);
+                        }
+                        m_dragStartMouse = glm::vec2(event.button.x * ppp, event.button.y * ppp);
                     }
                 }
             }
@@ -990,11 +1026,11 @@ void UiModule::onEvent(const SDL_Event& event) {
             break;
         case SDL_EVENT_WINDOW_MOVED:
         case SDL_EVENT_WINDOW_RESIZED:
-        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: m_access.windowChanged(m_systemInterface.window); break;
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: m_access.windowChanged(m_state->system.window); break;
         case SDL_EVENT_WINDOW_FOCUS_GAINED: m_access.windowFocus(true); break;
         case SDL_EVENT_WINDOW_FOCUS_LOST: m_access.windowFocus(false); break;
         case SDL_EVENT_TEXT_EDITING:
-            m_composition.edit(event.edit.text ? event.edit.text : "", event.edit.start, event.edit.length);
+            m_state->composition.edit(event.edit.text ? event.edit.text : "", event.edit.start, event.edit.length);
             break;
         default:
             break;
@@ -1017,7 +1053,7 @@ void UiModule::shutdown() {
         }
     m_touchOverlay.reset();
     m_finderSet = false;
-    m_pressedButtons.clear();
+    m_state->pressedButtons.clear();
     if (m_context && m_earcons)
         for (const char* ev : {"focus", "click", "change"}) m_context->RemoveEventListener(ev, m_earcons.get(), true);
     if (m_initialised) {

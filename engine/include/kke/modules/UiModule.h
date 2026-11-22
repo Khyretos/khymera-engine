@@ -2,16 +2,10 @@
 
 #include "kke/Module.h"
 #include "kke/Capabilities.h"
-#include "kke/RmlVulkanRenderInterface.h"
-#include "kke/UiText.h"
 #include "kke/AccessKitBridge.h"
 #include "kke/UiAccess.h"
 
 #include <glm/glm.hpp>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ObserverPtr.h>
-#include <RmlUi/Core/SystemInterface.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 #include <cstdint>
 #include <functional>
 #include <utility>
@@ -23,13 +17,17 @@
 
 namespace Rml {
 class Context;
+class Element;
 class ElementDocument;
 class EventListener;
-}
+class FontEngineInterface;
+} // namespace Rml
 
 class RenderInterface_GL3; // third_party/rmlui-gl3
 
 namespace kke {
+
+class RmlVulkanRenderInterface; // the engine's Vulkan backend for RmlUi (engine/src/ui)
 
 // SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle
 // only — see README/git history). This slice made RmlUi fully visible:
@@ -157,33 +155,14 @@ public:
     // Files documents reference (style sheets, images, templates) go
     // through this once joined: the game's packs (ENG-G14) put theirs in
     // place of the game's. Empty: the path as joined.
-    void setPathResolver(std::function<std::string(const std::string&)> resolver) { m_systemInterface.resolver = std::move(resolver); }
+    void setPathResolver(std::function<std::string(const std::string&)> resolver);
 
 private:
-    class EngineSystemInterface : public Rml::SystemInterface {
-    public:
-        double GetElapsedTime() override;
-        bool LogMessage(Rml::Log::Type type, const Rml::String& message) override;
-        // Called by RmlUi when a text field gains/loses focus. SDL3 only
-        // delivers SDL_EVENT_TEXT_INPUT between SDL_StartTextInput() and
-        // SDL_StopTextInput(), so without these, typing did nothing.
-        void ActivateKeyboard(Rml::Vector2f caretPosition, float lineHeight) override;
-        void DeactivateKeyboard() override;
-        // RmlUi reads "/x" as relative to the program's folder and drops
-        // the slash. A path that is a real absolute file on this machine
-        // (a thumbnail or screenshot in the user's cache, <img src>) is
-        // kept as it is; everything else joins the RmlUi way.
-        void JoinPath(Rml::String& translatedPath, const Rml::String& documentPath, const Rml::String& path) override;
-        // Every text node RmlUi makes (static text in a document, innerRML, data-bound text) comes
-        // through here (docs/LOCALIZATION.md): English text that has a translation in the current
-        // language is replaced by it, "@menu.start" is a named key, and right-to-left text is
-        // joined and put in visual order. Anything else is left alone.
-        int TranslateString(Rml::String& translated, const Rml::String& input) override;
-        SDL_Window* window = nullptr;
-        std::function<std::string(const std::string&)> resolver; // setPathResolver
-    };
-
-    EngineSystemInterface m_systemInterface;
+    // What the UI library needs by value (its system interface, the pressed on-screen buttons, the IME state): defined in the .cpp so
+    // no RmlUi header is included here.
+    class EngineSystemInterface;
+    struct State;
+    std::unique_ptr<State> m_state;
     std::unique_ptr<RmlVulkanRenderInterface> m_renderInterface;
     std::unique_ptr<RenderInterface_GL3> m_glRenderInterface; // the GL tier's, instead
     Rml::Context* m_context = nullptr;
@@ -199,8 +178,7 @@ private:
     // (nx, ny) = a point on the whole frame, 0..1 (SDL touch coordinates).
     Rml::Element* screenButtonAt(float nx, float ny) const;
     void showScreenButtonPressed(uint64_t pointer, Rml::Element* button);
-    std::unordered_map<uint64_t, Rml::ObserverPtr<Rml::Element>> m_pressedButtons;
-    bool m_finderSet = false;
+        bool m_finderSet = false;
     std::unique_ptr<class TouchOverlay> m_touchOverlay; // draws InputModule's touch controls
     bool m_initialised = false;
     Application* m_app = nullptr; // needed each frame in update() to detect window resize
@@ -224,7 +202,6 @@ private:
     bool m_emojiLoaded = false;
     unsigned m_lateFiles = 0;              // kke::lateFilesArrived() when fonts were last loaded
     std::unique_ptr<Rml::FontEngineInterface> m_fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
-    ui::TextComposition m_composition;     // IME: the text being composed, shown in the focused field
     // Screen readers (docs/ACCESSIBILITY.md "Screen reader"): the UI's tree, sent to the platform
     // through AccessKit when the build has it; without a screen reader attached, focus changes are
     // spoken through Accessibility::announce.
@@ -249,8 +226,8 @@ private:
     float m_pixelsPerPoint = 1.0f; // see Window::pixelsPerPoint()
     // The context covers the screen's safe area (Application::uiSafeRect):
     // m_origin is its top-left in frame pixels, m_frameSize the whole frame.
-    Rml::Vector2f m_origin{0.0f, 0.0f};
-    Rml::Vector2f m_frameSize{0.0f, 0.0f};
+    glm::vec2 m_origin{0.0f, 0.0f};
+    glm::vec2 m_frameSize{0.0f, 0.0f};
     // renderUi() laid the context out this frame (its size, Context::Update).
     // renderOverlay() draws only then: a hidden UI module (KKE_HIDE_UI, the
     // editor's "hide panels") skips renderUi(), and drawing it anyway used a
@@ -271,8 +248,8 @@ private:
     // rather than accumulating small per-frame deltas that could drift
     // from the true mouse offset over a long drag.
     Rml::Element* m_draggingPanel = nullptr;
-    Rml::Vector2f m_dragPanelStartOffset{0.0f, 0.0f};
-    Rml::Vector2f m_dragStartMouse{0.0f, 0.0f};
+    glm::vec2 m_dragPanelStartOffset{0.0f, 0.0f};
+    glm::vec2 m_dragStartMouse{0.0f, 0.0f};
 };
 
 } // namespace kke

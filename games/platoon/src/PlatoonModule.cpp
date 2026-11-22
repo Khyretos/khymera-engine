@@ -1057,13 +1057,25 @@ void PlatoonModule::updateShotHook() {
     if (at(0.5f)) {
         if (auto* shell = m_app->getModule<kke::GameShellModule>(); shell && shell->menuOpen()) shell->closeMenu(); // the title menu
     }
+    // Straight into the command input (no window or OS in between: a real
+    // desktop may not deliver warped or pushed events): the same events a
+    // mouse makes. A left press held still opens the wheel (long press).
+    auto mouse = [&](kke::EventType type, float x, float y) {
+        kke::InputEvent e;
+        e.type = type;
+        e.button = kke::MouseButton::Left;
+        e.x = x;
+        e.y = y;
+        m_cmd.onInput(e);
+    };
     if (m_shot == "wheel") {
-        if (at(1.5f)) win.warpMouse(cx, cy);
-        if (at(1.8f)) win.injectKey(kke::Key::Tab, true); // held: the wheel opens and stays
+        if (at(1.5f)) mouse(kke::EventType::MouseMove, cx, cy);
+        if (at(1.8f)) mouse(kke::EventType::MouseDown, cx, cy); // held: the wheel opens after the long press and stays
     } else if (m_shot == "dragbox") {
-        if (at(1.5f)) win.warpMouse(cx - float(w) * 0.25f, cy + float(h) * 0.2f);
-        if (at(1.8f)) win.injectMouseButton(kke::MouseButton::Left, true);
-        if (at(2.1f)) win.warpMouse(cx + float(w) * 0.1f, cy - float(h) * 0.15f); // dragged, button still held
+        const float x0 = cx - float(w) * 0.25f, y0 = cy + float(h) * 0.2f;
+        if (at(1.5f)) mouse(kke::EventType::MouseMove, x0, y0);
+        if (at(1.8f)) mouse(kke::EventType::MouseDown, x0, y0);
+        if (at(2.1f)) mouse(kke::EventType::MouseMove, cx + float(w) * 0.1f, cy - float(h) * 0.15f); // dragged, button still held
     } else if (m_shot != "field") {
         kke::log::get(name())->warn("shot hook: unknown name '{}' (field, wheel, dragbox)", m_shot);
         m_shot.clear();

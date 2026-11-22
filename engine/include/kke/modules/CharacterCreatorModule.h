@@ -10,8 +10,6 @@
 #include "kke/VrmClothes.h"
 #include "kke/modules/ModelModule.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <functional>
 #include <memory>
@@ -94,22 +92,22 @@ public:
 
 private:
     struct TabView {
-        Rml::String id, label;
+        std::string id, label;
     };
     struct SliderView {
-        Rml::String name, label, pair; // pair: the other side's slider while mirrored
+        std::string name, label, pair; // pair: the other side's slider while mirrored
         float value = 0.0f, min = 0.0f, max = 1.0f;
         float shown = 0.0f; // what the screen showed last frame, to spot drags
     };
     struct SwatchView {
-        Rml::String name, css;
+        std::string name, css;
         float r = 0, g = 0, b = 0;
     };
     struct HairChoice {
-        Rml::String id, label; // id "" = no hair
+        std::string id, label; // id "" = no hair
     };
     struct GarmentView {
-        Rml::String id, label, slot, thumb;
+        std::string id, label, slot, thumb;
         bool worn = false;
     };
     struct WornPiece; // a garment on the figure: a model, or cloth and its renderer
@@ -173,19 +171,20 @@ private:
     DoneFn m_onDone;
 
     Rml::ElementDocument* m_doc = nullptr;
-    Rml::DataModelHandle m_handle;
+    struct Handle; // RmlUi data model handle, defined in CharacterCreatorModule.cpp
+    std::unique_ptr<Handle> m_handle;
     std::vector<TabView> m_tabs;
-    Rml::String m_tab = "body";
+    std::string m_tab = "body";
     std::vector<SliderView> m_sliders;
     std::vector<SwatchView> m_skinSwatches, m_eyeSwatches, m_hairSwatches;
     std::vector<HairChoice> m_hairChoices;
     std::vector<GarmentView> m_garments;
-    std::vector<Rml::String> m_presets;
-    Rml::String m_archetype = "female", m_bodyType = "Average";
+    std::vector<std::string> m_presets;
+    std::string m_archetype = "female", m_bodyType = "Average";
     std::vector<SwatchView> m_clothSwatches;
-    Rml::String m_clothSlot = "top", m_clothSlotLabel; // what a colour swatch dyes
+    std::string m_clothSlot = "top", m_clothSlotLabel; // what a colour swatch dyes
     float m_hairLength = 1.0f, m_hairLengthShown = 1.0f;
-    Rml::String m_hairStyle;
+    std::string m_hairStyle;
     bool m_mirror = true;
     bool m_turntable = false;
     // The Anime style (docs/ANIME.md): a body of its own, VRoid's CC0
@@ -207,7 +206,7 @@ private:
     VrmStock m_vrmStock;
     std::string m_animeOutfit; // outfitKey() of what the avatar wears
     void poseAnime(float dt);
-    Rml::String m_code, m_codeShort, m_status, m_view = "body";
+    std::string m_code, m_codeShort, m_status, m_view = "body";
     float m_statusTime = 0.0f;
 
     // Hair: a world of its own (the body is a still collider in it), the

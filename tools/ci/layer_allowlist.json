@@ -42,9 +42,6 @@
   "engine/include/kke/HeldKeys.h": [
    "sdl"
   ],
-  "engine/include/kke/ImGuiPlacement.h": [
-   "imgui"
-  ],
   "engine/include/kke/InputDevices.h": [
    "sdl"
   ],
@@ -70,13 +67,6 @@
    "vulkan"
   ],
   "engine/include/kke/RayScene.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/RmlFilters.h": [
-   "rmlui"
-  ],
-  "engine/include/kke/RmlVulkanRenderInterface.h": [
-   "rmlui",
    "vulkan"
   ],
   "engine/include/kke/SdlMouseIds.h": [
@@ -106,9 +96,6 @@
   "engine/include/kke/TextureStreaming.h": [
    "vulkan"
   ],
-  "engine/include/kke/UiText.h": [
-   "rmlui"
-  ],
   "engine/include/kke/UploadQueue.h": [
    "vulkan"
   ],
@@ -134,24 +121,11 @@
   "engine/include/kke/modules/BigCrowdModule.h": [
    "vulkan"
   ],
-  "engine/include/kke/modules/CharacterCreatorModule.h": [
-   "rmlui"
-  ],
   "engine/include/kke/modules/InputModule.h": [
    "sdl"
   ],
-  "engine/include/kke/modules/LobbyModule.h": [
-   "rmlui"
-  ],
-  "engine/include/kke/modules/MarketplaceUiModule.h": [
-   "rmlui"
-  ],
   "engine/include/kke/modules/ThumbnailModule.h": [
-   "imgui",
    "vulkan"
-  ],
-  "engine/include/kke/modules/UiModule.h": [
-   "rmlui"
   ],
   "engine/include/kke/rhi/NativeHandles.h": [
    "vulkan"

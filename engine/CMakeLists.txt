@@ -477,7 +477,7 @@ set(ENGINE_HEADERS
     include/kke/EngineError.h
     include/kke/Capabilities.h
     include/kke/Application.h
-    include/kke/RmlVulkanRenderInterface.h
+    src/ui/RmlVulkanRenderInterface.h
     include/kke/GameManifest.h
     include/kke/EngineSettings.h
     include/kke/ModelAsset.h

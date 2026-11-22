@@ -5,10 +5,8 @@
 #include "kke/Lobby.h"
 #include "kke/Module.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
-
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -159,7 +157,8 @@ private:
     };
     bool m_textInput = false; // SDL text input is on (while typing)
     View m_view;
-    Rml::DataModelHandle m_model;
+    struct Model; // RmlUi data model handle, defined in LobbyModule.cpp
+    std::unique_ptr<Model> m_model;
     Rml::ElementDocument* m_doc = nullptr;
     bool tapAt(float x, float y); // window points; true when it hit a row or a key
 };

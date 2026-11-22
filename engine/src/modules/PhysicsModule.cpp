@@ -40,7 +40,7 @@
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
 #include <immintrin.h> // _mm_pause
 #endif
-#include "kke/ImGuiPlacement.h"
+#include "../ui/ImGuiPlacement.h"
 #include "kke/rhi/VulkanCommandList.h"
 #include "kke/GlFrame.h" // tierShader
 #include "kke/EditorIcons.h"

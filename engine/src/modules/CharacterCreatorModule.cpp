@@ -315,8 +315,14 @@ struct CharacterCreatorModule::WornPiece {
     std::vector<Vertex> vertices;
 };
 
+struct CharacterCreatorModule::Handle {
+    Rml::DataModelHandle handle;
+};
+
 CharacterCreatorModule::CharacterCreatorModule(std::string saveName)
-    : m_saveName(std::move(saveName)), m_rng(static_cast<uint32_t>(deriveSeed(sessionSeed(), "character-creator"))) {}
+    : m_saveName(std::move(saveName)), m_rng(static_cast<uint32_t>(deriveSeed(sessionSeed(), "character-creator"))) {
+    m_handle = std::make_unique<Handle>();
+}
 
 CharacterCreatorModule::~CharacterCreatorModule() = default;
 
@@ -380,7 +386,7 @@ void CharacterCreatorModule::init(Application& app) {
     if (const char* view = dev::env("KKE_CREATOR_VIEW")) setView(view);
     if (const char* style = dev::env("KKE_CREATOR_STYLE")) { // screenshots
         m_anime = std::string(style) == "anime";
-        m_handle.DirtyVariable("anime");
+        m_handle->handle.DirtyVariable("anime");
         applyStyle();
     }
     if (const char* hair = dev::env("KKE_CREATOR_HAIR")) { // screenshots and CI: "long", "afro", "" = none
@@ -587,7 +593,7 @@ void CharacterCreatorModule::buildModel() {
         save();
         if (m_onDone) m_onDone(look());
     });
-    m_handle = c.GetModelHandle();
+    m_handle->handle = c.GetModelHandle();
 }
 
 void CharacterCreatorModule::loadDocument() {
@@ -901,7 +907,7 @@ void CharacterCreatorModule::reshape() {
     moveClothes();
     m_code = shareCode();
     m_codeShort = m_code.size() > 40 ? m_code.substr(0, 36) + "... (" + std::to_string(m_code.size()) + " letters)" : m_code;
-    m_handle.DirtyVariable("code");
+    m_handle->handle.DirtyVariable("code");
 }
 
 void CharacterCreatorModule::fillSliders() {
@@ -930,13 +936,13 @@ void CharacterCreatorModule::fillSliders() {
             m_sliders.push_back(std::move(s));
         }
     m_archetype = m_human->get("macrodetails/Gender") < 0.5f ? "female" : "male"; // after a load, an undo, a random person
-    m_handle.DirtyVariable("archetype");
+    m_handle->handle.DirtyVariable("archetype");
     m_hairStyle = m_look.hair;
     m_hairLength = m_hairLengthShown = m_look.hairLength;
-    m_handle.DirtyVariable("sliders");
-    m_handle.DirtyVariable("tab");
-    m_handle.DirtyVariable("hair_style");
-    m_handle.DirtyVariable("hair_length");
+    m_handle->handle.DirtyVariable("sliders");
+    m_handle->handle.DirtyVariable("tab");
+    m_handle->handle.DirtyVariable("hair_style");
+    m_handle->handle.DirtyVariable("hair_length");
     fillClothes();
 }
 
@@ -972,7 +978,7 @@ void CharacterCreatorModule::setBodyType(const std::string& name) {
     for (const auto* list : { &preset.values, female ? &preset.female : &preset.male })
         for (const auto& [slider, value] : *list) m_human->set(slider, value);
     m_bodyType = preset.name;
-    if (m_handle) m_handle.DirtyVariable("body_type");
+    if (m_handle->handle) m_handle->handle.DirtyVariable("body_type");
 }
 
 void CharacterCreatorModule::applyArchetype(bool male) {
@@ -1095,7 +1101,7 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
         // The ancestry three move together.
         if (s.name == "macrodetails/African" || s.name == "macrodetails/Asian" || s.name == "macrodetails/Caucasian") {
             for (SliderView& o : m_sliders) o.value = o.shown = m_human->get(o.name);
-            m_handle.DirtyVariable("sliders");
+            m_handle->handle.DirtyVariable("sliders");
         }
     }
     if (std::abs(m_hairLength - m_hairLengthShown) > 0.004f) { // the length slider
@@ -1161,20 +1167,20 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
     }
     if (!m_status.empty() && tickDown(m_statusTime, ctx.dt)) {
         m_status.clear();
-        m_handle.DirtyVariable("status");
+        m_handle->handle.DirtyVariable("status");
     }
 }
 
 void CharacterCreatorModule::setStatus(const std::string& text) {
     m_status = text;
     m_statusTime = 4.0f;
-    m_handle.DirtyVariable("status");
+    m_handle->handle.DirtyVariable("status");
     log::get(name())->info("{}", text);
 }
 
 void CharacterCreatorModule::setView(const std::string& view) {
     m_view = view;
-    m_handle.DirtyVariable("view");
+    m_handle->handle.DirtyVariable("view");
     if (!m_orbit) return;
     // The figure faces +Z; the camera sits at target - forward * distance.
     const std::vector<glm::vec3> shaped = m_human->shapedPositions();
@@ -1531,9 +1537,9 @@ void CharacterCreatorModule::fillClothes() {
     m_clothSlotLabel = "Colour: nothing worn on this slot";
     for (const HumanLook::Worn& w : m_look.clothes)
         if (const GarmentInfo* g = findGarment(w.id); g && g->slot == m_clothSlot) m_clothSlotLabel = "Colour: " + g->label;
-    m_handle.DirtyVariable("garments");
-    m_handle.DirtyVariable("cloth_slot");
-    m_handle.DirtyVariable("cloth_slot_label");
+    m_handle->handle.DirtyVariable("garments");
+    m_handle->handle.DirtyVariable("cloth_slot");
+    m_handle->handle.DirtyVariable("cloth_slot_label");
 }
 
 void CharacterCreatorModule::placeFigure() {

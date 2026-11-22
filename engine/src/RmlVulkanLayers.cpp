@@ -6,7 +6,7 @@
 // while its pass is open, and every switch to another image ends that pass
 // and begins the next one, with explicit barriers between them.
 
-#include "kke/RmlVulkanRenderInterface.h"
+#include "ui/RmlVulkanRenderInterface.h"
 #include "kke/QueueWait.h"
 #include "kke/VulkanDevice.h"
 #include "kke/VulkanCheck.h"
