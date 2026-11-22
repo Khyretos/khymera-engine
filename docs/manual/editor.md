@@ -71,6 +71,6 @@ The `editor` table does the same edits from a script, with undo: `editor.add`, `
 
 ## Not built yet
 
-- New project from a template inside the editor, and the examples page (the Projects page lists and opens projects; `./kke new NAME` makes one).
+- An examples page inside the editor (the cookbook is in the manual; the Projects page lists, opens and makes projects).
 
 What is done and what is next, per feature, is in the task list (section "Editor") and on the showcase page, with screenshots.

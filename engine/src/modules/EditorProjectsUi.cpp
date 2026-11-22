@@ -42,6 +42,8 @@ struct ProjectsState {
     int selected = -1;
     char filter[96] = {};
     std::string status;
+    char newName[64] = {};  // the New game window's name
+    std::string newProblem; // why that name won't do, or why making it failed
 };
 
 ProjectsState& state() {
@@ -89,6 +91,51 @@ void EditorModule::projectsPage() {
     ui::explain("Find", "Shows the projects whose name, title, tags or description hold these letters.");
     ImGui::SameLine();
     if (ui::iconButton(nf::CodRefresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./kke new or a build).")) load(s);
+    ImGui::SameLine();
+    // New game: a copy of games/template under a name of your own (tools/new_game.cmake, the same as ./kke new).
+    bool makeNow = false;
+    if (!m_newProjectAsk.empty()) {
+        std::snprintf(s.newName, sizeof s.newName, "%s", m_newProjectAsk.c_str());
+        m_newProjectAsk.clear();
+        ImGui::OpenPopup("New game");
+        makeNow = true;
+    }
+    if (ui::button(nf::CodNewFolder, "New game", "Make a new game from the starter template (games/template): its own folder in games/, ready to build and open.")) {
+        s.newProblem.clear();
+        ImGui::OpenPopup("New game");
+    }
+    ImGui::SetNextWindowPos(ImVec2(ImGui::GetItemRectMin().x, ImGui::GetItemRectMax().y + fs * 0.2f), ImGuiCond_Appearing); // under the button
+    if (ImGui::BeginPopup("New game")) {
+        ImGui::TextUnformatted("A new game from the starter template");
+        ImGui::TextDisabled("It gets its own folder, games/<name>, with scripts/, assets/, docs/ and a task list.");
+        ImGui::SetNextItemWidth(fs * 16.0f);
+        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        const bool enter = ImGui::InputTextWithHint("##newName", "my_game", s.newName, sizeof s.newName, ImGuiInputTextFlags_EnterReturnsTrue);
+        ui::explain("Name", "Lower-case letters, digits and _, starting with a letter. The window title is made from it (my_game: My Game).");
+        const std::string problem = projects::nameProblem(s.repo, s.newName);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!problem.empty());
+        if ((ui::button(nf::CodCheck, "Make", "Copy the template to games/<name> and add it to the build.") || enter || makeNow) && problem.empty()) {
+            std::string error;
+            const std::string made = s.newName;
+            if (projects::make(s.repo, made, &error)) {
+                log::get(name())->info("made games/{} from the template", made);
+                load(s);
+                for (size_t i = 0; i < s.list.size(); ++i)
+                    if (s.list[i].name == made) s.selected = int(i);
+                std::snprintf(s.filter, sizeof s.filter, "%s", "");
+                s.status = "Made games/" + made + ". Build it next: ./kke build " + made + " (then double-click it here).";
+                ImGui::CloseCurrentPopup();
+            } else {
+                log::get(name())->warn("can't make games/{}: {}", made, error);
+                s.newProblem = error;
+            }
+        }
+        ImGui::EndDisabled();
+        if (!problem.empty() && s.newName[0]) ImGui::TextColored(hue(ui::Colour::Warn), "%s", problem.c_str());
+        if (!s.newProblem.empty()) ImGui::TextColored(hue(ui::Colour::Bad), "%s", s.newProblem.c_str());
+        ImGui::EndPopup();
+    }
     if (!s.status.empty()) {
         ImGui::SameLine();
         ImGui::TextColored(hue(ui::Colour::Warn), "%s", s.status.c_str());

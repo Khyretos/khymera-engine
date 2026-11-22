@@ -30,6 +30,17 @@ tab in every project too (File: Projects, **Ctrl+Shift+O**).
 way also has the live link on, so an AI agent can work in it beside you
 ([AGENT_TOOLS.md](AGENT_TOOLS.md)).
 
+**New game** (next to the search box) makes a new game from the starter
+template: type a name (lower-case letters, digits and _, like `my_racer`)
+and press **Make**. It copies `games/template` to `games/<name>`, names the
+window after it and adds it to the build, the same as `./kke new my_racer`.
+The new game is picked in the list; build it (`./kke build my_racer`) and
+double-click it. Step `project.new=<name>` does the same for pictures.
+
+Long lists (the Output log, a folder of thousands of files in the Files
+view, the asset browser) draw only the rows in view (task 113), so the
+editor stays smooth with them.
+
 ### Playing the game on its own
 
 The green **Play** button (first in the strip above the scene view), Run >
@@ -314,7 +325,7 @@ developer UI only; a game's own menus keep the look the game gives them.
      then its Weather, Lights and Bounce light views (done, below);
    - cloth and hair, then crowds.
 4. **Console and code editor** (done, see "Code tab" below).
-5. **Launcher**: new project from a template, and the examples page.
+5. **Launcher**: the Projects page with New game (done, above); the examples page is the cookbook in the manual.
 
 ### Code tab
 

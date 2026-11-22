@@ -192,6 +192,49 @@ bool open(const Project& project, std::string* error) {
     return true;
 }
 
+std::string nameProblem(const std::filesystem::path& repo, const std::string& name) {
+    if (name.empty()) return "give it a name, e.g. my_game";
+    if (name.front() < 'a' || name.front() > 'z') return "start with a lower-case letter";
+    for (const char c : name)
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return "use lower-case letters, digits and _ only";
+    std::error_code ec;
+    if (std::filesystem::exists(repo / "games" / name, ec) || std::filesystem::exists(repo / "demos" / name, ec))
+        return "a project named " + name + " is already there";
+    return {};
+}
+
+bool make(const std::filesystem::path& repo, const std::string& name, std::string* error) {
+    if (const std::string why = nameProblem(repo, name); !why.empty()) {
+        if (error) *error = why;
+        return false;
+    }
+    const std::string define = "-DNAME=" + name, script = (repo / "tools" / "new_game.cmake").string();
+    const char* args[] = { "cmake", define.c_str(), "-P", script.c_str(), nullptr };
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, static_cast<void*>(args));
+    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+    SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, repo.string().c_str());
+    SDL_Process* process = SDL_CreateProcessWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (!process) {
+        if (error) *error = std::string("can't start cmake: ") + SDL_GetError();
+        return false;
+    }
+    size_t size = 0;
+    int code = -1;
+    char* out = static_cast<char*>(SDL_ReadProcess(process, &size, &code)); // a copy of a small folder: under a second
+    std::string text = out ? std::string(out, size) : std::string();
+    SDL_free(out);
+    SDL_DestroyProcess(process);
+    if (code != 0) {
+        while (!text.empty() && (text.back() == '\n' || text.back() == ' ')) text.pop_back();
+        if (error) *error = text.substr(text.rfind('\n') == std::string::npos ? 0 : text.rfind('\n') + 1);
+        return false;
+    }
+    return true;
+}
+
 } // namespace kke::projects
 
 namespace kke {
