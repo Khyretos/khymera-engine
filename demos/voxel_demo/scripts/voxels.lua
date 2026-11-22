@@ -47,7 +47,7 @@ local P = {
   brazier = load(DUNGEON, "SM_Prop_Brazier_01"),
   torch = load(DUNGEON, "SM_Prop_Torch_Ornate_01"),
   chest = load(DUNGEON, "SM_Prop_Chest_01"),
-  crate = load(DUNGEON, "SM_Prop_Crate_01"),
+  crate = load(DUNGEON, "SM_Prop_Crate_Metal_01"), -- POLYGON_Dungeon has only the metal crates (TD-4)
 }
 local function some(list)
   local out = {}
