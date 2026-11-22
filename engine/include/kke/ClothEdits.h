@@ -18,6 +18,7 @@
 
 namespace kke {
 
+// One cloth's tune: its fabric numbers and how strongly gravity and wind pull it.
 struct ClothTune {
     Fabric fabric;
     float gravity = 1.0f;   // ClothDesc::gravity
@@ -31,9 +32,11 @@ void applyClothTune(ClothDesc& desc, const ClothTune& tune);
 bool operator==(const ClothTune& a, const ClothTune& b);
 inline bool operator!=(const ClothTune& a, const ClothTune& b) { return !(a == b); }
 
+// The Cloth panel's saved tunes, one per named cloth (editor_cloth.json in the game's scripts folder).
 struct ClothEdits {
     std::map<std::string, ClothTune> cloths; // by ClothDesc::name
 
+    // Where the edits live for a game: <scriptsDir>/editor_cloth.json.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_cloth.json"; }
     // load: a missing file is no edits and not an error.
     bool load(const std::filesystem::path& file, std::string* error = nullptr);
