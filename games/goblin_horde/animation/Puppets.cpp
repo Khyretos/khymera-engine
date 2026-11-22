@@ -6,6 +6,10 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <memory>
+#include <string>
+#include <vector>
+
 namespace horde {
 
 void HordeModule::dressPuppet(Puppet& p, const Look* look, const glm::vec3& color, float scale) {
