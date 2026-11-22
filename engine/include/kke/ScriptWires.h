@@ -14,6 +14,7 @@ namespace kke {
 class ScriptVM;
 class ScriptZones;
 
+// The wire.* Lua functions and the bus that carries outputs to inputs (docs/WIRES.md).
 class ScriptWires {
 public:
     // Adds the wire.* functions to a script.

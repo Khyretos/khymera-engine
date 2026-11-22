@@ -32549,7 +32549,7 @@
    "id": "lua-hook:ZoneLeave",
    "name": "ZoneLeave",
    "side": "both",
-   "tip": "Something came out of a trigger area, or went away inside it; e has zone, name, kind and id.",
+   "tip": "Something left a trigger area, or went away inside it; e has zone, name, kind and id.",
    "doc": "The thing that went in has come out, or was removed (a body that was deleted inside the zone). Same fields as ZoneEnter.",
    "fields": [
     {

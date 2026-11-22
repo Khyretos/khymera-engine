@@ -10,6 +10,7 @@ page: docs/WIRES.md
 functions:
 - name: thing
   tip: Makes something you can wire up, with its outputs and what it does for each input.
+  returns_vary: true
   doc: Registers a thing by name. outputs lists what it fires (wire.fire); inputs maps an input name to the function that runs when a wire (or wire.send) delivers it. An input no thing handles reaches the Wire hook. The same name again replaces the thing; it goes when its script unloads.
   params:
   - name: opts

@@ -19,7 +19,9 @@
 
 namespace kke {
 
+// One trigger area: its shape, name, place and size, and which kinds of things it counts.
 struct ZoneDesc {
+    // The zone's shape.
     enum class Shape : uint8_t { Box, Sphere, Capsule } shape = Shape::Box;
     std::string name;
     glm::vec3 position{ 0.0f }; // the centre
@@ -31,7 +33,9 @@ struct ZoneDesc {
     bool enabled = true;        // a disabled zone holds nothing (what a wire's "disable" does); not saved
 };
 
+// "box", "sphere" or "capsule".
 const char* zoneShapeName(ZoneDesc::Shape s);
+// The shape a name means; false for an unknown name.
 bool zoneShapeFromName(const std::string& name, ZoneDesc::Shape& out);
 // Is `p` in the zone? On the surface counts as in.
 bool zoneContains(const ZoneDesc& z, const glm::vec3& p);
@@ -49,13 +53,16 @@ struct ZoneSubject {
     uint32_t id = 0;
     glm::vec3 position{ 0.0f };
 };
+// What happened in one frame: a thing (kind, id) came into a zone, stayed or left.
 struct ZoneEvent {
+    // Came in, stayed or left.
     enum class Type : uint8_t { Enter, Stay, Leave } type = Type::Enter;
     int zone = 0;
     std::string kind;
     uint32_t id = 0;
 };
 
+// The trigger areas of a scene and what is inside each, updated once a frame.
 class ZoneSet {
 public:
     static constexpr int kMaxZones = 4096;
@@ -76,8 +83,11 @@ public:
     // you still have: insideKeys() lists everything inside something).
     std::vector<ZoneEvent> update(std::span<const ZoneSubject> subjects);
 
+    // How many things are inside the zone.
     size_t insideCount(int zone) const;
+    // The things inside the zone (kind, id).
     std::vector<std::pair<std::string, uint32_t>> inside(int zone) const;
+    // Is this thing inside the zone?
     bool isInside(int zone, const std::string& kind, uint32_t id) const;
     // Everything that is inside at least one zone (kind, id): keep passing these while they exist.
     std::vector<std::pair<std::string, uint32_t>> insideKeys() const;
@@ -110,7 +120,9 @@ namespace kke {
 struct ZoneEdits {
     std::vector<ZoneDesc> added;
     std::map<std::string, ZoneDesc> changed;
+    // The edits as zones.json text.
     std::string toJson() const;
+    // Reads zones.json text; false (and `error`) when it is not valid.
     bool fromJson(const std::string& text, std::string* error = nullptr);
     bool load(const std::string& file, std::string* error = nullptr); // a missing file is no edits
     bool save(const std::string& file, std::string* error = nullptr) const;

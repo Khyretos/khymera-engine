@@ -17,6 +17,7 @@ namespace kke {
 
 class ScriptVM;
 
+// The zone.* Lua functions and the trigger areas the scripts and the editor made (docs/ZONES.md).
 class ScriptZones {
 public:
     // Adds the zone.* functions to a script.
@@ -35,7 +36,9 @@ public:
     // Takes away the zones `source` made.
     void release(const std::string& source);
 
+    // The zones themselves.
     ZoneSet& set() { return m_set; }
+    // The zones themselves, read only.
     const ZoneSet& set() const { return m_set; }
     // The script that made zone `id` ("" for one the editor made).
     std::string sourceOf(int id) const;

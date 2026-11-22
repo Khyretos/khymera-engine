@@ -15,6 +15,7 @@
 
 namespace kke {
 
+// One wire: when `from` fires `output`, `input` is sent to `to` (after `delay`, once if `once`).
 struct Wire {
     std::string from, output; // the thing and the output it fires
     std::string to, input;    // the thing and the input it is sent
@@ -23,9 +24,12 @@ struct Wire {
     bool once = false;        // works one time only
 };
 
+// The wires of a scene, as saved in wires.json.
 struct WireSet {
     std::vector<Wire> wires;
+    // The set as wires.json text.
     std::string toJson() const;
+    // Reads wires.json text; false (and `error`) when it is not valid.
     bool fromJson(const std::string& text, std::string* error = nullptr);
     bool load(const std::string& file, std::string* error = nullptr); // a missing file is no wires
     bool save(const std::string& file, std::string* error = nullptr) const;
@@ -52,7 +56,9 @@ public:
     // Asked for inputs no thing handles: a script's "Wire" hook, say. Returns whether anything took it.
     std::function<bool(const std::string& to, const std::string& input, const std::string& arg, const std::string& from, const std::string& output)> unhandled;
 
+    // Uses these wires from now on.
     void setWires(WireSet wires);
+    // The wires in use.
     const WireSet& wires() const { return m_wires; }
     // Wires the editor edits: the set changes and the bus uses it from the next fire.
     WireSet& edit() { return m_wires; }

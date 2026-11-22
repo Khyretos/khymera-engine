@@ -2,6 +2,7 @@
 // goes away, a zone that moves or goes, the kind filter, and the cost of a thousand zones.
 #include "kke/Zones.h"
 
+#include <cstdio>
 #include <gtest/gtest.h>
 
 #include <chrono>
