@@ -479,6 +479,10 @@ private:
     bool m_showAsset = true;
     // Test and picture steps (KKE_EDITOR_RUN "asset.forward=+y", "asset.up=+z", "asset.addGrip") on the picked model.
     bool assetStep(const std::string& step, const std::string& arg);
+    // Guided hints (EditorHintsUi.cpp, kke/EditorHints.h): "This character has no collider" with one button that fixes it,
+    // over the inspector and the Asset panel. runHint: what a hint's button does ("collider", "grip", "forward").
+    void hintsBar(const Item& item);
+    bool runHint(const std::string& id);
     double m_lastClickAt = -1.0;          // a second click on the same model soon after: a double-click (opens the Assets view)
     uint32_t m_lastClickModel = 0;
     bool m_showProblems = true, m_showOutput = true;

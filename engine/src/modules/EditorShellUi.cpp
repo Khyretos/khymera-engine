@@ -352,6 +352,8 @@ bool EditorModule::runCommand(const std::string& id) {
         const size_t eq = id.find('=');
         return assetStep(id.substr(6, eq == std::string::npos ? std::string::npos : eq - 6), eq == std::string::npos ? std::string() : id.substr(eq + 1));
     }
+    // "hint=collider": a guided hint's button on the picked model (EditorHintsUi.cpp).
+    if (id.rfind("hint=", 0) == 0) return runHint(id.substr(5));
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
     if (id.rfind("scene.click=", 0) == 0) {
         const std::string arg = id.substr(12);

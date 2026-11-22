@@ -28,6 +28,7 @@ enum class ShapeKind : uint8_t {
     Grab, // where a hand holds it, with a hand shape
     Sit,  // where a body sits: a box, or a plane when the height is 0
     Use,  // where to stand (or reach into) to use it: a door's handle side, a lever's front
+    Body, // a solid box the physics keeps where each copy stands: a character's or a prop's collider (halfSize: its half extents)
     Count,
 };
 
@@ -91,6 +92,13 @@ struct Shape {
     // Sit: y is up, the sitter faces +z. Use: the user stands in it facing +z.
 };
 
+// A new shape's usual name: "grip", "seat", "front", "body".
+const char* defaultName(ShapeKind kind);
+// Put a new shape where it usually goes on a thing whose model-space box is lo..hi: a grip a third of the way up,
+// a seat on top, a use zone in front, a collider a little inside the box. character: a body with bones, whose box is
+// wide from its arms: its collider keeps to the torso (at most 0.25 m each way across, its full height).
+void placeDefault(Shape& shape, const glm::vec3& lo, const glm::vec3& hi, bool character = false);
+
 // What a thing is for: its tags and its shapes.
 struct Entry {
     std::vector<std::string> tags;
@@ -137,12 +145,14 @@ public:
     void put(const std::string& asset, const Entry& entry); // empty entry: removed
     const std::map<std::string, Entry>& all() const { return m_entries; }
     const std::string& problem() const { return m_problem; } // why the file did not load ("" = fine)
+    uint64_t generation() const { return m_generation; } // goes up on every change (a put, a changed file read again)
     bool save(std::string* error = nullptr);
 
 private:
     std::filesystem::path m_file;
     std::map<std::string, Entry> m_entries;
     std::filesystem::file_time_type m_time{};
+    uint64_t m_generation = 1;
     bool m_read = false;
     std::string m_problem;
 };

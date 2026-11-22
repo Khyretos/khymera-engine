@@ -11,12 +11,15 @@
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/Log.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/InteractionModule.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -86,6 +89,89 @@ void ScriptModule::updateInteractions(float dt) {
     if ((m_interactScan -= double(dt)) > 0.0) return;
     m_interactScan = 0.5;
     m_interactions.refresh();
+}
+
+// ---------------------------------------------------------------- "body" shapes: colliders that follow their copies
+
+namespace {
+// A body shape's box where a copy stands: its centre, its turn and its half extents (the copy's scale applied).
+void boxAt(const glm::mat4& world, const glm::vec3& half, glm::vec3& centre, glm::quat& turn, glm::vec3& scaledHalf) {
+    glm::mat3 axes(world);
+    glm::vec3 scale(glm::length(axes[0]), glm::length(axes[1]), glm::length(axes[2]));
+    for (int c = 0; c < 3; ++c) axes[c] = scale[c] > 1e-6f ? axes[c] / scale[c] : glm::vec3(c == 0, c == 1, c == 2);
+    centre = glm::vec3(world[3]);
+    turn = glm::normalize(glm::quat_cast(axes));
+    scaledHalf = glm::max(half * scale, glm::vec3(0.01f));
+}
+} // namespace
+
+void ScriptModule::dropAssetBodies() {
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (rbm)
+        for (const AssetBodies& a : m_assetBodies)
+            for (uint32_t b : a.bodies)
+                if (rbm->world().exists(b)) rbm->world().remove(b);
+    m_assetBodies.clear();
+}
+
+void ScriptModule::syncAssetBodies() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!models || !rbm) return;
+    RigidWorld& world = rbm->world();
+    const interact::Table& table = interactions();
+    // Look over the copies again when the table changed (the editor's Add collider, the file) or copies came or went.
+    if (table.generation() != m_assetBodiesGen || models->instanceCount() != m_assetBodiesCopies) {
+        m_assetBodiesGen = table.generation();
+        m_assetBodiesCopies = models->instanceCount();
+        dropAssetBodies();
+        bool any = false;
+        for (const auto& [asset, e] : table.all())
+            if (e.firstOf(interact::ShapeKind::Body)) any = true;
+        // A copy a character controller carries (the player, an NPC that walks) already has its capsule: a box too
+        // would push its own controller away.
+        std::vector<glm::vec3> feet;
+        if (any)
+            for (const RigidWorld::CharacterId c : world.characterIds()) feet.push_back(world.characterPosition(c));
+        auto carried = [&feet](const glm::vec3& at) {
+            return std::any_of(feet.begin(), feet.end(), [&at](const glm::vec3& f) {
+                return glm::length(glm::vec2(f.x - at.x, f.z - at.z)) < 0.6f && std::abs(f.y - at.y) < 0.6f;
+            });
+        };
+        if (any)
+            for (const ModelModule::InstanceId id : models->instanceIds()) {
+                const interact::Entry* e = interactionsOf(id);
+                if (!e || !e->firstOf(interact::ShapeKind::Body) || carried(glm::vec3(models->transform(id)[3]))) continue;
+                AssetBodies a;
+                a.instance = id;
+                a.at = models->transform(id);
+                for (const interact::Shape& s : e->shapes) {
+                    if (s.kind != interact::ShapeKind::Body) continue;
+                    RigidWorld::BodyDesc d;
+                    d.shape = RigidWorld::Shape::Box;
+                    d.motion = RigidWorld::Motion::Kinematic;
+                    boxAt(a.at * s.local(), s.halfSize, d.position, d.rotation, d.halfExtents);
+                    a.bodies.push_back(world.add(d));
+                    a.local.push_back(s.local());
+                }
+                m_assetBodies.push_back(std::move(a));
+            }
+        if (!m_assetBodies.empty()) log::get("Scripts")->info("colliders: {} cop{} of assets with a body shape stand in the physics", m_assetBodies.size(), m_assetBodies.size() == 1 ? "y" : "ies");
+        return;
+    }
+    // A copy that moved (walked, was dragged in the editor) takes its boxes along.
+    for (AssetBodies& a : m_assetBodies) {
+        const glm::mat4 now = models->transform(a.instance);
+        if (now == a.at) continue;
+        a.at = now;
+        for (size_t i = 0; i < a.bodies.size(); ++i) {
+            if (!world.exists(a.bodies[i])) continue;
+            glm::vec3 centre, half;
+            glm::quat turn;
+            boxAt(now * a.local[i], glm::vec3(1.0f), centre, turn, half);
+            world.moveKinematic(a.bodies[i], centre, turn, std::max(m_dt, 1.0f / 240.0f));
+        }
+    }
 }
 
 // ---------------------------------------------------------------- interact.* in Lua

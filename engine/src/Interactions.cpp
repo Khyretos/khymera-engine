@@ -3,6 +3,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <sstream>
@@ -12,7 +13,7 @@
 namespace kke::interact {
 
 namespace {
-constexpr const char* kKindNames[] = { "grab", "sit", "use" };
+constexpr const char* kKindNames[] = { "grab", "sit", "use", "body" };
 constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle" };
 constexpr const char* kHandsNames[] = { "either", "right", "left", "both" };
 static_assert(std::size(kKindNames) == size_t(ShapeKind::Count));
@@ -164,7 +165,7 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 Shape s;
                 const std::string kind = sj.value("kind", std::string());
                 s.name = sj.value("name", std::string());
-                if (!kindFromName(kind, s.kind)) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use)");
+                if (!kindFromName(kind, s.kind)) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown kind \"" + kind + "\" (grab, sit, use, body)");
                 if (s.name.empty()) s.name = e.uniqueName(kind);
                 if (e.find(s.name) >= 0) return fail("\"" + it.key() + "\": two shapes are called \"" + s.name + "\"");
                 if (s.kind == ShapeKind::Sit) s.halfSize = { 0.22f, 0.0f, 0.22f };
@@ -231,6 +232,7 @@ bool Table::refresh() {
         m_time = {};                                                   // the file was deleted: so are its entries
         m_entries.clear();
         m_problem.clear();
+        ++m_generation;
         return true;
     }
     const auto time = std::filesystem::last_write_time(m_file, ec);
@@ -244,10 +246,12 @@ bool Table::refresh() {
     std::string why;
     if (!fromJson(ss.str(), entries, &why)) {
         m_problem = why;
+        ++m_generation;
         return true; // the old entries stay: a typo mid-edit does not empty the game
     }
     m_problem.clear();
     m_entries = std::move(entries);
+    ++m_generation;
     return true;
 }
 
@@ -257,6 +261,7 @@ const Entry* Table::get(const std::string& asset) const {
 }
 
 void Table::put(const std::string& asset, const Entry& entry) {
+    ++m_generation;
     if (entry.empty()) m_entries.erase(asset);
     else m_entries[asset] = entry;
 }
@@ -280,6 +285,46 @@ bool Table::save(std::string* error) {
     m_read = true;
     m_problem.clear();
     return true;
+}
+
+} // namespace kke::interact
+
+namespace kke::interact {
+
+const char* defaultName(ShapeKind kind) {
+    switch (kind) {
+    case ShapeKind::Grab: return "grip";
+    case ShapeKind::Sit: return "seat";
+    case ShapeKind::Use: return "front";
+    case ShapeKind::Body: return "body";
+    case ShapeKind::Count: break;
+    }
+    return "shape";
+}
+
+void placeDefault(Shape& s, const glm::vec3& lo, const glm::vec3& hi, bool character) {
+    const glm::vec3 mid = (lo + hi) * 0.5f, half = (hi - lo) * 0.5f;
+    switch (s.kind) {
+    case ShapeKind::Grab:
+        s.position = { mid.x, lo.y + (hi.y - lo.y) * 0.3f, mid.z };
+        s.halfSize = { std::clamp(std::min(half.x, half.z), 0.008f, 0.05f), std::clamp(half.y * 0.25f, 0.03f, 0.08f), 0.0f };
+        break;
+    case ShapeKind::Sit:
+        s.position = { mid.x, hi.y, mid.z };
+        s.halfSize = { std::max(half.x * 0.8f, 0.1f), 0.0f, std::max(half.z * 0.8f, 0.1f) };
+        break;
+    case ShapeKind::Body: {
+        s.position = mid;
+        s.halfSize = character ? glm::vec3(std::min(half.x, 0.25f), half.y, std::min(half.z, 0.25f)) : glm::max(half * 0.95f, glm::vec3(0.02f));
+        break;
+    }
+    case ShapeKind::Use:
+    case ShapeKind::Count:
+        s.position = { mid.x, lo.y + 0.9f, hi.z + 0.45f };
+        s.halfSize = { std::max(half.x, 0.35f), 0.9f, 0.3f };
+        s.rotationDegrees = { 0.0f, 180.0f, 0.0f }; // facing the thing
+        break;
+    }
 }
 
 } // namespace kke::interact

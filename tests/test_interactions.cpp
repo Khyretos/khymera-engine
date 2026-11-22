@@ -171,3 +171,36 @@ TEST(Interactions, ForwardAndUpAreKept) {
     EXPECT_FALSE(back.at("pack:SM_Wep_Sword_01").empty());
     EXPECT_TRUE(interact::Entry{}.empty());
 }
+
+TEST(Interactions, ACollidersBoxIsKeptAndPlacedOnTheTorso) {
+    interact::Shape body;
+    body.kind = interact::ShapeKind::Body;
+    body.name = interact::defaultName(body.kind);
+    EXPECT_EQ(body.name, "body");
+    // A mannequin with its arms out: 1.6 m wide, 1.8 m tall, 0.4 m deep. The collider keeps to the torso.
+    interact::placeDefault(body, { -0.8f, 0.0f, -0.2f }, { 0.8f, 1.8f, 0.2f }, true);
+    EXPECT_NEAR(body.position.y, 0.9f, 1e-5f);
+    EXPECT_NEAR(body.halfSize.x, 0.25f, 1e-5f);
+    EXPECT_NEAR(body.halfSize.y, 0.9f, 1e-5f);
+    EXPECT_NEAR(body.halfSize.z, 0.2f, 1e-5f);
+    // A crate: nearly its own box.
+    interact::Shape crate;
+    crate.kind = interact::ShapeKind::Body;
+    interact::placeDefault(crate, glm::vec3(-0.5f, 0.0f, -0.5f), glm::vec3(0.5f, 1.0f, 0.5f));
+    EXPECT_NEAR(crate.halfSize.x, 0.475f, 1e-5f);
+
+    std::map<std::string, interact::Entry> in;
+    in["pack:SK_Mannequin"].shapes.push_back(body);
+    const std::string text = interact::toJson(in);
+    EXPECT_NE(text.find("\"body\""), std::string::npos);
+    std::map<std::string, interact::Entry> back;
+    ASSERT_TRUE(interact::fromJson(text, back));
+    ASSERT_EQ(back.at("pack:SK_Mannequin").shapes.size(), 1u);
+    EXPECT_EQ(back.at("pack:SK_Mannequin").shapes[0].kind, interact::ShapeKind::Body);
+
+    // The table counts its changes, so the runtime rebuilds the colliders only when something changed.
+    interact::Table table;
+    const uint64_t g = table.generation();
+    table.put("pack:SK_Mannequin", back.at("pack:SK_Mannequin"));
+    EXPECT_GT(table.generation(), g);
+}

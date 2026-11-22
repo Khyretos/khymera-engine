@@ -493,8 +493,9 @@ has an **Interactions** section.
 | Grab point | Where a hand holds it and how. Its centre is on the handle's axis (y along the handle), the palm comes from +z. **Hand**: power grip (a torch, a sword), pinch (a key, a cup's ear), two hands on the sides (a crate), by the leg (a chair), by the handle, hooked (a bucket, a lantern's ring). **Who**: either, right, left or both hands. The scene view shows a **ghost hand** closing round it as that shape does. |
 | Sit area | Where a body sits: a box, or a plane when its height is 0 (a seat's top). The arrow is the way the sitter faces. |
 | Use zone | Where a body stands to use it (a door's handle side, a lever's front), facing the arrow. |
+| Collider | (158-24) A solid box the physics keeps where each copy stands (`"kind": "body"`): the player stops at it and things hit it. The runtime adds one kinematic box per copy and moves it with the copy, so no code is needed. A character's collider keeps to its torso (about 0.25 m each way), not its arms. |
 | Move a shape | Click it in the list: the gizmo moves and turns it. Its place, turn and half size are under the list. One undo step per drag. |
-| Add | **Grab point** (a third of the way up), **Sit area** (on top), **Use zone** (in front), placed for the model's size. |
+| Add | **Grab point** (a third of the way up), **Sit area** (on top), **Use zone** (in front), **Collider** (its box, a character's torso), placed for the model's size. |
 | Save | **Save interactions** or Ctrl+S writes `interactions.json`. A dev build reads the file again within half a second when it is edited by hand. |
 
 A generator's rules read the tags: `gen.place(level, { ontag = { garbage =
@@ -546,6 +547,26 @@ Steps for pictures and tests: `asset.forward=+y`, `asset.up=+z`,
 the scene view at that share of its width and height (0..1).
 `tools/editor/asset_shots.sh` takes a sword and a gun from the installed
 packs (`tools/editor/asset_proof/scripts/weapons.lua`).
+
+## Hints: what a thing is missing (158-24)
+
+Pick a model and the inspector (and the Asset tab) says what it is missing,
+one line each, with one button that adds it. The fix goes into the asset's
+entry in `interactions.json`, for every copy; Ctrl+Z takes it back and Save
+keeps it.
+
+| Hint | When | Button |
+|---|---|---|
+| This character has no collider | It has bones and nothing in the physics stands where it is (no collider shape, no character controller, no ragdoll or body inside its box) | **Add collider**: a `body` shape on its torso |
+| This weapon (or pickup) has no grip | Its name says weapon (`Wep_`, sword, pistol, rifle, axe ...) or it is tagged weapon, pickup or inventory, and it has no grab point | **Add grip** |
+| Which way does this weapon point? | A weapon whose forward is not set | **Set forward**: opens the Assets view with its axes |
+
+No hint shows for a model whose file is in neither a pack nor the game's
+folder: nothing could be kept for it. Which hints apply is
+`kke::editor::modelHints` (kke/EditorHints.h), so a new hint is one `if`
+there and one case in `EditorModule::runHint`. Step for pictures and
+tests: `hint=collider` (or `grip`, `forward`) runs a hint's button on the
+picked model.
 
 ## Surfaces (task 158-7)
 
