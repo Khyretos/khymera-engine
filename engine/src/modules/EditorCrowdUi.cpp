@@ -410,22 +410,18 @@ void EditorModule::crowdPanel() {
         ui::heading(nf::CodPerson, ((s ? s->label : std::string("Agent")) + " #" + std::to_string(c.agent)).c_str());
         ImGui::TextDisabled("%s, %.1f m/s", src->ai->actionName(c.agent).c_str(), double(glm::length(a->velocity)));
         ImGui::TextDisabled("feels %s", a->emotions.label());
-        // Needs as bars, 0 (fine) to 1 (urgent).
-        ImGui::SeparatorText("Needs");
-        for (const auto& n : a->needs) {
-            char buf[48];
-            std::snprintf(buf, sizeof buf, "%s %d%%", n.first.c_str(), int(std::lround(n.second * 100.0f)));
-            ImGui::ProgressBar(std::clamp(n.second, 0.0f, 1.0f), ImVec2(-fs * 0.5f, 0.0f), buf);
-        }
-        // The graphs: every need, then the moods that are up.
-        ImGui::SeparatorText("Over the last minutes");
-        const float h = fs * 2.6f;
+        // The graphs first, two to a row so a short dock (1920x1080) still shows them: every need
+        // (0 fine to 1 urgent, its value in the label), then the moods that were up.
+        const float colW = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f - fs * 0.25f;
+        const float h = fs * 2.0f;
+        size_t shownGraphs = 0;
         auto graph = [&](size_t channel) {
             std::vector<float> v(c.history.size());
             for (size_t i = 0; i < v.size(); ++i) v[i] = c.history.at(channel, i);
             char label[64];
             std::snprintf(label, sizeof label, "%s %.0f%%", c.history.name(channel).c_str(), double(c.history.latest(channel) * 100.0f));
-            ImGui::PlotLines(("##g" + std::to_string(channel)).c_str(), v.data(), int(v.size()), 0, label, 0.0f, 1.0f, ImVec2(-fs * 0.5f, h));
+            if (shownGraphs++ % 2 == 1) ImGui::SameLine();
+            ImGui::PlotLines(("##g" + std::to_string(channel)).c_str(), v.data(), int(v.size()), 0, label, 0.0f, 1.0f, ImVec2(colW, h));
         };
         auto peak = [&](size_t channel) {
             float m = 0.0f;
