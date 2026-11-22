@@ -85,6 +85,7 @@ public:
         glm::vec3 deepColor{ 0.01f, 0.05f, 0.07f };  // the light thick water sends back itself (linear)
         float refraction = 0.03f;        // how far what's behind is bent (screen fraction at 1 m of water)
     };
+    // The settings, to change.
     Settings& settings() { return m_settings; }
 
     // Call from Module::prepass(), then draw() from Module::render().
@@ -108,6 +109,7 @@ public:
         glm::vec3 lo{ 0.0f }, hi{ 0.0f };
         uint64_t tick = 0;
     };
+    // How much was drawn.
     const Seen& seen() const { return m_seen; }
 
 private:

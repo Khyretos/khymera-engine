@@ -69,7 +69,9 @@ struct GroundGrip {
 class Tyre {
 public:
     explicit Tyre(const TyreDesc& desc = {}, float ambient = 20.0f);
+    // Sets what the tyre is.
     void setDesc(const TyreDesc& d) { m_desc = d; }
+    // What the tyre is.
     const TyreDesc& desc() const { return m_desc; }
 
     // What the wheel did this step (RigidWorld fills it from Jolt).
@@ -81,6 +83,7 @@ public:
         float longitudinalSlipSpeed = 0.0f, lateralSlipSpeed = 0.0f; // m/s the tread slides over the ground
         float groundHeat = 1.0f;      // GroundGrip::heat under it
     };
+    // Moves the tyre forward by one step.
     void update(const Step& s);
 
     // Grip x from temperature, pressure, wear and what's left of it

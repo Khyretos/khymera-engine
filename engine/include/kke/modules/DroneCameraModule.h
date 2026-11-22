@@ -43,6 +43,7 @@ public:
     void frameStart(const UpdateContext& ctx) override;
     void onEvent(const SDL_Event& event) override;
 
+    // True while the drone flies.
     bool flying() const { return m_on; }
     // Starts (from where the game's camera is) or stops flying.
     void setFlying(bool on);
@@ -54,7 +55,9 @@ public:
     // Turns the F4 / Share key off (a game with its own camera keys).
     void setToggleKey(bool enabled) { m_toggleKey = enabled; }
 
+    // The drone.
     DroneCamera& drone() { return m_drone; }
+    // The drone's settings.
     DroneCamera::Settings& settings() { return m_drone.settings; }
 
     // The input actions it adds to player 1's map (context "drone"; the

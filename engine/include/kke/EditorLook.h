@@ -68,6 +68,7 @@ struct DayHour {
     bool moonlit = false;
     float exposure = 1.0f;
 };
+// The hours of the day, for the lighting panel.
 std::vector<DayHour> dayHours(const DayNight& clock, int count);
 
 // The weather over the last minutes, for the panel's live graphs: a sample

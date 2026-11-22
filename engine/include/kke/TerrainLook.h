@@ -76,6 +76,7 @@ public:
     // seconds while it keeps changing.
     void sync(const Terrain& t, float dt);
     float controlInterval = 0.1f;
+    // True when it is ready to draw.
     bool ready() const { return m_set != VK_NULL_HANDLE; }
     // Draws one chunk mesh (world space, from Terrain::buildMesh) with this look.
     void draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t);

@@ -38,12 +38,16 @@ enum class Role : uint8_t {
     Prop, Furniture, Container, Vehicle, Character, Weapon, Item, Effect, Backdrop,
     Count
 };
+// The role's name.
 const char* roleName(Role role);
+// Finds a role from its name; false when unknown.
 bool roleFromName(const std::string& name, Role& out);
 
+// The size of a piece's box, in metres.
 struct Bounds {
     glm::vec3 min{ 0.0f }, max{ 0.0f }; // model space, metres (after the pack's scale)
     bool known = false;                 // measured (the model was loaded), not guessed
+    // The size of the box.
     glm::vec3 size() const { return max - min; }
 };
 
@@ -70,6 +74,7 @@ struct Grip {
     bool measured = false;                  // from the model's shape (kit guess --measure), not from its name
 };
 
+// One piece of a kit: its name, file, role, tags and size.
 struct Piece {
     std::string name;  // file stem, e.g. "SM_Env_Wall_01" (what Placement::asset and the catalog use)
     std::string file;  // path inside the pack ("FBX/SM_Env_Wall_01.fbx"), "" unknown
@@ -89,9 +94,11 @@ struct Piece {
     std::string rule;              // why the guess said so ("word 'Wall' after 'Env'")
     bool fallback = false;         // no rule knew its name: role prop by default
 
+    // True when the piece has the tag.
     bool has(const std::string& tag) const;
 };
 
+// A kit: a pack's pieces and the grid step they fit on.
 struct Kit {
     std::string pack;                 // folder name in assets/synty (or unity-store)
     std::vector<std::string> aliases; // other names for it ("POLYGON_City" for POLYGON_City_SourceFiles)
@@ -102,7 +109,9 @@ struct Kit {
     std::vector<std::string> notes;   // what a person should know
     std::vector<Piece> pieces;        // by name
 
+    // A piece by name, or null.
     const Piece* find(const std::string& name) const;
+    // A piece by name, to change, or null.
     Piece* find(const std::string& name);
 };
 
@@ -161,6 +170,7 @@ const Piece* pickVaried(const Kit& kit, const Want& want, float roll);
 
 // ---------------------------------------------------------------- reports
 
+// How well the kit was sorted: pieces named, measured and set by hand.
 struct Report {
     int pieces = 0;
     int named = 0;     // a rule knew its name (not the prop fallback)
@@ -168,9 +178,11 @@ struct Report {
     int byHand = 0;
     int grips = 0;
     std::map<std::string, int> perRole;
+    // The share of pieces a rule recognised.
     float hitRate() const { return pieces ? static_cast<float>(named) / static_cast<float>(pieces) : 0.0f; }
     std::string text() const; // a few lines for a person
 };
+// Counts how well a kit was sorted.
 Report report(const Kit& kit);
 
 // The guess against a person's answers (name -> role): the share it got right, and the misses

@@ -44,11 +44,13 @@ struct VisibilitySettings {
     double keepVisible = 0.5;     // s a pair stays visible after losing sight
 };
 
+// Server fog of war: which players may know where which others are.
 class Visibility {
 public:
     // True when nothing solid is between the two points.
     using RayClear = std::function<bool(const glm::vec3& from, const glm::vec3& to)>;
 
+    // A player: its id and where it stands.
     struct Player {
         uint8_t id = 0;
         glm::vec3 feet{0.0f};

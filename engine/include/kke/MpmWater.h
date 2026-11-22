@@ -14,6 +14,7 @@ namespace kke {
 class TaskPool;
 class MpmWaterGpu;
 
+// The water's settings: the tank box, particle size and the physics.
 struct MpmWaterParams {
     // The tank: water stays inside this box, with a wall on every side
     // (leave the top high above the water for an open tank).
@@ -139,6 +140,7 @@ public:
     MpmWater(const MpmWater&) = delete;
     MpmWater& operator=(const MpmWater&) = delete;
 
+    // The settings.
     const Params& params() const { return m_params; }
     // Changing the tank or the cell size needs a new MpmWater; these can change any time.
     void setSoundSpeed(float c) { m_params.soundSpeed = c; }
@@ -166,24 +168,31 @@ public:
     // Removes particles for which pred(index) is true (order not kept).
     void removeIf(const std::function<bool(size_t)>& pred);
 
+    // The heat zones, to change.
     std::vector<MpmHeatZone>& heatZones() { return m_heatZones; }
+    // Sets the air temperature and how fast the water follows it.
     void setAmbient(float temperature, float rate) {
         m_params.ambientTemperature = temperature;
         m_params.ambientRate = rate;
     }
 
+    // The solid bodies the water touches, to change.
     std::vector<Body>& bodies() { return m_bodies; }
+    // The solid bodies.
     const std::vector<Body>& bodies() const { return m_bodies; }
     static constexpr size_t kMaxBodies = 64;
 
+    // Sets the thread pool the water uses.
     void setTaskPool(TaskPool* pool) { m_pool = pool; }
     // Steps on the GPU from now on (null: the CPU). The particles move to
     // the GPU at the next step; setGpu(nullptr) brings them back first.
     void setGpu(std::shared_ptr<MpmWaterGpu> gpu);
     bool onGpu() const { return m_gpu != nullptr; }
 
+    // Moves the water forward by dt seconds.
     void step(float dt);
 
+    // How many particles there are.
     size_t size() const { return m_x.size(); }
     float particleMass() const { return m_particleMass; } // kg
     const std::vector<glm::vec3>& positions() const { return m_x; }
@@ -199,12 +208,14 @@ public:
     const std::vector<float>& meltFractions() const { return m_melt; }
     size_t solidCount() const;
 
+    // Counts of the last steps: sub-steps, time, speed and GPU use.
     struct Stats {
         int substeps = 0;          // in the last step
         double stepMs = 0.0;       // the last step, as the caller waited for it
         float maxSpeed = 0.0f;     // fastest particle after it (m/s)
         uint64_t gpuSteps = 0, gpuLate = 0; // steps on the GPU, and ones it didn't finish in time (skipped)
     };
+    // The counts.
     const Stats& stats() const { return m_stats; }
 
     // The grid this water uses (for the GPU and tests).
@@ -229,6 +240,7 @@ public:
         size_t phaseMismatches = 0;
         double gpuMs = 0.0, cpuMs = 0.0;
     };
+    // Runs one step on the GPU and the CPU and compares them.
     GpuCheck checkGpuStep(float dt);
 
 private:

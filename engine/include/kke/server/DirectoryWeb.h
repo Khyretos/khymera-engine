@@ -51,8 +51,11 @@ public:
     DirectoryWebListener(const DirectoryWebListener&) = delete;
     DirectoryWebListener& operator=(const DirectoryWebListener&) = delete;
 
+    // Starts listening for browsers on a port.
     bool start(uint16_t port, std::string* error = nullptr);
+    // Stops listening.
     void stop();
+    // True while it listens.
     bool running() const { return m_running; }
     // Answers what arrived from `registry`; refused (rate, junk) counts go to `refused`.
     void update(double now, const DirectoryRegistry& registry, RateLimiter& queries, size_t& refused);

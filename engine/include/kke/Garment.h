@@ -29,6 +29,7 @@ struct ModelData;
 //
 // Units are metres. Panels are drawn as seen from outside the garment.
 
+// One piece of cloth in a pattern: its name and the shape of its cut.
 struct PatternPanel {
     std::string name;
     // The cut, counter-clockwise as seen from outside: edge i runs from
@@ -60,6 +61,7 @@ struct PatternSeam {
     bool reversed = true;
 };
 
+// A sewing pattern: panels, the seams between them and the fabric.
 struct GarmentPattern {
     std::string name;
     std::string fabric = "cotton"; // a clothFabric() preset
@@ -67,6 +69,7 @@ struct GarmentPattern {
     std::vector<PatternSeam> seams;
 };
 
+// A garment built from a pattern: a mesh of all panels and the seams.
 struct GarmentBuild {
     // Every panel's triangles in one mesh, at their placement; uvs are the
     // panel's own flat coordinates (m), so a fabric's weave runs straight
@@ -110,6 +113,7 @@ struct SewOptions {
     bool topDown = true;
     Fabric fabric = clothFabric("cotton");
 };
+// Sews the garment in the physics world; returns the positions of its points.
 std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options = {});
 // The same a step at a time, to watch it happen (the cloth demo's tailor):
 //   sewing.begin(world, build);
@@ -185,7 +189,9 @@ struct GarmentStyle {
     float length = 0.06f;
     float neckline = 0.35f; // the front neckline's dip, as a share of its width
 };
+// A ready pattern for a garment, fitted to a body and style.
 GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& body = {}, const GarmentStyle& style = {});
+// The names of the ready patterns.
 std::vector<std::string> garmentTemplateNames();
 
 // To and from JSON (the editor's files, a mod's garments).

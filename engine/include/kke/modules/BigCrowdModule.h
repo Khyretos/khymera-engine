@@ -40,6 +40,7 @@ namespace rhi {
 class BindGroupLayout;
 }
 
+// Draws thousands to a million animated people.
 class BigCrowdModule : public Module {
 public:
     BigCrowdModule();
@@ -113,8 +114,10 @@ public:
         bool motionVectors = true;   // for FSR's upscaling (the people's own motion)
         float roughness = 0.8f;
     };
+    // The settings, to change.
     Settings& settings() { return m_settings; }
 
+    // Counts of the people and how many are drawn at each level of detail.
     struct Stats {
         uint32_t people = 0;
         std::array<uint32_t, kCrowdLevels> drawn{}; // the first view's people per level (a frame or two late)
@@ -122,7 +125,9 @@ public:
         uint64_t triangles = 0;      // drawn in the first view (from `drawn`)
         bool gpuMoved = false;
     };
+    // The counts.
     const Stats& stats() const { return m_stats; }
+    // True when it is ready to draw.
     bool ready() const { return m_ready; }
 
 private:

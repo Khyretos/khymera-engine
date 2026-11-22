@@ -33,6 +33,7 @@ public:
         std::string sofaFile;   // empty: Steam Audio's default HRTF
         bool bilinear = false;  // smoother between measured directions, ~2x the cost
     };
+    // Makes the spatializer; none (with a reason) if it can't.
     static std::shared_ptr<SteamAudioSpatializer> create(const Settings& settings, std::string* error);
     ~SteamAudioSpatializer() override;
 
@@ -41,7 +42,9 @@ public:
                  float* out) override;
     void release(uint32_t voice) override;
 
+    // The settings.
     const Settings& settings() const { return m_settings; }
+    // How many voices it is using.
     int voicesInUse() const;
     uint64_t overflowed() const { return m_overflowed; } // blocks played unplaced: every effect was busy
 

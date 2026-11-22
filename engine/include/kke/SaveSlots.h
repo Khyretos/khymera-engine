@@ -23,6 +23,7 @@
 
 namespace kke {
 
+// What a menu shows for a save: its slot, title and time.
 struct SaveInfo {
     std::string slot;
     std::string title;          // what the menu shows ("Chapter 2: the docks")
@@ -32,11 +33,13 @@ struct SaveInfo {
     uint64_t dataBytes = 0;
 };
 
+// A save: its info and its data.
 struct SaveFile {
     SaveInfo info;
     std::string data;
 };
 
+// The save slots in a folder.
 class SaveSlots {
 public:
     static constexpr size_t kMaxSlots = 100;
@@ -47,6 +50,7 @@ public:
     // `game` names the collection ("saves." + game, folded to a-z 0-9 _ - .).
     SaveSlots(storage::Store& store, const std::string& game);
 
+    // The name of the collection.
     const std::string& collection() const { return m_collection; }
 
     // The version write() stamps (1 by default). Raise it when the shape of

@@ -8,7 +8,9 @@
 
 namespace kke {
 
+// Manages the point lights scripts place.
 class ScriptLights {
+// A light's description: place, colour and range.
 public:
     struct Desc {
         glm::vec3 position{0.0f};

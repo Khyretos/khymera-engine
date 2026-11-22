@@ -38,7 +38,9 @@ struct MoveCheckSettings {
     float minFallGravity = 3.0f; // m/s2 of fall required after the grace (a third of real gravity); 0 = off
 };
 
+// Checks a client's move against the world: walls, flying and so on.
 class WorldMoveCheck {
+// What it found: fine, through a wall, flying and so on.
 public:
     enum class Verdict : uint8_t { Ok, ThroughWall, Flying };
 

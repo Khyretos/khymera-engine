@@ -26,7 +26,9 @@
 
 namespace kke {
 
+// The frame-rate readout.
 class FpsCounter {
+// What the readout shows: off, the rate or more detail.
 public:
     enum class Mode : int {
         Off = 0,
@@ -44,6 +46,7 @@ public:
     float ms() const { return m_ms; }           // the average frame, milliseconds
     float lowFps() const { return m_lowFps; }   // the slowest frame of the last 2 s, as frames a second
 
+    // How good the rate is: good, fair or poor.
     enum class Band : int { Good, Fair, Poor };
     // Green at 59.5 and up (a 60 Hz frame that holds), amber from 29.5, red under.
     static Band band(float fps);

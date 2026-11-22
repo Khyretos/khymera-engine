@@ -51,7 +51,9 @@ struct ProjectileMaterial {
     float maxThickness = 0.5f;       // m: thicker than this counts as solid (the far side isn't looked for)
 };
 
+// Bullets that fly, drop, hit, push, go through or bounce.
 class Projectiles {
+// A kind of bullet: its mass, drag, damage and what it does on a hit.
 public:
     struct Type {
         float mass = 0.008f;         // kg
@@ -64,6 +66,7 @@ public:
     static Type rifle() { return Type{ 0.0095f, 0.0012f, 40.0f, 4.0f, 8 }; }            // ~7.62 mm, fired at ~850 m/s
     static Type pellet() { return Type{ 0.0035f, 0.006f, 20.0f, 2.0f, 2 }; }            // a shotgun pellet
 
+    // A hit: which shot, what body, where and how.
     struct Hit {
         uint32_t shot = 0;
         RigidWorld::BodyId body = RigidWorld::kNoBody;
@@ -80,6 +83,7 @@ public:
         bool other = false;          // in the other world (otherCast): body is kNoBody, otherBody names it
         uint64_t otherBody = 0;
     };
+    // One shot in flight: its id, position and velocity.
     struct Shot {
         uint32_t id = 0;
         glm::vec3 position{0.0f}, velocity{0.0f}, previous{0.0f};
@@ -109,10 +113,15 @@ public:
     // Its push: the bullet's momentum (N s, times pushScale) at the point.
     std::function<void(const IPhysicsWorld::Hit& hit, const glm::vec3& impulse)> otherPush;
 
+    // Fires a shot; returns its id.
     uint32_t fire(const glm::vec3& origin, const glm::vec3& velocity, const Type& type, RigidWorld::BodyId ignore = RigidWorld::kNoBody);
+    // Moves all shots forward by dt seconds.
     void step(float dt);
+    // Removes all shots.
     void clear() { m_shots.clear(); }
+    // The shots in flight.
     const std::vector<Shot>& shots() const { return m_shots; }
+    // How many shots were fired.
     size_t fired() const { return m_nextId - 1; }
 
     // Materials for the usual things (ids are the game's: pass them on as BodyDesc::material).

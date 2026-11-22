@@ -32,9 +32,12 @@ namespace kke::net {
 using PeerId = uint32_t;
 constexpr PeerId kNoPeer = 0;
 
+// How a message is sent: reliable (always arrives, in order) or unreliable (may be lost).
 enum class Channel : uint8_t { Reliable = 0, Unreliable = 1 };
 
+// Something that happened on the network: a peer connected, disconnected, or sent data.
 struct NetEvent {
+    // Connected, Disconnected or Received.
     enum class Type : uint8_t { Connected, Disconnected, Received };
     Type type = Type::Received;
     PeerId peer = kNoPeer;
@@ -42,6 +45,7 @@ struct NetEvent {
     std::vector<uint8_t> data;
 };
 
+// How a connection is doing: round-trip time, loss and bytes moved.
 struct PeerStats {
     float rttMs = 0.0f;
     float lossPercent = 0.0f;
@@ -54,6 +58,7 @@ struct LinkConditions {
     float jitterMs = 0.0f;        // +- uniform, per packet (reorders unreliable packets)
     float lossPercent = 0.0f;     // unreliable packets only; reliable ones arrive late instead
     float duplicatePercent = 0.0f; // unreliable packets only
+    // True when any condition is set.
     bool active() const { return latencyMs > 0.0f || jitterMs > 0.0f || lossPercent > 0.0f || duplicatePercent > 0.0f; }
 };
 
@@ -62,6 +67,7 @@ struct LinkConditions {
 // fragmented. Bigger reliable messages work but cost fragments.
 constexpr size_t kMaxUnreliableBytes = 1200;
 
+// What moves bytes between game instances; a backend (ENet, WebSocket, loopback) implements it.
 class ITransport {
 public:
     virtual ~ITransport() = default;
@@ -82,6 +88,7 @@ public:
     virtual void close() = 0;
     virtual const char* backendName() const = 0;
 
+    // Sends bytes to a peer on a channel.
     void send(PeerId peer, Channel channel, const std::vector<uint8_t>& data) { send(peer, channel, data.data(), data.size()); }
 };
 
@@ -94,8 +101,11 @@ class LoopbackNetwork {
 public:
     explicit LoopbackNetwork(uint32_t seed = 1) : m_random(seed) {}
     LinkConditions conditions;
+    // Moves the network's clock forward.
     void advance(double seconds) { m_now += seconds; }
+    // The network's clock.
     double now() const { return m_now; }
+    // How many packets were dropped.
     size_t packetsDropped() const { return m_dropped; }
 
     // Internals, used by LoopbackTransport.
@@ -108,12 +118,19 @@ public:
         Channel channel;
         std::vector<uint8_t> data;
     };
+    // Claims a port; false when taken.
     bool bind(uint16_t port);
+    // Releases a port.
     void unbind(uint16_t port);
+    // A port nobody has.
     uint16_t freePort();
+    // Puts a packet in flight.
     void post(Packet p);
+    // Takes the packets due at a port.
     void take(uint16_t port, std::vector<Packet>& out);
+    // A new connection number.
     uint32_t newConnection() { return ++m_connections; }
+    // True when a port is claimed.
     bool bound(uint16_t port) const;
 
 private:
@@ -128,6 +145,7 @@ private:
     size_t m_dropped = 0;
 };
 
+// A transport that runs inside one program, for tests and for the host's own player.
 class LoopbackTransport : public ITransport {
 public:
     explicit LoopbackTransport(LoopbackNetwork& network) : m_net(network) {}
@@ -164,6 +182,7 @@ class ConditionedTransport : public ITransport {
 public:
     explicit ConditionedTransport(std::unique_ptr<ITransport> inner, uint32_t seed = 7);
     LinkConditions conditions;
+    // The transport it wraps.
     ITransport& inner() { return *m_inner; }
 
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override { return m_inner->host(port, maxPeers, error); }

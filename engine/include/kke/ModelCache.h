@@ -27,6 +27,7 @@ namespace kke::modelcache {
 struct TextureRef {
     std::string filename;
     std::string relative;
+    // True when the texture is there.
     bool present() const { return !filename.empty() || !relative.empty(); }
 };
 

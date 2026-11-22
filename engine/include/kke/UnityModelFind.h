@@ -17,6 +17,7 @@
 
 namespace kke {
 
+// Where a model of a Unity pack is: its file and pack.
 struct UnityModelRef {
     std::filesystem::path file;                         // the model (.fbx, .obj, .gltf, .glb)
     std::filesystem::path pack;                         // its pack's folder

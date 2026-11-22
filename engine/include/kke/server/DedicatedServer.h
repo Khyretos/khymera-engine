@@ -38,6 +38,7 @@ namespace kke::server {
 class ServerScripts;
 class RelayService;
 
+// A game server with no window, plus the roles it can have: directory, leaderboard and relay.
 class DedicatedServer {
 public:
     // `transport`: the game socket (an EnetTransport in kke_server);
@@ -83,14 +84,19 @@ public:
         bool hasPosition = false;
         glm::vec3 position{ 0.0f };     // where they were when they left
     };
+    // The record of a player by name, if one exists.
     std::optional<PlayerRecord> playerRecord(const std::string& name);
 
     std::function<void(const std::string& line)> log;  // info
     std::function<void(const std::string& line)> warn; // something to look at
 
+    // The settings.
     const ServerConfig& config() const { return m_config; }
+    // The game server, or null when it has none.
     net::NetServer* game() { return m_net.get(); }
+    // Who may enter.
     ServerAccess& access() { return m_access; }
+    // The leaderboards.
     Leaderboard& leaderboards() { return m_leaderboards; }
     RunVerifier* verifier() { return m_verifier.get(); } // verified boards (config.verify), else null
     const DirectoryService* directory() const { return m_directory.get(); }

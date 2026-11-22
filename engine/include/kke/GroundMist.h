@@ -77,12 +77,14 @@ struct GroundMistSettings {
     int drawSteps = 8;         // steps along each view ray through the mist (1..16): fewer = cheaper, coarser
 };
 
+// Low mist that moves out of the way of things.
 class GroundMist {
 public:
     static constexpr float kMostMist = 2.5f; // a bank can stand this many times the full layer, no more
 
     explicit GroundMist(const GroundMistSettings& settings = {});
 
+    // The settings.
     const GroundMistSettings& settings() const { return m_settings; }
     // New numbers. A new `size` starts the map again from the resting pattern.
     void configure(const GroundMistSettings& settings);
@@ -115,6 +117,7 @@ public:
         m_wind = wind;
         if (m_steps == 0) m_windFelt = wind;
     }
+    // The wind.
     glm::vec2 wind() const { return m_wind; }
     // The wind the mist is moving with now (catching up with wind()).
     glm::vec2 windFelt() const { return m_windFelt; }
@@ -142,6 +145,7 @@ public:
         float change = 0.0f;
         float ground = 0.0f;
     };
+    // The mist cells.
     const std::vector<Cell>& cells() const { return m_cells; }
     glm::vec2 origin() const { return glm::vec2(m_originCell) * cellSize(); } // world x, z
     float cellSize() const { return m_settings.extent / static_cast<float>(m_settings.size); }

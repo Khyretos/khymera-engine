@@ -20,6 +20,7 @@ public:
         double physicsMs = 0.0; // physics step time behind this frame
         int bodies = 0;         // simulated objects alive
     };
+    // The numbers of one phase: its name, frames, time and slowest frame.
     struct Summary {
         std::string name;
         int frames = 0;
@@ -37,7 +38,9 @@ public:
     void add(const Frame& f);
     void clear();
 
+    // The summary of each phase.
     std::vector<Summary> phases() const;
+    // The summary of the whole run.
     Summary overall() const;
     // One row per second of frames: t_s, phase, fps, frame_avg_ms,
     // frame_max_ms, gpu_avg_ms, physics_avg_ms, bodies.

@@ -33,10 +33,14 @@ struct ConvexPolygon {
     std::vector<glm::vec3> corners;
     uint32_t tag = 0;
 };
+// A solid made of flat faces.
 struct ConvexSolid {
     std::vector<ConvexPolygon> faces;
+    // True when it has too few faces to be a solid.
     bool empty() const { return faces.size() < 4; }
+    // Its volume.
     float volume() const;
+    // Its centre.
     glm::vec3 centre() const;
     // Corners without repeats (within 1e-5 m).
     std::vector<glm::vec3> corners() const;
@@ -90,9 +94,11 @@ struct ImpactPattern {
     // rings' radii at each spoke (ring r, spoke i: rings[r * spokes + i]).
     std::vector<float> spokes;
     std::vector<float> rings;
+    // How many cells the pattern has.
     size_t cellCount() const;
 };
 
+// How the pattern is made: its kind and the smallest and biggest pieces.
 struct ImpactPatternOptions {
     ImpactPatternKind kind = ImpactPatternKind::Shards;
     float smallest = 0.04f;   // m: cell size at the hit
@@ -107,6 +113,7 @@ struct ImpactPatternOptions {
     float stretch = 1.0f;
     uint32_t seed = 1;        // same seed, same pattern
 };
+// Makes a pattern of cracks around where something was hit.
 ImpactPattern makeImpactPattern(const glm::vec3& origin, const ImpactPatternOptions& options);
 
 // One convex piece cut by a pattern: the cells it reaches, each the piece
@@ -115,6 +122,7 @@ ImpactPattern makeImpactPattern(const glm::vec3& origin, const ImpactPatternOpti
 // had keep their tags. Cells that miss it are left out; a piece inside
 // one cell comes back as one solid (Müller's welding: it is not cut).
 static constexpr uint32_t kSiblingTag = 0x80000000u;
+// The pieces after a cut, and which cell each came from.
 struct ImpactCut {
     std::vector<ConvexSolid> pieces;
     std::vector<uint32_t> cell; // pattern cell of each piece
@@ -122,6 +130,7 @@ struct ImpactCut {
     // to clip other geometry of the parent (its drawn faces) the same way.
     std::vector<std::vector<glm::vec4>> planes;
 };
+// Cuts a solid along a pattern.
 ImpactCut cutWithPattern(const ConvexSolid& piece, const ImpactPattern& pattern);
 
 // Hertz contact (Hahn 2016 §5.1): how long a hit lasts, s, for two bodies of

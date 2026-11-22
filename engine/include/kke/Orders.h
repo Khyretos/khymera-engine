@@ -25,6 +25,7 @@ namespace kke {
 // a mouse, a controller, a finger, the node graph and Lua (the `order.*`
 // bindings, kke/OrderScript.h). Tested in tests/test_orders.cpp.
 
+// What an order asks for: move, follow, stay, attack, take cover and so on.
 enum class OrderKind : uint8_t {
     None,
     Move,      // go to a point (a squad spreads into a formation there)
@@ -52,13 +53,16 @@ bool orderNeedsPoint(OrderKind kind);
 
 // ---------------------------------------------------------------- formations
 
+// How a group lines up when it moves: line, wedge, column, circle.
 enum class Formation : uint8_t {
     Line,   // side by side, facing the way the order faces
     Wedge,  // a V with the first unit at the point
     Column, // in single file, two abreast past four units
     Circle, // around the point (Regroup, Stay with no facing)
 };
+// The formation's name.
 const char* formationName(Formation f);
+// Finds a formation from its name, or gives the fallback.
 Formation formationFromName(const std::string& name, Formation fallback = Formation::Wedge);
 
 // Where `count` units stand in formation `f` around `center`, facing
@@ -141,6 +145,7 @@ enum class Relation : uint8_t {
     Hostile,
     Item,    // something that can be picked up (a ball, a stick, ammo)
 };
+// What the pointer is over: ground, a thing, an item, an enemy, and where.
 struct PointerTarget {
     Relation relation = Relation::Ground;
     uint32_t thing = 0;
@@ -152,6 +157,7 @@ struct UnitAbilities {
     bool attack = true;
     bool fetch = false;
 };
+// The keys held with a click: force (Ctrl) and queue (Shift).
 struct PointerModifiers {
     bool force = false; // Ctrl / a held button: Attack becomes FocusFire, ground becomes Stay there
     bool queue = false; // Shift: after the current order instead of instead of it
@@ -162,6 +168,7 @@ struct PointerModifiers {
 // friend -> Follow, ground -> Move (force: Stay there). Own unit -> Follow
 // it. Units empty -> OrderKind::None.
 struct Order;
+// Works out the order a click means, from what is under the pointer, what the units can do and the keys held.
 Order contextOrder(const std::vector<uint32_t>& units, const PointerTarget& target, const UnitAbilities& can,
                    const PointerModifiers& mods = {}, uint32_t issuer = 0);
 
@@ -174,7 +181,9 @@ Order contextOrder(const std::vector<uint32_t>& units, const PointerTarget& targ
 class RadialMenu {
 public:
     explicit RadialMenu(int items = 8) : m_items(items) {}
+    // Sets how many items the radial menu has.
     void setItems(int items) { m_items = items; m_picked = -1; }
+    // How many items it has.
     int items() const { return m_items; }
     // Stick in -1..1 (y down, SDL's convention); returns the picked item, -1 = none.
     int updateStick(const glm::vec2& stick, float deadzone = 0.45f);
@@ -194,6 +203,7 @@ private:
 
 // ---------------------------------------------------------------- orders and the board
 
+// An order: its kind, who it is for, the target and the point.
 struct Order {
     OrderKind kind = OrderKind::None;
     std::vector<uint32_t> units;   // who it is for
@@ -219,6 +229,7 @@ struct UnitOrder {
     bool hasYaw = false;
     uint32_t issuer = 0;
     std::vector<uint32_t> squad;   // everyone the order went to (FocusFire: who else is shooting)
+    // How an order is going: given, running, done or failed.
     enum class Status : uint8_t { Given, Running, Done, Failed };
     Status status = Status::Given;
 };
@@ -233,6 +244,7 @@ public:
     // Unknown units: return the order's point.
     using PositionFn = std::function<glm::vec3(uint32_t unit)>;
     explicit OrderBoard(PositionFn position = {});
+    // Tells the board how to find a unit's position.
     void setPositionFn(PositionFn position) { m_position = std::move(position); }
 
     // Validates (a Fetch needs a target, ...), splits it per unit
@@ -240,7 +252,9 @@ public:
     // gives it. Returns the order id, 0 if it was invalid (`why` says).
     uint64_t issue(const Order& order, std::string* why = nullptr);
 
+    // A unit's current order, or null.
     const UnitOrder* current(uint32_t unit) const;
+    // The kind of a unit's current order.
     OrderKind currentKind(uint32_t unit) const;
     size_t queued(uint32_t unit) const; // orders waiting after the current one
     void markRunning(uint32_t unit);
@@ -253,6 +267,7 @@ public:
     void targetGone(uint32_t thing);
     std::vector<uint32_t> units() const;
 
+    // Functions the board calls when orders change.
     struct Listener {
         std::function<void(uint32_t unit, const UnitOrder&)> ordered;              // a new current order
         std::function<void(uint32_t unit, const UnitOrder&, bool ok)> finished;    // done / failed
@@ -285,12 +300,15 @@ struct IntentSample {
     glm::vec3 velocity{0.0f};
     glm::vec3 view{0.0f, 0.0f, -1.0f}; // where the camera/eyes point, unit
 };
+// One thing the player might mean, with its position and what it is to the player.
 struct IntentCandidate {
     uint32_t thing = 0;
     glm::vec3 position{0.0f};
     Relation relation = Relation::Item;
 };
+// What the player seems to be doing or wanting right now.
 struct Intent {
+    // The kinds of intent: idle, walking, running, looking at something, heading to something.
     enum class Kind : uint8_t {
         Idle,        // standing still a while: relax, play, wander near
         Walking,
@@ -303,6 +321,7 @@ struct Intent {
     glm::vec3 heading{0.0f};  // where the player will be in `lookAhead` seconds
     float seconds = 0.0f;     // how long this intent has held
 };
+// How fast is walking or running, and how long before idle.
 struct IntentSettings {
     float walkSpeed = 0.5f;       // m/s: slower is standing
     float runSpeed = 4.0f;        // m/s: faster is running
@@ -314,10 +333,13 @@ struct IntentSettings {
     float approachRange = 5.0f;   // metres
     float lookAhead = 1.5f;       // seconds
 };
+// Reads the player's movement and guesses what they want.
 class IntentReader {
 public:
     explicit IntentReader(IntentSettings s = {}) : m_s(s) {}
+    // Feeds it the player and the things around; returns the intent.
     const Intent& update(const IntentSample& player, const std::vector<IntentCandidate>& things, float dt);
+    // The latest intent.
     const Intent& intent() const { return m_intent; }
 
 private:
@@ -326,6 +348,7 @@ private:
     uint32_t m_lookThing = 0;
     float m_lookTime = 0.0f, m_stillTime = 0.0f;
 };
+// The intent kind's name.
 const char* intentName(Intent::Kind kind);
 
 } // namespace kke

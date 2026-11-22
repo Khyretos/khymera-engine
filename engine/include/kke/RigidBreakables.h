@@ -47,6 +47,7 @@ public:
     using ObjectId = uint32_t;
     using BodyId = RigidWorld::BodyId;
 
+    // How a breakable is made: density, friction and how strong.
     struct Options {
         float density = 600.0f;      // kg/m^3 (wood ~600, stone ~2400, glass ~2500)
         float friction = 0.6f, restitution = 0.1f;
@@ -205,6 +206,7 @@ public:
         glm::vec3 point{0.0f};
         float impulse = 0.0f, radius = 1.0f, push = 0.0f;
     };
+    // Breaks things with blasts; returns how many broke.
     size_t blast(const std::vector<Blast>& blasts);
     // A blow to one object (a shot, a bat): `push` (N s) at a world point
     // on it damages the bonds of the body nearest the point, and the piece
@@ -250,9 +252,13 @@ public:
     // piece (a breach takes dozens). Returns how many were taken.
     size_t takeChunks(ObjectId object, const std::vector<uint32_t>& chunks);
 
+    // True when the object is breakable here.
     bool has(ObjectId object) const { return m_objects.count(object) != 0; }
+    // The physics world.
     RigidWorld& world() { return m_world; }
+    // The physics world (read only).
     const RigidWorld& world() const { return m_world; }
+    // The pieces of an object, or null.
     const RigidFracture* fracture(ObjectId object) const;
     // Object space -> world for one piece (where to draw it).
     glm::mat4 chunkTransform(ObjectId object, uint32_t chunk) const;
@@ -277,6 +283,7 @@ public:
     // A follower takes no damage from hits, blasts or strikes (a strike
     // still pushes it): it only breaks in applyBrokenBorders().
     void setBreakableFollower(uint32_t object, bool follow) override;
+    // True when the piece follows its parent.
     bool follower(ObjectId object) const;
     // Breaks those bonds and splits every body that came apart, its parts
     // moving as they moved. Pairs that aren't bonds are skipped.

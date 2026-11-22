@@ -29,7 +29,9 @@ public:
     ValkeyStore(const ValkeyStore&) = delete;
     ValkeyStore& operator=(const ValkeyStore&) = delete;
 
+    // Connects to the server at the URL; false (with a reason) on failure.
     bool open(const std::string& url, std::string* error = nullptr);
+    // Disconnects.
     void close();
 
     const char* backendName() const override { return "valkey"; }

@@ -100,7 +100,9 @@ public:
         float haze = 0.6f;     // 0..1: the heat haze's strength (0: none; one card less per flame)
         float hazeSize = 1.6f; // x the flame: how far the haze reaches round and above it
     };
+    // Sets how flames look.
     void setFlameLook(const FlameLook& look);
+    // How flames look.
     const FlameLook& flameLook() const { return m_flameLook; }
     // Flames drawn last frame (CPU glows with Particle::flame), for a test or a panel.
     size_t flamesDrawn() const { return m_flamesDrawn; }

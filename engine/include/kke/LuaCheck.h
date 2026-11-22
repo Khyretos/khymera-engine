@@ -36,6 +36,7 @@ namespace kke {
 // One LuaChecker keeps its own Lua state with the checker loaded, so keep
 // one around (the editor does) rather than making one per check.
 
+// How to check: strict mode, hints and more.
 struct LuaCheckOptions {
     // Warnings become errors (the editor's strict mode, CI).
     bool strict = false;
@@ -71,6 +72,7 @@ enum class LuaTokenKind : uint8_t {
 };
 std::string_view tokenKindName(LuaTokenKind k); // "keyword", "api_function", ...
 
+// One piece of Lua text, with where it is and what it is.
 struct LuaToken {
     int line = 0, col = 0; // 1-based, col in bytes
     int len = 0;           // bytes, on that line (a long string or comment gives one token per line)
@@ -78,6 +80,7 @@ struct LuaToken {
     std::string id;        // index id for ApiTable/ApiFunction/HookName/Deprecated ("" otherwise)
 };
 
+// Finds mistakes in a Lua script before it runs, using the engine's function list.
 class LuaChecker {
 public:
     // With the engine API index built into the engine (made from
@@ -109,6 +112,7 @@ public:
         std::vector<Diagnostic> diagnostics;
         std::vector<LuaToken> tokens;
     };
+    // Checks a script and returns what it found.
     Analysis analyze(std::string_view code, std::string_view file, const LuaCheckOptions& opts = {}) const;
 
     // The tooltip for an index id ("lua:physics.box", "lua-hook:Think"):
@@ -127,8 +131,10 @@ public:
         Severity severity = Severity::Warning;
         std::string tip;
     };
+    // The codes of the problems it can report.
     std::vector<Code> codes() const;
 
+    // Why the engine function list could not be loaded, if it could not.
     const std::string& loadError() const { return m_loadError; }
 
 private:
@@ -146,6 +152,7 @@ struct FileStamp {
     bool exists = false;
     bool operator==(const FileStamp&) const = default;
 };
+// The time and size of a file, to see if it changed.
 FileStamp fileStamp(const std::filesystem::path& path);
 
 // A compiled node graph (kke/NodeGraph.h) as the editor shows it: the
@@ -155,6 +162,7 @@ FileStamp fileStamp(const std::filesystem::path& path);
 // Hints and tidiness codes in the generated Lua are left out: nobody
 // writes that code by hand.
 struct CompiledGraph;
+// Checks a compiled graph and returns the problems.
 std::vector<Diagnostic> checkCompiledGraph(const CompiledGraph& compiled, const std::string& graphName,
                                            const LuaCheckOptions& opts = {});
 

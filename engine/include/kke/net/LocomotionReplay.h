@@ -44,6 +44,7 @@ public:
     // The game's own touches on what others see (flags, aux).
     std::function<void(NetPlayerState&)> describe;
 
+    // The locomotion.
     Locomotion& locomotion() { return m_loco; }
 
 private:

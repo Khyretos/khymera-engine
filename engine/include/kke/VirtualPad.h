@@ -12,6 +12,7 @@ struct SDL_Joystick;
 
 namespace kke {
 
+// A gamepad that is not there: a program presses its buttons and moves its sticks.
 class VirtualPad {
 public:
     VirtualPad() = default;

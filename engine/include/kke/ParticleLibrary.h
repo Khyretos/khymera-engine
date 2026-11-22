@@ -60,8 +60,11 @@ public:
     // The built-in effects, as YAML: the same format load() reads.
     static const char* builtInYaml();
 
+    // The names of all effects.
     std::vector<std::string> names() const;
+    // True when an effect of this name exists.
     bool has(const std::string& name) const;
+    // What an effect looks like, in words.
     std::string description(const std::string& name) const;
     bool looping(const std::string& name) const; // has a steady stream (start() it), not only bursts
 
@@ -83,11 +86,14 @@ public:
     void update(float dt, const glm::vec3& wind = glm::vec3(0.0f));
     static constexpr int kMaxDeathsPerUpdate = 64;
 
+    // The particle simulation the effects run on.
     ParticleSim& sim() { return m_sim; }
 
+    // A range from a minimum to a maximum.
     struct Range {
         float min = 0.0f, max = 0.0f;
     };
+    // One layer of an effect: a kind of particle, how many or how fast, and how it looks.
     struct Layer {
         ParticleEffects::Kind kind = ParticleEffects::Kind::Smoke;
         float count = 0.0f;      // a burst of this many
@@ -153,10 +159,12 @@ public:
         uint16_t curve = 0; // set by add(): the sim's OverLife for the curves above
         uint16_t death = 0; // set by add(): onDeath's index in m_deathNames + 1
     };
+    // An effect: its words and its layers.
     struct Effect {
         std::string description;
         std::vector<Layer> layers;
     };
+    // An effect by name, or null.
     const Effect* effect(const std::string& name) const;
     // The same, to change live (the editor's inspector): emitters playing it
     // follow at once. A change to a curve, onDeath or the layer count needs
@@ -198,6 +206,7 @@ public:
         std::vector<float> owed;           // per layer: particles due but not yet emitted
         std::vector<bool> burst;           // per layer: burst fired
     };
+    // The emitters that are playing.
     const std::vector<Emitter>& emitters() const { return m_emitters; }
     // Emitters that stopped emitting lately (stopped, or a play() that is
     // done), newest last, at most kFinishedKept: their particles are still in
@@ -210,6 +219,7 @@ public:
         float startedAt = 0.0f, stoppedAt = 0.0f, doneAt = 0.0f; // on clock()
         bool stopped = false; // stop() ended it (false: a play() that ran its course)
     };
+    // The effects that finished.
     const std::vector<Finished>& finished() const { return m_finished; }
     static constexpr size_t kFinishedKept = 32;
     // Seconds update() has moved on since the library was made.

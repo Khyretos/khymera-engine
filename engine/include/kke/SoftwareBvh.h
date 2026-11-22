@@ -41,6 +41,7 @@ struct RefitBvh {
     std::vector<uint32_t> levels;  // order[levels[d] .. levels[d + 1]) are the nodes at depth d
     glm::vec3 lo{ 0.0f }, hi{ 0.0f };
 };
+// Builds a tree of boxes over triangles that can be refitted.
 RefitBvh buildRefitBvh(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices);
 // New boxes for the vertices now at `positions` (same count): the CPU twin of sw_refit.comp.
 void refitBvh(RefitBvh& bvh, const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices);

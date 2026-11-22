@@ -45,6 +45,7 @@ public:
     void onEvent(const SDL_Event& event) override;
     void shutdown() override;
 
+    // The devices.
     InputDevices& devices() { return m_devices; }
     // The gamepads plugged in now, in the order they were found (0 is the first). For code that needs a raw stick or the pad
     // itself (a pad as a pointer); actions and bindings (map()) are the usual way.
@@ -86,9 +87,13 @@ public:
     bool cursorFree() const { return m_cursorFree; }
     void setCursorFree(bool free);
     static constexpr const char* kCursorFree = "cursor.free";
+    // A number that changes when the button prompts change.
     uint32_t promptSerial() const { return m_promptSerial; }
+    // Forces a prompt style, or lets it follow the device with none.
     void forcePromptStyle(std::optional<PromptStyle> style);
+    // The button prompts, to change.
     ButtonPrompts& prompts() { return m_prompts; }
+    // The button prompts.
     const ButtonPrompts& prompts() const { return m_prompts; }
     // The style of one device (for "press A to join" under a pad that
     // was just plugged in, before it belongs to anyone).
@@ -104,6 +109,7 @@ public:
     // button) pressed on one holds its action down until it lifts, and the
     // press doesn't also reach the game as a click.
     using ScreenButtonFinder = std::function<bool(float nx, float ny, int& player, std::string& action)>;
+    // Sets what finds an on-screen button.
     void setScreenButtonFinder(ScreenButtonFinder finder) { m_screenButtonAt = std::move(finder); }
 
     // On-screen touch controls (kke/TouchControls.h, docs/TOUCH.md): a
@@ -142,6 +148,7 @@ public:
     // control (a menu button, a tappable prompt): the touch controls leave
     // it alone there. UiModule sets it.
     using UiHitTest = std::function<bool(float nx, float ny)>;
+    // Sets what tells whether the pointer is over the interface.
     void setUiHitTest(UiHitTest test) { m_uiHit = std::move(test); }
 
     // The bindings now are the defaults (Reset goes back to them), then the

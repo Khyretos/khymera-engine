@@ -99,6 +99,7 @@ struct DeviceHints {
     unsigned logicalCores = 0;
     int systemRamMb = 0;
 };
+// What the device is like: hints for the quality.
 DeviceHints deviceHints();
 
 } // namespace kke::platform

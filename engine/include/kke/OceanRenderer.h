@@ -29,6 +29,7 @@ struct HullShape {
     float y0 = 0.0f, y1 = 0.0f;  // the lowest keel and the rail
     std::array<float, kSlices> keel{};                    // the bottom's height at each place (y1 = no hull)
     std::array<float, static_cast<size_t>(kSlices) * kLevels> halfWidth{};     // [slice * kLevels + level], 0 = no hull
+    // True when the shape is usable.
     bool valid() const { return z1 > z0 && y1 > y0; }
     // From triangles in ship space (indices in threes). Up to `top` (the rail), at most;
     // `inset` metres inside the outside, so its walls hide the seam.
@@ -87,7 +88,9 @@ public:
     // The hulls the water stays out of this frame (at most kMaxMasks; the rest are
     // ignored). Set before drawOcean each frame they move; an empty list clears them.
     static constexpr size_t kMaxMasks = 16;
+    // Sets the masks that keep water out of hulls.
     void setMasks(const std::vector<WaterMask>& masks);
+    // How many masks there are.
     size_t maskCount() const { return m_masks.size(); }
     // The shader's own test on the CPU (for tests): is the water at `world` left out?
     static bool masked(const WaterMask& m, const glm::vec3& world);

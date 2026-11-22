@@ -13,7 +13,9 @@
 
 namespace kke::server {
 
+// Sends a run to a server's verified board from inside a game.
 class RunSender {
+// Where it is: idle, connecting, sending, verifying and so on.
 public:
     enum class State : uint8_t { Idle, Connecting, Sending, Verifying, Verified, Rejected, Refused, Failed };
 
@@ -29,7 +31,9 @@ public:
     void update(double now); // seconds, any clock that goes up
     void cancel();
 
+    // Where it is.
     State state() const { return m_state; }
+    // True while it is working.
     bool busy() const { return m_state == State::Connecting || m_state == State::Sending || m_state == State::Verifying; }
     const RunResult& result() const { return m_result; } // Verified / Rejected / Refused: what the server said
     // One line for the player: "Sending 40%", "Verified: 0:36.816, 1st".

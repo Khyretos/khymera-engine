@@ -33,6 +33,7 @@ public:
     void renderUi() override;
     uint64_t stateHash() const override { return m_world ? m_world->stateHash() : 0; }
 
+    // The physics world.
     RigidWorld& world() { return *m_world; }
     // Every contact reported by the steps of this frame (cleared at the
     // start of the next). The one place contacts are taken from the world,

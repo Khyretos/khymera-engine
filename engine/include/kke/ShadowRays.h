@@ -24,6 +24,7 @@ enum class ShadowRays : uint8_t { Off, Kke, Classic };
 ShadowRays shadowRaysFromName(const std::string& name, ShadowRays fallback);
 bool shadowRaysSoftwareFromName(const std::string& name);
 
+// The settings of ray-traced shadows: distances and more.
 struct ShadowRaySettings {
     float kkeFrom = 75.0f;       // metres from the camera where KKE starts tracing (just inside the shadow distance)
     float maxDistance = 600.0f;  // metres: farther pixels are not traced

@@ -31,12 +31,14 @@ struct ImpostorBakeOptions {
     int dilate = 4;        // pixels the colour is spread past the silhouette (no dark rims when filtered)
 };
 
+// A set of pictures of a model from many sides.
 struct ImpostorAtlas {
     int frames = 0, frameSize = 0;
     glm::vec3 centre{ 0.0f }; // model space: the middle of the bounds
     float radius = 0.0f;      // model space: half the bounds' diagonal (each frame covers [-radius, radius])
     std::vector<uint8_t> albedo; // RGBA8, sRGB colour, alpha = coverage
     std::vector<uint8_t> normal; // RGBA8, model-space normal * 0.5 + 0.5, alpha = 255 where covered
+    // How many pictures there are.
     int size() const { return frames * frameSize; }
 };
 
@@ -54,6 +56,7 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
 // <base>.impostor.png (colour), <base>.impostor_normal.png (normals) and <base>.impostor.json (frames, centre, radius).
 bool saveImpostor(const ImpostorAtlas& atlas, const std::filesystem::path& base, std::string* error = nullptr);
 
+// The files of an impostor.
 struct ImpostorFiles {
     std::filesystem::path albedo, normal;
     int frames = 0, frameSize = 0;

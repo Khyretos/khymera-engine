@@ -68,7 +68,9 @@ public:
     void renderUi() override;
     void shutdown() override;
 
+    // True when the editor is open.
     bool open() const { return m_open; }
+    // Opens or closes the editor.
     void setOpen(bool open);
 
     // The outliner's rows (also what tests and a text dump read).
@@ -82,6 +84,7 @@ public:
         uint32_t id = 0;   // a light's slot, an instance's or body's id, a portal's index, a module's index (the watch kinds: EditorWatchUi.cpp)
         std::string label; // what the row says
     };
+    // The list of things in the scene, for the outline.
     std::vector<Item> outline() const;
     // What a row is called now. The mood row names the mood that is loaded,
     // so a row picked before a mood switch (the game's own, KKE_MOOD, the
@@ -104,6 +107,7 @@ public:
     struct Field {
         std::string name, value, tip;
     };
+    // The fields of an item, for the inspector.
     std::vector<Field> inspect(const Item& item) const;
 
     // Named panel layouts, kept in the user's settings folder
@@ -248,8 +252,11 @@ public:
     // text. What a test or the PC job reads to see what a demo shows.
     std::string dumpScene() const;
 
+    // The names of the saved layouts.
     static std::vector<std::string> layouts();
+    // Saves the window layout under a name.
     bool saveLayout(const std::string& name) const;
+    // Loads a saved layout; false when it does not exist.
     bool loadLayout(const std::string& name);
 
 private:
@@ -473,9 +480,12 @@ private:
     void prefabOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void prefabAssets();
     bool gizmoPrefabPart(uint32_t instance, GizmoTarget& out); // the picked part, when one is
+// Makes a prefab from an object; false (with a reason) on failure.
 public:
     bool makePrefabFrom(uint32_t instance, std::string* message = nullptr);
+    // Saves the prefab under a name.
     bool savePrefab(const std::string& name, std::string* message = nullptr);
+    // Picks a part of the prefab to edit.
     void pickPrefabPart(const std::string& part) { m_prefabPart = part; }
 private:
     std::string m_prefabPart;      // the part the gizmo moves ("" : the whole copy)
@@ -491,6 +501,7 @@ private:
     bool putTags(uint32_t instance, bool thisCopy, const std::vector<std::string>* tags, std::string* why = nullptr);
     void interactOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     bool gizmoInteractShape(uint32_t instance, GizmoTarget& out); // the picked shape, when one is
+// Saves the interactions.
 public:
     bool saveInteractions(std::string* message = nullptr);
     // Lua editor.shape(name): picks a shape of the selected model's interactions (true: it has it).
@@ -506,9 +517,11 @@ private:
     void surfaceInspector(const Item& item);
     void surfaceOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void surfaceAssets();
+// Sets the texture of the selected thing, for every copy if asked; false (with the reason) on failure.
 public:
     // Lua editor.texture(file [, everyCopy]): the selected model's texture, as the Surfaces section sets it.
     bool setSelectedTexture(const std::string& file, bool everyCopy, std::string* why = nullptr);
+    // Shows or hides the faces.
     void showFaces(bool on) { m_showFaces = on; }
 private:
     bool m_showFaces = false;         // the picked model's faces: front (green) and back (red)

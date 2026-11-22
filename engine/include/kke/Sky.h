@@ -172,6 +172,7 @@ struct ColorGrade {
     glm::vec3 power{1.0f};
     float saturation = 1.0f;
 
+    // True when the grade changes nothing.
     bool isIdentity() const {
         return slope == glm::vec3(1.0f) && offset == glm::vec3(0.0f) && power == glm::vec3(1.0f) && saturation == 1.0f;
     }
@@ -199,6 +200,7 @@ struct SkySH {
     template <typename Fn>
     static SkySH project(Fn&& radiance, int thetaSteps = 32, int phiSteps = 64);
 
+    // The light that arrives from a direction.
     glm::vec3 irradiance(const glm::vec3& n) const;
     SkySH operator*(float s) const;
 };
@@ -219,7 +221,9 @@ public:
     // From pixels already in memory (tests; procedural skies).
     SkyImage(uint32_t width, uint32_t height, std::vector<float> rgb);
 
+    // The width of the image.
     uint32_t width() const { return m_width; }
+    // The height of the image.
     uint32_t height() const { return m_height; }
     // Rows of the full equirect sphere this image covers (>= height()).
     uint32_t fullHeight() const { return m_width / 2 > m_height ? m_width / 2 : m_height; }
@@ -293,6 +297,7 @@ struct SkyFill {
     glm::vec3 operator()(const glm::vec3& dir) const;
 };
 
+// Works out what the sky looks like from its settings.
 class SkyResolver {
 public:
     SkyResolver();
@@ -337,6 +342,7 @@ glm::vec3 equirectDir(const glm::vec2& uv);
 
 // ---------------------------------------------------------------- inline
 
+// Projects the light a function gives from every direction.
 template <typename Fn>
 SkySH SkySH::project(Fn&& radiance, int thetaSteps, int phiSteps) {
     // Plain Riemann sum over the sphere, weighted by each cell's solid

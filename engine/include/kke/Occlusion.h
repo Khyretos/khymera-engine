@@ -25,6 +25,7 @@ struct DepthMap {
     uint32_t width = 0, height = 0;
     std::vector<float> farthest; // width x height, row by row: the farthest depth in each cell
     glm::mat4 viewProj{1.0f};    // the camera the depth was drawn with
+    // True when the depth map is usable.
     bool valid() const { return width > 0 && height > 0 && farthest.size() == static_cast<size_t>(width) * height; }
 };
 

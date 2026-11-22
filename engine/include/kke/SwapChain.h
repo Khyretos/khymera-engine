@@ -12,6 +12,7 @@ namespace kke {
 class VulkanDevice;
 class Window;
 
+// The images that are shown in the window.
 class SwapChain {
 public:
     SwapChain(VulkanDevice& device, Window& window);
@@ -20,6 +21,7 @@ public:
     SwapChain(const SwapChain&) = delete;
     SwapChain& operator=(const SwapChain&) = delete;
 
+    // Makes it again, for a new window size.
     void recreate();
 
     // true: FIFO (waits for the display's refresh — no tearing, capped
@@ -35,7 +37,9 @@ public:
     // The current images can be copied from.
     bool readable() const { return m_readable; }
 
+    // The Vulkan swap chain.
     VkSwapchainKHR handle() const { return m_swapChain; }
+    // The format of the images.
     VkFormat imageFormat() const { return m_imageFormat; }
     // True for an *_SRGB format (the GPU encodes); false for a UNORM one
     // (10-bit, or a display that offers nothing else), where shaders write

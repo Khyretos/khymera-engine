@@ -81,6 +81,7 @@ public:
     // A ray straight down from `top` (world) for `length` m: the first walkable ground it hits.
     using Ground = std::function<bool(const glm::vec3& top, float length, glm::vec3& hit)>;
 
+    // One foot: where the ankle is and how it moves.
     struct Foot {
         glm::vec3 at{0.0f};     // world: where the ankle is (planted, or in flight)
         bool planted = true;
@@ -94,6 +95,7 @@ public:
         float liftHeel = 0.0f;  // the heel's height as the swing began (the foot unrolls from it)
         bool overSteps = false; // a long swing (over 2+ treads, running): it follows the steps up, not up first
     };
+    // Counts of steps and skipped treads.
     struct Stats {
         int steps = 0;           // swings started
         int skipped = 0;         // steps that skipped a tread
@@ -105,7 +107,9 @@ public:
 
     StairGait() = default;
     explicit StairGait(const Settings& s) : m_s(s) {}
+    // The settings, to change.
     Settings& settings() { return m_s; }
+    // The settings.
     const Settings& settings() const { return m_s; }
 
     // Once a frame on the ground. `body`: the character's feet point
@@ -143,6 +147,7 @@ public:
         float s = 0.0f, frontS = 0.0f, footS = 0.0f, duration = 0.0f, peak = 0.0f;
         bool forced = false;
     };
+    // The last plan for the steps.
     const Plan& lastPlan() const { return m_plan; }
 
     // The ground along the walk cut into treads (exposed for tests and the trace).
@@ -150,6 +155,7 @@ public:
         float s0 = 0.0f, s1 = 0.0f; // m along the walk from the origin
         float y = 0.0f;             // world height
     };
+    // The treads found.
     const std::vector<Tread>& treads() const { return m_treads; }
 
 private:

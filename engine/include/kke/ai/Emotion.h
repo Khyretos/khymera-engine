@@ -27,6 +27,7 @@ namespace kke::ai {
 
 struct Temperament;
 
+// The six feelings: content, playful, curious, lonely, fear and anger.
 enum class Emotion : uint8_t { Content, Playful, Curious, Lonely, Fear, Anger, Count };
 constexpr size_t kEmotions = static_cast<size_t>(Emotion::Count);
 const char* emotionName(Emotion e); // "content", "playful", ...
@@ -43,10 +44,13 @@ struct Appraisal {
     float hurt = 0.0f;    // pain (AiWorld::hurt), fading
 };
 
+// How strong each feeling is, 0 to 1.
 struct EmotionState {
     std::array<float, kEmotions> level{}; // 0..1 each
     Emotion dominant = Emotion::Content;
+    // How strong a feeling is.
     float get(Emotion e) const { return level[static_cast<size_t>(e)]; }
+    // A feeling's level, to change.
     float& at(Emotion e) { return level[static_cast<size_t>(e)]; }
     // The strongest feeling, or "calm" when none is above `threshold`.
     const char* label(float threshold = 0.3f) const;

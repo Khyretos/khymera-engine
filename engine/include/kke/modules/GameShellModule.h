@@ -73,6 +73,7 @@ class SettingsModule;
 class GameShellModule : public Module {
     struct Row;
 
+// The pages of the menu: title, modes, pause, settings, controls and so on.
 public:
     enum class Page : uint8_t { None, Title, Modes, Pause, Settings, Controls, Mods };
 
@@ -102,6 +103,7 @@ public:
         std::vector<size_t> m_rows; // indices into the owner's game rows
     };
 
+    // A game mode: its id, label and description.
     struct Mode {
         std::string id, label, description;
     };
@@ -191,7 +193,9 @@ public:
         bool grow = true;
         float maxScreen = 0.86f;
     };
+    // Sets how wide the menus are.
     void setMenuWidth(MenuWidth w) { m_menuWidth = w; m_fitDirty = true; }
+    // How wide the menus are.
     const MenuWidth& menuWidth() const { return m_menuWidth; }
 
     // --- State ---------------------------------------------------------

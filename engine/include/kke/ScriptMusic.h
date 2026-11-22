@@ -25,6 +25,7 @@ public:
     void update(float dt, ScriptVM& vm);
     void release(const std::string& source);
 
+    // The music director.
     MusicDirector& director() { return m_director; }
 
 private:

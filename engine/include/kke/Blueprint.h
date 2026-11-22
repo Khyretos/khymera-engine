@@ -26,10 +26,12 @@ const char* sideName(Side side);                         // "n", "s", "w", "e"
 glm::ivec2 sideStep(Side side);                          // (0,-1), (0,1), (-1,0), (1,0)
 float sideYaw(Side side);                                // the turn that makes a piece's front (+z) face into the cell: 0, 180, 90, 270
 
+// What an edge between two cells is: wall, door, window or open.
 enum class EdgeKind : uint8_t { Wall, Door, Window, Open };
 const char* edgeKindName(EdgeKind kind); // "wall", "door", "window", "open"
 bool edgeKindFromName(const std::string& name, EdgeKind& out);
 
+// An edge between two cells on a storey, and what is on it.
 struct Edge {
     int storey = 0;
     glm::ivec2 cell{ 0 };
@@ -39,6 +41,7 @@ struct Edge {
     std::string key() const; // "e:<storey>:<x>,<y>:<side>", stable for the same seed
 };
 
+// A thing placed in a building: its id, kind, asset, storey and position.
 struct Item {
     std::string id;   // unique in the document ("torch@3,4", "chest@10,2")
     std::string kind; // "torch", "chest", "bed" ...
@@ -46,15 +49,18 @@ struct Item {
     int storey = 0;
     glm::vec3 pos{ 0.0f }; // metres, the layout's own space (as gen::Placement::pos)
     float yaw = 0.0f;
+    // The item's key.
     std::string key() const { return "i:" + id; }
 };
 
+// A room: its kind, storey and the cells it covers.
 struct Room {
     std::string kind; // "room", "corridor", "boss", "kitchen" ...
     int storey = 0;
     std::vector<glm::ivec2> cells;
 };
 
+// A building as data: the grid, the cells' size, the storeys, the rooms, edges and items.
 struct Document {
     std::string generator;
     uint64_t seed = 0;
@@ -67,8 +73,11 @@ struct Document {
     std::vector<Edge> edges;
     std::vector<Item> items;
 
+    // True when it holds nothing.
     bool empty() const { return edges.empty() && items.empty() && rooms.empty(); }
+    // An edge by key, or null.
     const Edge* edge(const std::string& key) const;
+    // An item by key, or null.
     const Item* item(const std::string& key) const;
     // Where a wall on that side of the cell stands (the layout's own space, on the floor of its storey), and its turn.
     glm::vec3 cellPos(glm::ivec2 cell, int storey = 0) const;
@@ -83,6 +92,7 @@ struct Edits {
     std::set<std::string> removed;
     std::map<std::string, Edge> edges;
     std::map<std::string, Item> items;
+    // True when there are no edits.
     bool empty() const { return removed.empty() && edges.empty() && items.empty(); }
 };
 
@@ -95,7 +105,9 @@ enum class Change : uint8_t {
     Window,
     Open, // an opening, no piece
 };
+// The change's name.
 const char* changeName(Change change);
+// Finds a change from its name; false when unknown.
 bool changeFromName(const std::string& name, Change& out);
 // Applies one change to the edits. `edge` is the edge the key names when it is not in the document (an added
 // wall): e.g. from parseEdgeKey. False (and why) when the key names nothing.
@@ -114,9 +126,13 @@ Document apply(const Document& base, const Edits& edits);
 // What a key is now after the edits: 0 gone, 1 there as made, 2 there and changed or added by hand.
 int stateOf(const Document& base, const Edits& edits, const std::string& key);
 
+// The document as JSON.
 std::string toJson(const Document& doc);
+// Reads a document from JSON; false (with a reason) when it is wrong.
 bool fromJson(const std::string& text, Document& out, std::string* error = nullptr);
+// The edits as JSON.
 std::string editsToJson(const Edits& edits);
+// Reads edits from JSON; false (with a reason) when it is wrong.
 bool editsFromJson(const std::string& text, Edits& out, std::string* error = nullptr);
 // The edits file of a generator's world, relative to the game's folder: "blueprints/wfc-7.json".
 std::string editsFile(const std::string& generator, uint64_t seed);

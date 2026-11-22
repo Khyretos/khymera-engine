@@ -18,22 +18,27 @@ class ScriptVM;
 class ScriptClock {
 public:
     explicit ScriptClock(Application* app) : m_app(app) {}
+    // Adds the clock.* functions to a script.
     void bind(ScriptVM& vm);
     // Advances the clock, fires the hooks, lights the scene.
     void update(float dt, ScriptVM& vm);
     void release(const std::string& source);
 
+    // The day and night clock.
     DayNight& clock() { return m_clock; }
+    // True when scripts are using it.
     bool active() const { return m_active; }
 
     // Multiplayer (ENG-F82): the host sends its clock (on a join and every
     // few seconds while it runs); clients take it, so everyone has the same
     // time of day. kClockSyncEvent is the NetModule event kind.
     static constexpr uint16_t kClockSyncEvent = 0x4C10;
+    // The clock's state to send to others: hour, day length and so on.
     struct Sync {
         float hour = 12.0f, dayLength = 1200.0f, noon = 62.0f, sunrise = 6.0f, sunset = 18.0f, moon = 0.5f;
         bool running = false, active = false;
     };
+    // The clock's state.
     Sync syncState() const;
     // A client: the host's clock. Snaps when more than `tolerance` hours apart
     // (a join, a jump), else leaves the local clock (already running at the

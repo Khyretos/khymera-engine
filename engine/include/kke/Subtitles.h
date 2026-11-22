@@ -19,6 +19,7 @@ public:
         float duration = 0.0f;      // seconds; 0 = long enough to read
         std::string kind = "speech"; // "speech", "sound" ([door slams]) or "note"
     };
+    // One caption line: who said it, the text, its kind and time left.
     struct Line {
         int id = 0;
         std::string speaker, text, kind;
@@ -41,9 +42,13 @@ public:
     // Bumped whenever the lines change: a renderer rebuilds only then.
     unsigned revision() const { return m_revision; }
 
+    // Turns captions on or off.
     void setEnabled(bool on);
+    // True when captions are on.
     bool enabled() const { return m_enabled; }
+    // Sets how many lines show.
     void setMaxLines(int n);
+    // How many lines show.
     int maxLines() const { return m_maxLines; }
 
     // How long a caption of this text takes to read: 1.2 s and 17 characters

@@ -61,9 +61,12 @@ enum class Attitude : uint8_t {
     Hostile,  // stands its ground and attacks (a goose at a dog, an enemy soldier)
     Hunt,     // chases it (a fox and a chicken)
 };
+// The attitude's name.
 const char* attitudeName(Attitude a);
+// Finds an attitude from its name; false when unknown.
 bool attitudeFromName(const std::string& name, Attitude& out);
 
+// How an animal tends to act: bold, curious, aggressive, social.
 struct Temperament {
     float boldness = 0.3f;    // 0 flees at first sight, 1 never flees
     float curiosity = 0.4f;   // goes to look at unknown things
@@ -89,11 +92,14 @@ enum class Activity : uint8_t {
     Night,    // out at dusk, back at dawn (foxes, raccoons, badgers, owls)
     Twilight, // busiest at dawn and dusk, some of the night too (wolves, cougars, moose)
 };
+// The activity's name.
 const char* activityName(Activity a);
+// Finds an activity from its name; false when unknown.
 bool activityFromName(const std::string& name, Activity& out);
 // 0 asleep .. 1 wide awake for that activity at `hour` (0..24).
 float activityAwake(Activity a, float hour);
 
+// A kind of animal or enemy: its speeds, size, senses and what it does.
 struct Species {
     std::string id;     // "sheep"
     std::string label;  // "Sheep"
@@ -177,9 +183,12 @@ struct Order {
     float distance = 2.5f; // Follow: how close; MoveTo/Interact: arrival radius
     bool run = false;      // hurry
 };
+// The order kind's name.
 const char* orderKindName(Order::Kind k);
+// Finds an order kind from its name; false when unknown.
 bool orderKindFromName(const std::string& name, Order::Kind& out);
 
+// One thing the AI thinks for: its species, team, position, what it knows and what it does.
 struct Agent {
     AgentId id = 0;
     int species = -1; // index into AiWorld's species
@@ -249,7 +258,9 @@ struct Agent {
     std::vector<std::pair<std::string, float>> inputs;
 };
 
+// Something the AI noticed or did: who, to whom, and where.
 struct AiEvent {
+    // What happened: spotted, lost, heard, scared, calmed or attack.
     enum class Kind : uint8_t {
         Spotted,       // who became aware of other (awareness passed "spotted")
         Lost,          // who lost track of other
@@ -270,6 +281,7 @@ struct AiEvent {
     std::string action;
     glm::vec3 from{0.0f}; // Crossing: where the link starts
 };
+// The event kind's name.
 const char* eventKindName(AiEvent::Kind k);
 
 // A place animals use: food, water, a bed, cover.
@@ -280,6 +292,7 @@ struct Place {
     float radius = 1.5f;
 };
 
+// The AI world: it holds the species and agents, and thinks for all of them each update.
 class AiWorld {
 public:
     explicit AiWorld(uint64_t seed = 1);
@@ -368,6 +381,7 @@ public:
     float hour = 12.0f;
     float perceptionInterval = 0.1f; // seconds (staggered across agents)
     float thinkInterval = 0.25f;
+    // Moves everything forward by dt seconds.
     void update(float dt);
     // Events since the last call, oldest first.
     std::vector<AiEvent> takeEvents();

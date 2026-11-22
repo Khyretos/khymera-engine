@@ -19,6 +19,7 @@ struct StepParticle {
     float age = 0.0f;
     bool resting = false; // a flake that landed on something on screen (GPU depth collisions)
 };
+// How a particle moves each step: kind, drag and more.
 struct StepParams {
     ParticleSim::Kind kind = ParticleSim::Kind::Spark;
     float drag = 1.0f, rise = 0.0f, flutter = 0.0f, seed = 0.0f, floor = 0.0f;

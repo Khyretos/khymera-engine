@@ -70,11 +70,13 @@ struct Decision {
     uint32_t top = 0;
     uint32_t unloadDelay = 0;
 };
+// Decides which mip levels a texture should have, from how big it is on screen.
 Decision decide(uint32_t width, uint32_t height, uint32_t levels, uint32_t top, uint32_t tail, uint32_t requested, bool shortage,
                 uint32_t unloadDelay, uint32_t unloadAfter = 255);
 
 } // namespace texstream
 
+// Loads and drops the mip levels of textures as the camera needs them.
 class TextureStreamer {
 public:
     using Id = uint32_t; // 0: not streamed
@@ -122,6 +124,7 @@ public:
     // The buffer model.frag writes (set 0, binding 20); VK_NULL_HANDLE when off.
     VkBuffer feedbackBuffer() const;
 
+    // Counts of textures, loads and memory.
     struct Stats {
         uint32_t textures = 0;  // streamed
         uint32_t loading = 0;   // loads queued or running
@@ -129,6 +132,7 @@ public:
         size_t fullBytes = 0;   // were every one whole
         uint32_t swaps = 0;     // textures replaced so far
     };
+    // The counts.
     Stats stats() const;
 
 private:

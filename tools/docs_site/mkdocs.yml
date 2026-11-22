@@ -78,6 +78,18 @@ extra:
 
 nav:
   - Home: index.md
+  - Manual:
+      - The manual (start here): manual/index.md
+      - Projects: manual/projects.md
+      - Anatomy of a demo: manual/demo-anatomy.md
+      - Make this kind of game: manual/make/index.md
+      - The engine API for games: manual/new-apis.md
+      - Layers and backends: manual/layers.md
+      - The editor: manual/editor.md
+      - Agents, CLI and MCP: manual/agents.md
+      - Procedural animation map: manual/animation.md
+      - Questions answered: manual/faq.md
+      - C++ headers: manual/reference/cpp-api.md
   - Getting started:
       - Install and build: BUILDING.md
       - Where is what: WHERE_IS_WHAT.md

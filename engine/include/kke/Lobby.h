@@ -37,6 +37,7 @@ public:
     // unplugged; an empty list would mean every device).
     static constexpr uint32_t kNoDevice = 0xFFFFFFFFu;
 
+    // What a seat plays with: any, keyboard and mouse, or a pad.
     enum class Device : uint8_t { Any, KeyboardMouse, Pad };
 
     // A thing each player picks for themselves: a colour, a name, a hat.
@@ -57,6 +58,7 @@ public:
         std::function<void(int value)> onChange;
     };
 
+    // One seat: whether someone joined, with which device, and the pad's state.
     struct Seat {
         bool joined = false;
         Device device = Device::Any;
@@ -74,6 +76,7 @@ public:
         bool confirm = false; // A / Enter / Space
         bool back = false;    // B / Esc / Backspace
         bool start = false;   // Start / Enter on the keyboard is confirm
+        // True when any button was pressed.
         bool any() const { return up || down || left || right || confirm || back || start; }
     };
 
@@ -83,6 +86,7 @@ public:
         int index = 0; // look field or option index
     };
 
+    // A short message shown to the players.
     struct Toast {
         std::string text;
         float ttl = 4.0f;
@@ -115,10 +119,15 @@ public:
     static constexpr const char* kKeyClear = "Clear";
     static constexpr const char* kKeyDone = "Done";
     static constexpr size_t kMaxTextLength = 80;
+    // True while a player edits a name.
     bool editing() const { return !m_editing.empty(); }
+    // Who is editing.
     const std::string& editingId() const { return m_editing; }
+    // The row of the on-screen keyboard.
     int keyRow() const { return m_keyRow; }
+    // The column of the on-screen keyboard.
     int keyCol() const { return m_keyCol; }
+    // Starts editing a player's name.
     void startEditing(const std::string& id);
     // Adds what was typed, keeping only what an address or a code can
     // hold (letters, digits and . : - _ @ [ ]).
@@ -195,6 +204,7 @@ public:
     // Bumped on every change a UI would show.
     uint64_t revision() const { return m_revision; }
 
+    // Called when a seat joins or leaves.
     std::function<void(int seat)> onJoin, onLeave;
 
     // ---- online (docs/LOBBY.md "Online"): the players on the other

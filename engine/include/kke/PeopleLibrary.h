@@ -31,6 +31,7 @@ public:
     bool any() const { return !m_paths.empty() && m_found > 0; }
     bool has(int person) const;
 
+    // One body: its model and how its pose is retargeted.
     struct Body {
         ModelModule::ModelId model = 0;
         PoseRetarget retarget; // from the rig body() was asked with

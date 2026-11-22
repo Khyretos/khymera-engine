@@ -36,7 +36,9 @@ namespace kke {
 
 class ScriptVM;
 
+// Synced tables for Lua.
 class ScriptTables {
+// How scripts reach the tables: where they live and how to send.
 public:
     struct Link {
         std::function<bool()> serves;  // the tables live here (server, host, offline)

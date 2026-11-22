@@ -21,6 +21,7 @@ namespace kke {
 
 namespace prefab {
 
+// What a part of a prefab is: a light, a sound and so on.
 enum class PartKind : uint8_t {
     Light,  // a point light: colour, intensity, range, shadows
     Effect, // a particle effect by name (fx.names()), started at spawn
@@ -34,6 +35,7 @@ enum class PartKind : uint8_t {
 const char* kindName(PartKind kind);                     // "light", "effect", ...
 bool kindFromName(const std::string& name, PartKind& out); // false: not a kind
 
+// One part of a prefab: its name, kind and place.
 struct Part {
     std::string name; // unique in its prefab ("flame", "grip"); Lua finds parts by it
     PartKind kind = PartKind::Origin;
@@ -52,6 +54,7 @@ struct Part {
     glm::mat4 local() const; // its place and turn in the model's space
 };
 
+// A prefab: a model and the named parts that belong to it.
 struct Prefab {
     std::string name;  // the file's name without .prefab.json
     std::string model; // what models.load takes: "POLYGON_Dungeon/SM_Wep_Torch_01" or "models/lantern.glb"

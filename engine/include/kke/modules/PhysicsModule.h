@@ -158,6 +158,7 @@ public:
         uint32_t newPieces = 0;
         float size = 1.0f;          // m, largest extent of what broke
     };
+    // The things that broke this frame.
     const std::vector<BreakEvent>& frameBreaks() const { return m_frameBreaks; }
 
     // Something soft-body hit something this frame hard enough to hear:
@@ -172,6 +173,7 @@ public:
         bool ground = false;        // B is the floor
         uint64_t pair = 0;          // stable id of the two objects, for per-pair cooldowns
     };
+    // The impacts of this frame.
     const std::vector<ImpactEvent>& frameImpacts() const { return m_frameImpacts; }
 
     const char* name() const override { return "Physics"; }
@@ -302,6 +304,7 @@ public:
         // Its colour when it has no texture (alpha < 0: the palette's).
         glm::vec4 color{ -1.0f };
     };
+    // Spawns a soft body from a tetrahedral mesh with options.
     ObjectHandle spawnTetMeshWithOptions(const TetMeshData& mesh, const glm::vec3& position, const Material& material,
                                          const TetSpawnOptions& options);
 
@@ -363,6 +366,7 @@ public:
     // shutdown ordering).
     void removeObject(ObjectHandle handle);
 
+    // How many objects there are.
     size_t objectCount() const { return m_objects.size(); }
     // Every soft or breakable object as it was last drawn, by handle, for
     // the live editor's scene tree (task 158): its box in the world (from
@@ -376,6 +380,7 @@ public:
         uint32_t pieces = 1; // 1 = in one piece
         bool asleep = false;
     };
+    // A view of every object.
     std::vector<ObjectView> objectsView() const;
     // FEMFX step time, averaged over the last second (0 until then).
     double lastStepMsAvg() const { return m_lastStepMsAvg; }
@@ -387,6 +392,7 @@ public:
         uint32_t pieces = 0, awakePieces = 0, facesDrawn = 0, debrisRemoved = 0;
         size_t ragdolls = 0;
     };
+    // The numbers of the physics panel.
     PanelStats panelStats() const {
         return { m_lastStepMsAvg, m_lastStepMsMax, m_lastRenderPrepMsAvg, m_lastTicksPerSecond, m_lastFramesPerSecond,
                  m_totalPieces, m_awakePieces, m_renderedFaces, m_debrisRemoved, m_ragdolls.size() };

@@ -42,10 +42,13 @@ namespace kke {
 struct Camera;
 class DemoPanelModule;
 
+// Shows where each voice comes from, and who is talking.
 class VoiceHudModule : public Module {
 public:
     static constexpr int kMaxSlots = 8;
+    // Which corner the list is in.
     enum class Corner : uint8_t { TopLeft, TopRight, BottomLeft, BottomRight };
+    // The settings: markers, list and corner.
     struct Settings {
         bool markers = true;       // rings over heads, arrows at the edge
         bool list = true;          // the nearby talkers list
@@ -58,6 +61,7 @@ public:
         // ("" = none; the game calls addToPanel itself).
         std::string panelSection = "Voices nearby";
     };
+    // One slot: whether it is used, and who talks.
     struct Slot {
         bool used = false;
         VoiceModule::Talker talker;

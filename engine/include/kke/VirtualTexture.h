@@ -109,8 +109,11 @@ inline uint32_t entrySlotY(uint32_t e) { return (e >> 8) & 255u; }
 class PageTable {
 public:
     explicit PageTable(const Layout& layout);
+    // How the pages are laid out.
     const Layout& layout() const { return m_layout; }
+    // What is stored at a mip and page.
     uint32_t at(uint32_t mip, uint32_t x, uint32_t y) const { return m_mips[mip][size_t(y) * m_layout.pagesAt(mip) + x]; }
+    // True when the page is in memory.
     bool resident(const PageId& p) const;
     // The page now sits in this slot.
     void map(const PageId& p, uint32_t slotX, uint32_t slotY);
@@ -118,11 +121,15 @@ public:
     void unmap(const PageId& p);
     const std::vector<uint32_t>& level(uint32_t mip) const { return m_mips[mip]; }
 
+    // The rectangle of the table that changed.
     struct Dirty {
         uint32_t x0 = ~0u, y0 = ~0u, x1 = 0, y1 = 0; // inclusive
+        // True when nothing changed.
         bool empty() const { return x0 > x1; }
     };
+    // The changed rectangles to upload.
     const std::vector<Dirty>& dirty() const { return m_dirty; }
+    // Forgets what changed.
     void clearDirty();
 
 private:
@@ -138,8 +145,11 @@ private:
 class PageCache {
 public:
     PageCache(uint32_t slotsPerSide, const Layout& layout);
+    // How many pages the cache holds.
     uint32_t capacity() const { return m_side * m_side; }
+    // How many pages fit along a side of the atlas.
     uint32_t slotsPerSide() const { return m_side; }
+    // How many are in use.
     uint32_t used() const { return m_used; }
     // A slot for `p`: a free one, else the least recently wanted page's, if it wasn't
     // wanted since `notSince` and isn't pinned. Returns false when every page is still in use.
@@ -153,7 +163,9 @@ public:
         uint64_t lastWanted = 0;
         bool used = false, pinned = false, stale = false;
     };
+    // A cache slot by number.
     Slot& slot(uint32_t i) { return m_slots[i]; }
+    // A cache slot by number (read only).
     const Slot& slot(uint32_t i) const { return m_slots[i]; }
     // The slot holding `p`, or ~0u.
     uint32_t find(const PageId& p) const;
@@ -173,10 +185,12 @@ struct BakeJob {
     glm::vec4 atlasRect; // x0, y0, x1, y1 in atlas pixels
     glm::vec4 uvRect;    // u0, v0, size u, size v
 };
+// What to draw to fill one page of the cache.
 BakeJob bakeJob(const Layout& layout, const PageId& p, uint32_t slotX, uint32_t slotY);
 
 } // namespace vt
 
+// Options: mips in the atlas, compression and how fine the feedback is.
 struct VirtualTextureOptions {
     bool atlasMips = true;     // hardware trilinear inside a page
     bool compressed = false;   // BC3 pages (where the GPU has BC)
@@ -186,6 +200,7 @@ struct VirtualTextureOptions {
     bool operator==(const VirtualTextureOptions&) const = default;
 };
 
+// A texture too big to keep whole: pages are loaded as they are seen.
 class VirtualTexture {
 public:
     // `pages` per side at mip 0, an atlas of about `cacheBytes` (colour when `srgb`).
@@ -197,6 +212,7 @@ public:
     // The GPU can do it (fragment shaders write buffers) and KKE_VIRTUAL_TEXTURE isn't 0.
     static bool supported(Application& app);
 
+    // How the pages are laid out.
     const vt::Layout& layout() const { return m_layout; }
     uint32_t atlasSize() const { return m_atlasSize; } // pixels a side
     // The options in use (compressed falls back to off where the GPU lacks BC3).
@@ -234,6 +250,7 @@ public:
     // Once a frame before the 3D pass (Application's frame compute).
     void frame(VkCommandBuffer cmd);
 
+    // The cache's numbers: capacity, pages resident, wanted and missing.
     struct Stats {
         uint32_t capacity = 0;   // pages the atlas holds
         uint32_t resident = 0;   // pages in it now
@@ -246,6 +263,7 @@ public:
         size_t atlasBytes = 0, tableBytes = 0;
         uint32_t texels = 0;     // per side at mip 0
     };
+    // The current numbers.
     Stats stats() const;
 
 private:

@@ -66,6 +66,7 @@ struct FixedUpdateContext {
 // (Application::views()).
 constexpr uint32_t kMaxViews = 4;
 
+// What a module gets when it draws: the command buffer and the frame.
 struct RenderContext {
     VkCommandBuffer cmd;
     // The same pass through the RHI (docs/plans/rhi.md): draw with this and the

@@ -43,6 +43,7 @@ class PoseMirror {
 public:
     PoseMirror() = default;
     explicit PoseMirror(const ModelData& rig);
+    // True when the mirror is set up.
     bool valid() const { return !m_partner.empty(); }
     // `locals` (each bone's local transform) mirrored in place.
     void apply(const ModelData& rig, std::vector<glm::mat4>& locals) const;

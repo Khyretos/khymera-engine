@@ -32,6 +32,7 @@ class Human {
 public:
     explicit Human(const HumanPack& pack);
 
+    // The pack it was made from.
     const HumanPack& pack() const { return *m_pack; }
 
     // Clamped to the modifier's range. Setting one ancestry value scales
@@ -65,6 +66,7 @@ public:
     // Each joint's position on the shaped body: the centre of its vertices.
     glm::vec3 jointPosition(const std::string& joint, const std::vector<glm::vec3>& shaped) const;
 
+    // How to bake the body: which groups to draw.
     struct BakeOptions {
         // Groups drawn, each its own mesh. "body" is the skin; MakeHuman's
         // helper eyes, teeth and tongue stand in for eyes and a mouth until
@@ -73,13 +75,16 @@ public:
                                          "helper-lower-teeth", "helper-tongue" };
         bool skeleton = true; // false: static meshes, no bones
     };
+    // The baked body: a model and where each vertex came from.
     struct Bake {
         ModelData model;
         // sourceVertex[mesh][vertex] = the pack vertex it was made from
         // (a pack vertex on a UV seam becomes several model vertices).
         std::vector<std::vector<uint32_t>> sourceVertex;
     };
+    // Bakes the body into a model.
     Bake bake() const { return bake(BakeOptions{}); }
+    // Bakes the body into a model with options.
     Bake bake(const BakeOptions& options) const;
     // Moves a bake's vertices, normals, bones and bounds to the current
     // sliders without rebuilding it.

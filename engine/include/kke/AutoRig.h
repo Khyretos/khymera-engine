@@ -44,6 +44,7 @@ struct AutoRigOptions {
     int smoothing = 4;
 };
 
+// How an auto-rig went: whether it worked and why not.
 struct AutoRigReport {
     bool ok = false;
     std::string reason;           // why not, when !ok

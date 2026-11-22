@@ -20,14 +20,17 @@ namespace kke {
 // normal (drawn as normal), slices and user data.
 struct AsepriteFile {
     int width = 0, height = 0; // pixels per frame
+    // One frame: its pixels and how long it shows.
     struct Frame {
         std::vector<uint8_t> rgba; // width * height * 4, the top row first, straight alpha
         int ms = 100;              // how long it shows
     };
     std::vector<Frame> frames;
+    // A named range of frames and how it plays.
     struct Tag {
         std::string name;
         int from = 0, to = 0;  // frames, inclusive
+        // How a tag plays: forward, reverse or ping-pong.
         enum class Direction : uint8_t { Forward, Reverse, PingPong, PingPongReverse } direction = Direction::Forward;
         int repeat = 0;        // 0: forever
         // The frames it plays in order, one loop (a ping-pong goes there and back without repeating its ends).

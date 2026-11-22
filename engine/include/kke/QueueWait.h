@@ -24,6 +24,7 @@ namespace kke {
 // The tracker is pure data and thread-safe (tests/test_queue_wait.cpp).
 namespace queuewait {
 
+// A place that waited: where, how often and how long.
 struct Place {
     std::string where; // "SkyRenderer.cpp:120"
     uint32_t count = 0;

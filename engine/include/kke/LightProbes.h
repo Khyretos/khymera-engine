@@ -43,6 +43,7 @@ inline float lampFalloff(float distance, float range, bool inverseSquare) {
 // bounce's probes found there (sky included), times the surface's albedo. Stable by construction: the same
 // directions every bake, no noise, nothing blended over frames.
 
+// What a probe ray found: whether it hit, how far and the surface's direction.
 struct ProbeHit {
     bool hit = false;
     float distance = 0.0f;
@@ -53,7 +54,9 @@ struct ProbeHit {
     glm::vec3 emissive{0.0f};
 };
 
+// The scene the probes look at: a function that traces rays and one that gives light.
 struct ProbeScene {
+    // Traces a ray: what it hits within a distance.
     std::function<ProbeHit(const glm::vec3& origin, const glm::vec3& dir, float maxDistance)> trace;
     std::function<glm::vec3(const glm::vec3& dir)> sky; // radiance from the sky along dir
     glm::vec3 toSun{0.0f, 1.0f, 0.0f};                  // unit, towards the sun
@@ -74,6 +77,7 @@ struct ProbeScene {
     uint64_t geometry = 0;
 };
 
+// How to bake the probes: the box, the spacing and the rays.
 struct ProbeBakeSettings {
     glm::vec3 min{-10.0f, 0.0f, -10.0f}, max{10.0f, 6.0f, 10.0f};
     float spacing = 2.0f;   // metres between probes (grown if the box would need more than kMaxProbes)
@@ -88,6 +92,7 @@ struct ProbeBakeSettings {
     static constexpr int kMaxProbes = 32 * 32 * 32;
 };
 
+// A grid of light probes that give each point soft light from around it.
 class LightProbeGrid {
     friend class ProbeTransfer; // instant bounce relights m_probes and m_sunShare in place
 public:
@@ -103,8 +108,11 @@ public:
     static constexpr int kDepthTileTexels = kDepthTile * kDepthTile;
     using DepthTile = std::array<glm::vec2, kDepthTileTexels>;
 
+    // True when it has no probes.
     bool empty() const { return m_probes.empty(); }
+    // How many probes there are on each axis.
     glm::ivec3 dims() const { return m_dims; }
+    // The corner of the grid.
     glm::vec3 min() const { return m_min; }
     glm::vec3 cell() const { return m_cell; } // metres between neighbouring probes on each axis
     glm::vec3 max() const { return m_min + m_cell * glm::vec3(glm::max(m_dims - 1, glm::ivec3(0))); }
@@ -149,6 +157,7 @@ public:
     // was 18.7 ms of every frame, 46 fps in harness profiles against 423 in play.
     static constexpr size_t kHarnessSweepFrames = 30;
     static constexpr size_t kHarnessSliceMin = 4, kHarnessSliceMax = 32;
+    // How many probes one slice of work handles.
     static constexpr size_t harnessSlice(size_t probes) {
         const size_t n = (probes + kHarnessSweepFrames - 1) / kHarnessSweepFrames;
         return n < kHarnessSliceMin ? kHarnessSliceMin : (n > kHarnessSliceMax ? kHarnessSliceMax : n);

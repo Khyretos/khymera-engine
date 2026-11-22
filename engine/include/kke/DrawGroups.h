@@ -27,6 +27,7 @@
 
 namespace kke {
 
+// What makes copies draw together: the model, texture and flags.
 struct DrawGroupKey {
     uint64_t model = 0;
     uint64_t texture = 0; // a texture override's handle, or 0
@@ -40,8 +41,10 @@ struct DrawSlot {
     uint32_t index = 0;
 };
 
+// Keeps copies grouped between frames so they draw in few calls.
 template <class T>
 class DrawGroups {
+// One group: its key and its members.
 public:
     struct Group {
         DrawGroupKey key;
@@ -62,6 +65,7 @@ public:
         g.flags.push_back(flags);
     }
 
+    // Sets the flags of an item.
     void setFlags(T* item, uint8_t flags) {
         const DrawSlot& s = item->drawSlot;
         if (s.group >= 0) m_groups[static_cast<size_t>(s.group)].flags[s.index] = flags;
@@ -129,6 +133,7 @@ public:
         return true;
     }
 
+    // Empties all groups.
     void clear() {
         for (Group& g : m_groups)
             for (T* item : g.members) item->drawSlot = DrawSlot{};
@@ -136,6 +141,7 @@ public:
         m_byKey.clear();
     }
 
+    // The groups.
     const std::vector<Group>& groups() const { return m_groups; }
 
     // Every group's members that pass `inBounds(lo, hi, flags)` and that

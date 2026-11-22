@@ -42,6 +42,7 @@ public:
     ScriptTerrain(const ScriptTerrain&) = delete;
     ScriptTerrain& operator=(const ScriptTerrain&) = delete;
 
+    // Adds the terrain.* functions to a script.
     void bind(ScriptVM& vm);
     // Where terrain.scatter's models are spawned (none: scatter is an error).
     void setModels(ModelModule* models) { m_models = models; }
@@ -53,6 +54,7 @@ public:
     void release(const std::string& source);
     void clear();
 
+    // The terrain.
     Terrain* terrain() { return m_terrain.get(); }
     // Water was put on the land (kke::ScriptWater: a river or a lake): marks the ground
     // under it and up to `bank` metres above it wet (Terrain::markWater; drawn dark and
@@ -100,6 +102,7 @@ public:
     size_t chunkBuildsPerFrame = 8;
     // terrain.scatter: at most this many things on the terrain in all.
     size_t maxScattered = 50000;
+    // How many things were scattered.
     size_t scatteredCount() const;
 
 private:

@@ -23,6 +23,7 @@ public:
     Buffer(Buffer&& other) noexcept;
     Buffer& operator=(Buffer&& other) noexcept;
 
+    // Copies data into the buffer.
     void upload(const void* data, VkDeviceSize size);
     // Writes `size` bytes at `offset` of a host-visible buffer.
     void uploadAt(VkDeviceSize offset, const void* data, VkDeviceSize size);
@@ -37,7 +38,9 @@ public:
     const void* mapRead(VkDeviceSize size) const;
     void unmapRead() const;
 
+    // The Vulkan buffer.
     VkBuffer handle() const { return m_buffer; }
+    // The size in bytes.
     VkDeviceSize size() const { return m_size; }
     // Its GPU address (needs VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT and a
     // device with buffer device addresses, VulkanDevice::rayQuery()).

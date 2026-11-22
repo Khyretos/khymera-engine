@@ -47,6 +47,7 @@ public:
             all.clear();
         }
     }
+    // How many resources wait to be freed.
     size_t pending() const { return m_entries.size(); }
 
 private:

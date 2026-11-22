@@ -50,12 +50,17 @@ public:
     };
     Settings settings;
 
+    // Asks to shoot.
     void request() {
         if (m_waited < 0.0f) m_waited = 0.0f;
     }
+    // Cancels the shot.
     void cancel() { m_waited = -1.0f; }
+    // True while the shot waits for the gun to point right.
     bool waiting() const { return m_waited >= 0.0f; }
+    // How long it has waited.
     float waited() const { return m_waited < 0.0f ? 0.0f : m_waited; }
+    // Moves it forward; true when the shot should fire.
     bool update(float dt, float offDegrees) {
         if (m_waited < 0.0f) return false;
         if (offDegrees <= settings.onLineDegrees || m_waited >= settings.maxWait) {

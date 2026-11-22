@@ -54,6 +54,7 @@ public:
     enum class Move : uint8_t { None, Precise, Catch };
     static constexpr int kLeft = 0, kRight = 1;
 
+    // How a climber moves: reach, speed, stamina and how fast it tires.
     struct Settings {
         float span = 1.55f;         // m: a hand's reach, from the other hand's hold
         float reachTime = 0.42f;    // s: a hand to its hold
@@ -126,6 +127,7 @@ public:
         float crossReach = 0.3f;
     };
 
+    // What the player asks of the climber this frame: the way to aim and the buttons.
     struct Input {
         glm::vec2 aim{0.0f};         // on the wall: x = right, y = up; length 0..1
         bool reach[2] = {};          // a hand's trigger pressed this frame (reach, or catch in a lunge)
@@ -151,9 +153,13 @@ public:
     // At zero they fall on the next update, as when they tire out.
     void knock(float cost);
 
+    // What the climber is doing.
     State state() const { return m_state; }
+    // True while on the wall.
     bool climbing() const { return m_state == State::Climbing || m_state == State::Mantle; }
+    // Where the hips are.
     glm::vec3 hips() const { return m_hips; }
+    // Where the feet are.
     glm::vec3 feet() const { return m_hips - glm::vec3(0.0f, m_s.hipsHeight, 0.0f); }
     // Horizontal unit vector into the rock (where the body faces).
     glm::vec3 facing() const { return m_facing; }
@@ -170,6 +176,7 @@ public:
     // Where each shoulder is (the arm's root; reach is measured from it).
     glm::vec3 shoulder(int h) const { return shoulderAt(h, m_hips); }
 
+    // Where a hand is (0 left, 1 right).
     glm::vec3 hand(int h) const { return m_hand[h].pos; }
     // Where hand h's knuckles close on its hold: the hold's point, moved
     // along a ledge's lip to where the hand took it, and beside the other
@@ -222,7 +229,9 @@ public:
     // Whether hand h could catch `hold` with the hips at `hips`.
     bool canCatch(int h, int hold, const glm::vec3& hips) const;
 
+    // How much stamina is left.
     float stamina() const { return m_stamina; }
+    // How much stamina is left, 0 to 1.
     float staminaFraction() const { return m_stamina / m_s.maxStamina; }
     float drainRate() const { return m_drain; } // per second now (negative = recovering)
 
@@ -238,8 +247,11 @@ public:
     // Holds that have come off stay off (the game drops them as bodies).
     bool holdGone(int hold) const;
 
+    // The settings, to change.
     Settings& settings() { return m_s; }
+    // The settings.
     const Settings& settings() const { return m_s; }
+    // The wall being climbed.
     const ClimbWall& wall() const { return m_wall; }
 
 private:
@@ -331,6 +343,7 @@ private:
 class ClimbBot {
 public:
     explicit ClimbBot(std::vector<int> route) : m_route(std::move(route)) {}
+    // Decides what a bot climber does this frame.
     Climber::Input think(const Climber& c, float dt);
     // Tired below this fraction: head for a ledge or a pair of jugs.
     float restBelow = 0.45f;
@@ -345,6 +358,7 @@ public:
     float pause = 0.3f;
     // Fresh, it lunges past holds it could reach one by one.
     bool lunges = true;
+    // The holds the bot plans to use.
     const std::vector<int>& route() const { return m_route; }
 
 private:

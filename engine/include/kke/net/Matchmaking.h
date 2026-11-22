@@ -24,6 +24,7 @@
 
 namespace kke::net {
 
+// What to look for: the relay, the game and the rating.
 struct MatchRequest {
     std::string relay;       // "host[:port]"
     std::string game;        // only players of the same game...
@@ -33,7 +34,9 @@ struct MatchRequest {
     std::string name;
 };
 
+// Looks for a match through a relay.
 class MatchSearch {
+// Where the search is: idle, searching, matched and so on.
 public:
     enum class State : uint8_t {
         Idle,
@@ -46,8 +49,11 @@ public:
     explicit MatchSearch(RawSocket& socket) : m_socket(socket) {}
     ~MatchSearch() { cancel(); }
 
+    // Starts a search.
     bool start(const MatchRequest& request, double now, std::string* error = nullptr);
+    // Keeps it running; call every frame with the time.
     void update(double now);
+    // Gives it an answer that arrived from the relay.
     void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data);
     // Seat 0: the join code it got by hosting; the relay hands it to the others.
     void setHostCode(const std::string& code);
@@ -56,6 +62,7 @@ public:
     // The match is on (everyone joined): stop talking to the matchmaker.
     void finish() { cancel(); }
 
+    // Where the search is.
     State state() const { return m_state; }
     const std::string& status() const { return m_status; }  // for the UI
     const std::string& error() const { return m_error; }

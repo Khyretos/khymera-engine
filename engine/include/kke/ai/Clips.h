@@ -24,6 +24,7 @@ struct ClipChoice {
     int clip = -1;
     float speed = 1.0f;
 };
+// Finds the clip of a model that shows an animation name such as walk.
 ClipChoice clipForAnim(const ModelData& model, const std::string& anim);
 
 } // namespace kke::ai

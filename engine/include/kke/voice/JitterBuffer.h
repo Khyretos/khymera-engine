@@ -24,7 +24,9 @@ public:
         int maxFrames = 25;    // 500 ms: more than that queued, skip ahead
         int maxConcealed = 5;  // 100 ms of lost frames, then the spurt is over
     };
+    // What comes out: nothing yet, a frame or a lost frame.
     enum class Kind : uint8_t { Nothing, Frame, Lost };
+    // One result: its kind, sequence and the coded frame.
     struct Out {
         Kind kind = Kind::Nothing;
         uint16_t seq = 0;
@@ -35,11 +37,14 @@ public:
     JitterBuffer() = default;
     explicit JitterBuffer(const Settings& s) : m_settings(s) {}
 
+    // Puts in a frame with its sequence number.
     void push(uint16_t seq, std::vector<uint8_t> data);
     // The frame to play now (call once per 20 ms of audio needed).
     Out pop();
 
+    // True when it is playing.
     bool playing() const { return m_playing; }
+    // How many frames wait.
     size_t queued() const { return m_frames.size(); }
     uint64_t late() const { return m_late; }       // arrived after their turn
     uint64_t lost() const { return m_lost; }       // concealed

@@ -27,6 +27,7 @@ public:
     // "" when the player may join; otherwise why not, as shown to them.
     std::string admit(const std::string& name, const std::string& address) const;
 
+    // True when the name is an admin.
     bool isAdmin(const std::string& name) const;
     // Adds (or updates) a ban; false when it names nothing.
     bool ban(const std::string& name, const std::string& address, const std::string& reason);
@@ -35,10 +36,14 @@ public:
     void addAdmin(const std::string& name);
     void allow(const std::string& name);
 
+    // The bans.
     const std::vector<Ban>& bans() const { return m_bans; }
+    // The admins.
     const std::vector<std::string>& admins() const { return m_admins; }
+    // The names that may join.
     const std::vector<std::string>& allowList() const { return m_allow; }
 
+    // The lists as JSON.
     std::string toJson() const;
     // Keeps what it could read; "where: what" lines in `errors` for the rest.
     bool fromJson(const std::string& text, std::vector<std::string>& errors);

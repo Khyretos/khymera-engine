@@ -65,9 +65,13 @@ struct AnimFade {
     float from = 0.0f, to = 0.0f;
     float elapsed = 0.0f, length = 0.0f; // length 0 = not fading
     FadeCurve curve = FadeCurve::Linear;
+    // True while the fade is moving.
     bool active() const { return length > 0.0f; }
+    // Starts fading to a target weight over some seconds.
     void start(float target, float seconds, FadeCurve c = FadeCurve::Linear);
+    // Sets the weight at once.
     void set(float w) { weight = from = to = w; elapsed = length = 0.0f; }
+    // Moves the fade forward by dt seconds.
     void advance(float dt);
 };
 
@@ -82,9 +86,13 @@ public:
     // kke::Animator fits here (Animancer's "controller state").
     using PoseSource = std::function<void(float dt, Pose& out)>;
 
+    // The state's number.
     int id() const { return m_id; }
+    // The state's kind.
     Kind kind() const { return m_kind; }
+    // The state's key.
     const std::string& key() const { return m_key; }
+    // True when the state mixes other states.
     bool isMixer() const { return m_kind == Kind::LinearMixer || m_kind == Kind::Mixer2D || m_kind == Kind::ManualMixer; }
     int clip() const { return m_clip; } // Clip states; -1 otherwise
     AnimLayer* layer() const { return m_layer; }
@@ -107,8 +115,11 @@ public:
     float length() const;
     float speed = 1.0f;    // 0 = paused, negative plays backwards (events only fire going forward)
     bool loop = true;
+    // True while it plays.
     bool isPlaying() const { return m_playing; }
+    // Pauses it.
     void pause() { m_playing = false; }
+    // Continues it.
     void resume() { m_playing = true; }
     // A non-looping state whose time has reached its end time.
     bool isFinished() const;
@@ -268,6 +279,7 @@ struct AnimFadeRule {
     std::optional<FadeMode> mode;
 };
 
+// Plays animation from code: clips, fades and mixes on a set of clips.
 class AnimPlayer {
 public:
     explicit AnimPlayer(const AnimationSet& set);
@@ -275,6 +287,7 @@ public:
     AnimPlayer(const AnimPlayer&) = delete;
     AnimPlayer& operator=(const AnimPlayer&) = delete;
 
+    // The clips it plays from.
     const AnimationSet& set() const { return *m_set; }
     // A clip by name: the exact name first, then the name after a
     // "Armature|" style prefix, then the same ignoring case, then the first

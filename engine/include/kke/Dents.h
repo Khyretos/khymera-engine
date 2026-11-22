@@ -20,6 +20,7 @@
 
 namespace kke {
 
+// A mesh that bends where it is hit and stays bent.
 class Dents {
 public:
     Dents() = default;
@@ -37,8 +38,11 @@ public:
     float dent(const glm::vec3& point, const glm::vec3& direction, float radius, float depth);
     void reset();
 
+    // The points.
     const std::vector<glm::vec3>& positions() const { return m_pos; }
+    // The normals.
     const std::vector<glm::vec3>& normals() const { return m_nrm; }
+    // The indices.
     const std::vector<uint32_t>& indices() const { return m_idx; }
     float deepest() const; // the most any vertex has moved, m
     uint64_t version() const { return m_version; }

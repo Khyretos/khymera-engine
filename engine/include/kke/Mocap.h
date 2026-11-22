@@ -27,8 +27,10 @@ namespace kke {
 // end into the start so the clip loops, and locks planted feet so they do not
 // skate. Unit-tested in tests/test_mocap.cpp.
 
+// A channel of a BVH joint: a position or a rotation on an axis.
 enum class BvhChannel : uint8_t { Xposition, Yposition, Zposition, Xrotation, Yrotation, Zrotation };
 
+// One joint of a BVH skeleton: its name, parent and offset.
 struct BvhJoint {
     std::string name;
     int parent = -1;              // index into BvhMotion::joints; parents come first
@@ -39,13 +41,16 @@ struct BvhJoint {
     glm::vec3 endSite{ 0.0f };
 };
 
+// A BVH motion: the joints, frame time and the values of every frame.
 struct BvhMotion {
     std::vector<BvhJoint> joints;
     float frameTime = 1.0f / 30.0f;
     size_t frameCount = 0;
     size_t channelCount = 0;
     std::vector<float> values;    // frameCount x channelCount, as in the file
+    // The frames per second.
     float rate() const { return frameTime > 0.0f ? 1.0f / frameTime : 30.0f; }
+    // The value of a channel at a frame.
     float at(size_t frame, size_t channel) const { return values[frame * channelCount + channel]; }
 };
 
@@ -55,6 +60,7 @@ constexpr size_t kBvhMaxFrames = 200000;
 // False with a reason (and the line) for text that is not a BVH file.
 bool parseBvh(const std::string& text, BvhMotion& out, std::string* error = nullptr);
 
+// How to import a BVH: the units and the bone names.
 struct BvhImportOptions {
     // File units to metres. 0 guesses: a skeleton over 3 units tall is in
     // centimetres (the usual), otherwise metres.
@@ -72,6 +78,7 @@ ModelData bvhToModel(const BvhMotion& motion, const BvhImportOptions& options = 
 // packed files work). Throws std::runtime_error with the reason.
 ModelData loadBvh(const std::string& path, const BvhImportOptions& options = {});
 
+// How to clean a motion: fix flips, spikes and more.
 struct MotionCleanOptions {
     bool fixFlips = true;          // q and -q are one rotation: keep a bone's neighbours on the same side
     float spikeDegrees = 0.0f;     // > 0: a rotation that jumps this far and straight back is replaced by its neighbours' midpoint
@@ -104,6 +111,7 @@ struct MotionCleanOptions {
 // name (Mixamo, UE, Synty, CMU and the other BVH names); the ones it finds.
 std::vector<TwoBoneChain> footChains(const ModelData& model);
 
+// What the clean-up did: frames before and after, spikes fixed and the travel.
 struct MotionCleanReport {
     size_t framesBefore = 0, framesAfter = 0;
     size_t spikesFixed = 0;

@@ -1,0 +1,513 @@
+# "Make this kind of game": one entry per demo and game (task 226).
+#
+# tools/docs_site/manual.py makes docs/manual/make/<id>.md and make/index.md from this file, and
+# `manual.py --check` fails when a demo or game folder has no entry here, or when an entry names a
+# doc, header or Lua table that does not exist. What a project is made of (modules, scripts, files) is
+# read from its folder, so only the human part lives here.
+#
+# Fields: id (folder name), kind (demo|game), want (what you can make), pitch (one plain sentence),
+# steps (what to do, in order), lua (Lua tables from docs/api/lua), headers (kke/... headers),
+# docs (docs/ pages), mistakes (optional: what trips people up).
+
+- id: template
+  kind: game
+  want: "any game at all (start here)"
+  pitch: "A walking, jumping, climbing character, a camera and a small level, all in a few files you can change."
+  steps:
+    - "Copy it: `tools/new_game my_game` makes `games/my_game/`."
+    - "Start it with `tools/check_game my_game` (a few seconds, prints OK or FAILED) or `./kke game my_game` in `build/bin`."
+    - "Open `scripts/game.lua`. The level (floor, stairs, crates) is built there with `models.*`, `physics.*` and `play.*`. Save the file: the running game reloads it."
+    - "Change one thing at a time: move a crate, add a light with `light.point`, change the mood with `mood.set`."
+    - "When Lua is not enough, add a C++ module next to `PlayerModule.cpp` and list it in `main.cpp` (docs/skills/cpp-module/SKILL.md)."
+  lua: [models, physics, light, mood, hook, timer]
+  headers: [Locomotion.h, CameraRig.h, Mantle.h]
+  docs: [tutorials/getting-started.md, SCRIPTING.md, cookbook/index.md, MOVEMENT.md, skills/make-a-game/SKILL.md]
+
+- id: first_lua_game
+  kind: game
+  want: "a small arcade game made only of scripts (shooting gallery, time attack, score chaser)"
+  pitch: "One 230-line Lua file is a whole game: start button, clock, score, HUD, results screen, saved best."
+  steps:
+    - "Read `scripts/targets.lua` top to bottom; it is written in the order a round happens."
+    - "Spawn what the player shoots with `models.spawn` and `breakable.*`, and listen for the engine event that says one broke."
+    - "Put the start/stop button in the world with kke::WorldButtons (the `button` table), not in a menu."
+    - "Draw the HUD from `targets_hud.rml` (RML is HTML-like markup, RCSS is its CSS) and update it from the script with `ui.*`."
+    - "Keep the best score with the `store` table so it survives a restart."
+  lua: [models, breakable, button, ui, store, timer, hook]
+  headers: [BulletDamage.h, WorldButtons.h]
+  docs: [SCRIPTING.md, BREAKABLES.md, STORAGE.md, AUDIO.md]
+
+- id: cookbook
+  kind: game
+  want: "a game with the right camera, and a character that moves by procedural animation"
+  pitch: "The starter game plus eight camera types and two mannequins that look, reach and plant their feet."
+  steps:
+    - "Run it and press the camera key to cycle shooter, action, top-down, isometric, platformer, fixed-camera horror and cutscene cameras."
+    - "Pick the camera type your game needs, then copy the matching block from `cameras.lua` or the C++ (`kke::CameraRig`)."
+    - "For a character that looks at things, reaches and keeps its feet on steps, read the two mannequins: blend space, look-at, two-bone IK, foot placement."
+    - "The docs quote regions of these files, so the cookbook text and the code cannot drift apart."
+  lua: [camera, anim]
+  headers: [CameraRig.h, AnimRig.h]
+  docs: [cookbook/cameras.md, cookbook/animation.md, cookbook/cpp.md, PROCEDURAL_ANIMATION.md]
+
+- id: voxel_demo
+  kind: demo
+  want: "a mini Minecraft (dig, build and explore ground made of blocks or smooth voxels)"
+  pitch: "A voxel world is a box of points you dig and build in; the engine meshes it on worker threads."
+  steps:
+    - "Make a game from the template: `tools/new_game my_craft`."
+    - "In `scripts/` add `world.lua`. Make the world in the `Init` hook: `local w = voxel.create{ pos = Vec(-16, 0, -16), size = Vec(32, 16, 32), mesher = \"blocks\", deformable = true }`. `mesher = \"blocks\"` gives Minecraft cubes; `\"smooth\"` gives Terraria-like soft caves."
+    - "Give it your own materials with `materials = {{name = \"grass\", color = Vec(0.3, 0.7, 0.2)}, ...}`; `top`, `soil` and `stone` pick which three the ground uses."
+    - "Wait until `voxel.ready(w)` says true before the player drops in (a world fills on worker threads and appears a few chunks a frame)."
+    - "Dig and build where the player looks: find the point with `voxel.ray`, then `voxel.dig(w, hit, 1.2)` and `voxel.build(w, hit, 1, \"stone\", {shape = \"cube\"})`. Both only work inside `deformable` zones and return false and the reason otherwise."
+    - "Add caves with `caves = 0.6`, ledges with `overhang`, and tunnels that open to the sky with `caveDepth = 0`."
+    - "Make it multiplayer-ready: the same `seed` makes the same world on every machine; only digs and builds need sending."
+    - "Watch the cost: `voxel.info(w)` gives triangles, bytes and the milliseconds of the last edit. 0.25 m cells are four times the detail and about four times the cost."
+  lua: [voxel, terrain, models, hook]
+  headers: [VoxelField.h, Isosurface.h]
+  docs: [VOXELS.md, TERRAIN.md, WORLD_GENERATORS.md]
+  mistakes: ["A dig that does nothing is usually outside every deformable zone: set `deformable = true` while testing."]
+
+- id: worlds_demo
+  kind: demo
+  want: "any generated world (hills, caves, cities, dungeons, far-away land)"
+  pitch: "One scene per world algorithm, each a readable Lua file that is the worked example for that part of the engine."
+  steps:
+    - "Decide the shape of your world and open the scene for it: land `scene_01_land.lua`, voxels `scene_02_voxels.lua`, marching cubes 03, dual contouring 04, far land 05, tiled WFC 06, sample WFC 07, kits 08, dungeon 09, city 10, deformable zones 11."
+    - "Copy the scene's `terrain.*`, `voxel.*`, `wfc.*` or `gen.*` calls into your own script; the demo's comments say what each setting does."
+    - "Pick by this table (docs/PROCEDURAL_WORLDS.md explains why): outdoor hills use terrain; anything you dig uses voxels; building-like places use WFC or the city grammar."
+    - "Use a fixed `seed` while you build, then random when you ship."
+  lua: [terrain, voxel, wfc, gen, world]
+  docs: [PROCEDURAL_WORLDS.md, TERRAIN.md, VOXELS.md, WFC.md, WORLD_GENERATORS.md]
+
+- id: wfc_demo
+  kind: demo
+  want: "a dungeon or a town that builds itself from kit pieces (Wave Function Collapse)"
+  pitch: "You give WFC a set of pieces and the rules for what may touch; it solves the layout while you watch."
+  steps:
+    - "Open `scripts/wfc_world.lua`: it lists the pieces, which sides match, and the constraints (every room reachable, a chest at the far end, at least 8 rooms)."
+    - "Replace the piece list with your own kit (any models whose sides line up) and keep the `wfc.*` calls."
+    - "Add rules as constraints (reachability, counts) instead of hoping the random result is fine."
+    - "Decorate afterwards (torches, crates, bones) with a second pass so the layout stays simple."
+    - "Rule books (docs/RULE_BOOKS.md) let a designer change the constraints from data."
+  lua: [wfc, gen, rulebook, models]
+  docs: [WFC.md, RULE_BOOKS.md, DUNGEON_RULES.md]
+
+- id: dungeon_demo
+  kind: demo
+  want: "a dark dungeon crawler lit by a torch (souls-like, horror)"
+  pitch: "Near-total darkness, one torch that is the real light, ray-traced shadows, prefabs, interactions and co-op."
+  steps:
+    - "Build the place from the dungeon kit pieces in `dungeon.lua` (or let WFC do it, see wfc_demo)."
+    - "Light it only with torches: `light.point{inverseSquare = true}` fades like real light; add `rays = true` for ray-traced shadows on a GPU that has ray queries."
+    - "Make things you can interact with (take the torch, light a brazier) with `interactions.json` and the `interact` table; see `interact_show.lua`."
+    - "Reuse chunks of level as prefabs (`prefab_show.lua`, the `prefab` table) and rules as a rule book (`rule_book.lua`)."
+    - "Add enemies with `sparring.lua` (a fighter on the AI core), or co-op through the `Coop` and `Online` modules."
+  lua: [light, interact, prefab, rulebook, ai, combat]
+  headers: [Equipment.h, ModelShape.h]
+  docs: [DUNGEON_RULES.md, EDITOR.md, INPUT.md, COMBAT.md, AI.md]
+
+- id: destruction_demo
+  kind: demo
+  want: "a game where walls, glass and buildings break the way they really break"
+  pitch: "Every wall carries its own weight, so knock the bottom out and what stood on it comes down."
+  steps:
+    - "Build things from materials, not from meshes: steel, brick, concrete, planks and glass differ in how they crack (docs/BREAKABLES.md)."
+    - "Make a thing breakable with the `breakable` table; give it a material and a size and the engine fractures it."
+    - "Give the player tools (throw a steel ball, wrecking ball crane, chisel, jackhammer) through `Arsenal.cpp`/`Tools.cpp`; each tool is a small struct with what the buttons do."
+    - "Hold tools by their grips (docs/lessons/animation/hold-a-tool-by-its-grips.md) so the hands look right."
+    - "Tune the debris budget so frame rate holds: more pieces cost more."
+  lua: [breakable, physics, models]
+  headers: [HandheldFit.h, Breakables.h, BreakGraph.h]
+  docs: [BREAKABLES.md, lessons/destruction/chisel-rests-on-top.md]
+
+- id: physics_demo
+  kind: demo
+  want: "soft, bendy and breakable objects (jelly, wood that splinters, crash damage)"
+  pitch: "FEMFX gives deformation, plasticity and fracture that rigid bodies cannot."
+  steps:
+    - "Pick a material for the object (stiffness, when it dents, when it breaks) from `kke/Material.h`."
+    - "Make the object a tetrahedral mesh (`TetMeshAsset.h`, `VoxelTets.h`) so it can deform."
+    - "Drop it, hit it, watch it; use the panel to change the numbers live."
+    - "Wake soft bodies only where they are hit (docs/lessons/performance/soft-bodies-wake-only-where-hit.md) or frame rate drops."
+  headers: [Material.h, FracturePattern.h, VoronoiFracture.h, SoftBodyLab.h, TetMeshAsset.h, VoxelTets.h]
+  lua: [physics, breakable]
+  docs: [PHYSICS_BRIDGE.md, BREAKABLES.md, RAGDOLLS.md, SCALING.md]
+
+- id: cloth_demo
+  kind: demo
+  want: "capes, flags, curtains, beds, hammocks, nets and hair"
+  pitch: "Cloth and hair are simulated from a rest shape; you choose the fabric."
+  steps:
+    - "Make a garment from a mesh (`kke/Garment.h`) and give it a fabric (silk, cotton, denim ... stiffness and stretch)."
+    - "Pin it where it hangs (a pole for a banner, the shoulders for a cape)."
+    - "For hair choose a type from 1A to 4C or a style (afro, braids, locs) in `kke/Hair.h`."
+    - "Check the cost scene before you ship: cloth is the expensive part of a character."
+  headers: [Cloth.h, Garment.h, Hair.h, HairRenderer.h, ClothGpu.h]
+  docs: [CLOTH.md, HAIR.md, BENCHMARKS.md]
+
+- id: jiggle_demo
+  kind: demo
+  want: "secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)"
+  pitch: "Things attached to a moving body lag, overshoot and settle; a spring does that for you."
+  steps:
+    - "Mark the bones that should jiggle (`kke/JigglePhysics.h`) and set stiffness and damping."
+    - "Play any clip on the body; the jiggle follows its motion."
+    - "Tune on the panel, then save the numbers into the character's data."
+  headers: [JigglePhysics.h, AnimRig.h]
+  docs: [JIGGLE.md, AUTO_RIG.md]
+
+- id: melt_demo
+  kind: demo
+  want: "lava, honey, mud, melting ice or chocolate, things that burn away"
+  pitch: "A particle liquid with temperature plus a solid that heats up and melts into more liquid."
+  steps:
+    - "Choose the solid's material; it decides how it melts (ice makes water, wax softens, aluminium glows first)."
+    - "Pour the liquid (`kke::ParticleFluid`), let it heat the solid (`kke::MeltVolume`)."
+    - "Draw it as one smooth glowing surface with `FluidSurfaceRenderer`; one switch shows the raw particles."
+  headers: [ParticleFluid.h, MeltVolume.h, FluidSurface.h, FluidGpu.h]
+  docs: [OPTIMIZATION.md, RENDERING_PRINCIPLES.md]
+
+- id: water_demo
+  kind: demo
+  want: "water you can pour, splash and float things on"
+  pitch: "Particle water in a tank, with spray, buoyancy and a paddle that makes waves."
+  steps:
+    - "Fill a volume with water particles (`FluidGpu.h`); the dam break shows the numbers that work."
+    - "Make floating things with the buoyancy blocks (`Buoyancy.h`): wooden crates float half under, stone sinks."
+    - "Add spray and foam with `FluidSpray.h`."
+    - "For lakes and rivers on a terrain use the `water` table instead (`water.lake`, `water.river`)."
+  lua: [water, physics]
+  headers: [FluidSpray.h, FluidGpu.h, Buoyancy.h]
+  docs: [HARDWARE_TESTS.md, OPTIMIZATION.md]
+
+- id: sea_demo
+  kind: demo
+  want: "a pirate or naval game, sailing, anything that floats"
+  pitch: "Ships with sails, wind, guns that dent and sink hulls, on an ocean with real buoyancy."
+  steps:
+    - "Pick ships from the Synty pirate pack; each gets speed, turning and guns in `Ships.cpp`."
+    - "Floating comes from the ocean (`kke/Ocean.h`, `OceanRenderer.h`) and buoyancy."
+    - "Battle logic (aim arcs, splashes, dents, sinking) is in `Battle.cpp`; free-sail and target-practice are modes of the same world."
+    - "Add online play with the Lobby and Network modules."
+  headers: [Ocean.h, OceanRenderer.h, Buoyancy.h]
+  docs: [ASSETS.md, GAME_SHELL.md, LOBBY.md, NETWORKING.md, SCALING.md, cookbook/physics.md]
+
+- id: particles_demo
+  kind: demo
+  want: "fire, smoke, impacts, weather, magic and celebrations"
+  pitch: "A library of named effects you play by name from data."
+  steps:
+    - "Find the effect you want on the demo's list and note its name."
+    - "Play it from Lua with the `fx` table, or from C++ with `kke::ParticleLibrary`."
+    - "Make your own by copying an effect's YAML and changing the numbers; every effect is tunable."
+  lua: [fx]
+  headers: [ParticleEffects.h]
+  docs: [PARTICLE_EFFECTS.md]
+
+- id: audio_demo
+  kind: demo
+  want: "a game where sound carries information (stealth, horror, a game for blind players)"
+  pitch: "Sounds are made from materials and rooms are found by casting rays, so nothing is a recorded loop."
+  steps:
+    - "Give things a sound material so a knock on wood sounds like wood (`audio` and `kke/ImpactSynth.h`)."
+    - "Let the room decide the echo (`RoomAcoustics.h`): a stone room rings, a padded room is dead."
+    - "Let walls block or diffract sound (`AudioDiffraction.h`) so you hear a guard through a door."
+    - "Turn on the sound visualizer for deaf and hard-of-hearing players; it is a module."
+  lua: [audio, music]
+  headers: [AudioMixer.h, Footsteps.h, ImpactSynth.h, RoomAcoustics.h, SteamAudioSpatializer.h, AudioDiffraction.h]
+  docs: [AUDIO.md, ACCESSIBILITY.md]
+
+- id: crowd_demo
+  kind: demo
+  want: "a living town or a stadium with thousands of people"
+  pitch: "Thousands of walking people, and up to two million that the GPU moves itself."
+  steps:
+    - "Generate the town (`TownGrammar`, `TownBlueprint`) or load one; validate it (`TownValidate`)."
+    - "Fill it with people on `kke::BigCrowdModule`; near ones are real characters, far ones are impostors."
+    - "Give them lives (`TownLife`, `Wildlife`) so they go to work and home."
+    - "Use the loading bar module for the generation time; the town streams in."
+  lua: [crowd]
+  docs: [BIG_CROWDS.md, LIVING_TOWN.md, WILDLIFE.md]
+
+- id: farm_demo
+  kind: demo
+  want: "animals that live their own lives (a farm, a safari, a pet game)"
+  pitch: "Each animal is a small mind on the AI core: graze, flee, be curious, keep distance."
+  steps:
+    - "Give each species a few behaviours (graze, bolt as a flock, come and look, spook, keep distance) with the `ai` table or `kke/ai/AiWorld.h`."
+    - "Put them on a navmesh (`kke/ai/NavMesh.h`) so they walk around fences."
+    - "Play the right clip for each state (`ai/Clips.h`)."
+    - "You, the player, are just another animal the others react to."
+  lua: [ai, nav, fsm, bt]
+  headers: [ai/AiWorld.h, ai/Clips.h, ai/NavMesh.h, ai/Learning.h]
+  docs: [AI.md, SCENES.md]
+
+- id: pet_companion
+  kind: game
+  want: "a pet, sidekick, horse or any follower you give orders to"
+  pitch: "A companion needs needs (hunger), orders (come, sit) and a body that moves like an animal."
+  steps:
+    - "Model needs as numbers that fall over time and a state that changes when they hit zero (`pet.lua`)."
+    - "Give orders with the `order` table (`Orders.h`); the companion follows them through the order bridge."
+    - "Move it with the engine's locomotion and procedural animation (`Locomotion.h`, `ProceduralAnim.h`)."
+    - "The shared pieces live in `games/command_kit`."
+  lua: [order, ai, models]
+  headers: [Orders.h, OrderBridge.h, Locomotion.h, ProceduralAnim.h, Picking.h]
+  docs: [AI.md, COMMANDS.md, PROCEDURAL_ANIMATION.md]
+
+- id: platoon
+  kind: game
+  want: "a real-time strategy or squad game (select units, give orders)"
+  pitch: "Select soldiers and say go here, hold, take cover or attack; the AI does the rest."
+  steps:
+    - "Select with `kke::Picking`; orders are data (`Orders.h`): move in formation, hold, cover, attack, focus fire, follow, regroup, queue with Shift."
+    - "Without orders units fight what they see: the AI core (`ai/AiWorld.h`) decides."
+    - "Write the order list in Lua (`platoon.lua`) through the `order` table."
+  lua: [order, ai]
+  headers: [Orders.h, OrderBridge.h, OrderScript.h, Picking.h]
+  docs: [AI.md, COMMANDS.md]
+
+- id: command_kit
+  kind: game
+  want: "the shared parts of a \"tell others what to do\" game"
+  pitch: "A small library (not a game) with the people, scenery and command input that Platoon and Pet Companion share."
+  steps:
+    - "Link `kke_command_kit` from your game's CMake."
+    - "Use `HumanoidKit` for people on screen, `Scenery` for the ground and Synty pieces, `CommandInput` for mouse/pad/touch selecting."
+    - "Read Platoon and Pet Companion as two games made from the same kit."
+  headers: [Orders.h, ButtonPrompts.h]
+  docs: [COMMANDS.md, AI.md]
+
+- id: duel
+  kind: game
+  want: "a melee or boxing game (one against one)"
+  pitch: "Jabs, uppercuts, guards, parries and knockdowns, with a sparring bot whose tactics are data."
+  steps:
+    - "Make fighters with `kke::Combatant` and put them in a `kke::CombatWorld` (`Combat.h`): hits cost stamina, block just in time is a parry."
+    - "Make the bot's tactics data on the AI core; keep reflexes in C++."
+    - "Knockdowns use a ragdoll that blends back to a get-up clip (`Ragdoll.h`)."
+    - "Stance and guard come from `CharacterIk` on top of plain clips."
+    - "Two local players: assign a device per fighter (`InputMap.h`)."
+  lua: [combat, ragdoll, ai]
+  headers: [Combat.h, Ragdoll.h, AnimRig.h, ButtonPrompts.h]
+  docs: [COMBAT.md, RAGDOLLS.md, AI.md, DATA_FILES.md]
+
+- id: rollback_fight
+  kind: game
+  want: "a fighting game or any 1v1 game that must feel instant online"
+  pitch: "Rollback netcode: both machines run the same plain-integer simulation and re-run it when a late input arrives."
+  steps:
+    - "Keep all game state in plain integers (`Sim.cpp`): same inputs must give the same bytes."
+    - "Wrap the simulation in `net/RollbackLink.h`; the link predicts, rolls back and replays."
+    - "Test determinism before the network (docs/DETERMINISM.md)."
+    - "Spectators watch by receiving the inputs."
+  headers: [net/RollbackLink.h]
+  lua: [net]
+  docs: [NETWORKING.md, SERVER_HOSTING.md, DETERMINISM.md]
+
+- id: goblin_horde
+  kind: game
+  want: "a wave-defence or one-against-many melee game"
+  pitch: "Hold a fort against waves; enemies and weapons are YAML data, bosses telegraph their attacks."
+  steps:
+    - "Describe each enemy kind and each weapon in YAML (`DataFile.h`), not code."
+    - "Enemies run on the AI core; the wave director spawns them at gateways."
+    - "Player melee and ranged use `kke::Combat`; bows and crossbows have charge and aim."
+    - "Local split screen and online come from the Lobby and Network modules."
+  lua: [ai, combat]
+  docs: [AI.md, COMBAT.md, LOBBY.md, NETWORKING.md]
+
+- id: racing
+  kind: game
+  want: "a racing game (oval, drift, circuit)"
+  pitch: "Jolt vehicle physics with tyres, damage, bump drafting and five race types."
+  steps:
+    - "A car is a `Vehicle` with a `Tyre` model (`Vehicle.h`, `Tyre.h`); tune grip, power and dents as data (docs/DATA_FILES.md)."
+    - "A track is a loop of points plus a lap counter; AI cars follow the line."
+    - "Split screen with `Viewports.h`; online with the Lobby and Network modules (the host is the authority)."
+    - "Keep the simulation deterministic so replays and netcode work (docs/DETERMINISM.md)."
+  headers: [Vehicle.h, Tyre.h, Viewports.h]
+  docs: [VEHICLES.md, DETERMINISM.md, LOBBY.md, NETWORKING.md, SERVER_HOSTING.md]
+
+- id: flying_demo
+  kind: demo
+  want: "planes, spacecraft, boats, any fast 3D vehicle"
+  pitch: "A small pure-maths flight model stepped at a fixed rate, with chase and cockpit cameras that lean with the craft."
+  steps:
+    - "Write the craft as numbers (thrust, lift, drag) in `Flight.cpp` and step it at the fixed rate."
+    - "Add a course of rings and score tricks from how the craft moved (`Stunts.cpp`, `Course.cpp`)."
+    - "Let each player choose a controller (stick, pad, keyboard) mid-game (docs/INPUT.md)."
+    - "Dogfight uses `Combat.cpp` and `Damage.cpp`; up to four on one screen, more online."
+  docs: [GAME_SHELL.md, INPUT.md, LOBBY.md, NETWORKING.md, SCENES.md]
+
+- id: tennis
+  kind: game
+  want: "a sports game with a ball, rules and a CPU opponent"
+  pitch: "Rules as a small state machine, a CPU player of pure logic, swings by IK, a soft-body ball."
+  steps:
+    - "Write the rules (points, serve, faults) as a state machine everything listens to (`fsm`)."
+    - "Keep ball flight as your own maths; use the soft body only for the look."
+    - "CPU footwork is plain logic you can unit-test."
+    - "Swings are two-bone IK plus a turning, crouching body: no clips needed."
+    - "Doubles and online come from the Lobby, Network and Voice modules."
+  lua: [fsm]
+  headers: [CharacterIk.h, Locomotion.h]
+  docs: [PROCEDURAL_ANIMATION.md, EQUIPMENT.md, LOBBY.md, NETWORKING.md]
+
+- id: party
+  kind: game
+  want: "a party game of many short minigames (Fall Guys, Mario Party)"
+  pitch: "A minigame is one file with a small interface; the party does lobby, scoring and voting."
+  steps:
+    - "Make one minigame: a level, a mood, rules, a finish condition."
+    - "Register it; the show picks one at random or by vote and gives points (10, 8, 6, 5 ...)."
+    - "Characters are wobbly beans (or Synty people) driven by physics so they tumble."
+    - "Local couch and online with voice come from the Lobby, Network and Voice modules."
+  headers: [ImpactSynth.h, Viewports.h]
+  docs: [LOBBY.md, MOODS.md, NETWORKING.md, SCENES.md]
+
+- id: climb_race
+  kind: game
+  want: "a menu-driven couch or online party game, race or time trial"
+  pitch: "The engine's flagship: lobby, split screen, CPU players, medals, ghosts, online, HUD pages."
+  steps:
+    - "Start from the lobby: controllers join, the host decides the round."
+    - "A climber has hands and feet that grab holds (`ClimbWall.h`, `Climber.h`); stamina limits the arms."
+    - "Each player gets a clock, a result, a medal and a saved best; a ghost replays your best run."
+    - "Screens are `kke::ui::Page` objects (see `Hud.cpp`): declare values, handle events, load an RML file."
+    - "Online uses `NetModule` and the anti-cheat rules (docs/ANTI_CHEAT.md)."
+  headers: [ClimbWall.h, Climber.h, Viewports.h, CameraRig.h, ui/Page.h, net/BitStream.h]
+  docs: [LOBBY.md, NETWORKING.md, SERVER_HOSTING.md, ANTI_CHEAT.md, EQUIPMENT.md, MOVEMENT.md]
+
+- id: showcase
+  kind: game
+  want: "a third-person action game, platformer, parkour or physics playground"
+  pitch: "A 60 x 60 m yard where every spot shows one engine system, for one to four players."
+  steps:
+    - "Start from the stations you like: crates, glass, vaulting, climbing, ledge hang, wall run, a pool with floating props, lava."
+    - "Every station is a small module plus Lua (`toys.lua`, `range_breakables.lua`)."
+    - "Split screen with `Viewports.h`; join over the network with the Network module."
+    - "The player-facing tour is docs/SHOWCASE.md."
+  headers: [Viewports.h, Locomotion.h, GunAim.h, Buoyancy.h, MeltVolume.h, ResourceGovernor.h]
+  docs: [SHOWCASE.md, MOVEMENT.md, PHYSICS_BRIDGE.md, NETWORKING.md]
+
+- id: sandbox
+  kind: game
+  want: "a toy box or level editor where players make the game while playing"
+  pitch: "Drag things in, hit them, see the node graph that makes the bat work, change it live."
+  steps:
+    - "Play mode shows a palette of pictures (`ui/PlayPalette.h`); dropping one spawns a thing from your asset packs."
+    - "Behaviour is a node graph (`NodeGraph.h`, editor in `ui/GraphEditor.h`) running the same `play.*` bindings Lua uses."
+    - "Forms to edit values come from `ui/FormPanel.h`."
+    - "Ragdolls, fire, melt, gun and the rest are tools on the same toys."
+  lua: [play, ragdoll, scene]
+  headers: [NodeGraph.h, PlayBlocks.h, PlayScript.h, ui/PlayPalette.h, ui/GraphEditor.h, ui/FormPanel.h]
+  docs: [PLAY_TO_MAKE.md, SCRIPTING.md, RAGDOLLS.md, DEMO_PANEL.md]
+
+- id: biomes
+  kind: game
+  want: "a fly-through of generated landscapes (meadow, alpine, desert)"
+  pitch: "Terrain, rivers, lakes, trees and flowers placed by rules; three biomes behind three keys."
+  steps:
+    - "Make the land with `terrain.*` (noise, ridges, rain wear, island and river)."
+    - "Add water with `water.lake` and `water.river`."
+    - "Scatter trees, bushes and flowers by height and slope."
+    - "Switch biomes by changing the settings only."
+  lua: [terrain, water, models]
+  docs: [TERRAIN.md, ASSETS.md, GAME_SHELL.md]
+
+- id: character_creator
+  kind: game
+  want: "a character creator (sliders for a body, face, skin and hair)"
+  pitch: "An engine module (about 300 sliders) that any game adds and listens to with `onDone`."
+  steps:
+    - "Add `kke::CharacterCreatorModule` to your game."
+    - "Listen for its `onDone` and take the finished person (a recipe you can save)."
+    - "Spawn the same person in your game from that recipe."
+  headers: [Hair.h, Garment.h]
+  docs: [HUMANS.md, HAIR.md, ANIME.md, OUTFITS.md]
+
+- id: procedural_demo
+  kind: demo
+  want: "creatures and robots that walk on any ground with no animation clips"
+  pitch: "Skeletons built in code and moved each frame by blocks: gait, arm swing, tail, look-at, then physics on top."
+  steps:
+    - "Build a skeleton in code (`AnimRig.h`) with the leg count you want."
+    - "Place feet with `ProceduralGait` so legs find the hills and steps."
+    - "Add look-at, tail (FABRIK) and arm swing, in that order (controller, gait, arm swing, tail, look-at, physics)."
+    - "Let hits ragdoll them instead of playing a flinch."
+    - "See docs/manual/animation.md for how all the blocks tie together."
+  headers: [ProceduralAnim.h, AnimRig.h, Animator.h, Ragdoll.h]
+  docs: [PROCEDURAL_ANIMATION.md, RAGDOLLS.md]
+
+- id: walk_demo
+  kind: demo
+  want: "a body that reacts to the world (slopes, stairs, tight spaces, reaching, carrying)"
+  pitch: "One walk clip and a procedural layer that reads the world with rays every frame."
+  steps:
+    - "Keep one walk clip; add the starter player's procedural layer (`PlayerGestures`)."
+    - "Lean on slopes from the ground height ahead and behind, plant feet on stairs with `CharacterIk`/`FootPlacer`."
+    - "Squeeze through hallways sideways and reach for things with arm IK."
+    - "Tour points are in `scripts/walk.lua`."
+  headers: [ProceduralAnim.h, CharacterIk.h]
+  docs: [PROCEDURAL_ANIMATION.md, INPUT.md]
+
+- id: anim_demo
+  kind: demo
+  want: "a character with smooth locomotion, retargeted clips and tuned poses"
+  pitch: "Blend spaces, retargeting between rigs, inertialization and clip tools side by side."
+  steps:
+    - "Blend idle, walk and jog from velocity with a `kke::BlendSpace2D`."
+    - "Copy a pose between two rigs with `kke::PoseRetarget`, even with different rest poses."
+    - "Layer clips with masks (arms wave while legs walk) with the `anim` table."
+    - "Switch clips without a pop with inertialization (`anim.inertialize`)."
+  lua: [anim]
+  headers: [AnimRig.h, Animator.h, ProceduralAnim.h, AnimPlayer.h]
+  docs: [ANIMATION_PLAYER.md, MOVEMENT.md, PROCEDURAL_ANIMATION.md, INPUT.md]
+
+- id: unity_import_demo
+  kind: demo
+  want: "using Unity Asset Store packs in your game"
+  pitch: "Models and clips are read straight from the FBX files; Unity's import settings become small JSON files."
+  steps:
+    - "Keep the packs on your own disk (they are never in git); point `KKE_ASSETS_DIR` at them."
+    - "Run the import tool for a pack; it writes JSON beside each model."
+    - "Retarget any clip pack onto your character (`matchBones`, `retargetAnimations`)."
+    - "What only Unity can run (C# scripts, its shaders) does not come over."
+  docs: [ASSETS.md, INPUT.md]
+
+- id: rmlui_demo
+  kind: demo
+  want: "any player-facing UI: menus, settings, inventory, HUD, dialogue, loading"
+  pitch: "Every screen is an .rml file (layout) and .rcss file (style); C++ only owns the data."
+  steps:
+    - "Copy `ui/theme.rcss` and the screen closest to yours."
+    - "In C++, make a `kke::ui::Page`, declare the values the page shows, attach handlers to events, load the file (docs/manual/new-apis.md)."
+    - "Bind a value in the page as `{{score}}`, repeat with `data-for`, click with `data-event-click`."
+    - "Settings screens really change the engine through `SettingsModule`."
+  headers: [ui/Page.h, EngineSettings.h, InputMap.h, modules/UiModule.h, modules/SettingsModule.h]
+  docs: [INPUT.md, PLATFORMS.md, RENDERING_PRINCIPLES.md]
+
+- id: imgui_demo
+  kind: demo
+  want: "developer tools (tuning sliders, debug panels, in-game editors)"
+  pitch: "ImGui is for you while you make the game; players see RmlUi instead."
+  steps:
+    - "Add `DebugControlModule` for the standard panels (performance, camera)."
+    - "Add your own panel in a module's `ui()` function with ImGui widgets."
+    - "Ship builds leave all of it out."
+  headers: [DebugUi.h, DevTools.h, modules/DebugControlModule.h]
+  docs: [AI_GUIDE.md, DEMO_PANEL.md, OPTIMIZATION.md]
+
+- id: two_d_demo
+  kind: demo
+  want: "a 2D game (platformer, puzzle, lit cave)"
+  pitch: "A Tiled level, a walking hero, Box2D props, lamps with normal-mapped light and shadows, all in Lua."
+  steps:
+    - "Draw the level in Tiled and save a `.tmj` (`scripts/cave.tmj`)."
+    - "Load it and make a hero with `twod.body`; crates and balls with `twod.rigid`."
+    - "Add lamps; every pixel is lit through its normal map (`tiles_n.png`)."
+    - "Everything is Lua: `cave.lua` is the whole game."
+  lua: [twod]
+  docs: [TWO_D.md]

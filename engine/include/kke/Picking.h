@@ -11,6 +11,7 @@ namespace kke {
 struct Ray {
     glm::vec3 origin{0.0f};
     glm::vec3 direction{0.0f, 0.0f, -1.0f}; // normalized
+    // The point along the ray at a distance.
     glm::vec3 at(float t) const { return origin + direction * t; }
 };
 
@@ -39,6 +40,7 @@ void transformAabb(const glm::vec3& localMin, const glm::vec3& localMax, const g
 // be on screen, so it isn't drawn (or skinned, or uploaded).
 struct Frustum {
     glm::vec4 planes[6]; // xyz = inward normal, w = offset: inside when dot(n, p) + w >= 0
+    // Makes a frustum from a view-projection matrix.
     static Frustum fromViewProj(const glm::mat4& viewProj);
     // Conservative: true if the box might be visible.
     bool intersectsAabb(const glm::vec3& mn, const glm::vec3& mx) const;

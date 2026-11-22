@@ -35,14 +35,18 @@ namespace kke::packs {
 //   sessionContent() / compare()  what a multiplayer session runs, so a
 //               joining player can be told what they're missing
 
+// What a pack is: a DLC or a mod.
 enum class Kind : uint8_t { Dlc, Mod };
+// The kind's name.
 const char* toString(Kind k);
 
 // Semantic-ish version: "1", "1.2", "1.2.3" (missing parts are 0; any
 // "-suffix" or "+build" is ignored for comparison).
 struct Version {
     int major = 0, minor = 0, patch = 0;
+    // Reads a version like "1.2.3"; empty when it is not one.
     static std::optional<Version> parse(const std::string& s);
+    // The version as text.
     std::string str() const;
     auto operator<=>(const Version&) const = default;
 };
@@ -59,8 +63,11 @@ struct Dependency {
     std::string id;
     std::string op;               // "" when any version will do
     Version version;
+    // Reads a dependency like "core >= 1.2"; empty (with a reason) when it is not one.
     static std::optional<Dependency> parse(const std::string& s, std::string* error = nullptr);
+    // True when a version satisfies it.
     bool accepts(const Version& v) const;
+    // The dependency as text.
     std::string str() const;
 };
 
@@ -120,6 +127,7 @@ struct Problem {
     std::string message;
 };
 
+// A folder to look for packs in, with the name it goes by.
 struct SearchRoot {
     std::filesystem::path path;
     std::string name;             // becomes PackManifest::source
@@ -142,13 +150,16 @@ struct ModList {
     };
     std::vector<Entry> entries;
 
+    // An entry by pack id, or null.
     const Entry* find(const std::string& id) const;
     bool enabled(const std::string& id) const;    // true when not listed
     void setEnabled(const std::string& id, bool on);
     // Moves `id` (adding it if needed) to position `index` in the order.
     void move(const std::string& id, size_t index);
 
+    // The list as JSON.
     std::string toJson() const;
+    // Reads the list from JSON; false (with a reason) when it is wrong.
     static bool fromJson(const std::string& json, ModList& out, std::string* error = nullptr);
     // JSON or YAML by the file's extension; datafile::saveTarget() says
     // which of mods.json / mods.yml the player already has.
@@ -166,11 +177,13 @@ struct Entitlements {
     std::set<std::string> owned;
     // Lent for this session by the host (their hostShare DLC).
     std::set<std::string> hostShared;
+    // True when the player owns that entitlement.
     bool owns(const std::string& e) const { return e.empty() || owned.count(e) > 0; }
     // A licence's extra "dlc" field: comma separated, spaces ignored.
     static Entitlements fromLicenseExtra(const std::map<std::string, std::string>& extra);
 };
 
+// How to work out what to mount: the game, its version and which packs are on.
 struct ResolveOptions {
     std::string gameId;           // skip packs made for another game
     std::string gameVersion;      // checked against PackManifest::gameVersion
@@ -180,11 +193,13 @@ struct ResolveOptions {
     std::optional<seal::PublicKey> officialKey;
 };
 
+// A pack that was left out, and why.
 struct Skipped {
     std::string id;
     std::string reason;
 };
 
+// What to mount and in what order, and what was skipped and why.
 struct MountPlan {
     std::vector<PackManifest> order;      // mount order: first is lowest priority
     std::vector<Skipped> skipped;         // disabled or unable to mount, with why
@@ -213,6 +228,7 @@ public:
         std::string id;           // "base" for the game's own data
         std::filesystem::path root;
     };
+    // Two or more packs that have the same file, and which one wins.
     struct Conflict {
         std::string path;                  // relative, as the winner spells it
         std::vector<std::string> layers;   // every layer with the file, lowest first; back() wins
@@ -240,7 +256,9 @@ public:
     // Files more than one layer has.
     std::vector<Conflict> conflicts() const;
 
+    // The layers, lowest priority first.
     const std::vector<Layer>& layers() const { return m_layers; }
+    // How many files are mounted.
     size_t fileCount() const { return m_files.size(); }
 
     // "Scripts\\Main.LUA" -> "scripts/main.lua"; empty for paths that
@@ -266,14 +284,18 @@ struct SessionPack {
     bool hostShared = false;      // DLC the host lends to guests
     bool operator==(const SessionPack&) const = default;
 };
+// The packs a session uses, as the host sees them.
 std::vector<SessionPack> sessionContent(const MountPlan& plan, std::string* error = nullptr);
 
+// How the host's packs and the guest's differ: missing and different.
 struct SessionDiff {
     std::vector<SessionPack> missing;     // the host has it, the guest doesn't
     std::vector<SessionPack> different;   // both have it, another version or other files (the host's)
     std::vector<SessionPack> extra;       // the guest has it, the host doesn't: turn it off to join
+    // True when they match.
     bool ok() const { return missing.empty() && different.empty() && extra.empty(); }
 };
+// Compares the host's packs with the guest's.
 SessionDiff compare(const std::vector<SessionPack>& host, const std::vector<SessionPack>& guest);
 
 } // namespace kke::packs

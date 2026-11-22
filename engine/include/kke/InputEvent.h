@@ -13,6 +13,7 @@ union SDL_Event; // the engine's own side only: a game never sees it
 
 namespace kke {
 
+// The kinds of input event: quit, key, text, mouse, pad, touch and so on.
 enum class EventType : uint8_t {
     None,
     Quit,
@@ -47,6 +48,7 @@ enum class Mod : uint16_t {
 constexpr uint16_t operator&(uint16_t a, Mod b) { return a & static_cast<uint16_t>(b); }
 constexpr uint16_t operator|(Mod a, Mod b) { return static_cast<uint16_t>(a) | static_cast<uint16_t>(b); }
 
+// One input event: its type, modifiers and values.
 struct InputEvent {
     EventType type = EventType::None;
     uint16_t mods = 0;       // Mod flags held when it happened (keys and mouse buttons)

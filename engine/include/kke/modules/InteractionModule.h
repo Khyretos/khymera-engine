@@ -44,7 +44,9 @@ namespace kke {
 
 class InputModule;
 
+// The one interaction system every 3D game shares: things to use, grab or sit on.
 class InteractionModule : public Module {
+// How interaction looks and feels: colours, ranges and times.
 public:
     // Every look and feel number, tunable (Lua interact.look{...}).
     struct Settings {
@@ -64,6 +66,7 @@ public:
         float debugRadius = 12.0f;   // m
     };
 
+    // Something that happened: which thing, its owner, name and action.
     struct Event {
         int thing = 0;
         std::string owner, name, action;
@@ -79,13 +82,17 @@ public:
     void renderUi() override;
     void shutdown() override;
 
+    // The things that can be interacted with.
     Interactables& things() { return m_things; }
+    // The things (read only).
     const Interactables& things() const { return m_things; }
+    // The settings, to change.
     Settings& settings() { return m_settings; }
 
     // Where the player is and faces, asked once a frame. Without one the
     // camera's target is the feet and the camera faces.
     using PlayerSource = std::function<bool(Interactables::Player&)>;
+    // Sets where the player is.
     void setPlayerSource(PlayerSource source) { m_playerSource = std::move(source); }
     // While any of these says true (a bag open, riding, a cutscene), no
     // focus, no prompt, no press. The pause menu always counts.

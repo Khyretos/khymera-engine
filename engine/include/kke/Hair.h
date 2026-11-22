@@ -108,6 +108,7 @@ struct HairStyle {
 HairStyle hairStyle(const std::string& name);
 std::vector<std::string> hairStyleNames();
 
+// What the hair is: its guide roots, directions and stiffness.
 struct HairDesc {
     // Guide roots and the directions the hair grows (world space, at
     // `bindPose`). hairScalp() fills them for a head.
@@ -178,6 +179,7 @@ inline int hairStrandVertices(const HairStyle& s) { return (s.segments < 1 ? 1 :
 // Rest pose of every guide, strand after strand (world, bind pose).
 std::vector<glm::vec3> hairRestPose(const HairDesc& desc);
 
+// Counts of the hair: guides and points.
 struct HairStats {
     uint32_t guides = 0, vertices = 0;
     bool sleeping = false;

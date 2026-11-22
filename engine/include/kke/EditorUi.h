@@ -22,7 +22,9 @@ namespace kke::ui {
 
 enum class Colour : uint8_t; // below
 
+// Which icon set an icon comes from.
 enum class IconSet : uint8_t { Solid, Regular, Material, Nerd };
+// An icon: its set and code.
 struct Icon {
     IconSet set = IconSet::Solid;
     uint32_t code = 0; // 0: no icon
@@ -33,6 +35,7 @@ struct Icon {
 // glyphs and blurs them.
 float barIconSize();
 
+// The fonts the editor uses.
 enum class Font : uint8_t {
     // "Text" is the text face (setTextFace): Inter by default.
     Ui,        // text + Font Awesome solid + codicons (the default font)
@@ -114,6 +117,7 @@ enum class Colour : uint8_t {
     Night, Plum, Panel, Violet, Lilac, Neon, Orange, Mist, Muted, Good, Bad,
     Warn, Info, Cyan, Magenta, Teal, Lime, Periwinkle, Slate, Count
 };
+// A theme colour as a 32-bit value, with opacity.
 uint32_t colour(Colour c, float alpha = 1.0f);
 // Any colour, packed as ImGui packs IM_COL32 (red in the low byte): the
 // macro has C casts in it, which -Wold-style-cast reports in C++. Not
@@ -148,8 +152,10 @@ void tip(const char* text);
 void explain(const char* what, const char* explanation, const char* shortcut = nullptr);
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
+// Shows a tooltip for the last item.
 void itemTip(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 #else
+// Shows a tooltip for the last item.
 void itemTip(const char* fmt, ...);
 #endif
 // The last item shows a tooltip the caller draws itself (ImGui::BeginTooltip

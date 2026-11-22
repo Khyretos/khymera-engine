@@ -139,6 +139,7 @@ struct EngineSettings {
         int fpsCounter = 0;
     } graphics;
 
+    // The audio settings: the volumes.
     struct Audio {
         // Percent. AudioModule applies them (AudioModule::applyVolumes).
         int master = 80;
@@ -149,6 +150,7 @@ struct EngineSettings {
         bool muteWhenUnfocused = true;
     } audio;
 
+    // The control settings: mouse speed, inverted Y and so on.
     struct Controls {
         float mouseSensitivity = 1.0f;
         bool invertY = false;
@@ -167,6 +169,7 @@ struct EngineSettings {
         };
     } controls;
 
+    // The gameplay settings: difficulty and so on.
     struct Gameplay {
         std::string difficulty = "normal"; // "easy" | "normal" | "hard"
         int maxPhysicsStepsPerFrame = 2;   // Application::setMaxFixedStepsPerFrame()

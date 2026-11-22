@@ -14,6 +14,7 @@
 
 namespace kke {
 
+// A fast 64-bit hash of bytes.
 inline uint64_t hash64(const void* data, size_t size, uint64_t seed = 0) {
     const auto* p = static_cast<const unsigned char*>(data);
     uint64_t h = splitmix64(seed ^ (static_cast<uint64_t>(size) * 0x9e3779b97f4a7c15ull));
@@ -34,6 +35,7 @@ inline uint64_t hash64(const void* data, size_t size, uint64_t seed = 0) {
     return splitmix64(h);
 }
 
+// A fast 64-bit hash of text.
 inline uint64_t hash64(std::string_view text, uint64_t seed = 0) { return hash64(text.data(), text.size(), seed); }
 
 } // namespace kke

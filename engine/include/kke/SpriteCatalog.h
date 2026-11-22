@@ -25,6 +25,7 @@ struct Sprite {
     std::string category; // "Icons_Map"
 };
 
+// The 2D images found in the packs.
 struct SpriteCatalog {
     std::vector<std::string> packs; // sorted
     std::vector<Sprite> sprites;    // sorted by pack, category, name

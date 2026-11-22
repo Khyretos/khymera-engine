@@ -55,7 +55,9 @@ struct GraphCanvas {
     float zoom = 1.0f;
     static constexpr float kMinZoom = 0.25f, kMaxZoom = 2.5f;
 
+    // Converts a canvas point to the screen.
     glm::vec2 toScreen(const glm::vec2& canvas, const glm::vec2& origin) const { return origin + (canvas + pan) * zoom; }
+    // Converts a screen point to the canvas.
     glm::vec2 toCanvas(const glm::vec2& screen, const glm::vec2& origin) const { return (screen - origin) / zoom - pan; }
     // Wheel notches (+ in), keeping the canvas point under `screen` where it is.
     void zoomAround(float notches, const glm::vec2& screen, const glm::vec2& origin);
@@ -65,6 +67,7 @@ struct GraphCanvas {
 
 // ---------------------------------------------------------------- a node's layout
 
+// Where a pin of a node is and what it is.
 struct PinLayout {
     std::string name, label, type;
     bool input = true;
@@ -72,12 +75,14 @@ struct PinLayout {
     std::string value;     // inputs: what was typed for it ("" = nothing)
 };
 
+// Where a node is and how big.
 struct NodeLayout {
     int node = 0;
     glm::vec2 pos{ 0.0f }, size{ 0.0f }; // canvas
     float header = 0.0f;                 // the title bar's height
     std::vector<PinLayout> pins;         // inputs first, then outputs, each in the definition's order
     bool known = true;                   // false: the library has no such node (drawn red)
+    // The centre of the node.
     glm::vec2 centre() const { return pos + size * 0.5f; }
 };
 
@@ -95,6 +100,7 @@ struct GraphHit {
     bool input = false;
     int link = -1; // index into graph.links for a wire
 };
+// Finds what is under a point: a pin, a node or nothing.
 GraphHit hitTest(const std::vector<NodeLayout>& layouts, const NodeGraph& graph, const glm::vec2& canvas, float pinRadius);
 
 // A wire's curve from an output at `a` to an input at `b` (canvas): it

@@ -24,6 +24,7 @@ float diffractionGain(float delta, float hz);
 // 500 Hz (the mixer's low-pass then takes the highs, as for walls).
 float diffractionTransmission(float delta);
 
+// A path sound takes around an edge: whether one was found and where.
 struct DiffractionPath {
     bool found = false;
     glm::vec3 via{0.0f};     // the edge point the sound bends round

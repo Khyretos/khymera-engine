@@ -16,6 +16,7 @@ struct ReflectionMarchView {
     std::function<float(int x, int y)> viewZ; // view-space z of what pixel (x, y) shows (< 0); 0 = sky
 };
 
+// What a reflected ray found: whether it hit and where.
 struct ReflectionMarchResult {
     bool hit = false;
     bool leftScreen = false; // the ray left the screen before meeting anything (KKE traces those)

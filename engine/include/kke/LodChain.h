@@ -33,6 +33,7 @@ struct LodSettings {
     std::vector<float> facetedDegrees{ 20.0f, 30.0f, 40.0f };
 };
 
+// One level of detail: its indices and how small it must be on screen to be used.
 struct LodLevel {
     std::vector<uint32_t> indices; // into the part's vertices
     float ratio = 1.0f;            // triangles kept (what was achieved, of the full mesh)
@@ -90,6 +91,7 @@ struct LodLimits {
     uint32_t insideCoarser = 0, insideFiner = 0;
     bool flat = false; // tanHalf <= 0: every object counts as filling the view (size 1)
 };
+// Works out when to switch levels of detail.
 LodLimits lodLimits(const std::vector<float>& switchBelow, float tanHalfFov, float bias = 1.0f, float hysteresis = 0.15f);
 
 // The level, as selectLod(switchBelow, lodScreenHeight(radius, |centre - eye|, tanHalf), current, bias, hysteresis)

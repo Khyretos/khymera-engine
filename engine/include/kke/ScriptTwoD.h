@@ -34,6 +34,7 @@ public:
     ScriptTwoD(const ScriptTwoD&) = delete;
     ScriptTwoD& operator=(const ScriptTwoD&) = delete;
 
+    // Adds the twod.* functions to a script.
     void bind(ScriptVM& vm);
     void fixedUpdate(float dt); // physics
     void update(float dt);      // animations
@@ -52,7 +53,9 @@ public:
         int atlas = -1;       // -1 = flat colour
         bool lit = true;      // the 2D lights and ambient reach it
     };
+    // Builds the quads to draw.
     void buildQuads(float aspect, std::vector<Quad>& out) const;
+    // The view and projection matrix.
     glm::mat4 viewProj(float aspect) const;
     // A quad's texture right (xy) and up (zw) as unit world directions, from its
     // corners and their (a, b) in the cell (b down): how a normal map turns and flips.
@@ -65,7 +68,9 @@ public:
     // colliding tilemaps (not one-way ones), rigid bodies and twod.occluder shapes.
     void shadowSegments(std::vector<glm::vec2>& out) const;
 
+    // The 2D world.
     World2D& world() { return m_world; }
+    // The 2D physics world.
     RigidWorld2D& rigid() { return m_rigid; }
     // The 2D simulation (bodies and rigid bodies), bit for bit; 0 with nothing 2D (replays).
     uint64_t stateHash() const;

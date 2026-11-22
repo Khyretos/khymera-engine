@@ -35,8 +35,11 @@ public:
     class Ticket {
     public:
         virtual ~Ticket() = default;
+        // True when the job has finished.
         bool done() const { return m_done.load(std::memory_order_acquire); }
+        // True when the job was cancelled.
         bool cancelled() const { return m_cancel.load(std::memory_order_acquire); }
+        // Cancels the job.
         void cancel() { m_cancel.store(true, std::memory_order_release); }
         // Blocks until the job has run (or been skipped). Do not call from a job.
         void wait();
@@ -49,6 +52,7 @@ public:
         std::mutex m_mutex;
         std::condition_variable m_cv;
     };
+    // A ticket that also holds the job's result.
     template <class T>
     class TypedTicket final : public Ticket {
     public:
@@ -68,6 +72,7 @@ public:
     BackgroundJobs(const BackgroundJobs&) = delete;
     BackgroundJobs& operator=(const BackgroundJobs&) = delete;
 
+    // Runs a function in the background; returns a ticket.
     template <class F>
     auto submit(F fn) {
         using T = decltype(fn());
@@ -75,6 +80,7 @@ public:
         push(t);
         return t;
     }
+    // How many threads it uses.
     int threads() const { return static_cast<int>(m_threads.size()); }
     // Jobs waiting for a thread, and running now.
     size_t queued() const;

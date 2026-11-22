@@ -37,6 +37,7 @@ using Signature = std::array<uint8_t, 64>;
 
 constexpr const char* kSealFileName = "kke.seal"; // never sealed itself
 
+// A secret and a public key to sign with.
 struct KeyPair {
     SecretKey secret{};
     PublicKey publicKey{};
@@ -51,9 +52,12 @@ bool generateKeyPair(KeyPair& out, std::string* error = nullptr);
 // The key pair a 32-byte seed makes (the same seed, the same keys).
 KeyPair keyPairFromSeed(const std::array<uint8_t, 32>& seed);
 
+// A hash of bytes.
 Hash hashBytes(const void* data, size_t size);
+// A hash of a file; false (with a reason) when it can't be read.
 bool hashFile(const std::filesystem::path& file, Hash& out, std::string* error = nullptr);
 
+// The list of a pack's files and their hashes, and a signature.
 struct Manifest {
     std::map<std::string, Hash> files;       // path relative to the root, '/' separators
     std::optional<Signature> signature;
@@ -71,7 +75,9 @@ std::string canonical(const Manifest& m);
 // a server, what two builds compare.
 Hash digest(const Manifest& m);
 
+// Signs the manifest with a secret key.
 void sign(Manifest& m, const SecretKey& secret);
+// True when the manifest's signature fits the public key.
 bool signatureValid(const Manifest& m, const PublicKey& publicKey);
 
 // kke.seal is JSON: {"format": "kke-seal-1", "files": {path: hex}, "signature": hex}.
@@ -80,11 +86,13 @@ bool fromJson(const std::string& json, Manifest& out, std::string* error = nullp
 bool save(const Manifest& m, const std::filesystem::path& file, std::string* error = nullptr);
 bool load(const std::filesystem::path& file, Manifest& out, std::string* error = nullptr);
 
+// What a check found: the seal, the signature, and files changed, missing or added.
 struct Report {
     bool sealFound = false;
     bool signatureOk = false;
     std::vector<std::string> modified, missing, added; // relative paths
     std::string error;                                  // why it couldn't be checked at all
+    // True when the seal and signature are fine and no file changed.
     bool ok() const { return sealFound && signatureOk && modified.empty() && missing.empty() && added.empty() && error.empty(); }
     std::string summary() const;                        // one line for logs
 };
@@ -93,7 +101,9 @@ struct Report {
 // every file under `root` against it. Never throws.
 Report verify(const std::filesystem::path& root, const PublicKey& publicKey);
 
+// Bytes as hex text.
 std::string toHex(const uint8_t* data, size_t size);
+// A fixed array as hex text.
 template <size_t N> std::string toHex(const std::array<uint8_t, N>& a) { return toHex(a.data(), N); }
 // False when `hex` isn't exactly 2*N hex digits.
 bool fromHex(const std::string& hex, uint8_t* out, size_t size);

@@ -82,14 +82,19 @@ struct MeltMaterial {
     size_t maxWeightBreaks = 64;     // joints that may give per solve
 };
 
+// A solid that can melt: a grid of density and temperature.
 class MeltVolume {
 public:
     // A grid of dims cells of `cellSize` metres starting at `origin`, empty.
     MeltVolume(const glm::ivec3& dims, const glm::vec3& origin, float cellSize);
 
+    // The material.
     MeltMaterial& material() { return m_material; }
+    // The material (read only).
     const MeltMaterial& material() const { return m_material; }
+    // Fills a box with material at a temperature.
     void fillBox(const glm::vec3& mn, const glm::vec3& mx, float temperature);
+    // Empties it.
     void clear();
 
     // Heat exchange with every fluid particle near the surface, heat
@@ -138,6 +143,7 @@ public:
         double ms = 0.0;                 // time it took, last step
         bool solving = false;
     };
+    // The weight numbers.
     const WeightStats& weightStats() const { return m_weight; }
     // The last solve (node 0 is the ground; bonds as the last solve saw them), for a stress view.
     const StressSolver& weightSolver() const { return m_solver; }
@@ -160,6 +166,7 @@ public:
     // false: step() neither carries weight nor collapses (a piece that is
     // one rigid body: whoever moves it decides where it rests).
     bool standsOnGrid = true;
+    // One cell of the grid.
     struct Voxel {
         glm::ivec3 cell{0};
         float density = 0.0f, temperature = 0.0f, meltAccum = 0.0f;

@@ -46,14 +46,18 @@ public:
     float cloudScale() const { return m_cloudScale; }
     void setFolder(std::string f) { m_folder = std::move(f); }
 
+    // Adds the weather.* functions to a script.
     void bind(ScriptVM& vm);
     // `hour`: the clock's, when one runs (-1: none).
     void update(float dt, ScriptVM& vm, const glm::vec3& camera, float hour);
     // The script that started it is gone: the weather stops and the lighting goes back.
     void release(const std::string& source);
 
+    // The weather.
     Weather& weather() { return m_weather; }
+    // The weather (read only).
     const Weather& weather() const { return m_weather; }
+    // True when scripts are using it.
     bool active() const { return m_active; }
     // Starts it as a script's weather.start() does, for `owner` (the editor: "editor"); no change when it runs.
     void start(const std::string& owner);

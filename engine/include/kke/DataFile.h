@@ -32,12 +32,15 @@ namespace kke::datafile {
 // levels is refused: mods come from strangers, and a few lines of YAML can
 // otherwise expand into billions of values.
 
+// A data file's format: JSON or YAML.
 enum class Format : uint8_t { Json, Yaml };
 
 // By extension: .json, .yml, .yaml (any case). Nothing for others.
 std::optional<Format> formatOf(const std::filesystem::path& file);
 
+// Reads text in a format into JSON data; false (with a reason) when it is wrong.
 bool parse(const std::string& text, Format format, nlohmann::json& out, std::string* error = nullptr);
+// Writes data as text in a format.
 std::string dump(const nlohmann::json& data, Format format);
 
 // Reads one file, format from its extension.
@@ -52,6 +55,7 @@ bool exists(const std::filesystem::path& folder, const std::string& stem);
 // Is `fileName` one of `stem`'s names ("pack.yml" for "pack")?
 bool isVariant(const std::string& fileName, const std::string& stem);
 
+// What was loaded: the data and the file it came from.
 struct Loaded {
     nlohmann::json data;
     std::filesystem::path file;  // the file that was used

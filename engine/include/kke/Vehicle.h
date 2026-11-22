@@ -21,6 +21,7 @@ namespace kke {
 // axle pairs, left wheel first: front-left, front-right, rear-left,
 // rear-right for a car.
 
+// One wheel: where its suspension is, its size and whether it steers or drives.
 struct VehicleWheelDesc {
     // Where the suspension is attached (body space). The wheel's centre
     // hangs below it, suspensionMin..suspensionMax further down.
@@ -53,6 +54,7 @@ struct VehicleWheelDesc {
     TyreDesc tyre;
 };
 
+// A vehicle: its chassis, wheels, engine and gearbox.
 struct VehicleDesc {
     // The chassis as a box (centre at the body origin + boxOffset) or,
     // when `hull` has points, as their convex hull (body space). Wheels
@@ -87,6 +89,7 @@ struct VehicleDesc {
     float antiRollStiffness = 30000.0f;   // N/m per axle pair (0 = none); a road car's bar is 20000-40000
 };
 
+// What the driver does: throttle, brake, steering and handbrake.
 struct VehicleInput {
     float throttle = 0.0f;  // 0..1 (automatic gearbox: -1..1, below 0 reverses once stopped)
     float brake = 0.0f;     // 0..1
@@ -95,6 +98,7 @@ struct VehicleInput {
     int gear = 1;           // manual gearbox only: -1 reverse, 0 neutral, 1.. forward
 };
 
+// One wheel's state: where it is and how it turns.
 struct VehicleWheelState {
     // World transform of the wheel's mesh, modelled in the car's own axes
     // and centred on the wheel (as it sits on the car in the art), with
@@ -120,6 +124,7 @@ struct VehicleWheelState {
     uint32_t groundMaterial = 0;   // BodyDesc::material of the ground (RigidWorld::setGroundGrip)
 };
 
+// The vehicle's state: speed, revs, gear and wheels.
 struct VehicleState {
     float speed = 0.0f;     // m/s along the car's forward axis (negative in reverse)
     float rpm = 0.0f;

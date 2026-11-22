@@ -20,6 +20,7 @@ namespace kke::editor {
 
 using PropValue = std::variant<bool, int, float, glm::vec3, std::string>;
 
+// The kind of a property: a check box, a number, text, a colour and so on.
 enum class PropKind : uint8_t {
     Bool,      // a check box
     Int,       // a whole number
@@ -33,6 +34,7 @@ enum class PropKind : uint8_t {
     Text,      // words (read only)
 };
 
+// One property of the inspector: its section, name, kind and value.
 struct Prop {
     std::string section; // "Transform", "Light", "Shadows": props group under it
     std::string name;    // "Intensity"
@@ -42,12 +44,14 @@ struct Prop {
     float min = 0.0f, max = 0.0f; // the range a drag keeps to (min == max: none)
     float speed = 0.01f;           // how much a pixel of dragging changes it
     std::vector<std::string> choices;
+    // Reads the value.
     std::function<PropValue()> get;
     std::function<void(const PropValue&)> set; // empty: read only
     std::string readOnly; // why it can't be changed here (read-only props show it in their tooltip)
     std::optional<PropValue> reset; // the value the reset arrow puts back (none: no arrow)
     std::string kept;     // where a change goes: "Saved with the mood", "Live only: not saved"
 
+    // True when it can be changed.
     bool editable() const { return static_cast<bool>(set); }
 };
 

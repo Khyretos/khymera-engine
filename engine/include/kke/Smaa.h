@@ -42,6 +42,7 @@ float smaaLuma(const glm::vec3& light);
 // (the area on the far side, the area on this side), both >= 0.
 glm::vec2 smaaLineArea(int before, int after, float leftEnd, float rightEnd);
 
+// An image for the anti-aliasing: its size and a function that gives colours.
 struct SmaaImage {
     int width = 0, height = 0;
     std::function<glm::vec3(int x, int y)> light; // the scene light at pixel (x, y), y down

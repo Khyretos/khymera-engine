@@ -26,32 +26,39 @@ namespace kke {
 // drag-and-drop and node tools can build the same rules (docs/PLAY_TO_MAKE.md).
 using Facts = std::map<std::string, double>;
 
+// How a fact is compared: less, equal, greater and so on.
 enum class RuleOp : uint8_t { Less, LessEqual, Equal, NotEqual, GreaterEqual, Greater };
 
+// One test of a fact against a number or another fact.
 struct Condition {
     std::string fact;
     RuleOp op = RuleOp::Equal;
     double value = 0.0;
     std::string valueFact; // when set, compare with this fact instead of `value`
 
+    // True when the condition holds for the facts.
     bool test(const Facts& facts) const;
     std::string toString() const; // "fuel > 0", "damage <= max_damage"
     // Parses "fact op number" or "fact op fact", op one of < <= == != >= >.
     static bool parse(const std::string& text, Condition& out, std::string* error = nullptr);
 };
 
+// A rule: when its conditions hold, its requirements must hold too.
 struct Rule {
     std::string name;               // what a person reads in a report
     std::vector<Condition> when;    // all true: the rule applies (empty = always)
     std::vector<Condition> require; // then all of these must hold
 };
 
+// A rule that was broken and what was seen.
 struct RuleViolation {
     std::string rule;
     std::string detail; // the first failed requirement with the values seen
 };
 
+// A game's rules: what cannot happen in this game.
 class GameRules {
+// Adds a rule; false when it has no name or requirements.
 public:
     // Adds a rule; false (and nothing added) without a name or requirements.
     bool add(const Rule& rule);
@@ -64,6 +71,7 @@ public:
     // True when every rule holds; the broken ones go to `violations`.
     bool check(const Facts& facts, std::vector<RuleViolation>* violations = nullptr);
 
+    // The rules.
     const std::vector<Rule>& rules() const { return m_rules; }
     size_t violations(const std::string& rule) const; // broken so far
     size_t checks() const { return m_checks; }

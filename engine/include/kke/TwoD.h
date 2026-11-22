@@ -24,8 +24,11 @@ public:
     Tilemap() = default;
     Tilemap(int width, int height, float tileSize = 1.0f, const glm::vec2& origin = glm::vec2(0.0f));
 
+    // The width in tiles.
     int width() const { return m_w; }
+    // The height in tiles.
     int height() const { return m_h; }
+    // The size of a tile.
     float tileSize() const { return m_tile; }
     glm::vec2 origin() const { return m_origin; } // world position of cell (0, 0)'s lower-left corner
 
@@ -137,6 +140,7 @@ struct Body2D {
     int id = 0;
 };
 
+// A 2D physics world of characters and obstacles.
 class World2D {
 public:
     glm::vec2 gravity{0.0f, -30.0f};
@@ -151,9 +155,12 @@ public:
         glm::vec2 centre{0.0f}, velocity{0.0f}; // velocity of the centre
         float spin = 0.0f;                      // radians per second about the centre
         bool dynamic = false;                   // can be pushed
+        // How fast an obstacle moves at a point.
         glm::vec2 velocityAt(const glm::vec2& p) const { return velocity + spin * glm::vec2(-(p.y - centre.y), p.x - centre.x); }
     };
+    // Sets the obstacles.
     void setObstacles(std::vector<Obstacle> obstacles) { m_obstacles = std::move(obstacles); }
+    // The obstacles.
     const std::vector<Obstacle>& obstacles() const { return m_obstacles; }
     // What bodies did to dynamic obstacles in the last step: walked into one
     // (a push sideways up to the speed it wanted) or stood on one (its weight).
@@ -163,6 +170,7 @@ public:
         float speed = 0.0f; // a push: no harder once the obstacle moves this fast its way
         bool standing = false;
     };
+    // The pushes of the last step.
     const std::vector<Push>& pushes() const { return m_pushes; }
 
     int add(const Body2D& body); // returns its id

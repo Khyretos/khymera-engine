@@ -49,6 +49,7 @@ public:
         float size = 0.1f;        // m, a cube this wide (its inertia)
         bool anchor = false;      // fixed: never moves, takes any load
     };
+    // A bond between two parts: where and how strong.
     struct Bond {
         uint32_t a = 0, b = 0;
         glm::vec3 centre{0.0f};       // where they're joined
@@ -61,6 +62,7 @@ public:
         glm::vec3 force{0.0f}, torque{0.0f};
         bool broken = false;          // carries nothing (skipped)
     };
+    // The result of a solve: the iterations and what is left over.
     struct Result {
         int iterations = 0;
         float residual = 0.0f;        // largest motion left at a bond, as a share of g
@@ -96,6 +98,7 @@ public:
     // Forgets every force (a fresh solve from nothing).
     void resetForces();
 
+    // The load on a bond.
     Load load(uint32_t bond) const;
     // Unbroken bonds whose load ratio is over 1, worst first, at most
     // `max` of them and only those within `within` of the worst (0.9: the

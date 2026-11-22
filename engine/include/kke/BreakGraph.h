@@ -27,7 +27,9 @@ public:
     // `strength`: per-tet multiplier on the threshold (empty = 1).
     BreakGraph(const TetMeshData& mesh, std::vector<uint32_t> chunkOfTet, std::vector<float> strength);
 
+    // How many tets there are.
     size_t tetCount() const { return m_chunk.size(); }
+    // Which chunk a tet is in.
     uint32_t chunkOf(uint32_t tet) const { return m_chunk[tet]; }
     uint32_t neighbour(uint32_t tet, int face) const { return m_neighbour[tet][static_cast<size_t>(face)]; } // UINT32_MAX = outside
     bool isBorderTet(uint32_t tet) const { return m_border[tet] != 0; }
@@ -51,7 +53,9 @@ public:
     bool wear(uint32_t tet, float amount, const std::function<bool(uint32_t)>& sameBody);
     float worn(uint32_t tet) const { return tet < m_wear.size() ? m_wear[tet] : 0.0f; }
 
+    // True when the border between two chunks is broken.
     bool isBroken(uint32_t chunkA, uint32_t chunkB) const;
+    // How many borders are broken.
     size_t brokenBorderCount() const { return m_broken.size(); }
     // Every broken border as (smaller, larger) piece ids, sorted: what a
     // multiplayer host sends (kke::net::BreakMsg).

@@ -19,12 +19,14 @@ namespace kke {
 // positions and offsets here are metres (+Y up, the figure faces +Z).
 // Pure CPU, unit-tested in tests/test_human.cpp.
 
+// One body change: the vertices it moves and by how much.
 struct HumanTarget {
     std::string name;              // "nose/nose-hump-incr"
     std::vector<uint16_t> verts;   // the vertices it moves, ascending
     std::vector<glm::vec3> offsets; // metres, one per vert
 };
 
+// One slider of the body: its group and name, and the target or targets it uses.
 struct HumanModifier {
     std::string group;   // "nose", "macrodetails", "measure", ...
     std::string name;    // MakeHuman's own: "nose/nose-hump-decr|incr", "macrodetails/Age"
@@ -35,43 +37,56 @@ struct HumanModifier {
     float min = 0.0f, max = 1.0f, defaultValue = 0.0f;
 };
 
+// One quad of the body (a triangle repeats its last corner).
 struct HumanQuad {
     std::array<uint32_t, 4> verts{}; // a triangle repeats its last corner
     std::array<uint32_t, 4> uvs{};
     uint16_t group = 0;
 };
 
+// A named group of faces of the body.
 struct HumanGroup {
     std::string name; // "body", "helper-l-eye", "joint-head", ...
     uint32_t firstFace = 0, faceCount = 0;
 };
 
+// One bone of the default rig: its name, parent and joints.
 struct HumanBoneDef {
     std::string name; // MakeHuman's default rig: "root", "spine05", "upperarm01.L", ...
     int parent = -1;  // earlier in the list
     std::string head, tail, plane; // joint names; plane may be empty
 };
 
+// The base human: its points, faces, targets, modifiers and rig.
 class HumanPack {
+// Reads a human pack from a file; throws with the reason when it can't.
 public:
     // Throws std::runtime_error with the path and the reason.
     static HumanPack load(const std::string& path);
+    // Reads a human pack from bytes.
     static HumanPack parse(const std::vector<uint8_t>& bytes, const std::string& name);
 
+    // The points.
     const std::vector<glm::vec3>& positions() const { return m_positions; }
+    // The texture coordinates.
     const std::vector<glm::vec2>& uvs() const { return m_uvs; }
+    // The quads.
     const std::vector<HumanQuad>& quads() const { return m_quads; }
+    // The face groups.
     const std::vector<HumanGroup>& groups() const { return m_groups; }
     int findGroup(const std::string& name) const; // -1 = none
 
+    // The targets.
     const std::vector<HumanTarget>& targets() const { return m_targets; }
     int findTarget(const std::string& name) const; // -1 = none
 
+    // The sliders.
     const std::vector<HumanModifier>& modifiers() const { return m_modifiers; }
     int findModifier(const std::string& name) const; // -1 = none
     // MakeHuman's description of a modifier ("" when it has none).
     std::string description(const std::string& modifier) const;
 
+    // The bones.
     const std::vector<HumanBoneDef>& bones() const { return m_bones; }
     // The vertices whose centre is each joint ("spine05____head").
     const std::map<std::string, std::vector<uint32_t>>& joints() const { return m_joints; }

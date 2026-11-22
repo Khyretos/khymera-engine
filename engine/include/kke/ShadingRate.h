@@ -67,6 +67,7 @@ struct Fovea {
     float half = 1.6f;
     bool quarter = false;
 };
+// The sharp centre of the picture for a strength.
 Fovea fovea(float strength);
 // Rate for a tile whose centre is `pixel` in a view at `viewOrigin` of
 // `viewSize` pixels, the player looking at `gaze` (0..1) in that view.

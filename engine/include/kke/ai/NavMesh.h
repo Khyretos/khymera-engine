@@ -67,11 +67,13 @@ struct NavMeshSettings {
 const char* linkKindName(NavMeshSettings::LinkKind k);
 bool linkKindFromName(const std::string& name, NavMeshSettings::LinkKind& out);
 
+// How the navmesh is made in tiles: tile size and more.
 struct DynamicNavSettings {
     float tileSize = 16.0f;   // metres per tile side; smaller = cheaper rebuilds, more tiles
     int maxObstacles = 256;   // at once
 };
 
+// A navigation mesh: where agents can walk and the paths across it.
 class NavMesh {
 public:
     NavMesh();
@@ -131,6 +133,7 @@ public:
         std::vector<size_t> linkStarts; // corners where an off-mesh link (a jump, a ladder) starts: it ends at the next one
         std::vector<NavMeshSettings::LinkKind> linkKinds; // one per linkStarts (Jump for a mesh loaded from a file)
     };
+    // Finds a path between two points; false when there is none.
     bool findPath(const glm::vec3& from, const glm::vec3& to, Path& out) const;
 
     // Slides from `from` towards `to` along the surface, stopping at walls

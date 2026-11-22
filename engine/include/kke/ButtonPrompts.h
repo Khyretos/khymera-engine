@@ -38,7 +38,9 @@ bool isPadStyle(PromptStyle s);
 // ids: the Steam Deck and Steam Controller report as plain pads to SDL.
 PromptStyle promptStyleForPad(int sdlGamepadType, uint16_t vendor, uint16_t product);
 
+// The pictures of buttons to press, shown in prompts.
 class ButtonPrompts {
+// One picture in a prompt.
 public:
     // One picture in a prompt. `file` is relative to the prompt root
     // ("xbox_series/XboxSeriesX_A.png"); empty when Xelu has no picture

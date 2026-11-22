@@ -34,7 +34,9 @@ struct VulkanDeviceNeeds {
     // Given the new instance, the GPU to use (VK_NULL_HANDLE = pick as usual).
     std::function<VkPhysicalDevice(VkInstance)> physicalDevice;
 };
+// Says what the device must support before it is made.
 void setVulkanDeviceNeeds(VulkanDeviceNeeds needs);
+// What the device must support.
 const VulkanDeviceNeeds& vulkanDeviceNeeds();
 
 // An instance layer that is nice to have but must never stop the engine (the
@@ -50,6 +52,7 @@ struct OptionalLayerResult {
     VkResult withLayer = VK_SUCCESS; // of the first try, with the layer
     bool dropped = false;            // the layer was left out after the first try failed
 };
+// Makes the Vulkan instance with a layer if it is there, and says whether it was.
 OptionalLayerResult createInstanceWithOptionalLayer(const VkInstanceCreateInfo& info, const char* layer, const char* layerExtension,
                                                     const void* retryNext, VkInstance* out);
 // The one log line for an optional layer that was skipped: info level, so it
@@ -58,6 +61,7 @@ OptionalLayerResult createInstanceWithOptionalLayer(const VkInstanceCreateInfo& 
 // wrote the line.
 bool noteSkippedLayer(const char* layer, VkResult withLayer);
 
+// Which queue families the GPU has: graphics, present and, if it has one, compute.
 struct QueueFamilyIndices {
     std::optional<uint32_t> graphics;
     std::optional<uint32_t> present;
@@ -66,6 +70,7 @@ struct QueueFamilyIndices {
     std::optional<uint32_t> compute;
     uint32_t computeIndex = 0;
 
+    // True when graphics and present are both there.
     bool isComplete() const { return graphics.has_value() && present.has_value(); }
     // The graphics and present families. A device is only made on a GPU
     // with both (isComplete), so these throw only if asked before that.
@@ -91,24 +96,33 @@ public:
     // Libraries that load their own function pointers ask for it (ImGui's backend).
     static constexpr uint32_t kApiVersion = VK_API_VERSION_1_2;
 
+    // The Vulkan instance.
     VkInstance instance() const { return m_instance; }
+    // The GPU.
     VkPhysicalDevice physicalDevice() const { return m_physicalDevice; }
+    // The logical device.
     VkDevice device() const { return m_device; }
+    // The window's surface.
     VkSurfaceKHR surface() const { return m_surface; }
+    // The memory allocator.
     VmaAllocator allocator() const { return m_allocator; }
 
+    // The graphics queue.
     VkQueue graphicsQueue() const { return m_graphicsQueue; }
+    // The present queue.
     VkQueue presentQueue() const { return m_presentQueue; }
     // The queue of its own for compute (null when the GPU has only the
     // graphics queue): work there runs beside the frame's, not after it.
     VkQueue computeQueue() const { return m_computeQueue; }
     const QueueFamilyIndices& queueFamilies() const { return m_queueFamilies; }
 
+    // The pool command buffers come from.
     VkCommandPool commandPool() const { return m_commandPool; }
     // Uploads that never stall the CPU (task 217b, kke/UploadQueue.h):
     // Buffer::createDeviceLocal and texture uploads go through it.
     UploadQueue& uploads() { return *m_uploads; }
 
+    // Finds a memory type that matches the filter and properties.
     uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const;
 
     // Nanoseconds per timestamp tick on this device — needed to convert
@@ -190,6 +204,7 @@ public:
         float frameDurationMs = 0.0f;
         uint32_t commandCount = 0;
     };
+    // A summary of what the GPU did in a frame.
     GpuProfilerFrameSummary queryGpuProfilerFrameSummary() const;
 
 private:

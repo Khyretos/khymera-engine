@@ -35,6 +35,7 @@ namespace kke {
 // nothing of the engine: ScriptWeather (kke/ScriptWeather.h) turns it into
 // particles, lighting and fog. Unit-tested in tests/test_weather.cpp.
 
+// A kind of weather: its clouds, rain, snow, fog, wind, temperature and so on.
 struct WeatherType {
     std::string name;
     float clouds = 0.0f;       // 0..1 cover
@@ -50,6 +51,7 @@ struct WeatherType {
     float saturation = 1.0f;   // multiplies the colours' saturation (grey days)
 };
 
+// The weather now: the numbers of the type, blended while it changes.
 struct WeatherState {
     // The type's numbers, blended while weather changes.
     float clouds = 0.0f, rain = 0.0f, snow = 0.0f, fog = 0.0f, wind = 2.0f, gust = 0.3f, temperature = 15.0f, lightning = 0.0f;
@@ -67,7 +69,9 @@ struct WeatherState {
     float visibility = 20000.0f;    // metres, roughly
 };
 
+// Something the weather did: changing, rain starting, lightning and so on.
 struct WeatherEvent {
+    // What happened.
     enum class Kind : uint8_t { Changing, Changed, RainStarted, RainStopped, SnowStarted, SnowStopped, Lightning, Thunder } kind = Kind::Changed;
     std::string name;      // Changing: the weather it goes to (`from` is the one it leaves); Changed: the one it reached
     std::string from;
@@ -76,6 +80,7 @@ struct WeatherEvent {
     float delay = 0.0f;    // Lightning: seconds until its thunder is heard
 };
 
+// The weather: types, changes between them, and events such as lightning.
 class Weather {
 public:
     explicit Weather(uint32_t seed = 1);
@@ -122,9 +127,13 @@ public:
     // Seconds it takes the ground to soak up to full wetness in heavy rain, and to dry in full sun; and the snow to build or melt.
     float soakSeconds = 60.0f, drySeconds = 300.0f, snowBuildSeconds = 120.0f, meltSeconds = 600.0f;
 
+    // Moves the weather forward by dt seconds.
     void update(float dt);
+    // The weather now.
     const WeatherState& state() const { return m_state; }
+    // Takes the events and clears them.
     std::vector<WeatherEvent> takeEvents();
+    // The weather clock.
     float time() const { return static_cast<float>(m_time); }
     // Wetness and snow cover set by hand (a game starting in a snowy place).
     void setGround(float wetness, float snowCover);
@@ -138,6 +147,7 @@ public:
         float time = 0.0f, distance = 0.0f, bearing = 0.0f;
     };
     static constexpr size_t kKeptStrikes = 32;
+    // The lightning strikes.
     const std::vector<Strike>& strikes() const { return m_strikes; }
 
 private:

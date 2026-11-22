@@ -78,12 +78,14 @@ struct SceneObject {
     std::string script;
 };
 
+// A light in a scene: where and what colour.
 struct SceneLight {
     glm::vec3 position{0.0f};       // point light, relative to the scene origin
     glm::vec3 color{1.0f};
     float intensity = 1.0f;
 };
 
+// A scene file: its packs, spawn, placements and lights.
 struct SceneFile {
     std::string name, description;
     std::vector<std::string> packs;
@@ -123,7 +125,9 @@ struct SceneFile {
         std::string file;     // the file that was read
         std::string note;     // why a .kkb beside it wasn't used ("" = none there, or used)
     };
+    // Reads a scene from a file.
     static SceneFile load(const std::string& path, LoadInfo* info = nullptr);
+    // Reads a scene from JSON text.
     static SceneFile parse(const std::string& json, const std::string& sourceName = "scene");
     // The scene as kke.scene v1 JSON text. save() throws std::runtime_error
     // naming the file if it can't be written; it writes to a temporary

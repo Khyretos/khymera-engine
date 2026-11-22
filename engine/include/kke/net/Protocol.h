@@ -55,6 +55,7 @@ constexpr float kPositionStep = 1.0f / 1024.0f;
 constexpr float kMaxVelocity = 64.0f;
 constexpr float kVelocityStep = 1.0f / 128.0f;
 
+// The kinds of message the engine sends over the network.
 enum class MessageType : uint8_t {
     Hello = 1,       // client -> server (reliable): who I am
     Welcome,         // server -> client (reliable): you're in, your id
@@ -113,11 +114,13 @@ struct NetBodyState {
     bool sleeping = false;
 };
 
+// The client's hello: version, game, name, character and password.
 struct HelloMsg {
     uint16_t version = kProtocolVersion;
     std::string gameId, name, character;
     std::string password{};    // "" when the server has none (docs/SERVER_HOSTING.md)
 };
+// The server's welcome: your id, the limits and the rates.
 struct WelcomeMsg {
     uint8_t playerId = 0;
     uint8_t maxPlayers = 0;
@@ -126,12 +129,15 @@ struct WelcomeMsg {
     bool inputReplay = false;  // send Input, not PlayerState: the server moves your player (InputReplay.h)
     uint16_t tickHz = 60;      // input ticks per second, with inputReplay
 };
+// The server's refusal and its reason.
 struct RejectMsg { std::string reason; };
+// Someone joined or left.
 struct PlayerInfoMsg {
     uint8_t playerId = 0;
     bool present = true;       // false: left
     std::string name, character;
 };
+// The server puts a player back at a position.
 struct CorrectionMsg {
     glm::vec3 position{0.0f};
     uint8_t slot = 0;          // which of the connection's players (0 = its first)
@@ -153,11 +159,13 @@ struct ProfileMsg {
     uint8_t slot = 0;          // 0 = the connection's own player, 1.. its guests
     std::string name, character;
 };
+// The answer to a request for a second local player.
 struct GuestAckMsg {
     uint8_t slot = 1;
     uint8_t playerId = 0;      // 0: refused (or removed by the server), see reason
     std::string reason;
 };
+// A game's own event sent to others.
 struct GameEventMsg {
     uint8_t fromPlayer = 0;    // filled in by the server, never trusted from a client
     uint16_t kind = 0;
@@ -173,6 +181,7 @@ struct SpawnMsg {
     uint16_t kind = 0;
     std::vector<uint8_t> desc;
 };
+// Says an object is gone.
 struct DespawnMsg { uint16_t id = 0; };
 // Pieces of a breakable (kke::BreakGraph) that came apart on the host:
 // each border is the pair of piece (chunk) ids either side of it. The same
@@ -200,13 +209,16 @@ struct InputAckMsg {
     uint32_t tick = 0;         // the last of your inputs the server played
     NetPlayerState state;      // your player after it
 };
+// A player's state, sent by that player.
 struct PlayerStateMsg {
     uint32_t timeMs = 0;       // sender's clock
     NetPlayerState state;
     uint8_t slot = 0;          // which of the connection's players (GuestMsg)
 };
+// The server's picture of all players at a time.
 struct SnapshotMsg {
     uint32_t serverTimeMs = 0;
+    // One player in a snapshot.
     struct Player { uint8_t id; NetPlayerState state; };
     std::vector<Player> players;
     std::vector<NetBodyState> bodies;
@@ -216,11 +228,13 @@ struct SnapshotMsg {
     std::vector<uint8_t> present;
 };
 
+// Reads or writes a position in the stream.
 template <typename Stream>
 void serializePosition(Stream& s, glm::vec3& p) {
     s.vec3(p, glm::vec3(-kWorldXZ, kWorldYMin, -kWorldXZ), glm::vec3(kWorldXZ, kWorldYMax, kWorldXZ), kPositionStep);
 }
 
+// Reads or writes a NetPlayerState: the same code for both directions.
 template <typename Stream>
 void serialize(Stream& s, NetPlayerState& p) {
     serializePosition(s, p.position);
@@ -234,6 +248,7 @@ void serialize(Stream& s, NetPlayerState& p) {
     s.bytes(p.extra, kMaxPlayerExtraBytes);
 }
 
+// Reads or writes a NetBodyState: the same code for both directions.
 template <typename Stream>
 void serialize(Stream& s, NetBodyState& b) {
     s.integer(b.id, 0, kMaxBodyId);
@@ -244,6 +259,7 @@ void serialize(Stream& s, NetBodyState& b) {
     else if constexpr (Stream::kReading) b.velocity = glm::vec3(0.0f);
 }
 
+// Reads or writes a HelloMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, HelloMsg& m) {
     s.integer(m.version, 0, 65535);
     s.string(m.gameId, kMaxGameIdLength);
@@ -251,6 +267,7 @@ template <typename Stream> void serialize(Stream& s, HelloMsg& m) {
     s.string(m.character, kMaxCharacterLength);
     s.string(m.password, kMaxPasswordLength);
 }
+// Reads or writes a WelcomeMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, WelcomeMsg& m) {
     s.integer(m.playerId, 0, kMaxPlayers);
     s.integer(m.maxPlayers, 1, kMaxPlayers);
@@ -259,44 +276,54 @@ template <typename Stream> void serialize(Stream& s, WelcomeMsg& m) {
     s.boolean(m.inputReplay);
     s.integer(m.tickHz, 1, 240);
 }
+// Reads or writes a RejectMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, RejectMsg& m) { s.string(m.reason, kMaxReasonLength); }
+// Reads or writes a PlayerInfoMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, PlayerInfoMsg& m) {
     s.integer(m.playerId, 0, kMaxPlayers);
     s.boolean(m.present);
     s.string(m.name, kMaxNameLength);
     s.string(m.character, kMaxCharacterLength);
 }
+// Reads or writes a CorrectionMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, CorrectionMsg& m) {
     serializePosition(s, m.position);
     s.integer(m.slot, 0, kMaxLocalPlayers - 1);
 }
+// Reads or writes a GuestMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, GuestMsg& m) {
     s.integer(m.slot, 1, kMaxLocalPlayers - 1);
     s.boolean(m.present);
     s.string(m.name, kMaxNameLength);
     s.string(m.character, kMaxCharacterLength);
 }
+// Reads or writes a ProfileMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, ProfileMsg& m) {
     s.integer(m.slot, 0, kMaxLocalPlayers - 1);
     s.string(m.name, kMaxNameLength);
     s.string(m.character, kMaxCharacterLength);
 }
+// Reads or writes a GuestAckMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, GuestAckMsg& m) {
     s.integer(m.slot, 1, kMaxLocalPlayers - 1);
     s.integer(m.playerId, 0, kMaxPlayers);
     s.string(m.reason, kMaxReasonLength);
 }
+// Reads or writes a GameEventMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, GameEventMsg& m) {
     s.integer(m.fromPlayer, 0, kMaxPlayers);
     s.integer(m.kind, 0, 65535);
     s.bytes(m.payload, kMaxEventBytes);
 }
+// Reads or writes a SpawnMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, SpawnMsg& m) {
     s.integer(m.id, 0, kMaxBodyId);
     s.integer(m.kind, 0, 65535);
     s.bytes(m.desc, kMaxSpawnBytes);
 }
+// Reads or writes a DespawnMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, DespawnMsg& m) { s.integer(m.id, 0, kMaxBodyId); }
+// Reads or writes a BreakMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, BreakMsg& m) {
     s.integer(m.id, 0, kMaxBodyId);
     s.bits(m.seed, 32);
@@ -312,6 +339,7 @@ template <typename Stream> void serialize(Stream& s, BreakMsg& m) {
         s.integer(b, 0, kMaxChunkId);
     }
 }
+// Reads or writes a VoiceMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, VoiceMsg& m) {
     s.integer(m.speaker, 0, kMaxPlayers);
     uint8_t channel = static_cast<uint8_t>(m.channel);
@@ -320,6 +348,7 @@ template <typename Stream> void serialize(Stream& s, VoiceMsg& m) {
     s.integer(m.seq, 0, 65535);
     s.bytes(m.data, kMaxVoiceBytes);
 }
+// Reads or writes a InputMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, InputMsg& m) {
     // The newest tick, then each input: the others are the ticks before it.
     uint32_t newest = m.frames.empty() ? 0 : m.frames.back().tick;
@@ -339,15 +368,18 @@ template <typename Stream> void serialize(Stream& s, InputMsg& m) {
         s.integer(f.buttons, 0, 255);
     }
 }
+// Reads or writes a InputAckMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, InputAckMsg& m) {
     s.bits(m.tick, 32);
     serialize(s, m.state);
 }
+// Reads or writes a PlayerStateMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, PlayerStateMsg& m) {
     s.bits(m.timeMs, 32);
     serialize(s, m.state);
     s.integer(m.slot, 0, kMaxLocalPlayers - 1);
 }
+// Reads or writes a SnapshotMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, SnapshotMsg& m) {
     s.bits(m.serverTimeMs, 32);
     uint32_t players = static_cast<uint32_t>(m.players.size());
@@ -404,6 +436,7 @@ std::vector<uint8_t> encode(MessageType type, Msg& msg) {
 // The type of a packet, or nullopt if it has none we know.
 std::optional<MessageType> peekType(const uint8_t* data, size_t size);
 
+// Reads a Msg from bytes; empty when they are not one.
 template <typename Msg>
 std::optional<Msg> decode(MessageType expected, const uint8_t* data, size_t size) {
     ReadStream r(data, size);

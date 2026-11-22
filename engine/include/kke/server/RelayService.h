@@ -40,7 +40,9 @@ namespace kke::server {
 
 class UdpSocket;
 
+// The relay's logic: it forwards packets between players that can't reach each other.
 class RelayCore {
+// The limits: how many players, servers and sessions.
 public:
     struct Limits {
         size_t slots = 64;                 // relayed players at once (one port each)
@@ -72,7 +74,9 @@ public:
     void setAlias(const std::string& host, uint16_t port, const std::string& who) { m_aliases[{ host, port }] = who; }
     void clearAlias(const std::string& host, uint16_t port) { m_aliases.erase({ host, port }); }
 
+    // How many servers use it.
     size_t servers() const { return m_servers.size(); }
+    // How many sessions are running.
     size_t sessions() const;
     size_t refused() const { return m_refused; }         // lookups over the limit, junk, strangers
     uint64_t bytesRelayed() const { return m_bytes; }
@@ -121,6 +125,7 @@ private:
 
 class RelayBridge;
 
+// The relay as a service: it listens on a port and runs the relay logic.
 class RelayService {
 public:
     RelayService();

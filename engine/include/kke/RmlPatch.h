@@ -9,6 +9,7 @@
 
 namespace kke::rmlpatch {
 
+// Where an element is found in the text.
 struct Found {
     size_t openStart = 0, openEnd = 0;   // "<div id=..." .. just past its '>'
     size_t closeStart = 0, closeEnd = 0; // "</div>" (both openEnd when it closes itself)

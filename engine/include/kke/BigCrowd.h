@@ -48,6 +48,7 @@ constexpr int kCrowdLevels = kCrowdMeshLevels + 1;
 // (alert, head up), Call (a howl, a roar), Attack, Swim.
 enum class CrowdAction : uint8_t { Idle, Walk, Run, Talk, Sit, SitTalk, Dance, Cheer, Trot, Eat, Drink, Sleep, Look, Call, Attack, Swim, Count };
 constexpr int kCrowdActions = static_cast<int>(CrowdAction::Count);
+// The name of a crowd action.
 const char* crowdActionName(CrowdAction action);
 static_assert(static_cast<int>(CrowdAction::Count) <= 16, "the look packs an action in four bits");
 // The clip names tried for an action, in order (case-insensitive, the part
@@ -66,6 +67,7 @@ struct CrowdVertex {
 };
 static_assert(sizeof(CrowdVertex) == 40, "shaders/crowd.vert reads 40-byte vertices");
 
+// One baked clip of a crowd body: its frames, rate, length and speed.
 struct CrowdClipBake {
     std::string name;        // the source clip ("" = none: the action plays Idle)
     uint32_t firstFrame = 0; // into the body's palette, in frames
@@ -78,6 +80,7 @@ struct CrowdClipBake {
     uint32_t cardPoses = 1;  // poses spread over the clip (walks), else 1
 };
 
+// How to bake a crowd body: frame rate and how many triangles each level keeps.
 struct CrowdBakeOptions {
     float fps = 30.0f;                         // palette frames per second (the shader blends neighbours)
     std::array<float, kCrowdMeshLevels> ratios{ 1.0f, 0.35f, 0.12f }; // triangles kept per level
@@ -112,6 +115,7 @@ struct CrowdBodyBake {
     std::string name;
     std::vector<CrowdVertex> vertices;
     std::vector<uint32_t> indices; // every level's triangles one after another
+    // A first index and a count.
     struct Range {
         uint32_t first = 0, count = 0;
     };
@@ -130,8 +134,11 @@ struct CrowdBodyBake {
     int cardViews = 0, cardSize = 0, cardPoses = 0;
     std::vector<uint8_t> cardNormal; // RGBA8: normal * 0.5 + 0.5, alpha = coverage
     std::vector<uint8_t> cardUv;     // RGBA8: u as 16 bits (R high, G low), v the same in B, A
+    // The width of the impostor card.
     int cardWidth() const { return cardPoses * cardViews * cardSize; }
+    // The height of the impostor card.
     int cardHeight() const { return cardViews * cardSize; }
+    // How many triangles a level has.
     size_t triangleCount(int level) const { return levels[static_cast<size_t>(level)].count / 3; }
 };
 
@@ -171,13 +178,16 @@ struct CrowdWalkMap {
         glm::vec3 pos{ 0.0f };
         float width = 2.0f; // of the walkway here: walkers spread over it
     };
+    // A link between two walkway nodes: a pavement or a crossing.
     struct Link {
         uint32_t a = 0, b = 0;
         int crossing = -1; // -1 a pavement; else the light group (0 or 1) it crosses with
     };
     std::vector<Node> nodes;
     std::vector<Link> links;
+    // Adds a walkway node; returns its number.
     uint32_t addNode(const glm::vec3& pos, float width = 2.0f);
+    // Links two nodes.
     void link(uint32_t a, uint32_t b, int crossing = -1);
 };
 
@@ -208,6 +218,7 @@ struct CrowdSpot {
     bool inside = false;
 };
 
+// How the town's people walk: speed, how much it varies, how many jog, and how often they stop.
 struct CrowdTownSettings {
     float walkSpeed = 1.05f;     // m/s, the middle of the walkers' speeds (a brisk 120 steps a minute on the library walk)
     float speedSpread = 0.25f;   // +- this fraction
@@ -252,6 +263,7 @@ public:
         bool directed = false;    // sent somewhere (sendTo, claimSpot): no wandering on
     };
 
+    // Gives the town its map.
     void setMap(CrowdWalkMap map);
     // Ground under the walkers off the town's flat pavements (a trail over the hills to a
     // cottage): true and its height at (x, z), or false to keep the height they have. Called
@@ -267,7 +279,9 @@ public:
     // Per body, per action: its clip's (seconds long, metres per second its
     // feet move at): walks play at the speed the walker goes, so feet don't slide.
     using BodyClips = std::array<glm::vec2, kCrowdActions>;
+    // Gives the town the clips of each body.
     void setBodyClips(std::vector<BodyClips> clips) { m_bodyClips = std::move(clips); }
+    // The clips of a baked body.
     static BodyClips clipsOf(const CrowdBodyBake& bake);
 
     // `count` walkers with bodies 0..bodies-1 and their `layers` colour
@@ -314,6 +328,7 @@ public:
     float routeLength(uint32_t from, uint32_t to, int* crossings = nullptr) const;
     uint32_t nearestNode(const glm::vec3& pos) const;
 
+    // What a walker is doing: walking, waiting, going to a spot, at a spot, chatting or arrived.
     enum State : uint8_t { Walking, Waiting, ToSpot, AtSpot, Chatting, Arrived };
 
 private:

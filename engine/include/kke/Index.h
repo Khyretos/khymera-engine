@@ -15,6 +15,7 @@ constexpr size_t toIndex(int i) {
     assert(i >= 0 && "an index is never negative");
     return static_cast<size_t>(i);
 }
+// A whole number as an index.
 constexpr size_t toIndex(uint32_t i) { return i; }
 
 } // namespace kke

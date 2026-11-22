@@ -26,6 +26,7 @@ class CameraRig {
 public:
     enum class Mode : uint8_t { FirstPerson, ThirdPerson, Orbit, Cinematic };
 
+    // How the camera behaves: eye height, distances and speeds.
     struct Settings {
         float eyeHeight = 1.65f;        // first person, above the feet
         float pivotHeight = 1.5f;       // third person boom origin, above the feet
@@ -43,18 +44,21 @@ public:
     // `maxDistance` if nothing.
     using RayFn = std::function<float(const glm::vec3& from, const glm::vec3& dir, float maxDistance)>;
 
+    // One camera key: a position, a target and a time.
     struct Keyframe { glm::vec3 position, target; float time; };
 
     Mode mode = Mode::ThirdPerson;
     Settings settings;
     float yaw = 0.0f, pitch = -10.0f; // degrees; yaw 0 looks along -Z
 
+    // Turns the camera by these degrees.
     void addLook(float yawDegrees, float pitchDegrees);
     // Horizontal directions for movement input relative to the view.
     glm::vec3 forward() const;
     glm::vec3 right() const;
     glm::vec3 viewDirection() const;
 
+    // Plays a camera path from keys, once or on a loop.
     void setCinematic(std::vector<Keyframe> keys, bool loop);
     // Moves the camera; `focus` = the character's feet (or the orbit point).
     void update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out);

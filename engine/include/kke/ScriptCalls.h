@@ -46,7 +46,9 @@ namespace kke {
 
 class ScriptVM;
 
+// Calls from a player's script to the server (net.call) and the handlers that answer them.
 class ScriptCalls {
+// How a call ended: fine, refused, no handler, failed or busy.
 public:
     enum class Status : uint8_t { Ok = 0, Refused = 1, NoHandler = 2, Failed = 3, Busy = 4 };
 
@@ -57,12 +59,15 @@ public:
         uint32_t id = 0;
         std::string name, value;
     };
+    // The server's answer to a call: its id, status and value.
     struct Reply {
         uint32_t id = 0;
         Status status = Status::Ok;
         std::string value;
     };
+    // A call as bytes.
     static std::vector<uint8_t> encodeCall(const Call& c);
+    // A reply as bytes.
     static std::vector<uint8_t> encodeReply(const Reply& r);
     // nullopt: malformed (they come off the network).
     static std::optional<Call> decodeCall(const std::vector<uint8_t>& bytes);
@@ -97,6 +102,7 @@ public:
     // A script was unloaded: its handlers and waiting callbacks go.
     void release(const std::string& source);
 
+    // Called with a warning line.
     std::function<void(const std::string& line)> warn;
 
     double timeoutSeconds = 10.0;
@@ -104,7 +110,9 @@ public:
     size_t maxWaiting = 64;       // this machine's calls without an answer yet
     size_t maxQueued = 256;       // calls waiting to run here (more: Busy)
 
+    // How many calls are waiting.
     size_t waiting() const { return m_pending.size(); }
+    // How many handlers are set.
     size_t handlers() const { return m_handlers.size(); }
 
 private:

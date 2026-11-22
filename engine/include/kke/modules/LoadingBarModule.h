@@ -33,9 +33,13 @@ public:
     void frameStart(const UpdateContext& ctx) override;
     void shutdown() override;
 
+    // Shows the bar with a label and how far it is.
     void show(const std::string& label, float fraction);
+    // Hides the bar.
     void hide();
+    // True when the bar is shown.
     bool shown() const { return m_want; }
+    // How far it is, 0 to 1.
     float fraction() const { return m_fraction; }
 
 private:

@@ -26,11 +26,14 @@ namespace kke {
 struct TiledProperty {
     std::string type = "string";
     std::string value;
+    // The value as true or false.
     bool asBool() const { return value == "true" || value == "1"; }
+    // The value as a number; the fallback when it is not one.
     double asNumber(double fallback = 0.0) const;
 };
 using TiledProperties = std::map<std::string, TiledProperty>;
 
+// One object on a Tiled map: its id, name, type, box and properties.
 struct TiledObject {
     int id = 0;
     std::string name, type; // type: Tiled 1.9+ calls it "class"
@@ -42,13 +45,16 @@ struct TiledObject {
     TiledProperties properties;
 };
 
+// One tileset of a Tiled map: its image, tile size and special tiles.
 struct TiledTileset {
     int firstGid = 1;
     std::string name;
     std::filesystem::path image; // empty: a collection of images (not supported for drawing)
     int imageWidth = 0, imageHeight = 0;
     int tileWidth = 0, tileHeight = 0, columns = 0, tileCount = 0, spacing = 0, margin = 0;
+    // One frame of a tile's animation: a tile and how long it shows.
     struct Frame { int tile = 0; int ms = 100; };
+    // What a tile has: properties, a type, animation and collision.
     struct Tile {
         TiledProperties properties;
         std::string type;
@@ -59,7 +65,9 @@ struct TiledTileset {
     TiledProperties properties;
 };
 
+// One layer of a Tiled map: tiles, objects or an image.
 struct TiledLayer {
+    // What the layer holds.
     enum class Kind : uint8_t { Tiles, Objects, Image };
     Kind kind = Kind::Tiles;
     std::string name;
@@ -76,6 +84,7 @@ struct TiledLayer {
     TiledProperties properties;
 };
 
+// A Tiled map: its size, tilesets and layers.
 struct TiledMap {
     std::string orientation = "orthogonal";
     int x = 0, y = 0;                  // tiles: the first cell (an infinite map's layers can start anywhere)
@@ -93,6 +102,7 @@ struct TiledMap {
 
 // Tiled's flip bits on a gid, and the gid without them.
 constexpr uint32_t kTiledFlipH = 0x80000000u, kTiledFlipV = 0x40000000u, kTiledFlipD = 0x20000000u, kTiledRotHex = 0x10000000u;
+// The tile number without Tiled's flip flags.
 inline uint32_t tiledGid(uint32_t raw) { return raw & ~(kTiledFlipH | kTiledFlipV | kTiledFlipD | kTiledRotHex); }
 
 // Reads a file for the loader (the map and the tilesets it names), or nothing

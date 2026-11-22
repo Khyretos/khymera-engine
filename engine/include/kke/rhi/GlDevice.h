@@ -25,7 +25,9 @@
 
 namespace kke::rhi {
 
+// The device on OpenGL 3.3 core and OpenGL ES 3.0 / WebGL2.
 class GlDevice final : public Device {
+// What the GL driver supports.
 public:
     struct Caps {
         bool es = false;
@@ -44,6 +46,7 @@ public:
     GlDevice(const GlDevice&) = delete;
     GlDevice& operator=(const GlDevice&) = delete;
 
+    // What the GL driver supports.
     const Caps& caps() const;
     // The device's one command list (GL plays commands at once).
     CommandList& commandList();

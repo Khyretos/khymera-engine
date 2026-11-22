@@ -27,6 +27,7 @@
 
 namespace kke {
 
+// One thing a player can do to an object: its id, label and keys.
 struct InteractAction {
     std::string id;                  // what the owner is told ("pickup", "sit", "light")
     std::string label;               // what the prompt says ("Pick up", "Light the brazier")
@@ -34,6 +35,7 @@ struct InteractAction {
     bool enabled = true;             // greyed out in the list, and nothing happens
 };
 
+// Something to use in the world: its place, size, owner and actions.
 struct Interactable {
     int id = 0;
     std::string owner;   // who placed it (a script's file, "showcase", "button")
@@ -57,7 +59,9 @@ struct Interactable {
     std::function<void(const Interactable&, const InteractAction&)> onAction;
     uint64_t user = 0;             // the owner's own handle (a Lua reference, an index)
 
+    // The middle of it in the world.
     glm::vec3 worldCenter() const { return glm::vec3(world * glm::vec4(center, 1.0f)); }
+    // How many of its actions are on.
     int enabledActions() const;
 };
 
@@ -72,12 +76,15 @@ std::vector<InteractAction> actionsForTags(const std::vector<std::string>& tags)
 // verb ("Light the brazier") or no name stays as it is.
 std::string actionText(const InteractAction& action, const std::string& name);
 
+// Chooses which thing the player would use now.
 class Interactables {
+// The player: where they are and which way they face.
 public:
     struct Player {
         glm::vec3 feet{ 0.0f };
         glm::vec3 facing{ 0.0f, 0.0f, -1.0f }; // flat; zero = no preference
     };
+    // How the choice is weighed: distance, facing and more.
     struct Tuning {
         float facingWeight = 0.6f;  // m of distance being faced is worth
         float minFacing = -0.2f;    // dot(facing, to thing) below this is behind you: skipped (when further than `close`)

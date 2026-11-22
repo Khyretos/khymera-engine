@@ -89,23 +89,23 @@ def main(inc):
          "// SDL: a library update then never changes a game. The numbers are SDL's own (kke/InputKeys.cpp checks it),",
          "// which keeps saved input files working and makes converting a cast. Keys are physical positions (a US",
          "// keyboard's names): Key::W is the key where W is on a US layout, wherever the player's layout puts the letter.",
-         "", "#include <cstdint>", "", "namespace kke {", "", "enum class Key : int32_t {"]
+         "", "#include <cstdint>", "", "namespace kke {", "", "// A keyboard key, named like SDL's keys (A, Enter, F1...). Unknown means none.", "enum class Key : int32_t {"]
     for sdl, val in keys:
         n = key_name(sdl)
         h.append("    %s = %d," % (n, val))
         mapping[sdl] = "kke::Key::" + n
-    h += ["};", "", "enum class PadButton : int32_t {", "    Invalid = -1, // no button: an unbound slot"]
+    h += ["};", "", "// A gamepad button by its place (South is the bottom face button), so it means the same on every pad.", "enum class PadButton : int32_t {", "    Invalid = -1, // no button: an unbound slot"]
     mapping["SDL_GAMEPAD_BUTTON_INVALID"] = "kke::PadButton::Invalid"
     for i, sdl in enumerate(buttons):
         n = pad_name(sdl)
         h.append("    %s = %d," % (n, i))
         mapping[sdl] = "kke::PadButton::" + n
-    h += ["};", "", "enum class PadAxis : int32_t {"]
+    h += ["};", "", "// A gamepad stick or trigger.", "enum class PadAxis : int32_t {"]
     for i, sdl in enumerate(axes):
         n = axis_name(sdl)
         h.append("    %s = %d," % (n, i))
         mapping[sdl] = "kke::PadAxis::" + n
-    h += ["};", "", "enum class MouseButton : int32_t { Left = 1, Middle = 2, Right = 3, X1 = 4, X2 = 5 };", "", "} // namespace kke", ""]
+    h += ["};", "", "// A mouse button.", "enum class MouseButton : int32_t { Left = 1, Middle = 2, Right = 3, X1 = 4, X2 = 5 };", "", "} // namespace kke", ""]
     mapping["SDL_BUTTON_LEFT"] = "kke::MouseButton::Left"
     mapping["SDL_BUTTON_MIDDLE"] = "kke::MouseButton::Middle"
     mapping["SDL_BUTTON_RIGHT"] = "kke::MouseButton::Right"

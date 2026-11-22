@@ -11,6 +11,7 @@
 
 namespace kke {
 
+// Remembers which script started which particle emitter.
 class ScriptFx {
 public:
     using EmitterId = uint32_t; // kke::ParticleLibrary::EmitterId

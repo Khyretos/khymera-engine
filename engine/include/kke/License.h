@@ -42,12 +42,16 @@ struct License {
     std::optional<seal::Signature> signature;
 };
 
+// What a licence check found: valid, bad signature, wrong game, expired, new machine or malformed.
 enum class Status : uint8_t { Valid, BadSignature, WrongGame, Expired, NewMachine, Malformed };
+// The status's name.
 const char* toString(Status s);
 
+// The result of a check: the status and the details.
 struct Check {
     Status status = Status::Malformed;
     std::string detail;
+    // True when the licence is valid.
     bool ok() const { return status == Status::Valid; }
 };
 
@@ -63,9 +67,13 @@ void sign(License& l, const seal::SecretKey& secret);
 // Checks signature, game, expiry, then machine. `now` in unix seconds.
 Check verify(const License& l, const seal::PublicKey& publicKey, const std::string& game, const std::string& machine, int64_t now);
 
+// The licence as JSON.
 std::string toJson(const License& l);
+// Reads a licence from JSON; false (with a reason) when it is wrong.
 bool fromJson(const std::string& json, License& out, std::string* error = nullptr);
+// Saves a licence to a file.
 bool save(const License& l, const std::filesystem::path& file, std::string* error = nullptr);
+// Reads a licence from a file.
 bool load(const std::filesystem::path& file, License& out, std::string* error = nullptr);
 
 // Loads `file` and verifies it for this machine and the current time; a

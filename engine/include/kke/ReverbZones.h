@@ -25,6 +25,7 @@ struct ReverbParams {
 bool reverbPreset(const std::string& name, ReverbParams& out);
 const std::vector<std::string>& reverbPresetNames();
 
+// A reverb zone: its place, size and sound.
 struct ReverbZone {
     uint32_t id = 0;
     glm::vec3 centre{0.0f};
@@ -35,6 +36,7 @@ struct ReverbZone {
     int priority = 0;
 };
 
+// The reverb zones of a level.
 class ReverbZones {
 public:
     uint32_t add(ReverbZone zone); // returns its id

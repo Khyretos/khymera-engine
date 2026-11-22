@@ -18,6 +18,7 @@ constexpr int kSampleRate = 48000;
 constexpr int kFrameSamples = 960; // 20 ms
 constexpr float kFrameSeconds = 0.02f;
 
+// Codes voice into small Opus frames.
 class VoiceEncoder {
 public:
     VoiceEncoder();
@@ -25,7 +26,9 @@ public:
     VoiceEncoder(const VoiceEncoder&) = delete;
     VoiceEncoder& operator=(const VoiceEncoder&) = delete;
 
+    // True when it works.
     bool ok() const { return m_enc != nullptr; }
+    // Why it does not, if it does not.
     const std::string& error() const { return m_error; }
     // bits per second: 12000 (small) .. 64000 (music-grade); 24000 is clear speech.
     void setBitrate(int bps);
@@ -39,6 +42,7 @@ private:
     std::string m_error;
 };
 
+// Turns Opus frames back into voice.
 class VoiceDecoder {
 public:
     VoiceDecoder();
@@ -46,6 +50,7 @@ public:
     VoiceDecoder(const VoiceDecoder&) = delete;
     VoiceDecoder& operator=(const VoiceDecoder&) = delete;
 
+    // True when it works.
     bool ok() const { return m_dec != nullptr; }
     // Each fills `out` with kFrameSamples; false (and silence) on a damaged frame.
     bool decode(const std::vector<uint8_t>& frame, float* out);

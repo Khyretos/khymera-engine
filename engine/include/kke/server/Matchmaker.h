@@ -28,7 +28,9 @@
 
 namespace kke::server {
 
+// The relay's matchmaker: it pairs waiting players by rating.
 class Matchmaker {
+// The window of rating, how fast it widens and the size of a match.
 public:
     struct Settings {
         double window = 100.0;          // rating difference accepted at once
@@ -44,11 +46,15 @@ public:
     explicit Matchmaker(Settings settings) : m_settings(settings) {}
     Matchmaker() : Matchmaker(Settings{}) {}
 
+    // A player joins the queue.
     void onQueue(const std::string& host, uint16_t port, const net::relay::Queue& q, double now);
+    // A player leaves the queue.
     void onLeave(const std::string& host, uint16_t port, const net::relay::Leave& l, double now);
     void update(double now); // matches, forgets silent tickets, undoes stuck matches
 
+    // Sends a message to a player.
     std::function<void(const std::string& host, uint16_t port, const std::vector<uint8_t>& data)> send;
+    // Writes a line to the log.
     std::function<void(const std::string& line)> log;
 
     size_t searching() const;     // tickets in a queue

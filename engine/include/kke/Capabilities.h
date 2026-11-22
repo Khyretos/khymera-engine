@@ -61,9 +61,11 @@ public:
 // called). Same "recognize each other if both present" pattern as
 // INetworkReplicable above.
 struct EngineSettings;
+// Something that wants to hear when the settings change.
 class ISettingsListener {
 public:
     virtual ~ISettingsListener() = default;
+    // Called with the new settings.
     virtual void onSettingsChanged(const EngineSettings& settings) = 0;
 };
 
@@ -76,14 +78,17 @@ public:
 // (KKE ray tracing).
 class RayScene;
 struct RayMaterial;
+// What a ray contributor is told: the mode, command buffer and frame.
 struct RaySceneContext {
     bool classic = false;
     VkCommandBuffer cmd = VK_NULL_HANDLE;
     uint32_t frame = 0;
 };
+// Something that adds objects to the ray-traced scene.
 class IRayContributor {
 public:
     virtual ~IRayContributor() = default;
+    // Adds the object's triangles and materials to the scene.
     virtual void addToRayScene(RayScene& scene, std::vector<RayMaterial>& materials, const RaySceneContext& context) = 0;
 };
 
@@ -94,6 +99,7 @@ public:
 // engines doesn't touch the character side.
 struct RagdollDesc;
 struct RagdollDrive;
+// What a physics world offers for ragdolls.
 class IRagdollPhysics {
 public:
     using RagdollHandle = uint32_t; // 0 = invalid
@@ -138,6 +144,7 @@ public:
         size_t awake = 0;
         double stepMs = 0.0; // last (or recent average) step cost
     };
+    // What a ray found: whether it hit, where and the surface direction.
     struct Hit {
         bool hit = false;
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; // normal faces the ray's origin
@@ -146,7 +153,9 @@ public:
         const IPhysicsWorld* world = nullptr;
     };
     virtual ~IPhysicsWorld() = default;
+    // The name of the physics engine.
     virtual const char* physicsEngineName() const = 0;
+    // Counts of what the physics world did.
     virtual Stats physicsStats() const = 0;
     // Closest hit along the ray, up to maxDistance (m).
     virtual Hit physicsRaycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const = 0;

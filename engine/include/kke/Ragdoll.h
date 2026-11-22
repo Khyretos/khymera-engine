@@ -25,6 +25,7 @@ struct RagdollBody {
     std::vector<std::string> bones;
 };
 
+// One joint of a ragdoll: its name, the two bodies and its limits.
 struct RagdollJoint {
     // What the builders call it ("hip_l", "knee_l", "neck", ...), so a
     // game can find and override one: RagdollDesc::findJoint.
@@ -79,9 +80,11 @@ struct RagdollJoint {
     float stiffness = 1.0f;
 };
 
+// A ragdoll: its bodies and joints.
 struct RagdollDesc {
     std::vector<RagdollBody> bodies;
     std::vector<RagdollJoint> joints;
+    // A body's number by name, or -1.
     int findBody(const std::string& name) const;
     // A joint by name (nullptr if none), to override its limits before
     // handing the desc to IRagdollPhysics::createRagdoll:
@@ -94,6 +97,7 @@ struct RagdollDesc {
     void scaleLimits(float factor);
 };
 
+// How a model's bones follow the ragdoll's bodies.
 struct RagdollSkinBinding {
     std::vector<int> bodyOfBone;            // -1 = follows parent
     std::vector<glm::mat4> boneOffset;      // inverse(body at bind) * bone world at bind

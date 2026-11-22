@@ -26,6 +26,7 @@ namespace kke {
 // no fitting step, and in a multiplayer game a garment travels as its
 // name and colour.
 
+// A garment kind: its id and label.
 struct GarmentInfo {
     std::string id, label;
     // "top", "outer", "bottom", "dress", "socks", "shoes", "gloves": one
@@ -83,6 +84,7 @@ struct GarmentBody {
     std::vector<float> armT, armDist;
     float sole = 0.0f, waist = 0.0f, wristTop = 0.0f, neckY = 0.0f, neckZ = 0.0f;
 };
+// The pieces of a garment on a body.
 std::vector<GarmentShape> garmentPiecesOn(const GarmentBody& body, const std::string& id);
 // A skirt, a dress's or a coat's tails: how much of the leg they cover
 // (0.3 a tennis skirt .. 1 the ankles) and how far over the body they hang.

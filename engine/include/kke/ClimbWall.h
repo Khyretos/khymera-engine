@@ -48,9 +48,11 @@ const char* holdKindName(ClimbHold::Kind kind);
 struct ClimbLedge {
     glm::vec3 center{0.0f};
     glm::vec3 halfExtents{1.0f, 0.2f, 0.45f};
+    // The height of the ledge's top.
     float top() const { return center.y + halfExtents.y; }
 };
 
+// How to make the wall: seed, size and how hard it is.
 struct ClimbWallDesc {
     uint32_t seed = 1;
     float width = 16.0f;       // m along X, centred on x = 0
@@ -86,10 +88,13 @@ struct ClimbMesh {
     std::vector<uint32_t> indices;
 };
 
+// A generated rock face to climb, with holds and ledges.
 class ClimbWall {
+// Makes a wall from a description.
 public:
     static ClimbWall generate(const ClimbWallDesc& desc);
 
+    // The description.
     const ClimbWallDesc& desc() const { return m_desc; }
     // The rock's surface (bilinear on the grid; clamped outside it).
     float surfaceZ(float x, float y) const;
@@ -100,8 +105,11 @@ public:
     // - slab). The steeper, the harder on the arms.
     float leanAt(float y) const;
 
+    // The holds.
     const std::vector<ClimbHold>& holds() const { return m_holds; }
+    // The ledges.
     const std::vector<ClimbLedge>& ledges() const { return m_ledges; }
+    // The height of the summit.
     float summitY() const { return m_desc.height; }
     // The summit plateau's front edge (z of the rock at the top).
     float summitZ() const { return surfaceZ(0.0f, m_desc.height); }

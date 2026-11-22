@@ -23,6 +23,9 @@
 #include "kke/Taa.h"
 #include "kke/ShadowRays.h"
 #include "kke/ContactShadows.h"
+
+// The application: it owns the window, renderer, modules and the main loop.
+// A game makes an Application, adds its modules, and calls run().
 #include "kke/LightProbes.h"
 #include "kke/ScreenGi.h"
 #include "kke/ShadowMap.h"
@@ -133,6 +136,7 @@ struct Light {
     glm::vec3 clipCentre{ 0.0f };
     glm::vec3 clipHalf{ 0.0f };
     float clipYaw = 0.0f;
+    // True when the light has a clip box (all three half-sizes above 0).
     bool clipped() const { return clipHalf.x > 0.0f && clipHalf.y > 0.0f && clipHalf.z > 0.0f; }
     // Is `at` inside the clip box (always, without one)? The shaders mirror it (pbr_common.glsl).
     bool insideClip(const glm::vec3& at) const {
@@ -177,6 +181,7 @@ struct Light {
 // picked, to compare them.
 std::optional<ToneMapper> parseToneMapper(const std::string& name);
 
+// All the lights of a frame: the key lights with shadows, the sun, sky, fog and weather.
 struct Lighting {
     static constexpr int kMaxLights = 16;
     std::array<Light, kMaxLights> lights;
@@ -315,6 +320,7 @@ public:
     Application(const Application&) = delete;
     Application& operator=(const Application&) = delete;
 
+    // Makes a module, adds it to the application and returns it.
     template <typename T, typename... Args>
     T& addModule(Args&&... args) {
         auto module = std::make_unique<T>(std::forward<Args>(args)...);
@@ -347,6 +353,7 @@ public:
         return result;
     }
 
+    // Runs the game: starts the modules and loops until the window closes.
     void run();
 
     // The Kreative Kompas intro (kke::LogoIntro) that run() plays before
@@ -376,8 +383,11 @@ public:
     void showLoadScreen(const std::string& what);
     void hideLoadScreen();
 
+    // The window.
     Window& window() { return m_window; }
+    // The renderer.
     Renderer& renderer() { return *m_renderer; }
+    // The Vulkan device.
     VulkanDevice& device() { return m_renderer->device(); }
     // The RHI device: GPU buffers for drawing (docs/plans/rhi.md, R1c).
     rhi::Device& gpu() { return *m_device; }
@@ -406,6 +416,7 @@ public:
         std::array<glm::vec3, kMaxViews> eye{};
         std::array<std::array<glm::mat4, ShadowMap::kCascades>, kMaxViews> cascades{};
     };
+    // The cameras of this frame, for each view.
     const FrameViews& frameViews() const { return m_frameViews; }
     // A late camera pass (cutscenes, kke/CameraDirector.h): runs after
     // every module's update with the camera gameplay made this frame and
@@ -414,6 +425,7 @@ public:
     // so the player's camera code never sees the cutscene's. One at a
     // time; an empty function removes it.
     using CameraDirectorFn = std::function<bool(Camera&, float)>;
+    // Sets the late camera pass (a cutscene camera); an empty function removes it.
     void setCameraDirector(CameraDirectorFn fn) { m_cameraDirector = std::move(fn); }
     // The editor's free camera (docs/EDITOR.md "The scene view"): while set,
     // the frame is drawn from it instead of what gameplay put in camera(),
@@ -434,6 +446,7 @@ public:
         Camera camera;
         ViewRect rect;
     };
+    // The views drawn this frame (one, or more for split screen).
     std::vector<View>& views() { return m_views; }
     // A VR headset (kke/modules/XrModule.h) draws one view per eye from
     // its own poses: each eye's exact view and projection (asymmetric),
@@ -450,7 +463,9 @@ public:
         glm::mat4 proj{1.0f}; // Vulkan's flipped Y, like engineProjection
     };
     using EyeViewsFn = std::function<uint32_t(const Camera& player, EyeView* eyes, uint32_t maxEyes)>;
+    // Sets the function that makes the eye views (for VR); empty for the normal one.
     void setEyeViews(EyeViewsFn fn) { m_eyeViews = std::move(fn); }
+    // The lighting: lights, sky, fog and weather.
     Lighting& lighting() { return m_lighting; }
     // The modules in the order they started (dependencies first); empty before run().
     const std::vector<Module*>& modules() const { return m_initOrder; }
@@ -516,14 +531,18 @@ public:
         m_groundMistFocus = focus;
         m_groundMistFocusSet = true;
     }
+    // Goes back to centring the ground mist on the camera.
     void clearGroundMistFocus() { m_groundMistFocusSet = false; }
     // The wind the mist drifts with (m/s along x and z); without one, the weather's (Lighting::weather.wind).
     void setGroundMistWind(const glm::vec2& wind) {
         m_groundMistWind = wind;
         m_groundMistWindSet = true;
     }
+    // Goes back to the weather's wind for the ground mist.
     void clearGroundMistWind() { m_groundMistWindSet = false; }
+    // Sets how thick the ground mist is drawn, 0 to 1.
     void setGroundMistAmount(float amount) { m_groundMistAmount = glm::clamp(amount, 0.0f, 1.0f); }
+    // How thick the ground mist is drawn, 0 to 1.
     float groundMistAmount() const { return m_groundMistAmount; }
     // Milliseconds the last frame's mist step took on the CPU (0 without mist).
     float groundMistMs() const { return m_groundMistMs; }
@@ -679,6 +698,7 @@ public:
     // Asked once when a bake starts; `fill(map)` adds body id -> albedo. An
     // empty function removes the owner's source.
     using ProbeAlbedoSource = std::function<void(std::unordered_map<uint32_t, glm::vec3>&)>;
+    // Tells a light bake what colour the bodies of `owner` are; an empty function removes it.
     void setProbeAlbedoSource(const void* owner, ProbeAlbedoSource fill);
     // Replays (ENG-F54, docs/DETERMINISM.md "Replays"). Every session is
     // recorded (its seed, each frame's time step and the input; a few
@@ -731,6 +751,7 @@ public:
         std::string module;
         uint64_t recorded = 0, replayed = 0;
     };
+    // Where a replay stopped matching the recording, or null when it has not.
     const ReplayDivergence* replayDivergence() const;
     // The run's result, for verifying it later (docs/DETERMINISM.md
     // "Verifying a run"): "score" "1234", "lap" "61.402". Recorded into the
@@ -875,7 +896,9 @@ public:
     // an event it has handled; then no module (and not the developer UI)
     // sees it. Returns an id for removeEventClaim().
     using EventClaim = std::function<bool(const SDL_Event&)>;
+    // Lets a module claim input events before every other module; returns an id for removeEventClaim.
     int addEventClaim(EventClaim claim);
+    // Takes a claim away.
     void removeEventClaim(int id);
 
     // The ImGui developer overlay (Performance, Physics, Camera panels...).
@@ -886,7 +909,9 @@ public:
     // A tool text field has the keyboard (the search box of a panel): skip hotkeys while it does.
     bool toolsWantText() const;
 
+    // True while the game is paused.
     bool isPaused() const { return m_paused; }
+    // Pauses or unpauses the simulation.
     void setPaused(bool paused) { m_paused = paused; }
     // Advances the simulation by exactly one fixed tick + one update()
     // call, then re-freezes — for stepping through frames one at a time

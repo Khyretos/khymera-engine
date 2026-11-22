@@ -72,6 +72,7 @@ public:
         uint64_t updates = 0;
     };
 
+    // The pad reader.
     static PadReader& get();
     // Whether this platform and KKE_PAD_THREAD want the thread.
     static bool wanted();
@@ -108,6 +109,7 @@ public:
     bool rumbleTriggers(SDL_JoystickID id, Uint16 left, Uint16 right, Uint32 ms);
     bool setLed(SDL_JoystickID id, Uint8 r, Uint8 g, Uint8 b);
 
+    // The counts.
     Stats stats() const;
 
     PadReader(const PadReader&) = delete;

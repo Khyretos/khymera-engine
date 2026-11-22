@@ -24,11 +24,13 @@ public:
     void fingerUp(uint64_t id);
     void clear();                     // e.g. the window lost focus
 
+    // How many fingers are down.
     int fingers() const { return static_cast<int>(m_fingers.size()); }
     // True from the moment a second finger lands until every finger is
     // up: what one finger started (a drag, a placement) should be dropped.
     bool multiTouch() const { return m_multi; }
 
+    // What the fingers did this frame: the pan of their midpoint, the pinch and the twist.
     struct Frame {
         glm::vec2 pan{0.0f};  // movement of the two fingers' midpoint
         float pinch = 1.0f;   // distance between them now / before (> 1: spreading)
@@ -68,7 +70,9 @@ struct TouchGesture {
     static bool fromName(const std::string& name, Kind& kind);
 };
 
+// Turns touches into taps, double taps and holds.
 class GestureRecognizer {
+// The times and distances that count as a tap, double tap or hold.
 public:
     struct Settings {
         float tapTime = 0.25f;        // s
@@ -80,8 +84,11 @@ public:
         float doubleTapRadius = 40.0f; // px between the two taps
     } settings;
 
+    // A finger touched at a place and time.
     void fingerDown(uint64_t id, const glm::vec2& pos, double t);
+    // A finger moved.
     void fingerMove(uint64_t id, const glm::vec2& pos, double t);
+    // A finger lifted.
     void fingerUp(uint64_t id, double t);
     void update(double t); // long presses fire here
     void clear();

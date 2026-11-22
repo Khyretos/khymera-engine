@@ -59,10 +59,13 @@ struct InputSanitySettings {
     double cooldown = 5.0;           // s before the same finding on the same control repeats
 };
 
+// Spots input no human makes: too fast, too steady or macros.
 class InputSanity {
+// What it found: impossible rate, turbo, macro, steady axis and so on.
 public:
     enum class Kind : uint8_t { ImpossibleRate, Turbo, Macro, SteadyAxis, InhumanReaction, BadValue, Count };
 
+    // One finding: its kind and which control.
     struct Finding {
         Kind kind = Kind::BadValue;
         uint32_t control = 0;  // the caller's id for the button or axis (0 for reactions)
@@ -124,6 +127,7 @@ private:
     std::map<std::pair<uint8_t, uint32_t>, double> m_lastReported;
 };
 
+// The kind's name.
 const char* toString(InputSanity::Kind kind);
 
 } // namespace kke

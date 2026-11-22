@@ -96,6 +96,7 @@ public:
     Pipeline(const Pipeline&) = delete;
     Pipeline& operator=(const Pipeline&) = delete;
 
+    // Binds the pipeline.
     void bind(VkCommandBuffer cmd) const;
     void bind(rhi::CommandList& list) const; // the RHI's way (docs/plans/rhi.md)
     VkPipelineLayout layout() const;

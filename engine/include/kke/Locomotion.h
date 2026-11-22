@@ -91,6 +91,7 @@ public:
         float maxHeight = 1.9f;
     };
 
+    // How the character moves: speeds, jumping and how fast it turns.
     struct Settings {
         // Ground speeds (m/s), matched to the animations' foot speeds.
         float walkSpeed = 1.6f, runSpeed = 3.6f, sprintSpeed = 6.2f, crouchSpeed = 1.4f;
@@ -187,7 +188,9 @@ public:
     // character; the character's own state is RigidWorld::characterState).
     void restore(const Locomotion& saved);
 
+    // What the character is doing.
     State state() const { return m_state; }
+    // How long it has been doing it.
     float stateTime() const { return m_stateTime; }
     // 0..1 through a vault, climb or ledge leap.
     float traversalProgress() const;
@@ -237,6 +240,7 @@ public:
     // and debug drawing).
     Obstacle probe(const glm::vec3& direction, const Sensor& sensor) const;
 
+    // The settings, to change.
     Settings& settings() { return m_settings; }
 
     // y = a x^2 + b x through (0,0) and (xl, yl), peaking `overshoot`

@@ -41,7 +41,9 @@ public:
     virtual std::vector<uint32_t> selected() const = 0;   // the player's current selection
 };
 
+// The order functions that scripts can call.
 std::vector<ApiFunction> orderApiFunctions();
+// The order events that scripts can hear.
 std::vector<ApiEvent> orderApiEvents();
 
 #if KKE_ENABLE_LUA
@@ -56,7 +58,9 @@ public:
     OrderScript(const OrderScript&) = delete;
     OrderScript& operator=(const OrderScript&) = delete;
 
+    // Calls the events that are waiting.
     void fireEvents();
+    // How many events are waiting.
     size_t pending() const { return m_events.size(); }
 
 private:

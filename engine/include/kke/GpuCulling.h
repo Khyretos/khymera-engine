@@ -31,14 +31,19 @@ static_assert(sizeof(GpuCullSlot) == 144, "shaders/gpu_cull.comp reads this layo
 
 constexpr uint32_t kGpuCullDrawn = 1; // info.y: the GPU path draws it
 
+// The slots the GPU culling reads.
 class GpuCullSlots {
+// Gives a free slot.
 public:
     // A free slot, emptied. Its serial is new, so the level of detail the
     // GPU kept for the slot's last owner isn't used for the new one.
     uint32_t allocate();
+    // Gives a slot back.
     void release(uint32_t slot);
 
+    // A slot.
     GpuCullSlot& at(uint32_t slot) { return m_slots[slot]; }
+    // A slot (read only).
     const GpuCullSlot& at(uint32_t slot) const { return m_slots[slot]; }
     // It changed: sent with the next upload.
     void markDirty(uint32_t slot);

@@ -11,14 +11,17 @@
 
 namespace kke::code {
 
+// The languages the Code tab knows.
 enum class Lang : uint8_t { Plain, Lua, Cpp, Json, Yaml, Markup, Markdown };
 
 // The language a file's name says (.lua, .cpp/.h/..., .json, .yaml/.yml, .rml/.rcss/.xml/.html, .md).
 Lang langForPath(const std::string& path);
 const char* langName(Lang lang);
 
+// What a stretch of code is: a keyword, type, string, number and so on.
 enum class Tok : uint8_t { Plain, Keyword, Type, String, Number, Comment, Punct, Tag, Attribute, Key, Heading };
 
+// A stretch of a line and what it is.
 struct Span {
     uint32_t begin = 0, end = 0; // byte offsets inside the line, [begin, end)
     Tok tok = Tok::Plain;

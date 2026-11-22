@@ -48,7 +48,9 @@ public:
     // Closes the document; before the UiModule shuts RmlUi down.
     void detach();
 
+    // Shows or hides the palette.
     void setVisible(bool visible);
+    // Sets the hint and the cells.
     void set(const std::string& hint, const std::vector<Cell>& cells);
     // What graphs say and the score, big at the top (empty: none).
     void setWords(const std::string& said, const std::string& score);
@@ -59,6 +61,7 @@ public:
     // gamepad's LB / RB, kke::stepPaletteCell).
     std::vector<glm::vec2> cellCentres() const;
 
+    // Called with the id of the cell that was pressed.
     std::function<void(const std::string& id)> onPress;
 
 private:

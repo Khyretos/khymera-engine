@@ -29,6 +29,7 @@ enum class FracturePattern : uint8_t {
     Solid,      // never breaks apart (combine with plasticity for metal that dents)
 };
 
+// The pattern's name.
 const char* fracturePatternName(FracturePattern p);
 
 // Chunk id per tet. `chunkSize` is the rough chunk diameter in metres;

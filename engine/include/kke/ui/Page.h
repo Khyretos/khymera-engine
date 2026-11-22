@@ -43,13 +43,20 @@ public:
     Value(const char* s) : m_kind(Kind::Text), m_text(s ? s : "") {}
     Value(std::string s) : m_kind(Kind::Text), m_text(std::move(s)) {}
 
+    // Makes an empty list value.
     static Value list() { Value v; v.m_kind = Kind::List; return v; }
+    // Makes an empty object value.
     static Value object() { Value v; v.m_kind = Kind::Object; return v; }
 
+    // What kind of value this is.
     Kind kind() const { return m_kind; }
+    // The value as true or false.
     bool asBool() const { return m_kind == Kind::Text ? !m_text.empty() : m_number != 0.0; }
+    // The value as a number.
     double asNumber() const { return m_number; }
+    // The value as a whole number.
     int asInt() const { return static_cast<int>(m_number); }
+    // The value as text.
     const std::string& asText() const { return m_text; }
 
     // A list: push() adds an item, at() reads one, size() counts them.
@@ -59,10 +66,12 @@ public:
     Value& at(size_t i) { return m_items[i]; }
     // An object: value["name"] makes the field when it is not there.
     Value& operator[](const std::string& field) { m_kind = Kind::Object; return m_fields[field]; }
+    // A field of an object value, or null.
     const Value* find(const std::string& field) const {
         const auto it = m_fields.find(field);
         return it == m_fields.end() ? nullptr : &it->second;
     }
+    // All fields of an object value.
     const std::map<std::string, Value>& fields() const { return m_fields; }
 
     bool operator==(const Value& o) const {
@@ -99,6 +108,7 @@ struct Box {
     float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
 };
 
+// A page on screen: declare its values and handlers, load a .rml file, then show it.
 class Page {
 public:
     // `model` is the name the .rml's data-model attribute uses.
@@ -118,8 +128,11 @@ public:
     bool load(const std::string& path);
     bool loaded() const;
 
+    // Shows the page.
     void show();
+    // Hides the page.
     void hide();
+    // True when the page is shown.
     bool visible() const;
 
     // After load(): changes a declared value. A value that is the same as before does nothing.

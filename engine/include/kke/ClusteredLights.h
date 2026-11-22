@@ -43,6 +43,7 @@ struct ClusterGrid {
 // (KKE_CLUSTER_GRID); nullopt for anything else. Each count is 1..128 (deep: 2..128).
 std::optional<ClusterGrid> parseClusterGrid(const std::string& text);
 
+// One light for the clustered pass: its place, colour and range.
 struct ClusterLight {
     glm::vec3 position{0.0f}; // world space
     float range = 10.0f;      // metres; it reaches nothing past this

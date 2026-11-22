@@ -36,6 +36,7 @@
 
 namespace kke::net {
 
+// The settings of the link: the rollback settings and the connection.
 struct RollbackLinkConfig {
     RollbackConfig rollback;   // players, input size, delay, prediction (the host's are used by everyone)
     std::string game;          // only peers of the same game ("local.rollback_duel") and version may join
@@ -47,7 +48,9 @@ struct RollbackLinkConfig {
     int spectatorDelay = 6;    // frames a spectator keeps in hand against bursts (the frames it watches are this far behind)
 };
 
+// Something that happened in the match: joined, started, ended and so on.
 struct RollbackLinkEvent {
+    // What happened.
     enum class Kind : uint8_t {
         Joined,      // `seat` (or a spectator: seat -1) joined, `name`
         Started,     // every seat is taken: the match runs
@@ -61,9 +64,12 @@ struct RollbackLinkEvent {
     std::string name;
 };
 
+// Rollback over a real connection: it gathers the players, starts the match and swaps inputs.
 class RollbackLink {
+// Where the link is: idle, connecting, lobby, playing, spectating or ended.
 public:
     enum class Phase : uint8_t { Idle, Connecting, Lobby, Playing, Spectating, Ended };
+    // What a tick did: advanced a frame, waited, and so on.
     enum class Tick : uint8_t {
         Advanced,  // one new frame was simulated (plus any re-run)
         Waited,    // too far ahead of the others' inputs: nothing simulated, try again next tick
@@ -96,7 +102,9 @@ public:
     // leave() closes the transport after the goodbyes (false: its owner closes it, and may reuse it).
     bool closesTransport = true;
 
+    // Where the link is.
     Phase phase() const { return m_phase; }
+    // True when this machine hosts.
     bool isHost() const { return m_isHost; }
     int seat() const { return m_seat; }                  // -1: spectator or not in a match
     int players() const { return m_config.rollback.players; }

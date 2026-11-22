@@ -36,7 +36,9 @@ namespace kke {
 struct Socket {
     int bone = -1;
     glm::mat4 local{1.0f};
+    // True when the socket is set up.
     bool valid() const { return bone >= 0; }
+    // Where the socket is in the world, from the bone matrices.
     glm::mat4 world(const std::vector<glm::mat4>& bones) const { return bones[static_cast<size_t>(bone)] * local; }
 };
 
@@ -56,9 +58,12 @@ struct HandRig {
     float fingerRadius = 0.009f;     // m
     float fingerTip[4] = { 0.02f, 0.02f, 0.02f, 0.02f }; // m of the last segment past its joint (no tip bone)
     float thumbTip = 0.025f;
+    // True when the hand is set up.
     bool valid() const { return hand >= 0; }
+    // The socket in the palm.
     Socket palmSocket() const { return { hand, palm }; }
 };
+// Finds a hand's bones on a model.
 HandRig makeHandRig(const ModelData& model, bool left);
 
 // What the fingers close on, in model space: handles (capsules) and flat
@@ -84,7 +89,9 @@ void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const 
 // ---------------------------------------------------------------------
 enum class EquipSlot : uint8_t { LeftHand, RightHand, Back, HipLeft, HipRight, Head, Count };
 constexpr size_t kEquipSlots = static_cast<size_t>(EquipSlot::Count);
+// The slot's name.
 const char* equipSlotName(EquipSlot slot);
+// The bit of a slot, for sets of slots.
 constexpr uint32_t slotBit(EquipSlot slot) { return 1u << static_cast<uint32_t>(slot); }
 constexpr uint32_t kBothHands = slotBit(EquipSlot::LeftHand) | slotBit(EquipSlot::RightHand);
 
@@ -100,6 +107,7 @@ struct ItemGrip {
     float halfLength = 0.06f;    // m of handle either side of the palm
 };
 
+// Something that can be equipped: its name, where it may go and how it is held.
 struct Equippable {
     std::string name;
     uint32_t slots = kBothHands;       // where it may go
@@ -112,12 +120,14 @@ struct Equippable {
     int grip(const std::string& name) const; // -1 = none
 };
 
+// What a character holds or wears, on named places of its skeleton.
 class Equipment {
 public:
     Equipment() = default;
     // Sockets from the rest pose: the palms, the back (spine_03), the hips
     // (pelvis, out to each side), the head.
     explicit Equipment(const ModelData& model);
+    // True when it is set up.
     bool valid() const { return m_hands[0].valid() || m_hands[1].valid(); }
 
     const HandRig& hand(int side) const { return m_hands[side & 1]; } // 0 left, 1 right

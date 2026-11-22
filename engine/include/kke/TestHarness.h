@@ -110,6 +110,7 @@ struct ShotPlan {
     uint64_t frame = 0;
     std::string path;
 };
+// Reads a screenshot plan such as "1:2.5"; none (with a reason) when it is wrong.
 std::optional<std::vector<ShotPlan>> parseShotPlan(const std::string& spec, std::string* error = nullptr);
 // KKE_SHOTS=@<file>: the list read from that file (absolute path) instead of
 // the variable itself. A video of a long tour names thousands of files, and
@@ -146,6 +147,7 @@ public:
     ShotWriter(const ShotWriter&) = delete;
     ShotWriter& operator=(const ShotWriter&) = delete;
 
+    // Writes one screenshot.
     void write(Shot shot);
     // Returns once every picture handed over is on disk (or failed), and stops the threads.
     void finish();
@@ -183,6 +185,7 @@ struct ImageDiff {
     double differingFraction = 0.0;  // pixels with any RGB channel over tolerance
     double psnr = 0.0;               // dB, infinity for identical pictures
 };
+// Compares two images and says how much they differ.
 ImageDiff compareImages(const std::vector<uint8_t>& a, uint32_t aw, uint32_t ah, const std::vector<uint8_t>& b, uint32_t bw, uint32_t bh,
                         int tolerance = 8);
 
@@ -211,6 +214,7 @@ namespace kke {
 struct Replay {
     static constexpr uint64_t kStateCheckTicks = 60; // once a second at 60 Hz
 
+    // A check of the game's state at a tick, kept in the replay.
     struct StateCheck {
         uint64_t tick = 0;
         std::string module; // Module::name()
@@ -240,6 +244,7 @@ struct Replay {
     };
     static constexpr size_t kMaxClaims = 256;
     static constexpr size_t kMaxClaimValue = 200;
+    // True when the key is a valid name for a claim.
     static bool validClaimKey(const std::string& key);
     std::vector<Claim> claims; // in frame order
 
@@ -279,10 +284,12 @@ public:
         std::string module;
         uint64_t recorded = 0, replayed = 0;
     };
+    // A claim from the replay and whether it was made again.
     struct ClaimResult {
         Replay::Claim claim;
         bool confirmed = false;
     };
+    // The result of checking a replay: complete, every check equal, every claim confirmed.
     struct Verdict {
         bool verified = false; // complete, every check compared and equal, every claim made again
         bool complete = false; // the replay played to its last frame
@@ -291,6 +298,7 @@ public:
         std::optional<Divergence> diverged;
         std::vector<ClaimResult> claims; // the recording's, each confirmed or not
         std::vector<std::string> problems;
+        // The verdict as JSON.
         std::string toJson(const std::string& replayPath = {}) const;
     };
 

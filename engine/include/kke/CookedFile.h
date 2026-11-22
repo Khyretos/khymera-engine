@@ -43,7 +43,9 @@ bool hasMemoryFile(const std::string& path);
 bool cook(const std::vector<uint8_t>& plain, std::vector<uint8_t>& out, std::string* error = nullptr);
 bool uncook(const std::vector<uint8_t>& cooked, std::vector<uint8_t>& out, std::string* error = nullptr);
 
+// True when the bytes are a cooked file.
 bool isCooked(const std::vector<uint8_t>& bytes);
+// True when the file is a cooked file.
 bool isCookedFile(const std::string& path);
 
 } // namespace kke::cooked

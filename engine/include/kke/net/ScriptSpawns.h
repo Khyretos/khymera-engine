@@ -31,6 +31,7 @@ constexpr uint16_t kSpawnRigidBox = 0x4C06;      // breakable.box without FEMFX 
 constexpr uint16_t kScriptCall = 0x4C04;
 constexpr uint16_t kScriptReply = 0x4C05;
 
+// A body a server script spawns: its look and its shape.
 struct BodySpawn {
     // How it's drawn; it collides the same whatever it looks like.
     enum Look : uint8_t { Solid = 0, Glass = 1, Hidden = 2 };
@@ -46,6 +47,7 @@ struct BodySpawn {
     float cloudy = 0.0f; // glass: 0 clear .. 1 milky
 };
 
+// A box that breaks, from a server script.
 struct BreakableBoxSpawn {
     glm::ivec3 cells{1};
     glm::vec3 size{1.0f}, position{0.0f}, velocity{0.0f};
@@ -69,15 +71,20 @@ struct RigidBoxSpawn {
     uint32_t seed = 1;
 };
 
+// A ball a server script spawns.
 struct BallSpawn {
     float radius = 0.15f;
     glm::vec3 position{0.0f}, velocity{0.0f};
     Material material;
 };
 
+// Turns a BodySpawn into bytes.
 std::vector<uint8_t> encode(const BodySpawn& b);
+// Turns a BreakableBoxSpawn into bytes.
 std::vector<uint8_t> encode(const BreakableBoxSpawn& b);
+// Turns a BallSpawn into bytes.
 std::vector<uint8_t> encode(const BallSpawn& b);
+// Turns a RigidBoxSpawn into bytes.
 std::vector<uint8_t> encode(const RigidBoxSpawn& b);
 // nullopt: malformed, out of range or not finite (it came off the network).
 std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data);

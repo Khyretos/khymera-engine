@@ -22,7 +22,9 @@
 
 namespace kke {
 
+// Draws a short glowing streak for each bullet.
 class ShotTrails {
+// How the trails look: life, width and colour.
 public:
     struct Settings {
         float life = 0.09f;                       // s a stretch takes to fade out

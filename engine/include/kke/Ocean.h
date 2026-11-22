@@ -24,6 +24,7 @@ struct GerstnerWave {
     float phase = 0.0f;
 };
 
+// An ocean made of a few waves added together.
 class OceanWaves {
 public:
     // 4 waves: what fits in the 128 bytes of push constants every Vulkan
@@ -31,7 +32,9 @@ public:
     static constexpr int kMaxWaves = 4;
 
     OceanWaves();                          // a pleasant default swell
+    // The waves, to change.
     std::vector<GerstnerWave>& waves() { return m_waves; }
+    // The waves.
     const std::vector<GerstnerWave>& waves() const { return m_waves; }
     float seaLevel = 0.0f;
     // How fast the waves travel, times their deep-water speed (1 = the open sea's).

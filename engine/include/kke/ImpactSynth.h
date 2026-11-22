@@ -44,15 +44,20 @@ public:
     enum Id : uint8_t { Default = 0, Stone = 1, Wood = 2, Metal = 3, Glass = 4, Rubber = 5, Dirt = 6, Plastic = 7 };
 
     AudioMaterialTable(); // with the defaults above
+    // Sets the sound of a material.
     void set(uint32_t id, const AudioMaterial& m) { m_materials[id] = m; }
+    // The sound of a material.
     const AudioMaterial& get(uint32_t id) const;
+    // True when the material is known.
     bool has(uint32_t id) const { return m_materials.count(id) != 0; }
+    // All the materials.
     const std::map<uint32_t, AudioMaterial>& all() const { return m_materials; }
 
 private:
     std::map<uint32_t, AudioMaterial> m_materials;
 };
 
+// How a hit sounds: how hard, how big and what it hits.
 struct ImpactParams {
     float intensity = 0.5f;   // 0..1: how hard (from contact speed); louder AND brighter
     float size = 1.0f;        // relative object size: bigger rings lower (f ~ 1/size)
@@ -70,6 +75,7 @@ struct FootstepParams {
     float intensity = 0.5f;   // 0..1: walking softly .. sprinting
     uint32_t seed = 1;
 };
+// Makes the sound of one footstep on a ground.
 SoundBuffer synthesizeFootstep(const AudioMaterial& ground, const FootstepParams& params, int sampleRate = 48000);
 
 // UI earcons (docs/AUDIO.md "Accessibility"): short tones that say what
@@ -100,6 +106,7 @@ class ImpactBank {
 public:
     ImpactBank(const AudioMaterialTable& table, int sampleRate = 48000, int levels = 4, int variants = 4);
 
+    // A sound for a material, how hard and a seed (made once, then kept).
     SoundHandle get(uint32_t material, float intensity, uint32_t seed);
     // Footsteps on `material`, cached the same way (levels x variants).
     SoundHandle getFootstep(uint32_t material, float intensity, uint32_t seed);

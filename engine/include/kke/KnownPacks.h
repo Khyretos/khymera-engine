@@ -44,7 +44,9 @@ const KnownPack* knownPack(const std::string& nameOrFolder);
 std::string packKey(const std::string& nameOrFolder);
 bool samePack(const std::string& a, const std::string& b);
 
+// Which pack a folder holds and how that was known.
 struct PackIdentity {
+    // How it was known: by name, by contents or not at all.
     enum class How : uint8_t { Name, Contents, Unknown };
     std::string name; // the known pack's name, or packBaseName(folder) when Unknown
     How how = How::Unknown;
@@ -89,6 +91,7 @@ struct PackContents {
     // "" when the engine doesn't load this kind of pack yet.
     std::string folder() const;
 };
+// Looks inside a folder to find out which pack it is.
 PackContents analyzePackFolder(const std::string& folder);
 
 } // namespace kke

@@ -46,6 +46,7 @@ class CharacterIk {
 public:
     enum Side : uint8_t { Left = 0, Right = 1 };
 
+    // How the body layers behave: how fast hands and feet blend and more.
     struct Settings {
         float handBlend = 16.0f;     // 1/s: a hand contact fading in or out
         float footBlend = 12.0f;     // 1/s: the same for a planted foot
@@ -202,6 +203,7 @@ public:
     // they come from the bones' proportions).
     explicit CharacterIk(const ModelData& rig, const ModelData* skinned = nullptr);
     CharacterIk(const ModelData& rig, const ModelData* skinned, const Settings& settings);
+    // True when it is set up.
     bool valid() const { return m_feet.valid() || m_arm[0].valid() || m_arm[1].valid(); }
 
     // This frame's contacts, world space. A hand goes to `point` (its
@@ -260,6 +262,7 @@ public:
     // Touch-down after a fall, `speed` m/s downward: the pelvis dips (Settle).
     void land(float speed);
 
+    // True when a foot is locked.
     bool footLocked(Side side) const { return m_lock[side].state == LockState::Locked; }
     // The clip has this foot down this frame (low and not swinging forward),
     // whatever the lock made of it: what kke::StanceSlideMeter is fed.
@@ -284,6 +287,7 @@ public:
         m_stairWalking = walking;
         m_stairGround = std::move(ground);
     }
+    // The stair gait.
     const StairGait& stairGait() const { return m_stair; }
     float stairDrop() const { return m_stairDrop; } // m the stair gait lowered the hips this frame
     float twistDegrees() const { return m_twist; }  // head ahead of the hips, degrees
@@ -293,7 +297,9 @@ public:
     const SlideStats& footSlide() const { return m_slide; }
     void clearFootSlide() { m_slide = SlideStats{}; }
 
+    // How much a hand is used.
     float handWeight(Side side) const { return m_handW[side]; }
+    // How much a foot is used.
     float footWeight(Side side) const { return m_footW[side]; }
     float groundWeight() const { return m_groundW; } // feet on the ground, 0..1 (fading)
     glm::vec3 leanDegrees() const { return m_lean; } // model space: the way the chest leans, its length in degrees

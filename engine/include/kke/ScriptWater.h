@@ -24,12 +24,14 @@ class OceanRenderer;
 class ScriptVM;
 struct RenderContext;
 
+// Lakes, ponds and pools that scripts make with water.*.
 class ScriptWater {
 public:
     // water.river's defaults: the current down the middle on flat ground (m/s; a calm
     // lowland stream runs about 0.3 to 1) and how fast its waves travel (see Lake::waveSpeed).
     static constexpr float kRiverFlow = 0.6f;
     static constexpr float kRiverWaveSpeed = 0.3f;
+    // One lake: its id, owner script, centre and size.
     struct Lake {
         int id = 0;
         std::string owner;      // the script that made it
@@ -55,6 +57,7 @@ public:
         float foam = 1.0f, shallows = 1.0f, bank = 1.0f;
         // The open sea (water.sea): everywhere at its level, drawn by a grid round the camera out to the horizon.
         bool sea = false;
+        // True when the lake is a river.
         bool river() const { return !path.empty(); }
         Lake();
         ~Lake();
@@ -66,14 +69,17 @@ public:
     ScriptWater(const ScriptWater&) = delete;
     ScriptWater& operator=(const ScriptWater&) = delete;
 
+    // Adds the water.* functions to a script.
     void bind(ScriptVM& vm);
     // The ground's height at (x, z), when there is ground there (the scripts' terrain):
     // rivers and lakes then know how deep they are at each point (foam, shallows).
     using Level = std::function<bool(const glm::vec2&, float&)>;
+    // Sets the function that gives the ground height.
     void setGround(Level ground) { m_ground = std::move(ground); }
     // Told of each new river or lake (its box in x, z, how high its bank gets wet, and its
     // level near a point): ScriptModule marks the terrain wet there and clears what grew in it.
     using WaterAdded = std::function<void(const glm::vec2& lo, const glm::vec2& hi, float bank, const Level& level)>;
+    // Sets what is called when water is added.
     void setOnWater(WaterAdded added) { m_onWater = std::move(added); }
     // Time moves on; rivers follow the player's flow setting (Lighting::water.flow).
     void update(float dt);
@@ -121,9 +127,11 @@ public:
     // came, in two cycles half a period apart, each faded out as it
     // restarts (ocean.vert does the same). Offsets in seconds of flow.
     static constexpr float kFlowPeriod = 3.0f; // engine/shaders/ocean.vert's too
+    // The two flow layers to blend and the weight of the first.
     struct FlowBlend {
         float a, b, weightA;
     };
+    // The flow blend at a time.
     static FlowBlend flowBlend(float time);
 
 private:

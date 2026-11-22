@@ -58,6 +58,7 @@ class AnimPlayer;
 class AnimationSet;
 class GpuCuller;
 
+// Loads models and draws any number of placed copies, with skinning, animation, levels of detail and glow.
 class ModelModule : public Module, public IRayContributor, public ISettingsListener {
 public:
     using ModelId = uint32_t;     // 0 = invalid
@@ -108,9 +109,13 @@ public:
     void drawStandalone(rhi::CommandList& list, ModelId model, const glm::mat4& transform, rhi::BindGroup lighting, rhi::BindGroup shadowMap,
                         rhi::BindGroup defaultTexture);
 
+    // Places a copy of a model.
     InstanceId spawn(ModelId model, const glm::mat4& transform = glm::mat4(1.0f));
+    // Removes a copy.
     void remove(InstanceId instance);
+    // Moves a copy.
     void setTransform(InstanceId instance, const glm::mat4& transform);
+    // Where a copy is.
     glm::mat4 transform(InstanceId instance) const;
     // The model an instance draws (0 for an unknown instance).
     ModelId instanceModel(InstanceId instance) const;
@@ -129,6 +134,7 @@ public:
     // materials changed (0: no such model or material). `texture` = kGlowOwnAlbedo: each material
     // glows through its own albedo map, so a gem keeps its colours and facets (task 133h).
     static constexpr const char* kGlowOwnAlbedo = "@albedo";
+    // Makes a material of a model glow; returns how many materials it changed.
     int setGlow(ModelId model, const std::string& material, const glm::vec3& emissive, const std::string& texture = "");
     // Goes up whenever a material's glow changes (Application's probe scene signature reads it).
     uint64_t materialVersion() const { return m_materialVersion; }
@@ -221,6 +227,7 @@ public:
     // what it leaves there is what's skinned and what boneWorld() returns.
     // Not called while a world override is set. nullptr removes it.
     using PoseModifier = std::function<void(std::vector<glm::mat4>& modelSpaceBones, float dt)>;
+    // Sets a function that changes the pose of a copy every frame, after the clip.
     void setPoseModifier(InstanceId instance, PoseModifier modifier);
     // Jiggle on the skin itself (kke::JiggleSkin::offsets()): displaces
     // skinned vertices near each zone after skinning. Empty clears.
@@ -286,6 +293,7 @@ public:
         m_lodBias = bias;
         m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     }
+    // How strongly levels of detail lean toward the cheaper ones.
     float lodBias() const { return m_lodBias; }
     // Task 194b: the bias levels are picked with this frame: lodBias, less in a scene with more than
     // graphics.lodBusyCopies copies (kke::busySceneLodBias). 0 copies limit = off.
@@ -294,6 +302,7 @@ public:
         m_lodBusyCopies = copies;
         m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     }
+    // How many extra copies are kept busy for levels of detail.
     int lodBusyCopies() const { return m_lodBusyCopies; }
     // Cross-fades (docs/LOD.md "Cross-fades"): an instance that changes level is drawn at both for this many seconds,
     // the new level dithered in over the old (graphics.lodFade, 0.25 s; 0 switches at once). The first view only; the
@@ -326,6 +335,7 @@ public:
         std::vector<size_t> perLevel;
         size_t shown = 0, simpler = 0, trianglesSaved = 0;
     };
+    // Counts the copies at each level of detail.
     LodCensus lodCensus() const;
     // Task 194b round 2: what the levels can do for the scene, for benches (GPU culling picks levels on the GPU, so
     // the per-frame counts above miss those copies). Copies and their triangles at full detail; at the coarsest level
@@ -337,6 +347,7 @@ public:
         size_t models = 0, modelsWithLevels = 0, modelsKeptFull = 0, modelsSmall = 0;
         float biasNow = 1.0f;
     };
+    // A report of the levels of detail in use.
     LodReport lodReport() const;
 
     // Draws every skinned instance's skeleton on top (depth test off).
@@ -344,6 +355,7 @@ public:
     bool showBones() const { return m_showBones; }
     void setShowMeshes(bool show) { m_showMeshes = show; }
 
+    // How many copies there are.
     size_t instanceCount() const { return m_instances.size(); }
     // Every live instance, by id (the live editor's outliner, ED2), and what
     // the editor's inspector shows of one: its model's file ("" when made in
@@ -384,13 +396,16 @@ public:
     // vertices, so a character's reflection still moves as it does.
     void addToRayScene(RayScene& scene, std::vector<RayMaterial>& materials, const RaySceneContext& context) override;
 
+    // Turns drawing many copies in one call on or off.
     void setInstancingEnabled(bool on) { m_instancing = on; }
     // GPU culling (docs/OPTIMIZATION.md #58): the GPU tests every rigid copy
     // against each view and shadow cascade and picks its level of detail;
     // the CPU only sends one indirect draw per model part. -1 (default, or
     // KKE_GPU_CULLING unset): on from kGpuCullingFrom such copies; 0 off; 1 on.
     static constexpr uint32_t kGpuCullingFrom = 4096;
+    // Sets how culling is done on the GPU (0 is off).
     void setGpuCulling(int mode) { m_gpuCullMode = mode; }
+    // True when culling is running on the GPU.
     bool gpuCullingActive() const { return m_gpuCulling; }
     // Task 148c: the depth prepass for the GPU-culled copies (off by default; KKE_DEPTH_PREPASS=1 on).
     // Active only with GPU culling and the prepass shaders in the game's shader list.
