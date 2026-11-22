@@ -26,18 +26,18 @@ ViewRect pictureInPicture(int corner, float size, float margin) {
     return r;
 }
 
-VkRect2D viewPixels(const ViewRect& r, VkExtent2D extent) {
+PixelRect viewPixels(const ViewRect& r, PixelSize extent) {
     auto px = [](float f, uint32_t n) {
         return static_cast<int32_t>(std::lround(std::clamp(f, 0.0f, 1.0f) * static_cast<float>(n)));
     };
     const int32_t x0 = px(r.x, extent.width), x1 = px(r.x + r.w, extent.width);
     const int32_t y0 = px(r.y, extent.height), y1 = px(r.y + r.h, extent.height);
-    return { { x0, y0 }, { static_cast<uint32_t>(std::max(0, x1 - x0)), static_cast<uint32_t>(std::max(0, y1 - y0)) } };
+    return { x0, y0, static_cast<uint32_t>(std::max(0, x1 - x0)), static_cast<uint32_t>(std::max(0, y1 - y0)) };
 }
 
-float viewAspect(const ViewRect& r, VkExtent2D extent) {
-    const VkRect2D p = viewPixels(r, extent);
-    return p.extent.height ? static_cast<float>(p.extent.width) / static_cast<float>(p.extent.height) : 1.0f;
+float viewAspect(const ViewRect& r, PixelSize extent) {
+    const PixelRect p = viewPixels(r, extent);
+    return p.height ? static_cast<float>(p.width) / static_cast<float>(p.height) : 1.0f;
 }
 
 } // namespace kke

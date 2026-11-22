@@ -4,6 +4,7 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/Viewports.h"
+#include "kke/rhi/VulkanViews.h"
 
 #include <SDL3/SDL.h>
 

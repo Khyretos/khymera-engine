@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/rhi/VulkanViews.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/GlFrame.h"
 #include "kke/Timers.h"

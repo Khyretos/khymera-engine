@@ -1,7 +1,6 @@
 #pragma once
 
-#include <volk.h>
-
+#include <cstdint>
 #include <vector>
 
 namespace kke {
@@ -28,11 +27,21 @@ std::vector<ViewRect> splitScreen(int count, bool sideBySide = true);
 // 2 = bottom left, 3 = bottom right.
 ViewRect pictureInPicture(int corner, float size = 0.3f, float margin = 0.02f);
 
+// A size in pixels.
+struct PixelSize {
+    uint32_t width = 0, height = 0;
+};
+// A rectangle in pixels: top left corner and size.
+struct PixelRect {
+    int32_t x = 0, y = 0;
+    uint32_t width = 0, height = 0;
+};
+
 // The rect in pixels of an image `extent` big. Neighbouring views share
 // their edge pixel for pixel (both round the same fraction), so there is
 // neither a gap nor an overlap between them.
-VkRect2D viewPixels(const ViewRect& r, VkExtent2D extent);
+PixelRect viewPixels(const ViewRect& r, PixelSize extent);
 // Width over height of the rect in pixels (the view's projection aspect).
-float viewAspect(const ViewRect& r, VkExtent2D extent);
+float viewAspect(const ViewRect& r, PixelSize extent);
 
 } // namespace kke

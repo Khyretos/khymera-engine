@@ -3,7 +3,8 @@
 #include "kke/rhi/Device.h"
 #include "kke/rhi/PipelineState.h"
 
-#include <volk.h>
+#include "kke/rhi/NativeHandles.h"
+
 #include <glm/glm.hpp>
 #include <array>
 #include <vector>

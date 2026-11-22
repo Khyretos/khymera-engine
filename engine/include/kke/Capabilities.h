@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <glm/glm.hpp>
-#include <volk.h>
+#include "kke/rhi/NativeHandles.h"
 #include <string>
 #include <utility>
 #include <vector>
@@ -81,7 +81,7 @@ struct RayMaterial;
 // What a ray contributor is told: the mode, command buffer and frame.
 struct RaySceneContext {
     bool classic = false;
-    VkCommandBuffer cmd = VK_NULL_HANDLE;
+    VkCommandBuffer cmd = nullptr;
     uint32_t frame = 0;
 };
 // Something that adds objects to the ray-traced scene.

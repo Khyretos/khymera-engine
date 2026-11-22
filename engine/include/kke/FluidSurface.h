@@ -1,13 +1,6 @@
 #pragma once
 
-#include "kke/Buffer.h"
-#include "kke/Mesh.h"
 #include "kke/Module.h"
-#include "kke/Pipeline.h"
-#include "kke/Renderer.h"
-
-#include <volk.h>
-#include <vk_mem_alloc.h>
 
 #include <glm/glm.hpp>
 #include <cstddef>
@@ -114,30 +107,11 @@ public:
 
 private:
     Seen m_seen;
-    struct Image { VkImage image = VK_NULL_HANDLE; VmaAllocation alloc = VK_NULL_HANDLE; VkImageView view = VK_NULL_HANDLE; };
-    void createTargets(VkExtent2D extent);
-    void destroyTargets();
-    Image makeImage(VkExtent2D e, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect);
-    void destroyImage(Image& img);
-
+    // The Vulkan side (images, passes, pipelines, buffers): in FluidSurface.cpp, so a game that includes this names no Vulkan type.
+    struct Gpu;
     Application& m_app;
-    VkDevice m_device;
     Settings m_settings;
-    VkExtent2D m_extent{ 0, 0 };
-    Image m_depth, m_z, m_zTmp, m_color, m_thickness;
-    VkRenderPass m_pass = VK_NULL_HANDLE, m_thickPass = VK_NULL_HANDLE;
-    VkFramebuffer m_framebuffer = VK_NULL_HANDLE, m_thickFramebuffer = VK_NULL_HANDLE;
-    VkSampler m_sampler = VK_NULL_HANDLE;
-    std::unique_ptr<Pipeline> m_particlePipeline, m_compositePipeline, m_thickPipeline, m_waterPipeline;
-    // blur (compute)
-    VkDescriptorSetLayout m_blurLayout = VK_NULL_HANDLE, m_sampleLayout = VK_NULL_HANDLE;
-    VkDescriptorPool m_pool = VK_NULL_HANDLE;
-    VkDescriptorSet m_blurAB = VK_NULL_HANDLE, m_blurBA = VK_NULL_HANDLE, m_sampleSet = VK_NULL_HANDLE;
-    VkPipelineLayout m_blurPipelineLayout = VK_NULL_HANDLE;
-    VkPipeline m_blurPipeline = VK_NULL_HANDLE;
-    // particle vertices, one buffer per frame in flight
-    std::unique_ptr<Buffer> m_buffers[Renderer::kMaxFramesInFlight];
-    size_t m_capacity[Renderer::kMaxFramesInFlight] = {};
+    std::unique_ptr<Gpu> m_gpu;
     bool m_hasContent = false;
     glm::mat4 m_invProj{1.0f}, m_invView{1.0f};
 };

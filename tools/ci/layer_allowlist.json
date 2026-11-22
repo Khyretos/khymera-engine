@@ -26,19 +26,10 @@
   "engine/include/kke/Buffer.h": [
    "vulkan"
   ],
-  "engine/include/kke/Capabilities.h": [
-   "vulkan"
-  ],
   "engine/include/kke/ColorFormats.h": [
    "vulkan"
   ],
-  "engine/include/kke/FluidSurface.h": [
-   "vulkan"
-  ],
   "engine/include/kke/LightingBuffer.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/Mesh.h": [
    "vulkan"
   ],
   "engine/include/kke/Pipeline.h": [
@@ -60,9 +51,6 @@
    "vulkan"
   ],
   "engine/include/kke/UploadQueue.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/Viewports.h": [
    "vulkan"
   ],
   "engine/include/kke/VirtualTexture.h": [
@@ -90,6 +78,9 @@
    "vulkan"
   ],
   "engine/include/kke/rhi/VulkanPipelineState.h": [
+   "vulkan"
+  ],
+  "engine/include/kke/rhi/VulkanViews.h": [
    "vulkan"
   ]
  }
