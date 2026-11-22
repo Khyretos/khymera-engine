@@ -386,6 +386,9 @@ private:
     // The turning handle on the picked bone (task 54): rings that turn it about its own axes, making or changing a fix.
     bool clipBoneHandle(ImDrawList* dl, const glm::vec4& rect, const glm::mat4& boneWorld); // true: shown
     int clipFixHere(bool make);                         // the picked bone's fix whole at the frame shown, or -1 (make: add one)
+    void clipWarpTab();                                  // the clip viewer's Warp tab (task 46b)
+    bool clipFindWarp();                                 // Find vault windows on the shown clip (and the step clip.warp=find)
+    bool clipWarpStep(const std::string& arg);           // the step clip.warp=frontLedge:4-20 (pictures, tests): a window moved
     bool clipTurnStep(const std::string& arg);          // the step clip.turn=z:25 (pictures, tests): as a drag of the handle
     ClipViewState& clipView() const;
     void lookPanel();

@@ -87,6 +87,48 @@ JointLimit AnimEdits::limit(const std::string& bone) const {
 
 bool AnimEdits::operator==(const AnimEdits& o) const { return toJson() == o.toJson(); }
 
+bool applyWarpEdit(WarpTrack& track, const ClipEdit& edit) {
+    const float rate = track.sampleRate > 0.0f ? track.sampleRate : 30.0f;
+    const float last = track.duration();
+    bool changed = false;
+    for (const WarpSpan& w : edit.warpWindows) {
+        const float start = std::clamp(w.from / rate, 0.0f, last), end = std::clamp(w.to / rate, start, last);
+        auto it = std::find_if(track.windows.begin(), track.windows.end(), [&](const WarpWindow& x) { return x.target == w.name; });
+        if (it == track.windows.end()) {
+            track.windows.push_back({ w.name, start, end });
+        } else {
+            it->start = start;
+            it->end = end;
+        }
+        changed = true;
+    }
+    if (changed)
+        std::sort(track.windows.begin(), track.windows.end(), [](const WarpWindow& a, const WarpWindow& b) { return a.start < b.start; });
+    static const char* limbs[] = { "handL", "handR", "footL", "footR" };
+    for (const WarpSpan& w : edit.warpContacts) {
+        const auto named = std::find_if(std::begin(limbs), std::end(limbs), [&](const char* n) { return w.name == n; });
+        if (named == std::end(limbs)) continue;
+        const auto limb = static_cast<uint8_t>(named - std::begin(limbs));
+        int seen = 0;
+        for (WarpContact& k : track.contacts) {
+            if (k.limb != limb || seen++ != w.index) continue;
+            k.start = std::clamp(w.from / rate, 0.0f, last);
+            k.end = std::clamp(w.to / rate, k.start, last);
+            changed = true;
+            break;
+        }
+    }
+    return changed;
+}
+
+std::shared_ptr<const WarpTrack> editedWarp(const std::shared_ptr<const WarpTrack>& baked, const AnimEdits* edits) {
+    const ClipEdit* e = baked && edits ? edits->clip(baked->clip) : nullptr;
+    if (!e || (e->warpWindows.empty() && e->warpContacts.empty())) return baked;
+    auto copy = std::make_shared<WarpTrack>(*baked);
+    applyWarpEdit(*copy, *e);
+    return copy;
+}
+
 std::string AnimEdits::toJson() const {
     nlohmann::json doc;
     doc["version"] = 1;
@@ -116,6 +158,17 @@ std::string AnimEdits::toJson() const {
             }
             c["fixes"] = std::move(fs);
         }
+        auto spans = [](const std::vector<WarpSpan>& list, bool contacts) {
+            nlohmann::json a = nlohmann::json::array();
+            for (const WarpSpan& w : list) {
+                nlohmann::json j{ { "name", w.name }, { "from", w.from }, { "to", w.to } };
+                if (contacts && w.index != 0) j["index"] = w.index;
+                a.push_back(std::move(j));
+            }
+            return a;
+        };
+        if (!e.warpWindows.empty()) c["warpWindows"] = spans(e.warpWindows, false);
+        if (!e.warpContacts.empty()) c["warpContacts"] = spans(e.warpContacts, true);
         cs[name] = std::move(c);
     }
     doc["clips"] = std::move(cs);
@@ -172,6 +225,20 @@ bool AnimEdits::fromJson(const std::string& text, std::string* error) {
                     fix.note = f.value("note", std::string());
                     e.fixes.push_back(std::move(fix));
                 }
+            auto spans = [&](const char* key, std::vector<WarpSpan>& list) {
+                if (!c.contains(key) || !c[key].is_array()) return;
+                for (const nlohmann::json& w : c[key]) {
+                    if (!w.is_object() || !w.contains("name") || !w["name"].is_string()) continue;
+                    WarpSpan span;
+                    span.name = w["name"].get<std::string>();
+                    span.index = std::max(0, w.value("index", 0));
+                    span.from = std::max(0.0f, w.value("from", 0.0f));
+                    span.to = std::max(span.from, w.value("to", span.from));
+                    list.push_back(std::move(span));
+                }
+            };
+            spans("warpWindows", e.warpWindows);
+            spans("warpContacts", e.warpContacts);
             out.clips[name] = std::move(e);
         }
     }

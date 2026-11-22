@@ -27,6 +27,7 @@ struct AnimEdits;
 struct ClothEdits;
 struct HairEdits;
 struct ModelData;
+struct WarpTrack;
 namespace fsm {
 class StateMachine;
 }
@@ -134,6 +135,13 @@ bool loadClothEdits(const std::string& file, std::string* error = nullptr);
 void setHairEdits(std::shared_ptr<const HairEdits> edits);
 const std::shared_ptr<const HairEdits>& hairEdits();
 bool loadHairEdits(const std::string& file, std::string* error = nullptr);
+
+// A clip's motion-warp track as the game baked it (the vault, a mantle; kke/MotionWarp.h), so the editor's clip
+// viewer can show its path, windows and contacts and move them (task 46b; the moves are AnimEdits warpWindows and
+// warpContacts, which the game lays back over with editedWarp()). One per clip: the same clip again replaces it.
+void addWarp(std::shared_ptr<const WarpTrack> baked);
+// The baked track of `clip` (the set's clip name), or null.
+std::shared_ptr<const WarpTrack> warp(const std::string& clip);
 
 // Removes what it added when it goes.
 class Scope {

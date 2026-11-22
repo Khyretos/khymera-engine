@@ -9,10 +9,11 @@
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/editor/assets}
-BIN=${2:-$ROOT/build/bin/games/kke_demo}
+BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
 TMP=$(mktemp -d)
 cp -r "$ROOT/tools/editor/asset_proof/." "$TMP/"
 mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
 export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_SCRIPTS_DIR="$TMP/scripts"
 run() { # name select steps frame
     local name=$1 select=$2 steps=$3 frame=$4

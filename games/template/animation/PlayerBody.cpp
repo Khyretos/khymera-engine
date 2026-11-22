@@ -5,7 +5,9 @@
 #include "kke/Equipment.h"
 #include "kke/RuntimeFolder.h"
 
+#include "kke/AnimEdits.h"
 #include "kke/AnimRig.h"
+#include "kke/LiveWatch.h"
 #include "kke/AssetCatalog.h"
 #include "kke/KnownPacks.h"
 #include "kke/Locomotion.h"
@@ -421,6 +423,7 @@ bool PlayerBody::load(kke::ModelModule& models) {
                                               track.clip, track.peak(), track.obstacleHeight, track.windows[0].end, track.windows[1].end,
                                               track.windows[2].end);
                 m_vaultWarp = std::make_shared<const kke::WarpTrack>(std::move(track));
+                kke::watch::addWarp(m_vaultWarp); // the editor's clip viewer shows it and moves its windows (task 46b)
             }
             // The clip's lead foot: the one in front as it takes off.
             const int footL = boneNamed(m_rig, "foot_l"), footR = boneNamed(m_rig, "foot_r");
@@ -764,6 +767,23 @@ void PlayerBody::bakeMantles() {
         set.fromHang = kke::MantleSet::defaults().fromHang; // hand-made curve, stand-in pose
     }
     m_mantles = std::make_shared<const kke::MantleSet>(std::move(set));
+    for (const kke::MantleAsset* a : { &m_mantles->low, &m_mantles->high, &m_mantles->fallingCatch, &m_mantles->fromHang })
+        if (!a->warp.clip.empty() && a->warp.path.size() > 1) kke::watch::addWarp(std::make_shared<const kke::WarpTrack>(a->warp));
+}
+
+std::shared_ptr<const kke::WarpTrack> PlayerBody::vaultWarp() const { return kke::editedWarp(m_vaultWarp, kke::watch::animEdits().get()); }
+
+std::shared_ptr<const kke::MantleSet> PlayerBody::mantles() const {
+    const kke::AnimEdits* edits = kke::watch::animEdits().get();
+    if (!m_mantles || !edits) return m_mantles;
+    std::shared_ptr<kke::MantleSet> copy;
+    for (kke::MantleType t : { kke::MantleType::Low, kke::MantleType::High, kke::MantleType::FallingCatch, kke::MantleType::FromHang }) {
+        const kke::ClipEdit* e = edits->clip(m_mantles->get(t).warp.clip);
+        if (!e || (e->warpWindows.empty() && e->warpContacts.empty())) continue;
+        if (!copy) copy = std::make_shared<kke::MantleSet>(*m_mantles);
+        kke::applyWarpEdit(copy->get(t).warp, *e);
+    }
+    return copy ? copy : m_mantles;
 }
 
 // Mixamo hang clips (KKE_MIXAMO_DIR, or the first assets/animations that
