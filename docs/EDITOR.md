@@ -1431,6 +1431,28 @@ In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(ter
 
 Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
 
+## The Cloth panel (task 47)
+
+A bottom tab of the **Scene** view (the cloth icon): every cloth the game's physics worlds hold, live.
+A game's own world is listed by itself; a module with its own world adds it with
+`kke::watch::add("name", world)` (`./kke demo cloth_demo` does).
+
+- **The list:** name and world, fabric preset, vertices, **State** (moving or asleep), **Pushed** (contacts the protection
+  pass moved apart last step), **Undone** (crossings it put back) and **Clipping** (vertices inside a solid; 0 is the goal).
+- **The picked cloth:** Reset (back to rest, tune kept), Revert (every number as first seen), Save, Copy as C++; marks in the scene
+  view for pins (lilac), seams (teal) and clipping vertices (red rings); the protection level; then sliders for how it moves
+  (stretch, shear, bend, density, damping, air drag, friction, thickness, max stretch, iterations), where it is (gravity, wind,
+  back-stop) and how it looks (colour, roughness, sheen, weave, fuzz, specular). A slider retunes the cloth live without
+  jumping it back to its rest pose, and one drag is one undo step.
+- **Saving:** Ctrl+S (or Save) writes `editor_cloth.json` next to the game's scripts (or the folder the game runs in). The game
+  lays it over every cloth with that `ClothDesc::name`, editor open or not (`kke/ClothEdits.h`). A cloth with no name still
+  tunes live but cannot be saved: the panel says so.
+- **Opening it from a script or a test:** `KKE_EDITOR_CLOTH=<part of a name>` (or `1`) opens it and picks that cloth once it exists.
+  `KKE_EDITOR_CLOTH_STEP=soft,stiff,reset,revert,undo,save,marks` then runs one step every 90 frames after the cloth is picked
+  (softer or stiffer fabric, reset, revert, undo, save, all marks on): the PC job's screenshots.
+
+Try it: `KKE_EDITOR=1 KKE_EDITOR_CLOTH=blanket KKE_EDITOR_CLOTH_STEP=marks,soft,reset ./kke demo cloth_demo` (the Bed scene).
+
 ## Edits and saving
 
 Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or

@@ -43,6 +43,7 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Node graph and events graph** | Logic as boxes, the same bindings Lua uses | "The node graph view" |
 | **Animation and State Machine** | Live clips, layers, blend, states and transitions | "The Animation and State Machine panels" |
 | **Clip viewer** | Bones drawn, notes on frames, bone fixes and joint limits | "The clip viewer" |
+| **Cloth** | Every cloth live: state, clipping, fabric sliders with undo, saved per cloth | "The Cloth panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |
 | **UI tab** | Edit RML screens | "The UI tab" |
@@ -69,7 +70,7 @@ The `editor` table does the same edits from a script, with undo: `editor.add`, `
 ## Not built yet
 
 - New project from a template inside the editor, and the examples page (the Projects page lists and opens projects; `./kke new NAME` makes one).
-- Cloth and hair, and crowd editors (phase 3 leftovers).
+- Hair and crowd editors (phase 3 leftovers).
 - clangd and lua-language-server over LSP for the Code tab (phase 4).
 
 What is done and what is next, per feature, is in the task list (section "Editor") and on the showcase page, with screenshots.

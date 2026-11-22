@@ -12,6 +12,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/ClothEdits.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
@@ -27,6 +28,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -108,6 +110,12 @@ struct ClothViewState {
     double lastRetune = 0.0;
     std::string want; // KKE_EDITOR_CLOTH: show this one (part of its name) once it exists
     int wantFrames = 0;
+    // KKE_EDITOR_CLOTH_STEP=soft,stiff,reset,revert,undo,save,marks: one every 90 frames once a cloth is picked (screenshots).
+    std::vector<std::string> steps;
+    size_t stepNext = 0;
+    int stepWait = 0;
+    bool stepsRead = false;
+    int focusFrames = 0; // frames left to bring the tab to the front (the window exists only once it has been drawn)
 };
 
 ClothViewState& EditorModule::clothView() const {
@@ -119,6 +127,7 @@ void EditorModule::showCloth(const std::string& name) {
     openView(Workspace::Scene);
     m_showCloth = true;
     clothView().want = name.empty() ? "*" : name;
+    clothView().focusFrames = 30;
     focusWindow(kCloth);
 }
 
@@ -181,8 +190,57 @@ bool EditorModule::saveClothEdits(std::string* message) {
     return ok;
 }
 
+// KKE_EDITOR_CLOTH_STEP: the panel's actions one after another (soft, stiff, reset, revert, undo, save, marks), for the PC job's screenshots.
+void EditorModule::clothStep(ClothViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id) {
+    if (!c.stepsRead) {
+        c.stepsRead = true;
+        if (const char* e = dev::env("KKE_EDITOR_CLOTH_STEP"))
+            for (size_t a = 0, b; a < std::strlen(e); a = b + 1) {
+                b = std::string(e).find(',', a);
+                if (b == std::string::npos) b = std::strlen(e);
+                if (b > a) c.steps.emplace_back(e + a, b - a);
+            }
+    }
+    if (c.stepNext >= c.steps.size() || m_openFrames < 3 || ++c.stepWait < 90) return;
+    c.stepWait = 0;
+    const std::string what = c.steps[c.stepNext++];
+    const ClothDesc* d = world.clothDesc(id);
+    if (!d) return;
+    const ClothTune now = clothTuneOf(*d);
+    auto tune = [&](ClothTune next, const char* what2) {
+        retune(key, next);
+        m_undo.push({ label + ": " + what2, [key, now] { retune(key, now); }, [key, next] { retune(key, next); } });
+        c.dirty = true;
+    };
+    ClothTune next = now;
+    if (what == "soft") {
+        next.fabric.bend *= 0.2f;
+        next.fabric.stretch = std::max(next.fabric.stretch, 1.0f);
+        tune(next, "softer");
+    } else if (what == "stiff") {
+        next.fabric.bend = std::min(400.0f, next.fabric.bend * 5.0f);
+        tune(next, "stiffer");
+    } else if (what == "reset") {
+        world.resetCloth(id);
+    } else if (what == "revert") {
+        if (c.original.count(key)) tune(c.original.at(key), "revert");
+    } else if (what == "undo") {
+        m_undo.undo();
+    } else if (what == "save") {
+        saveClothEdits();
+    } else if (what == "marks") {
+        c.showPins = c.showSeams = c.showClipping = true;
+    } else {
+        log::get(name())->warn("KKE_EDITOR_CLOTH_STEP: unknown step '{}' (soft, stiff, reset, revert, undo, save, marks)", what);
+    }
+}
+
 void EditorModule::clothPanel() {
     ClothViewState& c = clothView();
+    if (c.focusFrames > 0 && m_showCloth) {
+        --c.focusFrames;
+        focusWindow(kCloth);
+    }
     const std::vector<ClothRow> rows = clothRows();
     // Remember each cloth's tune as first seen (what Revert goes back to).
     for (const ClothRow& r : rows)
@@ -208,6 +266,7 @@ void EditorModule::clothPanel() {
         picked = &rows.front();
         c.picked = picked->key;
     }
+    if (picked && m_showCloth) clothStep(c, picked->key, picked->label, *picked->in, picked->id);
     // One cloth a frame for the inside-a-solid count; the picked one every frame its marks show.
     if (!rows.empty() && m_showCloth && c.visible) {
         const ClothRow& r = rows[c.scanNext++ % rows.size()];
@@ -271,6 +330,8 @@ void EditorModule::clothPanel() {
             ImGui::TableHeader(heads[i]);
             ui::tip(tips[i]);
         }
+        bool manyWorlds = false;
+        for (const ClothRow& r : rows) manyWorlds = manyWorlds || r.world != rows.front().world;
         for (const ClothRow& r : rows) {
             ImGui::TableNextRow();
             ImGui::PushID(r.key.c_str());
@@ -280,15 +341,13 @@ void EditorModule::clothPanel() {
             const ClothDesc* d = r.in->clothDesc(r.id);
             const bool changed = was && d && clothTuneOf(*d) != *was;
             ui::pushIconTint(ui::colour(r.skinned ? ui::Colour::Magenta : r.pins ? ui::Colour::Cyan : ui::Colour::Teal));
-            const std::string label = r.label + (changed ? "  *" : "") + "##row";
+            const std::string label = r.label + (manyWorlds ? "  (" + r.world + ")" : std::string()) + (changed ? "  *" : "") + "##row";
             if (ui::selectable(r.skinned ? fa::Shirt : r.pins ? nf::CodPin : fa::Shirt, label.c_str(), sel,
                                r.skinned ? "Worn: skinned to a body, free to swing within its reach (a cape, a shirt)."
                                : r.pins  ? "Hangs from pins (a curtain, a banner, a net)."
                                          : "Lies free (a sheet, a drape, a pillow)."))
                 c.picked = r.key;
             ui::popIconTint();
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", r.world.c_str());
             ImGui::TableSetColumnIndex(1);
             ImGui::TextUnformatted(r.fabric.c_str());
             ImGui::TableSetColumnIndex(2);

@@ -45,6 +45,7 @@ struct LightsViewState;  // its Lights and Bounce light views' (EditorLightsUi.c
 struct CodeState;        // the Code tab's open files (EditorCodeUi.cpp)
 struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.cpp)
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
+class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
 struct Mood;
 
@@ -390,6 +391,7 @@ private:
     void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     LightsViewState& lightsView() const;
     void clothPanel();
+    void clothStep(ClothViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_CLOTH_STEP (EditorClothUi.cpp)
     void clothOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // pins, seams, clipping in the scene view
     ClothViewState& clothView() const;
     // The Lighting panel's view in front while it shows (-1 when it doesn't).
