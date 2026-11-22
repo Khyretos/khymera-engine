@@ -152,11 +152,13 @@ def iface(methods, types):
 
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace kke {
 
+// The interface every physics backend implements; RigidWorld owns one and forwards to it.
 class PhysicsBackend {
 public:
     virtual ~PhysicsBackend() = default;
@@ -164,6 +166,7 @@ public:
     virtual const char* backendName() const = 0;
 """]
     for t in types:
+        o.append("    // RigidWorld's %s, the same type.\n" % t)
         o.append("    using %s = RigidWorld::%s;\n" % (t, t))
     o.append("    static constexpr BodyId kNoBody = RigidWorld::kNoBody;\n    static constexpr float kHeightHole = RigidWorld::kHeightHole;\n\n")
     for m in methods:
@@ -172,6 +175,7 @@ public:
         if optional and ps:  # the default does nothing with them
             ps = ", ".join("[[maybe_unused]] " + q.strip() for q in split_params(ps))
         decl = "    virtual %s %s(%s)%s" % (m["ret"], m["name"], ps, " const" if m["const"] else "")
+        o.append("    // RigidWorld::%s: what it does is written there (kke/RigidWorld.h).\n" % m["name"])
         if optional:
             o.append(decl + (" {}\n" if m["ret"] == "void" else " { return {}; }\n"))
         else:
@@ -181,9 +185,13 @@ public:
 // registration function (see PhysicsBackends.cpp). The one a world uses: Settings::backend, else the KKE_PHYSICS
 // environment variable, else the build's default (CMake KKE_PHYSICS_BACKEND).
 using PhysicsFactory = std::function<std::unique_ptr<PhysicsBackend>(const RigidWorld::Settings&)>;
-bool registerPhysicsBackend(const std::string& name, PhysicsFactory factory); // false: the name is taken
+// Adds a backend under `name`; false when the name is taken.
+bool registerPhysicsBackend(const std::string& name, PhysicsFactory factory);
+// The names of the backends this build has.
 std::vector<std::string> physicsBackendNames();
+// The build's default backend's name (CMake KKE_PHYSICS_BACKEND, "jolt").
 std::string defaultPhysicsBackend();
+// The backend `settings` asks for (or KKE_PHYSICS, or the default); null, with the reason in *error, when there is none.
 std::unique_ptr<PhysicsBackend> makePhysicsBackend(const RigidWorld::Settings& settings, std::string* error = nullptr);
 
 // RigidWorld forwards to its backend.
@@ -199,6 +207,8 @@ def jolt(methods):
     o = ["#pragma once\n", BANNER, """// The Jolt physics backend (docs/BACKENDS.md): the only place Jolt is used. The class holds nothing Jolt in this header; the
 // world lives in JoltWorld.cpp's Impl.
 #include "kke/PhysicsBackend.h"
+
+#include <span>
 
 namespace kke {
 

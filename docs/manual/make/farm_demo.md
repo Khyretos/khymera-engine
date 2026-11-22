@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo farm`. The page that describes the demo: [fa
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Models`, `Input`, `Farm`, `Audio`, `DemoPanel`, `GameShell`, `Stats`, `UI`, `DemoControls`.
-- 12 files in the folder; C++ of its own besides `main.cpp`.
+- 37 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `ai`, `nav`, `fsm`, `bt`.
 - C++ headers worth reading: `kke/ai/AiWorld.h`, `kke/ai/Clips.h`, `kke/ai/NavMesh.h`, `kke/ai/Learning.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI.md](../../AI.md), [SCENES.md](../../SCENES.md).

@@ -4,6 +4,8 @@
 // world lives in JoltWorld.cpp's Impl.
 #include "kke/PhysicsBackend.h"
 
+#include <span>
+
 namespace kke {
 
 class JoltWorld final : public PhysicsBackend {

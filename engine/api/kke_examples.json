@@ -3,7 +3,7 @@
  "generator": "tools/api_index/examples_index.py",
  "counts": {
   "examples": 68,
-  "functions_shown": 240,
+  "functions_shown": 239,
   "functions": 751,
   "tables_shown": 56,
   "tables": 69
@@ -663,11 +663,10 @@
    "chapter": "Gameplay",
    "page": "docs/cookbook/gameplay.md",
    "picture": "",
-   "lines": 20,
+   "lines": 33,
    "functions": [
     "Vec",
     "blockout.problems",
-    "blockout.read",
     "physics.box"
    ],
    "tables": [
@@ -2887,9 +2886,6 @@
    "example:cookbook/recipes/sounds"
   ],
   "blockout.problems": [
-   "example:cookbook/recipes/level_play"
-  ],
-  "blockout.read": [
    "example:cookbook/recipes/level_play"
   ],
   "breakable.ball": [

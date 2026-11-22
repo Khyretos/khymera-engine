@@ -46,8 +46,11 @@ public:
 // One audio library: its speakers, microphone and decoder. Any part may be empty (the browser has no generic microphone, a decoder
 // only backend has no device): the engine then runs silent or asks the next backend for the decoder.
 struct AudioBackend {
+    // Opens the speakers (empty: none).
     std::function<std::unique_ptr<AudioOutput>()> output;
+    // Opens the microphone (empty: none).
     std::function<std::unique_ptr<AudioInput>()> input;
+    // Decodes a sound file's bytes to mono samples at sampleRate; false, with *why, when it can't.
     std::function<bool(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why)> decode;
 };
 

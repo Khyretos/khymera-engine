@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game template`. The page that describes the game:
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `Physics`, `PhysicsBridge`.
 - Lua scripts: `scripts/game.lua`, `scripts/guide.lua`.
-- 24 files in the folder; C++ of its own besides `main.cpp`.
+- 33 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `physics`, `light`, `mood`, `hook`, `timer`.
 - C++ headers worth reading: `kke/Locomotion.h`, `kke/CameraRig.h`, `kke/Mantle.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [tutorials/getting-started.md](../../tutorials/getting-started.md), [SCRIPTING.md](../../SCRIPTING.md), [cookbook/index.md](../../cookbook/index.md), [MOVEMENT.md](../../MOVEMENT.md), [skills/make-a-game/SKILL.md](../../skills/make-a-game/SKILL.md).

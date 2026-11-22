@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game biomes`. The page that describes the game: [
 
 - Engine modules (from its `game.json`): `Audio`, `Input`, `GameShell`, `Models`, `RigidBodies`, `Scripts`, `Settings`, `Stats`, `UI`.
 - Lua scripts: `scripts/biomes.lua`.
-- 14 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- 77 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `terrain`, `water`, `models`.
 - Read next: [TERRAIN.md](../../TERRAIN.md), [ASSETS.md](../../ASSETS.md), [GAME_SHELL.md](../../GAME_SHELL.md).
 

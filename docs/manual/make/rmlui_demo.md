@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke demo rmlui`. The page that describes the demo: [r
 
 - Engine modules (from its `game.json`): `UI`, `Stats`, `Audio`, `Backdrop`, `DebugControl`, `Input`, `InputScreen`, `OrbitCamera`, `Settings`, `UiShowcase`.
 - Screens (RML/RCSS): `ui/dialog.rml`, `ui/hud.rml`, `ui/input.rml`, `ui/inventory.rml`, `ui/loading.rml`, `ui/main_menu.rml`, `ui/nav.rml`, `ui/settings.rml`, `ui/theme.rcss`.
-- 29 files in the folder; C++ of its own besides `main.cpp`.
+- 46 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/ui/Page.h`, `kke/EngineSettings.h`, `kke/InputMap.h`, `kke/modules/UiModule.h`, `kke/modules/SettingsModule.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [INPUT.md](../../INPUT.md), [PLATFORMS.md](../../PLATFORMS.md), [RENDERING_PRINCIPLES.md](../../RENDERING_PRINCIPLES.md).
 

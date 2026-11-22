@@ -8,176 +8,336 @@
 
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
 namespace kke {
 
+// The interface every physics backend implements; RigidWorld owns one and forwards to it.
 class PhysicsBackend {
 public:
     virtual ~PhysicsBackend() = default;
     // The backend's name: what registerPhysicsBackend was given ("jolt").
     virtual const char* backendName() const = 0;
+    // RigidWorld's BodyId, the same type.
     using BodyId = RigidWorld::BodyId;
+    // RigidWorld's CharacterId, the same type.
     using CharacterId = RigidWorld::CharacterId;
+    // RigidWorld's Feature, the same type.
     using Feature = RigidWorld::Feature;
+    // RigidWorld's Motion, the same type.
     using Motion = RigidWorld::Motion;
+    // RigidWorld's Shape, the same type.
     using Shape = RigidWorld::Shape;
+    // RigidWorld's BodyDesc, the same type.
     using BodyDesc = RigidWorld::BodyDesc;
+    // RigidWorld's Settings, the same type.
     using Settings = RigidWorld::Settings;
+    // RigidWorld's RayHit, the same type.
     using RayHit = RigidWorld::RayHit;
+    // RigidWorld's Contact, the same type.
     using Contact = RigidWorld::Contact;
+    // RigidWorld's CharacterDesc, the same type.
     using CharacterDesc = RigidWorld::CharacterDesc;
+    // RigidWorld's CharacterInput, the same type.
     using CharacterInput = RigidWorld::CharacterInput;
+    // RigidWorld's BodyBox, the same type.
     using BodyBox = RigidWorld::BodyBox;
+    // RigidWorld's RagdollId, the same type.
     using RagdollId = RigidWorld::RagdollId;
+    // RigidWorld's JointId, the same type.
     using JointId = RigidWorld::JointId;
+    // RigidWorld's JointType, the same type.
     using JointType = RigidWorld::JointType;
+    // RigidWorld's JointDesc, the same type.
     using JointDesc = RigidWorld::JointDesc;
+    // RigidWorld's JointMotor, the same type.
     using JointMotor = RigidWorld::JointMotor;
+    // RigidWorld's CharacterState, the same type.
     using CharacterState = RigidWorld::CharacterState;
+    // RigidWorld's ShapeHit, the same type.
     using ShapeHit = RigidWorld::ShapeHit;
+    // RigidWorld's ClothId, the same type.
     using ClothId = RigidWorld::ClothId;
+    // RigidWorld's HairId, the same type.
     using HairId = RigidWorld::HairId;
+    // RigidWorld's VehicleId, the same type.
     using VehicleId = RigidWorld::VehicleId;
+    // RigidWorld's StepParts, the same type.
     using StepParts = RigidWorld::StepParts;
     static constexpr BodyId kNoBody = RigidWorld::kNoBody;
     static constexpr float kHeightHole = RigidWorld::kHeightHole;
 
+    // RigidWorld::supports: what it does is written there (kke/RigidWorld.h).
     virtual bool supports(Feature feature) const = 0;
+    // RigidWorld::add: what it does is written there (kke/RigidWorld.h).
     virtual BodyId add(const BodyDesc& desc) = 0;
+    // RigidWorld::remove: what it does is written there (kke/RigidWorld.h).
     virtual void remove(BodyId body) = 0;
+    // RigidWorld::remove: what it does is written there (kke/RigidWorld.h).
     virtual void remove(std::span<const BodyId> bodies) = 0;
+    // RigidWorld::bodyCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t bodyCount() const = 0;
+    // RigidWorld::sharedShapeCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t sharedShapeCount() const = 0;
+    // RigidWorld::partHullCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t partHullCount() const = 0;
+    // RigidWorld::hasSharedShape: what it does is written there (kke/RigidWorld.h).
     virtual bool hasSharedShape(const BodyDesc& desc) const = 0;
+    // RigidWorld::forgetSharedShapes: what it does is written there (kke/RigidWorld.h).
     virtual void forgetSharedShapes() = 0;
+    // RigidWorld::optimizeBroadPhase: what it does is written there (kke/RigidWorld.h).
     virtual void optimizeBroadPhase() = 0;
+    // RigidWorld::stateHash: what it does is written there (kke/RigidWorld.h).
     virtual uint64_t stateHash() const = 0;
+    // RigidWorld::staticTriangles: what it does is written there (kke/RigidWorld.h).
     virtual size_t staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles) const = 0;
+    // RigidWorld::activeBodyCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t activeBodyCount() const = 0;
+    // RigidWorld::activeBodies: what it does is written there (kke/RigidWorld.h).
     virtual std::vector<BodyId> activeBodies() const = 0;
+    // RigidWorld::gravity: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 gravity() const = 0;
+    // RigidWorld::isActive: what it does is written there (kke/RigidWorld.h).
     virtual bool isActive(BodyId body) const = 0;
+    // RigidWorld::exists: what it does is written there (kke/RigidWorld.h).
     virtual bool exists(BodyId body) const = 0;
+    // RigidWorld::position: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 position(BodyId body) const = 0;
+    // RigidWorld::rotation: what it does is written there (kke/RigidWorld.h).
     virtual glm::quat rotation(BodyId body) const = 0;
+    // RigidWorld::transform: what it does is written there (kke/RigidWorld.h).
     virtual glm::mat4 transform(BodyId body) const = 0;
+    // RigidWorld::velocity: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 velocity(BodyId body) const = 0;
+    // RigidWorld::pointVelocity: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 pointVelocity(BodyId body, const glm::vec3& worldPoint) const = 0;
+    // RigidWorld::centerOfMass: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 centerOfMass(BodyId body) const = 0;
+    // RigidWorld::mass: what it does is written there (kke/RigidWorld.h).
     virtual float mass(BodyId body) const = 0;
+    // RigidWorld::setVelocity: what it does is written there (kke/RigidWorld.h).
     virtual void setVelocity(BodyId body, const glm::vec3& v) = 0;
+    // RigidWorld::angularVelocity: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 angularVelocity(BodyId body) const = 0;
+    // RigidWorld::setAngularVelocity: what it does is written there (kke/RigidWorld.h).
     virtual void setAngularVelocity(BodyId body, const glm::vec3& w) = 0;
+    // RigidWorld::sleep: what it does is written there (kke/RigidWorld.h).
     virtual void sleep(BodyId body) = 0;
+    // RigidWorld::addImpulse: what it does is written there (kke/RigidWorld.h).
     virtual void addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& worldPoint) = 0;
+    // RigidWorld::addVelocity: what it does is written there (kke/RigidWorld.h).
     virtual void addVelocity(BodyId body, const glm::vec3& deltaVelocity) = 0;
+    // RigidWorld::moveKinematic: what it does is written there (kke/RigidWorld.h).
     virtual void moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) = 0;
+    // RigidWorld::setMotion: what it does is written there (kke/RigidWorld.h).
     virtual void setMotion(BodyId body, Motion motion) = 0;
+    // RigidWorld::setTransform: what it does is written there (kke/RigidWorld.h).
     virtual void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) = 0;
+    // RigidWorld::raycast: what it does is written there (kke/RigidWorld.h).
     virtual RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const = 0;
+    // RigidWorld::raycast: what it does is written there (kke/RigidWorld.h).
     virtual RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const = 0;
+    // RigidWorld::raycastWithDebris: what it does is written there (kke/RigidWorld.h).
     virtual RayHit raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const = 0;
+    // RigidWorld::bodiesInBox: what it does is written there (kke/RigidWorld.h).
     virtual void bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const = 0;
+    // RigidWorld::addRagdoll: what it does is written there (kke/RigidWorld.h).
     virtual RagdollId addRagdoll([[maybe_unused]] const RagdollDesc& desc, [[maybe_unused]] const glm::vec3& initialVelocity) { return {}; }
+    // RigidWorld::removeRagdoll: what it does is written there (kke/RigidWorld.h).
     virtual void removeRagdoll([[maybe_unused]] RagdollId id) {}
+    // RigidWorld::ragdollTransforms: what it does is written there (kke/RigidWorld.h).
     virtual bool ragdollTransforms([[maybe_unused]] RagdollId id, [[maybe_unused]] std::vector<glm::mat4>& out) const { return {}; }
+    // RigidWorld::ragdollBodies: what it does is written there (kke/RigidWorld.h).
     virtual std::vector<BodyId> ragdollBodies([[maybe_unused]] RagdollId id) const { return {}; }
+    // RigidWorld::ragdollCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t ragdollCount() const { return {}; }
+    // RigidWorld::ragdollHingeAngle: what it does is written there (kke/RigidWorld.h).
     virtual float ragdollHingeAngle([[maybe_unused]] RagdollId id, [[maybe_unused]] int joint) const { return {}; }
+    // RigidWorld::driveRagdoll: what it does is written there (kke/RigidWorld.h).
     virtual bool driveRagdoll([[maybe_unused]] RagdollId id, [[maybe_unused]] const RagdollDrive& drive) { return {}; }
+    // RigidWorld::addJoint: what it does is written there (kke/RigidWorld.h).
     virtual JointId addJoint([[maybe_unused]] const JointDesc& desc) { return {}; }
+    // RigidWorld::removeJoint: what it does is written there (kke/RigidWorld.h).
     virtual void removeJoint([[maybe_unused]] JointId id) {}
+    // RigidWorld::setJointMotor: what it does is written there (kke/RigidWorld.h).
     virtual bool setJointMotor([[maybe_unused]] JointId id, [[maybe_unused]] JointMotor mode, [[maybe_unused]] float target, [[maybe_unused]] float maxForce) { return {}; }
+    // RigidWorld::jointValue: what it does is written there (kke/RigidWorld.h).
     virtual float jointValue([[maybe_unused]] JointId id) const { return {}; }
+    // RigidWorld::hasJoint: what it does is written there (kke/RigidWorld.h).
     virtual bool hasJoint([[maybe_unused]] JointId id) const { return {}; }
+    // RigidWorld::jointCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t jointCount() const { return {}; }
+    // RigidWorld::addCharacter: what it does is written there (kke/RigidWorld.h).
     virtual CharacterId addCharacter([[maybe_unused]] const CharacterDesc& desc) { return {}; }
+    // RigidWorld::removeCharacter: what it does is written there (kke/RigidWorld.h).
     virtual void removeCharacter([[maybe_unused]] CharacterId id) {}
+    // RigidWorld::setCharacterInput: what it does is written there (kke/RigidWorld.h).
     virtual void setCharacterInput([[maybe_unused]] CharacterId id, [[maybe_unused]] const CharacterInput& input) {}
+    // RigidWorld::characterPosition: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 characterPosition([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::characterDrawPosition: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 characterDrawPosition([[maybe_unused]] CharacterId id, [[maybe_unused]] float alpha) const { return {}; }
+    // RigidWorld::characterVelocity: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 characterVelocity([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::characterOnGround: what it does is written there (kke/RigidWorld.h).
     virtual bool characterOnGround([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::teleportCharacter: what it does is written there (kke/RigidWorld.h).
     virtual void teleportCharacter([[maybe_unused]] CharacterId id, [[maybe_unused]] const glm::vec3& feet) {}
+    // RigidWorld::setCharacterHeight: what it does is written there (kke/RigidWorld.h).
     virtual bool setCharacterHeight([[maybe_unused]] CharacterId id, [[maybe_unused]] float height) { return {}; }
+    // RigidWorld::characterHeight: what it does is written there (kke/RigidWorld.h).
     virtual float characterHeight([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::characterRadius: what it does is written there (kke/RigidWorld.h).
     virtual float characterRadius([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::characterIds: what it does is written there (kke/RigidWorld.h).
     virtual std::vector<CharacterId> characterIds() const { return {}; }
+    // RigidWorld::setCharacterKinematic: what it does is written there (kke/RigidWorld.h).
     virtual void setCharacterKinematic([[maybe_unused]] CharacterId id, [[maybe_unused]] bool kinematic) {}
+    // RigidWorld::characterKinematic: what it does is written there (kke/RigidWorld.h).
     virtual bool characterKinematic([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::moveCharacter: what it does is written there (kke/RigidWorld.h).
     virtual void moveCharacter([[maybe_unused]] CharacterId id, [[maybe_unused]] const glm::vec3& feet) {}
+    // RigidWorld::setCharacterVelocity: what it does is written there (kke/RigidWorld.h).
     virtual void setCharacterVelocity([[maybe_unused]] CharacterId id, [[maybe_unused]] const glm::vec3& velocity) {}
+    // RigidWorld::launchCharacter: what it does is written there (kke/RigidWorld.h).
     virtual void launchCharacter([[maybe_unused]] CharacterId id, [[maybe_unused]] const glm::vec3& velocity) {}
+    // RigidWorld::setCharacterManual: what it does is written there (kke/RigidWorld.h).
     virtual void setCharacterManual([[maybe_unused]] CharacterId id, [[maybe_unused]] bool manual) {}
+    // RigidWorld::characterManual: what it does is written there (kke/RigidWorld.h).
     virtual bool characterManual([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::stepCharacter: what it does is written there (kke/RigidWorld.h).
     virtual void stepCharacter([[maybe_unused]] CharacterId id, [[maybe_unused]] float dt) {}
+    // RigidWorld::characterTime: what it does is written there (kke/RigidWorld.h).
     virtual double characterTime([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::characterState: what it does is written there (kke/RigidWorld.h).
     virtual CharacterState characterState([[maybe_unused]] CharacterId id) const { return {}; }
+    // RigidWorld::setCharacterState: what it does is written there (kke/RigidWorld.h).
     virtual void setCharacterState([[maybe_unused]] CharacterId id, [[maybe_unused]] const CharacterState& state) {}
+    // RigidWorld::capsuleFits: what it does is written there (kke/RigidWorld.h).
     virtual bool capsuleFits([[maybe_unused]] const glm::vec3& feet, [[maybe_unused]] float height, [[maybe_unused]] float radius) const { return {}; }
+    // RigidWorld::sweepCapsule: what it does is written there (kke/RigidWorld.h).
     virtual ShapeHit sweepCapsule([[maybe_unused]] const glm::vec3& a0, [[maybe_unused]] const glm::vec3& b0, [[maybe_unused]] const glm::vec3& a1, [[maybe_unused]] const glm::vec3& b1, [[maybe_unused]] float radius, [[maybe_unused]] int steps, [[maybe_unused]] const std::function<bool(BodyId, Motion)>& accept) const { return {}; }
+    // RigidWorld::addCloth: what it does is written there (kke/RigidWorld.h).
     virtual ClothId addCloth([[maybe_unused]] const ClothDesc& desc) { return {}; }
+    // RigidWorld::removeCloth: what it does is written there (kke/RigidWorld.h).
     virtual void removeCloth([[maybe_unused]] ClothId id) {}
+    // RigidWorld::clothCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t clothCount() const { return {}; }
+    // RigidWorld::clothPositions: what it does is written there (kke/RigidWorld.h).
     virtual bool clothPositions([[maybe_unused]] ClothId id, [[maybe_unused]] std::vector<glm::vec3>& out) const { return {}; }
+    // RigidWorld::setClothJoints: what it does is written there (kke/RigidWorld.h).
     virtual void setClothJoints([[maybe_unused]] ClothId id, [[maybe_unused]] const std::vector<glm::mat4>& joints) {}
+    // RigidWorld::setClothProtection: what it does is written there (kke/RigidWorld.h).
     virtual void setClothProtection([[maybe_unused]] ClothId id, [[maybe_unused]] ClothProtection level) {}
+    // RigidWorld::clothProtection: what it does is written there (kke/RigidWorld.h).
     virtual ClothProtection clothProtection([[maybe_unused]] ClothId id) const { return {}; }
+    // RigidWorld::resetCloth: what it does is written there (kke/RigidWorld.h).
     virtual void resetCloth([[maybe_unused]] ClothId id) {}
+    // RigidWorld::clothStats: what it does is written there (kke/RigidWorld.h).
     virtual ClothStats clothStats([[maybe_unused]] ClothId id) const { return {}; }
+    // RigidWorld::clothIds: what it does is written there (kke/RigidWorld.h).
     virtual std::vector<ClothId> clothIds() const { return {}; }
+    // RigidWorld::clothDesc: what it does is written there (kke/RigidWorld.h).
     virtual const ClothDesc* clothDesc([[maybe_unused]] ClothId id) const { return {}; }
+    // RigidWorld::retuneCloth: what it does is written there (kke/RigidWorld.h).
     virtual bool retuneCloth([[maybe_unused]] ClothId id, [[maybe_unused]] const ClothDesc& desc) { return {}; }
+    // RigidWorld::clothInsideSolids: what it does is written there (kke/RigidWorld.h).
     virtual size_t clothInsideSolids([[maybe_unused]] ClothId id, [[maybe_unused]] std::vector<uint32_t>* vertices) const { return {}; }
+    // RigidWorld::setClothSewing: what it does is written there (kke/RigidWorld.h).
     virtual void setClothSewing([[maybe_unused]] ClothId id, [[maybe_unused]] float share) {}
+    // RigidWorld::setClothSewing: what it does is written there (kke/RigidWorld.h).
     virtual void setClothSewing([[maybe_unused]] ClothId id, [[maybe_unused]] const std::vector<float>& shares) {}
+    // RigidWorld::setWind: what it does is written there (kke/RigidWorld.h).
     virtual void setWind([[maybe_unused]] const glm::vec3& velocity) {}
+    // RigidWorld::wind: what it does is written there (kke/RigidWorld.h).
     virtual glm::vec3 wind() const { return {}; }
+    // RigidWorld::lastClothMs: what it does is written there (kke/RigidWorld.h).
     virtual double lastClothMs() const { return {}; }
+    // RigidWorld::lastClothPasses: what it does is written there (kke/RigidWorld.h).
     virtual uint32_t lastClothPasses() const { return {}; }
+    // RigidWorld::lastClothParts: what it does is written there (kke/RigidWorld.h).
     virtual ClothStepParts lastClothParts() const { return {}; }
+    // RigidWorld::reportClothParts: what it does is written there (kke/RigidWorld.h).
     virtual void reportClothParts([[maybe_unused]] BenchRecorder& bench) const {}
+    // RigidWorld::setClothGpu: what it does is written there (kke/RigidWorld.h).
     virtual void setClothGpu([[maybe_unused]] std::shared_ptr<ClothGpu> gpu) {}
+    // RigidWorld::addHair: what it does is written there (kke/RigidWorld.h).
     virtual HairId addHair([[maybe_unused]] const HairDesc& desc) { return {}; }
+    // RigidWorld::removeHair: what it does is written there (kke/RigidWorld.h).
     virtual void removeHair([[maybe_unused]] HairId id) {}
+    // RigidWorld::hairIds: what it does is written there (kke/RigidWorld.h).
     virtual std::vector<HairId> hairIds() const { return {}; }
+    // RigidWorld::hairDesc: what it does is written there (kke/RigidWorld.h).
     virtual const HairDesc* hairDesc([[maybe_unused]] HairId id) const { return {}; }
+    // RigidWorld::retuneHair: what it does is written there (kke/RigidWorld.h).
     virtual bool retuneHair([[maybe_unused]] HairId id, [[maybe_unused]] const HairDesc& desc) { return {}; }
+    // RigidWorld::hairCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t hairCount() const { return {}; }
+    // RigidWorld::hairPositions: what it does is written there (kke/RigidWorld.h).
     virtual bool hairPositions([[maybe_unused]] HairId id, [[maybe_unused]] std::vector<glm::vec3>& out) const { return {}; }
+    // RigidWorld::setHairJoint: what it does is written there (kke/RigidWorld.h).
     virtual void setHairJoint([[maybe_unused]] HairId id, [[maybe_unused]] const glm::mat4& head) {}
+    // RigidWorld::resetHair: what it does is written there (kke/RigidWorld.h).
     virtual void resetHair([[maybe_unused]] HairId id) {}
+    // RigidWorld::setHairMotion: what it does is written there (kke/RigidWorld.h).
     virtual void setHairMotion([[maybe_unused]] HairId id, [[maybe_unused]] float motion) {}
+    // RigidWorld::setHairOnCloth: what it does is written there (kke/RigidWorld.h).
     virtual void setHairOnCloth([[maybe_unused]] HairId id, [[maybe_unused]] bool on) {}
+    // RigidWorld::setHairVolume: what it does is written there (kke/RigidWorld.h).
     virtual void setHairVolume([[maybe_unused]] HairId id, [[maybe_unused]] float volume, [[maybe_unused]] float cohesion) {}
+    // RigidWorld::setClothSubstepFocus: what it does is written there (kke/RigidWorld.h).
     virtual void setClothSubstepFocus([[maybe_unused]] bool on) {}
+    // RigidWorld::setClothRestDrawn: what it does is written there (kke/RigidWorld.h).
     virtual void setClothRestDrawn([[maybe_unused]] bool on) {}
+    // RigidWorld::setClothSubsteps: what it does is written there (kke/RigidWorld.h).
     virtual void setClothSubsteps([[maybe_unused]] int substeps) {}
+    // RigidWorld::setClothRestSubsteps: what it does is written there (kke/RigidWorld.h).
     virtual void setClothRestSubsteps([[maybe_unused]] int substeps) {}
+    // RigidWorld::hairMotion: what it does is written there (kke/RigidWorld.h).
     virtual float hairMotion([[maybe_unused]] HairId id) const { return {}; }
+    // RigidWorld::hairStats: what it does is written there (kke/RigidWorld.h).
     virtual HairStats hairStats([[maybe_unused]] HairId id) const { return {}; }
+    // RigidWorld::addVehicle: what it does is written there (kke/RigidWorld.h).
     virtual VehicleId addVehicle([[maybe_unused]] const VehicleDesc& desc) { return {}; }
+    // RigidWorld::removeVehicle: what it does is written there (kke/RigidWorld.h).
     virtual void removeVehicle([[maybe_unused]] VehicleId id) {}
+    // RigidWorld::vehicleCount: what it does is written there (kke/RigidWorld.h).
     virtual size_t vehicleCount() const { return {}; }
+    // RigidWorld::vehicleBody: what it does is written there (kke/RigidWorld.h).
     virtual BodyId vehicleBody([[maybe_unused]] VehicleId id) const { return {}; }
+    // RigidWorld::setVehicleInput: what it does is written there (kke/RigidWorld.h).
     virtual void setVehicleInput([[maybe_unused]] VehicleId id, [[maybe_unused]] const VehicleInput& input) {}
+    // RigidWorld::vehicleState: what it does is written there (kke/RigidWorld.h).
     virtual bool vehicleState([[maybe_unused]] VehicleId id, [[maybe_unused]] VehicleState& out) const { return {}; }
+    // RigidWorld::setVehiclePower: what it does is written there (kke/RigidWorld.h).
     virtual void setVehiclePower([[maybe_unused]] VehicleId id, [[maybe_unused]] float scale) {}
+    // RigidWorld::setVehicleWheelGrip: what it does is written there (kke/RigidWorld.h).
     virtual void setVehicleWheelGrip([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float scale) {}
+    // RigidWorld::resetVehicle: what it does is written there (kke/RigidWorld.h).
     virtual void resetVehicle([[maybe_unused]] VehicleId id) {}
+    // RigidWorld::setGroundGrip: what it does is written there (kke/RigidWorld.h).
     virtual void setGroundGrip([[maybe_unused]] uint32_t material, [[maybe_unused]] const GroundGrip& grip) {}
+    // RigidWorld::setAmbientTemperature: what it does is written there (kke/RigidWorld.h).
     virtual void setAmbientTemperature([[maybe_unused]] float celsius) {}
+    // RigidWorld::punctureVehicleTyre: what it does is written there (kke/RigidWorld.h).
     virtual void punctureVehicleTyre([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float leak) {}
+    // RigidWorld::setVehicleTyre: what it does is written there (kke/RigidWorld.h).
     virtual void setVehicleTyre([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] TyreCondition condition) {}
+    // RigidWorld::setVehicleTyreTemperature: what it does is written there (kke/RigidWorld.h).
     virtual void setVehicleTyreTemperature([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float surface, [[maybe_unused]] float core) {}
+    // RigidWorld::replaceVehicleTyres: what it does is written there (kke/RigidWorld.h).
     virtual void replaceVehicleTyres([[maybe_unused]] VehicleId id) {}
+    // RigidWorld::step: what it does is written there (kke/RigidWorld.h).
     virtual void step(float dt) = 0;
+    // RigidWorld::lastStepMs: what it does is written there (kke/RigidWorld.h).
     virtual double lastStepMs() const = 0;
+    // RigidWorld::lastStepParts: what it does is written there (kke/RigidWorld.h).
     virtual StepParts lastStepParts() const = 0;
+    // RigidWorld::simulatedTime: what it does is written there (kke/RigidWorld.h).
     virtual double simulatedTime() const = 0;
+    // RigidWorld::takeContacts: what it does is written there (kke/RigidWorld.h).
     virtual std::vector<Contact> takeContacts() = 0;
 };
 
@@ -185,9 +345,13 @@ public:
 // registration function (see PhysicsBackends.cpp). The one a world uses: Settings::backend, else the KKE_PHYSICS
 // environment variable, else the build's default (CMake KKE_PHYSICS_BACKEND).
 using PhysicsFactory = std::function<std::unique_ptr<PhysicsBackend>(const RigidWorld::Settings&)>;
-bool registerPhysicsBackend(const std::string& name, PhysicsFactory factory); // false: the name is taken
+// Adds a backend under `name`; false when the name is taken.
+bool registerPhysicsBackend(const std::string& name, PhysicsFactory factory);
+// The names of the backends this build has.
 std::vector<std::string> physicsBackendNames();
+// The build's default backend's name (CMake KKE_PHYSICS_BACKEND, "jolt").
 std::string defaultPhysicsBackend();
+// The backend `settings` asks for (or KKE_PHYSICS, or the default); null, with the reason in *error, when there is none.
 std::unique_ptr<PhysicsBackend> makePhysicsBackend(const RigidWorld::Settings& settings, std::string* error = nullptr);
 
 // RigidWorld forwards to its backend.

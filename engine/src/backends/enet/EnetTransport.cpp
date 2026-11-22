@@ -309,9 +309,9 @@ void EnetTransport::close() {
     // and each side hears the other's answer. A moment at most.
     for (auto& [id, peer] : m_enet->peers) enet_peer_disconnect_later(peer, 0);
     size_t left = m_enet->peers.size();
-    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(250); // determinism: ok (a quarter-second wait for goodbyes on shutdown, never game state)
     ENetEvent e;
-    while (left > 0 && std::chrono::steady_clock::now() < until && enet_host_service(m_enet->host, &e, 10) >= 0) {
+    while (left > 0 && std::chrono::steady_clock::now() < until && enet_host_service(m_enet->host, &e, 10) >= 0) { // determinism: ok (the same shutdown wait)
         if (e.type == ENET_EVENT_TYPE_DISCONNECT) --left;
         else if (e.type == ENET_EVENT_TYPE_RECEIVE) enet_packet_destroy(e.packet);
         e.type = ENET_EVENT_TYPE_NONE;

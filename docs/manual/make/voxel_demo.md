@@ -25,7 +25,7 @@ Run it: `cd build/bin && ./kke demo voxel`. The page that describes the demo: [v
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `Stats`.
 - Lua scripts: `scripts/voxels.lua`.
-- 6 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- 27 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `voxel`, `terrain`, `models`, `hook`.
 - C++ headers worth reading: `kke/VoxelField.h`, `kke/Isosurface.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [VOXELS.md](../../VOXELS.md), [TERRAIN.md](../../TERRAIN.md), [WORLD_GENERATORS.md](../../WORLD_GENERATORS.md).
