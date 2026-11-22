@@ -327,7 +327,7 @@ struct ReplayMatch {
         ++tick;
     }
     void run(double seconds) {
-        for (const double t : kke::stepsBelow<double>(0, seconds, static_cast<double>(kDt))) step();
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, static_cast<double>(kDt))) step();
     }
 };
 

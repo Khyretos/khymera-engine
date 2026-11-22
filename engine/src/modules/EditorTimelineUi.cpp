@@ -12,6 +12,7 @@
 // KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]] opens the panel on that timeline, scrubbed to that time
 // (or playing), with the second key of the first track selected for :select.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -126,10 +127,10 @@ void EditorModule::timelineTick() {
         if (const char* h = dev::env("KKE_EDITOR_TIMELINE"); h && *h) {
             std::string spec = h;
             m_showTimeline = true;
-            m_tlHookId = std::atoi(spec.c_str());
+            m_tlHookId = kke::toInt(spec.c_str());
             const size_t c1 = spec.find(':');
             if (c1 != std::string::npos) {
-                m_tlHookTime = float(std::atof(spec.c_str() + c1 + 1));
+                m_tlHookTime = float(kke::toDouble(spec.c_str() + c1 + 1));
                 m_tlHookPlay = spec.find(":play", c1) != std::string::npos;
                 m_tlHookSelect = spec.find(":select", c1) != std::string::npos;
             }
@@ -184,8 +185,8 @@ void EditorModule::timelineTick() {
         }
         m_tlSteps.erase(m_tlSteps.begin());
         Timeline& tl = *st->timeline(m_tlId);
-        auto num = [&](size_t i) { return i < f.size() ? float(std::atof(f[i].c_str())) : 0.0f; };
-        auto idx = [&](size_t i) { return i < f.size() ? size_t(std::max(0, std::atoi(f[i].c_str()))) : size_t(0); };
+        auto num = [&](size_t i) { return i < f.size() ? float(kke::toDouble(f[i].c_str())) : 0.0f; };
+        auto idx = [&](size_t i) { return i < f.size() ? size_t(std::max(0, kke::toInt(f[i].c_str()))) : size_t(0); };
         if (!m_tlDirty || !m_tlSnap) m_tlSnap = std::make_unique<Timeline>(tl);
         const std::string& cmd = f.empty() ? std::string() : f[0];
         bool edited = true;
@@ -224,7 +225,7 @@ void EditorModule::timelineTick() {
             m_tlLabel = "key camera";
         } else if (cmd == "record") {
             m_tlRecord = true;
-            m_tlRecordFrames = std::max(1, std::atoi(f.size() > 1 ? f[1].c_str() : "120"));
+            m_tlRecordFrames = std::max(1, kke::toInt(f.size() > 1 ? f[1].c_str() : "120"));
             st->play(m_tlId);
             edited = false;
         } else if (cmd == "undo") {
@@ -457,7 +458,10 @@ void EditorModule::timelinePanel() {
                 step = s;
                 break;
             }
-        for (float t = std::floor(m_tlScroll / step) * step; toX(t) < p0.x + width; t += step) {
+        const float firstTick = std::floor(m_tlScroll / step) * step;
+        for (int tick = 0;; ++tick) {
+            const float t = firstTick + static_cast<float>(tick) * step;
+            if (toX(t) >= p0.x + width) break;
             const float x = toX(t);
             if (x < areaX) continue;
             dl->AddLine(ImVec2(x, p0.y + kRulerHeight - 6.0f), ImVec2(x, p0.y + viewH), IM_COL32(255, 255, 255, 28));

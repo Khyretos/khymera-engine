@@ -28,7 +28,7 @@ struct Duel {
     // Steps until something lands (or `seconds` pass).
     std::vector<kke::HitEvent> run(float seconds) {
         std::vector<kke::HitEvent> all;
-        for (const float t : kke::stepsBelow<float>(0.0f, seconds, kDt)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, kDt)) {
             const auto& e = world.step(kDt);
             all.insert(all.end(), e.begin(), e.end());
         }
@@ -91,7 +91,7 @@ TEST(Combat, BlockTakesChipAndStaminaParryStunsTheAttacker) {
     b.setBlocking(false);
     const float health = b.health();
     a.attack(AttackDesc::light());
-    for (const float t : kke::stepsBelow<float>(0.0f, 0.26f, kDt)) d.world.step(kDt); // windup is 0.28 s
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 0.26f, kDt)) d.world.step(kDt); // windup is 0.28 s
     b.setBlocking(true);
     hits = d.run(0.3f);
     ASSERT_EQ(hits.size(), 1u);
@@ -169,7 +169,7 @@ TEST(Combat, DeathAndTiredness) {
     for (int i = 0; i < 20; ++i)
         if (a.attack(AttackDesc::heavy())) {
             ++started;
-            for (const float t : kke::stepsBelow<float>(0.0f, 1.3f, kDt)) a.update(kDt);
+            for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 1.3f, kDt)) a.update(kDt);
         }
     EXPECT_EQ(started, 4);
 }
@@ -177,7 +177,7 @@ TEST(Combat, DeathAndTiredness) {
 TEST(Combat, DodgeAvoidsTheHit) {
     Duel d;
     d.world.get(d.a).attack(AttackDesc::light());
-    for (const float t : kke::stepsBelow<float>(0.0f, 0.2f, kDt)) d.world.step(kDt);
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 0.2f, kDt)) d.world.step(kDt);
     ASSERT_TRUE(d.world.get(d.b).dodge());
     EXPECT_TRUE(d.run(0.25f).empty());
 }
@@ -201,17 +201,17 @@ TEST(Combat, SweepHitsAHordeSingleHitsOne) {
     heavy.height = 0.9f;
     w.get(hero).attack(heavy);
     size_t hits = 0, tests = 0;
-    for (const float t : kke::stepsBelow<float>(0.0f, 1.3f, kDt)) {
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 1.3f, kDt)) {
         hits += w.step(kDt).size();
         tests += w.testsLastStep();
     }
     EXPECT_EQ(hits, 3u); // and knocked down: grunts have little poise
     EXPECT_LT(tests, 50u);
-    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, kDt)) w.step(kDt); // back up
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 2.0f, kDt)) w.step(kDt); // back up
 
     w.get(hero).attack(AttackDesc::light());
     hits = 0;
-    for (const float t : kke::stepsBelow<float>(0.0f, 1.0f, kDt)) hits += w.step(kDt).size();
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 1.0f, kDt)) hits += w.step(kDt).size();
     EXPECT_EQ(hits, 1u);
 }
 
@@ -222,7 +222,7 @@ TEST(Combat, HealUpToTheMaximumNotTheDead) {
     w.get(hero).place({ 0, 0, 0 }, { 0, 0, 1 });
     w.get(foe).place({ 0, 0, 1.0f }, { 0, 0, -1 });
     w.get(foe).attack(AttackDesc::heavy());
-    for (const float t : kke::stepsBelow<float>(0.0f, 1.5f, kDt)) w.step(kDt);
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 1.5f, kDt)) w.step(kDt);
     Combatant& c = w.get(hero);
     ASSERT_LT(c.health(), c.stats().maxHealth);
     c.heal(5.0f);

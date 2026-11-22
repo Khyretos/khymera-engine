@@ -165,7 +165,7 @@ TEST(HandheldFit, ARakedGripTiltsItsAxis) {
         const glm::vec3 axis = glm::normalize(glm::vec3(s * std::cos(rake), std::sin(rake), 0.0f));
         const glm::vec3 n1(-s * std::sin(rake), std::cos(rake), 0.0f); // across the grip, in the upright plane
         const glm::vec3 from(s * 0.08f, -0.02f, 0.0f);
-        for (const float t : kke::steps<float>(0.0f, 0.25f, 0.005f))
+        for ([[maybe_unused]] const float t : kke::steps<float>(0.0f, 0.25f, 0.005f))
             for (int k = 0; k < 12; ++k) {
                 const float a = float(k) * 0.5236f;
                 body.push_back(from + axis * t + (n1 * std::cos(a) + glm::vec3(0.0f, 0.0f, 1.0f) * std::sin(a)) * 0.015f);

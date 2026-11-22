@@ -17,7 +17,7 @@ using namespace kke::ai;
 namespace {
 
 void run(AiWorld& w, float seconds, std::vector<AiEvent>* events = nullptr, float dt = 1.0f / 30.0f) {
-    for (const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) {
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) {
         w.update(dt);
         std::vector<AiEvent> e = w.takeEvents();
         if (events) events->insert(events->end(), e.begin(), e.end());

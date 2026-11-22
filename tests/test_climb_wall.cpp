@@ -462,7 +462,9 @@ TEST(Climber, TheBotClimbsToTheSummitAndMantles) {
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f))) << "seed " << seed;
         float t = 0.0f;
         int lunges = 0;
-        for (; t < 240.0f && c.state() != Climber::State::Fell; t += kDt) {
+        for (const float step : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+            if (c.state() == Climber::State::Fell) break;
+            t = step;
             c.update(bot.think(c, kDt), kDt);
             lunges += c.lunged() ? 1 : 0;
             if (!onAgain(c)) break;
@@ -492,7 +494,7 @@ TEST(Climber, TheArmsReachEveryHoldTheHandsAreOn) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float worst = 0.0f, settle = 0.0f;
-        for (const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
             if (c.state() == Climber::State::Fell) break;
             c.update(bot.think(c, kDt), kDt);
             if (!onAgain(c)) break;
@@ -588,7 +590,8 @@ TEST(Climber, StaminaMattersOnTheWayUp) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float lowest = 1.0f, t = 0.0f;
-        for (; t < 400.0f; t += kDt) {
+        for (const float step : kke::stepsBelow<float>(0.0f, 400.0f, kDt)) {
+            t = step;
             ASSERT_NE(c.state(), Climber::State::Fell) << "seed " << seed << " fell at y " << c.hips().y;
             c.update(bot.think(c, kDt), kDt);
             lowest = std::min(lowest, c.staminaFraction());
@@ -624,7 +627,7 @@ TEST(Climber, TheBodyStaysOutOfTheRockAndTheLedges) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float settle = 0.0f;
-        for (const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
             if (c.state() == Climber::State::Fell) break;
             c.update(bot.think(c, kDt), kDt);
             if (!onAgain(c)) break;

@@ -100,7 +100,7 @@ TEST(Cookbook, BatLuaDoesWhatTheBatGraphDoes) {
 TEST(Cookbook, SpringArrivesWithoutOvershootAtAnyFrameRate) {
     for (float dt : { 1.0f / 30.0f, 1.0f / 240.0f }) {
         float x = 0.0f, v = 0.0f, highest = 0.0f;
-        for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, dt)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 2.0f, dt)) {
             cookbook::springTowards(x, v, 10.0f, 0.2f, dt);
             highest = std::max(highest, x);
         }

@@ -42,7 +42,7 @@ struct Range {
         shots.onHit = [this](const kke::Projectiles::Hit& h) { hits.push_back(h); };
     }
     void run(float seconds) {
-        for (const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
             world.step(1.0f / 60.0f);
             shots.step(1.0f / 60.0f);
         }

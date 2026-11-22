@@ -281,7 +281,7 @@ TEST(TennisBot, AHardBotReachesAlmostEveryBall) {
         glm::vec3 feet(0.0f, 0.0f, kHalfLength + 0.6f);
         bot.onOpponentHit();
         bool bounced = false, hit = false;
-        for (const float t : kke::stepsBelow<float>(0.0f, 4.0f, dt)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, 4.0f, dt)) {
             if (hit) break;
             Bot::View v;
             v.ball = ball;

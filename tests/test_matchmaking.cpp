@@ -114,7 +114,7 @@ struct Player {
 };
 
 void run(FakeNet& net, const std::vector<Player*>& players, double seconds) {
-    for (const double t : kke::stepsBelow<double>(0, seconds, 0.1)) {
+    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 0.1)) {
         net.now += 0.1;
         net.core.update(net.now);
         for (Player* p : players) p->search.update(net.now);

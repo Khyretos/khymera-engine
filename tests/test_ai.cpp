@@ -23,7 +23,7 @@ namespace {
 float flatDist(const glm::vec3& a, const glm::vec3& b) { return std::hypot(a.x - b.x, a.z - b.z); }
 
 void run(AiWorld& w, float seconds, float dt = 1.0f / 30.0f) {
-    for (const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) w.update(dt);
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) w.update(dt);
 }
 
 bool hasEvent(const std::vector<AiEvent>& events, AiEvent::Kind kind, AgentId who, AgentId other = 0) {
@@ -674,7 +674,7 @@ struct LuaFarm {
         });
     }
     void step(float seconds) {
-        for (const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 30.0f)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 30.0f)) {
             world.update(1.0f / 30.0f);
             fireAiEvents(vm, world.takeEvents());
         }

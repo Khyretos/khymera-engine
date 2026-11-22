@@ -104,7 +104,7 @@ struct Match {
         }
     }
     void run(double seconds) {
-        for (const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server.update(now);

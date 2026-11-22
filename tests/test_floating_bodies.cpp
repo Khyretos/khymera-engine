@@ -19,9 +19,9 @@ kke::OceanWaves calm() {
     return o;
 }
 float simulate(kke::FloatingBodies& fb, const kke::OceanWaves& o, float seconds) {
-    float t = 0.0f;
-    for (; t < seconds; t += 1.0f / 60.0f) fb.step(1.0f / 60.0f, o, t);
-    return t;
+    const int frames = static_cast<int>(std::ceil(seconds * 60.0f));
+    for (int i = 0; i < frames; ++i) fb.step(1.0f / 60.0f, o, static_cast<float>(i) / 60.0f);
+    return static_cast<float>(frames) / 60.0f;
 }
 } // namespace
 

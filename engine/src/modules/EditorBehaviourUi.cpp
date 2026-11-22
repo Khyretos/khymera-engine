@@ -9,6 +9,7 @@
 // KKE_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
 // rename:1.2:name, set:key:value (a number, true, false or text), erase:key, freeze, thaw, step, copy, fit, undo, redo.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -100,7 +101,7 @@ std::vector<int> parsePath(const std::string& s) {
     if (s == "root" || s.empty()) return out;
     std::stringstream ss(s);
     std::string part;
-    while (std::getline(ss, part, '.')) out.push_back(std::atoi(part.c_str()));
+    while (std::getline(ss, part, '.')) out.push_back(kke::toInt(part.c_str()));
     return out;
 }
 
@@ -147,7 +148,7 @@ void EditorModule::behaviourTick() {
     if (!m_btHooksRead) {
         m_btHooksRead = true;
         if (const char* h = dev::env("KKE_EDITOR_BEHAVIOUR"); h && *h) {
-            m_btHookId = std::atoi(h);
+            m_btHookId = kke::toInt(h);
             m_showBehaviour = true;
             m_btHookPending = true;
         }

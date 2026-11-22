@@ -82,7 +82,7 @@ struct Match {
         for (auto& c : clients) c->update(now);
     }
     void run(double seconds) {
-        for (const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
     }
     NetPlayerState hostSees(uint8_t id) {
         for (const RemotePlayer& p : server.players(now))

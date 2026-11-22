@@ -4,6 +4,7 @@
 // (one undo step each). While a pad drives the editor, the game's bindings don't hear it (InputDevices::setPadsMuted), so
 // the player doesn't walk off too, and its buttons don't reach the game's own menus (the editor claims their events).
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "kke/DevTools.h"
 #include "kke/EditorUi.h"
@@ -314,7 +315,7 @@ void EditorModule::padTapeFrame() {
                 log::get(name())->warn("KKE_EDITOR_PAD: '{}' is not frame:control=value (controls: A B X Y LB RB Back Start L3 R3 Up Down Left Right LX LY RX RY LT RT)", item);
                 continue;
             }
-            m_padTape.push_back({ std::atoi(item.substr(0, colon).c_str()), item.substr(colon + 1, eq - colon - 1), float(std::atof(item.substr(eq + 1).c_str())) });
+            m_padTape.push_back({ kke::toInt(item.substr(0, colon).c_str()), item.substr(colon + 1, eq - colon - 1), float(kke::toDouble(item.substr(eq + 1).c_str())) });
         }
         std::stable_sort(m_padTape.begin(), m_padTape.end(), [](const PadTapeStep& a, const PadTapeStep& b) { return a.frame < b.frame; });
         m_padTapePad = std::make_unique<VirtualPad>();

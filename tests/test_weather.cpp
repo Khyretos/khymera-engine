@@ -22,7 +22,7 @@ struct Timed {
 };
 std::vector<Timed> run(Weather& w, float seconds, float dt = 0.1f) {
     std::vector<Timed> out;
-    for (const float t : kke::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) {
+    for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) {
         w.update(dt);
         for (const WeatherEvent& e : w.takeEvents()) out.push_back({ w.time(), e });
     }

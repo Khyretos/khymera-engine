@@ -47,7 +47,7 @@ struct Scene {
     kke::MeltPieces pieces{ world, vol };
     Scene() { ground(world); }
     void run(float seconds) {
-        for (const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
+        for ([[maybe_unused]] const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
             vol.collapse(1.0f / 60.0f);
             pieces.step(1.0f / 60.0f, nullptr);
             world.step(1.0f / 60.0f);

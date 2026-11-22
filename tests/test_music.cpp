@@ -349,7 +349,7 @@ struct Rig {
         EXPECT_TRUE(director.defineSegment(combat()));
     }
     void run(double seconds, double step = 0.05) {
-        for (const double t : kke::stepsBelow<double>(0.0, seconds - 1e-9, step)) {
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0.0, seconds - 1e-9, step)) {
             backend.advance(step);
             director.update(static_cast<float>(step));
         }

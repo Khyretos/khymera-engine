@@ -58,7 +58,9 @@ TEST(ClimbMountains, EveryMountainCanBeClimbedByTheBot) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f))) << m.id;
         float t = 0.0f;
-        for (; t < 300.0f && c.state() != kke::Climber::State::Fell; t += kDt) {
+        for (const float step : kke::stepsBelow<float>(0.0f, 300.0f, kDt)) {
+            if (c.state() == kke::Climber::State::Fell) break;
+            t = step;
             c.update(bot.think(c, kDt), kDt);
             if (c.state() != kke::Climber::State::Topped) continue;
             if (c.mantleLedge() < 0) break;

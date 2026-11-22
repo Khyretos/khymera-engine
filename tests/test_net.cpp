@@ -513,7 +513,7 @@ struct Match {
         for (auto& c : clients) c->update(now);
     }
     void run(double seconds) {
-        for (const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
+        for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
     }
 };
 
@@ -539,7 +539,7 @@ TEST(NetSession, ClientsJoinSeeEachOtherAndTheHost) {
     EXPECT_EQ(m.server.clientCount(), 2u);
     EXPECT_EQ(joins.size(), 2u);
     // Everyone moves; everyone sees the others.
-    for (const double t : kke::stepsBelow<double>(0, 2.0, 1.0 / 60.0)) {
+    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, 2.0, 1.0 / 60.0)) {
         m.server.setLocalState(walking(m.now, 0.0f));
         m.clients[0]->setLocalState(walking(m.now, 5.0f));
         m.clients[1]->setLocalState(walking(m.now, 10.0f));
@@ -568,7 +568,7 @@ TEST(NetSession, SmoothUnderLossLatencyAndJitter) {
     float worstJump = 0.0f, worstError = 0.0f;
     glm::vec3 last(0.0f);
     bool haveLast = false;
-    for (const double t : kke::stepsBelow<double>(0, 4.0, 1.0 / 60.0)) {
+    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, 4.0, 1.0 / 60.0)) {
         m.server.setLocalState(walking(m.now, 0.0f));
         m.step();
         const auto seen = m.clients[0]->players(m.now);
@@ -838,7 +838,7 @@ TEST(NetSession, SeveralPlayersOnOneConnection) {
     EXPECT_EQ(ids.size(), 5u) << "every player has an id of its own";
     EXPECT_EQ(m.server.clientCount(), 4u); // two clients, two guests (the host's own aren't clients)
 
-    for (const double t : kke::stepsBelow<double>(0, 1.5, 1.0 / 60.0)) {
+    for ([[maybe_unused]] const double t : kke::stepsBelow<double>(0, 1.5, 1.0 / 60.0)) {
         m.server.setLocalState(walking(m.now, 0.0f));
         m.server.setLocalGuestState(1, walking(m.now, 2.0f));
         m.clients[0]->setLocalState(walking(m.now, 5.0f));
