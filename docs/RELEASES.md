@@ -99,6 +99,27 @@ runtime; the full list is [DEPENDENCIES.md](DEPENDENCIES.md)).
 folder is found in `bin/`. The asset-pack demo (`sandbox`)
 shows its "assets not found" screen in a download.
 
+## One game (export)
+
+`tools/packaging/export_game.py` packs a single game for a player, where
+`package.sh` packs the whole engine build. The editor's **File > Export
+Game** runs it too (docs/EDITOR.md "Export").
+
+```bash
+tools/packaging/export_game.py --build build-release --game climb_race --out dist --version v0.1 --rebuild
+```
+
+It writes `dist/climb_race-v0.1-linux/` and `climb_race-v0.1-linux.tar.gz`
+(`.zip` from a Windows build): `games/<program>` laid out as in `bin/` (so
+it finds `runtime/` and `lib/` one folder up), `runtime/` without saves,
+logs, layouts and other games' folders, `lib/`, a `play.sh` (or
+`<game>.bat`) that starts it, `README.txt` and the licences. It packs what
+the build holds for the platform it was built for. Paid art never goes
+out: the art check (`art_guard.sh`) refuses the export, so a game with
+Synty art needs its art cooked first (docs/COOKED_ART.md). `--json` ends
+with one JSON line (`ok`, `folder`, `archive`, `files`, `bytes`).
+Tests: `tools/packaging/test_export_game.py`.
+
 ## Running from any folder
 
 Games open shaders, fonts and manifests by relative path. When the working

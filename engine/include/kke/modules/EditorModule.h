@@ -651,6 +651,11 @@ private:
     std::vector<std::string> m_importInbox;
     std::mutex m_importMutex;
     bool m_importOpen = false;
+    // Export (task 66, EditorExportUi.cpp): File > Export Game runs tools/packaging/export_game.py for one project and
+    // shows what it prints. The running export lives in exportState (EditorExportUi.cpp), not in this header.
+    bool m_exportOpen = false;
+    bool m_exportGo = false; // export.go: start the export the window shows (tests and pictures)
+    void exportWindow();
     size_t m_importRowsSized = 0;            // how many files the window was last sized for
     void importButton();                     // the asset browser's Import button
     void importWindow();                     // the files waiting to be imported, with their options
