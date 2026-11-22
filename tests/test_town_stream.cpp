@@ -1,7 +1,7 @@
 // Task 217b: the crowd town's share of each frame while it goes up behind the
-// menu (demos/crowd_demo/TownStream.h): what a 60 fps frame has left.
+// menu (demos/crowd_demo/src/TownStream.h): what a 60 fps frame has left.
 
-#include "../demos/crowd_demo/TownStream.h"
+#include "../demos/crowd_demo/src/TownStream.h"
 
 #include <gtest/gtest.h>
 

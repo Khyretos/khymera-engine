@@ -36,7 +36,7 @@ when the friend's screen shows the sparring partner a few hundred milliseconds l
 
 ## The fix
 
-- **The friend's body** (demos/dungeon_demo/Online.cpp): `starter::PlayerModule` got
+- **The friend's body** (demos/dungeon_demo/src/Online.cpp): `starter::PlayerModule` got
   a `drive` hook (fills the movement instead of the devices), `park()` (out of the
   world when they leave), `strike()` and `bodyInstance()`. `RemoteBodySlot<0..2>` are
   three such players; each frame `drive` asks for their velocity plus four times the

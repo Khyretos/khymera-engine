@@ -21,10 +21,10 @@ A camera is just two points: where it is (`position`) and what it looks
 at (`target`), plus a field of view. Every frame, the game sets them on
 `app.camera()`. Four of the eight are modes of `kke::CameraRig`
 (`engine/include/kke/CameraRig.h`); the other four are a few lines each.
-This is the whole of it, from `games/cookbook/CookbookPlayer.cpp`:
+This is the whole of it, from `games/cookbook/animation/CookbookPlayer.cpp`:
 
-```cpp title="games/cookbook/CookbookPlayer.cpp"
---8<-- "games/cookbook/CookbookPlayer.cpp:cameras"
+```cpp title="games/cookbook/animation/CookbookPlayer.cpp"
+--8<-- "games/cookbook/animation/CookbookPlayer.cpp:cameras"
 ```
 
 - **Third person** is a spring arm, like Unreal's: a line from above the
@@ -45,8 +45,8 @@ in side-on, only left and right exist; with a fixed camera, up is away
 from the camera. The cookbook's player works out forward per camera and
 moves the character relative to that:
 
-```cpp title="games/cookbook/CookbookPlayer.cpp"
---8<-- "games/cookbook/CookbookPlayer.cpp:forward"
+```cpp title="games/cookbook/animation/CookbookPlayer.cpp"
+--8<-- "games/cookbook/animation/CookbookPlayer.cpp:forward"
 ```
 
 ## Cameras from Lua
@@ -81,14 +81,14 @@ on top of whatever camera is on (the [explosion](gameplay.md#explosions)
 recipe uses it); the cookbook game also has its own `view.shake(0.4)`,
 to show how it's done. Its C++, on top of whichever camera is on:
 
-```cpp title="games/cookbook/CookbookPlayer.cpp"
---8<-- "games/cookbook/CookbookPlayer.cpp:shake"
+```cpp title="games/cookbook/animation/CookbookPlayer.cpp"
+--8<-- "games/cookbook/animation/CookbookPlayer.cpp:shake"
 ```
 
 The wobble itself is smooth noise, not random jumps:
 
-```cpp title="games/cookbook/Procedural.h"
---8<-- "games/cookbook/Procedural.h:shake"
+```cpp title="games/cookbook/animation/Procedural.h"
+--8<-- "games/cookbook/animation/Procedural.h:shake"
 ```
 
 ## Cutscenes in any game

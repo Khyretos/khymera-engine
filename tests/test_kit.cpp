@@ -1,6 +1,6 @@
 // Kit tags (kke/Kit.h, docs/KITS.md, task 171): the guess, the files, the shipped kits, and the
 // generators that read them.
-#include "../demos/crowd_demo/CityKit.h"
+#include "../demos/crowd_demo/src/CityKit.h"
 
 #include "kke/Gen.h"
 #include "kke/Kit.h"

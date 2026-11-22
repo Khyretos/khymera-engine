@@ -26,7 +26,7 @@ settings:
     default: "false"
     range: flag
     does: only pieces measured to whole cells (a half wall or a 7 m arch is left out)
-proof: [tests/test_kit.cpp, engine/include/kke/Kit.h, engine/src/Kit.cpp, engine/src/GenDungeon.cpp, demos/crowd_demo/CityKit.cpp, tools/kit/main.cpp, engine/src/modules/EditorKitUi.cpp]
+proof: [tests/test_kit.cpp, engine/include/kke/Kit.h, engine/src/Kit.cpp, engine/src/GenDungeon.cpp, demos/crowd_demo/src/CityKit.cpp, tools/kit/main.cpp, engine/src/modules/EditorKitUi.cpp]
 related: [world/one-command-makes-a-world, world/generators-emit-markers-not-meshes, world/no-seams-between-placed-pieces, animation/hold-a-weapon-by-its-hilt-found-from-the-guard]
 ---
 

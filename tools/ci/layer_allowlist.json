@@ -1,13 +1,13 @@
 {
  "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one.",
  "files": {
-  "demos/audio_demo/AudioDemoModule.cpp": [
+  "demos/audio_demo/src/AudioDemoModule.cpp": [
    "imgui"
   ],
-  "demos/crowd_demo/CrowdDemoModule.cpp": [
+  "demos/crowd_demo/src/CrowdDemoModule.cpp": [
    "sdl"
   ],
-  "demos/imgui_demo/ImGuiShowcaseModule.cpp": [
+  "demos/imgui_demo/src/ImGuiShowcaseModule.cpp": [
    "imgui"
   ],
   "demos/physics_demo/BodiesLab.cpp": [

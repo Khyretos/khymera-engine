@@ -527,7 +527,7 @@ and a template for a menu-driven one:
   `checkMoves = false`: a mantle over an edge looks like going through the
   rock to the wall check; the speed limits still apply.
 
-The Flying demo (demos/flying_demo/Net.cpp) does the same with planes,
+The Flying demo (demos/flying_demo/src/Net.cpp) does the same with planes,
 and raises the server's speed limits to a stunt plane's before hosting:
 `NetModule::movementLimits` (a `net::MovementLimits`: horizontal, rise
 and fall speed, slack, teleport cooldown) is what the host's server

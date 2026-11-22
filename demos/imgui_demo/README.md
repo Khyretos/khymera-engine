@@ -73,7 +73,7 @@ that is set back to `true` every frame.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp):
+[main.cpp](src/main.cpp):
 
 ```cpp
 kke::Application app("Kreative Kompas Engine - ImGui Demo", 1280, 720);
@@ -108,7 +108,7 @@ window was resized.
 
 ### The showcase module
 
-[ImGuiShowcaseModule.cpp](ImGuiShowcaseModule.cpp) is the whole demo:
+[ImGuiShowcaseModule.cpp](src/ImGuiShowcaseModule.cpp) is the whole demo:
 
 ```cpp
 void ImGuiShowcaseModule::renderUi() {
@@ -295,8 +295,8 @@ Pitfalls:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | Creates the application, sets the mood, adds the grid, camera, showcase, debug-control and stats modules. |
-| [ImGuiShowcaseModule.h](ImGuiShowcaseModule.h) | The module declaration and why it wraps `ShowDemoWindow()`. |
-| [ImGuiShowcaseModule.cpp](ImGuiShowcaseModule.cpp) | The orientation panel and the `ShowDemoWindow()` call. |
+| [main.cpp](src/main.cpp) | Creates the application, sets the mood, adds the grid, camera, showcase, debug-control and stats modules. |
+| [ImGuiShowcaseModule.h](src/ImGuiShowcaseModule.h) | The module declaration and why it wraps `ShowDemoWindow()`. |
+| [ImGuiShowcaseModule.cpp](src/ImGuiShowcaseModule.cpp) | The orientation panel and the `ShowDemoWindow()` call. |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, the manifest copy, the grid shaders. |
 | [game.json](game.json) | Marketplace manifest. |

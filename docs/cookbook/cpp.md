@@ -66,8 +66,8 @@ arguments from the Lua stack, pushes results, and returns how many. The
 cookbook's `view` table, which the [cameras](cameras.md) page uses from
 Lua, is all of these:
 
-```cpp title="games/cookbook/CookbookPlayer.cpp"
---8<-- "games/cookbook/CookbookPlayer.cpp:lua"
+```cpp title="games/cookbook/animation/CookbookPlayer.cpp"
+--8<-- "games/cookbook/animation/CookbookPlayer.cpp:lua"
 ```
 
 - `luaL_checkstring(L, 1)`, `luaL_optnumber(L, 1, 0.5)`, `lua_toboolean`:

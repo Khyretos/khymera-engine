@@ -1,4 +1,4 @@
-// Task 156i: buildings people can get round (demos/crowd_demo/FloorPlan.h, TownGrammar.h, TownValidate.h).
+// Task 156i: buildings people can get round (demos/crowd_demo/src/FloorPlan.h, TownGrammar.h, TownValidate.h).
 // Kees 2026-11-15: "A building has stairs, and I see that just rooms are generated, not a hallway or a
 // stairs or an elevator that you can go up and down with ... if you want to reach the last floor, you
 // should be able to reach that, whether it's by stairs or by elevator." Over many seeds: every building
@@ -7,11 +7,11 @@
 // another such room (a corridor is cut when it would be); and the checks reject a building that fails.
 // Also the districts: each its own packs and rules.
 
-#include "../demos/crowd_demo/FloorPlan.h"
-#include "../demos/crowd_demo/TownGrammar.h"
-#include "../demos/crowd_demo/TownLayout.h"
-#include "../demos/crowd_demo/TownRules.h"
-#include "../demos/crowd_demo/TownValidate.h"
+#include "../demos/crowd_demo/src/FloorPlan.h"
+#include "../demos/crowd_demo/src/TownGrammar.h"
+#include "../demos/crowd_demo/src/TownLayout.h"
+#include "../demos/crowd_demo/src/TownRules.h"
+#include "../demos/crowd_demo/src/TownValidate.h"
 
 #include <gtest/gtest.h>
 

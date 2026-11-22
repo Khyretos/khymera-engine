@@ -1,5 +1,5 @@
 // World generators as bricks (kke/Gen.h, kke/ScriptGen.h, docs/WORLD_GENERATORS.md, task 170).
-#include "../demos/crowd_demo/CityGen.h"
+#include "../demos/crowd_demo/src/CityGen.h"
 
 #include "kke/Gen.h"
 #include "kke/LuaAux.h"

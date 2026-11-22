@@ -96,11 +96,11 @@ add_executable(kke_tests
     test_unity_skin_bind.cpp
     ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/UnityStore.cpp
     test_flight.cpp
-    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Flight.cpp
-    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Course.cpp
-    ${CMAKE_SOURCE_DIR}/demos/flying_demo/FlyNet.cpp
-    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Stunts.cpp
-    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Combat.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Flight.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Course.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/FlyNet.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Stunts.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Combat.cpp
     test_combat.cpp
     test_moveset.cpp
     test_weapon_grip.cpp
@@ -125,26 +125,26 @@ add_executable(kke_tests
     test_deplayout.cpp
     test_dungeon_rules.cpp
     test_script_fired_by.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp
     test_town_circulation.cpp
     test_town_156j.cpp
     test_town_156k.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownWalk.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownWalk.cpp
     test_wildlife.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownBlueprint.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownBlueprint.cpp
     test_town_blueprint.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownRules.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownValidate.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/KitUv.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/RoomClutter.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLife.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Interiors.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Wildlife.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownGrammar.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/FloorPlan.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRules.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownValidate.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/KitUv.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/Interiors.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/Wildlife.cpp
     test_demolition.cpp
     ${CMAKE_SOURCE_DIR}/demos/destruction_demo/Demolition.cpp
     test_unity_closeup.cpp

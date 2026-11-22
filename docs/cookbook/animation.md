@@ -73,7 +73,7 @@ second punch right after the first look right.
 
 ## On a skeleton: the mannequin
 
-The cookbook game's `Mannequin` module (`games/cookbook/Mannequin.cpp`)
+The cookbook game's `Mannequin` module (`games/cookbook/animation/Mannequin.cpp`)
 has two mannequins. One walks round a circle, speeding up and slowing
 down. The other stands with one foot on a step, reaches for a floating
 orb and turns its head to look at you.
@@ -94,15 +94,15 @@ together instead of sliding.
 
 ![The walking mannequin mid-stride](media/walker.jpg)
 
-```cpp title="games/cookbook/Mannequin.cpp"
---8<-- "games/cookbook/Mannequin.cpp:blend"
+```cpp title="games/cookbook/animation/Mannequin.cpp"
+--8<-- "games/cookbook/animation/Mannequin.cpp:blend"
 ```
 
 Each frame the speed rises and falls, a spring smooths it, and the blend
 space follows:
 
-```cpp title="games/cookbook/Mannequin.cpp"
---8<-- "games/cookbook/Mannequin.cpp:walker"
+```cpp title="games/cookbook/animation/Mannequin.cpp"
+--8<-- "games/cookbook/animation/Mannequin.cpp:walker"
 ```
 
 Beyond blend spaces the `Animator` has clip states that crossfade
@@ -116,8 +116,8 @@ IK works on named chains of bones. `findChain` looks them up by name;
 the head's forward axis is worked out once from the rest pose, because
 every skeleton points its bones differently:
 
-```cpp title="games/cookbook/Mannequin.cpp"
---8<-- "games/cookbook/Mannequin.cpp:rig"
+```cpp title="games/cookbook/animation/Mannequin.cpp"
+--8<-- "games/cookbook/animation/Mannequin.cpp:rig"
 ```
 
 ### 1. Feet on the ground
@@ -128,8 +128,8 @@ two-bone IK so each foot lands on what's under it, and tilts it to match
 a slope. It works in the model's own space, so the ray's results are
 turned into it:
 
-```cpp title="games/cookbook/Mannequin.cpp"
---8<-- "games/cookbook/Mannequin.cpp:feet"
+```cpp title="games/cookbook/animation/Mannequin.cpp"
+--8<-- "games/cookbook/animation/Mannequin.cpp:feet"
 ```
 
 ### 2. A hand on a target
@@ -141,8 +141,8 @@ shoulder, elbow and wrist to a person's ranges, lifts the collarbone when
 the hand goes overhead, and with a `kke::BodyShape` keeps the arm out of
 the body:
 
-```cpp title="games/cookbook/Mannequin.cpp"
---8<-- "games/cookbook/Mannequin.cpp:ik"
+```cpp title="games/cookbook/animation/Mannequin.cpp"
+--8<-- "games/cookbook/animation/Mannequin.cpp:ik"
 ```
 
 `goal.weight` blends: 0 leaves the animated pose, 1 is the full solve.
@@ -157,8 +157,8 @@ A look-at is one rotation: from where the head faces now to where the
 target is, limited to what a neck can do. A spring smooths the target so
 the head doesn't snap when you move quickly.
 
-```cpp title="games/cookbook/Mannequin.cpp"
---8<-- "games/cookbook/Mannequin.cpp:look"
+```cpp title="games/cookbook/animation/Mannequin.cpp"
+--8<-- "games/cookbook/animation/Mannequin.cpp:look"
 ```
 
 The last line is the one piece of bone maths worth remembering: to turn a
@@ -167,20 +167,20 @@ rotation as seen from its parent.
 
 ## The helpers
 
-Both come from `games/cookbook/Procedural.h`, and the unit tests check
+Both come from `games/cookbook/animation/Procedural.h`, and the unit tests check
 them (`Cookbook.SpringArrivesWithoutOvershootAtAnyFrameRate`,
 `Cookbook.TurnTowardsStopsAtTheLimit`):
 
-```cpp title="games/cookbook/Procedural.h"
---8<-- "games/cookbook/Procedural.h:spring"
+```cpp title="games/cookbook/animation/Procedural.h"
+--8<-- "games/cookbook/animation/Procedural.h:spring"
 ```
 
 A critically damped spring is the most useful smoothing there is: camera
 follow, UI slides, look targets, speed changes. Unlike "move 10% of the
 way each frame" it behaves the same at any frame rate.
 
-```cpp title="games/cookbook/Procedural.h"
---8<-- "games/cookbook/Procedural.h:turn"
+```cpp title="games/cookbook/animation/Procedural.h"
+--8<-- "games/cookbook/animation/Procedural.h:turn"
 ```
 
 ## More in the engine

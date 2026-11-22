@@ -28,7 +28,7 @@ proof: [showcase/3d-gameplay/task156d/]
 related: [world/wfc-builds-from-kit-pieces, world/rules-per-kind-and-checks-that-reject, world/floor-plans-grown-on-the-kit-grid]
 ---
 
-Code: demos/crowd_demo/RoomClutter.h (wfcScatter, roomScatterGrid, clutterRoom), TownLayout.cpp
+Code: demos/crowd_demo/src/RoomClutter.h (wfcScatter, roomScatterGrid, clutterRoom), TownLayout.cpp
 (placePlans: placeTops, hangArt; dressGarden), rules in TownRules.h (ClutterRule, TopRule,
 RoomRule::centre/art, GardenRules). Tests: tests/test_town_rules.cpp `RoomClutter.*` (spots,
 no two touching, counts, same seed same result; a dressed town: 86 small things, 1267 on tops, 149

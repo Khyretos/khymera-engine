@@ -151,7 +151,7 @@ over a little each frame; `kke::LoadingBarModule` shows a bar over the
 menus meanwhile (the crowd demo's town: `bar->show("Building the town",
 0.4f)` each frame, `bar->hide()` at the end). Size each frame's slice from
 the last frame, not a fixed number of milliseconds (task 217b: the town
-takes what a 60 fps frame has left, `demos/crowd_demo/TownStream.h`).
+takes what a 60 fps frame has left, `demos/crowd_demo/src/TownStream.h`).
 
 Work in the middle of a game that can't be split up (the crowd demo's
 island, raised again on Tab) goes behind the same load screen:

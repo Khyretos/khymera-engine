@@ -36,7 +36,7 @@ households fell from 1262 to 942 once the office row became offices only.
 
 ## The fix
 
-demos/crowd_demo/TownDresser.cpp (`kOfficeTints`, `kMallTints` in `piece`), TownRules.h/.cpp
+demos/crowd_demo/src/TownDresser.cpp (`kOfficeTints`, `kMallTints` in `piece`), TownRules.h/.cpp
 (`flatsOnTop`, `flatsOnTopFrom`), TownLayout.cpp (sets `KitUnit::flatsFrom`, counts the homes),
 TownGrammar.cpp (a storey from `flatsFrom` up gets the flat programme).
 

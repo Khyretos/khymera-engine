@@ -52,11 +52,11 @@ default).
 | `KKE_ASSETS_DIR`, `KKE_SYNTY_DIR` | where the Synty packs are (else `assets/synty`) |
 
 Rebindings are saved to `horde_input.json`, lobby choices to
-`horde_lobby.json` (both named in [main.cpp](main.cpp)).
+`horde_lobby.json` (both named in [main.cpp](src/main.cpp)).
 
 ## Controls
 
-Bound in `HordeModule::defineActions` ([HordeModule.cpp](HordeModule.cpp)),
+Bound in `HordeModule::defineActions` ([HordeModule.cpp](src/HordeModule.cpp)),
 on top of the engine's character actions (move and look). Every seat in
 the lobby gets its own copy, so each player can rebind theirs.
 
@@ -132,18 +132,18 @@ giant).
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application, the game shell (title, pause, settings), lobby and network modules |
-| [HordeModule.h](HordeModule.h) | The module and its structs: heroes, foes, shots, marks, HUD |
-| [HordeModule.cpp](HordeModule.cpp) | Controls, the lobby, the arena and navmesh, waves and phases, cameras per player, drawing projectiles and marks, the headless report |
-| [Roster.h](Roster.h), [Roster.cpp](Roster.cpp) | Reads `foes.yml`, `heroes.yml` and `waves.yml` into weapons, moves and goblin types |
-| [Art.h](Art.h), [Art.cpp](Art.cpp) | Loads characters and props from the packs, retargets UAL clips onto each skeleton, places props in hands (grips) |
-| [Puppets.cpp](Puppets.cpp) | One animated body: clip states per move, posing, weapon and hat attachments |
-| [Heroes.cpp](Heroes.cpp) | Players and bots: input, combos, heavy and spin, bow draw and crossbow reload, aim, soft lock, two-hand IK |
-| [Foes.cpp](Foes.cpp) | Spawning and pooling goblins, choosing moves, telegraphs, movement, death, ragdolls, animation |
-| [Shots.cpp](Shots.cpp) | Arrows, bolts, fireballs, boulders, ground marks and blasts, and every hit |
-| [Hud.cpp](Hud.cpp), [ui/horde_hud.rml](ui/horde_hud.rml) | A HUD panel per player in their part of the screen, the boss bar, the inventory |
-| [Net.cpp](Net.cpp) | Online play: the lobby's Online rows, player states, the horde from the host |
-| [Flinch.h](Flinch.h) | The procedural hit flinch |
+| [main.cpp](src/main.cpp) | The application, the game shell (title, pause, settings), lobby and network modules |
+| [HordeModule.h](src/HordeModule.h) | The module and its structs: heroes, foes, shots, marks, HUD |
+| [HordeModule.cpp](src/HordeModule.cpp) | Controls, the lobby, the arena and navmesh, waves and phases, cameras per player, drawing projectiles and marks, the headless report |
+| [Roster.h](src/Roster.h), [Roster.cpp](src/Roster.cpp) | Reads `foes.yml`, `heroes.yml` and `waves.yml` into weapons, moves and goblin types |
+| [Art.h](src/Art.h), [Art.cpp](src/Art.cpp) | Loads characters and props from the packs, retargets UAL clips onto each skeleton, places props in hands (grips) |
+| [Puppets.cpp](animation/Puppets.cpp) | One animated body: clip states per move, posing, weapon and hat attachments |
+| [Heroes.cpp](src/Heroes.cpp) | Players and bots: input, combos, heavy and spin, bow draw and crossbow reload, aim, soft lock, two-hand IK |
+| [Foes.cpp](src/Foes.cpp) | Spawning and pooling goblins, choosing moves, telegraphs, movement, death, ragdolls, animation |
+| [Shots.cpp](src/Shots.cpp) | Arrows, bolts, fireballs, boulders, ground marks and blasts, and every hit |
+| [Hud.cpp](src/Hud.cpp), [ui/horde_hud.rml](ui/horde_hud.rml) | A HUD panel per player in their part of the screen, the boss bar, the inventory |
+| [Net.cpp](src/Net.cpp) | Online play: the lobby's Online rows, player states, the horde from the host |
+| [Flinch.h](animation/Flinch.h) | The procedural hit flinch |
 | [data/goblin.yml](data/goblin.yml) | The goblin minds for the AI core (charge, wait, keep distance, break) |
 
 ### Minds are data, bodies are code
@@ -172,7 +172,7 @@ Without that mapping those goblins stood in a T-pose and had no ragdoll.
 A move with a ground mark (`telegraph`, or every giant move) draws a
 glowing outline that fills up until the blow lands: a circle for slams,
 lobs and blasts, a cone for combos, a line for charges (`buildMarkMesh`
-in [Shots.cpp](Shots.cpp)).
+in [Shots.cpp](src/Shots.cpp)).
 
 ### Split screen and online
 
@@ -229,7 +229,7 @@ Pitfalls:
 
 - Goblins move without physics, so add a box to `m_obstacles` for every
   solid thing you add, or knockback pushes them through it.
-- A prop's grip decides its axes (`grip()` in [Art.cpp](Art.cpp)): a bow
+- A prop's grip decides its axes (`grip()` in [Art.cpp](src/Art.cpp)): a bow
   stands up along the arm's forward, a crossbow lies flat across it.
 - Online, only the host decides damage to goblins; a client that applies
   its own hits would kill goblins the host still sees alive.

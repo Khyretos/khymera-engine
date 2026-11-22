@@ -1,14 +1,14 @@
-// Task 156e: the town's rule sets per kind of generation (demos/crowd_demo/TownRules.h) and the checks
+// Task 156e: the town's rule sets per kind of generation (demos/crowd_demo/src/TownRules.h) and the checks
 // every result must pass (TownValidate.h), over many seeds: no top cell without its roof, no stair that
 // opens onto a wall, no doorway beside a flight, no furniture outside its room, in a doorway or on
 // another piece (Kees 2026-11-15: "a stair in front of a wall, stores without roof").
 
-#include "../demos/crowd_demo/KitUv.h"
-#include "../demos/crowd_demo/RoomClutter.h"
-#include "../demos/crowd_demo/TownGrammar.h"
-#include "../demos/crowd_demo/TownLayout.h"
-#include "../demos/crowd_demo/TownRules.h"
-#include "../demos/crowd_demo/TownValidate.h"
+#include "../demos/crowd_demo/src/KitUv.h"
+#include "../demos/crowd_demo/src/RoomClutter.h"
+#include "../demos/crowd_demo/src/TownGrammar.h"
+#include "../demos/crowd_demo/src/TownLayout.h"
+#include "../demos/crowd_demo/src/TownRules.h"
+#include "../demos/crowd_demo/src/TownValidate.h"
 
 #include <gtest/gtest.h>
 

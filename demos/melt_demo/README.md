@@ -41,7 +41,7 @@ KKE_MELT_PRESET=3 ./demos/melt_demo     # start with the aluminium block
 | `KKE_SKIP_INTRO=1` | skip the logo intro (engine-wide) |
 
 Rebindings are saved to `melt_demo_input.json` (the name passed to
-`InputModule` in [main.cpp](main.cpp)).
+`InputModule` in [main.cpp](src/main.cpp)).
 
 ## Controls
 
@@ -62,7 +62,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [MeltDemoModule.cpp](MeltDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [MeltDemoModule.cpp](src/MeltDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 ### The settings panel
 
@@ -137,7 +137,7 @@ Reset (or picking another block) starts over.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) creates the `Application` (1280 x 720), sets the mood
+[main.cpp](src/main.cpp) creates the `Application` (1280 x 720), sets the mood
 `dusk` (the comment: "the hot, glowing melt reads best against a darker
 sky") and adds the modules in this order:
 
@@ -423,16 +423,16 @@ opaque menu is up), because its work only feeds `render()`
 
 | What | Where | Effect |
 |---|---|---|
-| `kPresets`: melting point, start temperature, heat capacity, melt rate, conduction | [MeltDemoModule.cpp](MeltDemoModule.cpp) | per material: higher heat capacity or lower melt rate = slower melting; higher conduction = heat spreads before it melts |
+| `kPresets`: melting point, start temperature, heat capacity, melt rate, conduction | [MeltDemoModule.cpp](src/MeltDemoModule.cpp) | per material: higher heat capacity or lower melt rate = slower melting; higher conduction = heat spreads before it melts |
 | each preset's `FluidMaterial` (viscosity hot / cold, hot and solidify temperatures) | `kPresets` | how runny the melt is and whether it sets again |
 | lava `solidifyTemperature = 550`, viscosity 0.03 / 0.15 | `reset()` | higher solid point = crusts sooner |
 | `liquidHeatCapacity = 3` | `reset()` | lower = lava crusts on contact; higher = lava melts more before cooling |
 | `coolingRate = 0.05`, `heatDiffusion = 3` | `reset()` | how fast particles lose heat to the air and to each other |
 | `friction = 0.02`, `substeps = 2` | `reset()` | higher friction = sand-like piles; fewer substeps = fast streams tunnel |
-| `kParticleRadius = 0.03` | [MeltDemoModule.cpp](MeltDemoModule.cpp) | smaller = finer liquid, many more particles for the same volume |
-| `kMaxParticles = 3000` | [MeltDemoModule.cpp](MeltDemoModule.cpp) | the budget; cost grows about linearly |
+| `kParticleRadius = 0.03` | [MeltDemoModule.cpp](src/MeltDemoModule.cpp) | smaller = finer liquid, many more particles for the same volume |
+| `kMaxParticles = 3000` | [MeltDemoModule.cpp](src/MeltDemoModule.cpp) | the budget; cost grows about linearly |
 | block grid 24^3, cell 2.5 cm | `reset()` | finer = smoother melting, cost grows with the cube |
-| `m_pourRate = 120`, `m_lavaTemperature = 1200` | [MeltDemoModule.h](MeltDemoModule.h) | the panel's starting values |
+| `m_pourRate = 120`, `m_lavaTemperature = 1200` | [MeltDemoModule.h](src/MeltDemoModule.h) | the panel's starting values |
 | `blurWorldRadius = 2.5 r`, `depthFalloff = 2 r` | `init()` | how much particles merge; the "Smoothing" slider sets the first |
 | `kSpout = (0, 1.5, 0)`, stream 8 cm wide at 1.5 m/s | `fixedUpdate` | where and how the lava arrives |
 
@@ -463,7 +463,7 @@ Dusk 2 (Pure Sky)", CC0), fetched by the build for every demo, and the
 CC0, in the repository), which the build copies next to every game
 ([docs/SCENES.md](../../docs/SCENES.md) "Moods"). No Synty pack is used.
 
-Only `AudioModule` plays mood ambience, which is why [main.cpp](main.cpp)
+Only `AudioModule` plays mood ambience, which is why [main.cpp](src/main.cpp)
 adds one (BUG-079 in docs/BUGS.md, fixed). Without the file it logs a warning
 and the demo is silent.
 
@@ -511,8 +511,8 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application, the mood, the module list and the camera |
-| [MeltDemoModule.h](MeltDemoModule.h) | The module, the `BlockPreset` struct, all state |
-| [MeltDemoModule.cpp](MeltDemoModule.cpp) | The four presets, reset, pouring, stepping, the block mesh, particle colours, drawing, input actions, the settings panel |
+| [main.cpp](src/main.cpp) | The application, the mood, the module list and the camera |
+| [MeltDemoModule.h](src/MeltDemoModule.h) | The module, the `BlockPreset` struct, all state |
+| [MeltDemoModule.cpp](src/MeltDemoModule.cpp) | The four presets, reset, pouring, stepping, the block mesh, particle colours, drawing, input actions, the settings panel |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders (including `fluid_depth`, `fluid_blur`, `fluid_composite`), the manifest, and `kke_use_ui` (the RmlUi shaders and fonts) |

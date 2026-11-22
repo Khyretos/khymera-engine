@@ -1,6 +1,6 @@
 # Duel (games/duel/README.md): a one-on-one fist fight on kke::Combatant,
 # against a sparring bot or a second player.
-kke_add_game(duel main.cpp DuelModule.cpp SparringBot.cpp Body.cpp Hud.cpp)
+kke_add_game(duel src/main.cpp src/DuelModule.cpp src/SparringBot.cpp animation/Body.cpp src/Hud.cpp)
 target_link_libraries(duel PRIVATE kke_engine)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/duel/game.json)
 engine_copy_runtime_file(duel ${CMAKE_CURRENT_SOURCE_DIR}/ui/duel_hud.rml ui/duel_hud.rml)
@@ -16,3 +16,6 @@ endforeach()
 # The fighters (Quaternius' Universal Animation Library, CC0) are found at
 # runtime in assets/animations/ (or KKE_ANIMATIONS_DIR); UAL 2's melee
 # clips there too, or under KKE_ASSETS_DIR.
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(duel PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

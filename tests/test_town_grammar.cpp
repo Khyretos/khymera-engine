@@ -1,4 +1,4 @@
-// The town's building grammar (demos/crowd_demo/TownGrammar.h, task 156b, docs/LIVING_TOWN.md
+// The town's building grammar (demos/crowd_demo/src/TownGrammar.h, task 156b, docs/LIVING_TOWN.md
 // "Varied buildings and the suburb"). Kees, 2026-11-14: "every building is the same ... buildings a lot
 // of times have just a lot different shapes and sizes, and there's also no suburban area". One seed
 // gives one town; lots never share a cell; the buildings differ in size, height, colour and windows;

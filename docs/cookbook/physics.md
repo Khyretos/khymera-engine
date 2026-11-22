@@ -95,17 +95,17 @@ how the weight is worked out.
 ## Physics from C++
 
 `kke::RigidWorld` (`engine/include/kke/RigidWorld.h`) is what the Lua
-`physics` table calls. The cookbook's `games/cookbook/PhysicsRecipes.h`
+`physics` table calls. The cookbook's `games/cookbook/src/PhysicsRecipes.h`
 has the two things every game does with it, and the unit test
 `Cookbook.CrateLandsWhereTheRaySaysTheGroundIs` runs them in a world of
 their own:
 
-```cpp title="games/cookbook/PhysicsRecipes.h"
---8<-- "games/cookbook/PhysicsRecipes.h:crate"
+```cpp title="games/cookbook/src/PhysicsRecipes.h"
+--8<-- "games/cookbook/src/PhysicsRecipes.h:crate"
 ```
 
-```cpp title="games/cookbook/PhysicsRecipes.h"
---8<-- "games/cookbook/PhysicsRecipes.h:ground"
+```cpp title="games/cookbook/src/PhysicsRecipes.h"
+--8<-- "games/cookbook/src/PhysicsRecipes.h:ground"
 ```
 
 In a game, the world belongs to `RigidBodyModule`

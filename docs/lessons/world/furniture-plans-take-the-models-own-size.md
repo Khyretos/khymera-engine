@@ -36,7 +36,7 @@ side to 1.45 x 1.20 m, too small for the 1.8 x 1.2 m spot in front of the couch.
 
 ## The fix
 
-`InteriorRules::fitMeasured` (demos/crowd_demo/TownRules.cpp) takes a function that returns a model's
+`InteriorRules::fitMeasured` (demos/crowd_demo/src/TownRules.cpp) takes a function that returns a model's
 own size; `CrowdDemoModule::buildTown` passes one that loads the model the town will draw (the same
 pack preference as the spawn) and returns its bounds. Each rule's item, small-room item and centre
 piece is checked after its ModelFit turn and scale, and a rule more than 12 cm off takes the model's

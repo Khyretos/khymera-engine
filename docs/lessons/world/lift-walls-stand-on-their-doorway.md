@@ -28,7 +28,7 @@ passing floors.
 
 ## The fix
 
-`CrowdDemoModule::cullInterior` (the director's eye), `demos/crowd_demo/TownDresser.cpp` (`kitModel`, `kitLiftCar`, `carDoors`), `TownLayout.cpp`
+`CrowdDemoModule::cullInterior` (the director's eye), `demos/crowd_demo/src/TownDresser.cpp` (`kitModel`, `kitLiftCar`, `carDoors`), `TownLayout.cpp`
 (`placePlans`), `CrowdDemoTown.cpp` (`updateLifts`, `placeCarDoors`).
 
 ## How to check it

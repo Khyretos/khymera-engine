@@ -16,7 +16,7 @@ settings:
     default: "no intro, no title menu"
     range: "auto (by itself) or 1 (you fight, menu first)"
     does: "how the sparring hall starts"
-proof: [demos/dungeon_demo/main.cpp]
+proof: [demos/dungeon_demo/src/main.cpp]
 related: [animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor]
 ---
 
@@ -31,7 +31,7 @@ difference was those two switches.
 
 ## The fix
 
-`demos/dungeon_demo/main.cpp`: when `KKE_OPTION_SPAR=auto`, `shell.setStartOnTitle(false)` and
+`demos/dungeon_demo/src/main.cpp`: when `KKE_OPTION_SPAR=auto`, `shell.setStartOnTitle(false)` and
 `app.setIntroEnabled(false)`.
 
 ## How to check it

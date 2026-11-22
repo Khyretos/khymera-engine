@@ -5,7 +5,7 @@
 # built from there so it keeps every improvement the starter game gets.
 set(GAME_NAME dungeon_demo)
 
-kke_add_game(${GAME_NAME} main.cpp Coop.cpp Online.cpp
+kke_add_game(${GAME_NAME} src/main.cpp src/Coop.cpp src/Online.cpp
     ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
@@ -37,3 +37,6 @@ foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.ve
                effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag)
     engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

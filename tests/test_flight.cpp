@@ -1,4 +1,4 @@
-// The Flying demo's flight model and course (demos/flying_demo/Flight.h,
+// The Flying demo's flight model and course (demos/flying_demo/src/Flight.h,
 // Course.h): planes fly, stall and land the way the README says, and
 // the CPU pilots get round every island's rings. Combat.h: planes and
 // bullets hit what they should, and the Dogfight town stands on the land.
