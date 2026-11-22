@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 751,
-  "documented": 748,
+  "documented": 751,
   "draft": 0,
-  "missing": 3
+  "missing": 0
  },
  "tables": [
   {
@@ -30967,11 +30967,33 @@
      "id": "lua:world.contents",
      "name": "contents",
      "qualified": "world.contents",
-     "signature": "world.contents()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "world.contents(cell, items) -> ok, why",
+     "tip": "Says what a cell holds (assets and where they stand), for the World panel's HLOD bake.",
+     "doc": "The editor's World panel merges and simplifies these into one stand-in model per group of\ncells (Bake HLOD, kke/Hlod.h). Each item is {asset, pos = {x, y, z}, yaw, scale}; scale is a\nnumber or {x, y, z}. Calling it again replaces the cell's list.\n",
+     "params": [
+      {
+       "name": "cell",
+       "type": "string",
+       "doc": "The cell's name"
+      },
+      {
+       "name": "items",
+       "type": "table[]",
+       "doc": "{asset = \"models/x.glb\", pos = {x, y, z}, yaw = degrees, scale = n or {x, y, z}} each"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "It was taken"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (no such cell, an item without an asset)"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:349"
@@ -30982,8 +31004,7 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 498
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:world.distance",
@@ -31148,11 +31169,52 @@
      "id": "lua:world.hlod",
      "name": "hlod",
      "qualified": "world.hlod",
-     "signature": "world.hlod()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "world.hlod(opts) -> ok, why",
+     "tip": "Draws a baked stand-in for some cells while they are not all loaded and a focus is near.",
+     "doc": "The stand-in shows while a focus is within distance of the cells' area and at least one of\nthe cells is not loaded; it goes when all of them are in. A second call with the same name\nreplaces the first.\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The stand-in",
+       "fields": [
+        {
+         "name": "model",
+         "type": "string",
+         "doc": "The OBJ the World panel baked (scripts/hlod/<name>.obj)"
+        },
+        {
+         "name": "cells",
+         "type": "string[]",
+         "doc": "The cells it stands in for"
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "optional": true,
+         "doc": "Its name; the model's path when left out"
+        },
+        {
+         "name": "distance",
+         "type": "number",
+         "optional": true,
+         "doc": "Metres from a focus within which it shows"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "It was taken"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (no model, an unknown cell)"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:376"
@@ -31163,24 +31225,40 @@
        "path": "games/biomes/scripts/biomes.lua",
        "line": 504
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:world.layer",
      "name": "layer",
      "qualified": "world.layer",
-     "signature": "world.layer()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "world.layer(name, on?) -> on",
+     "tip": "Switches a data layer on or off; the cells of a layer that is off stay unloaded.",
+     "doc": "Cells join a layer with cells = {{layer = \"name\"}} or grid = {layer = \"name\"} in\nworld.stream. Without on, it only answers whether the layer is on.\n",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The layer"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true switches it on, false off"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Whether the layer is on now"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptWorld.cpp:405"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:world.loaded",

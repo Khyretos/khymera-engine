@@ -12,8 +12,14 @@
 --- 100,000 cells and 16 foci at most.
 world = {}
 
----
-function world.contents() end
+--- The editor's World panel merges and simplifies these into one stand-in model per group of
+--- cells (Bake HLOD, kke/Hlod.h). Each item is {asset, pos = {x, y, z}, yaw, scale}; scale is a
+--- number or {x, y, z}. Calling it again replaces the cell's list.
+---@param cell string The cell's name
+---@param items table[] {asset = "models/x.glb", pos = {x, y, z}, yaw = degrees, scale = n or {x, y, z}} each
+---@return boolean ok It was taken
+---@return string why Why not (no such cell, an item without an asset)
+function world.contents(cell, items) end
 
 --- 0 when a focus stands inside it.
 ---@param name string The cell
@@ -43,11 +49,20 @@ function world.focus(id, pos) end
 ---@return boolean ok There is such a cell
 function world.force(name, on) end
 
----
-function world.hlod() end
+--- The stand-in shows while a focus is within distance of the cells' area and at least one of
+--- the cells is not loaded; it goes when all of them are in. A second call with the same name
+--- replaces the first.
+---@param opts {model: string, cells: string[], name?: string, distance?: number} The stand-in
+---@return boolean ok It was taken
+---@return string why Why not (no model, an unknown cell)
+function world.hlod(opts) end
 
----
-function world.layer() end
+--- Cells join a layer with cells = {{layer = "name"}} or grid = {layer = "name"} in
+--- world.stream. Without on, it only answers whether the layer is on.
+---@param name string The layer
+---@param on? boolean true switches it on, false off
+---@return boolean on Whether the layer is on now
+function world.layer(name, on) end
 
 --- In no set order.
 ---@return string[] names Cell names
