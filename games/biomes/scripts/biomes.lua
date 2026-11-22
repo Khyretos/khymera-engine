@@ -456,3 +456,18 @@ local ranger = bt.create({ "reactive_selector",
 }, { seed = 1 })
 bt.set(ranger, "stamina", 50)
 hook.Add("Think", "biomes.ranger", function(dt) bt.tick(ranger, dt or 0.016) end)
+
+-- A streamed world with nothing in its cells, only here to be opened in the editor (View > World): an 8 x 8 grid of 64 m tiles
+-- that loads around the camera, and a "props" data layer of three extra cells you can switch off there or with world.layer.
+world.stream {
+  grid = { prefix = "tile", size = 64, x = { -4, 3 }, z = { -4, 3 } },
+  cells = {
+    { name = "props_a", min = { -64, -64 }, max = { 0, 0 }, layer = "props" },
+    { name = "props_b", min = { 0, 0 }, max = { 64, 64 }, layer = "props" },
+    { name = "props_c", min = { 64, -64 }, max = { 128, 0 }, layer = "props" },
+  },
+  loadRadius = 90, unloadRadius = 140, requiredRadius = 40,
+  followCamera = true,
+  load = function(cell) return true end,
+  unload = function(cell) end,
+}

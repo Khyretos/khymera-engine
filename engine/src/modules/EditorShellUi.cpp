@@ -636,6 +636,9 @@ void EditorModule::registerCommands() {
     add("view.twod", "View", "2D", "", nf::CodSymbolMisc,
         "The 2D panel: the tilemaps the scripts made (twod.tilemap, twod.tiled). Paint, erase, flood fill, rectangle, pick a tile, mark it solid; lights, sprites and occluders show on the map; every edit undoes; Save keeps the tiles in tilemap_edits.json.",
         [this] { showTwoD(); });
+    add("view.world", "View", "World", "", nf::CodMap,
+        "The World panel: the streamed world (world.stream) as a cell map coloured by state, with the load and unload rings of every focus. Pick cells, load a region, pin or force cells, put cells in data layers and switch layers off; every change undoes; Save keeps the layers and regions.",
+        [this] { showWorld(); });
     add("view.timeline", "View", "Timeline", "", nf::CodSymbolEvent,
         "The Timeline panel: the timelines the scripts made (timeline.create / load) on a track view. Scrub, move keys, events, markers, spans and clips, record the camera, save the JSON, render to video.",
         [this] { showTimeline(); });

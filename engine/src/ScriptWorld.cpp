@@ -187,6 +187,7 @@ void ScriptWorld::bind(ScriptVM& vm) {
                 if (cj.contains("data") && cj["data"].is_string()) c.data = cj["data"].get<std::string>();
                 else c.data = c.name;
                 if (cj.contains("persistent") && cj["persistent"].is_boolean()) c.persistent = cj["persistent"].get<bool>();
+                if (cj.contains("layer") && cj["layer"].is_string()) c.layer = cj["layer"].get<std::string>();
                 if (!number(cj, "loadRadius", c.loadRadius) || !number(cj, "unloadRadius", c.unloadRadius) || !number(cj, "bias", c.bias)) return fail(L, where + ": radii and bias are numbers");
                 if (!fresh.addCell(c, &error)) return fail(L, concat(where, ": ", error));
             }
@@ -205,8 +206,13 @@ void ScriptWorld::bind(ScriptVM& vm) {
             int x0 = 0, x1 = 0, z0 = 0, z1 = 0;
             if (!range("x", x0, x1) || !range("z", z0, z1)) return fail(L, "grid needs x = {first, last} and z = {first, last} (cell indices)");
             if (static_cast<int64_t>(x1 - x0 + 1) * (z1 - z0 + 1) > static_cast<int64_t>(WorldStreamer::kMaxCells)) return fail(L, "that grid has too many cells");
+            const size_t before = fresh.cellCount();
             if (fresh.addGrid(prefix, size, x0, z0, x1, z1, &error) == 0 && !error.empty()) return fail(L, "grid: " + error);
             if (!error.empty()) return fail(L, "grid: " + error);
+            if (g->contains("layer") && (*g)["layer"].is_string()) { // every cell the grid made is in that data layer
+                const auto all = fresh.cells();
+                for (size_t i = before; i < all.size(); ++i) fresh.setCellLayer(all[i]->name, (*g)["layer"].get<std::string>());
+            }
         }
         if (fresh.cellCount() == 0) return fail(L, "no cells (give cells = {...} or grid = {...})");
 
@@ -290,6 +296,13 @@ void ScriptWorld::bind(ScriptVM& vm) {
     });
     vm.registerFunction("world", "force", [this](lua_State* L) {
         lua_pushboolean(L, m_streamer.force(luaL_checkstring(L, 1), lua_isnone(L, 2) || lua_toboolean(L, 2)));
+        return 1;
+    });
+    // world.layer(name [, on]): switches a data layer on or off (cells = {{layer = "name"}}, grid = {layer = "name"}); a layer that is off keeps its cells unloaded. Returns whether it is on.
+    vm.registerFunction("world", "layer", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        if (!lua_isnone(L, 2)) m_streamer.setLayerEnabled(name, lua_toboolean(L, 2) != 0);
+        lua_pushboolean(L, m_streamer.layerEnabled(name));
         return 1;
     });
     // world.done(name): a cell whose load answered "pending" is in; world.failed(name, why): it will not be

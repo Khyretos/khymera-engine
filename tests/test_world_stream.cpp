@@ -461,6 +461,30 @@ TEST(WorldStreamer, EventsComeInOrderAndAreTakenOnce) {
     EXPECT_TRUE(r.streamer.takeEvents().empty());
 }
 
+TEST(WorldStreamer, ADataLayerSwitchedOffKeepsItsCellsOutWhateverTheDistance) {
+    Row r;
+    r.streamer.setFocus("p", glm::vec3(5.0f, 0.0f, 5.0f));
+    EXPECT_TRUE(r.streamer.setCellLayer("row_0_0", "props"));
+    EXPECT_TRUE(r.streamer.setCellLayer("row_1_0", "props"));
+    EXPECT_FALSE(r.streamer.setCellLayer("nope", "props"));
+    EXPECT_EQ(r.streamer.layers(), std::vector<std::string>{ "props" });
+    r.run(30);
+    EXPECT_EQ(r.streamer.state("row_0_0"), CellState::Loaded);
+    r.streamer.setLayerEnabled("props", false);
+    EXPECT_FALSE(r.streamer.layerEnabled("props"));
+    r.streamer.force("row_0_0", true); // forcing does not beat a switched-off layer
+    r.run(30);
+    EXPECT_EQ(r.streamer.state("row_0_0"), CellState::Unloaded);
+    EXPECT_EQ(r.streamer.state("row_1_0"), CellState::Unloaded);
+    EXPECT_EQ(r.streamer.state("row_2_0"), CellState::Loaded); // other cells are not touched
+    r.streamer.setLayerEnabled("props", true);
+    r.run(30);
+    EXPECT_EQ(r.streamer.state("row_0_0"), CellState::Loaded);
+    EXPECT_TRUE(r.streamer.forced("row_0_0"));
+    EXPECT_FALSE(r.streamer.pinned("row_0_0"));
+    EXPECT_EQ(r.streamer.cells().size(), 10u);
+}
+
 TEST(OriginShifter, TheWorldIsMovedBackInWholeStepsInsteadOfThePlayerTravellingFar) {
     OriginShifter o(2000.0, 1000.0);
     EXPECT_EQ(o.update(glm::dvec3(500, 0, 0)), glm::dvec3(0.0));
