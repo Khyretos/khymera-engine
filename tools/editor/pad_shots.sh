@@ -14,6 +14,8 @@ OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
 export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=1920x1080
+# The window may open without focus (a test desktop): SDL drops pad events then, so let the tape pad through anyway.
+export SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
 IMPORT=""
 for f in "$ROOT"/assets/blockout/*.obj; do IMPORT="${IMPORT}50:import=$f,"; done
 shot() { # name steps frame [pad tape]
@@ -32,12 +34,13 @@ rm -f "$PLACED"
 shot 1-lua-level "${IMPORT}60:lua=$ROOT/tools/editor/build_level.lua" 120
 rm -f "$PLACED" # the Lua level out again: the pad starts from the bare scene
 
-# The pad: wake it (the right stick looks right and down, away from the mannequin), then build: Right chooses a model, Y
+# The pad: wake it (the right stick looks right and down, away from the mannequin), then build: Left x4 steps from the last
+# import (wall_4m) back to block_1m (a big model library follows the kit, so Right would leave it), Y
 # places it (and picks it), Up Up moves it away, RB+Left Left turns it, X X copies it twice, B lets go, Right Right chooses
 # another, Y places it, View undoes that, Y places it again, Menu saves.
 p() { echo -n "$1:$2=1,$(($1 + 2)):$2=0,"; }
 TAPE="40:RX=0.6,40:RY=0.4,58:RX=0,58:RY=0,"
-TAPE+="$(p 70 Right)$(p 76 Y)$(p 82 Up)$(p 88 Up)"
+TAPE+="$(p 60 Left)$(p 64 Left)$(p 68 Left)$(p 72 Left)$(p 76 Y)$(p 82 Up)$(p 88 Up)"
 TAPE+="92:RB=1,$(p 96 Left)$(p 102 Left)106:RB=0,"
 TAPE+="$(p 112 X)$(p 118 X)$(p 124 B)$(p 130 Right)$(p 136 Right)$(p 142 Y)$(p 148 Back)$(p 154 Y)$(p 160 Start)"
 shot 2-pad-card "${IMPORT}" 66 "$TAPE"

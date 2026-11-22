@@ -227,7 +227,8 @@ void EditorModule::exportWindow() {
         else
             ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Bad)), "The export stopped (exit %d): the lines above say why.", s.exitCode);
     }
-    if (running) ImGui::SetScrollHereY(1.0f);
+    // Follow the end while it runs, and once more when it ends so the Ready line shows (unless scrolled up to read).
+    if (running || ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 3.0f * ImGui::GetTextLineHeightWithSpacing()) ImGui::SetScrollHereY(1.0f);
     ImGui::EndChild();
     ImGui::End();
 }
