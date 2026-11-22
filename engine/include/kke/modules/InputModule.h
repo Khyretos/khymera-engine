@@ -10,7 +10,6 @@
 #include "kke/TouchControls.h"
 #include "kke/TouchGestures.h"
 
-#include <SDL3/SDL.h>
 
 #include <functional>
 #include <memory>
@@ -18,6 +17,9 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+union SDL_Event;   // the engine's own side only: a game never sees these
+struct SDL_Joystick;
 
 namespace kke {
 
@@ -37,6 +39,7 @@ class Application;
 class InputModule : public Module {
 public:
     explicit InputModule(std::string path = "input.json", int players = 1);
+    ~InputModule() override;
     const char* name() const override { return "Input"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
@@ -161,15 +164,15 @@ public:
 
     // Convenience for defaults: bind(action, source, trigger).
     static Binding bind(const std::string& action, InputSource s, Trigger t = Trigger::Press);
-    static InputSource key(SDL_Scancode sc) { return { SourceKind::Key, 0, static_cast<int32_t>(sc), 0 }; }
+    static InputSource key(int scancode) { return { SourceKind::Key, 0, scancode, 0 }; } // a kke::Key number (SDL's scancodes)
     static InputSource mouse(int button) { return { SourceKind::MouseButton, 0, button, 0 }; }
     // The engine's own names (kke/InputKeys.h): what games use, so a game never includes SDL (task 158-20).
     static InputSource key(Key k) { return { SourceKind::Key, 0, static_cast<int32_t>(k), 0 }; }
     static InputSource mouse(MouseButton b) { return { SourceKind::MouseButton, 0, static_cast<int32_t>(b), 0 }; }
     static InputSource pad(PadButton b) { return { SourceKind::GamepadButton, 0, static_cast<int32_t>(b), 0 }; }
     static InputSource padAxis(PadAxis a, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, static_cast<int32_t>(a), half }; }
-    static InputSource pad(SDL_GamepadButton b) { return { SourceKind::GamepadButton, 0, static_cast<int32_t>(b), 0 }; }
-    static InputSource padAxis(SDL_GamepadAxis a, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, static_cast<int32_t>(a), half }; }
+    static InputSource pad(int button) { return { SourceKind::GamepadButton, 0, button, 0 }; } // a kke::PadButton number
+    static InputSource padAxis(int axis, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, axis, half }; } // a kke::PadAxis number
 
     // The usual third/first-person character actions and their default
     // bindings (keyboard+mouse and gamepad): move, look (mouse), look.rate
@@ -181,7 +184,7 @@ public:
     // with left/right axis directions swapped back so "left" stays left.
     // Mouse and controller bindings are untouched.
     static void mirrorKeyboard(InputMap& m);
-    static SDL_Scancode mirrorScancode(SDL_Scancode sc);
+    static int mirrorScancode(int scancode);
 
     // Virtual devices (SDL virtual joysticks) for testing without
     // hardware: KKE_VIRTUAL_INPUT=hosas,pad attaches two identical flight
@@ -226,7 +229,7 @@ private:
     std::vector<TouchStep> m_touchScript;
     std::unordered_map<uint64_t, glm::vec2> m_scriptFingers;
     void playTouchScript(double now);
-    struct Virtual { SDL_JoystickID id = 0; SDL_Joystick* joy = nullptr; bool pad = false; int index = 0; };
+    struct Virtual { uint32_t id = 0; SDL_Joystick* joy = nullptr; bool pad = false; int index = 0; };
     std::vector<Virtual> m_virtual;
     bool m_animateVirtual = false;
     double m_lateAt = 0.0;
@@ -245,7 +248,7 @@ private:
     bool screenButtonEvent(const SDL_Event& event);
     struct HeldScreenButton { int player = 0; std::string action; };
     ScreenButtonFinder m_screenButtonAt;
-    std::unordered_map<SDL_FingerID, HeldScreenButton> m_fingerButtons;
+    std::unordered_map<uint64_t, HeldScreenButton> m_fingerButtons;
     std::optional<HeldScreenButton> m_mouseButton; // the left button held on one
     bool m_touchMouseOnButton = false;             // a finger's emulated click, swallowed
 

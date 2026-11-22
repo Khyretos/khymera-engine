@@ -11,10 +11,16 @@ struct VkCommandBuffer_T;
 struct VkRenderPass_T;
 struct VkDescriptorSet_T;
 struct VkDescriptorPool_T;
+struct VkInstance_T;
+struct VkSurfaceKHR_T;
 using VkCommandBuffer = VkCommandBuffer_T*;
 using VkRenderPass = VkRenderPass_T*;
 using VkDescriptorSet = VkDescriptorSet_T*;
 using VkDescriptorPool = VkDescriptorPool_T*;
+using VkInstance = VkInstance_T*;
+using VkSurfaceKHR = VkSurfaceKHR_T*;
+using PFN_vkVoidFunction = void (*)();
+using PFN_vkGetInstanceProcAddr = PFN_vkVoidFunction (*)(VkInstance, const char*);
 #else
 #include <volk.h>
 #endif

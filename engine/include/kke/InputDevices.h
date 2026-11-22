@@ -3,7 +3,6 @@
 #include "kke/InputKeys.h"
 #include "kke/InputMap.h"
 
-#include <SDL3/SDL.h>
 #include <glm/glm.hpp>
 
 #include <array>
@@ -13,7 +12,15 @@
 #include <string>
 #include <vector>
 
+union SDL_Event;   // the engine's own side only: a game never sees these
+struct SDL_Gamepad;
+struct SDL_Joystick;
+
 namespace kke {
+
+// How many buttons and axes a gamepad has in SDL's standard layout (checked against SDL in InputDevices.cpp).
+inline constexpr int kPadButtons = 26;
+inline constexpr int kPadAxes = 6;
 
 // Every input device SDL can see, with an identity that survives restarts
 // and hot-plugging, and a value for every InputSource (InputState).
@@ -65,8 +72,8 @@ public:
         std::vector<uint8_t> buttons;
         std::vector<float> axes;
         std::vector<uint8_t> hats;
-        std::array<uint8_t, SDL_GAMEPAD_BUTTON_COUNT> padButtons{};
-        std::array<float, SDL_GAMEPAD_AXIS_COUNT> padAxes{};
+        std::array<uint8_t, kPadButtons> padButtons{};
+        std::array<float, kPadAxes> padAxes{};
         glm::vec3 gyro{0.0f}, accel{0.0f}; // deg/s, m/s^2
         std::vector<std::vector<Finger>> touch;
         // State (keyboards/mice).
@@ -74,7 +81,7 @@ public:
         std::array<uint8_t, 32> mouseButtons{};
         glm::vec2 motion{0.0f}, wheel{0.0f}; // this frame
         double lastActivity = -1.0;          // seconds (SDL ticks), for "which one did I just touch"
-        SDL_Gamepad* gamepad = nullptr;
+        SDL_Gamepad* gamepad = nullptr; // engine internal
         SDL_Joystick* joystick = nullptr;
 
         std::string label() const;           // alias, or name (+ " #2")
@@ -198,20 +205,20 @@ public:
 private:
     Device& addOrReconnect(Device&& d);
     void startPads(const Options& options);
-    void openJoystick(SDL_JoystickID id);
+    void openJoystick(uint32_t id);
     void pollDirect(Device& d, bool& active);   // the controls from SDL (main thread)
     void pollThreaded(Device& d, bool& active); // the controls from PadReader's copy
-    void closeJoystick(SDL_JoystickID id);
+    void closeJoystick(uint32_t id);
     void refreshKeying();
-    Device& keyboardFor(SDL_KeyboardID id);
-    Device& mouseFor(SDL_MouseID id);
+    Device& keyboardFor(uint32_t id);
+    Device& mouseFor(uint32_t id);
     void captureTick();
     bool deviceMatches(const Device& d, const InputSource& s, const std::vector<uint32_t>* allowed) const;
     float deviceValue(const Device& d, const InputSource& s) const;
 
     std::vector<Device> m_devices;
-    struct TapeSeen { std::vector<uint8_t> buttons, hats; std::vector<float> axes; std::array<uint8_t, SDL_GAMEPAD_BUTTON_COUNT> padButtons{};
-                      std::array<float, SDL_GAMEPAD_AXIS_COUNT> padAxes{}; };
+    struct TapeSeen { std::vector<uint8_t> buttons, hats; std::vector<float> axes; std::array<uint8_t, kPadButtons> padButtons{};
+                      std::array<float, kPadAxes> padAxes{}; };
     std::unordered_map<uint32_t, TapeSeen> m_tapeSeen;
     bool m_tapePlayback = false;
     void applyTapeChange(const SDL_Event& e);
@@ -228,7 +235,7 @@ private:
     std::vector<InputSource> m_captureDown;               // pressed since beginCapture, in order
     std::vector<InputSource> m_captureIgnore;             // held when capture began (the button that opened it)
     std::map<uint32_t, std::vector<float>> m_captureRest; // axis baselines per device
-    std::map<uint32_t, std::array<float, SDL_GAMEPAD_AXIS_COUNT>> m_captureRestPad;
+    std::map<uint32_t, std::array<float, kPadAxes>> m_captureRestPad;
     glm::vec2 m_captureMotion{0.0f};
 };
 

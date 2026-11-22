@@ -218,7 +218,7 @@ def purpose(path):
         if got:
             break
         stripped = code.strip()
-        if stripped and not stripped.startswith(("#", "namespace", "}", "//")) and not stripped.startswith(("class ", "struct ", "enum ")):
+        if stripped and not stripped.startswith(("#", "namespace", "}", "//")) and not stripped.startswith(("class ", "struct ", "enum ", "union ")):
             # a declaration came first: this header has no opening comment
             if "(" in stripped or stripped.endswith((";", "{")):
                 break

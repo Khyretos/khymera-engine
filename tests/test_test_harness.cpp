@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include "TestOptional.h"
+#include <SDL3/SDL.h>
 
 using namespace kke::harness;
 

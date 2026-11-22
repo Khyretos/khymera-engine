@@ -1,6 +1,7 @@
 #include "kke/InputDevices.h"
 
 #include <gtest/gtest.h>
+#include <SDL3/SDL.h>
 
 using Identity = kke::InputDevices::Identity;
 

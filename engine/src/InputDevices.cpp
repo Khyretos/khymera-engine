@@ -6,6 +6,7 @@
 #include "SdlMouseIds.h"
 #include "TestHarness.h"
 
+#include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -21,6 +22,9 @@
 #include <tuple>
 
 namespace kke {
+
+static_assert(kPadButtons == SDL_GAMEPAD_BUTTON_COUNT && kPadAxes == SDL_GAMEPAD_AXIS_COUNT, "InputDevices.h kPadButtons/kPadAxes: SDL changed its gamepad layout");
+
 
 namespace {
 

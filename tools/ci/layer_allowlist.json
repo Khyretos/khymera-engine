@@ -35,9 +35,6 @@
   "engine/include/kke/FluidSurface.h": [
    "vulkan"
   ],
-  "engine/include/kke/InputDevices.h": [
-   "sdl"
-  ],
   "engine/include/kke/LightingBuffer.h": [
    "vulkan"
   ],
@@ -95,18 +92,11 @@
   "engine/include/kke/VulkanDevice.h": [
    "vulkan"
   ],
-  "engine/include/kke/Window.h": [
-   "sdl",
-   "vulkan"
-  ],
   "engine/include/kke/Xr.h": [
    "vulkan"
   ],
   "engine/include/kke/modules/BigCrowdModule.h": [
    "vulkan"
-  ],
-  "engine/include/kke/modules/InputModule.h": [
-   "sdl"
   ],
   "engine/include/kke/modules/ThumbnailModule.h": [
    "vulkan"

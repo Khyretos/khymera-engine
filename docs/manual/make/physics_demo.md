@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo physics`. The page that describes the demo: 
 ## What it is made of
 
 - Engine modules (from its `game.json`): `RigidBodies`, `Models`, `PhysicsBridge`, `Player`, `DemoControls`, `Physics`, `UI`, `Stats`, `Audio`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `PhysicsDemo`, `BodiesLab`, `DebugDraw`, `SoundVisualizer`.
-- 17 files in the folder; C++ of its own besides `main.cpp`.
+- 14 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `physics`, `breakable`.
 - C++ headers worth reading: `kke/Material.h`, `kke/FracturePattern.h`, `kke/VoronoiFracture.h`, `kke/SoftBodyLab.h`, `kke/TetMeshAsset.h`, `kke/VoxelTets.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PHYSICS_BRIDGE.md](../../PHYSICS_BRIDGE.md), [BREAKABLES.md](../../BREAKABLES.md), [RAGDOLLS.md](../../RAGDOLLS.md), [SCALING.md](../../SCALING.md).

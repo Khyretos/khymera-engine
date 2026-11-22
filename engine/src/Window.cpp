@@ -23,6 +23,9 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
+#include <volk.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>

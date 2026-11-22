@@ -15,10 +15,12 @@
 #include <fstream>
 #include <algorithm>
 #include <cstdio>
+#include <SDL3/SDL.h>
 
 namespace kke {
 
 InputModule::InputModule(std::string path, int players) : m_path(std::move(path)) { setPlayers(players); }
+InputModule::~InputModule() = default;
 
 void InputModule::setPlayers(int count) {
     count = std::clamp(count, 1, 8);
@@ -199,7 +201,8 @@ void InputModule::defineCharacterActions(InputMap& m) {
     m.addBinding(bind("voice.talk", key(SDL_SCANCODE_B))); // held while down
 }
 
-SDL_Scancode InputModule::mirrorScancode(SDL_Scancode sc) {
+int InputModule::mirrorScancode(int scancode) {
+    const auto sc = static_cast<SDL_Scancode>(scancode);
     // Pairs mirrored across the G/H line (and the modifiers across the space bar).
     static const SDL_Scancode pairs[][2] = {
         { SDL_SCANCODE_1, SDL_SCANCODE_0 }, { SDL_SCANCODE_2, SDL_SCANCODE_9 }, { SDL_SCANCODE_3, SDL_SCANCODE_8 },

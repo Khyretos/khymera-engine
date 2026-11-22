@@ -990,7 +990,7 @@ private:
     // click or key press must not reach the game (task 218-7: it left the menu stuck).
     std::vector<uint64_t> m_introFingers;
     bool m_introMouse = false;
-    std::vector<SDL_Keycode> m_introKeys;
+    std::vector<uint32_t> m_introKeys; // SDL_Keycodes
     void noteIntroEvent(const SDL_Event& e);
     bool introLeftover(const SDL_Event& e);
     bool m_loadMidGame = false; // showLoadScreen's, not the start's
