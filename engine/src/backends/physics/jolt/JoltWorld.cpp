@@ -2,6 +2,7 @@
 #include "kke/Profiler.h"
 #include "kke/BenchRecorder.h"
 #include "kke/ClothEdits.h"
+#include "kke/HairEdits.h"
 #include "kke/LiveWatch.h"
 #include "kke/Platform.h"
 
@@ -1959,7 +1960,18 @@ void RigidWorld::setClothGpu(std::shared_ptr<ClothGpu> gpu) {
     m->clothGpu = std::move(gpu);
     if (m->cloth) m->cloth->setGpu(m->clothGpu);
 }
-RigidWorld::HairId RigidWorld::addHair(const HairDesc& desc) { return m->clothSystem().addHair(desc); }
+RigidWorld::HairId RigidWorld::addHair(const HairDesc& desc) {
+    // The project's saved Hair panel edits for this name (kke/HairEdits.h), if any.
+    if (const auto& edits = watch::hairEdits(); edits && !desc.name.empty() && edits->hairs.count(desc.name) != 0) {
+        HairDesc tuned = desc;
+        edits->apply(tuned);
+        return m->clothSystem().addHair(tuned);
+    }
+    return m->clothSystem().addHair(desc);
+}
+std::vector<RigidWorld::HairId> RigidWorld::hairIds() const { return m->cloth ? m->cloth->hairIds() : std::vector<HairId>{}; }
+const HairDesc* RigidWorld::hairDesc(HairId id) const { return m->cloth ? m->cloth->hairDesc(id) : nullptr; }
+bool RigidWorld::retuneHair(HairId id, const HairDesc& desc) { return m->cloth && m->cloth->retuneHair(id, desc); }
 void RigidWorld::removeHair(HairId id) {
     if (m->cloth) m->cloth->removeHair(id);
 }

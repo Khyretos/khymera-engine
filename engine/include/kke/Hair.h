@@ -110,6 +110,11 @@ std::vector<std::string> hairStyleNames();
 
 // What the hair is: its guide roots, directions and stiffness.
 struct HairDesc {
+    // What tools call it ("Player hair", "head: afro"): the editor's Hair
+    // panel lists it by this, and its saved changes (kke/HairEdits.h,
+    // editor_hair.json) find it by this. Empty: shown as "hair <id>", and
+    // edits can't be saved for it.
+    std::string name;
     // Guide roots and the directions the hair grows (world space, at
     // `bindPose`). hairScalp() fills them for a head.
     std::vector<glm::vec3> roots, directions;

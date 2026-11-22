@@ -25,6 +25,7 @@ class AnimationSet;
 class RigidWorld;
 struct AnimEdits;
 struct ClothEdits;
+struct HairEdits;
 struct ModelData;
 namespace fsm {
 class StateMachine;
@@ -99,6 +100,10 @@ const std::shared_ptr<const ClothEdits>& clothEdits();
 // Reads `file` (a missing one is no edits) and sets what it holds. false
 // (and `error`) when it can't be read: the edits are left as they were.
 bool loadClothEdits(const std::string& file, std::string* error = nullptr);
+// The same for hair (kke/HairEdits.h, editor_hair.json): RigidWorld::addHair lays them over every hair with an edited name.
+void setHairEdits(std::shared_ptr<const HairEdits> edits);
+const std::shared_ptr<const HairEdits>& hairEdits();
+bool loadHairEdits(const std::string& file, std::string* error = nullptr);
 
 // Removes what it added when it goes.
 class Scope {

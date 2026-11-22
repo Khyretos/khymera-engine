@@ -52,6 +52,7 @@ struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.c
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
+struct HairViewState;    // the Hair panel's (EditorHairUi.cpp)
 struct Mood;
 
 // The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md):
@@ -286,6 +287,12 @@ public:
     // Cloth tunes changed since they were saved; saving them to editor_cloth.json (save() does too).
     bool clothEditsDirty() const;
     bool saveClothEdits(std::string* message = nullptr);
+    // The Hair panel (docs/EDITOR.md "The Hair panel"): every hair of the worlds a game shows, tuned live.
+    // Shows it, picking the first hair whose name has `name` in it once one exists (KKE_EDITOR_HAIR; "" any).
+    void showHair(const std::string& name = std::string());
+    // Hair tunes changed since they were saved; saving them to editor_hair.json (save() does too).
+    bool hairEditsDirty() const;
+    bool saveHairEdits(std::string* message = nullptr);
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
     // every scene tree row by group, with its first inspector values, as
@@ -422,9 +429,13 @@ private:
     void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     LightsViewState& lightsView() const;
     void clothPanel();
+    void hairPanel();
+    void hairOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked hair's strands in the scene view
+    void hairStep(HairViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_HAIR_STEP (EditorHairUi.cpp)
     void clothStep(ClothViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_CLOTH_STEP (EditorClothUi.cpp)
     void clothOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // pins, seams, clipping in the scene view
     ClothViewState& clothView() const;
+    HairViewState& hairView() const;
     // The Lighting panel's view in front while it shows (-1 when it doesn't).
     int lookViewShown() const;
     // Picks the scene row of this kind (Item::Kind) and id, as a click in the scene tree does.
@@ -792,6 +803,8 @@ private:
     bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
     bool m_demoDocked = false; // docked with the inspector once, the first time it shows
     mutable std::shared_ptr<ClothViewState> m_clothView;
+    mutable std::shared_ptr<HairViewState> m_hairView;
+    bool m_showHair = false; // the Hair panel (EditorHairUi.cpp)
     bool m_tallPanel = false;
     int m_tallFrames = 0;
     // fitPanelsToWindow: the dock space size the panels were last fitted to,

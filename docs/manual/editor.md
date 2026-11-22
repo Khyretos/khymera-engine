@@ -45,6 +45,7 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Clip viewer** | Bones drawn, notes on frames, bone fixes and joint limits | "The clip viewer" |
 | **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./kke game biomes` | "The Terrain panel" |
 | **Cloth** | Every cloth live: state, clipping, fabric sliders with undo, saved per cloth | "The Cloth panel" |
+| **Hair** | Every hair live: stiffness, damping, wind and volume with a wind test, saved per hair | "The Hair panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |
 | **UI tab** | Edit RML screens | "The UI tab" |
@@ -71,6 +72,6 @@ The `editor` table does the same edits from a script, with undo: `editor.add`, `
 ## Not built yet
 
 - New project from a template inside the editor, and the examples page (the Projects page lists and opens projects; `./kke new NAME` makes one).
-- Hair and crowd editors (phase 3 leftovers).
+- The crowd editor (phase 3 leftover).
 
 What is done and what is next, per feature, is in the task list (section "Editor") and on the showcase page, with screenshots.
