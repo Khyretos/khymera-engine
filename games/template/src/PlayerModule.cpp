@@ -2,6 +2,7 @@
 
 #include "PlayerBody.h"
 
+#include "kke/LiveWatch.h"
 #include "kke/AnimRig.h"
 #include "kke/Application.h"
 #include "kke/Footsteps.h"
@@ -170,6 +171,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
+        m_warpEditsSeen = kke::watch::animEditsGeneration();
     }
 }
 
@@ -475,6 +477,12 @@ void PlayerModule::onInput(const kke::InputEvent& e) {
 void PlayerModule::update(const kke::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
     const float dt = ctx.dt;
+    // The editor moved a warp window or contact (task 46b): the next vault and mantle play it.
+    if (m_mannequin && kke::watch::animEditsGeneration() != m_warpEditsSeen) {
+        m_warpEditsSeen = kke::watch::animEditsGeneration();
+        m_loco->settings().mantles = m_mannequin->mantles();
+        m_loco->settings().vaultWarp = m_mannequin->vaultWarp();
+    }
     // Task 179: a second player reads its own InputModule player; none yet (the map comes with
     // LobbyModule::applyInput): it stands still.
     static kke::InputMap idle;

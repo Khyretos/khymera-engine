@@ -194,7 +194,7 @@ example's block id (`bat`, `door`) or `new`. `KKE_EDITOR_ANIM` and
 `KKE_EDITOR_MACHINE` show a player or state machine by name,
 `KKE_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and
 clip (`KKE_EDITOR_CLIP_FRAME`, `KKE_EDITOR_CLIP_BONE`,
-`KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check` with it),
+`KKE_EDITOR_CLIP_TAB=bones|notes|fixes|check|warp` with it),
 `KKE_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
 tab (`sky`, `fog`, `colour`, `life`; or a view, `weather`, `lights`,
 `bounce`; `1` for the panel alone; its mood wins over `KKE_MOOD`, which
@@ -1185,6 +1185,20 @@ the character as the game plays it (not on *Original* or *Mirror*), and
 the model's own handles wait while they are up. Step for pictures and
 tests: `clip.turn=z:40` turns the picked bone as a drag of its blue ring
 does (`tools/editor/clip_shots.sh`, on the starter game's Player).
+
+**Motion warping (task 46b).** A clip the game warps (the starter game's
+SafetyVault and its mantles, through `kke/MotionWarp.h`) gets lanes on the
+timeline: **warp** with its windows (the frames where the path is bent to
+the obstacle), and one lane per limb for its contacts ("hand_l holds").
+The scene view draws the warped path, the window ends with their names and
+the contact rings. Drag a bar's end to move it; the **Warp** tab has the
+same frames as numbers, and *Back to the game's* drops the changes. They
+are saved with the clip's edits (`editor_animation.json`, `warpWindows`
+and `warpContacts`) and the game uses them at once, the next vault or
+mantle already. A clip the game warps nothing for offers *Find vault
+windows* (its own pelvis path, looking for a rise and fall) and *Add a
+window by hand*. Steps: `clip.warp=find`, and `clip.warp=<name>:<from>-<to>`
+sets (or adds) a window in frames (`tools/editor/warp_shots.sh`).
 
 **Notes.** The **Notes** tab adds a note on the frame shown ("left elbow
 cracks"); *Looks wrong here* makes it red. Click a note to go there; the

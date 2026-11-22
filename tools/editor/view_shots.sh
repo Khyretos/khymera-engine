@@ -9,9 +9,10 @@
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/editor/views}
-BIN=${2:-$ROOT/build/bin/games/kke_demo}
+BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
 P=$ROOT/tools/editor/code_proof
 mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
 export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60
 run() { # name files steps frame
     local name=$1 files=$2 steps=$3 frame=$4

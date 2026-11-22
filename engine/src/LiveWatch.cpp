@@ -4,6 +4,7 @@
 #include "kke/AnimPlayer.h"
 #include "kke/ClothEdits.h"
 #include "kke/HairEdits.h"
+#include "kke/MotionWarp.h"
 
 #include <algorithm>
 #include <type_traits>
@@ -21,6 +22,7 @@ struct Lists {
     std::vector<CrowdSource> crowds;
     std::shared_ptr<const ClothEdits> clothEdits;
     std::shared_ptr<const HairEdits> hairEdits;
+    std::vector<std::shared_ptr<const WarpTrack>> warps;
     uint64_t generation = 0;
     std::shared_ptr<const AnimEdits> edits;
     uint64_t editsGeneration = 0;
@@ -197,6 +199,19 @@ bool loadClothEdits(const std::string& file, std::string* error) {
     if (!edits->load(file, error)) return false;
     setClothEdits(std::move(edits));
     return true;
+}
+
+void addWarp(std::shared_ptr<const WarpTrack> baked) {
+    if (!baked) return;
+    auto& w = lists().warps;
+    std::erase_if(w, [&](const std::shared_ptr<const WarpTrack>& t) { return t->clip == baked->clip; });
+    w.push_back(std::move(baked));
+}
+
+std::shared_ptr<const WarpTrack> warp(const std::string& clip) {
+    for (const auto& t : lists().warps)
+        if (t->clip == clip) return t;
+    return nullptr;
 }
 
 const std::vector<Player>& players() { return lists().players; }

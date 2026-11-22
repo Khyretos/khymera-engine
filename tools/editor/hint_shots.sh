@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/editor/hints}
-BIN=${2:-$ROOT/build/bin/games/kke_demo}
+BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""

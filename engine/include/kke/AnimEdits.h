@@ -17,6 +17,7 @@
 // skeleton. applyAnimEdits() finds them in a set and its rig. Pure data and
 // math, no GPU: tests/test_anim_edits.cpp.
 #include "kke/Animator.h"
+#include "kke/MotionWarp.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -52,17 +53,27 @@ struct BoneFix {
     float weight(float frame) const;
 };
 
+// A motion-warp window or contact moved by hand in the clip viewer (task 46b, kke/MotionWarp.h): laid over the
+// track the game bakes from the clip, so the hands land on the edge and the feet on the floor at the frames chosen.
+struct WarpSpan {
+    std::string name;             // a window's target ("frontLedge", "backLedge", "backFloor") or a contact's limb ("handL", "footR")
+    int index = 0;                // a contact: which of that limb's contacts (0 = its first); a window: unused
+    float from = 0.0f, to = 0.0f; // frames
+    bool operator==(const WarpSpan&) const = default;
+};
+
 // The edits to one clip: the trim and the fixes.
 struct ClipEdit {
     float trimStart = 0.0f; // frames: the clip plays from here...
     float trimEnd = -1.0f;  // ...to here (< 0: to its end)
     std::vector<ClipMark> marks;
     std::vector<BoneFix> fixes;
+    std::vector<WarpSpan> warpWindows, warpContacts; // hand-moved warp windows and contacts (applyWarpEdit)
     // True when the clip is trimmed.
     bool trimmed() const { return trimStart > 0.0f || trimEnd >= 0.0f; }
     // Something the game sees: a trim or a fix that is on (marks are only notes).
     bool changesPose() const;
-    bool empty() const { return !trimmed() && marks.empty() && fixes.empty(); }
+    bool empty() const { return !trimmed() && marks.empty() && fixes.empty() && warpWindows.empty() && warpContacts.empty(); }
 };
 
 // How far a bone may turn from its rest pose, in degrees.
@@ -92,6 +103,13 @@ struct AnimEdits {
     JointLimit limit(const std::string& bone) const;
     bool operator==(const AnimEdits& o) const;
 };
+
+// The clip's hand-moved warp windows and contacts laid over a track baked from it (frames become seconds at the
+// track's sampleRate; a window the track hasn't gets added, a contact it hasn't is skipped). True when it changed
+// anything. A game calls it on the tracks it bakes, with watch::animEdits(), so the editor's moves are played.
+bool applyWarpEdit(WarpTrack& track, const ClipEdit& edit);
+// A track with the project's edits for its clip (`edits` may be null): `baked` itself when nothing applies.
+std::shared_ptr<const WarpTrack> editedWarp(const std::shared_ptr<const WarpTrack>& baked, const AnimEdits* edits);
 
 // A person's range of motion from the rest pose, by the bone's canonical
 // name (kke/AnimRig.h canonicalBoneName: "lowerarm_l", "thigh_r", "neck_01").
