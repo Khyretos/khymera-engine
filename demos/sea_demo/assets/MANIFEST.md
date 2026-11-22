@@ -1,0 +1,50 @@
+# Assets this project uses
+
+Made by `tools/project/gather_assets.py`.
+
+## Copied here (39)
+
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Bld_Fort_Tower_01.obj` (74.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_Background_Island_01.obj` (2.0 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_Background_Island_02.obj` (2.0 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_Background_Island_03.obj` (1.0 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_PalmTree_01.fbx` (64.5 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_PalmTree_02.fbx` (64.6 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_PalmTree_03.obj` (121.6 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_Rock_Huge_01.obj` (85.5 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Env_Rock_Huge_03.obj` (85.9 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Flag_British_01.obj` (14.8 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Flag_Pirate_01.obj` (14.8 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Flag_Spanish_01.obj` (14.8 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Large_Front_SailRigging_01_Pirate.obj` (9.8 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Large_Mast_01_Pirate.obj` (229.4 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Large_Mast_02_Pirate.obj` (200.0 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Large_Sails_01_Pirate.obj` (61.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Large_Sails_02_Pirate.obj` (43.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Large_Sails_03_Pirate.obj` (25.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Medium_01_Hull_Pirate.obj` (537.7 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Medium_01_Mast_Pirate.obj` (411.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Medium_01_Rigging.obj` (265.6 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Medium_01_Sails_Pirate.obj` (45.2 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Rowing_01_Hull_Pirate.obj` (279.0 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Small_01_Hull_Pirate.obj` (272.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Hull_Pirate.obj` (3485.6 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Mast_01_Pirate.obj` (248.9 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Mast_02_Pirate.obj` (413.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Mast_03_Pirate.obj` (185.5 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Rigging_Pirate.obj` (589.9 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Sails_01_Pirate.obj` (141.4 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Sails_02_Pirate.obj` (140.6 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Sails_03_Pirate.obj` (61.5 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Sails_04_Pirate.obj` (44.1 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Boat_Warship_01_Sails_05_Pirate.obj` (44.2 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Veh_Boat_Large_01_Hull_Pirate.obj` (873.2 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Veh_Veh_Boat_Large_01_Rigging.obj` (426.6 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/FX/Wind.png` (421.0 KB)
+- `unity-store/Crafting Mecanim Animation Pack FREE/Assets/ExplosiveLLC/Crafting Mecanim Animation Pack FREE/Props/Box.FBX` (65.3 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/kke-baked/Water.png` (0.1 KB)
+
+## Named but not found (0)
+
+Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+

@@ -1,0 +1,52 @@
+# Assets this project uses
+
+Made by `tools/project/gather_assets.py`.
+
+## Copied here (41)
+
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/gun.png` (10.7 KB)
+- `synty/POLYGON_Prototype/OBJ/SM_Primitive_Tube_01.obj` (5.3 KB)
+- `synty/POLYGON_Prototype/OBJ/SM_Prop_BoostPad_01.obj` (22.6 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Prop_BottleTorch_01.obj` (43.8 KB)
+- `synty/POLYGON_Scifi_Space/OBJ/SM_Prop_Crate_01.obj` (148.7 KB)
+- `synty/POLYGON_Prototype/OBJ/SM_Prop_Crate_Question_01.obj` (103.7 KB)
+- `synty/POLYGON_Prototype/OBJ/SM_Prop_Pipe_01.obj` (18.6 KB)
+- `synty/POLYGON_Prototype/OBJ/SM_Prop_Target_01.obj` (43.4 KB)
+- `synty/POLYGON_Prototype/OBJ/SM_Prop_Target_Stand_01.obj` (3.2 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_TorchStick_01.fbx` (30.3 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Torch_02.fbx` (149.7 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_Torch_Ornate_01.fbx` (38.3 KB)
+- `synty/POLYGON_Pirate_Pack/OBJ/SM_Wep_MusketPistol_01.obj` (52.5 KB)
+- `synty/POLYGON_Scifi_Space/OBJ/SM_Wep_Pistol_01.obj` (71.7 KB)
+- `synty/POLYGON_Scifi_Space/OBJ/SM_Wep_Rifle_01.obj` (185.1 KB)
+- `synty/POLYGON_Scifi_Space/OBJ/SM_Wep_Shotgun_01.obj` (266.3 KB)
+- `animations/UAL1_Standard.fbx` (23197.9 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Axis.FBX` (28.4 KB)
+- `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/blocks.FBX` (5124.2 KB)
+- `unity-store/Crafting Mecanim Animation Pack FREE/Assets/ExplosiveLLC/Crafting Mecanim Animation Pack FREE/Props/Box.FBX` (65.3 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Button.png` (15.2 KB)
+- `unity-store/Outline Effect/Assets/OutlineEffect/Samples/Demo/Content/chair.fbx` (1575.9 KB)
+- `synty/POLYGON_City_Characters/FBX/Character.fbx` (2742.5 KB)
+- `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/column.FBX` (72.1 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Crate.fbx` (82.3 KB)
+- `unity-store/Everyday Motion Pack Free/Assets/EverydayMotionPackFree/Model/Prop/Materials/floor.jpg` (6.4 KB)
+- `unity-store/RayFire for Unity - Obsolete/kke-baked/glass.png` (0.1 KB)
+- `synty/POLYGON_Nature/Textures/Ground_Textures/Grass.png` (310.2 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/gun.png` (10.7 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/SuperCharacterController/Mesh/Platform.FBX` (25.3 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Ramp.FBX` (19.7 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Rock.FBX` (28.5 KB)
+- `synty/Farm Animals Animated  by Quaternius/OBJ/Sheep.obj` (28.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
+- `unity-store/Particle Pack Starter Assets/Assets/UnityTechnologies/ParticlePack/Shared/Environment/Models/Stairs.fbx` (35.8 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Terrain.FBX` (366.4 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/SuperCharacterController/Textures/Tile.png` (19.4 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Tree.FBX` (234.1 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
+
+## Named but not found (0)
+
+Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+

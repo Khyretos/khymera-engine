@@ -1,0 +1,53 @@
+# Assets this project uses
+
+Made by `tools/project/gather_assets.py`.
+
+## Copied here (42)
+
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_OfficeOld_Large_01.fbx` (458.8 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_OfficeOld_Large_Roof_01.fbx` (90.8 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_OfficeSquare_01.fbx` (81.0 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Bld_OfficeSquare_Roof_01.fbx` (25.1 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_BonePile_01.fbx` (53.7 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Ceiling_Stone_Flat_01.fbx` (31.3 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_CrackedRock_01.fbx` (45.5 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Door_Bars_01.fbx` (53.8 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Door_Large_Stone_01.fbx` (70.3 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Flowers_01.fbx` (82.9 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Gem_Large_01.fbx` (39.6 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Pillar_Square_01.fbx` (42.6 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Road_01.fbx` (25.3 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Env_Road_Crossing_01.fbx` (25.4 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Rubble_01.fbx` (72.9 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Sidewalk_01.fbx` (29.2 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Stalagmite_01.fbx` (30.0 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Tiles_01.fbx` (59.4 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_01.fbx` (135.8 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01.fbx` (60.5 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01_DoubleSided.fbx` (83.1 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Item_Chr_Bags_01.fbx` (45.6 KB)
+- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Brazier_01.fbx` (61.3 KB)
+- `synty/POLYGON_Casino/FBX/Props/SM_Prop_BusStop_01.fbx` (162.3 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_Chest_01.fbx` (36.3 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Hydrant_01.fbx` (34.8 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_LightPole_Base_01.fbx` (32.3 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_ParkBench_01.fbx` (39.4 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_Torch_Ornate_01.fbx` (38.3 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/SM_Prop_Trashbin_01.fbx` (42.1 KB)
+- `branding/banner.png` (1738.9 KB)
+- `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/bend.FBX` (16.3 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Crate.fbx` (82.3 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
+- `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
+- `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Examples/Pictures/Flower.png` (1253.4 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Icon.png` (2.9 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Assets/Chest/Key.png` (8.5 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Rock.FBX` (28.5 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Torch.fbx` (98.3 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
+
+## Named but not found (0)
+
+Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
+

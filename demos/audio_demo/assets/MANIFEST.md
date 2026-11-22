@@ -2,9 +2,11 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (0)
+## Copied here (3)
 
-(none found on this machine)
+- `branding/banner.png` (1738.9 KB)
+- `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Cube.png` (3.0 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Icon.png` (2.9 KB)
 
 ## Named but not found (0)
 
