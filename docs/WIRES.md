@@ -36,3 +36,8 @@ follows: the wires are made again for each copy. A copy that goes takes its wire
 ## Rules
 - Wires go away with the thing's script on unload; a wire to a missing thing waits (and the panel shows it red).
 - `once` wires send a single time, `delay` is game seconds.
+
+## Things made of parts are wire things
+A thing with a `model` part (see [PARTS.md](PARTS.md)) answers `show`, `hide` and `toggle` (they set the part's `visible`), so a button can
+wire to a crate made in the Things panel. Zone parts already answer `enable` and `disable`. The list follows the Things panel: add or rename
+a thing and it appears in the Wires panel's pickers on the next frame.

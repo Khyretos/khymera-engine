@@ -106,6 +106,7 @@ FieldType typeFromName(const std::string& n, bool& ok) {
 ScriptParts::ScriptParts() {
     parts::registerBuiltinKinds(m_store);
     m_store.onChange = [this](ThingId id, const std::string&, Change change) {
+        ++m_changes;
         if (change == Change::ThingRemoved) dropReal(id);
         else apply(id);
     };

@@ -40,6 +40,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -489,6 +490,9 @@ private:
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
+    uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
+    std::set<std::string> m_partWireNames;           // model things that are wire things now
+    void syncPartWires();
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
     std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls

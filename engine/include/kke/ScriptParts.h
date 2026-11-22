@@ -57,6 +57,8 @@ public:
     int zoneOf(parts::ThingId id) const;
     // The physics body the body part made (0 when none).
     uint32_t bodyOf(parts::ThingId id) const;
+    // Counts every change to any thing (a module that mirrors things, like the wire list, only looks again when it moved).
+    uint64_t changes() const { return m_changes; }
 
 private:
     struct Real {
@@ -71,6 +73,7 @@ private:
     void dropReal(parts::ThingId id);
     parts::Store m_store;
     World m_world;
+    uint64_t m_changes = 0;
     std::map<parts::ThingId, Real> m_real;
     std::map<parts::ThingId, std::string> m_source; // the script that made a thing ("" for the editor's and the file's)
     ScriptVM* m_vm = nullptr;

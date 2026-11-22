@@ -120,6 +120,36 @@ void appendSphere(const glm::mat4& m, float r, const glm::vec3& color, std::vect
 ScriptModule::ScriptModule(std::string scriptsDir) : m_dir(std::move(scriptsDir)) { m_watch.watch("Scripts: ai", *m_ai); }
 ScriptModule::~ScriptModule() = default;
 
+// Things with a model part (and no zone, which is already a wire thing) can be wired: show, hide and toggle set the part's `visible`.
+void ScriptModule::syncPartWires() {
+    if (m_things.changes() == m_partWiresSeen) return;
+    m_partWiresSeen = m_things.changes();
+    parts::Store& store = m_things.store();
+    std::set<std::string> now;
+    for (const parts::ThingId id : store.with({ "model" })) {
+        const parts::Thing* t = store.get(id);
+        if (!t || t->name.empty() || store.hasPart(id, "zone")) continue;
+        now.insert(t->name);
+        if (m_partWireNames.count(t->name)) continue;
+        auto setVisible = [this, id](int mode) { // 0 hide, 1 show, 2 toggle
+            parts::Value cur;
+            bool vis = true;
+            if (m_things.store().getField(id, "model", "visible", cur))
+                if (const bool* b = std::get_if<bool>(&cur)) vis = *b;
+            m_things.store().setField(id, "model", "visible", mode == 2 ? !vis : mode == 1);
+        };
+        WireThing w;
+        w.name = t->name;
+        w.source = "things";
+        m_wires.bus().addThing(std::move(w), { { "show", [setVisible](const std::string&) { setVisible(1); } },
+                                               { "hide", [setVisible](const std::string&) { setVisible(0); } },
+                                               { "toggle", [setVisible](const std::string&) { setVisible(2); } } });
+    }
+    for (const std::string& n : m_partWireNames)
+        if (!now.count(n)) m_wires.bus().removeThing(n);
+    m_partWireNames = std::move(now);
+}
+
 void ScriptModule::collectZoneSubjects(std::vector<ZoneSubject>& out) {
     if (m_playerFeet) out.push_back({ "player", 1, m_playerFeet() });
 #if KKE_ENABLE_JOLT
@@ -1539,6 +1569,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_zones.tracked(*m_vm, subjects);
         m_zones.update(ctx.dt, *m_vm, subjects);
     }
+    syncPartWires();
     m_wires.update(ctx.dt, *m_vm, m_zones);                // wires: delayed sends, zones as things
     m_fsm.update(ctx.dt);                                   // state machines (fsm.*) that step by themselves
     // Per-script CPU time this frame, smoothed for the panel.
