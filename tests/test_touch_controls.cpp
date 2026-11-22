@@ -337,3 +337,28 @@ TEST(TouchControls, AStickAndAButtonWorkTogether) {
     r.touch.fingerUp(1);
     EXPECT_EQ(r.touch.stick(0), glm::vec2(0.0f));
 }
+
+// Task 218-6 (Kees 2026-11-22): a touch screen reports as many fingers as it has (10 and more), and the engine takes them all:
+// the stick, every button and the look drag at once, in any order of lifting.
+TEST(TouchControls, TakesAsManyFingersAsTheScreenReports) {
+    Rig r;
+    uint64_t id = 100;
+    std::vector<std::pair<uint64_t, std::string>> buttons;
+    EXPECT_TRUE(r.touch.fingerDown(id++, r.at(TouchControl::Kind::Stick)));
+    for (const TouchControl& c : r.touch.layout()) {
+        if (c.kind != TouchControl::Kind::Button || c.action.empty() || c.action == "menu" || c.latch) continue; // a latched button is a toggle, not held
+        EXPECT_TRUE(r.touch.fingerDown(id, r.touch.centre(c))) << c.action;
+        buttons.emplace_back(id++, c.action);
+    }
+    ASSERT_GE(buttons.size(), 3u); // the stick and at least three buttons: five fingers
+    for (int extra = 0; extra < 5; ++extra) // and five fingers on the free screen (look drags, a hand resting on the glass)
+        r.touch.fingerDown(id++, glm::vec2(900.0f + 20.0f * static_cast<float>(extra), 500.0f));
+    r.step();
+    for (const auto& b : buttons) EXPECT_TRUE(r.map.held(b.second)) << b.second << " with " << id - 100 << " fingers down";
+    // Lifted in an order that is not the order they came: each lets go of its own button only.
+    for (size_t i = buttons.size(); i-- > 0;) {
+        r.touch.fingerUp(buttons[i].first);
+        r.step();
+        for (size_t j = 0; j < buttons.size(); ++j) EXPECT_EQ(r.map.held(buttons[j].second), j < i) << buttons[j].second << " after lifting " << buttons[i].second;
+    }
+}
