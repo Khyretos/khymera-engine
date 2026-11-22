@@ -15,6 +15,7 @@ Every check the engine runs on its own code, what each one catches, and where it
 | API docs | an engine function without docs, a long tooltip, a documented return count that differs from the code | `tools/api_index/lua_index.py --strict --check` ([API_INDEX.md](API_INDEX.md)) | CI (`api-docs`) |
 | Doc examples | an example in the API docs that misuses the API | `kke_tests --gtest_filter=LuaCheck.ApiDocExamplesUseTheApiRight` | every build |
 | Examples page | a catalogue that fell behind the recipes | `tools/api_index/examples_index.py --check` ([EXAMPLES.md](EXAMPLES.md)) | CI (`api-docs`) |
+| Input reaches the UI | a menu, a HUD button, a text field, a tool panel or the pause menu that hears no mouse, key, text or pad | `tools/ci/check_input_smoke.py` ([TEST_HARNESS.md](TEST_HARNESS.md)) | CI |
 | Includes, dependencies, determinism | a missing `#include`, a library without its licence row, a clock read that breaks replays | `tools/ci/check_*.py` | CI |
 
 ## Where it stands (2026-11-08)

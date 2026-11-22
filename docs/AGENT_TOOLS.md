@@ -88,7 +88,7 @@ run (the message says why and what to do).
 | `./kke log` | The last run's log (./kke run or shot): every line, or only warnings and errors. | `name`: the project<br>`--problems`: only warnings and errors<br>`--grep`: only lines matching this regular expression<br>`--lines`: at most this many (the last ones) |
 | `./kke refs` | The art and sound a project really loads (models, animations, textures, sounds), found by running it with KKE_ASSET_TRACE. | `name`: the project<br>`--frames`: how long to run it to see what it loads<br>`--fresh`: run again instead of using the last list<br>`--link`: also put a link to each file in <project>/references/<kind>/ (not committed) |
 | `./kke test` | Run the engine's unit tests (all, or those matching a filter such as 'Climb*'). Returns the failures. | [`filter`]: a gtest filter, e.g. 'Climb*' or 'Mood.*:Ui.*'<br>`--timeout`: give up after this many seconds |
-| `./kke check` | Run the repository checks (layering, includes, manifests, lessons...) or one of them; with a project name, also run that project and fail on any warning. | [`what`]: all (default), one of: layer, includes, lua-formats, sdl-events, game-modules, demo-coverage, dependencies, sounds, lessons, manual, agent, or a project name to run it and fail on warnings |
+| `./kke check` | Run the repository checks (layering, includes, manifests, lessons...) or one of them; with a project name, also run that project and fail on any warning. | [`what`]: all (default), one of: layer, includes, lua-formats, sdl-events, game-modules, demo-coverage, dependencies, sounds, lessons, input-smoke, manual, agent, or a project name to run it and fail on warnings |
 | `./kke files` | The files of a project (or of any folder in the repository), by kind; a pattern such as '*.lua' narrows them. | `name`: a project, or a folder of the repository such as docs or engine/include/kke<br>`--pattern`: only files matching this, e.g. '*.lua' |
 | `./kke read` | Read a text file of the repository (a line range with --start/--count). | `path`: a file, relative to the engine folder<br>`--start`: first line (1 = the top)<br>`--count`: how many lines |
 | `./kke write` | Write a text file in the repository (whole file). Use with care: git shows the change. | `path`: a file, relative to the engine folder<br>`text`: the whole new text ('-' reads it from stdin) |
@@ -113,7 +113,7 @@ run (the message says why and what to do).
 - `test`: `passed`, `skipped`, `failed` (test names).
 - `check`: one row per check (`layer`, `includes`, `lua-formats`, `sdl-events`,
   `game-modules`, `demo-coverage`, `dependencies`, `sounds`, `lessons`,
-  `manual`, `agent`), the same ones CI runs.
+  `input-smoke`, `manual`, `agent`), the same ones CI runs.
 - `get`/`set`: the value (and the old one). Keys are dotted:
   `requirements.minimum.vram_mb`, `modules[0]`; `modules[N]` with N the
   length adds an item.

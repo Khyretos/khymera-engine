@@ -5142,6 +5142,7 @@ constexpr ApiEntry kEntries[] = {
     { "injectKey", "void injectKey(Key key, bool down)", "", "kke/Gui.h" },
     { "injectMods", "void injectMods(int mods, bool down)", "", "kke/Gui.h" },
     { "injectMouseButton", "void injectMouseButton(MouseButton button, bool down)", "", "kke/Window.h" },
+    { "injectText", "void injectText(const std::string& text)", "Typed text, as the keyboard's text input sends it (a text field takes it when it has the focus).", "kke/Window.h" },
     { "injectTouch", "void injectTouch(EventType type, uint64_t finger, float x, float y)", "type: TouchDown, TouchUp or TouchMove; x, y 0..1 of the window.", "kke/Window.h" },
     { "inline4", "static Params inline4()", "Presets for common engines.", "kke/EngineSound.h" },
     { "inline6", "static Params inline6()", "", "kke/EngineSound.h" },

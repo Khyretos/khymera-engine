@@ -4,6 +4,7 @@
 
 #include "kke/rhi/NativeHandles.h"
 
+#include <deque>
 #include <string>
 #include <vector>
 #include <functional>
@@ -228,6 +229,8 @@ public:
     void warpMouse(float x, float y);
     void injectMouseButton(MouseButton button, bool down);
     void injectKey(Key key, bool down);
+    // Typed text, as the keyboard's text input sends it (a text field takes it when it has the focus).
+    void injectText(const std::string& text);
     // type: TouchDown, TouchUp or TouchMove; x, y 0..1 of the window.
     void injectTouch(EventType type, uint64_t finger, float x, float y);
     bool isFullscreen() const;
@@ -288,6 +291,7 @@ private:
     bool m_backendForced = false;
     bool m_backendAuto = false;
     std::vector<std::string> m_backendNotes;
+    std::deque<std::string> m_injectedText; // the text of queued injectText events (SDL keeps the pointer, not a copy)
     std::string m_vulkanLibrary;
     std::vector<std::string> m_vulkanLibraryNotes;
     bool m_shouldClose = false;

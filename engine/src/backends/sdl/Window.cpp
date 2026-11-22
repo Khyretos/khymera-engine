@@ -601,6 +601,19 @@ void Window::injectKey(Key key, bool down) {
     if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected key lost: {}", SDL_GetError());
 }
 
+void Window::injectText(const std::string& text) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_TEXT_INPUT;
+    e.text.timestamp = SDL_GetTicksNS();
+    e.text.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    // SDL queues the pointer, so the text stays here until a few more were injected (a frame's worth is plenty).
+    m_injectedText.push_back(text);
+    if (m_injectedText.size() > 32) m_injectedText.pop_front();
+    e.text.text = m_injectedText.back().c_str();
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected text lost: {}", SDL_GetError());
+}
+
 void Window::injectTouch(EventType type, uint64_t finger, float x, float y) {
     SDL_Event e;
     SDL_zero(e);
