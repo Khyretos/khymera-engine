@@ -47,10 +47,15 @@ using TextureId = uint64_t; // a texture the backend can draw (DebugUi::addTextu
 // A rectangle on screen.
 struct Rect {
     Vec2 min{ 0.0f }, max{ 0.0f };
+    // Its width.
     float width() const { return max.x - min.x; }
+    // Its height.
     float height() const { return max.y - min.y; }
+    // Its width and height.
     Vec2 size() const { return max - min; }
+    // Is the point inside it?
     bool contains(Vec2 p) const { return p.x >= min.x && p.y >= min.y && p.x < max.x && p.y < max.y; }
+    // Do the two rectangles overlap?
     bool overlaps(const Rect& o) const { return o.min.x < max.x && min.x < o.max.x && o.min.y < max.y && min.y < o.max.y; }
 };
 
@@ -674,8 +679,10 @@ struct Viewport {
     Id id = 0;
     Vec2 pos{ 0.0f }, size{ 0.0f };         // the whole window
     Vec2 workPos{ 0.0f }, workSize{ 0.0f }; // without menu, activity and status bars, inside the safe area
+    // ImGui::Center (see the note at the top: the same meaning, the engine's types).
     Vec2 center() const { return pos + size * 0.5f; }
 };
+// ImGui::MainViewport (see the note at the top: the same meaning, the engine's types).
 const Viewport* mainViewport();
 
 bool hasContext(); // false before the tool UI exists (tests, a server) and after it is gone
@@ -696,11 +703,14 @@ bool wantTextInput();    // a text field has the keyboard: games ignore typed ke
 void injectKey(Key key, bool down); // as if the key was pressed or let go (tests, a pad driving the editor)
 void injectMods(int mods, bool down); // Mod:: bits
 
+// ImGui::Time (see the note at the top: the same meaning, the engine's types).
 double time();
+// ImGui::FrameCount (see the note at the top: the same meaning, the engine's types).
 int frameCount();
 
 // ---- windows
 
+// ImGui::Begin (see the note at the top: the same meaning, the engine's types).
 bool begin(const char* name, bool* open = nullptr, int flags = 0);
 void end(); // always, also when begin() returned false
 bool beginChild(const char* id, Vec2 size = Vec2(0.0f), int childFlags = 0, int windowFlags = 0);
@@ -739,11 +749,17 @@ Id dockSpaceOverViewport(Id id = 0, int dockNodeFlags = 0);
 
 // ---- style
 
+// ImGui::PushStyleColor (see the note at the top: the same meaning, the engine's types).
 void pushStyleColor(int styleColor, uint32_t colour);
+// ImGui::PushStyleColor (see the note at the top: the same meaning, the engine's types).
 void pushStyleColor(int styleColor, Vec4 colour);
+// ImGui::PopStyleColor (see the note at the top: the same meaning, the engine's types).
 void popStyleColor(int count = 1);
+// ImGui::PushStyleVar (see the note at the top: the same meaning, the engine's types).
 void pushStyleVar(int styleVar, float value);
+// ImGui::PushStyleVar (see the note at the top: the same meaning, the engine's types).
 void pushStyleVar(int styleVar, Vec2 value);
+// ImGui::PopStyleVar (see the note at the top: the same meaning, the engine's types).
 void popStyleVar(int count = 1);
 void pushFont(Font* font, float size); // nullptr: the current font at a new size
 void popFont();
@@ -759,56 +775,100 @@ void hsvToRgb(float h, float s, float v, float& r, float& g, float& b);
 
 // ---- layout
 
+// ImGui::Separator (see the note at the top: the same meaning, the engine's types).
 void separator();
+// ImGui::SeparatorText (see the note at the top: the same meaning, the engine's types).
 void separatorText(const char* label);
+// ImGui::SameLine (see the note at the top: the same meaning, the engine's types).
 void sameLine(float offsetFromStartX = 0.0f, float spacing = -1.0f);
+// ImGui::NewLine (see the note at the top: the same meaning, the engine's types).
 void newLine();
+// ImGui::Spacing (see the note at the top: the same meaning, the engine's types).
 void spacing();
+// ImGui::Dummy (see the note at the top: the same meaning, the engine's types).
 void dummy(Vec2 size);
+// ImGui::Indent (see the note at the top: the same meaning, the engine's types).
 void indent(float width = 0.0f);
+// ImGui::Unindent (see the note at the top: the same meaning, the engine's types).
 void unindent(float width = 0.0f);
+// ImGui::BeginGroup (see the note at the top: the same meaning, the engine's types).
 void beginGroup();
+// ImGui::EndGroup (see the note at the top: the same meaning, the engine's types).
 void endGroup();
+// ImGui::AlignTextToFramePadding (see the note at the top: the same meaning, the engine's types).
 void alignTextToFramePadding();
+// ImGui::CursorScreenPos (see the note at the top: the same meaning, the engine's types).
 Vec2 cursorScreenPos();
+// ImGui::SetCursorScreenPos (see the note at the top: the same meaning, the engine's types).
 void setCursorScreenPos(Vec2 pos);
+// ImGui::CursorPosX (see the note at the top: the same meaning, the engine's types).
 float cursorPosX();
+// ImGui::CursorPosY (see the note at the top: the same meaning, the engine's types).
 float cursorPosY();
+// ImGui::SetCursorPos (see the note at the top: the same meaning, the engine's types).
 void setCursorPos(Vec2 localPos);
+// ImGui::SetCursorPosX (see the note at the top: the same meaning, the engine's types).
 void setCursorPosX(float x);
+// ImGui::SetCursorPosY (see the note at the top: the same meaning, the engine's types).
 void setCursorPosY(float y);
+// ImGui::ContentRegionAvail (see the note at the top: the same meaning, the engine's types).
 Vec2 contentRegionAvail();
+// ImGui::TextLineHeight (see the note at the top: the same meaning, the engine's types).
 float textLineHeight();
+// ImGui::TextLineHeightWithSpacing (see the note at the top: the same meaning, the engine's types).
 float textLineHeightWithSpacing();
+// ImGui::FrameHeight (see the note at the top: the same meaning, the engine's types).
 float frameHeight();
+// ImGui::FrameHeightWithSpacing (see the note at the top: the same meaning, the engine's types).
 float frameHeightWithSpacing();
+// ImGui::PushTextWrapPos (see the note at the top: the same meaning, the engine's types).
 void pushTextWrapPos(float wrapLocalPosX = 0.0f);
+// ImGui::PopTextWrapPos (see the note at the top: the same meaning, the engine's types).
 void popTextWrapPos();
+// ImGui::PushClipRect (see the note at the top: the same meaning, the engine's types).
 void pushClipRect(Vec2 min, Vec2 max, bool intersectWithCurrent);
+// ImGui::PopClipRect (see the note at the top: the same meaning, the engine's types).
 void popClipRect();
+// ImGui::SetNextItemWidth (see the note at the top: the same meaning, the engine's types).
 void setNextItemWidth(float width);
 
 // ---- ids
 
+// ImGui::PushId (see the note at the top: the same meaning, the engine's types).
 void pushId(const char* id);
+// ImGui::PushId (see the note at the top: the same meaning, the engine's types).
 void pushId(const char* begin, const char* end);
+// ImGui::PushId (see the note at the top: the same meaning, the engine's types).
 void pushId(const void* id);
+// ImGui::PushId (see the note at the top: the same meaning, the engine's types).
 void pushId(int id);
+// ImGui::PopId (see the note at the top: the same meaning, the engine's types).
 void popId();
+// ImGui::Id (see the note at the top: the same meaning, the engine's types).
 Id id(const char* name);
+// ImGui::Id (see the note at the top: the same meaning, the engine's types).
 Id id(const void* ptr);
+// ImGui::Id (see the note at the top: the same meaning, the engine's types).
 Id id(int n);
 Id hash(const char* name); // a window's or dock's id from its name, outside any pushId
 
 // ---- text
 
+// ImGui::Text (see the note at the top: the same meaning, the engine's types).
 void text(const char* fmt, ...) KKE_GUI_FMT(1);
+// ImGui::TextColored (see the note at the top: the same meaning, the engine's types).
 void textColored(Vec4 colour, const char* fmt, ...) KKE_GUI_FMT(2);
+// ImGui::TextDisabled (see the note at the top: the same meaning, the engine's types).
 void textDisabled(const char* fmt, ...) KKE_GUI_FMT(1);
+// ImGui::TextWrapped (see the note at the top: the same meaning, the engine's types).
 void textWrapped(const char* fmt, ...) KKE_GUI_FMT(1);
+// ImGui::TextUnformatted (see the note at the top: the same meaning, the engine's types).
 void textUnformatted(const char* text, const char* end = nullptr);
+// ImGui::BulletText (see the note at the top: the same meaning, the engine's types).
 void bulletText(const char* fmt, ...) KKE_GUI_FMT(1);
+// ImGui::Bullet (see the note at the top: the same meaning, the engine's types).
 void bullet();
+// ImGui::CalcTextSize (see the note at the top: the same meaning, the engine's types).
 Vec2 calcTextSize(const char* text, const char* end = nullptr, bool hideAfterDoubleHash = false, float wrapWidth = -1.0f);
 Vec2 fontTextSize(Font* font, float size, const char* text, const char* end = nullptr, float wrapWidth = 0.0f); // a font at a size
 float fontLoadedSize(Font* font); // the size the font was made for
@@ -816,31 +876,57 @@ const char* renderedTextEnd(const char* text, const char* end = nullptr); // whe
 
 // ---- widgets
 
+// ImGui::Button (see the note at the top: the same meaning, the engine's types).
 bool button(const char* label, Vec2 size = Vec2(0.0f));
+// ImGui::SmallButton (see the note at the top: the same meaning, the engine's types).
 bool smallButton(const char* label);
+// ImGui::InvisibleButton (see the note at the top: the same meaning, the engine's types).
 bool invisibleButton(const char* id, Vec2 size, int buttonFlags = 0);
+// ImGui::Checkbox (see the note at the top: the same meaning, the engine's types).
 bool checkbox(const char* label, bool* value);
+// ImGui::RadioButton (see the note at the top: the same meaning, the engine's types).
 bool radioButton(const char* label, bool active);
+// ImGui::RadioButton (see the note at the top: the same meaning, the engine's types).
 bool radioButton(const char* label, int* value, int buttonValue);
+// ImGui::ProgressBar (see the note at the top: the same meaning, the engine's types).
 void progressBar(float fraction, Vec2 size = Vec2(-FLT_MIN, 0.0f), const char* overlay = nullptr);
+// ImGui::BeginCombo (see the note at the top: the same meaning, the engine's types).
 bool beginCombo(const char* label, const char* preview, int comboFlags = 0);
+// ImGui::EndCombo (see the note at the top: the same meaning, the engine's types).
 void endCombo();
+// ImGui::Combo (see the note at the top: the same meaning, the engine's types).
 bool combo(const char* label, int* current, const char* const items[], int count, int maxHeightInItems = -1);
+// ImGui::Combo (see the note at the top: the same meaning, the engine's types).
 bool combo(const char* label, int* current, const char* itemsSeparatedByZeros, int maxHeightInItems = -1);
+// ImGui::Combo (see the note at the top: the same meaning, the engine's types).
 bool combo(const char* label, int* current, const char* (*getter)(void* user, int index), void* user, int count, int maxHeightInItems = -1);
+// ImGui::DragFloat (see the note at the top: the same meaning, the engine's types).
 bool dragFloat(const char* label, float* v, float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "%.3f", int sliderFlags = 0);
+// ImGui::DragFloat2 (see the note at the top: the same meaning, the engine's types).
 bool dragFloat2(const char* label, float v[2], float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "%.3f", int sliderFlags = 0);
+// ImGui::DragFloat3 (see the note at the top: the same meaning, the engine's types).
 bool dragFloat3(const char* label, float v[3], float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "%.3f", int sliderFlags = 0);
+// ImGui::DragFloat4 (see the note at the top: the same meaning, the engine's types).
 bool dragFloat4(const char* label, float v[4], float speed = 1.0f, float min = 0.0f, float max = 0.0f, const char* format = "%.3f", int sliderFlags = 0);
+// ImGui::DragInt (see the note at the top: the same meaning, the engine's types).
 bool dragInt(const char* label, int* v, float speed = 1.0f, int min = 0, int max = 0, const char* format = "%d", int sliderFlags = 0);
+// ImGui::SliderFloat (see the note at the top: the same meaning, the engine's types).
 bool sliderFloat(const char* label, float* v, float min, float max, const char* format = "%.3f", int sliderFlags = 0);
+// ImGui::SliderInt (see the note at the top: the same meaning, the engine's types).
 bool sliderInt(const char* label, int* v, int min, int max, const char* format = "%d", int sliderFlags = 0);
+// ImGui::InputInt (see the note at the top: the same meaning, the engine's types).
 bool inputInt(const char* label, int* v, int step = 1, int stepFast = 100, int inputTextFlags = 0);
+// ImGui::InputDouble (see the note at the top: the same meaning, the engine's types).
 bool inputDouble(const char* label, double* v, double step = 0.0, double stepFast = 0.0, const char* format = "%.6f", int inputTextFlags = 0);
+// ImGui::ColorEdit3 (see the note at the top: the same meaning, the engine's types).
 bool colorEdit3(const char* label, float rgb[3], int colorEditFlags = 0);
+// ImGui::ColorEdit4 (see the note at the top: the same meaning, the engine's types).
 bool colorEdit4(const char* label, float rgba[4], int colorEditFlags = 0);
+// ImGui::ColorPicker3 (see the note at the top: the same meaning, the engine's types).
 bool colorPicker3(const char* label, float rgb[3], int colorEditFlags = 0);
+// ImGui::ColorButton (see the note at the top: the same meaning, the engine's types).
 bool colorButton(const char* id, Vec4 colour, int colorEditFlags = 0, Vec2 size = Vec2(0.0f));
+// ImGui::PlotLines (see the note at the top: the same meaning, the engine's types).
 void plotLines(const char* label, const float* values, int count, int offset = 0, const char* overlay = nullptr, float min = FLT_MAX, float max = FLT_MAX,
                Vec2 size = Vec2(0.0f), int stride = sizeof(float));
 
@@ -859,11 +945,14 @@ struct TextEdit {
     char* buf = nullptr;  // the text (bufTextLen bytes)
     int bufTextLen = 0;
     int cursorPos = 0, selectionStart = 0, selectionEnd = 0;
+    // ImGui::DeleteChars (see the note at the top: the same meaning, the engine's types).
     void deleteChars(int pos, int count);
+    // ImGui::InsertChars (see the note at the top: the same meaning, the engine's types).
     void insertChars(int pos, const char* text);
     void* impl = nullptr; // the backend's own
 };
 using TextEditHook = int (*)(TextEdit& edit);
+// ImGui::InputTextMultiline (see the note at the top: the same meaning, the engine's types).
 bool inputTextMultiline(const char* label, std::string& text, Vec2 boxSize, int inputTextFlags, TextEditHook hook, void* user);
 
 // Where a multi-line text box drew its text (its own scrolled child window): for drawing colours over it.
@@ -880,17 +969,29 @@ void releaseTextBox(); // the text box being typed in lets go, so it takes text 
 
 // ---- trees, lists, menus, popups, tabs, tables
 
+// ImGui::TreeNode (see the note at the top: the same meaning, the engine's types).
 bool treeNode(const char* label);
+// ImGui::TreeNode (see the note at the top: the same meaning, the engine's types).
 bool treeNode(const char* id, const char* fmt, ...) KKE_GUI_FMT(2);
+// ImGui::TreeNode (see the note at the top: the same meaning, the engine's types).
 bool treeNode(const void* id, const char* fmt, ...) KKE_GUI_FMT(2);
+// ImGui::TreeNodeEx (see the note at the top: the same meaning, the engine's types).
 bool treeNodeEx(const char* label, int treeNodeFlags = 0);
+// ImGui::TreeNodeEx (see the note at the top: the same meaning, the engine's types).
 bool treeNodeEx(const char* id, int treeNodeFlags, const char* fmt, ...) KKE_GUI_FMT(3);
+// ImGui::TreeNodeEx (see the note at the top: the same meaning, the engine's types).
 bool treeNodeEx(const void* id, int treeNodeFlags, const char* fmt, ...) KKE_GUI_FMT(3);
+// ImGui::TreePop (see the note at the top: the same meaning, the engine's types).
 void treePop();
+// ImGui::SetNextItemOpen (see the note at the top: the same meaning, the engine's types).
 void setNextItemOpen(bool open, int cond = 0);
+// ImGui::CollapsingHeader (see the note at the top: the same meaning, the engine's types).
 bool collapsingHeader(const char* label, int treeNodeFlags = 0);
+// ImGui::CollapsingHeader (see the note at the top: the same meaning, the engine's types).
 bool collapsingHeader(const char* label, bool* visible, int treeNodeFlags = 0);
+// ImGui::Selectable (see the note at the top: the same meaning, the engine's types).
 bool selectable(const char* label, bool selected = false, int selectableFlags = 0, Vec2 size = Vec2(0.0f));
+// ImGui::Selectable (see the note at the top: the same meaning, the engine's types).
 bool selectable(const char* label, bool* selected, int selectableFlags = 0, Vec2 size = Vec2(0.0f));
 
 // A list too long to draw whole: only the rows on screen.
@@ -902,8 +1003,11 @@ public:
     ~ListClipper();
     ListClipper(const ListClipper&) = delete;
     ListClipper& operator=(const ListClipper&) = delete;
+    // ImGuiListClipper::Begin (see the note at the top: the same meaning, the engine's types).
     void begin(int count, float itemHeight = -1.0f);
+    // ImGuiListClipper::Step (see the note at the top: the same meaning, the engine's types).
     bool step();
+    // ImGuiListClipper::End (see the note at the top: the same meaning, the engine's types).
     void end();
     int displayStart = 0, displayEnd = 0;
 
@@ -911,73 +1015,131 @@ private:
     void* m_impl = nullptr;
 };
 
+// ImGui::BeginMainMenuBar (see the note at the top: the same meaning, the engine's types).
 bool beginMainMenuBar();
+// ImGui::EndMainMenuBar (see the note at the top: the same meaning, the engine's types).
 void endMainMenuBar();
+// ImGui::BeginMenu (see the note at the top: the same meaning, the engine's types).
 bool beginMenu(const char* label, bool enabled = true);
+// ImGui::EndMenu (see the note at the top: the same meaning, the engine's types).
 void endMenu();
+// ImGui::MenuItem (see the note at the top: the same meaning, the engine's types).
 bool menuItem(const char* label, const char* shortcut = nullptr, bool selected = false, bool enabled = true);
+// ImGui::MenuItem (see the note at the top: the same meaning, the engine's types).
 bool menuItem(const char* label, const char* shortcut, bool* selected, bool enabled = true);
 
+// ImGui::OpenPopup (see the note at the top: the same meaning, the engine's types).
 void openPopup(const char* id, int popupFlags = 0);
+// ImGui::OpenPopup (see the note at the top: the same meaning, the engine's types).
 void openPopup(Id id, int popupFlags = 0);
+// ImGui::BeginPopup (see the note at the top: the same meaning, the engine's types).
 bool beginPopup(const char* id, int windowFlags = 0);
+// ImGui::BeginPopupModal (see the note at the top: the same meaning, the engine's types).
 bool beginPopupModal(const char* name, bool* open = nullptr, int windowFlags = 0);
+// ImGui::BeginPopupContextItem (see the note at the top: the same meaning, the engine's types).
 bool beginPopupContextItem(const char* id = nullptr, int popupFlags = 0);
+// ImGui::BeginPopupContextWindow (see the note at the top: the same meaning, the engine's types).
 bool beginPopupContextWindow(const char* id = nullptr, int popupFlags = 0);
+// ImGui::EndPopup (see the note at the top: the same meaning, the engine's types).
 void endPopup();
+// ImGui::CloseCurrentPopup (see the note at the top: the same meaning, the engine's types).
 void closeCurrentPopup();
+// ImGui::IsPopupOpen (see the note at the top: the same meaning, the engine's types).
 bool isPopupOpen(const char* id, int popupFlags = 0);
 
+// ImGui::BeginTooltip (see the note at the top: the same meaning, the engine's types).
 bool beginTooltip();
+// ImGui::BeginItemTooltip (see the note at the top: the same meaning, the engine's types).
 bool beginItemTooltip();
+// ImGui::EndTooltip (see the note at the top: the same meaning, the engine's types).
 void endTooltip();
+// ImGui::SetTooltip (see the note at the top: the same meaning, the engine's types).
 void setTooltip(const char* fmt, ...) KKE_GUI_FMT(1);
+// ImGui::SetItemTooltip (see the note at the top: the same meaning, the engine's types).
 void setItemTooltip(const char* fmt, ...) KKE_GUI_FMT(1);
 
+// ImGui::BeginTabBar (see the note at the top: the same meaning, the engine's types).
 bool beginTabBar(const char* id, int tabBarFlags = 0);
+// ImGui::EndTabBar (see the note at the top: the same meaning, the engine's types).
 void endTabBar();
+// ImGui::BeginTabItem (see the note at the top: the same meaning, the engine's types).
 bool beginTabItem(const char* label, bool* open = nullptr, int tabItemFlags = 0);
+// ImGui::EndTabItem (see the note at the top: the same meaning, the engine's types).
 void endTabItem();
+// ImGui::TabItemButton (see the note at the top: the same meaning, the engine's types).
 bool tabItemButton(const char* label, int tabItemFlags = 0);
 
+// ImGui::BeginTable (see the note at the top: the same meaning, the engine's types).
 bool beginTable(const char* id, int columns, int tableFlags = 0, Vec2 outerSize = Vec2(0.0f), float innerWidth = 0.0f);
+// ImGui::EndTable (see the note at the top: the same meaning, the engine's types).
 void endTable();
+// ImGui::TableSetupColumn (see the note at the top: the same meaning, the engine's types).
 void tableSetupColumn(const char* label, int tableColumnFlags = 0, float widthOrWeight = 0.0f, Id user = 0);
+// ImGui::TableSetupScrollFreeze (see the note at the top: the same meaning, the engine's types).
 void tableSetupScrollFreeze(int columns, int rows);
+// ImGui::TableHeadersRow (see the note at the top: the same meaning, the engine's types).
 void tableHeadersRow();
+// ImGui::TableHeader (see the note at the top: the same meaning, the engine's types).
 void tableHeader(const char* label);
+// ImGui::TableNextRow (see the note at the top: the same meaning, the engine's types).
 void tableNextRow(int tableRowFlags = 0, float minHeight = 0.0f);
+// ImGui::TableNextColumn (see the note at the top: the same meaning, the engine's types).
 bool tableNextColumn();
+// ImGui::TableSetColumnIndex (see the note at the top: the same meaning, the engine's types).
 bool tableSetColumnIndex(int column);
+// ImGui::TableSetBgColor (see the note at the top: the same meaning, the engine's types).
 void tableSetBgColor(int tableBgTarget, uint32_t colour, int column = -1);
 
 // ---- the last item drawn, and focus
 
+// ImGui::IsItemHovered (see the note at the top: the same meaning, the engine's types).
 bool isItemHovered(int hoveredFlags = 0);
+// ImGui::IsItemActive (see the note at the top: the same meaning, the engine's types).
 bool isItemActive();
+// ImGui::IsItemActivated (see the note at the top: the same meaning, the engine's types).
 bool isItemActivated();
+// ImGui::IsItemDeactivated (see the note at the top: the same meaning, the engine's types).
 bool isItemDeactivated();
+// ImGui::IsItemDeactivatedAfterEdit (see the note at the top: the same meaning, the engine's types).
 bool isItemDeactivatedAfterEdit();
+// ImGui::IsItemEdited (see the note at the top: the same meaning, the engine's types).
 bool isItemEdited();
+// ImGui::IsItemClicked (see the note at the top: the same meaning, the engine's types).
 bool isItemClicked(MouseButton button = MouseButton::Left);
+// ImGui::IsItemToggledOpen (see the note at the top: the same meaning, the engine's types).
 bool isItemToggledOpen();
+// ImGui::IsAnyItemActive (see the note at the top: the same meaning, the engine's types).
 bool isAnyItemActive();
+// ImGui::ItemRectMin (see the note at the top: the same meaning, the engine's types).
 Vec2 itemRectMin();
+// ImGui::ItemRectMax (see the note at the top: the same meaning, the engine's types).
 Vec2 itemRectMax();
+// ImGui::ItemRectSize (see the note at the top: the same meaning, the engine's types).
 Vec2 itemRectSize();
+// ImGui::ItemId (see the note at the top: the same meaning, the engine's types).
 Id itemId();
+// ImGui::SetItemDefaultFocus (see the note at the top: the same meaning, the engine's types).
 void setItemDefaultFocus();
+// ImGui::SetKeyboardFocusHere (see the note at the top: the same meaning, the engine's types).
 void setKeyboardFocusHere(int offset = 0);
+// ImGui::BeginDisabled (see the note at the top: the same meaning, the engine's types).
 void beginDisabled(bool disabled = true);
+// ImGui::EndDisabled (see the note at the top: the same meaning, the engine's types).
 void endDisabled();
 
 // ---- mouse and keys
 
+// ImGui::IsMouseDown (see the note at the top: the same meaning, the engine's types).
 bool isMouseDown(MouseButton button);
+// ImGui::IsMouseClicked (see the note at the top: the same meaning, the engine's types).
 bool isMouseClicked(MouseButton button, bool repeat = false);
+// ImGui::IsMouseDoubleClicked (see the note at the top: the same meaning, the engine's types).
 bool isMouseDoubleClicked(MouseButton button);
+// ImGui::IsMouseReleased (see the note at the top: the same meaning, the engine's types).
 bool isMouseReleased(MouseButton button);
+// ImGui::IsMouseDragging (see the note at the top: the same meaning, the engine's types).
 bool isMouseDragging(MouseButton button, float threshold = -1.0f);
+// ImGui::IsMouseHoveringRect (see the note at the top: the same meaning, the engine's types).
 bool isMouseHoveringRect(Vec2 min, Vec2 max, bool clip = true);
 void setMouseCursor(int cursor); // Cursor::
 bool isKeyPressed(Key key, bool repeat = true);
@@ -986,11 +1148,17 @@ void setClipboardText(const char* text);
 
 // ---- drag and drop
 
+// ImGui::BeginDragDropSource (see the note at the top: the same meaning, the engine's types).
 bool beginDragDropSource(int dragDropFlags = 0);
+// ImGui::SetDragDropPayload (see the note at the top: the same meaning, the engine's types).
 bool setDragDropPayload(const char* type, const void* data, size_t size, int cond = 0);
+// ImGui::EndDragDropSource (see the note at the top: the same meaning, the engine's types).
 void endDragDropSource();
+// ImGui::BeginDragDropTarget (see the note at the top: the same meaning, the engine's types).
 bool beginDragDropTarget();
+// ImGui::EndDragDropTarget (see the note at the top: the same meaning, the engine's types).
 void endDragDropTarget();
+// Payload: as Dear ImGui's matching struct (see the note at the top).
 struct Payload {
     const void* data = nullptr;
     int size = 0;
@@ -1008,24 +1176,42 @@ public:
     explicit DrawList(void* impl) : m_impl(impl) {}
     explicit operator bool() const { return m_impl != nullptr; }
     bool operator==(const DrawList& o) const { return m_impl == o.m_impl; }
+    // The backend's own draw list (backends only).
     void* impl() const { return m_impl; }
 
+    // ImDrawList::AddLine (see the note at the top: the same meaning, the engine's types).
     void addLine(Vec2 a, Vec2 b, uint32_t colour, float thickness = 1.0f) const;
+    // ImDrawList::AddRect (see the note at the top: the same meaning, the engine's types).
     void addRect(Vec2 min, Vec2 max, uint32_t colour, float rounding = 0.0f, float thickness = 1.0f, int drawFlags = 0) const;
+    // ImDrawList::AddRectFilled (see the note at the top: the same meaning, the engine's types).
     void addRectFilled(Vec2 min, Vec2 max, uint32_t colour, float rounding = 0.0f, int drawFlags = 0) const;
+    // ImDrawList::AddQuad (see the note at the top: the same meaning, the engine's types).
     void addQuad(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t colour, float thickness = 1.0f) const;
+    // ImDrawList::AddQuadFilled (see the note at the top: the same meaning, the engine's types).
     void addQuadFilled(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t colour) const;
+    // ImDrawList::AddTriangle (see the note at the top: the same meaning, the engine's types).
     void addTriangle(Vec2 a, Vec2 b, Vec2 c, uint32_t colour, float thickness = 1.0f) const;
+    // ImDrawList::AddTriangleFilled (see the note at the top: the same meaning, the engine's types).
     void addTriangleFilled(Vec2 a, Vec2 b, Vec2 c, uint32_t colour) const;
+    // ImDrawList::AddCircle (see the note at the top: the same meaning, the engine's types).
     void addCircle(Vec2 center, float radius, uint32_t colour, int segments = 0, float thickness = 1.0f) const;
+    // ImDrawList::AddCircleFilled (see the note at the top: the same meaning, the engine's types).
     void addCircleFilled(Vec2 center, float radius, uint32_t colour, int segments = 0) const;
+    // ImDrawList::AddText (see the note at the top: the same meaning, the engine's types).
     void addText(Vec2 pos, uint32_t colour, const char* text, const char* end = nullptr) const;
+    // ImDrawList::AddText (see the note at the top: the same meaning, the engine's types).
     void addText(Font* font, float size, Vec2 pos, uint32_t colour, const char* text, const char* end = nullptr, float wrapWidth = 0.0f) const;
+    // ImDrawList::AddPolyline (see the note at the top: the same meaning, the engine's types).
     void addPolyline(const Vec2* points, int count, uint32_t colour, float thickness, int drawFlags = 0) const;
+    // ImDrawList::AddConvexPolyFilled (see the note at the top: the same meaning, the engine's types).
     void addConvexPolyFilled(const Vec2* points, int count, uint32_t colour) const;
+    // ImDrawList::AddConcavePolyFilled (see the note at the top: the same meaning, the engine's types).
     void addConcavePolyFilled(const Vec2* points, int count, uint32_t colour) const;
+    // ImDrawList::AddBezierCubic (see the note at the top: the same meaning, the engine's types).
     void addBezierCubic(Vec2 p1, Vec2 p2, Vec2 p3, Vec2 p4, uint32_t colour, float thickness, int segments = 0) const;
+    // ImDrawList::AddBezierQuadratic (see the note at the top: the same meaning, the engine's types).
     void addBezierQuadratic(Vec2 p1, Vec2 p2, Vec2 p3, uint32_t colour, float thickness, int segments = 0) const;
+    // ImDrawList::AddImage (see the note at the top: the same meaning, the engine's types).
     void addImage(TextureId texture, Vec2 min, Vec2 max, Vec2 uvMin = Vec2(0.0f), Vec2 uvMax = Vec2(1.0f), uint32_t colour = 0xFFFFFFFFu) const;
     // An axis-aligned line drawn on whole pixels (kke::ui::line).
     void addLineH(float x0, float x1, float y, uint32_t colour, float thickness, int drawFlags = 0) const;
@@ -1046,13 +1232,17 @@ public:
 private:
     void* m_impl = nullptr;
 };
+// ImGui::WindowDrawList (see the note at the top: the same meaning, the engine's types).
 DrawList windowDrawList();
+// ImGui::ForegroundDrawList (see the note at the top: the same meaning, the engine's types).
 DrawList foregroundDrawList();
+// ImGui::BackgroundDrawList (see the note at the top: the same meaning, the engine's types).
 DrawList backgroundDrawList();
 
 // ---- docking: the editor's layout of panels
 
 namespace dock {
+// Node: as Dear ImGui's matching struct (see the note at the top).
 struct Node {
     Id id = 0;
     Vec2 pos{ 0.0f }, size{ 0.0f };
@@ -1065,6 +1255,7 @@ struct Node {
     int splitAxis = -1; // the parent's split: 0 across (side by side), 1 down (stacked)
     int childIndex = -1; // 0 or 1 in the parent
 };
+// Window: as Dear ImGui's matching struct (see the note at the top).
 struct Window {
     const char* name = nullptr;
     Id id = 0;
@@ -1108,10 +1299,15 @@ enum : unsigned {
     Rotate = RotateX | RotateY | RotateZ | RotateScreen,
     Scale = ScaleX | ScaleY | ScaleZ,
 };
+// Local: turn and move along the model's own axes; World: along the world's.
 enum class Space { Local, World };
+// ImGuizmo::BeginFrame (see the note at the top: the same meaning, the engine's types).
 void beginFrame();
+// ImGuizmo::SetDrawList (see the note at the top: the same meaning, the engine's types).
 void setDrawList(DrawList dl);
+// ImGuizmo::SetRect (see the note at the top: the same meaning, the engine's types).
 void setRect(float x, float y, float width, float height);
+// ImGuizmo::SetOrthographic (see the note at the top: the same meaning, the engine's types).
 void setOrthographic(bool ortho);
 void setSize(float clipSpace); // the handles' size as a share of the view
 void pushId(int id);
@@ -1125,6 +1321,7 @@ bool isOver();
 
 // ---- the frame (DebugUi and the tests call these, modules never do)
 
+// ImGui::ShowDemoWindow (see the note at the top: the same meaning, the engine's types).
 void showDemoWindow(bool* open = nullptr);
 
 } // namespace kke::gui
