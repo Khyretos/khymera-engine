@@ -188,9 +188,8 @@ void DuelModule::init(kke::Application& app) {
     m_models = app.getModule<kke::ModelModule>();
     m_ragdolls = kke::bestRagdollPhysics(app.findCapability<kke::IRagdollPhysics>());
     m_debugDraw = app.getModule<kke::DebugDrawModule>();
-    // The hitbox view starts on (F3 hides it; KKE_DUEL_HITBOXES=0 starts it off).
-    const char* hb = std::getenv("KKE_DUEL_HITBOXES");
-    m_hitboxView.setVisible(!hb || *hb != '0');
+    // Debug views start off: KKE_DUEL_HITBOXES=1 or F3 shows the hitbox capsules.
+    m_hitboxView.setVisible(envOn("KKE_DUEL_HITBOXES"));
 
     m_allBots = envOn("KKE_DUEL_BOTS");
     m_quitAfter = envFloat("KKE_DUEL_QUIT", -1.0f);
