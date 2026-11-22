@@ -40,16 +40,48 @@ LIBS = {
     "enet": re.compile(r"^enet/"),
     "miniaudio": re.compile(r"^miniaudio"),
     "box2d": re.compile(r"^box2d/"),
+    # Task 221, the rest of the third-party libraries: each lives in the files named in BACKEND_HOMES.
+    "openxr": re.compile(r"^openxr/"),
+    "yaml": re.compile(r"^yaml-cpp/"),
+    "tracy": re.compile(r"^tracy/|^Tracy"),
+    "fsr": re.compile(r"^ffx_"),
+    "bc7": re.compile(r"^bc7"),
+    "steamaudio": re.compile(r"^phonon"),
+    "meshopt": re.compile(r"^meshoptimizer"),
+    "cgltf": re.compile(r"^cgltf"),
+    "ufbx": re.compile(r"^ufbx"),
+    "femfx": re.compile(r"^AMD_FEMFX"),
+    "voicecodec": re.compile(r"^speex/|^opus|^rnnoise"),
+    "monocypher": re.compile(r"^monocypher"),
+    "spirvcross": re.compile(r"^spirv_"),
+    "detour": re.compile(r"^Detour"),
+    "database": re.compile(r"^sqlite3|^libpq|^valkey|^hiredis"),
 }
 # Libraries that sit behind ONE backend: inside the engine only these files (or folders) may include them, so
 # swapping the library means replacing exactly these (docs/BACKENDS.md). SDL is pinned too, except for the files in the
 # allowlist's "pending" part (moving into the backend; it only shrinks). RmlUi lives in engine/src/backends/rmlui/; ImGui is still spread over many engine modules.
 BACKEND_HOMES = {
-    "jolt": ["engine/src/backends/physics/jolt/"],
-    "miniaudio": ["engine/src/backends/audio/"],
+    "jolt": ["engine/src/backends/jolt/"],
+    "miniaudio": ["engine/src/backends/miniaudio/"],
     "box2d": ["engine/src/RigidWorld2D.cpp"],
-    "enet": ["engine/src/net/EnetTransport.cpp", "engine/src/server/DirectoryNet.cpp"],
+    "enet": ["engine/src/backends/enet/"],
     "sdl": ["engine/src/backends/sdl/", "engine/src/platform/"],
+    "openxr": ["engine/src/Xr.cpp"],
+    "yaml": ["engine/src/DataFile.cpp"],
+    "tracy": ["engine/src/Profiler.cpp"],
+    "fsr": ["engine/src/Fsr2Pass.cpp"],
+    "bc7": ["engine/src/TextureCompress.cpp"],
+    "steamaudio": ["engine/src/SteamAudioSpatializer.cpp"],
+    "meshopt": ["engine/src/MeshLod.cpp"],
+    "cgltf": ["engine/src/GltfAsset.cpp", "engine/src/Vrm.cpp", "engine/third_party_impl/"],
+    "ufbx": ["engine/src/ModelAsset.cpp"],
+    "femfx": ["engine/src/modules/PhysicsModule.cpp"],
+    "voicecodec": ["engine/src/voice/"],
+    "monocypher": ["engine/src/server/RelayService.cpp", "engine/src/net/Relay.cpp", "engine/src/net/SecureTransport.cpp",
+                   "engine/src/CookedFile.cpp", "engine/src/License.cpp", "engine/src/PackSeal.cpp"],
+    "spirvcross": ["engine/src/rhi/GlShaderCross.cpp"],
+    "detour": ["engine/src/ai/NavMesh.cpp", "engine/src/ai/Crowd.cpp"],
+    "database": ["engine/src/storage/"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
 # Libraries with a backend folder: in engine/src only that folder may use them. Also caught: the folder's own headers

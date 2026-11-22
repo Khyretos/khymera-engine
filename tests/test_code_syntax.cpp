@@ -114,3 +114,25 @@ TEST(CodeSyntax, CompletesKeywordsFileWordsAndApi) {
     EXPECT_EQ(c[0].rfind("physics.b", 0), 0u);
     EXPECT_EQ(start, 0u);
 }
+
+TEST(CodeSyntax, TiledFilesGetTheirLanguage) {
+    EXPECT_EQ(kke::code::langForPath("map.tmj"), kke::code::Lang::Json);
+    EXPECT_EQ(kke::code::langForPath("tiles.tsj"), kke::code::Lang::Json);
+    EXPECT_EQ(kke::code::langForPath("map.tmx"), kke::code::Lang::Markup);
+    EXPECT_EQ(kke::code::langForPath("tiles.tsx"), kke::code::Lang::Markup);
+}
+
+TEST(CodeSyntax, PythonAndCmakeGetColour) {
+    EXPECT_EQ(langForPath("tools/x.py"), Lang::Python);
+    EXPECT_EQ(langForPath("games/a/CMakeLists.txt"), Lang::Cmake);
+    EXPECT_EQ(langForPath("kit.cmake"), Lang::Cmake);
+    State st;
+    const auto p = run(Lang::Python, "def f(x): return 'a#b' # note", st);
+    EXPECT_TRUE(has(p, Tok::Keyword, 0, 3));
+    EXPECT_TRUE(has(p, Tok::String, 17, 22));
+    EXPECT_TRUE(has(p, Tok::Comment, 23, 29));
+    const auto c = run(Lang::Cmake, "ADD_EXECUTABLE(game ${SRC}) # x", st);
+    EXPECT_TRUE(has(c, Tok::Keyword, 0, 14)) << "commands match in any case";
+    EXPECT_TRUE(has(c, Tok::Type, 20, 26));
+    EXPECT_TRUE(has(c, Tok::Comment, 28, 31));
+}

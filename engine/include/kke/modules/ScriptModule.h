@@ -206,6 +206,8 @@ public:
     const GenOrigin* generatedBy(ModelModule::InstanceId instance) const; // null: no generator placed it
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
     bool savePlacedOverrides(std::string* where, std::string* error);
+    // Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
+    bool saveThings(std::string* error);
     // One building model (task 158-9, kke/Blueprint.h, ScriptGenPlace.cpp): a world gen.place put down keeps
     // its generator's blueprint and the hand edits laid over it (<game folder>/blueprints/<generator>-<seed>.json,
     // read again each time it is placed, so they survive regenerating). The editor's plans and 3D view edit it.
@@ -489,6 +491,10 @@ private:
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
+    // Live reload of the data files (developer builds): the scene file (editor_placed.json) and things.json, by modification time.
+    std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
+    void noteDataFiles();
+    void reloadChangedData();
     uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
     std::set<std::string> m_partWireNames;           // model things that are wire things now
     void syncPartWires();

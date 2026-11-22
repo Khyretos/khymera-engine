@@ -3,10 +3,23 @@
 -- (docs/LEVEL.md)
 
 local name = "blockout"
-local lv = blockout.read(name)
-
-for _, p in ipairs(blockout.problems(name)) do
-  print("level " .. p.kind .. ": " .. p.text)
+-- The level made in the editor's Level panel (<game>/levels/blockout.level.json); a game that has none yet gets a small room.
+local ok, lv = pcall(blockout.read, name)
+if ok then
+  for _, p in ipairs(blockout.problems(name)) do
+    print("level " .. p.kind .. ": " .. p.text)
+  end
+else
+  lv = {
+    brushes = {
+      { pos = Vec(0, -0.25, 0), size = Vec(12, 0.5, 12) },
+      { pos = Vec(0, 1.5, -6), size = Vec(12, 3, 0.5) },
+      { pos = Vec(0, 1.5, 6), size = Vec(12, 3, 0.5) },
+      { pos = Vec(-6, 1.5, 0), size = Vec(0.5, 3, 12) },
+      { pos = Vec(6, 1.5, 0), size = Vec(0.5, 3, 12) },
+    },
+    entities = { { class = "info_player_start", pos = Vec(0, 0, 0) } },
+  }
 end
 
 for _, b in ipairs(lv.brushes) do

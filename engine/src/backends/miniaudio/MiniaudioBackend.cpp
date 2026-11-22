@@ -141,11 +141,10 @@ private:
 
 } // namespace
 
-std::unique_ptr<AudioOutput> makeAudioOutput() { return std::make_unique<MiniaudioOutput>(); }
-std::unique_ptr<AudioInput> makeAudioInput() { return std::make_unique<MiniaudioInput>(); }
 #endif
 
-bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
+namespace {
+bool decodeMiniaudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
     ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 1, ma_uint32(sampleRate));
     ma_uint64 frames = 0;
     void* data = nullptr;
@@ -156,6 +155,18 @@ bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<
     mono.assign(static_cast<float*>(data), static_cast<float*>(data) + frames);
     ma_free(data, nullptr);
     return true;
+}
+} // namespace
+
+// The backend registered as "miniaudio" (src/backends/AudioBackends.cpp). In a browser only the decoder is used.
+AudioBackend miniaudioBackend() {
+    AudioBackend b;
+#ifndef __EMSCRIPTEN__
+    b.output = [] { return std::unique_ptr<AudioOutput>(std::make_unique<MiniaudioOutput>()); };
+    b.input = [] { return std::unique_ptr<AudioInput>(std::make_unique<MiniaudioInput>()); };
+#endif
+    b.decode = &decodeMiniaudio;
+    return b;
 }
 
 } // namespace kke

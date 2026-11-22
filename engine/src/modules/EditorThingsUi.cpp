@@ -71,7 +71,7 @@ bool EditorModule::saveThings(std::string* message) {
     }
     const std::string file = scripts->scriptsDir() + "/things.json";
     std::string why;
-    const bool ok = scripts->things().save(file, &why);
+    const bool ok = scripts->saveThings(&why);
     const std::string msg = ok ? "Saved " + std::to_string(scripts->things().store().size()) + " thing(s) to " + file : "Things not saved: " + why;
     if (ok) thingsView().dirty = false;
     log::get(name())->info("{}", msg);

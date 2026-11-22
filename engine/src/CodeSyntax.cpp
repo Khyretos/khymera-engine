@@ -47,6 +47,59 @@ void add(std::vector<Span>& out, size_t b, size_t e, Tok t) {
     if (e > b) out.push_back({ uint32_t(b), uint32_t(e), t });
 }
 
+// Python and CMake: '#' comments, quotes, numbers, words from a list (CMake commands and keywords in any case).
+void scanHash(Lang lang, std::string_view s, std::vector<Span>& out) {
+    static const std::unordered_set<std::string> py = { "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif", "else",
+        "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
+        "with", "yield" };
+    static const std::unordered_set<std::string> pyTypes = { "True", "False", "None", "self", "int", "str", "float", "bool", "list", "dict", "set", "tuple" };
+    static const std::unordered_set<std::string> cm = { "add_custom_command", "add_custom_target", "add_definitions", "add_executable", "add_library",
+        "add_subdirectory", "add_test", "cmake_minimum_required", "else", "elseif", "endforeach", "endfunction", "endif", "endmacro", "endwhile", "file",
+        "find_package", "foreach", "function", "if", "include", "install", "list", "macro", "message", "option", "project", "return", "set",
+        "set_target_properties", "string", "target_compile_definitions", "target_compile_options", "target_include_directories", "target_link_libraries",
+        "target_sources", "while" };
+    const bool python = lang == Lang::Python;
+    size_t i = 0;
+    const size_t n = s.size();
+    while (i < n) {
+        const char c = s[i];
+        if (c == '#') { add(out, i, n, Tok::Comment); return; }
+        if (c == '"' || (python && c == '\'')) {
+            size_t j = i + 1;
+            while (j < n && s[j] != c) j += (s[j] == '\\' && j + 1 < n) ? 2 : 1;
+            j = std::min(n, j + 1);
+            add(out, i, j, Tok::String);
+            i = j;
+            continue;
+        }
+        if (std::isdigit(static_cast<unsigned char>(c))) {
+            size_t j = i + 1;
+            while (j < n && (std::isalnum(static_cast<unsigned char>(s[j])) || s[j] == '.')) ++j;
+            add(out, i, j, Tok::Number);
+            i = j;
+            continue;
+        }
+        if (c == '$' && i + 1 < n && s[i + 1] == '{') { // CMake ${VARIABLE}
+            const size_t e = s.find('}', i);
+            const size_t j = e == std::string_view::npos ? n : e + 1;
+            add(out, i, j, Tok::Type);
+            i = j;
+            continue;
+        }
+        if (identChar(c)) {
+            size_t j = i + 1;
+            while (j < n && identChar(s[j])) ++j;
+            std::string w(s.substr(i, j - i));
+            if (!python) for (char& ch : w) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+            if (python ? py.count(w) : cm.count(w)) add(out, i, j, Tok::Keyword);
+            else if (python && pyTypes.count(w)) add(out, i, j, Tok::Type);
+            i = j;
+            continue;
+        }
+        ++i;
+    }
+}
+
 // Lua, C++: shared scanner, the comment and string syntax differ.
 void scanCode(Lang lang, std::string_view s, State& st, std::vector<Span>& out) {
     const bool lua = lang == Lang::Lua;
@@ -322,11 +375,13 @@ Lang langForPath(const std::string& path) {
     if (endsWith(path, ".lua")) return Lang::Lua;
     for (const char* e : { ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh", ".c", ".glsl", ".comp", ".frag", ".vert" })
         if (endsWith(path, e)) return Lang::Cpp;
-    if (endsWith(path, ".json") || endsWith(path, ".jsonc")) return Lang::Json;
+    if (endsWith(path, ".json") || endsWith(path, ".jsonc") || endsWith(path, ".tmj") || endsWith(path, ".tsj")) return Lang::Json; // Tiled maps and tilesets too
     if (endsWith(path, ".yaml") || endsWith(path, ".yml")) return Lang::Yaml;
-    for (const char* e : { ".rml", ".rcss", ".xml", ".html", ".htm", ".svg" })
+    for (const char* e : { ".rml", ".rcss", ".xml", ".html", ".htm", ".svg", ".tmx", ".tsx" })
         if (endsWith(path, e)) return Lang::Markup;
     if (endsWith(path, ".md") || endsWith(path, ".markdown")) return Lang::Markdown;
+    if (endsWith(path, ".py")) return Lang::Python;
+    if (endsWith(path, ".cmake") || endsWith(path, "CMakeLists.txt")) return Lang::Cmake;
     return Lang::Plain;
 }
 
@@ -338,6 +393,8 @@ const char* langName(Lang lang) {
     case Lang::Yaml: return "YAML";
     case Lang::Markup: return "RML / XML";
     case Lang::Markdown: return "Markdown";
+    case Lang::Python: return "Python";
+    case Lang::Cmake: return "CMake";
     default: return "Text";
     }
 }
@@ -362,6 +419,8 @@ void highlightLine(Lang lang, std::string_view line, State& state, std::vector<S
     case Lang::Yaml: scanYaml(line, out); break;
     case Lang::Markup: scanMarkup(line, state, out); break;
     case Lang::Markdown: scanMarkdown(line, state, out); break;
+    case Lang::Python:
+    case Lang::Cmake: scanHash(lang, line, out); break;
     default: break;
     }
 }

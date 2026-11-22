@@ -224,6 +224,24 @@ void ScriptParts::apply(ThingId id) {
 
 bool ScriptParts::load(const std::string& file, std::string* error) { return m_store.load(file, error); }
 
+bool ScriptParts::reloadFile(const std::string& file, std::string* error) {
+    // Read it into a store of its own first, so a broken file changes nothing.
+    parts::Store scratch;
+    for (const std::string& k : m_store.kindNames())
+        if (!scratch.kind(k)) scratch.registerKind(*m_store.kind(k));
+    if (!scratch.load(file, error)) return false;
+    std::vector<ThingId> mine;
+    for (ThingId id : m_store.ids())
+        if (!m_source.count(id) || m_source[id].empty()) mine.push_back(id);
+    for (ThingId id : mine) m_store.destroy(id);
+    for (ThingId id : scratch.ids()) {
+        const parts::Thing* t = scratch.get(id);
+        const ThingId made = m_store.create(t->name);
+        for (const parts::Part& part : t->parts) m_store.addPart(made, part.kind, part.values);
+    }
+    return true;
+}
+
 void ScriptParts::release(const std::string& source) {
     if (source.empty()) return;
     std::vector<ThingId> mine;

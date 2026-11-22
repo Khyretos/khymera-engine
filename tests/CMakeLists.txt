@@ -201,6 +201,8 @@ add_executable(kke_tests
     test_api_docs.cpp
     test_zones.cpp
     test_wires.cpp
+    test_physics_golden.cpp
+    test_csv.cpp
     test_editor_clip.cpp
     test_editor_look.cpp
     test_editor_lod.cpp

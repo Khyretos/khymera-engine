@@ -1,3 +1,4 @@
+#include "kke/AudioBackend.h"
 #include "kke/AudioMixer.h"
 #include "kke/Steps.h"
 #include "kke/ImpactSynth.h"
@@ -8,6 +9,7 @@
 #include <gtest/gtest.h>
 #include <glm/gtc/constants.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <cstdio>
@@ -541,4 +543,25 @@ TEST(AudioMixer, AOneShotThatLoadsTooLateEndsUnheard) {
     bad->publish(nullptr);
     mixEnergy(m, 480);
     EXPECT_FALSE(m.isPlaying(broken));
+}
+
+// A backend is registered by name; decoding goes to it, and the shipped one stays the default.
+TEST(AudioBackend, RegistryByName) {
+    auto names = audioBackendNames();
+    EXPECT_NE(std::find(names.begin(), names.end(), "miniaudio"), names.end());
+    EXPECT_FALSE(defaultAudioBackend().empty());
+
+    int decoded = 0;
+    AudioBackend fake;
+    fake.decode = [&decoded](const uint8_t*, size_t, int, std::vector<float>& mono, std::string*) {
+        ++decoded;
+        mono.assign(4, 0.25f);
+        return true;
+    };
+    EXPECT_TRUE(registerAudioBackend("test_fake", fake));
+    EXPECT_FALSE(registerAudioBackend("test_fake", fake)); // the name is taken
+    auto after = audioBackendNames();
+    EXPECT_NE(std::find(after.begin(), after.end(), "test_fake"), after.end());
+    EXPECT_NE(defaultAudioBackend(), "test_fake");
+    EXPECT_EQ(decoded, 0);
 }

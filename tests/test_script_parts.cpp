@@ -1,11 +1,14 @@
 // thing.* in Lua and the real objects parts make (kke/ScriptParts.h, docs/PARTS.md).
 #include "kke/ScriptParts.h"
+#include "kke/Parts.h"
 #include "kke/ScriptVM.h"
 #include "kke/ScriptZones.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -154,4 +157,39 @@ TEST(ScriptParts, ThingsGoWhenTheirScriptUnloads) {
     f.vm.unload("level.lua");
     EXPECT_EQ(f.things.store().size(), 0u);
     EXPECT_EQ(f.zones.set().size(), 0u);
+}
+
+TEST(ScriptParts, ReloadingTheFileReplacesFileThingsAndKeepsScriptThings) {
+    Fixture f;
+    const std::string file = (std::filesystem::temp_directory_path() / "kke_things_reload.json").string();
+    ASSERT_TRUE(f.run("a = thing.create{name='lamp', parts={transform={pos=Vec(1,2,3)}, light={intensity=3}}}")) << f.error();
+    // pretend that thing came from the file (no script made it)
+    ASSERT_TRUE(f.things.save(file));
+    f.things.release("console"); // the console's thing goes
+    ASSERT_TRUE(f.things.load(file));
+    EXPECT_EQ(f.things.store().size(), 1u);
+    ASSERT_TRUE(f.run("mine = thing.create{name='mine', parts={transform={}}}")) << f.error();
+    // the file changes on disk: lamp 8 m further, plus a crate
+    {
+        parts::Store other;
+        const parts::ThingId lamp = other.create("lamp");
+        other.addPart(lamp, "transform", { { "pos", glm::vec3(9, 2, 3) } });
+        other.addPart(lamp, "light", {});
+        const parts::ThingId crate = other.create("crate");
+        other.addPart(crate, "transform", {});
+        ASSERT_TRUE(other.save(file));
+    }
+    std::string why;
+    ASSERT_TRUE(f.things.reloadFile(file, &why)) << why;
+    EXPECT_NE(f.things.store().find("mine"), 0u) << "a script's thing stays";
+    EXPECT_NE(f.things.store().find("crate"), 0u);
+    EXPECT_NE(f.things.store().find("lamp"), 0u);
+    {
+        std::ofstream out(file);
+        out << "not json";
+    }
+    const size_t before = f.things.store().size();
+    EXPECT_FALSE(f.things.reloadFile(file, &why));
+    EXPECT_EQ(f.things.store().size(), before) << "a broken file changes nothing";
+    std::filesystem::remove(file);
 }

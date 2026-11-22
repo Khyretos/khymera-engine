@@ -1,3 +1,4 @@
+#include "JoltWorld.h"
 #include "kke/RigidWorld.h"
 #include "kke/Profiler.h"
 #include "kke/BenchRecorder.h"
@@ -151,7 +152,7 @@ void initJoltOnce() {
 
 } // namespace
 
-struct RigidWorld::Impl : public JPH::ContactListener {
+struct JoltWorld::Impl : public JPH::ContactListener {
     Settings settings;
     BroadPhaseLayers broadLayers;
     ObjectVsBroadPhase objectVsBroad;
@@ -287,9 +288,7 @@ struct RigidWorld::Impl : public JPH::ContactListener {
     static constexpr size_t kContactBudget = 4096;
 };
 
-RigidWorld::RigidWorld() : RigidWorld(Settings{}) {}
-
-RigidWorld::RigidWorld(const Settings& settings) : m(std::make_unique<Impl>()) {
+JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<Impl>()) {
     initJoltOnce();
     m->settings = settings;
     m->temp = std::make_unique<JPH::TempAllocatorImpl>(16 * 1024 * 1024);
@@ -303,10 +302,9 @@ RigidWorld::RigidWorld(const Settings& settings) : m(std::make_unique<Impl>()) {
 }
 
 // Jolt does all of it.
-bool RigidWorld::supports(Feature) const { return true; }
+bool JoltWorld::supports(Feature) const { return true; }
 
-RigidWorld::~RigidWorld() {
-    watch::remove(*this); // the editor's Cloth panel lists it no more
+JoltWorld::~JoltWorld() {
     for (auto& [id, v] : m->vehicles) {
         m->system.RemoveStepListener(v.constraint);
         m->system.RemoveConstraint(v.constraint);
@@ -336,7 +334,7 @@ std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
 }
 } // namespace
 
-RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
+RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     JPH::ShapeRefC shape;
     auto fromSettings = [&](const JPH::ShapeSettings& s) -> JPH::ShapeRefC {
         JPH::ShapeSettings::ShapeResult r = s.Create();
@@ -468,19 +466,19 @@ RigidWorld::BodyId RigidWorld::add(const BodyDesc& d) {
     return id.IsInvalid() ? kNoBody : id.GetIndexAndSequenceNumber();
 }
 
-size_t RigidWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
-size_t RigidWorld::partHullCount() const { return m->partHulls.size(); }
+size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
+size_t JoltWorld::partHullCount() const { return m->partHulls.size(); }
 
-bool RigidWorld::hasSharedShape(const BodyDesc& d) const {
+bool JoltWorld::hasSharedShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;
     return m->sharedShapes.count(sharedShapeKey(d)) != 0;
 }
 
-void RigidWorld::forgetSharedShapes() { m->sharedShapes.clear(); }
+void JoltWorld::forgetSharedShapes() { m->sharedShapes.clear(); }
 
-void RigidWorld::optimizeBroadPhase() { m->system.OptimizeBroadPhase(); }
+void JoltWorld::optimizeBroadPhase() { m->system.OptimizeBroadPhase(); }
 
-void RigidWorld::remove(BodyId body) {
+void JoltWorld::remove(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     if (!m->joints.empty()) m->removeJointsOf(body);
@@ -488,7 +486,7 @@ void RigidWorld::remove(BodyId body) {
     m->bodies().DestroyBody(id);
 }
 
-void RigidWorld::remove(std::span<const BodyId> bodies) {
+void JoltWorld::remove(std::span<const BodyId> bodies) {
     JPH::BodyIDVector ids;
     ids.reserve(bodies.size());
     for (BodyId body : bodies) {
@@ -506,7 +504,7 @@ void RigidWorld::remove(std::span<const BodyId> bodies) {
 }
 
 // Rigid bodies only: characters' cloth colliders and the cloth itself aren't counted.
-uint64_t RigidWorld::stateHash() const {
+uint64_t JoltWorld::stateHash() const {
     JPH::BodyIDVector ids;
     m->system.GetBodies(ids);
     std::sort(ids.begin(), ids.end(), [](const JPH::BodyID& a, const JPH::BodyID& b) { return a.GetIndex() < b.GetIndex(); });
@@ -530,8 +528,8 @@ uint64_t RigidWorld::stateHash() const {
     return h;
 }
 
-size_t RigidWorld::bodyCount() const { return m->system.GetNumBodies() - m->characters.size() - (m->cloth ? m->cloth->count() : 0); }
-size_t RigidWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles) const {
+size_t JoltWorld::bodyCount() const { return m->system.GetNumBodies() - m->characters.size() - (m->cloth ? m->cloth->count() : 0); }
+size_t JoltWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles) const {
     JPH::BodyIDVector ids;
     m->system.GetBodies(ids);
     size_t added = 0;
@@ -563,7 +561,7 @@ size_t RigidWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector
     return added;
 }
 
-std::vector<RigidWorld::BodyId> RigidWorld::activeBodies() const {
+std::vector<RigidWorld::BodyId> JoltWorld::activeBodies() const {
     JPH::BodyIDVector ids;
     m->system.GetActiveBodies(JPH::EBodyType::RigidBody, ids);
     std::vector<BodyId> out;
@@ -572,28 +570,28 @@ std::vector<RigidWorld::BodyId> RigidWorld::activeBodies() const {
     return out;
 }
 
-size_t RigidWorld::activeBodyCount() const { return m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody); }
-glm::vec3 RigidWorld::gravity() const { return m->settings.gravity; }
-bool RigidWorld::isActive(BodyId body) const { return m->bodies().IsActive(JPH::BodyID(body)); }
-bool RigidWorld::exists(BodyId body) const { return body != kNoBody && m->bodies().IsAdded(JPH::BodyID(body)); }
+size_t JoltWorld::activeBodyCount() const { return m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody); }
+glm::vec3 JoltWorld::gravity() const { return m->settings.gravity; }
+bool JoltWorld::isActive(BodyId body) const { return m->bodies().IsActive(JPH::BodyID(body)); }
+bool JoltWorld::exists(BodyId body) const { return body != kNoBody && m->bodies().IsAdded(JPH::BodyID(body)); }
 
-glm::vec3 RigidWorld::position(BodyId body) const {
+glm::vec3 JoltWorld::position(BodyId body) const {
     JPH::RVec3 p = m->bodies().GetPosition(JPH::BodyID(body));
     return glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
 }
-glm::quat RigidWorld::rotation(BodyId body) const { return toG(m->bodies().GetRotation(JPH::BodyID(body))); }
-glm::mat4 RigidWorld::transform(BodyId body) const {
+glm::quat JoltWorld::rotation(BodyId body) const { return toG(m->bodies().GetRotation(JPH::BodyID(body))); }
+glm::mat4 JoltWorld::transform(BodyId body) const {
     return glm::translate(glm::mat4(1.0f), position(body)) * glm::mat4_cast(rotation(body));
 }
-glm::vec3 RigidWorld::velocity(BodyId body) const { return toG(m->bodies().GetLinearVelocity(JPH::BodyID(body))); }
-glm::vec3 RigidWorld::pointVelocity(BodyId body, const glm::vec3& worldPoint) const {
+glm::vec3 JoltWorld::velocity(BodyId body) const { return toG(m->bodies().GetLinearVelocity(JPH::BodyID(body))); }
+glm::vec3 JoltWorld::pointVelocity(BodyId body, const glm::vec3& worldPoint) const {
     return toG(m->bodies().GetPointVelocity(JPH::BodyID(body), toJR(worldPoint)));
 }
-glm::vec3 RigidWorld::centerOfMass(BodyId body) const {
+glm::vec3 JoltWorld::centerOfMass(BodyId body) const {
     const JPH::RVec3 p = m->bodies().GetCenterOfMassPosition(JPH::BodyID(body));
     return glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
 }
-float RigidWorld::mass(BodyId body) const {
+float JoltWorld::mass(BodyId body) const {
     JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), JPH::BodyID(body));
     if (!lock.Succeeded()) return 0.0f;
     const JPH::Body& b = lock.GetBody();
@@ -601,24 +599,24 @@ float RigidWorld::mass(BodyId body) const {
     const float inv = b.GetMotionProperties()->GetInverseMass();
     return inv > 0.0f ? 1.0f / inv : 0.0f;
 }
-void RigidWorld::setVelocity(BodyId body, const glm::vec3& v) { m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v)); }
-glm::vec3 RigidWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
-void RigidWorld::setAngularVelocity(BodyId body, const glm::vec3& w) { m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w)); }
-void RigidWorld::sleep(BodyId body) {
+void JoltWorld::setVelocity(BodyId body, const glm::vec3& v) { m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v)); }
+glm::vec3 JoltWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
+void JoltWorld::setAngularVelocity(BodyId body, const glm::vec3& w) { m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w)); }
+void JoltWorld::sleep(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
     m->bodies().DeactivateBody(id);
 }
-void RigidWorld::addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& point) {
+void JoltWorld::addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& point) {
     m->bodies().AddImpulse(JPH::BodyID(body), toJ(impulse), toJR(point));
 }
-void RigidWorld::addVelocity(BodyId body, const glm::vec3& dv) {
+void JoltWorld::addVelocity(BodyId body, const glm::vec3& dv) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     m->bodies().AddLinearVelocity(id, toJ(dv));
 }
-void RigidWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) {
+void JoltWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     // Told to stay where it is (a mannequin's arms that have come down,
@@ -635,19 +633,19 @@ void RigidWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm
     }
     m->bodies().MoveKinematic(id, toJR(position), to, dt);
 }
-void RigidWorld::setMotion(BodyId body, Motion motion) {
+void JoltWorld::setMotion(BodyId body, Motion motion) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id) || motion == Motion::Static) return;
     if (m->bodies().GetMotionType(id) == JPH::EMotionType::Static) return; // static bodies stay static (Jolt needs them created movable)
     m->bodies().SetMotionType(id, motion == Motion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic, JPH::EActivation::Activate);
 }
-void RigidWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) {
+void JoltWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     m->bodies().SetPositionAndRotation(id, toJR(position), toJ(glm::normalize(rotation)), JPH::EActivation::Activate);
 }
 
-void RigidWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const {
+void JoltWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const {
     JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
     const JPH::ObjectLayer asks = withDebris ? Layers::kQueryDebris : Layers::kQuery;
     m->system.GetBroadPhaseQuery().CollideAABox(JPH::AABox(toJ(min), toJ(max)), hits, m->system.GetDefaultBroadPhaseLayerFilter(asks),
@@ -683,7 +681,7 @@ void RigidWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::ve
     }
 }
 
-RigidWorld::RayHit RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const {
+RigidWorld::RayHit JoltWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const {
     return raycast(origin, direction, maxDistance, {});
 }
 
@@ -702,17 +700,17 @@ private:
 };
 } // namespace
 
-RigidWorld::RayHit RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+RigidWorld::RayHit JoltWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                                        const std::function<bool(BodyId, Motion)>& accept) const {
     return castRay(origin, direction, maxDistance, accept, false);
 }
 
-RigidWorld::RayHit RigidWorld::raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+RigidWorld::RayHit JoltWorld::raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                                                  const std::function<bool(BodyId, Motion)>& accept) const {
     return castRay(origin, direction, maxDistance, accept, true);
 }
 
-RigidWorld::RayHit RigidWorld::castRay(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
+RigidWorld::RayHit JoltWorld::castRay(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                                        const std::function<bool(BodyId, Motion)>& accept, bool debris) const {
     RayHit out;
     glm::vec3 dir = glm::length(direction) > 1e-9f ? glm::normalize(direction) : glm::vec3(0, -1, 0);
@@ -784,7 +782,7 @@ glm::vec3 unitOr(const glm::vec3& v, const glm::vec3& fallback) {
 }
 } // namespace
 
-RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) {
+RigidWorld::RagdollId JoltWorld::addRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) {
     const int n = static_cast<int>(desc.bodies.size());
     if (n == 0) return 0;
     for (const RagdollJoint& j : desc.joints)
@@ -900,7 +898,7 @@ RigidWorld::RagdollId RigidWorld::addRagdoll(const RagdollDesc& desc, const glm:
     return id;
 }
 
-void RigidWorld::removeRagdoll(RagdollId id) {
+void JoltWorld::removeRagdoll(RagdollId id) {
     auto it = m->ragdolls.find(id);
     if (it == m->ragdolls.end()) return;
     for (auto& c : it->second.joints) m->system.RemoveConstraint(c);
@@ -908,7 +906,7 @@ void RigidWorld::removeRagdoll(RagdollId id) {
     m->ragdolls.erase(it);
 }
 
-bool RigidWorld::ragdollTransforms(RagdollId id, std::vector<glm::mat4>& out) const {
+bool JoltWorld::ragdollTransforms(RagdollId id, std::vector<glm::mat4>& out) const {
     auto it = m->ragdolls.find(id);
     if (it == m->ragdolls.end()) return false;
     out.resize(it->second.bodies.size());
@@ -916,14 +914,14 @@ bool RigidWorld::ragdollTransforms(RagdollId id, std::vector<glm::mat4>& out) co
     return true;
 }
 
-std::vector<RigidWorld::BodyId> RigidWorld::ragdollBodies(RagdollId id) const {
+std::vector<RigidWorld::BodyId> JoltWorld::ragdollBodies(RagdollId id) const {
     auto it = m->ragdolls.find(id);
     return it == m->ragdolls.end() ? std::vector<BodyId>{} : it->second.bodies;
 }
 
-size_t RigidWorld::ragdollCount() const { return m->ragdolls.size(); }
+size_t JoltWorld::ragdollCount() const { return m->ragdolls.size(); }
 
-float RigidWorld::ragdollHingeAngle(RagdollId id, int joint) const {
+float JoltWorld::ragdollHingeAngle(RagdollId id, int joint) const {
     auto it = m->ragdolls.find(id);
     if (it == m->ragdolls.end() || joint < 0 || joint >= static_cast<int>(it->second.joints.size())) return 0.0f;
     const JPH::Constraint* c = it->second.joints[static_cast<size_t>(joint)].GetPtr();
@@ -931,7 +929,7 @@ float RigidWorld::ragdollHingeAngle(RagdollId id, int joint) const {
     return glm::degrees(static_cast<const JPH::HingeConstraint*>(c)->GetCurrentAngle());
 }
 
-bool RigidWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
+bool JoltWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
     auto it = m->ragdolls.find(id);
     if (it == m->ragdolls.end()) return false;
     Impl::Ragdoll& rd = it->second;
@@ -994,7 +992,7 @@ bool RigidWorld::driveRagdoll(RagdollId id, const RagdollDrive& drive) {
     return true;
 }
 
-RigidWorld::JointId RigidWorld::addJoint(const JointDesc& d) {
+RigidWorld::JointId JoltWorld::addJoint(const JointDesc& d) {
     auto known = [&](BodyId b) { return b == kNoBody || m->bodies().IsAdded(JPH::BodyID(b)); };
     if ((d.a == kNoBody && d.b == kNoBody) || d.a == d.b || !known(d.a) || !known(d.b)) return 0;
     const bool needsAxis = d.type == JointType::Hinge || d.type == JointType::Slider;
@@ -1079,7 +1077,7 @@ RigidWorld::JointId RigidWorld::addJoint(const JointDesc& d) {
     return id;
 }
 
-void RigidWorld::removeJoint(JointId id) {
+void JoltWorld::removeJoint(JointId id) {
     auto it = m->joints.find(id);
     if (it == m->joints.end()) return;
     m->bodies().ActivateConstraint(it->second.c); // what it held may now fall
@@ -1087,7 +1085,7 @@ void RigidWorld::removeJoint(JointId id) {
     m->joints.erase(it);
 }
 
-bool RigidWorld::setJointMotor(JointId id, JointMotor mode, float target, float maxForce) {
+bool JoltWorld::setJointMotor(JointId id, JointMotor mode, float target, float maxForce) {
     auto it = m->joints.find(id);
     if (it == m->joints.end()) return false;
     const float limit = maxForce > 0.0f ? maxForce : FLT_MAX;
@@ -1117,7 +1115,7 @@ bool RigidWorld::setJointMotor(JointId id, JointMotor mode, float target, float 
     return true;
 }
 
-float RigidWorld::jointValue(JointId id) const {
+float JoltWorld::jointValue(JointId id) const {
     auto it = m->joints.find(id);
     if (it == m->joints.end()) return 0.0f;
     const Impl::Joint& j = it->second;
@@ -1132,8 +1130,8 @@ float RigidWorld::jointValue(JointId id) const {
     }
 }
 
-bool RigidWorld::hasJoint(JointId id) const { return m->joints.count(id) != 0; }
-size_t RigidWorld::jointCount() const { return m->joints.size(); }
+bool JoltWorld::hasJoint(JointId id) const { return m->joints.count(id) != 0; }
+size_t JoltWorld::jointCount() const { return m->joints.size(); }
 
 namespace {
 // A capsule standing on the origin (the character's position is its feet).
@@ -1145,7 +1143,7 @@ JPH::RefConst<JPH::Shape> characterShape(float height, float radius) {
 }
 } // namespace
 
-RigidWorld::CharacterId RigidWorld::addCharacter(const CharacterDesc& d) {
+RigidWorld::CharacterId JoltWorld::addCharacter(const CharacterDesc& d) {
     JPH::CharacterVirtualSettings s;
     s.mShape = characterShape(d.height, d.radius);
     s.mMaxSlopeAngle = JPH::DegreesToRadians(d.maxSlopeDegrees);
@@ -1169,14 +1167,14 @@ RigidWorld::CharacterId RigidWorld::addCharacter(const CharacterDesc& d) {
     return id;
 }
 
-void RigidWorld::removeCharacter(CharacterId id) {
+void JoltWorld::removeCharacter(CharacterId id) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return;
     if (it->second.desc.solidToCharacters) m->solidCharacters.Remove(it->second.ch.GetPtr());
     m->characters.erase(it);
 }
 
-bool RigidWorld::setCharacterHeight(CharacterId id, float height) {
+bool JoltWorld::setCharacterHeight(CharacterId id, float height) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return false;
     Impl::Character& c = it->second;
@@ -1193,17 +1191,17 @@ bool RigidWorld::setCharacterHeight(CharacterId id, float height) {
     return true;
 }
 
-float RigidWorld::characterHeight(CharacterId id) const {
+float JoltWorld::characterHeight(CharacterId id) const {
     auto it = m->characters.find(id);
     return it == m->characters.end() ? 0.0f : it->second.desc.height;
 }
 
-float RigidWorld::characterRadius(CharacterId id) const {
+float JoltWorld::characterRadius(CharacterId id) const {
     auto it = m->characters.find(id);
     return it == m->characters.end() ? 0.0f : it->second.desc.radius;
 }
 
-std::vector<RigidWorld::CharacterId> RigidWorld::characterIds() const {
+std::vector<RigidWorld::CharacterId> JoltWorld::characterIds() const {
     std::vector<CharacterId> ids;
     ids.reserve(m->characters.size());
     for (const auto& [id, c] : m->characters) ids.push_back(id);
@@ -1211,7 +1209,7 @@ std::vector<RigidWorld::CharacterId> RigidWorld::characterIds() const {
     return ids;
 }
 
-void RigidWorld::setCharacterInput(CharacterId id, const CharacterInput& input) {
+void JoltWorld::setCharacterInput(CharacterId id, const CharacterInput& input) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return;
     CharacterInput& cur = it->second.input;
@@ -1227,14 +1225,14 @@ void RigidWorld::setCharacterInput(CharacterId id, const CharacterInput& input) 
     }
 }
 
-glm::vec3 RigidWorld::characterPosition(CharacterId id) const {
+glm::vec3 JoltWorld::characterPosition(CharacterId id) const {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return glm::vec3(0.0f);
     JPH::RVec3 p = it->second.ch->GetPosition();
     return glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
 }
 
-glm::vec3 RigidWorld::characterDrawPosition(CharacterId id, float alpha) const {
+glm::vec3 JoltWorld::characterDrawPosition(CharacterId id, float alpha) const {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return glm::vec3(0.0f);
     const JPH::RVec3 p = it->second.ch->GetPosition();
@@ -1242,17 +1240,17 @@ glm::vec3 RigidWorld::characterDrawPosition(CharacterId id, float alpha) const {
     return glm::mix(it->second.drawFrom, now, std::clamp(alpha, 0.0f, 1.0f));
 }
 
-glm::vec3 RigidWorld::characterVelocity(CharacterId id) const {
+glm::vec3 JoltWorld::characterVelocity(CharacterId id) const {
     auto it = m->characters.find(id);
     return it == m->characters.end() ? glm::vec3(0.0f) : toG(it->second.ch->GetLinearVelocity());
 }
 
-bool RigidWorld::characterOnGround(CharacterId id) const {
+bool JoltWorld::characterOnGround(CharacterId id) const {
     auto it = m->characters.find(id);
     return it != m->characters.end() && it->second.ch->GetGroundState() == JPH::CharacterVirtual::EGroundState::OnGround;
 }
 
-void RigidWorld::teleportCharacter(CharacterId id, const glm::vec3& feet) {
+void JoltWorld::teleportCharacter(CharacterId id, const glm::vec3& feet) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return;
     it->second.ch->SetPosition(toJR(feet));
@@ -1260,17 +1258,17 @@ void RigidWorld::teleportCharacter(CharacterId id, const glm::vec3& feet) {
     it->second.drawFrom = feet; // no sweep from where it was
 }
 
-void RigidWorld::setCharacterKinematic(CharacterId id, bool kinematic) {
+void JoltWorld::setCharacterKinematic(CharacterId id, bool kinematic) {
     auto it = m->characters.find(id);
     if (it != m->characters.end()) it->second.kinematic = kinematic;
 }
 
-bool RigidWorld::characterKinematic(CharacterId id) const {
+bool JoltWorld::characterKinematic(CharacterId id) const {
     auto it = m->characters.find(id);
     return it != m->characters.end() && it->second.kinematic;
 }
 
-void RigidWorld::moveCharacter(CharacterId id, const glm::vec3& feet) {
+void JoltWorld::moveCharacter(CharacterId id, const glm::vec3& feet) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return;
     const JPH::RVec3 was = it->second.ch->GetPosition();
@@ -1280,28 +1278,28 @@ void RigidWorld::moveCharacter(CharacterId id, const glm::vec3& feet) {
     it->second.drawFrom += feet - glm::vec3(float(was.GetX()), float(was.GetY()), float(was.GetZ()));
 }
 
-void RigidWorld::setCharacterVelocity(CharacterId id, const glm::vec3& velocity) {
+void JoltWorld::setCharacterVelocity(CharacterId id, const glm::vec3& velocity) {
     auto it = m->characters.find(id);
     if (it != m->characters.end()) it->second.ch->SetLinearVelocity(toJ(velocity));
 }
 
-void RigidWorld::launchCharacter(CharacterId id, const glm::vec3& velocity) {
+void JoltWorld::launchCharacter(CharacterId id, const glm::vec3& velocity) {
     auto it = m->characters.find(id);
     if (it != m->characters.end() && std::isfinite(velocity.x) && std::isfinite(velocity.y) && std::isfinite(velocity.z))
         it->second.launch += toJ(velocity);
 }
 
-void RigidWorld::setCharacterManual(CharacterId id, bool manual) {
+void JoltWorld::setCharacterManual(CharacterId id, bool manual) {
     auto it = m->characters.find(id);
     if (it != m->characters.end()) it->second.manual = manual;
 }
 
-bool RigidWorld::characterManual(CharacterId id) const {
+bool JoltWorld::characterManual(CharacterId id) const {
     auto it = m->characters.find(id);
     return it != m->characters.end() && it->second.manual;
 }
 
-void RigidWorld::stepCharacter(CharacterId id, float dt) {
+void JoltWorld::stepCharacter(CharacterId id, float dt) {
     auto it = m->characters.find(id);
     if (it == m->characters.end() || dt <= 0.0f) return;
     m->stepCharacter(it->second, dt);
@@ -1310,12 +1308,12 @@ void RigidWorld::stepCharacter(CharacterId id, float dt) {
     it->second.drawFrom = glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
 }
 
-double RigidWorld::characterTime(CharacterId id) const {
+double JoltWorld::characterTime(CharacterId id) const {
     auto it = m->characters.find(id);
     return it == m->characters.end() ? 0.0 : it->second.time;
 }
 
-RigidWorld::CharacterState RigidWorld::characterState(CharacterId id) const {
+RigidWorld::CharacterState JoltWorld::characterState(CharacterId id) const {
     CharacterState out;
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return out;
@@ -1330,7 +1328,7 @@ RigidWorld::CharacterState RigidWorld::characterState(CharacterId id) const {
     return out;
 }
 
-void RigidWorld::setCharacterState(CharacterId id, const CharacterState& state) {
+void JoltWorld::setCharacterState(CharacterId id, const CharacterState& state) {
     auto it = m->characters.find(id);
     if (it == m->characters.end() || state.jolt.empty()) return;
     Impl::Character& c = it->second;
@@ -1350,7 +1348,7 @@ void RigidWorld::setCharacterState(CharacterId id, const CharacterState& state) 
     c.time = state.time;
 }
 
-bool RigidWorld::capsuleFits(const glm::vec3& feet, float height, float radius) const {
+bool JoltWorld::capsuleFits(const glm::vec3& feet, float height, float radius) const {
     JPH::RefConst<JPH::Shape> shape = characterShape(height, radius);
     // CollideShape places the shape by its centre of mass, not its origin.
     JPH::CollideShapeSettings settings;
@@ -1363,7 +1361,7 @@ bool RigidWorld::capsuleFits(const glm::vec3& feet, float height, float radius) 
     return !hit.HadHit();
 }
 
-RigidWorld::ShapeHit RigidWorld::sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius,
+RigidWorld::ShapeHit JoltWorld::sweepCapsule(const glm::vec3& a0, const glm::vec3& b0, const glm::vec3& a1, const glm::vec3& b1, float radius,
                                                int steps, const std::function<bool(BodyId, Motion)>& accept) const {
     ShapeHit out;
     steps = std::clamp(steps, 1, 64);
@@ -1409,7 +1407,7 @@ RigidWorld::ShapeHit RigidWorld::sweepCapsule(const glm::vec3& a0, const glm::ve
     return out;
 }
 
-void RigidWorld::Impl::stepCharacter(Character& c, float dt) {
+void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     c.time += static_cast<double>(dt);
     if (c.kinematic) {
         c.input.jump = false; // placed by the caller (vaults, climbs): no jump left over for later
@@ -1462,7 +1460,7 @@ void RigidWorld::Impl::stepCharacter(Character& c, float dt) {
 // Each assisted body's velocity pulled toward what reaches its target in
 // `reach` seconds (what keeps a hit character standing), plus what
 // gravity takes away in a step, so it holds its height instead of sagging.
-void RigidWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
+void JoltWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
     if (rd.assist <= 0.0f) return;
     constexpr float reach = 0.15f, share = 0.35f;
     const glm::vec3 gravity = toG(system.GetGravity());
@@ -1484,7 +1482,7 @@ void RigidWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
     }
 }
 
-void RigidWorld::step(float dt) {
+void JoltWorld::step(float dt) {
     if (dt <= 0.0f) return;
     auto t0 = std::chrono::steady_clock::now();
     Stopwatch lap;
@@ -1538,7 +1536,7 @@ glm::mat4 toG(JPH::RMat44Arg t) {
 
 } // namespace
 
-RigidWorld::VehicleId RigidWorld::addVehicle(const VehicleDesc& d) {
+RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
     if (d.wheels.empty()) return 0;
     // The chassis: a box or a hull, its centre of mass moved (low: a car
     // that corners instead of rolling over).
@@ -1717,7 +1715,7 @@ RigidWorld::VehicleId RigidWorld::addVehicle(const VehicleDesc& d) {
 // the ground under it sets the next step's grip; rolling resistance (the
 // ground's, more on a flat) slows the car; a flat or missing tyre lowers
 // the wheel.
-void RigidWorld::Impl::updateTyres(Vehicle& v, float dt) {
+void JoltWorld::Impl::updateTyres(Vehicle& v, float dt) {
     const JPH::BodyID body(v.body);
     for (size_t i = 0; i < v.tyres.size(); ++i) {
         const JPH::WheelWV& w = *static_cast<const JPH::WheelWV*>(v.constraint->GetWheel(static_cast<JPH::uint>(i)));
@@ -1754,41 +1752,41 @@ void RigidWorld::Impl::updateTyres(Vehicle& v, float dt) {
     }
 }
 
-void RigidWorld::setGroundGrip(uint32_t material, const GroundGrip& grip) { m->groundGrip[material] = grip; }
+void JoltWorld::setGroundGrip(uint32_t material, const GroundGrip& grip) { m->groundGrip[material] = grip; }
 
-void RigidWorld::setAmbientTemperature(float celsius) {
+void JoltWorld::setAmbientTemperature(float celsius) {
     m->ambient = celsius;
     for (auto& [id, v] : m->vehicles)
         for (Tyre& t : v.tyres) t.setAmbient(celsius);
 }
 
-void RigidWorld::setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) {
+void JoltWorld::setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end() || wheel < 0 || wheel >= static_cast<int>(it->second.tyres.size())) return;
     it->second.tyres[static_cast<size_t>(wheel)].setCondition(condition);
     m->bodies().ActivateBody(JPH::BodyID(it->second.body));
 }
 
-void RigidWorld::punctureVehicleTyre(VehicleId id, int wheel, float leak) {
+void JoltWorld::punctureVehicleTyre(VehicleId id, int wheel, float leak) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end() || wheel < 0 || wheel >= static_cast<int>(it->second.tyres.size())) return;
     it->second.tyres[static_cast<size_t>(wheel)].puncture(leak);
 }
 
-void RigidWorld::setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) {
+void JoltWorld::setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     for (size_t i = 0; i < it->second.tyres.size(); ++i)
         if (wheel < 0 || static_cast<size_t>(wheel) == i) it->second.tyres[i].setTemperature(surface, core);
 }
 
-void RigidWorld::replaceVehicleTyres(VehicleId id) {
+void JoltWorld::replaceVehicleTyres(VehicleId id) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     for (Tyre& t : it->second.tyres) t.replace();
 }
 
-void RigidWorld::removeVehicle(VehicleId id) {
+void JoltWorld::removeVehicle(VehicleId id) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     m->system.RemoveStepListener(it->second.constraint);
@@ -1798,14 +1796,14 @@ void RigidWorld::removeVehicle(VehicleId id) {
     remove(body);
 }
 
-size_t RigidWorld::vehicleCount() const { return m->vehicles.size(); }
+size_t JoltWorld::vehicleCount() const { return m->vehicles.size(); }
 
-RigidWorld::BodyId RigidWorld::vehicleBody(VehicleId id) const {
+RigidWorld::BodyId JoltWorld::vehicleBody(VehicleId id) const {
     auto it = m->vehicles.find(id);
     return it == m->vehicles.end() ? kNoBody : it->second.body;
 }
 
-void RigidWorld::setVehicleInput(VehicleId id, const VehicleInput& in) {
+void JoltWorld::setVehicleInput(VehicleId id, const VehicleInput& in) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     Impl::Vehicle& v = it->second;
@@ -1823,7 +1821,7 @@ void RigidWorld::setVehicleInput(VehicleId id, const VehicleInput& in) {
     if (forward != 0.0f || in.steer != 0.0f || in.brake != 0.0f || in.handBrake != 0.0f) m->bodies().ActivateBody(JPH::BodyID(v.body));
 }
 
-bool RigidWorld::vehicleState(VehicleId id, VehicleState& out) const {
+bool JoltWorld::vehicleState(VehicleId id, VehicleState& out) const {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return false;
     const Impl::Vehicle& v = it->second;
@@ -1872,19 +1870,19 @@ bool RigidWorld::vehicleState(VehicleId id, VehicleState& out) const {
     return true;
 }
 
-void RigidWorld::setVehiclePower(VehicleId id, float scale) {
+void JoltWorld::setVehiclePower(VehicleId id, float scale) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     it->second.controller->GetEngine().mMaxTorque = it->second.torque * std::max(0.0f, scale);
 }
 
-void RigidWorld::setVehicleWheelGrip(VehicleId id, int wheel, float scale) {
+void JoltWorld::setVehicleWheelGrip(VehicleId id, int wheel, float scale) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end() || wheel < 0 || wheel >= static_cast<int>(it->second.grip.size())) return;
     it->second.grip[static_cast<size_t>(wheel)] = std::max(0.0f, scale);
 }
 
-void RigidWorld::resetVehicle(VehicleId id) {
+void JoltWorld::resetVehicle(VehicleId id) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     Impl::Vehicle& v = it->second;
@@ -1896,10 +1894,10 @@ void RigidWorld::resetVehicle(VehicleId id) {
     m->bodies().ActivateBody(body);
 }
 
-double RigidWorld::lastStepMs() const { return m->stepMs; }
-RigidWorld::StepParts RigidWorld::lastStepParts() const { return m->stepParts; }
+double JoltWorld::lastStepMs() const { return m->stepMs; }
+RigidWorld::StepParts JoltWorld::lastStepParts() const { return m->stepParts; }
 
-RigidWorld::ClothId RigidWorld::addCloth(const ClothDesc& desc) {
+RigidWorld::ClothId JoltWorld::addCloth(const ClothDesc& desc) {
     // The project's saved Cloth panel edits for this name (kke/ClothEdits.h), if any.
     if (const auto& edits = watch::clothEdits(); edits && !desc.name.empty() && edits->cloths.count(desc.name) != 0) {
         ClothDesc tuned = desc;
@@ -1908,39 +1906,39 @@ RigidWorld::ClothId RigidWorld::addCloth(const ClothDesc& desc) {
     }
     return m->clothSystem().add(desc);
 }
-void RigidWorld::removeCloth(ClothId id) {
+void JoltWorld::removeCloth(ClothId id) {
     if (m->cloth) m->cloth->remove(id);
 }
-size_t RigidWorld::clothCount() const { return m->cloth ? m->cloth->clothCount() : 0; }
-bool RigidWorld::clothPositions(ClothId id, std::vector<glm::vec3>& out) const { return m->cloth && m->cloth->positions(id, out); }
-void RigidWorld::setClothJoints(ClothId id, const std::vector<glm::mat4>& joints) {
+size_t JoltWorld::clothCount() const { return m->cloth ? m->cloth->clothCount() : 0; }
+bool JoltWorld::clothPositions(ClothId id, std::vector<glm::vec3>& out) const { return m->cloth && m->cloth->positions(id, out); }
+void JoltWorld::setClothJoints(ClothId id, const std::vector<glm::mat4>& joints) {
     if (m->cloth) m->cloth->setJoints(id, joints);
 }
-void RigidWorld::setClothProtection(ClothId id, ClothProtection level) {
+void JoltWorld::setClothProtection(ClothId id, ClothProtection level) {
     if (m->cloth) m->cloth->setProtection(id, level);
 }
-ClothProtection RigidWorld::clothProtection(ClothId id) const { return m->cloth ? m->cloth->protection(id) : ClothProtection::Off; }
-void RigidWorld::resetCloth(ClothId id) {
+ClothProtection JoltWorld::clothProtection(ClothId id) const { return m->cloth ? m->cloth->protection(id) : ClothProtection::Off; }
+void JoltWorld::resetCloth(ClothId id) {
     if (m->cloth) m->cloth->reset(id);
 }
-ClothStats RigidWorld::clothStats(ClothId id) const { return m->cloth ? m->cloth->stats(id) : ClothStats{}; }
-std::vector<RigidWorld::ClothId> RigidWorld::clothIds() const { return m->cloth ? m->cloth->clothIds() : std::vector<ClothId>{}; }
-const ClothDesc* RigidWorld::clothDesc(ClothId id) const { return m->cloth ? m->cloth->desc(id) : nullptr; }
-bool RigidWorld::retuneCloth(ClothId id, const ClothDesc& desc) { return m->cloth && m->cloth->retune(id, desc); }
-size_t RigidWorld::clothInsideSolids(ClothId id, std::vector<uint32_t>* vertices) const {
+ClothStats JoltWorld::clothStats(ClothId id) const { return m->cloth ? m->cloth->stats(id) : ClothStats{}; }
+std::vector<RigidWorld::ClothId> JoltWorld::clothIds() const { return m->cloth ? m->cloth->clothIds() : std::vector<ClothId>{}; }
+const ClothDesc* JoltWorld::clothDesc(ClothId id) const { return m->cloth ? m->cloth->desc(id) : nullptr; }
+bool JoltWorld::retuneCloth(ClothId id, const ClothDesc& desc) { return m->cloth && m->cloth->retune(id, desc); }
+size_t JoltWorld::clothInsideSolids(ClothId id, std::vector<uint32_t>* vertices) const {
     return m->cloth ? m->cloth->insideSolids(id, vertices) : 0;
 }
-void RigidWorld::setClothSewing(ClothId id, float share) {
+void JoltWorld::setClothSewing(ClothId id, float share) {
     if (m->cloth) m->cloth->setSewing(id, share);
 }
-void RigidWorld::setClothSewing(ClothId id, const std::vector<float>& shares) {
+void JoltWorld::setClothSewing(ClothId id, const std::vector<float>& shares) {
     if (m->cloth) m->cloth->setSewing(id, shares);
 }
-void RigidWorld::setWind(const glm::vec3& velocity) { m->clothSystem().setWind(velocity); }
-glm::vec3 RigidWorld::wind() const { return m->cloth ? m->cloth->wind() : glm::vec3(0.0f); }
-double RigidWorld::lastClothMs() const { return m->cloth ? m->cloth->lastMs() : 0.0; }
-uint32_t RigidWorld::lastClothPasses() const { return m->cloth ? m->cloth->lastPasses() : 0u; }
-ClothStepParts RigidWorld::lastClothParts() const {
+void JoltWorld::setWind(const glm::vec3& velocity) { m->clothSystem().setWind(velocity); }
+glm::vec3 JoltWorld::wind() const { return m->cloth ? m->cloth->wind() : glm::vec3(0.0f); }
+double JoltWorld::lastClothMs() const { return m->cloth ? m->cloth->lastMs() : 0.0; }
+uint32_t JoltWorld::lastClothPasses() const { return m->cloth ? m->cloth->lastPasses() : 0u; }
+ClothStepParts JoltWorld::lastClothParts() const {
     if (!m->cloth) return {};
     ClothStepParts p = m->cloth->lastParts();
     // The update's time less the pass's own: Jolt's soft-body solve, and
@@ -1951,7 +1949,7 @@ ClothStepParts RigidWorld::lastClothParts() const {
     return p;
 }
 
-void RigidWorld::reportClothParts(BenchRecorder& bench) const {
+void JoltWorld::reportClothParts(BenchRecorder& bench) const {
     if (!m->cloth || m->cloth->count() == 0) return;
     const ClothStepParts p = lastClothParts();
     bench.addPart("Cloth: solve", p.solve);
@@ -1965,11 +1963,11 @@ void RigidWorld::reportClothParts(BenchRecorder& bench) const {
     bench.addPart("Cloth: after", p.after);
     bench.addPart("Cloth: corners", p.corners);
 }
-void RigidWorld::setClothGpu(std::shared_ptr<ClothGpu> gpu) {
+void JoltWorld::setClothGpu(std::shared_ptr<ClothGpu> gpu) {
     m->clothGpu = std::move(gpu);
     if (m->cloth) m->cloth->setGpu(m->clothGpu);
 }
-RigidWorld::HairId RigidWorld::addHair(const HairDesc& desc) {
+RigidWorld::HairId JoltWorld::addHair(const HairDesc& desc) {
     // The project's saved Hair panel edits for this name (kke/HairEdits.h), if any.
     if (const auto& edits = watch::hairEdits(); edits && !desc.name.empty() && edits->hairs.count(desc.name) != 0) {
         HairDesc tuned = desc;
@@ -1978,51 +1976,51 @@ RigidWorld::HairId RigidWorld::addHair(const HairDesc& desc) {
     }
     return m->clothSystem().addHair(desc);
 }
-std::vector<RigidWorld::HairId> RigidWorld::hairIds() const { return m->cloth ? m->cloth->hairIds() : std::vector<HairId>{}; }
-const HairDesc* RigidWorld::hairDesc(HairId id) const { return m->cloth ? m->cloth->hairDesc(id) : nullptr; }
-bool RigidWorld::retuneHair(HairId id, const HairDesc& desc) { return m->cloth && m->cloth->retuneHair(id, desc); }
-void RigidWorld::removeHair(HairId id) {
+std::vector<RigidWorld::HairId> JoltWorld::hairIds() const { return m->cloth ? m->cloth->hairIds() : std::vector<HairId>{}; }
+const HairDesc* JoltWorld::hairDesc(HairId id) const { return m->cloth ? m->cloth->hairDesc(id) : nullptr; }
+bool JoltWorld::retuneHair(HairId id, const HairDesc& desc) { return m->cloth && m->cloth->retuneHair(id, desc); }
+void JoltWorld::removeHair(HairId id) {
     if (m->cloth) m->cloth->removeHair(id);
 }
-size_t RigidWorld::hairCount() const { return m->cloth ? m->cloth->hairCount() : 0; }
-bool RigidWorld::hairPositions(HairId id, std::vector<glm::vec3>& out) const { return m->cloth && m->cloth->hairPositions(id, out); }
-void RigidWorld::setHairMotion(HairId id, float motion) {
+size_t JoltWorld::hairCount() const { return m->cloth ? m->cloth->hairCount() : 0; }
+bool JoltWorld::hairPositions(HairId id, std::vector<glm::vec3>& out) const { return m->cloth && m->cloth->hairPositions(id, out); }
+void JoltWorld::setHairMotion(HairId id, float motion) {
     if (m->cloth) m->cloth->setHairMotion(id, motion);
 }
-void RigidWorld::setHairOnCloth(HairId id, bool on) {
+void JoltWorld::setHairOnCloth(HairId id, bool on) {
     if (m->cloth) m->cloth->setHairOnCloth(id, on);
 }
-void RigidWorld::setHairVolume(HairId id, float volume, float cohesion) {
+void JoltWorld::setHairVolume(HairId id, float volume, float cohesion) {
     if (m->cloth) m->cloth->setHairVolume(id, volume, cohesion);
 }
-void RigidWorld::setClothSubsteps(int substeps) {
+void JoltWorld::setClothSubsteps(int substeps) {
     m->settings.clothSubsteps = substeps;
     if (m->cloth) m->cloth->setSubsteps(substeps);
 }
-void RigidWorld::setClothRestSubsteps(int substeps) {
+void JoltWorld::setClothRestSubsteps(int substeps) {
     m->settings.clothRestSubsteps = substeps;
     if (m->cloth) m->cloth->setRestSubsteps(substeps);
 }
-void RigidWorld::setClothRestDrawn(bool on) {
+void JoltWorld::setClothRestDrawn(bool on) {
     m->settings.clothRestDrawn = on;
     if (m->cloth) m->cloth->setRestDrawn(on);
 }
 
-void RigidWorld::setClothSubstepFocus(bool on) {
+void JoltWorld::setClothSubstepFocus(bool on) {
     m->settings.clothSubstepFocus = on;
     if (m->cloth) m->cloth->setFocus(on);
 }
-float RigidWorld::hairMotion(HairId id) const { return m->cloth ? m->cloth->hairMotion(id) : 1.0f; }
-void RigidWorld::setHairJoint(HairId id, const glm::mat4& head) {
+float JoltWorld::hairMotion(HairId id) const { return m->cloth ? m->cloth->hairMotion(id) : 1.0f; }
+void JoltWorld::setHairJoint(HairId id, const glm::mat4& head) {
     if (m->cloth) m->cloth->setHairJoint(id, head);
 }
-void RigidWorld::resetHair(HairId id) {
+void JoltWorld::resetHair(HairId id) {
     if (m->cloth) m->cloth->resetHair(id);
 }
-HairStats RigidWorld::hairStats(HairId id) const { return m->cloth ? m->cloth->hairStats(id) : HairStats{}; }
-double RigidWorld::simulatedTime() const { return m->simulatedTime; }
+HairStats JoltWorld::hairStats(HairId id) const { return m->cloth ? m->cloth->hairStats(id) : HairStats{}; }
+double JoltWorld::simulatedTime() const { return m->simulatedTime; }
 
-std::vector<RigidWorld::Contact> RigidWorld::takeContacts() {
+std::vector<RigidWorld::Contact> JoltWorld::takeContacts() {
     std::vector<Contact> out;
     {
         std::lock_guard<std::mutex> lock(m->contactMutex);
@@ -2065,5 +2063,7 @@ std::vector<glm::vec3> convexHullTriangles(const std::vector<glm::vec3>& points,
     }
     return out;
 }
+
+std::unique_ptr<PhysicsBackend> makeJoltBackend(const RigidWorld::Settings& settings) { return std::make_unique<JoltWorld>(settings); }
 
 } // namespace kke

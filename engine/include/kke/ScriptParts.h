@@ -55,6 +55,9 @@ public:
     // The project's things (things.json): loaded now, the real objects made from them.
     bool load(const std::string& file, std::string* error = nullptr);
     bool save(const std::string& file, std::string* error = nullptr) const { return m_store.save(file, error); }
+    // The file changed on disk: the things the file and the editor made are replaced by what it holds now; things scripts made stay.
+    // False (and `error`) when the file is not valid; nothing changes then.
+    bool reloadFile(const std::string& file, std::string* error = nullptr);
     // Things a script made go when it unloads.
     void release(const std::string& source);
     // The real thing a part made (for the editor): zone id, light slot, model instance; 0 / -1 / 0 when none.

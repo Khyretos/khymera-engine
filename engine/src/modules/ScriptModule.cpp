@@ -507,12 +507,57 @@ void ScriptModule::init(Application& app) {
 // The scripts run once every module has started up: the game's own modules
 // add their Lua functions (player.*, view.*) in their init(), after this one's.
 void ScriptModule::afterInit(Application& /*app*/) {
+    noteDataFiles();
     scanFolder(false);
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
 }
 
+void ScriptModule::noteDataFiles() {
+    std::error_code ec;
+    m_placedMtime = std::filesystem::last_write_time(EditorOverrides::fileIn(m_dir), ec);
+    m_thingsMtime = std::filesystem::last_write_time(m_dir + "/things.json", ec);
+}
+
+bool ScriptModule::saveThings(std::string* error) {
+    const bool ok = m_things.save(m_dir + "/things.json", error);
+    noteDataFiles();
+    return ok;
+}
+
+// The scene file or things.json changed on disk (edited by hand, a merge, another tool): use what it holds now.
+void ScriptModule::reloadChangedData() {
+    std::error_code ec;
+    const auto things = std::filesystem::last_write_time(m_dir + "/things.json", ec);
+    if (!ec && things != m_thingsMtime) {
+        m_thingsMtime = things;
+        std::string why;
+        if (m_things.reloadFile(m_dir + "/things.json", &why)) log::get(name())->info("things.json reloaded: {} thing(s)", m_things.store().size());
+        else log::get(name())->warn("things.json changed but not used: {}", why);
+    }
+    const auto placed = std::filesystem::last_write_time(EditorOverrides::fileIn(m_dir), ec);
+    if (!ec && placed != m_placedMtime) {
+        m_placedMtime = placed;
+        EditorOverrides fresh;
+        std::string why;
+        if (!fresh.load(EditorOverrides::fileIn(m_dir), &why)) {
+            log::get(name())->warn("scene file changed but not used: {}", why);
+            return;
+        }
+        m_placed = std::move(fresh);
+        if (m_placed.hasWires) {
+            WireSet wires;
+            wires.wires = m_placed.wires;
+            m_wires.setWires(std::move(wires));
+        }
+        // The scripts put the placed models down again with the new edits.
+        for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
+        log::get(name())->info("scene file reloaded: {} placed model(s), {} wire(s)", m_placed.models.size(), m_placed.wires.size());
+    }
+}
+
 void ScriptModule::scanFolder(bool reloadChanged) {
     std::error_code ec;
+    if (reloadChanged && dev::kEnabled && m_vm) reloadChangedData();
     // name -> file: the game's scripts, then the mounted packs' (last wins).
     std::map<std::string, std::string> byName;
     if (std::filesystem::is_directory(m_dir, ec))
