@@ -94,7 +94,8 @@ void TennisModule::setupLobby() {
     m_lobby->setTitle("TENNIS", "Two to four players, or you against the CPU. Another controller? Press {a} on it to join.");
     // Straight into a match: demos, tests.
     const char* lobbyVar = kke::dev::env("KKE_TENNIS_LOBBY");
-    if (m_allBots || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) {
+    const bool centerOn = kke::dev::env("KKE_TENNIS_CENTER") && std::strcmp(kke::dev::env("KKE_TENNIS_CENTER"), "0") != 0; // the sport center needs no menu
+    if (m_allBots || centerOn || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) {
         m_lobby->close();
         m_inMenu = false;
         return;
