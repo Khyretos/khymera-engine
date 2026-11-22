@@ -408,6 +408,12 @@ jobs:
             echo "check_game said OK for a broken script"; exit 1
           fi
 
+      # Input safety net: a menu, a HUD, a text field, a tool panel and the pause menu are
+      # played with real window events (mouse, keys, text, a virtual pad); a part that hears
+      # nothing fails the step (docs/TEST_HARNESS.md "Input smoke test").
+      - name: Input reaches the menus, the HUD and the tool panels
+        run: DISPLAY=:99 python3 -W error tools/ci/check_input_smoke.py
+
       # --- Coverage build: separate build directory, deliberately not
       # reusing the plain one (mixing instrumented and non-instrumented
       # objects corrupts gcov data). ---

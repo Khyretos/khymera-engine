@@ -133,6 +133,37 @@ frame. While a tape plays, real input to the window is ignored.
 Gamepads are read by polling, not from events, so a tape doesn't hold
 them: script a virtual pad with `KKE_VIRTUAL_PAD_SCRIPT` (docs/INPUT.md).
 
+## Input smoke test: does the player still reach the game?
+
+`tools/ci/check_input_smoke.py` runs `kke_input_smoke` (tools/input_smoke/main.cpp) on a virtual
+display and plays the way a person does, through real window events: `Window::warpMouse`,
+`injectMouseButton`, `injectKey`, `injectText` and a virtual gamepad (`VirtualPad`). Every event takes the whole
+way: SDL, the engine's `InputEvent`, every module's `onInput`. It looks for the buttons on screen (the UI's
+own elements, so a layout change does not break it) and says which part heard it:
+
+| Stage | What is played | What counts as heard |
+|---|---|---|
+| main menu button | click Play on the title | the game's `onPlay` runs |
+| HUD button | click a button of a game's own page | its `click` handler runs |
+| text field | click a text field, type `kke` | the field holds `kke` |
+| tool panel | click a button in a Dear ImGui window (what the editor's panels are) | the button answers and the tools hold the mouse |
+| pause menu | Esc, then click Resume, then the pad's Start | the shell's page is Pause, None, Pause |
+| settings slider | Settings, the Game tab, click the bar of a game slider | the slider's `onChange` runs and the value moved |
+
+One line a stage, `input_smoke: PASS <stage>` or `input_smoke: FAIL <stage>: <why>`, then
+`input_smoke: RESULT n of 10 passed`. Exit code 0 only when all 10 passed. Read the **first** FAIL:
+the stages go on in order (a menu that does not open fails the ones that need it too).
+`--shots 200:/tmp/a.png` saves what the engine drew at that frame, to look at a failed stage.
+
+When it runs: in CI after the build (`Input reaches the menus, the HUD and the tool panels`), and in
+`./kke check input-smoke`, which the PC's batch checks run. A new kind of input (a new menu, a new
+control) gets a stage in `buildStages()` in tools/input_smoke/main.cpp and the count in
+`STAGES` in the script.
+
+Why it exists: after the SDL work the UI module still listened to a hook the application had stopped
+calling, so every game menu, HUD and text field heard nothing, and no test said so. This one does:
+on that build 9 of the 10 stages fail.
+
 ## Comparing pictures yourself
 
 ```sh
