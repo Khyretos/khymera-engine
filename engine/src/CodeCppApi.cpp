@@ -2673,7 +2673,6 @@ constexpr ApiEntry kEntries[] = {
     { "deleteSelection", "bool deleteSelection()", "", "kke/modules/EditorModule.h" },
     { "deliver", "void deliver(ScriptVM& vm)", "", "kke/ScriptTimeline.h" },
     { "deliver", "void deliver(size_t wire, const std::string& arg)", "", "kke/Wires.h" },
-    { "deliverInput", "void deliverInput(const SDL_Event& raw, const InputEvent* mapped)", "How the engine hands one event to a module (engine-internal; Application's event loop and the tests use it): the raw hook first, for every event, then onInpu...", "kke/Module.h" },
     { "deliverOwned", "void deliverOwned(uint64_t id, const std::string& arg)", "", "kke/Wires.h" },
     { "deliveryTime", "double deliveryTime(bool reliable, uint64_t linkKey)", "", "kke/net/Transport.h" },
     { "deltaTime", "float deltaTime()", "", "kke/Gui.h" },
