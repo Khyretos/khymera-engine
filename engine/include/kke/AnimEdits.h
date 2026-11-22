@@ -104,6 +104,10 @@ JointLimit defaultJointLimit(const std::string& boneName);
 // way it continues from its parent when it has none (a hand's last finger bone).
 glm::vec3 boneAxis(const ModelData& rig, int bone);
 
+// A fix's turn after the bone was turned by `delta` more, about its own axes (the clip viewer's turning handle, task 54):
+// degrees about x, y and z again, as BoneFix::turn keeps them.
+glm::vec3 turnAfter(const glm::vec3& turnDegrees, const glm::quat& delta);
+
 // How far `now` is turned from `rest` (both the bone's local rotation): the
 // swing off `axis` and the twist about it, degrees (0..180).
 struct JointAngles {

@@ -383,6 +383,10 @@ private:
     void pickClip(int clip);
     void pickBone(int bone);
     void addClipFix();
+    // The turning handle on the picked bone (task 54): rings that turn it about its own axes, making or changing a fix.
+    bool clipBoneHandle(ImDrawList* dl, const glm::vec4& rect, const glm::mat4& boneWorld); // true: shown
+    int clipFixHere(bool make);                         // the picked bone's fix whole at the frame shown, or -1 (make: add one)
+    bool clipTurnStep(const std::string& arg);          // the step clip.turn=z:25 (pictures, tests): as a drag of the handle
     ClipViewState& clipView() const;
     void lookPanel();
     void lookGallery();
@@ -789,6 +793,7 @@ private:
     glm::vec4 m_planArea{ 0.0f };         // the whole middle when the blueprint layout splits it (m_sceneUi is its top-left quarter)
     int m_eventClaim = 0;
     bool m_gizmoWasUsing = false, m_overHandle = false;
+    bool m_boneHandleShown = false;       // the clip viewer's bone rings are up: the model's handles wait (task 54)
     glm::mat4 m_gizmoBefore{ 1.0f };
     std::function<void(const glm::mat4&)> m_gizmoSet;
     std::string m_gizmoLabel;

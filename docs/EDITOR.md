@@ -1151,6 +1151,17 @@ it, over a frame range, eased in and out, on top of the clip. Drag the
 numbers and the character shows it at once; *here* sets the range from
 the frame shown; *On* off compares. The game plays it at once too.
 
+**Turning a bone by hand (task 54).** The picked bone has rings in the
+scene view (red, green and blue about its own x, y and z, the white one
+about the view). Drag one and the bone turns: the clip stops on the frame
+shown, the fix that is whole on that frame takes the turn, or a new one is
+made there (5 frames, eased 3 in and 3 out), and the numbers follow. Ctrl
+turns in 5 degree steps. The whole drag is one undo step. The rings show on
+the character as the game plays it (not on *Original* or *Mirror*), and
+the model's own handles wait while they are up. Step for pictures and
+tests: `clip.turn=z:40` turns the picked bone as a drag of its blue ring
+does (`tools/editor/clip_shots.sh`, on the starter game's Player).
+
 **Notes.** The **Notes** tab adds a note on the frame shown ("left elbow
 cracks"); *Looks wrong here* makes it red. Click a note to go there; the
 inspector edits it.
@@ -1191,8 +1202,6 @@ checker in `kke/AnimEdits.h` (`tests/test_anim_edits.cpp`);
 
 Known limits:
 
-- A fix turns about the bone's own axes, typed or dragged as numbers; a
-  turning handle on the bone in the scene view comes later.
 - The viewer poses the character with its own bones (no game IK or foot
   placement on top), so the clip shows as made.
 - Plain clips a model plays without an AnimPlayer (`playAnimation`) don't
@@ -1481,8 +1490,8 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 - a widget for its kind: a check box, a number (drag it, or double-click
   to type), three numbers with red, green and blue bars for x, y and z,
   a colour as red, green and blue numbers with the same bars and a swatch
-  that opens the picker, or a list. Read-only positions and directions
-  show the same bars;
+  that opens the picker, a list, or words to type (the change counts when
+  the field is left). Read-only positions and directions show the same bars;
 - a reset arrow when it differs from where it started (for the mood: the
   mood file's value);
 - one undo step per drag ("Sun: Height").
@@ -1493,7 +1502,7 @@ the way Godot does (Transform, Light, Shadows, Fog...). Each row has:
 | Mood | name and file, exposure, tone curve, ambient, sun, fill light, fog, colour grade |
 | Sun / fill light | from, height, colour, strength; shadows; which way the light goes |
 | Light | on, position or direction, colour, strength, range, point shadows |
-| Model | position, turn or rotation, scale, tint, shown; file, size, copy. Then **Animation** (what plays on each layer: state, time, weight; the player's values; how many clips; **Open in Animation**), **State machine** (machines a script made with `model =` or `thing =` this copy, the state each is in; **Open in State Machine**) and **Scripts** (the script and spawn that placed it, the events that script hooks; **Show the script**). A model the game's C++ placed says so. |
+| Model | position, turn or rotation, scale, tint, shown; file, size, copy, **group** (typed, kept by Save for a script's model), made by; **Model file** (meshes, triangles, materials, bones, clips) and **Drawn** (level of detail now, texture, face shapes) (task 54). Then **Animation** (what plays on each layer: state, time, weight; the player's values; how many clips; **Open in Animation**), **State machine** (machines a script made with `model =` or `thing =` this copy, the state each is in; **Open in State Machine**) and **Scripts** (the script and spawn that placed it, the events that script hooks; **Show the script**). A model the game's C++ placed says so. |
 | Soft body | what it is made of (pieces, triangles, density, stiffness, breaks at, dents at), moving or asleep, where and how big; **Kick up** throws it up at 4 m/s, **Put to sleep** stops it |
 | Breakable / melting block | who made it, pieces (held by the world), parts broken off, material, asleep; a melting block's solid share, falling cells and grid; where and how big |
 | Physics body | how it moves, centre, half size, velocity, spin, mass (read only) |
