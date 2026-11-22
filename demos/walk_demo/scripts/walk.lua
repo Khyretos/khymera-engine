@@ -193,8 +193,7 @@ end
 local CAVE = { { z0 = -64.0, z1 = -71.0, w = 2.2, h = 2.7, name = "cave" },
                { z0 = -71.0, z1 = -75.5, w = 0.74, h = 2.4, name = "gap" },
                { z0 = -75.5, z1 = -81.5, w = 1.1, h = 0.85, name = "crawl" } }
-local CAVE_WALL, CAVE_ROOF, CAVE_TOP = 0.9, 0.6, 3.3
-local ROCK = Vec(0.46, 0.38, 0.30)
+local CAVE_WALL, CAVE_TOP = 0.9, 3.3
 for _, c in ipairs(CAVE) do
   local len, mid = c.z0 - c.z1, (c.z0 + c.z1) * 0.5
   for _, sd in ipairs({ -1, 1 }) do
@@ -331,7 +330,7 @@ probes.bake { min = Vec(-7, 0.2, -47), max = Vec(7, 6, -14), spacing = 2.5, live
 local fireLight, fireFx, fireSound = nil, nil, nil
 local music = audio.event("music.desert", { loop = true, volume = 0.3, category = "music", fade = 4 })
 if not music then kke.log("walk: no desert music in the sound library (tools/sounds/map_sounds.py)") end
-local wind = audio.event("ambience.wind_soft", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
+audio.event("ambience.wind_soft", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
 -- The cave rings like a stone room.
 audio.reverbZone { pos = Vec(0, 1.4, -72.75), size = Vec(2.4, 2.8, 17.5), preset = "hall", rt60 = 1.1, fade = 1 }
 
@@ -795,7 +794,7 @@ if interact.add then
   -- The vases on the wall top: two things to do with each, so the prompt is a short list
   -- (the wheel or the d-pad up / down picks, E does it).
   things.vases = {}
-  for i, id in ipairs(vases) do
+  for i, _ in ipairs(vases) do
     local at = ({ Vec(1.6, TOP + 0.35, -24.5), Vec(2.2, TOP + 0.35, -25.2), Vec(1.9, TOP + 0.35, -26.0) })[i]
     things.vases[i] = interact.add { pos = at, size = Vec(0.4, 0.7, 0.4), name = "vase", reach = 1.3,
       actions = { { id = "break", label = "Break the vase" }, { id = "throw", label = "Throw a stone at it" } },
@@ -805,7 +804,7 @@ if interact.add then
           player.reach(at + Vec(0, 0.25, 0), { hold = 0.2 }) -- the hand goes to it, then it breaks
           timer.Simple(0.3, function() breakable.blast(at + Vec(0, 0.2, 0), 0.45, 260, 1.5) end)
         else
-          throwStone(pos, (at - (pos + Vec(0, 1.5, 0))):normalized())
+          startThrow(pos, (at - (pos + Vec(0, 1.5, 0))):normalized())
         end
       end }
   end
