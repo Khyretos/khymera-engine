@@ -187,3 +187,44 @@ TEST(EditorLsp, ClangdLive) {
     EXPECT_FALSE(c.running());
     fs::remove_all(dir);
 }
+
+TEST(Lsp, AnswersTheServersSettingsQuestionBySection) {
+    const std::string settings = R"({"Lua":{"workspace":{"library":["/repo/engine/api/lua"]}}})";
+    const std::string asked = R"({"items":[{"section":"Lua"},{"section":"files.associations"},{"scopeUri":"file:///x"}]})";
+    const std::string reply = kke::lsp::configurationResult(settings, asked);
+    EXPECT_EQ(reply, R"([{"workspace":{"library":["/repo/engine/api/lua"]}},null,null])");
+    EXPECT_EQ(kke::lsp::configurationResult("{}", R"({"items":[{"section":"Lua"}]})"), "[null]");
+}
+
+// A real lua-language-server, when one is installed: with the engine's API as its library (the settings the Code tab
+// sends), an unknown name is flagged and the engine's own (physics, Vec) are not.
+TEST(EditorLsp, LuaLanguageServerLive) {
+    const std::string luals = lsp::findProgram("lua-language-server", "KKE_LUA_LS");
+    if (luals.empty()) GTEST_SKIP() << "lua-language-server is not installed";
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "kke_luals_test";
+    fs::create_directories(dir);
+    const fs::path file = dir / "a.lua";
+    const std::string text = "local crate = physics.box(Vec(0, 2, 0))\nundefinedThing(crate)\n";
+    std::ofstream(file) << text;
+    lsp::Client c;
+    const std::string library = (fs::path(KKE_SOURCE_DIR) / "engine" / "api" / "lua").generic_string(); // forward slashes: no JSON escapes
+    c.setSettings(R"({"Lua":{"workspace":{"checkThirdParty":false,"library":[")" + library + R"("]}}})");
+    ASSERT_TRUE(c.start("lua-language-server", luals, {}, dir.string())) << c.status();
+    c.open(file.string(), "lua", text);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    bool unknown = false;
+    while (std::chrono::steady_clock::now() < until && !unknown) {
+        c.poll();
+        for (const Diagnostic& x : c.diagnostics(file.string()))
+            if (x.message.find("undefinedThing") != std::string::npos) unknown = true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    EXPECT_TRUE(unknown) << c.status();
+    for (const Diagnostic& x : c.diagnostics(file.string())) {
+        EXPECT_EQ(x.message.find("`physics`"), std::string::npos) << x.message;
+        EXPECT_EQ(x.message.find("`Vec`"), std::string::npos) << x.message;
+    }
+    c.stop();
+    fs::remove_all(dir);
+}

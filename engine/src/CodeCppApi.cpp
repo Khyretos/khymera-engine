@@ -2058,6 +2058,7 @@ constexpr ApiEntry kEntries[] = {
     { "connects", "bool connects(const Solver& s, int cell, int dir) const", "", "kke/WfcModels.h" },
     { "Consideration", "struct kke::ai::Consideration", "One reason for an action: an input and the curve that scores it.", "kke/ai/Utility.h" },
     { "Console", "kke::UiProfile::Console", "", "kke/UiProfile.h" },
+    { "consoleRun", "void consoleRun(const std::string& line)", "Runs one line in the Lua console, as typed there and Enter (the editor step console=<lua>; tests and pictures).", "kke/modules/ScriptModule.h" },
     { "Conspicuity", "struct kke::ai::Conspicuity", "How easy something is to notice.", "kke/ai/Perception.h" },
     { "Constant", "kke::ai::Kind::Constant", "b", "kke/ai/Utility.h" },
     { "constant", "static Curve constant(float value) { return { Kind::Constant, 0.0f, 1.0f, 0.0f, value, false }; }", "A fixed score.", "kke/ai/Utility.h" },

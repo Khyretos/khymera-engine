@@ -1616,13 +1616,18 @@ void ScriptModule::renderUi() {
                                                 ImGuiInputTextFlags_EnterReturnsTrue);
     ui::tip("Type Lua and press Enter: it runs in the game now, and what it prints shows above.");
     if (runIt) {
-        m_console.push_back("> " + std::string(m_consoleInput));
-        m_vm->runString(m_consoleInput, m_consoleTarget);
+        consoleRun(m_consoleInput);
         m_consoleInput[0] = 0;
         ImGui::SetKeyboardFocusHere(-1);
     }
     }
     ImGui::End();
+}
+
+void ScriptModule::consoleRun(const std::string& line) {
+    if (!m_vm) return;
+    m_console.push_back("> " + line);
+    m_vm->runString(line, m_consoleTarget);
 }
 
 // mist.ground(true): where the script's terrain is, the mist lies on it; elsewhere on its flat base.

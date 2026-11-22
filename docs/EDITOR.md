@@ -358,14 +358,25 @@ preview beside it ("Show preview" at the end of the tabs).
   file of its language opens. Its errors join the underlines and
   Problems, its completion comes first in the list, and clangd answers
   hovers on the game's own code. clangd finds `compile_commands.json` in
-  a folder above the file or its `build/`. `KKE_LSP=0` turns them off.
-  The status bar says which ones run.
+  a folder above the file or its `build/`. lua-language-server is given
+  the engine's API as its library (`engine/api/lua/*.lua`, made by
+  `tools/api_index/lua_index.py`), so `physics`, `hook`, `Vec` and the
+  rest are known, with their docs, instead of "undefined global".
+  `KKE_LSP=0` turns them off. The status bar says which ones run.
+- **Quick fixes.** A problem the checker knows how to repair (a typo like
+  `physics.boxx`: "Change to physics.box") puts a **lightbulb** in the
+  gutter instead of the dot. Click it, or press **Ctrl+.** on that line,
+  and the fix is made as one edit. Its hover says what it will do.
+- **Lua console** (Ctrl+\`, View > Show Lua Console): type a line and press
+  Enter; it runs in the game now and what it prints shows above it. The
+  step `console=<lua>` does the same (`\c` for a comma).
 
 For tests and pictures, `KKE_EDITOR_RUN` takes Code steps with an
 argument (`,` separates steps, `frame:` delays one as usual):
 `code.open=<file>`, `code.goto=<line>:<col>`, `code.type=<text>` (`\n`
 newline, `\t` tab, `\c` comma), `code.hover=<line>:<col>`
-(holds the tooltip there), `code.complete` (Ctrl+Space) and `code.save`.
+(holds the tooltip there), `code.complete` (Ctrl+Space), `code.fix=` (the
+lightbulb on the cursor's line, else the first in the file) and `code.save`.
 
 ```sh
 KKE_EDITOR=1 KKE_EDITOR_CODE=games/climb_race/scripts/level.lua \

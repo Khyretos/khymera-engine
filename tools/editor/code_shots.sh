@@ -16,6 +16,7 @@ mkdir -p "$OUT"
 export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60
 run() { # name files run frame
     local name=$1 files=$2 steps=$3 frame=$4
+    if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" ${name%%-*} "* ]]; then return; fi # ONLY="10 11": just those pictures
     local x=""
     [ -z "${DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
     (cd "$(dirname "$BIN")" && KKE_EDITOR_CODE="$files" KKE_EDITOR_RUN="$steps" KKE_SHOTS="$frame:$OUT/$name.png" \
@@ -31,3 +32,12 @@ run 6-rcss-yaml-error  "$P/settings.yaml;$P/hud.rcss" ""                        
 run 7-cpp-clangd       "$P/Player.cpp"  "code.goto=12:20,code.hover=12:28"        400
 run 8-cpp-complete     "$P/Player.cpp"  "code.goto=14:1,code.type=    kke::AnimPl" 300
 run 9-problems-panel   "$P/enemy.lua;$P/level.json;$P/hud.rml;$P/hud.rcss;$P/Player.cpp" "problems.checkScripts,view.problems" 400
+# Quick fixes (158-30): line 3's physics.boxx has a lightbulb in the gutter; code.fix applies it (as a click or Ctrl+.).
+run 10-lua-lightbulb   "$P/enemy.lua"   "code.goto=3:1"                           120
+run 11-lua-fixed       "$P/enemy.lua"   "code.goto=3:1,90:code.fix="              160
+# lua-language-server (158-30): with it installed, line 14's chase shows LuaLS's own hover ("function chase(speed)"), and
+# its problems join the Problems list; the status bar says "lua-language-server on". Without it the picture shows the
+# built-in checker only.
+run 12-luals-hover     "$P/enemy.lua"   "code.hover=14:4"                         400
+# The Lua console (158-30): three lines run in the game as typed there; the third is a mistake on purpose (red).
+KKE_EDITOR_TALL=1 run 13-lua-console "" '60:console=print("camera at"\c camera.position()),70:console=print(1 + 1),80:console=oops()' 140

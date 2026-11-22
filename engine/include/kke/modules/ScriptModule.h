@@ -153,6 +153,8 @@ public:
     void settingChanged(const std::string& key) {
         if (m_vm) m_vm->callHook("Settings", key);
     }
+    // Runs one line in the Lua console, as typed there and Enter (the editor step console=<lua>; tests and pictures).
+    void consoleRun(const std::string& line);
     bool hasVm() const { return m_vm != nullptr; } // false until init() has run
     const std::string& scriptsDir() const { return m_dir; }
     // The live editor's edits to models scripts placed (ED3, kke/EditorEdits.h):
