@@ -594,6 +594,9 @@ void EditorModule::registerCommands() {
     add("view.timeline", "View", "Timeline", "", nf::CodSymbolEvent,
         "The Timeline panel: the timelines the scripts made (timeline.create / load) on a track view. Scrub, move keys, events, markers, spans and clips, record the camera, save the JSON, render to video.",
         [this] { showTimeline(); });
+    add("view.behaviour", "View", "Behaviour", "", nf::CodTypeHierarchy,
+        "The Behaviour panel: the behaviour trees the scripts made (bt.create) as nodes coloured by their last answer; pause and step the tree, rename nodes, read and change the blackboard.",
+        [this] { showBehaviour(); });
     add("view.ragdolls", "View", "Ragdolls", "", nf::CodPerson,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
         [this] { showRagdolls(); });

@@ -25,4 +25,5 @@ inline constexpr const char* kDependencies = "###Dependencies"; // EditorDepende
 inline constexpr const char* kTerrain = "###Terrain"; // EditorTerrainUi.cpp (task 63)
 inline constexpr const char* kAsset = "###Asset"; // EditorAssetUi.cpp: the Assets view's picked model
 inline constexpr const char* kTimeline = "###Timeline"; // EditorTimelineUi.cpp (task 64)
+inline constexpr const char* kBehaviour = "###Behaviour"; // EditorBehaviourUi.cpp (task 65)
 } // namespace kke::editor_windows

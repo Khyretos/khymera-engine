@@ -324,6 +324,8 @@ factories, or from JSON with `BtFactory` (registered actions and conditions,
 `addTree` for subtrees). A mistake comes back with its path:
 `root.children[1]: no action or condition called 'jump'`.
 
+The editor shows a tree live: [the Behaviour panel](EDITOR.md#the-behaviour-panel-task-65).
+
 ## Lua
 
 `kke::ai::bindAi(vm, world, locate)` binds `ai.*` (`kke/ai/AiScript.h`),
