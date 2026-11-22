@@ -8047,6 +8047,7 @@ constexpr ApiEntry kEntries[] = {
     { "reloading", "bool reloading() const { return reloadLeft > 0.0f; }", "True while reloading.", "kke/Magazine.h" },
     { "Reloading", "kke::Shot::Reloading", "", "kke/Magazine.h" },
     { "reloadProgress", "float reloadProgress() const { return reloading() && reloadSeconds > 0.0f ? 1.0f - reloadLeft / reloadSeconds : 0.0f; }", "0..1 through the reload (for a ring or a bar on the HUD).", "kke/Magazine.h" },
+    { "reloadScriptsShowing", "int reloadScriptsShowing(const std::string& rmlFile)", "The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view saves a page and the game shows the change (task...", "kke/modules/ScriptModule.h" },
     { "reloadStarted", "bool reloadStarted() const { return started; }", "update() began a reload by itself this call (play the reload sound).", "kke/Magazine.h" },
     { "reloadString", "bool reloadString(const std::string& code, const std::string& source)", "The same for code that isn't a file (a node graph's generated Lua): unloads `source` and runs `code` as it, even after a hard stop.", "kke/ScriptVM.h" },
     { "reloadStyleSheets", "void reloadStyleSheets()", "Reloads every open document's stylesheet from disk — bound to F5 (and Ctrl+R) so .rcss edits show up without restarting.", "kke/modules/UiModule.h" },

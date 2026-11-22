@@ -363,6 +363,12 @@ preview beside it ("Show preview" at the end of the tabs).
   `tools/api_index/lua_index.py`), so `physics`, `hook`, `Vec` and the
   rest are known, with their docs, instead of "undefined global".
   `KKE_LSP=0` turns them off. The status bar says which ones run.
+- **Live pages (task 222).** Saving an `.rml` page (Ctrl+S, or the step
+  `code.save`) runs the scripts that show it (`ui.load`) again, so the game
+  shows the new page at once; the Output says "reloaded (its page ... was
+  saved)" and the status bar "the game shows it now". Saving an `.rcss` style
+  sheet reloads the style sheets of every page. A `.lua` script reloads by
+  itself within half a second. Picture: `ONLY=14 tools/editor/code_shots.sh`.
 - **Quick fixes.** A problem the checker knows how to repair (a typo like
   `physics.boxx`: "Change to physics.box") puts a **lightbulb** in the
   gutter instead of the dot. Click it, or press **Ctrl+.** on that line,

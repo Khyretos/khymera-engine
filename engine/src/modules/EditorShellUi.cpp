@@ -411,7 +411,8 @@ bool EditorModule::runCommand(const std::string& id) {
         log::get(name())->info("scene.click {}: {}", arg, hit ? selectedTitle() : std::string("nothing there"));
         return true;
     }
-    if (id == "code.complete" || id == "code.save") return codeRun(code(), id.substr(5), "", [this](const std::string& path) { return openCode(path); });
+    if (id == "code.save") return saveCode(); // as Ctrl+S: a page the game shows changes at once (task 222)
+    if (id == "code.complete") return codeRun(code(), id.substr(5), "", [this](const std::string& path) { return openCode(path); });
     return m_commands.run(id);
 }
 

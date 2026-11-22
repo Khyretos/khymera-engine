@@ -44,3 +44,11 @@ run 11-lua-fixed       "$P/enemy.lua"   "code.goto=3:1,90:code.fix="            
 run 12-luals-hover     "$P/enemy.lua"   "code.hover=14:4"                         400
 # The Lua console (158-30): three lines run in the game as typed there; the third is a mistake on purpose (red).
 KKE_EDITOR_TALL=1 run 13-lua-console "" '60:console=print("camera at"\c camera.position()),70:console=print(1 + 1),80:console=oops()' 140
+# Live pages (task 222): first_lua_game's HUD page, copied, open in the Code view; "Total " typed before Score and saved:
+# the script that showed it runs again (the Output says so) and the game's HUD reads "Total Score". The copy shows the HUD
+# at any distance from the stand, so it is on screen without walking there.
+LIVE=$(mktemp -d)
+cp -r "$ROOT/games/first_lua_game/scripts/." "$LIVE/"
+sed -i 's/^local SHOW_HUD_METRES = .*/local SHOW_HUD_METRES = 1e6/' "$LIVE/targets.lua"
+KKE_SCRIPTS_DIR="$LIVE" run 14-rml-live "$LIVE/targets_hud.rml" "code.goto=28:15,code.type=Total ,100:code.save,130:workspace.scene,140:view.output" 200
+rm -rf "$LIVE"

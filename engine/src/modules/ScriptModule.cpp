@@ -459,6 +459,25 @@ bool ScriptModule::applyMods(std::string* error) {
     return saved;
 }
 
+int ScriptModule::reloadScriptsShowing(const std::string& rmlFile) {
+    std::error_code ec;
+    const std::filesystem::path want = std::filesystem::weakly_canonical(rmlFile, ec);
+    std::vector<std::string> sources;
+    for (const Document& d : m_documents) {
+        if (!d.doc) continue;
+        std::error_code e2;
+        if (std::filesystem::weakly_canonical(std::filesystem::path(d.doc->GetSourceURL().c_str()), e2) != want) continue;
+        if (std::find(sources.begin(), sources.end(), d.source) == sources.end()) sources.push_back(d.source);
+    }
+    for (const std::string& src : sources) {
+        const bool ok = m_vm->reloadFile(src);
+        for (ScriptFile& f : m_files)
+            if (f.path == src) f.ok = ok;
+        log(src, ok ? "reloaded (its page " + std::filesystem::path(rmlFile).filename().string() + " was saved)" : "reload failed (see error above)");
+    }
+    return static_cast<int>(sources.size());
+}
+
 void ScriptModule::reloadAll() {
     for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
 }

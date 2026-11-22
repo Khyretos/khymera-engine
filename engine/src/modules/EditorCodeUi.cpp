@@ -13,6 +13,7 @@
 #include "kke/CodeCheck.h"
 #include "kke/CodeSyntax.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/modules/UiModule.h"
 
 #include "EditorCode.h"
 #include "EditorLsp.h"
@@ -691,10 +692,11 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
     if (step == "save") {
         std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
         out << f.text;
+        out.close(); // written out before the time is read, or the file looks changed on disk right after
         f.saved = f.text;
         std::error_code ec;
         f.mtime = fs::last_write_time(f.path, ec);
-        return bool(out);
+        return !out.fail();
     }
     return false;
 }
@@ -760,6 +762,20 @@ bool EditorModule::saveCode(std::string* message) {
     f.mtime = fs::last_write_time(f.path, ec);
     f.changedOnDisk = false;
     c.status = "Saved " + fs::path(f.path).filename().string();
+    // Task 222: a page or a style sheet the game shows changes at once (a script reloads by itself).
+    if (m_app) {
+        std::string ext = fs::path(f.path).extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (ext == ".rcss") {
+            if (auto* ui = m_app->getModule<UiModule>()) {
+                ui->reloadStyleSheets();
+                c.status += ": the game's pages use it now";
+            }
+        } else if (ext == ".rml") {
+            if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && scripts->reloadScriptsShowing(f.path) > 0)
+                c.status += ": the game shows it now";
+        }
+    }
     if (message) *message = c.status;
     return true;
 }
