@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo water`. The page that describes the demo: [w
 ## What it is made of
 
 - Engine modules (from its `game.json`): `WaterDemo`, `RigidBodies`, `OrbitCamera`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `UI`, `DemoControls`.
-- 9 files in the folder; C++ of its own besides `main.cpp`.
+- 7 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `water`, `physics`.
 - C++ headers worth reading: `kke/FluidSpray.h`, `kke/FluidGpu.h`, `kke/Buoyancy.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [HARDWARE_TESTS.md](../../HARDWARE_TESTS.md), [OPTIMIZATION.md](../../OPTIMIZATION.md).
