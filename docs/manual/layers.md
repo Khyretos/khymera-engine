@@ -56,7 +56,7 @@ Rules the engine follows when it makes one (Kees, 2026-11-21):
 4. Replace the shipped file in `engine/CMakeLists.txt` and link your library there.
 5. Run `kke_tests`: a new backend needs the same results.
 
-The per-subsystem "write a backend" steps are in [BACKENDS.md](../BACKENDS.md): audio (the model), transport (network,
+The step-by-step procedure for adding or migrating any backend (written so a small model can follow it) is [BACKEND-MODULE-GUIDE.md](../BACKEND-MODULE-GUIDE.md). The per-subsystem "write a backend" steps are in [BACKENDS.md](../BACKENDS.md): audio (the model), transport (network,
 `kke/net/Transport.h`, picked by name with `NetModule::setTransport`), physics (`RigidWorld`, `supports(Feature)`), the game
 UI (`ui::Page`) and input. Each lists the files to write, where to register them and the test to pass.
 

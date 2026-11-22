@@ -1,5 +1,7 @@
 # Backends: the libraries behind the engine
 
+Adding or migrating one? Follow the step-by-step guide: [BACKEND-MODULE-GUIDE.md](BACKEND-MODULE-GUIDE.md).
+
 A game talks to the engine's API (`kke/...`). The libraries (SDL, Jolt, miniaudio, ENet, RmlUi, ImGui,
 Vulkan) sit behind it, so one can be updated or swapped without touching a game. Rule: a game or demo never
 includes a library header (`python3 tools/ci/check_layer.py` enforces it; its allowlist only shrinks).
