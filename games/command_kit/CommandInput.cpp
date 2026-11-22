@@ -42,11 +42,6 @@ namespace {
 constexpr uint32_t kTouchMouseDevice = 0xFFFFFFFFu;
 } // namespace
 
-void CommandInput::onEvent(const SDL_Event& e) {
-    kke::InputEvent converted;
-    if (kke::toInputEvent(e, converted)) onInput(converted);
-}
-
 void CommandInput::onInput(const kke::InputEvent& e) {
     using T = kke::EventType;
     using B = kke::MouseButton;
