@@ -424,6 +424,8 @@ hook.Add("Think", "loading", function() showBar(world.progress()) if world.ready
 first); a mistake in the description is refused with a reason and the old world carries on. A
 script's world goes when the script is unloaded. 100,000 cells at most, 16 foci.
 
+**HLOD (stand-ins for far cells).** `kke/Hlod.h` merges every model a cell holds, each at its own matrix, into one mesh (parts with one material become one part; skinned models are left out) and simplifies it (`hlodBake`, `kke::simplifyModel` underneath); `hlodWriteObj` writes the result as OBJ. A script says what a cell holds with `world.contents(cell, {{asset = ..., pos = ..., yaw = ..., scale = ...}, ...})`, and the editor's World panel bakes it (docs/EDITOR.md "The World panel"). Tests: `tests/test_hlod.cpp`.
+
 **Floating origin.** Floats lose precision far from zero (a float step is 1 mm at 10 km and
 8 mm at 100 km: physics jitters). `kke::OriginShifter` moves the world instead of the player
 travelling out: `update(focusInWorldCoordinates)` returns the shift to apply to everything

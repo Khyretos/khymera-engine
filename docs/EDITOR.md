@@ -1630,7 +1630,11 @@ Scene view, bottom tab "World". It shows the streamed world a game's scripts mad
 
 Test steps (nobody has to click): `KKE_EDITOR_WORLD_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `focus:x:z`, `unfocus`, `pick:x0:z0:x1:z1` (metres: every cell the box touches), `none`, `force`, `release`, `pin`, `unpin`, `layer:name`, `layeroff:name`, `layeron:name`, `region:name`, `regionload:name`, `regionrelease:name`, `save`, `load`, `undo`, `redo`, `controls:on|off`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_EDITOR_WORLD_STEPS="focus:0:0,pick:128:-64:256:0,force,pick:0:0:64:64,layer:props,layeroff:props,fit" ./kke game biomes` (biomes now has a small empty streamed world to open; a *save* step writes world_editor.json into its scripts folder, so delete that after).
 
-Not yet: baking HLOD proxies for far cells (that needs to know what a cell holds, which the streamer leaves to the game's load function), and a hard stream budget view.
+- **HLOD**: a script says what a cell holds with `world.contents(cell, {{asset = "SM_Wall", pos = Vec(x, y, z), yaw = 90, scale = 1}, ...})` (the list only; the cell's own load function still spawns things). Pick cells, name the stand-in, set *keep* (the share of triangles that stays) and press *Bake HLOD*: every model the picked cells hold, placed where it stands, is merged into one mesh (parts with the same material become one part), simplified with meshoptimizer and written as `hlod/<name>.obj` (+ .mtl) in the game's scripts folder. The stand-in shows in the scene (checkbox to hide, *Frame* to look at it) and the panel says how many triangles it went from and to. Skinned models are left out. Save keeps the bake list in `world_editor.json`.
+
+Hook steps for it: `hlod:name[:keep]` bakes the picked cells, `hlodshow:name`, `hlodhide:name`, `hlodframe:name` (free camera on it).
+
+Not yet: the runtime that swaps a far cell for its stand-in (the files are made; drawing them instead of the cell is the game's choice for now), baked textures (the stand-in keeps the models' own materials), and a hard stream budget view.
 
 ## The 2D panel (task 67)
 

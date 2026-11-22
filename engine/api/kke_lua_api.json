@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 718,
+  "functions": 719,
   "documented": 717,
   "draft": 0,
-  "missing": 1
+  "missing": 2
  },
  "tables": [
   {
@@ -30148,6 +30148,28 @@
    "page": "docs/SCENES.md",
    "functions": [
     {
+     "id": "lua:world.contents",
+     "name": "contents",
+     "qualified": "world.contents",
+     "signature": "world.contents()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWorld.cpp:311"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/biomes/scripts/biomes.lua",
+       "line": 498
+      }
+     ],
+     "review": "missing"
+    },
+    {
      "id": "lua:world.distance",
      "name": "distance",
      "qualified": "world.distance",
@@ -30170,7 +30192,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:284"
+      "engine/src/ScriptWorld.cpp:293"
      ],
      "stability": "stable"
     },
@@ -30197,7 +30219,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:309"
+      "engine/src/ScriptWorld.cpp:345"
      ],
      "stability": "stable"
     },
@@ -30230,7 +30252,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:316"
+      "engine/src/ScriptWorld.cpp:352"
      ],
      "stability": "stable"
     },
@@ -30262,7 +30284,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:243"
+      "engine/src/ScriptWorld.cpp:252"
      ],
      "stability": "stable",
      "example": "world.focus(\"player\", models.position(hero))",
@@ -30302,7 +30324,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:297"
+      "engine/src/ScriptWorld.cpp:306"
      ],
      "stability": "stable"
     },
@@ -30317,7 +30339,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:302"
+      "engine/src/ScriptWorld.cpp:338"
      ],
      "stability": "stable",
      "review": "missing"
@@ -30339,7 +30361,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:268"
+      "engine/src/ScriptWorld.cpp:277"
      ],
      "stability": "stable",
      "examples": [
@@ -30366,7 +30388,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:272"
+      "engine/src/ScriptWorld.cpp:281"
      ],
      "stability": "stable",
      "examples": [
@@ -30405,7 +30427,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:293"
+      "engine/src/ScriptWorld.cpp:302"
      ],
      "stability": "stable"
     },
@@ -30426,7 +30448,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:280"
+      "engine/src/ScriptWorld.cpp:289"
      ],
      "stability": "stable"
     },
@@ -30447,7 +30469,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:276"
+      "engine/src/ScriptWorld.cpp:285"
      ],
      "stability": "stable",
      "example": "if world.ready() then ui.show(loadingScreen, false) end",
@@ -30481,7 +30503,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:252"
+      "engine/src/ScriptWorld.cpp:261"
      ],
      "stability": "stable"
     },
@@ -30496,7 +30518,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:324"
+      "engine/src/ScriptWorld.cpp:360"
      ],
      "stability": "stable"
     },
@@ -30617,7 +30639,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:160"
+      "engine/src/ScriptWorld.cpp:169"
      ],
      "stability": "stable",
      "example": "world.stream{grid = {prefix = \"tile\", size = 128, x = {-8, 8}, z = {-8, 8}}, followCamera = true,\n  load = function(cell) return true end, unload = function(cell) end}\n",
@@ -30655,7 +30677,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:248"
+      "engine/src/ScriptWorld.cpp:257"
      ],
      "stability": "stable"
     }

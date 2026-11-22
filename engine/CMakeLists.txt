@@ -166,6 +166,7 @@ set(ENGINE_SOURCES
     src/HitboxView.cpp
     src/Sidekick.cpp
     src/MeshLod.cpp
+    src/Hlod.cpp
     src/ResourceGovernor.cpp
     src/HardwareTarget.cpp
     src/UiProfile.cpp

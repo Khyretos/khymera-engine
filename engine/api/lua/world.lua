@@ -12,6 +12,9 @@
 --- 100,000 cells and 16 foci at most.
 world = {}
 
+---
+function world.contents() end
+
 --- 0 when a focus stands inside it.
 ---@param name string The cell
 ---@return number|nil metres Distance, or nil
