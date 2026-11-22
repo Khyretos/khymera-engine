@@ -3,7 +3,7 @@
 #include "kke/InputMap.h"
 #include "kke/Orders.h"
 
-#include <SDL3/SDL.h>
+#include "kke/InputEvent.h"
 #include <glm/glm.hpp>
 
 #include <functional>
@@ -35,6 +35,9 @@ public:
     // True where the pointer is over the HUD's own buttons (they take the click).
     std::function<bool(const glm::vec2& points)> overUi;
 
+    // Feed it every input event (Module::onInput).
+    void onInput(const kke::InputEvent& e);
+    // For modules that still get SDL events (platoon, pet_companion) until they move to onInput.
     void onEvent(const SDL_Event& e);
 
     struct Frame {
