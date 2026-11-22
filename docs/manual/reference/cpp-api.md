@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**469 headers, 9635 public declarations, 9634 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**469 headers, 9639 public declarations, 9638 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -142,7 +142,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `HitboxHistory.h` | Where every fighter's hurt boxes were over the last few ticks, so a host can judge a swing where the attacker saw its target (lag compensat… | 9 | 9 |
 | `HitboxView.h` | The hitbox view (docs/HITBOXES.md): draws a CombatWorld's hurt boxes coloured by zone, every strike volume (grey at rest, orange while its… | 6 | 6 |
 | `Hitboxes.h` | Hitboxes for melee (docs/HITBOXES.md): capsules (kke::Capsule, from BodyShape.h) that ride a skeleton's bones, so a hit lands on the arm, t… | 26 | 26 |
-| `Hlod.h` | Hierarchical level of detail for a streamed world (task 72b, docs/SCENES.md "HLOD"): what Unreal's World Partition calls an HLOD. | 6 | 6 |
+| `Hlod.h` | Hierarchical level of detail for a streamed world (task 72b, docs/SCENES.md "HLOD"): what Unreal's World Partition calls an HLOD. | 7 | 7 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
 | `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
 | `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 17 | 17 |
@@ -289,7 +289,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 22 |
 | `ScriptWeather.h` | ScriptWeather: the weather.* Lua API over kke::Weather (docs/MOODS.md "Weather"). | 21 | 21 |
 | `ScriptWfc.h` | ScriptWfc: Wave Function Collapse for Lua scripts, wfc.* (docs/WFC.md, task 162). | 9 | 9 |
-| `ScriptWorld.h` | ScriptWorld: the world.* Lua API over kke::WorldStreamer (docs/SCENES.md "Streaming"). | 9 | 9 |
+| `ScriptWorld.h` | ScriptWorld: the world.* Lua API over kke::WorldStreamer (docs/SCENES.md "Streaming"). | 12 | 12 |
 | `SettingsCatalog.h` | Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint,… | 22 | 22 |
 | `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 17 | 17 |
 | `ShadowMap.h` | A real, working single-directional-light shadow map — the first concrete piece of "shadows/PBR," the one item this project's own docs/HISTO… | 23 | 23 |

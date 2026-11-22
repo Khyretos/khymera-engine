@@ -498,3 +498,7 @@ hook.Add("Think", "biomes.cellcontents", function() -- a few frames in, when the
     world.contents(cell[1], items)
   end
 end)
+
+-- The far stand-in for those two cells: drawn while they are not all loaded and the camera is within 400 m. The file is
+-- made by the editor's World panel (pick the two cells, Bake HLOD, name it hlod_a); until it exists the game says so once.
+world.hlod { name = "hlod_a", cells = { "tile_0_0", "tile_1_0" }, model = "scripts/hlod/hlod_a.obj", distance = 400 }

@@ -32,6 +32,9 @@ struct HlodOptions {
     float maxError = 0.05f;  // the biggest shape change allowed, as a share of the mesh's size
     bool acrossSeams = true; // let collapses cross UV and normal seams (far away nobody sees the bleed)
     bool prune = true;       // drop small pieces once they would be smaller than the error
+    // Bake the textures to colours: each material with an albedo texture gets that image's average colour times its base
+    // colour and no texture, so a far stand-in costs no texture memory or sampling; parts that end up the same colour join.
+    bool flatColours = false;
 };
 
 // What a bake made.
@@ -46,6 +49,9 @@ struct HlodResult {
 // Every item's meshes in one model: placed by its transform (normals follow), meshes with the same material joined into
 // one part. Skinned models are left out (a stand-in does not move). `skipped` (optional) counts them.
 ModelData hlodMerge(std::span<const HlodItem> items, size_t* skipped = nullptr);
+
+// The average colour of an image file (linear 0..1, alpha ignored); false when it cannot be read.
+bool averageImageColour(const std::filesystem::path& file, glm::vec3& out);
 
 // Merges and simplifies: the stand-in for a cell.
 HlodResult hlodBake(std::span<const HlodItem> items, const HlodOptions& options = {});

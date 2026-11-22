@@ -304,6 +304,16 @@ void ScriptModule::init(Application& app) {
     m_timeline.setFolder(m_dir);
     m_timeline.bind(*m_vm);
     m_world.bind(*m_vm);
+    m_world.setHlodHooks(
+        [this](const std::string& file) -> uint32_t { // a far stand-in goes up where it was baked (its vertices are in world coordinates)
+            auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+            if (!models) return 0;
+            const ModelModule::ModelId id = loadAsset(file);
+            return id ? models->spawn(id, glm::mat4(1.0f)) : 0;
+        },
+        [this](uint32_t instance) {
+            if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->remove(instance);
+        });
     m_weather.attach(&app.lighting());
     m_weather.setQuality(&app.weatherQuality());
     m_weather.setSkyQuality(&app.skyQuality());

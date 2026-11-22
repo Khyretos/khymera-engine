@@ -1,6 +1,9 @@
 #include "kke/Hlod.h"
 
+#include <stb_image.h>
+
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -84,12 +87,67 @@ ModelData hlodMerge(std::span<const HlodItem> items, size_t* skipped) {
     return out;
 }
 
+bool averageImageColour(const std::filesystem::path& file, glm::vec3& out) {
+    int w = 0, h = 0, n = 0;
+    stbi_uc* px = stbi_load(file.string().c_str(), &w, &h, &n, 4);
+    if (!px) return false;
+    double sum[3] = { 0, 0, 0 }, weight = 0;
+    // The sRGB bytes are averaged in linear light, weighted by alpha, so a see-through edge does not darken the colour.
+    auto lin = [](double c) { c /= 255.0; return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); };
+    for (size_t i = 0; i < size_t(w) * size_t(h); ++i) {
+        const double a = px[i * 4 + 3] / 255.0;
+        for (size_t k = 0; k < 3; ++k) sum[k] += lin(px[i * 4 + k]) * a;
+        weight += a;
+    }
+    stbi_image_free(px);
+    if (weight <= 0.0) return false;
+    out = glm::vec3(float(sum[0] / weight), float(sum[1] / weight), float(sum[2] / weight));
+    return true;
+}
+
 HlodResult hlodBake(std::span<const HlodItem> items, const HlodOptions& options) {
     HlodResult r;
     ModelData merged = hlodMerge(items, &r.skipped);
+    r.partsBefore = merged.meshes.size();
+    if (options.flatColours) {
+        std::map<std::string, glm::vec3> seen;
+        for (ModelMaterial& m : merged.materials) {
+            if (m.albedoTexture.empty()) continue;
+            auto it = seen.find(m.albedoTexture);
+            if (it == seen.end()) {
+                glm::vec3 avg(1.0f);
+                if (!averageImageColour(m.albedoTexture, avg)) avg = glm::vec3(0.6f);
+                it = seen.emplace(m.albedoTexture, avg).first;
+            }
+            m.baseColor *= it->second;
+            m.albedoTexture.clear();
+            m.albedoTextureOriginal.clear();
+        }
+        // Parts whose material is now the same colour become one part.
+        std::vector<ModelMesh> joined;
+        std::vector<ModelMaterial> mats;
+        for (ModelMesh& mesh : merged.meshes) {
+            const ModelMaterial& mm = merged.materials[mesh.material];
+            size_t at = mats.size();
+            for (size_t i = 0; i < mats.size(); ++i)
+                if (mats[i].baseColor == mm.baseColor && mats[i].albedoTexture == mm.albedoTexture && mats[i].alphaTest == mm.alphaTest) at = i;
+            if (at == mats.size()) {
+                mats.push_back(mm);
+                ModelMesh part;
+                part.name = mesh.name;
+                part.material = uint32_t(at);
+                joined.push_back(std::move(part));
+            }
+            ModelMesh& dst = joined[at];
+            const uint32_t base = uint32_t(dst.vertices.size());
+            dst.vertices.insert(dst.vertices.end(), mesh.vertices.begin(), mesh.vertices.end());
+            for (uint32_t i : mesh.indices) dst.indices.push_back(base + i);
+        }
+        merged.meshes = std::move(joined);
+        merged.materials = std::move(mats);
+    }
     r.items = items.size() - r.skipped;
     r.trianglesBefore = merged.triangleCount();
-    r.partsBefore = merged.meshes.size();
     SimplifyOptions s;
     s.maxError = options.maxError;
     s.acrossSeams = options.acrossSeams;

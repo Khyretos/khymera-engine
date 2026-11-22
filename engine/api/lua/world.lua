@@ -44,6 +44,9 @@ function world.focus(id, pos) end
 function world.force(name, on) end
 
 ---
+function world.hlod() end
+
+---
 function world.layer() end
 
 --- In no set order.
