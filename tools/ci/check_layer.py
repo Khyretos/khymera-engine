@@ -126,6 +126,8 @@ PINS = {
 PIN_SCAN = ["engine", "games", "demos", "tests", "tools"]
 
 BACKEND = "engine/src/backends/render/vulkan/"
+# A UI library's own Vulkan renderer lives with that library, in a vulkan/ folder of its backend: it may name both.
+RENDER_GLUE = ("engine/src/backends/rmlui/vulkan/", "engine/src/backends/imgui/vulkan/")
 BACKEND_SCAN = ["engine", "games", "demos", "tools", "tests"]
 BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache|mpm_water_gpu)\.cpp$"
                             r"|^tools/(sync_canary|benchmarks/kke_benchmark)/|^engine/src/vma_impl\.cpp$")
@@ -152,7 +154,7 @@ def scan_backend():
                     continue
                 path = os.path.join(base, name)
                 rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-                if rel.startswith(BACKEND) or BACKEND_EXEMPT.search(rel):
+                if rel.startswith((BACKEND,) + RENDER_GLUE) or BACKEND_EXEMPT.search(rel):
                     continue
                 with open(path, encoding="utf-8", errors="replace") as f:
                     text = f.read()

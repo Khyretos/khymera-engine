@@ -213,6 +213,10 @@ Everything that draws talks to the render hardware interface (`kke/rhi/`), never
 `engine/src/backends/render/vulkan/`; `python3 tools/ci/check_layer.py` counts the Vulkan names and backend includes each other file
 still has (`render_backend` in `tools/ci/layer_allowlist.json`), and a count may only go down.
 
+A UI library's own Vulkan renderer (RmlUi's render interface, ImGui's host) lives with that library in a `vulkan/` folder of its
+backend (`src/backends/rmlui/vulkan/`, `src/backends/imgui/vulkan/`): those folders may name both, and a second render backend
+adds a sibling folder beside them.
+
 What a render backend implements:
 
 1. `rhi::Device` (`kke/rhi/Device.h`): `createBuffer` (with `Memory::Device` or `Upload`, usage bits such as `kStorageBuffer`,

@@ -3,7 +3,7 @@
 #include "kke/FpsCounter.h"
 
 #include "kke/UiProfile.h"
-#include "kke/rhi/NativeHandles.h"
+#include "NativeHandles.h"
 
 #include <cstdint>
 #include <functional>
