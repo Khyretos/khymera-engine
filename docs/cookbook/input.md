@@ -87,12 +87,12 @@ touch screen (the pictures are Xelu's free prompts):
 ## Binding in C++: pads, holds, chords and axes
 
 In C++ you get everything the bindings screen can do. The cookbook game
-adds its own controls in `games/cookbook/Bindings.h`: a button on both
+adds its own controls in `games/cookbook/src/Bindings.h`: a button on both
 keyboard and pad, a hold and a release on one key, a Ctrl chord, and an
 axis driven by two keys and both triggers.
 
-```cpp title="games/cookbook/Bindings.h"
---8<-- "games/cookbook/Bindings.h:bindings"
+```cpp title="games/cookbook/src/Bindings.h"
+--8<-- "games/cookbook/src/Bindings.h:bindings"
 ```
 
 Call it from your module's `init`, after the standard actions, then save

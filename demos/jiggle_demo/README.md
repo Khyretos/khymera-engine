@@ -89,7 +89,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [JiggleDemoModule.cpp](JiggleDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -149,7 +149,7 @@ where bad jiggle shows most)."
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) creates the `Application` (1280 x 720), sets the mood
+[main.cpp](src/main.cpp) creates the `Application` (1280 x 720), sets the mood
 `playful` (a gradient sky, "a bright cartoon sky for bouncy things"), sets
 the far plane to 100 m and adds the modules in this order:
 
@@ -384,11 +384,11 @@ if (m_bones >= 4) rig->settings(3) = rig->settings(2);
 | `iterations = 3` | `resetJelly`, panel | more = stiffer and costlier |
 | `damping = 0.015` | `resetJelly`, panel | higher = settles sooner |
 | ball radius 0.07 to 0.12, height 1.4 to 2, every 0.7 s, restitution 0.55 | `updateJelly`, `dropBall` | how hard and how often it is hit |
-| `kMaxBalls = 14` | [JiggleDemoModule.cpp](JiggleDemoModule.cpp) | the ball budget |
-| `kLooks`: tint, density, milkiness | [JiggleDemoModule.cpp](JiggleDemoModule.cpp) | the flavours; density is absorption, milkiness is cloudiness |
+| `kMaxBalls = 14` | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | the ball budget |
+| `kLooks`: tint, density, milkiness | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | the flavours; density is absorption, milkiness is cloudiness |
 | `m_tissue.bust = 0.075`, `glutes = 0.06`, `hips = 0.03` | `init` | extra volume in metres; 0 keeps the artist's shape |
 | `HumanoidSoftTissue::breast` / `glute` / `skin` settings | [kke/JigglePhysics.h](../../engine/include/kke/JigglePhysics.h) | the starting jiggle (`breastSkin`, `breastTravel`: the breast skin zones); the panel changes breasts, breast skin and glutes live |
-| `kWalkSpeed 1.6`, `kJogSpeed 3.6`, `kSprintSpeed 6.2` | [JiggleDemoModule.cpp](JiggleDemoModule.cpp) | must match the UAL clips' own speeds, or the feet slide |
+| `kWalkSpeed 1.6`, `kJogSpeed 3.6`, `kSprintSpeed 6.2` | [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | must match the UAL clips' own speeds, or the feet slide |
 | acceleration 5, deceleration 9 m/s2 | `updateBodies` | faster stops = bigger jiggle |
 | jump speed 3.6 m/s | `jump` | higher jumps = bigger landings |
 | circle radius 2.3 m | `updateBodies` | tighter circles add sideways lean and sway |
@@ -485,8 +485,8 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application, the mood, the module list and the camera |
-| [JiggleDemoModule.h](JiggleDemoModule.h) | The module, scenes, moves, the `Dancer` struct, all state |
-| [JiggleDemoModule.cpp](JiggleDemoModule.cpp) | Flavours, fruit, the jelly and balls, loading and reshaping the character, the tour, jiggle per frame, drawing, input actions, the settings panel |
+| [main.cpp](src/main.cpp) | The application, the mood, the module list and the camera |
+| [JiggleDemoModule.h](src/JiggleDemoModule.h) | The module, scenes, moves, the `Dancer` struct, all state |
+| [JiggleDemoModule.cpp](src/JiggleDemoModule.cpp) | Flavours, fruit, the jelly and balls, loading and reshaping the character, the tour, jiggle per frame, drawing, input actions, the settings panel |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders (including `translucent_absorb`, `translucent_light`), the manifest, and `kke_use_ui` (the RmlUi shaders and fonts) |

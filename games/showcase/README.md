@@ -279,7 +279,7 @@ once round the oval on the track and the HUD gives the lap time (physics
 time, so it is the same on a slow PC).
 
 **The airfield** (zone 4): a stunt plane at the west end of the runway.
-It flies on the Flying demo's flight model (`demos/flying_demo/Flight.h`,
+It flies on the Flying demo's flight model (`demos/flying_demo/src/Flight.h`,
 compiled into this game): lift, drag, stalls and the nose that comes up
 by itself at take-off speed, so full throttle and a straight run is a
 take-off. A kinematic Jolt body follows it, so it pushes crates and people

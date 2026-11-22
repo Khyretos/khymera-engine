@@ -108,7 +108,7 @@
             </div>
             <div class="sight" data-if="p.sight" data-class-hit="p.hit" data-style-left="p.sight_x" data-style-top="p.sight_y"><div class="dot"></div></div>
         </div>
-        <div id="standings" data-if="standings.size > 0">
+        <div id="standings" data-if="has_standings">
             <div data-for="r : standings" class="row" data-class-you="r.you"><span class="place">{{r.place}}</span><span class="dot" data-style-background-color="r.accent"></span>{{r.name}}<span class="what">{{r.what}}</span></div>
         </div>
         <div id="clock" data-if="clock != ''">{{clock}}</div>
@@ -121,8 +121,8 @@
         <div id="pause" data-if="paused">
             <div class="sheet">
                 <h1>{{pause_title}}</h1>
-                <div data-for="r, i : pause" data-attr-data-row="i" class="item" data-class-focused="r.focused" data-class-taken="r.taken">{{r.label}}<span class="value" data-if="r.value != ''"><span data-if="r.arrows">&lt; </span>{{r.value}}<span data-if="r.arrows"> &gt;</span></span></div>
-                <div class="devices" data-if="devices.size > 0">
+                <div data-for="r, i : pause" data-attr-id="'pause' + i" class="item" data-class-focused="r.focused" data-class-taken="r.taken">{{r.label}}<span class="value" data-if="r.value != ''"><span data-if="r.arrows">&lt; </span>{{r.value}}<span data-if="r.arrows"> &gt;</span></span></div>
+                <div class="devices" data-if="has_devices">
                     <div>Plugged in:</div>
                     <div data-for="d : devices">{{d}}</div>
                 </div>

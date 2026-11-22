@@ -99,7 +99,7 @@ m_lobby->open();
   device: false when another seat holds it (a device is never shared),
   true when it's free or already theirs. `seatOfDevice(device, pad)` says
   who holds one. The Flying demo's pause menu is built on these
-  (demos/flying_demo/Players.cpp); LobbyModule hands the seat's input map
+  (demos/flying_demo/src/Players.cpp); LobbyModule hands the seat's input map
   its new device on the next frame.
 - The title and the subtitle take button prompts: `{a}`, `{start}`,
   `{jump}` (ButtonPrompts::format).

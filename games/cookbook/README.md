@@ -57,7 +57,7 @@ engine's standard character actions, as in the starter game.
 | Pause: settings, button remapping, quit | Esc | Start or View / Back |
 | Developer panels | F1 | none: a developer tool, keyboard only |
 
-[Bindings.h](Bindings.h) also defines `throw.charge` / `throw` (hold Q,
+[Bindings.h](src/Bindings.h) also defines `throw.charge` / `throw` (hold Q,
 release Q) and `level.reset` (Ctrl+R) as examples for
 [docs/cookbook/input.md](../../docs/cookbook/input.md); nothing in this
 game acts on them.
@@ -82,7 +82,7 @@ H or the d-pad down hides it. The docs' screenshots leave it out
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) makes a 1280 x 720 application called "KKE
+[main.cpp](src/main.cpp) makes a 1280 x 720 application called "KKE
 Cookbook", sets the `playful` mood and adds: `SettingsModule`,
 `InputModule("input.json")`, `RigidBodyModule`, `ModelModule`,
 `UiModule`, `AudioModule` (panel hidden), `ScriptModule` (scripts from the
@@ -92,7 +92,7 @@ in the starter template), `cookbook::CookbookPlayer`,
 
 ### The cameras (CookbookPlayer)
 
-[CookbookPlayer.cpp](CookbookPlayer.cpp) is the starter template's
+[CookbookPlayer.cpp](animation/CookbookPlayer.cpp) is the starter template's
 `PlayerModule` with a `View` enum of eight cameras. A camera is two
 points and a field of view: every frame the module sets `position`,
 `target` and `fovDegrees` on `app.camera()`. `setView` picks a
@@ -117,7 +117,7 @@ nothing for side-on (the right vector becomes +X), and away from the
 wall camera for fixed.
 
 **Screen shake** is "trauma" from 0 to 1 that fades by 0.9 a second.
-`shakeOffset(trauma, time)` in [Procedural.h](Procedural.h) turns it into
+`shakeOffset(trauma, time)` in [Procedural.h](animation/Procedural.h) turns it into
 yaw, pitch and roll in degrees: a few sines at unrelated rates (smooth,
 not random jumps), scaled by trauma squared so small bumps stay small. It
 is applied on top of whichever camera is active by turning `target` and
@@ -155,7 +155,7 @@ pillars at x = 10 and the 18 cm step under the standing mannequin's foot.
 
 ### The mannequins (Mannequin)
 
-[Mannequin.cpp](Mannequin.cpp) loads `UAL1_Standard.fbx` once, builds an
+[Mannequin.cpp](animation/Mannequin.cpp) loads `UAL1_Standard.fbx` once, builds an
 `AnimationSet` (the clips as poses) and spawns two instances, each with
 its own `Animator`:
 
@@ -178,7 +178,7 @@ its own `Animator`:
      turn is converted to the head bone's local rotation
      (`local' = parent^-1 * turn * parent * local`).
 
-`springTowards` in [Procedural.h](Procedural.h) is a critically damped
+`springTowards` in [Procedural.h](animation/Procedural.h) is a critically damped
 spring solved exactly (after Daniel Holden's "Spring-It-On"), so it moves
 the same at 30 and 240 frames per second.
 
@@ -186,7 +186,7 @@ the same at 30 and 240 frames per second.
 
 Regions between `// --8<-- [start:name]` and `// --8<-- [end:name]` are
 pulled into the docs pages by name (for example
-`--8<-- "games/cookbook/Mannequin.cpp:blend"` in
+`--8<-- "games/cookbook/animation/Mannequin.cpp:blend"` in
 [docs/cookbook/animation.md](../../docs/cookbook/animation.md)). Rename
 or remove a marker and the page breaks, so edit the code, not the
 markers.
@@ -215,8 +215,8 @@ tools/docs_site/run_recipes.py --bin build/bin            # run them all
 tools/docs_site/run_recipes.py --shots maze.lua camera:iso  # re-shoot two
 ```
 
-The header-only helpers ([Bindings.h](Bindings.h),
-[Procedural.h](Procedural.h), [PhysicsRecipes.h](PhysicsRecipes.h)) are
+The header-only helpers ([Bindings.h](src/Bindings.h),
+[Procedural.h](animation/Procedural.h), [PhysicsRecipes.h](src/PhysicsRecipes.h)) are
 also compiled into `tests/test_cookbook.cpp`, which checks that the
 bindings do what the input page says, the spring arrives without
 overshoot at any frame rate, shake grows with trauma squared,
@@ -310,12 +310,12 @@ Pitfalls:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The modules and where scripts are read from |
-| [CookbookPlayer.h](CookbookPlayer.h), [CookbookPlayer.cpp](CookbookPlayer.cpp) | The player, eight cameras, screen shake, `view.*` and `player.*` |
-| [Mannequin.h](Mannequin.h), [Mannequin.cpp](Mannequin.cpp) | The walker (blend space) and the stander (feet, hand IK, look-at) |
-| [Bindings.h](Bindings.h) | `addCookbookBindings`: C++ input binding examples |
-| [Procedural.h](Procedural.h) | `springTowards`, `shakeOffset`, `turnTowards` |
-| [PhysicsRecipes.h](PhysicsRecipes.h) | `dropCrate`, `groundBelow`: Jolt from C++ |
+| [main.cpp](src/main.cpp) | The modules and where scripts are read from |
+| [CookbookPlayer.h](animation/CookbookPlayer.h), [CookbookPlayer.cpp](animation/CookbookPlayer.cpp) | The player, eight cameras, screen shake, `view.*` and `player.*` |
+| [Mannequin.h](animation/Mannequin.h), [Mannequin.cpp](animation/Mannequin.cpp) | The walker (blend space) and the stander (feet, hand IK, look-at) |
+| [Bindings.h](src/Bindings.h) | `addCookbookBindings`: C++ input binding examples |
+| [Procedural.h](animation/Procedural.h) | `springTowards`, `shakeOffset`, `turnTowards` |
+| [PhysicsRecipes.h](src/PhysicsRecipes.h) | `dropCrate`, `groundBelow`: Jolt from C++ |
 | [scripts/cameras.lua](scripts/cameras.lua) | Keys 1 to 8, the camera path (P), shake (K) |
 | [scripts/level.lua](scripts/level.lua) | The starter level, pillars, the mannequin's step |
 | [scripts/guide.lua](scripts/guide.lua) | The card that says what you're looking at |

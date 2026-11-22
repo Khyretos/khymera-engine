@@ -65,7 +65,7 @@ KKE_BENCHMARK=1 ./demos/cloth_demo                              # tours every sc
 | `KKE_CLOTH_CHECKSUM=60` | Log a hash of every cloth and hair vertex every 60 steps: two builds with the same hashes from the same `KKE_SEED` simulate the same, bit for bit |
 
 Rebindings are saved to `cloth_demo_input.json` (the name passed to
-`InputModule` in [main.cpp](main.cpp)).
+`InputModule` in [main.cpp](src/main.cpp)).
 
 ## Controls
 
@@ -86,7 +86,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [ClothDemoModule.cpp](ClothDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [ClothDemoModule.cpp](src/ClothDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The settings panel (RmlUi, on the right) has the scene, the protection,
 the wind, each scene's own settings, and a Cost section. The Cost section
@@ -112,7 +112,7 @@ no simulation, the hair turns with the head as styled) and "Hair detail"
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) sets the `studio` mood (an even light, which fabric
+[main.cpp](src/main.cpp) sets the `studio` mood (an even light, which fabric
 reads best in), then adds the modules: input, RmlUi, an orbit camera with
 controller controls, `ClothDemoModule` and the `DemoPanelModule`.
 `ClothDemoModule::init` reads the variables, builds the first scene, then
@@ -282,8 +282,8 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application, the mood and the module list |
-| [ClothDemoModule.h](ClothDemoModule.h) | The module, the scene list, pieces, solids, balls, the runner, heads |
-| [ClothDemoModule.cpp](ClothDemoModule.cpp) | The scenes, the wind, the runner and the heads, mesh rebuilds, drawing, input and the panel |
+| [main.cpp](src/main.cpp) | The application, the mood and the module list |
+| [ClothDemoModule.h](src/ClothDemoModule.h) | The module, the scene list, pieces, solids, balls, the runner, heads |
+| [ClothDemoModule.cpp](src/ClothDemoModule.cpp) | The scenes, the wind, the runner and the heads, mesh rebuilds, drawing, input and the panel |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, its shaders and the UI files copied next to it |

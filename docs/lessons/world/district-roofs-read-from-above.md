@@ -27,7 +27,7 @@ The two overview videos, with and without the districts, looked alike from the a
 
 ## The fix
 
-`demos/crowd_demo/TownDresser.cpp` `piece`: the roof tint by facade kit.
+`demos/crowd_demo/src/TownDresser.cpp` `piece`: the roof tint by facade kit.
 
 ## How to check it
 

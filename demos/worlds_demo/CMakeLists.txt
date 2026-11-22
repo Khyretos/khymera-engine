@@ -2,25 +2,25 @@
 # small demos in each, every scene a Lua file that doubles as its docs example (scripts/). The player is
 # the starter game's (games/template/src/PlayerModule.cpp and PlayerBody.cpp), built from there so it keeps
 # every improvement the starter game gets; the city scene's generator is the crowd demo's town
-# ("city", demos/crowd_demo/CityGen.cpp and its pure-data sources), the same files ./kke gen compiles.
+# ("city", demos/crowd_demo/src/CityGen.cpp and its pure-data sources), the same files ./kke gen compiles.
 set(GAME_NAME worlds_demo)
 
 kke_add_game(${GAME_NAME} main.cpp WorldsCity.cpp
     ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownBlueprint.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownDresser.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownRules.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownValidate.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/KitUv.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/RoomClutter.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLife.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Interiors.cpp)
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownBlueprint.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownDresser.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownGrammar.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/FloorPlan.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRules.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownValidate.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/KitUv.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/Interiors.cpp)
 target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 # Scripts run straight from this folder while you develop (save a file and

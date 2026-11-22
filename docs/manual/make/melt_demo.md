@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./kke demo melt`. The page that describes the demo: [me
 ## What it is made of
 
 - Engine modules (from its `game.json`): `MeltDemo`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `UI`, `DemoControls`.
-- 6 files in the folder; C++ of its own besides `main.cpp`.
+- 12 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/ParticleFluid.h`, `kke/MeltVolume.h`, `kke/FluidSurface.h`, `kke/FluidGpu.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [OPTIMIZATION.md](../../OPTIMIZATION.md), [RENDERING_PRINCIPLES.md](../../RENDERING_PRINCIPLES.md).
 

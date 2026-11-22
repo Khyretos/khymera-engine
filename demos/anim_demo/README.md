@@ -67,7 +67,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [AnimDemoModule.cpp](AnimDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [AnimDemoModule.cpp](animation/AnimDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Rebindings are saved to `anim_demo_input.json`. The panel has the live
 blend weights, "Show the rest pose", and the tentacles' bend limit
@@ -75,7 +75,7 @@ blend weights, "Show the rest pose", and the tentacles' bend limit
 
 ## How it works
 
-[AnimDemoModule.cpp](AnimDemoModule.cpp):
+[AnimDemoModule.cpp](animation/AnimDemoModule.cpp):
 
 - `loadCharacters()` loads UAL1, adds UAL2's clips to the same skeleton
   (`kke::appendClipsByBoneName`), and spawns the mannequin. `aPoseOf()`
@@ -121,8 +121,8 @@ frame, with a bend limit per joint.
 
 | File | What |
 |---|---|
-| [main.cpp](main.cpp) | the modules: input, UI, audio, orbit camera, models, the demo, its panel |
-| [AnimDemoModule.h](AnimDemoModule.h) / [.cpp](AnimDemoModule.cpp) | the demo |
+| [main.cpp](src/main.cpp) | the modules: input, UI, audio, orbit camera, models, the demo, its panel |
+| [AnimDemoModule.h](animation/AnimDemoModule.h) / [.cpp](animation/AnimDemoModule.cpp) | the demo |
 | [game.json](game.json) | the marketplace entry |
 | `engine/include/kke/Animator.h` | `BlendSpace2D`, `Animator::addBlendState2D` |
 | `engine/include/kke/AnimRig.h` | `PoseRetarget`, `retargetAnimations`, rest matching |

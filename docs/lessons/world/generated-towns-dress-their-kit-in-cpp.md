@@ -20,7 +20,7 @@ settings:
     default: "2000 (maxModelsPerScript)"
     range: 1 to 50000
     does: How many models one script may own; the worlds frame asks for 8000.
-proof: [demos/crowd_demo/TownDresser.h, demos/crowd_demo/TownDresser.cpp, demos/crowd_demo/CityGen.cpp, demos/worlds_demo/WorldsCity.cpp, demos/worlds_demo/scripts/scene_10_city.lua, engine/src/modules/ScriptBindings.cpp]
+proof: [demos/crowd_demo/src/TownDresser.h, demos/crowd_demo/src/TownDresser.cpp, demos/crowd_demo/src/CityGen.cpp, demos/worlds_demo/WorldsCity.cpp, demos/worlds_demo/scripts/scene_10_city.lua, engine/src/modules/ScriptBindings.cpp]
 ---
 
 ## What happened

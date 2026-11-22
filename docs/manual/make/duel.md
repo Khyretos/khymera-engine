@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game duel`. The page that describes the game: [du
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `DebugDraw`, `UI`, `Audio`, `Duel`, `Stats`, `GameShell`.
 - Screens (RML/RCSS): `ui/duel_hud.rml`.
-- 12 files in the folder; C++ of its own besides `main.cpp`.
+- 20 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `combat`, `ragdoll`, `ai`.
 - C++ headers worth reading: `kke/Combat.h`, `kke/Ragdoll.h`, `kke/AnimRig.h`, `kke/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [COMBAT.md](../../COMBAT.md), [RAGDOLLS.md](../../RAGDOLLS.md), [AI.md](../../AI.md), [DATA_FILES.md](../../DATA_FILES.md).

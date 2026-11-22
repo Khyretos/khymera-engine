@@ -3,8 +3,8 @@
 // 1.40 x 0.70 rule), the rugs stretched to their spot (Rug_01 left it short at 1.45 x 1.20), and flats
 // on the office towers' top storeys (the office row had none: 942 households against 1262).
 
-#include "../demos/crowd_demo/TownLayout.h"
-#include "../demos/crowd_demo/TownRules.h"
+#include "../demos/crowd_demo/src/TownLayout.h"
+#include "../demos/crowd_demo/src/TownRules.h"
 
 #include <gtest/gtest.h>
 

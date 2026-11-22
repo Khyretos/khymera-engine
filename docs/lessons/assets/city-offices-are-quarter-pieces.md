@@ -13,7 +13,7 @@ how: "Place four copies by their pivot, not by their bounds, turned 0, 90, 180 a
 purpose: "Any modular building delivered as quarters or corner pieces: check where the pivot is and how far the bounds reach before placing by bounds."
 source: "soucouyant probe 2026-11-15 (task156g-office-probe.txt): one mesh each, unit 0.01 m, bounds 0..0.15 x 0..0.30 x -0.15..0 (file units); town-seed7-after.png from task 162b"
 settings:
-  - name: kOfficeScale (demos/crowd_demo/TownLayout.cpp)
+  - name: kOfficeScale (demos/crowd_demo/src/TownLayout.cpp)
     default: 60
     range: "100 = life size (a 30 m tower)"
     does: the town's office size
@@ -22,7 +22,7 @@ related: [assets/probe-before-guessing-asset-conventions, world/buildings-from-a
 ---
 
 Seen from one side a single quarter is a corner of two walls with no roof, base or far walls:
-exactly what town-seed7-after.png showed. Code: demos/crowd_demo/TownLayout.cpp (Block::Tower,
+exactly what town-seed7-after.png showed. Code: demos/crowd_demo/src/TownLayout.cpp (Block::Tower,
 keepPivot pieces, roofs stackOn their quarter), demos/wfc_demo/scripts/wfc_world.lua (the office lot:
 `models.spawn` by pivot four times). The Base and Floor quarters (4 m and 3 m high) are not used yet:
 they would let a tower be built storey by storey (Base, n x Floor, Roof) for varied heights.

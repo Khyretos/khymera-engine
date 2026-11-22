@@ -25,7 +25,7 @@ proof: [showcase/3d-gameplay/task156f/]
 related: [assets/synty-material-names-pick-their-texture, world/buildings-from-a-grammar-on-the-kit-grid]
 ---
 
-Code: demos/crowd_demo/KitUv.h (continuousUvs), used in CrowdDemoTown.cpp kitModel. Test:
+Code: demos/crowd_demo/src/KitUv.h (continuousUvs), used in CrowdDemoTown.cpp kitModel. Test:
 tests/test_town_rules.cpp `KitUv.WallPatternRunsOverTheJoints` (a 2.4 m piece fit to 2.5 m, 0.7 m
 repeat becomes 0.625 m: its right edge and top end on whole repeats; the atlas part is untouched).
 

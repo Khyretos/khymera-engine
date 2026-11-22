@@ -5,7 +5,7 @@
 # can do in a fight (moves, how far it keeps) is in foes.yml. Bosses think
 # with "boss": they never break.
 #
-# Inputs the game sets on every goblin (games/goblin_horde/Foes.cpp):
+# Inputs the game sets on every goblin (games/goblin_horde/src/Foes.cpp):
 #   crowded   1 when enough goblins are already at its player and this
 #             one isn't one of them (see `attackers` in waves.yml), else 0
 #             (always 0 for the ones that fight from afar)

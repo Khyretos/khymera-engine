@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./kke demo jiggle`. The page that describes the demo: [
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Models`, `OrbitCamera`, `UI`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `JiggleDemo`, `Stats`, `DemoControls`.
-- 6 files in the folder; C++ of its own besides `main.cpp`.
+- 12 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/JigglePhysics.h`, `kke/AnimRig.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [JIGGLE.md](../../JIGGLE.md), [AUTO_RIG.md](../../AUTO_RIG.md).
 

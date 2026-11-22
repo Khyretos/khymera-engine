@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo anim`. The page that describes the demo: [an
 ## What it is made of
 
 - Engine modules (from its `game.json`): `AnimDemo`, `Models`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`.
-- 6 files in the folder; C++ of its own besides `main.cpp`.
+- 13 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `anim`.
 - C++ headers worth reading: `kke/AnimRig.h`, `kke/Animator.h`, `kke/ProceduralAnim.h`, `kke/AnimPlayer.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [ANIMATION_PLAYER.md](../../ANIMATION_PLAYER.md), [MOVEMENT.md](../../MOVEMENT.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [INPUT.md](../../INPUT.md).

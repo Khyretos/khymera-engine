@@ -71,7 +71,7 @@ of the walking one every other demo shares
 ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls));
 `tools/ci/check_demo_controls.sh` still checks it for two actions on one
 button. Every binding is defined in `FlyingModule::defineActions`
-([Players.cpp](Players.cpp)) and can be rebound (F1, Input panel); the
+([Players.cpp](src/Players.cpp)) and can be rebound (F1, Input panel); the
 hint line at the bottom shows the buttons of the device you fly with.
 
 | | Gamepad | Keyboard and mouse | Flight stick |
@@ -143,7 +143,7 @@ speed, height and throttle; the standings are on the right.
 ### Stunts
 
 Two minutes to score. The game recognises what your plane did
-([Stunts.cpp](Stunts.cpp)):
+([Stunts.cpp](src/Stunts.cpp)):
 
 | Trick | How | Points |
 |---|---|---|
@@ -219,9 +219,9 @@ pilots.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) adds the modules: Settings, Input, Models, UI, Audio,
+[main.cpp](src/main.cpp) adds the modules: Settings, Input, Models, UI, Audio,
 Lobby, Net, then `flying::FlyingModule` and Stats. `FlyingModule::init`
-([FlyingModule.cpp](FlyingModule.cpp)) defines the controls, loads the
+([FlyingModule.cpp](src/FlyingModule.cpp)) defines the controls, loads the
 Synty plane, sets up the start menu and the online rows, builds the HUD
 and the engine sound, and builds the island behind the menu.
 
@@ -417,16 +417,16 @@ synthesised impact.
 
 | What | Where |
 |---|---|
-| Thrust, stall speed, top speed, turn rates, lift, drag | `FlightSettings` in [Flight.h](Flight.h) |
-| Ring count and sizes | `FlyingModule::readSettings` in [FlyingModule.cpp](FlyingModule.cpp), the Rings row in [Players.cpp](Players.cpp) |
-| Ring heights, how steep the course is | `Island::rings` in [Course.cpp](Course.cpp) (`kSlope`) |
-| Trick points, chains | [Stunts.cpp](Stunts.cpp) |
-| Respawn time, how far out to sea, the lost-CPU time | constants at the top of [FlyingModule.cpp](FlyingModule.cpp) |
+| Thrust, stall speed, top speed, turn rates, lift, drag | `FlightSettings` in [Flight.h](src/Flight.h) |
+| Ring count and sizes | `FlyingModule::readSettings` in [FlyingModule.cpp](src/FlyingModule.cpp), the Rings row in [Players.cpp](src/Players.cpp) |
+| Ring heights, how steep the course is | `Island::rings` in [Course.cpp](src/Course.cpp) (`kSlope`) |
+| Trick points, chains | [Stunts.cpp](src/Stunts.cpp) |
+| Respawn time, how far out to sea, the lost-CPU time | constants at the top of [FlyingModule.cpp](src/FlyingModule.cpp) |
 | Camera distance and lean | `FlyingModule::updateCamera` |
-| Smoke | `kTrailLife`, `kPuffSpacing` and `rebuildTrails` in [Planes.cpp](Planes.cpp) |
-| Take-off speed, how steep a climb the engine holds | `rotateSpeed`, `steepThrust` in [Flight.h](Flight.h) |
-| Guns, damage, explosion speed, shield | constants at the top of [Damage.cpp](Damage.cpp) |
-| The town | `Town` in [Combat.cpp](Combat.cpp) |
+| Smoke | `kTrailLife`, `kPuffSpacing` and `rebuildTrails` in [Planes.cpp](src/Planes.cpp) |
+| Take-off speed, how steep a climb the engine holds | `rotateSpeed`, `steepThrust` in [Flight.h](src/Flight.h) |
+| Guns, damage, explosion speed, shield | constants at the top of [Damage.cpp](src/Damage.cpp) |
+| The town | `Town` in [Combat.cpp](src/Combat.cpp) |
 
 ## Engine features it uses
 
@@ -471,18 +471,18 @@ synthesised impact.
 
 | File | What's in it |
 |---|---|
-| [main.cpp](main.cpp) | The application and its modules |
-| [FlyingModule.h](FlyingModule.h) | The game module, the pilots, the HUD model |
-| [FlyingModule.cpp](FlyingModule.cpp) | The flight: start, countdown, steps, rings, crashes, results, cameras, engine sound, drawing |
-| [Flight.h](Flight.h), [Flight.cpp](Flight.cpp) | The flight model and the CPU pilot's steering (pure, tested) |
-| [Course.h](Course.h), [Course.cpp](Course.cpp) | The island, the rings, ring pilot (pure, tested) |
-| [Stunts.h](Stunts.h), [Stunts.cpp](Stunts.cpp) | Trick recognition and scoring (pure, tested) |
-| [FlyNet.h](FlyNet.h), [FlyNet.cpp](FlyNet.cpp) | What goes over the network (pure, tested) |
-| [World.cpp](World.cpp) | Building the island, the town, the sea and the rings |
-| [Combat.h](Combat.h), [Combat.cpp](Combat.cpp) | Plane shapes, collisions, bullets, the town (pure, tested) |
-| [Damage.cpp](Damage.cpp) | Collisions, dents, explosions, guns, kills |
-| [Planes.cpp](Planes.cpp) | The Synty plane in parts, the built plane, the smoke |
-| [Players.cpp](Players.cpp) | Controls, the start menu, reading players and CPU pilots, the pause menu |
-| [Net.cpp](Net.cpp) | Online: host, join, the setup, planes in and out |
-| [Hud.cpp](Hud.cpp), [ui/flying_hud.rml](ui/flying_hud.rml) | The HUD and the pause menu |
+| [main.cpp](src/main.cpp) | The application and its modules |
+| [FlyingModule.h](src/FlyingModule.h) | The game module, the pilots, the HUD model |
+| [FlyingModule.cpp](src/FlyingModule.cpp) | The flight: start, countdown, steps, rings, crashes, results, cameras, engine sound, drawing |
+| [Flight.h](src/Flight.h), [Flight.cpp](src/Flight.cpp) | The flight model and the CPU pilot's steering (pure, tested) |
+| [Course.h](src/Course.h), [Course.cpp](src/Course.cpp) | The island, the rings, ring pilot (pure, tested) |
+| [Stunts.h](src/Stunts.h), [Stunts.cpp](src/Stunts.cpp) | Trick recognition and scoring (pure, tested) |
+| [FlyNet.h](src/FlyNet.h), [FlyNet.cpp](src/FlyNet.cpp) | What goes over the network (pure, tested) |
+| [World.cpp](src/World.cpp) | Building the island, the town, the sea and the rings |
+| [Combat.h](src/Combat.h), [Combat.cpp](src/Combat.cpp) | Plane shapes, collisions, bullets, the town (pure, tested) |
+| [Damage.cpp](src/Damage.cpp) | Collisions, dents, explosions, guns, kills |
+| [Planes.cpp](src/Planes.cpp) | The Synty plane in parts, the built plane, the smoke |
+| [Players.cpp](src/Players.cpp) | Controls, the start menu, reading players and CPU pilots, the pause menu |
+| [Net.cpp](src/Net.cpp) | Online: host, join, the setup, planes in and out |
+| [Hud.cpp](src/Hud.cpp), [ui/flying_hud.rml](ui/flying_hud.rml) | The HUD and the pause menu |
 | [game.json](game.json) | The marketplace entry |

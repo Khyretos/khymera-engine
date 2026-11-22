@@ -1,4 +1,4 @@
-// The crowd demo's wild edge (demos/crowd_demo/Wildlife.h, docs/WILDLIFE.md):
+// The crowd demo's wild edge (demos/crowd_demo/src/Wildlife.h, docs/WILDLIFE.md):
 // the species file, the ring round the town, and a day of the animals on
 // kke::ai with no renderer (pure CPU, deterministic).
 #include "Wildlife.h"

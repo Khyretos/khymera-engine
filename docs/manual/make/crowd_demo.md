@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke demo crowd`. The page that describes the demo: [c
 
 - Engine modules (from its `game.json`): `Input`, `UI`, `GameShell`, `OrbitCamera`, `Models`, `BigCrowd`, `Scripts`, `CrowdDemo`, `DemoPanel`, `LoadingBar`, `DebugControl`, `Stats`, `DemoControls`.
 - Lua scripts: `scripts/island.lua`.
-- 45 files in the folder; C++ of its own besides `main.cpp`.
+- 51 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `crowd`.
 - Read next: [BIG_CROWDS.md](../../BIG_CROWDS.md), [LIVING_TOWN.md](../../LIVING_TOWN.md), [WILDLIFE.md](../../WILDLIFE.md).
 

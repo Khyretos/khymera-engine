@@ -79,7 +79,7 @@ controller, the friend can join on the keyboard with **Enter**.
 - `KKE_OPTION_COOP=2` brings player 2 in at the start (on the first free
   controller; without one they stand still, for pictures), and
   `KKE_OPTION_SPLIT=stacked` puts the views one above the other.
-- Code: [Coop.h](Coop.h) / [Coop.cpp](Coop.cpp) (the joins, the views, the
+- Code: [Coop.h](src/Coop.h) / [Coop.cpp](src/Coop.cpp) (the joins, the views, the
   `coop.*` Lua table) and the end of scripts/dungeon.lua (the partner's
   torch). The second player is the same `starter::PlayerModule` as the
   first, a second instance on input player 2 (`inputPlayer`,
@@ -132,7 +132,7 @@ each PC with its split-screen partner too.
   came each second). Feel a bad connection with `KKE_NET_LAG=100 KKE_NET_LOSS=5`.
   Crates the host broke before you joined break here too, also when your screen
   first built its own dungeon and then the host's.
-- Code: [Online.h](Online.h) / [Online.cpp](Online.cpp) (players, bodies, the
+- Code: [Online.h](src/Online.h) / [Online.cpp](src/Online.cpp) (players, bodies, the
   `online.*` Lua table), scripts/dungeon.lua "online" (the world),
   scripts/sparring.lua "online" (the fight). Lesson:
   docs/lessons/network/friends-body-is-your-player-driven-by-the-wire.md.

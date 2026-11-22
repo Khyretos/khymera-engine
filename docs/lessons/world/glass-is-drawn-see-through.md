@@ -32,7 +32,7 @@ behind with no pane, and the upper storeys' glass sides read as open air.
 
 ## The fix
 
-demos/crowd_demo/TownDresser.cpp (`kitModel`'s edit and `glassOf`) and CrowdDemoTown.cpp
+demos/crowd_demo/src/TownDresser.cpp (`kitModel`'s edit and `glassOf`) and CrowdDemoTown.cpp
 (`spawnKit`, `renderTranslucent`). Both faces are added because a pane is a single quad and is seen from
 the street and from inside.
 

@@ -3,8 +3,8 @@
 // 21:20), and every lift wall faces its landing, so POLYGON Office's lift wall, which carries its shaft
 // 2.5 m deep behind it, never stands its shaft in the landing.
 
-#include "../demos/crowd_demo/TownLayout.h"
-#include "../demos/crowd_demo/TownWalk.h"
+#include "../demos/crowd_demo/src/TownLayout.h"
+#include "../demos/crowd_demo/src/TownWalk.h"
 
 #include <gtest/gtest.h>
 

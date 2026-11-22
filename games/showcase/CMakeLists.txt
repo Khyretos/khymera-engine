@@ -1,7 +1,7 @@
 # kke_demo: the walkable showcase (docs/ACTION_PLAN.md P1).
 kke_add_game(kke_demo main.cpp ShowcaseModule.cpp StressTest.cpp SplitScreen.cpp Stations.cpp LavaStation.cpp Hud.cpp
     Geometry.cpp Spawner.cpp Carry.cpp Items.cpp InventoryScreen.cpp World.cpp Guns.cpp Range.cpp Vehicles.cpp Nature.cpp Parkour.cpp Online.cpp Weather.cpp
-    ${CMAKE_SOURCE_DIR}/demos/flying_demo/Flight.cpp) # the plane flies on the Flying demo's flight model
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Flight.cpp) # the plane flies on the Flying demo's flight model
 target_include_directories(kke_demo PRIVATE ${CMAKE_SOURCE_DIR}/demos/flying_demo)
 target_link_libraries(kke_demo PRIVATE kke_engine)
 engine_copy_runtime_file(kke_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/showcase/game.json)

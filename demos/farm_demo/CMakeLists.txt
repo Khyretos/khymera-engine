@@ -1,6 +1,6 @@
 # The wildlife farm (demos/farm_demo/README.md): you are a dog, the animals
 # run on the AI core (kke::ai, docs/AI.md).
-kke_add_game(farm_demo main.cpp FarmModule.cpp)
+kke_add_game(farm_demo src/main.cpp src/FarmModule.cpp)
 target_link_libraries(farm_demo PRIVATE kke_engine)
 engine_copy_runtime_file(farm_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/farm_demo/game.json)
 engine_copy_runtime_file(farm_demo ${CMAKE_SOURCE_DIR}/assets/scenes/farm.scene.json scenes/farm.scene.json)
@@ -11,3 +11,6 @@ endforeach()
 # and Quaternius' Farm Animals, found at runtime (assets/synty/ or
 # KKE_ASSETS_DIR); none of them is in the repository.
 kke_use_ui(farm_demo)
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(farm_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

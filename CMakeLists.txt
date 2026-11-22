@@ -1594,7 +1594,7 @@ if(KKE_ENABLE_FEMFX)
     add_subdirectory(demos/physics_demo)
 endif()
 
-# A dedicated demo for Dear ImGui — see demos/imgui_demo/main.cpp for
+# A dedicated demo for Dear ImGui — see demos/imgui_demo/src/main.cpp for
 # details. Always built (no gate) — has no dependency beyond the core
 # engine, unlike physics_demo.
 add_subdirectory(demos/imgui_demo)

@@ -24,7 +24,7 @@ The lift/apartment autoplay and flying into the generated city's buildings.
 
 ## The fix
 
-`wallsBothSides` in demos/crowd_demo/CrowdDemoModule.cpp. Not seen on a
+`wallsBothSides` in demos/crowd_demo/src/CrowdDemoModule.cpp. Not seen on a
 screen in the cloud (no GPU): Kees must look.
 
 ## Lesson
