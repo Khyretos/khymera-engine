@@ -76,15 +76,22 @@ struct AiSource {
     std::string name;
     const ai::AiWorld* world = nullptr;
 };
+// A navmesh crowd the Crowd panel shows, by the name it was added with.
 struct CrowdSource {
     std::string name;
     const ai::Crowd* crowd = nullptr;
 };
+// Shows this AI world in the Crowd panel under `name`.
 void add(const std::string& name, const ai::AiWorld& world);
+// Takes the AI world off the Crowd panel.
 void remove(const ai::AiWorld& world);
+// The AI worlds the panel lists.
 const std::vector<AiSource>& aiWorlds();
+// Shows this crowd in the Crowd panel under `name`.
 void add(const std::string& name, const ai::Crowd& crowd);
+// Takes the crowd off the Crowd panel.
 void remove(const ai::Crowd& crowd);
+// The crowds the panel lists.
 const std::vector<CrowdSource>& crowds();
 
 // Adding the same object again renames it.
