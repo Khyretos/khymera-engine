@@ -43,11 +43,11 @@ KKE_DUEL_BOTS=1 KKE_DUEL_QUIT=60 ./games/duel   # watch two bots for a minute, w
 | `KKE_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
 
 Rebindings are saved to `duel_input.json` (the name passed to
-`InputModule` in [main.cpp](main.cpp)).
+`InputModule` in [main.cpp](src/main.cpp)).
 
 ## Controls
 
-All bindings are made in `DuelModule::init` ([DuelModule.cpp](DuelModule.cpp))
+All bindings are made in `DuelModule::init` ([DuelModule.cpp](src/DuelModule.cpp))
 and are rebindable actions in the "Fight" and "Match" groups.
 
 | Action | Player 1 keyboard / mouse | Player 2 keyboard | Controller (either player) |
@@ -123,7 +123,7 @@ for 0.35 s and thrown as soon as the fighter can act, so a combo flows.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) creates the `Application`, sets the mood
+[main.cpp](src/main.cpp) creates the `Application`, sets the mood
 `arena_night` (`assets/moods/arena_night.yaml`: the night sky, lights and
 crickets ambience) and adds the modules in this order:
 
@@ -164,7 +164,7 @@ state, then the camera and HUD read the result.
 
 ### A fighter
 
-`DuelModule::Fighter` (in [DuelModule.h](DuelModule.h)) holds everything
+`DuelModule::Fighter` (in [DuelModule.h](src/DuelModule.h)) holds everything
 about one corner: its `kke::CombatantId` in the `CombatWorld`, its Jolt
 character (`RigidWorld::CharacterId`, radius 0.3 m, height 1.8 m), its
 facing, a knockback velocity still being applied (`push`), its round wins,
@@ -303,7 +303,7 @@ rules still knock the fighter down, they just stay standing on screen.
 
 ### Bodies and animation
 
-[Body.cpp](Body.cpp) owns the look.
+[Body.cpp](animation/Body.cpp) owns the look.
 
 **Loading** (`loadCharacter`). `kke::findAssetFolder("assets/animations",
 {"KKE_ANIMATIONS_DIR"}, ...)` finds `UAL1_Standard.fbx`. The mannequin is
@@ -394,8 +394,8 @@ share a plane (the apron top sits under the canvas) to avoid z-fighting.
 
 ### The sparring bot
 
-The bot is two layers ([SparringBot.h](SparringBot.h),
-[SparringBot.cpp](SparringBot.cpp)).
+The bot is two layers ([SparringBot.h](src/SparringBot.h),
+[SparringBot.cpp](src/SparringBot.cpp)).
 
 **Tactics on the AI core.** `m_ai` is a `kke::ai::AiWorld`. At init it
 loads the `boxer` species from [data/boxer.yml](data/boxer.yml).
@@ -464,7 +464,7 @@ points away from where the camera is).
 
 ### The HUD
 
-[Hud.cpp](Hud.cpp) and [ui/duel_hud.rml](ui/duel_hud.rml). `buildHud`
+[Hud.cpp](src/Hud.cpp) and [ui/duel_hud.rml](ui/duel_hud.rml). `buildHud`
 creates an RmlUi data model called `duel` with a `Corner` struct per
 fighter (name, health, stamina, wins, note, low) plus `banner`, `sub`,
 `hint` and `round`, then loads the document. Health and stamina are
@@ -530,7 +530,7 @@ headless smoke run.
 
 | What | Where | Effect |
 |---|---|---|
-| `kRing` 4.2 | [DuelModule.cpp](DuelModule.cpp) | half the ring's width; bigger gives more room to circle |
+| `kRing` 4.2 | [DuelModule.cpp](src/DuelModule.cpp) | half the ring's width; bigger gives more room to circle |
 | `kStart` 1.7 | DuelModule.cpp | each corner's start distance from the middle |
 | `kMinGap` 0.72 | DuelModule.cpp | closest the fighters' centres may get |
 | `kWalk` 2.2, `kBlockWalk` 1.0, `kDodgeSpeed` 5.5 | DuelModule.cpp | footwork speeds in m/s |
@@ -539,7 +539,7 @@ headless smoke run.
 | facing rates 14 and 6 | `updateFighter` | how fast fighters square up (lower is easier to side-step) |
 | push decay 7 | `updateFighter` | how long knockback slides |
 | ragdoll mass 75, push multipliers 1.6 and 2.0 | `knockDown`, `onHit` | how far a knockdown throws the body |
-| `kGetUpTime` 0.9, blend 0.45 s | [Body.cpp](Body.cpp) | get-up clip length and the blend out of the ragdoll |
+| `kGetUpTime` 0.9, blend 0.45 s | [Body.cpp](animation/Body.cpp) | get-up clip length and the blend out of the ragdoll |
 | guard targets 0.22 m, 0.55 / 1.0, rates 22 / 8 | `animateBody` | where the hands sit and how fast the block goes up |
 | camera `4.2`, `1.25`, `2.6`, rate 4 | `updateCamera` | how far back the camera sits and how fast it follows |
 | `Skill` per level | `SparringBot::skillFor` | reaction, block, parry, aggression |
@@ -639,13 +639,13 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application, the mood and the module list |
-| [DuelModule.h](DuelModule.h) | The module, `Intent`, `Fighter`, phases, HUD structs |
-| [DuelModule.cpp](DuelModule.cpp) | Controls, the ring, fighters, two-player devices, AI glue, rounds, hits, knockdowns, get-up, camera, headless report |
-| [Body.cpp](Body.cpp) | Loading the mannequin, UAL 2 and the full UAL 1, clip states, the animation state machine, the stance and guard, the get-up blend |
-| [SparringBot.h](SparringBot.h) | The bot's skill levels and interface |
-| [SparringBot.cpp](SparringBot.cpp) | AI inputs, footwork from the AI core, block/parry/dodge reflexes, punch choice |
-| [Hud.cpp](Hud.cpp) | The RmlUi data model and its per-frame update |
+| [main.cpp](src/main.cpp) | The application, the mood and the module list |
+| [DuelModule.h](src/DuelModule.h) | The module, `Intent`, `Fighter`, phases, HUD structs |
+| [DuelModule.cpp](src/DuelModule.cpp) | Controls, the ring, fighters, two-player devices, AI glue, rounds, hits, knockdowns, get-up, camera, headless report |
+| [Body.cpp](animation/Body.cpp) | Loading the mannequin, UAL 2 and the full UAL 1, clip states, the animation state machine, the stance and guard, the get-up blend |
+| [SparringBot.h](src/SparringBot.h) | The bot's skill levels and interface |
+| [SparringBot.cpp](src/SparringBot.cpp) | AI inputs, footwork from the AI core, block/parry/dodge reflexes, punch choice |
+| [Hud.cpp](src/Hud.cpp) | The RmlUi data model and its per-frame update |
 | [ui/duel_hud.rml](ui/duel_hud.rml) | The HUD layout and style |
 | [data/boxer.yml](data/boxer.yml) | The bot's species: utility actions and considerations |
 | [game.json](game.json) | Marketplace manifest (id, title, tags, modules) |

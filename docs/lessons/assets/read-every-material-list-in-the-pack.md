@@ -29,7 +29,7 @@ Two layouts of Synty's MaterialList file exist side by side:
 POLYGON Shops' `SM_Bld_Base_Wall_01` is in both of its lists: Shops' names the white brick twice,
 Generic's names two custom-shader slots. The entry naming more images wins, whatever order the files
 are read in. Code: engine/src/MaterialList.cpp, engine/src/AssetCatalog.cpp (scan, materialListImage,
-meshTexture), demos/crowd_demo/CrowdDemoTown.cpp (wallImageFor). Tests: tests/test_material_list.cpp
+meshTexture), demos/crowd_demo/src/CrowdDemoTown.cpp (wallImageFor). Tests: tests/test_material_list.cpp
 `MaterialList.ReadsTheBuildingPacksOneLineSlots`, `AssetCatalog.ShopsWallsFindTheirBrickImages`.
 Check on a machine with the packs: the buildings log line says 0 in a plain colour, and a close still
 of a shop wall shows brick courses.

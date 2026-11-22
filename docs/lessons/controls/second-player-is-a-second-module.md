@@ -35,7 +35,7 @@ and flying demos each have their own multiplayer characters; the dungeon had non
 `deferStart` + `start(at, yaw)` (made when someone joins, beside player 1) and
 `camera()` (its own camera when it isn't player 1). The dungeon adds
 `dungeon::PartnerModule` (the same player, its own type) and `dungeon::CoopModule`
-(demos/dungeon_demo/Coop.cpp): it closes the lobby menu (the title menu starts the
+(demos/dungeon_demo/src/Coop.cpp): it closes the lobby menu (the title menu starts the
 game), pins player 1 to the device they touch first, and on `Lobby::onJoin` calls
 `LobbyModule::applyInput` so each player hears only their own controller or the
 keyboard. Then two `Application::views()` from `kke::splitScreen(2)`.

@@ -27,7 +27,7 @@ proof: [showcase/3d-gameplay/task156g/]
 related: [world/buildings-from-a-grammar-on-the-kit-grid]
 ---
 
-The rules (demos/crowd_demo/TownRules.cpp, written out as demos/crowd_demo/rules/town_rules.json)
+The rules (demos/crowd_demo/src/TownRules.cpp, written out as demos/crowd_demo/rules/town_rules.json)
 hold every footprint as width along the wall x depth into the room, in metres. A model's own size is
 checked once at spawn (CrowdDemoModule.cpp, "furniture size:"), after its fit; the warning now names
 the model's file so a wrong pack shows at once. The rugs, stool, drawers, counter and big pot plant keep

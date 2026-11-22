@@ -47,7 +47,7 @@ without that file the farm does not start (see "The level" below).
 | `KKE_FARM_LINEUP=1` | one of each animal in a row, all facing +X, with their AI off (a check that every model faces its yaw) |
 
 Any value other than empty or `0` turns a switch on (`envOn` in
-[FarmModule.cpp](FarmModule.cpp)).
+[FarmModule.cpp](src/FarmModule.cpp)).
 
 ## Controls
 
@@ -67,7 +67,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [FarmModule.cpp](FarmModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [FarmModule.cpp](src/FarmModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 All of these are rebindable actions in the `InputModule`; the user's
 bindings are saved to `farm_input.json`. Esc releases the mouse in
@@ -94,7 +94,7 @@ how many examples it learned from and how many it now gets right.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) builds the app and adds modules in this order:
+[main.cpp](src/main.cpp) builds the app and adds modules in this order:
 
 1. `InputModule("farm_input.json")`: actions and bindings.
 2. `UiModule`: RmlUi, for the panel.
@@ -103,7 +103,7 @@ how many examples it learned from and how many it now gets right.
 4. `ModelModule`: loads and draws the farm, the animals and the dog.
 5. `DemoPanelModule("Farm")` with `setDeveloperPanelsKey(false)`: the HUD
    and settings. F1 is the farm's own "what they think".
-6. `farm::FarmModule`: the game ([FarmModule.h](FarmModule.h)).
+6. `farm::FarmModule`: the game ([FarmModule.h](src/FarmModule.h)).
 7. `StatsModule` with its panel hidden.
 
 It also sets the mood `clear_day`, a far plane of 300 m and a 55 degree
@@ -416,9 +416,9 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | the app, the mood and camera settings, the module list |
-| [FarmModule.h](FarmModule.h) | the module class, its data (animals, looks, dog state, lessons) |
-| [FarmModule.cpp](FarmModule.cpp) | input actions, level and navmesh, species and herds, dog, camera, teaching, the RmlUi panel (`buildPanel`) |
+| [main.cpp](src/main.cpp) | the app, the mood and camera settings, the module list |
+| [FarmModule.h](src/FarmModule.h) | the module class, its data (animals, looks, dog state, lessons) |
+| [FarmModule.cpp](src/FarmModule.cpp) | input actions, level and navmesh, species and herds, dog, camera, teaching, the RmlUi panel (`buildPanel`) |
 | [CMakeLists.txt](CMakeLists.txt) | the `farm_demo` executable, copies `game.json`, the scene file and shaders |
 | [game.json](game.json) | the marketplace entry (id, title, tags, modules) |
 | [../../assets/scenes/farm.scene.json](../../assets/scenes/farm.scene.json) | the level: objects, spawn, sun, ground |

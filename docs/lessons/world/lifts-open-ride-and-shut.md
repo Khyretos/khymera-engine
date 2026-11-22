@@ -36,7 +36,7 @@ its closed doors; the car stood at the foot of the shaft while the camera rose t
 
 ## The fix
 
-demos/crowd_demo/TownDresser.cpp: `kitModel(ElevatorDoor)` keeps the file's door parts aside;
+demos/crowd_demo/src/TownDresser.cpp: `kitModel(ElevatorDoor)` keeps the file's door parts aside;
 `liftLeaves(set)` makes them models of their own (or two steel leaves in the stand-in's doorway) with
 their slide distance; `liftDoors(piece, open, left, right)` places them. The crowd demo spawns them with
 each lift wall (CrowdDemoTown.cpp `spawnKit`) and moves them in `updateLifts`; the worlds demo's city

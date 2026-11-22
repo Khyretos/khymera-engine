@@ -30,7 +30,7 @@
 //
 // A generator lives where its code lives: the engine registers its own (registerBuiltins:
 // "dungeon", "wfc"); a demo or game adds its own with registry().add() (the crowd demo's town:
-// demos/crowd_demo/CityGen.h, "city"). Pure CPU, no GPU, no window.
+// demos/crowd_demo/src/CityGen.h, "city"). Pure CPU, no GPU, no window.
 
 #include "kke/Random.h"
 

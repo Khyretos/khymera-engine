@@ -1,10 +1,10 @@
-// Task 156c: the town's floor plans (demos/crowd_demo/FloorPlan.h, docs/LIVING_TOWN.md "Floor plans"),
+// Task 156c: the town's floor plans (demos/crowd_demo/src/FloorPlan.h, docs/LIVING_TOWN.md "Floor plans"),
 // over many seeds: every cell in one room, every room reached through a doorway, the rooms a home needs,
 // doors only between rooms, and the furniture inside its room, clear of the doorways and of each other.
 
-#include "../demos/crowd_demo/FloorPlan.h"
-#include "../demos/crowd_demo/TownGrammar.h"
-#include "../demos/crowd_demo/TownLayout.h"
+#include "../demos/crowd_demo/src/FloorPlan.h"
+#include "../demos/crowd_demo/src/TownGrammar.h"
+#include "../demos/crowd_demo/src/TownLayout.h"
 
 #include <gtest/gtest.h>
 

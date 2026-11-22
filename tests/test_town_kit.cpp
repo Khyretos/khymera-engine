@@ -1,4 +1,4 @@
-// The crowd demo's buildings from the modular kit (demos/crowd_demo/TownKit.h,
+// The crowd demo's buildings from the modular kit (demos/crowd_demo/src/TownKit.h,
 // docs/LIVING_TOWN.md "Buildings", task 133): every room has a floor, a
 // ceiling, walls and windows, every interior stands inside its building, and
 // the town has its lights for the night.

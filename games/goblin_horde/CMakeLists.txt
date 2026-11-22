@@ -1,6 +1,6 @@
 # Goblin Horde (games/goblin_horde/README.md): hold a ruined fort against
 # waves of goblins; crowd AI on the engine AI core, melee on kke::Combat.
-kke_add_game(goblin_horde main.cpp HordeModule.cpp Roster.cpp Art.cpp Puppets.cpp Heroes.cpp Foes.cpp Shots.cpp Hud.cpp Net.cpp)
+kke_add_game(goblin_horde src/main.cpp src/HordeModule.cpp src/Roster.cpp src/Art.cpp animation/Puppets.cpp src/Heroes.cpp src/Foes.cpp src/Shots.cpp src/Hud.cpp src/Net.cpp)
 target_link_libraries(goblin_horde PRIVATE kke_engine)
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/goblin_horde/game.json)
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/ui/horde_hud.rml ui/horde_hud.rml)
@@ -19,3 +19,6 @@ endforeach()
 # (POLYGON Fantasy Rivals), the players (POLYGON Fantasy Characters, or the
 # UAL mannequin) and their animations (Quaternius UAL 1 and 2) are found at
 # runtime under assets/ or KKE_ASSETS_DIR; never committed (docs/SCENES.md).
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(goblin_horde PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

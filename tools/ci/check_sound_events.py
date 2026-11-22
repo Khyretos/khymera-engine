@@ -45,8 +45,8 @@ ALLOWED = {
     "games/showcase/src/Vehicles.cpp": "the ridden vehicle's engine: kke::EngineSound (task 145 round 2)",
     "games/showcase/src/ShowcaseModule.h": "the same",
     "games/showcase/src/ShowcaseModule.cpp": "the same",
-    "demos/flying_demo/FlyingModule.cpp": "plane engines follow the throttle (task 145 round 2)",
-    "demos/flying_demo/FlyingModule.h": "the same",
+    "demos/flying_demo/src/FlyingModule.cpp": "plane engines follow the throttle (task 145 round 2)",
+    "demos/flying_demo/src/FlyingModule.h": "the same",
 }
 
 GENERATED = re.compile(r"synthesize(Impact|Footstep|Earcon|Ping)\s*\(|\bEngineSound\b|make_shared<(const )?kke::SoundBuffer>")

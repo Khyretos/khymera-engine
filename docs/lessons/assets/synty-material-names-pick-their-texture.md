@@ -26,7 +26,7 @@ soucouyant still saw the bands on the 156c build.
 
 Also checked with a data test (tests/test_town_kit.cpp `LivingTown.EveryOutsideWallFacesOut`): every
 outside wall of the town shows its +z face to the street, so the fault was the texture, not the
-placement. Fix in engine/src/AssetCatalog.cpp (meshTexture) and demos/crowd_demo/CrowdDemoTown.cpp (wallImageFor, kitModel). The
+placement. Fix in engine/src/AssetCatalog.cpp (meshTexture) and demos/crowd_demo/src/CrowdDemoTown.cpp (wallImageFor, kitModel). The
 slots of every kit piece are in the pack's Shops_MaterialList_PolygonShops.txt (task 156e read them).
 
 Task 156g: this fix never ran on POLYGON Shops: its lists are one folder down and write slots on one

@@ -73,7 +73,7 @@ life.jumpTo(17.25f, town);     // skip ahead: everyone where their plan says
 ```
 
 The demo's town is turned into places and jobs in
-`demos/crowd_demo/TownLife.cpp`: one table of opening hours and jobs per kind
+`demos/crowd_demo/src/TownLife.cpp`: one table of opening hours and jobs per kind
 of place, easy to change.
 
 ## In the demo
@@ -102,7 +102,7 @@ another room (hidden as before). People move from the couch to bed without
 leaving, keep the same bed every night, and a save brings them back to
 their spots.
 
-The crowd demo furnishes (demos/crowd_demo/Interiors.h):
+The crowd demo furnishes (demos/crowd_demo/src/Interiors.h):
 
 - **The five cottages** on the edge: a double and a single bed, a
   wardrobe, the kitchen, the couch, a table and chairs.
@@ -123,7 +123,7 @@ from above with its people. `KKE_CROWD_WALLS=0` starts with the walls off.
 
 The shops, the flats and the cottages are not prefab buildings but are
 built wall by wall from POLYGON Shops' modular pieces
-(demos/crowd_demo/TownKit.h): 2.5 m walls (plain brick, a window, a wide
+(demos/crowd_demo/src/TownKit.h): 2.5 m walls (plain brick, a window, a wide
 window, a doorway, a shop window and a shop window with its door), 2.5 m
 floor and ceiling tiles, corner pillars, a cornice over the shops, awnings
 and a parapet round the flat roof. A prefab is a facade on a box: some had
@@ -150,7 +150,7 @@ pictures look like that).
 
 Until task 156b every shops block was the same ring of twelve 5 x 5 m
 buildings with one roofline. Now a small building grammar
-(demos/crowd_demo/TownGrammar.h) decides each building's shape on the kit's
+(demos/crowd_demo/src/TownGrammar.h) decides each building's shape on the kit's
 own grid before the kit builder places a single piece, so whatever it
 decides can be built from real Synty pieces and every room stays whole. The
 research behind it is in research/procedural-buildings-156a.md; learned from
@@ -208,7 +208,7 @@ The town has fewer, larger shops than before (about a hundred instead of
 
 ## Floor plans (task 156c)
 
-Each house and flat is split into rooms (demos/crowd_demo/FloorPlan.h), on
+Each house and flat is split into rooms (demos/crowd_demo/src/FloorPlan.h), on
 the kit's 2.5 m grid so every inside wall stands on a cell edge and is a real
 piece: POLYGON Town's `SM_Bld_House_InteriorWall_01..03` and
 `SM_Bld_House_InteriorWall_Door_01` (plain stand-ins without the pack).
@@ -246,7 +246,7 @@ checks 600 houses and over 1000 flats.
 ## Rules per kind (task 156e)
 
 Each kind of generation has its own rules, on the same base algorithms (the
-kit grid, the grammar, the grown plans): demos/crowd_demo/TownRules.h, with
+kit grid, the grammar, the grown plans): demos/crowd_demo/src/TownRules.h, with
 the defaults written out in demos/crowd_demo/rules/town_rules.json.
 
 | Kind | Its rules |
@@ -261,7 +261,7 @@ the defaults written out in demos/crowd_demo/rules/town_rules.json.
 `KKE_TOWN_RULES=<file>` loads another set (a missing key keeps the default,
 a misspelt one is an error and the defaults stay).
 
-What every result must then pass is demos/crowd_demo/TownValidate.h's,
+What every result must then pass is demos/crowd_demo/src/TownValidate.h's,
 whatever the rules: every built cell has its floor (but a stair's hole) and
 every top cell its roof; every outside edge has a wall and a stair's no
 window; every cell is in one room and every room can be reached; the
@@ -282,7 +282,7 @@ pixels behind a window.
 
 After the furniture, each room is dressed by its kind's rules (TownRules.h):
 
-- **Small things by Wave Function Collapse** (demos/crowd_demo/RoomClutter.h,
+- **Small things by Wave Function Collapse** (demos/crowd_demo/src/RoomClutter.h,
   on the engine's `kke/Wfc.h`): a 0.5 m grid over the floor that is still
   free (not furniture, the room in front of it, a doorway's way through or
   the stair). Each cell knows whether it is along a wall or in a corner.
@@ -309,7 +309,7 @@ gives the furniture only.
 
 Each kit wall maps its tiling brick or plaster on its own, so the pattern
 started again at every 2.5 m joint and 3 m storey and the joins showed (Kees
-2026-11-15). demos/crowd_demo/KitUv.h maps the tiling surfaces of walls,
+2026-11-15). demos/crowd_demo/src/KitUv.h maps the tiling surfaces of walls,
 pillars, floors and ceilings again from where they are in the piece (a box
 mapping by each face's direction) at the image's own scale, rounded so a
 whole number of repeats fits 2.5 m along and 3 m up: pieces placed edge to

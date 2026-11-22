@@ -1,11 +1,11 @@
-// Task 158-9b: the town's inside walls as the one building model (demos/crowd_demo/TownBlueprint.h).
+// Task 158-9b: the town's inside walls as the one building model (demos/crowd_demo/src/TownBlueprint.h).
 // A hand edit to a house's walls (kke/Blueprint.h Edits) stays when the same house is planned again
 // from the same seed: a wall taken out stays out, a doorway put in stays in, nothing else moves.
 
-#include "../demos/crowd_demo/FloorPlan.h"
-#include "../demos/crowd_demo/TownBlueprint.h"
-#include "../demos/crowd_demo/TownGrammar.h"
-#include "../demos/crowd_demo/TownLayout.h"
+#include "../demos/crowd_demo/src/FloorPlan.h"
+#include "../demos/crowd_demo/src/TownBlueprint.h"
+#include "../demos/crowd_demo/src/TownGrammar.h"
+#include "../demos/crowd_demo/src/TownLayout.h"
 
 #include <gtest/gtest.h>
 

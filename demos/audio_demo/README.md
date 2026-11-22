@@ -54,7 +54,7 @@ the SDK once, x64 Linux and Windows only) adds a "Steam Audio HRTF"
 choice to the panel. See [docs/AUDIO.md](../../docs/AUDIO.md) "Steam Audio".
 
 Rebindings are saved to `audio_demo_input.json` (the name passed to
-`InputModule` in [main.cpp](main.cpp)).
+`InputModule` in [main.cpp](src/main.cpp)).
 
 ## Controls
 
@@ -73,7 +73,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [AudioDemoModule.cpp](AudioDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [AudioDemoModule.cpp](src/AudioDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -129,7 +129,7 @@ gone.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) creates the `Application` (1280 x 720), sets the
+[main.cpp](src/main.cpp) creates the `Application` (1280 x 720), sets the
 mood `clear_day` (`assets/moods/clear_day.yaml`: a bright sky and the
 `meadow_day` ambience loop), sets the camera's far plane to 200 m, and
 adds the modules in this order:
@@ -405,7 +405,7 @@ sound visualizer's settings.
 `SoundVisualizerModule` draws every playing sound as a mark on a ring
 around the screen centre, in the direction it comes from (top = ahead),
 sized by loudness, thinner and labelled "(muffled)" through a wall, with
-a caption. The demo turns it on in [main.cpp](main.cpp). Players who
+a caption. The demo turns it on in [main.cpp](src/main.cpp). Players who
 cannot hear can see the same cases. The ring and captions are RmlUi,
 drawn every frame from `SoundVisualizerModule::frameStart` (it needs the
 `UiModule`), so they show with the F1 panels hidden and in shipping
@@ -583,8 +583,8 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application, the mood, the camera, the module list |
-| [AudioDemoModule.h](AudioDemoModule.h) | The module, `Kind` (the ten stations), `Emitter`, `Station`, `Measured`, `Crate`, `Door` |
-| [AudioDemoModule.cpp](AudioDemoModule.cpp) | Box and room builders, the ten stations, the listener, entering a station, emitters, crates, footsteps, circle, pings, measuring, the tour log, controls, the RmlUi panel, folding the ImGui panels |
+| [main.cpp](src/main.cpp) | The application, the mood, the camera, the module list |
+| [AudioDemoModule.h](src/AudioDemoModule.h) | The module, `Kind` (the ten stations), `Emitter`, `Station`, `Measured`, `Crate`, `Door` |
+| [AudioDemoModule.cpp](src/AudioDemoModule.cpp) | Box and room builders, the ten stations, the listener, entering a station, emitters, crates, footsteps, circle, pings, measuring, the tour log, controls, the RmlUi panel, folding the ImGui panels |
 | [game.json](game.json) | Marketplace manifest (id, title, description, tags, modules, requirements) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, the shaders it needs, the manifest copy, `kke_use_ui` for the panel's shaders and fonts |

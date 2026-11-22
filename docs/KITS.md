@@ -84,7 +84,7 @@ bench, bin), `weapons` (sword, shield, bow, hammer).
   task 170's names). `--cell 0` (the default) is the kit's module (5 m), `--wallHeight 0` its storey.
   A measured floor or wall that is not one cell wide is scaled to the cell. The notes say how many
   wants the kit answered; the stats `kit-picks` and `kit-misses` count them.
-- **city** (`demos/crowd_demo/CityKit.h`): roads, crossings, pavements, trees, street lamps, bins,
+- **city** (`demos/crowd_demo/src/CityKit.h`): roads, crossings, pavements, trees, street lamps, bins,
   hydrants, mailboxes, bus stops, benches, planters, the park things and the office towers come from
   POLYGON_City's kit; each keeps task 133's name, which stands in without a kit file.
 

@@ -37,7 +37,7 @@ head), so the torch in the friend's hand burned beside itself.
   farthest away (`t.lampAt` keeps where it was) and makes the friend's there;
   `lightUp` makes a lamp's light again if it lent it. Else a light without
   shadows (the many-lights pool). The split-screen partner's torch uses it too.
-- `online.onHeld(fn)` (demos/dungeon_demo/Online.cpp): fn(id, top, head, raise)
+- `online.onHeld(fn)` (demos/dungeon_demo/src/Online.cpp): fn(id, top, head, raise)
   from each friend body's `onHeldCpp`, right after the body placed the torch.
   The Think hook only places the flame when no hand did for two frames
   (counted in frames, not seconds: at 3 fps 0.25 s is one frame).

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo audio`. The page that describes the demo: [a
 ## What it is made of
 
 - Engine modules (from its `game.json`): `OrbitCamera`, `RigidBodies`, `Models`, `Audio`, `SoundVisualizer`, `AudioDemo`, `Stats`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`.
-- 6 files in the folder; C++ of its own besides `main.cpp`.
+- 12 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `audio`, `music`.
 - C++ headers worth reading: `kke/AudioMixer.h`, `kke/Footsteps.h`, `kke/ImpactSynth.h`, `kke/RoomAcoustics.h`, `kke/SteamAudioSpatializer.h`, `kke/AudioDiffraction.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AUDIO.md](../../AUDIO.md), [ACCESSIBILITY.md](../../ACCESSIBILITY.md).

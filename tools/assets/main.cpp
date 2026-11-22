@@ -152,6 +152,17 @@ int main(int argc, char** argv) {
         const std::string sprites = kke::findSpriteFolder(exeDir);
         if (sprites.empty()) std::printf("Sprite folder: none (set KKE_SPRITES_DIR, or make assets/sprites)\n");
         else report(sprites, "Sprite folder", have);
+        // Animation packs also live as loose files in assets/animations (or KKE_ANIMATIONS_DIR): UAL2.fbx there counts.
+        for (const kke::KnownPack& p : kke::knownPacks()) {
+            if (p.kind != "Animations" || have.count(p.name)) continue;
+            for (const std::string& marker : p.markers) {
+                const std::string file = kke::findAnimationFile(marker, exeDir);
+                if (file.empty()) continue;
+                have[p.name] = file;
+                std::printf("Animation folder: %s (%s)\n", file.c_str(), p.name.c_str());
+                break;
+            }
+        }
     }
 
     std::printf("\nWhat the games need:\n");

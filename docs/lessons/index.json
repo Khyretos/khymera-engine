@@ -2825,7 +2825,7 @@
    "source": "soucouyant probe 2026-11-15 (task156g-office-probe.txt): one mesh each, unit 0.01 m, bounds 0..0.15 x 0..0.30 x -0.15..0 (file units); town-seed7-after.png from task 162b",
    "settings": [
     {
-     "name": "kOfficeScale (demos/crowd_demo/TownLayout.cpp)",
+     "name": "kOfficeScale (demos/crowd_demo/src/TownLayout.cpp)",
      "default": "60",
      "range": "100 = life size (a 30 m tower)",
      "does": "the town's office size"
@@ -3450,7 +3450,7 @@
    ],
    "what": "PC run 2026-11-15 21:20 (156j): the inside walk's camera passed through a wall's edge in the lobby and, riding the lift, looked up through the floor slabs (task156k-ev-walk-05.png: a ceiling filling the frame).",
    "why": "The walk went in a straight line from the street door to the lift, whatever stood between. Its look target was mixed point to point, so riding 12 m up, the look point jumped to the top storey in the first third of the ride: the camera tipped up at the slabs going by.",
-   "how": "demos/crowd_demo/TownWalk.h: a storey's walls as segments on the floor plan (doorways open, stair and shaft cells solid), walkRoute = the shortest way over the doorways' approach points keeping 0.3 m off every wall (a visibility graph, Lozano-Perez and Wesley 1979), walkKeepClear = the least move out of any wall. insideCamera routes the lobby leg with it, keeps the eye 0.24 m off the walls of the storeys walked, and turns the look between stops' directions level with the eye.",
+   "how": "demos/crowd_demo/src/TownWalk.h: a storey's walls as segments on the floor plan (doorways open, stair and shaft cells solid), walkRoute = the shortest way over the doorways' approach points keeping 0.3 m off every wall (a visibility graph, Lozano-Perez and Wesley 1979), walkKeepClear = the least move out of any wall. insideCamera routes the lobby leg with it, keeps the eye 0.24 m off the walls of the storeys walked, and turns the look between stops' directions level with the eye.",
    "purpose": "Every scripted or follow camera indoors: route it through the plan's doors, guard the eye against the walls, and turn it by direction, not by mixing look points at different heights.",
    "source": "156j PC walk frames; Kees: hates clipping",
    "settings": [
@@ -8554,7 +8554,7 @@
    ],
    "what": "The town went up behind the menu with a fixed 6 ms a frame. At 21-24 fps that is a small part of each 45 ms frame, so the build took 4-8 s; on a fast frame the same 6 ms leaves time unused.",
    "why": "Kees 2026-11-16 (217 PC run): the town should fill in within about the all-at-once time, with the menu at 60+ fps.",
-   "how": "kke_crowd::townShareMs (demos/crowd_demo/TownStream.h): the share is 15 ms minus the rest of the last frame (its time minus the town's own share), between 1.5 and 12 ms. A frame that has room builds more, a heavy one less, and frame plus share stay at 60 fps where the rest of the frame allows. KKE_TOWN_BUDGET_MS fixes the share again (to compare). The demo logs 'town streamed over N frames: shares ... longest frame ...' at the end.",
+   "how": "kke_crowd::townShareMs (demos/crowd_demo/src/TownStream.h): the share is 15 ms minus the rest of the last frame (its time minus the town's own share), between 1.5 and 12 ms. A frame that has room builds more, a heavy one less, and frame plus share stay at 60 fps where the rest of the frame allows. KKE_TOWN_BUDGET_MS fixes the share again (to compare). The demo logs 'town streamed over N frames: shares ... longest frame ...' at the end.",
    "purpose": "Any work spread over frames (streaming, background builds): size each slice from the measured frame, aiming at the frame rate, with a floor so it always progresses and a ceiling so no frame hitches.",
    "settings": [
     {
@@ -10651,7 +10651,7 @@
     }
    ],
    "proof": [
-    "demos/dungeon_demo/main.cpp"
+    "demos/dungeon_demo/src/main.cpp"
    ],
    "related": [
     "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor"
@@ -11955,9 +11955,9 @@
     }
    ],
    "proof": [
-    "demos/crowd_demo/TownDresser.h",
-    "demos/crowd_demo/TownDresser.cpp",
-    "demos/crowd_demo/CityGen.cpp",
+    "demos/crowd_demo/src/TownDresser.h",
+    "demos/crowd_demo/src/TownDresser.cpp",
+    "demos/crowd_demo/src/CityGen.cpp",
     "demos/worlds_demo/WorldsCity.cpp",
     "demos/worlds_demo/scripts/scene_10_city.lua",
     "engine/src/modules/ScriptBindings.cpp"
@@ -12722,7 +12722,7 @@
     "engine/include/kke/Kit.h",
     "engine/src/Kit.cpp",
     "engine/src/GenDungeon.cpp",
-    "demos/crowd_demo/CityKit.cpp",
+    "demos/crowd_demo/src/CityKit.cpp",
     "tools/kit/main.cpp",
     "engine/src/modules/EditorKitUi.cpp"
    ],

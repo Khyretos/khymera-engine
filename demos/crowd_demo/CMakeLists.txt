@@ -1,4 +1,4 @@
-kke_add_game(crowd_demo main.cpp CrowdDemoModule.cpp CrowdDemoTown.cpp TownDresser.cpp TownKit.cpp TownBlueprint.cpp TownWalk.cpp TownGrammar.cpp FloorPlan.cpp RoomClutter.cpp TownRules.cpp TownValidate.cpp KitUv.cpp TownLayout.cpp CityKit.cpp TownLife.cpp CrowdWorld.cpp Wildlife.cpp Interiors.cpp)
+kke_add_game(crowd_demo src/main.cpp src/CrowdDemoModule.cpp src/CrowdDemoTown.cpp src/TownDresser.cpp src/TownKit.cpp src/TownBlueprint.cpp src/TownWalk.cpp src/TownGrammar.cpp src/FloorPlan.cpp src/RoomClutter.cpp src/TownRules.cpp src/TownValidate.cpp src/KitUv.cpp src/TownLayout.cpp src/CityKit.cpp src/TownLife.cpp src/CrowdWorld.cpp src/Wildlife.cpp src/Interiors.cpp)
 target_link_libraries(crowd_demo PRIVATE kke_engine)
 # The island and the sky (scripts/island.lua).
 target_compile_definitions(crowd_demo PRIVATE
@@ -26,3 +26,6 @@ endforeach()
 # copied or committed: it's licensed per user. Without it the animation
 # library's mannequins walk a plain board.
 kke_use_ui(crowd_demo)
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(crowd_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

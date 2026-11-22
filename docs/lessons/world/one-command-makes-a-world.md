@@ -48,7 +48,7 @@ schema is the only place a knob is described: the command line's flags and `--he
 and the editor's panel come from it, and a wrong value says what is allowed. `./kke gen dungeon
 --seed 42` prints the map, the counts, its fingerprint and the command and Lua that make it again;
 `--scene` writes a level file; `--check` proves it is deterministic. Generators register where their
-code lives: the engine's in `registerBuiltins`, the town in `demos/crowd_demo/CityGen.cpp`.
+code lives: the engine's in `registerBuiltins`, the town in `demos/crowd_demo/src/CityGen.cpp`.
 
 Measured in the cloud: dungeon 0.2 ms (48 x 36 cells, 10 rooms), 2.2 ms at 160 x 160 with 80 rooms;
 wfc 2.3 ms; city 60-80 ms for 5 x 5 blocks. Budget for a dungeon: 50 ms on a worker.

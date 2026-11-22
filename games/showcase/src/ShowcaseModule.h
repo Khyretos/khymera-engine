@@ -536,7 +536,7 @@ private:
     // Cars and the plane (Vehicles.cpp). Cars on Jolt's vehicle physics
     // (kke/Vehicle.h) at the race track: an oval with a lap timer, cones
     // and a jump. A stunt plane on the airfield's runway, flown by the
-    // Flying demo's flight model (demos/flying_demo/Flight.h) on a
+    // Flying demo's flight model (demos/flying_demo/src/Flight.h) on a
     // kinematic body. Walk up and press pickup (F / X) to get in or out.
     enum class Ride : uint8_t { None, Car, Plane };
     struct Car {

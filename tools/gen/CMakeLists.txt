@@ -3,18 +3,18 @@
 # from its pure-data sources, as the tests do.
 add_executable(kke_gen
     main.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityGen.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLayout.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownBlueprint.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/CityKit.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownKit.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownGrammar.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/FloorPlan.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownRules.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownValidate.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/KitUv.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/RoomClutter.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/TownLife.cpp
-    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/Interiors.cpp)
-target_include_directories(kke_gen PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLayout.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownBlueprint.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownKit.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownGrammar.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/FloorPlan.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRules.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownValidate.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/KitUv.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/Interiors.cpp)
+target_include_directories(kke_gen PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src)
 target_link_libraries(kke_gen PRIVATE kke_engine)

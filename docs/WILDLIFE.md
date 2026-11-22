@@ -8,7 +8,7 @@ animals that live there. It runs on the engine's animal AI (`kke::ai`,
 ([BIG_CROWDS.md](BIG_CROWDS.md)) and stands on the island's terrain, grass,
 trees, wind, weather and day ([TERRAIN.md](TERRAIN.md)).
 
-Code: `demos/crowd_demo/Wildlife.h/.cpp` (the ring and the animals, pure
+Code: `demos/crowd_demo/src/Wildlife.h/.cpp` (the ring and the animals, pure
 CPU), `demos/crowd_demo/data/wildlife.json` (which animals, their models,
 clips and numbers), `demos/crowd_demo/scripts/island.lua` (the lake, the
 building pads and the grass), `CrowdDemoModule.cpp` (baking, placing,

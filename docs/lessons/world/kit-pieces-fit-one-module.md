@@ -24,7 +24,7 @@ the air outside them.
 
 ## The fix
 
-`demos/crowd_demo/TownDresser.cpp` `kitModel`: the two-module check before the usual fit.
+`demos/crowd_demo/src/TownDresser.cpp` `kitModel`: the two-module check before the usual fit.
 
 ## How to check it
 
