@@ -95,14 +95,18 @@ void RollbackFightModule::init(kke::Application& app) {
         shell->online = [this] { return m_mode == Mode::Host || m_mode == Mode::Match || m_mode == Mode::Join || m_mode == Mode::Watch; };
     }
 
-    // KKE_RBF=bot|local|lag|host|match|join:ADDRESS|watch:ADDRESS starts straight away (with KKE_MAIN_MENU=0)
+    // KKE_RBF=bot|local|lag|host|match|joinbox|join:ADDRESS|watch:ADDRESS starts straight away (with KKE_MAIN_MENU=0)
     const std::string startMode = envText("KKE_RBF");
     if (!startMode.empty()) {
         if (startMode == "local") start(Mode::Local);
         else if (startMode == "lag") start(Mode::Lag);
         else if (startMode == "host") start(Mode::Host);
         else if (startMode == "match") start(Mode::Match);
-        else if (startMode.rfind("join:", 0) == 0) start(Mode::Join, startMode.substr(5));
+        else if (startMode == "joinbox") {
+            // The join box open with nothing started (KKE_RBF_ADDRESS fills it): the screenshot of it.
+            m_hud.joining = true;
+            if (m_page) m_page->set("joining", true);
+        } else if (startMode.rfind("join:", 0) == 0) start(Mode::Join, startMode.substr(5));
         else if (startMode.rfind("watch:", 0) == 0) start(Mode::Watch, startMode.substr(6));
         else start(Mode::Bot);
     } else if (envText("KKE_MAIN_MENU") == "0") {

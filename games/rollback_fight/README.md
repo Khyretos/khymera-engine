@@ -43,7 +43,7 @@ blocked crouching, a flying kick (jump + kick) standing.
 | `KKE_RBF_RATING` | your rating for matchmaking (1000) |
 | `KKE_RBF_DELAY` | frames of input delay (2): more delay, fewer rollbacks |
 | `KKE_RBF_LAG` | the rollback test's simulated one-way delay in ms (100) |
-| `KKE_RBF_ADDRESS` | fills the join box with an address (screenshot of the box with something typed in it) |
+| `KKE_RBF=joinbox` (+ `KKE_RBF_ADDRESS=<text>`) | opens the join box with nothing started, filled with the address: the screenshot of the box |
 | `KKE_RBF=local` + `KKE_MAIN_MENU=0` | straight into a local fight: the "Round 1" then "Fight!" banners show in the first seconds |
 | `KKE_NET_LAG`, `KKE_NET_JITTER`, `KKE_NET_LOSS` | online: delay, jitter (ms) and loss (%) added to everything this machine sends |
 | `KKE_RBF_BOT=1` | your seat plays itself (tests, demos); `KKE_RBF_BOT_SALT` changes its style |

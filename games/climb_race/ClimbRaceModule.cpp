@@ -95,8 +95,10 @@ void ClimbRaceModule::init(kke::Application& app) {
     if (envOn("KKE_CLIMB_ROCKFALL")) m_rockfall = 1.0f;
     m_climbCamera = envFloat("KKE_CLIMB_CLOSEUP", m_climbCamera);
     // How to play before the first race, unless nobody's there to read it.
+    const char* lobbyOff = kke::dev::env("KKE_CLIMB_LOBBY");
+    const bool noLobby = lobbyOff && *lobbyOff == '0'; // straight into a race: no how-to card either
     const char* intro = kke::dev::env("KKE_CLIMB_INTRO");
-    m_howtoFirst = intro && *intro ? *intro == '1' : !(m_autopilot || m_quitAfter > 0.0f || m_rockfall >= 0.0f);
+    m_howtoFirst = intro && *intro ? *intro == '1' : !(m_autopilot || m_quitAfter > 0.0f || m_rockfall >= 0.0f || noLobby);
 
     // Controls: the usual character actions (move, look, jump, sprint),
     // the hands on the triggers (mouse buttons, Q/E) and the feet on the

@@ -17,9 +17,9 @@
         #call .sub { font-size: 20dp; color: #e8f0e0; margin-top: 4dp; }
         #banner { position: absolute; top: 80dp; right: 16dp; padding: 6dp 12dp; border-radius: 8dp; background-color: #0b1a14cc;
                   font-size: 14dp; color: #d8f050; }
-        #hint { position: absolute; left: 10%; bottom: 14dp; width: 80%; padding: 6dp 10dp; border-radius: 8dp; background-color: #0b1a14bb;
-                text-align: center; font-size: 13dp; color: #d6e2d6; }
-        #hint img { font-size: 15dp; }
+        #hint { position: absolute; left: 10%; bottom: 14dp; width: 80%; padding: 6dp 10dp; border-radius: 8dp; background-color: #0b1a14e6; border: 2dp #d8f050;
+                text-align: center; font-size: 17dp; color: #f2f8f2; font-weight: bold; }
+        #hint img { font-size: 20dp; }
         #ranking { position: absolute; top: 124dp; right: 16dp; width: 200dp; padding: 8dp 12dp; border-radius: 8dp; background-color: #0b1a14cc;
                    font-size: 14dp; color: #eef4ee; white-space: pre-line; }
         #ranking .title { font-size: 13dp; color: #d8f050; font-weight: bold; }

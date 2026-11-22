@@ -987,7 +987,7 @@ Switches (environment variables), for demos, headless runs and tests:
 | `KKE_CLIMB_BOT_PAUSE=<s>` | Every CPU climber's breath between moves (default: from its difficulty). |
 | `KKE_CLIMB_ROCKFALL=1` | No menu; every loose hold on the first face comes off two seconds in; where they land is logged at 14 s. |
 | `KKE_CLIMB_QUIT=<s>` | Quit after that long, logging every climber's height every 5 s and, at the end, how far the hands sat from their holds. |
-| `KKE_CLIMB_INTRO=0/1` | Force the how-to-play screen off or on (off by default in autopilot, quit and rockfall runs). |
+| `KKE_CLIMB_INTRO=0/1` | Force the how-to-play screen off or on (off by default in autopilot, quit, rockfall and `KKE_CLIMB_LOBBY=0` runs). |
 | `KKE_CLIMB_CLOSEUP=<m>` | How far behind you the camera sits on the rock (default 4.6; 1.5 to check the grip). |
 | `KKE_NET=host` / `KKE_NET=join:ADDRESS` | Host, or join a host, at startup. `KKE_NET_NAME=<name>` is player 1's name. |
 | `KKE_CLIMB_WAIT=<n>` | Hosting: start by itself once n players have joined online. |
