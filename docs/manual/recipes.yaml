@@ -497,7 +497,7 @@
     - "Add `DebugControlModule` for the standard panels (performance, camera)."
     - "Add your own panel in a module's `ui()` function with ImGui widgets."
     - "Ship builds leave all of it out."
-  headers: [DebugUi.h, DevTools.h, modules/DebugControlModule.h]
+  headers: [Gui.h, ui/Panel.h, DevTools.h, modules/DebugControlModule.h]
   docs: [AI_GUIDE.md, DEMO_PANEL.md, OPTIMIZATION.md]
 
 - id: two_d_demo

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo imgui`. The page that describes the demo: [i
 
 - Engine modules (from its `game.json`): `Grid`, `OrbitCamera`, `ImGuiShowcase`, `Stats`, `DebugControl`.
 - 14 files in the folder; C++ of its own besides `main.cpp`.
-- C++ headers worth reading: `kke/DebugUi.h`, `kke/DevTools.h`, `kke/modules/DebugControlModule.h` ([all headers](../reference/cpp-api.md)).
+- C++ headers worth reading: `kke/Gui.h`, `kke/ui/Panel.h`, `kke/DevTools.h`, `kke/modules/DebugControlModule.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI_GUIDE.md](../../AI_GUIDE.md), [DEMO_PANEL.md](../../DEMO_PANEL.md), [OPTIMIZATION.md](../../OPTIMIZATION.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).
