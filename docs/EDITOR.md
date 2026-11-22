@@ -1663,9 +1663,13 @@ Scene view, bottom tab "2D". It edits the tilemaps a game's scripts made with `t
 - **Undo**: every stroke, fill, rectangle and solid change is one undo step.
 - **Save** writes `tilemap_edits.json` in the game's scripts folder: every layer's tiles and solid flags, keyed by the script's file name and the layer's order in that script. The next run puts them back on the layer (when the layer's size still fits), so the Lua can stay as it is. Delete the file to go back to what the script makes.
 
-Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `layer:N` (the Nth layer), `tile:n`, `tool:paint|erase|fill|rect|pick`, `paint:x:y`, `erase:x:y`, `fill:x:y`, `rect:x1:y1:x2:y2` (cells, y up from the lower left), `solid:on|off` (for the picked tile), `marks:on|off`, `controls:on|off` (off leaves the map alone in the window), `undo`, `redo`, `save`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_SCRIPTS_DIR=demos/two_d_demo/scripts KKE_EDITOR_2D_STEPS="layer:0,tile:4,rect:3:6:9:6,tile:2,rect:12:3:14:5,fit,controls:off" ./kke game starter_game` (a *save* step writes the file into that folder, so leave it out of runs on committed demos or delete the file after).
+Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `layer:N` (the Nth layer), `tile:n`, `tool:paint|erase|fill|rect|pick`, `paint:x:y`, `erase:x:y`, `fill:x:y`, `rect:x1:y1:x2:y2` (cells, y up from the lower left), `solid:on|off` (for the picked tile), `marks:on|off`, `picture:on|off`, `controls:on|off` (off leaves the map alone in the window), `undo`, `redo`, `save`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_SCRIPTS_DIR=demos/two_d_demo/scripts KKE_EDITOR_2D_STEPS="layer:0,tile:4,rect:3:6:9:6,tile:2,rect:12:3:14:5,fit,controls:off" ./kke game starter_game` (a *save* step writes the file into that folder, so leave it out of runs on committed demos or delete the file after).
 
-Not yet: moving lights and sprites by dragging, drawing physics shapes, an atlas picture instead of colours, auto-tile rules (LDtk) and object layers (Tiled).
+- **Picture**: on by default. Each tile is painted in the average colour of its cell in the atlas picture (the tileset's own look, see-through pixels ignored), and so is the palette; a cell with no picture falls back to a colour per tile number. Off shows the number colours. Step `picture:on|off`.
+
+- **Picture**: on by default. Each tile (and each palette square) is painted in the average colour of its cell in the atlas picture, see-through pixels ignored; a cell with no picture falls back to a colour per tile number. Off shows the number colours everywhere.
+
+Not yet: moving lights and sprites by dragging, drawing physics shapes, the atlas picture itself drawn in the cells (only its colours), auto-tile rules (LDtk) and object layers (Tiled).
 
 ## The City panel (task 93)
 
