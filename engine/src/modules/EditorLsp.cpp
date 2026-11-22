@@ -297,6 +297,9 @@ bool Client::start(const std::string& name, const std::string& program, const st
                     { "rootUri", rootDir.empty() ? json(nullptr) : json(fileUri(rootDir)) },
                     { "capabilities",
                       { { "general", { { "positionEncodings", { "utf-8" } } } },
+                        // Without these lua-language-server never asks for the settings (workspace/configuration),
+                        // so the engine's API library was not loaded and physics, Vec ... read as undefined globals.
+                        { "workspace", { { "configuration", true }, { "didChangeConfiguration", { { "dynamicRegistration", false } } } } },
                         { "textDocument",
                           { { "publishDiagnostics", json::object() },
                             { "completion", { { "completionItem", { { "snippetSupport", false } } } } },

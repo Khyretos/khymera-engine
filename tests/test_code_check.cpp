@@ -221,6 +221,18 @@ TEST(EditorLsp, LuaLanguageServerLive) {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     EXPECT_TRUE(unknown) << c.status();
+    // The first diagnostics can come before the server has read the library (it loads it in the background after the
+    // settings): wait for a pass that knows the engine's names, as a person waits for the squiggles to settle.
+    const auto engineFlagged = [&] {
+        for (const Diagnostic& x : c.diagnostics(file.string()))
+            if (x.message.find("`physics`") != std::string::npos || x.message.find("`Vec`") != std::string::npos) return true;
+        return false;
+    };
+    const auto settle = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    while (std::chrono::steady_clock::now() < settle && engineFlagged()) {
+        c.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
     for (const Diagnostic& x : c.diagnostics(file.string())) {
         EXPECT_EQ(x.message.find("`physics`"), std::string::npos) << x.message;
         EXPECT_EQ(x.message.find("`Vec`"), std::string::npos) << x.message;
