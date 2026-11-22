@@ -90,6 +90,7 @@ ImU32 actionColour(const std::string& action) {
 
 std::vector<std::string> channelNames(const ai::Agent& a) {
     std::vector<std::string> names;
+    names.reserve(a.needs.size());
     for (const auto& n : a.needs) names.push_back(n.first);
     for (size_t e = 0; e < ai::kEmotions; ++e) names.push_back(ai::emotionName(ai::Emotion(e)));
     names.push_back("hurt");
@@ -98,6 +99,7 @@ std::vector<std::string> channelNames(const ai::Agent& a) {
 
 std::vector<float> channelValues(const ai::Agent& a) {
     std::vector<float> v;
+    v.reserve(a.needs.size());
     for (const auto& n : a.needs) v.push_back(n.second);
     for (size_t e = 0; e < ai::kEmotions; ++e) v.push_back(a.emotions.level[e]);
     v.push_back(a.hurt);

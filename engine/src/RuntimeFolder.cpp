@@ -69,7 +69,7 @@ fs::path findProgram(const std::string& name) {
 #ifdef _WIN32
     const std::string file = name + ".exe";
 #else
-    const std::string file = name;
+    const std::string& file = name;
 #endif
     const fs::path root = programsRoot();
     std::error_code ec;
@@ -158,7 +158,7 @@ void anchorRelativePathSettings(const fs::path& startDir) {
             const std::string fixed = anchorSettingPath(v, s.kind, startDir);
             if (fixed != v) setEnvironment(s.name, fixed);
         } catch (const std::exception&) {
-            // Not a path this system can read: leave the setting as it was.
+            continue; // not a path this system can read: leave the setting as it was
         }
     }
 }

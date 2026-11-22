@@ -9,6 +9,7 @@
 //   Gibson, S. 1998. Constrained Elastic Surface Nets.
 //   Lysenko, M. 2012. Meshing in a Minecraft game (0fps.net): greedy meshing.
 #include "kke/Isosurface.h"
+#include "kke/Index.h"
 
 #include <algorithm>
 #include <array>
@@ -222,7 +223,7 @@ void dual(const Ctx& c, const MeshOptions& o) {
         for (int k = 0; k < 8; ++k) {
             const Sample& s = c.s(i + cornerOffset[k]);
             if (s.d < mostSolid) {
-                mostSolid = s.d;
+                mostSolid = int{ s.d };
                 mat = s.m;
             }
         }
@@ -313,25 +314,25 @@ void greedyBlocks(const Ctx& c) {
                         const int at = c.idx(b[0], b[1], b[2]);
                         const Sample& s = c.s(at);
                         const Sample& n = c.s(at + dir * step);
-                        mask[size_t(j * kChunk + i)] = (s.d < 0 && n.d >= 0) ? std::max<uint8_t>(s.m, 1) : 0;
+                        mask[kke::toIndex(j * kChunk + i)] = (s.d < 0 && n.d >= 0) ? std::max<uint8_t>(s.m, 1) : 0;
                     }
                 for (int j = 0; j < kChunk; ++j)
                     for (int i = 0; i < kChunk;) {
-                        const uint8_t m = mask[size_t(j * kChunk + i)];
+                        const uint8_t m = mask[kke::toIndex(j * kChunk + i)];
                         if (!m) {
                             ++i;
                             continue;
                         }
                         int w = 1;
-                        while (i + w < kChunk && mask[size_t(j * kChunk + i + w)] == m) ++w;
+                        while (i + w < kChunk && mask[kke::toIndex(j * kChunk + i + w)] == m) ++w;
                         int h = 1;
                         for (; j + h < kChunk; ++h) {
                             bool full = true;
-                            for (int q = 0; q < w && full; ++q) full = mask[size_t((j + h) * kChunk + i + q)] == m;
+                            for (int q = 0; q < w && full; ++q) full = mask[kke::toIndex((j + h) * kChunk + i + q)] == m;
                             if (!full) break;
                         }
                         for (int r = 0; r < h; ++r)
-                            for (int q = 0; q < w; ++q) mask[size_t((j + r) * kChunk + i + q)] = 0;
+                            for (int q = 0; q < w; ++q) mask[kke::toIndex((j + r) * kChunk + i + q)] = 0;
                         // The quad, in block units: the face half a cell out from the points.
                         glm::vec3 corner[4];
                         const float plane = float(k) + 0.5f * float(dir);

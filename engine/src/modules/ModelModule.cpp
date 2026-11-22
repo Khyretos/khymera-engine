@@ -54,6 +54,7 @@
 #include <tuple>
 #include <string>
 #include <iterator>
+#include <utility>
 
 namespace kke {
 
@@ -2423,7 +2424,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
             attrs.push_back({ 12, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
             attrs.push_back({ 13, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
-            config.customVertexAttributes = attrs;
+            config.customVertexAttributes = std::move(attrs);
             m_impostorPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor_card.vert.spv",
                                                             "shaders/impostor_card.frag.spv", config);
         } catch (const std::exception& e) {

@@ -100,7 +100,7 @@ TEST(Bidi, Utf8RoundTripsAndBadBytesBecomeReplacementCharacters) {
     const std::string text = "a\u00E9\u05D0\u20AC\U0001F600";
     EXPECT_EQ(encode(decode(text)), text);
     EXPECT_EQ(decode(text).size(), 5u);
-    const std::u32string bad = decode(std::string("a\xFF" "b\xC3"));
+    const std::u32string bad = decode("a\xFF" "b\xC3");
     ASSERT_EQ(bad.size(), 4u); // a, bad byte, b, a lead byte with nothing after it
     EXPECT_EQ(bad[1], 0xFFFDu);
     EXPECT_EQ(bad[2], static_cast<char32_t>('b'));

@@ -4,6 +4,7 @@
 // another piece (Kees 2026-11-15: "a stair in front of a wall, stores without roof").
 
 #include "../demos/crowd_demo/src/KitUv.h"
+#include "kke/Index.h"
 #include "../demos/crowd_demo/src/RoomClutter.h"
 #include "../demos/crowd_demo/src/TownGrammar.h"
 #include "../demos/crowd_demo/src/TownLayout.h"
@@ -268,7 +269,7 @@ TEST(RoomClutter, ScatterKeepsItsRules) {
         std::vector<int> count(3, 0), at(n, -1);
         for (const Scattered& s : a) {
             const int x = static_cast<int>(std::floor((s.at.x - g.origin.x) / g.cell)), y = static_cast<int>(std::floor((s.at.y - g.origin.y) / g.cell));
-            const size_t i = static_cast<size_t>(x + y * g.width);
+            const size_t i = kke::toIndex(x + y * g.width);
             ASSERT_LT(i, n);
             EXPECT_TRUE(g.usable[i]);
             if (items[static_cast<size_t>(s.item)].spot == ClutterSpot::Wall) {
@@ -283,7 +284,7 @@ TEST(RoomClutter, ScatterKeepsItsRules) {
         for (size_t k = 0; k < 3; ++k) EXPECT_LE(count[k], items[k].max);
         for (int y = 0; y < g.height; ++y)
             for (int x = 0; x + 1 < g.width; ++x) {
-                const size_t i = static_cast<size_t>(x + y * g.width);
+                const size_t i = kke::toIndex(x + y * g.width);
                 EXPECT_FALSE(at[i] >= 0 && at[i + 1] >= 0) << "two things side by side, seed " << seed;
                 if (y + 1 < g.height) {
                     EXPECT_FALSE(at[i] >= 0 && at[i + static_cast<size_t>(g.width)] >= 0) << "seed " << seed;

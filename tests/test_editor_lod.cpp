@@ -77,6 +77,7 @@ TEST(EditorLod, FullShareDropsWhenTheCameraFliesAway) {
     EXPECT_EQ(b[0], 0u);                  // 300 m away, nothing 2 m across is at full detail
     // Picked again from their last levels (the panel passes them), the counts are the same.
     std::vector<int> last;
+    last.reserve(spheres.size());
     for (const glm::vec4& s : spheres) last.push_back(kke::selectLodExact(limits, glm::vec3(s), s.w, far, 0, 3));
     EXPECT_EQ(kke::countLodLevels(limits, spheres, far, 3, last), b);
 }

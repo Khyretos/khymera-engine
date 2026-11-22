@@ -21,7 +21,7 @@ using namespace kke;
 
 namespace {
 
-gen::Result make(const std::string& name, std::map<std::string, std::string> given = {}) {
+gen::Result make(const std::string& name, const std::map<std::string, std::string>& given = {}) {
     const gen::Generator* g = gen::registry().find(name);
     if (!g) {
         gen::Result r;

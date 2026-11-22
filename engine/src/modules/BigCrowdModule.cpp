@@ -761,6 +761,7 @@ void BigCrowdModule::startPlane(const Plane& plane) {
     // The things standing in the crowd, and per cell the one whose edge is nearest (within 3 m of it).
     {
         std::vector<glm::vec4> obstacles;
+        obstacles.reserve(plane.obstacles.size());
         for (const glm::vec3& o : plane.obstacles) obstacles.emplace_back(o.x, o.y, std::max(o.z, 0.1f), 0.0f);
         if (obstacles.empty()) obstacles.emplace_back(0.0f, 0.0f, 0.0f, 0.0f); // a buffer can't be empty
         std::vector<uint32_t> owner(cells, 0u);

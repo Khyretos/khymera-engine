@@ -422,7 +422,7 @@ private:
     void cityCommit(const char* label);
     void cityStep(const std::string& step);
     void behaviourRename(const std::vector<int>& path, const std::string& name);
-    void behaviourBlackboardStep(const std::string& key, std::optional<ai::Blackboard::Value> before, std::optional<ai::Blackboard::Value> after);
+    void behaviourBlackboardStep(const std::string& key, const std::optional<ai::Blackboard::Value>& before, const std::optional<ai::Blackboard::Value>& after);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
     void kitPanel(); // EditorKitUi.cpp

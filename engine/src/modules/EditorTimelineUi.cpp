@@ -405,6 +405,7 @@ void EditorModule::timelinePanel() {
         std::string label;
     };
     std::vector<Row> rows;
+    rows.reserve(tl->tracks().size());
     for (size_t i = 0; i < tl->tracks().size(); ++i) rows.push_back({ SelKey, i, tl->tracks()[i].target + "." + tl->tracks()[i].property });
     rows.push_back({ SelEvent, 0, "events" });
     rows.push_back({ SelMarker, 0, "markers" });

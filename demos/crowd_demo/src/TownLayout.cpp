@@ -283,7 +283,7 @@ struct Builder {
         const glm::vec2 face(h.face);
         for (int y = 0; y < g.height; ++y)
             for (int x = 0; x < g.width; ++x) {
-                const size_t i = static_cast<size_t>(x + y * g.width);
+                const size_t i = kke::toIndex(x + y * g.width);
                 const glm::vec2 c = g.centre(static_cast<int>(i));
                 const bool inHouse = c.x > houseLo.x && c.x < houseHi.x && c.y > houseLo.y && c.y < houseHi.y;
                 // The front garden: past the house's front towards its street (the path, the gate, the mailbox).

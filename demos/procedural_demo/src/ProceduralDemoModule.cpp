@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
+#include <utility>
 
 namespace procedural_demo {
 
@@ -621,7 +622,7 @@ void ProceduralDemoModule::updatePhysical(Creature& c, float dt) {
     } else {
         m_rigid->destroyRagdoll(c.handle);
         c.handle = 0;
-        c.world = animWorld;
+        c.world = std::move(animWorld);
         c.gait.reset(body, [this](const glm::vec3& f, glm::vec3& h, glm::vec3& n) { return ground(f, h, n); });
     }
 }

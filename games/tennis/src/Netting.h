@@ -15,6 +15,7 @@
 // Court space (Court.h): the net is the plane z = 0, post to post.
 
 #include "Court.h"
+#include "kke/Index.h"
 
 #include <glm/glm.hpp>
 
@@ -65,7 +66,7 @@ struct NetPocket {
 struct NetGrid {
     int columns = 0, rows = 0;
     std::vector<glm::vec3> points; // column-major: points[c * rows + r]
-    glm::vec3 at(int c, int r) const { return points[static_cast<size_t>(c * rows + r)]; }
+    glm::vec3 at(int c, int r) const { return points[kke::toIndex(c * rows + r)]; }
 };
 NetGrid netGrid(const NetPocket& pocket, const NetLook& look);
 inline NetGrid netGrid(const NetPocket& pocket) { return netGrid(pocket, netLook()); }

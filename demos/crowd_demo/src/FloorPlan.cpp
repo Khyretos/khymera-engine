@@ -1,4 +1,5 @@
 #include "FloorPlan.h"
+#include "kke/Index.h"
 #include "kke/Steps.h"
 
 #include "TownKit.h"
@@ -30,7 +31,7 @@ struct Grid {
             hi = glm::max(hi, c);
         }
         size = hi - lo + 1;
-        owner.assign(static_cast<size_t>(size.x * size.y), -2);
+        owner.assign(kke::toIndex(size.x * size.y), -2);
         for (const glm::ivec2 c : cells) at(c) = -1;
     }
     bool in(glm::ivec2 c) const {
@@ -39,12 +40,12 @@ struct Grid {
     }
     int& at(glm::ivec2 c) {
         const glm::ivec2 d = c - lo;
-        return owner[static_cast<size_t>(d.y * size.x + d.x)];
+        return owner[kke::toIndex(d.y * size.x + d.x)];
     }
     int get(glm::ivec2 c) const {
         if (!in(c)) return -2;
         const glm::ivec2 d = c - lo;
-        return owner[static_cast<size_t>(d.y * size.x + d.x)];
+        return owner[kke::toIndex(d.y * size.x + d.x)];
     }
 };
 
@@ -126,7 +127,7 @@ void carveCorridors(StoreyPlan& plan, Grid& g, const StoreyBrief& brief, int fix
             // Breadth first from every circulation cell; `from` leads each reached cell back.
             std::vector<glm::ivec2> frontier, from(g.owner.size(), glm::ivec2(-9999));
             std::vector<uint8_t> seen(g.owner.size(), 0);
-            auto idx = [&](glm::ivec2 c) { return static_cast<size_t>((c.y - g.lo.y) * g.size.x + (c.x - g.lo.x)); };
+            auto idx = [&](glm::ivec2 c) { return kke::toIndex((c.y - g.lo.y) * g.size.x + (c.x - g.lo.x)); };
             for (const glm::ivec2 c : brief.cells)
                 if (const int o = g.get(c); o >= 0 && grownWay(o)) {
                     frontier.push_back(c);
@@ -594,8 +595,7 @@ static StoreyPlan planStoreyOnce(const StoreyBrief& brief, const std::vector<Roo
     std::vector<bool> reached(plan.rooms.size(), false);
     if (plan.entrance >= 0) reached[static_cast<size_t>(plan.entrance)] = true;
     for (int phase = 0; phase < 2; ++phase)
-        for (bool more = true; more;) {
-            more = false;
+        for (;;) {
             int best = -1;
             float bestScore = -1e9f;
             for (size_t p = 0; p < pairs.size(); ++p) {
@@ -617,7 +617,6 @@ static StoreyPlan planStoreyOnce(const StoreyBrief& brief, const std::vector<Roo
             reached[static_cast<size_t>(q.a)] = reached[static_cast<size_t>(q.b)] = true;
             // The door on the pair's middle edge.
             doors.push_back(q.edges[q.edges.size() / 2]);
-            more = true;
         }
     for (const Pair& q : pairs)
         for (const PlanWall& e : q.edges) {

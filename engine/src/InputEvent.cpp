@@ -60,7 +60,7 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
     case SDL_EVENT_GAMEPAD_AXIS_MOTION:
         o.type = EventType::PadAxisMove;
         o.padAxis = static_cast<PadAxis>(e.gaxis.axis);
-        o.value = e.gaxis.value >= 0 ? e.gaxis.value / 32767.0f : e.gaxis.value / 32768.0f;
+        o.value = static_cast<float>(e.gaxis.value) / (e.gaxis.value >= 0 ? 32767.0f : 32768.0f);
         o.device = e.gaxis.which;
         return true;
     case SDL_EVENT_GAMEPAD_ADDED: o.type = EventType::PadAdded; o.device = e.gdevice.which; return true;

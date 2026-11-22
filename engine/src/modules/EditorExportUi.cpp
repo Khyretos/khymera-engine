@@ -114,6 +114,7 @@ bool startExport(ExportState& s, std::string* why) {
     std::vector<std::string> args = { python, script, "--build", build, "--game", p.target, "--out", s.out, "--version", s.version, "--json" };
     if (s.rebuild) args.push_back("--rebuild");
     std::vector<const char*> argv;
+    argv.reserve(args.size());
     for (const std::string& a : args) argv.push_back(a.c_str());
     argv.push_back(nullptr);
     SDL_PropertiesID props = SDL_CreateProperties();

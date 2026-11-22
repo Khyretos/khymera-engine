@@ -535,7 +535,7 @@ bool townRulesFromJson(const std::string& text, TownRules& out, std::string* err
         if (error) *error = e.what();
         return false;
     }
-    out = r;
+    out = std::move(r);
     return true;
 }
 

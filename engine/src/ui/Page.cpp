@@ -148,7 +148,7 @@ struct Page::Impl {
 };
 
 void Page::Impl::Listener::ProcessEvent(Rml::Event& event) {
-    const std::string type = event.GetType();
+    const std::string& type = event.GetType();
     auto attrOf = [](Rml::Element* e) {
         return [e](const std::string& name) { return e ? e->GetAttribute<Rml::String>(name, "") : std::string(); };
     };

@@ -1,4 +1,5 @@
 #include "UnityImportDemoModule.h"
+#include "kke/Index.h"
 #include "kke/Steps.h"
 #include "kke/Parse.h"
 #include "CloseUp.h"
@@ -932,7 +933,7 @@ void UnityImportDemoModule::buildPanel() {
                 out += gap + line;
                 gap = ". ";
             }
-            out += ".";
+            out += '.';
         }
         return out;
     });
@@ -1112,7 +1113,7 @@ void UnityImportDemoModule::standOnPads() {
     const kke::ModelData* ual = m_ual ? m_models->model(m_ual) : nullptr;
     float lift = 0.0f;
     if (ual && m_retargetedFirst >= 0) {
-        const size_t c = static_cast<size_t>(m_retargetedFirst + m_animClip);
+        const size_t c = kke::toIndex(m_retargetedFirst + m_animClip);
         if (c < ual->animations.size() && !ual->animations[c].frames.empty()) lift = -lowestPoint(*ual, ual->animations[c].frames[0]);
         if (std::abs(lift) < 0.02f) lift = 0.0f; // already standing: leave it be
     }
@@ -1326,7 +1327,8 @@ void UnityImportDemoModule::loadNextAnimal() {
             const kke::ModelData m = kke::loadModel(file.string(), o);
             const float scale = unityImportScale(file); // as the model is shown
             for (const kke::ModelAnimation& c : m.animations) travel[shortClip(c.name)] = clipTravelSpeed(m, c) * scale;
-        } catch (const std::exception&) {
+        } catch (const std::exception& e) {
+            kke::log::get("UnityImport")->info("{}: no travel speeds ({})", file.filename().string(), e.what());
         }
     };
     if (!d->animations.empty()) measure(spec.model);
@@ -1346,6 +1348,7 @@ void UnityImportDemoModule::loadNextAnimal() {
     d = m_models->model(id);
     if (d->animations.empty()) return leftOut("no clips");
     std::vector<std::string> names;
+    names.reserve(d->animations.size());
     for (const kke::ModelAnimation& c : d->animations) names.push_back(shortClip(c.name));
     Beast b;
     b.spec = specIndex;
@@ -2157,6 +2160,7 @@ void UnityImportDemoModule::drawBrowser() {
         for (size_t k = 0; k < m_effectPacks.size(); ++k) {
             const EffectPack& pack = m_effectPacks[k];
             std::vector<std::string> bare;
+            bare.reserve(pack.names.size());
             for (const std::string& n : pack.names) bare.push_back(n.substr(pack.prefix.size()));
             const int n = countOf(bare);
             if (openAll && n == 0) continue;
@@ -2193,6 +2197,7 @@ void UnityImportDemoModule::drawBrowser() {
         if (m_focus >= 0 && static_cast<size_t>(m_focus) < m_herd.size())
             if (const kke::ModelData* d = m_models->model(m_herd[static_cast<size_t>(m_focus)].model)) {
                 std::vector<std::string> clips;
+                clips.reserve(d->animations.size());
                 for (const kke::ModelAnimation& c : d->animations) clips.push_back(shortClip(c.name));
                 drawClips("Its clips", clips, m_focusClip, [this](int i) {
                     m_focusClip = i;

@@ -18,7 +18,6 @@ namespace {
 
 using kke::blueprint::Change;
 using kke::blueprint::Edits;
-using kke_crowd::PlanWall;
 using kke_crowd::StoreyPlan;
 
 std::vector<StoreyPlan> housePlans(uint64_t seed, int which = 0) {

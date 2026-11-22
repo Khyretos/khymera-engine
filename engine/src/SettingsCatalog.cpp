@@ -49,7 +49,7 @@ public:
         return i;
     }
     // A choice saved as one of `values` in a text field.
-    SettingInfo& choice(std::string key, std::string label, std::string hint, std::function<std::string*(EngineSettings&)> field,
+    SettingInfo& choice(std::string key, std::string label, std::string hint, const std::function<std::string*(EngineSettings&)>& field,
                         std::vector<std::string> values, std::vector<std::string> options) {
         SettingInfo& i = start(std::move(key), std::move(label), std::move(hint), SettingInfo::Kind::Choice);
         i.values = std::move(values);
@@ -64,7 +64,7 @@ public:
         return i;
     }
     // A choice saved as one of `values` in a whole-number field (the nearest one shows).
-    SettingInfo& choiceInt(std::string key, std::string label, std::string hint, std::function<int*(EngineSettings&)> field, std::vector<int> values,
+    SettingInfo& choiceInt(std::string key, std::string label, std::string hint, const std::function<int*(EngineSettings&)>& field, const std::vector<int>& values,
                            std::vector<std::string> options) {
         SettingInfo& i = start(std::move(key), std::move(label), std::move(hint), SettingInfo::Kind::Choice);
         for (int v : values) i.values.push_back(std::to_string(v));

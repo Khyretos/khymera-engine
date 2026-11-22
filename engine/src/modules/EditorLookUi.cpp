@@ -9,6 +9,7 @@
 // it shows what the screen shows. What a mood holds is saved to the game's
 // own copy of it (Ctrl+S); the sums are in kke/EditorLook.h (tested).
 #include "kke/modules/EditorModule.h"
+#include "kke/Index.h"
 #include "kke/Steps.h"
 
 #include "EditorLookRows.h"
@@ -203,14 +204,14 @@ ImVec2 domePoint(ImVec2 centre, float radius, float azimuth, float elevation) {
 
 // The dome's cells, ring by ring from the zenith, as kke::editor::skyDomeLight lays them out.
 void drawDomeCells(ImDrawList* dl, ImVec2 c, float radius, const std::vector<uint32_t>& colours, int rings, int segments) {
-    if (colours.size() < size_t(rings * segments)) return;
+    if (colours.size() < kke::toIndex(rings * segments)) return;
     for (int r = 0; r < rings; ++r) {
         const float r0 = radius * float(r) / float(rings), r1 = radius * float(r + 1) / float(rings);
         for (int g = 0; g < segments; ++g) {
             const float a0 = glm::radians(360.0f * float(g) / float(segments)), a1 = glm::radians(360.0f * float(g + 1) / float(segments));
             // A hair wider than the cell so no seams show between them.
             const float s0 = std::sin(a0 - 0.004f), c0 = std::cos(a0 - 0.004f), s1 = std::sin(a1 + 0.004f), c1 = std::cos(a1 + 0.004f);
-            const uint32_t col = colours[size_t(r * segments + g)];
+            const uint32_t col = colours[kke::toIndex(r * segments + g)];
             dl->AddQuadFilled(ImVec2(c.x + r0 * s0, c.y - r0 * c0), ImVec2(c.x + (r1 + 0.5f) * s0, c.y - (r1 + 0.5f) * c0),
                               ImVec2(c.x + (r1 + 0.5f) * s1, c.y - (r1 + 0.5f) * c1), ImVec2(c.x + r0 * s1, c.y - r0 * c1), col);
         }
@@ -352,13 +353,13 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
         }
         m_moodEdited = false;
         Application* app = m_app;
-        const std::string was = before.name, now = mood;
-        m_undo.push({ "Lighting: mood " + now,
+        const std::string was = before.name;
+        m_undo.push({ "Lighting: mood " + mood,
                       [app, was, before] {
                           if (!was.empty()) app->pickMood(was);
                           app->setMoodValues(before);
                       },
-                      [app, now] { app->pickMood(now); } });
+                      [app, mood] { app->pickMood(mood); } });
     }
     return true;
 }
@@ -1415,9 +1416,9 @@ void EditorModule::lookSide() {
                 without[size_t(i)] = editor::displayColour(grey, plain, nullptr);
             }
             auto pt = [&](int i, float v) { return ImVec2(r.Min.x + r.GetWidth() * float(i) / float(n), r.Max.y - r.GetHeight() * v); };
-            for (int i = 0; i < n; i += 2) ui::line(dl, pt(i, without[size_t(i)].g), pt(i + 1, without[size_t(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
+            for (int i = 0; i < n; i += 2) ui::line(dl, pt(i, without[size_t(i)].g), pt(i + 1, without[kke::toIndex(i + 1)].g), ui::colour(ui::Colour::Muted), 1.0f);
             for (int ch = 0; ch < 3; ++ch)
-                for (int i = 0; i < n; ++i) ui::line(dl, pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[size_t(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
+                for (int i = 0; i < n; ++i) ui::line(dl, pt(i, withLook[size_t(i)][ch]), pt(i + 1, withLook[kke::toIndex(i + 1)][ch]), ui::colour(kCh[ch], 0.9f), 1.5f);
             const float midX = r.Min.x + r.GetWidth() * 6.0f / 11.0f;
             ui::line(dl, ImVec2(midX, r.Min.y), ImVec2(midX, r.Max.y), ui::colour(ui::Colour::Slate), 1.0f);
             dl->AddText(ImVec2(midX + 3.0f, r.Max.y - fs), ui::colour(ui::Colour::Muted), "mid grey");

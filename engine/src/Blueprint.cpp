@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <exception>
+#include <utility>
 
 namespace kke::blueprint {
 
@@ -222,7 +223,7 @@ bool parseEdgeKey(const std::string& key, Edge& out) {
     e.cell = { x, y };
     if (!sideFromName(side, e.side)) return false;
     if (e.key() != key) return false; // nothing trailing
-    out = e;
+    out = std::move(e);
     return true;
 }
 

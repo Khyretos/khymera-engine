@@ -120,7 +120,7 @@ bool Condition::parse(const std::string& text, Condition& out, std::string* erro
         fail(error, "\"" + text + "\": \"" + rhs + "\" is neither a number nor a fact name");
         return false;
     }
-    out = c;
+    out = std::move(c);
     return true;
 }
 

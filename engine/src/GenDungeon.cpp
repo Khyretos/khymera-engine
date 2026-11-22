@@ -78,7 +78,7 @@ Pieces piecesFrom(const std::string& pack) {
     if (!k) return u;
     u.kit = k->pack;
     using kit::Role;
-    auto take = [&](std::string& out, const char* what, kit::Want want, glm::vec2* size = nullptr) {
+    auto take = [&](std::string& out, const char* what, const kit::Want& want, glm::vec2* size = nullptr) {
         if (const kit::Piece* p = kit::pick(*k, want)) {
             out = p->name;
             ++u.fromTags;

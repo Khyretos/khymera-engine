@@ -913,7 +913,6 @@ PlanResult planOnce(Grid& grid, const Book& book, const PlanOptions& options, in
             if (c.x < 0) return fail("no free cell for the bomb flower before the cracked wall");
             grid.set(c, grid.glyphs.flower);
             ++r.flowers;
-            done = true;
         }
         // The first bombs lie a little off the way, so you find them before the wall.
         const glm::ivec2 first = pickCell(k, true, {});

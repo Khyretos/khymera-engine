@@ -127,14 +127,14 @@ void AnimeRenderer::build(const VrmAvatar& avatar) {
         m.params = std::make_unique<Buffer>(m_app.device(), sizeof(ToonGpu), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
         writeParams(m);
         const Texture& white = m_app.defaultWhiteTexture();
-        auto tex = [&](const std::string& path, bool linear, const Texture& fallback) -> const Texture& {
+        auto tex = [&](const std::string& path, bool linear, const Texture* fallback) -> const Texture* {
             if (path.empty()) return fallback;
             const Texture* t = m_app.cachedTexture(path, linear);
-            return t ? *t : fallback;
+            return t ? t : fallback;
         };
-        const Texture* maps[6] = { &tex(m.toon.mainTexture, false, white), &tex(m.toon.shadeTexture, false, white),
-                                   &tex(m.toon.normalTexture, true, *m_shared->flatNormal), &tex(m.toon.matcapTexture, false, *m_shared->black),
-                                   &tex(m.toon.emissionTexture, false, white), &tex(m.toon.outlineWidthTexture, true, white) };
+        const Texture* maps[6] = { tex(m.toon.mainTexture, false, &white), tex(m.toon.shadeTexture, false, &white),
+                                   tex(m.toon.normalTexture, true, &*m_shared->flatNormal), tex(m.toon.matcapTexture, false, &*m_shared->black),
+                                   tex(m.toon.emissionTexture, false, &white), tex(m.toon.outlineWidthTexture, true, &white) };
         const rhi::BindGroup group = m_app.gpu().createBindGroup(*m_shared->group);
         if (!group.handle) {
             log::get("AnimeRenderer")->warn("no room for another material set");

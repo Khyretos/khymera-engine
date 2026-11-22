@@ -12,6 +12,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 
+#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
@@ -123,8 +124,9 @@ void InteractionModule::fire(const Interactable& thing, const InteractAction& ac
     log::get(name())->info("interact: {} '{}' ({})", action.id, thing.name.empty() ? action.label : thing.name, thing.owner);
     if (thing.onAction) {
         // The callback may add or remove things: call it on a copy.
-        const Interactable copy = thing;
-        const InteractAction a = action;
+        const auto snapshot = [](const auto& value) { return value; };
+        const Interactable copy = snapshot(thing);
+        const InteractAction a = snapshot(action);
         copy.onAction(copy, a);
     }
 }
@@ -364,6 +366,7 @@ void InteractionModule::renderUi() {
         const std::vector<glm::vec2> hull = outlineHull(viewProj, viewport, t.world, t.center, t.half, 0.0f);
         if (hull.size() < 3) return;
         std::vector<ImVec2> pts;
+        pts.reserve(hull.size());
         for (const glm::vec2& p : hull) pts.emplace_back(p.x, p.y);
         dl->AddPolyline(pts.data(), int(pts.size()), ui::srgb(0.7f, 0.7f, 0.7f, t.enabled ? 0.6f : 0.3f), 1.2f, ImDrawFlags_Closed);
         const glm::vec4 clip = viewProj * glm::vec4(t.worldCenter(), 1.0f);

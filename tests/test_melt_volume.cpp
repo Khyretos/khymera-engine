@@ -279,7 +279,7 @@ struct Pour {
             rng ^= rng << 13;
             rng ^= rng >> 17;
             rng ^= rng << 5;
-            return (rng >> 8) * (1.0f / 16777216.0f);
+            return static_cast<float>(rng >> 8) * (1.0f / 16777216.0f);
         };
         float acc = 0.0f;
         const bool log = std::getenv("KKE_MELT_TEST_LOG") != nullptr;

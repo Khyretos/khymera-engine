@@ -218,6 +218,16 @@ jobs:
           -clang-tidy-binary clang-tidy-18
           "$PWD/(engine/src|games|demos|tests|tools)/.*\.cpp$"
 
+      # The clang-tidy that clangd in VS Code runs is newer (23) and has more
+      # checks; "VS Code shows zero hints" needs this one at 0 too.
+      - name: clang-tidy 23 (what VS Code shows; 0 findings allowed)
+        run: |
+          python3 -m venv /tmp/tidy23
+          /tmp/tidy23/bin/pip install clang-tidy==23.1.5
+          run-clang-tidy-18 -p build-clang -j "$KKE_JOBS" -quiet \
+            -clang-tidy-binary /tmp/tidy23/bin/clang-tidy \
+            "$PWD/(engine/src|games|demos|tests|tools)/.*\.cpp$"
+
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
   # warnings and its tests passing (DevTools.* checks the debug switches

@@ -231,7 +231,7 @@ std::string label(Rml::Element* e) {
     if (!classes.empty()) {
         const size_t space = classes.find(' ');
         s += "." + classes.substr(0, space);
-        if (space != std::string::npos) s += "+";
+        if (space != std::string::npos) s += '+';
     }
     std::string text = ownText(e);
     text.erase(0, text.find_first_not_of(" \t\r\n"));
@@ -245,7 +245,7 @@ std::string label(Rml::Element* e) {
 }
 
 std::string fileOf(Rml::ElementDocument* doc) {
-    const std::string url = doc->GetSourceURL();
+    std::string url = doc->GetSourceURL();
     std::error_code ec;
     if (!url.empty() && std::filesystem::is_regular_file(url, ec)) return url;
     return {};

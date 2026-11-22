@@ -135,6 +135,7 @@ void PhysicsDemoModule::init(kke::Application& app) {
     auto& s = panel->section("Physics");
     s.text("{fire} drop one  {use} drop the scene  {item.next} material  {scene.next} next scene  {reset} clear");
     std::vector<std::string> materials;
+    materials.reserve(static_cast<size_t>(kke::MaterialGridModule::presetCount()));
     for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
     s.choice("Material", &m_material, materials, [this] { applyMaterial(); });
     s.button("Spawn tetrahedron", [this] { dropInFront(); });
@@ -192,6 +193,7 @@ void PhysicsDemoModule::setItemList(bool lab) {
         return;
     }
     std::vector<std::string> materials;
+    materials.reserve(static_cast<size_t>(kke::MaterialGridModule::presetCount()));
     for (int i = 0; i < kke::MaterialGridModule::presetCount(); ++i) materials.push_back(kke::MaterialGridModule::presetLabel(i));
     c->items("Material", materials, [this] { return m_material; }, [this](int i) {
         m_material = i;

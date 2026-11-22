@@ -1,4 +1,5 @@
 #include "kke/BigCrowd.h"
+#include "kke/Index.h"
 #include "kke/LifeSim.h"
 #include "kke/TaskPool.h"
 
@@ -35,13 +36,13 @@ SmallTown smallTown() {
     std::vector<uint32_t> id(static_cast<size_t>(n * n));
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x)
-            id[static_cast<size_t>(z * n + x)] = t.map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
+            id[kke::toIndex(z * n + x)] = t.map.addNode(glm::vec3(static_cast<float>(x) * 20.0f, 0.0f, static_cast<float>(z) * 20.0f), 3.0f);
     for (int z = 0; z < n; ++z)
         for (int x = 0; x < n; ++x) {
-            if (x + 1 < n) t.map.link(id[static_cast<size_t>(z * n + x)], id[static_cast<size_t>(z * n + x + 1)], (z == 2 && x == 1) ? 0 : -1);
-            if (z + 1 < n) t.map.link(id[static_cast<size_t>(z * n + x)], id[static_cast<size_t>((z + 1) * n + x)]);
+            if (x + 1 < n) t.map.link(id[kke::toIndex(z * n + x)], id[kke::toIndex(z * n + x + 1)], (z == 2 && x == 1) ? 0 : -1);
+            if (z + 1 < n) t.map.link(id[kke::toIndex(z * n + x)], id[kke::toIndex((z + 1) * n + x)]);
         }
-    auto node = [&](int x, int z) { return id[static_cast<size_t>(z * n + x)]; };
+    auto node = [&](int x, int z) { return id[kke::toIndex(z * n + x)]; };
     auto place = [&](const char* name, kke::LifePlaceKind kind, uint32_t at) {
         kke::LifePlace p;
         p.name = name;

@@ -12,6 +12,7 @@
 #include <cmath>
 #include <map>
 #include <unordered_map>
+#include <utility>
 
 namespace kke {
 
@@ -481,7 +482,7 @@ ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& p
         }
         m.positions = next;
     }
-    if (remap) *remap = to;
+    if (remap) *remap = std::move(to);
     return m;
 }
 

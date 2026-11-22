@@ -8,6 +8,7 @@
 // both near zero (the zero sets of two smooth fields cross along curves).
 // Learned from those ideas and reimplemented here; no code copied.
 #include "kke/VoxelField.h"
+#include "kke/Index.h"
 
 #include "kke/TaskPool.h"
 
@@ -191,7 +192,7 @@ void Field::generateChunk(int index) {
                 Sample s;
                 s.d = quantize(d, cell);
                 s.m = s.d < 0 ? mat : 0;
-                ch.data[size_t((z * kChunk + y) * kChunk + x)] = s;
+                ch.data[kke::toIndex((z * kChunk + y) * kChunk + x)] = s;
             }
         }
     compact(ch);
@@ -235,7 +236,7 @@ Sample Field::at(const glm::ivec3& p) const {
     const glm::ivec3 c = q / kChunk, l = q - c * kChunk;
     const Chunk& ch = m_chunks[size_t(chunkIndex(c))];
     if (!ch.data) return ch.uniform;
-    return ch.data[size_t((l.z * kChunk + l.y) * kChunk + l.x)];
+    return ch.data[kke::toIndex((l.z * kChunk + l.y) * kChunk + l.x)];
 }
 
 void Field::set(const glm::ivec3& p, Sample s) {
@@ -261,7 +262,7 @@ void Field::gather(const glm::ivec3& lo, int n, std::vector<Sample>& out) const 
                     ch = &m_chunks[size_t(chunkIndex({ cx, cy, cz }))];
                     lastCx = cx;
                 }
-                out[o++] = ch->data ? ch->data[size_t((lz * kChunk + ly) * kChunk + (px - cx * kChunk))] : ch->uniform;
+                out[o++] = ch->data ? ch->data[kke::toIndex((lz * kChunk + ly) * kChunk + (px - cx * kChunk))] : ch->uniform;
             }
         }
 }
@@ -295,7 +296,7 @@ uint8_t Field::materialAt(const glm::vec3& world) const {
         const glm::ivec3 q = glm::ivec3(glm::floor((world - m_recipe.origin) / m_recipe.cell)) + glm::ivec3(k & 1, (k >> 1) & 1, (k >> 2) & 1);
         const Sample s = at(q);
         if (s.m && s.d < bestD) {
-            bestD = s.d;
+            bestD = int{ s.d };
             best = s.m;
         }
     }
@@ -390,7 +391,7 @@ bool Field::edit(const Edit& e, std::vector<int>* dirty) {
     const int bn = std::max(n.x, std::max(n.y, n.z));
     auto old = [&](const glm::ivec3& q) {
         const glm::ivec3 l = glm::clamp(q - lo, glm::ivec3(0), n - 1);
-        return before[size_t((l.z * bn + l.y) * bn + l.x)];
+        return before[kke::toIndex((l.z * bn + l.y) * bn + l.x)];
     };
     glm::ivec3 changedLo(INT32_MAX), changedHi(INT32_MIN);
     bool any = false;

@@ -255,6 +255,7 @@ void ScriptTimeline::update(float dt, ScriptVM& vm) {
 
 std::vector<int> ScriptTimeline::ids() const {
     std::vector<int> out;
+    out.reserve(m_timelines.size());
     for (const auto& [id, e] : m_timelines) out.push_back(id);
     return out;
 }

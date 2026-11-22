@@ -56,13 +56,13 @@ TEST(ClusteredLights, FarSlicesStayThin) {
 
 TEST(ClusteredLights, GridFromText) {
     const auto g = kke::parseClusterGrid("16x9x24");
-    ASSERT_TRUE(g.has_value());
+    if (!g) FAIL() << "no grid for 16x9x24";
     EXPECT_EQ(g->x, 16u);
     EXPECT_EQ(g->y, 9u);
     EXPECT_EQ(g->z, 24u);
     EXPECT_FLOAT_EQ(g->firstSlice, kke::ClusterGrid{}.firstSlice);
     const auto h = kke::parseClusterGrid("32x18x48@2.5");
-    ASSERT_TRUE(h.has_value());
+    if (!h) FAIL() << "no grid for 32x18x48@2.5";
     EXPECT_EQ(h->z, 48u);
     EXPECT_FLOAT_EQ(h->firstSlice, 2.5f);
     for (const char* bad : { "", "32", "32x18", "32x18x", "0x9x24", "16x9x1", "16x9x24x2", "16x9x24@", "16x9x24@0", "16x9x24@500", "a6x9x24", "16x9x24@3m", "16x9x999" })

@@ -431,7 +431,6 @@ void TennisModule::stepPlayer(Match& m, Player& p, float dt) {
                                      net::encode(net::Toss{ m.netId, m.serial, static_cast<uint8_t>(indexInMatch(m, p)), b.position(), b.velocity() }));
                 if (p.cpu) it.aim = glm::vec2(noise(0.5f), 0.2f);
                 startSwing(m, p, it.kind, true);
-                release = false;
             }
         } else {
             p.tossAge += dt;

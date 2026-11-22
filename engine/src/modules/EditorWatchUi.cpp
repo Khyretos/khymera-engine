@@ -613,7 +613,7 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
         std::string label = "Breakable " + std::to_string(b.object);
         label += " (" + (b.source.empty() ? b.owner : fileName(b.source));
         if (b.bodies > 1) label += ", broken in " + std::to_string(b.bodies);
-        label += ")";
+        label += ')';
         out.push_back({ Kind::Soft, b.id, label });
     }
     for (const WatchViewState::MeltView& m : w.melts)
@@ -1477,7 +1477,7 @@ void EditorModule::demoSettingsPanel() {
                 break;
             case RowKind::Toggle:
                 if (r.b && ImGui::Checkbox(r.label.c_str(), r.b)) panel->changed(r.index);
-                if (r.b) rowTip("Click to switch it on or off; the demo takes it at once, as its panel in the game does.");
+                if (r.b != nullptr) rowTip("Click to switch it on or off; the demo takes it at once, as its panel in the game does.");
                 break;
             case RowKind::Button:
                 if (ImGui::Button(r.label.c_str())) panel->pressed(r.index);

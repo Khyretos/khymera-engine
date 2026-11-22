@@ -466,6 +466,7 @@ void TennisModule::stepCrowd(Walker& w, float dt) {
         if (w.timer <= 0.0f) {
             // Most go and watch a match; some keep strolling.
             std::vector<int> courts;
+            courts.reserve(m_matches.size());
             for (const auto& m : m_matches) courts.push_back(m->court);
             // (The benchmark's walkers only walk: its spectators are seated from the start.)
             if (!courts.empty() && !m_bench && roll(w.dice) < 0.8f) {

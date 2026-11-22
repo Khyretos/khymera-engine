@@ -152,6 +152,7 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
     const fs::path root = makeLibrary();
     const std::vector<kke_unity::AnimalSpec> animals = kke_unity::findAnimals(kke_unity::scanStore(root));
     std::vector<std::string> labels;
+    labels.reserve(animals.size());
     for (const kke_unity::AnimalSpec& a : animals) labels.push_back(a.label);
     auto has = [&](const std::string& l) { return std::find(labels.begin(), labels.end(), l) != labels.end(); };
     EXPECT_TRUE(has("Wolf (polyperfect)"));
@@ -175,6 +176,7 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
         if (a.label == "Fox (MalberS)") {
             EXPECT_EQ(a.model.filename(), "Fox.FBX"); // not the 4x4 or the corgi
             std::vector<std::string> clips;
+            clips.reserve(a.clipFiles.size());
             for (const fs::path& f : a.clipFiles) clips.push_back(f.filename().string());
             EXPECT_EQ(clips, (std::vector<std::string>{ "Fox.FBX", "Fox_Idles.FBX", "Fox_Run.FBX", "Fox_Walk.FBX" }));
             EXPECT_EQ(a.moreClips.size(), 2u); // attacks, walking back: when it is picked

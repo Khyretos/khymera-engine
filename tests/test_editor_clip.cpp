@@ -56,6 +56,7 @@ kke::ModelData legs() {
 
 std::vector<glm::mat4> rest(const kke::ModelData& m) {
     std::vector<glm::mat4> out;
+    out.reserve(m.bones.size());
     for (const kke::ModelBone& b : m.bones) out.push_back(b.localRest);
     return out;
 }

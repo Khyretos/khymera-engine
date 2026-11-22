@@ -632,7 +632,7 @@ std::string findSkyImage(const std::string& name, const fs::path& moodDir) { ret
 
 std::string skyImageName(const std::string& path, const fs::path& moodDir) {
     const fs::path p(path);
-    const std::string stem = p.stem().string();
+    std::string stem = p.stem().string();
     if (p.extension() == ".hdr" && resolveSkyImage(stem, moodDir) == fs::path(path).generic_string()) return stem;
     return p.generic_string();
 }

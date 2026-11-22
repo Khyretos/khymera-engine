@@ -33,6 +33,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace kke {
 
@@ -207,7 +208,7 @@ bool link(DepView& v, int from, int to) {
         if (v.kids) {
             v.refused = "No loops! \"" + a + "\" already needs \"" + b + "\" (" + std::to_string(loop.size()) +
                         " steps), so \"" + b + "\" can't need \"" + a + "\". Nobody could ever do either.";
-            v.refusedLoop = loop;
+            v.refusedLoop = std::move(loop);
             v.refusedFrames = 240;
             v.note = "Refused a loop";
             return false;
@@ -273,7 +274,7 @@ uint32_t edgeColour(dep::EdgeKind k, float a = 1.0f) {
 
 const char* edgeWord(dep::EdgeKind k, bool kids) {
     switch (k) {
-    case dep::EdgeKind::Needs: return kids ? "needs" : "needs";
+    case dep::EdgeKind::Needs: return "needs";
     case dep::EdgeKind::Uses: return kids ? "uses up" : "uses";
     case dep::EdgeKind::Unlocks: return kids ? "opens" : "unlocks";
     case dep::EdgeKind::LeadsTo: return kids ? "walk to" : "leads to";

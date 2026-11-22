@@ -1212,6 +1212,7 @@ TEST(NetSession, BreaksAreSentOnceAndReplayedToLateJoiners) {
     EXPECT_EQ(early.borders[4], want);
     // A big break is split over several messages.
     std::vector<std::pair<uint16_t, uint16_t>> many;
+    many.reserve(2500);
     for (uint16_t i = 0; i < 2500; ++i) many.push_back({ i, static_cast<uint16_t>(i + 1) });
     m.server.breakBorders(9, 5, many);
     m.run(0.3);

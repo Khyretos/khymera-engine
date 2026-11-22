@@ -368,7 +368,7 @@ void BenchRecorder::pickShots(double tMeasured, double wallMs) {
         std::string label = kind;
         if (unit) {
             std::snprintf(buf, sizeof(buf), "%.0f%s", value, unit);
-            label += "_";
+            label += '_';
             label += buf;
         }
         std::snprintf(buf, sizeof(buf), "_at-%.1fs", at);

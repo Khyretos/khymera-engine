@@ -211,7 +211,7 @@ void EditorModule::clothStep(ClothViewState& c, const std::string& key, const st
     const ClothDesc* d = world.clothDesc(id);
     if (!d) return;
     const ClothTune now = clothTuneOf(*d);
-    auto tune = [&](ClothTune next, const char* what2) {
+    auto tune = [&](const ClothTune& next, const char* what2) {
         retune(key, next);
         m_undo.push({ label + ": " + what2, [key, now] { retune(key, now); }, [key, next] { retune(key, next); } });
         c.dirty = true;

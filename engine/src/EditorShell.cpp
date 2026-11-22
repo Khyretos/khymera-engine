@@ -143,7 +143,7 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     p.flySpeed = std::clamp(p.flySpeed, 0.25f, 400.0f);
     p.budgetMs = std::clamp(p.budgetMs, 1.0f, 1000.0f);
     p.activity = std::clamp(p.activity, 0, 15);
-    out = p;
+    out = std::move(p);
     return true;
 }
 
