@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 x=""
 [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
-export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_EDITOR_SELECT="${HINT_SELECT:-UAL1 #2}" # the showcase mannequin that no controller carries (#1 is the player: it has its capsule, so no hint)
+export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_EDITOR_SELECT="${HINT_SELECT:-@character}" # a character no controller carries (the player has its capsule, so no hint)
 shot() { # name steps frame
     (cd "$(dirname "$BIN")" && KKE_EDITOR_RUN="$2" KKE_SHOTS="$3:$OUT/$1.png" KKE_QUIT_AT_FRAME=$(($3 + 3)) \
         eval timeout -k 5 600 $x "$BIN" > "$OUT/$1.log" 2>&1) || true

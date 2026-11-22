@@ -16,6 +16,8 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -86,6 +88,26 @@ void EditorModule::hintsBar(const Item& item) {
         ImGui::PopID();
     }
     ImGui::Separator();
+}
+
+std::optional<uint32_t> EditorModule::findCharacter(bool player) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return std::nullopt;
+    auto* rigid = m_app->getModule<RigidBodyModule>();
+    std::vector<glm::vec3> feet;
+    if (rigid)
+        for (const RigidWorld::CharacterId c : rigid->world().characterIds()) feet.push_back(rigid->world().characterPosition(c));
+    std::vector<ModelModule::InstanceId> ids = models->instanceIds();
+    std::sort(ids.begin(), ids.end());
+    for (const ModelModule::InstanceId id : ids) {
+        if (models->boneWorld(id).empty()) continue;
+        const glm::vec3 at(models->transform(id)[3]);
+        const bool carried = std::any_of(feet.begin(), feet.end(), [&at](const glm::vec3& f) {
+            return glm::length(glm::vec2(f.x - at.x, f.z - at.z)) < 0.6f && std::abs(f.y - at.y) < 0.6f;
+        });
+        if (carried == player) return uint32_t(id);
+    }
+    return std::nullopt;
 }
 
 bool EditorModule::runHint(const std::string& id) {

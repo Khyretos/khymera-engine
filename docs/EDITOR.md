@@ -170,7 +170,11 @@ framed its scene).
 `KKE_EDITOR_SELECT=Sun` picks the first tree row whose name contains the
 text, else the first whose name has all its words in any order (`door
 shop`); `a|b|c` tries each choice in turn, so one picture job works with
-the cloud's placeholder art and the real packs. Finding nothing in 240
+the cloud's placeholder art and the real packs. `@character` picks a
+model with bones that no character controller carries (an NPC, a
+mannequin standing about) and `@player` the one a controller carries:
+model rows end in their instance id (`#145`), which changes with the
+packs installed, so pictures of a character use these. Finding nothing in 240
 frames logs a warning with some names that do exist. `KKE_EDITOR_TOOL=rotate` starts with that tool, `KKE_EDITOR_FREECAM=1`
 with the free camera, and `KKE_EDITOR_FRAME=1` frames the selection with
 it. `KKE_EDITOR_VIEW=top` (or `top:<frame>`, 30 by default) opens on the top view
@@ -547,6 +551,39 @@ Steps for pictures and tests: `asset.forward=+y`, `asset.up=+z`,
 the scene view at that share of its width and height (0..1).
 `tools/editor/asset_shots.sh` takes a sword and a gun from the installed
 packs (`tools/editor/asset_proof/scripts/weapons.lua`).
+
+## Import, and the asset browser's pictures (task 66)
+
+The Assets view's side bar shows the models as **pictures** (each one
+rendered once and kept in the cache folder, `kke/Thumbnails.h`); **List**
+switches to names. The pictures come when the editor opens at start
+(`KKE_EDITOR=1`, `./kke editor`, `./kke open`), which adds the
+thumbnail module; a game run alone pays nothing for them. Click to pick,
+double-click to place, drag one into the scene.
+
+**Import** (next to Place) opens the system's file dialog; dropping files
+on the window works too. The **Import** window lists each file with:
+
+| Part | What it does |
+|---|---|
+| Name | The file's name in the game, without its extension (`models.load("game/<name>")`). |
+| Replace | Write over a file of that name already there. Off: such a file stops the import and says so. |
+| Skip | Leave this file out. |
+
+**Import** copies them into the game's own `assets/` folder: models to
+`assets/models/`, textures to `assets/textures/`, sounds to
+`assets/sounds/`, with the files a model needs beside it (an `.obj`'s
+`.mtl` and the images it names, a `.gltf`'s `.bin` and images, an
+`.fbx`'s `Textures/` folder). A model shows in the asset browser at
+once, picked. A file the engine doesn't read is refused. The game's
+folder is the project's (`KKE_PROJECT_DIR`, set by the Projects page and
+`./kke open`), else its scripts' folder. The rules are
+`kke::assetimport` (kke/AssetImport.h, tests/test_asset_import.cpp).
+
+Steps for pictures and tests: `import=<path>` imports at once (replacing),
+`import.ask=<path>` puts a file in the Import window.
+`tools/editor/import_shots.sh` imports three repository files into a
+scratch project and takes both pictures.
 
 ## Hints: what a thing is missing (158-24)
 

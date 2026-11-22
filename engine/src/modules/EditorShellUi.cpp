@@ -352,6 +352,19 @@ bool EditorModule::runCommand(const std::string& id) {
         const size_t eq = id.find('=');
         return assetStep(id.substr(6, eq == std::string::npos ? std::string::npos : eq - 6), eq == std::string::npos ? std::string() : id.substr(eq + 1));
     }
+    // "import=/path/to/rock.glb": import a file into the game's assets/ as the Import window does, replacing one of that name
+    // (tests and pictures, EditorImportUi.cpp); "import.ask=/path" puts it in the Import window instead.
+    if (id.rfind("import=", 0) == 0) {
+        std::string msg;
+        const bool ok = importNow(id.substr(7), "", true, &msg);
+        m_status = msg;
+        m_statusUntil = float(ImGui::GetTime()) + 6.0f;
+        return ok;
+    }
+    if (id.rfind("import.ask=", 0) == 0) {
+        queueImport(id.substr(11));
+        return true;
+    }
     // "hint=collider": a guided hint's button on the picked model (EditorHintsUi.cpp).
     if (id.rfind("hint=", 0) == 0) return runHint(id.substr(5));
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
@@ -415,6 +428,20 @@ bool EditorModule::select(const std::string& text) {
         while (!want.empty() && want.front() == ' ') want.erase(want.begin());
         while (!want.empty() && want.back() == ' ') want.pop_back();
         if (want.empty()) continue;
+        // "@character": a model with bones that no character controller carries (an NPC, a mannequin standing about);
+        // "@player": the one a controller carries. Row names hold instance ids, which differ with the packs installed,
+        // so pictures pick characters this way (158-24 PC note).
+        if (want == "@character" || want == "@player") {
+            if (const std::optional<uint32_t> id = findCharacter(want == "@player")) {
+                for (const Item& it : items)
+                    if (it.kind == Item::Kind::Model && it.id == *id) return pick(it);
+                std::vector<Item> all;
+                appendModelRows(all);
+                for (const Item& it : all)
+                    if (it.id == *id) return pick(it);
+            }
+            continue;
+        }
         for (const Item& it : items)
             if (lowerCase(it.label).find(want) != std::string::npos) return pick(it);
         std::vector<std::string> words;
