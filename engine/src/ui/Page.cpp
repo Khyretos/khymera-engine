@@ -181,8 +181,8 @@ Page::Page(Application& app, std::string model) : m(std::make_unique<Impl>()) {
 Page::~Page() {
     for (auto& entry : m->data) watchers().erase(&entry.second);
     if (!m->doc) return;
-    for (const std::string& event : m->attached) m->doc->RemoveEventListener(event, &m->listener); // BUG-025: before the document goes
-    if (Rml::Context* ctx = m->context()) { // gone already when the UI shut down first
+    if (Rml::Context* ctx = m->context()) { // gone already when the UI shut down first: so is the document
+        for (const std::string& event : m->attached) m->doc->RemoveEventListener(event, &m->listener); // BUG-025: before the document goes
         m->doc->Close();
         ctx->RemoveDataModel(m->model);
     }
