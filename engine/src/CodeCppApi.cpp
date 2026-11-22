@@ -4207,7 +4207,7 @@ constexpr ApiEntry kEntries[] = {
     { "fromHex", "template <size_t N> bool fromHex(const std::string& hex, std::array<uint8_t, N>& out) { return fromHex(hex, out.data(), N); }", "", "kke/PackSeal.h" },
     { "fromInput", "static int fromInput(const InputMap& m, int current, int count, bool scenes)", "From a map's actions this frame: item.next/prev (or scene.next/prev when `scenes`) and, for items, item.1..9.", "kke/DemoControls.h" },
     { "fromJson", "bool fromJson(const nlohmann::json& data, Graph& out, std::string* error = nullptr)", "---------------------------------------------------------------- JSON and DOT Reads the format above. False with `error` naming the node or edge at fault.", "kke/DepGraph.h" },
-    { "fromJson", "bool fromJson(const nlohmann::json& data, std::string* error = nullptr)", "", "kke/DepScene.h" },
+    { "fromJson", "bool fromJson(const nlohmann::json& data, std::string* error = nullptr)", "Reads what toJson wrote; false (with the reason in *error) when the shape is wrong.", "kke/DepScene.h" },
     { "fromJson", "bool fromJson(const nlohmann::json& j, std::string* error = nullptr)", "{ \"segments\": [...], \"transitions\": [...], \"stingers\": [...] }", "kke/MusicDirector.h" },
     { "fromJson", "bool fromJson(const std::string& json, License& out, std::string* error = nullptr)", "Reads a licence from JSON; false (with a reason) when it is wrong.", "kke/License.h" },
     { "fromJson", "bool fromJson(const std::string& json, Manifest& out, std::string* error = nullptr)", "", "kke/PackSeal.h" },

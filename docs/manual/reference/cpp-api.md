@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**485 headers, 10610 public declarations, 10607 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**485 headers, 10610 public declarations, 10609 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -78,7 +78,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Dents.h` | Dents: a mesh that bends where it's hit and stays bent (steel plates, car panels, a bin lid), without a soft-body solver. | 9 | 9 |
 | `DepGraph.h` | Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do, get and reach before the end, as a graph the engi… | 40 | 40 |
 | `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a kke::dep graph (kke/DepGraph.… | 22 | 22 |
-| `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 10 |
+| `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 12 |
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
 | `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 12 |

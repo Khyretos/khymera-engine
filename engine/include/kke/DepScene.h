@@ -65,7 +65,9 @@ std::vector<int> missingNeeds(const Graph& graph, const std::set<std::string>& d
 struct PlayOrder {
     std::string name;                 // "first try", "speed run"
     std::vector<std::string> steps;
+    // {"name": ..., "steps": [...]}, the shape saved next to the level.
     nlohmann::json toJson() const;
+    // Reads what toJson wrote; false (with the reason in *error) when the shape is wrong.
     bool fromJson(const nlohmann::json& data, std::string* error = nullptr);
 };
 
