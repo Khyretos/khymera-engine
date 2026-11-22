@@ -153,7 +153,11 @@ const char* kLobbyRml = R"(
 
 } // namespace
 
-LobbyModule::LobbyModule(std::string path) : m_path(std::move(path)) {}
+struct LobbyModule::Model {
+    Rml::DataModelHandle handle;
+};
+
+LobbyModule::LobbyModule(std::string path) : m_path(std::move(path)), m_model(std::make_unique<Model>()) {}
 LobbyModule::~LobbyModule() = default;
 
 std::vector<ModuleDependency> LobbyModule::dependencies() const {
@@ -529,7 +533,7 @@ void LobbyModule::updateOnline() {
 void LobbyModule::shutdown() {
     // The document goes with UiModule's context.
     m_doc = nullptr;
-    m_model = {};
+    m_model->handle = {};
 }
 
 PromptStyle LobbyModule::seatStyle(int seat) const {
@@ -607,7 +611,7 @@ void LobbyModule::buildUi() {
     c.Bind("seats", &m_view.seats);
     c.Bind("online", &m_view.online);
     c.Bind("toasts", &m_view.toasts);
-    m_model = c.GetModelHandle();
+    m_model->handle = c.GetModelHandle();
     m_doc = ctx->LoadDocumentFromMemory(kLobbyRml, "kke_lobby.rml");
     if (!m_doc) {
         log::get(name())->warn("the lobby document did not load");
@@ -617,7 +621,7 @@ void LobbyModule::buildUi() {
 }
 
 void LobbyModule::refreshUi() {
-    if (!m_model) return;
+    if (!m_model->handle) return;
     if (m_lobby.revision() == m_shownRevision && m_input->promptSerial() == m_shownPromptSerial) return;
     m_shownRevision = m_lobby.revision();
     m_shownPromptSerial = m_input->promptSerial();
@@ -747,7 +751,7 @@ void LobbyModule::refreshUi() {
     }
     for (const Lobby::Toast& t : l.toasts()) v.toasts.push_back(t.text);
     m_view = std::move(v);
-    m_model.DirtyAllVariables();
+    m_model->handle.DirtyAllVariables();
 }
 
 } // namespace kke

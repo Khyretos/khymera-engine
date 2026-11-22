@@ -435,3 +435,6 @@ include(GoogleTest)
 # PRE_TEST: tests are listed when ctest runs, not at build time, so a
 # cross build (Windows .exe on Linux) doesn't have to run them to link.
 gtest_discover_tests(kke_tests DISCOVERY_MODE PRE_TEST)
+
+# Engine-internal headers (the UI library backend lives in engine/src/ui): tests of those internals include them as "ui/...".
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)

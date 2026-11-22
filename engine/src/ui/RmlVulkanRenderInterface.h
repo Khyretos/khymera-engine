@@ -3,7 +3,7 @@
 #include "kke/Pipeline.h"
 #include "kke/Buffer.h"
 #include "kke/Renderer.h"
-#include "kke/RmlFilters.h"
+#include "RmlFilters.h"
 
 #include <RmlUi/Core/RenderInterface.h>
 #include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)

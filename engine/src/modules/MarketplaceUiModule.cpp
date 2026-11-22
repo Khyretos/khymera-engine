@@ -7,6 +7,7 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/EventListener.h>
 
 #include <iostream>
 #include <sstream>
@@ -116,6 +117,14 @@ std::string MarketplaceUiModule::buildDocumentRml() const {
     return rml.str();
 }
 
+class MarketplaceUiModule::FoldListener : public Rml::EventListener {
+public:
+    explicit FoldListener(MarketplaceUiModule& owner) : m_owner(owner) {}
+    void ProcessEvent(Rml::Event& event) override;
+private:
+    MarketplaceUiModule& m_owner;
+};
+
 void MarketplaceUiModule::init(Application& app) {
     m_index.scanDirectory(m_marketplaceDirectory);
     std::cout << "[marketplace-ui] scanned '" << m_marketplaceDirectory << "': "
@@ -141,6 +150,8 @@ void MarketplaceUiModule::init(Application& app) {
         std::cerr << "[marketplace-ui] generated document failed to load — see rmlui log output above" << '\n';
     }
 }
+
+MarketplaceUiModule::~MarketplaceUiModule() = default;
 
 void MarketplaceUiModule::FoldListener::ProcessEvent(Rml::Event& event) {
     Rml::ElementDocument* doc = m_owner.m_document;

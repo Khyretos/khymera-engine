@@ -3,9 +3,6 @@
 #include "kke/Module.h"
 #include "kke/MarketplaceIndex.h"
 
-#include <RmlUi/Core/EventListener.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
-
 #include <memory>
 #include <string>
 
@@ -38,6 +35,7 @@ namespace kke {
 class MarketplaceUiModule : public Module {
 public:
     explicit MarketplaceUiModule(std::string marketplaceDirectory);
+    ~MarketplaceUiModule() override;
 
     const char* name() const override { return "MarketplaceUi"; }
     std::vector<ModuleDependency> dependencies() const override;
@@ -49,13 +47,7 @@ private:
     std::string buildDocumentRml() const;
 
     // Opens and folds the list on a phone or console.
-    class FoldListener : public Rml::EventListener {
-    public:
-        explicit FoldListener(MarketplaceUiModule& owner) : m_owner(owner) {}
-        void ProcessEvent(Rml::Event& event) override;
-    private:
-        MarketplaceUiModule& m_owner;
-    };
+    class FoldListener; // defined in MarketplaceUiModule.cpp
     std::unique_ptr<FoldListener> m_foldListener;
 
     std::string m_marketplaceDirectory;

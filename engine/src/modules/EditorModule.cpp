@@ -14,7 +14,7 @@
 #include "kke/EditorUi.h"
 #include "kke/EditorWatch.h"
 #include "EditorWindows.h"
-#include "kke/ImGuiPlacement.h"
+#include "../ui/ImGuiPlacement.h"
 #include "kke/LightProbes.h"
 #include "kke/Log.h"
 #include "kke/LightPortals.h"

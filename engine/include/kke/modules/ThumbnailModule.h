@@ -5,7 +5,6 @@
 #include "kke/Renderer.h"
 #include "kke/Thumbnails.h"
 
-#include <imgui.h>
 #include <volk.h>
 #include <vk_mem_alloc.h>
 
@@ -71,8 +70,8 @@ public:
     enum class State : uint8_t { Missing, Working, Ready, Failed, NoMesh };
     struct View {
         State state = State::Missing;
-        ImTextureID texture = 0;
-        ImVec2 uv0, uv1;
+        uint64_t texture = 0; // the picture as the tools' image id (ui::Panel); 0 when not Ready
+        glm::vec2 uv0{ 0.0f }, uv1{ 1.0f }; // the part of it that is this thumbnail
         const std::string* error = nullptr; // Failed: why (also logged once); NoMesh: what it is
     };
     // The thumbnail of the model at `path` (from `pack`) as it stands now;

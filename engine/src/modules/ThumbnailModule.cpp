@@ -204,9 +204,9 @@ ThumbnailModule::View ThumbnailModule::get(const std::string& path, const std::s
             m_slots.touch(slot, m_frame);
             const ThumbnailTileRect r = thumbnailTileRect(slot, kAtlas, kTile);
             v.state = State::Ready;
-            v.texture = reinterpret_cast<ImTextureID>(m_imguiSet);
-            v.uv0 = ImVec2(r.uv0.x, r.uv0.y);
-            v.uv1 = ImVec2(r.uv1.x, r.uv1.y);
+            v.texture = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(m_imguiSet));
+            v.uv0 = r.uv0;
+            v.uv1 = r.uv1;
             return v;
         }
         e.state = State::Missing; // its tile went to something else: fetch it again (from disk)

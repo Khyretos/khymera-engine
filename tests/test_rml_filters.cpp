@@ -4,7 +4,7 @@
 // line-for-line copies of the functions tested here.
 
 #include "kke/Index.h"
-#include "kke/RmlFilters.h"
+#include "ui/RmlFilters.h"
 
 #include <RmlUi/Core.h>
 #include <gtest/gtest.h>

@@ -128,7 +128,7 @@ Every game gets text in most of the world's scripts without asking for it:
   shows as boxes.
 
 **Shaping.** The UI draws text through HarfBuzz (third_party/rmlui-harfbuzz,
-kke/UiText.h), so letters that combine do: Devanagari conjuncts (क + ् + ष =
+engine/src/ui/UiText.h), so letters that combine do: Devanagari conjuncts (क + ् + ष =
 क्ष) and vowel signs drawn before their letter, Thai vowel and tone marks
 stacked on their consonant, kerning in Latin text. A string is shaped run by
 run, each run with its own script's rules, so mixed text ("Score 15 नमस्ते
