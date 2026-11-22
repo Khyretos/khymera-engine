@@ -102,6 +102,10 @@ ScriptWorld* EditorModule::scriptWorld() const {
 void EditorModule::worldEdit(const char* label, const std::function<void()>& change) {
     ScriptWorld* w = scriptWorld();
     if (!w) return;
+    if (!m_worldApplied) { // a step in a fresh run sees what was saved, as the panel does
+        m_worldApplied = true;
+        worldLoad(nullptr);
+    }
     auto before = std::make_shared<WorldSnap>(snapOf(w->streamer()));
     change();
     auto after = std::make_shared<WorldSnap>(snapOf(w->streamer()));
@@ -188,6 +192,7 @@ bool EditorModule::worldBake(const std::string& name, float ratio) {
         const ModelModule::ModelId id = models->add(std::move(keep), "hlod:" + name, true);
         if (id) m_worldHlods.back().instance = models->spawn(id, glm::mat4(1.0f));
     }
+    worldSave(nullptr); // a fresh run finds the stand-in again (hlodshow, hlodframe)
     m_worldMsg = "HLOD '" + name + "': " + std::to_string(h.items) + " models, " + std::to_string(h.before) + " triangles down to " + std::to_string(h.after) + ", written to " + file.string();
     return true;
 }
@@ -231,7 +236,8 @@ bool EditorModule::worldSave(std::string* message) {
     for (const auto& [name, names] : m_worldRegions) regions.push_back({ { "name", name }, { "cells", names } });
     j["regions"] = regions;
     nlohmann::json hlods = nlohmann::json::array();
-    for (const WorldHlod& h : m_worldHlods) hlods.push_back({ { "name", h.name }, { "file", h.file }, { "cells", h.cells }, { "ratio", h.ratio }, { "items", h.items }, { "before", h.before }, { "after", h.after } });
+    for (const WorldHlod& h : m_worldHlods) hlods.push_back({ { "name", h.name }, { "file", h.file }, { "cells", h.cells }, { "ratio", h.ratio }, { "items", h.items }, { "before", h.before }, { "after", h.after },
+                                   { "lo", { h.lo.x, h.lo.y, h.lo.z } }, { "hi", { h.hi.x, h.hi.y, h.hi.z } } });
     j["hlod"] = hlods;
     const std::filesystem::path file = editsPath(scripts);
     std::ofstream out(file);
@@ -278,6 +284,14 @@ bool EditorModule::worldLoad(std::string* message) {
             x.items = h.value("items", size_t(0));
             x.before = h.value("before", size_t(0));
             x.after = h.value("after", size_t(0));
+            const auto lo = h.value("lo", std::vector<float>{}), hi = h.value("hi", std::vector<float>{});
+            if (lo.size() == 3 && hi.size() == 3) {
+                x.lo = { lo[0], lo[1], lo[2] };
+                x.hi = { hi[0], hi[1], hi[2] };
+            } else if (ModelData data; std::filesystem::is_regular_file(x.file, ec) && !(data = loadModel(x.file)).meshes.empty()) { // an older file: the bounds come from the OBJ
+                x.lo = data.boundsMin;
+                x.hi = data.boundsMax;
+            }
             m_worldHlods.push_back(std::move(x));
         }
     } catch (const std::exception& e) {
@@ -337,6 +351,12 @@ void EditorModule::worldStep(const std::string& step) {
             if (r.first == f[1]) worldEdit(cmd == "regionload" ? "load region" : "release region", [&] { for (const std::string& n : r.second) s.force(n, cmd == "regionload"); });
     } else if (cmd == "hlod" && f.size() > 1) {
         worldBake(f[1], f.size() > 2 ? num(2) : m_worldHlodRatio);
+    } else if (cmd == "hlodsolo" && f.size() > 1) {
+        // Only the stand-in: the editor's focus goes, so the cells unload and the game's own swap (or the saved bake) is what shows.
+        s.removeFocus("editor");
+        for (const StreamCell* c : s.cells()) s.force(c->name, false);
+        worldShowHlod(f[1], true);
+        worldStep("hlodframe:" + f[1]);
     } else if (cmd == "hlodshow" && f.size() > 1) {
         worldShowHlod(f[1], true);
     } else if (cmd == "hlodframe" && f.size() > 1) {

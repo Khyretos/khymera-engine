@@ -2854,6 +2854,10 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
         const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
         if (std::filesystem::is_regular_file(file, ec))
             if (const ModelModule::ModelId id = models->load(file.string())) return id;
+        // "scripts/hlod/x.obj" when the scripts folder is somewhere else (KKE_SCRIPTS_DIR): relative to that folder.
+        if (name.rfind("scripts/", 0) == 0)
+            if (const std::filesystem::path own = std::filesystem::path(m_dir) / name.substr(8); std::filesystem::is_regular_file(own, ec))
+                if (const ModelModule::ModelId id = models->load(own.string())) return id;
     }
     if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
     return 0;
@@ -2877,6 +2881,11 @@ bool ScriptModule::loadAssetData(const std::string& name, ModelData& out, std::s
         for (const std::filesystem::path& file : tries)
             if (std::filesystem::is_regular_file(file, ec)) {
                 out = loadModel(file.string());
+                if (!out.meshes.empty()) return true;
+            }
+        if (name.rfind("scripts/", 0) == 0)
+            if (const std::filesystem::path own = std::filesystem::path(m_dir) / name.substr(8); std::filesystem::is_regular_file(own, ec)) {
+                out = loadModel(own.string());
                 if (!out.meshes.empty()) return true;
             }
     }
