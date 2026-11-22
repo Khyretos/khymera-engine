@@ -199,6 +199,8 @@ add_executable(kke_tests
     test_cloth_edits.cpp
     test_hair_edits.cpp
     test_api_docs.cpp
+    test_zones.cpp
+    test_wires.cpp
     test_editor_clip.cpp
     test_editor_look.cpp
     test_editor_lod.cpp
@@ -235,6 +237,8 @@ add_executable(kke_tests
     test_mocap.cpp
     test_timeline.cpp
     test_script_timeline.cpp
+    test_script_zones.cpp
+    test_script_wires.cpp
     test_music.cpp
     test_script_music.cpp
     test_rollback.cpp

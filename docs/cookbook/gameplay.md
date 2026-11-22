@@ -6,10 +6,10 @@ a clock and a result.
 
 ## Trigger zones and doors
 
-A zone is a box in space, and "is the player in it?" is six comparisons.
-Remember whether they were in it last frame, and you know when they step
-in and when they step out. Here the green square opens a door; stepping
-off shuts it two seconds later.
+A zone is a box (or a sphere or a capsule) in space that tells you when
+something steps in and when it steps out: `zone.add` with an `onEnter` and an
+`onLeave` function, no test each frame. Here the green square opens a door;
+stepping off shuts it two seconds later. ([All about zones](../ZONES.md).)
 
 ![A green pad in front of a closed wooden door](media/zone_door.jpg)
 

@@ -127,4 +127,7 @@ function Vec(x, y, z) end
 ---| "CellUnloaded" # A streamed world cell was unloaded; e.name names it.
 ---| "CellFailed" # A streamed world cell couldn't load; e has name and reason.
 ---| "Settings" # The player changed a setting in the Settings menu; gets its key.
+---| "ZoneEnter" # Something went into a trigger area (zone.add); e has zone, name, kind and id.
+---| "ZoneLeave" # Something came out of a trigger area, or went away inside it; e has zone, name, kind and id.
+---| "Wire" # A wire sent an input that no thing handles; e has from, output, to, input and arg.
 

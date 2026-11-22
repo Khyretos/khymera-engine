@@ -1,0 +1,61 @@
+table: wire
+module: ScriptModule
+tip: Wires - an output of one thing (a button, a zone) drives an input of another (a door), set up in the editor or in Lua.
+doc: |
+  Wires (kke/Wires.h, docs/WIRES.md). A thing has outputs it fires ("onPress") and inputs it answers to ("open").
+  A wire says "when this output fires, send that input", with an optional delay and a once flag. The wires of a
+  scene live in the project's wires.json (the editor's Wires panel edits it); from Lua you make things and listen.
+  A trigger zone with a name is a thing already: outputs onEnter and onLeave, inputs enable and disable.
+page: docs/WIRES.md
+functions:
+- name: thing
+  tip: Makes something you can wire up, with its outputs and what it does for each input.
+  doc: Registers a thing by name. outputs lists what it fires (wire.fire); inputs maps an input name to the function that runs when a wire (or wire.send) delivers it. An input no thing handles reaches the Wire hook. The same name again replaces the thing; it goes when its script unloads.
+  params:
+  - name: opts
+    type: table
+    doc: "The thing"
+    fields:
+    - {name: name, type: string, doc: "What wires call it"}
+    - {name: pos, type: Vec, optional: true, doc: "Where the editor draws the end of its wires"}
+    - {name: outputs, type: table, optional: true, doc: "List of output names"}
+    - {name: inputs, type: table, optional: true, doc: "Input name -> function(arg)"}
+  returns: []
+  errors: ["name is missing"]
+  example: |
+    wire.thing{name = "door", pos = Vec(0, 1, 2), inputs = {open = function() print("open") end}}
+- name: fire
+  tip: Says that a thing's output happened; the wires from it send their inputs.
+  doc: Fires the output; every wire from it is sent now or after its delay, and wire.on listeners run. Returns how many it reached.
+  params:
+  - {name: thing, type: string, doc: "The thing"}
+  - {name: output, type: string, doc: "Its output"}
+  - {name: arg, type: string, optional: true, doc: "Handed to the input"}
+  returns: [{name: n, type: integer, doc: "Wires and listeners reached"}]
+- name: send
+  tip: Sends an input to a thing right now, with no wire.
+  doc: Runs the thing's handler for that input. False when nothing took it.
+  params:
+  - {name: thing, type: string, doc: "The thing"}
+  - {name: input, type: string, doc: "Its input"}
+  - {name: arg, type: string, optional: true, doc: "Handed to it"}
+  returns: [{name: taken, type: boolean, doc: "Whether something answered"}]
+- name: on
+  tip: Runs a function when a thing's output fires.
+  doc: A listener on an output, besides the wires. once = true runs it a single time.
+  params:
+  - {name: thing, type: string, doc: "The thing"}
+  - {name: output, type: string, doc: "Its output"}
+  - {name: fn, type: function, doc: "function(arg)"}
+  - {name: opts, type: table, optional: true, doc: "{once = true}"}
+  returns: []
+- name: things
+  tip: The names of every thing that can be wired.
+  doc: Scripts' things and named zones.
+  params: []
+  returns: [{name: names, type: table, doc: "A list of names"}]
+- name: list
+  tip: The scene's wires (wires.json) with how often each sent.
+  doc: Each entry has from, output, to, input, arg, delay, once and sent.
+  params: []
+  returns: [{name: wires, type: table, doc: "A list of wires"}]

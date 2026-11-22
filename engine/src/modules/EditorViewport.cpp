@@ -744,6 +744,7 @@ void EditorModule::sceneOverlay() {
     clothOverlay(dl, viewProj, rect);
     hairOverlay(dl, viewProj, rect);
     crowdOverlay(dl, viewProj, rect);
+    zonesOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

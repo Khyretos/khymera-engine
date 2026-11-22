@@ -110,6 +110,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // KKE_EDITOR_CLOTH=blanket (or 1): the Cloth panel, picking the first cloth with that in its name once one exists.
         if (const char* c = dev::env("KKE_EDITOR_CLOTH"); c && *c) showCloth(std::strcmp(c, "1") == 0 ? std::string() : std::string(c));
         // KKE_EDITOR_HAIR=afro (or 1): the Hair panel, picking the first hair with that in its name once one exists.
+        // KKE_EDITOR_ZONES=door (or 1): the Zones panel (KKE_EDITOR_ZONES_STEP: add, sphere, capsule, next, move, grow, save).
+        if (const char* zn = dev::env("KKE_EDITOR_ZONES"); zn && *zn) showZones(std::strcmp(zn, "1") == 0 ? std::string() : std::string(zn));
         // KKE_EDITOR_DOCS=timer.Create (or 1): the Docs panel on that function (KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back).
         if (const char* dc = dev::env("KKE_EDITOR_DOCS"); dc && *dc) showDocs(std::strcmp(dc, "1") == 0 ? std::string() : std::string(dc));
         // KKE_EDITOR_CROWD=wild (or 1): the Crowd panel, picking the first AI world or crowd with that in its name once one exists.
@@ -878,6 +880,11 @@ bool EditorModule::save(std::string* message) {
             std::string hairMsg;
             ok = saveHairEdits(&hairMsg);
             msg += "; " + hairMsg;
+        }
+        if (ok && zonesDirty()) {
+            std::string zonesMsg;
+            ok = saveZones(&zonesMsg);
+            msg += "; " + zonesMsg;
         }
         if (ok) m_undo.markSaved();
     } else {

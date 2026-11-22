@@ -563,6 +563,15 @@ size_t RigidWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector
     return added;
 }
 
+std::vector<RigidWorld::BodyId> RigidWorld::activeBodies() const {
+    JPH::BodyIDVector ids;
+    m->system.GetActiveBodies(JPH::EBodyType::RigidBody, ids);
+    std::vector<BodyId> out;
+    out.reserve(ids.size());
+    for (const JPH::BodyID& id : ids) out.push_back(id.GetIndexAndSequenceNumber());
+    return out;
+}
+
 size_t RigidWorld::activeBodyCount() const { return m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody); }
 glm::vec3 RigidWorld::gravity() const { return m->settings.gravity; }
 bool RigidWorld::isActive(BodyId body) const { return m->bodies().IsActive(JPH::BodyID(body)); }

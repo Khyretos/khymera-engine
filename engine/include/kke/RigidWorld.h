@@ -218,6 +218,8 @@ public:
     // (Lua nav.build). Appends; returns the triangles added, at most `maxTriangles`.
     size_t staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles = 4'000'000) const;
     size_t activeBodyCount() const;
+    // The bodies that are moving or just woke (not asleep, not static): what trigger areas track.
+    std::vector<BodyId> activeBodies() const;
     glm::vec3 gravity() const; // m/s^2, world axes (Settings::gravity)
     bool isActive(BodyId body) const;
     bool exists(BodyId body) const; // still in the world (not removed; a stale id says false)

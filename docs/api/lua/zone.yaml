@@ -1,0 +1,96 @@
+table: zone
+module: ScriptModule
+tip: Trigger areas - boxes, spheres and capsules that tell when something goes in, stays in and comes out.
+doc: |
+  Trigger areas (kke/Zones.h, docs/ZONES.md). A zone watches the player, the physics bodies and the crowd's agents
+  (kinds "player", "body" and "agent") and calls your functions when one goes in (onEnter), stays in (inside, every
+  frame) and comes out (onLeave); the ZoneEnter and ZoneLeave hooks fire too. No per-frame test in your script. A thing
+  that moves further than the zone is wide in one frame still gets its Enter and Leave. The editor's Zones panel draws
+  every zone and lets you move and resize them (saved in zones.json).
+page: docs/ZONES.md
+functions:
+- name: add
+  tip: Makes a trigger area; returns its id, or nil and why.
+  doc: Makes a zone and starts watching. A box is size wide, tall and deep (turned by yaw); a sphere has a radius; a capsule is upright, radius wide and height tall with round ends. who limits which kinds count ("player body"). The editor can move or resize a zone with this name (zones.json) and that takes the place of pos, size and the rest.
+  params:
+  - name: opts
+    type: table
+    doc: "The zone"
+    fields:
+    - {name: name, type: string, optional: true, doc: "What the editor and the hooks call it"}
+    - {name: shape, type: string, optional: true, default: "box", doc: "box, sphere or capsule"}
+    - {name: pos, type: Vec, optional: true, doc: "The centre"}
+    - {name: size, type: Vec, optional: true, default: "Vec(1, 1, 1)", doc: "Box: width, height, depth in metres"}
+    - {name: radius, type: number, optional: true, default: "0.5", doc: "Sphere and capsule"}
+    - {name: height, type: number, optional: true, default: "2", doc: "Capsule: the whole height"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Radians about up (a box)"}
+    - {name: who, type: string, optional: true, doc: "Kinds that count, space separated; empty: all"}
+    - {name: onEnter, type: function, optional: true, doc: "function(e): something went in; e has zone, name, kind, id"}
+    - {name: onLeave, type: function, optional: true, doc: "function(e): it came out (or went away)"}
+    - {name: inside, type: function, optional: true, doc: "function(e, dt): every frame it stays in"}
+  returns:
+  - {name: id, type: integer|nil, doc: "For the other zone functions"}
+  - {name: reason, type: string|nil, doc: "When there are too many zones (4096)"}
+  errors: ["shape must be box, sphere or capsule"]
+  example: |
+    local door = zone.add{name = "door", pos = Vec(0, 1, 2), size = Vec(2, 2, 2), who = "player",
+      onEnter = function(e) print("open") end,
+      onLeave = function(e) print("shut") end}
+- name: set
+  tip: Changes a zone's place, size or shape; fields you leave out stay.
+  doc: Moves, resizes or reshapes a zone. A thing that is no longer inside gets its Leave at the next frame.
+  params:
+  - {name: id, type: integer, doc: "From zone.add"}
+  - {name: opts, type: table, doc: "The same fields as zone.add (pos, size, radius, height, yaw, shape, who, name)"}
+  returns: []
+  errors: ["no zone with that id"]
+- name: remove
+  tip: Removes a zone this script made.
+  doc: "Takes a zone away. Things inside it just stop being inside, with no Leave."
+  params: [{name: id, type: integer, doc: "From zone.add"}]
+  returns: []
+  errors: ["not a zone this script made"]
+- name: find
+  tip: The id of the zone with that name, or nil.
+  doc: Finds the first zone with that name (the editor's too).
+  params: [{name: name, type: string, doc: "The zone's name"}]
+  returns: [{name: id, type: integer|nil, doc: "The zone, or nil"}]
+- name: list
+  tip: Every zone's id, oldest first.
+  doc: The ids of all the zones there are.
+  params: []
+  returns: [{name: ids, type: table, doc: "A list of ids"}]
+- name: inside
+  tip: What is inside a zone now, as a list of {kind, id}.
+  doc: Everything inside the zone this frame. Each entry has zone, name, kind and id like the events.
+  params: [{name: id, type: integer, doc: "The zone"}]
+  returns: [{name: things, type: table, doc: "A list of tables with kind and id"}]
+- name: track
+  tip: "Lets zones watch a thing of yours: a function that says where it is, asked every frame."
+  doc: A C++ game hands the zones its player; a Lua-only game says where its player (or an enemy) is with this. kind is any word ("player" is the usual one); a zone's who filter names kinds. Tracking the same kind and id again replaces the function. At most 1024 things.
+  params:
+  - {name: kind, type: string, doc: "player, or any word you like"}
+  - {name: id, type: integer, doc: "Its id (1 for the player)"}
+  - {name: where, type: function, doc: "function() return Vec end: where it is now"}
+  returns: []
+  errors: ["too many things are tracked", "kind is empty"]
+- name: untrack
+  tip: Stops watching a thing you tracked.
+  doc: Stops asking where the thing is. If it was inside a zone it gets its Leave at the next frame.
+  params:
+  - {name: kind, type: string, doc: "As given to zone.track"}
+  - {name: id, type: integer, doc: "As given to zone.track"}
+  returns: []
+- name: count
+  tip: How many things are inside a zone.
+  doc: The number of things inside the zone now.
+  params: [{name: id, type: integer, doc: "The zone"}]
+  returns: [{name: n, type: integer, doc: "How many"}]
+- name: has
+  tip: Is that thing inside the zone?
+  doc: True when the thing of that kind and id is inside the zone.
+  params:
+  - {name: id, type: integer, doc: "The zone"}
+  - {name: kind, type: string, doc: "player, body or agent"}
+  - {name: thing, type: integer, optional: true, default: "1", doc: "Its id (the player is 1)"}
+  returns: [{name: inside, type: boolean, doc: "Whether it is inside"}]
