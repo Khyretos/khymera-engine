@@ -36,6 +36,18 @@ bool levelShapeFromName(const std::string& n, LevelShape& out) {
 }
 
 float snapToGrid(float v, float grid) { return grid > 0.0f ? std::round(v / grid) * grid : v; }
+bool resizeBrushFace(LevelBrush& b, int axis, float sign, float reach, float grid) {
+    if (axis < 0 || axis > 2) return false;
+    const float rad = b.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+    const glm::vec3 dir = axis == 0 ? glm::vec3(cs, 0, -sn) : axis == 1 ? glm::vec3(0, 1, 0) : glm::vec3(sn, 0, cs);
+    const float g = grid > 0.0f ? grid : 0.25f;
+    const float newSize = std::max(g, snapToGrid(reach + b.size[axis] * 0.5f, g));
+    if (std::abs(newSize - b.size[axis]) <= 1e-4f) return false;
+    b.position += dir * (sign * (newSize - b.size[axis]) * 0.5f);
+    b.size[axis] = newSize;
+    return true;
+}
+
 glm::vec3 snapToGrid(const glm::vec3& v, float grid) { return { snapToGrid(v.x, grid), snapToGrid(v.y, grid), snapToGrid(v.z, grid) }; }
 
 namespace {

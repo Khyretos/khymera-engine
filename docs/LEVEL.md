@@ -13,7 +13,7 @@ and a script builds it with `physics.box`. Code: `kke/Level.h`.
 ## The Level panel (Scene view, bottom tab)
 - **Four views**: Top, Front, Side and 3D. Click in an orthographic view to place the shape chosen in the toolbar (Box,
   Wedge, Cylinder, Stairs, Player start, Light), snapped to the **Grid** (0.25, 0.5, 1, 2 m or off). Click a shape to
-  pick it, drag to move it, right-click to delete. Mouse wheel zooms, middle drag pans.
+  pick it, drag to move it, pull one of the small squares on its sides to resize it (the opposite side stays, sizes snap to the grid; a whole drag is one undo step), right-click to delete. Mouse wheel zooms, middle drag pans.
 - **Size**, **Floor** (the height a shape placed in the top view stands on) and **Depth** (how far along the view a
   shape placed in the front or side view sits) decide what the next click makes. The side panel edits the picked shape
   (name, shape, position, size, turn, material), duplicates and deletes it.

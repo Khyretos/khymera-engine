@@ -111,6 +111,11 @@ ScriptParts::ScriptParts() {
     };
 }
 
+uint32_t ScriptParts::bodyOf(ThingId id) const {
+    const auto it = m_real.find(id);
+    return it == m_real.end() ? 0 : it->second.body;
+}
+
 int ScriptParts::zoneOf(ThingId id) const {
     const auto it = m_real.find(id);
     return it == m_real.end() ? 0 : it->second.zone;
@@ -125,6 +130,7 @@ void ScriptParts::dropReal(ThingId id) {
     }
     if (r.light >= 0 && m_world.removeLight) m_world.removeLight(r.light);
     if (r.model && m_world.removeModel) m_world.removeModel(r.model);
+    if (r.body && m_world.removeBody) m_world.removeBody(r.body);
     m_real.erase(it);
     m_source.erase(id);
 }
@@ -190,7 +196,30 @@ void ScriptParts::apply(ThingId id) {
         }
         if (r.model && m_world.updateModel) m_world.updateModel(r.model, m, flag(m_store, id, "model", "visible", true), vec(m_store, id, "model", "tint", glm::vec3(1.0f)));
     }
-    if (!r.zone && r.light < 0 && !r.model) m_real.erase(id);
+    // body: made again when its shape, size, mass or static changes; only moved when just the place changed
+    if (m_store.hasPart(id, "body") && m_world.addBody) {
+        World::Body b;
+        b.shape = word(m_store, id, "body", "shape");
+        if (b.shape.empty()) b.shape = "box";
+        b.size = vec(m_store, id, "body", "size", glm::vec3(1.0f)) * scale;
+        b.mass = float(num(m_store, id, "body", "mass", 1.0));
+        b.isStatic = flag(m_store, id, "body", "static", false) || b.mass <= 0.0f;
+        b.pos = pos;
+        b.yawDegrees = yaw;
+        const World::Body& o = r.bodyDesc;
+        const bool same = r.body && b.shape == o.shape && b.size == o.size && b.mass == o.mass && b.isStatic == o.isStatic;
+        if (!same) {
+            if (r.body && m_world.removeBody) m_world.removeBody(r.body);
+            r.body = m_world.addBody(b);
+        } else if ((b.pos != o.pos || b.yawDegrees != o.yawDegrees) && m_world.moveBody) {
+            m_world.moveBody(r.body, b);
+        }
+        r.bodyDesc = b;
+    } else if (r.body) {
+        if (m_world.removeBody) m_world.removeBody(r.body);
+        r.body = 0;
+    }
+    if (!r.zone && r.light < 0 && !r.model && !r.body) m_real.erase(id);
 }
 
 bool ScriptParts::load(const std::string& file, std::string* error) { return m_store.load(file, error); }

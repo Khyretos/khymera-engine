@@ -44,6 +44,9 @@ struct LevelViewState {
     bool visible = false;
     bool loaded = false;
     int dragging = -1;       // a brush being moved by the mouse
+    int handle = -1;         // a face of the picked brush being pulled: axis * 2 + (0 minus side, 1 plus side)
+    bool dragChanged = false; // the drag moved or resized something (one undo step when it ends)
+    Level dragBefore;        // the level when the drag began
     struct Cam { glm::vec2 centre{ 0.0f }; float ppm = 24.0f; } cam[3];
     std::vector<LevelProblem> problems;
     bool problemsStale = true;
@@ -100,6 +103,21 @@ void corners(const LevelBrush& b, glm::vec3 out[8]) {
         const glm::vec3 l((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, (i & 4) ? h.z : -h.z);
         out[i] = b.position + glm::vec3(l.x * cs + l.z * sn, l.y, -l.x * sn + l.z * cs);
     }
+}
+
+// The direction of a brush's local axis (0 width, 1 height, 2 depth) in the world.
+glm::vec3 axisDir(const LevelBrush& b, int axis) {
+    const float rad = b.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+    return axis == 0 ? glm::vec3(cs, 0, -sn) : axis == 1 ? glm::vec3(0, 1, 0) : glm::vec3(sn, 0, cs);
+}
+// The two axes a view can resize: top x and z, front x and y, side z and y.
+void viewAxes(int view, int out[2]) {
+    out[0] = view == 2 ? 2 : 0;
+    out[1] = view == 0 ? 2 : 1;
+}
+// Where the handle of one face of a brush sits.
+glm::vec3 handlePoint(const LevelBrush& b, int axis, int side) {
+    return b.position + axisDir(b, axis) * (b.size[axis] * 0.5f * (side ? 1.0f : -1.0f));
 }
 
 struct Canvas {
@@ -424,6 +442,16 @@ void EditorModule::levelPanel() {
                 for (int bit : { 1, 2, 4 })
                     if (!(a & bit)) dl->AddLine(c.toScreen(k[a]), c.toScreen(k[a | bit]), col, w);
         }
+        if (vi < 3 && v.sel >= 0 && size_t(v.sel) < level.brushes.size()) { // the picked brush's face handles
+            int axes[2];
+            viewAxes(vi, axes);
+            for (int a : axes)
+                for (int sd = 0; sd < 2; ++sd) {
+                    const ImVec2 hp = c.toScreen(handlePoint(level.brushes[size_t(v.sel)], a, sd));
+                    const bool active = v.handle == a * 2 + sd;
+                    dl->AddRectFilled(ImVec2(hp.x - 4.0f, hp.y - 4.0f), ImVec2(hp.x + 4.0f, hp.y + 4.0f), active ? picked : ui::colour(ui::Colour::Mist));
+                }
+        }
         for (size_t i = 0; i < level.entities.size(); ++i) {
             const LevelEntity& e = level.entities[i];
             const ImVec2 p = c.toScreen(e.position);
@@ -463,9 +491,27 @@ void EditorModule::levelPanel() {
             }
             return -1;
         };
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        auto hitHandle = [&]() {
+            if (v.sel < 0 || size_t(v.sel) >= level.brushes.size()) return -1;
+            int axes[2];
+            viewAxes(vi, axes);
+            for (int a : axes)
+                for (int sd = 0; sd < 2; ++sd) {
+                    const ImVec2 hp = c.toScreen(handlePoint(level.brushes[size_t(v.sel)], a, sd));
+                    if (std::abs(hp.x - io.MousePos.x) < 7.0f && std::abs(hp.y - io.MousePos.y) < 7.0f) return a * 2 + sd;
+                }
+            return -1;
+        };
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && hitHandle() >= 0) {
+            v.handle = hitHandle();
+            v.dragging = -1;
+            v.dragBefore = level;
+            v.dragChanged = false;
+        } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             const int e = hitEntity(), b = e < 0 ? hit() : -1;
             if (e >= 0 || b >= 0) {
+                v.dragBefore = level;
+                v.dragChanged = false;
                 v.selEntity = e;
                 v.sel = b;
                 v.dragging = b;
@@ -491,7 +537,15 @@ void EditorModule::levelPanel() {
                 });
             }
         }
-        if (v.dragging >= 0 && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
+        if (v.handle >= 0 && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 1.0f) && v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
+            // Pull one face: the opposite face stays where it is, the size snaps to the grid.
+            LevelBrush& b = level.brushes[size_t(v.sel)];
+            const int axis = v.handle / 2;
+            const float sign = (v.handle & 1) ? 1.0f : -1.0f;
+            const glm::vec3 m = worldAt(vi == 0 ? b.position.y : vi == 1 ? b.position.z : b.position.x);
+            const float t = glm::dot(m - b.position, axisDir(b, axis)) * sign; // how far out the mouse is on that side
+            if (resizeBrushFace(b, axis, sign, t, level.grid)) v.dirty = v.problemsStale = v.dragChanged = true;
+        } else if (v.dragging >= 0 && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
             LevelBrush& b = level.brushes[size_t(v.dragging)];
             glm::vec3 np = b.position;
             const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
@@ -500,15 +554,24 @@ void EditorModule::levelPanel() {
             else { np.z = g.z; np.y = g.y; }
             if (np != b.position) {
                 b.position = np;
-                v.dirty = v.problemsStale = true;
+                v.dirty = v.problemsStale = v.dragChanged = true;
             }
         }
-        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) v.dragging = -1;
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
             const int e = hitEntity(), b = e < 0 ? hit() : -1;
             if (b >= 0) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + b); v.sel = -1; });
             else if (e >= 0) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + e); v.selEntity = -1; });
         }
+    }
+    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+        if (v.dragChanged) { // the whole drag is one undo step
+            const Level before = v.dragBefore, after = level;
+            m_undo.push({ v.handle >= 0 ? "Resize brush" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
+                          [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
+        }
+        v.dragChanged = false;
+        v.dragging = -1;
+        v.handle = -1;
     }
     ImGui::EndChild();
     ImGui::SameLine();
@@ -562,7 +625,7 @@ void EditorModule::levelPanel() {
         if (ui::button(nf::CodTrash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
     } else {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, right-click to delete. Mouse wheel zooms, middle drag pans.");
+        ImGui::TextDisabled("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
         ImGui::PopTextWrapPos();
     }
     ImGui::SeparatorText("Problems");

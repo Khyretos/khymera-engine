@@ -52,6 +52,10 @@ struct Level {
 
 // A value snapped to the grid (a grid of 0 or less leaves it alone).
 float snapToGrid(float value, float grid);
+// Pulls one face of a brush (the mouse resizing): `axis` 0 width, 1 height, 2 depth in the brush's own frame, `sign` -1 or +1 for the
+// face, `reach` how far out from the brush's centre the mouse is on that side. The opposite face stays put, the size snaps to the grid
+// and is never under one grid step. True when the brush changed.
+bool resizeBrushFace(LevelBrush& brush, int axis, float sign, float reach, float grid);
 glm::vec3 snapToGrid(const glm::vec3& value, float grid);
 
 // Is the point inside the brush (turned about its centre; a wedge slopes up toward +z of the brush, stairs rise toward +z)?

@@ -385,6 +385,34 @@ void ScriptModule::init(Application& app) {
         w.removeModel = [this](uint32_t inst) {
             if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->remove(inst);
         };
+#if KKE_ENABLE_JOLT
+        if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr) {
+            w.addBody = [rbm](const ScriptParts::World::Body& b) -> uint32_t {
+                RigidWorld::BodyDesc d;
+                const glm::vec3 size = glm::max(b.size, glm::vec3(0.02f));
+                if (b.shape == "sphere") {
+                    d.shape = RigidWorld::Shape::Sphere;
+                    d.radius = size.x;
+                } else if (b.shape == "capsule") {
+                    d.shape = RigidWorld::Shape::Capsule;
+                    d.radius = size.x;
+                    d.halfHeight = std::max(0.01f, size.y * 0.5f - size.x);
+                } else {
+                    d.halfExtents = size * 0.5f;
+                }
+                d.position = b.pos;
+                d.rotation = glm::angleAxis(glm::radians(b.yawDegrees), glm::vec3(0, 1, 0));
+                if (b.isStatic) d.motion = RigidWorld::Motion::Static;
+                else d.mass = b.mass;
+                const RigidWorld::BodyId id = rbm->world().add(d);
+                return id == RigidWorld::kNoBody ? 0u : uint32_t(id) + 1u; // +1: 0 means no body here
+            };
+            w.moveBody = [rbm](uint32_t id, const ScriptParts::World::Body& b) {
+                rbm->world().setTransform(RigidWorld::BodyId(id - 1u), b.pos, glm::angleAxis(glm::radians(b.yawDegrees), glm::vec3(0, 1, 0)));
+            };
+            w.removeBody = [rbm](uint32_t id) { rbm->world().remove(RigidWorld::BodyId(id - 1u)); };
+        }
+#endif
         m_things.attach(std::move(w));
         if (std::string why; !m_things.load(m_dir + "/things.json", &why)) log::get(name())->warn("things not loaded: {}", why);
         else if (m_things.store().size() > 0) log::get(name())->info("things from {}/things.json: {}", m_dir, m_things.store().size());

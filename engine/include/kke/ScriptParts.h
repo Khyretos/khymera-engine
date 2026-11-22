@@ -32,6 +32,18 @@ public:
         std::function<uint32_t(const std::string& asset, const glm::mat4&)> spawnModel; // -> an instance, or 0
         std::function<void(uint32_t, const glm::mat4&, bool visible, const glm::vec3& tint)> updateModel;
         std::function<void(uint32_t)> removeModel;
+        // The body part: a physics body at the transform part. `shape` is box, sphere or capsule.
+        struct Body {
+            std::string shape = "box";
+            glm::vec3 size{1.0f};
+            float mass = 1.0f;
+            bool isStatic = false;
+            glm::vec3 pos{0.0f};
+            float yawDegrees = 0.0f;
+        };
+        std::function<uint32_t(const Body&)> addBody;                  // -> a body id, or 0
+        std::function<void(uint32_t, const Body&)> moveBody;           // the thing moved (the body keeps its speed)
+        std::function<void(uint32_t)> removeBody;
     };
     void attach(World world) { m_world = std::move(world); }
     // Adds the thing.* functions to a script.
@@ -43,6 +55,8 @@ public:
     void release(const std::string& source);
     // The real thing a part made (for the editor): zone id, light slot, model instance; 0 / -1 / 0 when none.
     int zoneOf(parts::ThingId id) const;
+    // The physics body the body part made (0 when none).
+    uint32_t bodyOf(parts::ThingId id) const;
 
 private:
     struct Real {
@@ -50,6 +64,8 @@ private:
         int light = -1;
         uint32_t model = 0;
         std::string asset;
+        uint32_t body = 0;
+        World::Body bodyDesc;
     };
     void apply(parts::ThingId id);
     void dropReal(parts::ThingId id);

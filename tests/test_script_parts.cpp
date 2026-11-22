@@ -32,6 +32,8 @@ struct Fixture {
     ScriptVM vm;
     ScriptZones zones;
     ScriptParts things;
+    int bodiesMade = 0, bodiesMoved = 0, bodiesRemoved = 0;
+    ScriptParts::World::Body lastBody;
     int lights = 0, lightRemoved = 0, models = 0, modelsRemoved = 0;
     glm::vec3 lastLightAt{ 0.0f };
     float lastIntensity = 0.0f;
@@ -53,6 +55,15 @@ struct Fixture {
         w.removeLight = [this](int) { ++lightRemoved; };
         w.spawnModel = [this](const std::string&, const glm::mat4&) { return uint32_t(++models); };
         w.removeModel = [this](uint32_t) { ++modelsRemoved; };
+        w.addBody = [this](const ScriptParts::World::Body& b) {
+            lastBody = b;
+            return uint32_t(++bodiesMade);
+        };
+        w.moveBody = [this](uint32_t, const ScriptParts::World::Body& b) {
+            lastBody = b;
+            ++bodiesMoved;
+        };
+        w.removeBody = [this](uint32_t) { ++bodiesRemoved; };
         things.attach(w);
         vm.onUnload = [this](const std::string& s) { things.release(s); };
     }
@@ -82,6 +93,28 @@ TEST(ScriptParts, PartsMakeTheRealZoneAndLightAtTheTransformAndFollowIt) {
     EXPECT_EQ(f.lightRemoved, 1);
     ASSERT_TRUE(f.run("thing.destroy(id)"));
     EXPECT_EQ(f.zones.set().size(), 0u) << "the zone went with the thing";
+}
+
+TEST(ScriptParts, BodyPartMakesPhysicsBodyThatFollowsAndIsRemade) {
+    Fixture f;
+    ASSERT_TRUE(f.run("id = thing.create{name='crate', parts={transform={pos=Vec(1,2,3)}, body={shape='sphere', size=Vec(0.5,0.5,0.5), mass=4}}}")) << f.error();
+    EXPECT_EQ(f.bodiesMade, 1);
+    EXPECT_EQ(f.lastBody.shape, "sphere");
+    EXPECT_EQ(f.lastBody.pos, glm::vec3(1, 2, 3));
+    EXPECT_FLOAT_EQ(f.lastBody.mass, 4.0f);
+    ASSERT_TRUE(f.run("thing.set(id, 'transform', 'pos', Vec(5, 0, 0))")) << f.error();
+    EXPECT_EQ(f.bodiesMade, 1) << "moving does not make a new body";
+    EXPECT_EQ(f.bodiesMoved, 1);
+    EXPECT_EQ(f.lastBody.pos, glm::vec3(5, 0, 0));
+    ASSERT_TRUE(f.run("thing.set(id, 'body', 'mass', 9)")) << f.error();
+    EXPECT_EQ(f.bodiesMade, 2) << "a new mass makes the body again";
+    EXPECT_EQ(f.bodiesRemoved, 1);
+    ASSERT_TRUE(f.run("thing.remove(id, 'body')"));
+    EXPECT_EQ(f.bodiesRemoved, 2);
+    ASSERT_TRUE(f.run("thing.add(id, 'body', {static=true})")) << f.error();
+    EXPECT_TRUE(f.lastBody.isStatic);
+    ASSERT_TRUE(f.run("thing.destroy(id)"));
+    EXPECT_EQ(f.bodiesRemoved, 3) << "the body went with the thing";
 }
 
 TEST(ScriptParts, PartsComeAndGoWhileRunningAndQueriesFindThings) {

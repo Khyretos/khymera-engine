@@ -22,7 +22,7 @@ layer that says what a thing is.
 | `model` | asset, tint, visible | a model standing at the transform |
 | `light` | color, intensity, range, shadows | a point light at the transform |
 | `zone` | shape, size, radius, height, who, enabled | a trigger area at the transform (it fires the usual hooks, and is a wire thing named like the thing: docs/WIRES.md) |
-| `body` | shape, size, mass, static | data for now: the physics system keeps the real body |
+| `body` | shape, size, mass, static | a real physics body at the transform part (box, sphere, capsule); changing shape, size or mass makes it again, moving the thing moves it |
 | `state` | any field you set | script state, kept and sent with the thing (an *open* kind) |
 
 A game adds its own from Lua, with no C++:
@@ -56,6 +56,6 @@ multiplayer from its description. Not synced: fields with `sync = 0` (they keep 
 of an open field (set it to a value instead).
 
 ## Not yet
-The `body` part describes a body but the physics system does not make it from the part yet; the existing Zones, Wires and
+The existing Zones, Wires and
 prefab panels still have their own editors (their data is described by the same kinds where they overlap, they are not
 rebuilt on them). The Things panel is generic and draws every kind from its description.

@@ -85,6 +85,28 @@ TEST(Level, SavesAndLoadsAndSnaps) {
     EXPECT_FALSE(back.fromJson(R"({"brushes":[{"shape":"cone"}]})", &why));
 }
 
+TEST(Level, PullingAFaceKeepsTheOppositeFaceStill) {
+    LevelBrush b;
+    b.position = glm::vec3(0, 1, 0);
+    b.size = glm::vec3(2, 2, 2);
+    // pull the +x face from x = 1 out to 3.1: snaps to 3, the -x face stays at -1
+    ASSERT_TRUE(resizeBrushFace(b, 0, 1.0f, 3.1f, 0.5f));
+    EXPECT_FLOAT_EQ(b.size.x, 4.0f);
+    EXPECT_FLOAT_EQ(b.position.x - b.size.x * 0.5f, -1.0f);
+    // push the -y face past the other side: never under one grid step
+    ASSERT_TRUE(resizeBrushFace(b, 1, -1.0f, -5.0f, 0.5f));
+    EXPECT_FLOAT_EQ(b.size.y, 0.5f);
+    EXPECT_FLOAT_EQ(b.position.y + b.size.y * 0.5f, 2.0f);
+    EXPECT_FALSE(resizeBrushFace(b, 1, -1.0f, -5.0f, 0.5f)) << "nothing changed, nothing to undo";
+    // a turned brush grows along its own axis
+    LevelBrush r;
+    r.size = glm::vec3(2, 2, 2);
+    r.yaw = 90.0f;
+    ASSERT_TRUE(resizeBrushFace(r, 0, 1.0f, 2.0f, 0.5f));
+    EXPECT_FLOAT_EQ(r.size.x, 3.0f);
+    EXPECT_NEAR(r.position.z, -0.5f, 1e-4f) << "local x of a brush turned 90 degrees runs along -z";
+}
+
 TEST(Level, ShapesKnowWhatIsInsideThem) {
     LevelBrush b = box("b", { 0, 1, 0 }, { 2, 2, 2 });
     EXPECT_TRUE(brushContains(b, { 0.9f, 1.9f, 0.9f }));
