@@ -3,7 +3,8 @@
 // (which way the streets run), drop a centre, press Grow, drag a road node and watch the blocks and lots follow, pick a
 // block and give it a style, and look at the score (how much of home, shop, work and park a walk reaches) as a colour
 // over the blocks. Save writes city/<name>.json in the game's scripts folder; Load reads it back. Every stroke, drag and
-// button is one undo step.
+// button is one undo step. Steps given without numbers use sensible defaults (pop and dir paint the middle with a radius of
+// 30 % of the city, road lays one across it, lots turns lots on, overlay and tool pick the next one), so "new,pop,grow" works.
 //
 // Test steps (nobody has to click): KKE_EDITOR_CITY_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: new:size, centre:x:z, pop:x:z:radius:amount, dir:x:z:radius:degrees, grow, seed:n, move:node:x:z,
@@ -97,10 +98,10 @@ void EditorModule::cityStep(const std::string& step) {
         m_city.addCentre({ num(1), num(2) });
         m_cityLabel = "add centre";
     } else if (cmd == "pop") {
-        m_city.paintPopulation({ num(1), num(2) }, num(3), num(4));
+        m_city.paintPopulation({ num(1), num(2) }, f.size() > 3 ? num(3) : m_city.params.size * 0.3f, f.size() > 4 ? num(4) : 1.0f);
         m_cityLabel = "paint population";
     } else if (cmd == "dir") {
-        m_city.paintDirection({ num(1), num(2) }, num(3), num(4) * 3.14159265f / 180.0f);
+        m_city.paintDirection({ num(1), num(2) }, f.size() > 3 ? num(3) : m_city.params.size * 0.3f, num(4) * 3.14159265f / 180.0f);
         m_cityLabel = "paint direction";
     } else if (cmd == "grow") {
         m_city.grow();
@@ -112,7 +113,9 @@ void EditorModule::cityStep(const std::string& step) {
         m_city.moveNode(int(num(1)), { num(2), num(3) });
         m_cityLabel = "move road node";
     } else if (cmd == "road") {
-        m_city.addRoad({ num(1), num(2) }, { num(3), num(4) }, 6.0f);
+        const float q = m_city.params.size * 0.25f; // no numbers: one road across the middle
+        if (f.size() > 4) m_city.addRoad({ num(1), num(2) }, { num(3), num(4) }, 6.0f);
+        else m_city.addRoad({ -q, 0.0f }, { q, 0.0f }, 6.0f);
         m_cityLabel = "add road";
     } else if (cmd == "cut") {
         m_city.removeRoadAt({ num(1), num(2) }, 6.0f);
@@ -125,19 +128,27 @@ void EditorModule::cityStep(const std::string& step) {
             m_city.setStyle(b, s);
         }
         m_cityLabel = "block style";
-    } else if (cmd == "overlay" && f.size() > 1) {
-        for (int i = 0; i < 4; ++i)
-            if (f[1] == kOverlayNames[i]) m_cityOverlay = i;
+    } else if (cmd == "overlay") {
+        if (f.size() > 1) {
+            for (int i = 0; i < 4; ++i)
+                if (f[1] == kOverlayNames[i]) m_cityOverlay = i;
+        } else {
+            m_cityOverlay = (m_cityOverlay + 1) % 4; // no name: the next overlay
+        }
         edited = false;
     } else if (cmd == "controls" && f.size() > 1) {
         m_cityControls = f[1] != "off";
         edited = false;
-    } else if (cmd == "lots" && f.size() > 1) {
-        m_cityLots = f[1] != "off";
+    } else if (cmd == "lots") {
+        m_cityLots = f.size() < 2 || f[1] != "off"; // no word: on
         edited = false;
-    } else if (cmd == "tool" && f.size() > 1) {
-        for (int i = 0; i < 5; ++i)
-            if (f[1] == kToolNames[i]) m_cityTool = i;
+    } else if (cmd == "tool") {
+        if (f.size() > 1) {
+            for (int i = 0; i < 5; ++i)
+                if (f[1] == kToolNames[i]) m_cityTool = i;
+        } else {
+            m_cityTool = (m_cityTool + 1) % 5; // no name: the next tool
+        }
         edited = false;
     } else if (cmd == "save" && f.size() > 1) {
         std::snprintf(m_cityName, sizeof(m_cityName), "%s", f[1].c_str());
