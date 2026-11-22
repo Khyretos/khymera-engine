@@ -4,6 +4,7 @@
 
 #include "kke/Diagnostic.h"
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -23,6 +24,8 @@ int codeCheckFolder(CodeState& c, const std::string& gameFolder);
 void codeGoTo(CodeState& c, const std::string& path, int line, int col);
 // One line for the status: which language servers run ("clangd running, lua-language-server not installed").
 std::string codeServersStatus(const CodeState& c);
+// The Code view's ground: darker than the panels in a dark look (the page and the text box share it).
+uint32_t codeBackground();
 
 // Test and screenshot steps for KKE_EDITOR_RUN ("code.type=phys", see docs/EDITOR.md "Code tab"): open=<file>,
 // type=<text> (\n newline, \t tab, \c comma), goto=<line>[:<col>], edit=0|1, hover=<line>:<col> (holds the tooltip

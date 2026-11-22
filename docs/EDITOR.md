@@ -60,27 +60,38 @@ the editor is in the desktop's app menu.
 
 ## The shell (phase 1)
 
-The editor is laid out like VS Code, with a Godot-style scene tree. Each
-part has a tooltip that says what it is and its shortcut.
+The editor is laid out like VS Code, with a Godot-style scene tree, and
+split into **views**, one per job (the map is in
+[manual/editor.md](manual/editor.md) "Views"). Each part has a tooltip that
+says what it is and its shortcut.
 
 ```
- menu bar: File Edit View Run Help | undo redo save | pause step | command centre | layout toggles
+ menu bar: File Edit View Run Help | undo redo save | play pause step | command centre | layout toggles
  ┌──┬────────────┬──────────────────────────────────┬─────────────┐
- │A │ side bar   │ tabs: Scene  Welcome  Settings  Code            │
- │c │ (Scene     │ toolbar: tools, axes, snap, grid, camera, input │
- │t │  tree,     │                                  │ Inspector   │
- │i │  Files,    │  the running game, in its own    │             │
- │  │            │  view (the scene view)           │             │
- │v │  Search,   │                                  │             │
- │i │  Systems)  ├──────────────────────────────────┤             │
- │t │            │ panel: Problems  Output  module panels          │
- │y │            │                                  │             │
+ │V │ side bar   │ strip: the view's toolbar, files or tools      │
+ │i │ (what the  ├──────────────────────────────────┤ Inspector   │
+ │e │  view      │  the middle: the game, the code, │ (scene      │
+ │w │  lists)    │  a graph, a generator, the UI    │  views, UI) │
+ │s │            ├──────────────────────────────────┤             │
+ │  │            │ panel: Problems  Output  the view's own tabs   │
  └──┴────────────┴──────────────────────────────────┴─────────────┘
- status bar: errors  warnings  strict  pause-on-error  running | selection | frame ms vs budget  fps  renderer  game
+ status bar: errors  warnings  strict  pause-on-error  running | selection or the open file | frame ms  fps  renderer  game
 ```
 
-- **Activity bar** (far left) picks the side bar's view:
-  - **Scene** shows the scene tree. The root is named after the game,
+- **The view icons** (far left, top to bottom): **Scene** (the game in
+  3D), **Code**, **Graph** (node graph, events, dependencies, World
+  Blueprint), **Procedural** (Wave Function Collapse, voxels, kits),
+  **Animation**, **Assets** and **UI**. Each view shows only its own side
+  bar, middle and bottom tabs; Problems and Output are in every view.
+  Clicking the view you are in again hides or shows the side bar. The
+  view also follows what you open: double-clicking a script opens Code, a
+  graph command opens Graph, an Animation command opens Animation,
+  double-clicking a model in the scene opens Assets on it.
+  `KKE_EDITOR_RUN=workspace.code` (also `.scene`, `.graph`, `.procedural`,
+  `.animation`, `.assets`, `.ui`) opens one for pictures.
+- **Side bar**: the small icons along its top pick what it lists, when
+  the view has several:
+  - **Scene tree** (Scene, Animation). The root is named after the game,
     with one node per kind: the camera, the look, lights, models,
     physics bodies, probes and portals, effects, particle pools, sounds,
     scripts and events (see [Effects, sounds, scripts and
@@ -89,27 +100,28 @@ part has a tooltip that says what it is and its shortcut.
     ending the same gap before the child's arrow or icon; the top level
     has none). Script-placed models have an eye toggle. Right-click a row
     for its menu: Duplicate, Drop to Surface, Delete, Put in group.
-  - **Files** shows the game's folder.
+  - **Files** shows the game's folder; double-click a text file to edit it.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or
     hides a module's own panel, and a badge counts its problems.
-  - **Welcome** and **Settings** sit at the bottom.
-- **Tabs** in the middle:
-  - **Scene** shows the game in its own view, with the scene toolbar
-    (see [The scene view](#the-scene-view-phase-2)).
-  - **Welcome** has start links, the parts of the layout, the
-    shortcuts and the next phases.
-  - **Settings** holds the editor's settings (see below).
-  - **Code** holds the plan for the console and code editor (phase 4).
+  - **Assets**: the game's models and the installed packs, to drag in.
+  - **Tools** (Graph, Procedural): the view's tools with a line each; one
+    click fills the middle with it.
+  - **Welcome** and **Settings** sit at the bottom of the icons; they open
+    over the view as a tab, and closing it goes back.
 - **Inspector** (right) shows every value of what you picked, in
   sections, and edits them (see [The inspector](#the-inspector-phase-2)).
-- **Panel** (bottom) holds Problems and Output, tabbed with every
-  module's developer panel.
+- **Panel** (bottom) holds Problems and Output, tabbed with the view's own
+  windows (Scene: Lighting, LOD, Ragdolls, Demo settings and the game's
+  module panels; Animation: Animation, State Machine, Clip Viewer; Assets:
+  Asset).
 - **Status bar** (bottom edge):
   - errors and warnings: click to open Problems;
   - strict mode and pause on error: click to toggle them;
   - whether the game is running or paused;
-  - the selection;
+  - the selection; in the Code view the open file instead: its errors
+    and warnings, the cursor's line and column, the language, the
+    language servers (clangd on/off, lua-ls on/off);
   - the frame time against the budget: green up to 80% of it, amber
     up to the budget, red over it;
   - fps, the renderer (Vulkan or OpenGL) and the game.
@@ -302,36 +314,42 @@ developer UI only; a game's own menus keep the look the game gives them.
 
 ### Code tab
 
-Open a file from the Files view (double-click). Lua, C++, JSON, YAML,
-RML, RCSS and Markdown open in colour with line numbers; **Edit** types.
+The Code view. Open a file from Files (double-click). Lua, C++, JSON,
+YAML, RML, RCSS and Markdown open as tabs across the top of the middle
+(a dot on a tab: not saved; Ctrl+S saves the tab in front). The text is
+always editable and always in colour, with line numbers in a gutter, on a
+darker ground than the panels (in a dark look). A Markdown file shows its
+preview beside it ("Show preview" at the end of the tabs).
 
 - **Problems as you type.** A moment after you stop typing, the file is
   checked: Lua by the Lua checker (syntax, unknown engine functions with
   "did you mean", loops that never end, typos), JSON by its parser, YAML
   for tabs in the indent, RML/XML/HTML for tags that don't close, RCSS
   for braces. Each problem is underlined (red error, amber warning, a
-  faint line for a hint), marked in the gutter, listed under the text
-  (click to go there) and in Problems.
+  faint line for a hint), marked with a dot in the gutter and listed in
+  Problems at the bottom (click a row to go there). The status bar counts
+  the open file's errors and warnings.
 - **Hover** a word for its docs: an engine Lua function shows its
   signature and tip from `engine/api/kke_lua_api.json`; an engine C++
   name shows its declaration, comment and `#include` from the public
   headers. Hovering a problem shows its message and tip.
-- **Completion.** The Complete row under the text offers keywords, the
-  engine's Lua functions, the engine's C++ names (11,000+, from
-  `tools/editor/gen_cpp_api.py`, run it after a public header changes)
-  and the words in the file. Ctrl+Space takes the first.
+- **Completion.** While you type a name, a list under the cursor offers
+  keywords, the engine's Lua functions, the engine's C++ names (11,000+,
+  from `tools/editor/gen_cpp_api.py`, run it after a public header
+  changes) and the words in the file. Click one, or Ctrl+Space for the
+  first; Esc hides the list.
 - **Language servers.** If `clangd` or `lua-language-server` is on PATH
   (or named by `KKE_CLANGD` / `KKE_LUA_LS`), it starts the first time a
   file of its language opens. Its errors join the underlines and
-  Problems, its completion comes first in the row, and clangd answers
+  Problems, its completion comes first in the list, and clangd answers
   hovers on the game's own code. clangd finds `compile_commands.json` in
   a folder above the file or its `build/`. `KKE_LSP=0` turns them off.
-  The status line says which ones run.
+  The status bar says which ones run.
 
 For tests and pictures, `KKE_EDITOR_RUN` takes Code steps with an
 argument (`,` separates steps, `frame:` delays one as usual):
 `code.open=<file>`, `code.goto=<line>:<col>`, `code.type=<text>` (`\n`
-newline, `\t` tab, `\c` comma), `code.edit=0|1`, `code.hover=<line>:<col>`
+newline, `\t` tab, `\c` comma), `code.hover=<line>:<col>`
 (holds the tooltip there), `code.complete` (Ctrl+Space) and `code.save`.
 
 ```sh
@@ -499,6 +517,35 @@ puts a torch in front of the camera with its grip picked, for a look or a
 picture. Not in yet: the reach and grab animation using the hand shape
 for the finger pose (the IK takes the grip height and radius today), and
 tags per copy (158-10).
+
+## The Assets view: which way a thing points, and where it is held
+
+Double-click a model in the scene (or right-click it > **View asset**, or
+pick it and click the Assets icon). The middle shows the scene framed on
+it, with the model's **own axes** drawn from its middle as labelled
+arrows: +X red, +Y green, +Z blue (the minus sides fainter). The
+**Asset** tab at the bottom shows:
+
+- its file, its size in its own axes and its **definition** (its entry
+  in the game's `interactions.json`, which every copy shares);
+- **Forward**: which of +X, -X, +Y, -Y, +Z, -Z it points along (a
+  sword's blade tip, a gun's muzzle); **Up**: its top. The arrows say
+  FORWARD and UP. Click the chosen one again to clear it (code then
+  guesses, as `kke::fitGun` does). Kept as `"forward"` and `"up"` in
+  the entry (`interact::Entry::forward`, `up`);
+- **Where a hand holds it**: its grips. Pick one and the gizmo moves and
+  turns it, with the ghost hand showing the hold; **Flip** turns the
+  hand 180 degrees along the palm (a weapon held back to front), **Turn
+  90**; **Add grip** puts a power grip along the forward axis near the
+  back end. The first grip is what a wielded weapon uses (combat).
+- **Save** writes `interactions.json`; tags, sit areas and use zones are
+  in the Inspector's Interactions section.
+
+Steps for pictures and tests: `asset.forward=+y`, `asset.up=+z`,
+`asset.addGrip` (on the picked model), and `scene.click=<x>:<y>` clicks
+the scene view at that share of its width and height (0..1).
+`tools/editor/asset_shots.sh` takes a sword and a gun from the installed
+packs (`tools/editor/asset_proof/scripts/weapons.lua`).
 
 ## Surfaces (task 158-7)
 

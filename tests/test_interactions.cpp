@@ -153,3 +153,21 @@ TEST(Interactions, OneCopyKeepsItsOwnTagsEvenNone) {
     EXPECT_EQ(tags, std::vector<std::string>{ "pickup" });
     EXPECT_FALSE(interact::ownTags(back.at("models/crate.obj")));
 }
+
+// The Assets view's forward and up (a sword points +y, a gun +z): kept in the file, and on their own they keep the entry.
+TEST(Interactions, ForwardAndUpAreKept) {
+    std::map<std::string, interact::Entry> in;
+    interact::Entry sword;
+    sword.forward = { 0.0f, 1.0f, 0.0f };
+    sword.up = { 0.0f, 0.0f, -1.0f };
+    in["pack:SM_Wep_Sword_01"] = sword;
+    const std::string text = interact::toJson(in);
+    EXPECT_NE(text.find("\"forward\""), std::string::npos);
+    std::map<std::string, interact::Entry> back;
+    ASSERT_TRUE(interact::fromJson(text, back));
+    ASSERT_EQ(back.count("pack:SM_Wep_Sword_01"), 1u);
+    EXPECT_EQ(back.at("pack:SM_Wep_Sword_01").forward, glm::vec3(0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(back.at("pack:SM_Wep_Sword_01").up, glm::vec3(0.0f, 0.0f, -1.0f));
+    EXPECT_FALSE(back.at("pack:SM_Wep_Sword_01").empty());
+    EXPECT_TRUE(interact::Entry{}.empty());
+}

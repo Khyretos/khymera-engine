@@ -256,6 +256,7 @@ WfcViewState& EditorModule::wfcView() const {
 }
 
 bool EditorModule::showWfc() {
+    openView(Workspace::Procedural, editor_windows::kWfc);
     m_showWfc = true;
     focusWindow(editor_windows::kWfc);
     return true;

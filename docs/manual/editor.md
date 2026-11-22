@@ -7,6 +7,27 @@ The full reference is [EDITOR.md](../EDITOR.md); this page is the map.
 Start it: `cd build/bin && ./kke editor` (or press **F2** in any developer build, or `KKE_EDITOR=1`). It opens on the
 **Projects** page: every demo and game; double-click one to open it ([EDITOR.md](../EDITOR.md) "The Projects page").
 
+## Views: one place per job
+
+The editor is split into **views**, like Godot's 2D / 3D / Script or VS Code's activity bar. The icons down the
+left edge switch between them. Each view shows only its own side bar, its own middle and its own bottom tabs, so
+nothing that belongs to another job is in the way. Problems, Output and the Lua console are there in every view.
+
+| View | Left side bar | Middle | Bottom tabs (besides Problems and Output) | Opens by itself when you... |
+|---|---|---|---|---|
+| **Scene** (3D) | Scene tree, Files, Search, Systems, Assets (the small icons on top pick one) | The running game: pick, move, fly | Lighting, Levels of detail, Ragdolls, Demo settings, the game's own panels | press F2, pick something, open Lighting, LOD or Ragdolls |
+| **Code** | Files, Search | The open files as tabs across the top; the text in colour while you type, line numbers, underlines, completion under the cursor | Problems (this file's counts and the cursor's line are in the status bar), the Lua console | double-click a script, `game.json`, a `.rml`, `.md` ...; click a problem |
+| **Graph** | The diagrams: Node Graph, Events, Dependencies, World Blueprint | The picked one, full size (tabs on top switch) | | open a graph file, an events, dependencies or World Blueprint command |
+| **Procedural** | The generators: Wave Function Collapse, Voxels, Kit | The picked one, full size | | run a generator command |
+| **Animation** | Scene tree, Assets | The game, to watch the character | Animation, State Machine, Clip Viewer, the game's own panels | open an Animation, State Machine or Clip Viewer command |
+| **Assets** | Assets, Files | The game: drag an asset in to place it | | |
+| **UI** | Files | The UI editor on a real screen shape | | open the UI tab, Ctrl+Shift+U |
+
+Clicking the view you are in again hides or shows its side bar (Ctrl+B does too). The inspector is on the right in
+Scene, Animation, Assets and UI. Welcome and Settings (bottom left) open over the view as a tab; closing it goes back.
+You can still drag tabs where you like; Layout > Save keeps it, per name. A new tool belongs to one view (or a few):
+it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors" below).
+
 ## What it can do
 
 | Area | What you do | Where it is written |
@@ -28,6 +49,17 @@ Start it: `cd build/bin && ./kke editor` (or press **F2** in any developer build
 | **Code tab** | Opens and highlights JSON, Lua, RML, RCSS, C++, YAML and Markdown; autocomplete and hover from the API index; errors in Problems; Markdown preview for task lists and game ideas | "Code" (task 222) |
 | **Problems and Output** | Every error and warning of the running game, with file and line; strict mode, pause on error | "Problems and Output" |
 | **Panels and layouts** | Dock, save and reset layouts | "Panels and layouts" |
+
+## For tool authors: putting a panel in a view
+
+- Give the panel's window an id in `engine/src/modules/EditorWindows.h` (`kTerrain = "###Terrain"`).
+- Add one row to `kWindows` in `engine/src/modules/EditorViews.cpp`: the id, which views show it (`bit(V::Scene)`),
+  whether it is a **middle tool** (drawn full size in the middle, listed in that view's side bar and its strip, like
+  the graphs) or a **bottom tab**, its icon, name and one-line tip, its draw function and its open flag
+  (`&E::terrainPanel, &E::m_showTerrain`). Don't call the panel from `renderUi()` yourself: the view draws it.
+- The panel calls `ImGui::Begin(title + kTerrain, &m_showTerrain)` as before. A middle tool is docked into the
+  middle just before it is drawn, without a tab bar, so it fills the middle as one surface.
+- Open it from context with `openView(Workspace::Graph, editor_windows::kTerrain)`: the view switches and shows it.
 
 ## From Lua
 

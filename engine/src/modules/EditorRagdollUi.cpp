@@ -28,6 +28,7 @@ namespace kke {
 namespace nf = ui::icons::nf;
 
 bool EditorModule::showRagdolls() {
+    openView(Workspace::Scene);
     m_showRagdolls = true;
     focusWindow(editor_windows::kRagdoll);
     return true;

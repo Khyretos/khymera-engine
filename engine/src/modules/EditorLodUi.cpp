@@ -135,6 +135,7 @@ void EditorModule::lodFlyAway() {
 }
 
 bool EditorModule::showLod() {
+    openView(Workspace::Scene);
     m_showLod = true;
     focusWindow(editor_windows::kLod);
     return true;
