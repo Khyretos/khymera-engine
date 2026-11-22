@@ -312,3 +312,28 @@ TEST(TouchControls, SavesOnlyWhatThePlayerChanged) {
     EXPECT_FLOAT_EQ(other.opacity, 0.3f);
     EXPECT_FALSE(other.load(nlohmann::json::array(), r.map));
 }
+
+// Task 218-6: one thumb on the stick and another on a button, at once: moving the stick does not
+// let the button go, and letting the button go does not stop the stick.
+TEST(TouchControls, AStickAndAButtonWorkTogether) {
+    Rig r;
+    const glm::vec2 stick = r.at(TouchControl::Kind::Stick);
+    const float rad = r.touch.radius(r.touch.layout()[static_cast<size_t>(indexOf(r.touch, TouchControl::Kind::Stick))]);
+    const glm::vec2 fire = r.at(TouchControl::Kind::Button, "fire");
+    EXPECT_TRUE(r.touch.fingerDown(1, stick));
+    EXPECT_TRUE(r.touch.fingerDown(2, fire));
+    r.step();
+    EXPECT_TRUE(r.map.held("fire"));
+    for (int i = 0; i < 30; ++i) { // the stick thumb wanders about while the other holds the button
+        r.touch.fingerMove(1, stick + glm::vec2(rad * static_cast<float>(i % 3 - 1), -rad));
+        r.step();
+        EXPECT_TRUE(r.map.held("fire")) << "frame " << i;
+    }
+    EXPECT_NE(r.touch.stick(0), glm::vec2(0.0f));
+    r.touch.fingerUp(2);
+    r.step();
+    EXPECT_FALSE(r.map.held("fire"));
+    EXPECT_NE(r.touch.stick(0), glm::vec2(0.0f)); // the stick still holds
+    r.touch.fingerUp(1);
+    EXPECT_EQ(r.touch.stick(0), glm::vec2(0.0f));
+}

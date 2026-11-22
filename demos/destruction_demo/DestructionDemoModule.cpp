@@ -23,6 +23,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -193,8 +194,10 @@ void DestructionDemoModule::defineInput() {
     c.relabel("interact", "Get in / out of the crane");
     c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
-    c.scenes({ "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house" },
-             [this] { return m_scene; }, [this](int s) { loadScene(s); });
+    // One name for every scene, in the enum's order: a scene without a name showed the last one's ("Breach a house" on the slab).
+    const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab" };
+    static_assert(std::size(sceneNames) == kSceneCount, "every scene needs a name in the bottom bar");
+    c.scenes(std::vector<std::string>(std::begin(sceneNames), std::end(sceneNames)), [this] { return m_scene; }, [this](int s) { loadScene(s); });
     auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
     c.prompt("fire", "throw the ball", tool(kBall));
     c.prompt("fire", "shoot (one shot a press)", [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
