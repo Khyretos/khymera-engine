@@ -471,3 +471,30 @@ world.stream {
   load = function(cell) return true end,
   unload = function(cell) end,
 }
+
+-- What two of those cells hold, for the editor's World panel to bake into an HLOD stand-in (pick both cells, Bake HLOD):
+-- a ring of blockout walls and pillars with a block on each corner. Nothing is spawned; it is only the list.
+local function groundAt(x, z)
+  local ok, y = pcall(terrain.height, x, z)
+  return ok and tonumber(y) or 0
+end
+local contentsSet = false
+hook.Add("Think", "biomes.cellcontents", function() -- a few frames in, when the land is there to stand on
+  if contentsSet then return end
+  contentsSet = true
+  for _, cell in ipairs({ { "tile_0_0", 0, 0 }, { "tile_1_0", 64, 0 } }) do
+    local items = {}
+    for i = 0, 15 do
+      local a = i / 16 * math.pi * 2
+      local x1, z1 = cell[2] + 32 + math.cos(a) * 22, cell[3] + 32 + math.sin(a) * 22
+      local x2, z2 = cell[2] + 32 + math.cos(a) * 26, cell[3] + 32 + math.sin(a) * 26
+      items[#items + 1] = { asset = "assets/blockout/wall_4m.obj", pos = Vec(x1, groundAt(x1, z1), z1), yaw = -a * 180 / math.pi + 90 }
+      items[#items + 1] = { asset = "assets/blockout/pillar_3m.obj", pos = Vec(x2, groundAt(x2, z2), z2) }
+    end
+    for _, c in ipairs({ { 8, 8 }, { 56, 8 }, { 8, 56 }, { 56, 56 } }) do
+      local x, z = cell[2] + c[1], cell[3] + c[2]
+      items[#items + 1] = { asset = "assets/blockout/block_1m.obj", pos = Vec(x, groundAt(x, z), z), scale = 3 }
+    end
+    world.contents(cell[1], items)
+  end
+end)

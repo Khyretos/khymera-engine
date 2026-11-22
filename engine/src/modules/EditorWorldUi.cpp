@@ -21,9 +21,12 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/Hlod.h"
 #include "kke/ScriptWorld.h"
+#include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 #include <nlohmann/json.hpp>
 
@@ -32,6 +35,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -124,6 +128,84 @@ std::filesystem::path editsPath(ScriptModule* scripts) {
 
 } // namespace
 
+bool EditorModule::worldBake(const std::string& name, float ratio) {
+    ScriptWorld* w = scriptWorld();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!w || !scripts) return false;
+    // Every item the picked cells hold, each distinct asset loaded once.
+    std::map<std::string, ModelData> loaded;
+    std::map<std::string, std::string> why;
+    std::vector<HlodItem> items;
+    std::vector<std::string> cells(m_worldSel.begin(), m_worldSel.end());
+    for (const std::string& cell : cells) {
+        const auto* held = w->contents(cell);
+        if (!held) continue;
+        for (const ScriptWorld::CellItem& it : *held) {
+            auto found = loaded.find(it.asset);
+            if (found == loaded.end() && !why.count(it.asset)) {
+                ModelData data;
+                std::string reason;
+                if (scripts->loadAssetData(it.asset, data, &reason)) found = loaded.emplace(it.asset, std::move(data)).first;
+                else why[it.asset] = reason;
+            }
+            if (found == loaded.end()) continue;
+            glm::mat4 m = glm::translate(glm::mat4(1.0f), it.position);
+            m = glm::rotate(m, glm::radians(it.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+            m = glm::scale(m, it.scale);
+            items.push_back({ &found->second, m });
+        }
+    }
+    if (items.empty()) {
+        m_worldMsg = "HLOD: the picked cells hold nothing to bake (a script says what a cell holds with world.contents)";
+        for (const auto& [asset, reason] : why) m_worldMsg += "; " + reason;
+        return false;
+    }
+    HlodOptions o;
+    o.ratio = std::clamp(ratio, 0.01f, 1.0f);
+    HlodResult r = hlodBake(items, o);
+    const std::filesystem::path file = std::filesystem::path(scripts->scriptsDir()) / "hlod" / (name + ".obj");
+    std::string err;
+    if (!hlodWriteObj(r.model, file, &err)) {
+        m_worldMsg = "HLOD not written: " + err;
+        return false;
+    }
+    worldShowHlod(name, false);
+    std::erase_if(m_worldHlods, [&](const WorldHlod& h) { return h.name == name; });
+    WorldHlod h;
+    h.name = name;
+    h.file = file.string();
+    h.cells = cells;
+    h.ratio = o.ratio;
+    h.items = r.items;
+    h.before = r.trianglesBefore;
+    h.after = r.trianglesAfter;
+    h.lo = r.model.boundsMin;
+    h.hi = r.model.boundsMax;
+    m_worldHlods.push_back(h);
+    ModelData keep = std::move(r.model); // for the preview
+    if (auto* models = m_app->getModule<ModelModule>()) {
+        const ModelModule::ModelId id = models->add(std::move(keep), "hlod:" + name, true);
+        if (id) m_worldHlods.back().instance = models->spawn(id, glm::mat4(1.0f));
+    }
+    m_worldMsg = "HLOD '" + name + "': " + std::to_string(h.items) + " models, " + std::to_string(h.before) + " triangles down to " + std::to_string(h.after) + ", written to " + file.string();
+    return true;
+}
+
+void EditorModule::worldShowHlod(const std::string& name, bool show) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    for (WorldHlod& h : m_worldHlods) {
+        if (h.name != name) continue;
+        if (!show && h.instance && models) {
+            models->remove(h.instance);
+            h.instance = 0;
+        } else if (show && !h.instance && models && scripts) {
+            const ModelModule::ModelId id = models->load(h.file);
+            if (id) h.instance = models->spawn(id, glm::mat4(1.0f));
+        }
+    }
+}
+
 bool EditorModule::worldSave(std::string* message) {
     ScriptWorld* w = scriptWorld();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -147,6 +229,9 @@ bool EditorModule::worldSave(std::string* message) {
     nlohmann::json regions = nlohmann::json::array();
     for (const auto& [name, names] : m_worldRegions) regions.push_back({ { "name", name }, { "cells", names } });
     j["regions"] = regions;
+    nlohmann::json hlods = nlohmann::json::array();
+    for (const WorldHlod& h : m_worldHlods) hlods.push_back({ { "name", h.name }, { "file", h.file }, { "cells", h.cells }, { "ratio", h.ratio }, { "items", h.items }, { "before", h.before }, { "after", h.after } });
+    j["hlod"] = hlods;
     const std::filesystem::path file = editsPath(scripts);
     std::ofstream out(file);
     if (!out) {
@@ -182,6 +267,18 @@ bool EditorModule::worldLoad(std::string* message) {
         for (const auto& l : j.value("layersOff", nlohmann::json::array())) s.setLayerEnabled(l.get<std::string>(), false);
         m_worldRegions.clear();
         for (const auto& r : j.value("regions", nlohmann::json::array())) m_worldRegions.emplace_back(r.value("name", ""), r.value("cells", std::vector<std::string>{}));
+        m_worldHlods.clear();
+        for (const auto& h : j.value("hlod", nlohmann::json::array())) {
+            WorldHlod x;
+            x.name = h.value("name", "");
+            x.file = h.value("file", "");
+            x.cells = h.value("cells", std::vector<std::string>{});
+            x.ratio = h.value("ratio", 0.1f);
+            x.items = h.value("items", size_t(0));
+            x.before = h.value("before", size_t(0));
+            x.after = h.value("after", size_t(0));
+            m_worldHlods.push_back(std::move(x));
+        }
     } catch (const std::exception& e) {
         if (message) *message = std::string("World edits not loaded: ") + e.what();
         return false;
@@ -237,6 +334,19 @@ void EditorModule::worldStep(const std::string& step) {
     } else if ((cmd == "regionload" || cmd == "regionrelease") && f.size() > 1) {
         for (const auto& r : m_worldRegions)
             if (r.first == f[1]) worldEdit(cmd == "regionload" ? "load region" : "release region", [&] { for (const std::string& n : r.second) s.force(n, cmd == "regionload"); });
+    } else if (cmd == "hlod" && f.size() > 1) {
+        worldBake(f[1], f.size() > 2 ? num(2) : m_worldHlodRatio);
+    } else if (cmd == "hlodshow" && f.size() > 1) {
+        worldShowHlod(f[1], true);
+    } else if (cmd == "hlodframe" && f.size() > 1) {
+        for (const WorldHlod& h : m_worldHlods)
+            if (h.name == f[1]) {
+                if (!m_freeCam) setFreeCamera(true);
+                const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+                m_fly.frameTight(h.lo, h.hi, m_app->gameCamera().fovDegrees, aspect, 0.85f);
+            }
+    } else if (cmd == "hlodhide" && f.size() > 1) {
+        worldShowHlod(f[1], false);
     } else if (cmd == "save") {
         worldSave(&m_worldMsg);
     } else if (cmd == "load") {
@@ -372,6 +482,35 @@ void EditorModule::worldPanel() {
             ImGui::PopID();
         }
         ImGui::NewLine();
+        // HLOD: one cheap stand-in for what the picked cells hold.
+        {
+            size_t held = 0;
+            for (const std::string& n : m_worldSel)
+                if (const auto* items = w->contents(n)) held += items->size();
+            ImGui::TextDisabled("HLOD: the picked cells hold %zu models", held);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80.0f);
+            ImGui::InputText("##hlodname", m_worldHlodName, sizeof(m_worldHlodName));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(110.0f);
+            ImGui::SliderFloat("keep##hlod", &m_worldHlodRatio, 0.02f, 1.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+            ui::itemTip("About this share of the triangles stays in the stand-in.");
+            ImGui::SameLine();
+            ImGui::BeginDisabled(held == 0);
+            if (ImGui::Button("Bake HLOD")) worldBake(m_worldHlodName, m_worldHlodRatio);
+            ui::itemTip("Merges every model the picked cells hold, where they stand, into one mesh (same material, one part), simplifies it and writes hlod/<name>.obj in the game's scripts folder. The stand-in shows in the scene.");
+            ImGui::EndDisabled();
+            for (const WorldHlod& h : m_worldHlods) {
+                ImGui::PushID(h.name.c_str());
+                bool shown = h.instance != 0;
+                ImGui::SameLine();
+                if (ImGui::Checkbox(("HLOD " + h.name + " (" + std::to_string(h.before) + " > " + std::to_string(h.after) + ")").c_str(), &shown)) worldShowHlod(h.name, shown);
+                ui::itemTip("Show or hide the baked stand-in in the scene.");
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Frame")) worldStep("hlodframe:" + h.name);
+                ImGui::PopID();
+            }
+        }
         if (!m_worldMsg.empty()) ImGui::TextDisabled("%s", m_worldMsg.c_str());
     }
     // The map.

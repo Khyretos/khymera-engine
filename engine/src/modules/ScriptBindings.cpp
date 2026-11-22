@@ -2880,6 +2880,31 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
     return 0;
 }
 
+bool ScriptModule::loadAssetData(const std::string& name, ModelData& out, std::string* why) {
+    std::string err;
+    if (const CatalogAsset* a = catalog().findQualified(name, &err)) {
+        out = loadModel(a->path, packLoadOptions(catalog(), *a));
+        return !out.meshes.empty();
+    }
+    if (!err.empty()) {
+        if (why) *why = err;
+        return false;
+    }
+    if (safeRelativePath(name)) {
+        std::error_code ec;
+        std::vector<std::filesystem::path> tries;
+        if (const std::string game = gameFolder(); !game.empty()) tries.push_back(std::filesystem::path(game) / name);
+        tries.push_back(gameFile(name, std::filesystem::path(baseDir()) / name));
+        for (const std::filesystem::path& file : tries)
+            if (std::filesystem::is_regular_file(file, ec)) {
+                out = loadModel(file.string());
+                if (!out.meshes.empty()) return true;
+            }
+    }
+    if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
+    return false;
+}
+
 ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) return 0;

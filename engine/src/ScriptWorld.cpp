@@ -146,6 +146,15 @@ bool ground(const json& j, glm::vec2& out) {
 
 } // namespace
 
+const std::vector<ScriptWorld::CellItem>* ScriptWorld::contents(const std::string& cell) const {
+    const auto it = m_contents.find(cell);
+    return it == m_contents.end() ? nullptr : &it->second;
+}
+
+void ScriptWorld::setContents(const std::string& cell, std::vector<CellItem> items) {
+    m_contents[cell] = std::move(items);
+}
+
 void ScriptWorld::bind(ScriptVM& vm) {
     m_vm = &vm;
     m_backend->vm = &vm;
@@ -296,6 +305,33 @@ void ScriptWorld::bind(ScriptVM& vm) {
     });
     vm.registerFunction("world", "force", [this](lua_State* L) {
         lua_pushboolean(L, m_streamer.force(luaL_checkstring(L, 1), lua_isnone(L, 2) || lua_toboolean(L, 2)));
+        return 1;
+    });
+    // world.contents(cell, {{asset, pos, yaw, scale}, ...}): what a cell holds, which the editor's World panel bakes into an HLOD stand-in.
+    vm.registerFunction("world", "contents", [this, fail](lua_State* L) {
+        const std::string cell = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+        if (!m_streamer.hasCell(cell)) return fail(L, "there is no cell called '" + cell + "'");
+        const json j = ScriptVM::toJson(L, 2);
+        if (!j.is_array()) return fail(L, "contents is a list of {asset = ..., pos = ..., yaw = ..., scale = ...}");
+        std::vector<CellItem> items;
+        for (size_t i = 0; i < j.size(); ++i) {
+            const json& it = j[i];
+            if (!it.is_object() || !it.contains("asset") || !it["asset"].is_string()) return fail(L, "contents[" + std::to_string(i + 1) + "] needs an asset");
+            CellItem c;
+            c.asset = it["asset"].get<std::string>();
+            if (it.contains("pos") && it["pos"].is_array() && it["pos"].size() == 3 && it["pos"][0].is_number())
+                c.position = { it["pos"][0].get<float>(), it["pos"][1].get<float>(), it["pos"][2].get<float>() };
+            if (it.contains("yaw") && it["yaw"].is_number()) c.yaw = it["yaw"].get<float>();
+            if (it.contains("scale")) {
+                const json& s = it["scale"];
+                if (s.is_number()) c.scale = glm::vec3(s.get<float>());
+                else if (s.is_array() && s.size() == 3 && s[0].is_number()) c.scale = { s[0].get<float>(), s[1].get<float>(), s[2].get<float>() };
+            }
+            items.push_back(std::move(c));
+        }
+        setContents(cell, std::move(items));
+        lua_pushboolean(L, 1);
         return 1;
     });
     // world.layer(name [, on]): switches a data layer on or off (cells = {{layer = "name"}}, grid = {layer = "name"}); a layer that is off keeps its cells unloaded. Returns whether it is on.

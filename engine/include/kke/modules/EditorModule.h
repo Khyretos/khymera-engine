@@ -429,6 +429,8 @@ private:
     ScriptWorld* scriptWorld() const;
     bool worldSave(std::string* message = nullptr);
     bool worldLoad(std::string* message = nullptr);
+    bool worldBake(const std::string& name, float ratio);
+    void worldShowHlod(const std::string& name, bool show);
     void worldEdit(const char* label, const std::function<void()>& change);
     void twodPanel(); // EditorTwoDUi.cpp
     void twodTick();
@@ -876,7 +878,18 @@ private:
     std::vector<std::pair<std::string, std::vector<std::string>>> m_worldRegions; // named sets of cells to load together
     std::vector<std::string> m_worldSteps; // KKE_EDITOR_WORLD_STEPS still to run
     std::string m_worldMsg;
-    char m_worldLayerName[32] = "props", m_worldRegionName[32] = "region";
+    char m_worldLayerName[32] = "props", m_worldRegionName[32] = "region", m_worldHlodName[32] = "hlod";
+    float m_worldHlodRatio = 0.1f;
+    // A baked stand-in (HLOD): the cells it stands for, the file it was written to, what it cost, and its preview in the scene (0: hidden).
+    struct WorldHlod {
+        std::string name, file;
+        std::vector<std::string> cells;
+        float ratio = 0.1f;
+        size_t items = 0, before = 0, after = 0;
+        uint32_t instance = 0;
+        glm::vec3 lo{0.0f}, hi{0.0f}; // its bounds, for Frame
+    };
+    std::vector<WorldHlod> m_worldHlods;
     // The 2D panel (EditorTwoDUi.cpp).
     bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;

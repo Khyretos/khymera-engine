@@ -4,9 +4,11 @@
 
 #include <glm/glm.hpp>
 
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace kke {
 
@@ -28,6 +30,17 @@ public:
     // The script that set the world up is gone: it is forgotten (without calling its functions).
     void release(const std::string& source);
 
+    // One thing a cell holds, for HLOD baking (world.contents): an asset name or path and where it stands.
+    struct CellItem {
+        std::string asset;
+        glm::vec3 position{0.0f};
+        float yaw = 0.0f;                // degrees around +Y
+        glm::vec3 scale{1.0f};
+    };
+    // What a cell holds, as the script said (`world.contents(cell, {{asset = "SM_Wall", pos = Vec(1, 0, 2), yaw = 90, scale = 1}, ...})`); null when it said nothing.
+    const std::vector<CellItem>* contents(const std::string& cell) const;
+    // Sets what a cell holds.
+    void setContents(const std::string& cell, std::vector<CellItem> items);
     // The streamer.
     WorldStreamer& streamer() { return m_streamer; }
     // True when scripts are using it.
@@ -36,6 +49,7 @@ public:
 private:
     class Backend;
     WorldStreamer m_streamer;
+    std::map<std::string, std::vector<CellItem>> m_contents;
     std::unique_ptr<Backend> m_backend;
     std::string m_owner;
     bool m_active = false, m_followCamera = false;

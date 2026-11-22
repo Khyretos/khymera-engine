@@ -117,6 +117,7 @@ add_executable(kke_tests
     test_hitbox_history.cpp
     test_sidekick.cpp
     test_mesh_lod.cpp
+    test_hlod.cpp
     test_big_crowd.cpp
     test_life_sim.cpp
     test_town_kit.cpp

@@ -272,6 +272,8 @@ public:
     // The tags that count for a copy: its own when it has them (`own` true), else its asset's.
     std::vector<std::string> tagsOf(ModelModule::InstanceId instance, bool* own = nullptr);
     ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
+    // The same lookup as loadAsset (a pack's asset, then a path in the game's folder or the runtime folder), but the model's data stays in memory instead of going to the GPU (HLOD baking). False with `why` when not found.
+    bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr);
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
