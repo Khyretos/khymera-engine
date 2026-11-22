@@ -40,6 +40,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <set>
@@ -1201,10 +1202,18 @@ ModelData CharacterCreatorModule::bakeSkinned() const {
 void CharacterCreatorModule::setPreview(const std::string& preview) {
     m_preview = preview == "idle" || preview == "walk" ? preview : "pose";
     if (m_preview == "pose") dropPreview();
-    else if (m_previewSet && m_previewAnimator) {
-        const int clip = m_previewSet->find(m_preview == "walk" ? "|Walk_Loop" : "|Idle_Loop");
+    else if (m_previewSet) {
+        // UAL's names: "...|Walk_Loop", "...|Idle_Loop"; the plain word if a library names them otherwise.
+        int clip = -1;
+        for (const char* part : m_preview == "walk" ? std::initializer_list<const char*>{ "Walk_Loop", "Walk" } : std::initializer_list<const char*>{ "Idle_Loop", "Idle" })
+            if (clip < 0) clip = m_previewSet->find(part);
+        if (clip < 0) {
+            log::get(name())->warn("preview: no {} clip in the animation library", m_preview);
+            clip = 0;
+        }
         m_previewAnimator = std::make_unique<Animator>(*m_previewSet);
-        m_previewAnimator->play(m_previewAnimator->addClipState(m_preview, std::max(0, clip), true), 0.0f);
+        m_previewAnimator->play(m_previewAnimator->addClipState(m_preview, clip, true), 0.0f);
+        log::get(name())->info("preview: plays '{}'", m_previewSet->clipName(clip));
     }
     if (m_handle) m_handle->handle.DirtyVariable("preview");
 }
