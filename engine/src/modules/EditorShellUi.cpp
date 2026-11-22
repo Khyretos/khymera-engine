@@ -461,6 +461,7 @@ void EditorModule::registerCommands() {
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", nf::CodSettingsGear, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
     add("view.code", "View", "Code Editor", "", nf::CodCode, "The text editor: Lua, C++, JSON, RML and Markdown files of the game, open in tabs. Markdown shows a preview beside the text.", tab(Tab::Code));
+    add("view.projects", "File", "Projects", "Ctrl+Shift+O", nf::CodProject, "Every demo and game as a project: pick one to see its files and notes, double-click to open it in the editor.", tab(Tab::Projects));
     add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
     add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
     add("view.ui", "View", "UI", "Ctrl+Shift+U", nf::CodBrowser,
@@ -734,6 +735,7 @@ void EditorModule::shortcuts() {
         { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_U, "view.output" },
         { ImGuiMod_Ctrl | ImGuiKey_GraveAccent, "view.console" },
         { ImGuiMod_Ctrl | ImGuiKey_Comma, "view.settings" },
+        { ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_O, "view.projects" },
         { ImGuiMod_Ctrl | ImGuiKey_G, "scene.gameInput" },
         { ImGuiKey_F5, "run.play" },
         { ImGuiMod_Ctrl | ImGuiKey_D, "edit.duplicate" },
@@ -1805,7 +1807,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 
 void EditorModule::filesView() {
     auto* scripts = m_app->getModule<ScriptModule>();
-    const std::string root = scripts ? scripts->gameFolder() : std::string();
+    std::string root = scripts ? scripts->gameFolder() : std::string();
+    // Opened from the Projects page or ./kke open: the project's own folder, scripts or not (task 227).
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) root = project;
     if (root.empty()) {
         ImGui::TextDisabled("This game has no folder of its own (no scripts module).");
         return;
@@ -2022,6 +2026,8 @@ void EditorModule::centre() {
               "The game's RmlUi pages (menus, HUD, cards) on a real screen shape: pick an element to see its styles and the file line behind it, drag to "
               "move or size it, add elements, Save into the .rml files." },
             { Tab::Welcome, nf::CodHome, "Welcome", "The layout explained, the shortcuts, and what the next phases add." },
+            { Tab::Projects, nf::CodProject, "Projects",
+              "Every demo and game as a project: its files, models, animations and notes. Double-click one to open it in the editor (Ctrl+Shift+O)." },
             { Tab::Settings, nf::CodSettingsGear, "Settings", "The editor's own settings (font, strict mode, pause on error, frame budget)." },
             { Tab::Code, nf::CodCode, "Code", "Edit the game's text files: scripts, data, design notes (Markdown shows a preview). Open one from the Files view." },
         };
@@ -2102,6 +2108,7 @@ void EditorModule::centre() {
         switch (m_tab) {
         case Tab::Welcome: welcomePage(); break;
         case Tab::Settings: settingsPage(); break;
+        case Tab::Projects: projectsPage(); break;
         case Tab::Code: codePage(); break;
         case Tab::Graph: graphPage(); break;
         default: break;

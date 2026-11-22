@@ -1,0 +1,216 @@
+# Driving the engine: commands, MCP and the live link
+
+Everything you can do with KKE from a keyboard, a script or an AI agent goes
+through **one list of commands**. A person types `./kke run climb_race`; a
+script adds `--json` and reads one JSON object; Claude, a local model or any
+other MCP client calls the same command as an MCP tool named `run`. All three
+are the same code (`tools/agent/kke_agent.py`, the `OPS` list), so they never
+disagree, and this page is written from that list.
+
+Think of it like Godot's single program: the engine folder is the one place,
+`./kke` is the one door. You never need to know which script or folder does
+what; ask `./kke` and it tells you, or read this page.
+
+> Ask the manual first. Every command here has `--help`, and
+> `./kke docs WORDS` searches the whole manual (every page, every project's
+> README and notes) and answers with file and line. Agents are told the same.
+
+## Quick start (people)
+
+```bash
+cd /media/development/Software/kk-engine      # the engine folder (or the play folder)
+./kke projects                  # every demo and game: built or not
+./kke project climb_race        # one: what it is, its notes, its files by kind
+./kke editor                    # the editor's Projects page: double-click one to open it
+./kke editor climb_race         # or open that one straight away
+./kke run climb_race            # run it 5 s on a virtual screen: errors, warnings, script prints
+./kke shot climb_race           # a picture of frame 120 (build/agent/climb_race/game-120.png)
+./kke shot climb_race --editor  # the same, with the editor around it
+./kke refs climb_race           # the models, animations, textures and sounds it really loads
+./kke refs climb_race --link    # and links to each in games/climb_race/references/ (see them in the editor)
+./kke docs "make a minecraft"   # where the manual explains it
+```
+
+Making a game: `./kke new my_game`, `./kke build my_game`, `./kke run my_game`,
+then edit `games/my_game/scripts/*.lua` and run again. The tutorial is
+[tutorials/getting-started.md](tutorials/getting-started.md).
+
+## Quick start (AI agents)
+
+**Claude Code** in the engine folder picks the server up by itself: the
+repository's `.mcp.json` starts `python3 tools/agent/kke_mcp.py`. Approve the
+`kke` server once and the tools are there.
+
+**Any other MCP client** (Claude Desktop, a local model behind an MCP-capable
+chat app, Cursor, Zed...): add a stdio server whose command is
+
+```bash
+python3 /media/development/Software/kk-engine/tools/agent/kke_mcp.py
+```
+
+(on Windows `python C:\path\to\kk-engine\tools\agent\kke_mcp.py`). It
+needs Python 3 and nothing else.
+
+**An agent without MCP** (any model that can run shell commands): use
+`./kke <command> ... --json`. The JSON is exactly what the MCP tool returns.
+
+What the server tells every agent when it connects (its `instructions`):
+read the manual before asking (`docs`, `read`); start with `projects` and
+`project NAME`; edit Lua or JSON, then `run` and `shot` to check; `build`
+after C++ changes; `check` and `test` before saying it is done; `lessons`
+before tuning how something looks, moves or sounds; zero warnings.
+
+A typical agent session:
+
+1. `docs "voxel world"` → `docs/VOXELS.md` line 1, `demos/voxel_demo/README.md`.
+2. `project voxel_demo` → its notes and its files by kind.
+3. `read demos/voxel_demo/scripts/...lua`, `write` the change.
+4. `run voxel_demo` → `{"ok": true, "errors": [], "warnings": [], "printed": [...]}`.
+5. `shot voxel_demo` → the picture, which the model sees.
+6. `check` → every repository check passes.
+
+## Commands
+
+Every command takes `--json`. The exit code is 0 when it worked, 1 when it ran
+but found problems (a failed build, a run with errors), 2 when it could not
+run (the message says why and what to do).
+
+<!-- AGENT-TOOLS-START -->
+| Command | What it does | Arguments |
+|---|---|---|
+| `./kke projects` | Every demo and game as a project: name, title, whether it is built. | `--kind`: only demos or only games |
+| `./kke project` | One project: its manifest, its docs (README, DESIGN, TASKS) and every file it holds, by kind. | `name`: the project's folder name, e.g. climb_race or cloth_demo |
+| `./kke new` | Make a new game from games/template (lower-case name, e.g. my_game). Build it next: ./kke build NAME. | `name`: the new game's name: lower-case letters, digits and _ |
+| `./kke build` | Build one project (its executable) or everything. Problems come back with file and line. | [`name`]: a project, kke_tests, kke_editor, or nothing for everything<br>`--jobs`: how many compile jobs at once<br>`--timeout`: give up after this many seconds |
+| `./kke run` | Run a project for a number of frames (fixed 1/60 s each) on a virtual screen; returns its errors, warnings, what scripts printed, and the log. | `name`: the project to run<br>`--frames`: frames to run at 1/60 s each (default 300 = 5 s of game time)<br>`--shots`: pictures at frames: 60,240 or 60:out/a.png,240:out/b.png<br>`--editor`: with the editor open around the game<br>`--scripts`: run this scripts folder instead of the project's own<br>`--keys`: X key names to press after 3 s, e.g. 'w space'<br>`--pad`: a virtual gamepad that moves its sticks<br>`--env`: an engine switch, KKE_NAME=value (repeat for more)<br>`--window`: in a real window on this desktop instead of a virtual screen |
+| `./kke shot` | Take a picture of a project at a frame (the game, or with --editor the editor around it). Returns the PNG's path. | `name`: the project<br>`--frame`: the frame to take it at (default 120)<br>`--editor`: the editor around the game<br>`--out`: where to save the PNG (default build/agent/<project>/)<br>`--env`: an engine switch, KKE_NAME=value (repeat for more)<br>`--window`: in a real window (real GPU) instead of a virtual screen |
+| `./kke log` | The last run's log (./kke run or shot): every line, or only warnings and errors. | `name`: the project<br>`--problems`: only warnings and errors<br>`--grep`: only lines matching this regular expression<br>`--lines`: at most this many (the last ones) |
+| `./kke refs` | The art and sound a project really loads (models, animations, textures, sounds), found by running it with KKE_ASSET_TRACE. | `name`: the project<br>`--frames`: how long to run it to see what it loads<br>`--fresh`: run again instead of using the last list<br>`--link`: also put a link to each file in <project>/references/<kind>/ (not committed) |
+| `./kke test` | Run the engine's unit tests (all, or those matching a filter such as 'Climb*'). Returns the failures. | [`filter`]: a gtest filter, e.g. 'Climb*' or 'Mood.*:Ui.*'<br>`--timeout`: give up after this many seconds |
+| `./kke check` | Run the repository checks (layering, includes, manifests, lessons...) or one of them; with a project name, also run that project and fail on any warning. | [`what`]: all (default), one of: layer, includes, lua-formats, sdl-events, game-modules, demo-coverage, dependencies, sounds, lessons, agent, or a project name to run it and fail on warnings |
+| `./kke files` | The files of a project (or of any folder in the repository), by kind; a pattern such as '*.lua' narrows them. | `name`: a project, or a folder of the repository such as docs or engine/include/kke<br>`--pattern`: only files matching this, e.g. '*.lua' |
+| `./kke read` | Read a text file of the repository (a line range with --start/--count). | `path`: a file, relative to the engine folder<br>`--start`: first line (1 = the top)<br>`--count`: how many lines |
+| `./kke write` | Write a text file in the repository (whole file). Use with care: git shows the change. | `path`: a file, relative to the engine folder<br>`text`: the whole new text ('-' reads it from stdin) |
+| `./kke get` | Read a value from a JSON file (game.json, a .scene.json, any data file) by key: title, modules[0], requirements.minimum.vram_mb. No key: the top-level keys. | `file`: a JSON file, e.g. games/climb_race/game.json<br>[`key`]: title, modules[0], requirements.minimum.vram_mb ... |
+| `./kke set` | Set a value in a JSON file by key; the value is read as JSON when it parses (3, true, [1,2], {"a":1}), else as text. --delete removes the key. | `file`: a JSON file<br>`key`: the key, as for get<br>[`value`]: the new value: JSON (3, true, [1,2]) or text<br>`--delete`: remove the key instead |
+| `./kke assets` | The shared asset folders (assets/): packs, animations, models, sounds; a pattern ('*Knight*', '*.glb') finds files. | [`pattern`]: find files: '*Knight*', '*.glb', 'assets/animations/*'<br>`--limit`: at most this many |
+| `./kke docs` | Search the manual (docs/, every project's README and design notes) for words; returns the best places with file:line. Read one with ./kke read. | `words`: what to look for, e.g. 'voxel minecraft' or 'how to add a sound'<br>`--limit`: at most this many places<br>`--lessons`: search the lessons too (./kke lessons is better for them) |
+| `./kke lessons` | Lessons learned (docs/lessons): the fixes already made and the settings that worked. Look before tuning how something looks, moves or sounds. | `words`: what to look for, e.g. 'ledge grab hands'<br>`--limit`: at most this many |
+| `./kke open` | Open a project in the editor in a window on this computer (it keeps running; this returns at once). | `name`: the project to open in the editor<br>`--page`: start on this editor page (projects: the project list) |
+| `./kke live` | Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command, take a picture, read the problems. | `what`: what to ask the running program<br>[`arg`]: lua: the code; command: an editor command id (./kke live command list); shot: the PNG path; open: a project name; log: how many lines<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
+<!-- AGENT-TOOLS-END -->
+
+### What the results look like
+
+- `run`, `shot`, `refs`: `ok`, `errors` and `warnings` (each "Module: message",
+  the file:line first when there is one), `printed` (what the scripts printed),
+  `screenshots`, `log` (the whole log, kept in `build/agent/<project>/last.log`
+  for `./kke log`). `shot` adds `picture`, the PNG's path; over MCP the picture
+  itself comes back too, so the model looks at it.
+- `build`: `ok`, `errors` and `warnings` as `{level, file, line, text}`,
+  `seconds`, the last lines of output when it failed.
+- `test`: `passed`, `skipped`, `failed` (test names).
+- `check`: one row per check (`layer`, `includes`, `lua-formats`, `sdl-events`,
+  `game-modules`, `demo-coverage`, `dependencies`, `sounds`, `lessons`,
+  `agent`), the same ones CI runs.
+- `get`/`set`: the value (and the old one). Keys are dotted:
+  `requirements.minimum.vram_mb`, `modules[0]`; `modules[N]` with N the
+  length adds an item.
+
+### Where runs happen
+
+`run` and `shot` run the project's own program for a fixed number of frames at
+1/60 s each (`KKE_FIXED_DT`, `KKE_QUIT_AT_FRAME`), on a virtual screen (Xvfb
+with software Vulkan) unless `--window` is given, so they work on a server and
+never take over your desktop. They go through `tools/check_game`, which CI uses
+too. `--env KKE_NAME=value` passes any engine switch
+([WHERE_IS_WHAT.md](WHERE_IS_WHAT.md) lists them). Pictures from a virtual
+screen are for checking; looks are judged on the real GPU (`--window`).
+
+## The editor's Projects page
+
+`./kke editor` (and the desktop icon, `./kke install-icon`) opens the editor
+on its **Projects** page: every demo and game, demos first, with a search box.
+Pick one to see its title, description and tags, what it is made of (how many
+scripts, code files, models, animations, textures, sounds, notes) and its notes
+(README, DESIGN, TASKS), which open in the Code tab. **Double-click** it, or
+press **Open in editor**, and its own program starts with the editor open
+around it; the Files view then shows that project's folder. The page is also a
+tab (Projects) and a command (File: Projects, **Ctrl+Shift+O**) in every
+project, so you can switch from one to another.
+
+A project that is not built yet is greyed, with the command that builds it.
+The list is the same one `./kke projects` prints (engine/src/ProjectList.cpp
+and `tools/agent/kke_agent.py` follow the same rules: a folder in `demos/` or
+`games/` with a `game.json` or a `CMakeLists.txt`; its program is the
+`kke_add_game()` target).
+
+## The live link
+
+A project opened from the Projects page or with `./kke open NAME` listens on
+this computer for requests, so an agent (or you, from a terminal) can work in
+the running game the way a person at the keyboard does:
+
+```bash
+./kke live ping                         # which programs are open, on which port
+./kke live lua "print(#world.bodies())" # run Lua in the game; what it printed comes back
+./kke live command list                 # every editor command (the palette's list)
+./kke live command view.problems        # run one
+./kke live shot look.png                # a picture of the next frame (real GPU when it has one)
+./kke live problems                     # the Problems panel: every distinct warning and error
+./kke live log 50                       # the last 50 log messages
+./kke live open climb_race              # open another project, as a double-click on the Projects page does
+./kke live quit                         # close it
+```
+
+Over MCP it is the `live` tool (`what`, `arg`, `port`); `shot` returns the
+picture to the model.
+
+How it works: one JSON object per line each way over TCP on **127.0.0.1**
+port 7357 (the next free one up to 7366 when several programs are open), read
+once a frame on the main thread, so a request runs between two frames.
+`{"what":"lua","arg":"print(1)"}` → `{"ok":true,"output":["1"],"problems":[]}`.
+The code is `engine/src/modules/LiveLinkModule.cpp` (requests) and
+`engine/src/live/LiveServer.cpp` (the socket, no library).
+
+Safety: it listens on this computer only (never the network), only in
+developer builds (shipping builds compile it out with the editor), and only
+when asked (`KKE_LIVE=1`, which `./kke open`, `./kke editor` and the Projects
+page set). `KKE_LIVE=<port>` picks another first port.
+
+## Safety and limits
+
+- `read`, `write`, `get`, `set` and `files` only touch files inside the engine
+  folder; `write` and `set` refuse `.git/` and the build folders. Changes show
+  up in `git status` like any edit.
+- Nothing is pushed, uploaded or installed by these commands.
+- Big files: `read` asks for `--start`/`--count` above 400 kB and refuses
+  binary files (models, pictures); `refs` and `project` list those instead.
+
+## Adding a command
+
+1. Write `op_<name>(a)` in `tools/agent/kke_agent.py`: a docstring (its first
+   sentence is the help line and the MCP description), arguments read from
+   `a`, a dict returned, `Fail("what went wrong and what to do")` on failure.
+2. Add one line to `OPS` with its arguments (`help` is also the MCP
+   description; `type=int` becomes an integer, `store_true` a boolean).
+3. `python3 tools/agent/kke_agent.py help --write-docs` writes the table
+   above again; `tools/agent/test_kke_agent.py` fails until the page matches.
+4. Add it to the `case` in `tools/launcher/kke.sh` so `./kke <name>` finds it.
+5. `python3 -W error -m unittest discover -s tools/agent -p 'test_*.py'`.
+
+## Files
+
+| Path | What |
+|---|---|
+| `tools/agent/kke_agent.py` | The commands (`OPS`), the command line, `--json` |
+| `tools/agent/kke_mcp.py` | The MCP server (stdio, JSON-RPC 2.0, standard library only) |
+| `tools/agent/kke_live.py` | The live link's client |
+| `tools/agent/test_kke_agent.py` | Their tests (CI runs them) |
+| `tools/agent/record_session.py` | Records a whole agent session over MCP (proof: every call, answer and picture in OUT/session.md) |
+| `.mcp.json` | Claude Code's entry for the server |
+| `tools/launcher/kke.sh` | `./kke`: the one door (bin/kke in a build) |
+| `tools/check_game` | Runs a project headless; `--json` is what `run` reads |
+| `engine/src/ProjectList.cpp` | The project list in C++ (the Projects page) |
+| `engine/src/modules/EditorProjectsUi.cpp` | The Projects page |
+| `engine/src/modules/LiveLinkModule.cpp`, `engine/src/live/LiveServer.cpp` | The live link |

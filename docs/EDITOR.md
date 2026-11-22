@@ -17,6 +17,19 @@ second name; a program started as `kke_editor` opens the editor at start
 (games/showcase/src/main.cpp). On Windows, double-click
 `editor\kke_editor.exe`.
 
+### The Projects page
+
+`./kke editor` opens on the **Projects** page (task 227): every demo and
+game, with a search box. Pick one to see what it is, what it is made of
+(scripts, code, models, animations, textures, sounds) and its notes, which
+open in the Code tab. **Double-click** it, or **Open in editor**, to start
+that project with the editor around it; its Files view then shows its
+folder. `./kke editor climb_race` opens one straight away. The page is a
+tab in every project too (File: Projects, **Ctrl+Shift+O**).
+`KKE_EDITOR_PAGE=projects` starts any program on it. A project opened this
+way also has the live link on, so an AI agent can work in it beside you
+([AGENT_TOOLS.md](AGENT_TOOLS.md)).
+
 ### Playing the game on its own
 
 The green **Play** button (first in the strip above the scene view), Run >

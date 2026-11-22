@@ -3,7 +3,8 @@
 # The build copies this file to bin/kke; downloads have it at the top.
 #
 #   ./kke                       what there is, and how to start it
-#   ./kke editor                the editor (the showcase with the editor open)
+#   ./kke editor                the editor, on its Projects page: double-click a project to open it
+#   ./kke editor climb_race     that project, with the editor open around it
 #   ./kke game racing           a game          (bin/games/)
 #   ./kke demo cloth            a feature demo  (bin/demos/; "_demo" may be left out)
 #   ./kke tool kke_cook ...     a helper program (bin/tools/)
@@ -13,9 +14,18 @@
 #   ./kke tests                 the unit tests  (bin/tests/kke_tests)
 #   ./kke benchmark             play every demo and write a report
 #   ./kke list                  every program, by kind
-#   ./kke projects              every demo and game as a project (title, files)
+#   ./kke projects              every demo and game as a project (built or not, title)
+#   ./kke project NAME          one project: its manifest, notes and files by kind
 #   ./kke project sync NAME     set VS Code up for one project: opening its folder shows no
 #                               false errors (tools/project/kke_project.py)
+#
+# For people and AI agents alike (docs/AGENT_TOOLS.md; add --json for JSON):
+#   ./kke new NAME | build [NAME] | run NAME | shot NAME | log NAME | refs NAME
+#   ./kke test [FILTER] | check [WHAT] | files [NAME] | read PATH | write PATH TEXT
+#   ./kke get FILE KEY | set FILE KEY VALUE | assets [PATTERN] | docs WORDS | lessons WORDS
+#   ./kke open NAME             the project in the editor, with the live link on
+#   ./kke live ping|lua|command|shot|problems|log|quit   talk to the open project
+#   ./kke mcp                   all of the above as an MCP server (Claude, a local model)
 #   ./kke install-icon          add the Kreative Kompas icon to your desktop's
 #                               taskbar and menu (Linux; no sudo)
 #   ./kke remove-icon           take it out again
@@ -53,7 +63,7 @@ list() {
 }
 
 usage() {
-	sed -n '2,23p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	echo
 	list
 }
@@ -68,6 +78,25 @@ run() {
 	fi
 	[ -x "$exe" ] || die "no $kind program '$name' (here: $(programs "$kind" | tr '\n' ' '))"
 	exec "$exe" "$@"
+}
+
+# The engine's source folder: KKE_REPO, else the folder above this one (bin/.. in a build, play/.. in the play folder).
+repo() {
+	local r="${KKE_REPO:-}"
+	if [ -z "$r" ]; then
+		r="$here"
+		while [ "$r" != / ] && ! { [ -d "$r/engine/include/kke" ] && [ -d "$r/games" ] && [ -d "$r/demos" ]; }; do r="$(dirname "$r")"; done
+		[ "$r" != / ] || die "the engine's source folder was not found above $here: set KKE_REPO to it"
+	fi
+	printf '%s\n' "$r"
+}
+
+# agent OP ARGS...: tools/agent/kke_agent.py (the commands for people and AI agents), on these programs.
+agent() {
+	local r
+	r="$(repo)"
+	[ -f "$r/tools/agent/kke_agent.py" ] || die "$r/tools/agent/kke_agent.py not found (set KKE_REPO to the engine's source folder)"
+	KKE_REPO="$r" KKE_BIN="${KKE_BIN:-$here}" exec python3 "$r/tools/agent/kke_agent.py" "$@"
 }
 
 install_icon() {
@@ -88,7 +117,7 @@ Type=Application
 Name=Kreative Kompas Engine
 GenericName=Game engine editor
 Comment=The Kreative Kompas Engine editor and showcase
-Exec="$editor"
+Exec=env KKE_EDITOR_PAGE=projects "$editor"
 Path=$here
 Icon=$app_id
 Terminal=false
@@ -114,19 +143,26 @@ remove_icon() {
 cmd="$1"
 shift
 case "$cmd" in
-editor) run editor kke_editor "$@" ;;
+editor)
+	if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then agent open "$@"; fi
+	KKE_EDITOR_PAGE="${KKE_EDITOR_PAGE-projects}" KKE_LIVE="${KKE_LIVE-1}" run editor kke_editor "$@" ;;
 game | games) [ $# -gt 0 ] || die "which game? $(programs games | tr '\n' ' ')"; n="$1"; shift; run games "$n" "$@" ;;
 demo | demos) [ $# -gt 0 ] || die "which demo? $(programs demos | tr '\n' ' ')"; n="$1"; shift; run demos "$n" "$@" ;;
 tool | tools) [ $# -gt 0 ] || die "which tool? $(programs tools | tr '\n' ' ')"; n="$1"; shift; run tools "$n" "$@" ;;
-projects | project)
-	tool="${KKE_REPO:-$here/..}/tools/project/kke_project.py"
-	[ -f "$tool" ] || die "kke_project.py not found (set KKE_REPO to the engine's source folder)"
-	[ "$cmd" = projects ] && set -- list "$@"
-	exec python3 "$tool" --root "${KKE_REPO:-$here/..}" "$@" ;;
+project)
+	if [ "${1-}" = sync ]; then
+		tool="$(repo)/tools/project/kke_project.py"
+		[ -f "$tool" ] || die "kke_project.py not found (set KKE_REPO to the engine's source folder)"
+		exec python3 "$tool" --root "$(repo)" "$@"
+	fi
+	agent project "$@" ;;
+projects | new | build | run | shot | log | refs | check | files | read | write | get | set | assets | docs | lessons | open | live | mcp)
+	agent "$cmd" "$@" ;;
 gen) run tools kke_gen "$@" ;;
 kit) run tools kke_kit "$@" ;;
 dep) run tools kke_dep "$@" ;;
-tests | test) run tests kke_tests "$@" ;;
+tests) run tests kke_tests "$@" ;;
+test) agent test "$@" ;;
 benchmark) run benchmark kke_benchmark "$@" ;;
 list) list ;;
 install-icon) install_icon ;;

@@ -157,6 +157,8 @@ public:
     // Ends the run loop after this frame, as closing the window would
     // (a demo's scripted tour finishing, a Quit button).
     void requestClose() { m_shouldClose = true; }
+    // The title it was made with (the game's name).
+    const std::string& title() const { return m_title; }
     // The window's size in points, the same space the mouse is in (0, 0 when there is none).
     void size(int& width, int& height) const;
     // Mouse captured: the cursor hides and stays put, and MouseMove keeps giving dx, dy (mouse look).

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**469 headers, 9525 public declarations, 9524 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**469 headers, 9527 public declarations, 9526 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -20,7 +20,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `AnimRig.h` | Posing on top of animation, in the model's own space (the space ModelModule draws bones in; the instance transform maps it to the world). | 47 | 47 |
 | `Animator.h` | Character animation on the CPU: sampling, blending, 1D blend spaces and a crossfading state machine — the part of Unreal's AnimGraph / Unit… | 62 | 62 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
-| `Application.h` | The application: it owns the window, renderer, modules and the main loop. | 207 | 207 |
+| `Application.h` | The application: it owns the window, renderer, modules and the main loop. | 208 | 208 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
 | `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 24 | 24 |
 | `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend file (docs/BACKENDS.md). | 12 | 12 |
@@ -365,7 +365,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `WfcModels.h` | The two ways to make Wave Function Collapse rules (kke/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs. | 37 | 37 |
 | `WfcRecipe.h` | A Wave Function Collapse problem written down as data (task 162, docs/WFC.md): what Lua's wfc.solve{...} reads, what the editor's Wave Func… | 14 | 14 |
 | `WindSway.h` | ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything that must know where a swaying tip is): how far a vertex at `… | 1 | 1 |
-| `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 54 | 54 |
+| `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 55 | 55 |
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
 | `WorldFonts.h` | The fonts that let the game UI show every language (docs/LOCALIZATION.md "Fonts"): Thai and the Indic scripts ship with every game (small N… | 7 | 7 |

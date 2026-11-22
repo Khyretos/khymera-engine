@@ -864,6 +864,8 @@ void EditorModule::renderUi() {
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
+        // KKE_EDITOR_PAGE=projects (./kke editor): start on the Projects page, like Godot's project list (task 227).
+        if (const char* page = dev::env("KKE_EDITOR_PAGE"); page && std::strcmp(page, "projects") == 0) m_tab = Tab::Projects;
         if (const char* w = dev::env("KKE_EDITOR_WORKLIGHT"); w && *w == '1') m_workLight = true;
         // KKE_EDITOR_CODE=<file>[;<file>...] opens those files in the Code tab (pictures and tests).
         if (const char* files = dev::env("KKE_EDITOR_CODE"); files && *files) {

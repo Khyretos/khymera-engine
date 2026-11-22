@@ -4,7 +4,8 @@ The editor runs **inside the game**: you play, and the editor opens on top of th
 no separate tool to install. Everything the editor does is a command with an id, a tooltip and (often) a shortcut.
 The full reference is [EDITOR.md](../EDITOR.md); this page is the map.
 
-Start it: `cd build/bin && ./kke editor` (or press **F2** in any developer build, or `KKE_EDITOR=1`).
+Start it: `cd build/bin && ./kke editor` (or press **F2** in any developer build, or `KKE_EDITOR=1`). It opens on the
+**Projects** page: every demo and game; double-click one to open it ([EDITOR.md](../EDITOR.md) "The Projects page").
 
 ## What it can do
 
@@ -35,9 +36,8 @@ The `editor` table does the same edits from a script, with undo: `editor.add`, `
 
 ## Not built yet
 
-- The launcher: a list of every project that opens on double click, new project from a template, the examples page (editor phase 5).
+- New project from a template inside the editor, and the examples page (the Projects page lists and opens projects; `./kke new NAME` makes one).
 - Cloth and hair, and crowd editors (phase 3 leftovers).
 - clangd and lua-language-server over LSP for the Code tab (phase 4).
-- An MCP server that exposes the editor to an AI agent ([agents](agents.md)).
 
 What is done and what is next, per feature, is in the task list (section "Editor") and on the showcase page, with screenshots.

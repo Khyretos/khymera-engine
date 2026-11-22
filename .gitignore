@@ -67,3 +67,6 @@ assets/sounds/
 games/*/assets/**/*.fbx
 games/*/assets/**/*.glb
 games/*/assets/**/*.gltf
+# ./kke refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
+/games/*/references/
+/demos/*/references/

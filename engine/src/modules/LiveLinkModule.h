@@ -1,0 +1,70 @@
+#pragma once
+
+// The live link (task 227, docs/AGENT_TOOLS.md "Live link"): a running game
+// or editor answers requests from this computer, so a person's script or an
+// AI agent (./kke live, the MCP server's `live` tool) can work with it the
+// way a person at the keyboard does: run Lua, run any editor command, take a
+// picture, read the problems and the log.
+//
+// One JSON object per line each way, on 127.0.0.1 port 7357 (the next free
+// one up to 7366 when another program has it):
+//   {"what":"ping"}                         -> {"ok":true,"program":"Climb Race","frame":812,...}
+//   {"what":"lua","arg":"print(1+1)"}       -> {"ok":true,"output":["2"],"problems":[]}
+//   {"what":"command","arg":"list"}         -> {"ok":true,"commands":[{"id":"view.problems",...}]}
+//   {"what":"command","arg":"run.toggle"}   -> {"ok":true}
+//   {"what":"shot","arg":"out/look.png"}    -> {"ok":true,"picture":"/abs/out/look.png"}
+//   {"what":"open","arg":"climb_race"}     -> starts that project with the editor (as a double-click on the Projects page)
+//   {"what":"problems"} / {"what":"log","arg":"50"} / {"what":"quit"}
+//
+// Developer builds only (kke/DevTools.h), and only when asked: KKE_LIVE=1
+// (./kke open and the editor's Projects page set it), or KKE_LIVE=<port>.
+// Application::run adds it, like the editor.
+
+#include "kke/Module.h"
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace kke {
+
+namespace live {
+class LiveServer;
+}
+
+class LiveLinkModule : public Module {
+public:
+    LiveLinkModule();
+    ~LiveLinkModule() override;
+    const char* name() const override { return "LiveLink"; }
+    void init(Application& app) override;
+    void frameStart(const UpdateContext& ctx) override;
+    void shutdown() override;
+
+    // The port it listens on (0: not listening).
+    uint16_t port() const;
+    // One request line in, the reply line out, or "" when the reply comes on a later frame
+    // (lua, shot): what the socket does, for tests that have no socket.
+    std::string handle(uint64_t client, const std::string& line);
+
+private:
+    struct Pending {
+        uint64_t client = 0;
+        int frames = 0;          // frames still to wait
+        double seconds = 0.0;    // and at least this long (the log fills on its own thread)
+        uint64_t afterSeq = 0;   // the log messages after this one are the answer
+        std::string what;
+    };
+    void answer(uint64_t client, const std::string& line);
+    void finishPending(double dt);
+
+    Application* m_app = nullptr;
+    std::unique_ptr<live::LiveServer> m_server;
+    std::vector<Pending> m_pending;
+    std::vector<std::pair<uint64_t, std::string>> m_answers; // for handle() callers without a socket
+    uint64_t m_frame = 0;
+};
+
+} // namespace kke

@@ -15,6 +15,7 @@ script in the repository, `tools/bake`: [BAKING.md](BAKING.md).
 
 | Tool | What it's for | Who needs it |
 |---|---|---|
+| `./kke` (`tools/launcher/kke.sh`) | The one door: projects, build, run, screenshots, logs, files, JSON values, the manual search; `--json` for scripts and `./kke mcp` for AI agents | Everyone ([AGENT_TOOLS.md](AGENT_TOOLS.md)) |
 | `kke_gen` (`./kke gen`) | One command makes a world: a dungeon, a WFC level or the town, from a seed; prints the map, writes a level file | Anyone making levels ([WORLD_GENERATORS.md](WORLD_GENERATORS.md)) |
 | `kke_kit` (`./kke kit`) | Tag a pack's pieces once (role, tags, grid cells, sockets, weapon grips) so every generator can ask for them; report the hit rate and what a dungeon or city lacks | Anyone adding a pack ([KITS.md](KITS.md)) |
 | `kke_dep` (`./kke dep check FILE`) | Checks a game's dependency graph: can it be finished, which order soft locks, the critical path, acts and diamonds; writes a Graphviz picture | Anyone designing puzzles or progression ([DEPENDENCY_GRAPHS.md](DEPENDENCY_GRAPHS.md)) |

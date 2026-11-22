@@ -20,6 +20,7 @@ this manual answers. This page lists every way to drive the engine without a mou
 
 | Command | What it does |
 |---|---|
+| `./kke <command> [--json]` | **The one door** (task 227): projects, project, new, build, run, shot, log, refs, test, check, files, read, write, get, set, assets, docs, lessons, open, live. Every one answers in JSON with `--json`. Full reference: [AGENT_TOOLS.md](../AGENT_TOOLS.md) |
 | `tools/new_game NAME` | Makes a project from the template |
 | `tools/check_game NAME` | Runs it a few seconds with no screen, prints script output, every warning and error with file and line, then OK or FAILED; `--shot f.jpg`, `--keys "e space"`, `--pad`, `--frames N --record/--replay` for repeatable runs |
 | `tools/runner/kkrun build|tests|demo NAME|shots A B|all` | One command per job and one PASS/FAIL line, for a small local model |
@@ -35,28 +36,16 @@ The editor is also scriptable from inside the running game: the `editor` Lua tab
 
 ## MCP (Model Context Protocol)
 
-An MCP server lets an agent call the engine as tools instead of parsing text. What exists and what does not:
+An MCP server lets an agent call the engine as tools instead of parsing text. It is built (task 227):
 
 | Server | State |
 |---|---|
-| **Lessons** (`find_lessons`, `get_lesson`, `lessons_for_task`, `rules`, `list_areas`) | Designed, not built: [lessons/MCP_PLAN.md](../lessons/MCP_PLAN.md). The database it serves exists. |
-| **Engine and editor** (the goal: one executable, bind an MCP or a CLI to it, like Godot) | Not built. See the plan below. |
+| **kke** (`./kke mcp`, or `python3 tools/agent/kke_mcp.py`; Claude Code finds it through `.mcp.json`) | Built. Every `./kke` command is a tool with the same arguments and the same JSON: projects, build, run, shot (the picture comes back to the model), log, refs, test, check, files, read, write, get, set, assets, docs (the manual search), lessons, open, live. [AGENT_TOOLS.md](../AGENT_TOOLS.md) |
+| **Live link** (the `live` tool, `./kke live ...`) | Built. A project opened with `./kke open NAME` or from the editor's Projects page listens on 127.0.0.1:7357: run Lua in it, run any editor command, take a picture, read the problems and the log, quit. |
+| **Lessons** as a separate server | Not needed now: the kke server's `lessons` tool searches them. [lessons/MCP_PLAN.md](../lessons/MCP_PLAN.md) has the fuller design. |
 
-### Plan for the engine and editor MCP
+Connect any other client with the command `python3 <engine folder>/tools/agent/kke_mcp.py` (Python 3, nothing else).
+A small or local model without MCP uses `./kke <command> --json`.
 
-The same one-executable idea as Godot: `kke_editor --mcp` speaks MCP over stdio and drives the running editor. Every tool is
-a thin wrapper over something that already exists, so nothing new has to be invented:
-
-| Tool | Wraps |
-|---|---|
-| `list_projects`, `open_project` | `kke_project.py list`, `GameManifest` |
-| `run_check` | `tools/check_game` (returns the printed lines and OK/FAILED) |
-| `screenshot` | `check_game --shot`, the editor's own capture |
-| `lua_api_search`, `cpp_api_search` | `kke_lua_api.json`, `manual.py cpp --json` |
-| `read_file`, `write_file`, `problems` | the Code tab, the Problems list |
-| `editor_command` | any command id from the command palette |
-| `lua` | the `editor` and `play` Lua tables with undo |
-| `find_lessons` | the lessons server above |
-
-This is a task for the editor thread; it is listed here so the manual says where it is going. Until it exists, an agent
-works through the shell commands in the table above, which already cover build, run, check, screenshot and API lookup.
+The editor is also scriptable from inside the running game: the `editor` Lua table ([editor](editor.md)), which the
+live link's `lua` request reaches from outside.

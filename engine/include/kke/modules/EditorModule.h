@@ -126,7 +126,7 @@ public:
     // What the activity bar can show in the side bar.
     enum class Activity : uint8_t { Scene, Files, Search, Systems, Assets, Count };
     // The tabs over the middle of the screen. Scene is the running game.
-    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Count };
+    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Projects, Count };
     Activity activity() const { return Activity(m_prefs.activity); }
     Tab tab() const { return m_tab; }
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
@@ -280,6 +280,7 @@ private:
     void centre();     // the tabs and toolbar over the scene view, and the pages
     void welcomePage();
     void settingsPage();
+    void projectsPage(); // every demo and game; double-click opens one (EditorProjectsUi.cpp, task 227)
     void codePage();
     // The Code tab (158-19): open a text file of the game in a tab (false: unreadable or not text), save the shown one, and whether any has unsaved edits.
     bool openCode(const std::string& path, std::string* error = nullptr);

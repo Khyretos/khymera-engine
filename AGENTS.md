@@ -17,6 +17,11 @@ Read the one that fits before you answer; you rarely need more than one.
 | test a change, or find out why something doesn't work | [docs/skills/check-and-debug](docs/skills/check-and-debug/SKILL.md) |
 | write C++: a new game module, new Lua functions, engine work | [docs/skills/cpp-module](docs/skills/cpp-module/SKILL.md) |
 | change how something looks, moves, sounds or performs, or learn how Kees wants games to feel | [docs/lessons](docs/lessons/index.md): run `python3 tools/lessons/lessons.py find <words>` first |
+| build, run, test or look at a project; read or change its files; work in the running game | [docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md): `./kke <command> --json`, or the `kke` MCP server (`.mcp.json`) |
+
+**Read the manual before asking.** `./kke docs <words>` searches every page
+and every project's notes and answers with file and line; the answer to
+"how do I..." is almost always there.
 
 Small context window? Load only the skill you need: each works alone.
 Large one? <https://khyretos.github.io/kk-engine/llms-full.txt> is the
@@ -69,6 +74,7 @@ OUT_DIR` writes it locally).
 | `docs/ASSETS.md` | Asset folders, naming, which packs each game needs (`kke_assets`) |
 | `docs/TOOLS.md` | How to use the kke_ command-line tools |
 | `tools/check_game` | Runs a game headless and reports script errors |
+| `./kke` | The one door: every command for people and agents ([docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md)); `./kke mcp` serves them over MCP |
 | `engine/` | The engine (C++20, Vulkan). See [docs/AI_GUIDE.md](docs/AI_GUIDE.md) before changing it |
 
 Changing the engine itself (not a game)? [docs/AI_GUIDE.md](docs/AI_GUIDE.md) has

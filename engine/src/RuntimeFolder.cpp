@@ -102,6 +102,7 @@ constexpr PathSetting kPathSettings[] = {
     { "KKE_LOD_DUMP", SettingPath::AfterFrameColon }, { "KKE_LOG_FILE", SettingPath::Whole },
     { "KKE_MIXAMO_DIR", SettingPath::Whole },       { "KKE_MODEL_CACHE", SettingPath::UnlessSwitch },
     { "KKE_PIPELINE_CACHE", SettingPath::UnlessSwitch }, { "KKE_PROFILE", SettingPath::CaptureSuffix },
+    { "KKE_PROJECT_DIR", SettingPath::Whole },     { "KKE_REPO", SettingPath::Whole },
     { "KKE_REPLAY", SettingPath::Whole },           { "KKE_REPLAY_SAVE", SettingPath::Whole },
     { "KKE_REPLAY_VERIFY", SettingPath::Whole },    { "KKE_SANDBOX_BLOCKS", SettingPath::Whole },
     { "KKE_SANDBOX_LAYOUT", SettingPath::Whole },   { "KKE_SANDBOX_REPLAY", SettingPath::Whole },
