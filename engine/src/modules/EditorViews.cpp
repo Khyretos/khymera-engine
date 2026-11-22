@@ -51,6 +51,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
         { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
         { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
+        { kDocs, kSceneViews | bit(V::Code) | bit(V::Graph) | bit(V::Procedural), false, nf::CodBook, "Docs", "The engine's Lua API and the cookbook recipes: F1 on a name opens it here.", &E::docsPanel, &E::m_showDocs },
         { kCrowd, bit(V::Scene), false, nf::CodOrganization, "Crowd", "Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs.", &E::crowdPanel, &E::m_showCrowd },
         { kHair, bit(V::Scene), false, nf::CodSymbolMisc, "Hair", "Every hair live: stiffness, damping, wind and volume tuned while it moves; strands in the scene.", &E::hairPanel, &E::m_showHair },
         { kTerrain, bit(V::Scene), false, nf::CodGlobe, "Terrain", "A brush for terrain.create land: raise, lower, smooth, flatten, paint, holes; one stroke, one undo.", &E::terrainPanel, &E::m_showTerrain },

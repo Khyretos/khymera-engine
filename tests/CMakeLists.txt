@@ -195,6 +195,7 @@ add_executable(kke_tests
     test_anim_edits.cpp
     test_cloth_edits.cpp
     test_hair_edits.cpp
+    test_api_docs.cpp
     test_editor_clip.cpp
     test_editor_look.cpp
     test_editor_lod.cpp

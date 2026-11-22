@@ -21,6 +21,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cstring>
 #include <cctype>
 #include <cfloat>
 #include <chrono>
@@ -323,6 +324,17 @@ bool writeFile(const std::filesystem::path& to, const std::string& text, std::st
 GraphViewState& EditorModule::graphView() const {
     if (!m_graphView) m_graphView = std::make_shared<GraphViewState>();
     return *m_graphView;
+}
+
+// F1 in the Node Graph view: the picked node's function ("call:play.ragdoll" -> "play.ragdoll") or hook ("event:Hit" -> "Hit").
+std::string EditorModule::graphSelectedName() const {
+    const GraphViewState& g = graphView();
+    if (!g.has || g.selected.empty()) return {};
+    const GraphNode* n = g.shown.graph.find(*g.selected.begin());
+    if (!n) return {};
+    for (const char* prefix : { "call:", "event:", "value:" })
+        if (n->type.rfind(prefix, 0) == 0) return n->type.substr(std::strlen(prefix));
+    return {};
 }
 
 std::string EditorModule::graphName() const {
