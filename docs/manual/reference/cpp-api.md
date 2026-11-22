@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**484 headers, 10597 public declarations, 10596 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**485 headers, 10610 public declarations, 10607 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -78,6 +78,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Dents.h` | Dents: a mesh that bends where it's hit and stays bent (steel plates, car panels, a bin lid), without a soft-body solver. | 9 | 9 |
 | `DepGraph.h` | Dependency graphs for games (task 211, docs/DEPENDENCY_GRAPHS.md): what a player must do, get and reach before the end, as a graph the engi… | 40 | 40 |
 | `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a kke::dep graph (kke/DepGraph.… | 22 | 22 |
+| `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 10 |
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
 | `Diagnostic.h` | One problem found in a script, a node graph or C++ code: what the editor's Problems panel lists, the code view underlines and the CLI print… | 12 | 12 |
@@ -377,7 +378,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `WfcRecipe.h` | A Wave Function Collapse problem written down as data (task 162, docs/WFC.md): what Lua's wfc.solve{...} reads, what the editor's Wave Func… | 14 | 14 |
 | `WindSway.h` | ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything that must know where a swaying tip is): how far a vertex at `… | 1 | 1 |
 | `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 75 | 75 |
-| `Wires.h` | Scene wires (task 77, docs/WIRES.md): Hammer's outputs and inputs. | 30 | 30 |
+| `Wires.h` | Scene wires (task 77, docs/WIRES.md): Hammer's outputs and inputs. | 31 | 31 |
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
 | `WorldFonts.h` | The fonts that let the game UI show every language (docs/LOCALIZATION.md "Fonts"): Thai and the Indic scripts ship with every game (small N… | 7 | 7 |
