@@ -70,6 +70,12 @@ struct FixedUpdateContext {
 constexpr uint32_t kMaxViews = 4;
 
 // What a module gets when it draws: the command buffer and the frame.
+// What a module records GPU compute work with, in Module::onCompute (between frames' render passes). A game hands it on to
+// the engine objects that record compute (kke::HairRenderer::compute); it never uses the handle itself.
+struct ComputeContext {
+    VkCommandBuffer cmd = nullptr; // the engine's own modules use this
+};
+
 struct RenderContext {
     VkCommandBuffer cmd;
     // The same pass through the RHI (docs/plans/rhi.md): draw with this and the
@@ -264,6 +270,9 @@ public:
     // that follow them (e.g. ParticleModule's simulation step) — Vulkan
     // doesn't allow compute work inside a graphics render pass.
     virtual void compute(VkCommandBuffer /*cmd*/) {}
+    // The same moment, for games: override this one instead of compute(), and pass `ctx` to the engine object that records the
+    // compute work. The default calls compute(ctx.cmd), so engine modules keep overriding that.
+    virtual void onCompute(const ComputeContext& ctx) { compute(ctx.cmd); }
 
     // Called every drawn frame, paused or not, after compute() and before
     // the shadow pass, outside any render pass: GPU work whose result each
