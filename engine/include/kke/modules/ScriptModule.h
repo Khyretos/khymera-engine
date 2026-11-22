@@ -20,6 +20,8 @@
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
 #include "kke/ScriptTimeline.h"
+#include "kke/ScriptWires.h"
+#include "kke/ScriptZones.h"
 #include "kke/ScriptWeather.h"
 #include "kke/ScriptCombat.h"
 #include "kke/ScriptRagdoll.h"
@@ -353,6 +355,11 @@ public:
     ScriptTerrain* terrain() { return m_terrain.get(); }
     // The timelines the scripts made (timeline.create / load), for the editor's Timeline panel.
     ScriptTimeline* timelines() { return &m_timeline; }
+    // The trigger areas (zone.* and the editor's Zones panel).
+    ScriptZones& zones() { return m_zones; }
+    ScriptWires& wires() { return m_wires; }
+    // Where things are for the trigger areas this frame (kinds "player", "body", "agent"); also what the Zones panel shows.
+    void collectZoneSubjects(std::vector<ZoneSubject>& out);
     // The behaviour trees the scripts made (bt.create), for the editor's Behaviour panel.
     ScriptBehavior* behaviors() { return &m_behavior; }
     // voxel.*: the voxel worlds scripts made (kke/ScriptVoxels.h, docs/VOXELS.md).
@@ -624,6 +631,8 @@ private:
     bool m_clockWasSent = false;
     ScriptBehavior m_behavior;                // bt.* (kke/ScriptBehavior.h)
     ScriptStateMachine m_fsm;                 // fsm.* (kke/ScriptStateMachine.h)
+    ScriptWires m_wires;                      // wire.* (kke/ScriptWires.h, docs/WIRES.md)
+    ScriptZones m_zones;                      // zone.* (kke/ScriptZones.h, docs/ZONES.md)
     ScriptTimeline m_timeline;                // timeline.* (kke/ScriptTimeline.h)
     ScriptMusic m_music;                      // music.* (kke/ScriptMusic.h)
     ScriptWorld m_world;                      // world.* (kke/ScriptWorld.h)

@@ -60,6 +60,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <set>
 #include <utility>
 #include <cctype>
 #include <cstdlib>
@@ -117,6 +118,24 @@ void appendSphere(const glm::mat4& m, float r, const glm::vec3& color, std::vect
 
 ScriptModule::ScriptModule(std::string scriptsDir) : m_dir(std::move(scriptsDir)) { m_watch.watch("Scripts: ai", *m_ai); }
 ScriptModule::~ScriptModule() = default;
+
+void ScriptModule::collectZoneSubjects(std::vector<ZoneSubject>& out) {
+    if (m_playerFeet) out.push_back({ "player", 1, m_playerFeet() });
+#if KKE_ENABLE_JOLT
+    if (m_app)
+        if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
+            RigidWorld& w = rbm->world();
+            std::set<RigidWorld::BodyId> given;
+            for (const RigidWorld::BodyId id : w.activeBodies())
+                if (given.insert(id).second) out.push_back({ "body", id, w.position(id) });
+            // A body that went to sleep inside a zone is still inside it: keep it in the list while it exists.
+            for (const auto& [kind, id] : m_zones.set().insideKeys())
+                if (kind == "body" && !given.count(id) && w.exists(id)) out.push_back({ "body", id, w.position(id) });
+        }
+#endif
+    if (m_crowd)
+        for (const ai::Crowd::AgentId id : m_crowd->agents()) out.push_back({ "agent", uint32_t(id), m_crowd->position(id) });
+}
 
 void ScriptModule::log(const std::string& source, const std::string& text) {
     const std::string name = source.empty() ? "script" : std::filesystem::path(source).filename().string();
@@ -176,6 +195,16 @@ void ScriptModule::init(Application& app) {
         else if (const auto& e = watch::clothEdits(); e && !e->cloths.empty())
             log::get(name())->info("cloth edits from {}: {} cloth(s)", file.string(), e->cloths.size());
     }
+    // The Zones panel's edits (kke/Zones.h, zones.json): zones the editor made, and places for a script's by name.
+    {
+        const std::string file = m_dir + "/zones.json";
+        ZoneEdits edits;
+        if (std::string why; !edits.load(file, &why)) log::get(name())->warn("zone edits not used: {}", why);
+        else {
+            if (!edits.empty()) log::get(name())->info("zone edits from {}: {} added, {} changed", file, edits.added.size(), edits.changed.size());
+            m_zones.setEdits(std::move(edits));
+        }
+    }
     // The Hair panel's edits (kke/HairEdits.h): every hair added with an edited name gets its tune.
     {
         const std::filesystem::path file = HairEdits::fileIn(m_dir);
@@ -183,6 +212,12 @@ void ScriptModule::init(Application& app) {
             log::get(name())->warn("hair edits not used: {}", why);
         else if (const auto& e = watch::hairEdits(); e && !e->hairs.empty())
             log::get(name())->info("hair edits from {}: {} hair(s)", file.string(), e->hairs.size());
+    }
+    {   // The wires of the scene (kke/Wires.h, wires.json)
+        WireSet wires;
+        if (std::string why; !wires.load(m_dir + "/wires.json", &why)) log::get(name())->warn("wires not used: {}", why);
+        else if (!wires.empty()) log::get(name())->info("wires from {}/wires.json: {}", m_dir, wires.wires.size());
+        m_wires.setWires(std::move(wires));
     }
     m_vm = std::make_unique<ScriptVM>();
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
@@ -197,6 +232,8 @@ void ScriptModule::init(Application& app) {
         m_behavior.release(source);
         m_fsm.release(source);
         m_timeline.release(source);
+        m_zones.release(source);
+        m_wires.release(source);
         m_music.release(source);
         m_world.release(source);
         m_weather.release(source);
@@ -303,6 +340,8 @@ void ScriptModule::init(Application& app) {
     };
     m_timeline.setFolder(m_dir);
     m_timeline.bind(*m_vm);
+    m_zones.bind(*m_vm);
+    m_wires.bind(*m_vm, m_zones);
     m_world.bind(*m_vm);
     m_weather.attach(&app.lighting());
     m_weather.setQuality(&app.weatherQuality());
@@ -1408,6 +1447,13 @@ void ScriptModule::update(const UpdateContext& ctx) {
     m_gen.update(*m_vm);                                    // world generator jobs that finished on the worker
     m_wfc.update(*m_vm);                                    // Wave Function Collapse jobs that finished on the worker
     m_timeline.update(ctx.dt, *m_vm);                       // timelines: events, bound values, spans, clips
+    if (m_zones.set().size() > 0 || m_zones.trackedCount() > 0) { // trigger areas: where the player, the bodies and the agents are now
+        std::vector<ZoneSubject> subjects;
+        collectZoneSubjects(subjects);
+        m_zones.tracked(*m_vm, subjects);
+        m_zones.update(ctx.dt, *m_vm, subjects);
+    }
+    m_wires.update(ctx.dt, *m_vm, m_zones);                // wires: delayed sends, zones as things
     m_fsm.update(ctx.dt);                                   // state machines (fsm.*) that step by themselves
     // Per-script CPU time this frame, smoothed for the panel.
     for (const auto& [source, total] : m_vm->cpuTimes()) {

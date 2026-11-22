@@ -54,6 +54,8 @@ struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.c
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
+class ScriptModule;
+struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
 struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
 struct HairViewState;    // the Hair panel's (EditorHairUi.cpp)
@@ -297,6 +299,8 @@ public:
     // Shows it, picking the first hair whose name has `name` in it once one exists (KKE_EDITOR_HAIR; "" any).
     void showHair(const std::string& name = std::string());
     // The Docs panel (task 62), on `name`: an engine function, table or hook (a word it doesn't know goes into the search).
+    // The Zones panel (task 98), on the first zone with `name` in its name.
+    void showZones(const std::string& name = std::string());
     void showDocs(const std::string& name = std::string());
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
     void docsHelp();
@@ -444,6 +448,12 @@ private:
     void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     LightsViewState& lightsView() const;
     void clothPanel();
+    void zonesPanel();
+    void zonesOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // every trigger area as lines in the scene view
+    void zonesStep(ZonesViewState& v, ScriptModule& scripts); // KKE_EDITOR_ZONES_STEP (EditorZonesUi.cpp)
+    ZonesViewState& zonesView() const;
+    bool zonesDirty() const;
+    bool saveZones(std::string* message = nullptr);
     void docsPanel();
     void docsStep(DocsViewState& d); // KKE_EDITOR_DOCS_STEP (EditorDocsUi.cpp)
     DocsViewState& docsView() const;
@@ -884,6 +894,8 @@ private:
     bool m_demoDocked = false; // docked with the inspector once, the first time it shows
     mutable std::shared_ptr<ClothViewState> m_clothView;
     mutable std::shared_ptr<HairViewState> m_hairView;
+    mutable std::shared_ptr<ZonesViewState> m_zonesView;
+    bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;
     bool m_showDocs = false; // the Docs panel (EditorDocsUi.cpp)
     mutable std::shared_ptr<CrowdViewState> m_crowdView;

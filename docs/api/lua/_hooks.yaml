@@ -424,3 +424,31 @@
   tip: The player changed a setting in the Settings menu; gets its key.
   doc: "Runs when the player changes a setting in the shared Settings menu, the engine's or the game's (settings.add), with its key (\"graphics.bloom\", \"mygame.laps\"); \"\" after Defaults put every setting back. Runs while the game is paused. settings.get reads the new value."
   args: [{name: key, type: string, doc: "The setting's key, or \"\" for all of them"}]
+- name: ZoneEnter
+  side: both
+  tip: Something went into a trigger area (zone.add); e has zone, name, kind and id.
+  doc: A player, a physics body or a crowd agent went into a zone (docs/ZONES.md). A thing too fast to be seen inside gets ZoneEnter and ZoneLeave in the same frame. kind is "player", "body" or "agent"; id is the body's or agent's id (1 for the player).
+  fields:
+    - {name: zone, type: integer, doc: "The zone's id"}
+    - {name: name, type: string, doc: "The zone's name (empty when it has none)"}
+    - {name: kind, type: string, doc: "player, body or agent"}
+    - {name: id, type: integer, doc: "The thing's id"}
+- name: ZoneLeave
+  side: both
+  tip: Something came out of a trigger area, or went away inside it; e has zone, name, kind and id.
+  doc: The thing that went in has come out, or was removed (a body that was deleted inside the zone). Same fields as ZoneEnter.
+  fields:
+    - {name: zone, type: integer, doc: "The zone's id"}
+    - {name: name, type: string, doc: "The zone's name (empty when it has none)"}
+    - {name: kind, type: string, doc: "player, body or agent"}
+    - {name: id, type: integer, doc: "The thing's id"}
+- name: Wire
+  side: both
+  tip: A wire sent an input that no thing handles; e has from, output, to, input and arg.
+  doc: A wire from the scene (wires.json) reached a thing that has no handler for that input, or no thing at all. Write the response here, for example a door your script opens itself (docs/WIRES.md).
+  fields:
+    - {name: from, type: string, doc: "The thing that fired"}
+    - {name: output, type: string, doc: "Its output"}
+    - {name: to, type: string, doc: "The thing the wire goes to"}
+    - {name: input, type: string, doc: "The input it sends"}
+    - {name: arg, type: string, doc: "The wire's argument, or what the output was fired with"}

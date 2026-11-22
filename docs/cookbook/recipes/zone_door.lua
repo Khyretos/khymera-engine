@@ -1,8 +1,8 @@
 -- zone_door.lua: a trigger zone. Stand on the green square and the door
--- opens; step off and it shuts two seconds later. Zones are just "is the
--- player inside this box?", checked every frame. (docs/cookbook/gameplay.md)
+-- opens; step off and it shuts two seconds later. The zone tells you when
+-- the player goes in and comes out: no per-frame test.
+-- (docs/cookbook/gameplay.md, docs/ZONES.md)
 
-local ZONE_MIN, ZONE_MAX = Vec(-1, -0.5, 1), Vec(1, 2.5, 3)   -- a box: two corners
 local DOOR_AT = Vec(0, 1.25, -2)
 
 physics.box { pos = Vec(0, 0.01, 2), size = Vec(2, 0.02, 2), color = Vec(0.3, 0.9, 0.4), static = true }
@@ -21,19 +21,18 @@ local function setDoor(closed)
 end
 setDoor(true)
 
-local function inside(p, lo, hi)
-  return p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y and p.z >= lo.z and p.z <= hi.z
-end
+-- The zones watch what you tell them to: the player of this game is wherever player.position() says.
+zone.track("player", 1, function() return player.position() end)
 
-local wasInside = false
-hook.Add("Think", "zone.check", function()
-  local now = inside(player.position(), ZONE_MIN, ZONE_MAX)
-  if now and not wasInside then            -- just stepped in
+-- A box over the green square: two wide, three tall, two deep.
+zone.add {
+  name = "door pad", pos = Vec(0, 1, 2), size = Vec(2, 3, 2), who = "player",
+  onEnter = function()
     timer.Remove("zone.close")             -- cancel a pending close
     setDoor(false)
     print("Door open")
-  elseif wasInside and not now then        -- just stepped out
+  end,
+  onLeave = function()
     timer.Create("zone.close", 2, 1, function() setDoor(true) end)
-  end
-  wasInside = now
-end)
+  end,
+}

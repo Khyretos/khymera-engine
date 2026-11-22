@@ -1630,6 +1630,15 @@ A game's own world is listed by itself; a module with its own world adds it with
 
 Try it: `KKE_EDITOR=1 KKE_EDITOR_CLOTH=blanket KKE_EDITOR_CLOTH_STEP=marks,soft,reset ./kke demo cloth_demo` (the Bed scene).
 
+## The Zones panel (task 98)
+
+A bottom tab of the **Scene** view: every trigger area (`zone.add`, docs/ZONES.md) live. The list shows each zone's shape,
+the script that made it (or "the editor"), how many things are inside and how many entered. **Draw** puts every zone in the
+scene view as lines (green with something inside, blue empty, the picked one thick and named). Pick a zone to change its
+shape, position, size, radius, height and turn while the game runs; **Box, Sphere, Capsule** add one where the camera looks;
+**Save** (Ctrl+S too) writes `zones.json` next to the scripts (zones made here, and places for a script's zones by name).
+`KKE_EDITOR_ZONES=door` and `KKE_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` are the picture hooks.
+
 ## The Docs panel (task 62)
 
 A bottom tab in every view (Scene, Code, Graph, Procedural): the engine's Lua API and the cookbook, inside the editor.

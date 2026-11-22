@@ -3,10 +3,10 @@
  "generator": "tools/api_index/examples_index.py",
  "counts": {
   "examples": 65,
-  "functions_shown": 226,
-  "functions": 717,
-  "tables_shown": 52,
-  "tables": 65
+  "functions_shown": 228,
+  "functions": 727,
+  "tables_shown": 53,
+  "tables": 66
  },
  "chapters": [
   {
@@ -940,29 +940,28 @@
    "id": "example:cookbook/recipes/zone_door",
    "file": "docs/cookbook/recipes/zone_door.lua",
    "title": "A trigger zone",
-   "summary": "Stand on the green square and the door opens; step off and it shuts two seconds later. Zones are just \"is the player inside this box?\", checked every frame.",
+   "summary": "Stand on the green square and the door opens; step off and it shuts two seconds later. The zone tells you when the player goes in and comes out: no per-frame test.",
    "chapter": "Gameplay",
    "page": "docs/cookbook/gameplay.md",
    "picture": "docs/cookbook/media/zone_door.jpg",
-   "lines": 39,
+   "lines": 38,
    "functions": [
     "Vec",
-    "hook.Add",
     "physics.box",
     "physics.remove",
     "timer.Create",
-    "timer.Remove"
+    "timer.Remove",
+    "zone.add",
+    "zone.track"
    ],
    "tables": [
     "Vec",
-    "hook",
     "physics",
-    "timer"
+    "timer",
+    "zone"
    ],
-   "hooks": [
-    "Think"
-   ],
-   "level": "first steps"
+   "hooks": [],
+   "level": "intermediate"
   },
   {
    "id": "example:cookbook/recipes/astar",
@@ -2381,7 +2380,6 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
-   "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
    "example:cookbook/recipes/maze",
@@ -2662,6 +2660,9 @@
   ],
   "world": [
    "example:cookbook/recipes/endless_field"
+  ],
+  "zone": [
+   "example:cookbook/recipes/zone_door"
   ]
  },
  "byFunction": {
@@ -2979,7 +2980,6 @@
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/shooter",
-   "example:cookbook/recipes/zone_door",
    "example:cookbook/recipes/astar",
    "example:cookbook/recipes/flocking",
    "example:cookbook/recipes/maze",
@@ -3740,6 +3740,12 @@
   ],
   "world.stream": [
    "example:cookbook/recipes/endless_field"
+  ],
+  "zone.add": [
+   "example:cookbook/recipes/zone_door"
+  ],
+  "zone.track": [
+   "example:cookbook/recipes/zone_door"
   ]
  },
  "tablesWithoutExamples": [

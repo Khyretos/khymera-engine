@@ -649,6 +649,9 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
+    add("view.zones", "View", "Zones", "", nf::CodSymbolRuler,
+        "The Zones panel: every trigger area live, drawn in the scene view, with its place and size edited while the game runs; saved in zones.json.",
+        [this] { showZones(); });
     add("docs.help", "Help", "Docs on This", "F1", nf::CodBook,
         "Opens the Docs panel on the name at the Code view's cursor, or on the function of the picked node in the Node Graph view.",
         [this] { docsHelp(); });
