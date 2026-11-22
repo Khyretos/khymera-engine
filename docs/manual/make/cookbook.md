@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game cookbook`. The page that describes the game:
 
 - Engine modules (from its `game.json`): none, it is Lua only.
 - Lua scripts: `scripts/cameras.lua`, `scripts/guide.lua`, `scripts/level.lua`.
-- 28 files in the folder; C++ of its own besides `main.cpp`.
+- 21 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `camera`, `anim`.
 - C++ headers worth reading: `kke/CameraRig.h`, `kke/AnimRig.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [cookbook/cameras.md](../../cookbook/cameras.md), [cookbook/animation.md](../../cookbook/animation.md), [cookbook/cpp.md](../../cookbook/cpp.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).
