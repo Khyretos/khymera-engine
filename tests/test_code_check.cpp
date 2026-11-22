@@ -228,3 +228,18 @@ TEST(EditorLsp, LuaLanguageServerLive) {
     c.stop();
     fs::remove_all(dir);
 }
+
+// clangd's database is found in any build*/ folder, not only build/ (the PC builds in build-release), newest first.
+TEST(Lsp, FindsTheCompileDatabaseInAnyBuildFolder) {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "kke_lsp_compile_db";
+    fs::remove_all(root);
+    fs::create_directories(root / "build");
+    EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), "");
+    fs::create_directories(root / "build-release");
+    std::ofstream(root / "build-release" / "compile_commands.json") << "[]";
+    EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), (root / "build-release").string());
+    std::ofstream(root / "compile_commands.json") << "[]";
+    EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), root.string()); // the folder's own comes first
+    fs::remove_all(root);
+}

@@ -306,6 +306,28 @@ bool Client::start(const std::string& name, const std::string& program, const st
     return true;
 }
 
+// The PC builds in build-release: looking in build/ alone missed it, and clangd ran without a database (21 false
+// errors on ScriptVM.cpp opened from the docs).
+std::string compileDatabaseDir(const std::string& dirText) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path dir(dirText);
+    if (fs::exists(dir / "compile_commands.json", ec)) return dir.string();
+    std::string best;
+    fs::file_time_type newest{};
+    for (const auto& e : fs::directory_iterator(dir, ec)) {
+        if (e.path().filename().string().rfind("build", 0) != 0 || !e.is_directory(ec)) continue;
+        const fs::path db = e.path() / "compile_commands.json";
+        if (!fs::exists(db, ec)) continue;
+        const auto t = fs::last_write_time(db, ec);
+        if (best.empty() || t > newest) {
+            best = e.path().string();
+            newest = t;
+        }
+    }
+    return best;
+}
+
 std::string configurationResult(const std::string& settingsJson, const std::string& paramsJson) {
     const json settings = json::parse(settingsJson, nullptr, false);
     const json params = json::parse(paramsJson, nullptr, false);
