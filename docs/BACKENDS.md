@@ -32,12 +32,11 @@ those files and nothing else:
 | Box2D | `src/RigidWorld2D.cpp` | one file |
 | ENet | `src/net/EnetTransport.cpp` and `src/server/DirectoryNet.cpp` (the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
 
-| SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (the UI and ImGui glue: `backends/rmlui/UiModule.cpp`, `AccessKitBridge.cpp`, `AndroidAccess.cpp`, `DebugUi.cpp`); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
+| SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (the UI glue: `backends/rmlui/UiModule.cpp`, `AccessKitBridge.cpp`, `AndroidAccess.cpp`); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
 
-ImGui (66 engine files) is used by many engine modules, the editor and the tool windows, so it is
-**not** yet one file each: a game is safe from them (it uses `Page`, `Panel`, `InputEvent`), but replacing one means rewriting those
-modules. Vulkan (44 engine files) goes the same way, behind `kke/rhi/` (docs/plans/rhi.md). Narrowing these is future work; the layer
-check will pin each library to its backend files once it gets there.
+ImGui is behind `kke/Gui.h` and lives only in `src/backends/imgui/` (pinned there by the layer check, see "Write a tool UI
+backend" below). Vulkan (44 engine files) goes behind `kke/rhi/` (docs/plans/rhi.md); the layer check pins it once it gets there.
+
 
 ## How to write a backend (audio, as the model)
 
@@ -134,7 +133,7 @@ The ImGui backend is these files:
 | `GuiImGui.cpp` | every `kke::gui` call, one line each; the docking queries (`gui::dock`), the text box hooks, `gui::gizmo` on ImGuizmo |
 | `GuiFlagChecks.inc` | a `static_assert` per flag: an ImGui update that moves a number fails to compile here, never in a panel |
 | `ImGuiTypes.h` | the conversions (`iv`/`gv` for vectors, `imFont`, `imguiKey` from `kke::Key`) |
-| `DebugUi.cpp` | the host (`kke/DebugUi.h`): context, SDL3 + Vulkan/GL backends, frame begin and end, the layout file |
+| `DebugUi.cpp` | the host (`kke/DebugUi.h`): context, ImGui's Vulkan/GL renderers, frame begin and end, the layout file, and the window side on the engine's own `Window` and `InputEvent` (keys, mouse, typed text, focus, pointer shapes, clipboard through `kke::platform`, the window's text input while a field is typed in). It includes no window library, so the SDL backend can change under it |
 | `EditorUi.cpp` | `kke/EditorUi.h`: the five themes, the fonts with their icon ranges, the icon widgets and tooltips |
 | `TooltipAudit.cpp` | ImGui's item hooks for the editor's tooltip audit (`kke/TooltipAudit.h`) |
 | `test_editor_ui.cpp` | the backend's own test (fonts, theme contrast, `ui::line` pixels), built into `kke_tests` |
@@ -149,6 +148,9 @@ To put another immediate-mode library behind the tools:
 3. Add the new folder to `PINS` in `tools/ci/check_layer.py`, so the library stays inside it.
 4. Run `kke_tests`, then open the editor and go through every view (Scene, Code, Graph, Procedural, Animation, Assets, UI) and
    the F1 panels: the panels call only `kke::gui`, so what draws the same on both backends is done.
+
+Keys reach the tool UI as `kke::Key`, which names the key's place on the keyboard (US layout): Ctrl+Z is the key where Z is on a
+US keyboard, also on AZERTY.
 
 When a panel needs something `kke/Gui.h` does not have, add it there and in the backend (one line in `GuiImGui.cpp`); never
 include the library in the panel.

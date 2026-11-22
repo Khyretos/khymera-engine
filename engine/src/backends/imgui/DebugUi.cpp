@@ -1,11 +1,12 @@
 #include "kke/DebugUi.h"
 #include "kke/Parse.h"
-#include <SDL3/SDL.h>
 #include <volk.h>
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Window.h"
+#include "kke/InputEvent.h"
+#include "kke/Platform.h"
 #include "kke/VulkanDevice.h"
 #include "../../VulkanCheck.h"
 #include "ImGuiTypes.h"
@@ -16,11 +17,11 @@
 #include <cmath>
 #include <cstdlib>
 #include <string>
-#include <backends/imgui_impl_sdl3.h>
 #include <backends/imgui_impl_opengl3.h>
 #include <backends/imgui_impl_vulkan.h>
 
 #include <array>
+#include <chrono>
 
 namespace kke {
 
@@ -57,12 +58,11 @@ void setupContext(Window& window, bool targetEncoded) {
 
     // The desktop's or phone's text scale (a phone reports its pixel
     // density: about 3 on a 1440p phone, where a 13 px font was a smudge).
-    // Pixel density itself (Retina, Wayland scaling) ImGui's SDL backend
-    // already handles through the framebuffer scale, so only the content
+    // Pixel density itself (Retina, Wayland scaling) is the framebuffer
+    // scale (newPlatformFrame), so only the content
     // scale on top of it is applied: fonts rasterised at that size (crisp,
     // unlike FontGlobalScale) and every padding and spacing with them.
-    const float density = SDL_GetWindowPixelDensity(window.handle());
-    const float scale = density > 0.0f ? SDL_GetWindowDisplayScale(window.handle()) / density : 1.0f;
+    const float scale = window.textScale();
     // ImGui's style colors are sRGB values, but its Vulkan backend writes
     // them unconverted into this engine's sRGB swapchain, which encodes
     // them a second time — every panel looked washed out. Converting the
@@ -84,14 +84,72 @@ void setupContext(Window& window, bool targetEncoded) {
     ui::setup(std::max(scale, 1.0f), !targetEncoded); // converts the style's colours too
 }
 
+// The tool UI's window side, on the engine's own window and input: what ImGui's platform backends do for a window
+// library, done through kke::Window, kke::InputEvent and kke::platform, so the library behind them can change.
+std::string g_clipboard; // ImGui keeps the pointer until the next ask
+ImGuiPlatformImeData g_ime; // where the field being typed in is (ImGui says so when it changes)
+
+void setupPlatform() {
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendPlatformName = "kke";
+    io.BackendFlags |= ImGuiBackendFlags_HasMouseCursors;
+    ImGuiPlatformIO& pio = ImGui::GetPlatformIO();
+    pio.Platform_GetClipboardTextFn = [](ImGuiContext*) -> const char* {
+        g_clipboard = platform::clipboardText();
+        return g_clipboard.c_str();
+    };
+    pio.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { platform::setClipboardText(text ? text : ""); };
+    pio.Platform_SetImeDataFn = [](ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData* data) {
+        if (data) g_ime = *data;
+    };
+    g_ime = ImGuiPlatformImeData();
+    pio.Platform_OpenInShellFn = [](ImGuiContext*, const char* path) { return path && platform::openUrl(path); };
+}
+
+int imguiMouseButton(MouseButton b) {
+    switch (b) {
+    case MouseButton::Left: return ImGuiMouseButton_Left;
+    case MouseButton::Right: return ImGuiMouseButton_Right;
+    case MouseButton::Middle: return ImGuiMouseButton_Middle;
+    case MouseButton::X1: return 3;
+    case MouseButton::X2: return 4;
+    }
+    return -1;
+}
+
+CursorShape shapeOf(ImGuiMouseCursor c) {
+    switch (c) {
+    case ImGuiMouseCursor_None: return CursorShape::Hidden;
+    case ImGuiMouseCursor_TextInput: return CursorShape::Text;
+    case ImGuiMouseCursor_ResizeAll: return CursorShape::Move;
+    case ImGuiMouseCursor_ResizeNS: return CursorShape::ResizeUpDown;
+    case ImGuiMouseCursor_ResizeEW: return CursorShape::ResizeLeftRight;
+    case ImGuiMouseCursor_ResizeNESW: return CursorShape::ResizeUpRight;
+    case ImGuiMouseCursor_ResizeNWSE: return CursorShape::ResizeUpLeft;
+    case ImGuiMouseCursor_Hand: return CursorShape::Hand;
+    case ImGuiMouseCursor_Wait: return CursorShape::Wait;
+    case ImGuiMouseCursor_Progress: return CursorShape::Busy;
+    case ImGuiMouseCursor_NotAllowed: return CursorShape::NotAllowed;
+    default: return CursorShape::Arrow;
+    }
+}
+
+void addMods(ImGuiIO& io, uint16_t mods) {
+    io.AddKeyEvent(ImGuiMod_Ctrl, (mods & Mod::Ctrl) != 0);
+    io.AddKeyEvent(ImGuiMod_Shift, (mods & Mod::Shift) != 0);
+    io.AddKeyEvent(ImGuiMod_Alt, (mods & Mod::Alt) != 0);
+    io.AddKeyEvent(ImGuiMod_Super, (mods & Mod::Super) != 0);
+}
+
 } // namespace
 
 DebugUi::DebugUi(Window& window, Gl gl) {
     m_linear = false;
     if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(kke::toInt(v)));
     if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
+    m_window = &window;
     setupContext(window, true); // the window's back buffer: colours as they are
-    ImGui_ImplSDL3_InitForOpenGL(window.handle(), SDL_GL_GetCurrentContext());
+    setupPlatform();
     ImGui_ImplOpenGL3_Init(gl.es ? "#version 300 es" : "#version 330 core");
 }
 
@@ -124,7 +182,8 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
     VkInstance instance = device.instance();
     ImGui_ImplVulkan_LoadFunctions(VulkanDevice::kApiVersion, imguiVulkanLoader, reinterpret_cast<void*>(&instance));
 
-    ImGui_ImplSDL3_InitForVulkan(window.handle());
+    m_window = &window;
+    setupPlatform();
 
     ImGui_ImplVulkan_InitInfo initInfo{};
     initInfo.ApiVersion = VulkanDevice::kApiVersion;
@@ -145,7 +204,8 @@ DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, 
 DebugUi::~DebugUi() {
     if (m_device) ImGui_ImplVulkan_Shutdown();
     else ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplSDL3_Shutdown();
+    if (m_textInputOn && m_window) m_window->setTextInput(false);
+    if (m_window) m_window->setCursorShape(CursorShape::Arrow);
     ImGui::DestroyContext();
 
     if (m_device && m_descriptorPool) { // only the Vulkan backend has a pool
@@ -160,7 +220,7 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
     }
     if (m_device) ImGui_ImplVulkan_NewFrame();
     else ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplSDL3_NewFrame(); // reads the clock: io.DeltaTime is the time since the last call
+    newPlatformFrame(); // reads the clock: io.DeltaTime is the time since the last call
     m_savingFrame = static_cast<float>(std::exchange(m_savingPending, 0.0));
     ImGui::NewFrame();
     // The safe area as work-area insets, in ImGui's points. NewFrame() just
@@ -194,8 +254,71 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
                                                              ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
 }
 
-void DebugUi::processEvent(const SDL_Event& event) {
-    ImGui_ImplSDL3_ProcessEvent(&event);
+void DebugUi::processEvent(const InputEvent& e) {
+    ImGuiIO& io = ImGui::GetIO();
+    switch (e.type) {
+    case EventType::MouseMove:
+        io.AddMouseSourceEvent(e.fromTouch ? ImGuiMouseSource_TouchScreen : ImGuiMouseSource_Mouse);
+        io.AddMousePosEvent(e.x, e.y);
+        break;
+    case EventType::MouseWheel:
+        io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+        io.AddMouseWheelEvent(-e.dx, e.dy); // ImGui's x points the other way
+        break;
+    case EventType::MouseDown:
+    case EventType::MouseUp: {
+        const int b = imguiMouseButton(e.button);
+        if (b < 0) break;
+        const bool down = e.type == EventType::MouseDown;
+        io.AddMouseSourceEvent(e.fromTouch ? ImGuiMouseSource_TouchScreen : ImGuiMouseSource_Mouse);
+        io.AddMouseButtonEvent(b, down);
+        m_buttonsDown = down ? (m_buttonsDown | (1 << b)) : (m_buttonsDown & ~(1 << b));
+        break;
+    }
+    case EventType::TextInput: io.AddInputCharactersUTF8(e.text.c_str()); break;
+    case EventType::KeyDown:
+    case EventType::KeyUp:
+        addMods(io, e.mods);
+        io.AddKeyEvent(gui::imguiKey(e.key), e.type == EventType::KeyDown);
+        break;
+    case EventType::WindowFocusGained: io.AddFocusEvent(true); break;
+    case EventType::WindowFocusLost: io.AddFocusEvent(false); break;
+    default: break;
+    }
+}
+
+void DebugUi::newPlatformFrame() {
+    ImGuiIO& io = ImGui::GetIO();
+    Window& w = *m_window;
+    // The window's size in points (the mouse's units) and the pixels per point; a minimised window has none.
+    int pw = 0, ph = 0, fw = 0, fh = 0;
+    w.size(pw, ph);
+    w.getFramebufferSize(fw, fh);
+    if (w.minimized()) pw = ph = 0;
+    io.DisplaySize = ImVec2(float(pw), float(ph));
+    io.DisplayFramebufferScale = ImVec2(pw > 0 ? float(fw) / float(pw) : 1.0f, ph > 0 ? float(fh) / float(ph) : 1.0f);
+    // The clock.
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    io.DeltaTime = m_lastTime > 0.0 && now > m_lastTime ? float(now - m_lastTime) : 1.0f / 60.0f;
+    m_lastTime = now;
+    // The mouse left the window: no widget stays hovered (while a button is held a drag goes on outside).
+    const bool over = w.mouseOver();
+    if (m_mouseWasOver && !over && m_buttonsDown == 0) io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+    m_mouseWasOver = over;
+    w.holdMouse(m_buttonsDown != 0 && !w.mouseCaptured()); // a dragged panel edge follows the mouse past the border
+    // The pointer's look (resize arrows over a panel edge, the text bar over a field).
+    if (m_visible && !w.mouseCaptured()) w.setCursorShape(shapeOf(ImGui::GetMouseCursor()));
+    // Typing: the window's text input (and a phone's keyboard) is on while a field has the keyboard, next to the field.
+    const ImGuiPlatformImeData& ime = g_ime;
+    const bool want = ime.WantTextInput || ime.WantVisible;
+    if (want) {
+        if (ime.WantVisible) w.setTextInputArea(int(ime.InputPos.x), int(ime.InputPos.y), 1, int(ime.InputLineHeight));
+        if (!w.textInputActive()) w.setTextInput(true);
+        m_textInputOn = true;
+    } else if (m_textInputOn) {
+        w.setTextInput(false);
+        m_textInputOn = false;
+    }
 }
 
 void DebugUi::render(VkCommandBuffer cmd) {

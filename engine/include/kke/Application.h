@@ -984,7 +984,8 @@ private:
     // The safe area of the whole window, whatever the game area (the developer panels use it).
     ScreenRect windowSafeRect() const;
     std::vector<std::pair<int, EventClaim>> m_eventClaims;
-    const SDL_Event* m_dispatching = nullptr; // the event the claims are looking at (feedTools)
+    const SDL_Event* m_dispatching = nullptr; // the event the claims are looking at (feedInputDevices)
+    const InputEvent* m_dispatchingIn = nullptr; // the same as the engine's event, when it maps to one (feedTools)
     int m_nextEventClaim = 1;
     void resolveInitOrder();
     bool startGpu();           // the constructor's choice of API: true for Vulkan (docs/plans/rhi.md R4)

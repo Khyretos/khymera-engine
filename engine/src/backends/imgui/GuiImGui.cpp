@@ -586,6 +586,8 @@ void DrawList::addTriangle(Vec2 a, Vec2 b, Vec2 c, uint32_t col, float t) const 
 void DrawList::addTriangleFilled(Vec2 a, Vec2 b, Vec2 c, uint32_t col) const { dlOf(*this)->AddTriangleFilled(iv(a), iv(b), iv(c), col); }
 void DrawList::addCircle(Vec2 p, float r, uint32_t c, int s, float t) const { dlOf(*this)->AddCircle(iv(p), r, c, s, t); }
 void DrawList::addCircleFilled(Vec2 p, float r, uint32_t c, int s) const { dlOf(*this)->AddCircleFilled(iv(p), r, c, s); }
+void DrawList::addEllipse(Vec2 p, Vec2 r, uint32_t c, float rot, int s, float t) const { dlOf(*this)->AddEllipse(iv(p), iv(r), c, rot, s, t); }
+void DrawList::addEllipseFilled(Vec2 p, Vec2 r, uint32_t c, float rot, int s) const { dlOf(*this)->AddEllipseFilled(iv(p), iv(r), c, rot, s); }
 void DrawList::addText(Vec2 p, uint32_t c, const char* t, const char* e) const { dlOf(*this)->AddText(iv(p), c, t, e); }
 void DrawList::addText(Font* f, float s, Vec2 p, uint32_t c, const char* t, const char* e, float w) const {
     dlOf(*this)->AddText(imFont(f), s, iv(p), c, t, e, w);
