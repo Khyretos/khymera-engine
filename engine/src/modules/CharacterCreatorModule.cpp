@@ -1227,6 +1227,7 @@ void CharacterCreatorModule::dropPreview() {
     m_previewSet.reset();
     m_previewCode.clear();
     m_headFollow = glm::mat4(1.0f);
+    if (m_hair && m_world) m_world->setHairMotion(m_hair, 1.0f);
     applyStyle(); // the edited body, its parts and clothes back
 }
 
@@ -1278,6 +1279,7 @@ void CharacterCreatorModule::updatePreview(float dt) {
         if (w->instance) m_models->setVisible(w->instance, false);
     m_models->setVisible(m_previewInstance, true);
     m_models->setTransform(m_previewInstance, m_figure);
+    if (m_hair && m_world) m_world->setHairMotion(m_hair, 0.35f); // walking: long hair held closer to its shape, not flung about
     m_previewAnimator->update(dt);
     if (std::vector<glm::mat4>* locals = m_models->boneLocals(m_previewInstance)) poseToLocals(m_previewAnimator->pose(), *locals);
     if (m_previewHead >= 0) {
@@ -1514,7 +1516,7 @@ void CharacterCreatorModule::moveClothes() {
             if (w->under.empty()) w->under = skinUnder(mesh, skin);
             if (w->over.empty()) w->over = skinOver(mesh, skin);
             keepOutside(mesh, skin, w->under, w->offset);
-            keepSkinInside(mesh, skin, w->over, w->offset);
+            keepSkinInside(mesh, skin, w->over, w->offset + 0.003f); // 3 mm more where skin bulges between garment vertices (the cleft)
         }
         if (!w->instance) continue;
         std::vector<std::vector<glm::vec3>> pos(1), nrm(1);

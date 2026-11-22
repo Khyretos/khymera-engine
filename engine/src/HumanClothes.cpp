@@ -671,7 +671,7 @@ void dress(ModelData& model, const Human& human, const std::vector<HumanLook::Wo
                 // their own vertices would be a no-op, so only the suit's pieces.
                 if (shape.group != "body") {
                     keepOutside(mesh, skin, skinUnder(mesh, skin), shape.offset);
-                    keepSkinInside(mesh, skin, skinOver(mesh, skin), shape.offset);
+                    keepSkinInside(mesh, skin, skinOver(mesh, skin), shape.offset + 0.003f);
                 }
                 model.materials.push_back(garmentMaterial(*info, worn.colour));
                 mesh.name = worn.id;
