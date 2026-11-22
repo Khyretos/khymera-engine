@@ -83,6 +83,19 @@ TEST(Hlod, BakingKeepsAboutTheRatioAndTheShape) {
     EXPECT_FLOAT_EQ(r.model.boundsMax.z, 32.0f);
 }
 
+TEST(Hlod, FlatColoursJoinPartsThatEndUpTheSameColour) {
+    const kke::ModelData a = gridModel(4, "stone"), c = gridModel(4, "wood"); // both default colour, no texture
+    std::vector<kke::HlodItem> items = { { &a, glm::mat4(1.0f) }, { &c, glm::mat4(1.0f) } };
+    kke::HlodOptions o;
+    o.ratio = 1.0f;
+    o.flatColours = true;
+    const kke::HlodResult r = kke::hlodBake(items, o);
+    EXPECT_EQ(r.partsBefore, 2u);
+    EXPECT_EQ(r.model.meshes.size(), 1u);
+    EXPECT_EQ(r.model.materials.size(), 1u);
+    EXPECT_EQ(r.model.triangleCount(), 64u);
+}
+
 #ifndef KKE_TEST_NO_LOADMODEL
 TEST(Hlod, ObjWrittenCanBeRead) {
     const kke::ModelData a = gridModel(4, "stone");

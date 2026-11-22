@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -41,6 +42,19 @@ public:
     const std::vector<CellItem>* contents(const std::string& cell) const;
     // Sets what a cell holds.
     void setContents(const std::string& cell, std::vector<CellItem> items);
+    // A far stand-in for some cells (world.hlod, kke/Hlod.h): drawn while those cells are not all loaded and a focus is within `distance` of them.
+    struct HlodSwap {
+        std::string name, model;      // model: what the game's loadAsset finds (an OBJ the editor's World panel baked)
+        std::vector<std::string> cells;
+        float distance = 400.0f;      // metres from the nearest focus to the cells' outer box
+        glm::vec2 lo{0.0f}, hi{0.0f}; // the cells' box on the ground
+        uint32_t instance = 0;        // the drawn model, 0 when not shown
+        bool failed = false;          // the model could not be loaded (said once)
+    };
+    // How the swap puts the stand-in in the world and takes it out (the script module gives them: spawn returns 0 when the file is not there).
+    void setHlodHooks(std::function<uint32_t(const std::string&)> spawn, std::function<void(uint32_t)> remove);
+    // The stand-ins the script described.
+    const std::vector<HlodSwap>& hlods() const { return m_hlods; }
     // The streamer.
     WorldStreamer& streamer() { return m_streamer; }
     // True when scripts are using it.
@@ -48,6 +62,10 @@ public:
 
 private:
     class Backend;
+    std::function<uint32_t(const std::string&)> m_spawnHlod;
+    std::function<void(uint32_t)> m_removeHlod;
+    std::vector<HlodSwap> m_hlods;
+    void dropHlods();
     WorldStreamer m_streamer;
     std::map<std::string, std::vector<CellItem>> m_contents;
     std::unique_ptr<Backend> m_backend;

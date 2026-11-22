@@ -1,6 +1,7 @@
 #include "kke/ScriptWorld.h"
 #include "kke/Concat.h"
 #include "kke/LuaAux.h"
+#include "kke/Log.h"
 
 #include "kke/ScriptVM.h"
 
@@ -85,6 +86,17 @@ public:
 ScriptWorld::ScriptWorld() : m_streamer(nullptr), m_backend(std::make_unique<Backend>()) { m_streamer.setBackend(m_backend.get()); }
 ScriptWorld::~ScriptWorld() = default;
 
+void ScriptWorld::setHlodHooks(std::function<uint32_t(const std::string&)> spawn, std::function<void(uint32_t)> remove) {
+    m_spawnHlod = std::move(spawn);
+    m_removeHlod = std::move(remove);
+}
+
+void ScriptWorld::dropHlods() {
+    for (HlodSwap& h : m_hlods)
+        if (h.instance && m_removeHlod) m_removeHlod(h.instance);
+    m_hlods.clear();
+}
+
 void ScriptWorld::release(const std::string& source) {
     if (!m_active || m_owner != source) return;
     m_backend->callbacks = false; // its functions are gone with it
@@ -93,6 +105,7 @@ void ScriptWorld::release(const std::string& source) {
         m_vm->unref(m_backend->unloadRef);
     }
     m_backend->loadRef = m_backend->unloadRef = 0;
+    dropHlods();
     m_streamer.clear();
     m_backend->status.clear();
     m_active = false;
@@ -103,6 +116,30 @@ void ScriptWorld::update(float dt, ScriptVM& vm, const glm::vec3& cameraPosition
     if (!m_active) return;
     if (m_followCamera) m_streamer.setFocus("camera", cameraPosition);
     m_streamer.update(dt);
+    // Stand-ins: shown while the cells are not all in and someone is close enough to see them.
+    for (HlodSwap& h : m_hlods) {
+        bool allIn = !h.cells.empty();
+        for (const std::string& c : h.cells) allIn = allIn && m_streamer.state(c) == CellState::Loaded;
+        float nearest = 1.0e30f;
+        for (const auto& [id, p] : m_streamer.foci()) {
+            const float dx = std::max({ h.lo.x - p.x, 0.0f, p.x - h.hi.x }), dz = std::max({ h.lo.y - p.z, 0.0f, p.z - h.hi.y });
+            nearest = std::min(nearest, std::sqrt(dx * dx + dz * dz));
+        }
+        const bool want = !allIn && nearest <= h.distance;
+        if (want && !h.instance && !h.failed && m_spawnHlod) {
+            h.instance = m_spawnHlod(h.model);
+            if (h.instance) {
+                log::get("ScriptWorld")->info("world.hlod '{}': shown ({} m from the nearest focus, its cells are not all in)", h.name, static_cast<int>(nearest));
+            } else {
+                h.failed = true;
+                log::get("ScriptWorld")->warn("world.hlod '{}': the model '{}' is not there (bake it in the editor's World panel)", h.name, h.model);
+            }
+        } else if (!want && h.instance && m_removeHlod) {
+            m_removeHlod(h.instance);
+            h.instance = 0;
+            log::get("ScriptWorld")->info("world.hlod '{}': hidden ({})", h.name, allIn ? "its cells are all in" : "out of range");
+        }
+    }
     for (const StreamEvent& e : m_streamer.takeEvents()) {
         const char* hook = nullptr;
         switch (e.kind) {
@@ -226,6 +263,7 @@ void ScriptWorld::bind(ScriptVM& vm) {
         if (fresh.cellCount() == 0) return fail(L, "no cells (give cells = {...} or grid = {...})");
 
         // from here on it takes over: the old world goes (its unload function sees each cell go)
+        dropHlods();
         if (m_active) {
             m_streamer.clear();
             if (m_backend->loadRef) vm.unref(m_backend->loadRef);
@@ -331,6 +369,35 @@ void ScriptWorld::bind(ScriptVM& vm) {
             items.push_back(std::move(c));
         }
         setContents(cell, std::move(items));
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // world.hlod{name, cells = {...}, model = "scripts/hlod/x.obj", distance = 400}: draws the baked stand-in while those cells are not all loaded and a focus is within `distance` of them.
+    vm.registerFunction("world", "hlod", [this, fail](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const json j = ScriptVM::toJson(L, 1);
+        HlodSwap h;
+        if (!j.contains("model") || !j["model"].is_string()) return fail(L, "world.hlod needs a model (the OBJ the World panel baked)");
+        h.model = j["model"].get<std::string>();
+        h.name = j.contains("name") && j["name"].is_string() ? j["name"].get<std::string>() : h.model;
+        if (!number(j, "distance", h.distance) || !(h.distance >= 0.0f)) return fail(L, "distance is a number of metres");
+        if (!j.contains("cells") || !j["cells"].is_array() || j["cells"].empty()) return fail(L, "world.hlod needs cells = {names}");
+        glm::vec2 lo(1e30f), hi(-1e30f);
+        for (const json& n : j["cells"]) {
+            const StreamCell* c = n.is_string() ? m_streamer.cell(n.get<std::string>()) : nullptr;
+            if (!c) return fail(L, "there is no cell called '" + (n.is_string() ? n.get<std::string>() : std::string("?")) + "'");
+            h.cells.push_back(c->name);
+            lo = glm::min(lo, c->min);
+            hi = glm::max(hi, c->max);
+        }
+        h.lo = lo;
+        h.hi = hi;
+        std::erase_if(m_hlods, [&](const HlodSwap& o) {
+            if (o.name != h.name) return false;
+            if (o.instance && m_removeHlod) m_removeHlod(o.instance);
+            return true;
+        });
+        m_hlods.push_back(std::move(h));
         lua_pushboolean(L, 1);
         return 1;
     });

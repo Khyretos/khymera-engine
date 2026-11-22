@@ -162,6 +162,7 @@ bool EditorModule::worldBake(const std::string& name, float ratio) {
     }
     HlodOptions o;
     o.ratio = std::clamp(ratio, 0.01f, 1.0f);
+    o.flatColours = m_worldHlodFlat;
     HlodResult r = hlodBake(items, o);
     const std::filesystem::path file = std::filesystem::path(scripts->scriptsDir()) / "hlod" / (name + ".obj");
     std::string err;
@@ -345,6 +346,15 @@ void EditorModule::worldStep(const std::string& step) {
                 const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
                 m_fly.frameTight(h.lo, h.hi, m_app->gameCamera().fovDegrees, aspect, 0.85f);
             }
+    } else if (cmd == "hlodlua" && f.size() > 1) {
+        for (const WorldHlod& h : m_worldHlods)
+            if (h.name == f[1]) {
+                std::string cellList;
+                for (const std::string& c : h.cells) cellList += (cellList.empty() ? "\"" : ", \"") + c + "\"";
+                const std::string line = "world.hlod { name = \"" + h.name + "\", cells = { " + cellList + " }, model = \"scripts/hlod/" + h.name + ".obj\", distance = 400 }";
+                ImGui::SetClipboardText(line.c_str());
+                m_worldMsg = "Copied: " + line;
+            }
     } else if (cmd == "hlodhide" && f.size() > 1) {
         worldShowHlod(f[1], false);
     } else if (cmd == "save") {
@@ -496,6 +506,9 @@ void EditorModule::worldPanel() {
             ImGui::SliderFloat("keep##hlod", &m_worldHlodRatio, 0.02f, 1.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
             ui::itemTip("About this share of the triangles stays in the stand-in.");
             ImGui::SameLine();
+            ImGui::Checkbox("colours##hlod", &m_worldHlodFlat);
+            ui::itemTip("Bake each texture to its average colour: the stand-in then needs no texture at all.");
+            ImGui::SameLine();
             ImGui::BeginDisabled(held == 0);
             if (ImGui::Button("Bake HLOD")) worldBake(m_worldHlodName, m_worldHlodRatio);
             ui::itemTip("Merges every model the picked cells hold, where they stand, into one mesh (same material, one part), simplifies it and writes hlod/<name>.obj in the game's scripts folder. The stand-in shows in the scene.");
@@ -508,6 +521,9 @@ void EditorModule::worldPanel() {
                 ui::itemTip("Show or hide the baked stand-in in the scene.");
                 ImGui::SameLine();
                 if (ImGui::SmallButton("Frame")) worldStep("hlodframe:" + h.name);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Copy Lua")) worldStep("hlodlua:" + h.name);
+                ui::itemTip("Copies the world.hlod line that draws this stand-in in the game while its cells are not loaded.");
                 ImGui::PopID();
             }
         }

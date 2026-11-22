@@ -1612,7 +1612,9 @@ Test steps (nobody has to click): `KKE_EDITOR_WORLD_STEPS=step,step,...` runs on
 
 Hook steps for it: `hlod:name[:keep]` bakes the picked cells, `hlodshow:name`, `hlodhide:name`, `hlodframe:name` (free camera on it).
 
-Not yet: the runtime that swaps a far cell for its stand-in (the files are made; drawing them instead of the cell is the game's choice for now), baked textures (the stand-in keeps the models' own materials), and a hard stream budget view.
+The *colours* box bakes every texture to its average colour (a stand-in then needs no texture; parts that end up the same colour join). *Copy Lua* copies the `world.hlod { ... }` line that draws the stand-in in the game (docs/SCENES.md "HLOD"): it is shown while the cells are not all loaded and a focus is within `distance` metres of them, and hidden when they are all in. The game logs each show and hide.
+
+Not yet: a baked texture atlas instead of one colour per texture, and a hard stream budget view.
 
 ## The 2D panel (task 67)
 
