@@ -710,6 +710,7 @@ private:
     bool uiProfileStep(const std::string& name);
     bool m_exportOpen = false;
     bool m_exportGo = false; // export.go: start the export the window shows (tests and pictures)
+    std::string m_newProjectAsk; // project.new=<name>: the Projects page makes that game, as New game + Make (pictures)
     void exportWindow();
     size_t m_importRowsSized = 0;            // how many files the window was last sized for
     void importButton();                     // the asset browser's Import button

@@ -111,6 +111,19 @@ TEST(Projects, ListsDemosThenGamesWithTheirPrograms) {
     EXPECT_NE(error.find("library"), std::string::npos);
 }
 
+TEST(Projects, ANewGameNeedsAFreeLowerCaseName) {
+    TempRepo repo;
+    EXPECT_EQ(projects::nameProblem(repo.root, "my_racer2"), "");
+    EXPECT_NE(projects::nameProblem(repo.root, ""), "");
+    EXPECT_NE(projects::nameProblem(repo.root, "2fast"), "");
+    EXPECT_NE(projects::nameProblem(repo.root, "My Game"), "");
+    EXPECT_NE(projects::nameProblem(repo.root, "../evil"), "");
+    EXPECT_NE(projects::nameProblem(repo.root, "my_game"), ""); // already in games/
+    std::string error;
+    EXPECT_FALSE(projects::make(repo.root, "Bad-Name", &error));
+    EXPECT_FALSE(error.empty());
+}
+
 TEST(Projects, FindsTheRepoFromAFolderInsideIt) {
     TempRepo repo;
     EXPECT_EQ(projects::findRepo(repo.root / "bin" / "games"), repo.root);

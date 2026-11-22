@@ -50,4 +50,11 @@ std::vector<std::pair<std::string, int>> countFiles(const std::filesystem::path&
 // False and why when it isn't built or can't start.
 bool open(const Project& project, std::string* error);
 
+// Why `name` can't be a new game's name ("" when it can): lower-case letters, digits and _, starting with a
+// letter, not taken by a folder in games/ or demos/ (the same rules as tools/new_game.cmake).
+std::string nameProblem(const std::filesystem::path& repo, const std::string& name);
+// Makes games/<name> from games/template with tools/new_game.cmake (cmake -P, as ./kke new and tools/new_game do).
+// False and why when the name is wrong or cmake fails. Build it next: ./kke build <name>.
+bool make(const std::filesystem::path& repo, const std::string& name, std::string* error);
+
 } // namespace kke::projects

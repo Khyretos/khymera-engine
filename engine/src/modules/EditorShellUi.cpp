@@ -248,7 +248,7 @@ const std::vector<FileRow>& listFolder(const std::string& dir) {
     if (it != cache.end()) return it->second;
     std::vector<FileRow> rows;
     std::error_code ec;
-    for (std::filesystem::directory_iterator d(dir, ec), end; !ec && d != end && rows.size() < 1000; d.increment(ec)) {
+    for (std::filesystem::directory_iterator d(dir, ec), end; !ec && d != end && rows.size() < 50000; d.increment(ec)) {
         FileRow r;
         r.name = d->path().filename().string();
         if (r.name.empty() || r.name[0] == '.') continue;
@@ -366,6 +366,12 @@ bool EditorModule::runCommand(const std::string& id) {
         return true;
     }
     if (id.rfind("ui.profile=", 0) == 0) return uiProfileStep(id.substr(11));
+    // "project.new=my_game": the Projects page's New game, Make (tests and pictures, EditorProjectsUi.cpp).
+    if (id.rfind("project.new=", 0) == 0) {
+        m_tab = Tab::Projects;
+        m_newProjectAsk = id.substr(12);
+        return true;
+    }
     // "export.go": File > Export Game, then Export with what it shows (tests and pictures, EditorExportUi.cpp).
     if (id == "export.go") {
         m_exportOpen = m_exportGo = true;
@@ -1123,6 +1129,8 @@ void EditorModule::outputPanel() {
         if (!m_outputModule.empty() && e.module != m_outputModule) continue;
         if (!filter.empty() && lowerCase(e.text).find(filter) == std::string::npos) continue;
         shown.push_back(&e);
+    }
+    auto drawLine = [&](const log::Entry& e) {
         const bool err = e.level >= spdlog::level::err, warn = e.level == spdlog::level::warn, quiet = e.level < spdlog::level::info;
         const ui::Colour hue = err || (warn && m_prefs.strict) ? ui::Colour::Bad : warn ? ui::Colour::Warn : quiet ? ui::Colour::Slate : ui::Colour::Info;
         const char* tag = err ? "ERR " : warn ? "WARN" : e.level == spdlog::level::info ? "INFO" : e.level == spdlog::level::debug ? "DBUG" : "TRCE";
@@ -1153,6 +1161,16 @@ void EditorModule::outputPanel() {
                 m_outputSelFrom = m_outputSelTo = e.seq; // the menu acts on the line under the mouse
             }
         }
+    };
+    // Only the lines in view are drawn (the log keeps 4000; task 113). Wrapped lines differ in height, so with
+    // Wrap on every line is laid out.
+    if (m_outputWrap) {
+        for (const log::Entry* e : shown) drawLine(*e);
+    } else {
+        ImGuiListClipper clip;
+        clip.Begin(int(shown.size()));
+        while (clip.Step())
+            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) drawLine(*shown[size_t(i)]);
     }
     dl->ChannelsMerge();
     auto copyLines = [&](bool all) {
@@ -1990,7 +2008,12 @@ void EditorModule::filesView() {
     ImGui::BeginChild("files");
     std::function<void(const std::string&, int)> folder = [&](const std::string& dir, int depth) {
         if (depth > 8) return;
-        for (const FileRow& f : listFolder(dir)) {
+        const std::vector<FileRow>& rows = listFolder(dir);
+        // Folders come first (listFolder sorts them so); the files after them go through a list clipper, so a
+        // folder of thousands of files draws only the rows in view (task 113).
+        size_t firstFile = 0;
+        while (firstFile < rows.size() && rows[firstFile].folder) ++firstFile;
+        auto row = [&](const FileRow& f) {
             ImGui::PushID(f.path.c_str());
             char tip[512];
             if (f.folder) {
@@ -2030,7 +2053,12 @@ void EditorModule::filesView() {
                 }
             }
             ImGui::PopID();
-        }
+        };
+        for (size_t i = 0; i < firstFile; ++i) row(rows[i]);
+        ImGuiListClipper clip;
+        clip.Begin(int(rows.size() - firstFile));
+        while (clip.Step())
+            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) row(rows[firstFile + size_t(i)]);
     };
     folder(root, 0);
     ImGui::EndChild();
