@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**469 headers, 9525 public declarations, 9524 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**470 headers, 9539 public declarations, 9538 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -278,7 +278,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
 | `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
-| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 23 | 23 |
+| `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 7 | 7 |
 | `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 17 | 17 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 63 | 63 |
@@ -313,7 +313,8 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `SwapChain.h` | The images that are shown in the window. | 19 | 19 |
 | `Taa.h` | Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2, Kees: SMAA by default, TAA beside it; docs/RENDERING_PRINCIPLES.md… | 8 | 8 |
 | `TaskPool.h` | A small fork-join pool for loops that split evenly over particles, voxels or vertices (docs/OPTIMIZATION.md rule 8: single-core first, thre… | 4 | 4 |
-| `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 75 | 75 |
+| `Terrain.h` | Heightmap terrain (ENG-F75/F76/F77, docs/TERRAIN.md): a square grid of heights you can generate from a seed, load from a greyscale image, s… | 78 | 78 |
+| `TerrainBrush.h` | The editor's terrain brush (task 63, docs/EDITOR.md "The Terrain panel"): one dab of a brush on a Terrain, and the ray that finds where the… | 6 | 6 |
 | `TerrainLook.h` | TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md). | 11 | 11 |
 | `TerrainStream.h` | Terrain that streams (ENG-F78, docs/TERRAIN.md "Streaming"): a world of terrain tiles far larger than one heightmap. | 27 | 27 |
 | `TestHarness.h` | Game test harness (ENG-F69): record a play session's keyboard, mouse and text input frame by frame, play it back, take screenshots at chose… | 60 | 60 |
@@ -400,7 +401,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/DemoControlsModule.h` | The controls every demo shares (kke/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 24 | 24 |
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
-| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 97 | 97 |
+| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 99 | 99 |
 | `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 66 | 66 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 55 | 55 |

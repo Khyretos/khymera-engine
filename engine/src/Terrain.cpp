@@ -894,6 +894,41 @@ Terrain::Rect Terrain::paint(const glm::vec3& at, float radius, int layer, float
     return r;
 }
 
+Terrain::Patch Terrain::copyPatch(const Rect& r) const {
+    Patch p;
+    p.rect = r;
+    p.rect.x0 = std::max(0, p.rect.x0);
+    p.rect.z0 = std::max(0, p.rect.z0);
+    p.rect.x1 = std::min(m_n - 1, p.rect.x1);
+    p.rect.z1 = std::min(m_n - 1, p.rect.z1);
+    if (p.rect.empty()) return p;
+    for (int z = p.rect.z0; z <= p.rect.z1; ++z)
+        for (int x = p.rect.x0; x <= p.rect.x1; ++x) {
+            const size_t i = size_t(z) * size_t(m_n) + size_t(x);
+            p.heights.push_back(m_heights[i]);
+            p.weights.push_back(m_weights[i]);
+            p.holes.push_back(m_holes[i]);
+        }
+    return p;
+}
+
+Terrain::Rect Terrain::putPatch(const Patch& patch) {
+    const Rect& r = patch.rect;
+    if (r.empty() || r.x0 < 0 || r.z0 < 0 || r.x1 >= m_n || r.z1 >= m_n) return {};
+    size_t k = 0;
+    for (int z = r.z0; z <= r.z1; ++z)
+        for (int x = r.x0; x <= r.x1; ++x, ++k) {
+            if (k >= patch.heights.size()) return {};
+            const size_t i = size_t(z) * size_t(m_n) + size_t(x);
+            m_heights[i] = patch.heights[k];
+            m_weights[i] = patch.weights[k];
+            setHole(x, z, patch.holes[k] != 0);
+        }
+    ++m_version;
+    ++m_paintVersion;
+    return r;
+}
+
 std::array<uint8_t, Terrain::kLayers> Terrain::weights(int x, int z) const {
     x = std::clamp(x, 0, m_n - 1);
     z = std::clamp(z, 0, m_n - 1);

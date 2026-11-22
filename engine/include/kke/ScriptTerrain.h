@@ -76,6 +76,14 @@ public:
     // How much grass stands within `radius` of (x, z), in whole tufts (a
     // tuft grazed to its stub counts 0).
     float grassAt(float x, float z, float radius);
+    // The editor's terrain brush changed these samples (kke::applyBrush, Terrain::putPatch): the chunks, the
+    // paint, what was scattered there and the collision follow.
+    void edited(const Terrain::Rect& r) { touched(r); }
+    // Keeps the brush work (heights, paint, holes) in terrain_editor.kkterrain in the game's folder; terrain.create
+    // puts it back on the land it makes when the size and place match. `where` names the file.
+    bool saveEdits(std::string* where = nullptr, std::string* error = nullptr) const;
+    // Where the brush work is kept: the game's folder (or the working folder) / terrain_editor.kkterrain.
+    std::filesystem::path editsFile() const;
     uint32_t collisionBody() const { return m_body; }
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
     size_t chunkCount() const { return m_meshes.size(); }

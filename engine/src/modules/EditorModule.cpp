@@ -758,6 +758,11 @@ bool EditorModule::save(std::string* message) {
             ok = saveMood(&moodMsg) && ok;
             msg += "; " + moodMsg;
         }
+        if (m_terrainEdited) { // the terrain brush (EditorTerrainUi.cpp)
+            std::string terrainMsg;
+            ok = terrainSave(&terrainMsg) && ok;
+            msg += "; " + terrainMsg;
+        }
         // Prefabs changed in the inspector (EditorPrefabUi.cpp).
         for (const std::string& p : std::vector<std::string>(m_prefabsDirty.begin(), m_prefabsDirty.end())) {
             std::string prefabMsg;
@@ -953,6 +958,7 @@ void EditorModule::renderUi() {
         { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.worldBlueprint"); worldBlueprintPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.terrain"); terrainPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.events"); eventsPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.lod"); lodPanel(); }
         { KKE_PROFILE_SCOPE("Editor.p.ragdolls"); ragdollPanel(); }
@@ -1025,7 +1031,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 // no tooltip (kke/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
-                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels",
+                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain",
                                               "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "view.dependencies", "dependencies.openBroken", "dependencies.matrix",
                                               "dependencies.time", "dependencies.kids", "dependencies.kids", "palette.open" };
