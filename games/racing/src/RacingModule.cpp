@@ -315,7 +315,9 @@ void RacingModule::shotHook(float dt) {
     if (std::strcmp(shot, "howto") == 0) {
         showHowTo(true);
         m_shotDone = true;
-    } else if (std::strcmp(shot, "results") == 0 && m_phase == Phase::Racing && m_raceClock > 2.0f) {
+    } else if (std::strcmp(shot, "results") == 0) {
+        if (m_howto) showHowTo(false); // the first race waits behind the how-to card
+        if (m_phase != Phase::Racing || m_raceClock <= 2.0f) return;
         for (Car& c : m_cars) finishCar(c); // everyone crosses the line: the results panel
         m_shotDone = true;
     }
