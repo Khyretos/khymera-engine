@@ -2,7 +2,7 @@
 // a TapeTransport records what a session received, and plays it back with
 // no network so the session runs exactly as it did.
 
-#include "TestHarness.h"
+#include "backends/sdl/TestHarness.h"
 #include "kke/net/NetSession.h"
 #include "kke/net/TapeTransport.h"
 #include "kke/net/Transport.h"

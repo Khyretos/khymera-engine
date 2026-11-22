@@ -10,7 +10,7 @@
 //
 // A missing actual picture fails; a picture only in ACTUALDIR is ignored.
 
-#include "TestHarness.h"
+#include "backends/sdl/TestHarness.h"
 #include "kke/Parse.h"
 
 #include <stb_image.h>

@@ -32,7 +32,7 @@ those files and nothing else:
 | Box2D | `src/RigidWorld2D.cpp` | one file |
 | ENet | `src/net/EnetTransport.cpp` and `src/server/DirectoryNet.cpp` (the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
 
-| SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (`Application.cpp` and `TestHarness.*` for replays and the intro-skip, the UI and ImGui glue); that list only shrinks | the window and input backend |
+| SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (the UI and ImGui glue: `UiModule.cpp`, `AccessKitBridge.cpp`, `AndroidAccess.cpp`, `DebugUi.cpp`); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
 
 ImGui (66 engine files) is used by many engine modules, the editor and the tool windows, so it is
 **not** yet one file each: a game is safe from them (it uses `Page`, `Panel`, `InputEvent`), but replacing one means rewriting those

@@ -141,4 +141,4 @@ kke_imgdiff --tolerance 4 --max-diff 0.001 ref.png new.png --diff /tmp/diffs
 ```
 
 Exit code 0 when every picture matches. In C++ the same check is
-`kke::harness::compareImages` / `imagesMatch` (engine/src/TestHarness.h).
+`kke::harness::compareImages` / `imagesMatch` (engine/src/backends/sdl/TestHarness.h).

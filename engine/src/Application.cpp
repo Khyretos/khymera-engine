@@ -9,7 +9,7 @@
 #include "kke/Xr.h"
 #include "kke/modules/XrModule.h"
 #include "kke/InputDevices.h"
-#include "TestHarness.h"
+#include "backends/sdl/TestHarness.h"
 #include "kke/Random.h"
 #include "SkyRenderer.h"
 #include "BehindPass.h"
@@ -87,7 +87,6 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
-#include <SDL3/SDL.h>
 
 namespace kke {
 
@@ -124,7 +123,7 @@ std::string enterRuntimeDirectory() {
     }
     if (hasCompiledShaders(".")) return {};
     const char* base = runtimeBasePath();
-    if (!base) return std::string("no compiled shaders here and the executable's folder is unknown: ") + SDL_GetError();
+    if (!base) return std::string("no compiled shaders here and the executable's folder is unknown");
     const fs::path dir(reinterpret_cast<const char8_t*>(base));
     if (!hasCompiledShaders(dir))
         return "no compiled shaders (shaders/*.spv) here, next to the executable or in a runtime/ folder beside it (" + std::string(base) + ")";
@@ -230,12 +229,9 @@ struct Application::ReplayRun {
         recording.data.push_back({ frame, stream, line });
     }
 
-    void pushDue(SDL_Window* window) {
+    void pushDue(Window& window) {
         if (!playing) return;
-        const SDL_WindowID id = SDL_GetWindowID(window);
-        for (harness::TapeEvent* t : playback.tape.due(frame)) {
-            harness::pushTapeEvent(t->event, id);
-        }
+        harness::pushTapeEvents(playback.tape.due(frame), window);
     }
 };
 
@@ -280,8 +276,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     : m_window(enterRuntimeDirectoryThen(title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
     log::init(title);
     m_title = title;
-    markStart("SDL and the window opened");
-#if defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)
+    markStart("the window library and the window opened");
+#if defined(__linux__) && !defined(__ANDROID__)
     // Pads and sticks start on a worker while the GPU device and passes are
     // made below and the modules start (kke/InputDevices.h startEarly; ~450 ms
     // with several HID devices plugged in). Nothing waits for it: the pads
@@ -648,13 +644,13 @@ Application::~Application() {
 
     // The modules' destructors (worker threads join here: physics, skinning,
     // networking, audio), one at a time so a stuck one is named; then the
-    // members below (the renderer, then the window and SDL).
+    // members below (the renderer, then the window and the window library).
     for (auto& m : m_modules) {
         quitStep("destroying", m->name());
         m.reset();
     }
     m_modules.clear();
-    quitStep("closing the renderer, the window and SDL");
+    quitStep("closing the renderer, the window and the window library");
 }
 
 // The one place a Module's own code can hand control back to the engine
@@ -686,29 +682,6 @@ bool isGpuStage(const char* stage) {
     for (const char* s : kStages)
         if (std::strcmp(s, stage) == 0) return true;
     return false;
-}
-
-// A short name for an SDL event type, for the benchmark's hitch causes:
-// the family and the number ("joystick event 0x602").
-std::string sdlEventKind(uint32_t type) {
-    const char* family = type >= SDL_EVENT_USER                ? "user"
-                         : type >= SDL_EVENT_CAMERA_DEVICE_ADDED ? "camera"
-                         : type >= SDL_EVENT_PEN_PROXIMITY_IN   ? "pen"
-                         : type >= SDL_EVENT_SENSOR_UPDATE      ? "sensor"
-                         : type >= SDL_EVENT_AUDIO_DEVICE_ADDED ? "audio"
-                         : type >= SDL_EVENT_DROP_FILE          ? "drop"
-                         : type >= SDL_EVENT_CLIPBOARD_UPDATE   ? "clipboard"
-                         : type >= SDL_EVENT_FINGER_DOWN        ? "touch"
-                         : type >= SDL_EVENT_GAMEPAD_AXIS_MOTION ? "gamepad"
-                         : type >= SDL_EVENT_JOYSTICK_AXIS_MOTION ? "joystick"
-                         : type >= SDL_EVENT_MOUSE_MOTION       ? "mouse"
-                         : type >= SDL_EVENT_KEY_DOWN           ? "keyboard"
-                         : type >= SDL_EVENT_WINDOW_FIRST       ? "window"
-                         : type >= SDL_EVENT_DISPLAY_FIRST      ? "display"
-                                                                : "app";
-    char buf[48];
-    std::snprintf(buf, sizeof(buf), "%s event 0x%x", family, static_cast<unsigned>(type));
-    return buf;
 }
 
 // The most GPU passes a frame hands to the benchmark report (the renderer times at most 384 zones).
@@ -915,41 +888,6 @@ void Application::resolveInitOrder() {
     }
 }
 
-// What a press during the intro/load screen leaves for later (task 218-7): the press itself skips the intro, but
-// its motion and release would reach the menu as the end of a press it never saw begin.
-void Application::noteIntroEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_FINGER_DOWN) m_introFingers.push_back(static_cast<uint64_t>(e.tfinger.fingerID));
-    else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) m_introMouse = true;
-    else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) m_introKeys.push_back(e.key.key);
-}
-
-// True for those: dropped by the event loop. The release ends the bookkeeping.
-bool Application::introLeftover(const SDL_Event& e) {
-    if (m_introFingers.empty() && !m_introMouse && m_introKeys.empty()) return false;
-    switch (e.type) {
-    case SDL_EVENT_FINGER_MOTION:
-    case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_CANCELED: {
-        const auto it = std::find(m_introFingers.begin(), m_introFingers.end(), static_cast<uint64_t>(e.tfinger.fingerID));
-        if (it == m_introFingers.end()) return false;
-        if (e.type != SDL_EVENT_FINGER_MOTION) m_introFingers.erase(it);
-        return true;
-    }
-    case SDL_EVENT_MOUSE_MOTION: return m_introMouse && (e.motion.state != 0);
-    case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (!m_introMouse) return false;
-        m_introMouse = false;
-        return true;
-    case SDL_EVENT_KEY_UP: {
-        const auto it = std::find(m_introKeys.begin(), m_introKeys.end(), e.key.key);
-        if (it == m_introKeys.end()) return false;
-        m_introKeys.erase(it);
-        return true;
-    }
-    default: return false;
-    }
-}
-
 void Application::playIntro() {
     if (dev::flag("KKE_SKIP_INTRO")) return;
     std::unique_ptr<LogoIntro> intro;
@@ -971,10 +909,8 @@ void Application::playIntro() {
     bool playing = true, skipped = false;
     while (playing) {
         if (!m_window.pollEvents([&](const SDL_Event& e) {
-                noteIntroEvent(e);
-                if ((e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
-                    e.type == SDL_EVENT_FINGER_DOWN)
-                    skipped = true;
+                m_intro.note(e);
+                if (PressTracker::beginsPress(e)) skipped = true;
             }))
             break; // closed during the intro: run() sees the same close and ends
         auto now = std::chrono::high_resolution_clock::now();
@@ -1028,7 +964,7 @@ void Application::startLoadScreen() {
     names.reserve(m_initOrder.size());
     for (Module* m : m_initOrder) names.emplace_back(m->name());
     // How long each module took last time: the bar moves at an even pace.
-    std::string title = SDL_GetWindowTitle(m_window.handle()) ? SDL_GetWindowTitle(m_window.handle()) : "game";
+    std::string title = m_window.title().empty() ? "game" : m_window.title();
     for (char& c : title)
         if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
     if (const std::string dir = platform::userCacheDir(); !dir.empty())
@@ -1049,7 +985,7 @@ void Application::drawLoadFrame(bool force) {
     m_loadLastDraw = now;
     m_loadClock += std::min(dt, 0.1f);
     // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
-    m_window.pollEvents([this](const SDL_Event& e) { noteIntroEvent(e); });
+    m_window.pollEvents([this](const SDL_Event& e) { m_intro.note(e); });
     m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
@@ -1226,17 +1162,10 @@ struct Application::Harness {
         return any ? std::move(h) : nullptr;
     }
 
-    // Pushes this frame's recorded events into SDL's queue: the next poll reads them.
-    void pushDue(SDL_Window* window) {
+    // Hands this frame's recorded events to the window's queue: the next poll reads them.
+    void pushDue(Window& window) {
         if (!playing) return;
-        const SDL_WindowID id = SDL_GetWindowID(window);
-        for (harness::TapeEvent* t : playback.due(frame)) {
-            harness::pushTapeEvent(t->event, id);
-            // The real pointer follows the tape: code that asks SDL where the mouse is
-            // (ImGui does every frame no button is held) then agrees with it. The
-            // warp's own motion event is real input, dropped while the tape plays.
-            if (t->event.type == SDL_EVENT_MOUSE_MOTION) SDL_WarpMouseInWindow(window, t->event.motion.x, t->event.motion.y);
-        }
+        harness::pushTapeEvents(playback.due(frame), window, true);
     }
 
     void save(Renderer::FrameCapture&& c) {
@@ -1370,7 +1299,7 @@ void Application::writeBenchmarkReport() {
     const std::filesystem::path dir = o.dir.empty() ? std::filesystem::path("benchmark") : fromUtf8(o.dir);
     std::vector<std::pair<std::string, std::string>> config;
     config.emplace_back("game", m_title);
-    if (const char* item = SDL_getenv("KKE_BENCH_ITEM"); item && *item) config.emplace_back("suite_item", item);
+    if (const char* item = dev::env("KKE_BENCH_ITEM"); item && *item) config.emplace_back("suite_item", item);
     if (m_renderer) {
         const VkExtent2D extent = m_renderer->renderExtent();
         config.emplace_back("render_resolution", std::to_string(extent.width) + "x" + std::to_string(extent.height));
@@ -1379,7 +1308,7 @@ void Application::writeBenchmarkReport() {
         config.emplace_back("vsync", m_renderer->vsync() ? "on" : "off");
     } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size
         int w = 0, h = 0;
-        SDL_GetWindowSizeInPixels(m_window.handle(), &w, &h);
+        m_window.getFramebufferSize(w, h);
         const rhi::GlDevice::Caps& caps = m_glFrame->device().caps();
         config.emplace_back("renderer", "gl: " + caps.version + " on " + caps.renderer);
         config.emplace_back("render_resolution", std::to_string(w) + "x" + std::to_string(h));
@@ -1643,10 +1572,10 @@ void Application::run() {
                 m_glFrame->setSkyAsync(false); // the reflections in the first picture
             }
         }
-        m_harness->pushDue(m_window.handle());
+        m_harness->pushDue(m_window);
     }
     harness::setLiveInputBlocked(inputTapePlaying());
-    m_replay->pushDue(m_window.handle());
+    m_replay->pushDue(m_window);
 
     auto startTime = std::chrono::high_resolution_clock::now();
     auto lastFrameTime = startTime;
@@ -1721,8 +1650,7 @@ void Application::run() {
         // In the background the governor's cap wins (a paused game in
         // another window shouldn't keep a core and the GPU busy).
         float limit = m_frameRateLimit;
-        const SDL_WindowFlags flags = SDL_GetWindowFlags(m_window.handle());
-        const bool background = !(flags & SDL_WINDOW_INPUT_FOCUS) || (flags & SDL_WINDOW_MINIMIZED);
+        const bool background = m_window.background();
         if (background && m_budget.backgroundFrameRate > 0.0f)
             limit = limit > 0.0f ? std::min(limit, m_budget.backgroundFrameRate) : m_budget.backgroundFrameRate;
         m_effectiveLimit = limit;
@@ -1760,23 +1688,17 @@ void Application::run() {
         // Verifying: done at the end, or at the first difference (the rest can't count).
         if (m_replay->verifying && (m_replay->reachedEnd || m_replay->divergence) && !m_replay->quitPushed) {
             m_replay->quitPushed = true;
-            SDL_Event quit;
-            SDL_zero(quit);
-            quit.type = SDL_EVENT_QUIT;
-            SDL_PushEvent(&quit);
+            m_window.postQuit();
         }
         harness::setLiveInputBlocked(inputTapePlaying()); // a replay or test tape plays: only its events count
-        m_replay->pushDue(m_window.handle());
+        m_replay->pushDue(m_window);
         if (m_harness) {
             ++m_harness->frame;
-            m_harness->pushDue(m_window.handle());
+            m_harness->pushDue(m_window);
             // Quit once the frame count is reached and the last screenshot has come back from the GPU.
             const bool shotsDone = m_harness->handedShots >= m_harness->shots.size() || m_harness->frame >= m_harness->quitAt + 10;
             if (m_harness->quitAt && m_harness->frame >= m_harness->quitAt && shotsDone) {
-                SDL_Event quit;
-                SDL_zero(quit);
-                quit.type = SDL_EVENT_QUIT;
-                SDL_PushEvent(&quit);
+                m_window.postQuit();
                 m_harness->quitAt = 0;
             }
         }
@@ -1785,13 +1707,9 @@ void Application::run() {
         if (m_harness && m_harness->recording) m_harness->tape.record(m_harness->frame, e);
         if (m_replay->record) m_replay->recording.tape.record(m_replay->frame, e);
         if (m_bench) {
-            if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) m_bench->addEvent("window lost focus");
-            else if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) m_bench->addEvent("window got focus back");
-            else if (e.type == SDL_EVENT_WINDOW_MINIMIZED) m_bench->addEvent("window minimized");
-            else if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED)
-                m_bench->addEvent("window resized to " + std::to_string(e.window.data1) + "x" + std::to_string(e.window.data2));
+            if (const std::string note = rawEventBenchNote(e); !note.empty()) m_bench->addEvent(note);
         }
-        if (introLeftover(e)) return; // the end of the press that skipped the intro
+        if (m_intro.leftover(e)) return; // the end of the press that skipped the intro
         InputEvent in;
         const bool mapped = toInputEvent(e, in);
         m_dispatching = &e;
@@ -1835,7 +1753,7 @@ void Application::run() {
                 m_bench->addStage(BenchRecorder::Events, msSince(benchIdleEnd, benchNow));
                 const Window::PumpTimes& pump = m_window.pumpTimes();
                 m_bench->setEventsParts({ pump.padsMs, pump.systemMs, pump.handlingMs,
-                                          pump.events ? sdlEventKind(pump.slowestEventType) : std::string(), pump.slowestEventMs });
+                                          pump.events ? rawEventKind(pump.slowestEventType) : std::string(), pump.slowestEventMs });
                 double rss = 0.0;
                 if (msSince(benchLastRss, benchNow) >= 250.0) {
                     rss = platform::residentMemoryMb();
@@ -1850,10 +1768,7 @@ void Application::run() {
                     }
                 }
                 if (m_bench->done()) {
-                    SDL_Event quit;
-                    SDL_zero(quit);
-                    quit.type = SDL_EVENT_QUIT;
-                    SDL_PushEvent(&quit);
+                    m_window.postQuit();
                 }
             } else {
                 m_bench->setLoadSeconds(std::chrono::duration<double>(benchNow - m_createdAt).count());
@@ -3117,9 +3032,9 @@ void Application::stepLightProbeBake() {
     double pumpedAt = 0.0;
     while (b.next < b.current.probes().size() && (allAtOnce || watch.ms() < 4.0)) {
         // A whole bounce can take a minute: keep answering the desktop meanwhile (Hyprland and GNOME
-        // ask "not responding?" after a few seconds). Events wait in SDL's queue for the next frame.
+        // ask "not responding?" after a few seconds). Events wait in the window's queue for the next frame.
         if (allAtOnce && watch.ms() - pumpedAt > 100.0) {
-            SDL_PumpEvents();
+            m_window.pumpEvents();
             pumpedAt = watch.ms();
         }
         const size_t n = allAtOnce ? 64 : 4;
@@ -3577,7 +3492,7 @@ void Application::removeEventClaim(int id) {
 glm::uvec2 Application::frameSize() const {
     if (m_renderer) return { m_renderer->extent().width, m_renderer->extent().height };
     int w = 0, h = 0;
-    SDL_GetWindowSizeInPixels(m_window.handle(), &w, &h);
+    m_window.getFramebufferSize(w, h);
     return { static_cast<uint32_t>(std::max(w, 0)), static_cast<uint32_t>(std::max(h, 0)) };
 }
 
@@ -3598,13 +3513,13 @@ ScreenRect Application::windowSafeRect() const {
     const float width = static_cast<float>(extent.x), height = static_cast<float>(extent.y);
     ScreenRect system;
     int windowW = 0, windowH = 0;
-    SDL_Rect safe{};
-    if (SDL_GetWindowSize(m_window.handle(), &windowW, &windowH) && windowW > 0 && windowH > 0 &&
-        SDL_GetWindowSafeArea(m_window.handle(), &safe)) {
+    m_window.size(windowW, windowH);
+    int safeX = 0, safeY = 0, safeW = 0, safeH = 0;
+    if (windowW > 0 && windowH > 0 && m_window.safeArea(safeX, safeY, safeW, safeH)) {
         // Window points -> the frame's pixels (the frame follows the window's shape).
         const float sx = width / static_cast<float>(windowW), sy = height / static_cast<float>(windowH);
-        system = { static_cast<float>(safe.x) * sx, static_cast<float>(safe.y) * sy, static_cast<float>(safe.w) * sx,
-                   static_cast<float>(safe.h) * sy };
+        system = { static_cast<float>(safeX) * sx, static_cast<float>(safeY) * sy, static_cast<float>(safeW) * sx,
+                   static_cast<float>(safeH) * sy };
     }
     const float margin = std::round(uiMarginFraction(m_uiProfile) * std::min(width, height));
     return safeScreenRect(width, height, system, margin);
@@ -3705,7 +3620,7 @@ void Application::startGlTier(bool es) {
 
 void Application::drawGlFrame(float time) {
     int width = 0, height = 0;
-    SDL_GetWindowSizeInPixels(m_window.handle(), &width, &height);
+    m_window.getFramebufferSize(width, height);
     if (width <= 0 || height <= 0) return; // minimised
     const Camera& c = m_camera;
     const float aspect = static_cast<float>(width) / static_cast<float>(height);

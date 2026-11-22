@@ -33,7 +33,7 @@
 #include "kke/RuntimeFolder.h"
 #include "kke/Bytes.h"
 #include "kke/DataFile.h"
-#include "TestHarness.h"
+#include "backends/sdl/TestHarness.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>

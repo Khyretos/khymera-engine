@@ -1,6 +1,7 @@
 #include "TestHarness.h"
 
 #include "kke/Log.h"
+#include "kke/Window.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h> // the implementation is in engine/third_party_impl/stb_image_write.cpp
@@ -180,6 +181,15 @@ void pushTapeEvent(SDL_Event e, SDL_WindowID window) {
         LiveInput& l = liveInput();
         std::lock_guard<std::mutex> g(l.lock);
         l.pushed.erase(e.common.timestamp);
+    }
+}
+
+void pushTapeEvents(const std::vector<TapeEvent*>& events, Window& window, bool warpPointer) {
+    SDL_Window* handle = window.handle();
+    const SDL_WindowID id = SDL_GetWindowID(handle);
+    for (TapeEvent* t : events) {
+        pushTapeEvent(t->event, id);
+        if (warpPointer && t->event.type == SDL_EVENT_MOUSE_MOTION) SDL_WarpMouseInWindow(handle, t->event.motion.x, t->event.motion.y);
     }
 }
 

@@ -93,7 +93,7 @@ set(ENGINE_SOURCES
     src/SceneBake.cpp
     src/BenchmarkReport.cpp
     src/BenchRecorder.cpp
-    src/TestHarness.cpp
+    src/backends/sdl/TestHarness.cpp
     src/AssetCatalog.cpp
     src/KnownPacks.cpp
     src/SpriteCatalog.cpp
@@ -460,6 +460,7 @@ set(ENGINE_SOURCES
     src/modules/EditorDependenciesUi.cpp
     src/backends/sdl/InputKeys.cpp
     src/backends/sdl/InputEvent.cpp
+    src/backends/sdl/RawEvent.cpp
     src/backends/sdl/VirtualPad.cpp
     src/modules/EditorCodeUi.cpp
     src/modules/EditorLsp.cpp

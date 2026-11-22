@@ -96,7 +96,7 @@ the PC has (7.2 cm and 23.3 cm exactly), so each cause was measured, not guessed
 - `games/template/src/PlayerModule.cpp`: crawl at 0.42 m/s, no faster while still
   getting up.
 - `engine/src/Inertialization.cpp`: carried velocities capped.
-- `engine/src/TestHarness.cpp`, `Application.cpp`: `KKE_SHOTS=@file`, so
+- `engine/src/backends/sdl/TestHarness.cpp`, `Application.cpp`: `KKE_SHOTS=@file`, so
   `record_122d.sh` passes its 3800 shot paths in a file.
 
 ## How to check it

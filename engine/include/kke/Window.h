@@ -175,6 +175,15 @@ public:
     void setTextInputArea(int x, int y, int width, int height);
     // True while that key is held (the keyboard's own state, as of the last pollEvents()).
     bool keyHeld(Key key) const;
+    // True while the window has no focus or is minimised (the frame cap for the background applies).
+    bool background() const;
+    // The part of the window the system keeps clear of notches and rounded corners, in window points; false when the
+    // system does not say.
+    bool safeArea(int& x, int& y, int& width, int& height) const;
+    // Lets the window system answer now (a long job on the main thread); events stay queued for the next pollEvents().
+    void pumpEvents() const;
+    // Asks for the same close as the window's own close button, through the event queue.
+    void postQuit() const;
     // The mouse: its position in window points, and whether any button is down.
     void mousePosition(float& x, float& y) const;
     bool anyMouseButtonDown() const;

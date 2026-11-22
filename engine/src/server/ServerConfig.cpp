@@ -2,7 +2,7 @@
 
 #include "kke/Concat.h"
 #include "kke/DataFile.h"
-#include "../TestHarness.h"
+#include "../backends/sdl/TestHarness.h"
 #include "kke/server/Leaderboard.h"
 #include "kke/net/Protocol.h"
 

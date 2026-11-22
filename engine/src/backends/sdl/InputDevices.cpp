@@ -6,7 +6,7 @@
 #include "kke/Log.h"
 #include "PadReader.h"
 #include "SdlMouseIds.h"
-#include "../../TestHarness.h"
+#include "TestHarness.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>

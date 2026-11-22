@@ -474,6 +474,30 @@ void Window::setTextInputArea(int x, int y, int width, int height) {
     SDL_SetTextInputArea(m_window, &area, 0);
 }
 
+bool Window::background() const {
+    const SDL_WindowFlags flags = SDL_GetWindowFlags(m_window);
+    return !(flags & SDL_WINDOW_INPUT_FOCUS) || (flags & SDL_WINDOW_MINIMIZED);
+}
+
+bool Window::safeArea(int& x, int& y, int& width, int& height) const {
+    SDL_Rect safe{};
+    if (!m_window || !SDL_GetWindowSafeArea(m_window, &safe)) return false;
+    x = safe.x;
+    y = safe.y;
+    width = safe.w;
+    height = safe.h;
+    return true;
+}
+
+void Window::pumpEvents() const { SDL_PumpEvents(); }
+
+void Window::postQuit() const {
+    SDL_Event quit;
+    SDL_zero(quit);
+    quit.type = SDL_EVENT_QUIT;
+    SDL_PushEvent(&quit);
+}
+
 bool Window::keyHeld(Key key) const {
     int count = 0;
     const bool* state = SDL_GetKeyboardState(&count);
