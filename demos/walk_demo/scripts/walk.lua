@@ -805,6 +805,7 @@ if interact.add then
           timer.Simple(0.3, function() breakable.blast(at + Vec(0, 0.2, 0), 0.45, 260, 1.5) end)
         else
           startThrow(pos, (at - (pos + Vec(0, 1.5, 0))):normalized())
+          if throwing then throwing.aimAt = at end -- a lob that lands on this vase (the tour's aim), not a flat throw over it
         end
       end }
   end
