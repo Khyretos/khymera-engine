@@ -120,6 +120,9 @@ bool matches(Rml::Element* e, const std::string& selector) {
     return e->GetTagName() == selector;
 }
 
+// Every page that is alive, so the UI module can tell them when RmlUi goes down.
+std::set<void*>& livePages();
+
 struct Page::Impl {
     Application* app = nullptr;
     std::string model;
@@ -127,6 +130,7 @@ struct Page::Impl {
     std::map<std::string, Handler> handlers;
     Rml::DataModelHandle handle;
     Rml::ElementDocument* doc = nullptr;
+    Rml::Context* ctx = nullptr; // kept from load(): the destructor never looks the UI module up (it may be gone)
     const Value none;
     std::vector<Subscription> subscriptions;
     std::set<std::string> attached; // event names the document has our listener for
@@ -174,17 +178,26 @@ void Page::listen(const std::string& selector, const std::string& event, Element
 
 Page::Page(Application& app, std::string model) : m(std::make_unique<Impl>()) {
     m->listener.owner = m.get();
+    livePages().insert(m.get());
     m->app = &app;
     m->model = std::move(model);
 }
 
 Page::~Page() {
+    livePages().erase(m.get());
     for (auto& entry : m->data) watchers().erase(&entry.second);
-    if (!m->doc) return;
-    if (Rml::Context* ctx = m->context()) { // gone already when the UI shut down first: so is the document
-        for (const std::string& event : m->attached) m->doc->RemoveEventListener(event, &m->listener); // BUG-025: before the document goes
-        m->doc->Close();
-        ctx->RemoveDataModel(m->model);
+    if (!m->doc || !m->ctx) return; // the UI shut down first (pagesUiShutDown): the document went with it
+    for (const std::string& event : m->attached) m->doc->RemoveEventListener(event, &m->listener); // BUG-025: before the document goes
+    m->doc->Close();
+    m->ctx->RemoveDataModel(m->model);
+}
+
+void pagesUiShutDown() {
+    for (void* entry : livePages()) {
+        auto* page = static_cast<Page::Impl*>(entry);
+        page->doc = nullptr;
+        page->ctx = nullptr;
+        page->handle = {};
     }
 }
 
@@ -228,6 +241,7 @@ bool Page::load(const std::string& path) {
     m->handle = c.GetModelHandle();
     const char* base = runtimeBasePath();
     const std::string full = (!path.empty() && path[0] == '/') || (path.size() > 1 && path[1] == ':') ? path : std::string(base ? base : "") + path;
+    m->ctx = ctx;
     m->doc = ctx->LoadDocument(full);
     if (!m->doc) {
         log::get("UI")->warn("Page '{}': could not load {}", m->model, full);
@@ -237,6 +251,11 @@ bool Page::load(const std::string& path) {
     for (const Subscription& s : m->subscriptions)
         if (m->attached.insert(s.event).second) m->doc->AddEventListener(s.event, &m->listener);
     return true;
+}
+
+std::set<void*>& livePages() {
+    static std::set<void*> pages;
+    return pages;
 }
 
 bool Page::loaded() const { return m->doc != nullptr; }

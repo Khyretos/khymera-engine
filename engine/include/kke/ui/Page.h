@@ -109,6 +109,10 @@ struct Box {
 };
 
 // A page on screen: declare its values and handlers, load a .rml file, then show it.
+// Called by the UI module when RmlUi goes down: every page still alive forgets its document, so destroying it afterwards touches
+// nothing. Games never call this.
+void pagesUiShutDown();
+
 class Page {
 public:
     // `model` is the name the .rml's data-model attribute uses.
@@ -157,6 +161,7 @@ public:
 
 private:
     struct Impl;
+    friend void pagesUiShutDown();
     std::unique_ptr<Impl> m;
 };
 

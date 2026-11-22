@@ -1,4 +1,5 @@
 #include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 #include "kke/RuntimeFolder.h"
 
 #include "../TouchOverlay.h"
@@ -1020,6 +1021,7 @@ void UiModule::shutdown() {
     if (m_context && m_earcons)
         for (const char* ev : {"focus", "click", "change"}) m_context->RemoveEventListener(ev, m_earcons.get(), true);
     if (m_initialised) {
+        ui::pagesUiShutDown(); // pages outlive the UI module (a game module owns them): they forget their documents first
         Rml::Shutdown();
         m_initialised = false;
         m_context = nullptr;
