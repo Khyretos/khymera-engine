@@ -8,6 +8,7 @@
 #include "kke/Cloth.h"
 #include "kke/DevTools.h"
 #include "kke/HairRenderer.h"
+#include "kke/HumanBodyTypes.h"
 #include "kke/HumanClothes.h"
 #include "kke/HumanEyes.h"
 #include "kke/HumanHair.h"
@@ -48,84 +49,6 @@ namespace kke {
 namespace {
 
 constexpr float kPi = 3.14159265f;
-
-// Body types: the build sliders each sets (decr|incr sliders run -1..1,
-// the rest 0..1). Every build slider a preset leaves out goes back to its
-// default. MakeHuman's own body-shape targets (bodyshapes-elvs-*) carry
-// most of a silhouette; the measurements and muscles sharpen it.
-struct Preset {
-    const char* name;
-    std::vector<std::pair<const char*, float>> values, female, male; // female/male: added by gender
-};
-// MakeHuman's proportions slider runs 0 (squat) to 1 (the classical ideal:
-// longer legs, a smaller head, a waist); its middle is the average person
-// and looks heavy-headed on a screen, so a new body type starts at 0.7.
-constexpr float kProportions = 0.7f;
-const std::vector<Preset>& presets() {
-    static const std::vector<Preset> list = {
-        { "Average", {}, {}, {} },
-        // Short and slight, or tall and long-legged: the two ends of height.
-        { "Petite",
-          { { "macrodetails-height/Height", 0.18f }, { "macrodetails-universal/Weight", 0.3f }, { "macrodetails-universal/Muscle", 0.4f },
-            { "macrodetails-proportions/BodyProportions", 0.8f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-neat-hourglass", 0.4f } },
-          { { "bodyshapes/bodyshapes-elvs-man-lean-column", 0.4f } } },
-        { "Model",
-          { { "macrodetails-height/Height", 0.64f }, { "macrodetails-universal/Weight", 0.18f }, { "macrodetails-universal/Muscle", 0.4f },
-            { "macrodetails-proportions/BodyProportions", 1.0f }, { "measure/measure-waist-circ-decr|incr", -0.3f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-lean-column", 0.5f } },
-          { { "bodyshapes/bodyshapes-elvs-man-lean-column", 0.4f } } },
-        { "Slim",
-          { { "macrodetails-universal/Weight", 0.25f }, { "macrodetails-universal/Muscle", 0.45f },
-            { "measure/measure-waist-circ-decr|incr", -0.4f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-lean-column", 0.7f } },
-          { { "bodyshapes/bodyshapes-elvs-man-lean-column", 0.7f } } },
-        { "Athletic",
-          { { "macrodetails-universal/Weight", 0.4f }, { "macrodetails-universal/Muscle", 0.85f },
-            { "stomach/stomach-tone-decr|incr", 0.8f }, { "torso/torso-vshape-decr|incr", 0.45f },
-            { "measure/measure-waist-circ-decr|incr", -0.45f }, { "armslegs/r-upperleg-muscle-decr|incr", 0.5f },
-            { "armslegs/l-upperleg-muscle-decr|incr", 0.5f }, { "armslegs/r-lowerleg-muscle-decr|incr", 0.5f },
-            { "armslegs/l-lowerleg-muscle-decr|incr", 0.5f }, { "buttocks/buttocks-volume-decr|incr", 0.3f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-neat-hourglass", 0.6f } },
-          { { "bodyshapes/bodyshapes-elvs-man-invert-triangle", 0.6f } } },
-        { "Strong",
-          { { "macrodetails-universal/Weight", 0.62f }, { "macrodetails-universal/Muscle", 1.0f },
-            { "torso/torso-vshape-decr|incr", 0.8f }, { "torso/torso-muscle-pectoral-decr|incr", 0.7f },
-            { "torso/torso-muscle-dorsi-decr|incr", 0.7f }, { "armslegs/r-upperarm-muscle-decr|incr", 0.7f },
-            { "armslegs/l-upperarm-muscle-decr|incr", 0.7f }, { "armslegs/r-upperarm-shoulder-muscle-decr|incr", 0.7f },
-            { "armslegs/l-upperarm-shoulder-muscle-decr|incr", 0.7f }, { "armslegs/r-upperleg-muscle-decr|incr", 0.5f },
-            { "armslegs/l-upperleg-muscle-decr|incr", 0.5f }, { "neck/neck-scale-horiz-decr|incr", 0.5f },
-            { "measure/measure-shoulder-dist-decr|incr", 0.5f }, { "stomach/stomach-tone-decr|incr", 0.6f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-invert-triangle", 0.5f } },
-          { { "bodyshapes/bodyshapes-elvs-man-trapezoid", 1.0f } } },
-        { "Curvy",
-          { { "macrodetails-universal/Weight", 0.6f }, { "macrodetails-universal/Muscle", 0.5f },
-            { "measure/measure-waist-circ-decr|incr", -0.5f }, { "measure/measure-hips-circ-decr|incr", 0.7f },
-            { "buttocks/buttocks-volume-decr|incr", 0.7f }, { "armslegs/r-upperleg-fat-decr|incr", 0.35f },
-            { "armslegs/l-upperleg-fat-decr|incr", 0.35f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-full-hourglass", 1.0f }, { "breast/BreastSize", 0.9f },
-            { "breast/BreastFirmness", 0.75f }, { "measure/measure-bust-circ-decr|incr", 0.5f } },
-          { { "bodyshapes/bodyshapes-elvs-man-triangle", 0.6f } } },
-        { "Heavy",
-          { { "macrodetails-universal/Weight", 1.0f }, { "macrodetails-universal/Muscle", 0.5f },
-            { "stomach/stomach-pregnant-decr|incr", 0.4f }, { "measure/measure-waist-circ-decr|incr", 0.7f },
-            { "measure/measure-hips-circ-decr|incr", 0.5f }, { "neck/neck-double-decr|incr", 0.6f },
-            { "armslegs/r-upperarm-fat-decr|incr", 0.7f }, { "armslegs/l-upperarm-fat-decr|incr", 0.7f },
-            { "armslegs/r-upperleg-fat-decr|incr", 0.7f }, { "armslegs/l-upperleg-fat-decr|incr", 0.7f },
-            { "buttocks/buttocks-volume-decr|incr", 0.4f } },
-          { { "bodyshapes/bodyshapes-elvs-fem-apple", 0.6f }, { "breast/BreastSize", 0.8f } },
-          { { "bodyshapes/bodyshapes-elvs-man-apple", 0.7f } } },
-    };
-    return list;
-}
-// The sliders a body type owns (put back to default before one is applied).
-bool buildSlider(const HumanModifier& m) {
-    if (m.macro == "Muscle" || m.macro == "Weight" || m.macro == "BreastSize" || m.macro == "BreastFirmness") return true;
-    if (m.macro == "Height" || m.macro == "BodyProportions") return true; // a body type is a stature and a build
-    for (const char* g : { "bodyshapes", "measure", "torso", "hip", "stomach", "buttocks" })
-        if (m.group == g) return true;
-    return m.group == "armslegs" && (m.name.find("muscle") != std::string::npos || m.name.find("fat") != std::string::npos);
-}
 
 // Which MakeHuman modifier groups each tab shows, in order. Groups no tab
 // lists (genitals) are left out of the screen.
@@ -363,7 +286,7 @@ void CharacterCreatorModule::init(Application& app) {
     for (const HairColour& c : hairColours())
         m_hairSwatches.push_back({ c.name, cssColour(0.5f * (c.root + c.tip)), c.root.r, c.root.g, c.root.b });
     for (const auto& [id, label] : hairChoices()) m_hairChoices.push_back({ id, label });
-    for (const Preset& p : presets()) m_presets.push_back(p.name);
+    for (const BodyType& p : bodyTypes()) m_presets.push_back(p.name);
     for (const NamedColour& c : clothColours()) m_clothSwatches.push_back({ c.name, cssColour(c.rgb), c.rgb.r, c.rgb.g, c.rgb.b });
     m_look.hair = "short"; // a new person; a save replaces it
     m_look.clothes = { { "t-shirt", { 0.92f, 0.92f, 0.9f } }, { "shorts", { 0.16f, 0.18f, 0.24f } },
@@ -959,7 +882,7 @@ void CharacterCreatorModule::restore(const std::map<std::string, float>& values)
 }
 
 void CharacterCreatorModule::applyPreset(const std::string& name) {
-    if (std::none_of(presets().begin(), presets().end(), [&](const Preset& p) { return name == p.name; })) return;
+    if (std::none_of(bodyTypes().begin(), bodyTypes().end(), [&](const BodyType& p) { return name == p.name; })) return;
     pushUndo();
     setBodyType(name);
     m_shapeDirty = true;
@@ -967,17 +890,10 @@ void CharacterCreatorModule::applyPreset(const std::string& name) {
 }
 
 void CharacterCreatorModule::setBodyType(const std::string& name) {
-    const Preset* found = nullptr;
-    for (const Preset& p : presets())
-        if (name == p.name) found = &p;
-    if (!found) return;
-    const Preset& preset = *found;
-    for (const HumanModifier& m : m_pack->modifiers())
-        if (buildSlider(m)) m_human->set(m.name, m.macro == "BodyProportions" ? kProportions : m.defaultValue);
-    const bool female = m_human->get("macrodetails/Gender") < 0.5f;
-    for (const auto* list : { &preset.values, female ? &preset.female : &preset.male })
-        for (const auto& [slider, value] : *list) m_human->set(slider, value);
-    m_bodyType = preset.name;
+    // The build sliders for this type, then a woman's proportions held to
+    // the type's targets (HumanBodyTypes.h, BodyMeasure.h).
+    if (!applyBodyType(*m_human, name)) return;
+    m_bodyType = name;
     if (m_handle->handle) m_handle->handle.DirtyVariable("body_type");
 }
 
@@ -1030,7 +946,7 @@ void CharacterCreatorModule::randomise(bool everything) {
         // Half the time a body type (scaled 50-100%): the sliders alone,
         // kept near the middle, make everyone look alike.
         if (m_rng.unit() < 0.5f) {
-            const Preset& p = presets()[1 + m_rng.below(static_cast<uint32_t>(presets().size() - 1))];
+            const BodyType& p = bodyTypes()[1 + m_rng.below(static_cast<uint32_t>(bodyTypes().size() - 1))];
             const float amount = 0.5f + 0.5f * m_rng.unit();
             const bool female = m_human->get("macrodetails/Gender") < 0.5f;
             for (const auto* list : { &p.values, female ? &p.female : &p.male })
@@ -1038,6 +954,13 @@ void CharacterCreatorModule::randomise(bool everything) {
                     const int m = m_pack->findModifier(slider);
                     const float def = m >= 0 ? m_pack->modifiers()[static_cast<size_t>(m)].defaultValue : 0.0f;
                     m_human->set(slider, def + (value - def) * amount);
+                }
+            // A scaled type keeps its own waist, but a woman's hips stay
+            // inside the type's limit.
+            if (female)
+                if (auto t = bodyTargets(p.name)) {
+                    t->waistToHipMin = 0.0f, t->waistToHipMax = 10.0f;
+                    fitProportions(*m_human, *t);
                 }
         }
         if (everything) {

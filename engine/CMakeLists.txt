@@ -132,7 +132,10 @@ set(ENGINE_SOURCES
     src/Weather.cpp
     src/AnimRig.cpp
     src/BodyShape.cpp
+    src/BodyMeasure.cpp
     src/Human.cpp
+    src/HumanBodyTypes.cpp
+    src/StylizedHuman.cpp
     src/HumanClothes.cpp
     src/VrmClothes.cpp
     src/HumanEyes.cpp

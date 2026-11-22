@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**460 headers, 9491 public declarations, 9490 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**463 headers, 9514 public declarations, 9513 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -34,6 +34,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `BigCrowd.h` | Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million animated people, drawn by kke::BigCrowdModule. | 61 | 61 |
 | `Bloom.h` | Bloom (ENG-F10): bright light bleeding into what is around it, as a lens does. | 8 | 8 |
 | `Blueprint.h` | One building model (task 158-9, docs/EDITOR.md "One building model"): what a generator built, as a document the editor's 2D plans and its 3… | 35 | 35 |
+| `BodyMeasure.h` | Tape-measure numbers of a Human's body (docs/CHARACTER_CREATOR_PLAN.md, section 4): what a body type is checked against, so "curvy" can nev… | 10 | 10 |
 | `BodyProxies.h` | Body proxies: a capsule per bone of a skinned character, fitted to the skin that bone moves, that cloth and hair collide with as the charac… | 10 | 10 |
 | `BodyShape.h` | A character's own body as a set of capsules riding its bones, so IK knows where the body is and keeps the arms (and whatever the hands hold… | 19 | 19 |
 | `BreakGraph.h` | The bookkeeping of a breakable object with pre-baked pieces (see kke/VoronoiFracture.h), with no physics engine in it: which tets touch whi… | 16 | 16 |
@@ -126,7 +127,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 12 | 12 |
-| `HairRenderer.h` | Draws a head of hair on the GPU (docs/HAIR.md): each frame only the simulated guide strands are uploaded (RigidWorld::hairPositions, a few… | 13 | 13 |
+| `HairRenderer.h` | Draws a head of hair on the GPU (docs/HAIR.md): each frame only the simulated guide strands are uploaded (RigidWorld::hairPositions, a few… | 14 | 14 |
 | `HairStrands.h` | The drawn hairs: hairsPerGuide around every guide, each following its guide, leaning towards a neighbouring one and offset from it, so they… | 21 | 21 |
 | `HandheldFit.h` | Where a hand holds a model it was never told about: a gun's grip and muzzle, a breaker's handles and chisel tip, measured from the mesh's o… | 6 | 6 |
 | `Haptics.h` | Haptics (ENG-F48, docs/INPUT.md "Haptics"): what each player's controller feels, mixed from many sources at once. | 13 | 13 |
@@ -139,6 +140,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `HitboxView.h` | The hitbox view (docs/HITBOXES.md): draws a CombatWorld's hurt boxes coloured by zone, every strike volume (grey at rest, orange while its… | 6 | 6 |
 | `Hitboxes.h` | Hitboxes for melee (docs/HITBOXES.md): capsules (kke::Capsule, from BodyShape.h) that ride a skeleton's bones, so a hit lands on the arm, t… | 26 | 26 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
+| `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
 | `HumanClothes.h` | Clothes that fit every MakeHuman body (docs/HUMANS.md "Clothes"), cut from two shapes the base mesh carries and every morph target moves wi… | 16 | 16 |
 | `HumanEyes.h` | MakeHuman's helper eyes are plain white balls: the iris is a texture the pack doesn't carry. | 2 | 2 |
 | `HumanHair.h` | Hair on a MakeHuman body (docs/HUMANS.md "Hair"): the engine's strand hair (kke/Hair.h, docs/HAIR.md) grown from this body's own scalp, so… | 5 | 5 |
@@ -195,7 +197,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what kke::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 13 |
 | `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 9 | 9 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
-| `Module.h` | kke::Module: the base of every engine and game system. | 36 | 36 |
+| `Module.h` | kke::Module: the base of every engine and game system. | 38 | 38 |
 | `Mood.h` | A mood: the sky, the sun, the fill light, fog, the colour look and exposure of a scene, in one small data file (JSON or YAML, kke::datafile… | 18 | 18 |
 | `Morph.h` | Blend shapes at runtime (ENG-F25, docs/FACIAL_ANIMATION.md). | 4 | 4 |
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
@@ -302,6 +304,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `SteamAudioSpatializer.h` | Steam Audio (Valve, Apache-2.0) as the mixer's HRTF backend (SpatialMode::Hrtf, docs/AUDIO.md "Steam Audio"): each spatial voice goes throu… | 6 | 6 |
 | `StressSolver.h` | StressSolver: how weight flows through a bonded structure to its anchors, and which bonds carry more than they can (structural collapse). | 12 | 12 |
 | `StuckRounds.h` | Bullets that stay where they stopped (task 188, Kees 2026-11-15: "having a bullet in a wall stuck or something like that ... | 10 | 10 |
+| `StylizedHuman.h` | The cel-shaded look for a slider-made person (docs/CHARACTER_CREATOR_PLAN.md, section 3): the same body, bones, clothes and hair that Chara… | 4 | 4 |
 | `Subtitles.h` | Captions (docs/ACCESSIBILITY.md): what is said, and the sounds that matter, as text for a while. | 16 | 16 |
 | `SwapChain.h` | The images that are shown in the window. | 19 | 19 |
 | `Taa.h` | Temporal anti-aliasing, an option over the clean image (ENG-F05 part 2, Kees: SMAA by default, TAA beside it; docs/RENDERING_PRINCIPLES.md… | 8 | 8 |

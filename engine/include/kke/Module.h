@@ -76,6 +76,7 @@ struct ComputeContext {
     VkCommandBuffer cmd = nullptr; // the engine's own modules use this
 };
 
+// What a module's render() gets: the frame's command buffer and its sizes.
 struct RenderContext {
     VkCommandBuffer cmd;
     // The same pass through the RHI (docs/plans/rhi.md): draw with this and the
