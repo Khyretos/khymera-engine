@@ -23,6 +23,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <lua.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <array>
@@ -244,6 +245,111 @@ ScriptTwoD::Sprite* ScriptTwoD::sprite(int id) {
     for (Sprite& s : m_sprites)
         if (s.id == id) return &s;
     return nullptr;
+}
+
+void ScriptTwoD::addMap(MapLayer&& m) {
+    // A saved edit of this layer (the Nth layer this script made) replaces its tiles when the size still fits.
+    int index = 0;
+    for (const MapLayer& o : m_maps)
+        if (o.source == m.source) ++index;
+    std::error_code ec;
+    const std::filesystem::path file = mapEditsFile();
+    if (std::filesystem::is_regular_file(file, ec)) {
+        try {
+            std::ifstream in(file);
+            const nlohmann::json j = nlohmann::json::parse(in);
+            for (const auto& l : j.value("layers", nlohmann::json::array())) {
+                if (l.value("source", "") != std::filesystem::path(m.source).filename().string() || l.value("index", -1) != index) continue;
+                if (l.value("width", 0) != m.map.width() || l.value("height", 0) != m.map.height()) continue;
+                const auto& t = l["tiles"];
+                if (int(t.size()) != m.map.width() * m.map.height()) continue;
+                for (int y = 0; y < m.map.height(); ++y)
+                    for (int x = 0; x < m.map.width(); ++x) m.map.set(x, y, uint16_t(t[size_t(y * m.map.width() + x)].get<int>()));
+                const std::string solid = l.value("solid", std::string());
+                for (size_t i = 0; i < solid.size(); ++i) m.map.setSolid(uint16_t(i + 1), solid[i] == '1');
+            }
+        } catch (const std::exception& e) {
+            log::get("ScriptTwoD")->warn("{}: {}", file.string(), e.what());
+        }
+    }
+    m_maps.push_back(std::move(m));
+}
+
+std::vector<ScriptTwoD::MapInfo> ScriptTwoD::mapInfos() const {
+    std::vector<MapInfo> out;
+    for (const MapLayer& m : m_maps) {
+        MapInfo i;
+        i.id = m.id;
+        i.source = m.source;
+        i.width = m.map.width();
+        i.height = m.map.height();
+        i.tileSize = m.map.tileSize();
+        i.origin = m.map.origin();
+        i.collides = m.collides;
+        i.visible = m.visible;
+        if (m.atlas >= 0 && size_t(m.atlas) < m_atlases.size()) {
+            i.atlas = m_atlases[size_t(m.atlas)].name;
+            i.columns = m_atlases[size_t(m.atlas)].columns;
+            i.rows = m_atlases[size_t(m.atlas)].rows;
+        }
+        out.push_back(i);
+    }
+    return out;
+}
+
+Tilemap* ScriptTwoD::editableMap(int id) {
+    MapLayer* m = layer(id);
+    return m ? &m->map : nullptr;
+}
+
+std::vector<ScriptTwoD::Mark> ScriptTwoD::marks() const {
+    std::vector<Mark> out;
+    for (const Light& l : m_lights) out.push_back({ l.id, "light", l.source, l.light.position, l.light.radius });
+    for (const Sprite& s : m_sprites) out.push_back({ s.id, "sprite", s.source, s.position, std::max(s.size.x, s.size.y) * 0.5f });
+    for (const Occluder& o : m_occluders) {
+        glm::vec2 c(0.0f);
+        for (const glm::vec2& p : o.points) c += p;
+        if (!o.points.empty()) c /= float(o.points.size());
+        out.push_back({ o.id, "occluder", o.source, c, 0.0f });
+    }
+    return out;
+}
+
+std::filesystem::path ScriptTwoD::mapEditsFile() const {
+    return (searchDirs.empty() ? std::filesystem::path(".") : searchDirs.front()) / "tilemap_edits.json";
+}
+
+bool ScriptTwoD::saveMapEdits(std::string* where, std::string* error) const {
+    nlohmann::json layers = nlohmann::json::array();
+    std::map<std::string, int> next;
+    for (const MapLayer& m : m_maps) {
+        nlohmann::json l;
+        l["source"] = std::filesystem::path(m.source).filename().string(); // the file name, so another machine finds it too
+        l["index"] = next[m.source]++;
+        l["width"] = m.map.width();
+        l["height"] = m.map.height();
+        nlohmann::json t = nlohmann::json::array();
+        for (int y = 0; y < m.map.height(); ++y)
+            for (int x = 0; x < m.map.width(); ++x) t.push_back(int(m.map.at(x, y)));
+        l["tiles"] = std::move(t);
+        // Which tiles stop bodies, for tile 1 up to the atlas's last cell (or the biggest tile used): "1" solid, "0" not.
+        int most = m.atlas >= 0 && size_t(m.atlas) < m_atlases.size() ? m_atlases[size_t(m.atlas)].columns * m_atlases[size_t(m.atlas)].rows : 0;
+        for (int y = 0; y < m.map.height(); ++y)
+            for (int x = 0; x < m.map.width(); ++x) most = std::max(most, int(m.map.at(x, y)));
+        std::string solid;
+        for (int tile = 1; tile <= most; ++tile) solid += m.map.solid(uint16_t(tile)) ? '1' : '0';
+        l["solid"] = solid;
+        layers.push_back(std::move(l));
+    }
+    const std::filesystem::path file = mapEditsFile();
+    std::ofstream out(file);
+    if (!out) {
+        if (error) *error = "cannot write " + file.string();
+        return false;
+    }
+    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers } }.dump(1);
+    if (where) *where = file.string();
+    return true;
 }
 
 ScriptTwoD::MapLayer* ScriptTwoD::layer(int id) {
@@ -872,7 +978,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 m.tint = srgbToLinear(l.tint) * glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
                 ++m_next;
                 ids.push_back(m.id);
-                m_maps.push_back(std::move(m));
+                addMap(std::move(m));
                 m_active = true;
             }
             lua_createtable(L, 0, 3);
@@ -1127,14 +1233,14 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
         // The layer's bottom-left corner in the world (LDtk's offsets are pixels, y down).
         const glm::vec2 corner = world(glm::vec2(l.offset) + glm::vec2(0.0f, float(l.rows * l.gridSize)));
         std::vector<int> ids;
-        auto addMap = [&](MapLayer&& m) {
+        auto addLayer = [&](MapLayer&& m) {
             m.id = m_next++;
             m.source = source;
             m.z = z;
             m.visible = l.visible;
             m.tint = glm::vec4(1.0f, 1.0f, 1.0f, l.opacity);
             ids.push_back(m.id);
-            m_maps.push_back(std::move(m));
+            addMap(std::move(m));
             m_active = true;
         };
         if (l.kind == LdtkLayer::Kind::IntGrid && l.columns > 0 && l.rows > 0) {
@@ -1161,7 +1267,7 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
             }
             if (any) {
                 m.collides = true;
-                addMap(std::move(m));
+                addLayer(std::move(m));
                 m_maps.back().visible = false; // collision only
             }
         }
@@ -1185,7 +1291,7 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
                 stack[d].map.set(i, y, uint16_t(t.id + 1));
                 stack[d].map.setFlip(i, y, t.flip);
             }
-            for (MapLayer& m : stack) addMap(std::move(m));
+            for (MapLayer& m : stack) addLayer(std::move(m));
         }
         for (const LdtkEntity& e : l.entities) {
             lua_createtable(L, 0, 12);
@@ -1520,7 +1626,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m.parallax = ScriptVM::fieldNumber(L, 1, "parallax", 1.0f);
         m.collides = ScriptVM::fieldBool(L, 1, "solid", m.parallax == 1.0f);
         m.tint = colorField(L, 1, "color", glm::vec4(1.0f));
-        m_maps.push_back(std::move(m));
+        addMap(std::move(m));
         m_active = true;
         lua_pushinteger(L, m_maps.back().id);
         return 1;

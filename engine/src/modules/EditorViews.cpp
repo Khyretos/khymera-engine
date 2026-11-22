@@ -53,6 +53,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
         { kCrowd, bit(V::Scene), false, nf::CodOrganization, "Crowd", "Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs.", &E::crowdPanel, &E::m_showCrowd },
         { kHair, bit(V::Scene), false, nf::CodSymbolMisc, "Hair", "Every hair live: stiffness, damping, wind and volume tuned while it moves; strands in the scene.", &E::hairPanel, &E::m_showHair },
+        { kTwoD, bit(V::Scene), false, nf::CodSymbolMisc, "2D", "Tile maps: paint, erase, fill, rectangle, solid tiles; lights, sprites and occluders shown on top.", &E::twodPanel, &E::m_showTwoD },
         { kTerrain, bit(V::Scene), false, nf::CodGlobe, "Terrain", "A brush for terrain.create land: raise, lower, smooth, flatten, paint, holes; one stroke, one undo.", &E::terrainPanel, &E::m_showTerrain },
         { kDemo, kSceneViews, false, nf::CodSettingsGear, "Demo settings", "The demo's own settings.", &E::demoSettingsPanel, &E::m_showDemo },
         // Bottom, in the Assets view.

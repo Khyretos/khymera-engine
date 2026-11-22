@@ -38,6 +38,7 @@ namespace kke {
 
 class ScriptTerrain;
 class ScriptTimeline;
+class ScriptTwoD;
 class ScriptBehavior;
 
 struct AnimEdits;
@@ -265,6 +266,8 @@ public:
     bool showBehaviour();
     // The City panel (task 93, docs/CITY.md and docs/EDITOR.md "The City panel"): paint a city's population and street directions, grow roads, drag them, style the blocks.
     bool showCity();
+    // The 2D panel (task 67, docs/EDITOR.md "The 2D panel"): paint, erase, fill and rectangle the tilemaps the scripts made (twod.tilemap, twod.tiled), mark solid tiles, see lights, sprites and occluders.
+    bool showTwoD();
     // Writes the city to city/<name>.json in the game's scripts folder (the name box); false with `message` saying why.
     bool citySave(std::string* message = nullptr);
     // Reads city/<name>.json back; false with `message` saying why.
@@ -417,6 +420,16 @@ private:
     void behaviourPanel(); // EditorBehaviourUi.cpp
     void behaviourTick();
     ScriptBehavior* scriptBehaviors() const;
+    void twodPanel(); // EditorTwoDUi.cpp
+    void twodTick();
+    void twodStep(const std::string& step);
+    ScriptTwoD* scriptTwoD() const;
+    void twodBegin();
+    void twodCommit(const char* label);
+    bool twodPaint(int x, int y, uint16_t tile);
+    bool twodFill(int x, int y, uint16_t tile);
+    bool twodRect(int x0, int y0, int x1, int y1, uint16_t tile);
+    bool twodSave(std::string* message = nullptr);
     void cityPanel(); // EditorCityUi.cpp
     void cityTick();
     void cityCommit(const char* label);
@@ -844,6 +857,15 @@ private:
     std::vector<std::string> m_btSteps;  // KKE_EDITOR_BEHAVIOUR_STEPS still to run
     std::string m_btMsg;
     char m_btNewKey[48] = "", m_btNewVal[48] = "";
+    // The 2D panel (EditorTwoDUi.cpp).
+    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
+    int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;
+    float m_twodZoom = 16.0f;
+    glm::vec2 m_twodView{ 0.0f };
+    glm::ivec2 m_twodRectFrom{ 0 };
+    std::vector<uint16_t> m_twodSnap; // the layer as the edit in progress began (for undo)
+    std::vector<std::string> m_twodSteps; // KKE_EDITOR_2D_STEPS still to run
+    std::string m_twodLabel, m_twodMsg;
     // The city panel (EditorCityUi.cpp).
     city::City m_city;
     std::unique_ptr<city::City> m_citySnap; // the city as it was before the edit in progress (for undo)

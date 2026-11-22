@@ -24876,7 +24876,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2094"
+      "engine/src/ScriptTwoD.cpp:2200"
      ],
      "stability": "stable",
      "example": "twod.ambient(0.2, 0.2, 0.35)",
@@ -24910,7 +24910,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1575"
+      "engine/src/ScriptTwoD.cpp:1681"
      ],
      "stability": "stable",
      "example": "twod.animate(hero_sprite, knight.tags.walk)",
@@ -24974,7 +24974,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1633"
+      "engine/src/ScriptTwoD.cpp:1739"
      ],
      "stability": "stable",
      "example": "local knight = assert(twod.aseprite(\"knight\", \"art/knight.aseprite\"))"
@@ -25043,7 +25043,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1411"
+      "engine/src/ScriptTwoD.cpp:1517"
      ],
      "stability": "stable",
      "example": "assert(twod.atlas(\"tiles\", \"art/tiles.png\", 8, 8))",
@@ -25077,7 +25077,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1902"
+      "engine/src/ScriptTwoD.cpp:2008"
      ],
      "stability": "stable"
     },
@@ -25115,7 +25115,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1405"
+      "engine/src/ScriptTwoD.cpp:1511"
      ],
      "stability": "stable",
      "example": "twod.background(0.1, 0.12, 0.2)",
@@ -25193,7 +25193,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1677"
+      "engine/src/ScriptTwoD.cpp:1783"
      ],
      "stability": "stable",
      "example": "hero = twod.body{pos = Vec(2, 3), size = Vec(0.8, 0.9)}",
@@ -25251,7 +25251,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1394"
+      "engine/src/ScriptTwoD.cpp:1500"
      ],
      "stability": "stable",
      "example": "twod.camera(hero_x, 6, 14)",
@@ -25283,7 +25283,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1984"
+      "engine/src/ScriptTwoD.cpp:2090"
      ],
      "stability": "stable",
      "examples": [
@@ -25321,7 +25321,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1881"
+      "engine/src/ScriptTwoD.cpp:1987"
      ],
      "stability": "stable"
     },
@@ -25360,7 +25360,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1743"
+      "engine/src/ScriptTwoD.cpp:1849"
      ],
      "stability": "stable",
      "example": "twod.gravity(0, -20) -- the moon",
@@ -25409,7 +25409,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2019"
+      "engine/src/ScriptTwoD.cpp:2125"
      ],
      "stability": "stable"
     },
@@ -25509,7 +25509,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1908"
+      "engine/src/ScriptTwoD.cpp:2014"
      ],
      "stability": "stable",
      "example": "twod.joint{type = \"hinge\", a = seesaw, anchor = Vec(10, 1), limit = {-0.4, 0.4}}",
@@ -25548,7 +25548,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1976"
+      "engine/src/ScriptTwoD.cpp:2082"
      ],
      "stability": "stable"
     },
@@ -25620,7 +25620,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1631"
+      "engine/src/ScriptTwoD.cpp:1737"
      ],
      "stability": "stable"
     },
@@ -25693,7 +25693,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2043"
+      "engine/src/ScriptTwoD.cpp:2149"
      ],
      "stability": "stable",
      "example": "torch = twod.light{pos = Vec(3, 2), color = {1, 0.7, 0.4}, radius = 6, shadows = true}",
@@ -25726,7 +25726,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2088"
+      "engine/src/ScriptTwoD.cpp:2194"
      ],
      "stability": "stable",
      "examples": [
@@ -25759,7 +25759,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1898"
+      "engine/src/ScriptTwoD.cpp:2004"
      ],
      "stability": "stable"
     },
@@ -25791,7 +25791,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1971"
+      "engine/src/ScriptTwoD.cpp:2077"
      ],
      "stability": "stable"
     },
@@ -25823,7 +25823,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1854"
+      "engine/src/ScriptTwoD.cpp:1960"
      ],
      "stability": "stable",
      "example": "twod.moveTo(lift, Vec(12, 2 + math.sin(t)))"
@@ -25865,7 +25865,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2060"
+      "engine/src/ScriptTwoD.cpp:2166"
      ],
      "stability": "stable"
     },
@@ -25886,7 +25886,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1729"
+      "engine/src/ScriptTwoD.cpp:1835"
      ],
      "stability": "stable"
     },
@@ -25913,7 +25913,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2033"
+      "engine/src/ScriptTwoD.cpp:2139"
      ],
      "stability": "stable"
     },
@@ -25957,7 +25957,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1705"
+      "engine/src/ScriptTwoD.cpp:1811"
      ],
      "stability": "stable",
      "examples": [
@@ -25995,7 +25995,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1874"
+      "engine/src/ScriptTwoD.cpp:1980"
      ],
      "stability": "stable",
      "example": "twod.push(ball, Vec(3, 6))",
@@ -26044,7 +26044,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1753"
+      "engine/src/ScriptTwoD.cpp:1859"
      ],
      "stability": "stable"
     },
@@ -26065,7 +26065,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1612"
+      "engine/src/ScriptTwoD.cpp:1718"
      ],
      "stability": "stable",
      "examples": [
@@ -26225,7 +26225,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1801"
+      "engine/src/ScriptTwoD.cpp:1907"
      ],
      "stability": "stable",
      "example": "crate = twod.rigid{pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = {0.7, 0.5, 0.3}}",
@@ -26257,7 +26257,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2003"
+      "engine/src/ScriptTwoD.cpp:2109"
      ],
      "stability": "stable"
     },
@@ -26283,7 +26283,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1561"
+      "engine/src/ScriptTwoD.cpp:1667"
      ],
      "stability": "stable",
      "examples": [
@@ -26315,7 +26315,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1839"
+      "engine/src/ScriptTwoD.cpp:1945"
      ],
      "stability": "stable"
     },
@@ -26348,7 +26348,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1860"
+      "engine/src/ScriptTwoD.cpp:1966"
      ],
      "stability": "stable"
     },
@@ -26381,7 +26381,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1867"
+      "engine/src/ScriptTwoD.cpp:1973"
      ],
      "stability": "stable"
     },
@@ -26484,7 +26484,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1529"
+      "engine/src/ScriptTwoD.cpp:1635"
      ],
      "stability": "stable",
      "example": "hero_sprite = twod.sprite{atlas = \"knight\", size = Vec(1, 1), body = hero}",
@@ -26518,7 +26518,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1713"
+      "engine/src/ScriptTwoD.cpp:1819"
      ],
      "stability": "stable",
      "examples": [
@@ -26567,7 +26567,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1668"
+      "engine/src/ScriptTwoD.cpp:1774"
      ],
      "stability": "stable"
     },
@@ -26599,7 +26599,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1635"
+      "engine/src/ScriptTwoD.cpp:1741"
      ],
      "stability": "stable"
     },
@@ -26658,7 +26658,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1629"
+      "engine/src/ScriptTwoD.cpp:1735"
      ],
      "stability": "stable",
      "example": "local level = assert(twod.tiled(\"levels/cave.tmx\"))",
@@ -26766,7 +26766,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1467"
+      "engine/src/ScriptTwoD.cpp:1573"
      ],
      "stability": "stable",
      "example": "local level = twod.tilemap{atlas = \"tiles\", legend = \"#=\", oneway = \"=\", rows = {\"#....#\", \"#.==.#\", \"######\"}}",
@@ -26799,7 +26799,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1889"
+      "engine/src/ScriptTwoD.cpp:1995"
      ],
      "stability": "stable"
     },
@@ -26825,7 +26825,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1893"
+      "engine/src/ScriptTwoD.cpp:1999"
      ],
      "stability": "stable"
     },
@@ -26869,7 +26869,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1697"
+      "engine/src/ScriptTwoD.cpp:1803"
      ],
      "stability": "stable",
      "example": "if twod.state(hero).ground and input.pressed(\"jump\") then local vx = twod.velocity(hero); twod.velocity(hero, vx, 12) end",
@@ -26920,7 +26920,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:1846"
+      "engine/src/ScriptTwoD.cpp:1952"
      ],
      "stability": "stable",
      "examples": [

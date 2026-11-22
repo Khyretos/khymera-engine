@@ -352,6 +352,10 @@ out again as things move): a few dozen are fine.
 scene. Without it the 2D layer draws over the 3D view. Drawing order is
 `z`, tilemaps and sprites together.
 
+## Editing in the editor
+
+The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod.tilemap` and `twod.tiled` made and keeps the result in `tilemap_edits.json` beside the scripts; `kke::ScriptTwoD::mapInfos`, `editableMap`, `marks` and `saveMapEdits` are what it uses.
+
 ## Not yet
 
 Ceiling slopes, isometric and hexagonal Tiled maps, a 2D editor in the
