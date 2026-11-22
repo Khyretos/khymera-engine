@@ -51,7 +51,7 @@
         body.kke-phone.kke-landscape #status { width: 260dp; }
     </style>
 </head>
-<body data-model="cmd">
+<body id="root" data-model="cmd">
     <div id="status">
         <div class="title">{{title}}</div>
         <div class="line" data-for="l : lines" data-style-color="l.color">{{l.text}}</div>

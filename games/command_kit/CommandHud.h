@@ -2,18 +2,16 @@
 
 #include "CommandInput.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
-
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace kke {
 class Application;
 }
-namespace Rml {
-class ElementDocument;
+namespace kke::ui {
+class Page;
 }
 
 namespace command_kit {
@@ -61,10 +59,9 @@ private:
     bool touch() const; // prompts are for a touch screen
 
     kke::Application& m_app;
-    Rml::DataModelHandle m_model;
-    Rml::ElementDocument* m_doc = nullptr;
+    std::unique_ptr<kke::ui::Page> m_page;
     std::string m_title, m_hint, m_toast;
-    // Never empty: an empty data-style value is an RmlUi parse warning.
+    // Never empty: an empty data-style value is a parse warning.
     std::string m_boxLeft = "0px", m_boxTop = "0px", m_boxWidth = "0px", m_boxHeight = "0px", m_wheelLeft = "0px", m_wheelTop = "0px";
     std::vector<ButtonView> m_buttons;
     std::vector<LineView> m_lines;

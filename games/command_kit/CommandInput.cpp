@@ -1,7 +1,7 @@
 #include "CommandInput.h"
 
 #include "kke/Application.h"
-#include "kke/SdlMouseIds.h"
+#include "kke/InputEvent.h"
 #include "kke/modules/InputModule.h"
 
 #include <algorithm>
@@ -37,61 +37,73 @@ void CommandInput::defineActions(kke::InputMap& m) {
     m.addBinding(IM::bind("cmd.queue", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
 }
 
+namespace {
+// A mouse event the engine made from a finger carries this device id (SDL's touch mouse id).
+constexpr uint32_t kTouchMouseDevice = 0xFFFFFFFFu;
+} // namespace
+
 void CommandInput::onEvent(const SDL_Event& e) {
+    kke::InputEvent converted;
+    if (kke::toInputEvent(e, converted)) onInput(converted);
+}
+
+void CommandInput::onInput(const kke::InputEvent& e) {
+    using T = kke::EventType;
+    using B = kke::MouseButton;
     switch (e.type) {
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case T::PadButtonDown:
         m_pad = true;
         break;
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+    case T::PadAxisMove:
         // Half a push, like InputModule's button prompts, so the reticle
         // and the prompts switch to the controller together.
-        if (std::abs(e.gaxis.value) >= 16384) m_pad = true;
+        if (std::abs(e.value) >= 0.5f) m_pad = true;
         break;
-    case SDL_EVENT_MOUSE_MOTION:
-        m_mouse = { e.motion.x, e.motion.y };
-        if (m_wheelOpen) m_wheelMouse += glm::vec2(e.motion.xrel, e.motion.yrel);
-        if (std::abs(e.motion.xrel) + std::abs(e.motion.yrel) > 2.0f) m_pad = false;
+    case T::MouseMove:
+        m_mouse = { e.x, e.y };
+        if (m_wheelOpen) m_wheelMouse += glm::vec2(e.dx, e.dy);
+        if (std::abs(e.dx) + std::abs(e.dy) > 2.0f) m_pad = false;
         if (m_press.down) {
             m_press.pos = m_mouse;
             if (glm::length(m_press.pos - m_press.start) > dragPixels) m_press.dragging = true;
         }
         if (m_right.down && !m_right.opened) {
             if (!m_right.moved && glm::length(m_mouse - m_right.start) > dragPixels) m_right.moved = true;
-            if (m_right.moved) m_orbitDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
+            if (m_right.moved) m_orbitDelta += glm::vec2(e.dx, e.dy);
         }
-        if (m_middleDown) m_panDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
+        if (m_middleDown) m_panDelta += glm::vec2(e.dx, e.dy);
         break;
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        m_mouse = { e.button.x, e.button.y };
+    case T::MouseDown:
+        m_mouse = { e.x, e.y };
         m_pad = false;
-        if (e.button.button == SDL_BUTTON_LEFT) {
+        if (e.button == B::Left) {
             m_press = Press{};
             m_press.down = true;
-            m_press.touch = e.button.which == kke::kTouchMouseId;
+            m_press.touch = e.device == kTouchMouseDevice;
             m_press.start = m_press.pos = m_mouse;
             m_press.blocked = overUi && overUi(m_mouse);
         }
-        if (rightButtonGestures && e.button.button == SDL_BUTTON_RIGHT) {
+        if (rightButtonGestures && e.button == B::Right) {
             m_right = RightPress{};
             m_right.down = true;
             m_right.start = m_mouse;
         }
-        if (rightButtonGestures && e.button.button == SDL_BUTTON_MIDDLE) m_middleDown = true;
+        if (rightButtonGestures && e.button == B::Middle) m_middleDown = true;
         break;
-    case SDL_EVENT_MOUSE_BUTTON_UP:
-        m_mouse = { e.button.x, e.button.y };
-        if (e.button.button == SDL_BUTTON_LEFT && m_press.down) {
+    case T::MouseUp:
+        m_mouse = { e.x, e.y };
+        if (e.button == B::Left && m_press.down) {
             m_press.down = false;
             m_press.released = true;
             m_press.pos = m_mouse;
         }
-        if (e.button.button == SDL_BUTTON_RIGHT && m_right.down) {
+        if (e.button == B::Right && m_right.down) {
             m_right.down = false;
             m_right.released = true;
         }
-        if (e.button.button == SDL_BUTTON_MIDDLE) m_middleDown = false;
+        if (e.button == B::Middle) m_middleDown = false;
         break;
-    case SDL_EVENT_WINDOW_FOCUS_LOST:
+    case T::WindowFocusLost:
         m_press = Press{};
         m_right = RightPress{};
         m_middleDown = false;

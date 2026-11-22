@@ -1,16 +1,11 @@
 #include "CommandHud.h"
-#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
-
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
+#include "kke/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,73 +25,70 @@ std::string px(float v) {
 
 CommandHud::CommandHud(kke::Application& app) : m_app(app) {}
 
-CommandHud::~CommandHud() {
-    if (m_doc) m_doc->Close();
+CommandHud::~CommandHud() = default;
+
+namespace ui = kke::ui;
+
+namespace {
+
+ui::Value buttonsValue(const std::vector<CommandHud::ButtonView>& items) {
+    ui::Value list = ui::Value::list();
+    for (const auto& b : items) {
+        ui::Value v = ui::Value::object();
+        v["icon"] = b.icon; v["label"] = b.label; v["key"] = b.key; v["on"] = b.on;
+        list.push(std::move(v));
+    }
+    return list;
 }
+
+ui::Value linesValue(const std::vector<CommandHud::LineView>& items) {
+    ui::Value list = ui::Value::list();
+    for (const auto& l : items) {
+        ui::Value v = ui::Value::object();
+        v["text"] = l.text; v["color"] = l.color;
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+ui::Value metersValue(const std::vector<CommandHud::MeterView>& items) {
+    ui::Value list = ui::Value::list();
+    for (const auto& m : items) {
+        ui::Value v = ui::Value::object();
+        v["icon"] = m.icon; v["label"] = m.label; v["width"] = m.width; v["color"] = m.color;
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+ui::Value itemsValue(const std::vector<CommandHud::Item>& items) {
+    ui::Value list = ui::Value::list();
+    for (const auto& it : items) {
+        ui::Value v = ui::Value::object();
+        v["icon"] = it.icon; v["label"] = it.label; v["left"] = it.left; v["top"] = it.top; v["picked"] = it.picked;
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+} // namespace
 
 bool CommandHud::build(const std::string& title) {
     m_title = title;
-    auto* ui = m_app.getModule<kke::UiModule>();
-    if (!ui || !ui->context()) return false;
-    Rml::Context* ctx = ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("cmd");
-    if (!c) return false;
-    if (auto s = c.RegisterStruct<ButtonView>()) {
-        s.RegisterMember("icon", &ButtonView::icon);
-        s.RegisterMember("label", &ButtonView::label);
-        s.RegisterMember("key", &ButtonView::key);
-        s.RegisterMember("on", &ButtonView::on);
-    }
-    c.RegisterArray<std::vector<ButtonView>>();
-    if (auto s = c.RegisterStruct<LineView>()) {
-        s.RegisterMember("text", &LineView::text);
-        s.RegisterMember("color", &LineView::color);
-    }
-    c.RegisterArray<std::vector<LineView>>();
-    if (auto s = c.RegisterStruct<MeterView>()) {
-        s.RegisterMember("icon", &MeterView::icon);
-        s.RegisterMember("label", &MeterView::label);
-        s.RegisterMember("width", &MeterView::width);
-        s.RegisterMember("color", &MeterView::color);
-    }
-    c.RegisterArray<std::vector<MeterView>>();
-    if (auto s = c.RegisterStruct<Item>()) {
-        s.RegisterMember("icon", &Item::icon);
-        s.RegisterMember("label", &Item::label);
-        s.RegisterMember("left", &Item::left);
-        s.RegisterMember("top", &Item::top);
-        s.RegisterMember("picked", &Item::picked);
-    }
-    c.RegisterArray<std::vector<Item>>();
-    c.Bind("title", &m_title);
-    c.Bind("hint", &m_hint);
-    c.Bind("toast", &m_toast);
-    c.Bind("buttons", &m_buttons);
-    c.Bind("lines", &m_lines);
-    c.Bind("meters", &m_meters);
-    c.Bind("items", &m_items);
-    c.Bind("reticle", &m_reticle);
-    c.Bind("box", &m_box);
-    c.Bind("box_left", &m_boxLeft);
-    c.Bind("box_top", &m_boxTop);
-    c.Bind("box_width", &m_boxWidth);
-    c.Bind("box_height", &m_boxHeight);
-    c.Bind("wheel_open", &m_wheelOpen);
-    c.Bind("wheel_left", &m_wheelLeft);
-    c.Bind("wheel_top", &m_wheelTop);
-    c.BindEventCallback("press", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty() && onButton) onButton(args[0].Get<int>());
+    m_page = std::make_unique<ui::Page>(m_app, "cmd");
+    for (const char* name : { "buttons", "lines", "meters", "items" }) m_page->declare(name, ui::Value::list());
+    m_page->declare("title", m_title);
+    for (const char* name : { "hint", "toast" }) m_page->declare(name, std::string());
+    for (const char* name : { "box_left", "box_top", "box_width", "box_height", "wheel_left", "wheel_top" }) m_page->declare(name, "0px");
+    for (const char* name : { "reticle", "box", "wheel_open" }) m_page->declare(name, false);
+    m_page->on("press", [this](const ui::Args& args) {
+        if (!args.empty() && onButton) onButton(args[0].asInt());
     });
-    m_model = c.GetModelHandle();
-
-    const char* base = kke::runtimeBasePath();
-    const std::string path = std::string(base ? base : "") + "ui/command_hud.rml";
-    m_doc = ctx->LoadDocument(path);
-    if (!m_doc) {
-        kke::log::get("CommandHud")->warn("could not load {}", path);
+    if (!m_page->load("ui/command_hud.rml")) {
+        kke::log::get("CommandHud")->warn("could not load ui/command_hud.rml");
         return false;
     }
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_page->show();
     return true;
 }
 
@@ -122,7 +114,7 @@ void CommandHud::setButtons(std::vector<Button> buttons) {
                next[i].on == m_buttons[i].on;
     if (same) return;
     m_buttons = std::move(next);
-    if (m_model) m_model.DirtyVariable("buttons");
+    if (m_page) m_page->set("buttons", buttonsValue(m_buttons));
 }
 
 void CommandHud::setWheel(std::vector<WheelItem> items) { m_wheel = std::move(items); }
@@ -135,7 +127,7 @@ void CommandHud::setLines(std::vector<Line> lines) {
     for (size_t i = 0; same && i < next.size(); ++i) same = next[i].text == m_lines[i].text && next[i].color == m_lines[i].color;
     if (same) return;
     m_lines = std::move(next);
-    if (m_model) m_model.DirtyVariable("lines");
+    if (m_page) m_page->set("lines", linesValue(m_lines));
 }
 
 void CommandHud::setMeters(const std::vector<Meter>& meters) {
@@ -151,34 +143,34 @@ void CommandHud::setMeters(const std::vector<Meter>& meters) {
                next[i].color == m_meters[i].color;
     if (same) return;
     m_meters = std::move(next);
-    if (m_model) m_model.DirtyVariable("meters");
+    if (m_page) m_page->set("meters", metersValue(m_meters));
 }
 
 void CommandHud::setHint(const std::string& text) {
     const std::string hint = prompts(text);
     if (hint == m_hint) return;
     m_hint = hint;
-    if (m_model) m_model.DirtyVariable("hint");
+    if (m_page) m_page->set("hint", m_hint);
 }
 
 void CommandHud::toast(const std::string& text, float seconds) {
     m_toastLeft = seconds;
     if (text == m_toast) return;
     m_toast = text;
-    if (m_model) m_model.DirtyVariable("toast");
+    if (m_page) m_page->set("toast", m_toast);
 }
 
 void CommandHud::update(const CommandInput::Frame& in, float dt) {
-    if (!m_model) return;
+    if (!m_page || !m_page->loaded()) return;
     // Window points -> the UI's pixels (the UI covers the screen's safe area).
     const kke::UiModule* ui = m_app.getModule<kke::UiModule>();
     const float scale = m_app.window().pixelsPerPoint();
     auto toUi = [&](glm::vec2 points) { return ui ? ui->toContext(points) : points * scale; };
-    if (m_doc) m_doc->SetClass("touch", touch());
+    m_page->setClass("root", "touch", touch());
     auto set = [this](auto& field, const auto& value, const char* var) {
         if (field == value) return;
         field = value;
-        m_model.DirtyVariable(var);
+        m_page->set(var, field);
     };
     if (m_toastLeft > 0.0f) {
         m_toastLeft -= dt;
@@ -212,17 +204,17 @@ void CommandHud::update(const CommandInput::Frame& in, float dt) {
                    items[i].label == m_items[i].label;
         if (!same) {
             m_items = std::move(items);
-            m_model.DirtyVariable("items");
+            m_page->set("items", itemsValue(m_items));
         }
     }
 }
 
 bool CommandHud::overButtons(const glm::vec2& points) {
-    Rml::Element* bar = m_doc ? m_doc->GetElementById("bar") : nullptr;
-    if (!bar) return false;
+    if (!m_page || !m_page->has("bar")) return false;
     const kke::UiModule* ui = m_app.getModule<kke::UiModule>();
     const glm::vec2 p = ui ? ui->toContext(points) : points * m_app.window().pixelsPerPoint();
-    return bar->IsPointWithinElement(Rml::Vector2f(p.x, p.y));
+    const ui::Box b = m_page->box("bar");
+    return p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
 }
 
 } // namespace command_kit
