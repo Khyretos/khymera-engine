@@ -1429,7 +1429,7 @@ Saving: Save terrain (or the editor's normal Save) writes `terrain_editor.kkterr
 
 In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(terrain, origin, direction, maxDistance, hit)` (kke/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
 
-Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back). Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back), and `closeup` (or `closeup:top`) puts the free camera close on the land the strokes touched, so the change fills the picture. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
 
 ## The Timeline panel (task 64)
 

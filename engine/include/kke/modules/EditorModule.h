@@ -384,12 +384,15 @@ private:
     void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
     void terrainEnd(ScriptTerrain& st);
     void timelinePanel(); // EditorTimelineUi.cpp
+    void timelineTick();
     ScriptTimeline* scriptTimelines() const;
     void timelineCommit(const char* label);
     void timelineRender(std::string* message);
     void behaviourPanel(); // EditorBehaviourUi.cpp
+    void behaviourTick();
     ScriptBehavior* scriptBehaviors() const;
     void cityPanel(); // EditorCityUi.cpp
+    void cityTick();
     void cityCommit(const char* label);
     void cityStep(const std::string& step);
     void behaviourRename(const std::vector<int>& path, const std::string& name);
@@ -720,6 +723,7 @@ private:
     Terrain::Patch m_terrainBefore;   // the whole land as the stroke began, for undo
     Terrain::Rect m_terrainRect;      // the samples the stroke has changed
     glm::vec3 m_terrainAt{ 0.0f };    // where the ring is
+    glm::vec3 m_terrainBoxLo{ 1e9f }, m_terrainBoxHi{ -1e9f }; // the land the scripted strokes touched (for closeup)
     std::string m_terrainMsg;
     std::vector<std::string> m_terrainScript; // KKE_EDITOR_TERRAIN strokes still to make
     // The timeline panel (EditorTimelineUi.cpp).

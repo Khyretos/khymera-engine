@@ -71,7 +71,7 @@ ImU32 rowColour(int row) { return row % 2 ? IM_COL32(255, 255, 255, 10) : IM_COL
 
 bool EditorModule::showTimeline() {
     m_showTimeline = true;
-    focusWindow(editor_windows::kTimeline);
+    openView(Workspace::Animation, editor_windows::kTimeline);
     return true;
 }
 
@@ -117,7 +117,8 @@ bool EditorModule::timelineSave(std::string* message) {
     return ok;
 }
 
-void EditorModule::timelinePanel() {
+// Hooks and test steps: they run every frame whatever view is up (the view only draws the panel).
+void EditorModule::timelineTick() {
     ScriptTimeline* st = scriptTimelines();
     // The hook.
     if (!m_tlHookRead) {
@@ -147,7 +148,7 @@ void EditorModule::timelinePanel() {
             }
             if (m_tlHookPlay) st->play(m_tlId);
             else st->seek(m_tlId, m_tlHookTime);
-            focusWindow(editor_windows::kTimeline);
+            openView(Workspace::Animation, editor_windows::kTimeline);
         } else if (m_tlHookFrames > 600) {
             m_tlHookPending = false;
         }
@@ -249,6 +250,10 @@ void EditorModule::timelinePanel() {
         }
         if (edited) timelineCommit(m_tlLabel.c_str());
     }
+}
+
+void EditorModule::timelinePanel() {
+    ScriptTimeline* st = scriptTimelines();
     if (!m_showTimeline) return;
     const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Timeline" + editor_windows::kTimeline;
     if (!ImGui::Begin(title.c_str(), &m_showTimeline)) {

@@ -58,6 +58,9 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kAnimation, bit(V::Animation), false, nf::CodPerson, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
         { kMachine, bit(V::Animation), false, nf::CodTypeHierarchySub, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
         { kClips, bit(V::Animation), false, nf::CodFileMedia, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
+        // Bottom, in the Animation view (task 64).
+        { kTimeline, bit(V::Animation), false, nf::CodSymbolEvent, "Timeline",
+          "The timelines the scripts made: tracks, keys, events, markers, spans and clips; scrub, edit, record the camera, render to video.", &E::timelinePanel, &E::m_showTimeline },
         // The Graph view's tools (its own page is the Node Graph).
         { kEvents, bit(V::Graph), true, nf::CodSymbolEvent, "Events",
           "What runs each hook event, which scripts listen and how often. Double-click a listener to open its script.", &E::eventsPanel, &E::m_showEvents },
@@ -65,7 +68,11 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
           "A game's puzzle dependency chart: what must be done, got and reached before the end, checked live.", &E::dependenciesPanel, &E::m_showDependencies },
         { kWorldBlueprint, bit(V::Graph), true, nf::CodMap, "World Blueprint",
           "One generated world three ways: its room graph, its grid plan and its 3D world.", &E::worldBlueprintPanel, &E::m_showWorldBlueprint },
+        { kBehaviour, bit(V::Graph), true, nf::CodTypeHierarchy, "Behaviour",
+          "The behaviour trees the scripts made (bt.create) as nodes with their last answers; pause, step, rename, blackboard.", &E::behaviourPanel, &E::m_showBehaviour },
         // The Procedural view's tools.
+        { kCity, bit(V::Procedural), true, nf::CodSymbolField, "City",
+          "A city as data: paint population and street directions, grow roads, drag them, style blocks, see the walking score.", &E::cityPanel, &E::m_showCity },
         { kWfc, bit(V::Procedural), true, nf::CodSymbolArray, "Wave Function Collapse",
           "The grids the game's scripts filled (wfc.solve), run again choice by choice.", &E::wfcPanel, &E::m_showWfc },
         { kVoxels, bit(V::Procedural), true, nf::CodPackage, "Voxels", "The voxel worlds the scripts made and every setting.", &E::voxelsPanel, &E::m_showVoxels },

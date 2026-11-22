@@ -64,7 +64,7 @@ ImU32 scoreColour(float s) { // red to green
 
 bool EditorModule::showCity() {
     m_showCity = true;
-    focusWindow(editor_windows::kCity);
+    openView(Workspace::Procedural, editor_windows::kCity);
     return true;
 }
 
@@ -191,7 +191,8 @@ bool EditorModule::cityLoad(std::string* message) {
     return true;
 }
 
-void EditorModule::cityPanel() {
+// Hooks and test steps: they run every frame whatever view is up (the view only draws the panel).
+void EditorModule::cityTick() {
     // The hook.
     if (!m_cityHookRead) {
         m_cityHookRead = true;
@@ -211,11 +212,14 @@ void EditorModule::cityPanel() {
     }
     if (!m_citySteps.empty() && m_open && m_cityStepWait-- <= 0) {
         m_cityStepWait = 10;
-        focusWindow(editor_windows::kCity);
+        openView(Workspace::Procedural, editor_windows::kCity);
         const std::string step = m_citySteps.front();
         m_citySteps.erase(m_citySteps.begin());
         cityStep(step);
     }
+}
+
+void EditorModule::cityPanel() {
     if (!m_showCity) return;
     const std::string title = std::string(ui::utf8(nf::CodSymbolField).s) + "  City" + editor_windows::kCity;
     if (!ImGui::Begin(title.c_str(), &m_showCity)) {
