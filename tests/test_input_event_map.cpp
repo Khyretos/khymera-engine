@@ -60,3 +60,37 @@ TEST(InputEventMap, ACancelledTouchEndsLikeALift) {
     EXPECT_EQ(in.finger, 7u);
     EXPECT_FLOAT_EQ(in.x, 0.25f); // 0..1 of the window, what UiModule's on-screen buttons read
 }
+
+// What a UI module hears for a click and a key (Application hands the mapped InputEvent to Module::onInput; 35cc4038 once
+// left the UI deaf because its raw hook went; this is the part of that path a test can reach without a GPU).
+TEST(InputEventMap, AClickKeepsItsButtonPositionAndClicks) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    e.button.button = SDL_BUTTON_LEFT;
+    e.button.down = true;
+    e.button.clicks = 2;
+    e.button.x = 10.0f;
+    e.button.y = 20.0f;
+    kke::InputEvent in;
+    ASSERT_TRUE(kke::toInputEvent(e, in));
+    EXPECT_EQ(in.type, kke::EventType::MouseDown);
+    EXPECT_EQ(in.button, kke::MouseButton::Left);
+    EXPECT_EQ(in.clicks, 2);
+    EXPECT_FLOAT_EQ(in.x, 10.0f);
+    EXPECT_FLOAT_EQ(in.y, 20.0f);
+}
+
+TEST(InputEventMap, AKeyPressKeepsItsKeyAndRepeat) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_KEY_DOWN;
+    e.key.scancode = SDL_SCANCODE_SPACE;
+    e.key.down = true;
+    e.key.repeat = true;
+    kke::InputEvent in;
+    ASSERT_TRUE(kke::toInputEvent(e, in));
+    EXPECT_EQ(in.type, kke::EventType::KeyDown);
+    EXPECT_EQ(in.key, kke::Key::Space);
+    EXPECT_TRUE(in.repeat);
+}
