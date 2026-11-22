@@ -38,6 +38,9 @@
   "engine/include/kke/ShadowMap.h": [
    "vulkan"
   ],
+  "engine/include/kke/SoftBodyLabScene.h": [
+   "femfx"
+  ],
   "engine/include/kke/SwapChain.h": [
    "vulkan"
   ],
@@ -58,6 +61,9 @@
   ],
   "engine/include/kke/Xr.h": [
    "vulkan"
+  ],
+  "engine/include/kke/modules/PhysicsModule.h": [
+   "femfx"
   ],
   "engine/include/kke/rhi/NativeHandles.h": [
    "vulkan"

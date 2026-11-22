@@ -36,10 +36,36 @@ those files and nothing else:
 
 | SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (the UI and ImGui glue: `backends/rmlui/UiModule.cpp`, `AccessKitBridge.cpp`, `AndroidAccess.cpp`, `DebugUi.cpp`); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
 
-ImGui (66 engine files) is used by many engine modules, the editor and the tool windows, so it is
-**not** yet one file each: a game is safe from them (it uses `Page`, `Panel`, `InputEvent`), but replacing one means rewriting those
-modules. Vulkan (44 engine files) goes the same way, behind `kke/rhi/` (docs/plans/rhi.md). Narrowing these is future work; the layer
-check will pin each library to its backend files once it gets there.
+### The other libraries (each pinned to the files that use it)
+
+`tools/ci/check_layer.py` fails when any of these appears in a game, a demo or any other engine file. They are small, one job each,
+and already live in the files named here; moving a file into `src/backends/<lib>/` later is a rename plus one line in the script.
+
+| Library | Job | Only these files include it |
+|---|---|---|
+| OpenXR | headset | `src/Xr.cpp` |
+| yaml-cpp | YAML data files | `src/DataFile.cpp` |
+| Tracy | profiler zones | `src/Profiler.cpp` |
+| FSR 2 (ffx) | upscaling | `src/Fsr2Pass.cpp` |
+| bc7enc | texture compression | `src/TextureCompress.cpp` |
+| Steam Audio | spatial sound | `src/SteamAudioSpatializer.cpp` |
+| meshoptimizer | mesh LOD | `src/MeshLod.cpp` |
+| cgltf | glTF and VRM reading | `src/GltfAsset.cpp`, `src/Vrm.cpp` |
+| ufbx | FBX reading | `src/ModelAsset.cpp` |
+| Opus, Speex, RNNoise | voice chat | `src/voice/` |
+| Monocypher | signing, secure transport | `src/net/`, `src/server/RelayService.cpp`, `CookedFile`, `License`, `PackSeal` |
+| SPIRV-Cross | GL shaders | `src/rhi/GlShaderCross.cpp` |
+| Detour | navigation mesh and crowds | `src/ai/NavMesh.cpp`, `src/ai/Crowd.cpp` |
+| SQLite, libpq, Valkey | the stores | `src/storage/` |
+
+**Part of the engine's vocabulary, not behind a layer:** glm (maths), nlohmann::json (`Json` in headers), Lua (`lua_State` in
+`kke/LuaAux.h` and the script modules) and spdlog/fmt (`kke/Log.h`, `fmt::join`). Games use these through the engine's headers.
+
+**Known leaks (allowlisted, they only shrink):** AMD FEMFX types in two public headers (`kke/modules/PhysicsModule.h`,
+`kke/SoftBodyLabScene.h`: the soft-body module needs a backend interface like `PhysicsBackend`), and the Vulkan and SDL names in
+the legacy `engine/include/engine/*.h` headers (the Vulkan thread and the window backend own those).
+
+ImGui is now one folder (`src/backends/imgui/`), RmlUi too. Vulkan (44 engine files) goes behind `kke/rhi/` (docs/plans/rhi.md).
 
 ## How to write a backend (audio, as the model)
 

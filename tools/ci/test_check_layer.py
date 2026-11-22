@@ -31,6 +31,14 @@ class CheckLayer(unittest.TestCase):
         self.assertEqual(check_layer.BACKEND_HOMES["miniaudio"], ["engine/src/backends/miniaudio/"])
         self.assertEqual(check_layer.BACKEND_HOMES["enet"], ["engine/src/backends/enet/"])
 
+    def test_every_other_library_is_pinned_to_the_files_that_use_it(self):
+        for lib in ("openxr", "yaml", "tracy", "fsr", "bc7", "steamaudio", "meshopt", "cgltf", "ufbx", "femfx",
+                    "voicecodec", "monocypher", "spirvcross", "detour", "database"):
+            self.assertIn(lib, check_layer.LIBS)
+            self.assertTrue(check_layer.BACKEND_HOMES[lib], lib)
+        self.assertTrue(check_layer.LIBS["detour"].search("DetourNavMesh.h"))
+        self.assertFalse(check_layer.LIBS["detour"].search("kke/NavMesh.h"))
+
     def test_the_engines_own_headers_and_glm_are_fine(self):
         self.assertEqual(libs_of('#include "kke/Module.h"'), [])
         self.assertEqual(libs_of("#include <glm/glm.hpp>"), [])
