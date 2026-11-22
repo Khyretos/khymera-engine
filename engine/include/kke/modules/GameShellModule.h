@@ -116,7 +116,7 @@ public:
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void frameEnd() override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
     void shutdown() override;
 
     // --- What the game tells it (before or after init) ---------------

@@ -105,7 +105,7 @@ public:
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
     void renderUi() override;
     void shutdown() override;
 

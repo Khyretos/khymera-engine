@@ -66,7 +66,7 @@ class RmlVulkanRenderInterface; // the engine's Vulkan backend for RmlUi (engine
 // whereas reacting to the resize event itself would require knowing
 // whether that recreation has already happened yet in the same frame.
 //
-// Input (mouse/keyboard) IS wired now, via onEvent() — see its
+// Input (mouse/keyboard) IS wired now, via onRawEvent() — see its
 // implementation for the SDL-to-RmlUi key mapping, which covers common
 // keys (letters, digits, arrows, enter/escape/backspace/tab/delete,
 // F1-F12, shift/ctrl) but isn't exhaustive (no numpad-specific keys, no
@@ -84,7 +84,7 @@ public:
     void renderUi() override; // RmlUi layout/animation tick — see the .cpp for why not update()
     bool playerUi() const override { return true; } // menus and HUDs: also in shipping builds
     void renderOverlay(const RenderContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
     // Controller navigation: the InputModule's ui.* actions become RmlUi
     // arrow/Enter/Tab keys (spatial navigation needs `nav: auto` in RCSS).
     void frameStart(const UpdateContext& ctx) override;
@@ -183,7 +183,7 @@ private:
     bool m_initialised = false;
     Application* m_app = nullptr; // needed each frame in update() to detect window resize
 
-    // Real slider-drag state -- see onEvent()'s own comment on why this
+    // Real slider-drag state -- see onRawEvent()'s own comment on why this
     // exists at all (RmlUi's own <input type="range"> internals never
     // receive click/drag events directly, confirmed by reading its
     // source, not assumed). Without this, mousedown could jump a

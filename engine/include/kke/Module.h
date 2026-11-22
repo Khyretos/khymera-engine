@@ -271,19 +271,13 @@ public:
     // skinning writes the vertices every draw pass of this slot reads).
     virtual void computeEveryFrame(VkCommandBuffer /*cmd*/) {}
 
-    // Called for every raw SDL event, before update()/fixedUpdate() for
-    // that frame — the same events DebugUi already sees for ImGui, now
-    // available to any module (UiModule forwards these into RmlUi's
-    // Context; a future chat module might read SDL_EVENT_TEXT_INPUT the
-    // same way). Most modules don't need this and shouldn't override it —
-    // OrbitCameraModule, for example, deliberately polls
-    // Window::mouseState() once per frame instead, which is simpler for
-    // "what's the net drag this frame" than reconstructing it from
-    // individual motion events.
-    virtual void onEvent(const SDL_Event& /*event*/) {}
+    // The engine's own hook: called for every raw SDL event, before update()/fixedUpdate() for that frame
+    // (UiModule forwards these into RmlUi, InputModule into the device state). Engine-internal: a game
+    // overrides onInput below, which hears the same events in the engine's own terms, in the same order.
+    virtual void onRawEvent(const SDL_Event& /*event*/) {}
 
     // What the player did, in the engine's own terms (kke/InputEvent.h): key, mouse, pad, touch, quit.
-    // A game overrides this one; onEvent above is the engine's own raw hook. Same moment, same order.
+    // A game overrides this one; onRawEvent above is the engine's own raw hook. Same moment, same order.
     virtual void onInput(const InputEvent& /*event*/) {}
 
     // Whether Application calls this module's renderUi(). Lets a game

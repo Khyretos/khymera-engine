@@ -419,7 +419,7 @@ void EditorModule::setOpen(bool open) {
     if (open && m_app) m_app->debugUi().setVisible(true); // the panels draw through the developer UI
 }
 
-void EditorModule::onEvent(const SDL_Event& e) {
+void EditorModule::onRawEvent(const SDL_Event& e) {
     if (dev::kEnabled && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F2) setOpen(!m_open);
 }
 

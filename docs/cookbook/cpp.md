@@ -20,7 +20,7 @@ public:
     void update(const kke::UpdateContext& ctx) override;   // every frame (ctx.dt)
     void render(const kke::RenderContext& ctx) override;   // draw
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;         // raw input, window events
+    void onInput(const kke::InputEvent& event) override;   // what the player did: keys, mouse, pad, touch
 };
 ```
 

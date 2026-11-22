@@ -258,9 +258,9 @@ void DemoPanelModule::init(Application& app) {
             m.addBinding(InputModule::bind("panel.toggle", InputModule::key(SDL_SCANCODE_F3)));
         }
     }
-    if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onEvent)
+    if (m_devPanelsKey) app.debugUi().setVisible(false); // Ctrl+` shows them (onRawEvent)
     if (m_escapeMenu) {
-        app.window().setQuitOnEscape(false); // Esc opens and closes the panel (onEvent)
+        app.window().setQuitOnEscape(false); // Esc opens and closes the panel (onRawEvent)
         Row quit;
         quit.kind = Row::Kind::Button;
         quit.label = "Quit";
@@ -705,7 +705,7 @@ void DemoPanelModule::onClick(Rml::Element* target, float mouseX, bool down) {
     else press(index);
 }
 
-void DemoPanelModule::onEvent(const SDL_Event& e) {
+void DemoPanelModule::onRawEvent(const SDL_Event& e) {
     if (e.type == SDL_EVENT_MOUSE_MOTION && m_dragRow >= 0) {
         const UiModule* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
         if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.motion.x, e.motion.y)).x);

@@ -41,7 +41,7 @@ public:
     void init(Application& app) override;
     void afterInit(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
 
     // True while the drone flies.
     bool flying() const { return m_on; }

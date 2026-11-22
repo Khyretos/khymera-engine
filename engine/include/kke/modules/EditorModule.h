@@ -67,7 +67,7 @@ public:
     const char* name() const override { return "Editor"; }
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
     void frameStart(const UpdateContext& ctx) override;
     void renderUi() override;
     void shutdown() override;
