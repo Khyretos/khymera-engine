@@ -1,13 +1,14 @@
 #pragma once
 
 #include "kke/InputEvent.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "kke/rhi/CommandList.h"
+#include "kke/rhi/NativeHandles.h"
 
-#include <volk.h>
 #include <glm/glm.hpp>
-#include <SDL3/SDL.h>
 #include <typeindex>
 #include <vector>
+
+union SDL_Event;
 
 namespace kke {
 
@@ -80,7 +81,7 @@ struct RenderContext {
     // separately cache an Application* just to reach
     // app.lightingBuffer(), matching how view/proj/cameraPos already
     // flow through this same struct instead of a lookup.
-    VkDescriptorSet lightingDescriptorSet = VK_NULL_HANDLE;
+    VkDescriptorSet lightingDescriptorSet = nullptr;
     // Set 1, binding 0 — the shadow map sampler (see kke::ShadowMap).
     // Every pipeline sharing cube.frag needs a compatible set 1 bound
     // at draw time, whether or not that specific module's own geometry
@@ -88,7 +89,7 @@ struct RenderContext {
     // declares that binding. Same "thread it through the context, don't
     // make every module look it up" reasoning as lightingDescriptorSet
     // above.
-    VkDescriptorSet shadowMapDescriptorSet = VK_NULL_HANDLE;
+    VkDescriptorSet shadowMapDescriptorSet = nullptr;
     // Set 2, binding 0 — the material's own albedo texture (see
     // kke::Texture, kke::Application's own default white texture, and
     // this struct's own comment above on lightingDescriptorSet for the
@@ -96,7 +97,7 @@ struct RenderContext {
     // identically here). Defaults to Application's own white texture's
     // descriptor set; a module with a real texture of its own (see
     // CubeModule) binds that instead, ignoring this field entirely.
-    VkDescriptorSet defaultMaterialTextureDescriptorSet = VK_NULL_HANDLE;
+    VkDescriptorSet defaultMaterialTextureDescriptorSet = nullptr;
     // Which of Renderer::kMaxFramesInFlight slots this frame uses — see
     // Renderer::currentFrameIndex() for when per-frame copies are needed.
     uint32_t frameIndex = 0;
@@ -114,13 +115,13 @@ struct RenderContext {
     bool refraction = false;
     // With refraction and `reflections = kke / classic`: set 3 of the
     // refracting pass, the frame's ray scene (Application::refractionRayLayout()).
-    VkDescriptorSet refractionRays = VK_NULL_HANDLE;
+    VkDescriptorSet refractionRays = nullptr;
 
     // Sets 0, 1 and 2 as the RHI's bind groups (docs/plans/rhi.md R1i): a module
     // that draws through `list` binds these and names no Vulkan type.
-    rhi::BindGroup lighting() const { return rhi::VulkanCommandList::group(lightingDescriptorSet); }
-    rhi::BindGroup shadowMap() const { return rhi::VulkanCommandList::group(shadowMapDescriptorSet); }
-    rhi::BindGroup defaultMaterialTexture() const { return rhi::VulkanCommandList::group(defaultMaterialTextureDescriptorSet); }
+    rhi::BindGroup lighting() const { return rhi::BindGroup{ reinterpret_cast<uint64_t>(lightingDescriptorSet) }; }
+    rhi::BindGroup shadowMap() const { return rhi::BindGroup{ reinterpret_cast<uint64_t>(shadowMapDescriptorSet) }; }
+    rhi::BindGroup defaultMaterialTexture() const { return rhi::BindGroup{ reinterpret_cast<uint64_t>(defaultMaterialTextureDescriptorSet) }; }
 };
 
 // Passed to Module::renderShadow() — a real, separate, depth-only pass
@@ -162,7 +163,7 @@ struct PrepassContext {
     glm::mat4 view;
     glm::mat4 proj;       // Vulkan Y-flip applied
     glm::vec3 cameraPos;
-    VkExtent2D extent;    // main framebuffer size in pixels
+    struct { uint32_t width = 0, height = 0; } extent; // main framebuffer size in pixels
     VkDescriptorSet lightingDescriptorSet;
     uint32_t frameIndex = 0;
     // True while a full-screen opaque UI hides the 3D view

@@ -100,10 +100,6 @@
   "engine/include/kke/Mesh.h": [
    "vulkan"
   ],
-  "engine/include/kke/Module.h": [
-   "sdl",
-   "vulkan"
-  ],
   "engine/include/kke/PadReader.h": [
    "sdl"
   ],
@@ -199,6 +195,9 @@
   ],
   "engine/include/kke/modules/UiModule.h": [
    "rmlui"
+  ],
+  "engine/include/kke/rhi/NativeHandles.h": [
+   "vulkan"
   ],
   "engine/include/kke/rhi/VulkanCommandList.h": [
    "vulkan"

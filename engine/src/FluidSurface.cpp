@@ -320,7 +320,7 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     if (ctx.extent.width != m_extent.width || ctx.extent.height != m_extent.height) {
         waitDeviceIdle(m_device); // resize only: descriptors and images are about to change
         destroyTargets();
-        createTargets(ctx.extent);
+        createTargets(VkExtent2D{ ctx.extent.width, ctx.extent.height });
     }
     // The particles as they are: one instance each (fluid_particle.vert).
     const uint32_t f = ctx.frameIndex;

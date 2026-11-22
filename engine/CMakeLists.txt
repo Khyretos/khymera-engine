@@ -252,6 +252,9 @@ set(ENGINE_SOURCES
     src/backends/audio/MiniaudioBackend.cpp
     src/ui/Page.cpp
     src/ui/Overlay.cpp
+    src/ui/Tools.cpp
+    src/ui/Panel.cpp
+    src/UserData.cpp
     src/ui/GraphEditor.cpp
     src/ui/FormPanel.cpp
     src/ui/PlayPalette.cpp

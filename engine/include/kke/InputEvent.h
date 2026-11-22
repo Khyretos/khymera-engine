@@ -51,6 +51,7 @@ struct InputEvent {
     EventType type = EventType::None;
     uint16_t mods = 0;       // Mod flags held when it happened (keys and mouse buttons)
     uint32_t device = 0;     // which pad, or which touch device
+    bool fromTouch = false;  // a mouse event the system made from a finger (or a pen): a tap, not a real mouse
     // Key
     Key key = Key::Unknown;
     bool repeat = false;     // KeyDown from holding the key, not a new press

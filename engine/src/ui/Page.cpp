@@ -9,6 +9,10 @@
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/EventListener.h>
+
+#include <set>
+#include <vector>
 
 namespace kke::ui {
 
@@ -19,6 +23,12 @@ using Rml::DataVariable;
 using Rml::Variant;
 
 DataVariable variableOf(Value* v);
+
+// Who wants to hear when the page writes a value (Page::onChange), by the value's address.
+std::map<const Value*, std::function<void(const Value&)>>& watchers() {
+    static std::map<const Value*, std::function<void(const Value&)>> w;
+    return w;
+}
 
 // One definition per RmlUi kind, all reading a ui::Value.
 class ScalarDef final : public Rml::VariableDefinition {
@@ -34,7 +44,21 @@ public:
         }
         return true;
     }
-    bool Set(void*, const Variant&) override { return false; } // a page shows values; the game sets them
+    // A text input or checkbox with data-value writes what the player typed back into the Value (as the kind it already is).
+    bool Set(void* ptr, const Variant& in) override {
+        auto* v = static_cast<Value*>(ptr);
+        Value next;
+        switch (v->kind()) {
+        case Value::Kind::Bool: next = Value(in.Get<bool>()); break;
+        case Value::Kind::Number: next = Value(in.Get<double>()); break;
+        default: next = Value(in.Get<Rml::String>()); break;
+        }
+        if (next == *v) return true;
+        *v = std::move(next);
+        const auto it = watchers().find(v);
+        if (it != watchers().end() && it->second) it->second(*v);
+        return true;
+    }
 };
 
 class ListDef final : public Rml::VariableDefinition {
@@ -82,6 +106,19 @@ Value fromVariant(const Variant& v) {
 
 } // namespace
 
+// One listener on the document for every event name the page listens to; it finds the matching element from the target up.
+struct Subscription {
+    std::string selector, event;
+    ElementHandler fn;
+};
+
+bool matches(Rml::Element* e, const std::string& selector) {
+    if (selector.empty()) return false;
+    if (selector[0] == '#') return e->GetId() == selector.substr(1);
+    if (selector[0] == '.') return e->IsClassSet(selector.substr(1));
+    return e->GetTagName() == selector;
+}
+
 struct Page::Impl {
     Application* app = nullptr;
     std::string model;
@@ -90,6 +127,12 @@ struct Page::Impl {
     Rml::DataModelHandle handle;
     Rml::ElementDocument* doc = nullptr;
     const Value none;
+    std::vector<Subscription> subscriptions;
+    std::set<std::string> attached; // event names the document has our listener for
+    struct Listener final : Rml::EventListener {
+        Impl* owner = nullptr;
+        void ProcessEvent(Rml::Event& event) override;
+    } listener;
 
     Rml::Context* context() const {
         auto* ui = app->getModule<UiModule>();
@@ -98,13 +141,46 @@ struct Page::Impl {
     Rml::Element* element(const std::string& id) const { return doc ? doc->GetElementById(id) : nullptr; }
 };
 
+void Page::Impl::Listener::ProcessEvent(Rml::Event& event) {
+    const std::string type = event.GetType();
+    auto attrOf = [](Rml::Element* e) {
+        return [e](const std::string& name) { return e ? e->GetAttribute<Rml::String>(name, "") : std::string(); };
+    };
+    for (Rml::Element* e = event.GetTargetElement(); e; e = e->GetParentNode()) {
+        bool any = false;
+        for (const Subscription& s : owner->subscriptions) {
+            if (s.event != type || !matches(e, s.selector)) continue;
+            any = true;
+            ElementEvent ev;
+            ev.type = type;
+            ev.targetId = e->GetId();
+            ev.x = event.GetParameter<float>("mouse_x", 0.0f);
+            ev.y = event.GetParameter<float>("mouse_y", 0.0f);
+            ev.attr = attrOf(e);
+            ev.dropTargetAttr = attrOf(e);
+            auto* dragged = static_cast<Rml::Element*>(event.GetParameter<void*>("drag_element", nullptr));
+            ev.draggedAttr = attrOf(dragged);
+            s.fn(ev);
+        }
+        if (any) break; // the innermost match hears it
+    }
+}
+
+void Page::listen(const std::string& selector, const std::string& event, ElementHandler fn) {
+    m->subscriptions.push_back({ selector, event, std::move(fn) });
+    if (m->doc && m->attached.insert(event).second) m->doc->AddEventListener(event, &m->listener);
+}
+
 Page::Page(Application& app, std::string model) : m(std::make_unique<Impl>()) {
+    m->listener.owner = m.get();
     m->app = &app;
     m->model = std::move(model);
 }
 
 Page::~Page() {
+    for (auto& entry : m->data) watchers().erase(&entry.second);
     if (!m->doc) return;
+    for (const std::string& event : m->attached) m->doc->RemoveEventListener(event, &m->listener); // BUG-025: before the document goes
     if (Rml::Context* ctx = m->context()) { // gone already when the UI shut down first
         m->doc->Close();
         ctx->RemoveDataModel(m->model);
@@ -117,6 +193,15 @@ void Page::declare(const std::string& name, Value start) {
         return;
     }
     m->data[name] = std::move(start);
+}
+
+void Page::onChange(const std::string& name, std::function<void(const Value&)> fn) {
+    const auto it = m->data.find(name);
+    if (it == m->data.end()) {
+        log::get("UI")->warn("Page '{}': onChange('{}'): never declared", m->model, name);
+        return;
+    }
+    watchers()[&it->second] = std::move(fn);
 }
 
 void Page::on(const std::string& event, Handler handler) { m->handlers[event] = std::move(handler); }
@@ -148,6 +233,8 @@ bool Page::load(const std::string& path) {
         ctx->RemoveDataModel(m->model);
         return false;
     }
+    for (const Subscription& s : m->subscriptions)
+        if (m->attached.insert(s.event).second) m->doc->AddEventListener(s.event, &m->listener);
     return true;
 }
 
@@ -208,6 +295,13 @@ Box Page::box(const std::string& id) const {
     const Rml::Vector2f at = e->GetAbsoluteOffset(Rml::BoxArea::Padding);
     const Rml::Vector2f size = e->GetBox().GetSize(Rml::BoxArea::Padding);
     return { at.x, at.y, size.x, size.y };
+}
+
+bool Page::over(const std::string& id, float x, float y) const {
+    Rml::Element* e = m->element(id);
+    if (!e || !e->IsVisible(true)) return false;
+    const Box b = box(id);
+    return x >= b.x && y >= b.y && x < b.x + b.width && y < b.y + b.height;
 }
 
 } // namespace kke::ui
