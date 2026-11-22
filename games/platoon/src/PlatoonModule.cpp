@@ -1,6 +1,7 @@
 #include "PlatoonModule.h"
 
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"
 #include "kke/SphereImpostors.h"
@@ -234,6 +235,7 @@ void PlatoonModule::init(kke::Application& app) {
     m_demo = envOn("KKE_PLATOON_DEMO");
     if (const char* q = std::getenv("KKE_PLATOON_QUIT")) m_quitAfter = float(std::atof(q));
     if (m_demo && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
+    if (const char* shot = kke::dev::env("KKE_PLATOON_SHOT"); shot && *shot) m_shot = shot;
     m_scenery->logUsed(name());
     kke::log::get(name())->info("the field is ready: {} soldiers, {} enemies, {} things to take cover behind{}", living(false).size(),
                                 living(true).size(), m_coverObjects.size(), m_kit->loaded() ? "" : " (no mannequin: soldiers are blocks)");
@@ -906,6 +908,7 @@ void PlatoonModule::update(const kke::UpdateContext& ctx) {
             }
     }
     if (m_demo) runDemo(dt);
+    if (!m_shot.empty()) updateShotHook();
 
     // The AI moves everyone (no bodies to push: the field is flat) and says who shoots.
     for (Soldier& s : m_soldiers) {
@@ -1037,6 +1040,35 @@ void PlatoonModule::render(const kke::RenderContext& ctx) {
 void PlatoonModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_scenery->renderShadow(ctx);
     for (Soldier& s : m_soldiers) s.body->renderShadow(ctx);
+}
+
+// ---------------------------------------------------------------- KKE_PLATOON_SHOT
+
+// Picture hooks for the build thread: KKE_PLATOON_SHOT=<name> puts the game in a state to take a screenshot of, by making the engine hear
+// the input a player would give (Window::inject*), so the real path runs. Names: field (nothing), wheel (the order wheel open in the
+// middle), dragbox (a box being dragged over the field). Pair it with KKE_QUIT_AT_FRAME and KKE_SHOTS.
+void PlatoonModule::updateShotHook() {
+    kke::Window& win = m_app->window();
+    int w = 1, h = 1;
+    win.size(w, h);
+    const float cx = float(w) * 0.5f, cy = float(h) * 0.5f;
+    auto at = [&](float mark) { return m_shotClock < mark && m_clock >= mark; };
+    if (m_shotClock < 0.0f) m_shotClock = 0.0f;
+    if (at(0.5f)) {
+        if (auto* shell = m_app->getModule<kke::GameShellModule>(); shell && shell->menuOpen()) shell->closeMenu(); // the title menu
+    }
+    if (m_shot == "wheel") {
+        if (at(1.5f)) win.warpMouse(cx, cy);
+        if (at(1.8f)) win.injectKey(kke::Key::Tab, true); // held: the wheel opens and stays
+    } else if (m_shot == "dragbox") {
+        if (at(1.5f)) win.warpMouse(cx - float(w) * 0.25f, cy + float(h) * 0.2f);
+        if (at(1.8f)) win.injectMouseButton(kke::MouseButton::Left, true);
+        if (at(2.1f)) win.warpMouse(cx + float(w) * 0.1f, cy - float(h) * 0.15f); // dragged, button still held
+    } else if (m_shot != "field") {
+        kke::log::get(name())->warn("shot hook: unknown name '{}' (field, wheel, dragbox)", m_shot);
+        m_shot.clear();
+    }
+    m_shotClock = m_clock;
 }
 
 // ---------------------------------------------------------------- KKE_PLATOON_DEMO

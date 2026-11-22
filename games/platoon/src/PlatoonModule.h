@@ -166,6 +166,9 @@ private:
     float m_clock = 0.0f, m_quitAfter = -1.0f;
     bool m_demo = false, m_announcedClear = false;
     int m_demoStep = 0;
+    std::string m_shot;        // KKE_PLATOON_SHOT: a state to take a screenshot of (updateShotHook)
+    float m_shotClock = -1.0f; // m_clock at the last hook frame
+    void updateShotHook();
     float m_demoTimer = 0.0f;
     uint32_t m_stepTarget = 0;
 };

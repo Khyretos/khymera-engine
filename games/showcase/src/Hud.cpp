@@ -75,11 +75,12 @@ void ShowcaseModule::buildPauseRows() {
 
 // Before the game's update, paused or not: follow the shared menu (it
 // freed the mouse when it opened).
-void ShowcaseModule::frameStart(const kke::UpdateContext&) {
+void ShowcaseModule::frameStart(const kke::UpdateContext& ctx) {
     const bool open = m_shell && m_shell->menuOpen();
     if (open && !m_menuOpen) m_captured = false;
     m_menuOpen = open;
     m_playersChoice = static_cast<int>(m_locals.size());
+    updateShotHook(ctx.dt); // runs under the title and pause menus too
 }
 
 namespace {
