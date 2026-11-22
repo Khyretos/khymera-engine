@@ -2663,7 +2663,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 252
+       "line": 251
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -3151,7 +3151,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 336
+       "line": 335
       }
      ]
     },
@@ -3265,7 +3265,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 766
+       "line": 765
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -3573,7 +3573,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 806
+       "line": 805
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -3700,7 +3700,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 292
+       "line": 291
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -3753,7 +3753,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 548
+       "line": 547
       }
      ]
     },
@@ -5056,7 +5056,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 681
+       "line": 680
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -6333,7 +6333,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1020
+       "line": 1019
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -6386,7 +6386,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 866
+       "line": 865
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -6433,7 +6433,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1019
+       "line": 1018
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -7035,7 +7035,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 979
+       "line": 978
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -9746,7 +9746,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 441
+       "line": 440
       }
      ]
     },
@@ -9863,7 +9863,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 980
+       "line": 979
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -9963,7 +9963,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 251
+       "line": 250
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -10005,7 +10005,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 758
+       "line": 757
       }
      ]
     },
@@ -10036,7 +10036,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 326
+       "line": 325
       }
      ]
     }
@@ -11534,7 +11534,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 385
+       "line": 384
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -11749,7 +11749,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 788
+       "line": 787
       }
      ]
     },
@@ -12036,7 +12036,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 868
+       "line": 867
       }
      ]
     },
@@ -12152,7 +12152,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 440
+       "line": 439
       }
      ]
     },
@@ -12296,7 +12296,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 757
+       "line": 756
       }
      ]
     },
@@ -12878,7 +12878,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 328
+       "line": 327
       }
      ]
     },
@@ -13064,7 +13064,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 988
+       "line": 987
       }
      ]
     },
@@ -13252,7 +13252,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 327
+       "line": 326
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -13493,7 +13493,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 229
+       "line": 228
       }
      ]
     },
@@ -14196,7 +14196,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 399
+       "line": 398
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -14718,7 +14718,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 321
+       "line": 320
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -17063,7 +17063,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 383
+       "line": 382
       }
      ]
     },
@@ -17366,7 +17366,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 669
+       "line": 668
       },
       {
        "path": "games/showcase/scripts/toys.lua",
@@ -19030,7 +19030,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 329
+       "line": 328
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -21633,7 +21633,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 339
+       "line": 338
       }
      ]
     },
@@ -21678,7 +21678,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 351
+       "line": 350
       }
      ]
     },
@@ -21779,7 +21779,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 729
+       "line": 728
       }
      ]
     },
@@ -22015,7 +22015,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 324
+       "line": 323
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -22073,7 +22073,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 323
+       "line": 322
       }
      ]
     },
@@ -22283,7 +22283,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 387
+       "line": 386
       }
      ]
     },
@@ -22936,7 +22936,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 664
+       "line": 663
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -23097,7 +23097,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 313
+       "line": 312
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -23234,7 +23234,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 298
+       "line": 297
       },
       {
        "path": "demos/worlds_demo/scripts/scene_01_land.lua",
@@ -23486,7 +23486,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 977
+       "line": 976
       }
      ]
     },
@@ -23898,7 +23898,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 307
+       "line": 306
       },
       {
        "path": "demos/worlds_demo/scripts/scene_01_land.lua",
@@ -30116,7 +30116,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 325
+       "line": 324
       }
      ]
     },
