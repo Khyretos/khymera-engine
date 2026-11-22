@@ -1,6 +1,8 @@
 #include "kke/modules/ThumbnailModule.h"
 #include "../QueueWait.h"
 
+#include <volk.h>
+#include <vk_mem_alloc.h>
 #include "kke/Application.h"
 #include "kke/Buffer.h"
 #include "kke/LightingBuffer.h"
@@ -69,8 +71,8 @@ void ThumbnailModule::createGpu() {
     Renderer& r = m_app->renderer();
     VulkanDevice& device = m_app->device();
     VkDevice dev = device.device();
-    m_colorFormat = r.colorFormat(); // HDR scene light; tone mapped on the CPU after the readback
-    m_depthFormat = r.depthFormat();
+    m_colorFormat = static_cast<uint32_t>(r.colorFormat()); // HDR scene light; tone mapped on the CPU after the readback
+    m_depthFormat = static_cast<uint32_t>(r.depthFormat());
 
     // Laid out exactly like the scene pass (formats, MSAA, resolve,
     // subpass dependency), so ModelModule's lit pipeline draws in it; the
@@ -106,11 +108,11 @@ void ThumbnailModule::createGpu() {
         vi.subresourceRange = { aspect, 0, 1, 0, 1 };
         VK_CHECK(vkCreateImageView(dev, &vi, nullptr, &img.view));
     };
-    makeImage(m_scratchColor, kTile, m_colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
-    makeImage(m_scratchDepth, kTile, m_depthFormat, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+    makeImage(m_scratchColor, kTile, static_cast<VkFormat>(m_colorFormat), VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+    makeImage(m_scratchDepth, kTile, static_cast<VkFormat>(m_depthFormat), VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
               VK_IMAGE_ASPECT_DEPTH_BIT | (r.hasStencil() ? VK_IMAGE_ASPECT_STENCIL_BIT : 0), m_samples);
     if (m_samples > 1)
-        makeImage(m_scratchMsaa, kTile, m_colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT, m_samples);
+        makeImage(m_scratchMsaa, kTile, static_cast<VkFormat>(m_colorFormat), VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT, m_samples);
     // Finished sRGB pictures, the same bytes as the cache PNGs. ImGui reads
     // them as linear for an sRGB swapchain, raw for a UNORM (10-bit) one.
     const VkFormat atlasFormat = r.outputEncodesSrgb() ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
