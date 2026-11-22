@@ -1,4 +1,5 @@
 #include "kke/SettingsCatalog.h"
+#include "kke/Parse.h"
 
 #include <algorithm>
 #include <cctype>
@@ -579,8 +580,8 @@ bool parseResolution(std::string_view text, int& width, int& height) {
     if (x == std::string::npos || x == 0 || x + 1 >= t.size()) return false;
     for (size_t i = 0; i < t.size(); ++i)
         if (i != x && !std::isdigit(static_cast<unsigned char>(t[i]))) return false;
-    const int w = std::atoi(t.substr(0, x).c_str());
-    const int h = std::atoi(t.substr(x + 1).c_str());
+    const int w = kke::toInt(t.substr(0, x).c_str());
+    const int h = kke::toInt(t.substr(x + 1).c_str());
     if (w < 320 || h < 200 || w > 16384 || h > 16384) return false;
     width = w;
     height = h;

@@ -58,6 +58,7 @@ namespace {
 
 TetMeshData boxTets(const glm::vec3& size, float cell) {
     std::vector<glm::vec3> p;
+    p.reserve(static_cast<size_t>(8));
     for (int i = 0; i < 8; ++i) p.push_back(glm::vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * size - size * 0.5f);
     const std::vector<uint32_t> idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     const glm::vec3 n = glm::ceil(size / cell);
@@ -240,11 +241,14 @@ RigidFracture exactPart(const StructurePart& part, size_t maxPieces) {
             s ^= s << 5;
             return float(s >> 8) * (1.0f / float(1u << 24));
         };
-        for (float gap = 0.5f * part.chunk; seeds.size() < want && gap > 0.05f * part.chunk; gap *= 0.8f)
+        for (int round = 0;; ++round) {
+            const float gap = 0.5f * part.chunk * std::pow(0.8f, float(round)); // the spacing shrinks a fifth each round
+            if (seeds.size() >= want || gap <= 0.05f * part.chunk) break;
             for (size_t t = 0; t < want * 30 && seeds.size() < want; ++t) {
                 const glm::vec3 q = (glm::vec3(next(), next(), next()) * 2.0f - 1.0f) * half;
                 if (std::all_of(seeds.begin(), seeds.end(), [&](const glm::vec3& p) { return glm::length(p - q) >= gap; })) seeds.push_back(q);
             }
+        }
     }
     std::vector<ConvexSolid> cells;
     std::vector<uint32_t> seedOf;

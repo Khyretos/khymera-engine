@@ -1,5 +1,6 @@
 // Animation compression (kke/AnimCompress.h, ENG-F63).
 #include "kke/AnimCompress.h"
+#include "kke/Steps.h"
 
 #include "kke/ModelAsset.h"
 
@@ -336,7 +337,7 @@ TEST(AnimationSetPacked, PlaysTheSameAfterCompress) {
     ASSERT_EQ(set.clipCount(), 1u);
     std::vector<Pose> before;
     Pose p;
-    for (float t = 0.0f; t < 2.0f; t += 0.037f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, 0.037f)) {
         set.sample(0, t, true, p);
         before.push_back(p);
     }
@@ -345,7 +346,7 @@ TEST(AnimationSetPacked, PlaysTheSameAfterCompress) {
     EXPECT_TRUE(set.isPacked(0));
     EXPECT_GT(stats.ratio(), 4.0f);
     size_t i = 0;
-    for (float t = 0.0f; t < 2.0f; t += 0.037f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 2.0f, 0.037f)) {
         set.sample(0, t, true, p);
         expectClose(p, before[i++], 0.001f, 0.1f, 0.001f);
     }

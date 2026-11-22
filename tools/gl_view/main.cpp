@@ -13,6 +13,7 @@
 // shadow cascade (the Vulkan frame has four).
 
 #include "kke/Application.h"
+#include "kke/Parse.h"
 #include "kke/CookedFile.h"
 #include "kke/LightingBuffer.h"
 #include "kke/Mesh.h"
@@ -56,7 +57,12 @@ struct Options {
     uint32_t width = 1280, height = 720;
 };
 
-bool parseVec(const char* s, glm::vec3& v) { return std::sscanf(s, "%f,%f,%f", &v.x, &v.y, &v.z) == 3; }
+bool parseVec(const char* s, glm::vec3& v) {
+    float xyz[3] = {};
+    if (kke::parseFloats(s, xyz, 3) != 3) return false;
+    v = { xyz[0], xyz[1], xyz[2] };
+    return true;
+}
 
 // model.vert / model.frag's push constants (ModelModule's PushConstants).
 struct ModelPush {
@@ -447,7 +453,11 @@ int main(int argc, char** argv) {
         else if (a == "--shot" && more) o.shot = argv[++i];
         else if (a == "--eye" && more) o.eyeSet = parseVec(argv[++i], o.eye);
         else if (a == "--at" && more) o.atSet = parseVec(argv[++i], o.at);
-        else if (a == "--size" && more) std::sscanf(argv[++i], "%ux%u", &o.width, &o.height);
+        else if (a == "--size" && more) {
+            std::string_view size = argv[++i];
+            o.width = kke::takeNumber<unsigned>(size).value_or(o.width);
+            if (kke::takeChar(size, 'x')) o.height = kke::takeNumber<unsigned>(size).value_or(o.height);
+        }
         else if (o.model.empty() && a[0] != '-') o.model = a;
         else {
             std::fprintf(stderr, "usage: kke_gl_view <model> [--mood name] [--es] [--shot out.png] [--eye x,y,z] [--at x,y,z] [--size WxH] [--fov deg] [--no-ground]\n");

@@ -1,4 +1,5 @@
 #include "ClimbRaceModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -34,7 +35,7 @@ constexpr float kRestRate = 30.0f;  // stamina per second standing on a ledge or
 
 float envFloat(const char* name, float fallback) {
     const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 bool envOn(const char* name) {
     const char* v = kke::dev::env(name);

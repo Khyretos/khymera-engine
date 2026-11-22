@@ -12,6 +12,7 @@
 // needs no code for it. Games without a scripts module have nowhere to keep
 // it: the browser says so.
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
 
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
@@ -654,14 +655,14 @@ void EditorModule::blueprintPanes() {
             const glm::vec2 a = toPlane(lo), b = toPlane(hi);
             const glm::vec2 mn = glm::min(a, b), mx = glm::max(a, b);
             const uint32_t minor = ui::srgb(0.35f, 0.55f, 0.85f, 0.18f), major = ui::srgb(0.45f, 0.65f, 0.95f, 0.38f);
-            for (float u = std::floor(mn.x / step) * step; u <= mx.x; u += step) {
+            for (const float u : kke::steps<float>(std::floor(mn.x / step) * step, mx.x, step)) {
                 glm::vec3 p(0.0f);
                 p[ax.right] = u;
                 const float x = toScreen(p).x;
                 const bool strong = std::fmod(std::abs(std::round(u / step)), 5.0f) == 0.0f;
                 dl->AddLine(ImVec2(x, lo.y), ImVec2(x, hi.y), strong ? major : minor);
             }
-            for (float v = std::floor(mn.y / step) * step; v <= mx.y; v += step) {
+            for (const float v : kke::steps<float>(std::floor(mn.y / step) * step, mx.y, step)) {
                 glm::vec3 p(0.0f);
                 p[ax.down] = v;
                 const float y = toScreen(p).y;

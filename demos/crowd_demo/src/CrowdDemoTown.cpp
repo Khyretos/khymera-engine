@@ -4,6 +4,7 @@
 // and flats lit from dusk.
 
 #include "CrowdDemoModule.h"
+#include "kke/Parse.h"
 #include "KitUv.h"
 #include "TownWalk.h"
 
@@ -113,7 +114,7 @@ void CrowdDemoModule::renderTranslucent(const kke::RenderContext& ctx) {
     // (PC run 2026-11-15 21:20). KKE_TOWN_GLASS_THIN=0 draws it as before, for an A/B.
     static const bool thin = [] {
         const char* v = std::getenv("KKE_TOWN_GLASS_THIN");
-        return !(v && *v) || std::atoi(v) != 0;
+        return !(v && *v) || kke::toInt(v) != 0;
     }();
     if (thin) m_glass->drawGlass(ctx, glm::mat4(1.0f), 0.04f);
     else m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f, 1.5f);

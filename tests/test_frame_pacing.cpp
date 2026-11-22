@@ -13,6 +13,7 @@ constexpr float kPeriod = 1000.0f / 60.0f;
 TEST(FramePacing, AQueueRunningAheadMissesNothing) {
     // The night street on soucouyant (task 148c trace B): a 14 ms GPU runs ahead, the CPU sees 13.8 then 19.5.
     std::vector<float> ms;
+    ms.reserve(static_cast<size_t>(120));
     for (int i = 0; i < 120; ++i) ms.push_back(i % 8 == 3 ? 13.8f : i % 8 == 4 ? 2.0f * kPeriod - 13.8f : kPeriod);
     const kke::FramePacing p = kke::framePacing(ms, kHz);
     EXPECT_EQ(p.frames, 120);

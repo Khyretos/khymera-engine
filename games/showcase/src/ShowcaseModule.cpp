@@ -1,4 +1,5 @@
 #include "ShowcaseModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "Geometry.h"
 #include "NetEvents.h"
@@ -232,7 +233,12 @@ void ShowcaseModule::init(kke::Application& app) {
     // of one spot, e.g. "-3.2,1.4,-7,90" stands on the ramp facing down it).
     if (const char* at = std::getenv("KKE_START_AT"); at && *at) {
         float x = 0, y = 0, z = 0, yaw = 0;
-        if (std::sscanf(at, "%f,%f,%f,%f", &x, &y, &z, &yaw) >= 3) {
+        float at4[4] = { 0, 0, 0, 0 };
+        if (kke::parseFloats(at, at4, 4) >= 3) {
+            x = at4[0];
+            y = at4[1];
+            z = at4[2];
+            yaw = at4[3];
             m_loco->teleport(glm::vec3(x, y, z));
             m_loco->setFacing(glm::vec3(std::sin(glm::radians(yaw)), 0.0f, -std::cos(glm::radians(yaw))));
             m_rig.yaw = yaw; // the camera looks the same way
@@ -275,7 +281,7 @@ void ShowcaseModule::init(kke::Application& app) {
         m_demoItems = 0.0f;
         m_demoItemsKeepOpen = *it == '2';
     }
-    if (const char* sp = std::getenv("KKE_SPLIT"); sp && *sp) setLocalPlayers(std::atoi(sp));
+    if (const char* sp = std::getenv("KKE_SPLIT"); sp && *sp) setLocalPlayers(kke::toInt(sp));
     if (const char* pip = std::getenv("KKE_OVERHEAD"); pip && *pip && *pip != '0') m_overhead = true;
     if (const char* b = std::getenv("KKE_DEMO_BRIDGE"); b && *b && *b != '0') {
         m_demoBridge = 0.0f;

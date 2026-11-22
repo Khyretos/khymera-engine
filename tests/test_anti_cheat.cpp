@@ -2,6 +2,7 @@
 // authority, input sanity checks, sealed game data, shipping builds.
 
 #include "kke/DevTools.h"
+#include "kke/Steps.h"
 #include "kke/InputSanity.h"
 #include "kke/PackSeal.h"
 #include "kke/net/Authority.h"
@@ -81,7 +82,7 @@ struct Match {
         for (auto& c : clients) c->update(now);
     }
     void run(double seconds) {
-        for (double t = 0; t < seconds; t += 1.0 / 60.0) step();
+        for (const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) step();
     }
     NetPlayerState hostSees(uint8_t id) {
         for (const RemotePlayer& p : server.players(now))

@@ -1,5 +1,6 @@
 #include "kke/Application.h"
 #include "kke/rhi/VulkanViews.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/GlFrame.h"
 #include "kke/Timers.h"
@@ -380,7 +381,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         EngineSettings saved = loadSettingsFile("settings.json", nullptr, targetDefaultSettings());
         saved.sanitize();
         int msaa = m_renderer->device().isSoftwareRasterizer() ? 1 : saved.graphics.msaa;
-        if (const char* env = dev::env("KKE_MSAA"); env && *env) msaa = std::max(1, std::atoi(env));
+        if (const char* env = dev::env("KKE_MSAA"); env && *env) msaa = std::max(1, kke::toInt(env));
         m_renderer->setMsaaSamples(static_cast<uint32_t>(msaa));
         log::get("Application")->info("MSAA {}x{}", m_renderer->msaaSamples(),
                                       m_renderer->device().isSoftwareRasterizer() ? " (software rasteriser)" : "");
@@ -402,7 +403,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     if (const char* env = dev::env("KKE_REFRACTIONS"); env && *env) m_refractionsOff = std::string(env) == "0";
     // KKE_REFLECT_ROUGHNESS=1: every surface up to that roughness reflects (benchmarks: the most work).
     if (const char* env = dev::env("KKE_REFLECT_ROUGHNESS"); env && *env)
-        m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(std::atof(env)), 0.01f, 1.0f);
+        m_reflectionSettings.maxRoughness = std::clamp(static_cast<float>(kke::toDouble(env)), 0.01f, 1.0f);
     // KKE_CLUSTERS=0: every lit pixel walks all the many lights (benchmarks: what clustering saves).
     if (const char* env = dev::env("KKE_CLUSTERS"); env && *env) m_clustersOff = env[0] == '0';
     // KKE_CLUSTER_GRID=32x18x32@5: the cells of the many lights and decals (across x down x deep, @ the first
@@ -961,7 +962,7 @@ void Application::playIntro() {
     }
     // KKE_INTRO_AT=<seconds>: freeze the intro at that moment (screenshots).
     float freezeAt = -1.0f;
-    if (const char* at = dev::env("KKE_INTRO_AT"); at && *at) freezeAt = static_cast<float>(std::atof(at));
+    if (const char* at = dev::env("KKE_INTRO_AT"); at && *at) freezeAt = static_cast<float>(kke::toDouble(at));
 
     // The intro's colours are final display colours: shown as they are.
     m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
@@ -1023,6 +1024,7 @@ void Application::startLoadScreen() {
     }
     m_loadIntro->update(0.0f);
     std::vector<std::string> names;
+    names.reserve(m_initOrder.size());
     for (Module* m : m_initOrder) names.emplace_back(m->name());
     // How long each module took last time: the bar moves at an even pace.
     std::string title = SDL_GetWindowTitle(m_window.handle()) ? SDL_GetWindowTitle(m_window.handle()) : "game";
@@ -1212,7 +1214,7 @@ struct Application::Harness {
             if (auto plan = spec ? harness::parseShotPlan(*spec, &error) : std::nullopt) h->shots = std::move(*plan);
             else logger->error("KKE_SHOTS: {}", error);
             int threads = harness::ShotWriter::defaultThreads(std::thread::hardware_concurrency());
-            if (const char* t = dev::env("KKE_SHOT_THREADS"); t && *t) threads = std::atoi(t);
+            if (const char* t = dev::env("KKE_SHOT_THREADS"); t && *t) threads = kke::toInt(t);
             h->writer = std::make_unique<harness::ShotWriter>(threads);
             any = true;
         }
@@ -2999,8 +3001,8 @@ GroundMist& Application::enableGroundMist(const GroundMistSettings& settings) {
     // For measuring and look checks (task 96c): KKE_MIST_STEPS (1..16) and KKE_MIST_DETAIL (1..4)
     // win over the game's drawing numbers.
     GroundMistSettings s = settings;
-    if (const char* v = dev::env("KKE_MIST_STEPS"); v && *v) s.drawSteps = std::atoi(v);
-    if (const char* v = dev::env("KKE_MIST_DETAIL"); v && *v) s.drawDetail = static_cast<uint32_t>(std::max(std::atoi(v), 1));
+    if (const char* v = dev::env("KKE_MIST_STEPS"); v && *v) s.drawSteps = kke::toInt(v);
+    if (const char* v = dev::env("KKE_MIST_DETAIL"); v && *v) s.drawDetail = static_cast<uint32_t>(std::max(kke::toInt(v), 1));
     if (m_groundMist) m_groundMist->configure(s);
     else m_groundMist = std::make_unique<GroundMist>(s);
     return *m_groundMist;

@@ -1,4 +1,5 @@
 #include "Shot.h"
+#include "kke/Steps.h"
 
 #include "Court.h"
 
@@ -156,7 +157,7 @@ void meetOnArc(const Flight& up, glm::vec3& where, float& when, float horizon) {
     constexpr float kStep = 0.02f;
     glm::vec3 last = up.pos;
     float lastT = 0.0f;
-    for (float t = 0.0f; t < horizon; t += kStep) {
+    for (const float t : kke::stepsBelow<float>(0.0f, horizon, kStep)) {
         const glm::vec3 p = up.at(t);
         if (p.y < kBallRadius) break;
         if (std::abs(p.z) > deepest || std::abs(p.x) > kFenceHalfX - 1.0f) break; // take it where it gets out of reach

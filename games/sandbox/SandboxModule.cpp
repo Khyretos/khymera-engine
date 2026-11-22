@@ -1,4 +1,5 @@
 #include "SandboxModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -2144,6 +2145,7 @@ void SandboxModule::lookUi() {
     if (!pack || !p.section("Look", false)) return;
     if (pack->textureVariants.size() > 1) {
         std::vector<std::string> names;
+        names.reserve(pack->textureVariants.size());
         for (size_t i = 0; i < pack->textureVariants.size(); ++i)
             names.push_back(i == 0 ? "Model's own" : std::filesystem::path(pack->textureVariants[i]).stem().string());
         m_variant = std::clamp(m_variant, 0, static_cast<int>(pack->textureVariants.size()) - 1);
@@ -2567,7 +2569,7 @@ void SandboxModule::palettePressed(const std::string& id) {
     } else if (id == "look") {
         toggle(Tool::Look);
     } else if (id.rfind("block:", 0) == 0) {
-        const size_t i = static_cast<size_t>(std::atoi(id.c_str() + 6));
+        const size_t i = static_cast<size_t>(kke::toInt(id.c_str() + 6));
         if (i >= m_blocks.size()) return;
         if (m_tool == Tool::Look) {
             openRecipe(m_blocks[i].id); // what every one of these does

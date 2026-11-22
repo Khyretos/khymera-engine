@@ -8,6 +8,8 @@
 // installed, clangd and lua-language-server over LSP (EditorLsp.h, task 52).
 // Tabs, unsaved marks, Ctrl+S, revert, reload when the file changed on disk.
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 #include "kke/CodeCheck.h"
 #include "kke/CodeSyntax.h"
 #include "kke/modules/ScriptModule.h"
@@ -225,7 +227,11 @@ void squiggle(ImDrawList* dl, float x0, float x1, float y, Severity sev) {
     const float step = 2.5f;
     ImVec2 pts[256];
     int n = 0;
-    for (float x = x0; x < x1 && n < 256; x += step, ++n) pts[n] = ImVec2(x, y + ((n & 1) ? -1.5f : 1.0f));
+    for (const float x : kke::stepsBelow<float>(x0, x1, step)) {
+        if (n >= 256) break;
+        pts[n] = ImVec2(x, y + ((n & 1) ? -1.5f : 1.0f));
+        ++n;
+    }
     dl->AddPolyline(pts, n, col, 1.2f);
 }
 
@@ -580,9 +586,9 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
     if (c.current < 0 || c.current >= int(c.files.size())) return false;
     CodeFile& f = c.files[size_t(c.current)];
     auto lineCol = [&](int& line, int& col) {
-        line = std::atoi(arg.c_str());
+        line = kke::toInt(arg.c_str());
         const size_t colon = arg.find(':');
-        col = colon == std::string::npos ? 1 : std::atoi(arg.c_str() + colon + 1);
+        col = colon == std::string::npos ? 1 : kke::toInt(arg.c_str() + colon + 1);
     };
     if (step == "type") {
         std::string text;

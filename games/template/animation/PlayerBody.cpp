@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "kke/Parse.h"
 #include "PlayerFingers.h"
 
 #include "kke/Equipment.h"
@@ -1290,7 +1291,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
             // KKE_GAIT_TRACE=<mm>: every standing sole over that far off (or into) the ground, where (task 122h).
             static const float traceMm = [] {
                 const char* e = std::getenv("KKE_GAIT_TRACE");
-                return e && *e ? static_cast<float>(std::atof(e)) : -1.0f;
+                return e && *e ? static_cast<float>(kke::toDouble(e)) : -1.0f;
             }();
             if (traceMm >= 0.0f)
                 for (const kke::GaitMeter::Sample& g : m_gait.lastFrame())

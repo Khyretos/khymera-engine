@@ -1,4 +1,5 @@
 #include "kke/ClusteredLights.h"
+#include "kke/Steps.h"
 #include "GridAt.h"
 
 #include <gtest/gtest.h>
@@ -108,8 +109,8 @@ TEST(ClusteredLights, EveryLitPointFindsItsLights) {
         for (int j = -5; j <= 5; ++j) lights.push_back({ glm::vec3(static_cast<float>(i) * 2.0f, 0.3f, static_cast<float>(j) * 2.0f), 1.5f });
     const auto cells = kke::clusterLights(g, lights, cam.view, cam.proj);
     int checked = 0;
-    for (float x = -8.0f; x <= 8.0f; x += 0.37f)
-        for (float z = -8.0f; z <= 8.0f; z += 0.41f) {
+    for (const float x : kke::steps<float>(-8.0f, 8.0f, 0.37f))
+        for (const float z : kke::steps<float>(-8.0f, 8.0f, 0.41f)) {
             const glm::vec3 p(x, 0.0f, z);
             const auto [px, depth] = cam.pixelOf(p);
             if (px.x < 0 || px.y < 0 || px.x >= cam.screen.x || px.y >= cam.screen.y) continue;

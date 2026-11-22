@@ -1,4 +1,5 @@
 #include "kke/Window.h"
+#include "kke/Parse.h"
 #include "kke/InputEvent.h"
 
 #include "PadReader.h"
@@ -79,12 +80,14 @@ const char* orientationHint() {
 } // namespace
 
 WindowPin windowPinFrom(const char* text) {
-    unsigned w = 0, h = 0;
-    char rest = 0;
-    // %c catches anything after the size ("1280x720x2" is a typo, not 1280 x 720).
-    if (!text || std::sscanf(text, "%ux%u%c", &w, &h, &rest) != 2) return {};
-    if (w < 64 || h < 64 || w > 16384 || h > 16384) return {};
-    return { static_cast<int>(w), static_cast<int>(h) };
+    if (!text) return {};
+    std::string_view rest = text;
+    const std::optional<int> w = takeNumber<int>(rest);
+    if (!w || !takeChar(rest, 'x')) return {};
+    const std::optional<int> h = takeNumber<int>(rest);
+    if (!h || !rest.empty()) return {}; // anything after the size ("1280x720x2") is a typo, not 1280 x 720
+    if (*w < 64 || *h < 64 || *w > 16384 || *h > 16384) return {};
+    return { *w, *h };
 }
 
 WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked) {

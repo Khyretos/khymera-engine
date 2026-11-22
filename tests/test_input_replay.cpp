@@ -3,6 +3,7 @@
 // predicts and rewinds. Fakes first, then kke::Locomotion on Jolt.
 
 #include "kke/net/InputReplay.h"
+#include "kke/Steps.h"
 #include "kke/net/NetSession.h"
 #include "kke/net/Protocol.h"
 #include "kke/net/Transport.h"
@@ -326,7 +327,7 @@ struct ReplayMatch {
         ++tick;
     }
     void run(double seconds) {
-        for (double t = 0; t < seconds; t += static_cast<double>(kDt)) step();
+        for (const double t : kke::stepsBelow<double>(0, seconds, static_cast<double>(kDt))) step();
     }
 };
 

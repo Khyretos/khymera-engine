@@ -2,6 +2,7 @@
 // docs/DRM.md).
 
 #include "kke/GameRules.h"
+#include "kke/Steps.h"
 #include "kke/License.h"
 #include "kke/net/NetSession.h"
 #include "kke/net/Transport.h"
@@ -103,7 +104,7 @@ struct Match {
         }
     }
     void run(double seconds) {
-        for (double t = 0; t < seconds; t += 1.0 / 60.0) {
+        for (const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             net.advance(1.0 / 60.0);
             server.update(now);

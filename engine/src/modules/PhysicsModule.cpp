@@ -1,4 +1,5 @@
 #include "kke/modules/PhysicsModule.h"
+#include "kke/Parse.h"
 
 #if KKE_ENABLE_FEMFX
 
@@ -429,7 +430,7 @@ void PhysicsModule::init(Application& app) {
     numWorkers = std::max(1, std::min(numWorkers, app.resourceBudget().workerThreads));
     m_hardwareThreads = std::thread::hardware_concurrency();
     if (const char* forced = std::getenv("KKE_PHYSICS_THREADS")) {
-        int n = std::atoi(forced);
+        int n = kke::toInt(forced);
         if (n > 0) numWorkers = n;
     }
     m_workerThreads = numWorkers;

@@ -9,19 +9,38 @@
 # says so (a cast, a named constant, an explicit check) rather than a
 # NOLINT; there are none in the engine.
 #
-# One check is off: bugprone-easily-swappable-parameters flags every
-# function with two parameters of one type, (x, y) and (width, height)
-# included; Kees chose to leave it out (2026-11-08).
+# Six checks are off, each for a reason (docs/QUALITY.md "Checks that are off"):
+# - bugprone-easily-swappable-parameters flags every function with two
+#   parameters of one type, (x, y) and (width, height) included; Kees chose to
+#   leave it out (2026-11-08).
+# - bugprone-signed-bitwise: ints used as bit masks and flags, as SDL, Vulkan
+#   and the key tables do; it would need an unsigned type on every flag.
+# - bugprone-throwing-static-initialization: a namespace-scope std::string or
+#   table that could run out of memory before main; the engine cannot start
+#   without them anyway.
+# - bugprone-random-generator-seed: fixed seeds are on purpose (replays,
+#   world generation and tests must repeat exactly: docs/DETERMINISM.md).
+# - bugprone-invalid-enum-default-initialization: every `VkFooInfo info{}` is
+#   flagged because Vulkan's flag enums (VkShaderStageFlagBits,
+#   VkSampleCountFlagBits) have no zero value; zero-initialising the C structs
+#   is the Vulkan, Miniaudio, OpenXR and FidelityFX idiom.
+# - performance-enum-size: asks every enum for the smallest base type; the key,
+#   button and flag enums use int32_t on purpose, to match SDL's numbers.
 Checks: >
   -*,
   bugprone-*,
   -bugprone-easily-swappable-parameters,
+  -bugprone-signed-bitwise,
+  -bugprone-throwing-static-initialization,
+  -bugprone-random-generator-seed,
+  -bugprone-invalid-enum-default-initialization,
   clang-analyzer-core.*,
   clang-analyzer-cplusplus.*,
   clang-analyzer-deadcode.DeadStores,
   clang-analyzer-unix.Malloc,
   clang-analyzer-unix.MismatchedDeallocator,
   performance-*,
+  -performance-enum-size,
   misc-redundant-expression,
   misc-unused-using-decls,
   misc-throw-by-value-catch-by-reference,

@@ -4,6 +4,7 @@
 // online player is drawn from what their screen sends (Net.cpp).
 
 #include "HordeModule.h"
+#include "kke/Parse.h"
 
 #include "Flinch.h"
 
@@ -87,7 +88,15 @@ std::vector<HordeModule::Entry> HordeModule::wantedHeroes() const {
             e.name = p.name;
             // "character,skin,accessory,weapon,colour" (Net.cpp).
             int v[5] = { 0, 0, 0, 0, 0 };
-            std::sscanf(p.character.c_str(), "%d,%d,%d,%d,%d", &v[0], &v[1], &v[2], &v[3], &v[4]);
+            {
+                std::string_view fields = p.character;
+                for (int i = 0; i < 5; ++i) {
+                    if (i > 0 && !kke::takeChar(fields, ',')) break;
+                    const std::optional<int> value = kke::takeNumber<int>(fields);
+                    if (!value) break;
+                    v[i] = *value;
+                }
+            }
             e.character = std::clamp(v[0], 0, static_cast<int>(m_roster.characters.size()) - 1);
             e.skin = std::clamp(v[1], 0, 5);
             e.accessory = std::clamp(v[2], 0, static_cast<int>(m_roster.accessories.size()) - 1);

@@ -250,6 +250,7 @@ std::vector<const Command*> Commands::search(std::string_view query) const {
     // No query: the order they were added in (the most used first).
     if (query.empty()) {
         std::vector<const Command*> out;
+        out.reserve(m_commands.size());
         for (const Command& c : m_commands) out.push_back(&c);
         return out;
     }

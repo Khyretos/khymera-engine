@@ -58,6 +58,7 @@ FrameStats::Summary FrameStats::summarize(const std::string& name, const std::ve
 
 std::vector<FrameStats::Summary> FrameStats::phases() const {
     std::vector<Summary> out;
+    out.reserve(m_frames.size());
     for (size_t i = 0; i < m_frames.size(); ++i) out.push_back(summarize(m_names[i], m_frames[i]));
     return out;
 }

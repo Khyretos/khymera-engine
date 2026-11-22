@@ -1,4 +1,5 @@
 #include "kke/modules/DroneCameraModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -136,10 +137,10 @@ void DroneCameraModule::init(Application& app) {
     m_input = app.getModule<InputModule>();
     if (m_input) defineActions(m_input->map(0));
     // KKE_DRONE=1: start flying a few frames in (once the game has put its camera somewhere).
-    if (const char* v = dev::env("KKE_DRONE"); v && std::atoi(v) != 0) m_startFlying = true;
+    if (const char* v = dev::env("KKE_DRONE"); v && kke::toInt(v) != 0) m_startFlying = true;
     // KKE_DRONE_SPEED / _ACCEL / _BRAKE / _TURN / _LOOK: the settings for one run (videos).
     auto num = [](const char* name, float& out) {
-        if (const char* v = dev::env(name); v && *v) out = static_cast<float>(std::atof(v));
+        if (const char* v = dev::env(name); v && *v) out = static_cast<float>(kke::toDouble(v));
     };
     DroneCamera::Settings& s = m_drone.settings;
     num("KKE_DRONE_SPEED", s.speed);

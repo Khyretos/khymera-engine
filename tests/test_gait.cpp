@@ -1,4 +1,6 @@
 #include "kke/AnimPlayer.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 #include "kke/AnimRig.h"
 #include "kke/CharacterIk.h"
 #include "kke/MotionLimits.h"
@@ -63,7 +65,7 @@ TEST(GaitProbe, ClipHeights) {
         double sum = 0, mn = 1e9, mx = -1e9, kneeSum = 0, soleMin[2] = { 1e9, 1e9 };
         int n = 0, kn = 0;
         kke::Pose p;
-        for (float t = 0; t < d; t += 1.0f / 120.0f) {
+        for (const float t : kke::stepsBelow<float>(0, d, 1.0f / 120.0f)) {
             set.sample(c, t, true, p);
             const auto w = kke::poseToModel(ual(), p);
             const float y = w[size_t(pelvis)][3].y;
@@ -120,7 +122,7 @@ struct Gait {
 Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
     kke::AnimationSet set(ual());
     kke::AnimPlayer player(set);
-    const float walkAt = std::getenv("KKE_GAIT_SPEED") && ground == Ground::Stairs ? float(std::atof(std::getenv("KKE_GAIT_SPEED"))) : 1.6f;
+    const float walkAt = std::getenv("KKE_GAIT_SPEED") && ground == Ground::Stairs ? float(kke::toDouble(std::getenv("KKE_GAIT_SPEED"))) : 1.6f;
     const float strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
     kke::AnimState* move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
     kke::AnimPlay now;
@@ -139,7 +141,7 @@ Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
     }
     if (!tall) { ik.settings().feet.heelOnTread = 0.0f; ik.settings().feet.pelvisRiseAccel = 0.0f;}
     if (plan >= 0.0f) ik.settings().feet.planFoothold = plan;
-    if (const char* p = std::getenv("KKE_GAIT_PLAN")) ik.settings().feet.planFoothold = float(std::atof(p));
+    if (const char* p = std::getenv("KKE_GAIT_PLAN")) ik.settings().feet.planFoothold = float(kke::toDouble(p));
     float idleY = 0.0f;
     {
         const std::vector<glm::vec3> t = set.boneTrack(ual(), bone("pelvis"), player.findClip("Idle_Loop"), 31);

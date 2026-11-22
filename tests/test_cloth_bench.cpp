@@ -8,6 +8,7 @@
 // that simulated the same cloth.
 
 #include "kke/Cloth.h"
+#include "kke/Parse.h"
 #include "kke/RigidWorld.h"
 
 #include <gtest/gtest.h>
@@ -115,8 +116,8 @@ BedRun runBed(int threads, int updates) {
 } // namespace
 
 TEST(ClothBench, DISABLED_Bed) {
-    const int threads = std::getenv("KKE_BENCH_THREADS") ? std::atoi(std::getenv("KKE_BENCH_THREADS")) : -1;
-    BedRun r = runBed(threads, std::getenv("KKE_BENCH_SECS") ? std::atoi(std::getenv("KKE_BENCH_SECS")) * 60 : 600);
+    const int threads = std::getenv("KKE_BENCH_THREADS") ? kke::toInt(std::getenv("KKE_BENCH_THREADS")) : -1;
+    BedRun r = runBed(threads, std::getenv("KKE_BENCH_SECS") ? kke::toInt(std::getenv("KKE_BENCH_SECS")) * 60 : 600);
     std::vector<double>& pass = r.pass;
     const double narrow = r.narrow, search = r.search, broad = r.broad, wall = r.wall;
     const int total = r.updates;

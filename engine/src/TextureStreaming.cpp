@@ -1,4 +1,5 @@
 #include "kke/TextureStreaming.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Buffer.h"
@@ -84,7 +85,7 @@ TextureStreamer::TextureStreamer(Application& app) : m_app(app) {
     for (int i = 0; i < Renderer::kMaxFramesInFlight; ++i)
         m_readback.push_back(std::make_unique<Buffer>(device, kMaxSlots * sizeof(uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, VMA_MEMORY_USAGE_GPU_TO_CPU));
     m_readbackFull.assign(m_readback.size(), false);
-    if (const char* every = std::getenv("KKE_TEXTURE_STREAMING_LOG")) m_logEvery = static_cast<uint32_t>(std::max(0, std::atoi(every)));
+    if (const char* every = std::getenv("KKE_TEXTURE_STREAMING_LOG")) m_logEvery = static_cast<uint32_t>(std::max(0, kke::toInt(every)));
     m_thread = std::thread([this] { worker(); });
 }
 

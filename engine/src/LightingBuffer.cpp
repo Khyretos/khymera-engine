@@ -1,4 +1,5 @@
 #include "kke/LightingBuffer.h"
+#include "kke/Parse.h"
 #include "QueueWait.h"
 #include "kke/Application.h"
 #include "kke/GroundMist.h"
@@ -464,7 +465,7 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     data.giViewProj = m_giViewProj;
     static const float view = [] {
         const char* v = std::getenv("KKE_GI_VIEW"); // 1: lit surfaces show the GI's visibility alone (a check)
-        return v ? static_cast<float>(std::atoi(v)) : 0.0f;
+        return v ? static_cast<float>(kke::toInt(v)) : 0.0f;
     }();
     data.gi = glm::vec4(m_giLight ? 1.0f : 0.0f, m_giSize.x, m_giSize.y, m_giLight ? view : 0.0f);
     data.reflViewProj = m_reflViewProj;

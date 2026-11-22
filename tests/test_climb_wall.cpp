@@ -1,4 +1,5 @@
 #include "kke/ClimbWall.h"
+#include "kke/Steps.h"
 #include "kke/Climber.h"
 
 #include <gtest/gtest.h>
@@ -74,7 +75,7 @@ TEST(ClimbWall, HasBandsOfSlabVerticalAndOverhang) {
     for (uint32_t seed = 1; seed <= 10; ++seed) {
         const ClimbWall w = wall(seed);
         float most = -90.0f;
-        for (float y = 0.0f; y < w.summitY(); y += 0.5f) most = std::max(most, w.leanAt(y));
+        for (const float y : kke::stepsBelow<float>(0.0f, w.summitY(), 0.5f)) most = std::max(most, w.leanAt(y));
         EXPECT_GT(most, 8.0f) << "seed " << seed << ": no overhang (the crux)";
         EXPECT_LE(w.leanAt(0.5f), 1.0f) << "the start should not overhang";
         // An overhang's rock at the top of the band is further out than at its foot.
@@ -491,7 +492,8 @@ TEST(Climber, TheArmsReachEveryHoldTheHandsAreOn) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float worst = 0.0f, settle = 0.0f;
-        for (float t = 0.0f; t < 240.0f && c.state() != Climber::State::Fell; t += kDt) {
+        for (const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+            if (c.state() == Climber::State::Fell) break;
             c.update(bot.think(c, kDt), kDt);
             if (!onAgain(c)) break;
             if (c.state() != Climber::State::Climbing) continue;
@@ -622,7 +624,8 @@ TEST(Climber, TheBodyStaysOutOfTheRockAndTheLedges) {
         const glm::vec3 p = w.holds()[static_cast<size_t>(bot.route().front())].position;
         ASSERT_TRUE(c.start(glm::vec3(p.x, 0.0f, w.surfaceZ(p.x, 1.0f) + 0.45f)));
         float settle = 0.0f;
-        for (float t = 0.0f; t < 240.0f && c.state() != Climber::State::Fell; t += kDt) {
+        for (const float t : kke::stepsBelow<float>(0.0f, 240.0f, kDt)) {
+            if (c.state() == Climber::State::Fell) break;
             c.update(bot.think(c, kDt), kDt);
             if (!onAgain(c)) break;
             if (c.state() != Climber::State::Climbing) continue;

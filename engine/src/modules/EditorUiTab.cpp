@@ -13,6 +13,7 @@
 // palette. Changes show at once and Save writes them into the .rml files as
 // small edits (kke/RmlPatch.h), so the files stay as their author wrote them.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -333,7 +334,7 @@ void EditorModule::uiToolbar() {
     // Pictures and tests: KKE_EDITOR_UI_SCREEN=<n> starts on the n-th screen of the list (0 fill, 4 phone upright).
     if (!s.screenRead) {
         s.screenRead = true;
-        if (const char* v = dev::env("KKE_EDITOR_UI_SCREEN"); v && *v) s.preset = std::clamp(std::atoi(v), 0, int(std::size(kPresets)) - 1);
+        if (const char* v = dev::env("KKE_EDITOR_UI_SCREEN"); v && *v) s.preset = std::clamp(kke::toInt(v), 0, int(std::size(kPresets)) - 1);
     }
     ImGui::SetNextItemWidth(fs * 15.0f);
     if (ImGui::BeginCombo("##uipreset", kPresets[s.preset].name)) {

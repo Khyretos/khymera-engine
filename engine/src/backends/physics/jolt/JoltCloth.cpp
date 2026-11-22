@@ -1,4 +1,5 @@
 #include "JoltCloth.h"
+#include "kke/Parse.h"
 
 #include "kke/ClothGpu.h"
 #include "kke/Log.h"
@@ -371,11 +372,11 @@ ClothSystem::ClothSystem(JPH::PhysicsSystem& system, JPH::ObjectLayer layer, JPH
     if (const char* e = std::getenv("KKE_CLOTH_FAIL_SAFE_HALF")) m_safeHalf = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_EDGE_ENDS")) m_eeEnds = *e != '0';
     if (const char* e = std::getenv("KKE_CLOTH_REST_SUBSTEPS")) {
-        m_restSubsteps = std::clamp(std::atoi(e), 0, 16);
+        m_restSubsteps = std::clamp(kke::toInt(e), 0, 16);
         m_restFixed = true;
     }
     if (const char* e = std::getenv("KKE_CLOTH_GPU_CHECK")) m_gpuCheck = *e == '1';
-    if (const char* e = std::getenv("KKE_CLOTH_TIMING")) m_timingEvery = uint32_t(std::max(0, std::atoi(e) == 1 ? 60 : std::atoi(e)));
+    if (const char* e = std::getenv("KKE_CLOTH_TIMING")) m_timingEvery = uint32_t(std::max(0, kke::toInt(e) == 1 ? 60 : kke::toInt(e)));
     m_system.AddStepListener(this);
     m_system.SetSoftBodyContactListener(this);
 }

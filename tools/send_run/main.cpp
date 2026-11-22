@@ -6,6 +6,7 @@
 // 1 rejected, 2 refused or no answer, 3 bad arguments.
 
 #include "kke/server/RunSender.h"
+#include "kke/Parse.h"
 #include "kke/server/ServerConfig.h"
 #include "kke/server/ServerFiles.h"
 
@@ -28,7 +29,7 @@ int main(int argc, char** argv) {
         if (a == "--name") name = next();
         else if (a == "--game") game = next();
         else if (a == "--password") password = next();
-        else if (a == "--wait") wait = std::atof(next().c_str());
+        else if (a == "--wait") wait = kke::toDouble(next().c_str());
         else if (a == "--help" || a == "-h") pos.clear(), pos.resize(9);
         else pos.push_back(a);
     }

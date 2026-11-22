@@ -16,6 +16,7 @@
 // and loads the source image instead, with a warning. Exit code 0 = done.
 
 #include "kke/CookedFile.h"
+#include "kke/Parse.h"
 #include "kke/Ktx2.h"
 #include "kke/TextureCompress.h"
 
@@ -122,7 +123,7 @@ int main(int argc, char** argv) {
         if (a == "--linear") o.space = Space::Linear;
         else if (a == "--colour" || a == "--color") o.space = Space::Colour;
         else if (a == "--force") o.force = true;
-        else if (a == "--threads" && i + 1 < argc) o.threads = unsigned(std::max(1, std::atoi(argv[++i])));
+        else if (a == "--threads" && i + 1 < argc) o.threads = unsigned(std::max(1, kke::toInt(argv[++i])));
         else if (a == "--astc" || a == "--astc=4x4") o.astc = 4;
         else if (a == "--astc=6x6") o.astc = 6;
         else if (a == "-h" || a == "--help") {

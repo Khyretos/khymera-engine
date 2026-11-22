@@ -1,6 +1,7 @@
 // The editor's LOD panel (task 125, EditorLodUi.cpp): its level names and the
 // copies-per-level counts it shows.
 #include "kke/LodChain.h"
+#include "kke/Steps.h"
 #include "kke/modules/EditorModule.h"
 
 #include <gtest/gtest.h>
@@ -40,7 +41,7 @@ TEST(EditorLod, FlyAwayStartsSlowThenGoesFar) {
     EXPECT_LT(EditorModule::lodFlyDistance(1.0f), 5.0f);
     EXPECT_GT(EditorModule::lodFlyDistance(5.0f), 250.0f);
     EXPECT_FLOAT_EQ(EditorModule::lodFlyDistance(9.0f), EditorModule::lodFlyDistance(5.0f)); // stops at 5 s
-    for (float t = 0.0f; t < 5.0f; t += 0.25f) EXPECT_LT(EditorModule::lodFlyDistance(t), EditorModule::lodFlyDistance(t + 0.25f));
+    for (const float t : kke::stepsBelow<float>(0.0f, 5.0f, 0.25f)) EXPECT_LT(EditorModule::lodFlyDistance(t), EditorModule::lodFlyDistance(t + 0.25f));
 }
 
 TEST(EditorLod, LabelsThatWouldOverlapAreLeftOut) {

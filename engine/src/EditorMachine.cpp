@@ -34,6 +34,7 @@ struct Builder {
             return b.size;
         }
         std::vector<glm::vec2> sizes;
+        sizes.reserve(st.children.size());
         for (StateId c : st.children) sizes.push_back(measure(c));
         const size_t n = sizes.size();
         const bool parallel = st.kind == Kind::Parallel;

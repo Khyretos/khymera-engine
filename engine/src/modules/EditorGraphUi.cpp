@@ -5,6 +5,7 @@
 // are about and the Lua it becomes beside it. The layout, hit testing and
 // file reading are in kke/EditorGraph.h (tested); this file draws.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Diagnostic.h"
@@ -826,7 +827,7 @@ void EditorModule::graphCanvas() {
                 const GraphNode* n = graph.find(hit.node);
                 if (n && n->type.rfind("my:", 0) == 0 && n->type != "my:start" && n->type != "my:end") {
                     // Open the block: its insides fill the canvas.
-                    g.level = std::atoi(n->type.c_str() + 3);
+                    g.level = kke::toInt(n->type.c_str() + 3);
                     g.selected.clear();
                     g.fitPending = true;
                 }
@@ -998,10 +999,17 @@ void EditorModule::graphCanvas() {
             if (s * z < 9.0f) continue;
             const uint32_t col = ui::colour(ui::Colour::Panel, pass == 0 ? 0.55f : 1.0f);
             const glm::vec2 first = cv.toCanvas(origin, origin);
-            for (float x = std::floor(first.x / s) * s; cv.toScreen({ x, 0.0f }, origin).x < origin.x + size.x; x += s)
+            const float firstX = std::floor(first.x / s) * s, firstY = std::floor(first.y / s) * s;
+            for (int i = 0;; ++i) {
+                const float x = firstX + float(i) * s;
+                if (cv.toScreen({ x, 0.0f }, origin).x >= origin.x + size.x) break;
                 ui::line(dl, ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y), ImVec2(cv.toScreen({ x, 0.0f }, origin).x, origin.y + size.y), col);
-            for (float y = std::floor(first.y / s) * s; cv.toScreen({ 0.0f, y }, origin).y < origin.y + size.y; y += s)
+            }
+            for (int i = 0;; ++i) {
+                const float y = firstY + float(i) * s;
+                if (cv.toScreen({ 0.0f, y }, origin).y >= origin.y + size.y) break;
                 ui::line(dl, ImVec2(origin.x, cv.toScreen({ 0.0f, y }, origin).y), ImVec2(origin.x + size.x, cv.toScreen({ 0.0f, y }, origin).y), col);
+            }
         }
     }
 
@@ -1180,7 +1188,7 @@ void EditorModule::graphCanvas() {
         ImGui::PushTextWrapPos(fs * 26.0f);
         const size_t c1 = hoverKey.find(':');
         const std::string what = hoverKey.substr(0, c1);
-        const int nodeId = std::atoi(hoverKey.c_str() + c1 + 1);
+        const int nodeId = kke::toInt(hoverKey.c_str() + c1 + 1);
         const GraphNode* n = graph.find(nodeId);
         const NodeDef* def = n ? graph.nodeDef(g.library, *n) : nullptr;
         if (what == "node" && n) {

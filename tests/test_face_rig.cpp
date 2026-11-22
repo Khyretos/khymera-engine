@@ -1,4 +1,5 @@
 #include "kke/FaceRig.h"
+#include "kke/Steps.h"
 #include "kke/ModelAsset.h"
 
 #include <gtest/gtest.h>
@@ -19,7 +20,7 @@ const std::vector<std::string> kVrm = { "happy", "angry", "sad", "blink", "aa", 
 const std::vector<std::string> kVroid = { "Fcl_ALL_Joy", "Fcl_EYE_Close", "Fcl_MTH_A", "Fcl_MTH_I" };
 
 void settle(FaceRig& rig, float seconds = 1.5f) {
-    for (float t = 0.0f; t < seconds; t += 1.0f / 60.0f) rig.update(1.0f / 60.0f);
+    for (const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
 }
 
 float weight(const FaceRig& rig, const std::string& morph) {
@@ -98,7 +99,7 @@ TEST(FaceRig, BlinksByItselfAndOpensAgain) {
     rig.bind(kVrm);
     float most = 0.0f;
     int closedFrames = 0, frames = 0;
-    for (float t = 0.0f; t < 12.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
         rig.update(1.0f / 60.0f);
         const float w = weight(rig, "blink");
         most = std::max(most, w);
@@ -112,7 +113,7 @@ TEST(FaceRig, BlinksByItselfAndOpensAgain) {
     FaceRig still;
     still.bind(kVrm);
     still.setAutoBlink(false);
-    for (float t = 0.0f; t < 12.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 12.0f, 1.0f / 60.0f)) {
         still.update(1.0f / 60.0f);
         ASSERT_EQ(weight(still, "blink"), 0.0f);
     }
@@ -136,10 +137,10 @@ TEST(FaceRig, ASpokenLineMovesTheMouthThroughItsVowels) {
     rig.setAutoBlink(false);
     rig.say({ { 0.0f, "aa", 1.0f }, { 0.5f, "oh", 1.0f }, { 1.0f, "sil", 0.0f } });
     EXPECT_TRUE(rig.speaking());
-    for (float t = 0.0f; t < 0.4f; t += 1.0f / 60.0f) rig.update(1.0f / 60.0f);
+    for (const float t : kke::stepsBelow<float>(0.0f, 0.4f, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
     EXPECT_GT(weight(rig, "aa"), 0.8f);
     EXPECT_EQ(weight(rig, "oh"), 0.0f);
-    for (float t = 0.0f; t < 0.4f; t += 1.0f / 60.0f) rig.update(1.0f / 60.0f);
+    for (const float t : kke::stepsBelow<float>(0.0f, 0.4f, 1.0f / 60.0f)) rig.update(1.0f / 60.0f);
     EXPECT_GT(weight(rig, "oh"), 0.8f);
     EXPECT_LT(weight(rig, "aa"), 0.05f) << "the shape before it let go";
     settle(rig, 1.0f);
@@ -155,7 +156,7 @@ TEST(FaceRig, AVoiceLevelOpensTheJawAndClosesItWhenSilent) {
     settle(rig, 0.6f);
     EXPECT_TRUE(rig.speaking());
     float jaw = 0.0f;
-    for (float t = 0.0f; t < 1.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 1.0f, 1.0f / 60.0f)) {
         rig.update(1.0f / 60.0f);
         jaw = std::max(jaw, weight(rig, "jawOpen"));
     }

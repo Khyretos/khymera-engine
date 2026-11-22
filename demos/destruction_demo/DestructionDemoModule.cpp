@@ -1,4 +1,5 @@
 #include "DestructionDemoModule.h"
+#include "kke/Parse.h"
 #include "PlayerModule.h"
 
 #include "kke/Application.h"
@@ -158,15 +159,15 @@ void DestructionDemoModule::init(kke::Application& app) {
     }
     defineInput();
     loadTools();
-    if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(std::atoi(e), 0, int(kSceneCount) - 1);
-    if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(std::atoi(e), 0, int(kToolCount) - 1);
-    if (std::getenv("KKE_DESTRUCT_HITSCAN")) m_hitscan = std::atoi(std::getenv("KKE_DESTRUCT_HITSCAN")) != 0;
+    if (const char* e = std::getenv("KKE_DESTRUCT_SCENE")) m_scene = std::clamp(kke::toInt(e), 0, int(kSceneCount) - 1);
+    if (const char* e = std::getenv("KKE_DESTRUCT_TOOL")) m_tool = std::clamp(kke::toInt(e), 0, int(kToolCount) - 1);
+    if (std::getenv("KKE_DESTRUCT_HITSCAN")) m_hitscan = kke::toInt(std::getenv("KKE_DESTRUCT_HITSCAN")) != 0;
     if (const char* e = std::getenv("KKE_DESTRUCT_FRACTURE")) {
-        m_fractureOn = std::atoi(e) != 0;
+        m_fractureOn = kke::toInt(e) != 0;
         m_exactCut = m_fractureOn; // "before": the old voxel cut too, unless KKE_DESTRUCT_EXACT says
     }
-    if (const char* e = std::getenv("KKE_DESTRUCT_EXACT")) m_exactCut = std::atoi(e) != 0;
-    if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(std::atof(e)), 0.0f, 0.05f); // 0: the old landing, whole
+    if (const char* e = std::getenv("KKE_DESTRUCT_EXACT")) m_exactCut = kke::toInt(e) != 0;
+    if (const char* e = std::getenv("KKE_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(kke::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
 }
@@ -334,6 +335,7 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
     m_frameOrigin = origin;
     kke::RigidFracture fr = kke::makeStructure(m_frame.parts, m_frame.materials, m_frame.structureOptions);
     std::vector<glm::vec3> colors;
+    colors.reserve(fr.chunks.size());
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
     const size_t chunks = fr.chunks.size(), bonds = fr.bonds.size();
     const uint32_t id = m_breakables->makeStructure(std::move(fr), origin, m_frame.options, std::move(colors), "demo");
@@ -381,6 +383,7 @@ void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& si
     fractureOptions(o, so);
     kke::RigidFracture f = kke::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
+    colors.reserve(f.chunks.size());
     for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name));
     if (const uint32_t id = m_breakables->makeStructure(std::move(f), centre, o, std::move(colors), "demo")) m_objects.push_back(id);
 }
@@ -545,8 +548,8 @@ void DestructionDemoModule::loadScene(int scene) {
         m_chainLeft = 0.0f;
         // KKE_DESTRUCT_CHAIN=rate: the chain explosions on from the start (crash hunts without the panel).
         if (const char* e = std::getenv("KKE_DESTRUCT_CHAIN")) {
-            m_chainOn = std::atof(e) > 0.0;
-            if (m_chainOn) m_chainRate = std::clamp(float(std::atof(e)), 0.5f, 30.0f);
+            m_chainOn = kke::toDouble(e) > 0.0;
+            if (m_chainOn) m_chainRate = std::clamp(float(kke::toDouble(e)), 0.5f, 30.0f);
         }
     }
 }
@@ -579,6 +582,7 @@ void DestructionDemoModule::addSlab(const glm::vec3& centre, float side, float t
     kke::RigidFracture f = kke::makeStructure(parts, mats, so);
     m_slabPieces = f.chunks.size();
     std::vector<glm::vec3> colors;
+    colors.reserve(f.chunks.size());
     for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
     o.structural = true;
     o.breakThrough = 0.5f;
@@ -627,6 +631,7 @@ void DestructionDemoModule::addHouse(const glm::vec3& centre) {
     fractureOptions(o, so);
     kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
+    colors.reserve(fr.chunks.size());
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
     o.structural = true;
     o.breakThrough = 0.5f;
@@ -648,6 +653,7 @@ void DestructionDemoModule::addStreet(const glm::vec3& centre) {
     m_walkHold = 0.0f;
     kke_destruct::Street st = kke_destruct::street();
     std::vector<glm::vec3> colors;
+    colors.reserve(st.fracture.chunks.size());
     for (const auto& c : st.fracture.chunks) colors.push_back(colorOf(st.fracture.materials[c.material].name) * (0.92f + 0.16f * m_rng.unit()));
     const size_t chunks = st.fracture.chunks.size();
     const uint32_t id = m_breakables->makeStructure(std::move(st.fracture), centre, st.options, std::move(colors), "demo");
@@ -686,6 +692,7 @@ void DestructionDemoModule::addShop(const glm::vec3& centre) {
     fractureOptions(o, so);
     kke::RigidFracture fr = kke::makeStructure(parts, mats, so);
     std::vector<glm::vec3> colors;
+    colors.reserve(fr.chunks.size());
     for (const auto& c : fr.chunks) colors.push_back(colorOf(fr.materials[c.material].name));
     o.structural = true;
     o.breakThrough = 0.5f; // a ball, a car or a wrecking ball that breaks it goes on through
@@ -1432,17 +1439,17 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     // at the target (headless checks and videos from a chosen side).
     if (const char* e = std::getenv("KKE_DESTRUCT_VIEW")) {
         float c[6] = {};
-        if (std::sscanf(e, "%f,%f,%f,%f,%f,%f", &c[0], &c[1], &c[2], &c[3], &c[4], &c[5]) == 6) {
+        if (kke::parseFloats(e, c, 6) == 6) {
             m_app->camera().position = glm::vec3(c[0], c[1], c[2]);
             m_app->camera().target = glm::vec3(c[3], c[4], c[5]);
         }
     }
     // KKE_DESTRUCT_AUTOFIRE=N: fire every N frames at the view's centre (headless runs).
-    static const int autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") ? std::atoi(std::getenv("KKE_DESTRUCT_AUTOFIRE")) : 0;
+    static const int autofire = std::getenv("KKE_DESTRUCT_AUTOFIRE") ? kke::toInt(std::getenv("KKE_DESTRUCT_AUTOFIRE")) : 0;
     static int frame = 0;
     ++frame;
     // KKE_DESTRUCT_TOOL wins over the tool a scene picks, for headless runs.
-    static const int envTool = std::getenv("KKE_DESTRUCT_TOOL") ? std::clamp(std::atoi(std::getenv("KKE_DESTRUCT_TOOL")), 0, int(kToolCount) - 1) : -1;
+    static const int envTool = std::getenv("KKE_DESTRUCT_TOOL") ? std::clamp(kke::toInt(std::getenv("KKE_DESTRUCT_TOOL")), 0, int(kToolCount) - 1) : -1;
     if (autofire > 0 && envTool >= 0) m_tool = envTool;
     if (autofire > 0 && frame % autofire == 0) {
         if (m_scene == kCar) launchCar();
@@ -1451,7 +1458,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     if (autofire > 0 && m_tool == kJackhammer && m_scene != kCar) jackhammer(dt); // held the whole run
     if (autofire > 0 && m_tool == kJackhammer && m_scene == kStreet) streetWalk(dt);
     // KKE_DESTRUCT_DETONATE=N: set the charges off at frame N; KKE_DESTRUCT_CRANE=m/s: run the trolley out by itself.
-    static const int detonateAt = std::getenv("KKE_DESTRUCT_DETONATE") ? std::atoi(std::getenv("KKE_DESTRUCT_DETONATE")) : 0;
+    static const int detonateAt = std::getenv("KKE_DESTRUCT_DETONATE") ? kke::toInt(std::getenv("KKE_DESTRUCT_DETONATE")) : 0;
     if (detonateAt > 0 && frame == detonateAt) {
         detonate();
         breach();
@@ -1459,7 +1466,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     // KKE_DESTRUCT_HUNT=N (crash hunts, 218-1): every N frames six blasts on
     // random pieces still standing plus one beside the player, while the
     // player walks about; the scene is rebuilt every 15 rounds.
-    static const int hunt = std::getenv("KKE_DESTRUCT_HUNT") ? std::atoi(std::getenv("KKE_DESTRUCT_HUNT")) : 0;
+    static const int hunt = std::getenv("KKE_DESTRUCT_HUNT") ? kke::toInt(std::getenv("KKE_DESTRUCT_HUNT")) : 0;
     if (hunt > 0 && m_player) {
         static glm::vec3 walk(1.0f, 0.0f, 0.0f);
         if (frame % 120 == 0) {
@@ -1484,15 +1491,15 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             std::fflush(stdout);
         }
     }
-    static const float craneSpin = std::getenv("KKE_DESTRUCT_CRANE") ? float(std::atof(std::getenv("KKE_DESTRUCT_CRANE"))) : 0.0f;
+    static const float craneSpin = std::getenv("KKE_DESTRUCT_CRANE") ? float(kke::toDouble(std::getenv("KKE_DESTRUCT_CRANE"))) : 0.0f;
     m_crane.reach = std::clamp(m_crane.reach + craneSpin * dt, 4.0f, 18.0f);
     // KKE_DESTRUCT_SWING=m/s[@frame]: at that frame (90 if not given) the
     // wrecking ball is pushed away from the building at that speed; it
     // swings out on its rope and back into the building at about that speed
     // (11 m rope: about 3.3 s later), for recordings of a crane hit.
     static const char* swingEnv = std::getenv("KKE_DESTRUCT_SWING");
-    static const float swingSpeed = swingEnv ? float(std::atof(swingEnv)) : 0.0f;
-    static const int swingAt = swingEnv && std::strchr(swingEnv, '@') ? std::atoi(std::strchr(swingEnv, '@') + 1) : 90;
+    static const float swingSpeed = swingEnv ? float(kke::toDouble(swingEnv)) : 0.0f;
+    static const int swingAt = swingEnv && std::strchr(swingEnv, '@') ? kke::toInt(std::strchr(swingEnv, '@') + 1) : 90;
     if (swingSpeed > 0.0f && frame == swingAt && m_scene == kCrane && m_crane.ball != kke::RigidWorld::kNoBody) {
         kke::RigidWorld& w = m_rigid->world();
         // Straight out from the wall it hangs by (the building's side
@@ -1510,7 +1517,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     // toward the front, at the hit's height, looking at the spot it hits.
     // KKE_DESTRUCT_VIEW still wins; KKE_DESTRUCT_HITCAM=0 turns it off.
     static const bool hitCam = swingSpeed > 0.0f && !std::getenv("KKE_DESTRUCT_VIEW") &&
-                               !(std::getenv("KKE_DESTRUCT_HITCAM") && std::atoi(std::getenv("KKE_DESTRUCT_HITCAM")) == 0);
+                               !(std::getenv("KKE_DESTRUCT_HITCAM") && kke::toInt(std::getenv("KKE_DESTRUCT_HITCAM")) == 0);
     if (hitCam && m_scene == kCrane && m_crane.trolley != kke::RigidWorld::kNoBody) {
         float half = 0.0f; // out to the building's outer columns
         for (const auto& c : m_frame.columns) half = std::max({ half, std::fabs(c.foot.x), std::fabs(c.foot.z) });

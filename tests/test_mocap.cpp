@@ -1,5 +1,6 @@
 // Motion capture: BVH import and clean-up (kke/Mocap.h, ENG-F23).
 #include "kke/AnimRig.h"
+#include "kke/Steps.h"
 #include "kke/Mocap.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -545,7 +546,7 @@ TEST(MocapFeet, PlantedFeetStopSkatingAndTheSwingIsLeftAlone) {
 
     for (size_t k = 0; k < 2; ++k) {
         // each stance's middle: the foot stands on one spot (it skated 3 cm before)
-        for (float start = -Walker::offset(k); start < Walker::kSeconds; start += 1.0f) {
+        for (const float start : kke::stepsBelow<float>(-Walker::offset(k), Walker::kSeconds, 1.0f)) {
             const float a = std::max(start + 0.15f, 0.15f), b = std::min(start + 0.45f, Walker::kSeconds - 0.1f);
             if (b - a < 0.2f) continue;
             float spreadBefore = 0.0f, spreadAfter = 0.0f;

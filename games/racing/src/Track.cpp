@@ -1,4 +1,5 @@
 #include "Track.h"
+#include "kke/Steps.h"
 
 #include "kke/DataFile.h"
 #include "kke/Log.h"
@@ -304,17 +305,17 @@ void Track::sample() {
         // the middle of the front straight (x = -R).
         const float L = m_desc.straight, R = m_desc.radius;
         auto push = [&](const glm::vec2& p) { line.push_back(p); };
-        for (float z = 0.0f; z < L * 0.5f; z += 0.5f) push({ -R, z });
+        for (const float z : kke::stepsBelow<float>(0.0f, L * 0.5f, 0.5f)) push({ -R, z });
         for (int k = 0; k < 400; ++k) {
             const float th = glm::pi<float>() * (1.0f - static_cast<float>(k) / 400.0f);
             push({ R * std::cos(th), L * 0.5f + R * std::sin(th) });
         }
-        for (float z = L * 0.5f; z > -L * 0.5f; z -= 0.5f) push({ R, z });
+        for (const float z : kke::stepsBelow<float>(L * 0.5f, -L * 0.5f, -0.5f)) push({ R, z });
         for (int k = 0; k < 400; ++k) {
             const float th = -glm::pi<float>() * static_cast<float>(k) / 400.0f;
             push({ R * std::cos(th), -L * 0.5f + R * std::sin(th) });
         }
-        for (float z = -L * 0.5f; z < 0.0f; z += 0.5f) push({ -R, z });
+        for (const float z : kke::stepsBelow<float>(-L * 0.5f, 0.0f, 0.5f)) push({ -R, z });
     } else if (m_desc.shape == "arena") {
         // The wall's line: an ellipse just inside the size, the same way
         // round as the oval (the wall on the right).
@@ -327,6 +328,7 @@ void Track::sample() {
         line = smoothLoop(m_desc.points, 0.5f);
     } else if (m_desc.shape == "stage") {
         std::vector<glm::vec3> pts;
+        pts.reserve(m_desc.points.size());
         for (size_t i = 0; i < m_desc.points.size(); ++i)
             pts.emplace_back(m_desc.points[i].x, m_desc.points[i].y, i < m_desc.heights.size() ? m_desc.heights[i] : 0.0f);
         hilly = smoothOpen(pts, 0.5f);
@@ -516,7 +518,7 @@ Track::Where Track::locate(const glm::vec3& p, int hint) const {
 
 float Track::maxCurvature(float s, float ahead) const {
     float k = 0.0f;
-    for (float d = 0.0f; d <= ahead; d += m_step) {
+    for (const float d : kke::steps<float>(0.0f, ahead, m_step)) {
         if (!m_closed && s + d > m_length) break;
         k = std::max(k, std::fabs(at(s + d).curvature));
     }
@@ -633,7 +635,7 @@ void Track::buildGeometry() {
     // Markings, a centimetre above the road along its own up.
     auto stripe = [&](float s0, float s1, float u0, float u1, const glm::vec3& color) {
         const float step = std::max(0.5f, std::min(m_step, s1 - s0));
-        for (float s = s0; s < s1 - 1e-3f; s += step) {
+        for (const float s : kke::stepsBelow<float>(s0, s1 - 1e-3f, step)) {
             const float e = std::min(s + step, s1);
             const Sample fa = at(s), fb = at(e);
             const glm::vec3 lift = (fa.up + fb.up) * 0.006f;
@@ -664,7 +666,7 @@ void Track::buildGeometry() {
         // The pit lane: a line where it starts and ends, boxes along it.
         stripe(m_pitStart, m_pitStart + 0.6f, hw, hw + apron, kYellow);
         stripe(m_pitEnd - 0.6f, m_pitEnd, hw, hw + apron, kYellow);
-        for (float s = m_pitStart + 10.0f; s < m_pitEnd - 4.0f; s += 12.0f) stripe(s, s + 0.25f, hw + 2.0f, hw + apron - 1.0f, kWhite);
+        for (const float s : kke::stepsBelow<float>(m_pitStart + 10.0f, m_pitEnd - 4.0f, 12.0f)) stripe(s, s + 0.25f, hw + 2.0f, hw + apron - 1.0f, kWhite);
     }
     // Kerbs on the inside of tight corners, red and white.
     for (size_t i = 0; i < segs; ++i) {

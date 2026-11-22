@@ -41,6 +41,7 @@ TEST(QueueWait, NotesFromManyThreadsAllCount) {
     kke::queuewait::take();
     const std::source_location a = here();
     std::vector<std::thread> threads;
+    threads.reserve(static_cast<size_t>(4));
     for (int t = 0; t < 4; ++t)
         threads.emplace_back([&] {
             for (int i = 0; i < 250; ++i) kke::queuewait::note(a, 0.5);

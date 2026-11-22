@@ -812,6 +812,7 @@ unsigned ScriptBreakables::meshLists(const std::vector<Vertex>*& held, const std
 
 std::vector<uint32_t> ScriptBreakables::ids() const {
     std::vector<uint32_t> out;
+    out.reserve(m_items.size());
     for (const Item& i : m_items) out.push_back(i.id);
     return out;
 }

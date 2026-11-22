@@ -2,6 +2,7 @@
 // the species file, the ring round the town, and a day of the animals on
 // kke::ai with no renderer (pure CPU, deterministic).
 #include "Wildlife.h"
+#include "kke/Steps.h"
 
 #include <gtest/gtest.h>
 
@@ -115,7 +116,7 @@ Day aDay(uint64_t seed) {
     const float dt = 0.1f, hoursPerSecond = 20.0f / 60.0f;
     double total = 0.0;
     int steps = 0;
-    for (float t = 0.0f; t < 24.0f / hoursPerSecond; t += dt) {
+    for (const float t : kke::stepsBelow<float>(0.0f, 24.0f / hoursPerSecond, dt)) {
         const float hour = std::fmod(12.0f + t * hoursPerSecond, 24.0f);
         const auto start = std::chrono::steady_clock::now();
         w.step(dt, hour, {});

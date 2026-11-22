@@ -4,6 +4,7 @@
 // go to the next and previous station; H hides the card.
 
 #include "ProceduralDemoModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/ButtonPrompts.h"
@@ -108,7 +109,7 @@ void ProceduralDemoModule::buildTour() {
     // it, and with a KKE_PROC_FOCUS or KKE_PROC_VIEW, the camera is left
     // as those set it.
     int start = 0;
-    if (const char* s = kke::dev::env("KKE_PROC_STATION")) start = std::max(0, std::atoi(s) - 1);
+    if (const char* s = kke::dev::env("KKE_PROC_STATION")) start = std::max(0, kke::toInt(s) - 1);
     if (start > 0 || (m_focus < 0 && !kke::dev::env("KKE_PROC_VIEW"))) {
         goToStation(start);
     } else if (m_card) {

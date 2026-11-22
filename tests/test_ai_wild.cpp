@@ -2,6 +2,7 @@
 // the forest species sleep at their time, feelings outlast what caused
 // them, wolves howl at dusk and answer each other.
 #include "kke/ai/AiWorld.h"
+#include "kke/Steps.h"
 #include "kke/ai/Emotion.h"
 
 #include <gtest/gtest.h>
@@ -16,7 +17,7 @@ using namespace kke::ai;
 namespace {
 
 void run(AiWorld& w, float seconds, std::vector<AiEvent>* events = nullptr, float dt = 1.0f / 30.0f) {
-    for (float t = 0.0f; t < seconds; t += dt) {
+    for (const float t : kke::stepsBelow<float>(0.0f, seconds, dt)) {
         w.update(dt);
         std::vector<AiEvent> e = w.takeEvents();
         if (events) events->insert(events->end(), e.begin(), e.end());

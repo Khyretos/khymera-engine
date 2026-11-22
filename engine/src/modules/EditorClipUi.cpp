@@ -9,6 +9,8 @@
 // at once (kke/AnimEdits.h); the clip files never change. The sums are in
 // kke/EditorClip.h and kke/AnimEdits.h (tested); this file draws.
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 
 #include "EditorAnimSources.h"
 #include "EditorWindows.h"
@@ -285,6 +287,7 @@ bool EditorModule::showClips(const std::string& player, const std::string& clip)
     if (!found) return false;
     if (!clip.empty()) {
         std::vector<std::string> names;
+        names.reserve(static_cast<size_t>(c.src.clips->clipCount()));
         for (size_t i = 0; i < c.src.clips->clipCount(); ++i) names.push_back(c.src.clips->clipName(int(i)));
         const int i = editor::clipNamed(names, clip);
         if (i < 0) return false;
@@ -330,7 +333,7 @@ void EditorModule::watchForClip(const std::string& spec) {
     const size_t colon = spec.find(':');
     c.want = spec.substr(0, colon);
     c.wantClip = colon == std::string::npos ? std::string() : spec.substr(colon + 1);
-    if (const char* f = dev::env("KKE_EDITOR_CLIP_FRAME"); f && *f) c.wantFrame = float(std::atof(f));
+    if (const char* f = dev::env("KKE_EDITOR_CLIP_FRAME"); f && *f) c.wantFrame = float(kke::toDouble(f));
     if (const char* b = dev::env("KKE_EDITOR_CLIP_BONE"); b && *b) c.wantBone = b;
     if (const char* t = dev::env("KKE_EDITOR_CLIP_TAB"); t && *t) {
         const std::string tab = lower(t);
@@ -968,7 +971,7 @@ void EditorModule::clipTimeline() {
                 }
         auto dashed = [&](float v, ui::Colour col) {
             const float y = yOf(v);
-            for (float x = x0; x < x1; x += 9.0f) ui::line(dl, ImVec2(x, y), ImVec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
+            for (const float x : kke::stepsBelow<float>(x0, x1, 9.0f)) ui::line(dl, ImVec2(x, y), ImVec2(std::min(x + 5.0f, x1), y), ui::colour(col, 0.75f), 1.0f);
         };
         auto curveLine = [&](const std::vector<float>& v, ui::Colour col) {
             for (int f = 1; f <= last; ++f)

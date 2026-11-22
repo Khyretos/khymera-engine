@@ -15,6 +15,7 @@
 //   paths, no "..".
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -2918,9 +2919,9 @@ void ScriptModule::removeEditorModel(const std::string& key) {
 std::string ScriptModule::newEditorKey() const {
     int most = 0;
     for (const auto& [key, asset] : m_placed.added)
-        if (isEditorKey(key)) most = std::max(most, std::atoi(key.c_str() + 7));
+        if (isEditorKey(key)) most = std::max(most, kke::toInt(key.c_str() + 7));
     for (const ModelInstance& m : m_models)
-        if (isEditorKey(m.key)) most = std::max(most, std::atoi(m.key.c_str() + 7));
+        if (isEditorKey(m.key)) most = std::max(most, kke::toInt(m.key.c_str() + 7));
     return "editor#" + std::to_string(most + 1);
 }
 

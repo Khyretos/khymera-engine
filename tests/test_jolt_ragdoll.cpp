@@ -423,6 +423,7 @@ ChestHit hitTheChest(float push) {
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
+    clip.reserve(d.bodies.size());
     for (const auto& b : d.bodies) clip.push_back(b.transform);
     const int torso = d.findBody("torso");
     // The attacker in front (+z), the blow pushing back.

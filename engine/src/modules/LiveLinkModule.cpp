@@ -1,5 +1,6 @@
 // The live link (LiveLinkModule.h).
 #include "LiveLinkModule.h"
+#include "kke/Parse.h"
 
 #include "../ProjectList.h"
 #include "../live/LiveServer.h"
@@ -55,7 +56,7 @@ void LiveLinkModule::init(Application& app) {
     m_app = &app;
     const char* v = dev::env("KKE_LIVE");
     uint16_t first = live::kDefaultPort;
-    if (v && std::atoi(v) > 1) first = static_cast<uint16_t>(std::atoi(v)); // KKE_LIVE=<port>
+    if (v && kke::toInt(v) > 1) first = static_cast<uint16_t>(kke::toInt(v)); // KKE_LIVE=<port>
     auto server = std::make_unique<live::LiveServer>();
     std::string error;
     if (!server->listen(first, live::kPortsTried, &error)) {
@@ -230,7 +231,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return json{ { "ok", c.errors == 0 && c.warnings == 0 }, { "errors", c.errors }, { "warnings", c.warnings }, { "problems", list } }.dump();
     }
     if (what == "log") {
-        const int n = arg.empty() ? 100 : std::max(1, std::atoi(arg.c_str()));
+        const int n = arg.empty() ? 100 : std::max(1, kke::toInt(arg.c_str()));
         const std::vector<log::Entry> all = log::entriesSince(0);
         json lines = json::array();
         for (size_t i = all.size() > size_t(n) ? all.size() - size_t(n) : 0; i < all.size(); ++i) lines.push_back(entryJson(all[i]));

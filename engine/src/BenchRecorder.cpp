@@ -423,6 +423,7 @@ void BenchRecorder::shotSaved(const ShotRequest& shot, const std::string& file) 
 
 nlohmann::json BenchRecorder::namedJson(const std::vector<NamedTotal>& list, double frames) {
     std::vector<const NamedTotal*> order;
+    order.reserve(list.size());
     for (const NamedTotal& t : list) order.push_back(&t);
     std::sort(order.begin(), order.end(), [](const NamedTotal* a, const NamedTotal* b) { return a->totalMs > b->totalMs; });
     nlohmann::json out = nlohmann::json::array();

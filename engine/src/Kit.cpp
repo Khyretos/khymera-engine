@@ -6,6 +6,7 @@
 // grid cells, the pivot and the sockets. Synty names its pieces this way in every POLYGON pack;
 // the rules are written anew here from the packs' file lists (no tool's rules copied).
 #include "kke/Kit.h"
+#include "kke/Parse.h"
 
 #include "kke/ModelShape.h"
 #include "kke/RuntimeFolder.h"
@@ -406,7 +407,7 @@ Piece guess(const std::string& name) {
         for (size_t i = 0; i < parts.size(); ++i)
             if (isNumber(parts[i])) last = static_cast<int>(i);
         if (last >= 0) {
-            p.variant = std::atoi(parts[static_cast<size_t>(last)].c_str());
+            p.variant = kke::toInt(parts[static_cast<size_t>(last)].c_str());
             const size_t cut = name.rfind(parts[static_cast<size_t>(last)]);
             std::string fam = name.substr(0, cut);
             while (!fam.empty() && (fam.back() == '_' || fam.back() == ' ')) fam.pop_back();
@@ -1172,6 +1173,7 @@ std::vector<const Kit*> all() {
     const std::lock_guard<std::mutex> hold(l.lock);
     scan(l);
     std::vector<const Kit*> out;
+    out.reserve(l.kits.size());
     for (const auto& k : l.kits) out.push_back(k.get());
     std::sort(out.begin(), out.end(), [](const Kit* a, const Kit* b) { return a->pack < b->pack; });
     return out;

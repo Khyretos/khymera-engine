@@ -1,4 +1,6 @@
 #include "UnityImportDemoModule.h"
+#include "kke/Steps.h"
+#include "kke/Parse.h"
 #include "CloseUp.h"
 #include "kke/RuntimeFolder.h"
 
@@ -251,7 +253,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
         if (!m_packs[i].animations.empty()) m_animPacks.push_back(static_cast<int>(i));
         if (!m_packs[i].models.empty()) m_modelPacks.push_back(static_cast<int>(i));
     }
-    if (const char* n = std::getenv("KKE_UNITY_ANIMALS")) m_maxAnimals = std::clamp(std::atoi(n), 0, 400);
+    if (const char* n = std::getenv("KKE_UNITY_ANIMALS")) m_maxAnimals = std::clamp(kke::toInt(n), 0, 400);
 
     // The nature pack's trees, rocks and shrubs for the meadow.
     for (const StorePack& p : m_packs) {
@@ -335,7 +337,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
                 break;
             }
     }
-    if (const char* f = std::getenv("KKE_UNITY_FOCUS")) m_pendingFocus = std::max(0, std::atoi(f)); // picked once that many animals are in
+    if (const char* f = std::getenv("KKE_UNITY_FOCUS")) m_pendingFocus = std::max(0, kke::toInt(f)); // picked once that many animals are in
     // KKE_UNITY_ANIMAL=wolf,fox (a part of the panel's animal name, "(malbers)"
     // works too): each one picked in turn, KKE_UNITY_ANIMAL_EVERY seconds apart.
     if (const char* a = std::getenv("KKE_UNITY_ANIMAL")) {
@@ -351,7 +353,7 @@ void UnityImportDemoModule::init(kke::Application& app) {
     }
     // KKE_UNITY_ALONE=1 (pictures): only the named animals come to the
     // meadow, so the camera frames them, not a neighbour (task 137d).
-    if (const char* alone = std::getenv("KKE_UNITY_ALONE"); alone && std::atoi(alone) != 0 && !m_wantedAnimals.empty()) {
+    if (const char* alone = std::getenv("KKE_UNITY_ALONE"); alone && kke::toInt(alone) != 0 && !m_wantedAnimals.empty()) {
         std::vector<AnimalSpec> kept;
         for (const std::string& want : m_wantedAnimals) {
             int bestRank = 0;
@@ -366,14 +368,14 @@ void UnityImportDemoModule::init(kke::Application& app) {
         log->info("KKE_UNITY_ALONE: {} of {} animals", kept.size(), m_specs.size());
         m_specs = std::move(kept);
     }
-    if (const char* e = std::getenv("KKE_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(std::atof(e)));
+    if (const char* e = std::getenv("KKE_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(kke::toDouble(e)));
     loadAnimFile();
     showModel();
     goTo(static_cast<Area>(start));
     // Pictures and tests: KKE_UNITY_BROWSER=1 opens the file browser, KKE_UNITY_DRONE=1 starts in the drone.
     // (On the first update: the demo panel hides the developer panels in its own init, after this one.)
-    if (const char* b = std::getenv("KKE_UNITY_BROWSER"); b && std::atoi(b) != 0) m_browserAtStart = true;
-    if (const char* d = std::getenv("KKE_UNITY_DRONE"); d && std::atoi(d) != 0) setDrone(true);
+    if (const char* b = std::getenv("KKE_UNITY_BROWSER"); b && kke::toInt(b) != 0) m_browserAtStart = true;
+    if (const char* d = std::getenv("KKE_UNITY_DRONE"); d && kke::toInt(d) != 0) setDrone(true);
     // The orbit camera stays above what it looks at: never under the
     // ground (small animals looked sunk from below it).
     if (auto* orbit = m_app->getModule<kke::OrbitCameraModule>()) orbit->setPitchLimits(-(1.5707963f - 0.05f), -0.03f);
@@ -753,6 +755,7 @@ void UnityImportDemoModule::buildPanel() {
     auto& a = panel->section("Animations");
     a.sectionIf([this] { return m_area == Area::Animations; });
     std::vector<std::string> animPacks;
+    animPacks.reserve(m_animPacks.size());
     for (int i : m_animPacks) animPacks.push_back(m_packs[static_cast<size_t>(i)].name);
     a.choice("Pack", &m_animPack, animPacks, [this] { pickAnimPack(); });
     a.choice("File", [this] { return &m_animFile; },
@@ -781,6 +784,7 @@ void UnityImportDemoModule::buildPanel() {
     auto& m = panel->section("Models");
     m.sectionIf([this] { return m_area == Area::Models; });
     std::vector<std::string> modelPacks;
+    modelPacks.reserve(m_modelPacks.size());
     for (int i : m_modelPacks) modelPacks.push_back(m_packs[static_cast<size_t>(i)].name);
     m.choice("Pack", &m_modelPack, modelPacks, [this] { pickModelPack(); });
     m.choice("Model", [this] { return &m_model; },
@@ -899,6 +903,7 @@ void UnityImportDemoModule::buildPanel() {
     auto& e = panel->section("Effects");
     e.sectionIf([this] { return m_area == Area::Effects; });
     std::vector<std::string> fxPacks;
+    fxPacks.reserve(m_effectPacks.size());
     for (const EffectPack& p : m_effectPacks) fxPacks.push_back(p.pack);
     e.choice("Pack", &m_effectPack, fxPacks, [this] { pickEffectPack(); });
     e.choice("Effect", [this] { return m_effectPacks.empty() ? nullptr : &m_effect; },
@@ -1480,7 +1485,7 @@ float UnityImportDemoModule::clearDistance(const glm::vec3& target, float pitch,
     const glm::vec3 back = -glm::vec3(std::cos(pitch) * std::sin(yaw), std::sin(pitch), std::cos(pitch) * std::cos(yaw));
     // March out from the target; stop short of the first rock, tree or bush. (One the animal
     // stands in counts from where the line leaves it: the first 0.5 m are not tested.)
-    for (float t = 0.5f; t <= upTo; t += 0.25f) {
+    for (const float t : kke::steps<float>(0.5f, upTo, 0.25f)) {
         const glm::vec3 p = target + back * t;
         for (const Obstacle& o : m_obstacles)
             if (p.y < o.top && glm::length(glm::vec2(p.x, p.z) - o.centre) < o.radius) return t - 0.5f;
@@ -1621,7 +1626,7 @@ void UnityImportDemoModule::focusAnimal() {
         // KKE_UNITY_CLOSE=1 (pictures): its head, close up, from outside the animal
         // (task 137c: from the rest bounds the camera ended up under or inside it).
         leaveCloseUp();
-        if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && std::atoi(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
+        if (const char* close = std::getenv("KKE_UNITY_CLOSE"); close && kke::toInt(close) != 0 && d && closeUpOnHead(b, *d, *orbit)) return;
         const glm::vec3 target = b.position + glm::vec3(0.0f, 0.4f * size, 0.0f);
         // A small animal from closer than 2.5 m (task 137e: the cockroach,
         // 0.18 m long, was a speck in the contact sheet); the orbit camera's

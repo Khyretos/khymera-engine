@@ -8,6 +8,7 @@
 // they go to everyone as the host's local players too.
 
 #include "ClimbRaceModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -52,7 +53,7 @@ void ClimbRaceModule::setupNet() {
         }
     };
     if (const char* who = kke::dev::env("KKE_NET_NAME")) m_netName = who;
-    if (const char* wait = kke::dev::env("KKE_CLIMB_WAIT")) m_netWait = std::max(0, std::atoi(wait));
+    if (const char* wait = kke::dev::env("KKE_CLIMB_WAIT")) m_netWait = std::max(0, kke::toInt(wait));
     if (!m_lobby) {
         syncNetPlayers();
         return;

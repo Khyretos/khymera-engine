@@ -1,4 +1,5 @@
 #include "kke/InputMap.h"
+#include "kke/Steps.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -54,7 +55,7 @@ struct Rig {
     bool pressFor(int code, double seconds, const std::string& action) {
         bool fired = false;
         state.set(SourceKind::Key, code, 1.0f);
-        for (double e = 0.0; e < seconds; e += 1.0 / 60.0) { step(); fired = fired || map.pressed(action); }
+        for (const double e : kke::stepsBelow<double>(0.0, seconds, 1.0 / 60.0)) { step(); fired = fired || map.pressed(action); }
         state.set(SourceKind::Key, code, 0.0f);
         step();
         fired = fired || map.pressed(action);
@@ -62,7 +63,7 @@ struct Rig {
     }
     bool idleFor(double seconds, const std::string& action) {
         bool fired = false;
-        for (double e = 0.0; e < seconds; e += 1.0 / 60.0) { step(); fired = fired || map.pressed(action); }
+        for (const double e : kke::stepsBelow<double>(0.0, seconds, 1.0 / 60.0)) { step(); fired = fired || map.pressed(action); }
         return fired;
     }
 };

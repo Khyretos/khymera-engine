@@ -4,6 +4,7 @@
 // player in split screen) and the engines' sound.
 
 #include "FlyingModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/AudioMixer.h"
@@ -49,7 +50,7 @@ float yawToward(const glm::vec3& d) { return glm::degrees(std::atan2(d.x, -d.z))
 
 float envFloat(const char* name, float fallback) {
     const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 
 } // namespace

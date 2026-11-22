@@ -1,4 +1,5 @@
 #include "kke/rhi/GlDevice.h"
+#include "kke/Parse.h"
 
 #include "GlApi.h"
 #include "GlShaderCross.h"
@@ -393,9 +394,9 @@ GlDevice::GlDevice(void* (*getProc)(const char* name), bool es) : m(std::make_un
     const std::string& v = m->caps.version;
     const size_t digit = v.find_first_of("0123456789");
     if (digit != std::string::npos) {
-        m->caps.major = std::atoi(v.c_str() + digit);
+        m->caps.major = kke::toInt(v.c_str() + digit);
         const size_t dot = v.find('.', digit);
-        if (dot != std::string::npos) m->caps.minor = std::atoi(v.c_str() + dot + 1);
+        if (dot != std::string::npos) m->caps.minor = kke::toInt(v.c_str() + dot + 1);
     }
     std::unordered_set<std::string> extensions;
     GLint count = 0;

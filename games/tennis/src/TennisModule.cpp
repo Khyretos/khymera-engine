@@ -1,4 +1,5 @@
 #include "TennisModule.h"
+#include "kke/Parse.h"
 
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InteractionModule.h"
@@ -35,7 +36,7 @@ namespace {
 
 float envFloat(const char* name, float fallback) {
     const char* v = kke::dev::env(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 bool envOn(const char* name) { return kke::dev::flag(name); }
 
@@ -85,11 +86,11 @@ void TennisModule::init(kke::Application& app) {
     m_timing.hash = kke::dev::flag("KKE_TENNIS_HASH");
     {
         int threads = app.resourceBudget().workerThreads;
-        if (const char* t = kke::dev::env("KKE_TENNIS_THREADS"); t && *t) threads = std::atoi(t);
+        if (const char* t = kke::dev::env("KKE_TENNIS_THREADS"); t && *t) threads = kke::toInt(t);
         m_bodyPool = std::make_unique<kke::TaskPool>(std::max(1, threads));
     }
     if (const char* d = kke::dev::env("KKE_TENNIS_POSEDUMP"); d && std::strchr(d, ',')) {
-        m_timing.dumpAt = std::atoi(d);
+        m_timing.dumpAt = kke::toInt(d);
         m_timing.dumpFile = std::strchr(d, ',') + 1;
     }
     if (const char* r = kke::dev::env("KKE_TENNIS_REPLAYS")) m_replays = std::string(r) != "0";
@@ -246,7 +247,7 @@ MatchRules TennisModule::menuRules(int teamSize) const {
     case 3: rules.gamesPerSet = 2; break; // quick: to 2 games
     default: rules.gamesPerSet = 4; break;
     }
-    if (const char* g = kke::dev::env("KKE_TENNIS_GAMES")) rules.gamesPerSet = std::max(1, std::atoi(g));
+    if (const char* g = kke::dev::env("KKE_TENNIS_GAMES")) rules.gamesPerSet = std::max(1, kke::toInt(g));
     return rules;
 }
 

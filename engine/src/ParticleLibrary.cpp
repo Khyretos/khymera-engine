@@ -659,6 +659,7 @@ void ParticleLibrary::commit(std::map<std::string, Effect>& parsed) {
         m_effects[name] = std::move(e);
     }
     std::vector<std::string> names;
+    names.reserve(parsed.size());
     for (const auto& [name, e] : parsed) names.push_back(name);
     applyEditsTo(names); // the editor's saved changes stay on an effect the game loads again
 }

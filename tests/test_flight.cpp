@@ -3,6 +3,7 @@
 // the CPU pilots get round every island's rings. Combat.h: planes and
 // bullets hit what they should, and the Dogfight town stands on the land.
 #include "Combat.h"
+#include "kke/Steps.h"
 #include "Course.h"
 #include "Flight.h"
 #include "FlyNet.h"
@@ -440,7 +441,7 @@ TEST(Course, CanyonRaceRunsDownTheGorge) {
     const Island canyon(mapSeed(Map::Canyon, 7));
     ASSERT_EQ(canyon.map(), Map::Canyon);
     EXPECT_NEAR(canyon.runway().height(), Island::kPlateau, 0.01f);
-    for (float a = 0.0f; a < 6.28f; a += 0.5f) {
+    for (const float a : kke::stepsBelow<float>(0.0f, 6.28f, 0.5f)) {
         const glm::vec3 mid = canyon.gorgePoint(a);
         EXPECT_NEAR(canyon.gorgeDistance(mid.x, mid.z), 0.0f, 2.0f);
         EXPECT_NEAR(canyon.terrain(mid.x, mid.z), Island::kFloor, 3.0f) << "the floor at the middle";
@@ -461,7 +462,7 @@ TEST(Course, CanyonRaceRunsDownTheGorge) {
     for (const Ring& r : rings) {
         glm::vec3 n;
         float depth = 0.0f;
-        for (float k = -60.0f; k <= 60.0f; k += 5.0f) EXPECT_FALSE(town.touches(r.center + r.normal * k, 4.0f, n, depth)) << "the way through a ring is clear";
+        for (const float k : kke::steps<float>(-60.0f, 60.0f, 5.0f)) EXPECT_FALSE(town.touches(r.center + r.normal * k, 4.0f, n, depth)) << "the way through a ring is clear";
     }
 }
 

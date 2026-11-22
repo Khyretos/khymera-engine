@@ -498,6 +498,7 @@ void AudioDemoModule::defineInput() {
     auto* c = m_app->getModule<kke::DemoControlsModule>();
     if (!c) return;
     std::vector<std::string> titles;
+    titles.reserve(m_stations.size());
     for (const Station& st : m_stations) titles.push_back(st.title);
     c->scenes(titles, [this] { return std::max(m_current, 0); }, [this](int i) { enter(i); });
     c->relabel(kke::demo_controls::kSceneNext, "Next station");

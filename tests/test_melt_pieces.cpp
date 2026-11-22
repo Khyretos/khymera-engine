@@ -1,6 +1,7 @@
 // kke::MeltPieces: what breaks off a melting block falls, tips and breaks
 // up as a rigid body (and kke::MeltVolume's pose, which moves it).
 #include "kke/MeltPieces.h"
+#include "kke/Steps.h"
 #include "kke/MeltVolume.h"
 #include "kke/ParticleFluid.h"
 #include "kke/RigidWorld.h"
@@ -46,7 +47,7 @@ struct Scene {
     kke::MeltPieces pieces{ world, vol };
     Scene() { ground(world); }
     void run(float seconds) {
-        for (float t = 0.0f; t < seconds; t += 1.0f / 60.0f) {
+        for (const float t : kke::stepsBelow<float>(0.0f, seconds, 1.0f / 60.0f)) {
             vol.collapse(1.0f / 60.0f);
             pieces.step(1.0f / 60.0f, nullptr);
             world.step(1.0f / 60.0f);

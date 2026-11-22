@@ -1,4 +1,5 @@
 #include "JiggleDemoModule.h"
+#include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
@@ -343,11 +344,11 @@ void JiggleDemoModule::init(kke::Application& app) {
     Scene start = Scene::Jelly;
     if (const char* e = std::getenv("KKE_JIGGLE_SCENE"); e && (std::strcmp(e, "body") == 0 || std::strcmp(e, "character") == 0)) start = Scene::Body;
     if (const char* e = std::getenv("KKE_JIGGLE_TWIN")) m_showTwin = *e == '1';
-    if (const char* e = std::getenv("KKE_JELLY_LOOK")) m_look = std::clamp(std::atoi(e), 0, kLookCount - 1);
+    if (const char* e = std::getenv("KKE_JELLY_LOOK")) m_look = std::clamp(kke::toInt(e), 0, kLookCount - 1);
     m_density = kLooks[m_look].density;
     m_milkiness = kLooks[m_look].milkiness;
     if (const char* e = std::getenv("KKE_JIGGLE_MOVE")) {
-        const int m = std::atoi(e);
+        const int m = kke::toInt(e);
         if (m >= 0 && m <= static_cast<int>(Move::Tour)) m_move = static_cast<Move>(m);
     }
     setScene(start);
@@ -365,7 +366,13 @@ void JiggleDemoModule::setScene(Scene s) {
     // KKE_JIGGLE_VIEW="yaw,pitch,distance" (radians, metres): screenshots from a set angle.
     if (const char* v = std::getenv("KKE_JIGGLE_VIEW")) {
         float yaw = 0.0f, pitch = -0.12f, dist = 3.4f;
-        if (std::sscanf(v, "%f,%f,%f", &yaw, &pitch, &dist) >= 1) m_camera->setView(m_camera->target(), dist, pitch, yaw);
+        float view[3] = { yaw, pitch, dist };
+        if (kke::parseFloats(v, view, 3) >= 1) {
+            yaw = view[0];
+            pitch = view[1];
+            dist = view[2];
+            m_camera->setView(m_camera->target(), dist, pitch, yaw);
+        }
         if (s == Scene::Body) m_sideYawOffset = yaw; // with "Side view" on: from her side, turned this far
 
     }

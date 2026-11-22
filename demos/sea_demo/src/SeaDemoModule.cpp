@@ -3,6 +3,7 @@
 // wakes, World.cpp the islands, SeaNet.cpp sailing online.
 
 #include "SeaDemoModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -228,12 +229,12 @@ void SeaDemoModule::startVoyage() {
     } else {
         m_enemySkill = { 1, 1 };
     }
-    if (const char* m = kke::dev::env("KKE_SEA_MODE")) m_mode = std::clamp(std::atoi(m), 0, 2);
+    if (const char* m = kke::dev::env("KKE_SEA_MODE")) m_mode = std::clamp(kke::toInt(m), 0, 2);
     if (const char* e = kke::dev::env("KKE_SEA_ENEMIES")) {
-        cpus = std::clamp(std::atoi(e), 0, 6);
+        cpus = std::clamp(kke::toInt(e), 0, 6);
         m_enemySkill.assign(static_cast<size_t>(cpus), 1);
     }
-    if (const char* sh = kke::dev::env("KKE_SEA_SHIP")) classes[0] = std::clamp(std::atoi(sh), 0, static_cast<int>(shipClasses().size()) - 1);
+    if (const char* sh = kke::dev::env("KKE_SEA_SHIP")) classes[0] = std::clamp(kke::toInt(sh), 0, static_cast<int>(shipClasses().size()) - 1);
     for (size_t i = 0; i < seats.size(); ++i) {
         Captain c;
         c.seat = seats[i];

@@ -9,6 +9,7 @@
 // Lua): nothing here is saved, and Copy as Lua gives the lines for its
 // script. A game that runs none can be given one here to try them.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
@@ -235,7 +236,7 @@ void EditorModule::watchForWeather(const std::string& spec) {
     WeatherViewState& c = weatherView();
     const size_t colon = spec.find(':');
     c.want = spec == "1" ? std::string() : spec.substr(0, colon);
-    c.wantSeconds = colon == std::string::npos ? 0.0f : float(std::atof(spec.c_str() + colon + 1));
+    c.wantSeconds = colon == std::string::npos ? 0.0f : float(kke::toDouble(spec.c_str() + colon + 1));
     if (c.want.empty()) c.want = " "; // the view only
     c.wantFrames = 5;
 }

@@ -5,6 +5,7 @@
 // another player holds.
 
 #include "FlyingModule.h"
+#include "kke/Parse.h"
 
 #include "kke/DevTools.h"
 #include "kke/Log.h"
@@ -318,7 +319,7 @@ void FlyingModule::setupLobby() {
         if (std::strcmp(v, "city") == 0) l.option("island")->value = kIslandCount - 1;
         if (std::strcmp(v, "random") == 0) l.option("island")->value = kIslandCount;
     }
-    if (const char* v = kke::dev::env("KKE_FLY_CPUS")) l.setCpuCount(std::clamp(std::atoi(v), 0, kke::Lobby::kMaxCpus));
+    if (const char* v = kke::dev::env("KKE_FLY_CPUS")) l.setCpuCount(std::clamp(kke::toInt(v), 0, kke::Lobby::kMaxCpus));
     // Straight into a flight (demos, tests), unless waiting for players
     // to join online first (KKE_FLY_WAIT).
     if (m_netWait == 0 && (m_autopilot || m_quitAfter > 0.0f || (lobbyVar && std::strcmp(lobbyVar, "0") == 0))) m_lobby->close();

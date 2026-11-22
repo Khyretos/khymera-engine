@@ -18,6 +18,7 @@
 // takes off, flies a circuit and crashes on purpose (checks, screenshots).
 
 #include "ShowcaseModule.h"
+#include "kke/Steps.h"
 #include "Geometry.h"
 
 #include "kke/Application.h"
@@ -791,7 +792,7 @@ void ShowcaseModule::updateDriveDemo(float dt, glm::vec2& move, float& gas, floa
         } else {
             // The nearest centre-line point, then 18 m on.
             float bestS = 0.0f, bestD = 1e9f;
-            for (float s = 0.0f; s < kOvalLength; s += 2.0f) {
+            for (const float s : kke::stepsBelow<float>(0.0f, kOvalLength, 2.0f)) {
                 const float d = glm::length(ovalPoint(s) - glm::vec2(p.x, p.z));
                 if (d < bestD) { bestD = d; bestS = s; }
             }

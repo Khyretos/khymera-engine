@@ -1,6 +1,7 @@
 // The dungeon rule book, round 2 (task 210): kke/DungeonRules.h, docs/DUNGEON_RULES.md.
 
 #include "kke/DungeonRules.h"
+#include "kke/Parse.h"
 
 #include <nlohmann/json.hpp>
 
@@ -82,7 +83,7 @@ std::vector<int> flood(const Layout& l, glm::ivec2 from, Blocked blocked) {
 
 int tagNumber(const Node& n, const std::string& prefix) {
     for (const std::string& t : n.tags)
-        if (t.rfind(prefix, 0) == 0) return std::atoi(t.c_str() + prefix.size());
+        if (t.rfind(prefix, 0) == 0) return kke::toInt(t.c_str() + prefix.size());
     return -1;
 }
 
@@ -977,7 +978,7 @@ dep::Graph depGraph(const Layout& l, int players) {
     if (players <= 0) {
         players = 1;
         for (const auto& [n, v] : l.params)
-            if (n == "players") players = std::max(1, std::atoi(v.c_str()));
+            if (n == "players") players = std::max(1, kke::toInt(v.c_str()));
     }
     g.players = std::clamp(players, 1, 8);
     if (l.width <= 0 || l.height <= 0 || l.startCell.x < 0) return g;
@@ -1394,7 +1395,7 @@ std::vector<Finding> checkRules(const Layout& l, const dep::Graph& g, const dep:
             if (n == "players") playersText = v;
         }
         if (const Tier* t = findTier(tier)) {
-            const int players = std::max(1, std::atoi(playersText.c_str()));
+            const int players = std::max(1, kke::toInt(playersText.c_str()));
             Tier lo = *t;
             lo.roomsMax = t->roomsMin;
             const int least = players == 1 ? t->roomsMin : roomsFor(lo, players);

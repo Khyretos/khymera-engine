@@ -3,6 +3,7 @@
 // logic; the FEMFX ball itself is checked by KKE_TENNIS_BALLTEST=1. And
 // every online message, written and read back (NetTennis.h).
 #include "Bot.h"
+#include "kke/Steps.h"
 #include "Court.h"
 #include "NetTennis.h"
 #include "Netting.h"
@@ -280,7 +281,8 @@ TEST(TennisBot, AHardBotReachesAlmostEveryBall) {
         glm::vec3 feet(0.0f, 0.0f, kHalfLength + 0.6f);
         bot.onOpponentHit();
         bool bounced = false, hit = false;
-        for (float t = 0.0f; t < 4.0f && !hit; t += dt) {
+        for (const float t : kke::stepsBelow<float>(0.0f, 4.0f, dt)) {
+            if (hit) break;
             Bot::View v;
             v.ball = ball;
             v.ballInPlay = true;
@@ -318,7 +320,7 @@ TEST(TennisShot, DeepLobStaysUnderTheRoof) {
     const ShotPlan plan = planShot(from, target, 10.0f, ShotKind::Lob, 1.5f);
     const Flight f{ from, plan.velocity, plan.gravity };
     float top = 0.0f;
-    for (float t = 0.0f; t < plan.time; t += 0.01f) top = std::max(top, f.at(t).y);
+    for (const float t : kke::stepsBelow<float>(0.0f, plan.time, 0.01f)) top = std::max(top, f.at(t).y);
     EXPECT_LT(top, kLidHeight - 2.0f);
     EXPECT_TRUE(plan.clearsNet);
     const glm::vec3 land = f.at(plan.time);
@@ -560,7 +562,7 @@ TEST(TennisSwing, RacketMeetsTheBallAtContact) {
             const glm::vec3 contact(backhand ? -0.7f : 0.7f, 1.0f, 0.5f);
             EXPECT_LT(glm::length(racketAt(st, backhand, 0.0f, contact).head - contact), 1e-4f) << strokeName(st);
             glm::vec3 was = racketAt(st, backhand, -2.0f, contact).head;
-            for (float t = -1.99f; t <= 1.0f; t += 0.01f) {
+            for (const float t : kke::steps<float>(-1.99f, 1.0f, 0.01f)) {
                 const glm::vec3 now = racketAt(st, backhand, t, contact).head;
                 EXPECT_LT(glm::length(now - was), 0.12f) << strokeName(st) << " t " << t;
                 was = now;

@@ -1,4 +1,5 @@
 #include "ProceduralDemoModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -28,7 +29,7 @@ const glm::vec3 kUp(0.0f, 1.0f, 0.0f);
 
 float envFloat(const char* name, float fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? static_cast<float>(std::atof(v)) : fallback;
+    return v && *v ? static_cast<float>(kke::toDouble(v)) : fallback;
 }
 
 std::string envString(const char* name) {

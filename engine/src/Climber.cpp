@@ -1,4 +1,5 @@
 #include "kke/Climber.h"
+#include "kke/Steps.h"
 
 #include "kke/Index.h"
 
@@ -1075,7 +1076,7 @@ Climber::Input ClimbBot::decide(const Climber& c, float dt) {
     // Resting on two jugs with feet on: shake out before going on.
     // Before a long steep stretch (nowhere to rest on it) it rests to full.
     float ahead = 0.0f;
-    for (float up = 1.0f; up <= 7.0f; up += 1.0f) ahead = std::max(ahead, c.wall().leanAt(c.hips().y + up));
+    for (const float up : kke::steps<float>(1.0f, 7.0f, 1.0f)) ahead = std::max(ahead, c.wall().leanAt(c.hips().y + up));
     const float restTo = ahead > 5.0f ? std::max(restUntil, 0.99f) : restUntil;
     const bool recovering = h0 >= 0 && h1 >= 0 && c.drainRate() < 0.0f;
     if (!recovering || c.staminaFraction() >= restTo) m_resting = false;
@@ -1234,7 +1235,7 @@ Climber::Input ClimbBot::decide(const Climber& c, float dt) {
             if (glm::length(to) < 0.2f) continue;
             const glm::vec2 aim = glm::normalize(to);
             const int hand = h.position.x < hips.x ? Climber::kLeft : Climber::kRight;
-            for (float charge = 0.2f; charge <= 1.0f; charge += 0.1f) {
+            for (const float charge : kke::steps<float>(0.2f, 1.0f, 0.1f)) {
                 const glm::vec3 apex = c.lungeApexFor(aim, charge);
                 if (!c.canCatch(hand, hold, apex) || !c.canCatch(hand, hold, apex - glm::vec3(0.0f, 0.15f, 0.0f))) continue;
                 m_lungeHand = hand;

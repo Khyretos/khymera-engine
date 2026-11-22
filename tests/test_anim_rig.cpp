@@ -1,4 +1,5 @@
 #include "kke/AnimRig.h"
+#include "kke/Steps.h"
 #include "kke/Animator.h"
 
 #include <gtest/gtest.h>
@@ -608,6 +609,7 @@ TEST(AnimRig, RestMatchingStillCopiesTheMotion) {
     frame[2] = frame[2] * glm::rotate(glm::mat4(1.0f), glm::radians(30.0f), glm::vec3(0, 0, 1));
     frame[3] = frame[3] * glm::rotate(glm::mat4(1.0f), glm::radians(-90.0f), glm::vec3(0, 1, 0));
     std::vector<glm::mat4> want;
+    want.reserve(frame.size());
     for (size_t b = 0; b < frame.size(); ++b) want.push_back(src.bones[b].parent >= 0 ? want[static_cast<size_t>(src.bones[b].parent)] * frame[b] : frame[b]);
 
     const kke::PoseRetarget on(src, tgt);
@@ -675,7 +677,7 @@ TEST(AnimRig, RestMatchingOnInstalledCharacters) {
         for (int on = 0; on < 2; ++on) {
             const kke::PoseRetarget retarget(src, tgt, match, on == 1);
             int frame = 0;
-            for (float t = 0.0f; t < srcSet.duration(walk); t += 0.1f, ++frame) {
+            for (const float t : kke::stepsBelow<float>(0.0f, srcSet.duration(walk), 0.1f)) {
                 Pose p;
                 srcSet.sample(walk, t, true, p);
                 const std::vector<glm::mat4> want = kke::poseToModel(src, p);
@@ -712,6 +714,7 @@ TEST(AnimRig, RestMatchingOnInstalledCharacters) {
                         footMoved = std::max(footMoved, glm::degrees(std::acos(d)));
                     }
                 }
+                ++frame;
             }
         }
         std::printf("rest matching %-40s off %5.1f deg, on %5.1f deg (rest difference %.1f deg)\n", path.filename().string().c_str(),
@@ -784,7 +787,7 @@ TEST(AnimRig, UalOnSyntyCharacterIfInstalled) {
     // Feet stay near the floor through the walk cycle.
     Pose p;
     float lowest = 1e9f, highest = -1e9f;
-    for (float t = 0.0f; t < set.duration(walk); t += 0.05f) {
+    for (const float t : kke::stepsBelow<float>(0.0f, set.duration(walk), 0.05f)) {
         set.sample(walk, t, true, p);
         const float y = pos(tgt, p, l.end).y;
         EXPECT_FALSE(std::isnan(y));
@@ -846,8 +849,8 @@ TEST(AnimRig, HumanArmElbowOnlyBendsForward) {
     const kke::HumanArm arm = kke::makeHumanArm(m, r, l);
     // Targets all round the shoulder, near and far, with elbow hints on every side.
     int n = 0;
-    for (float yaw = -180.0f; yaw < 180.0f; yaw += 30.0f)
-        for (float pitch = -80.0f; pitch <= 80.0f; pitch += 40.0f)
+    for (const float yaw : kke::stepsBelow<float>(-180.0f, 180.0f, 30.0f))
+        for (const float pitch : kke::steps<float>(-80.0f, 80.0f, 40.0f))
             for (float reach : { 0.25f, 0.45f, 0.6f })
                 for (const glm::vec3 hint : { glm::vec3(0, 3, 0), glm::vec3(0, -3, 0), glm::vec3(3, 1.4f, 0), glm::vec3(0, 1.4f, 3) }) {
                     Pose p = restPose(m);

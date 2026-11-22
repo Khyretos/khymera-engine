@@ -1,4 +1,5 @@
 #include "WaterDemoModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/EditorWatch.h"
@@ -88,7 +89,7 @@ void WaterDemoModule::init(kke::Application& app) {
     m_cell = m_gpu ? 0.04f : 0.07f;
     // Stiffer water bounces less (a dropped block rebounds 29% of its fall at 12 m/s, 20% at 40): the GPU has the room for twice the substeps.
     m_stiffness = m_gpu ? 24.0f : 12.0f;
-    if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(std::atof(e)), 0.02f, 0.2f);
+    if (const char* e = std::getenv("KKE_WATER_CELL")) m_cell = std::clamp(static_cast<float>(kke::toDouble(e)), 0.02f, 0.2f);
     m_cellCm = m_cell * 100.0f;
     if (const char* e = std::getenv("KKE_WATER_FILTER")) m_narrowRange = std::string(e) != "bilateral";
     if (const char* e = std::getenv("KKE_WATER_SOFT")) m_softThickness = std::string(e) != "0";
@@ -97,8 +98,8 @@ void WaterDemoModule::init(kke::Application& app) {
         m_sprayTestOnly = std::string(e) == "test"; // timing: run the test, draw no drops (they stay in the surface)
         m_sprayBalls = std::string(e) == "balls";   // the look before task 140: every lone particle a lit ball
     }
-    if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = std::atoi(e) != 0;
-    if (const char* e = std::getenv("KKE_WATER_HASH")) m_logHash = std::atoi(e) != 0;
+    if (const char* e = std::getenv("KKE_MPM_GPU_CHECK")) m_check = kke::toInt(e) != 0;
+    if (const char* e = std::getenv("KKE_WATER_HASH")) m_logHash = kke::toInt(e) != 0;
     if (const char* e = std::getenv("KKE_WATER_CULL")) m_cullInside = std::string(e) != "0";
     if (const char* e = std::getenv("KKE_WATER_SCENE")) m_ice = std::string(e) == "ice";
     defineInput();

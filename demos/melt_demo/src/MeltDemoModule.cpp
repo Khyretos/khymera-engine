@@ -1,4 +1,5 @@
 #include "MeltDemoModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/EditorWatch.h"
@@ -75,16 +76,16 @@ void MeltDemoModule::init(kke::Application& app) {
                                     { { s, 0, s }, g, { 0, 1, 0 }, { 0, 0 } }, { { -s, 0, s }, g, { 0, 1, 0 }, { 0, 0 } } };
     m_ground->upload(gv, { 0, 2, 1, 0, 3, 2 });
     // KKE_MELT_PRESET=0..3 picks the starting block (screenshots, sharing).
-    if (const char* e = std::getenv("KKE_MELT_PRESET")) m_preset = std::clamp(std::atoi(e), 0, kPresetCount - 1);
+    if (const char* e = std::getenv("KKE_MELT_PRESET")) m_preset = std::clamp(kke::toInt(e), 0, kPresetCount - 1);
     // KKE_MELT_FILL=N starts with N particles of lava already poured (the
     // budget grows to fit): for measuring big liquids, CPU against GPU.
-    if (const char* e = std::getenv("KKE_MELT_FILL")) m_fill = static_cast<size_t>(std::clamp(std::atoi(e), 0, 200000));
+    if (const char* e = std::getenv("KKE_MELT_FILL")) m_fill = static_cast<size_t>(std::clamp(kke::toInt(e), 0, 200000));
     // KKE_MELT_SHAPE=0..3: block, arch, table, cap on a stalk.
-    if (const char* e = std::getenv("KKE_MELT_SHAPE")) m_shape = std::clamp(std::atoi(e), 0, 3);
+    if (const char* e = std::getenv("KKE_MELT_SHAPE")) m_shape = std::clamp(kke::toInt(e), 0, 3);
     // KKE_MELT_WEIGHT=0: the block doesn't carry its weight (side-by-side videos).
-    if (const char* e = std::getenv("KKE_MELT_WEIGHT")) m_carriesWeight = std::atoi(e) != 0;
+    if (const char* e = std::getenv("KKE_MELT_WEIGHT")) m_carriesWeight = kke::toInt(e) != 0;
     // KKE_MELT_BODIES=0: pieces fall a voxel at a time, as before (side-by-side videos).
-    if (const char* e = std::getenv("KKE_MELT_BODIES")) m_rigidPieces = std::atoi(e) != 0;
+    if (const char* e = std::getenv("KKE_MELT_BODIES")) m_rigidPieces = kke::toInt(e) != 0;
     reset();
     buildPanel();
 }

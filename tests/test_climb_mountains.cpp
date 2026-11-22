@@ -1,6 +1,7 @@
 // Climb Race's mountains (games/climb_race/mountains/*.yaml): every shipped
 // one loads cleanly, can be climbed, and goes over the network exactly.
 #include "Ghost.h"
+#include "kke/Steps.h"
 #include "Mountains.h"
 #include "NetRace.h"
 #include "Progress.h"
@@ -185,7 +186,7 @@ TEST(ClimbGhost, RecordsSavesAndPlaysBack) {
     climb_race::Ghost g;
     g.name = "Pip";
     // Up the rock at 1 m/s, a hand on a hold 0.8 m above the feet.
-    for (float t = 0.0f; t <= 3.0f; t += 1.0f / 60.0f) {
+    for (const float t : kke::steps<float>(0.0f, 3.0f, 1.0f / 60.0f)) {
         climb_race::netrace::Pose p;
         p.feet = glm::vec3(0.5f, t, 0.3f);
         p.climbing = true;

@@ -4,6 +4,7 @@
 // the town has its lights for the night.
 
 #include "Interiors.h"
+#include "kke/Steps.h"
 #include "TownKit.h"
 #include "TownLayout.h"
 #include "TownLife.h"
@@ -472,7 +473,7 @@ TEST(LivingTown, StreetLampsLeaveNoDarkGapsOnTheShopFronts) {
         float worst = 1.0f, sharpest = 0.0f;
         for (float h : { 1.0f, 3.0f, 5.0f, 7.0f }) {
             std::vector<float> row;
-            for (float s = 0.0f; s <= glm::length(p1->foot - p0.foot); s += 0.25f) {
+            for (const float s : kke::steps<float>(0.0f, glm::length(p1->foot - p0.foot), 0.25f)) {
                 const glm::vec3 w = wall0 + along * s + glm::vec3(0.0f, h, 0.0f);
                 float e = 0.0f;
                 for (const kke::Light& l : lamps) {

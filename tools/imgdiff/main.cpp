@@ -11,6 +11,7 @@
 // A missing actual picture fails; a picture only in ACTUALDIR is ignored.
 
 #include "TestHarness.h"
+#include "kke/Parse.h"
 
 #include <stb_image.h>
 #include <stb_image_write.h>
@@ -59,8 +60,8 @@ int main(int argc, char** argv) {
     std::vector<std::string> paths;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "--tolerance" && i + 1 < argc) tolerance = std::atoi(argv[++i]);
-        else if (a == "--max-diff" && i + 1 < argc) maxDiff = std::atof(argv[++i]);
+        if (a == "--tolerance" && i + 1 < argc) tolerance = kke::toInt(argv[++i]);
+        else if (a == "--max-diff" && i + 1 < argc) maxDiff = kke::toDouble(argv[++i]);
         else if (a == "--diff" && i + 1 < argc) diffDir = argv[++i];
         else if (a == "-h" || a == "--help") {
             std::puts("usage: kke_imgdiff [--tolerance N] [--max-diff F] [--diff DIR] REFERENCE ACTUAL\n"

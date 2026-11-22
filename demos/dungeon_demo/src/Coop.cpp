@@ -1,5 +1,6 @@
 // Task 179: two players in the dungeon on one screen (Coop.h).
 #include "Coop.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -70,7 +71,7 @@ void CoopModule::update(const kke::UpdateContext& ctx) {
         // No start menu here: the title menu (GameShellModule) starts the dungeon; the lobby
         // only takes joins and shows its toasts.
         m_lobby->close();
-        if (const char* c = kke::dev::env("KKE_OPTION_COOP"); c && std::atoi(c) >= 2) m_forcedJoinIn = 30;
+        if (const char* c = kke::dev::env("KKE_OPTION_COOP"); c && kke::toInt(c) >= 2) m_forcedJoinIn = 30;
     }
     // KKE_OPTION_COOP=2: in after half a second, once the script has put player 1 at the start.
     if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;

@@ -1,4 +1,5 @@
 #include "kke/DevTools.h"
+#include "kke/Steps.h"
 #include "kke/LuaAux.h"
 #include "kke/Profiler.h"
 #include "kke/Random.h"
@@ -211,7 +212,7 @@ TEST(ScriptVM, TimersSimpleAndRepeating) {
     vm.updateTimers(1.0);
     EXPECT_EQ(globalNumber(vm, "once"), 1.0);
     EXPECT_EQ(globalNumber(vm, "rep"), 2.0);
-    for (double t = 1.1; t < 5.0; t += 0.1) vm.updateTimers(t);
+    for (const double t : kke::stepsBelow<double>(1.1, 5.0, 0.1)) vm.updateTimers(t);
     EXPECT_EQ(globalNumber(vm, "once"), 1.0);
     EXPECT_EQ(globalNumber(vm, "rep"), 3.0); // 3 repetitions, then gone
 }

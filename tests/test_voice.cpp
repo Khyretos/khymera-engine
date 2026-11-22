@@ -2,6 +2,7 @@
 // gate, streamed mixer voices, the server's routing, and Opus end to end.
 
 #include "kke/AudioMixer.h"
+#include "kke/Steps.h"
 #include "kke/net/NetSession.h"
 #include "kke/net/Transport.h"
 #include "kke/voice/JitterBuffer.h"
@@ -179,7 +180,7 @@ struct VoiceMatch {
         clients[i]->setLocalState(s);
     }
     void run(double seconds) {
-        for (double t = 0; t < seconds; t += 1.0 / 60.0) {
+        for (const double t : kke::stepsBelow<double>(0, seconds, 1.0 / 60.0)) {
             now += 1.0 / 60.0;
             netw.advance(1.0 / 60.0);
             server.update(now);

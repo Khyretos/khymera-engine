@@ -1,5 +1,6 @@
 // Weather (kke/Weather.h, ENG-F81, docs/MOODS.md "Weather").
 #include "kke/Sky.h"
+#include "kke/Steps.h"
 #include "kke/Weather.h"
 
 #include <gtest/gtest.h>
@@ -21,7 +22,7 @@ struct Timed {
 };
 std::vector<Timed> run(Weather& w, float seconds, float dt = 0.1f) {
     std::vector<Timed> out;
-    for (float t = 0.0f; t < seconds - 1e-4f; t += dt) {
+    for (const float t : kke::stepsBelow<float>(0.0f, seconds - 1e-4f, dt)) {
         w.update(dt);
         for (const WeatherEvent& e : w.takeEvents()) out.push_back({ w.time(), e });
     }

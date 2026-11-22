@@ -3,6 +3,7 @@
 // and roof that keep each court's ball in, and the cameras.
 
 #include "TennisModule.h"
+#include "kke/Steps.h"
 
 #include "kke/Log.h"
 #include "kke/Profiler.h"
@@ -230,7 +231,7 @@ void TennisModule::buildWorld() {
                 const glm::vec3 q = a + (b - a) * (static_cast<float>(i) / static_cast<float>(wires));
                 appendCord(p, { q.x, 0.06f, q.z }, { q.x, fh, q.z }, 0.004f, wire, wv, wi);
             }
-            for (float y = 0.31f; y < fh - 0.1f; y += 0.25f) appendCord(p, { a.x, y, a.z }, { b.x, y, b.z }, 0.004f, wire, wv, wi);
+            for (const float y : kke::stepsBelow<float>(0.31f, fh - 0.1f, 0.25f)) appendCord(p, { a.x, y, a.z }, { b.x, y, b.z }, 0.004f, wire, wv, wi);
             appendPanel(p, a, b, 0.06f, fh, glm::vec3(0.4f, 0.42f, 0.43f), 0.12f, 0.02f, tv, ti);
             // Cameras see through it (seeThrough): they stay behind the
             // player instead of jumping in front of the fence.

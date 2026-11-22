@@ -1,4 +1,5 @@
 #include "kke/HardwareCheck.h"
+#include "kke/Parse.h"
 #include "kke/VulkanDevice.h"
 
 #include <vk_mem_alloc.h>
@@ -50,7 +51,9 @@ void checkTier(const GameManifest::HardwareRequirements& tier, const char* tierN
 
     if (!tier.vulkanApiVersion.empty()) {
         uint32_t reqMajor = 1, reqMinor = 0;
-        std::sscanf(tier.vulkanApiVersion.c_str(), "%u.%u", &reqMajor, &reqMinor);
+        std::string_view version = tier.vulkanApiVersion;
+        reqMajor = takeNumber<uint32_t>(version).value_or(1);
+        if (takeChar(version, '.')) reqMinor = takeNumber<uint32_t>(version).value_or(0);
         if (apiMajor < reqMajor || (apiMajor == reqMajor && apiMinor < reqMinor)) {
             warnings.push_back(std::string(tierName) + " ask for Vulkan " + tier.vulkanApiVersion +
                                 "; this device reports " + std::to_string(apiMajor) + "." +

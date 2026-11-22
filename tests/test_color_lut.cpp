@@ -1,4 +1,5 @@
 #include "kke/ColorLut.h"
+#include "kke/Steps.h"
 
 #include <gtest/gtest.h>
 
@@ -46,7 +47,7 @@ TEST(ColorLut, GreysStayGreyThroughATintFreeTable) {
     // (a tetrahedral read keeps the diagonal; trilinear would tint it with off-diagonal corners).
     kke::ColorLut lut = kke::ColorLut::identity(5);
     for (glm::vec3& v : lut.table) v = glm::clamp((v - 0.5f) * 1.4f + 0.5f, 0.0f, 1.0f);
-    for (float g = 0.0f; g <= 1.0f; g += 0.07f) {
+    for (const float g : kke::steps<float>(0.0f, 1.0f, 0.07f)) {
         const glm::vec3 out = lut.apply(glm::vec3(g));
         EXPECT_NEAR(out.r, out.g, 1e-5f);
         EXPECT_NEAR(out.g, out.b, 1e-5f);

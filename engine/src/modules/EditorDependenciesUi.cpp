@@ -8,6 +8,7 @@
 // opened") with buttons that fix it. Kids mode: big nodes, few words, and a new need that would
 // make a loop is refused with the reason. The graph is the truth; positions are only a view.
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
 
 #include "EditorWindows.h"
 #include "kke/AssetCatalog.h"
@@ -557,7 +558,7 @@ void timeView(DepView& v, ImVec2 size) {
     const ImVec2 g0(o.x + label, o.y + fs * 1.8f);
     // Minute ticks.
     const float step = v.time.total > 30.0f ? 5.0f : v.time.total > 8.0f ? 1.0f : 0.5f;
-    for (float t = 0.0f; t <= v.time.total + 1e-3f; t += step) {
+    for (const float t : kke::steps<float>(0.0f, v.time.total + 1e-3f, step)) {
         const float x = g0.x + t * perMin;
         dl->AddLine(ImVec2(x, g0.y), ImVec2(x, g0.y + rowH * static_cast<float>(rows.size())), ui::colour(ui::Colour::Muted, 0.25f));
         char tick[16];
@@ -578,7 +579,7 @@ void timeView(DepView& v, ImVec2 size) {
         const uint32_t col = b.critical ? ui::colour(ui::Colour::Neon) : ui::colour(ui::Colour::Slate);
         dl->AddRectFilled(a, e, b.guessed ? (col & 0x00ffffffu) | 0x70000000u : col, 2.0f);
         if (b.guessed)
-            for (float x = a.x; x < e.x; x += 6.0f) dl->AddLine(ImVec2(x, e.y), ImVec2(std::min(x + 4.0f, e.x), a.y), ui::colour(ui::Colour::Night, 0.6f));
+            for (const float x : kke::stepsBelow<float>(a.x, e.x, 6.0f)) dl->AddLine(ImVec2(x, e.y), ImVec2(std::min(x + 4.0f, e.x), a.y), ui::colour(ui::Colour::Night, 0.6f));
         if (v.selected == node) dl->AddRect(ImVec2(a.x - 2, a.y - 2), ImVec2(e.x + 2, e.y + 2), ui::colour(ui::Colour::Cyan), 2.0f, 2.0f);
         if (ImGui::IsItemClicked() && mouse.y >= y && mouse.y < y + rowH) v.selected = node;
     }

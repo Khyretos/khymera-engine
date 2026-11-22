@@ -297,9 +297,10 @@ ImpactPattern makeImpactPattern(const glm::vec3& origin, const ImpactPatternOpti
         for (int i = 0; i < n; ++i) p.spokes.push_back((float(i) + 0.35f * (rng.next() - 0.5f)) * step);
         // Rings: the first a cell out, each next one further by its size.
         std::vector<float> radii;
-        for (float r = smallest; r < extent && radii.size() < 12 && size_t(n) * (radii.size() + 2) <= std::max<size_t>(o.maxCells, 12);) {
-            radii.push_back(r);
-            r += size(r) * 1.2f;
+        float ringAt = smallest;
+        while (ringAt < extent && radii.size() < 12 && size_t(n) * (radii.size() + 2) <= std::max<size_t>(o.maxCells, 12)) {
+            radii.push_back(ringAt);
+            ringAt += size(ringAt) * 1.2f;
         }
         for (float r : radii)
             for (int i = 0; i < n; ++i) p.rings.push_back(r * (0.8f + 0.4f * rng.next()));

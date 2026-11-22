@@ -1,4 +1,5 @@
 #include "kke/modules/LobbyModule.h"
+#include "kke/Parse.h"
 
 #include "kke/Application.h"
 #include "kke/Concat.h"
@@ -488,7 +489,7 @@ void LobbyModule::update(const UpdateContext& ctx) {
                 keys.confirm = true;
                 m_lobby.handle(keys, m_pads);
             }
-            const int n = std::atoi(v);
+            const int n = kke::toInt(v);
             for (int i = 0; i < n && i < static_cast<int>(m_pads.size()); ++i) m_lobby.join(Lobby::Device::Pad, m_pads[static_cast<size_t>(i)]);
         }
         m_firstFrame = false;
