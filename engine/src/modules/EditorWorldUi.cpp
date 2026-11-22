@@ -340,6 +340,14 @@ void EditorModule::worldStep(const std::string& step) {
     } else if (cmd == "hlodshow" && f.size() > 1) {
         worldShowHlod(f[1], true);
     } else if (cmd == "hlodframe" && f.size() > 1) {
+        // A stand-in the game's world.hlod shows (no bake in this session): the free camera on the cells' box, the ground 0 to 60 m high.
+        if (std::none_of(m_worldHlods.begin(), m_worldHlods.end(), [&](const WorldHlod& h) { return h.name == f[1]; }))
+            for (const ScriptWorld::HlodSwap& h : w->hlods())
+                if (h.name == f[1]) {
+                    if (!m_freeCam) setFreeCamera(true);
+                    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+                    m_fly.frameTight(glm::vec3(h.lo.x, 0.0f, h.lo.y), glm::vec3(h.hi.x, 60.0f, h.hi.y), m_app->gameCamera().fovDegrees, aspect, 0.85f);
+                }
         for (const WorldHlod& h : m_worldHlods)
             if (h.name == f[1]) {
                 if (!m_freeCam) setFreeCamera(true);
