@@ -1,0 +1,32 @@
+#pragma once
+
+// What the Problems panel (EditorShellUi.cpp) needs from the Code tab (EditorCodeUi.cpp).
+
+#include "kke/Diagnostic.h"
+
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+struct CodeState;
+
+// Re-checks edited files, keeps the language servers fed and reads their answers. Once a frame.
+void codeTick(CodeState& c, const std::string& gameFolder);
+// Every problem the Code tab knows: the open files (checker and language servers) and the last "Check all scripts".
+std::vector<Diagnostic> codeProblems(const CodeState& c);
+// Checks every .lua under the game's folder with the Lua checker (the Problems panel's "Check scripts").
+// Returns how many files it read.
+int codeCheckFolder(CodeState& c, const std::string& gameFolder);
+// After EditorModule::openCode(path): put the cursor (and the view) on that line and column.
+void codeGoTo(CodeState& c, const std::string& path, int line, int col);
+// One line for the status: which language servers run ("clangd running, lua-language-server not installed").
+std::string codeServersStatus(const CodeState& c);
+
+// Test and screenshot steps for KKE_EDITOR_RUN ("code.type=phys", see docs/EDITOR.md "Code tab"): open=<file>,
+// type=<text> (\n newline, \t tab, \c comma), goto=<line>[:<col>], edit=0|1, hover=<line>:<col> (holds the tooltip
+// there), complete (what Ctrl+Space does), save. False for an unknown step.
+bool codeRun(CodeState& c, const std::string& step, const std::string& arg, const std::function<bool(const std::string&)>& open);
+
+} // namespace kke

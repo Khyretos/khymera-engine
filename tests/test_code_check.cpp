@@ -1,0 +1,189 @@
+// The Code tab's checks, tooltips, C++ names and LSP framing (kke/CodeCheck.h, engine/src/modules/EditorLsp.h).
+#include "kke/CodeCheck.h"
+
+#include "../engine/src/modules/EditorLsp.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <thread>
+
+using namespace kke;
+using namespace kke::code;
+
+namespace {
+bool hasCode(const std::vector<Diagnostic>& list, const char* code) {
+    for (const Diagnostic& d : list)
+        if (d.code == code) return true;
+    return false;
+}
+} // namespace
+
+TEST(CodeCheck, OffsetsAndLines) {
+    const std::string t = "ab\ncde\n\nf";
+    EXPECT_EQ(offsetOf(t, 1, 1), 0u);
+    EXPECT_EQ(offsetOf(t, 2, 2), 4u);
+    EXPECT_EQ(offsetOf(t, 2, 99), 6u); // clamped to the line's end
+    EXPECT_EQ(offsetOf(t, 4, 1), 8u);
+    int line = 0, col = 0;
+    lineColOf(t, 4, line, col);
+    EXPECT_EQ(line, 2);
+    EXPECT_EQ(col, 2);
+    lineColOf(t, 8, line, col);
+    EXPECT_EQ(line, 4);
+    EXPECT_EQ(col, 1);
+}
+
+TEST(CodeCheck, JsonErrorIsWhereTheParserStopped) {
+    EXPECT_TRUE(check(Lang::Json, "{\"a\": 1, // ok\n \"b\": [1, 2]}", "x.json").empty());
+    const auto d = check(Lang::Json, "{\n  \"a\": 1,\n  \"b\": ]\n}", "x.json");
+    ASSERT_EQ(d.size(), 1u);
+    EXPECT_EQ(d[0].code, "J001");
+    EXPECT_EQ(d[0].severity, Severity::Error);
+    EXPECT_EQ(d[0].range.line, 3);
+    EXPECT_EQ(d[0].range.col, 8);
+    EXPECT_EQ(d[0].file, "x.json");
+}
+
+TEST(CodeCheck, YamlTabsInTheIndent) {
+    EXPECT_TRUE(check(Lang::Yaml, "a:\n  b: 1\n", "x.yaml").empty());
+    const auto d = check(Lang::Yaml, "a:\n\tb: 1\n", "x.yaml");
+    ASSERT_EQ(d.size(), 1u);
+    EXPECT_EQ(d[0].code, "Y001");
+    EXPECT_EQ(d[0].range.line, 2);
+}
+
+TEST(CodeCheck, MarkupTagsMustClose) {
+    EXPECT_TRUE(check(Lang::Markup, "<rml><head><title>x</title></head><body><img src=\"a.png\"/><!-- <div> --></body></rml>", "hud.rml").empty());
+    const auto wrong = check(Lang::Markup, "<rml>\n<body>\n<div>hi</span>\n</body>\n</rml>", "hud.rml");
+    EXPECT_TRUE(hasCode(wrong, "M001"));
+    EXPECT_EQ(wrong[0].range.line, 3);
+    EXPECT_TRUE(hasCode(check(Lang::Markup, "<rml><body>", "hud.rml"), "M005"));
+    EXPECT_TRUE(hasCode(check(Lang::Markup, "</div>", "hud.rml"), "M002"));
+    // HTML's void tags need no closing; RML's do.
+    EXPECT_TRUE(check(Lang::Markup, "<p>a<br>b</p>", "a.html").empty());
+    EXPECT_TRUE(hasCode(check(Lang::Markup, "<p>a<br>b</p>", "a.rml"), "M001"));
+    // Quotes may hold '>'.
+    EXPECT_TRUE(check(Lang::Markup, "<a title=\"x > y\">t</a>", "a.rml").empty());
+}
+
+TEST(CodeCheck, RcssBraces) {
+    EXPECT_TRUE(check(Lang::Markup, "body { color: red; } /* { */ div { content: \"}\"; }", "a.rcss").empty());
+    EXPECT_TRUE(hasCode(check(Lang::Markup, "body { color: red;\n", "a.rcss"), "C001"));
+    EXPECT_TRUE(hasCode(check(Lang::Markup, "}", "a.rcss"), "C002"));
+}
+
+#if KKE_ENABLE_LUA
+TEST(CodeCheck, LuaUsesTheChecker) {
+    EXPECT_TRUE(check(Lang::Lua, "local x = 1\nprint(x)\n", "a.lua").empty() ||
+                countDiagnostics(check(Lang::Lua, "local x = 1\nprint(x)\n", "a.lua")).errors == 0);
+    const auto bad = check(Lang::Lua, "local x = = 2\n", "a.lua");
+    ASSERT_FALSE(bad.empty());
+    EXPECT_EQ(bad[0].severity, Severity::Error);
+    EXPECT_EQ(bad[0].range.line, 1);
+    const auto unknown = check(Lang::Lua, "physics.boxx(1)\n", "a.lua");
+    ASSERT_FALSE(unknown.empty());
+    EXPECT_NE(unknown[0].message.find("box"), std::string::npos); // "did you mean physics.box"
+}
+
+TEST(CodeCheck, LuaHoverShowsTheEngineFunction) {
+    const std::string t = "local b = physics.box(1)\n";
+    const std::string tip = hover(Lang::Lua, t, t.find("box") + 1);
+    EXPECT_NE(tip.find("physics.box"), std::string::npos) << tip;
+    EXPECT_TRUE(hover(Lang::Lua, t, 1).empty()); // "local"
+}
+#endif
+
+TEST(CodeCheck, CppNamesFromThePublicHeaders) {
+    bool anim = false, key = false;
+    for (const ApiEntry& e : cppApi()) {
+        if (std::string_view(e.name) == "AnimPlayer" && std::string_view(e.header) == "kke/AnimPlayer.h") anim = true;
+        if (std::string_view(e.signature) == "enum class kke::Key") key = true;
+    }
+    EXPECT_TRUE(anim);
+    EXPECT_TRUE(key);
+    size_t start = 0;
+    const auto words = complete(Lang::Cpp, "kke::AnimPl", 11, start);
+    EXPECT_NE(std::find(words.begin(), words.end(), "AnimPlayer"), words.end());
+    EXPECT_EQ(start, 5u); // only the name after "::" is replaced
+    const std::string t = "kke::Key k = kke::Key::Escape;";
+    const std::string tip = hover(Lang::Cpp, t, t.find("Escape"));
+    EXPECT_NE(tip.find("kke::Key::Escape"), std::string::npos) << tip;
+    EXPECT_NE(tip.find("kke/InputKeys.h"), std::string::npos);
+}
+
+TEST(EditorLsp, FramesRoundTrip) {
+    std::string buf = lsp::frame("{\"a\":1}") + lsp::frame("{\"b\":2}");
+    buf += "Content-Length: 10\r\n\r\n{\"c\"";
+    const auto got = lsp::unframe(buf);
+    ASSERT_EQ(got.size(), 2u);
+    EXPECT_EQ(got[0], "{\"a\":1}");
+    EXPECT_EQ(got[1], "{\"b\":2}");
+    buf += ":33}12";
+    const auto rest = lsp::unframe(buf);
+    ASSERT_EQ(rest.size(), 1u);
+    EXPECT_EQ(rest[0], "{\"c\":33}12");
+    EXPECT_TRUE(buf.empty());
+}
+
+TEST(EditorLsp, UrisAndPaths) {
+    EXPECT_EQ(lsp::pathFromUri("file:///home/a%20b/x.lua"), "/home/a b/x.lua");
+    EXPECT_EQ(lsp::pathFromUri("file:///C:/x/y.cpp"), "C:/x/y.cpp");
+    EXPECT_EQ(lsp::pathFromUri(lsp::fileUri("/tmp/a b+c.lua")), "/tmp/a b+c.lua");
+}
+
+TEST(EditorLsp, DiagnosticsCompletionHover) {
+    std::string path;
+    const auto d = lsp::diagnosticsFrom(
+        R"j({"uri":"file:///g/a.cpp","diagnostics":[{"range":{"start":{"line":2,"character":4},"end":{"line":2,"character":9}},"severity":1,"code":"undeclared_var_use","source":"clang","message":"Use of undeclared identifier 'foo'\nmore"}]})j",
+        "clangd", path);
+    EXPECT_EQ(path, "/g/a.cpp");
+    ASSERT_EQ(d.size(), 1u);
+    EXPECT_EQ(d[0].range.line, 3);
+    EXPECT_EQ(d[0].range.col, 5);
+    EXPECT_EQ(d[0].range.endCol, 9);
+    EXPECT_EQ(d[0].severity, Severity::Error);
+    EXPECT_EQ(d[0].source, "clang");
+    EXPECT_EQ(d[0].message, "Use of undeclared identifier 'foo'");
+    const auto w = lsp::completionWords(R"j({"isIncomplete":false,"items":[{"label":" play(clip)","insertText":"play(${1:clip})","sortText":"2"},{"label":"pause","sortText":"1"}]})j", 8);
+    ASSERT_EQ(w.size(), 2u);
+    EXPECT_EQ(w[0], "pause");
+    EXPECT_EQ(w[1], "play");
+    EXPECT_EQ(lsp::hoverText(R"j({"contents":{"kind":"markdown","value":"```cpp\nvoid play()\n```\nPlays."}})j"), "void play()\nPlays.");
+}
+
+// A real clangd, when one is installed: errors arrive for a broken file and completion answers.
+TEST(EditorLsp, ClangdLive) {
+    const std::string clangd = lsp::findProgram("clangd", "KKE_CLANGD");
+    if (clangd.empty()) GTEST_SKIP() << "clangd is not installed";
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "kke_lsp_test";
+    fs::create_directories(dir);
+    const fs::path file = dir / "a.cpp";
+    const std::string text = "struct Player { void jump(); void jog(); };\nint main() { Player p; p.j; undefinedThing(); }\n";
+    std::ofstream(file) << text;
+    lsp::Client c;
+    ASSERT_TRUE(c.start("clangd", clangd, { "--log=error" }, dir.string())) << c.status();
+    c.open(file.string(), "cpp", text);
+    c.requestCompletion(file.string(), 1, 26); // after "p.j"
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (std::chrono::steady_clock::now() < until && (c.diagnostics(file.string()).empty() || c.completionSeq() == 0)) {
+        c.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    const auto& d = c.diagnostics(file.string());
+    ASSERT_FALSE(d.empty()) << c.status();
+    bool undeclared = false;
+    for (const Diagnostic& x : d)
+        if (x.message.find("undefinedThing") != std::string::npos) undeclared = true;
+    EXPECT_TRUE(undeclared);
+    ASSERT_GT(c.completionSeq(), 0u);
+    EXPECT_NE(std::find(c.completions().begin(), c.completions().end(), "jump"), c.completions().end());
+    c.stop();
+    EXPECT_FALSE(c.running());
+    fs::remove_all(dir);
+}

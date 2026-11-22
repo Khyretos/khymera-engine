@@ -1,0 +1,10 @@
+<rml>
+<head>
+  <title>HUD</title>
+  <link type="text/rcss" href="hud.rcss"/>
+</head>
+<body>
+  <div id="score">Score: <span id="points">0</div>
+  <p>Lives: 3</p>
+</body>
+</rml>

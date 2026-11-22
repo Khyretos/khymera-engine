@@ -1,0 +1,9 @@
+{
+  "name": "Proof level",
+  "spawn": [0, 1, 0],
+  "crates": [
+    { "at": [2, 0, 1] },
+    { "at": [4, 0, 1] }
+  ],
+  "music": "calm",
+}

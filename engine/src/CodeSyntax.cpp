@@ -1,4 +1,5 @@
 #include "kke/CodeSyntax.h"
+#include "kke/CodeCheck.h"
 
 #include <algorithm>
 #include <cctype>
@@ -368,7 +369,11 @@ void highlightLine(Lang lang, std::string_view line, State& state, std::vector<S
 std::vector<std::string> complete(Lang lang, std::string_view text, size_t cursor, size_t& wordStart, size_t max) {
     cursor = std::min(cursor, text.size());
     size_t b = cursor;
-    while (b > 0 && (identChar(text[b - 1]) || (lang == Lang::Lua && text[b - 1] == '.'))) --b;
+    while (b > 0 && (identChar(text[b - 1]) || (lang == Lang::Lua && text[b - 1] == '.') || (lang == Lang::Cpp && text[b - 1] == ':'))) --b;
+    // C++: "kke::Ke" completes "Key" after the last "::" (the engine's names are listed short).
+    if (lang == Lang::Cpp)
+        if (const size_t c = text.substr(b, cursor - b).rfind("::"); c != std::string_view::npos) b += c + 2;
+    while (b < cursor && text[b] == ':') ++b;
     wordStart = b;
     const std::string prefix(text.substr(b, cursor - b));
     std::vector<std::string> out;
@@ -380,20 +385,23 @@ std::vector<std::string> complete(Lang lang, std::string_view text, size_t curso
     const std::string lp = lower(prefix);
     std::unordered_set<std::string> seen;
     std::vector<std::pair<int, std::string>> found; // rank, word
-    auto offer = [&](const std::string& w, int rank) {
-        if (w.size() <= prefix.size() || w == prefix) return;
-        if (lower(w).compare(0, lp.size(), lp) != 0) return;
-        if (seen.insert(w).second) found.push_back({ rank + (w.compare(0, prefix.size(), prefix) == 0 ? 0 : 5), w });
+    auto offer = [&](std::string_view w, int rank) {
+        if (w.size() <= prefix.size()) return;
+        for (size_t i = 0; i < lp.size(); ++i) // case-blind prefix test first: no allocation for the many that miss
+            if (char(std::tolower(static_cast<unsigned char>(w[i]))) != lp[i]) return;
+        if (seen.insert(std::string(w)).second) found.push_back({ rank + (w.compare(0, prefix.size(), prefix) == 0 ? 0 : 5), std::string(w) });
     };
     for (const std::string& k : keywords(lang)) offer(k, 0);
     if (lang == Lang::Lua)
         for (const std::string& n : luaApiNames()) offer(n, 1);
+    if (lang == Lang::Cpp)
+        for (const ApiEntry& e : cppApi()) offer(e.name, 1);
     // Words in the file, not the one being typed.
     for (size_t i = 0; i < text.size();) {
         if (!identStart(text[i])) { ++i; continue; }
         size_t j = i + 1;
         while (j < text.size() && identChar(text[j])) ++j;
-        if (!(i <= cursor && cursor <= j)) offer(std::string(text.substr(i, j - i)), 2);
+        if (!(i <= cursor && cursor <= j)) offer(text.substr(i, j - i), 2);
         i = j;
     }
     std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& c) {

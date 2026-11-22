@@ -261,6 +261,8 @@ set(ENGINE_SOURCES
     src/ui/PlayPalette.cpp
     src/CodeSyntax.cpp
     src/CodeApiNames.cpp
+    src/CodeCheck.cpp
+    src/CodeCppApi.cpp
     src/backends/audio/WebAudioBackend.cpp
     src/modules/SoundVisualizerModule.cpp
     src/ParticleFluid.cpp
@@ -423,6 +425,7 @@ set(ENGINE_SOURCES
     src/InputEvent.cpp
     src/VirtualPad.cpp
     src/modules/EditorCodeUi.cpp
+    src/modules/EditorLsp.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

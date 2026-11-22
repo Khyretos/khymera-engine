@@ -175,11 +175,14 @@ problem as any warning or error.
     the Where column.
   - You can filter by text, show or hide errors and warnings, pick a
     module, copy the list or clear it.
-  - The **Source** column says who found the problem. In phase 1 that is
-    always `log`. Later phases add `lua-check` and `lua-runtime` from the
-    Lua checker, `node-graph` from the graph checker, and `cpp` from
-    clangd. They all use the same `kke::Diagnostic` shape, with codes
-    such as L113 or R001.
+  - The **Source** column says who found the problem: `log` (a module
+    logged it), `lua-check` (the Lua checker), `json`, `yaml`, `markup`,
+    `rcss` (the Code tab's own checks), or the language server's name
+    (`clang`, `Lua`). They all use the same `kke::Diagnostic` shape, with
+    codes such as L113 or J001. A Code row opens its file on that line.
+  - **Check all scripts** (the checklist button, or the palette's
+    "Check All Scripts") runs the Lua checker on every `.lua` in the
+    game's folder and lists what it finds.
 - **Strict mode** makes warnings count as errors. Zero warnings is the
   rule. The status bar turns red on any problem.
 - **Pause on error** pauses the game when a new error comes in, or a new
@@ -281,12 +284,48 @@ developer UI only; a game's own menus keep the look the game gives them.
      dome with the sun, the clock's day, the sky, fog and colour look),
      then its Weather, Lights and Bounce light views (done, below);
    - cloth and hair, then crowds.
-4. **Console and code editor**:
-   - Lua and C++ with highlighting from the Lua checker's tokens;
-   - autocomplete and hover docs from the API index;
-   - squiggles, gutter marks and fixes from the Lua checker;
-   - clangd and lua-language-server over LSP.
+4. **Console and code editor** (done, see "Code tab" below).
 5. **Launcher**: new project from a template, and the examples page.
+
+### Code tab
+
+Open a file from the Files view (double-click). Lua, C++, JSON, YAML,
+RML, RCSS and Markdown open in colour with line numbers; **Edit** types.
+
+- **Problems as you type.** A moment after you stop typing, the file is
+  checked: Lua by the Lua checker (syntax, unknown engine functions with
+  "did you mean", loops that never end, typos), JSON by its parser, YAML
+  for tabs in the indent, RML/XML/HTML for tags that don't close, RCSS
+  for braces. Each problem is underlined (red error, amber warning, a
+  faint line for a hint), marked in the gutter, listed under the text
+  (click to go there) and in Problems.
+- **Hover** a word for its docs: an engine Lua function shows its
+  signature and tip from `engine/api/kke_lua_api.json`; an engine C++
+  name shows its declaration, comment and `#include` from the public
+  headers. Hovering a problem shows its message and tip.
+- **Completion.** The Complete row under the text offers keywords, the
+  engine's Lua functions, the engine's C++ names (11,000+, from
+  `tools/editor/gen_cpp_api.py`, run it after a public header changes)
+  and the words in the file. Ctrl+Space takes the first.
+- **Language servers.** If `clangd` or `lua-language-server` is on PATH
+  (or named by `KKE_CLANGD` / `KKE_LUA_LS`), it starts the first time a
+  file of its language opens. Its errors join the underlines and
+  Problems, its completion comes first in the row, and clangd answers
+  hovers on the game's own code. clangd finds `compile_commands.json` in
+  a folder above the file or its `build/`. `KKE_LSP=0` turns them off.
+  The status line says which ones run.
+
+For tests and pictures, `KKE_EDITOR_RUN` takes Code steps with an
+argument (`,` separates steps, `frame:` delays one as usual):
+`code.open=<file>`, `code.goto=<line>:<col>`, `code.type=<text>` (`\n`
+newline, `\t` tab, `\c` comma), `code.edit=0|1`, `code.hover=<line>:<col>`
+(holds the tooltip there), `code.complete` (Ctrl+Space) and `code.save`.
+
+```sh
+KKE_EDITOR=1 KKE_EDITOR_CODE=games/climb_race/scripts/level.lua \
+KKE_EDITOR_RUN="code.goto=3:1,code.type=physics.bo,60:view.problems" \
+KKE_SHOTS=120:code-complete.png ./kke game climb_race
+```
 
 Known limits:
 
