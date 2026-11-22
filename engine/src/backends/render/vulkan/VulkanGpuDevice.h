@@ -201,6 +201,11 @@ public:
     void waitIdle(std::source_location where = std::source_location::current()) override;
     std::unique_ptr<GpuJob> createJob(Queue queue) override;
     bool softwareGpu() const override;
+    std::string name() const override;
+    double usedMemoryMb() const override;
+    void collectUploads() override;
+    void savePipelineCache() override;
+    PipelineStats pipelineStats() const override;
     // A texture as a binding sees it.
     static TextureRef texture(const kke::Texture& texture);
     static VkDescriptorSet set(BindGroup group) { return VulkanCommandList::fromHandle<VkDescriptorSet>(group.handle); }

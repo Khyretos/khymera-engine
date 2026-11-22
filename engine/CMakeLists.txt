@@ -29,6 +29,7 @@ set(ENGINE_SOURCES
     src/backends/render/vulkan/VulkanRenderer.cpp
     src/backends/render/vulkan/VulkanRendererHeadset.cpp
     src/backends/render/vulkan/VulkanRendererFrameGen.cpp
+    src/backends/render/vulkan/ApplicationVulkan.cpp
     src/backends/imgui/DebugUi.cpp
     src/backends/imgui/GuiImGui.cpp
     src/EditorShell.cpp

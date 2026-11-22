@@ -8,6 +8,7 @@
 #include <memory>
 #include <source_location>
 #include <span>
+#include <string>
 
 namespace kke::rhi {
 
@@ -188,6 +189,22 @@ public:
     virtual bool astcSupported() const { return false; }
     // A job on `queue`; null where the backend has no compute or the GPU has no compute queue of its own.
     virtual std::unique_ptr<GpuJob> createJob(Queue /*queue*/) { return nullptr; }
+
+    // The GPU's name, as its driver says it ("AMD Radeon RX 7900 XTX", "llvmpipe ...").
+    virtual std::string name() const { return {}; }
+    // Megabytes the engine has in the GPU's own memory now (the profiler's "GPU memory MB").
+    virtual double usedMemoryMb() const { return 0.0; }
+    // Frees the staging memory of uploads the GPU has finished (once a frame).
+    virtual void collectUploads() {}
+
+    // Pipelines kept on disk between runs, so the next start doesn't build them again.
+    struct PipelineStats {
+        uint32_t built = 0;     // pipelines built this run
+        double buildMs = 0.0;   // time spent building them, all threads together
+        size_t loadedBytes = 0; // cache read at the start
+    };
+    virtual void savePipelineCache() {}
+    virtual PipelineStats pipelineStats() const { return {}; }
 };
 
 } // namespace kke::rhi

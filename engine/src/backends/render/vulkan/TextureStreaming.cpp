@@ -39,15 +39,15 @@ uint32_t feedbackBit(const glm::vec2& dx, const glm::vec2& dy) {
     return 65536u >> level;
 }
 
-size_t residentBytes(uint32_t vkFormat, uint32_t width, uint32_t height, uint32_t levels, uint32_t top) {
+size_t residentBytes(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels, uint32_t top) {
     size_t bytes = 0;
-    for (uint32_t l = top; l < levels; ++l) bytes += ktx2::levelSize(vkFormat, std::max(1u, width >> l), std::max(1u, height >> l));
+    for (uint32_t l = top; l < levels; ++l) bytes += ktx2::levelSize(pixelFormat, std::max(1u, width >> l), std::max(1u, height >> l));
     return bytes;
 }
 
-uint32_t tailTop(uint32_t vkFormat, uint32_t width, uint32_t height, uint32_t levels) {
+uint32_t tailTop(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels) {
     uint32_t top = 0;
-    while (top + 1 < levels && residentBytes(vkFormat, width, height, levels, top) > kTailBytes) ++top;
+    while (top + 1 < levels && residentBytes(pixelFormat, width, height, levels, top) > kTailBytes) ++top;
     return top;
 }
 
@@ -126,11 +126,11 @@ TextureStreamer::Id TextureStreamer::open(const std::string& path, bool srgb) {
                 e.path = path;
                 e.source = source;
                 e.srgb = srgb;
-                e.vkFormat = image.pixelFormat;
+                e.pixelFormat = image.pixelFormat;
                 e.width = image.width;
                 e.height = image.height;
                 e.levels = static_cast<uint32_t>(image.levels.size());
-                e.tail = texstream::tailTop(e.vkFormat, e.width, e.height, e.levels);
+                e.tail = texstream::tailTop(e.pixelFormat, e.width, e.height, e.levels);
                 if (e.tail > 0) { // a texture that is all tail gains nothing
                     e.top = e.tail;
                     e.texture = std::make_unique<Texture>(device, image, e.top, srgb);
@@ -227,7 +227,7 @@ void TextureStreamer::finishLoads() {
         }
         try {
             auto texture = std::make_unique<Texture>(m_app.device(), *d.image, d.top, e.srgb);
-            uploaded += texstream::residentBytes(e.vkFormat, e.width, e.height, e.levels, d.top);
+            uploaded += texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, d.top);
             if (e.texture) m_app.renderer().retire(std::move(e.texture));
             e.texture = std::move(texture);
             e.top = d.top;
@@ -241,7 +241,7 @@ void TextureStreamer::finishLoads() {
 
 size_t TextureStreamer::residentBytes() const {
     size_t bytes = 0;
-    for (const Entry& e : m_entries) bytes += texstream::residentBytes(e.vkFormat, e.width, e.height, e.levels, e.top);
+    for (const Entry& e : m_entries) bytes += texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, e.top);
     return bytes;
 }
 
@@ -322,8 +322,8 @@ void TextureStreamer::frame(rhi::CommandList& list) {
         e.unloadDelay = d.unloadDelay;
         if (d.top == e.top) continue;
         if (d.top < e.top && budget > 0) { // in: only while the player's budget has room
-            const size_t more = texstream::residentBytes(e.vkFormat, e.width, e.height, e.levels, d.top) -
-                                texstream::residentBytes(e.vkFormat, e.width, e.height, e.levels, e.top);
+            const size_t more = texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, d.top) -
+                                texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, e.top);
             if (resident + more > budget) continue;
             resident += more;
         }
@@ -336,8 +336,8 @@ TextureStreamer::Stats TextureStreamer::stats() const {
     s.textures = static_cast<uint32_t>(m_entries.size());
     for (const Entry& e : m_entries) {
         if (e.loading) ++s.loading;
-        s.residentBytes += texstream::residentBytes(e.vkFormat, e.width, e.height, e.levels, e.top);
-        s.fullBytes += texstream::residentBytes(e.vkFormat, e.width, e.height, e.levels, 0);
+        s.residentBytes += texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, e.top);
+        s.fullBytes += texstream::residentBytes(e.pixelFormat, e.width, e.height, e.levels, 0);
     }
     s.swaps = m_swaps;
     return s;
