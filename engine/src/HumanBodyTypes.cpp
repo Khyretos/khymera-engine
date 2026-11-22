@@ -70,19 +70,21 @@ bool isBuildSlider(const HumanModifier& m) {
 }
 
 std::optional<BodyTargets> bodyTargets(std::string_view bodyType) {
-    // waist:hip band and the most the hips may be wider than the shoulders.
+    // The most: waist:hip, hips over shoulders, hips over bust. Only maxima:
+    // a waist is never pushed wider (the PC check showed the packs differ too
+    // much for a minimum).
     // Provisional numbers from the plan (section 4): CC-1's measure tool
     // prints what every body type measures today, and these are tuned on
     // those numbers and on screenshots with Kees.
     BodyTargets t;
     if (bodyType == "Model") {
-        t.waistToHipMin = 0.68f, t.waistToHipMax = 0.74f, t.hipToShoulderMax = 0.95f;
+        t.waistToHipMax = 0.74f, t.hipToShoulderMax = 0.95f, t.hipToBustMax = 1.15f;
     } else if (bodyType == "Athletic") {
-        t.waistToHipMin = 0.70f, t.waistToHipMax = 0.78f, t.hipToShoulderMax = 0.92f;
+        t.waistToHipMax = 0.78f, t.hipToShoulderMax = 0.92f, t.hipToBustMax = 1.10f;
     } else if (bodyType == "Curvy") {
-        t.waistToHipMin = 0.64f, t.waistToHipMax = 0.70f, t.hipToShoulderMax = 1.00f;
+        t.waistToHipMax = 0.70f, t.hipToShoulderMax = 1.00f, t.hipToBustMax = 1.05f;
     } else if (bodyType == "Heavy") {
-        t.waistToHipMin = 0.78f, t.waistToHipMax = 0.90f, t.hipToShoulderMax = 1.10f;
+        t.waistToHipMax = 0.90f, t.hipToShoulderMax = 1.10f, t.hipToBustMax = 1.08f;
     } else {
         return std::nullopt;
     }

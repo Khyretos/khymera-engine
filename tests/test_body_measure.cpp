@@ -145,6 +145,7 @@ TEST(BodyMeasure, EveryWomanBodyTypeStaysInsideItsTargets) {
             const auto targets = kke::bodyTargets(type.name);
             if (!targets) continue;
             kke::Human h(pack);
+            h.set("macrodetails/Gender", 0.0f); // a woman: the default is in between, and men are not fitted
             ASSERT_TRUE(kke::applyBodyType(h, type.name));
             const kke::BodyMeasure m = kke::measureBody(h);
             ASSERT_TRUE(m.valid) << type.name;
@@ -152,7 +153,7 @@ TEST(BodyMeasure, EveryWomanBodyTypeStaysInsideItsTargets) {
             // numbers: a failure prints the measurements to tune on.
             EXPECT_LE(m.hipToShoulder, targets->hipToShoulderMax + 0.01f) << type.name << ": " << kke::describe(m);
             EXPECT_LE(m.waistToHip, targets->waistToHipMax + 0.01f) << type.name << ": " << kke::describe(m);
-            EXPECT_GE(m.waistToHip, targets->waistToHipMin - 0.01f) << type.name << ": " << kke::describe(m);
+            EXPECT_LE(m.hipToBust, targets->hipToBustMax + 0.01f) << type.name << ": " << kke::describe(m);
         }
 }
 

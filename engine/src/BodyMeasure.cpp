@@ -10,7 +10,7 @@ namespace kke {
 
 namespace {
 
-constexpr float kBand = 0.006f; // half the thickness of a level, metres
+constexpr float kBand = 0.010f; // half the thickness of a level, metres
 constexpr float kStep = 0.005f; // how far apart the levels are scanned
 
 // The convex hull's perimeter and x extent of the points' (x, z).
@@ -53,11 +53,22 @@ Ring ringAt(const std::vector<glm::vec3>& skin, const std::vector<uint8_t>& isAr
 
 // The level in [y0, y1] with the largest (or smallest) perimeter.
 Ring scan(const std::vector<glm::vec3>& skin, const std::vector<uint8_t>& isArm, float y0, float y1, bool widest) {
-    Ring best;
-    bool have = false;
+    std::vector<Ring> rings;
     for (float y = y0; y <= y1; y += kStep) {
         const Ring r = ringAt(skin, isArm, y);
-        if (r.count < 3 || r.perimeter <= 0.0f) continue;
+        if (r.count >= 3 && r.perimeter > 0.0f) rings.push_back(r);
+    }
+    if (rings.empty()) return {};
+    // A level with far fewer points than its neighbours (a gap in a coarse
+    // mesh) has a hull too small to be a body: leave it out.
+    std::vector<int> counts;
+    for (const Ring& r : rings) counts.push_back(r.count);
+    std::sort(counts.begin(), counts.end());
+    const int floor = counts[counts.size() / 2] * 6 / 10;
+    Ring best;
+    bool have = false;
+    for (const Ring& r : rings) {
+        if (r.count < floor) continue;
         if (!have || (widest ? r.perimeter > best.perimeter : r.perimeter < best.perimeter)) {
             best = r;
             have = true;
@@ -73,9 +84,9 @@ std::string describe(const BodyMeasure& m) {
     char buf[320];
     std::snprintf(buf, sizeof buf,
                   "height %.2f m, %.1f heads, legs %.3f | bust %.0f waist %.0f hip %.0f cm | waist:hip %.3f waist:bust %.3f | "
-                  "shoulder %.1f hip %.1f cm, hip:shoulder %.3f",
+                  "shoulder %.1f hip %.1f cm, hip:shoulder %.3f hip:bust %.3f",
                   m.height, m.headsTall, m.legToHeight, m.bustCirc * 100.0f, m.waistCirc * 100.0f, m.hipCirc * 100.0f,
-                  m.waistToHip, m.waistToBust, m.shoulderWidth * 100.0f, m.hipWidth * 100.0f, m.hipToShoulder);
+                  m.waistToHip, m.waistToBust, m.shoulderWidth * 100.0f, m.hipWidth * 100.0f, m.hipToShoulder, m.hipToBust);
     return buf;
 }
 
@@ -119,6 +130,7 @@ BodyMeasure measurePoints(const std::vector<glm::vec3>& skin, const std::vector<
     out.waistToHip = out.waistCirc / out.hipCirc;
     out.hipToShoulder = out.hipWidth / out.shoulderWidth;
     out.waistToBust = out.waistCirc / out.bustCirc;
+    out.hipToBust = out.hipCirc / out.bustCirc;
     out.legToHeight = (lm.hipJointY - minY) / h;
     // Eyes sit at 46% of the head's height below the crown: a rough head
     // height, good for comparing bodies, not for anatomy.
@@ -224,13 +236,13 @@ BodyFit fitProportions(Human& human, const BodyTargets& t) {
     static constexpr const char* kHips = "measure/measure-hips-circ-decr|incr";
     static constexpr const char* kButt = "buttocks/buttocks-volume-decr|incr";
     static constexpr const char* kWaist = "measure/measure-waist-circ-decr|incr";
-    auto hipsOk = [&](const BodyMeasure& m) { return m.hipToShoulder <= t.hipToShoulderMax; };
+    auto hipsOk = [&](const BodyMeasure& m) { return m.hipToShoulder <= t.hipToShoulderMax && m.hipToBust <= t.hipToBustMax; };
     if (!solve(kHips, -1.0f, hipsOk)) solve(kButt, -1.0f, hipsOk);
     if (fit.after.waistToHip > t.waistToHipMax)
         solve(kWaist, -1.0f, [&](const BodyMeasure& m) { return m.waistToHip <= t.waistToHipMax; });
     else if (fit.after.waistToHip < t.waistToHipMin)
         solve(kWaist, 1.0f, [&](const BodyMeasure& m) { return m.waistToHip >= t.waistToHipMin; });
-    fit.met = fit.after.hipToShoulder <= t.hipToShoulderMax && fit.after.waistToHip <= t.waistToHipMax &&
+    fit.met = fit.after.hipToShoulder <= t.hipToShoulderMax && fit.after.hipToBust <= t.hipToBustMax && fit.after.waistToHip <= t.waistToHipMax &&
               fit.after.waistToHip >= t.waistToHipMin;
     return fit;
 }

@@ -20,6 +20,7 @@
 
 namespace kke {
 
+// One head of hair's tune: how stiff, soft and heavy its strands are, and how the wind takes them.
 struct HairTune {
     float stretch = 0.0f, bend = 4.0f, stiffRoot = 0.25f; // softness (HairStyle)
     float density = 0.004f, damping = 0.2f, airDrag = 1.0f, friction = 0.3f;
@@ -35,9 +36,11 @@ void applyHairTune(HairDesc& desc, const HairTune& tune);
 bool operator==(const HairTune& a, const HairTune& b);
 inline bool operator!=(const HairTune& a, const HairTune& b) { return !(a == b); }
 
+// The Hair panel's saved tunes, one per named hair (editor_hair.json in the project folder).
 struct HairEdits {
     std::map<std::string, HairTune> hairs; // by HairDesc::name
 
+    // Where the edits live for a game folder: <folder>/editor_hair.json.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_hair.json"; }
     // load: a missing file is no edits and not an error.
     bool load(const std::filesystem::path& file, std::string* error = nullptr);

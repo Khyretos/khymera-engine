@@ -29,6 +29,7 @@ struct BodyMeasure {
     float waistToHip = 0.0f;      // waistCirc / hipCirc (0.7 is an hourglass, 0.9 a box)
     float hipToShoulder = 0.0f;   // hipWidth / shoulderWidth (above 1 the hips are wider than the shoulders)
     float waistToBust = 0.0f;     // waistCirc / bustCirc
+    float hipToBust = 0.0f;       // hipCirc / bustCirc (1.0 is a classic hourglass, 1.2 pear-shaped)
     float legToHeight = 0.0f;     // the hip joint's height over height (0.5 is average, 0.53 long-legged)
     float headsTall = 0.0f;       // height over an estimated head height (eyes at 46% of the head's height)
 };
@@ -70,6 +71,7 @@ BodyMeasure measureBody(const Human& human);
 struct BodyTargets {
     float waistToHipMin = 0.0f, waistToHipMax = 10.0f;
     float hipToShoulderMax = 10.0f;
+    float hipToBustMax = 10.0f; // hip circumference over bust circumference
 };
 
 // What fitProportions did: the numbers before and after, and how often it measured.
