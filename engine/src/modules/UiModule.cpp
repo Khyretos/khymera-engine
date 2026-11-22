@@ -192,7 +192,7 @@ int currentRmlModifiers() {
 
 // Common keys only — see UiModule.h for why this isn't (and shouldn't
 // try to be) exhaustive. Returns KI_UNKNOWN for anything not mapped,
-// which UiModule::onEvent() treats as "don't forward this key."
+// which UiModule::onRawEvent() treats as "don't forward this key."
 Rml::Input::KeyIdentifier sdlKeyToRmlKey(SDL_Keycode key) {
     using namespace Rml::Input;
     if (key >= SDLK_A && key <= SDLK_Z) {
@@ -245,7 +245,7 @@ Rml::Input::KeyIdentifier sdlKeyToRmlKey(SDL_Keycode key) {
 // extracted so both the initial click (mousedown) and every
 // subsequent drag frame (mousemove while held) go through the exact
 // same value computation, rather than two separately-maintained
-// copies that could quietly drift apart. See UiModule::onEvent()'s
+// copies that could quietly drift apart. See UiModule::onRawEvent()'s
 // own comment for why this direct approach exists at all instead of
 // relying on RmlUi's own WidgetSlider internals.
 void setRangeSliderValueFromMouseX(Rml::Element* rangeInput, float mouseX) {
@@ -873,7 +873,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     if (m_renderInterface->takeReadableRequest()) m_app->renderer().enableCapture();
 }
 
-void UiModule::onEvent(const SDL_Event& event) {
+void UiModule::onRawEvent(const SDL_Event& event) {
     if (!m_context || m_hidden) return;
 
     int modifiers = currentRmlModifiers();

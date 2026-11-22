@@ -45,7 +45,7 @@ public:
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
     void shutdown() override;
 
     // The lobby.

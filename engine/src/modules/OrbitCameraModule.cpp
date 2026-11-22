@@ -218,7 +218,7 @@ void OrbitCameraModule::nudge(float yawRadians, float pitchRadians, float zoomFa
     if (zoomFactor > 0.0f) m_distance = std::clamp(m_distance * zoomFactor, m_minDistance, m_maxDistance);
 }
 
-void OrbitCameraModule::onEvent(const SDL_Event& event) {
+void OrbitCameraModule::onRawEvent(const SDL_Event& event) {
     m_keys.onEvent(event);
     switch (event.type) {
     case SDL_EVENT_FINGER_DOWN:

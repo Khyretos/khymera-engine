@@ -37,7 +37,7 @@ public:
 
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onRawEvent(const SDL_Event& event) override;
     void renderUi() override;
     void onSettingsChanged(const EngineSettings& settings) override;
 

@@ -1781,7 +1781,7 @@ void Application::run() {
             if (claim(e)) return;
         if (m_debugUi) m_debugUi->processEvent(e);
         for (Module* m : m_initOrder) {
-            safeInvoke(m, "onEvent", [&] { m->onEvent(e); });
+            safeInvoke(m, "onRawEvent", [&] { m->onRawEvent(e); });
         }
         InputEvent in;
         if (toInputEvent(e, in))

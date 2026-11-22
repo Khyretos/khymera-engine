@@ -1960,7 +1960,7 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
     else press();
 }
 
-void GameShellModule::onEvent(const SDL_Event& e) {
+void GameShellModule::onRawEvent(const SDL_Event& e) {
     if (!m_app) return;
     if (!m_capture.empty()) {
         captureEvent(e);

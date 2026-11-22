@@ -70,7 +70,7 @@ and `cmake --build build --target my_game`.
 
 Other methods to override when needed: `fixedUpdate` (60 Hz),
 `render`, `renderShadow`, `renderUi` (developer ImGui panel),
-`onEvent(const SDL_Event&)`, `shutdown`. All are in
+`onInput(const kke::InputEvent&)`, `shutdown`. All are in
 `engine/include/kke/Module.h`. A module that throws is disabled and
 logged; the game carries on.
 

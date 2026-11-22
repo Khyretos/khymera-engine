@@ -40,7 +40,7 @@ std::string hex(const glm::vec3& c) {
 // The menu: the title at the top, four player cards along the bottom,
 // toasts in the top right (those show in the game too). Driven by
 // controllers and the keyboard; a tap or a click on a row or a key works
-// too (onEvent: the document itself takes no pointer events).
+// too (onRawEvent: the document itself takes no pointer events).
 const char* kLobbyRml = R"(
 <rml>
 <head>
@@ -395,13 +395,13 @@ void LobbyModule::readDevices(float dt) {
         if (!open) m_tapped[0] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[0], m_tapped[0], dt);
         p.device = Lobby::Device::KeyboardMouse;
-        // While typing, the keyboard types (onEvent), it doesn't steer.
+        // While typing, the keyboard types (onRawEvent), it doesn't steer.
         if (p.any() && !deaf && !m_lobby.editing()) m_lobby.handle(p, m_pads);
     }
     m_tapped.clear();
 }
 
-void LobbyModule::onEvent(const SDL_Event& e) {
+void LobbyModule::onRawEvent(const SDL_Event& e) {
     if (m_suspended) return;
     // A finger (SDL's mouse from it) or the mouse on a row or a key.
     if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT && m_lobby.isOpen() && tapAt(e.button.x, e.button.y)) return;

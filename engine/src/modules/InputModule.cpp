@@ -948,7 +948,7 @@ bool InputModule::screenButtonEvent(const SDL_Event& event) {
     }
 }
 
-void InputModule::onEvent(const SDL_Event& event) {
+void InputModule::onRawEvent(const SDL_Event& event) {
     // A free mouse goes back to the game on a click in its view (not on a
     // menu, a panel or the HUD's buttons), or as soon as a controller is used:
     // a pad player has no use for the cursor.

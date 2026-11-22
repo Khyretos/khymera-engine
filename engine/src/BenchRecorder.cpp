@@ -51,7 +51,7 @@ double envNumber(const char* name, double fallback) {
 // Which Stage a module lifecycle call belongs to (Application::run()).
 BenchRecorder::Stage stageOfCall(const char* call) {
     auto is = [call](const char* s) { return std::strcmp(call, s) == 0; };
-    if (is("onEvent")) return BenchRecorder::Events;
+    if (is("onEvent") || is("onRawEvent")) return BenchRecorder::Events;
     if (is("frameStart") || is("fixedUpdate")) return BenchRecorder::Simulate;
     if (is("update")) return BenchRecorder::Update;
     if (is("frameEnd")) return BenchRecorder::Idle;

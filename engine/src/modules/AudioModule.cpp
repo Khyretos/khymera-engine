@@ -79,7 +79,7 @@ void AudioModule::onSettingsChanged(const EngineSettings& s) {
     if (m_mixer) applyVolumes(*m_mixer, m_volumes, m_focused);
 }
 
-void AudioModule::onEvent(const SDL_Event& event) {
+void AudioModule::onRawEvent(const SDL_Event& event) {
     if (event.type != SDL_EVENT_WINDOW_FOCUS_GAINED && event.type != SDL_EVENT_WINDOW_FOCUS_LOST) return;
     m_focused = event.type == SDL_EVENT_WINDOW_FOCUS_GAINED;
     if (m_mixer && m_volumes.muteWhenUnfocused) applyVolumes(*m_mixer, m_volumes, m_focused);

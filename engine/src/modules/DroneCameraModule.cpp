@@ -188,7 +188,7 @@ void DroneCameraModule::setFlying(bool on) {
     if (onChange) onChange(on);
 }
 
-void DroneCameraModule::onEvent(const SDL_Event& e) {
+void DroneCameraModule::onRawEvent(const SDL_Event& e) {
     // F4 straight from the key too: a game without an InputModule still gets the drone.
     if (!m_input && m_toggleKey && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F4) setFlying(!m_on);
 }
