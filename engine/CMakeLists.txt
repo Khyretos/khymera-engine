@@ -432,6 +432,7 @@ set(ENGINE_SOURCES
     src/modules/EditorBehaviourUi.cpp
     src/modules/EditorCityUi.cpp
     src/modules/EditorTwoDUi.cpp
+    src/modules/EditorWorldUi.cpp
     src/modules/EditorRagdollUi.cpp
     src/modules/EditorClothUi.cpp
     src/modules/EditorHairUi.cpp

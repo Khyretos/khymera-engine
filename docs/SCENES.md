@@ -388,6 +388,7 @@ built on the spot, anything, in the background or at once.
 | **Order and budget** | nearest first (a cell's `bias` takes metres off its distance: a cell that matters more); at most `maxStarts` loads begun per frame and `maxLoading` in flight; unloads farthest first |
 | **Failure** | a load that fails, or takes longer than `loadTimeout`, is retried after `retryDelay`, up to `maxRetries` times, then given up on (and not waited for by `ready()`) |
 | **Loading screens** | cells within `requiredRadius` of a focus are the ones to wait for: `progress()` is 0 to 1, `ready()` is true when they are all in |
+| **Data layers** | a cell can be in a named `layer` (`cells = {{layer = "props"}}` or `grid = {layer = ...}`); `world.layer(name, false)` keeps every cell of it unloaded, whatever the distance, pin or force, until it is on again |
 | **Always there** | `persistent` cells load first and never unload; `pin` keeps a cell once it is in; `force` loads a cell from anywhere |
 
 ```lua
@@ -418,7 +419,7 @@ hook.Add("Think", "loading", function() showBar(world.progress()) if world.ready
 
 `world.state(name)` is `"unloaded"`, `"loading"`, `"loaded"` or `"failed"`; `world.loaded()` and
 `world.loading()` list cells; `world.distance(name)`, `world.pin(name [, on])`,
-`world.force(name [, on])`, `world.unfocus(id)`, `world.stop()` (everything unloads through your
+`world.force(name [, on])`, `world.layer(name [, on])`, `world.unfocus(id)`, `world.stop()` (everything unloads through your
 `unload`). A new `world.stream` replaces the old world (its cells go through the old `unload`
 first); a mistake in the description is refused with a reason and the old world carries on. A
 script's world goes when the script is unloaded. 100,000 cells at most, 16 foci.

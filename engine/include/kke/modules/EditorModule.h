@@ -39,6 +39,7 @@ namespace kke {
 class ScriptTerrain;
 class ScriptTimeline;
 class ScriptTwoD;
+class ScriptWorld;
 class ScriptBehavior;
 
 struct AnimEdits;
@@ -268,6 +269,8 @@ public:
     bool showCity();
     // The 2D panel (task 67, docs/EDITOR.md "The 2D panel"): paint, erase, fill and rectangle the tilemaps the scripts made (twod.tilemap, twod.tiled), mark solid tiles, see lights, sprites and occluders.
     bool showTwoD();
+    // The World panel (task 72, docs/EDITOR.md "The World panel"): the streamed world's cell map, load regions, data layers.
+    bool showWorld();
     // Writes the city to city/<name>.json in the game's scripts folder (the name box); false with `message` saying why.
     bool citySave(std::string* message = nullptr);
     // Reads city/<name>.json back; false with `message` saying why.
@@ -420,6 +423,13 @@ private:
     void behaviourPanel(); // EditorBehaviourUi.cpp
     void behaviourTick();
     ScriptBehavior* scriptBehaviors() const;
+    void worldPanel(); // EditorWorldUi.cpp
+    void worldTick();
+    void worldStep(const std::string& step);
+    ScriptWorld* scriptWorld() const;
+    bool worldSave(std::string* message = nullptr);
+    bool worldLoad(std::string* message = nullptr);
+    void worldEdit(const char* label, const std::function<void()>& change);
     void twodPanel(); // EditorTwoDUi.cpp
     void twodTick();
     void twodStep(const std::string& step);
@@ -857,6 +867,16 @@ private:
     std::vector<std::string> m_btSteps;  // KKE_EDITOR_BEHAVIOUR_STEPS still to run
     std::string m_btMsg;
     char m_btNewKey[48] = "", m_btNewVal[48] = "";
+    // The World panel (EditorWorldUi.cpp).
+    bool m_showWorld = false, m_worldHookRead = false, m_worldControls = true, m_worldFitted = false, m_worldDrag = false, m_worldApplied = false;
+    int m_worldStepWait = 0, m_worldFitFrames = 0;
+    float m_worldZoom = 1.0f;
+    glm::vec2 m_worldView{ 0.0f }, m_worldDragFrom{ 0.0f };
+    std::set<std::string> m_worldSel; // the cells picked
+    std::vector<std::pair<std::string, std::vector<std::string>>> m_worldRegions; // named sets of cells to load together
+    std::vector<std::string> m_worldSteps; // KKE_EDITOR_WORLD_STEPS still to run
+    std::string m_worldMsg;
+    char m_worldLayerName[32] = "props", m_worldRegionName[32] = "region";
     // The 2D panel (EditorTwoDUi.cpp).
     bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;

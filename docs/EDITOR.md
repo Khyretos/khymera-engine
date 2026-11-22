@@ -1592,6 +1592,21 @@ Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; 
 
 Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
 
+## The World panel (task 72)
+
+Scene view, bottom tab "World". It shows the streamed world a game's scripts made with `world.stream` (docs/SCENES.md "Streaming a big world") from above, one square per cell: grey unloaded, amber loading, green loaded, red failed. Over it, every focus (the camera, the player, your own) is a white dot with a blue ring (the load radius) and an orange ring (the unload radius).
+
+- **Pick cells**: click one, drag a box, Shift adds; *Pick all* and *None*. Hover a cell for its state, distance, layer, pin and force.
+- **Load regions**: *Force load* loads the picked cells from anywhere (a blue frame); *Release* gives the decision back to distance. *Make region* keeps the picked cells under a name; the region's checkbox loads and releases them together.
+- **Pin** keeps picked cells loaded once they are in (a white dot).
+- **Data layers**: type a name and *Put in layer*; each layer gets a checkbox, and switched off it keeps all its cells unloaded whatever the distance, pin or force (a crossed, darker square). A game sets them with `layer = "name"` on cells or on a grid and `world.layer(name, on)`.
+- **Your own focus**: right-click the map to put a focus there and watch the cells load and unload around it; *Remove my focus* takes it away.
+- **Undo**: every pick-and-act is one undo step. **Save** writes `world_editor.json` in the game's scripts folder (layers, which are off, pins, forces, regions); the panel puts it back when it opens.
+
+Test steps (nobody has to click): `KKE_EDITOR_WORLD_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `focus:x:z`, `unfocus`, `pick:x0:z0:x1:z1` (metres: every cell the box touches), `none`, `force`, `release`, `pin`, `unpin`, `layer:name`, `layeroff:name`, `layeron:name`, `region:name`, `regionload:name`, `regionrelease:name`, `save`, `load`, `undo`, `redo`, `controls:on|off`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_EDITOR_WORLD_STEPS="focus:0:0,pick:128:-64:256:0,force,pick:0:0:64:64,layer:props,layeroff:props,fit" ./kke game biomes` (biomes now has a small empty streamed world to open; a *save* step writes world_editor.json into its scripts folder, so delete that after).
+
+Not yet: baking HLOD proxies for far cells (that needs to know what a cell holds, which the streamer leaves to the game's load function), and a hard stream budget view.
+
 ## The 2D panel (task 67)
 
 Scene view, bottom tab "2D". It edits the tilemaps a game's scripts made with `twod.tilemap` and `twod.tiled`, on a flat map where each tile is a coloured square (the colour is the tile's number; the number shows when you zoom in). The game view above shows the same change live.
