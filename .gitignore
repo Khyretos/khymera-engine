@@ -82,3 +82,4 @@ demos/*/assets/**
 # ./kke bake NAME: impostor cards drawn from the project's art (task 125); made again on each machine, never committed.
 /games/*/impostors/
 /demos/*/impostors/
+runs/

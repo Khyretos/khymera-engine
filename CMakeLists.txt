@@ -106,6 +106,7 @@ option(KKE_ENABLE_POSTGRES "Storage in PostgreSQL (needs the system libpq, e.g. 
 option(ENGINE_HEADLESS_TEST "Build the headless smoke-test target" ON)
 option(KKE_ENABLE_TESTS "Build the unit test suite (tests/)" ON)
 option(KKE_ENABLE_BENCHMARKS "Build kke_bench, the headless benchmark suite (tools/benchmarks/, docs/BENCHMARKS.md)" ON)
+option(KKE_ENABLE_BOX3D "Fetch and build Box3D (MIT, Erin Catto's 3D physics engine, C17) as a second physics backend library. Nothing uses it until the backend in engine/src/backends/box3d/ exists (docs/BACKEND-MODULE-GUIDE.md, task 228)." OFF)
 option(KKE_ENABLE_JOLT "Build the Jolt Physics rigid-body/collision layer (MIT): static world collision, rigid bodies, character controller. See docs/ACTION_PLAN.md 1.1." ON)
 set(KKE_PHYSICS_BACKEND "jolt" CACHE STRING "Physics backend a world uses unless a game or KKE_PHYSICS says another (docs/BACKEND-MODULE-GUIDE.md): jolt")
 set(KKE_AUDIO_BACKEND "miniaudio" CACHE STRING "Audio backend the engine uses unless KKE_AUDIO_BACKEND is set in the environment (docs/BACKEND-MODULE-GUIDE.md): miniaudio")
@@ -1492,6 +1493,37 @@ if(NOT MSVC)
     target_compile_options(box2d PRIVATE -w) # third-party: its warnings are not ours to fix
     # Optimized even in Debug, like Jolt: a dense solver.
     target_compile_options(box2d PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+endif()
+
+# ---------------------------------------------------------------------------
+# Box3D (MIT, Copyright (c) 2026 Erin Catto): a second physics library, off unless KKE_ENABLE_BOX3D. Written in C17
+# like Box2D; the target is `box3d`, headers are <box3d/box3d.h> and every name starts with b3 (Box2D's start with b2), so
+# both can be in one build. Pinned to a commit (no release tags yet); change the hash on purpose, not by accident.
+# The licence text is kept in third_party/LICENSES/Box3D-MIT.txt. Only src/ and include/ are built: the samples, the unit
+# tests, the benchmarks and the docs (and extern/: sokol, ImGuizmo) are off. Only the backend folder
+# engine/src/backends/box3d/ may include it (tools/ci/check_layer.py).
+# ---------------------------------------------------------------------------
+if(KKE_ENABLE_BOX3D)
+    set(BOX3D_SAMPLES OFF CACHE BOOL "" FORCE)
+    set(BOX3D_BENCHMARKS OFF CACHE BOOL "" FORCE)
+    set(BOX3D_DOCS OFF CACHE BOOL "" FORCE)
+    set(BOX3D_PROFILE OFF CACHE BOOL "" FORCE)
+    set(BOX3D_VALIDATE OFF CACHE BOOL "" FORCE)
+    set(BOX3D_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+        box3d
+        GIT_REPOSITORY https://github.com/erincatto/box3d.git
+        GIT_TAG        31d0e31331a106e175d9b161bb412957ab1c63b1
+    )
+    set(KKE_SAVED_SHARED ${BUILD_SHARED_LIBS})
+    set(BUILD_SHARED_LIBS OFF)
+    FetchContent_MakeAvailable(box3d)
+    set(BUILD_SHARED_LIBS ${KKE_SAVED_SHARED})
+    set_target_properties(box3d PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    if(NOT MSVC)
+        target_compile_options(box3d PRIVATE -w) # third-party: its warnings are not ours to fix
+        target_compile_options(box3d PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)
+    endif()
 endif()
 
 # FEMFX (if enabled) must be added before engine/, since engine's own
