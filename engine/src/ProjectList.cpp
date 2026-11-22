@@ -74,6 +74,7 @@ std::vector<Project> list(const fs::path& repo, const fs::path& programs) {
             p.kind = kind;
             p.title = p.name;
             p.dir = d;
+            std::string host;
             if (manifest) {
                 const nlohmann::json j = nlohmann::json::parse(readText(d / "game.json"), nullptr, false);
                 if (j.is_object()) {
@@ -82,9 +83,15 @@ std::vector<Project> list(const fs::path& repo, const fs::path& programs) {
                     if (j.contains("tags") && j["tags"].is_array())
                         for (const auto& t : j["tags"])
                             if (t.is_string()) p.tags.push_back(t.get<std::string>());
+                    if (j.contains("host") && j["host"].is_string()) host = j["host"].get<std::string>();
                 }
             }
             p.target = targetOf(readText(d / "CMakeLists.txt"));
+            if (p.target.empty() && !host.empty()) {
+                p.target = host;
+                p.scripts = d / "scripts";
+            }
+            p.library = p.target.empty() && std::find(p.tags.begin(), p.tags.end(), "library") != p.tags.end();
             if (!p.target.empty()) {
 #ifdef _WIN32
                 const std::string file = p.target + ".exe";
@@ -143,8 +150,12 @@ std::vector<std::pair<std::string, int>> countFiles(const fs::path& dir) {
 }
 
 bool open(const Project& project, std::string* error) {
+    if (project.library) {
+        if (error) *error = project.name + " is a library that other projects build in: open one of them";
+        return false;
+    }
     if (project.program.empty()) {
-        if (error) *error = project.name + " is not built yet: ./kke build " + project.name;
+        if (error) *error = project.name + " is not built yet: ./kke build " + (project.target.empty() ? project.name : project.target);
         return false;
     }
     SDL_Environment* env = SDL_CreateEnvironment(true);
@@ -155,6 +166,7 @@ bool open(const Project& project, std::string* error) {
     SDL_SetEnvironmentVariable(env, "KKE_EDITOR", "1", true);
     SDL_SetEnvironmentVariable(env, "KKE_LIVE", "1", true);
     SDL_SetEnvironmentVariable(env, "KKE_PROJECT_DIR", project.dir.string().c_str(), true);
+    if (!project.scripts.empty()) SDL_SetEnvironmentVariable(env, "KKE_SCRIPTS_DIR", project.scripts.string().c_str(), true);
     SDL_UnsetEnvironmentVariable(env, "KKE_EDITOR_PAGE"); // the project opens on its scene, not on this list
     const std::string program = project.program.string();
     const char* args[] = { program.c_str(), nullptr };

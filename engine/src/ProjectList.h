@@ -4,7 +4,11 @@
 // page lists and opens. The same rules as ./kke projects
 // (tools/agent/kke_agent.py): a project is a folder in demos/ or games/ with
 // a game.json or a CMakeLists.txt; its program is the kke_add_game() target
-// in that CMakeLists.txt, built into bin/demos/ or bin/games/.
+// in that CMakeLists.txt, built into bin/demos/ or bin/games/. A project
+// written only in Lua names the program it runs in with game.json's "host"
+// (two_d_demo: "starter_game"); it runs there with KKE_SCRIPTS_DIR set to its
+// scripts/ folder. A project with neither is a library (tag "library",
+// command_kit): other projects build it in, there is nothing to open.
 
 #include <filesystem>
 #include <string>
@@ -19,7 +23,9 @@ struct Project {
     std::string title; // game.json's title, else the name
     std::string description;
     std::vector<std::string> tags;
-    std::string target;           // the program's name (kke_add_game), "" when it has none
+    std::string target;           // the program's name (kke_add_game, else game.json's "host"), "" when it has none
+    std::filesystem::path scripts;// a Lua-only project's scripts/ folder (KKE_SCRIPTS_DIR), empty otherwise
+    bool library = false;         // no program of its own: other projects build it in
     std::filesystem::path dir;    // the project's folder
     std::filesystem::path program;// the built program, empty when it is not built
 };
@@ -39,7 +45,8 @@ std::string kindOf(const std::filesystem::path& file);
 std::vector<std::pair<std::string, int>> countFiles(const std::filesystem::path& dir);
 
 // Starts the project's program with the editor open and the live link on
-// (KKE_EDITOR=1, KKE_LIVE=1, KKE_PROJECT_DIR), on its own, in its folder.
+// (KKE_EDITOR=1, KKE_LIVE=1, KKE_PROJECT_DIR, and KKE_SCRIPTS_DIR for a
+// Lua-only project), on its own, in its folder.
 // False and why when it isn't built or can't start.
 bool open(const Project& project, std::string* error);
 

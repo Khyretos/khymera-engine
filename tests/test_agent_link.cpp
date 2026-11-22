@@ -50,6 +50,9 @@ struct TempRepo {
         write(root / "games" / "my_game" / "animations" / "Walk.fbx", "x");
         write(root / "games" / "my_game" / "models" / "Knight.fbx", "x");
         write(root / "games" / "not_a_project" / "notes.txt", "no game.json, no CMakeLists.txt");
+        write(root / "games" / "lua_game" / "game.json", R"({"id":"l","title":"Lua only","host":"my_game"})");
+        write(root / "games" / "lua_game" / "scripts" / "main.lua", "print('lua')\n");
+        write(root / "games" / "kit" / "game.json", R"({"id":"k","title":"Kit","tags":["library"]})");
         write(root / "bin" / "games" / "my_game", "#!/bin/sh\n");
     }
     ~TempRepo() {
@@ -81,21 +84,31 @@ Socket connectTo(uint16_t port) {
 TEST(Projects, ListsDemosThenGamesWithTheirPrograms) {
     TempRepo repo;
     const auto list = projects::list(repo.root, repo.root / "bin");
-    ASSERT_EQ(list.size(), 2u); // not_a_project has neither file
+    ASSERT_EQ(list.size(), 4u); // not_a_project has neither file
     EXPECT_EQ(list[0].name, "cloth_demo");
     EXPECT_EQ(list[0].kind, "demo");
     EXPECT_EQ(list[0].title, "Cloth and Hair");
     EXPECT_EQ(list[0].tags.size(), 2u);
     EXPECT_TRUE(list[0].program.empty()); // not built
-    EXPECT_EQ(list[1].name, "my_game");
-    EXPECT_EQ(list[1].title, "my_game"); // no game.json: its name
-    EXPECT_EQ(list[1].target, "my_game");
+    EXPECT_EQ(list[1].name, "kit"); // games by name: kit, lua_game, my_game
+    EXPECT_TRUE(list[1].library);
+    EXPECT_TRUE(list[1].target.empty());
+    EXPECT_EQ(list[2].name, "lua_game");
+    EXPECT_EQ(list[2].target, "my_game"); // Lua only: runs in its host with its scripts/
+    EXPECT_EQ(list[2].scripts, repo.root / "games" / "lua_game" / "scripts");
+    EXPECT_FALSE(list[2].library);
+    EXPECT_EQ(list[3].name, "my_game");
+    EXPECT_EQ(list[3].title, "my_game"); // no game.json: its name
+    EXPECT_EQ(list[3].target, "my_game");
 #if !defined(_WIN32)
-    EXPECT_EQ(list[1].program, repo.root / "bin" / "games" / "my_game");
+    EXPECT_EQ(list[3].program, repo.root / "bin" / "games" / "my_game");
+    EXPECT_EQ(list[2].program, list[3].program);
 #endif
     std::string error;
     EXPECT_FALSE(projects::open(list[0], &error));
     EXPECT_NE(error.find("not built"), std::string::npos);
+    EXPECT_FALSE(projects::open(list[1], &error));
+    EXPECT_NE(error.find("library"), std::string::npos);
 }
 
 TEST(Projects, FindsTheRepoFromAFolderInsideIt) {

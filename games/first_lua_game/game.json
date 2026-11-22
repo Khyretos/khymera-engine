@@ -2,6 +2,7 @@
   "id": "engine.kke.first_lua_game",
   "title": "Break the Targets",
   "description": "A complete little game written only in Lua that runs inside kke_demo: eight targets, 45 seconds, a score, a HUD and a results screen.",
+  "host": "kke_demo",
   "version": "0.1.0",
   "icon": "",
   "banner": "",

@@ -16,8 +16,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <filesystem>
+#include <iterator>
 #include <string>
 #include <utility>
 
@@ -107,16 +109,26 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
     } catch (const json::exception&) {
         return fail("not JSON: send {\"what\":\"ping\"}");
     }
-    if (!req.is_object() || !req.contains("what") || !req["what"].is_string()) return fail("give \"what\": ping, lua, command, shot, problems, log or quit");
+    if (!req.is_object() || !req.contains("what") || !req["what"].is_string())
+        return fail("give \"what\": ping, lua, command, objects, select, shot, problems, log, open or quit");
     const std::string what = req["what"].get<std::string>();
     const std::string arg = req.contains("arg") && req["arg"].is_string() ? req["arg"].get<std::string>() : std::string();
     Application& app = *m_app;
     auto* editor = app.getModule<EditorModule>();
 
+    // What the editor shows now: its view and what is picked (every editor answer carries it).
+    auto editorState = [editor](json& r) {
+        if (!editor) return;
+        static constexpr const char* kViews[] = { "scene", "code", "graph", "procedural", "animation", "assets", "ui" };
+        static_assert(std::size(kViews) == size_t(EditorModule::Workspace::Count), "one name per editor view");
+        r["view"] = kViews[size_t(editor->workspace())];
+        r["selected"] = editor->selectedTitle();
+    };
     if (what == "ping") {
         const char* project = dev::env("KKE_PROJECT_DIR");
         json r = { { "ok", true }, { "program", app.window().title() }, { "frame", m_frame }, { "port", port() },
                    { "editor", editor && editor->open() }, { "paused", app.isPaused() } };
+        editorState(r);
         if (project && *project) r["project"] = project;
         if (auto* scripts = app.getModule<ScriptModule>()) r["game_folder"] = scripts->gameFolder();
         return r.dump();
@@ -138,7 +150,20 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
             for (const editor::Command& c : editor->commands().all())
                 list.push_back({ { "id", c.id }, { "title", c.category.empty() ? c.title : c.category + ": " + c.title }, { "tip", c.tip },
                                  { "enabled", editor->commands().isEnabled(c) } });
-            return json{ { "ok", true }, { "commands", list }, { "hint", "the editor makes its commands once it has been open; command editor.open first" } }.dump();
+            // Steps that take a value: not in the palette, but run the same way (tests and pictures use them).
+            const json steps = json::array({
+                json{ { "id", "workspace.scene|code|graph|procedural|animation|assets|ui" }, { "tip", "go to that view (also in the list above)" } },
+                json{ { "id", "scene.click=0.5:0.5" }, { "tip", "a left click in the scene view at that share of its width and height: picks what is there" } },
+                json{ { "id", "scene.frame" }, { "tip", "the camera frames the picked thing (F)" } },
+                json{ { "id", "asset.forward=+x|-x|+y|-y|+z|-z" }, { "tip", "the picked model's forward axis (Assets view), saved in interactions.json" } },
+                json{ { "id", "asset.up=+y" }, { "tip", "the picked model's up axis" } },
+                json{ { "id", "asset.addGrip" }, { "tip", "a grip (where a hand holds it) on the picked model" } },
+                json{ { "id", "code.type=TEXT" }, { "tip", "types TEXT into the open Code file at the cursor" } },
+                json{ { "id", "code.complete" }, { "tip", "takes the first autocomplete choice" } },
+                json{ { "id", "code.save" }, { "tip", "saves the open Code file" } },
+            });
+            return json{ { "ok", true }, { "commands", list }, { "steps", steps },
+                         { "hint", "the editor makes its commands once it has been open; command editor.open first. select NAME picks a thing first" } }.dump();
         }
         if (arg == "editor.open") {
             editor->setOpen(true);
@@ -148,8 +173,43 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
             editor->setOpen(false);
             return json{ { "ok", true } }.dump();
         }
-        if (!editor->commands().find(arg)) return fail("no command '" + arg + "' (command list shows them; open the editor first)");
-        return json{ { "ok", editor->runCommand(arg) } }.dump();
+        const bool step = arg.find('=') != std::string::npos || arg.rfind("asset.", 0) == 0 || arg.rfind("code.", 0) == 0;
+        if (!step && !editor->commands().find(arg)) return fail("no command '" + arg + "' (command list shows them; open the editor first)");
+        if (!editor->runCommand(arg))
+            return fail(arg.rfind("asset.", 0) == 0 ? "'" + arg + "' did not run: select a model first (select NAME)" : "'" + arg + "' did not run (is it enabled?)");
+        json r = { { "ok", true } };
+        editorState(r);
+        return r.dump();
+    }
+    if (what == "objects") { // the scene tree's rows: what select can pick
+        if (!editor) return fail("no editor in this program (a shipping build?)");
+        static constexpr const char* kKinds[] = { "camera", "look", "light", "model", "body", "probes", "portal", "effect",
+                                                  "particles", "sound", "script", "event", "mesh", "soft", "module" };
+        std::string want = arg;
+        std::transform(want.begin(), want.end(), want.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        json rows = json::array();
+        size_t total = 0;
+        for (const EditorModule::Item& it : editor->outline()) {
+            std::string low = it.label;
+            std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            const size_t k = size_t(it.kind);
+            const char* kind = k < std::size(kKinds) ? kKinds[k] : "other";
+            const bool byKind = std::find_if(std::begin(kKinds), std::end(kKinds), [&](const char* n) { return want == n; }) != std::end(kKinds);
+            if (byKind ? want != kind : low.find(want) == std::string::npos) continue; // "model": every model; "" every row
+            if (++total > 300) continue; // the first 300; a filter finds the rest
+            rows.push_back({ { "name", it.label }, { "kind", kind } });
+        }
+        json r = { { "ok", true }, { "objects", rows }, { "count", total } };
+        editorState(r);
+        return r.dump();
+    }
+    if (what == "select") { // what clicking a row of the scene tree does
+        if (!editor) return fail("no editor in this program (a shipping build?)");
+        if (arg.empty()) return fail("give a name (or words of it) in \"arg\": SM_Wep_Sword, \"door shop\", \"a|b\" for the first that is there");
+        if (!editor->select(arg)) return fail("nothing in the scene is called '" + arg + "'");
+        json r = { { "ok", true } };
+        editorState(r);
+        return r.dump();
     }
     if (what == "shot") {
         std::error_code ec;
