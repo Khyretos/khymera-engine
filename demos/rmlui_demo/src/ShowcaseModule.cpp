@@ -6,16 +6,11 @@
 #include "kke/Timers.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/ButtonPrompts.h"
 #include "InputScreen.h"
-
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Event.h>
 
 #include <algorithm>
 #include <cmath>
@@ -38,21 +33,30 @@ int rarityRank(const std::string& r) {
     return 0;
 }
 
-std::string argString(const Rml::VariantList& args, size_t i) {
-    return i < args.size() ? args[i].Get<Rml::String>() : Rml::String();
+using kke::ui::Args;
+using kke::ui::Value;
+
+std::string argString(const Args& args, size_t i) { return i < args.size() ? args[i].asText() : std::string(); }
+
+int argInt(const Args& args, size_t i) { return i < args.size() ? args[i].asInt() : -1; }
+
+Value itemValue(const ShowcaseModule::Item& it) {
+    Value v = Value::object();
+    v["icon"] = it.icon; v["name"] = it.name; v["rarity"] = it.rarity; v["category"] = it.category; v["description"] = it.description;
+    v["count"] = it.count; v["power"] = it.power; v["armor"] = it.armor; v["weight"] = it.weight; v["value"] = it.value;
+    v["slot_label"] = it.slotLabel;
+    return v;
 }
 
-int argInt(const Rml::VariantList& args, size_t i) {
-    return i < args.size() ? args[i].Get<int>() : -1;
+template <typename T, typename F>
+Value listOf(const std::vector<T>& items, F toValue) {
+    Value list = Value::list();
+    for (const T& item : items) list.push(toValue(item));
+    return list;
 }
 
-// Finds the inventory slot id ("b3", "e1") an element belongs to, walking
-// up from whatever child the pointer actually hit.
-std::string slotIdOf(Rml::Element* element) {
-    for (Rml::Element* e = element; e; e = e->GetParentNode()) {
-        if (e->HasAttribute("slot")) return e->GetAttribute<Rml::String>("slot", "");
-    }
-    return {};
+Value stringList(const std::vector<std::string>& items) {
+    return listOf(items, [](const std::string& s) { return Value(s); });
 }
 
 ShowcaseModule::Item makeItem(const char* icon, const char* name, const char* rarity, const char* category,
@@ -69,9 +73,9 @@ ShowcaseModule::Item makeItem(const char* icon, const char* name, const char* ra
 
 std::vector<kke::ModuleDependency> ShowcaseModule::dependencies() const {
     return {
-        { std::type_index(typeid(kke::UiModule)), true, "loads and shows RmlUi documents" },
+        { std::type_index(typeid(kke::UiModule)), true, "shows the screens as pages" },
         { std::type_index(typeid(kke::SettingsModule)), true, "the settings screen edits and applies EngineSettings" },
-        { std::type_index(typeid(InputScreen)), true, "creates the 'input' data model before input.rml loads" },
+        { std::type_index(typeid(InputScreen)), true, "the input screen is a page of its own (input.rml)" },
     };
 }
 
@@ -86,9 +90,7 @@ void ShowcaseModule::init(kke::Application& app) {
     m_app = &app;
     m_ui = app.getModule<kke::UiModule>();
     m_settings = app.getModule<kke::SettingsModule>();
-    Rml::Context* context = m_ui->context();
 
-    // Models must exist before the documents that reference them load.
     buildNavModel();
     buildMenuModel();
     buildSettingsModel();
@@ -97,151 +99,186 @@ void ShowcaseModule::init(kke::Application& app) {
     buildDialogModel();
     buildLoadingModel();
 
-    // KKE_UI_ROOT lets you point at the source folder
-    // (demos/rmlui_demo/ui/) so .rcss edits + F5 show up without a rebuild.
-    std::string root = "ui/";
-    if (const char* env = kke::dev::env("KKE_UI_ROOT")) {
-        root = env;
-        if (!root.empty() && root.back() != '/') root += '/';
-        kke::log::get(name())->info("loading UI documents from KKE_UI_ROOT='{}'", root);
-    }
     for (size_t i = 0; i < std::size(kScreens); ++i) {
-        Rml::ElementDocument* doc = context->LoadDocument(root + kDocumentFiles[i]);
-        if (!doc) {
-            kke::log::get(name())->error("could not load '{}{}' -- the build copies ui/ into the runtime folder (bin/runtime/ui/)", root, kDocumentFiles[i]);
-            continue;
-        }
-        m_documents[kScreens[i]] = doc;
+        const std::string screen = kScreens[i];
+        if (screen == "input") continue; // InputScreen loads its own page
+        auto& page = m_pages[screen];
+        if (!page || !page->load(std::string("ui/") + kDocumentFiles[i]))
+            kke::log::get(name())->error("could not load 'ui/{}' -- the build copies ui/ into the runtime folder (bin/runtime/ui/)", kDocumentFiles[i]);
     }
-    if (auto it = m_documents.find("inventory"); it != m_documents.end()) {
-        it->second->AddEventListener(Rml::EventId::Dragdrop, &m_dragListener);
-    }
-    m_nav = context->LoadDocument(root + "nav.rml");
-    // KKE_SHOWCASE_START=<screen> opens straight on one screen — handy
+    if (!m_nav->load("ui/nav.rml")) m_nav.reset();
+    // KKE_SHOWCASE_START=<screen> opens straight on one screen: handy
     // while iterating on a single .rml file, and for screenshots.
     const char* start = kke::dev::env("KKE_SHOWCASE_START");
-    setScreen(start && m_documents.count(start) ? start : "menu");
-}
-
-void ShowcaseModule::onGo(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-    setScreen(argString(args, 0));
+    const auto known = [this](const std::string& s) { return s == "input" || (m_pages.count(s) && m_pages[s]->loaded()); };
+    setScreen(start && known(start) ? start : "menu");
 }
 
 void ShowcaseModule::setScreen(const std::string& screen) {
-    if (!m_documents.count(screen)) return;
+    kke::ui::Page* input = nullptr;
+    if (auto* is = m_app->getModule<InputScreen>()) input = is->page();
+    if (screen == "input" ? !(input && input->loaded()) : !(m_pages.count(screen) && m_pages[screen]->loaded())) return;
     m_screen = screen;
-    for (auto& [id, doc] : m_documents) {
-        if (id == screen) doc->Show();
-        else doc->Hide();
+    for (auto& [id, page] : m_pages) {
+        if (!page->loaded()) continue;
+        if (id == screen) page->show();
+        else page->hide();
     }
-    if (m_nav) {
-        // The nav bar is drawn on top but doesn't take the focus: the
-        // screen keeps it, so a controller's first press lands on the
-        // screen's first control, not on the "Main menu" tab.
-        m_nav->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-        m_nav->PullToFront();
+    if (input && input->loaded()) {
+        if (screen == "input") input->show();
+        else input->hide();
     }
+    // The nav bar is drawn on top but doesn't take the focus: the screen
+    // keeps it, so a controller's first press lands on the screen's first
+    // control, not on the "Main menu" tab.
+    if (m_nav) m_nav->show();
     if (screen == "loading") {
         m_progress = 0.0f;
         m_stepIndex = 0;
-        m_loadingModel.DirtyAllVariables();
+        syncLoading();
     }
     if (screen == "dialog" && m_node < 0) startDialogNode(0);
     if (screen == "settings") refreshKeyRows(); // the Input screen may have changed them
-    m_navModel.DirtyVariable("screen");
+    syncNav();
 }
 
 void ShowcaseModule::buildNavModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("nav");
-    c.Bind("screen", &m_screen);
-    c.Bind("ui_scale", &m_uiScaleShown);
-    c.Bind("width", &m_width);
-    c.Bind("height", &m_height);
-    c.BindEventCallback("go", &ShowcaseModule::onGo, this);
-    m_navModel = c.GetModelHandle();
+    m_nav = std::make_unique<kke::ui::Page>(*m_app, "nav");
+    m_nav->declare("screen", m_screen);
+    m_nav->declare("ui_scale", 1.0f);
+    m_nav->declare("width", 0);
+    m_nav->declare("height", 0);
+    m_nav->on("go", [this](const Args& a) { setScreen(argString(a, 0)); });
+}
+
+void ShowcaseModule::syncNav() {
+    if (!m_nav) return;
+    m_nav->set("screen", m_screen);
+    m_nav->set("ui_scale", m_uiScaleShown);
+    m_nav->set("width", m_width);
+    m_nav->set("height", m_height);
+}
+
+static kke::ui::Page& pageOf(std::map<std::string, std::unique_ptr<kke::ui::Page>>& pages, const char* screen, kke::Application& app, const char* model) {
+    auto& p = pages[screen];
+    if (!p) p = std::make_unique<kke::ui::Page>(app, model);
+    return *p;
 }
 
 void ShowcaseModule::buildMenuModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("menu");
-    c.Bind("version", &m_version);
-    c.Bind("fps", &m_fps);
-    c.Bind("show_credits", &m_showCredits);
-    c.Bind("show_quit", &m_showQuit);
-    c.BindEventCallback("go", &ShowcaseModule::onGo, this);
-    c.BindEventCallback("quit", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        m_app->window().requestClose();
-    });
-    m_menuModel = c.GetModelHandle();
+    kke::ui::Page& p = pageOf(m_pages, "menu", *m_app, "menu");
+    p.declare("version", m_version);
+    p.declare("fps", 0);
+    p.declare("show_credits", false);
+    p.declare("show_quit", false);
+    p.on("go", [this](const Args& a) { setScreen(argString(a, 0)); });
+    p.on("quit", [this](const Args&) { m_app->window().requestClose(); });
+    p.onChange("show_credits", [this](const Value& v) { m_showCredits = v.asBool(); });
+    p.onChange("show_quit", [this](const Value& v) { m_showQuit = v.asBool(); });
+}
+
+void ShowcaseModule::syncMenu() {
+    kke::ui::Page& p = *m_pages["menu"];
+    p.set("fps", m_fps);
+    p.set("show_credits", m_showCredits);
+    p.set("show_quit", m_showQuit);
 }
 
 // ------------------------------------------------------------------ settings
 
+// The screen's controls and where each one lands in the engine's settings: a control the player moves writes the setting
+// (update() then applies it live); every frame the page is given the settings' values back.
 void ShowcaseModule::buildSettingsModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("settings");
+    kke::ui::Page& p = pageOf(m_pages, "settings", *m_app, "settings");
     kke::EngineSettings& s = m_settings->settings();
     m_settingsPath = m_settings->path();
-    // Bound straight to the live EngineSettings — a slider writes the
-    // engine's value directly; update() notices and calls apply().
-    c.Bind("fullscreen", &s.graphics.fullscreen);
-    c.Bind("vsync", &s.graphics.vsync);
-    c.Bind("fps_limit", &s.graphics.frameRateLimit);
-    c.Bind("fov", &s.graphics.fieldOfView);
-    c.Bind("shadows", &s.graphics.shadows);
-    c.Bind("brightness", &s.graphics.brightness);
-    c.Bind("ui_scale", &s.graphics.uiScale);
-    c.Bind("debug_overlay", &s.graphics.showDebugOverlay);
-    c.Bind("master", &s.audio.master);
-    c.Bind("music", &s.audio.music);
-    c.Bind("effects", &s.audio.effects);
-    c.Bind("mute_unfocused", &s.audio.muteWhenUnfocused);
-    c.Bind("sensitivity", &s.controls.mouseSensitivity);
-    c.Bind("invert_y", &s.controls.invertY);
-    c.Bind("difficulty", &s.gameplay.difficulty);
-    c.Bind("damage_numbers", &s.gameplay.showDamageNumbers);
-    c.Bind("max_steps", &s.gameplay.maxPhysicsStepsPerFrame);
-    c.Bind("path", &m_settingsPath);
-    c.BindFunc("dirty", [this](Rml::Variant& v) { v = m_settings->hasUnsavedChanges(); });
-
-    c.BindEventCallback("save", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
+    const auto flag = [&](const char* name, bool& field) {
+        p.declare(name, field);
+        p.onChange(name, [&field](const Value& v) { field = v.asBool(); });
+    };
+    const auto number = [&](const char* name, float& field) {
+        p.declare(name, field);
+        p.onChange(name, [&field](const Value& v) { field = static_cast<float>(v.asNumber()); });
+    };
+    const auto whole = [&](const char* name, int& field) {
+        p.declare(name, field);
+        p.onChange(name, [&field](const Value& v) { field = v.asInt(); });
+    };
+    flag("fullscreen", s.graphics.fullscreen);
+    flag("vsync", s.graphics.vsync);
+    number("fps_limit", s.graphics.frameRateLimit);
+    number("fov", s.graphics.fieldOfView);
+    flag("shadows", s.graphics.shadows);
+    number("brightness", s.graphics.brightness);
+    number("ui_scale", s.graphics.uiScale);
+    flag("debug_overlay", s.graphics.showDebugOverlay);
+    whole("master", s.audio.master);
+    whole("music", s.audio.music);
+    whole("effects", s.audio.effects);
+    flag("mute_unfocused", s.audio.muteWhenUnfocused);
+    number("sensitivity", s.controls.mouseSensitivity);
+    flag("invert_y", s.controls.invertY);
+    p.declare("difficulty", s.gameplay.difficulty);
+    p.onChange("difficulty", [&s](const Value& v) { s.gameplay.difficulty = v.asText(); });
+    flag("damage_numbers", s.gameplay.showDamageNumbers);
+    whole("max_steps", s.gameplay.maxPhysicsStepsPerFrame);
+    p.declare("path", m_settingsPath);
+    p.declare("dirty", false);
+    p.on("save", [this](const Args&) {
         m_settings->apply();
         m_settings->save();
-        h.DirtyVariable("dirty");
     });
-    c.BindEventCallback("revert", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
-        m_settings->revert();
-        h.DirtyAllVariables();
-    });
-    c.BindEventCallback("reset_defaults", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
-        m_settings->resetToDefaults();
-        h.DirtyAllVariables();
-    });
-    c.BindEventCallback("go", &ShowcaseModule::onGo, this);
+    p.on("revert", [this](const Args&) { m_settings->revert(); });
+    p.on("reset_defaults", [this](const Args&) { m_settings->resetToDefaults(); });
+    p.on("go", [this](const Args& a) { setScreen(argString(a, 0)); });
 
     // The simple key list: one row per action a player would change, its
     // key and its controller button; pick one and press the new one.
-    if (auto k = c.RegisterStruct<KeyRow>()) {
-        k.RegisterMember("id", &KeyRow::id);
-        k.RegisterMember("label", &KeyRow::label);
-        k.RegisterMember("key", &KeyRow::key);
-        k.RegisterMember("pad", &KeyRow::pad);
-        k.RegisterMember("wait_key", &KeyRow::waitKey);
-        k.RegisterMember("wait_pad", &KeyRow::waitPad);
-    }
-    c.RegisterArray<std::vector<KeyRow>>();
-    c.Bind("keys", &m_keyRows);
-    c.Bind("key_status", &m_keyStatus);
-    c.BindFunc("key_waiting", [this](Rml::Variant& v) { v = !m_keyCapture.empty(); });
-    c.BindEventCallback("bind_key", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) { startKeyCapture(argInt(args, 0), false); });
-    c.BindEventCallback("bind_pad", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) { startKeyCapture(argInt(args, 0), true); });
-    c.BindEventCallback("keys_default", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.declare("keys", Value::list());
+    p.declare("key_status", std::string());
+    p.declare("key_waiting", false);
+    p.on("bind_key", [this](const Args& a) { startKeyCapture(argInt(a, 0), false); });
+    p.on("bind_pad", [this](const Args& a) { startKeyCapture(argInt(a, 0), true); });
+    p.on("keys_default", [this](const Args&) {
         auto* input = m_app->getModule<kke::InputModule>();
         if (!input) return;
-        for (int p = 0; p < input->players(); ++p) input->map(p).restoreDefaults();
+        for (int pl = 0; pl < input->players(); ++pl) input->map(pl).restoreDefaults();
         m_keyStatus = input->save() ? "Back to the default keys and buttons" : "Could not write " + input->path();
         refreshKeyRows();
     });
-    m_settingsModel = c.GetModelHandle();
-    refreshKeyRows();
+    // (refreshKeyRows() runs once the page is loaded: init() calls it from setScreen.)
+}
+
+void ShowcaseModule::syncSettings() {
+    kke::ui::Page& p = *m_pages["settings"];
+    const kke::EngineSettings& s = m_settings->settings();
+    p.set("fullscreen", s.graphics.fullscreen);
+    p.set("vsync", s.graphics.vsync);
+    p.set("fps_limit", s.graphics.frameRateLimit);
+    p.set("fov", s.graphics.fieldOfView);
+    p.set("shadows", s.graphics.shadows);
+    p.set("brightness", s.graphics.brightness);
+    p.set("ui_scale", s.graphics.uiScale);
+    p.set("debug_overlay", s.graphics.showDebugOverlay);
+    p.set("master", s.audio.master);
+    p.set("music", s.audio.music);
+    p.set("effects", s.audio.effects);
+    p.set("mute_unfocused", s.audio.muteWhenUnfocused);
+    p.set("sensitivity", s.controls.mouseSensitivity);
+    p.set("invert_y", s.controls.invertY);
+    p.set("difficulty", s.gameplay.difficulty);
+    p.set("damage_numbers", s.gameplay.showDamageNumbers);
+    p.set("max_steps", s.gameplay.maxPhysicsStepsPerFrame);
+    p.set("dirty", m_settings->hasUnsavedChanges());
+    p.set("key_status", m_keyStatus);
+    p.set("key_waiting", !m_keyCapture.empty());
+    Value keys = Value::list();
+    for (const KeyRow& r : m_keyRows) {
+        Value v = Value::object();
+        v["id"] = r.id; v["label"] = r.label; v["key"] = r.key; v["pad"] = r.pad; v["wait_key"] = r.waitKey; v["wait_pad"] = r.waitPad;
+        keys.push(std::move(v));
+    }
+    p.set("keys", std::move(keys));
 }
 
 void ShowcaseModule::refreshKeyRows() {
@@ -268,11 +305,7 @@ void ShowcaseModule::refreshKeyRows() {
             m_keyRows.push_back(std::move(r));
         }
     }
-    if (m_settingsModel) {
-        m_settingsModel.DirtyVariable("keys");
-        m_settingsModel.DirtyVariable("key_status");
-        m_settingsModel.DirtyVariable("key_waiting");
-    }
+    if (m_pages.count("settings") && m_pages["settings"]->loaded()) syncSettings();
 }
 
 void ShowcaseModule::startKeyCapture(int row, bool pad) {
@@ -302,27 +335,27 @@ void ShowcaseModule::finishKeyCapture(const kke::InputSource* source) {
 
 // While a row waits: the next key, mouse button or controller button (a
 // trigger pulled past halfway counts too) becomes the binding.
-void ShowcaseModule::keyCaptureEvent(const SDL_Event& e) {
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-        if (e.key.key == SDLK_ESCAPE) {
+void ShowcaseModule::keyCaptureEvent(const kke::InputEvent& e) {
+    if (e.type == kke::EventType::KeyDown && !e.repeat) {
+        if (e.key == kke::Key::Escape) {
             finishKeyCapture(nullptr);
         } else if (!m_keyCapturePad) {
-            const kke::InputSource s = kke::InputModule::key(e.key.scancode);
+            const kke::InputSource s = kke::InputModule::key(e.key);
             finishKeyCapture(&s);
         }
-    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_keyCapturePad) {
-        const kke::InputSource s = kke::InputModule::mouse(e.button.button);
+    } else if (e.type == kke::EventType::MouseDown && !m_keyCapturePad) {
+        const kke::InputSource s = kke::InputModule::mouse(e.button);
         finishKeyCapture(&s);
-    } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && m_keyCapturePad) {
-        if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) {
+    } else if (e.type == kke::EventType::PadButtonDown && m_keyCapturePad) {
+        if (e.padButton == kke::PadButton::Start) {
             finishKeyCapture(nullptr);
         } else {
-            const kke::InputSource s = kke::InputModule::pad(static_cast<SDL_GamepadButton>(e.gbutton.button));
+            const kke::InputSource s = kke::InputModule::pad(e.padButton);
             finishKeyCapture(&s);
         }
-    } else if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && m_keyCapturePad &&
-               (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) && e.gaxis.value > 20000) {
-        const kke::InputSource s = kke::InputModule::padAxis(static_cast<SDL_GamepadAxis>(e.gaxis.axis), 1);
+    } else if (e.type == kke::EventType::PadAxisMove && m_keyCapturePad &&
+               (e.padAxis == kke::PadAxis::LeftTrigger || e.padAxis == kke::PadAxis::RightTrigger) && e.value > 0.6f) {
+        const kke::InputSource s = kke::InputModule::padAxis(e.padAxis, 1);
         finishKeyCapture(&s);
     }
 }
@@ -330,22 +363,18 @@ void ShowcaseModule::keyCaptureEvent(const SDL_Event& e) {
 // ------------------------------------------------------------------ inventory
 
 void ShowcaseModule::buildInventoryModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("inv");
-    if (auto it = c.RegisterStruct<Item>()) {
-        it.RegisterMember("icon", &Item::icon);
-        it.RegisterMember("name", &Item::name);
-        it.RegisterMember("rarity", &Item::rarity);
-        it.RegisterMember("category", &Item::category);
-        it.RegisterMember("description", &Item::description);
-        it.RegisterMember("count", &Item::count);
-        it.RegisterMember("power", &Item::power);
-        it.RegisterMember("armor", &Item::armor);
-        it.RegisterMember("weight", &Item::weight);
-        it.RegisterMember("value", &Item::value);
-        it.RegisterMember("slot_label", &Item::slotLabel);
-    }
-    c.RegisterArray<std::vector<Item>>();
-    c.RegisterArray<std::vector<std::string>>();
+    kke::ui::Page& p = pageOf(m_pages, "inventory", *m_app, "inv");
+    p.declare("bag", Value::list());
+    p.declare("equipment", Value::list());
+    p.declare("filters", Value::list());
+    p.declare("filter", m_filter);
+    p.declare("selected", std::string());
+    p.declare("detail", itemValue(Item{}));
+    p.declare("weight", 0.0f);
+    p.declare("max_weight", m_maxWeight);
+    p.declare("gold", m_gold);
+    p.declare("toast", std::string());
+    p.onChange("filter", [this](const Value& v) { m_filter = v.asText(); });
 
     // Emoji icons (Noto Color Emoji is the UI's fallback font) — no image
     // assets needed, and they render in color at any UI scale.
@@ -383,30 +412,19 @@ void ShowcaseModule::buildInventoryModel() {
     }
     recomputeWeight();
 
-    c.Bind("bag", &m_bag);
-    c.Bind("equipment", &m_equipment);
-    c.Bind("filters", &m_filters);
-    c.Bind("filter", &m_filter);
-    c.Bind("selected", &m_selected);
-    c.Bind("detail", &m_detail);
-    c.Bind("weight", &m_weight);
-    c.Bind("max_weight", &m_maxWeight);
-    c.Bind("gold", &m_gold);
-    c.Bind("toast", &m_invToast);
-
     // hover follows the mouse and the focus (a controller or the arrow
     // keys), so the details panel works without a mouse too.
-    c.BindEventCallback("hover", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
+    p.on("hover", [this](const Args& args) {
         m_hovered = argString(args, 0);
         if (Item* item = slotById(m_hovered); item && !item->empty()) {
             m_detail = *item;
-            h.DirtyVariable("detail");
+            syncInventory();
         }
     });
     // Click (or pad A) an item to pick it up, then another slot to put it
     // there: the same move as dragging, for a controller or the keyboard.
     // Pressing the picked slot again puts it back.
-    c.BindEventCallback("select", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
+    p.on("select", [this](const Args& args) {
         const std::string id = argString(args, 0);
         const Item* picked = slotById(m_selected);
         if (id == m_selected) {
@@ -419,21 +437,38 @@ void ShowcaseModule::buildInventoryModel() {
             m_selected = id;
             if (const Item* item = slotById(id); item && !item->empty()) showInventoryToast(item->name + ": pick a slot to move it to");
         }
-        h.DirtyVariable("selected");
+        syncInventory();
     });
-    c.BindEventCallback("use", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        useItem(argString(args, 0));
-    });
-    c.BindEventCallback("sort", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
+    p.on("use", [this](const Args& args) { useItem(argString(args, 0)); });
+    p.on("sort", [this](const Args&) {
         std::stable_sort(m_bag.begin(), m_bag.end(), [](const Item& a, const Item& b) {
             if (a.empty() != b.empty()) return !a.empty();
             return rarityRank(a.rarity) > rarityRank(b.rarity);
         });
-        h.DirtyVariable("bag");
+        syncInventory();
         showInventoryToast("Sorted by rarity");
     });
-    c.BindEventCallback("go", &ShowcaseModule::onGo, this);
-    m_invModel = c.GetModelHandle();
+    p.on("go", [this](const Args& a) { setScreen(argString(a, 0)); });
+    // Dragging one item onto another slot (the .item inside a slot carries the slot's id too).
+    p.listen(".slot", "dragdrop", [this](const kke::ui::ElementEvent& ev) {
+        const std::string from = ev.draggedAttr("slot"), to = ev.dropTargetAttr("slot");
+        if (!from.empty() && !to.empty()) moveItem(from, to);
+    });
+    syncInventory();
+}
+
+void ShowcaseModule::syncInventory() {
+    auto it = m_pages.find("inventory");
+    if (it == m_pages.end()) return;
+    kke::ui::Page& p = *it->second;
+    p.set("bag", listOf(m_bag, itemValue));
+    p.set("equipment", listOf(m_equipment, itemValue));
+    p.set("filters", stringList(m_filters));
+    p.set("selected", m_selected);
+    p.set("detail", itemValue(m_detail));
+    p.set("weight", m_weight);
+    p.set("gold", m_gold);
+    p.set("toast", m_invToast);
 }
 
 ShowcaseModule::Item* ShowcaseModule::slotById(const std::string& id) {
@@ -474,16 +509,7 @@ void ShowcaseModule::moveItem(const std::string& from, const std::string& to) {
     }
     if (dstIsEquip && !dst->empty()) showInventoryToast("Equipped " + dst->name);
     recomputeWeight();
-    m_invModel.DirtyVariable("bag");
-    m_invModel.DirtyVariable("equipment");
-    m_invModel.DirtyVariable("weight");
-}
-
-void ShowcaseModule::DragDropListener::ProcessEvent(Rml::Event& event) {
-    auto* dragged = static_cast<Rml::Element*>(event.GetParameter<void*>("drag_element", nullptr));
-    std::string from = slotIdOf(dragged);
-    std::string to = slotIdOf(event.GetTargetElement());
-    if (!from.empty() && !to.empty()) m_owner->moveItem(from, to);
+    syncInventory();
 }
 
 void ShowcaseModule::useItem(const std::string& id) {
@@ -495,9 +521,7 @@ void ShowcaseModule::useItem(const std::string& id) {
     if (--item->count <= 0) *item = Item{};
     if (id == m_selected) m_selected.clear();
     recomputeWeight();
-    m_invModel.DirtyVariable("bag");
-    m_invModel.DirtyVariable("selected");
-    m_invModel.DirtyVariable("weight");
+    syncInventory();
 }
 
 void ShowcaseModule::recomputeWeight() {
@@ -510,50 +534,26 @@ void ShowcaseModule::recomputeWeight() {
 void ShowcaseModule::showInventoryToast(const std::string& text) {
     m_invToast = text;
     m_invToastTtl = 2.5f;
-    m_invModel.DirtyVariable("toast");
+    syncInventory();
 }
 
 void ShowcaseModule::updateInventoryToast(float dt) {
     if (m_invToastTtl > 0.0f && kke::tickDown(m_invToastTtl, dt)) {
         m_invToast.clear();
-        m_invModel.DirtyVariable("toast");
+        syncInventory();
     }
 }
 
 // ------------------------------------------------------------------ HUD
 
 void ShowcaseModule::buildHudModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("hud");
-    if (auto a = c.RegisterStruct<Ability>()) {
-        a.RegisterMember("icon", &Ability::icon);
-        a.RegisterMember("cooldown", &Ability::cooldown);
-        a.RegisterMember("max_cooldown", &Ability::maxCooldown);
-    }
-    c.RegisterArray<std::vector<Ability>>();
-    if (auto b = c.RegisterStruct<Blip>()) {
-        b.RegisterMember("kind", &Blip::kind);
-        b.RegisterMember("x", &Blip::x);
-        b.RegisterMember("y", &Blip::y);
-    }
-    c.RegisterArray<std::vector<Blip>>();
-    if (auto q = c.RegisterStruct<Quest>()) {
-        q.RegisterMember("title", &Quest::title);
-        q.RegisterMember("step", &Quest::step);
-        q.RegisterMember("done", &Quest::done);
-    }
-    c.RegisterArray<std::vector<Quest>>();
-    if (auto t = c.RegisterStruct<Toast>()) {
-        t.RegisterMember("text", &Toast::text);
-        t.RegisterMember("kind", &Toast::kind);
-    }
-    c.RegisterArray<std::vector<Toast>>();
-    if (auto d = c.RegisterStruct<Damage>()) {
-        d.RegisterMember("amount", &Damage::amount);
-        d.RegisterMember("x", &Damage::x);
-        d.RegisterMember("y", &Damage::y);
-        d.RegisterMember("crit", &Damage::crit);
-    }
-    c.RegisterArray<std::vector<Damage>>();
+    kke::ui::Page& p = pageOf(m_pages, "hud", *m_app, "hud");
+    for (const char* name : { "abilities", "blips", "quests", "toasts", "damage" }) p.declare(name, Value::list());
+    for (const char* name : { "hp", "ghost_hp", "mp", "sp", "xp" }) p.declare(name, 0.0f);
+    for (const char* name : { "max_hp", "max_mp", "xp_next", "level" }) p.declare(name, 0);
+    p.declare("player_name", m_playerName);
+    p.declare("heading", m_heading);
+    p.declare("hit_flash", false);
 
     m_abilities = {
         { "🗡", "Slash", 0.0f, 1.2f, 0.0f }, { "🔥", "Fireball", 0.0f, 4.0f, 20.0f }, { "🛡", "Guard", 0.0f, 8.0f, 0.0f },
@@ -566,36 +566,63 @@ void ShowcaseModule::buildHudModel() {
         { "A Key to Nowhere", "Found the rusty key", true },
     };
 
-    c.Bind("hp", &m_hp);
-    c.Bind("ghost_hp", &m_ghostHp);
-    c.Bind("max_hp", &m_maxHp);
-    c.Bind("mp", &m_mp);
-    c.Bind("max_mp", &m_maxMp);
-    c.Bind("sp", &m_sp);
-    c.Bind("xp", &m_xp);
-    c.Bind("xp_next", &m_xpNext);
-    c.Bind("level", &m_level);
-    c.Bind("player_name", &m_playerName);
-    c.Bind("abilities", &m_abilities);
-    c.Bind("blips", &m_blips);
-    c.Bind("heading", &m_heading);
-    c.Bind("quests", &m_quests);
-    c.Bind("toasts", &m_toasts);
-    c.Bind("damage", &m_damage);
-    c.Bind("hit_flash", &m_hitFlash);
-    c.BindEventCallback("cast", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) { castAbility(argInt(args, 0)); });
-    c.BindEventCallback("take_damage", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { takeHit(); });
-    c.BindEventCallback("add_loot", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("cast", [this](const Args& a) { castAbility(argInt(a, 0)); });
+    p.on("take_damage", [this](const Args&) { takeHit(); });
+    p.on("add_loot", [this](const Args&) {
         static const char* kLoot[] = { "🪙 +35 gold", "💎 Flawless Sapphire", "🧪 Health Potion ×2", "🪵 Oak Plank ×4", "📜 Scroll of Recall" };
         addToast(std::string("Looted ") + kLoot[static_cast<int>(random01() * 4.99f)], "loot");
     });
-    m_hudModel = c.GetModelHandle();
+    syncHud();
+}
+
+// Continuous values go out every frame; the lists only when they change (the page compares), so the toast and damage
+// elements are not rebuilt, and their entrance animations not restarted, every frame.
+void ShowcaseModule::syncHud() {
+    auto it = m_pages.find("hud");
+    if (it == m_pages.end()) return;
+    kke::ui::Page& p = *it->second;
+    p.set("hp", m_hp);
+    p.set("ghost_hp", m_ghostHp);
+    p.set("max_hp", m_maxHp);
+    p.set("mp", m_mp);
+    p.set("max_mp", m_maxMp);
+    p.set("sp", m_sp);
+    p.set("xp", m_xp);
+    p.set("xp_next", m_xpNext);
+    p.set("level", m_level);
+    p.set("heading", m_heading);
+    p.set("hit_flash", m_hitFlash);
+    p.set("abilities", listOf(m_abilities, [](const Ability& a) {
+        Value v = Value::object();
+        v["icon"] = a.icon; v["cooldown"] = a.cooldown; v["max_cooldown"] = a.maxCooldown;
+        return v;
+    }));
+    p.set("blips", listOf(m_blips, [](const Blip& b) {
+        Value v = Value::object();
+        v["kind"] = b.kind; v["x"] = b.x; v["y"] = b.y;
+        return v;
+    }));
+    p.set("quests", listOf(m_quests, [](const Quest& q) {
+        Value v = Value::object();
+        v["title"] = q.title; v["step"] = q.step; v["done"] = q.done;
+        return v;
+    }));
+    p.set("toasts", listOf(m_toasts, [](const Toast& t) {
+        Value v = Value::object();
+        v["text"] = t.text; v["kind"] = t.kind;
+        return v;
+    }));
+    p.set("damage", listOf(m_damage, [](const Damage& d) {
+        Value v = Value::object();
+        v["amount"] = d.amount; v["x"] = d.x; v["y"] = d.y; v["crit"] = d.crit;
+        return v;
+    }));
 }
 
 void ShowcaseModule::addToast(const std::string& text, const std::string& kind) {
     m_toasts.push_back({ text, kind, 4.0f });
     if (m_toasts.size() > 5) m_toasts.erase(m_toasts.begin());
-    m_hudModel.DirtyVariable("toasts");
+    syncHud();
 }
 
 void ShowcaseModule::castAbility(int index) {
@@ -624,7 +651,7 @@ void ShowcaseModule::castAbility(int index) {
             addToast("Level up! You are now level " + std::to_string(m_level), "xp");
         }
     }
-    m_hudModel.DirtyAllVariables();
+    syncHud();
 }
 
 void ShowcaseModule::takeHit() {
@@ -640,7 +667,7 @@ void ShowcaseModule::takeHit() {
         m_hp = static_cast<float>(m_maxHp);
         m_ghostHp = m_hp;
     }
-    m_hudModel.DirtyAllVariables();
+    syncHud();
 }
 
 void ShowcaseModule::updateHud(float dt) {
@@ -662,7 +689,6 @@ void ShowcaseModule::updateHud(float dt) {
     m_heading = std::string("‹ ") + kHeadings[static_cast<int>((yawDeg + 22.5f) / 45.0f) % 8] + "  " +
                 std::to_string(static_cast<int>(yawDeg)) + "° ›";
     for (Toast& t : m_toasts) t.ttl -= dt;
-    size_t before = m_toasts.size();
     m_toasts.erase(std::remove_if(m_toasts.begin(), m_toasts.end(), [](const Toast& t) { return t.ttl <= 0.0f; }), m_toasts.end());
     for (Damage& d : m_damage) d.ttl -= dt;
     m_damage.erase(std::remove_if(m_damage.begin(), m_damage.end(), [](const Damage& d) { return d.ttl <= 0.0f; }), m_damage.end());
@@ -671,32 +697,19 @@ void ShowcaseModule::updateHud(float dt) {
         takeHit();
         m_nextAutoHit = 5.0f + random01() * 5.0f;
     }
-    // Continuous values change every frame; lists only when they change,
-    // so RmlUi doesn't rebuild the toast/damage elements (and restart
-    // their entrance animations) every frame.
-    for (const char* v : { "hp", "ghost_hp", "mp", "sp", "xp", "abilities", "blips", "heading", "hit_flash" }) {
-        m_hudModel.DirtyVariable(v);
-    }
-    if (before != m_toasts.size()) m_hudModel.DirtyVariable("toasts");
-    m_hudModel.DirtyVariable("damage");
+    syncHud();
 }
 
 // ------------------------------------------------------------------ dialogue & chat
 
 void ShowcaseModule::buildDialogModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("dialog");
-    if (auto ch = c.RegisterStruct<Choice>()) {
-        ch.RegisterMember("text", &Choice::text);
-        ch.RegisterMember("leave", &Choice::leave);
-    }
-    c.RegisterArray<std::vector<Choice>>();
-    if (auto m = c.RegisterStruct<ChatMessage>()) {
-        m.RegisterMember("who", &ChatMessage::who);
-        m.RegisterMember("text", &ChatMessage::text);
-        m.RegisterMember("color", &ChatMessage::color);
-        m.RegisterMember("system", &ChatMessage::system);
-    }
-    c.RegisterArray<std::vector<ChatMessage>>();
+    kke::ui::Page& p = pageOf(m_pages, "dialog", *m_app, "dialog");
+    for (const char* name : { "speaker", "role", "portrait", "shown_text" }) p.declare(name, std::string());
+    p.declare("typing", false);
+    p.declare("choices", Value::list());
+    p.declare("messages", Value::list());
+    p.declare("draft", std::string());
+    p.onChange("draft", [this](const Value& v) { m_draft = v.asText(); });
 
     m_nodes = {
         { "Brunhild", "Blacksmith of Emberfall", "👩",
@@ -727,21 +740,31 @@ void ShowcaseModule::buildDialogModel() {
         { "Gunnar", "Don't believe a word she says about the tongs.", "#6fe39a", false },
     };
 
-    c.Bind("speaker", &m_speaker);
-    c.Bind("role", &m_role);
-    c.Bind("portrait", &m_portrait);
-    c.Bind("shown_text", &m_shownText);
-    c.Bind("typing", &m_typing);
-    c.Bind("choices", &m_choices);
-    c.Bind("messages", &m_messages);
-    c.Bind("draft", &m_draft);
-    c.BindEventCallback("skip", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { finishTyping(); });
-    c.BindEventCallback("choose", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) { chooseDialog(argInt(args, 0)); });
-    c.BindEventCallback("send", [this](Rml::DataModelHandle, Rml::Event& ev, const Rml::VariantList&) {
-        sendChat();
-        ev.StopPropagation();
-    });
-    m_dialogModel = c.GetModelHandle();
+    p.on("skip", [this](const Args&) { finishTyping(); });
+    p.on("choose", [this](const Args& a) { chooseDialog(argInt(a, 0)); });
+    p.on("send", [this](const Args&) { sendChat(); });
+}
+
+void ShowcaseModule::syncDialog() {
+    auto it = m_pages.find("dialog");
+    if (it == m_pages.end()) return;
+    kke::ui::Page& p = *it->second;
+    p.set("speaker", m_speaker);
+    p.set("role", m_role);
+    p.set("portrait", m_portrait);
+    p.set("shown_text", m_shownText);
+    p.set("typing", m_typing);
+    p.set("draft", m_draft);
+    p.set("choices", listOf(m_choices, [](const Choice& c) {
+        Value v = Value::object();
+        v["text"] = c.text; v["leave"] = c.leave;
+        return v;
+    }));
+    p.set("messages", listOf(m_messages, [](const ChatMessage& m) {
+        Value v = Value::object();
+        v["who"] = m.who; v["text"] = m.text; v["color"] = m.color; v["system"] = m.system;
+        return v;
+    }));
 }
 
 void ShowcaseModule::startDialogNode(int node) {
@@ -757,7 +780,7 @@ void ShowcaseModule::startDialogNode(int node) {
     m_typeClock = 0.0f;
     m_typing = true;
     m_choices = n.choices;
-    m_dialogModel.DirtyAllVariables();
+    syncDialog();
 }
 
 void ShowcaseModule::finishTyping() {
@@ -765,8 +788,7 @@ void ShowcaseModule::finishTyping() {
     m_shownText = m_fullText;
     m_typedBytes = m_fullText.size();
     m_typing = false;
-    m_dialogModel.DirtyVariable("shown_text");
-    m_dialogModel.DirtyVariable("typing");
+    syncDialog();
 }
 
 void ShowcaseModule::chooseDialog(int index) {
@@ -774,7 +796,7 @@ void ShowcaseModule::chooseDialog(int index) {
     const Choice& choice = m_choices[static_cast<size_t>(index)];
     if (choice.leave || choice.next < 0) {
         m_messages.push_back({ "", "You leave the forge.", "#8b93aa", true });
-        m_dialogModel.DirtyVariable("messages");
+        syncDialog();
         startDialogNode(0);
         setScreen("hud");
         return;
@@ -782,7 +804,7 @@ void ShowcaseModule::chooseDialog(int index) {
     int price = (m_node == 5) ? 35 : 40;
     if (choice.next == 4 && m_gold >= price) {
         m_gold -= price;
-        m_invModel.DirtyVariable("gold");
+        syncInventory();
     }
     startDialogNode(choice.next);
 }
@@ -798,8 +820,7 @@ void ShowcaseModule::sendChat() {
     if (m_messages.size() > 60) m_messages.erase(m_messages.begin());
     m_draft.clear();
     m_npcReplyTimer = 1.2f;
-    m_dialogModel.DirtyVariable("messages");
-    m_dialogModel.DirtyVariable("draft");
+    syncDialog();
 }
 
 void ShowcaseModule::updateDialog(float dt) {
@@ -812,23 +833,26 @@ void ShowcaseModule::updateDialog(float dt) {
             do { ++m_typedBytes; } while (m_typedBytes < m_fullText.size() && (static_cast<unsigned char>(m_fullText[m_typedBytes]) & 0xC0) == 0x80);
         }
         m_shownText = m_fullText.substr(0, m_typedBytes);
-        m_dialogModel.DirtyVariable("shown_text");
-        if (m_typedBytes >= m_fullText.size()) {
-            m_typing = false;
-            m_dialogModel.DirtyVariable("typing");
-        }
+        if (m_typedBytes >= m_fullText.size()) m_typing = false;
+        syncDialog();
     }
     if (m_npcReplyTimer > 0.0f && kke::tickDown(m_npcReplyTimer, dt)) {
         static const char* kReplies[] = { "Aye.", "Speak up, the bellows are loud!", "Hah! Good one.", "Bring me starsteel and we'll talk." };
         m_messages.push_back({ "Brunhild", kReplies[static_cast<int>(random01() * 3.99f)], "#ffcf5c", false });
-        m_dialogModel.DirtyVariable("messages");
+        syncDialog();
     }
 }
 
 // ------------------------------------------------------------------ loading
 
 void ShowcaseModule::buildLoadingModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("loading");
+    kke::ui::Page& p = pageOf(m_pages, "loading", *m_app, "loading");
+    p.declare("area", m_area);
+    p.declare("stage", std::string());
+    p.declare("progress", 0.0f);
+    p.declare("steps", stringList(m_steps));
+    p.declare("step_index", 0);
+    p.declare("tip", std::string());
     m_tips = {
         "Everything in this UI is RML + RCSS. Edit demos/rmlui_demo/ui/*.rcss and press F5 to see it change live.",
         "Sizes are in dp: the whole UI scales with window height, times the UI-scale setting.",
@@ -837,16 +861,19 @@ void ShowcaseModule::buildLoadingModel() {
         "Physics debris goes to sleep once it settles — watch the Physics panel's awake count.",
     };
     m_tip = m_tips[0];
-    c.Bind("area", &m_area);
-    c.Bind("stage", &m_stage);
-    c.Bind("progress", &m_progress);
-    c.Bind("steps", &m_steps);
-    c.Bind("step_index", &m_stepIndex);
-    c.Bind("tip", &m_tip);
-    c.BindEventCallback("continue_if_ready", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("continue_if_ready", [this](const Args&) {
         if (m_progress >= 100.0f) setScreen("hud");
     });
-    m_loadingModel = c.GetModelHandle();
+}
+
+void ShowcaseModule::syncLoading() {
+    auto it = m_pages.find("loading");
+    if (it == m_pages.end()) return;
+    kke::ui::Page& p = *it->second;
+    p.set("stage", m_stage);
+    p.set("progress", m_progress);
+    p.set("step_index", m_stepIndex);
+    p.set("tip", m_tip);
 }
 
 void ShowcaseModule::updateLoading(float dt) {
@@ -855,20 +882,15 @@ void ShowcaseModule::updateLoading(float dt) {
         float speed = 14.0f + 10.0f * std::sin(static_cast<float>(m_stepIndex) * 2.1f);
         m_progress = std::min(100.0f, m_progress + speed * dt);
         int step = std::min(static_cast<int>(m_progress / 100.0f * static_cast<float>(m_steps.size())), static_cast<int>(m_steps.size()));
-        if (step != m_stepIndex) {
-            m_stepIndex = step;
-            m_loadingModel.DirtyVariable("step_index");
-        }
+        if (step != m_stepIndex) m_stepIndex = step;
         m_stage = m_progress >= 100.0f ? "Ready" : (m_steps[std::min<size_t>(static_cast<size_t>(m_stepIndex), m_steps.size() - 1)] + "…");
-        m_loadingModel.DirtyVariable("progress");
-        m_loadingModel.DirtyVariable("stage");
     }
     if (kke::tickUp(m_tipTimer, dt, 5.0f)) {
         m_tipTimer = 0.0f;
         m_tipIndex = (m_tipIndex + 1) % static_cast<int>(m_tips.size());
         m_tip = m_tips[static_cast<size_t>(m_tipIndex)];
-        m_loadingModel.DirtyVariable("tip");
     }
+    syncLoading();
 }
 
 // ------------------------------------------------------------------ frame
@@ -885,7 +907,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
             if (m.pressed("ui.back")) {
                 if (m_showCredits || m_showQuit) {
                     m_showCredits = m_showQuit = false;
-                    m_menuModel.DirtyAllVariables();
+                    syncMenu();
                 } else {
                     setScreen("menu");
                 }
@@ -901,16 +923,14 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     }
 
     // Focusing a control pulls its document to the front; keep the nav
-    // bar drawn over the screens (they have translucent backdrops). A
-    // no-op while it is already in front.
-    if (m_nav) m_nav->PullToFront();
+    // bar drawn over the screens (they have translucent backdrops).
+    if (m_nav) m_nav->show(); // show() pulls a page to the front (Page::toFront() would say it better)
 
     // Live preview: anything a settings control changed gets applied now.
     static kke::EngineSettings lastApplied = m_settings->settings();
     if (m_settings->settings() != lastApplied) {
         m_settings->apply();
         lastApplied = m_settings->settings();
-        m_settingsModel.DirtyVariable("dirty");
     }
 
     // nav: scale readout
@@ -920,9 +940,6 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
         m_width = static_cast<int>(extent.x);
         m_height = static_cast<int>(extent.y);
         m_uiScaleShown = m_ui->dpRatio();
-        m_navModel.DirtyVariable("width");
-        m_navModel.DirtyVariable("height");
-        m_navModel.DirtyVariable("ui_scale");
     }
     m_fpsAccum += ctx.dt;
     ++m_fpsFrames;
@@ -930,62 +947,59 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
         m_fps = static_cast<int>(std::lround(static_cast<float>(m_fpsFrames) / m_fpsAccum));
         m_fpsAccum = 0.0f;
         m_fpsFrames = 0;
-        m_menuModel.DirtyVariable("fps");
     }
 
     if (m_screen == "hud") updateHud(dt);
     if (m_screen == "dialog") updateDialog(dt);
     if (m_screen == "loading") updateLoading(dt);
     updateInventoryToast(dt);
+    syncNav();
+    syncMenu();
+    syncSettings();
 }
 
-void ShowcaseModule::onEvent(const SDL_Event& event) {
+void ShowcaseModule::onInput(const kke::InputEvent& event) {
     if (!m_keyCapture.empty()) {
         if (m_keyCaptureArmed) keyCaptureEvent(event);
         return;
     }
-    if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat) return;
-    SDL_Keycode key = event.key.key;
+    if (event.type != kke::EventType::KeyDown || event.repeat) return;
+    const kke::Key key = event.key;
 
-    if (key == SDLK_F1) {
+    if (key == kke::Key::F1) {
         auto& s = m_settings->settings();
         s.graphics.showDebugOverlay = !s.graphics.showDebugOverlay;
-        m_settingsModel.DirtyVariable("debug_overlay");
         return;
     }
-    if (key == SDLK_ESCAPE) {
+    if (key == kke::Key::Escape) {
         // Esc while rebinding cancels the capture, not the screen.
         if (auto* is = m_app->getModule<InputScreen>(); is && is->capturing()) return;
         if (m_showCredits || m_showQuit) {
             m_showCredits = m_showQuit = false;
-            m_menuModel.DirtyAllVariables();
+            syncMenu();
         } else {
             setScreen("menu");
         }
         return;
     }
-    if (m_screen == "hud" && key >= SDLK_1 && key <= SDLK_6) castAbility(static_cast<int>(key - SDLK_1));
+    const int digit = key >= kke::Key::Num1 && key <= kke::Key::Num9 ? static_cast<int>(key) - static_cast<int>(kke::Key::Num1) : -1;
+    if (m_screen == "hud" && digit >= 0 && digit < 6) castAbility(digit);
     if (m_screen == "dialog") {
-        bool typingInChat = SDL_TextInputActive(m_app->window().handle());
+        const bool typingInChat = m_app->window().textInputActive();
         // RmlUi doesn't submit a <form> on Enter in a text field; do it here.
-        if (typingInChat && (key == SDLK_RETURN || key == SDLK_KP_ENTER)) {
+        if (typingInChat && (key == kke::Key::Return || key == kke::Key::KeypadEnter)) {
             sendChat();
             return;
         }
-        if (!typingInChat && key == SDLK_SPACE) finishTyping();
-        if (!typingInChat && key >= SDLK_1 && key <= SDLK_9) chooseDialog(static_cast<int>(key - SDLK_1));
+        if (!typingInChat && key == kke::Key::Space) finishTyping();
+        if (!typingInChat && digit >= 0) chooseDialog(digit);
     }
     if (m_screen == "loading" && m_progress >= 100.0f) setScreen("hud");
 }
 
 void ShowcaseModule::shutdown() {
-    if (auto it = m_documents.find("inventory"); it != m_documents.end()) {
-        it->second->RemoveEventListener(Rml::EventId::Dragdrop, &m_dragListener); // see docs/BUGS.md BUG-025
-    }
-    for (auto& [id, doc] : m_documents) doc->Close();
-    m_documents.clear();
-    if (m_nav) m_nav->Close();
-    m_nav = nullptr;
+    m_pages.clear(); // while the UI is still there (see docs/BUGS.md BUG-025)
+    m_nav.reset();
 }
 
 } // namespace kke_demo

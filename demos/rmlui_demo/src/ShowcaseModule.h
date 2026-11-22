@@ -1,18 +1,12 @@
 #pragma once
 
 #include "kke/Module.h"
-
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/EventListener.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
+#include "kke/ui/Page.h"
 
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
-
-namespace Rml {
-class ElementDocument;
-}
 
 namespace kke {
 class SettingsModule;
@@ -22,9 +16,10 @@ class UiModule;
 
 namespace kke_demo {
 
-// The RmlUi showcase: six screens (main menu, settings, inventory, HUD,
+// The UI showcase: seven screens (main menu, settings, input, inventory, HUD,
 // dialogue/chat, loading) plus a nav bar, each a plain .rml/.rcss file
-// in demos/rmlui_demo/ui/ bound to C++ state through RmlUi data models.
+// in demos/rmlui_demo/ui/ shown through a kke::ui::Page: the page reads values
+// this class sets (sync*) and calls handlers it registers.
 // The documents hold all the layout and styling — this class only owns
 // data and reacts to events, which is the split a game built on the
 // engine should copy: artists and modders edit RML/RCSS (F5 reloads
@@ -39,7 +34,7 @@ public:
 
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void shutdown() override;
 
     // --- Data-model types (public so RmlUi's member pointers can reach them)
@@ -63,7 +58,6 @@ public:
 
 private:
     void setScreen(const std::string& screen);
-    void onGo(Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args);
 
     void buildNavModel();
     void buildMenuModel();
@@ -77,6 +71,15 @@ private:
     void updateDialog(float dt);
     void updateLoading(float dt);
     void updateInventoryToast(float dt);
+
+    // Each screen's values, pushed to its page (a value that did not change costs nothing).
+    void syncNav();
+    void syncMenu();
+    void syncSettings();
+    void syncInventory();
+    void syncHud();
+    void syncDialog();
+    void syncLoading();
 
     // Inventory helpers. Slot ids are "b<N>" (bag) or "e<N>" (equipment).
     Item* slotById(const std::string& id);
@@ -101,13 +104,12 @@ private:
     kke::Application* m_app = nullptr;
     kke::UiModule* m_ui = nullptr;
     kke::SettingsModule* m_settings = nullptr;
-    std::map<std::string, Rml::ElementDocument*> m_documents;
-    Rml::ElementDocument* m_nav = nullptr;
+    std::map<std::string, std::unique_ptr<kke::ui::Page>> m_pages; // the screens but "input" (InputScreen owns it)
+    std::unique_ptr<kke::ui::Page> m_nav;
     std::string m_screen = "menu";
     std::string m_lastUiScaleShown;
 
     // nav/menu
-    Rml::DataModelHandle m_navModel, m_menuModel;
     float m_uiScaleShown = 1.0f;
     int m_width = 0, m_height = 0;
     std::string m_version = "0.3-showcase";
@@ -117,14 +119,13 @@ private:
     bool m_showCredits = false, m_showQuit = false;
 
     // settings
-    Rml::DataModelHandle m_settingsModel;
     std::string m_settingsPath;
     // the simple key list (Settings > Controls); the Input screen is the
     // advanced editor
     void refreshKeyRows();
     void startKeyCapture(int row, bool pad);
     void finishKeyCapture(const kke::InputSource* source);
-    void keyCaptureEvent(const SDL_Event& event);
+    void keyCaptureEvent(const kke::InputEvent& event);
     std::vector<KeyRow> m_keyRows;
     std::string m_keyCapture; // the action waiting for a key or button
     bool m_keyCapturePad = false;
@@ -132,7 +133,6 @@ private:
     std::string m_keyStatus;
 
     // inventory
-    Rml::DataModelHandle m_invModel;
     std::vector<Item> m_bag, m_equipment;
     std::vector<std::string> m_filters{ "All", "Weapon", "Armor", "Consumable", "Material" };
     std::string m_filter = "All", m_selected, m_hovered; // m_hovered: under the mouse or the focus
@@ -141,17 +141,8 @@ private:
     int m_gold = 1250;
     std::string m_invToast;
     float m_invToastTtl = 0.0f;
-    class DragDropListener : public Rml::EventListener {
-    public:
-        explicit DragDropListener(ShowcaseModule* owner) : m_owner(owner) {}
-        void ProcessEvent(Rml::Event& event) override;
-    private:
-        ShowcaseModule* m_owner;
-    };
-    DragDropListener m_dragListener{ this };
 
     // HUD
-    Rml::DataModelHandle m_hudModel;
     float m_hp = 82.0f, m_ghostHp = 82.0f, m_mp = 60.0f, m_sp = 100.0f, m_xp = 340.0f;
     int m_maxHp = 120, m_maxMp = 80, m_xpNext = 500, m_level = 7;
     std::string m_playerName = "Aria";
@@ -168,7 +159,6 @@ private:
     float random01();
 
     // dialogue / chat
-    Rml::DataModelHandle m_dialogModel;
     struct DialogNode { std::string speaker, role, portrait, text; std::vector<Choice> choices; };
     std::vector<DialogNode> m_nodes;
     int m_node = 0;
@@ -182,7 +172,6 @@ private:
     float m_npcReplyTimer = -1.0f;
 
     // loading
-    Rml::DataModelHandle m_loadingModel;
     std::string m_area = "The Hollow Keep", m_stage, m_tip;
     float m_progress = 0.0f, m_tipTimer = 0.0f;
     int m_stepIndex = 0, m_tipIndex = 0;

@@ -29,21 +29,6 @@
   "demos/jiggle_demo/JiggleDemoModule.cpp": [
    "sdl"
   ],
-  "demos/rmlui_demo/src/InputScreen.cpp": [
-   "rmlui"
-  ],
-  "demos/rmlui_demo/src/InputScreen.h": [
-   "rmlui"
-  ],
-  "demos/rmlui_demo/src/ShowcaseModule.cpp": [
-   "rmlui"
-  ],
-  "demos/rmlui_demo/src/ShowcaseModule.h": [
-   "rmlui"
-  ],
-  "demos/unity_import_demo/src/UnityImportDemoModule.cpp": [
-   "imgui"
-  ],
   "engine/include/engine/Buffer.h": [
    "vulkan"
   ],
