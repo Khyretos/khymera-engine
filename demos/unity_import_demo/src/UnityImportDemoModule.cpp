@@ -2046,13 +2046,13 @@ void UnityImportDemoModule::setBrowserOpen(bool open) {
         hide(m_app->getModule<kke::ModelModule>());
         hide(m_app->getModule<kke::InputModule>());
         hide(m_app->getModule<kke::StatsModule>());
-        m_hiddenPanels.emplace_back(nullptr, m_app->debugUi().visible());
-        m_app->debugUi().setVisible(true);
+        m_hiddenPanels.emplace_back(nullptr, m_app->panelsVisible());
+        m_app->setPanelsVisible(true);
         m_browserFocusFilter = true;
     } else {
         for (auto& [m, visible] : m_hiddenPanels) {
             if (m) m->setUiVisible(visible);
-            else m_app->debugUi().setVisible(visible);
+            else m_app->setPanelsVisible(visible);
         }
         m_hiddenPanels.clear();
     }

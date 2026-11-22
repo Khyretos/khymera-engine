@@ -13,7 +13,7 @@
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
-#include "kke/DebugUi.h"
+#include "DebugUi.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"

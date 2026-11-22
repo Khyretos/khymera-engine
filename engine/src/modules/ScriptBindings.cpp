@@ -2137,7 +2137,7 @@ void ScriptModule::bindWindow() {
     // and the shadow rays' GPU time (ms, with KKE_SHADOW_RAY_TIMING=1; averaged over up to the last 2 seconds).
     vm.registerFunction("rays", "info", [this](lua_State* L) {
         lua_createtable(L, 0, 3);
-        lua_pushboolean(L, !m_app->glTier() && m_app->device().rayQuery());
+        lua_pushboolean(L, !m_app->glTier() && m_app->rayQuery());
         lua_setfield(L, -2, "rayQuery");
         lua_pushboolean(L, m_app->softwareRays());
         lua_setfield(L, -2, "software");

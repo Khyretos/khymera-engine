@@ -24,7 +24,7 @@
 #include "kke/Ktx2.h"
 
 #include <glm/glm.hpp>
-#include <volk.h>
+#include "kke/rhi/Device.h"
 
 #include <condition_variable>
 #include <cstddef>
@@ -120,9 +120,9 @@ public:
     // Once a frame before the 3D pass (Application's frame compute): reads the
     // feedback of the frame that last used this slot, decides, starts loads and
     // swaps in finished ones.
-    void frame(VkCommandBuffer cmd);
-    // The buffer model.frag writes (set 0, binding 20); VK_NULL_HANDLE when off.
-    VkBuffer feedbackBuffer() const;
+    void frame(rhi::CommandList& list);
+    // The buffer model.frag writes (set 0, binding 20); a null ref when off.
+    rhi::BufferRef feedback() const;
 
     // Counts of textures, loads and memory.
     struct Stats {

@@ -185,7 +185,7 @@ void ShowcaseModule::finishStressTest() {
 
     kke::BenchmarkReport r;
     r.name = "stress";
-    r.system = kke::collectSystemInfo(m_app->device().physicalDevice());
+    r.system = m_app->systemInfo();
     const glm::uvec2 e = m_app->renderer().size();
     const glm::uvec2 re = m_app->renderer().renderSize();
     r.config = {

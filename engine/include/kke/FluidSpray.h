@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kke/Buffer.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
 #include "kke/Renderer.h"

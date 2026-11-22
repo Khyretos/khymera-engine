@@ -4,7 +4,6 @@
 #include "kke/Material.h"
 #include "kke/Pipeline.h"
 #include "kke/Mesh.h"
-#include "kke/Buffer.h"
 #include "kke/rhi/Device.h"
 #include "kke/Texture.h"
 #include "kke/TetMeshAsset.h"
@@ -631,7 +630,7 @@ private:
         std::vector<glm::mat3> restInverse;               // per baked tet
         Material material;
         bool plastic = false, drawOnlyCracks = false;
-        VkDescriptorSet textureSet = VK_NULL_HANDLE;
+        rhi::BindGroup textureSet{};
         glm::vec3 color{1.0f};
         bool armPending = false;
         uint32_t armAge = 0, armMaxTicks = 0;
@@ -649,7 +648,7 @@ private:
         std::vector<Vertex> verts;                        // surface, relative to the handoff centre (render units)
         std::unique_ptr<rhi::Buffer> vertexBuffer;
         Material material;
-        VkDescriptorSet textureSet = VK_NULL_HANDLE;
+        rhi::BindGroup textureSet{};
         glm::vec3 position{0.0f};                         // physics units
         glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     };
@@ -700,10 +699,9 @@ private:
     // texture, same as before this feature existed.
     struct MaterialTexture {
         std::unique_ptr<rhi::Texture> texture; // made by the RHI device: Vulkan or the GL tier
-        VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
+        rhi::BindGroup descriptorSet{};
     };
     std::vector<MaterialTexture> m_materialTextures;
-    VkDevice m_vkDevice = VK_NULL_HANDLE; // stashed for shutdown(), which takes no Application& — see CubeModule's own identical comment
     Material m_selectedMaterial; // see selectedMaterial()'s own doc comment above
     float m_renderScale; // see the constructor's doc comment
     int m_initialObjectCount; // see the constructor's doc comment

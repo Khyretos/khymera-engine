@@ -11,7 +11,6 @@
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
 #include "TerrainLook.h"
-#include "kke/VirtualTexture.h"
 #include "kke/modules/ModelModule.h"
 #if KKE_ENABLE_JOLT
 #include "kke/RigidWorld.h"
@@ -1173,12 +1172,11 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     // terrain.virtualStats() -> {pages, capacity, wanted, missing, made, madeLastFrame, evicted,
     // mipBias, texels, atlasMb, tableMb, compressed, mips, feedback} while the terrain draws from its virtual texture, else nil
     vm.registerFunction("terrain", "virtualStats", [this](lua_State* L) {
-    const VirtualTexture* v = m_look ? m_look->virtualTex() : nullptr;
-    if (!v || !m_look->drawsVirtual()) {
+    if (!m_look || !m_look->hasVirtualTex() || !m_look->drawsVirtual()) {
         lua_pushnil(L);
         return 1;
     }
-    const VirtualTexture::Stats st = v->stats();
+    const VirtualTextureStats st = m_look->virtualStats();
     lua_newtable(L);
     const auto field = [L](const char* name, double value) {
         lua_pushnumber(L, value);
@@ -1194,11 +1192,11 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     field("mipBias", st.mipBias);
     field("texels", st.texels);
     field("atlasMb", double(st.atlasBytes) / 1048576.0);
-    lua_pushboolean(L, v->options().compressed);
+    lua_pushboolean(L, m_look->virtualOptionsInUse().compressed);
     lua_setfield(L, -2, "compressed");
-    lua_pushboolean(L, v->options().atlasMips);
+    lua_pushboolean(L, m_look->virtualOptionsInUse().atlasMips);
     lua_setfield(L, -2, "mips");
-    field("feedback", double(v->options().feedbackSide));
+    field("feedback", double(m_look->virtualOptionsInUse().feedbackSide));
     field("tableMb", double(st.tableBytes) / 1048576.0);
     return 1;
     });

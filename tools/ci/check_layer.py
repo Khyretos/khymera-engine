@@ -18,6 +18,11 @@ It is a text scan of #include lines, comments and strings aside.
 Engine code (engine/src) is checked too, for the libraries that have a backend folder (BACKENDS below, task 221): only
 engine/src/backends/<name>/ may include that library or one of that folder's headers, and only there may the library's own
 names (Rml::) appear. Engine files outside it that still do are in the allowlist like a game, and leave it as they are ported.
+The render backend pin (task 221): Vulkan is touched only by engine/src/backends/render/vulkan/. Every
+other file in engine/, games/, demos/, tools/ and tests/ that still names a Vulkan or VMA identifier
+(Vk..., vk..., VK_..., Vma...), includes a Vulkan header or includes one of the backend's headers is listed
+under "render_backend" with those counts. A count may only go down, and a new file may not appear. The
+backend's own tests and tools (test_rhi_*, test_vulkan_layers, ...) are exempt: they test the backend.
 """
 
 import json
@@ -59,7 +64,8 @@ LIBS = {
 }
 # Libraries that sit behind ONE backend: inside the engine only these files (or folders) may include them, so
 # swapping the library means replacing exactly these (docs/BACKENDS.md). SDL is pinned too, except for the files in the
-# allowlist's "pending" part (moving into the backend; it only shrinks). RmlUi lives in engine/src/backends/rmlui/; ImGui is still spread over many engine modules.
+# allowlist's "pending" part (moving into the backend; it only shrinks). RmlUi lives in engine/src/backends/rmlui/, ImGui in
+# engine/src/backends/imgui/. Vulkan has its own shrinking list (render_backend, below).
 BACKEND_HOMES = {
     "jolt": ["engine/src/backends/jolt/"],
     "miniaudio": ["engine/src/backends/miniaudio/"],
@@ -118,6 +124,47 @@ PINS = {
     "imgui": ["engine/src/backends/imgui/"],
 }
 PIN_SCAN = ["engine", "games", "demos", "tests", "tools"]
+
+BACKEND = "engine/src/backends/render/vulkan/"
+BACKEND_SCAN = ["engine", "games", "demos", "tools", "tests"]
+BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache)\.cpp$"
+                            r"|^tools/(sync_canary|benchmarks/kke_benchmark)/|^engine/src/vma_impl\.cpp$")
+VK_NAME = re.compile(r"\b(Vk[A-Z]\w*|vk[A-Z]\w*|VK_\w+|Vma[A-Z]\w*|vma[A-Z]\w*|PFN_vk\w*)\b")
+
+
+def _code(text):
+    """The text without comments and string literals."""
+    text = re.sub(r'R"(\w*)\(.*?\)\1"', '""', text, flags=re.S)
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r'"(\\.|[^"\\\n])*"', '""', text)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def scan_backend():
+    """{relative path: {"names": n, "includes": n}} for files outside the render backend that touch Vulkan."""
+    headers = {n for n in os.listdir(os.path.join(ROOT, BACKEND)) if n.endswith((".h", ".hpp"))}
+    found = {}
+    for top in BACKEND_SCAN:
+        for base, dirs, files in os.walk(os.path.join(ROOT, top)):
+            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+            for name in files:
+                if not name.endswith(EXTS):
+                    continue
+                path = os.path.join(base, name)
+                rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+                if rel.startswith(BACKEND) or BACKEND_EXEMPT.search(rel):
+                    continue
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    text = f.read()
+                includes = 0
+                for line in text.splitlines():
+                    m = INCLUDE.match(line)
+                    if m and (LIBS["vulkan"].search(m.group(1)) or os.path.basename(m.group(1)) in headers and not m.group(1).startswith("kke/")):
+                        includes += 1
+                names = len(VK_NAME.findall(_code(text)))
+                if names or includes:
+                    found[rel] = {"names": names, "includes": includes}
+    return found
 
 
 def scan():
@@ -220,16 +267,35 @@ def load(part="files"):
         return {}
 
 
+def check_backend(now, allowed):
+    """The render backend pin: lines for every count that went up, and for every one that went down."""
+    bad, stale = [], []
+    for path, counts in sorted(now.items()):
+        was = allowed.get(path)
+        if was is None:
+            bad.append("%s touches Vulkan (%d names, %d backend includes) outside %s: use kke::rhi instead" % (path, counts["names"], counts["includes"], BACKEND))
+        elif counts["names"] > was["names"] or counts["includes"] > was["includes"]:
+            bad.append("%s touches Vulkan more than before (%d names, %d includes; was %d, %d): use kke::rhi instead" % (path, counts["names"], counts["includes"], was["names"], was["includes"]))
+        elif counts != was:
+            stale.append("%s touches Vulkan less: run tools/ci/check_layer.py --update so the list shrinks" % path)
+    for path in sorted(set(allowed) - set(now)):
+        stale.append("%s no longer touches Vulkan: run tools/ci/check_layer.py --update so the list shrinks" % path)
+    return bad, stale
+
+
 def main(argv):
     now = scan()
+    backend = scan_backend()
     if "--update" in argv:
         _, pending_now = outside_homes({})
         with open(ALLOW, "w", encoding="utf-8") as f:
-            json.dump({"about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one. "
+            json.dump({"about": "Files that include a third-party header directly, and files outside the render backend that still touch "
+                                "Vulkan (tools/ci/check_layer.py). Only shrinks: --update after removing one. "
                                 "\"pending\": engine files outside a pinned library's backend folder that still include it.",
-                       "files": dict(sorted(now.items())), "pending": dict(sorted(pending_now.items()))}, f, indent=1)
+                       "files": dict(sorted(now.items())), "pending": dict(sorted(pending_now.items())),
+                       "render_backend": dict(sorted(backend.items()))}, f, indent=1)
             f.write("\n")
-        print("check_layer: wrote %d files" % len(now))
+        print("check_layer: wrote %d files, %d outside the render backend" % (len(now), len(backend)))
         return 0
     if "--report" in argv:
         per = {}
@@ -239,6 +305,10 @@ def main(argv):
                 per.setdefault((part, lib), []).append(path)
         for (part, lib), files in sorted(per.items()):
             print("%-16s %-10s %3d files" % (part, lib, len(files)))
+        names = sum(c["names"] for c in backend.values())
+        print("render backend: %d files outside it touch Vulkan (%d names)" % (len(backend), names))
+        for path, c in sorted(backend.items(), key=lambda kv: -kv[1]["names"])[:15]:
+            print("  %5d names %2d includes  %s" % (c["names"], c["includes"], path))
         return 0
     allowed = load()
     bad = []
@@ -258,12 +328,15 @@ def main(argv):
         gone = [lib for lib in libs if lib not in pending_now.get(path, [])]
         if gone:
             stale.append("%s no longer includes %s outside its backend: run tools/ci/check_layer.py --update so the pending list shrinks" % (path, ", ".join(gone)))
+    more, less = check_backend(backend, load("render_backend"))
+    bad += more
+    stale += less
     pins = pinned()
     for line in bad + stale + pins:
         print("check_layer: " + line)
     if bad or stale or pins:
         return 1
-    print("check_layer: OK, %d files with a direct library include (the allowlist only shrinks)" % len(now))
+    print("check_layer: OK, %d files with a direct library include, %d outside the render backend touch Vulkan (the allowlist only shrinks)" % (len(now), len(backend)))
     return 0
 
 

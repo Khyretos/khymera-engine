@@ -6,7 +6,6 @@
 #include "kke/Texture.h"
 #include "kke/rhi/CommandList.h"
 
-#include <volk.h>
 #include <glm/glm.hpp>
 #include <memory>
 #include <vector>
@@ -61,12 +60,10 @@ private:
     void buildTitleTexture();
 
     Application& m_app;
-    VkDevice m_device = VK_NULL_HANDLE;
     std::vector<PieceGpu> m_pieces;
     std::unique_ptr<Pipeline> m_backdrop, m_logo, m_text, m_fade;
     std::unique_ptr<Texture> m_titleTexture;
-    VkDescriptorPool m_pool = VK_NULL_HANDLE;
-    VkDescriptorSet m_titleSet = VK_NULL_HANDLE;
+    rhi::BindGroup m_titleSet{};
     glm::vec2 m_titleSize{0.0f}; // pixels
     float m_titleSplit = 0.5f;    // v coordinate between the two text lines
     float m_time = 0.0f;

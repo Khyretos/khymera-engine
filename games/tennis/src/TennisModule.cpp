@@ -568,7 +568,7 @@ void TennisModule::update(const kke::UpdateContext& ctx) {
             }
     }
     kke::InputMap& p1 = m_input->map(0);
-    if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     if (m_inMenu) {
         updateLobby(dt);
     } else if (m_inCenter) {

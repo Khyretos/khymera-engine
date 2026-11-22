@@ -714,7 +714,7 @@ void DuelModule::updateCamera(float dt) {
 void DuelModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
     kke::InputMap& p1 = m_input->map(0);
-    if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     if (p1.pressed("duel.hitboxes")) m_hitboxView.toggle();
     if (p1.pressed("duel.two") || m_input->map(1).pressed("duel.two")) setTwoPlayers(!m_twoPlayers);
     if (m_twoPlayers) setTwoPlayers(true); // controllers come and go

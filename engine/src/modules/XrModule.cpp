@@ -4,7 +4,10 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/Viewports.h"
-#include "kke/rhi/VulkanViews.h"
+#include "VulkanDevice.h"
+#include "Xr.h"
+#include "VulkanRenderer.h"
+#include "VulkanViews.h"
 
 
 #include <cmath>
@@ -24,7 +27,8 @@ XrModule::~XrModule() = default;
 void XrModule::init(Application& app) {
     m_app = &app;
     if (!m_session) return;
-    Renderer& renderer = app.renderer();
+    // The headset binds to the Vulkan device itself (OpenXR's Vulkan binding): XR sits on the render backend.
+    VulkanRenderer& renderer = app.vulkanRenderer();
     VulkanDevice& device = renderer.device();
     std::string error;
     if (!m_session->bind(device.instance(), device.physicalDevice(), device.device(), device.queueFamilies().graphicsFamily(), 0,
@@ -40,7 +44,7 @@ void XrModule::init(Application& app) {
     // is drawn at that size, not the window's (Renderer::setHeadsetOutput).
     const VkExtent2D eye = m_session->eyeExtent();
     renderer.setHeadsetOutput({ 2 * eye.width, eye.height });
-    renderer.setFrameTap([this](VkCommandBuffer cmd, const Renderer::TapImages& images) {
+    renderer.setFrameTap([this](VkCommandBuffer cmd, const VulkanRenderer::TapImages& images) {
         if (!m_drawing) return;
         const VkRect2D rects[2] = { viewPixels(kEyeRects[0], images.extent), viewPixels(kEyeRects[1], images.extent) };
         m_session->copyEyes(cmd, images.image, images.extent, rects);
@@ -138,8 +142,8 @@ void XrModule::frameEnd() {
 void XrModule::shutdown() {
     if (!m_app) return;
     m_app->setEyeViews({});
-    m_app->renderer().setFrameTap({});
-    m_app->renderer().setHeadsetOutput({}); // back to the window's size
+    m_app->vulkanRenderer().setFrameTap({});
+    m_app->vulkanRenderer().setHeadsetOutput({}); // back to the window's size
     m_app->renderer().setSeeThrough(false);
     m_session.reset(); // the swapchains go before the device (the Application waited for the GPU)
 }

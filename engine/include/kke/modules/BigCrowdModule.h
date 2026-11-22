@@ -18,13 +18,11 @@
 // drawn, motion vectors. The defaults are the best look that holds 60 fps.
 
 #include "kke/BigCrowd.h"
-#include "kke/Buffer.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
 #include "kke/Renderer.h"
 
 #include <glm/glm.hpp>
-#include "kke/rhi/NativeHandles.h"
 
 #include <array>
 #include <cstdint>
@@ -33,6 +31,8 @@
 #include <vector>
 
 namespace kke {
+
+class Buffer;
 
 class Texture;
 namespace rhi {
@@ -47,7 +47,7 @@ public:
     const char* name() const override { return "BigCrowd"; }
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void computeEveryFrame(VkCommandBuffer cmd) override;
+    void computeEveryFrame(const ComputeContext& ctx) override;
     void render(const RenderContext& ctx) override;
     void renderShadow(const ShadowRenderContext& ctx) override;
     void shutdown() override;
@@ -136,29 +136,23 @@ private:
         std::vector<uint32_t> layers; // local variant -> layer of the array
         uint32_t vertexBase = 0, indexBase = 0, paletteBase = 0;
     };
-    struct Layered {
-        VkImage image = nullptr;
-        VmaAllocation alloc = nullptr;
-        VkImageView view = nullptr;
-        VkSampler sampler = nullptr;
-    };
+    struct Layered; // a texture array (in the .cpp)
     void destroyLayered(Layered& l);
     Layered makeLayered(const std::vector<std::vector<uint8_t>>& layers, uint32_t w, uint32_t h, bool srgb, bool mips, bool nearest);
     void buildBodies();      // the shared buffers and textures from m_bodies
     void destroyBodies();
     void ensurePeopleBuffers(uint32_t count, uint32_t passes);
-    void uploadNow(Buffer& to, const void* data, VkDeviceSize bytes);
+    void uploadNow(Buffer& to, const void* data, uint64_t bytes);
     void writeSets();
     void createPipelines();
     void createCompute();
-    void recordSim(VkCommandBuffer cmd);
-    void recordCull(VkCommandBuffer cmd, uint32_t passes);
-    void drawLevels(VkCommandBuffer cmd, uint32_t pass, int firstLevel, int lastLevel);
+    void recordSim(rhi::CommandList& list);
+    void recordCull(rhi::CommandList& list, uint32_t passes);
+    void drawLevels(rhi::CommandList& list, uint32_t pass, int firstLevel, int lastLevel);
     void recordMotion(const Renderer::ObjectMotionPass& pass);
     uint32_t passCount() const;
 
     Application* m_app = nullptr;
-    VkDevice m_device = nullptr;
     bool m_supported = false;
     bool m_ready = false;
     Settings m_settings;
@@ -172,7 +166,6 @@ private:
     // Shared, from the bodies.
     std::unique_ptr<Buffer> m_vertices, m_indices, m_palette, m_bodyTable, m_clipTable, m_drawTable;
     uint32_t m_cardQuadFirst = 0;
-    Layered m_albedo, m_cardNormal, m_cardUv;
     std::unique_ptr<Texture> m_flatNormal;
 
     // People.
@@ -201,24 +194,11 @@ private:
     bool m_culled = false;                 // this frame's lists are made
     uint32_t m_drawCallsThisFrame = 0;
 
-    // Set 2 of the draws, made by hand (storage buffers and texture arrays).
-    VkDescriptorSetLayout m_setLayout = nullptr;
-    std::unique_ptr<rhi::BindGroupLayout> m_setLayoutRhi;
-    VkDescriptorPool m_pool = nullptr;
-    VkDescriptorSet m_set = nullptr;
-    std::unique_ptr<Pipeline> m_meshPipeline, m_cardPipeline, m_shadowPipeline;
-    VkDescriptorSetLayout m_emptySetLayout = nullptr; // sets 0 and 1 of the motion pipeline
-    VkPipelineLayout m_motionLayout = nullptr;
-    VkPipeline m_motionPipeline = nullptr;
-    VkRenderPass m_motionPass = nullptr;
 
-    // Compute: culling and the plane's simulation.
-    VkDescriptorSetLayout m_cullSetLayout = nullptr, m_simSetLayout = nullptr;
-    VkPipelineLayout m_cullLayout = nullptr, m_simLayout = nullptr;
-    VkPipeline m_cullPipeline = nullptr, m_simPipeline = nullptr;
-    VkDescriptorPool m_computePool = nullptr;
-    VkDescriptorSet m_cullSet = nullptr, m_simSet = nullptr;
     bool m_setsStale = true;
+    // The Vulkan side (in the .cpp, until it moves onto the rhi).
+    struct VulkanSide;
+    std::unique_ptr<VulkanSide> m_vk;
 };
 
 } // namespace kke

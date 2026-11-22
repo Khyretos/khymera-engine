@@ -67,13 +67,13 @@ TEST(TextureCompress, CookedImageHasTheSameMipsAsTheLoader) {
     const uint32_t levels = kke::buildMipChainRgba8(src.data(), w, h, true, chain);
     ASSERT_EQ(img.levels.size(), levels);
     EXPECT_EQ(levels, 6u); // 37 -> 18 -> 9 -> 4 -> 2 -> 1
-    EXPECT_EQ(img.vkFormat, kke::ktx2::kBc7Srgb);
+    EXPECT_EQ(img.pixelFormat, kke::ktx2::kBc7Srgb);
     const std::vector<uint8_t> decoded = kke::toRgba8Chain(img);
     ASSERT_EQ(decoded.size(), chain.size());
     // Lower than level 0 alone: the 4x4 and smaller levels of a card this
     // sharp are mostly edge.
     EXPECT_GT(psnr(chain.data(), decoded.data(), chain.size() / 4, 4), 28.0);
-    EXPECT_EQ(kke::cookBc7(src.data(), w, h, false, 1).vkFormat, kke::ktx2::kBc7Unorm);
+    EXPECT_EQ(kke::cookBc7(src.data(), w, h, false, 1).pixelFormat, kke::ktx2::kBc7Unorm);
 }
 
 TEST(Ktx2, WritesAndReadsBackEveryLevel) {
@@ -84,7 +84,7 @@ TEST(Ktx2, WritesAndReadsBackEveryLevel) {
     kke::ktx2::Image back;
     std::string why;
     ASSERT_TRUE(kke::ktx2::read(file.data(), file.size(), back, &why)) << why;
-    EXPECT_EQ(back.vkFormat, img.vkFormat);
+    EXPECT_EQ(back.pixelFormat, img.pixelFormat);
     EXPECT_EQ(back.width, 33u);
     EXPECT_EQ(back.height, 17u);
     EXPECT_EQ(back.levels, img.levels);
@@ -104,7 +104,7 @@ TEST(Ktx2, WritesAndReadsBackEveryLevel) {
 
 TEST(Ktx2, RefusesWhatItCannotRead) {
     kke::ktx2::Image img;
-    img.vkFormat = kke::ktx2::kRgba8Unorm;
+    img.pixelFormat = kke::ktx2::kRgba8Unorm;
     img.width = 2;
     img.height = 2;
     img.levels = { std::vector<uint8_t>(16, 7), std::vector<uint8_t>(4, 9) };
@@ -154,15 +154,15 @@ TEST(TextureCompress, AstcCookedImageWritesAndReadsBack) {
     const uint32_t w = 64, h = 32;
     const std::vector<uint8_t> src = card(w, h);
     const kke::ktx2::Image image = kke::cookAstc(src.data(), w, h, true, 6, 10.0f, 2);
-    EXPECT_EQ(image.vkFormat, kke::ktx2::kAstc6x6Srgb);
+    EXPECT_EQ(image.pixelFormat, kke::ktx2::kAstc6x6Srgb);
     EXPECT_EQ(image.levels.size(), 7u) << "64x32 down to 1x1";
     const std::vector<uint8_t> file = kke::ktx2::write(image);
     kke::ktx2::Image back;
     std::string error;
     ASSERT_TRUE(kke::ktx2::read(file.data(), file.size(), back, &error)) << error;
-    EXPECT_EQ(back.vkFormat, image.vkFormat);
-    EXPECT_TRUE(kke::ktx2::isSrgb(back.vkFormat));
-    EXPECT_EQ(kke::ktx2::astcBlock(back.vkFormat), 6u);
+    EXPECT_EQ(back.pixelFormat, image.pixelFormat);
+    EXPECT_TRUE(kke::ktx2::isSrgb(back.pixelFormat));
+    EXPECT_EQ(kke::ktx2::astcBlock(back.pixelFormat), 6u);
     EXPECT_EQ(back.levels, image.levels);
     const std::vector<uint8_t> chain = kke::toRgba8Chain(back);
     EXPECT_GT(psnr(src.data(), chain.data(), size_t(w) * h, 3), 28.0) << "the decode fallback gives the picture back";

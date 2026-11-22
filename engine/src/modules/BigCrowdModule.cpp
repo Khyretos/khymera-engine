@@ -1,21 +1,20 @@
 #include "kke/modules/BigCrowdModule.h"
-#include "../QueueWait.h"
+#include "Buffer.h"
+#include "QueueWait.h"
 
-#include "../SubmitNow.h"
-#include <volk.h>
-#include <vk_mem_alloc.h>
+#include "SubmitNow.h"
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"
-#include "../PipelineCache.h"
-#include "../ShaderUtils.h"
+#include "PipelineCache.h"
+#include "ShaderUtils.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
 #include "kke/TextureMips.h"
-#include "../VulkanCheck.h"
-#include "kke/VulkanDevice.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "VulkanCheck.h"
+#include "VulkanDevice.h"
+#include "VulkanCommandList.h"
+#include "VulkanGpuDevice.h"
 
 #include <stb_image.h>
 
@@ -31,6 +30,34 @@
 #include <utility>
 
 namespace kke {
+
+struct BigCrowdModule::Layered {
+        VkImage image = VK_NULL_HANDLE;
+        VmaAllocation alloc = VK_NULL_HANDLE;
+        VkImageView view = VK_NULL_HANDLE;
+        VkSampler sampler = VK_NULL_HANDLE;
+};
+
+struct BigCrowdModule::VulkanSide {
+    VkDevice m_device = VK_NULL_HANDLE;
+    Layered m_albedo, m_cardNormal, m_cardUv;
+    // Set 2 of the draws, made by hand (storage buffers and texture arrays).
+    VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
+    std::unique_ptr<rhi::BindGroupLayout> m_setLayoutRhi;
+    VkDescriptorPool m_pool = VK_NULL_HANDLE;
+    VkDescriptorSet m_set = VK_NULL_HANDLE;
+    std::unique_ptr<Pipeline> m_meshPipeline, m_cardPipeline, m_shadowPipeline;
+    VkDescriptorSetLayout m_emptySetLayout = VK_NULL_HANDLE; // sets 0 and 1 of the motion pipeline
+    VkPipelineLayout m_motionLayout = VK_NULL_HANDLE;
+    VkPipeline m_motionPipeline = VK_NULL_HANDLE;
+    VkRenderPass m_motionPass = VK_NULL_HANDLE;
+    // Compute: culling and the plane's simulation.
+    VkDescriptorSetLayout m_cullSetLayout = VK_NULL_HANDLE, m_simSetLayout = VK_NULL_HANDLE;
+    VkPipelineLayout m_cullLayout = VK_NULL_HANDLE, m_simLayout = VK_NULL_HANDLE;
+    VkPipeline m_cullPipeline = VK_NULL_HANDLE, m_simPipeline = VK_NULL_HANDLE;
+    VkDescriptorPool m_computePool = VK_NULL_HANDLE;
+    VkDescriptorSet m_cullSet = VK_NULL_HANDLE, m_simSet = VK_NULL_HANDLE;
+};
 
 namespace {
 
@@ -130,7 +157,7 @@ std::vector<uint8_t> resized(std::vector<uint8_t> px, uint32_t sw, uint32_t sh, 
 
 } // namespace
 
-BigCrowdModule::BigCrowdModule() = default;
+BigCrowdModule::BigCrowdModule() : m_vk(std::make_unique<VulkanSide>()) {}
 
 BigCrowdModule::~BigCrowdModule() { shutdown(); }
 
@@ -199,7 +226,7 @@ std::vector<uint32_t> BigCrowdModule::variantCounts() const {
 
 void BigCrowdModule::clearBodies() {
     stop();
-    if (m_device) waitDeviceIdle(m_device);
+    if (m_vk->m_device) waitDeviceIdle(m_vk->m_device);
     destroyBodies();
     m_bodies.clear();
     m_layerPaths.clear();
@@ -207,9 +234,9 @@ void BigCrowdModule::clearBodies() {
 }
 
 void BigCrowdModule::destroyLayered(Layered& l) {
-    if (!m_device) return;
-    if (l.sampler) vkDestroySampler(m_device, l.sampler, nullptr);
-    if (l.view) vkDestroyImageView(m_device, l.view, nullptr);
+    if (!m_vk->m_device) return;
+    if (l.sampler) vkDestroySampler(m_vk->m_device, l.sampler, nullptr);
+    if (l.view) vkDestroyImageView(m_vk->m_device, l.view, nullptr);
     if (l.image) vmaDestroyImage(m_app->device().allocator(), l.image, l.alloc);
     l = Layered{};
 }
@@ -289,7 +316,7 @@ BigCrowdModule::Layered BigCrowdModule::makeLayered(const std::vector<std::vecto
     vi.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
     vi.format = ii.format;
     vi.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, levels, 0, count };
-    VK_CHECK(vkCreateImageView(m_device, &vi, nullptr, &out.view));
+    VK_CHECK(vkCreateImageView(m_vk->m_device, &vi, nullptr, &out.view));
     VkSamplerCreateInfo si{};
     si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
     si.magFilter = si.minFilter = nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
@@ -297,7 +324,7 @@ BigCrowdModule::Layered BigCrowdModule::makeLayered(const std::vector<std::vecto
     const VkSamplerAddressMode mode = nearest ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
     si.addressModeU = si.addressModeV = si.addressModeW = mode;
     si.maxLod = static_cast<float>(levels);
-    VK_CHECK(vkCreateSampler(m_device, &si, nullptr, &out.sampler));
+    VK_CHECK(vkCreateSampler(m_vk->m_device, &si, nullptr, &out.sampler));
     return out;
 }
 
@@ -308,9 +335,9 @@ void BigCrowdModule::destroyBodies() {
     m_bodyTable.reset();
     m_clipTable.reset();
     m_drawTable.reset();
-    destroyLayered(m_albedo);
-    destroyLayered(m_cardNormal);
-    destroyLayered(m_cardUv);
+    destroyLayered(m_vk->m_albedo);
+    destroyLayered(m_vk->m_cardNormal);
+    destroyLayered(m_vk->m_cardUv);
     m_setsStale = true;
 }
 
@@ -318,7 +345,7 @@ void BigCrowdModule::destroyBodies() {
 void BigCrowdModule::buildBodies() {
     if (!m_supported) return;
     VulkanDevice& device = m_app->device();
-    waitDeviceIdle(m_device);
+    waitDeviceIdle(m_vk->m_device);
     destroyBodies();
     m_bodiesDirty = false;
     if (m_bodies.empty()) return;
@@ -414,7 +441,7 @@ void BigCrowdModule::buildBodies() {
         if (images[i].empty()) images[i].assign(size_t(w) * h * 4, 255);
         else images[i] = resized(std::move(images[i]), sizes[i].x, sizes[i].y, w, h, true);
     }
-    m_albedo = makeLayered(images, w, h, true, true, false);
+    m_vk->m_albedo = makeLayered(images, w, h, true, true, false);
 
     // Cards: one layer per body, at the largest body's size. Each body's card is stretched to fill its
     // layer and read back by its own layout (GpuBody::cardLay: views, poses), so a body with fewer poses
@@ -447,8 +474,8 @@ void BigCrowdModule::buildBodies() {
         normals.push_back(nearest(k.cardNormal));
         uvs.push_back(nearest(k.cardUv));
     }
-    m_cardNormal = makeLayered(normals, cw, ch, false, false, true);
-    m_cardUv = makeLayered(uvs, cw, ch, false, false, true);
+    m_vk->m_cardNormal = makeLayered(normals, cw, ch, false, false, true);
+    m_vk->m_cardUv = makeLayered(uvs, cw, ch, false, false, true);
     m_setsStale = true;
     size_t tris = 0;
     for (const BodyEntry& e : m_bodies) tris += e.bake.triangleCount(0);
@@ -460,7 +487,7 @@ void BigCrowdModule::buildBodies() {
 
 void BigCrowdModule::init(Application& app) {
     m_app = &app;
-    m_device = app.device().device();
+    m_vk->m_device = app.device().device();
     if (app.glTier() || !app.device().drawIndirectFirstInstance()) {
         log::get(name())->warn("big crowds need Vulkan with drawIndirectFirstInstance: off");
         return;
@@ -476,24 +503,24 @@ void BigCrowdModule::init(Application& app) {
     li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     li.bindingCount = kSetBindings;
     li.pBindings = b.data();
-    VK_CHECK(vkCreateDescriptorSetLayout(m_device, &li, nullptr, &m_setLayout));
-    m_setLayoutRhi = rhi::VulkanBindGroupLayout::borrowed(m_setLayout);
+    VK_CHECK(vkCreateDescriptorSetLayout(m_vk->m_device, &li, nullptr, &m_vk->m_setLayout));
+    m_vk->m_setLayoutRhi = rhi::VulkanBindGroupLayout::borrowed(m_vk->m_setLayout);
     VkDescriptorSetLayoutCreateInfo empty{};
     empty.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    VK_CHECK(vkCreateDescriptorSetLayout(m_device, &empty, nullptr, &m_emptySetLayout));
+    VK_CHECK(vkCreateDescriptorSetLayout(m_vk->m_device, &empty, nullptr, &m_vk->m_emptySetLayout));
     const std::array<VkDescriptorPoolSize, 2> sizes{ { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 7 }, { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 6 } } };
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pi.maxSets = 1;
     pi.poolSizeCount = static_cast<uint32_t>(sizes.size());
     pi.pPoolSizes = sizes.data();
-    VK_CHECK(vkCreateDescriptorPool(m_device, &pi, nullptr, &m_pool));
+    VK_CHECK(vkCreateDescriptorPool(m_vk->m_device, &pi, nullptr, &m_vk->m_pool));
     VkDescriptorSetAllocateInfo ai{};
     ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    ai.descriptorPool = m_pool;
+    ai.descriptorPool = m_vk->m_pool;
     ai.descriptorSetCount = 1;
-    ai.pSetLayouts = &m_setLayout;
-    VK_CHECK(vkAllocateDescriptorSets(m_device, &ai, &m_set));
+    ai.pSetLayouts = &m_vk->m_setLayout;
+    VK_CHECK(vkAllocateDescriptorSets(m_vk->m_device, &ai, &m_vk->m_set));
     // A normal map that says "none" (alpha 0: model_main.glsl keeps the vertex normal).
     const uint8_t flat[4] = { 128, 128, 255, 0 };
     m_flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
@@ -526,22 +553,22 @@ void BigCrowdModule::createPipelines() {
         { 4, 0, rhi::VertexFormat::UByte4Norm, static_cast<uint32_t>(offsetof(CrowdVertex, weights)) },
     };
     mesh.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(DrawPush) };
-    mesh.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_setLayoutRhi.get(), &app.materialTextureLayout() };
-    m_meshPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/crowd.vert.spv", "shaders/crowd.frag.spv", mesh);
+    mesh.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_vk->m_setLayoutRhi.get(), &app.materialTextureLayout() };
+    m_vk->m_meshPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/crowd.vert.spv", "shaders/crowd.frag.spv", mesh);
 
     PipelineConfig card = mesh;
     card.useVertexInput = false;
     card.customVertexBindings.clear();
     card.customVertexAttributes.clear();
     card.cullMode = rhi::CullMode::None;
-    m_cardPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/crowd_card.vert.spv", "shaders/crowd_card.frag.spv", card);
+    m_vk->m_cardPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/crowd_card.vert.spv", "shaders/crowd_card.frag.spv", card);
 
     PipelineConfig shadow = ShadowMap::casterConfig();
     shadow.customVertexBindings = mesh.customVertexBindings;
     shadow.customVertexAttributes = mesh.customVertexAttributes;
     shadow.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
-    shadow.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_setLayoutRhi.get() };
-    m_shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/crowd_shadow.vert.spv", "shaders/shadow.frag.spv", shadow);
+    shadow.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_vk->m_setLayoutRhi.get() };
+    m_vk->m_shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/crowd_shadow.vert.spv", "shaders/shadow.frag.spv", shadow);
 }
 
 void BigCrowdModule::createCompute() {
@@ -552,7 +579,7 @@ void BigCrowdModule::createCompute() {
         li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
         li.bindingCount = bindings;
         li.pBindings = b.data();
-        VK_CHECK(vkCreateDescriptorSetLayout(m_device, &li, nullptr, &setLayout));
+        VK_CHECK(vkCreateDescriptorSetLayout(m_vk->m_device, &li, nullptr, &setLayout));
         VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, push };
         VkPipelineLayoutCreateInfo pl{};
         pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
@@ -560,7 +587,7 @@ void BigCrowdModule::createCompute() {
         pl.pSetLayouts = &setLayout;
         pl.pushConstantRangeCount = 1;
         pl.pPushConstantRanges = &range;
-        VK_CHECK(vkCreatePipelineLayout(m_device, &pl, nullptr, &layout));
+        VK_CHECK(vkCreatePipelineLayout(m_vk->m_device, &pl, nullptr, &layout));
         VkShaderModule comp = loadShaderModule(m_app->device(), shader);
         VkComputePipelineCreateInfo cp{};
         cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
@@ -569,33 +596,33 @@ void BigCrowdModule::createCompute() {
         cp.stage.module = comp;
         cp.stage.pName = "main";
         cp.layout = layout;
-        VK_CHECK(pipelinecache::createCompute(m_device, &cp, &pipe));
-        vkDestroyShaderModule(m_device, comp, nullptr);
+        VK_CHECK(pipelinecache::createCompute(m_vk->m_device, &cp, &pipe));
+        vkDestroyShaderModule(m_vk->m_device, comp, nullptr);
     };
-    make(kCullBindings, sizeof(CullPush), "shaders/crowd_cull.comp.spv", m_cullSetLayout, m_cullLayout, m_cullPipeline);
-    make(kSimBindings, sizeof(SimPush), "shaders/crowd_sim.comp.spv", m_simSetLayout, m_simLayout, m_simPipeline);
+    make(kCullBindings, sizeof(CullPush), "shaders/crowd_cull.comp.spv", m_vk->m_cullSetLayout, m_vk->m_cullLayout, m_vk->m_cullPipeline);
+    make(kSimBindings, sizeof(SimPush), "shaders/crowd_sim.comp.spv", m_vk->m_simSetLayout, m_vk->m_simLayout, m_vk->m_simPipeline);
     const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kCullBindings + kSimBindings };
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pi.maxSets = 2;
     pi.poolSizeCount = 1;
     pi.pPoolSizes = &size;
-    VK_CHECK(vkCreateDescriptorPool(m_device, &pi, nullptr, &m_computePool));
-    const std::array<VkDescriptorSetLayout, 2> layouts{ m_cullSetLayout, m_simSetLayout };
+    VK_CHECK(vkCreateDescriptorPool(m_vk->m_device, &pi, nullptr, &m_vk->m_computePool));
+    const std::array<VkDescriptorSetLayout, 2> layouts{ m_vk->m_cullSetLayout, m_vk->m_simSetLayout };
     std::array<VkDescriptorSet, 2> sets{};
     VkDescriptorSetAllocateInfo ai{};
     ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-    ai.descriptorPool = m_computePool;
+    ai.descriptorPool = m_vk->m_computePool;
     ai.descriptorSetCount = 2;
     ai.pSetLayouts = layouts.data();
-    VK_CHECK(vkAllocateDescriptorSets(m_device, &ai, sets.data()));
-    m_cullSet = sets[0];
-    m_simSet = sets[1];
+    VK_CHECK(vkAllocateDescriptorSets(m_vk->m_device, &ai, sets.data()));
+    m_vk->m_cullSet = sets[0];
+    m_vk->m_simSet = sets[1];
 }
 
 void BigCrowdModule::shutdown() {
-    if (!m_device) return;
-    waitDeviceIdle(m_device);
+    if (!m_vk->m_device) return;
+    waitDeviceIdle(m_vk->m_device);
     if (m_app && m_supported) m_app->renderer().setExtraObjectMotionWriter(this, {});
     destroyBodies();
     m_agents.reset();
@@ -613,28 +640,28 @@ void BigCrowdModule::shutdown() {
     m_cellCounts.reset();
     m_cellItems.reset();
     for (Frame& f : m_frames) f = Frame{};
-    m_meshPipeline.reset();
-    m_cardPipeline.reset();
-    m_shadowPipeline.reset();
+    m_vk->m_meshPipeline.reset();
+    m_vk->m_cardPipeline.reset();
+    m_vk->m_shadowPipeline.reset();
     m_flatNormal.reset();
-    m_setLayoutRhi.reset();
-    if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
-    if (m_motionLayout) vkDestroyPipelineLayout(m_device, m_motionLayout, nullptr);
-    if (m_cullPipeline) vkDestroyPipeline(m_device, m_cullPipeline, nullptr);
-    if (m_simPipeline) vkDestroyPipeline(m_device, m_simPipeline, nullptr);
-    if (m_cullLayout) vkDestroyPipelineLayout(m_device, m_cullLayout, nullptr);
-    if (m_simLayout) vkDestroyPipelineLayout(m_device, m_simLayout, nullptr);
-    if (m_computePool) vkDestroyDescriptorPool(m_device, m_computePool, nullptr);
-    if (m_pool) vkDestroyDescriptorPool(m_device, m_pool, nullptr);
-    for (VkDescriptorSetLayout l : { m_setLayout, m_emptySetLayout, m_cullSetLayout, m_simSetLayout })
-        if (l) vkDestroyDescriptorSetLayout(m_device, l, nullptr);
-    m_motionPipeline = m_cullPipeline = m_simPipeline = VK_NULL_HANDLE;
-    m_motionLayout = m_cullLayout = m_simLayout = VK_NULL_HANDLE;
-    m_computePool = m_pool = VK_NULL_HANDLE;
-    m_setLayout = m_emptySetLayout = m_cullSetLayout = m_simSetLayout = VK_NULL_HANDLE;
+    m_vk->m_setLayoutRhi.reset();
+    if (m_vk->m_motionPipeline) vkDestroyPipeline(m_vk->m_device, m_vk->m_motionPipeline, nullptr);
+    if (m_vk->m_motionLayout) vkDestroyPipelineLayout(m_vk->m_device, m_vk->m_motionLayout, nullptr);
+    if (m_vk->m_cullPipeline) vkDestroyPipeline(m_vk->m_device, m_vk->m_cullPipeline, nullptr);
+    if (m_vk->m_simPipeline) vkDestroyPipeline(m_vk->m_device, m_vk->m_simPipeline, nullptr);
+    if (m_vk->m_cullLayout) vkDestroyPipelineLayout(m_vk->m_device, m_vk->m_cullLayout, nullptr);
+    if (m_vk->m_simLayout) vkDestroyPipelineLayout(m_vk->m_device, m_vk->m_simLayout, nullptr);
+    if (m_vk->m_computePool) vkDestroyDescriptorPool(m_vk->m_device, m_vk->m_computePool, nullptr);
+    if (m_vk->m_pool) vkDestroyDescriptorPool(m_vk->m_device, m_vk->m_pool, nullptr);
+    for (VkDescriptorSetLayout l : { m_vk->m_setLayout, m_vk->m_emptySetLayout, m_vk->m_cullSetLayout, m_vk->m_simSetLayout })
+        if (l) vkDestroyDescriptorSetLayout(m_vk->m_device, l, nullptr);
+    m_vk->m_motionPipeline = m_vk->m_cullPipeline = m_vk->m_simPipeline = VK_NULL_HANDLE;
+    m_vk->m_motionLayout = m_vk->m_cullLayout = m_vk->m_simLayout = VK_NULL_HANDLE;
+    m_vk->m_computePool = m_vk->m_pool = VK_NULL_HANDLE;
+    m_vk->m_setLayout = m_vk->m_emptySetLayout = m_vk->m_cullSetLayout = m_vk->m_simSetLayout = VK_NULL_HANDLE;
     m_capacity = m_passCapacity = m_visibleCapacity = 0;
     m_supported = m_ready = false;
-    m_device = VK_NULL_HANDLE;
+    m_vk->m_device = VK_NULL_HANDLE;
 }
 
 // ---------------------------------------------------------------- people
@@ -670,7 +697,7 @@ void BigCrowdModule::setPeople(const std::vector<CrowdAgentGpu>& people) {
     m_uploadPending = m_count > 0;
 }
 
-void BigCrowdModule::uploadNow(Buffer& to, const void* data, VkDeviceSize bytes) {
+void BigCrowdModule::uploadNow(Buffer& to, const void* data, uint64_t bytes) {
     Buffer staging(m_app->device(), bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
     staging.upload(data, bytes);
     submitNow(m_app->device(), [&](VkCommandBuffer cmd) {
@@ -753,7 +780,7 @@ void BigCrowdModule::startPlane(const Plane& plane) {
         sims[i].state = glm::vec4(speed, 0.0f, static_cast<float>(group), seed);
         ++m_perBody[body];
     }
-    waitDeviceIdle(m_device);
+    waitDeviceIdle(m_vk->m_device);
     ensurePeopleBuffers(count, std::max(m_passCapacity, 1u + ShadowMap::kCascades));
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const uint32_t cells = m_cellsX * m_cellsZ;
@@ -812,7 +839,7 @@ void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
     const uint64_t visibleNeed = uint64_t(std::max(count, m_capacity)) * std::max(passes, m_passCapacity);
     const bool visible = agents || passBuffers || visibleNeed > m_visibleCapacity;
     if (!agents && !passBuffers && !visible) return;
-    waitDeviceIdle(m_device);
+    waitDeviceIdle(m_vk->m_device);
     if (agents) {
         m_capacity = grow(count, m_capacity, 1024);
         m_agents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu),
@@ -844,20 +871,20 @@ void BigCrowdModule::writeSets() {
     // Draws: set 2.
     const Texture& white = m_app->defaultWhiteTexture();
     const std::array<VkDescriptorImageInfo, 7> images{ {
-        { m_albedo.sampler, m_albedo.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { m_flatNormal->sampler(), m_flatNormal->imageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { white.sampler(), white.imageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { white.sampler(), white.imageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { white.sampler(), white.imageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { m_cardNormal.sampler, m_cardNormal.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-        { m_cardUv.sampler, m_cardUv.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { m_vk->m_albedo.sampler, m_vk->m_albedo.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { rhi::VulkanTexture::sampler(m_flatNormal->gpu()), rhi::VulkanTexture::view(m_flatNormal->gpu()), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { rhi::VulkanTexture::sampler(white.gpu()), rhi::VulkanTexture::view(white.gpu()), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { rhi::VulkanTexture::sampler(white.gpu()), rhi::VulkanTexture::view(white.gpu()), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { rhi::VulkanTexture::sampler(white.gpu()), rhi::VulkanTexture::view(white.gpu()), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { m_vk->m_cardNormal.sampler, m_vk->m_cardNormal.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+        { m_vk->m_cardUv.sampler, m_vk->m_cardUv.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
     } };
     const std::array<VkDescriptorBufferInfo, 6> buffers{ { bufferInfo(m_agents), bufferInfo(m_prevAgents), bufferInfo(m_visible), bufferInfo(m_palette),
                                                            bufferInfo(m_bodyTable), bufferInfo(m_clipTable) } };
     std::array<VkWriteDescriptorSet, kSetBindings> w{};
     for (uint32_t i = 0; i < kSetBindings; ++i) {
         w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        w[i].dstSet = m_set;
+        w[i].dstSet = m_vk->m_set;
         w[i].dstBinding = i;
         w[i].descriptorCount = 1;
         if (i < 7) {
@@ -868,7 +895,7 @@ void BigCrowdModule::writeSets() {
             w[i].pBufferInfo = &buffers[i - 7];
         }
     }
-    vkUpdateDescriptorSets(m_device, kSetBindings, w.data(), 0, nullptr);
+    vkUpdateDescriptorSets(m_vk->m_device, kSetBindings, w.data(), 0, nullptr);
     // Culling.
     const std::array<VkDescriptorBufferInfo, kCullBindings> cull{ { bufferInfo(m_agents), bufferInfo(m_bodyTable), bufferInfo(m_passBuffer),
                                                                     bufferInfo(m_counts), bufferInfo(m_cursors), bufferInfo(m_visible),
@@ -877,13 +904,13 @@ void BigCrowdModule::writeSets() {
     std::array<VkWriteDescriptorSet, kCullBindings> cw{};
     for (uint32_t i = 0; i < kCullBindings; ++i) {
         cw[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        cw[i].dstSet = m_cullSet;
+        cw[i].dstSet = m_vk->m_cullSet;
         cw[i].dstBinding = i;
         cw[i].descriptorCount = 1;
         cw[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
         cw[i].pBufferInfo = &cull[i];
     }
-    vkUpdateDescriptorSets(m_device, kCullBindings, cw.data(), 0, nullptr);
+    vkUpdateDescriptorSets(m_vk->m_device, kCullBindings, cw.data(), 0, nullptr);
     // The plane's simulation.
     if (m_sims) {
         const std::array<VkDescriptorBufferInfo, kSimBindings> sim{ { bufferInfo(m_agents), bufferInfo(m_prevAgents), bufferInfo(m_sims),
@@ -892,13 +919,13 @@ void BigCrowdModule::writeSets() {
         std::array<VkWriteDescriptorSet, kSimBindings> sw{};
         for (uint32_t i = 0; i < kSimBindings; ++i) {
             sw[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            sw[i].dstSet = m_simSet;
+            sw[i].dstSet = m_vk->m_simSet;
             sw[i].dstBinding = i;
             sw[i].descriptorCount = 1;
             sw[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
             sw[i].pBufferInfo = &sim[i];
         }
-        vkUpdateDescriptorSets(m_device, kSimBindings, sw.data(), 0, nullptr);
+        vkUpdateDescriptorSets(m_vk->m_device, kSimBindings, sw.data(), 0, nullptr);
     }
     m_setsStale = false;
 }
@@ -914,7 +941,8 @@ void BigCrowdModule::update(const UpdateContext& ctx) {
 
 uint32_t BigCrowdModule::passCount() const { return m_app->frameViews().count * (1 + ShadowMap::kCascades); }
 
-void BigCrowdModule::recordSim(VkCommandBuffer cmd) {
+void BigCrowdModule::recordSim(rhi::CommandList& list) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     const Plane& p = m_planeSettings;
     SimPush pc{};
     pc.count = m_count;
@@ -927,11 +955,11 @@ void BigCrowdModule::recordSim(VkCommandBuffer cmd) {
     // At most a 20th of a second a step (a hitch doesn't throw people through each other).
     pc.time = glm::vec4(std::min(m_simDt, 0.05f), static_cast<float>(std::fmod(m_simTime, 3600.0)), m_planeSide * 0.5f, p.groundY);
     pc.grid = glm::vec4(m_cell, p.personalSpace, p.avoidance, p.stopChance);
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_simPipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_simLayout, 0, 1, &m_simSet, 0, nullptr);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_simPipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_simLayout, 0, 1, &m_vk->m_simSet, 0, nullptr);
     auto step = [&](uint32_t mode, uint32_t n) {
         pc.mode = mode;
-        vkCmdPushConstants(cmd, m_simLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+        vkCmdPushConstants(cmd, m_vk->m_simLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
         vkCmdDispatch(cmd, groups(n), 1, 1);
         barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
@@ -941,7 +969,8 @@ void BigCrowdModule::recordSim(VkCommandBuffer cmd) {
     step(2, m_count);             // move
 }
 
-void BigCrowdModule::recordCull(VkCommandBuffer cmd, uint32_t passes) {
+void BigCrowdModule::recordCull(rhi::CommandList& list, uint32_t passes) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     const uint32_t bodies = static_cast<uint32_t>(m_bodies.size());
     const uint32_t drawCount = bodies * kCrowdLevels;
     CullPush pc{};
@@ -954,21 +983,23 @@ void BigCrowdModule::recordCull(VkCommandBuffer cmd, uint32_t passes) {
     pc.cards = m_settings.cards && m_allCards ? 1u : 0u;
     pc.lod = glm::vec4(m_settings.lodSizes, std::max(0.01f, m_settings.lodBias));
     pc.range = glm::vec4(m_settings.drawDistance, m_settings.shadows > 0 ? m_settings.shadowDistance : -1.0f, 0.0f, 0.0f);
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_cullPipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_cullLayout, 0, 1, &m_cullSet, 0, nullptr);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_cullPipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_vk->m_cullLayout, 0, 1, &m_vk->m_cullSet, 0, nullptr);
     for (uint32_t mode : { 1u, 2u }) {
         pc.mode = mode;
-        vkCmdPushConstants(cmd, m_cullLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+        vkCmdPushConstants(cmd, m_vk->m_cullLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
         vkCmdDispatch(cmd, groups(m_count), passes, 1);
         barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
     }
     pc.mode = 3;
-    vkCmdPushConstants(cmd, m_cullLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+    vkCmdPushConstants(cmd, m_vk->m_cullLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
     vkCmdDispatch(cmd, groups(drawCount), passes, 1);
 }
 
-void BigCrowdModule::computeEveryFrame(VkCommandBuffer cmd) {
+void BigCrowdModule::computeEveryFrame(const ComputeContext& ctx) {
+    rhi::CommandList& list = *ctx.list;
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     m_culled = false;
     m_stats.drawCalls = m_drawCallsThisFrame;
     m_drawCallsThisFrame = 0;
@@ -1054,10 +1085,10 @@ void BigCrowdModule::computeEveryFrame(VkCommandBuffer cmd) {
 
     if (m_plane) {
         m_simDt = dt;
-        recordSim(cmd);
+        recordSim(list);
         m_simDt = 0.0f;
     }
-    recordCull(cmd, passes);
+    recordCull(list, passes);
     // The first view's people per level, read back when this slot comes round again.
     barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT |
                                                                                       VK_PIPELINE_STAGE_VERTEX_SHADER_BIT,
@@ -1068,7 +1099,8 @@ void BigCrowdModule::computeEveryFrame(VkCommandBuffer cmd) {
     m_culled = true;
 }
 
-void BigCrowdModule::drawLevels(VkCommandBuffer cmd, uint32_t pass, int firstLevel, int lastLevel) {
+void BigCrowdModule::drawLevels(rhi::CommandList& list, uint32_t pass, int firstLevel, int lastLevel) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     const uint32_t bodies = static_cast<uint32_t>(m_bodies.size());
     const uint32_t drawCount = bodies * kCrowdLevels;
     const uint32_t first = static_cast<uint32_t>(firstLevel) * bodies;
@@ -1087,23 +1119,23 @@ void BigCrowdModule::render(const RenderContext& ctx) {
     if (!m_culled || !ctx.list) return;
     rhi::CommandList& list = *ctx.list;
     const uint32_t pass = ctx.viewIndex * (1 + ShadowMap::kCascades);
-    const VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, m_set, ctx.defaultMaterialTextureDescriptorSet };
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, rhi::VulkanCommandList::group(m_vk->m_set), ctx.defaultMaterialGroup };
     DrawPush pc;
     pc.material = glm::vec4(0.0f, std::clamp(m_settings.roughness, 0.04f, 1.0f), 0.0f, 0.0f);
     pc.keep = glm::vec4(0.0f, 2.0f, 1.0f, 0.0f); // z: a character (no snow on people)
     const rhi::BufferRef indices = rhi::VulkanCommandList::buffer(m_indices->handle());
-    m_meshPipeline->bind(list);
-    list.bindGroups(*m_meshPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
-    list.pushConstants(*m_meshPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
+    m_vk->m_meshPipeline->bind(list);
+    list.bindGroups(*m_vk->m_meshPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
+    list.pushConstants(*m_vk->m_meshPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
     list.bindVertexBuffer(0, rhi::VulkanCommandList::buffer(m_vertices->handle()), 0);
     list.bindIndexBuffer(indices, 0, rhi::IndexType::U32);
-    drawLevels(ctx.cmd, pass, 0, kCrowdMeshLevels - 1);
+    drawLevels(*ctx.list, pass, 0, kCrowdMeshLevels - 1);
     if (m_settings.cards && m_allCards && m_settings.levels) {
-        m_cardPipeline->bind(list);
-        list.bindGroups(*m_cardPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
-        list.pushConstants(*m_cardPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
+        m_vk->m_cardPipeline->bind(list);
+        list.bindGroups(*m_vk->m_cardPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
+        list.pushConstants(*m_vk->m_cardPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
         list.bindIndexBuffer(indices, 0, rhi::IndexType::U32);
-        drawLevels(ctx.cmd, pass, kCrowdCardLevel, kCrowdCardLevel);
+        drawLevels(*ctx.list, pass, kCrowdCardLevel, kCrowdCardLevel);
     }
 }
 
@@ -1116,12 +1148,13 @@ void BigCrowdModule::renderShadow(const ShadowRenderContext& ctx) {
     // list for the face itself); the faces' own view clips the rest. A cascade: its own list.
     const uint32_t pass = point ? 0u : ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade;
     const ShadowPush pc{ ctx.lightViewProj };
-    m_shadowPipeline->bind(list);
-    list.bindGroups(*m_shadowPipeline, 2, rhi::VulkanCommandList::groups(&m_set, 1));
-    list.pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+    m_vk->m_shadowPipeline->bind(list);
+    const rhi::BindGroup set = rhi::VulkanCommandList::group(m_vk->m_set);
+    list.bindGroups(*m_vk->m_shadowPipeline, 2, { &set, 1 });
+    list.pushConstants(*m_vk->m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     list.bindVertexBuffer(0, rhi::VulkanCommandList::buffer(m_vertices->handle()), 0);
     list.bindIndexBuffer(rhi::VulkanCommandList::buffer(m_indices->handle()), 0, rhi::IndexType::U32);
-    drawLevels(ctx.cmd, pass, 0, point ? 0 : std::clamp(m_settings.shadows, 1, kCrowdMeshLevels) - 1);
+    drawLevels(*ctx.list, pass, 0, point ? 0 : std::clamp(m_settings.shadows, 1, kCrowdMeshLevels) - 1);
 }
 
 // Motion vectors for FSR: every person's own movement and pose, the first view's mesh levels.
@@ -1130,18 +1163,18 @@ void BigCrowdModule::recordMotion(const Renderer::ObjectMotionPass& pass) {
     VkPhysicalDeviceProperties props{};
     vkGetPhysicalDeviceProperties(m_app->device().physicalDevice(), &props);
     if (props.limits.maxPushConstantsSize < sizeof(MotionPush)) return; // such GPUs keep the camera's motion
-    if (!m_motionPipeline || m_motionPass != pass.renderPass) {
-        if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
-        if (!m_motionLayout) {
+    if (!m_vk->m_motionPipeline || m_vk->m_motionPass != rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle)) {
+        if (m_vk->m_motionPipeline) vkDestroyPipeline(m_vk->m_device, m_vk->m_motionPipeline, nullptr);
+        if (!m_vk->m_motionLayout) {
             const VkPushConstantRange range{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(MotionPush) };
-            const std::array<VkDescriptorSetLayout, 3> layouts{ m_emptySetLayout, m_emptySetLayout, m_setLayout };
+            const std::array<VkDescriptorSetLayout, 3> layouts{ m_vk->m_emptySetLayout, m_vk->m_emptySetLayout, m_vk->m_setLayout };
             VkPipelineLayoutCreateInfo pl{};
             pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
             pl.setLayoutCount = static_cast<uint32_t>(layouts.size());
             pl.pSetLayouts = layouts.data();
             pl.pushConstantRangeCount = 1;
             pl.pPushConstantRanges = &range;
-            VK_CHECK(vkCreatePipelineLayout(m_device, &pl, nullptr, &m_motionLayout));
+            VK_CHECK(vkCreatePipelineLayout(m_vk->m_device, &pl, nullptr, &m_vk->m_motionLayout));
         }
         VkShaderModule vs = loadShaderModule(m_app->device(), "shaders/crowd_motion.vert.spv");
         VkShaderModule fs = loadShaderModule(m_app->device(), "shaders/motion_objects.frag.spv");
@@ -1210,23 +1243,23 @@ void BigCrowdModule::recordMotion(const Renderer::ObjectMotionPass& pass) {
         gi.pDepthStencilState = &ds;
         gi.pColorBlendState = &cb;
         gi.pDynamicState = &dy;
-        gi.layout = m_motionLayout;
-        gi.renderPass = pass.renderPass;
-        VK_CHECK(pipelinecache::createGraphics(m_device, &gi, &m_motionPipeline));
-        vkDestroyShaderModule(m_device, vs, nullptr);
-        vkDestroyShaderModule(m_device, fs, nullptr);
-        m_motionPass = pass.renderPass;
+        gi.layout = m_vk->m_motionLayout;
+        gi.renderPass = rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle);
+        VK_CHECK(pipelinecache::createGraphics(m_vk->m_device, &gi, &m_vk->m_motionPipeline));
+        vkDestroyShaderModule(m_vk->m_device, vs, nullptr);
+        vkDestroyShaderModule(m_vk->m_device, fs, nullptr);
+        m_vk->m_motionPass = rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle);
     }
-    VkCommandBuffer cmd = pass.cmd;
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionPipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionLayout, 2, 1, &m_set, 0, nullptr);
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*pass.list);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_vk->m_motionPipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_vk->m_motionLayout, 2, 1, &m_vk->m_set, 0, nullptr);
     const MotionPush push{ pass.jitteredViewProj, pass.previousViewProj, glm::vec4(pass.jitterNdc, 0.0f, 0.0f) };
-    vkCmdPushConstants(cmd, m_motionLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+    vkCmdPushConstants(cmd, m_vk->m_motionLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
     const auto vb = m_vertices->handle();
     const VkDeviceSize zero = 0;
     vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &zero);
     vkCmdBindIndexBuffer(cmd, m_indices->handle(), 0, VK_INDEX_TYPE_UINT32);
-    drawLevels(cmd, 0, 0, kCrowdMeshLevels - 1);
+    drawLevels(*pass.list, 0, 0, kCrowdMeshLevels - 1);
 }
 
 } // namespace kke

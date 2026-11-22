@@ -17,8 +17,7 @@ void GridModule::init(Application& app) {
     config.blendEnable = true;
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(GridPushConstants) };
 
-    m_pipeline = std::make_unique<Pipeline>(
-        app.device(), app.renderer().renderPass(),
+    m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(),
         "shaders/grid.vert.spv", "shaders/grid.frag.spv", config);
 }
 

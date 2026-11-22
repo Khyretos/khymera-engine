@@ -1,7 +1,5 @@
 #pragma once
 
-#include <volk.h>
-#include <vk_mem_alloc.h>
 #include <glm/glm.hpp>
 
 #include <array>
@@ -10,8 +8,6 @@
 #include "kke/Pipeline.h"
 
 namespace kke {
-
-class VulkanDevice;
 
 // A real, working single-directional-light shadow map — the first
 // concrete piece of "shadows/PBR," the one item this project's own
@@ -37,8 +33,7 @@ class VulkanDevice;
 // in shadow.
 class ShadowMap {
 public:
-    explicit ShadowMap(VulkanDevice& device, uint32_t resolution = 2048);
-    ~ShadowMap();
+    virtual ~ShadowMap() = default;
 
     ShadowMap(const ShadowMap&) = delete;
     ShadowMap& operator=(const ShadowMap&) = delete;
@@ -122,18 +117,14 @@ public:
     // baseTile, or smaller so the whole map stays within kMaxResolution.
     static uint32_t tileResolutionFor(uint32_t baseTile, uint32_t tiles);
 
-    // Starts drawing into the shadow map.
-    void beginRenderPass(VkCommandBuffer cmd);
-    // Ends drawing into the shadow map.
-    void endRenderPass(VkCommandBuffer cmd);
-
     // One tile per cascade of each view (views x kCascades), in the
     // smallest square grid that holds them (gridFor); each tile is as
     // big as the constructor's resolution while the whole map stays
     // within kMaxResolution, smaller beyond that. Returns true when the
     // image was recreated, and then the descriptor set that samples it
     // must be written again.
-    bool setTiles(uint32_t tiles);
+    // (Each backend makes the image: engine/src/backends/render/vulkan/VulkanShadowMap.h.)
+    virtual bool setTiles(uint32_t tiles) = 0;
     // The tile size the map grows to while it has room (EngineSettings'
     // shadowResolution). Takes effect at the next setTiles().
     void setBaseTileResolution(uint32_t texels) { m_baseTile = texels; }
@@ -141,36 +132,16 @@ public:
     // Where tile `tile` is in the map: x, y (top left) and width, height
     // in 0..1 texture coordinates.
     glm::vec4 tileRect(uint32_t tile) const;
-    // Inside the render pass: draw into tile `tile` from here on.
-    void beginTile(VkCommandBuffer cmd, uint32_t tile);
-
-    // The Vulkan render pass.
-    VkRenderPass renderPass() const { return m_renderPass; }
-    // The shadow image.
-    VkImageView imageView() const { return m_imageView; }
-    // The shadow sampler.
-    VkSampler sampler() const { return m_sampler; }
     uint32_t resolution() const { return m_resolution; }   // the whole map, in texels
     uint32_t tileResolution() const { return m_tile; }     // one tile (one view's shadows)
 
-private:
-    void createTarget();
-    void destroyTarget();
+protected:
+    explicit ShadowMap(uint32_t resolution) : m_baseTile(resolution), m_tile(resolution), m_resolution(resolution) {}
 
-    VulkanDevice& m_device;
     uint32_t m_baseTile;   // texels across a tile when the map has room (the constructor's resolution)
     uint32_t m_tile;       // texels across one tile (one cascade of one view)
     uint32_t m_grid = 1;   // tiles across (ShadowMap::gridFor)
     uint32_t m_resolution; // texels across the whole map: m_tile * m_grid
-
-    VkImage m_image = VK_NULL_HANDLE;
-    VmaAllocation m_allocation = VK_NULL_HANDLE;
-    VkImageView m_imageView = VK_NULL_HANDLE;
-    VkFormat m_format = VK_FORMAT_D32_SFLOAT;
-
-    VkRenderPass m_renderPass = VK_NULL_HANDLE;
-    VkFramebuffer m_framebuffer = VK_NULL_HANDLE;
-    VkSampler m_sampler = VK_NULL_HANDLE;
 };
 
 } // namespace kke

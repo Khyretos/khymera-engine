@@ -1,13 +1,13 @@
 #include "kke/MpmWaterGpu.h"
 
-#include "kke/Buffer.h"
+#include "Buffer.h"
 #include "kke/Log.h"
 #include "kke/MpmWater.h"
 #include "PipelineCache.h"
 #include "ShaderUtils.h"
 #include "kke/TaskPool.h"
 #include "VulkanCheck.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanDevice.h"
 
 #include <algorithm>
 #include <cstdint>

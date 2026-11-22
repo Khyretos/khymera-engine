@@ -1621,8 +1621,8 @@ void CharacterCreatorModule::fixedUpdate(const FixedUpdateContext& ctx) {
     m_world->step(ctx.fixedDt);
 }
 
-void CharacterCreatorModule::compute(VkCommandBuffer cmd) {
-    if (m_hairDrawn && m_hair) m_hairDrawn->compute(cmd); // the hairs' points, before the passes draw them
+void CharacterCreatorModule::onCompute(const ComputeContext& ctx) {
+    if (m_hairDrawn && m_hair) m_hairDrawn->compute(ctx); // the hairs' points, before the passes draw them
 }
 
 void CharacterCreatorModule::render(const RenderContext& ctx) {

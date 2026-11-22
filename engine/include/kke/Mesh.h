@@ -3,7 +3,6 @@
 #include "kke/rhi/Device.h"
 #include "kke/rhi/PipelineState.h"
 
-#include "kke/rhi/NativeHandles.h"
 
 #include <glm/glm.hpp>
 #include <array>
@@ -13,7 +12,6 @@
 
 namespace kke {
 
-class VulkanDevice;
 namespace rhi {
 class CommandList;
 }
@@ -43,28 +41,22 @@ struct Vertex {
 // A GPU-resident mesh: vertex + index buffer, ready to bind and draw.
 class Mesh {
 public:
-    // Device-local buffers, copied through a staging buffer (the upload
-    // waits for the GPU queue to be idle: fine at load time, a hitch mid-game).
-    Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
-    // Host-visible buffers written directly: no copy and no wait, a little
-    // slower to draw. For short-lived meshes made while the game runs
-    // (thumbnails, previews).
+    // Where the buffers live. DeviceLocal: GPU memory, copied through a staging
+    // buffer (the upload waits for the GPU queue to be idle: fine at load time, a
+    // hitch mid-game). HostVisible: written directly, no copy and no wait, a little
+    // slower to draw; for short-lived meshes made while the game runs (thumbnails,
+    // previews).
     enum class Memory : uint8_t { DeviceLocal, HostVisible };
-    Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory);
-    // On any rhi::Device (docs/plans/rhi.md): the GL tier's meshes.
+    // On any rhi::Device (Application::gpu()).
     Mesh(rhi::Device& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory = Memory::DeviceLocal);
 
-    // Binds the mesh for drawing.
-    void bind(VkCommandBuffer cmd) const;
-    // Draws the mesh.
-    void draw(VkCommandBuffer cmd) const;
-    // The same through the RHI (docs/plans/rhi.md).
+    // Binds the mesh for drawing (vertices at binding 0, and the indices).
     void bind(rhi::CommandList& list) const;
+    // Draws the mesh.
     void draw(rhi::CommandList& list) const;
-    void drawInstanced(rhi::CommandList& list, uint32_t instances, uint32_t firstInstance = 0) const;
     // `instances` copies in one call (per-instance data bound by the
     // caller at binding 1, see ModelModule's instanced pipeline).
-    void drawInstanced(VkCommandBuffer cmd, uint32_t instances, uint32_t firstInstance = 0) const;
+    void drawInstanced(rhi::CommandList& list, uint32_t instances, uint32_t firstInstance = 0) const;
 
     // The vertex buffer, for a draw with another index list over the same vertices (a level of detail, kke/LodChain.h).
     const rhi::Buffer& vertexBuffer() const { return *m_vertexBuffer; }
@@ -72,7 +64,6 @@ public:
     uint32_t indexCount() const { return m_indexCount; }
 
     // Makes a cube.
-    static Mesh createCube(VulkanDevice& device);
     static Mesh createCube(rhi::Device& device); // the same cube through the RHI device (Vulkan or the GL tier)
 
 private:

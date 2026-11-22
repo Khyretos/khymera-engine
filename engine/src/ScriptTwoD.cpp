@@ -1,11 +1,9 @@
 #include "kke/ScriptTwoD.h"
 #include "kke/Index.h"
-#include "QueueWait.h"
 #include "kke/LuaAux.h"
 
 #include "kke/Application.h"
 #include "kke/AsepriteFile.h"
-#include "kke/Buffer.h"
 #include "kke/Hash.h"
 #include "kke/LdtkMap.h"
 #include "kke/Log.h"
@@ -14,10 +12,6 @@
 #include "kke/ScriptVM.h"
 #include "kke/TiledMap.h"
 #include "kke/Texture.h"
-#include "VulkanCheck.h"
-#include "kke/VulkanDevice.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
 #include "kke/rhi/GlDevice.h"
 #include "kke/GlFrame.h"
 #include <glm/gtc/packing.hpp>
@@ -25,6 +19,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <lua.h>
+
+#include <stdexcept>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -110,8 +106,8 @@ struct ScriptTwoD::Gpu {
     const bool gl;
     std::unique_ptr<rhi::BindGroupLayout> layout, lightLayout;
     std::unique_ptr<Pipeline> pipeline;
-    VkRenderPass pipelinePass = VK_NULL_HANDLE;
-    VkSampler nearest = VK_NULL_HANDLE, linear = VK_NULL_HANDLE;
+    uint64_t pipelinePass = 0; // the rhi::RenderPassRef it was made for
+    std::unique_ptr<rhi::Sampler> nearest, linear;
     std::unique_ptr<Texture> white, flatNormal;
     std::unique_ptr<rhi::Texture> glWhite, glFlatNormal;
     rhi::BindGroup whiteGroup{};
@@ -164,30 +160,19 @@ struct ScriptTwoD::Gpu {
             whiteGroup = group(glWhite->ref(), glFlatNormal->ref());
             return;
         }
-        VkSamplerCreateInfo si{};
-        si.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-        si.magFilter = si.minFilter = VK_FILTER_NEAREST;
-        si.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-        si.addressModeU = si.addressModeV = si.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        si.maxLod = 0.0f; // the full-size image: pixel art stays crisp
-        VK_CHECK(vkCreateSampler(app.device().device(), &si, nullptr, &nearest));
-        si.magFilter = si.minFilter = VK_FILTER_LINEAR;
-        si.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-        si.maxLod = VK_LOD_CLAMP_NONE;
-        VK_CHECK(vkCreateSampler(app.device().device(), &si, nullptr, &linear));
+        nearest = app.gpu().createSampler({ .nearest = true, .wrap = rhi::Wrap::Clamp }); // the full-size image: pixel art stays crisp
+        linear = app.gpu().createSampler({ .nearest = false, .wrap = rhi::Wrap::Clamp });
         white = std::make_unique<Texture>(app.device(), px, 1, 1);
         flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
-        whiteGroup = group(*white, nullptr, nearest);
+        whiteGroup = group(*white, nullptr, *nearest);
     }
     ~Gpu() {
-        if (!gl) waitDeviceIdle(app.device().device());
+        if (!gl) app.gpu().waitIdle();
         for (AtlasGpu& a : atlases)
             if (a.group.handle) app.gpu().releaseBindGroup(a.group);
         if (whiteGroup.handle) app.gpu().releaseBindGroup(whiteGroup);
         for (rhi::BindGroup& lg : lightGroups)
             if (lg.handle) app.gpu().releaseBindGroup(lg);
-        if (nearest) vkDestroySampler(app.device().device(), nearest, nullptr);
-        if (linear) vkDestroySampler(app.device().device(), linear, nullptr);
     }
     // An atlas and its normal map, as the device names them.
     rhi::BindGroup group(rhi::TextureRef atlas, rhi::TextureRef normal) {
@@ -201,9 +186,9 @@ struct ScriptTwoD::Gpu {
         return g;
     }
     // An atlas and its normal map (null: flat), sampled alike.
-    rhi::BindGroup group(const Texture& t, const Texture* normal, VkSampler sampler) {
-        return group(rhi::TextureRef{ rhi::VulkanCommandList::toHandle(t.imageView()), rhi::VulkanCommandList::toHandle(sampler), false },
-                     rhi::TextureRef{ rhi::VulkanCommandList::toHandle((normal ? *normal : *flatNormal).imageView()), rhi::VulkanCommandList::toHandle(sampler), false });
+    rhi::BindGroup group(const Texture& t, const Texture* normal, const rhi::Sampler& sampler) {
+        return group(rhi::TextureRef{ t.ref().view, sampler.handle(), false },
+                     rhi::TextureRef{ (normal ? *normal : *flatNormal).ref().view, sampler.handle(), false });
     }
     // The shadow distances (floats, kBins per shadowed light) into this frame's image (GL).
     void uploadShadowImage(uint32_t slot, const std::vector<float>& distances) {
@@ -212,8 +197,8 @@ struct ScriptTwoD::Gpu {
         for (size_t i = 0; i < n; ++i) half[i] = static_cast<uint16_t>(glm::packHalf1x16(std::min(distances[i], 65000.0f)));
         static_cast<rhi::GlDevice&>(app.gpu()).updateTexture(*shadowImages[slot], half.data());
     }
-    void ensurePipeline(VkRenderPass pass) {
-        if (pipeline && pipelinePass == pass) return;
+    void ensurePipeline(rhi::RenderPassRef pass) {
+        if (pipeline && pipelinePass == pass.handle) return;
         PipelineConfig c;
         c.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(SpriteVertex), false } };
         c.customVertexAttributes = { rhi::VertexAttribute{ 0, 0, rhi::VertexFormat::Float2, 0 }, rhi::VertexAttribute{ 1, 0, rhi::VertexFormat::Float2, 8 },
@@ -229,13 +214,13 @@ struct ScriptTwoD::Gpu {
             c.bindGroupLayouts = { layout.get(), lightLayout.get() };
             c.fragmentConstants = { 1u };
             pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sprite2d.vert.spv", tierShader(true, "shaders/sprite2d.frag.spv"), c);
-            pipelinePass = pass;
+            pipelinePass = pass.handle;
             return;
         }
-        c.descriptorSetLayouts = { rhi::VulkanBindGroupLayout::vk(*layout), rhi::VulkanBindGroupLayout::vk(*lightLayout) };
+        c.bindGroupLayouts = { layout.get(), lightLayout.get() };
         c.fragmentConstants = { app.renderer().outputEncodesSrgb() ? 0u : 1u }; // as the UI: a UNORM target gets sRGB written
-        pipeline = std::make_unique<Pipeline>(app.device(), pass, "shaders/sprite2d.vert.spv", "shaders/sprite2d.frag.spv", c);
-        pipelinePass = pass;
+        pipeline = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/sprite2d.vert.spv", "shaders/sprite2d.frag.spv", c);
+        pipelinePass = pass.handle;
     }
 };
 
@@ -679,7 +664,7 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     if (!m_gpu) m_gpu = std::make_unique<Gpu>(*m_app);
     Gpu& g = *m_gpu;
     // GL: the window's shape (the tone-mapped picture's, which has the viewport set already).
-    const glm::uvec2 extent = g.gl ? m_app->frameSize() : glm::uvec2(m_app->renderer().extent().width, m_app->renderer().extent().height);
+    const glm::uvec2 extent = g.gl ? m_app->frameSize() : m_app->renderer().size();
     const float aspect = extent.y ? float(extent.x) / float(extent.y) : 1.0f;
     std::vector<Quad> quads;
     buildQuads(aspect, quads);
@@ -783,13 +768,13 @@ void ScriptTwoD::render(const RenderContext& ctx) {
                     log::get("TwoD")->warn("twod: atlas '{}' normal map ({}) can't be loaded, drawn flat: {}", m_atlases[i].name, m_atlases[i].normal, e.what());
                 }
             }
-            a.group = g.group(*a.texture, a.normal.get(), m_atlases[i].pixel ? g.nearest : g.linear);
+            a.group = g.group(*a.texture, a.normal.get(), m_atlases[i].pixel ? *g.nearest : *g.linear);
         } catch (const std::exception& e) {
             log::get("TwoD")->warn("twod: atlas '{}' ({}) can't be loaded: {}", m_atlases[i].name, m_atlases[i].path, e.what());
             a.failed = true;
         }
     }
-    g.ensurePipeline(g.gl ? VK_NULL_HANDLE : m_app->renderer().overlayRenderPass());
+    g.ensurePipeline(g.gl ? rhi::RenderPassRef{} : m_app->overlayPass());
     rhi::CommandList& list = *ctx.list;
     list.bindPipeline(*g.pipeline);
     if (!g.gl) {

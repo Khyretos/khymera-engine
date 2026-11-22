@@ -1,10 +1,10 @@
 #pragma once
 
-#include "kke/Buffer.h"
 #include "kke/HairStrands.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
 #include "kke/Renderer.h"
+#include "kke/rhi/Device.h"
 
 #include <glm/glm.hpp>
 
@@ -26,7 +26,7 @@ class Application;
 //   hair.build(desc);                                    // once, and when the style changes
 //   world.hairPositions(id, guides);                     // every frame, after world.step
 //   hair.update(guides, headMatrix);
-//   hair.compute(cmd);                                   // in Module::compute()
+//   hair.compute(ctx);                                   // in Module::onCompute()
 //   hair.draw(ctx);  hair.drawShadow(shadowCtx);         // in render() / renderShadow()
 //
 // While a frame may still draw it, destroy it through renderer().retire()
@@ -43,10 +43,10 @@ public:
     // Updates the guide strands and the head's place.
     void update(const std::vector<glm::vec3>& guides, const glm::mat4& head);
     // Builds the hairs' points for this frame (before any render pass:
-    // Module::compute). Nothing is drawn until it has run once.
-    void compute(VkCommandBuffer cmd);
+    // Module::onCompute). Nothing is drawn until it has run once.
+    void compute(rhi::CommandList& list);
     // The same, for a game's Module::onCompute.
-    void compute(const ComputeContext& ctx) { compute(ctx.cmd); }
+    void compute(const ComputeContext& ctx) { compute(*ctx.list); }
     // At most this share of the hairs drawn (0.05 .. 1, default 1), each
     // wider so the hair stays as full: for slower GPUs and phones. Far
     // away heads draw fewer by themselves (level of detail).
@@ -68,10 +68,10 @@ public:
 
 private:
     struct FrameData {
-        std::unique_ptr<Buffer> buffer;
+        std::unique_ptr<rhi::Buffer> buffer;
         size_t capacity = 0; // bytes
         uint64_t version = 0;
-        VkDescriptorSet set = VK_NULL_HANDLE;
+        rhi::BindGroup set{};
         bool bound = false;
     };
     // The descriptor set layout and pipelines, shared by every HairRenderer
@@ -84,8 +84,8 @@ private:
 
     Application& m_app;
     HairStrands m_strands;
-    std::unique_ptr<Buffer> m_hairBuffer;
-    std::unique_ptr<Buffer> m_points; // every hair's built points (hair_points.comp), one set shared by the frames
+    std::unique_ptr<rhi::Buffer> m_hairBuffer;
+    std::unique_ptr<rhi::Buffer> m_points; // every hair's built points (hair_points.comp), one set shared by the frames
     bool m_built = false;             // compute() has run since build()
     uint32_t m_builtStride = 0;       // the level of detail it built
     float m_detail = 1.0f;

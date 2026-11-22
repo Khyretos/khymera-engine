@@ -2,7 +2,6 @@
 
 #include "kke/rhi/Device.h"
 
-#include <volk.h>
 #include <string>
 #include <cstdint>
 #include <memory>
@@ -29,7 +28,7 @@ class VulkanDevice;
 // textures).
 //
 // Two ways to create one: from a real image file on disk (decoded via
-// stb_image, forcing RGBA8 to match the fixed VK_FORMAT_R8G8B8A8_UNORM
+// stb_image, forcing RGBA8 to match the fixed 8-bit RGBA format
 // this always uses), or from raw in-memory RGBA8 pixels directly (used
 // for a solid-color placeholder texture — see kke::Application's own
 // default 1x1 white texture, the "untextured" stand-in every pipeline
@@ -39,7 +38,7 @@ class Texture {
 public:
     Texture(VulkanDevice& device, const std::string& filePath);
     Texture(VulkanDevice& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height);
-    // Linear HDR light as RGBA half floats (VK_FORMAT_R16G16B16A16_SFLOAT):
+    // Linear HDR light as RGBA half floats (rhi::TextureFormat::RGBA16F):
     // one level, wrapping sideways and clamped top and bottom, the way an
     // equirectangular sky is sampled (kke::SkyRenderer).
     struct HalfFloatSky {};
@@ -53,9 +52,9 @@ public:
     // of waited for; `staging` gets the buffer to keep until that frame is done (Renderer::retire).
     // The sky's reflections while the day/night clock runs (task 148: no stall twice a second).
     Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
-            VkCommandBuffer record, std::unique_ptr<Buffer>& staging);
+            rhi::CommandList& record, std::unique_ptr<Buffer>& staging);
     // Data, not colour (ENG-G03: normal, roughness and metallic maps):
-    // VK_FORMAT_R8G8B8A8_UNORM, so the shader reads the stored numbers, and
+    // linear 8-bit RGBA (rhi::TextureFormat::RGBA8), so the shader reads the stored numbers, and
     // mips averaged as stored (downsampleRgba8Linear), with no alpha-test
     // coverage fix.
     // ENG-F61: levels `firstLevel` .. the last of a KTX2 image (texture streaming: the
@@ -75,8 +74,8 @@ public:
 
     // What a bind group names (docs/plans/rhi.md, R1e).
     rhi::TextureRef ref() const { return m_gpu->ref(); }
-    VkImageView imageView() const;
-    VkSampler sampler() const;
+    // The backend's texture (the Vulkan backend reads its image view and sampler: vk::view, vk::sampler).
+    const rhi::Texture& gpu() const { return *m_gpu; }
 
     // The cooked twin kke::Texture loads instead of `filePath`: the same
     // name with .ktx2 (kke_texcook writes it), when it is there and

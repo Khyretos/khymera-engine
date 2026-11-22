@@ -14,7 +14,7 @@
 #include "kke/MpmWater.h"
 #include "kke/MpmWaterGpu.h"
 #include "kke/RuntimeFolder.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanDevice.h"
 #include "kke/Window.h"
 
 #include <gtest/gtest.h>

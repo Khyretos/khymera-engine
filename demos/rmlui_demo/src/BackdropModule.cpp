@@ -28,19 +28,19 @@ std::unique_ptr<kke::Mesh> BackdropModule::makeBox(kke::Application& app, glm::v
         }
         indices.insert(indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
-    return std::make_unique<kke::Mesh>(app.device(), verts, indices);
+    return std::make_unique<kke::Mesh>(app.gpu(), verts, indices);
 }
 
 void BackdropModule::init(kke::Application& app) {
     kke::PipelineConfig config;
     config.cullMode = kke::rhi::CullMode::None;
     config.pushConstantRange = { kke::rhi::kVertex, 0, sizeof(PushConstants) };
-    config.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), app.materialTextureSetLayout() };
-    m_pipeline = std::make_unique<kke::Pipeline>(app.device(), app.renderer().renderPass(),
+    config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+    m_pipeline = std::make_unique<kke::Pipeline>(app.gpu(), app.scenePass(),
                                                  "shaders/cube.vert.spv", "shaders/cube.frag.spv", config);
     kke::PipelineConfig shadowConfig = kke::ShadowMap::casterConfig();
     shadowConfig.pushConstantRange = { kke::rhi::kVertex, 0, sizeof(ShadowPushConstants) };
-    m_shadowPipeline = std::make_unique<kke::Pipeline>(app.device(), app.shadowMap().renderPass(),
+    m_shadowPipeline = std::make_unique<kke::Pipeline>(app.gpu(), app.shadowPass(),
                                                        "shaders/shadow.vert.spv", "shaders/shadow.frag.spv", shadowConfig);
 
     m_meshes.push_back(makeBox(app, glm::vec3(0.23f, 0.25f, 0.30f)));

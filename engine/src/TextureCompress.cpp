@@ -77,7 +77,7 @@ ktx2::Image cookBc7(const uint8_t* rgba, uint32_t width, uint32_t height, bool s
     std::vector<uint8_t> chain;
     const uint32_t levels = buildMipChainRgba8(rgba, width, height, srgb, chain);
     ktx2::Image image;
-    image.vkFormat = srgb ? ktx2::kBc7Srgb : ktx2::kBc7Unorm;
+    image.pixelFormat = srgb ? ktx2::kBc7Srgb : ktx2::kBc7Unorm;
     image.width = width;
     image.height = height;
     size_t offset = 0;
@@ -91,13 +91,13 @@ ktx2::Image cookBc7(const uint8_t* rgba, uint32_t width, uint32_t height, bool s
 
 std::vector<uint8_t> toRgba8Chain(const ktx2::Image& image) {
     std::vector<uint8_t> chain;
-    const bool bc7 = image.vkFormat == ktx2::kBc7Srgb || image.vkFormat == ktx2::kBc7Unorm;
+    const bool bc7 = image.pixelFormat == ktx2::kBc7Srgb || image.pixelFormat == ktx2::kBc7Unorm;
     for (size_t l = 0; l < image.levels.size(); ++l) {
         const uint32_t w = std::max(1u, image.width >> l), h = std::max(1u, image.height >> l);
         const size_t at = chain.size();
         chain.resize(at + size_t(w) * h * 4);
         if (bc7) decodeBc7(image.levels[l].data(), w, h, chain.data() + at);
-        else if (ktx2::isAstc(image.vkFormat)) decodeAstc(image.levels[l].data(), w, h, ktx2::astcBlock(image.vkFormat), ktx2::isSrgb(image.vkFormat), chain.data() + at);
+        else if (ktx2::isAstc(image.pixelFormat)) decodeAstc(image.levels[l].data(), w, h, ktx2::astcBlock(image.pixelFormat), ktx2::isSrgb(image.pixelFormat), chain.data() + at);
         else std::memcpy(chain.data() + at, image.levels[l].data(), size_t(w) * h * 4);
     }
     return chain;
@@ -159,7 +159,7 @@ ktx2::Image cookAstc(const uint8_t* rgba, uint32_t width, uint32_t height, bool 
     std::vector<uint8_t> chain;
     const uint32_t levels = buildMipChainRgba8(rgba, width, height, srgb, chain);
     ktx2::Image image;
-    image.vkFormat = block == 6 ? (srgb ? ktx2::kAstc6x6Srgb : ktx2::kAstc6x6Unorm) : (srgb ? ktx2::kAstc4x4Srgb : ktx2::kAstc4x4Unorm);
+    image.pixelFormat = block == 6 ? (srgb ? ktx2::kAstc6x6Srgb : ktx2::kAstc6x6Unorm) : (srgb ? ktx2::kAstc4x4Srgb : ktx2::kAstc4x4Unorm);
     image.width = width;
     image.height = height;
     size_t offset = 0;

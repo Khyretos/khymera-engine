@@ -2,7 +2,7 @@
 
 #include "kke/Application.h"
 #include "kke/GlFrame.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "VulkanCommandList.h"
 
 #include <algorithm>
 #include <cmath>
@@ -84,8 +84,8 @@ void FluidSprayRenderer::draw(const RenderContext& ctx, const std::vector<Drop>&
     slot.buffer->upload(m_scratch.data(), m_scratch.size() * sizeof(GpuInstance));
     Pipeline& pipe = pipeline();
     pipe.bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet };
-    ctx.list->bindGroups(pipe, 0, rhi::VulkanCommandList::groups(sets, 2));
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup };
+    ctx.list->bindGroups(pipe, 0, std::span<const rhi::BindGroup>(sets, 2));
     ctx.list->bindVertexBuffer(0, slot.buffer->ref(), 0);
     ctx.list->draw(6, static_cast<uint32_t>(m_scratch.size()), 0, 0); // six corners, one instance per drop
     m_drawn = m_scratch.size();

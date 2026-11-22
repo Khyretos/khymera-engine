@@ -1,8 +1,9 @@
+#include "VulkanPipeline.h"
 #include "RmlVulkanRenderInterface.h"
-#include "../../QueueWait.h"
+#include "QueueWait.h"
 #include "kke/RuntimeFolder.h"
-#include "kke/VulkanDevice.h"
-#include "../../VulkanCheck.h"
+#include "VulkanDevice.h"
+#include "VulkanCheck.h"
 #include "kke/Log.h"
 #include "kke/CookedFile.h"
 #include "kke/SpriteCatalog.h"
@@ -128,24 +129,21 @@ void RmlVulkanRenderInterface::createPipelines(VkRenderPass renderPass, bool tar
         config.stencilPassOp = rhi::StencilOp::Keep;
     }
     config.pushConstantRange = { rhi::kVertex, 0, sizeof(RmlPushConstants) };
-    config.descriptorSetLayouts = { m_textureSetLayout };
+    const VkDescriptorSetLayout configSets[] = { m_textureSetLayout };
     // Every UI fragment shader's kTargetEncoded (constant_id 0).
     config.fragmentConstants = { targetEncoded ? 1u : 0u };
 
-    m_pipeline = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_ui.frag.spv", config);
+    m_pipeline = vk::makePipeline(device,  renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_ui.frag.spv", config, configSets);
 
     // Same vertex stage and state; the fragment stage reads the gradient
     // parameters from push constants placed after the vertex ones.
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0,
                                  sizeof(RmlPushConstants) + sizeof(GradientPushConstants) };
-    m_gradientPipeline = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_gradient.frag.spv", config);
+    m_gradientPipeline = vk::makePipeline(device,  renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_gradient.frag.spv", config, configSets);
 
     // Textures saved from a layer (box-shadows) hold linear colour already.
     config.pushConstantRange = { rhi::kVertex, 0, sizeof(RmlPushConstants) };
-    m_layerTexturePipeline = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_layer.frag.spv", config);
+    m_layerTexturePipeline = vk::makePipeline(device,  renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_layer.frag.spv", config, configSets);
 
     // Layer passes (ENG-G09): one full-screen triangle, the filter in
     // fragment push constants, the source layer in set 0 and a mask in set 1.
@@ -155,25 +153,21 @@ void RmlVulkanRenderInterface::createPipelines(VkRenderPass renderPass, bool tar
     layer.depthTestEnable = false;
     layer.depthWriteEnable = false;
     layer.pushConstantRange = { rhi::kFragment, 0, sizeof(RmlFilterPush) };
-    layer.descriptorSetLayouts = { m_textureSetLayout, m_textureSetLayout };
+    const VkDescriptorSetLayout layerSets[] = { m_textureSetLayout, m_textureSetLayout };
     layer.fragmentConstants = config.fragmentConstants;
-    m_filterReplace = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer);
+    m_filterReplace = vk::makePipeline(device,  renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer, layerSets);
     layer.blendEnable = true;
     layer.premultipliedAlpha = true;
-    m_filterBlend = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer);
+    m_filterBlend = vk::makePipeline(device,  renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer, layerSets);
     // Compositing onto a layer keeps to the clip mask, like every other draw.
     if (m_stencilAvailable) {
         layer.stencilTestEnable = true;
         layer.stencilCompareOp = rhi::CompareOp::Equal;
         layer.stencilPassOp = rhi::StencilOp::Keep;
     }
-    m_compositeBlend = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer);
+    m_compositeBlend = vk::makePipeline(device,  renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer, layerSets);
     layer.blendEnable = false;
-    m_compositeReplace = std::make_unique<Pipeline>(
-        device, renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer);
+    m_compositeReplace = vk::makePipeline(device,  renderPass, "shaders/rml_fullscreen.vert.spv", "shaders/rml_filter.frag.spv", layer, layerSets);
 
     if (m_stencilAvailable) {
         // Mask writers: same vertex stage, no color output, stencil only.
@@ -181,11 +175,9 @@ void RmlVulkanRenderInterface::createPipelines(VkRenderPass renderPass, bool tar
         config.colorWriteEnable = false;
         config.stencilCompareOp = rhi::CompareOp::Always;
         config.stencilPassOp = rhi::StencilOp::Replace;
-        m_maskReplacePipeline = std::make_unique<Pipeline>(
-            device, renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_ui.frag.spv", config);
+        m_maskReplacePipeline = vk::makePipeline(device,  renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_ui.frag.spv", config, configSets);
         config.stencilPassOp = rhi::StencilOp::IncrementAndClamp;
-        m_maskIncrementPipeline = std::make_unique<Pipeline>(
-            device, renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_ui.frag.spv", config);
+        m_maskIncrementPipeline = vk::makePipeline(device,  renderPass, "shaders/rml_ui.vert.spv", "shaders/rml_ui.frag.spv", config, configSets);
     }
 }
 
@@ -419,7 +411,7 @@ void RmlVulkanRenderInterface::beginFrame(VkCommandBuffer cmd, glm::vec2 screenS
                         }),
         m_pendingDeletions.end());
 
-    m_pipeline->bind(cmd);
+    vk::bind(cmd, *m_pipeline);
     m_clipMaskEnabled = false;
     m_stencilRef = 0;
     m_clipOps.clear();
@@ -486,14 +478,14 @@ void RmlVulkanRenderInterface::RenderGeometry(
         }
     }
     if (pipeline != m_pipeline.get()) {
-        pipeline->bind(m_currentCmd);
+        vk::bind(m_currentCmd, *pipeline);
         applyStencilState();
     }
-    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->layout(),
+    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*pipeline),
                              0, 1, &descriptorSet, 0, nullptr);
 
     RmlPushConstants pc{ m_projection * m_transform, glm::vec2(translation.x, translation.y), glm::vec2(0.0f) };
-    vkCmdPushConstants(m_currentCmd, pipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
+    vkCmdPushConstants(m_currentCmd, vk::layout(*pipeline), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
 
     VkBuffer vertexBuffers[] = { geometry.vertexBuffer->handle() };
     VkDeviceSize offsets[] = { 0 };
@@ -502,7 +494,7 @@ void RmlVulkanRenderInterface::RenderGeometry(
     vkCmdDrawIndexed(m_currentCmd, geometry.indexCount, 1, 0, 0, 0);
     // The rest of the UI expects the regular pipeline.
     if (pipeline != m_pipeline.get()) {
-        m_pipeline->bind(m_currentCmd);
+        vk::bind(m_currentCmd, *m_pipeline);
         applyStencilState();
     }
 }
@@ -692,15 +684,15 @@ void RmlVulkanRenderInterface::RenderShader(Rml::CompiledShaderHandle shaderHand
     if (sit == m_gradients.end() || git == m_geometry.end() || m_currentCmd == VK_NULL_HANDLE) return;
     const CompiledGradient& g = sit->second;
 
-    m_gradientPipeline->bind(m_currentCmd);
-    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gradientPipeline->layout(),
+    vk::bind(m_currentCmd, *m_gradientPipeline);
+    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*m_gradientPipeline),
                              0, 1, &g.ramp.descriptorSet, 0, nullptr);
     struct {
         RmlPushConstants vert;
         GradientPushConstants frag;
     } pc{ { m_projection * m_transform, glm::vec2(translation.x, translation.y), glm::vec2(0.0f) },
           { g.p, g.v, g.t0, g.t1, g.func, 0 } };
-    vkCmdPushConstants(m_currentCmd, m_gradientPipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+    vkCmdPushConstants(m_currentCmd, vk::layout(*m_gradientPipeline), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                        0, sizeof(pc), &pc);
     CompiledGeometry& geometry = *git->second;
     VkBuffer vertexBuffers[] = { geometry.vertexBuffer->handle() };
@@ -709,7 +701,7 @@ void RmlVulkanRenderInterface::RenderShader(Rml::CompiledShaderHandle shaderHand
     vkCmdBindIndexBuffer(m_currentCmd, geometry.indexBuffer->handle(), 0, VK_INDEX_TYPE_UINT32);
     vkCmdDrawIndexed(m_currentCmd, geometry.indexCount, 1, 0, 0, 0);
     // RenderGeometry() assumes the regular pipeline is bound.
-    m_pipeline->bind(m_currentCmd);
+    vk::bind(m_currentCmd, *m_pipeline);
     applyStencilState();
 }
 
@@ -779,21 +771,21 @@ void RmlVulkanRenderInterface::drawClipMask(const ClipMaskOp& op) {
             break;
     }
 
-    writer->bind(m_currentCmd);
+    vk::bind(m_currentCmd, *writer);
     vkCmdSetStencilCompareMask(m_currentCmd, VK_STENCIL_FACE_FRONT_AND_BACK, 0xFF);
     vkCmdSetStencilWriteMask(m_currentCmd, VK_STENCIL_FACE_FRONT_AND_BACK, 0xFF);
     vkCmdSetStencilReference(m_currentCmd, VK_STENCIL_FACE_FRONT_AND_BACK, writeRef);
-    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, writer->layout(), 0, 1,
+    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*writer), 0, 1,
                              &m_defaultTexture.descriptorSet, 0, nullptr);
     RmlPushConstants pc{ m_projection * op.transform, op.translation, glm::vec2(0.0f) };
-    vkCmdPushConstants(m_currentCmd, writer->layout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
+    vkCmdPushConstants(m_currentCmd, vk::layout(*writer), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
     VkBuffer vertexBuffers[] = { op.geometry->vertexBuffer->handle() };
     VkDeviceSize offsets[] = { 0 };
     vkCmdBindVertexBuffers(m_currentCmd, 0, 1, vertexBuffers, offsets);
     vkCmdBindIndexBuffer(m_currentCmd, op.geometry->indexBuffer->handle(), 0, VK_INDEX_TYPE_UINT32);
     vkCmdDrawIndexed(m_currentCmd, op.geometry->indexCount, 1, 0, 0, 0);
 
-    m_pipeline->bind(m_currentCmd);
+    vk::bind(m_currentCmd, *m_pipeline);
     applyStencilState();
 }
 

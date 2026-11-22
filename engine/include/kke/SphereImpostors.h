@@ -104,7 +104,7 @@ public:
     // takes cube.vert's vertices and sets 0 and 1 as draw() binds them,
     // `materialSet` as set 2, and `push` (pushSize bytes) as the push
     // constants of `stages` (rhi::kVertex | rhi::kFragment bits).
-    void drawWith(const RenderContext& ctx, Pipeline& pipeline, VkDescriptorSet materialSet, const void* push, uint32_t pushSize, uint32_t stages);
+    void drawWith(const RenderContext& ctx, Pipeline& pipeline, rhi::BindGroup materialSet, const void* push, uint32_t pushSize, uint32_t stages);
 
     // What ray tracing sees of the mesh (ENG-F02): draw() and drawCloth()
     // add it to the frame's ray scene while ray-traced reflections are on
@@ -112,7 +112,7 @@ public:
     // addresses; kke::Vertex, 44 bytes), or for KKE and a mesh of more than
     // 20000 triangles a box round the vertices, in their average colour.
     struct RayView {
-        VkDeviceAddress vertices = 0, indices = 0;
+        uint64_t vertices = 0, indices = 0;
         const void* vertexBuffer = nullptr; // these change when a buffer is remade (a new geometry then)
         const void* indexBuffer = nullptr;
         uint32_t vertexCount = 0, indexCount = 0;
@@ -161,7 +161,7 @@ private:
     std::shared_ptr<Pipeline> m_clothPipeline;                   // drawCloth(), made on first use
     // raySet: bound as set 3 (the refracting pass with rays, RenderContext::refractionRays).
     void bindAndDraw(const RenderContext& ctx, Pipeline& pipeline, const glm::mat4& model, float metallic, float roughness,
-                     VkDescriptorSet raySet = VK_NULL_HANDLE);
+                     rhi::BindGroup raySet = {});
     FrameBuffers m_frames[Renderer::kMaxFramesInFlight];
     std::vector<Vertex> m_vertices;
     std::vector<uint32_t> m_indices;

@@ -18,7 +18,7 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats), `kke/net/TransportRegistry.h` (by name) | ENet, `src/backends/enet/` (`EnetTransport`; WebSocket, Loopback, Secure also implement the interface) | `registerTransport("mine", factory)`, then `NetModule::setTransport("mine")` (see below) |
 | Physics | `kke/PhysicsBackend.h`: `PhysicsBackend` (what a backend implements); `kke/RigidWorld.h` is what games call and forwards to it | Jolt, `src/backends/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write a `PhysicsBackend`, register it by name (`registerPhysicsBackend`), pick it with `RigidWorld::Settings::backend`, the `KKE_PHYSICS` variable or the CMake option `KKE_PHYSICS_BACKEND` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
-| Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers) and record compute through `Module::onCompute(ComputeContext)`; no game names a Vulkan type or includes a Vulkan header |
+| Render | `kke/rhi/*`: `Device` (buffers, textures, samplers, bind groups, pipelines), `CommandList` (draw, dispatch, copy, barrier), `kke/Renderer.h` (frame, passes, sizes) | Vulkan + VMA, `src/backends/render/vulkan/` (the only folder that names them); GL ES `rhi/GlDevice.h` for the browser | write a `rhi::Device`, a `rhi::CommandList` and a `Renderer` (see below). `check_layer.py` lists what still names Vulkan outside the backend (its `render_backend` list only shrinks) |
 | UI (game) | `kke/ui/Element.h`: `Element`, `Document`, `ElementEvent`, `Mesh`; `kke/ui/Page.h`: `Page`, `Value`; `UiModule` (`load`, `loadText`, `documents`, `running`) | RmlUi, `src/backends/rmlui/` (the only folder that includes or names it: `RmlElement.cpp`, `RmlPage.cpp`, `UiModule.cpp`, the Vulkan renderer, text, filters, screen reader, touch overlay) | write the files of that folder for the new library (see below) |
 | UI (tools) | `kke/Gui.h` (`kke::gui`: the immediate-mode tool UI the editor and every F1 panel use: windows, widgets, tables, drawing, docking, the 3D handles), `kke/EditorUi.h` (theme, fonts, icon widgets); `kke/ui/Panel.h`, `Overlay.h`, `Tools.h` sit on top | ImGui + ImGuizmo, `src/backends/imgui/` (the only folder that includes them; `check_layer.py` pins it) | write the files in `src/backends/imgui/` for the new library (see below) |
 
@@ -33,13 +33,12 @@ those files and nothing else:
 | Jolt | `src/backends/jolt/` | a second class implementing `PhysicsBackend` in its own folder, registered next to "jolt" in `src/backends/PhysicsBackends.cpp` (the `Rigid*` tests are the conformance suite) |
 | Box2D | `src/RigidWorld2D.cpp` | one file |
 | ENet | `src/backends/enet/` (`EnetTransport.cpp`, and `DirectoryNet.cpp`, the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
-
 | SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (only `backends/rmlui/UiModule.cpp`, the game UI's glue); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
 
 ImGui is behind `kke/Gui.h` and lives only in `src/backends/imgui/` (pinned there by the layer check, see "Write a tool UI
-backend" below). Vulkan (44 engine files) goes behind `kke/rhi/` (docs/plans/rhi.md); the layer check pins it once it gets there.
+backend" below). Vulkan and VMA are included only in `src/backends/render/vulkan/`; the files that still name Vulkan outside it
+shrink bundle by bundle (`check_layer.py --report`, see "Write a render backend" below).
 
-<<<<<<< HEAD
 ### The other libraries (each pinned to the files that use it)
 
 `tools/ci/check_layer.py` fails when any of these appears in a game, a demo or any other engine file. They are small, one job each,
@@ -47,10 +46,10 @@ and already live in the files named here; moving a file into `src/backends/<lib>
 
 | Library | Job | Only these files include it |
 |---|---|---|
-| OpenXR | headset | `src/Xr.cpp` |
+| OpenXR | headset | `src/backends/render/vulkan/Xr.cpp` |
 | yaml-cpp | YAML data files | `src/DataFile.cpp` |
 | Tracy | profiler zones | `src/Profiler.cpp` |
-| FSR 2 (ffx) | upscaling | `src/Fsr2Pass.cpp` |
+| FSR 2 (ffx) | upscaling | `src/backends/render/vulkan/Fsr2Pass.cpp` |
 | bc7enc | texture compression | `src/TextureCompress.cpp` |
 | Steam Audio | spatial sound | `src/SteamAudioSpatializer.cpp` |
 | meshoptimizer | mesh LOD | `src/MeshLod.cpp` |
@@ -74,9 +73,6 @@ headers (`kke/modules/PhysicsModule.h`, `kke/SoftBodyLabScene.h`) hold only the 
 **Known leaks (allowlisted, they only shrink):** the Vulkan and SDL names in the legacy `engine/include/engine/*.h` headers (the Vulkan
 thread and the window backend own those).
 
-ImGui is now one folder (`src/backends/imgui/`), RmlUi too. Vulkan (44 engine files) goes behind `kke/rhi/` (docs/plans/rhi.md).
-=======
->>>>>>> imgui-followup
 
 ## How to write a backend (audio, as the model)
 
@@ -189,14 +185,14 @@ The ImGui backend is these files:
 | `GuiImGui.cpp` | every `kke::gui` call, one line each; the docking queries (`gui::dock`), the text box hooks, `gui::gizmo` on ImGuizmo |
 | `GuiFlagChecks.inc` | a `static_assert` per flag: an ImGui update that moves a number fails to compile here, never in a panel |
 | `ImGuiTypes.h` | the conversions (`iv`/`gv` for vectors, `imFont`, `imguiKey` from `kke::Key`) |
-| `DebugUi.cpp` | the host (`kke/DebugUi.h`): context, ImGui's Vulkan/GL renderers, frame begin and end, the layout file, and the window side on the engine's own `Window` and `InputEvent` (keys, mouse, typed text, focus, pointer shapes, clipboard through `kke::platform`, the window's text input while a field is typed in). It includes no window library, so the SDL backend can change under it |
+| `DebugUi.cpp` | the host (`DebugUi.h`, in `src/backends/render/vulkan/` because it takes Vulkan handles): context, ImGui's Vulkan/GL renderers, frame begin and end, the layout file, and the window side on the engine's own `Window` and `InputEvent` (keys, mouse, typed text, focus, pointer shapes, clipboard through `kke::platform`, the window's text input while a field is typed in). It includes no window library, so the SDL backend can change under it |
 | `EditorUi.cpp` | `kke/EditorUi.h`: the five themes, the fonts with their icon ranges, the icon widgets and tooltips |
 | `TooltipAudit.cpp` | ImGui's item hooks for the editor's tooltip audit (`kke/TooltipAudit.h`) |
 | `test_editor_ui.cpp` | the backend's own test (fonts, theme contrast, `ui::line` pixels), built into `kke_tests` |
 
 To put another immediate-mode library behind the tools:
 
-1. Make `engine/src/backends/<library>/` and implement every function in `kke/Gui.h`, `kke/EditorUi.h` and `kke/DebugUi.h`.
+1. Make `engine/src/backends/<library>/` and implement every function in `kke/Gui.h`, `kke/EditorUi.h` and `DebugUi.h`.
    Keep the meaning: `begin` is paired with `end` even when it returns false, `beginChild`/`endChild` the same; ids come from the
    label after `##`; a flag your library lacks is ignored, not an error. `gui::dock` and `gui::gizmo` may return false or do
    nothing when the library has no docking or handles: the editor then shows floating panels and no handles.
@@ -210,3 +206,36 @@ US keyboard, also on AZERTY.
 
 When a panel needs something `kke/Gui.h` does not have, add it there and in the backend (one line in `GuiImGui.cpp`); never
 include the library in the panel.
+
+## Write a render backend
+
+Everything that draws talks to the render hardware interface (`kke/rhi/`), never to Vulkan. Vulkan and VMA are included only in
+`engine/src/backends/render/vulkan/`; `python3 tools/ci/check_layer.py` counts the Vulkan names and backend includes each other file
+still has (`render_backend` in `tools/ci/layer_allowlist.json`), and a count may only go down.
+
+What a render backend implements:
+
+1. `rhi::Device` (`kke/rhi/Device.h`): `createBuffer` (with `Memory::Device` or `Upload`, usage bits such as `kStorageBuffer`,
+   `kIndirect`, `kRayInput`; `gpuAddress()` when the hardware traces rays), `createSampler`, `createShaderModule`,
+   `createBindGroupLayout` / `createBindGroup` / `writeBindGroup` / `releaseBindGroup`, `createGraphicsPipeline`,
+   `createComputePipeline`, `waitIdle`, `maxPushConstantBytes`. Handles (`BindGroup`, `BufferRef`, `TextureRef`, `RenderPassRef`)
+   are plain 64-bit numbers: the backend decides what they mean.
+2. `rhi::CommandList` (`kke/rhi/CommandList.h`): bind a pipeline and groups, push constants, draw (also indexed and indirect),
+   dispatch, `copyBuffer`, `fillBuffer` and `barrier(after, before)` with the engine's stage bits (`kComputeWrite`,
+   `kVertexRead`, `kTransferWrite`, ...). One barrier call is one memory barrier; keep it that cheap.
+3. `kke::Renderer` (`kke/Renderer.h`): the frame (begin, the scene pass, the overlay pass, present), sizes and viewports,
+   `scenePass()` / `shadowPass()` / `overlayPass()` as `RenderPassRef`s that pipelines are made for, and the GPU zones the
+   profiler shows.
+
+How a module uses it (`src/modules/ParticleModule.cpp` is the short model): it makes buffers, a bind group layout, a group and a
+compute pipeline from `app.gpu()` in `init`; in `onCompute(const ComputeContext&)` it binds, pushes, dispatches and calls
+`list.barrier(rhi::kComputeWrite, rhi::kVertexRead)`; in `render(const RenderContext&)` it draws with `*ctx.list`. A
+`kke::Pipeline` is made with `app.gpu()` and `app.scenePass()`.
+
+To check a backend: `kke_tests` (the `Rhi*` suites are the conformance tests for device and command list, the rest render real
+frames), then the demos the TEST file of each render bundle lists (water, particles, split-screen racing, physics, bodies lab,
+jiggle, cloth, crowd) with pixel diffs and frame times against Vulkan.
+
+Still in the Vulkan folder's reach and moving in the next steps: textures (`kke::Texture` still takes the Vulkan device), the
+GPU water, cloth and crowd simulations, the particle effects' step and sort, the thumbnail renderer's own pass, and the
+frame loop in `Application.cpp`. `check_layer.py --report` shows the current list.

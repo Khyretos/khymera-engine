@@ -5,7 +5,7 @@
 
 #include "kke/InputEvent.h"
 #include "kke/rhi/CommandList.h"
-#include "kke/rhi/NativeHandles.h"
+#include "kke/rhi/GraphicsPipeline.h"
 
 #include <glm/glm.hpp>
 #include <typeindex>
@@ -60,7 +60,7 @@ struct FixedUpdateContext {
     double wallTime = 0.0;
 };
 
-// Per-frame GPU-side context handed to Module::render()/Module::compute().
+// Per-frame GPU-side context handed to Module::render()/Module::onCompute().
 // Everything a module needs to draw is here — it should never need to reach
 // back into Application/Renderer internals to get a camera matrix.
 // Split screen / picture-in-picture: at most this many views per frame
@@ -71,12 +71,11 @@ constexpr uint32_t kMaxViews = 4;
 // What a module records GPU compute work with, in Module::onCompute (between frames' render passes). A game hands it on to
 // the engine objects that record compute (kke::HairRenderer::compute); it never uses the handle itself.
 struct ComputeContext {
-    VkCommandBuffer cmd = nullptr; // the engine's own modules use this
+    rhi::CommandList* list = nullptr; // never null in onCompute()
 };
 
 // What a module's render() gets: the frame's command buffer and its sizes.
 struct RenderContext {
-    VkCommandBuffer cmd;
     // The same pass through the RHI (docs/plans/rhi.md): draw with this and the
     // module draws on every backend. Never null in render() and renderTranslucent().
     rhi::CommandList* list = nullptr;
@@ -84,13 +83,13 @@ struct RenderContext {
     glm::mat4 proj;      // already has the Vulkan Y-flip applied
     glm::vec3 cameraPos;
     float aspectRatio;
-    VkRenderPass renderPass;
+    rhi::RenderPassRef pass{}; // the pass being drawn in (Application::scenePass() or an offscreen one)
     // Set 0, binding 0 in every lit pipeline — see kke::LightingBuffer.
     // Threaded through here rather than requiring every module to
     // separately cache an Application* just to reach
     // app.lightingBuffer(), matching how view/proj/cameraPos already
     // flow through this same struct instead of a lookup.
-    VkDescriptorSet lightingDescriptorSet = nullptr;
+    rhi::BindGroup lightingGroup{};
     // Set 1, binding 0 — the shadow map sampler (see kke::ShadowMap).
     // Every pipeline sharing cube.frag needs a compatible set 1 bound
     // at draw time, whether or not that specific module's own geometry
@@ -98,7 +97,7 @@ struct RenderContext {
     // declares that binding. Same "thread it through the context, don't
     // make every module look it up" reasoning as lightingDescriptorSet
     // above.
-    VkDescriptorSet shadowMapDescriptorSet = nullptr;
+    rhi::BindGroup shadowMapGroup{};
     // Set 2, binding 0 — the material's own albedo texture (see
     // kke::Texture, kke::Application's own default white texture, and
     // this struct's own comment above on lightingDescriptorSet for the
@@ -106,7 +105,7 @@ struct RenderContext {
     // identically here). Defaults to Application's own white texture's
     // descriptor set; a module with a real texture of its own (see
     // CubeModule) binds that instead, ignoring this field entirely.
-    VkDescriptorSet defaultMaterialTextureDescriptorSet = nullptr;
+    rhi::BindGroup defaultMaterialGroup{};
     // Which of Renderer::kMaxFramesInFlight slots this frame uses — see
     // Renderer::currentFrameIndex() for when per-frame copies are needed.
     uint32_t frameIndex = 0;
@@ -124,13 +123,13 @@ struct RenderContext {
     bool refraction = false;
     // With refraction and `reflections = kke / classic`: set 3 of the
     // refracting pass, the frame's ray scene (Application::refractionRayLayout()).
-    VkDescriptorSet refractionRays = nullptr;
+    rhi::BindGroup refractionRays{};
 
     // Sets 0, 1 and 2 as the RHI's bind groups (docs/plans/rhi.md R1i): a module
     // that draws through `list` binds these and names no Vulkan type.
-    rhi::BindGroup lighting() const { return rhi::BindGroup{ reinterpret_cast<uint64_t>(lightingDescriptorSet) }; }
-    rhi::BindGroup shadowMap() const { return rhi::BindGroup{ reinterpret_cast<uint64_t>(shadowMapDescriptorSet) }; }
-    rhi::BindGroup defaultMaterialTexture() const { return rhi::BindGroup{ reinterpret_cast<uint64_t>(defaultMaterialTextureDescriptorSet) }; }
+    rhi::BindGroup lighting() const { return lightingGroup; }
+    rhi::BindGroup shadowMap() const { return shadowMapGroup; }
+    rhi::BindGroup defaultMaterialTexture() const { return defaultMaterialGroup; }
 };
 
 // Passed to Module::renderShadow() — a real, separate, depth-only pass
@@ -143,9 +142,8 @@ struct RenderContext {
 // meaningless in this context, which is worse than a second, honestly
 // minimal struct.
 struct ShadowRenderContext {
-    VkCommandBuffer cmd;
-    rhi::CommandList* list = nullptr; // the RHI's view of cmd (RenderContext::list)
-    VkRenderPass renderPass;
+    rhi::CommandList* list = nullptr; // what to draw with (RenderContext::list)
+    rhi::RenderPassRef pass{};        // the shadow map's pass (Application::shadowPass())
     glm::mat4 lightViewProj;
     uint32_t frameIndex = 0; // same as RenderContext::frameIndex
     // The shadow pass is drawn once per view and per cascade (4 cascades
@@ -168,12 +166,12 @@ struct ShadowRenderContext {
 // own offscreen targets (screen-space effects like smooth liquid
 // surfaces) and consume the result in render().
 struct PrepassContext {
-    VkCommandBuffer cmd;
+    rhi::CommandList* list = nullptr; // outside any pass: a module opens its own
     glm::mat4 view;
     glm::mat4 proj;       // Vulkan Y-flip applied
     glm::vec3 cameraPos;
     struct { uint32_t width = 0, height = 0; } extent; // main framebuffer size in pixels
-    VkDescriptorSet lightingDescriptorSet;
+    rhi::BindGroup lightingGroup{};
     uint32_t frameIndex = 0;
     // True while a full-screen opaque UI hides the 3D view
     // (Application::setSceneCovered): skip work that only feeds render().
@@ -266,18 +264,17 @@ public:
 
     // Called once per frame, before the render pass begins. This is the
     // only place it's legal to record compute dispatches or the barriers
-    // that follow them (e.g. ParticleModule's simulation step) — Vulkan
-    // doesn't allow compute work inside a graphics render pass.
-    virtual void compute(VkCommandBuffer /*cmd*/) {}
-    // The same moment, for games: override this one instead of compute(), and pass `ctx` to the engine object that records the
-    // compute work. The default calls compute(ctx.cmd), so engine modules keep overriding that.
-    virtual void onCompute(const ComputeContext& ctx) { compute(ctx.cmd); }
+    // that follow them (e.g. ParticleModule's simulation step): GPUs don't
+    // allow compute work inside a graphics render pass. Record through
+    // ctx.list (kke/rhi/CommandList.h), or hand ctx to the engine object
+    // that records it (kke::HairRenderer::compute).
+    virtual void onCompute(const ComputeContext& /*ctx*/) {}
 
     // Called every drawn frame, paused or not, after compute() and before
     // the shadow pass, outside any render pass: GPU work whose result each
     // frame slot needs even while the game is paused (ModelModule's GPU
     // skinning writes the vertices every draw pass of this slot reads).
-    virtual void computeEveryFrame(VkCommandBuffer /*cmd*/) {}
+    virtual void computeEveryFrame(const ComputeContext& /*ctx*/) {}
 
     // What the player did, in the engine's own terms (kke/InputEvent.h): key, mouse, pad, touch, quit. Called for every event,
     // before update()/fixedUpdate() of that frame, module by module in init order (UiModule hands them to the UI library).

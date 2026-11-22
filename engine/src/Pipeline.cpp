@@ -1,12 +1,8 @@
 #include "kke/Pipeline.h"
 #include "kke/rhi/CommandList.h"
 #include "kke/rhi/Device.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
-#include "kke/VulkanDevice.h"
 #include "kke/Mesh.h"
-#include "ShaderUtils.h"
-#include "VulkanCheck.h"
+#include "ShaderFile.h"
 
 #include <array>
 #include <stdexcept>
@@ -14,44 +10,10 @@
 
 namespace kke {
 
-Pipeline::Pipeline(VulkanDevice& device, VkRenderPass renderPass, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config) {
-    rhi::VulkanGpuDevice gpu(device);
-    auto vert = gpu.createShaderModule(loadSpirv(vertPath));
-    auto frag = gpu.createShaderModule(loadSpirv(fragPath));
-
-    std::vector<std::unique_ptr<rhi::VulkanBindGroupLayout>> owned;
-    std::vector<const rhi::BindGroupLayout*> layouts;
-    if (!config.bindGroupLayouts.empty()) {
-        layouts = config.bindGroupLayouts;
-    } else {
-        for (auto l : config.descriptorSetLayouts) {
-            owned.push_back(rhi::VulkanBindGroupLayout::borrowed(l));
-            layouts.push_back(owned.back().get());
-        }
-    }
-
-    rhi::GraphicsPipelineDesc desc = describe(config, layouts);
-    desc.vertex = vert.get();
-    desc.fragment = frag.get();
-    desc.pass = { rhi::VulkanCommandList::toHandle(renderPass) };
-    desc.samples = static_cast<uint32_t>(device.renderPassSamples(renderPass));
-
-    m_pipeline = gpu.createGraphicsPipeline(desc);
-}
-
 Pipeline::Pipeline(rhi::Device& device, rhi::RenderPassRef pass, const std::string& vertPath, const std::string& fragPath, const PipelineConfig& config) {
     auto vert = device.createShaderModule(loadSpirv(vertPath));
     auto frag = device.createShaderModule(loadSpirv(fragPath));
-    // Until every module names its sets as bind group layouts: Vulkan set layouts, borrowed.
-    std::vector<std::unique_ptr<rhi::VulkanBindGroupLayout>> owned;
-    std::vector<const rhi::BindGroupLayout*> layouts = config.bindGroupLayouts;
-    if (layouts.empty()) {
-        for (auto l : config.descriptorSetLayouts) {
-            owned.push_back(rhi::VulkanBindGroupLayout::borrowed(l));
-            layouts.push_back(owned.back().get());
-        }
-    }
-    rhi::GraphicsPipelineDesc desc = describe(config, layouts);
+    rhi::GraphicsPipelineDesc desc = describe(config, config.bindGroupLayouts);
     desc.vertex = vert.get();
     desc.fragment = frag.get();
     desc.pass = pass;
@@ -103,10 +65,6 @@ rhi::GraphicsPipelineDesc Pipeline::describe(const PipelineConfig& config, std::
 }
 
 Pipeline::~Pipeline() = default;
-
-VkPipelineLayout Pipeline::layout() const { return static_cast<const rhi::VulkanGraphicsPipeline&>(*m_pipeline).layout(); }
-
-void Pipeline::bind(VkCommandBuffer cmd) const { vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<const rhi::VulkanGraphicsPipeline&>(*m_pipeline).pipeline()); }
 
 void Pipeline::bind(rhi::CommandList& list) const { list.bindPipeline(*this); }
 

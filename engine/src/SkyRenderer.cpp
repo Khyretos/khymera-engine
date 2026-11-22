@@ -2,13 +2,13 @@
 #include "QueueWait.h"
 
 #include "kke/Application.h"
-#include "kke/Buffer.h"
+#include "Buffer.h"
 #include "kke/EnvMap.h"
 #include "kke/Pipeline.h"
 #include "kke/Texture.h"
 #include "VulkanCheck.h"
-#include "kke/VulkanDevice.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "VulkanDevice.h"
+#include "VulkanGpuDevice.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -41,7 +41,7 @@ SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     pc.depthTestEnable = true;  // at the far plane (LESS_OR_EQUAL): only where nothing was drawn
     pc.depthWriteEnable = false;
     pc.pushConstantRange = { rhi::kFragment, 0, sizeof(SkyPush) };
-    pc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), m_layout.get() };
+    pc.bindGroupLayouts = { &app.lightingLayout(), m_layout.get() };
     m_pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/sky.frag.spv", pc);
 }
 
@@ -103,14 +103,14 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
     return env;
 }
 
-void SkyRenderer::recordUploads(VkCommandBuffer cmd) {
-    if (!m_pendingReflections || !cmd) return;
+void SkyRenderer::recordUploads(rhi::CommandList& list) {
+    if (!m_pendingReflections) return;
     const EnvMap& map = *m_pendingReflections;
     const std::vector<uint16_t> half = map.toHalfRgba();
     const uint32_t w = static_cast<uint32_t>(map.levelWidth(0));
     const uint32_t levels = static_cast<uint32_t>(map.levelCount());
     std::unique_ptr<Buffer> staging;
-    auto fresh = std::make_unique<Texture>(m_app.device(), half.data(), w, w / 2, levels, Texture::HalfFloatSkyMips{}, cmd, staging);
+    auto fresh = std::make_unique<Texture>(m_app.device(), half.data(), w, w / 2, levels, Texture::HalfFloatSkyMips{}, list, staging);
     // The old map and the pixels' buffer go once the frames that read them are done (no wait):
     // each lighting set is rewritten for its own frame slot (LightingBuffer), so a frame in flight
     // keeps reading the old map until it ends.

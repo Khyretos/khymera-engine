@@ -1,12 +1,9 @@
 #include "kke/HairRenderer.h"
 
 #include "kke/Application.h"
-#include "PipelineCache.h"
-#include "ShaderUtils.h"
+#include "ShaderFile.h"
 #include "kke/ShadowMap.h"
-#include "VulkanCheck.h"
-#include "kke/VulkanDevice.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "kke/rhi/Device.h"
 
 #include <glm/gtc/packing.hpp>
 
@@ -46,55 +43,30 @@ struct ShadowPush {
 } // namespace
 
 struct HairRenderer::Shared {
-    VkDevice device = VK_NULL_HANDLE;
     std::unique_ptr<rhi::BindGroupLayout> group; // made by the RHI device (R1d)
-    VkDescriptorSetLayout setLayout = VK_NULL_HANDLE; // group's, for the pipelines
     std::unique_ptr<Pipeline> pipeline, shadowPipeline;
-    VkPipelineLayout pointsLayout = VK_NULL_HANDLE;
-    VkPipeline pointsPipeline = VK_NULL_HANDLE; // hair_points.comp
-    Shared(Application& app) : device(app.device().device()) {
+    std::unique_ptr<rhi::ComputePipeline> points; // hair_points.comp
+    explicit Shared(Application& app) {
         // The hairs, the frame (header, guides, frames), the built points.
         rhi::BindingLayout b[3];
         for (uint32_t i = 0; i < 3; ++i) b[i] = { i, rhi::BindingType::StorageBuffer, rhi::kVertex | rhi::kFragment | rhi::kCompute };
         group = app.gpu().createBindGroupLayout(b);
-        setLayout = rhi::VulkanBindGroupLayout::vk(*group);
-        VkPushConstantRange push{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(uint32_t) };
-        VkPipelineLayoutCreateInfo pl{};
-        pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pl.setLayoutCount = 1;
-        pl.pSetLayouts = &setLayout;
-        pl.pushConstantRangeCount = 1;
-        pl.pPushConstantRanges = &push;
-        VK_CHECK(vkCreatePipelineLayout(device, &pl, nullptr, &pointsLayout));
-        VkShaderModule module = loadShaderModule(app.device(), "shaders/hair_points.comp.spv");
-        VkComputePipelineCreateInfo cp{};
-        cp.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-        cp.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        cp.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-        cp.stage.module = module;
-        cp.stage.pName = "main";
-        cp.layout = pointsLayout;
-        const VkResult r = pipelinecache::createCompute(device, &cp, &pointsPipeline);
-        vkDestroyShaderModule(device, module, nullptr);
-        VK_CHECK(r);
+        const auto shader = app.gpu().createShaderModule(loadSpirv("shaders/hair_points.comp.spv"));
+        const rhi::BindGroupLayout* layouts[] = { group.get() };
+        points = app.gpu().createComputePipeline({ .shader = shader.get(), .bindGroupLayouts = layouts, .pushConstantSize = sizeof(uint32_t), .constants = {} });
         PipelineConfig c;
         c.useVertexInput = false;       // hair.vert builds every vertex from the buffers
         c.cullMode = rhi::CullMode::None; // ribbons face the camera, either winding
-        c.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), setLayout };
+        c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), group.get() };
         pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/hair.vert.spv", "shaders/hair.frag.spv", c);
         PipelineConfig s = ShadowMap::casterConfig();
         s.useVertexInput = false;
         s.cullMode = rhi::CullMode::None;
         s.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
-        s.descriptorSetLayouts = { setLayout };
+        s.bindGroupLayouts = { group.get() };
         shadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/hair_shadow.vert.spv", "shaders/shadow.frag.spv", s);
     }
-    ~Shared() {
-        pipeline.reset();
-        shadowPipeline.reset();
-        if (pointsPipeline) vkDestroyPipeline(device, pointsPipeline, nullptr);
-        if (pointsLayout) vkDestroyPipelineLayout(device, pointsLayout, nullptr);
-    }
+    ~Shared() = default;
     Shared(const Shared&) = delete;
     Shared& operator=(const Shared&) = delete;
 };
@@ -102,22 +74,22 @@ struct HairRenderer::Shared {
 HairRenderer::HairRenderer(Application& app) : m_app(app) {
     {
         static std::mutex lock;
-        static std::map<std::tuple<Application*, VkRenderPass, VkRenderPass>, std::weak_ptr<Shared>> cache;
+        static std::map<std::tuple<Application*, uint64_t, uint64_t>, std::weak_ptr<Shared>> cache;
         const std::lock_guard<std::mutex> hold(lock);
-        std::weak_ptr<Shared>& slot = cache[{ &app, app.renderer().renderPass(), app.shadowMap().renderPass() }];
+        std::weak_ptr<Shared>& slot = cache[{ &app, app.scenePass().handle, app.shadowPass().handle }];
         m_shared = slot.lock();
         if (!m_shared) {
             m_shared = std::make_shared<Shared>(app);
             slot = m_shared;
         }
     }
-    for (FrameData& f : m_frames) f.set = rhi::VulkanGpuDevice::set(m_app.gpu().createBindGroup(*m_shared->group));
+    for (FrameData& f : m_frames) f.set = m_app.gpu().createBindGroup(*m_shared->group);
 }
 
 HairRenderer::~HairRenderer() {
     for (FrameData& frame : m_frames) {
         frame.buffer.reset();
-        if (frame.set) m_app.gpu().releaseBindGroup(rhi::VulkanCommandList::group(frame.set));
+        if (frame.set.handle) m_app.gpu().releaseBindGroup(frame.set);
     }
     m_hairBuffer.reset();
     m_points.reset();
@@ -145,11 +117,11 @@ void HairRenderer::build(const HairDesc& desc) {
     // The old buffer may still be read by a frame in flight: the renderer
     // frees it once those frames are done.
     if (m_hairBuffer) m_app.renderer().retire(std::move(m_hairBuffer));
-    m_hairBuffer = std::make_unique<Buffer>(Buffer::createDeviceLocal(m_app.device(), gpu.data(), gpu.size() * sizeof(HairGpu), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
+    m_hairBuffer = m_app.gpu().createBuffer({ gpu.size() * sizeof(HairGpu), rhi::kStorageBuffer, rhi::Memory::Device }, gpu.data());
     // Every hair's points, built each frame by compute() (16 bytes a point).
     if (m_points) m_app.renderer().retire(std::move(m_points));
     const size_t points = std::max<size_t>(gpu.size() * size_t(std::max(m_strands.pointsPerHair(), 2)), 1);
-    m_points = std::make_unique<Buffer>(m_app.device(), points * 16, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
+    m_points = m_app.gpu().createBuffer({ points * 16, rhi::kStorageBuffer, rhi::Memory::Device });
     m_built = false;
     for (FrameData& f : m_frames) f.bound = false;
     ++m_version;
@@ -206,7 +178,7 @@ void HairRenderer::prepare(uint32_t frame) {
     const size_t bytes = m_frameBytes.size() * sizeof(float);
     if (f.capacity < bytes) {
         f.capacity = bytes * 3 / 2 + 1024;
-        f.buffer = std::make_unique<Buffer>(m_app.device(), f.capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        f.buffer = m_app.gpu().createBuffer({ f.capacity, rhi::kStorageBuffer, rhi::Memory::Upload });
         f.bound = false;
         f.version = 0;
     }
@@ -215,10 +187,10 @@ void HairRenderer::prepare(uint32_t frame) {
         f.version = m_version;
     }
     if (!f.bound) {
-        const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = rhi::VulkanCommandList::buffer(m_hairBuffer->handle()) },
-                                         { .binding = 1, .buffer = rhi::VulkanCommandList::buffer(f.buffer->handle()) },
-                                         { .binding = 2, .buffer = rhi::VulkanCommandList::buffer(m_points->handle()) } };
-        m_app.gpu().writeBindGroup(rhi::VulkanCommandList::group(f.set), *m_shared->group, w);
+        const rhi::BindingWrite w[3] = { { .binding = 0, .buffer = m_hairBuffer->ref() },
+                                         { .binding = 1, .buffer = f.buffer->ref() },
+                                         { .binding = 2, .buffer = m_points->ref() } };
+        m_app.gpu().writeBindGroup(f.set, *m_shared->group, w);
         f.bound = true;
     }
 }
@@ -255,7 +227,7 @@ void HairRenderer::chooseDetail(float pixel, const glm::vec3& camera) {
     ++m_version;
 }
 
-void HairRenderer::compute(VkCommandBuffer cmd) {
+void HairRenderer::compute(rhi::CommandList& list) {
     if (!m_hairBuffer || m_frameBytes.empty() || vertexCount() == 0) return;
     // The level of detail as the last draw saw the camera (it has to be
     // settled before the points are built).
@@ -270,19 +242,13 @@ void HairRenderer::compute(VkCommandBuffer cmd) {
     prepare(frame);
     // After the last frame's passes read the points (on this queue, in
     // order), before this frame's do.
-    VkMemoryBarrier before{};
-    before.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &before, 0, nullptr, 0, nullptr);
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_shared->pointsPipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_shared->pointsLayout, 0, 1, &m_frames[frame].set, 0, nullptr);
+    list.barrier(rhi::kVertexRead, rhi::kComputeRead);
+    list.bindComputePipeline(*m_shared->points);
+    list.bindComputeGroups(*m_shared->points, 0, { &m_frames[frame].set, 1 });
     const uint32_t total = uint32_t(drawnHairs()) * uint32_t(m_strands.pointsPerHair());
-    vkCmdPushConstants(cmd, m_shared->pointsLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(total), &total);
-    vkCmdDispatch(cmd, (total + 63) / 64, 1, 1);
-    VkMemoryBarrier after{};
-    after.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    after.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    after.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, 0, 1, &after, 0, nullptr, 0, nullptr);
+    list.pushComputeConstants(*m_shared->points, 0, sizeof(total), &total);
+    list.dispatch((total + 63) / 64, 1, 1);
+    list.barrier(rhi::kComputeWrite, rhi::kVertexRead);
     m_built = true;
     m_builtStride = m_stride;
 }
@@ -292,14 +258,14 @@ void HairRenderer::setDetail(float detail) { m_detail = std::clamp(detail, 0.05f
 void HairRenderer::draw(const RenderContext& ctx) {
     // A pixel's size one metre from the camera, for the shader's minimum
     // width and the level of detail (compute() uses it next frame).
-    const VkExtent2D e = m_app.renderer().renderExtent();
-    m_lastPixel = 2.0f / (std::max(std::fabs(ctx.proj[1][1]), 1e-4f) * float(std::max(e.height, 1u)));
+    const glm::uvec2 e = m_app.renderer().renderSize();
+    m_lastPixel = 2.0f / (std::max(std::fabs(ctx.proj[1][1]), 1e-4f) * float(std::max(e.y, 1u)));
     m_lastCamera = ctx.cameraPos;
     if (!ready()) return;
     prepare(ctx.frameIndex);
     m_shared->pipeline->bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, m_frames[ctx.frameIndex].set };
-    ctx.list->bindGroups(*m_shared->pipeline, 0, rhi::VulkanCommandList::groups(sets, 3));
+    const rhi::BindGroup groups[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_frames[ctx.frameIndex].set };
+    ctx.list->bindGroups(*m_shared->pipeline, 0, groups);
     ctx.list->draw(vertexCount(), 1, 0, 0);
 }
 
@@ -313,8 +279,7 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
     if (!ready()) return;
     prepare(ctx.frameIndex);
     m_shared->shadowPipeline->bind(*ctx.list);
-    VkDescriptorSet set = m_frames[ctx.frameIndex].set;
-    ctx.list->bindGroups(*m_shared->shadowPipeline, 0, rhi::VulkanCommandList::groups(&set, 1));
+    ctx.list->bindGroups(*m_shared->shadowPipeline, 0, { &m_frames[ctx.frameIndex].set, 1 });
     ShadowPush pc{ ctx.lightViewProj, glm::vec4(glm::normalize(towardsLight), 0.0f) };
     ctx.list->pushConstants(*m_shared->shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->draw(vertexCount(), 1, 0, 0);

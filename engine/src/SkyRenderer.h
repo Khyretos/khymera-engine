@@ -3,7 +3,6 @@
 #include "kke/Sky.h"
 #include "kke/rhi/Device.h"
 
-#include <volk.h>
 #include <glm/glm.hpp>
 
 #include <cstddef>
@@ -51,7 +50,7 @@ public:
     // After Renderer::beginFrame, before any pass reads the lighting sets:
     // records the upload of a new reflection map prepare() took (the
     // day/night clock's) into the frame's commands, with no wait for the GPU.
-    void recordUploads(VkCommandBuffer cmd);
+    void recordUploads(rhi::CommandList& list);
     // Maps swapped in that way (tests, the profile).
     size_t quietSwaps() const { return m_quietSwaps; }
     bool uploadPending() const { return m_pendingReflections != nullptr; }

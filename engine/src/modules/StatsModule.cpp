@@ -79,26 +79,26 @@ void StatsModule::renderUiOverlay() {
     Renderer& r = m_app->renderer();
     if (!r.shadingRateAvailable() || !r.shadingRateTiles() || r.shadingRate().mode == ShadingRateMode::Off) return;
     const Renderer::ShadingRateStats& st = r.shadingRateStats();
-    if (!st.valid || st.tiles.width == 0) return;
+    if (!st.valid || st.tiles.x == 0) return;
     const glm::vec2 display = gui::displaySize();
-    const VkExtent2D render = r.renderExtent();
-    if (render.width == 0 || render.height == 0) return;
-    const float sx = display.x / float(render.width), sy = display.y / float(render.height);
+    const glm::uvec2 render = r.renderSize();
+    if (render.x == 0 || render.y == 0) return;
+    const float sx = display.x / float(render.x), sy = display.y / float(render.y);
     gui::DrawList dl = gui::backgroundDrawList();
     auto colour = [](uint8_t rate) -> uint32_t {
         const uint32_t bits = shadingrate::log2Width(rate) + shadingrate::log2Height(rate);
         return bits == 0 ? 0u : bits == 1 ? kke::ui::rgba(255, 230, 0, 70) : bits == 2 ? kke::ui::rgba(255, 140, 0, 80) : kke::ui::rgba(255, 30, 30, 90);
     };
     // Runs of the same rate along each row: one rectangle each.
-    for (uint32_t y = 0; y < st.tiles.height; ++y) {
+    for (uint32_t y = 0; y < st.tiles.y; ++y) {
         uint32_t x = 0;
-        while (x < st.tiles.width) {
-            const uint8_t rate = st.rates[size_t(y) * st.tiles.width + x];
+        while (x < st.tiles.x) {
+            const uint8_t rate = st.rates[size_t(y) * st.tiles.x + x];
             uint32_t end = x + 1;
-            while (end < st.tiles.width && st.rates[size_t(y) * st.tiles.width + end] == rate) ++end;
+            while (end < st.tiles.x && st.rates[size_t(y) * st.tiles.x + end] == rate) ++end;
             if (const uint32_t c = colour(rate))
-                dl.addRectFilled(glm::vec2(float(x * st.texel.width) * sx, float(y * st.texel.height) * sy),
-                                  glm::vec2(float(end * st.texel.width) * sx, float((y + 1) * st.texel.height) * sy), c);
+                dl.addRectFilled(glm::vec2(float(x * st.texel.x) * sx, float(y * st.texel.y) * sy),
+                                  glm::vec2(float(end * st.texel.x) * sx, float((y + 1) * st.texel.y) * sy), c);
             x = end;
         }
     }

@@ -9,7 +9,6 @@
 #include "kke/EngineSettings.h"
 #include "kke/Log.h"
 #include "kke/VulkanLibrary.h"
-#include "../../VulkanCheck.h"
 
 #include <stb_image.h>
 
@@ -29,7 +28,6 @@
 #include <vector>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
-#include <volk.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
@@ -208,10 +206,6 @@ void Window::loadVulkanLibrary() {
     }
 }
 
-PFN_vkGetInstanceProcAddr Window::vulkanGetInstanceProcAddr() const {
-    return reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
-}
-
 bool Window::setIconFromPng(const unsigned char* png, size_t size) {
     int w = 0, h = 0, channels = 0;
     stbi_uc* pixels = stbi_load_from_memory(png, static_cast<int>(size), &w, &h, &channels, 4);
@@ -243,23 +237,6 @@ Window::~Window() {
         SDL_DestroyWindow(m_window);
     }
     SDL_Quit();
-}
-
-std::vector<const char*> Window::getRequiredInstanceExtensions() const {
-    Uint32 count = 0;
-    char const* const* extensions = SDL_Vulkan_GetInstanceExtensions(&count);
-    if (!extensions) {
-        throw std::runtime_error(std::string("SDL_Vulkan_GetInstanceExtensions failed: ") + SDL_GetError());
-    }
-    return std::vector<const char*>(extensions, extensions + count);
-}
-
-VkSurfaceKHR Window::createSurface(VkInstance instance) const {
-    VkSurfaceKHR surface = VK_NULL_HANDLE;
-    if (!SDL_Vulkan_CreateSurface(m_window, instance, nullptr, &surface)) {
-        throw std::runtime_error(std::string("SDL_Vulkan_CreateSurface failed: ") + SDL_GetError());
-    }
-    return surface;
 }
 
 bool Window::pollEvents(const EventCallback& onEvent) {

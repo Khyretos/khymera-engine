@@ -1,12 +1,22 @@
 #include "kke/Application.h"
 #include "kke/InputEvent.h"
-#include "kke/rhi/VulkanViews.h"
+#include "VulkanViews.h"
+// The Vulkan backend: Application still drives its frame (docs/BACKENDS.md, render).
+#include "VulkanRenderer.h"
+#include "VulkanShadowMap.h"
+#include "LightingBuffer.h"
+#include "DebugUi.h"
+#include "VulkanGpuDevice.h"
+#include "VulkanCommandList.h"
+#include "VulkanDevice.h"
+#include "kke/TextureStreaming.h"
+#include "VirtualTexture.h"
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/GlFrame.h"
 #include "kke/Timers.h"
 #include "kke/rhi/GlDevice.h"
-#include "kke/Xr.h"
+#include "Xr.h"
 #include "kke/modules/XrModule.h"
 #include "kke/InputDevices.h"
 #include "backends/sdl/TestHarness.h"
@@ -40,8 +50,8 @@
 #include "kke/Printf.h"
 #include "kke/Profiler.h"
 #include "QueueWait.h"
-#include "kke/UploadQueue.h"
-#include "kke/RayScene.h"
+#include "UploadQueue.h"
+#include "RayScene.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
 #include "kke/ProbeMeshScene.h"
@@ -353,6 +363,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     markStart("GPU device and renderer");
     m_gpu = std::make_unique<rhi::VulkanGpuDevice>(m_renderer->device());
     m_device = m_gpu.get();
+    m_commandList = std::make_unique<rhi::VulkanCommandList>();
     if (headset) addModule<XrModule>(std::move(headset));
     {
         // A CPU-only Vulkan device draws every pixel and triangle on the CPU:
@@ -389,8 +400,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     }
     m_lightingBuffer = std::make_unique<LightingBuffer>(m_renderer->device());
     m_textureStreamer = std::make_unique<TextureStreamer>(*this);
-    m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedbackBuffer());
-    addFrameCompute(m_textureStreamer.get(), [this](VkCommandBuffer cmd) { m_textureStreamer->frame(cmd); });
+    m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedback());
+    addFrameCompute(m_textureStreamer.get(), [this](const ComputeContext& ctx) { m_textureStreamer->frame(*ctx.list); });
     // KKE_REFLECTIONS=off|screen|kke|classic: that, whatever the settings say.
     if (const char* env = dev::env("KKE_REFLECTIONS"); env && *env) {
         m_reflectionsEnv = reflectionsFromName(env, Reflections::Off);
@@ -497,8 +508,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // the full scope. 2048 is ShadowMap's own default resolution,
     // passed explicitly here anyway so the choice is visible at the
     // call site, not buried in a default argument.
-    m_shadowMap = std::make_unique<ShadowMap>(m_renderer->device(), 2048);
-    m_pointShadowMap = std::make_unique<ShadowMap>(m_renderer->device(), ShadowMap::kPointTileResolution);
+    m_shadowMap = std::make_unique<VulkanShadowMap>(m_renderer->device(), 2048);
+    m_pointShadowMap = std::make_unique<VulkanShadowMap>(m_renderer->device(), ShadowMap::kPointTileResolution);
 
     // The shadow map sampler's own descriptor set layout/pool/set (set
     // 1 in cube.frag) -- separate from ShadowMap's own render
@@ -511,7 +522,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         const rhi::BindingLayout bindings[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment | rhi::kCompute },
                                                  { 1, rhi::BindingType::Texture, rhi::kFragment | rhi::kCompute } };
         m_shadowMapLayout = m_gpu->createBindGroupLayout(bindings);
-        m_shadowMapDescriptorSet = rhi::VulkanGpuDevice::set(m_gpu->createBindGroup(*m_shadowMapLayout));
+        m_shadowMapGroup = m_gpu->createBindGroup(*m_shadowMapLayout);
 
         writeShadowMapDescriptor();
     }
@@ -533,7 +544,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         const rhi::BindGroup group = m_gpu->createBindGroup(*m_materialTextureLayout);
         const rhi::BindingWrite write{ .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*m_defaultWhiteTexture) };
         m_gpu->writeBindGroup(group, *m_materialTextureLayout, { &write, 1 });
-        m_defaultTextureDescriptorSet = rhi::VulkanGpuDevice::set(group);
+        m_defaultTextureGroup = group;
     }
 
     m_debugUi = std::make_unique<DebugUi>(m_window, m_renderer->device(), m_renderer->overlayRenderPass(),
@@ -620,7 +631,7 @@ Application::~Application() {
 
     // The shadow map descriptor infrastructure created in the
     // constructor above -- destroyed here, after every module's own
-    // shutdown() (which might reference m_shadowMapDescriptorSet via
+    // shutdown() (which might reference m_shadowMapGroup via
     // RenderContext during its own teardown) but safely, since the
     // waitDeviceIdle() at the top of this destructor already
     // guarantees nothing is still using it on the GPU by this point.
@@ -802,7 +813,7 @@ void Application::writeShadowMapDescriptor() {
     };
     const rhi::BindingWrite writes[2] = { { .binding = 0, .texture = tex(m_shadowMap->imageView(), m_shadowMap->sampler()) },
                                           { .binding = 1, .texture = tex(m_pointShadowMap->imageView(), m_pointShadowMap->sampler()) } };
-    m_gpu->writeBindGroup(rhi::VulkanCommandList::group(m_shadowMapDescriptorSet), *m_shadowMapLayout, writes);
+    m_gpu->writeBindGroup(m_shadowMapGroup, *m_shadowMapLayout, writes);
 }
 
 void Application::resolveInitOrder() {
@@ -923,8 +934,8 @@ void Application::playIntro() {
         // screen while the modules below load.
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
-            m_commandList.reset(m_renderer->currentCommandBuffer());
-            intro->render(m_commandList);
+            m_commandList->reset(m_renderer->currentCommandBuffer());
+            intro->render(*m_commandList);
             m_renderer->endFrame();
             noteFirstPicture();
         }
@@ -989,8 +1000,8 @@ void Application::drawLoadFrame(bool force) {
     m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
     if (m_renderer->beginFrame()) {
         m_renderer->beginRenderPass();
-        m_commandList.reset(m_renderer->currentCommandBuffer());
-        m_loadIntro->render(m_commandList);
+        m_commandList->reset(m_renderer->currentCommandBuffer());
+        m_loadIntro->render(*m_commandList);
         m_renderer->endFrame();
         noteFirstPicture();
     }
@@ -1944,8 +1955,7 @@ void Application::run() {
         if (m_gameArea && m_gameArea->w >= 1.0f && m_gameArea->h >= 1.0f) {
             const ScreenRect& a = *m_gameArea;
             const int32_t x = static_cast<int32_t>(std::lround(a.x)), y = static_cast<int32_t>(std::lround(a.y));
-            m_renderer->setDisplayRect(VkRect2D{ { std::max(0, x), std::max(0, y) },
-                                                 { static_cast<uint32_t>(std::lround(a.w)), static_cast<uint32_t>(std::lround(a.h)) } });
+            m_renderer->setDisplayRect(PixelRect{ std::max(0, x), std::max(0, y), static_cast<uint32_t>(std::lround(a.w)), static_cast<uint32_t>(std::lround(a.h)) });
         } else {
             m_renderer->setDisplayRect(std::nullopt);
         }
@@ -1962,7 +1972,7 @@ void Application::run() {
             } else {
                 while (m_viewLighting.size() < viewCount) {
                     m_viewLighting.push_back(std::make_unique<LightingBuffer>(m_renderer->device()));
-                    m_viewLighting.back()->setTextureFeedback(m_textureStreamer->feedbackBuffer());
+                    m_viewLighting.back()->setTextureFeedback(m_textureStreamer->feedback());
                 }
                 d.lighting = m_viewLighting[viewCount - 1].get();
             }
@@ -2070,9 +2080,9 @@ void Application::run() {
         }
 
         RenderContext renderCtx{};
-        renderCtx.renderPass = m_renderer->renderPass();
-        renderCtx.shadowMapDescriptorSet = m_shadowMapDescriptorSet;
-        renderCtx.defaultMaterialTextureDescriptorSet = m_defaultTextureDescriptorSet;
+        renderCtx.pass = scenePass();
+        renderCtx.shadowMapGroup = m_shadowMapGroup;
+        renderCtx.defaultMaterialGroup = m_defaultTextureGroup;
         renderCtx.viewCount = viewCount;
 
         // The lighting buffers are written once per frame, after
@@ -2164,7 +2174,10 @@ void Application::run() {
             static const uint32_t passSetupZone = Profiler::get().intern("engine: pass setup");
             std::optional<EngineSection> passSetup(std::in_place, passSetupZone, "pass setup", m_bench.get());
             // A new sky reflection map (the day/night clock's), uploaded with this frame's commands.
-            if (m_skyRenderer) m_skyRenderer->recordUploads(m_renderer->currentCommandBuffer());
+            if (m_skyRenderer) {
+                m_commandList->reset(m_renderer->currentCommandBuffer());
+                m_skyRenderer->recordUploads(*m_commandList);
+            }
             // After beginFrame's fence wait: this frame slot's buffers are
             // free, while the other slot may still be drawing on the GPU.
             // Screen-space GI: last frame's result for the first view's shading
@@ -2196,7 +2209,7 @@ void Application::run() {
             bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
             if (fogVolumeOn && !m_volumetricFog)
                 m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
-                                                                      shadowMapSetLayout());
+                                                                      rhi::VulkanBindGroupLayout::vk(*m_shadowMapLayout));
             if (fogVolumeOn) m_volumetricFog->prepare(m_volumetricFogSettings);
             if (behindOn) {
                 if (!m_behindPass) m_behindPass = std::make_unique<BehindPass>(m_renderer->device());
@@ -2383,6 +2396,8 @@ void Application::run() {
             }
 
             VkCommandBuffer cmd = m_renderer->currentCommandBuffer();
+            m_commandList->reset(cmd);
+            const ComputeContext computeCtx{ m_commandList.get() };
 
             // compute() is gated by the same advancingThisFrame flag as
             // fixedUpdate/update: a compute-driven simulation (e.g.
@@ -2391,14 +2406,14 @@ void Application::run() {
             // the entire point of holding a frame steady for inspection.
             if (advancingThisFrame) {
                 for (Module* m : m_initOrder) {
-                    safeInvoke(m, "compute", [&] { m->onCompute(ComputeContext{ cmd }); });
+                    safeInvoke(m, "compute", [&] { m->onCompute(computeCtx); });
                 }
             }
             // computeEveryFrame() runs paused or not, unless a menu covers the
             // scene (nothing is drawn then): see Module.h.
             if (!m_sceneCovered) {
                 for (Module* m : m_initOrder) {
-                    safeInvoke(m, "computeEveryFrame", [&] { m->computeEveryFrame(cmd); });
+                    safeInvoke(m, "computeEveryFrame", [&] { m->computeEveryFrame(computeCtx); });
                 }
             }
             // The ground mist's drawn grid for this frame (kke::LightingBuffer::recordGroundMist), before
@@ -2412,7 +2427,7 @@ void Application::run() {
             // Engine parts that step on the GPU before the 3D pass (addFrameCompute).
             {
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("frame compute"));
-                for (const auto& step : m_frameCompute) step.second(cmd);
+                for (const auto& step : m_frameCompute) step.second(computeCtx);
             }
 
             // The shadow pass — a real, separate render pass, entirely
@@ -2424,10 +2439,8 @@ void Application::run() {
             // no-op default; only real shadow casters (see CubeModule)
             // do anything here.
             ShadowRenderContext shadowCtx{};
-            shadowCtx.cmd = cmd;
-            m_commandList.reset(cmd);
-            shadowCtx.list = &m_commandList;
-            shadowCtx.renderPass = m_shadowMap->renderPass();
+            shadowCtx.list = m_commandList.get();
+            shadowCtx.pass = shadowPass();
             shadowCtx.lightViewProj = lightViewProj;
             shadowCtx.frameIndex = m_renderer->currentFrameIndex();
             // A full-screen opaque menu hides the 3D view (setSceneCovered):
@@ -2459,7 +2472,7 @@ void Application::run() {
                 const int pointShadows = m_renderer->beginGpuZone(gpuZoneId("point shadows"));
                 m_pointShadowMap->beginRenderPass(cmd);
                 if (anyPointShadow) {
-                    shadowCtx.renderPass = m_pointShadowMap->renderPass();
+                    shadowCtx.pass = { rhi::VulkanCommandList::toHandle(m_pointShadowMap->renderPass()) };
                     for (int l = 0; l < Lighting::kMaxLights; ++l) {
                         if (pointSlots[static_cast<size_t>(l)] < 0) continue;
                         for (uint32_t f = 0; f < ShadowMap::kPointFaces; ++f) {
@@ -2496,9 +2509,9 @@ void Application::run() {
             }
             if (fogVolumeOn) {
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric fog"));
-                m_volumetricFog->record(cmd, drawViews[0].lighting->descriptorSet(), m_shadowMapDescriptorSet, glm::inverse(proj * view));
+                m_volumetricFog->record(cmd, drawViews[0].lighting->descriptorSet(), rhi::VulkanGpuDevice::set(m_shadowMapGroup), glm::inverse(proj * view));
             }
-            PrepassContext prepassCtx{ cmd, view, proj, drawViews[0].camera.position, { sceneExtent.width, sceneExtent.height }, m_lightingBuffer->descriptorSet(),
+            PrepassContext prepassCtx{ m_commandList.get(), view, proj, drawViews[0].camera.position, { sceneExtent.width, sceneExtent.height }, m_lightingBuffer->group(),
                                        m_renderer->currentFrameIndex(), m_sceneCovered };
             for (Module* m : m_initOrder) {
                 safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
@@ -2510,8 +2523,7 @@ void Application::run() {
             // ragged edge on a wall cast dark speckles there (task 147).
             const bool contactNow = contactOn && drawScene;
             m_renderer->beginRenderPass(refractOn || contactNow);
-            renderCtx.cmd = cmd;
-            renderCtx.list = &m_commandList;
+            renderCtx.list = m_commandList.get();
             renderCtx.frameIndex = m_renderer->currentFrameIndex();
             for (uint32_t i = 0; drawScene && i < viewCount; ++i) {
                 const DrawView& d = drawViews[i];
@@ -2519,13 +2531,13 @@ void Application::run() {
                 renderCtx.proj = d.proj;
                 renderCtx.cameraPos = d.camera.position;
                 renderCtx.aspectRatio = d.aspect;
-                renderCtx.lightingDescriptorSet = d.lighting->descriptorSet();
+                renderCtx.lightingGroup = d.lighting->group();
                 renderCtx.viewIndex = i;
                 // The first view's part was cleared with the pass; later
                 // ones may sit over it (picture-in-picture).
                 if (viewCount > 1) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
                 if (m_skyRenderer && !m_renderer->seeThrough()) // passthrough: the real sky
-                    m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, rhi::VulkanCommandList::group(renderCtx.lightingDescriptorSet));
+                    m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, renderCtx.lightingGroup);
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "render", [&] { m->render(renderCtx); });
                 }
@@ -2544,11 +2556,11 @@ void Application::run() {
                     }
                     if (refractOn && m_recordRays && hardwareRays) {
                         // Rays for refraction: the ray scene from the opaque draws, built now (outside the pass).
-                        buildRayScene(cmd, d.view, skyEnv, frameRays);
+                        buildRayScene(*m_commandList, d.view, skyEnv, frameRays);
                         if (!m_refractionRays) m_refractionRays = std::make_unique<RefractionRays>(m_renderer->device());
-                        renderCtx.refractionRays = m_refractionRays->update(m_renderer->currentFrameIndex(), *m_rayScene, m_rayMaterials,
+                        renderCtx.refractionRays = rhi::VulkanCommandList::group(m_refractionRays->update(m_renderer->currentFrameIndex(), *m_rayScene, m_rayMaterials,
                                                                             frameRays.viewToWorld, frameRays.sunDirection, frameRays.sunColor,
-                                                                            frameRays.ambient, frameRays.classic);
+                                                                            frameRays.ambient, frameRays.classic));
                     }
                     m_renderer->resumeScenePass();
                 }
@@ -2557,7 +2569,7 @@ void Application::run() {
                     safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
                 }
                 renderCtx.refraction = false;
-                renderCtx.refractionRays = VK_NULL_HANDLE;
+                renderCtx.refractionRays = {};
             }
             // GI from this frame's scene, for the next frame's shading.
             if (giOn && drawScene) {
@@ -2571,7 +2583,7 @@ void Application::run() {
                 m_renderer->endScenePass();
                 // KKE ray tracing: this frame's stand-ins from every module that has them (built already when refraction traced).
                 const bool traced = (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) && hardwareRays;
-                if (traced && !frameRays.built) buildRayScene(cmd, view, skyEnv, frameRays);
+                if (traced && !frameRays.built) buildRayScene(*m_commandList, view, skyEnv, frameRays);
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("reflections"));
                 m_reflectionPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_reflectionSettings,
                                          traced ? &frameRays : nullptr);
@@ -2580,7 +2592,7 @@ void Application::run() {
             }
             if (shadowRaysOn && drawScene) {
                 m_renderer->endScenePass();
-                if (!frameRays.built) buildRayScene(cmd, view, skyEnv, frameRays);
+                if (!frameRays.built) buildRayScene(*m_commandList, view, skyEnv, frameRays);
                 ReflectionRays shadowRays = frameRays;
                 shadowRays.classic = m_shadowRays == ShadowRays::Classic; // every pixel, or only past the shadow map
                 const Renderer::GpuZone z(*m_renderer, gpuZoneId("shadow rays"));
@@ -2603,7 +2615,7 @@ void Application::run() {
             renderCtx.proj = proj;
             renderCtx.cameraPos = drawViews[0].camera.position;
             renderCtx.aspectRatio = m_renderer->aspectRatio();
-            renderCtx.lightingDescriptorSet = m_lightingBuffer->descriptorSet();
+            renderCtx.lightingGroup = m_lightingBuffer->group();
             renderCtx.viewIndex = 0;
             {
                 // The tone map / upscale to the screen and what is drawn over it.
@@ -2715,7 +2727,8 @@ namespace {
 constexpr uint32_t kKkeMeshTriangles = 20000; // KKE ray tracing: meshes up to this many triangles are traced as they are
 } // namespace
 
-void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_t frame) {
+void Application::addMeshesToRayScene(bool classic, rhi::CommandList& list, uint32_t frame) {
+    VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     RayScene& scene = *m_rayScene;
     for (const RayDraw& d : m_rayDraws) {
         const DynamicMeshRenderer::RayView v = d.mesh->rayView(frame);
@@ -2771,7 +2784,8 @@ void Application::addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_
     m_rayDraws.clear();
 }
 
-void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
+void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
+    VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
     KKE_ENGINE_SECTION("ray scene build"); // also the capture's zone
     const Renderer::GpuZone gpu(*m_renderer, gpuZoneId("ray scene build"));
     if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device(), m_raysSoftware ? RayScene::Mode::Software : RayScene::Mode::Hardware);
@@ -2780,7 +2794,7 @@ void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, cons
     // Full meshes when either ray user is classic; stand-ins otherwise.
     // A ray-shadowed point light (Light::rayShadows) needs the real shapes too: its shadows are close up.
     const bool pointRays = m_shadowRays != ShadowRays::Off && !m_raysSoftware && m_lighting.rayShadowLight() >= 0; // ray query only
-    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays, cmd,
+    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays, &list,
                              m_renderer->currentFrameIndex() };
     {
         KKE_PROFILE_SCOPE("ray scene: contributors");
@@ -2788,7 +2802,7 @@ void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, cons
     }
     {
         KKE_PROFILE_SCOPE("ray scene: meshes");
-        addMeshesToRayScene(context.classic, cmd, context.frame);
+        addMeshesToRayScene(context.classic, list, context.frame);
     }
     rays.viewToWorld = glm::inverse(view);
     const Light& sun = m_lighting.lights[0];
@@ -2810,9 +2824,10 @@ void Application::buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, cons
     rays.built = true;
 }
 
-VkDescriptorSetLayout Application::refractionRayLayout() {
+const rhi::BindGroupLayout& Application::refractionRayLayout() {
     if (!m_refractionRays) m_refractionRays = std::make_unique<RefractionRays>(m_renderer->device());
-    return m_refractionRays->setLayout();
+    if (!m_refractionRayLayout) m_refractionRayLayout = rhi::VulkanBindGroupLayout::borrowed(m_refractionRays->setLayout());
+    return *m_refractionRayLayout;
 }
 
 void Application::setSmaa(bool on) { m_renderer->setSmaa(m_smaaEnv ? *m_smaaEnv : on); }
@@ -3165,8 +3180,9 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
     probeGeometry(live.scene, nullptr, true); // the bake's models, just gathered
     live.geometry = live.seenGeometry = probeSceneSignature(false);
     // The relit light goes to the GPU inside the frame, before anything samples it.
-    addFrameCompute(&live, [this](VkCommandBuffer cmd) {
+    addFrameCompute(&live, [this](const ComputeContext& ctx) {
         if (!m_liveProbes || !m_liveProbes->upload || !m_lightProbeTextures) return;
+        VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*ctx.list);
         m_lightProbeTextures->record(cmd, m_lightProbeGrid, m_renderer->currentFrameIndex());
         m_liveProbes->upload = false;
     });
@@ -3344,7 +3360,7 @@ bool Application::removeDecal(DecalId id) { return m_decals.remove(id); }
 
 void Application::clearDecals() { m_decals.clear(); }
 
-void Application::addFrameCompute(const void* owner, std::function<void(VkCommandBuffer)> step) {
+void Application::addFrameCompute(const void* owner, std::function<void(const ComputeContext&)> step) {
     m_frameCompute.emplace_back(owner, std::move(step));
 }
 
@@ -3406,6 +3422,11 @@ rhi::RenderPassRef Application::scenePass() const {
     if (m_glFrame) return {}; // GL has no passes
     return { rhi::VulkanCommandList::toHandle(m_renderer->renderPass()) };
 }
+rhi::RenderPassRef Application::overlayPass() const {
+    if (m_glFrame) return {};
+    return { rhi::VulkanCommandList::toHandle(m_renderer->overlayRenderPass()) };
+}
+
 rhi::RenderPassRef Application::shadowPass() const {
     if (m_glFrame) return {};
     return { rhi::VulkanCommandList::toHandle(m_shadowMap->renderPass()) };
@@ -3440,8 +3461,8 @@ const rhi::BindGroupLayout& Application::lightingLayout() const {
     return m_glFrame ? m_glFrame->lightingLayout() : m_lightingBuffer->bindGroupLayout();
 }
 
-VkDescriptorSet Application::textureSet(const std::string& path) {
-    if (path.empty()) return VK_NULL_HANDLE;
+rhi::BindGroup Application::textureSet(const std::string& path) {
+    if (path.empty()) return {};
     if (auto it = m_textureCache.find(path); it != m_textureCache.end()) return it->second.set;
     CachedTexture entry;
     try {
@@ -3453,13 +3474,13 @@ VkDescriptorSet Application::textureSet(const std::string& path) {
         } else {
             const rhi::BindingWrite write{ .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*entry.texture) };
             m_gpu->writeBindGroup(group, *m_materialTextureLayout, { &write, 1 });
-            entry.set = rhi::VulkanGpuDevice::set(group);
+            entry.set = group;
         }
     } catch (const std::exception& e) {
         log::get("Textures")->warn("texture '{}' failed to load ({}); drawn untextured", path, e.what());
         entry = {};
     }
-    VkDescriptorSet set = entry.set;
+    const rhi::BindGroup set = entry.set;
     m_textureCache[path] = std::move(entry);
     return set;
 }
@@ -3555,13 +3576,13 @@ bool Application::startGpu() {
         std::string error;
         try {
             if (backend == GpuBackend::Vulkan) {
-                m_renderer = std::make_unique<Renderer>(m_window);
+                m_renderer = std::make_unique<VulkanRenderer>(m_window);
                 if (m_window.backendAuto() && !weighingGl && m_renderer->device().isSoftwareRasterizer()) {
                     m_renderer.reset();
                     weighingGl = true;
                     if (m_window.openNextBackend()) continue;
                     m_window.reopen(GpuBackend::Vulkan);
-                    m_renderer = std::make_unique<Renderer>(m_window);
+                    m_renderer = std::make_unique<VulkanRenderer>(m_window);
                 }
             } else {
                 startGlTier(backend == GpuBackend::Gles);
@@ -3570,7 +3591,7 @@ bool Application::startGpu() {
                                          "): Vulkan has every feature");
                     stopGlTier();
                     if (!m_window.reopen(GpuBackend::Vulkan)) throw std::runtime_error("the Vulkan window would not open again");
-                    m_renderer = std::make_unique<Renderer>(m_window);
+                    m_renderer = std::make_unique<VulkanRenderer>(m_window);
                 } else if (weighingGl) {
                     m_window.noteBackend("Vulkan draws on the CPU only; OpenGL on the GPU is faster");
                 }
@@ -3586,7 +3607,7 @@ bool Application::startGpu() {
         if (weighingGl && backend != GpuBackend::Vulkan) {
             // GL was only weighed against the CPU-only Vulkan, which did start: back to it.
             if (!m_window.reopen(GpuBackend::Vulkan)) throw std::runtime_error("the Vulkan window would not open again");
-            m_renderer = std::make_unique<Renderer>(m_window);
+            m_renderer = std::make_unique<VulkanRenderer>(m_window);
             break;
         }
         throw std::runtime_error(std::string(gpuBackendName(backend)) + " can't start: " + error);
@@ -3690,9 +3711,9 @@ void Application::drawGlFrame(float time) {
     RenderContext renderCtx{};
     renderCtx.list = &list;
     // The sets as their GL bind groups (the context's handles are bit casts; modules turn them back with rhi::VulkanCommandList::group).
-    renderCtx.lightingDescriptorSet = rhi::VulkanGpuDevice::set(m_glFrame->lightingGroup());
-    renderCtx.shadowMapDescriptorSet = rhi::VulkanGpuDevice::set(m_glFrame->shadowGroup());
-    renderCtx.defaultMaterialTextureDescriptorSet = rhi::VulkanGpuDevice::set(m_glDefaultMaterial);
+    renderCtx.lightingGroup = m_glFrame->lightingGroup();
+    renderCtx.shadowMapGroup = m_glFrame->shadowGroup();
+    renderCtx.defaultMaterialGroup = m_glDefaultMaterial;
     renderCtx.view = view;
     renderCtx.proj = proj;
     renderCtx.cameraPos = c.position;
@@ -3768,5 +3789,15 @@ void Application::finishScreenshot(Renderer::FrameCapture&& capture) {
     else log::get("Screenshot")->error("{}", error);
     if (r.done) r.done(error.empty(), error);
 }
+
+bool Application::panelsVisible() const { return m_debugUi->visible(); }
+void Application::setPanelsVisible(bool visible) { m_debugUi->setVisible(visible); }
+void Application::setFpsCounter(int mode) { m_debugUi->setFpsCounter(mode); }
+std::vector<BenchmarkReport::KeyValue> Application::systemInfo() { return collectSystemInfo(m_renderer ? device().physicalDevice() : nullptr); }
+bool Application::rayQuery() { return m_renderer && device().rayQuery(); }
+
+VulkanDevice& Application::device() { return m_renderer->device(); }
+Renderer& Application::renderer() { return *m_renderer; }
+ShadowMap& Application::shadowMap() { return *m_shadowMap; }
 
 } // namespace kke

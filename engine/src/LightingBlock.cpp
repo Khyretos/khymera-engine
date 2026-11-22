@@ -1,0 +1,117 @@
+#include "kke/LightingBlock.h"
+#include "LightingBlockData.h"
+#include "kke/Parse.h"
+
+#include <glm/gtc/packing.hpp>
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+
+namespace kke {
+
+namespace lighting {
+
+
+void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                   const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
+                   const glm::vec4* pointTiles, const SkyLife& life, float skyTime) {
+    for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
+        data.shadowTiles[c] = shadowTiles ? shadowTiles[c] : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+        data.cascadeScaleOffset[c] = cascadeScaleOffsets ? cascadeScaleOffsets[c] : glm::vec4(1.0f, 1.0f, 0.0f, 0.0f);
+    }
+    for (uint32_t f = 0; f < ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces; ++f) {
+        data.pointShadowTiles[f] = pointTiles ? pointTiles[f] : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+        if (pointViewProjs) {
+            data.pointShadowViewProj[f] = pointViewProjs[f];
+        }
+    }
+    const std::array<int, Lighting::kMaxLights> slots = lighting.pointShadowSlots();
+    const int rayLight = lighting.rayShadowLight();
+    for (int i = 0; i < Lighting::kMaxLights; ++i) {
+        const Light& src = lighting.lights[static_cast<size_t>(i)];
+        GPULight& dst = data.lights[i];
+        if (!src.enabled) {
+            dst.colorIntensity.a = 0.0f; // the shader's own "disabled" convention
+            continue;
+        }
+        if (src.isDirectional) {
+            dst.directionOrPosition = glm::vec4(src.direction, 0.0f);
+        } else {
+            dst.directionOrPosition = glm::vec4(src.position, 1.0f);
+        }
+        dst.colorIntensity = glm::vec4(src.color, src.intensity);
+        // x = range (Light::falloffAt), y = its point-shadow slot, -1 when it has none or none is drawn this frame,
+        // z = 1: its shadow comes from the shadow rays where they traced (Lighting::rayShadowLight).
+        dst.params = glm::vec4(src.range, pointViewProjs ? static_cast<float>(slots[static_cast<size_t>(i)]) : -1.0f, i == rayLight ? 1.0f : 0.0f,
+                               !src.isDirectional && src.inverseSquare ? 1.0f : 0.0f); // w = 1: inverse-square falloff
+    }
+    data.ambient = glm::vec4(lighting.ambientColor, lighting.shadowsEnabled ? 1.0f : 0.0f); // a = shadows on/off, read by cube.frag
+    data.cameraPos = glm::vec4(cameraPos, 0.0f);
+    data.lightViewProj = lightViewProj;
+    data.viewProj = viewProj;
+
+    SkySH flat;
+    if (!sky) flat = SkySH::constant(lighting.ambientColor);
+    const SkySH& sh = sky ? sky->ambient : flat;
+    for (int i = 0; i < 9; ++i) data.ambientSH[i] = glm::vec4(sh.c[static_cast<size_t>(i)], 0.0f);
+    if (sky) {
+        // Shaders that take one ambient colour (translucent, fluid) get the average.
+        data.ambient = glm::vec4(sky->ambientAverage, data.ambient.a);
+        data.skyZenith = glm::vec4(sky->zenith, static_cast<float>(sky->kind));
+        data.skyHorizon = glm::vec4(sky->horizon, sky->horizonFalloff);
+        data.skyGround = glm::vec4(sky->ground, sky->yawRadians);
+        data.sunDisc = glm::vec4(sky->sunDisc, sky->sunCosRadius);
+        data.sunGlow = glm::vec4(sky->sunGlow, sky->imageScale);
+        data.fogColor = glm::vec4(sky->fogColor, 0.0f);
+    } else {
+        data.fogColor = glm::vec4(lighting.fog.color, 0.0f);
+    }
+    const Fog& f = lighting.fog;
+    if (f.enabled) data.fogColor.a = std::max(f.density, 0.0f);
+    data.fogParams = glm::vec4(f.heightFalloff, f.height, std::clamp(f.maxOpacity, 0.0f, 1.0f), f.sunScatter);
+
+    data.moon = glm::vec4(lighting.night.towardsMoon, lighting.night.moonBrightness);
+    data.night = glm::vec4(lighting.night.stars, lighting.night.rotation, lighting.night.moonPhase,
+                           std::cos(glm::radians(lighting.night.moonSizeDegrees * 0.5f)) * (lighting.night.keyIsMoon ? -1.0f : 1.0f));
+    const size_t portals = std::min(lighting.portals.portals.size(), static_cast<size_t>(LightPortals::kMax));
+    data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
+    data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, 0.0f);
+    // w: the volumetric clouds' amount; 0 (the flat layer) here, LightingBuffer::update sets it once their noise is bound.
+    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, 0.0f);
+    data.skyLife = glm::vec4(life.twinkle, life.starColors, life.milkyWay, life.meteors);
+    data.cloudLife = glm::vec4(lighting.weather.cloudMorph, life.cloudLight, life.cloudShadows, skyTime);
+    data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, life.cloudMotion);
+    auto unit = [](float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 1.0f; };
+    data.cloudGlow = glm::vec4(std::isfinite(life.cloudGlow) ? std::clamp(life.cloudGlow, 0.0f, 2.0f) : 1.0f, unit(lighting.water.foam),
+                               unit(lighting.water.shore), 0.0f);
+    for (size_t i = 0; i < portals; ++i) {
+        const LightPortal& p = lighting.portals.portals[i];
+        // halfU x halfV must point into the room: the shader takes the normal from them.
+        const bool flip = glm::dot(glm::cross(p.halfU, p.halfV), p.normal) < 0.0f;
+        const glm::vec3 u = flip ? -p.halfU : p.halfU;
+        data.portals[i * 5 + 0] = glm::vec4(p.center, p.intensity);
+        data.portals[i * 5 + 1] = glm::vec4(u, p.tint.r);
+        data.portals[i * 5 + 2] = glm::vec4(p.halfV, p.tint.g);
+        data.portals[i * 5 + 3] = glm::vec4(p.roomMin, p.tint.b);
+        data.portals[i * 5 + 4] = glm::vec4(p.roomMax, 0.0f);
+    }
+}
+
+
+} // namespace lighting
+
+using namespace lighting;
+
+std::vector<uint8_t> LightingBlock::compose(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
+                                             const SkyEnvironment* sky, uint32_t envLevels, const SkyLife& life, float skyTime,
+                                             const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
+                                             const glm::vec4* pointTiles) {
+    LightingUBOData data{};
+    composeShared(data, lighting, cameraPos, lightViewProj, viewProj, sky, shadowTiles, cascadeScaleOffsets, pointViewProjs, pointTiles, life, skyTime);
+    data.envMap = glm::vec4(envLevels > 1 ? static_cast<float>(envLevels - 1) : 0.0f, 0.0f, 0.0f, 0.0f);
+    std::vector<uint8_t> bytes(sizeof(data));
+    std::memcpy(bytes.data(), &data, sizeof(data));
+    return bytes;
+}
+
+} // namespace kke

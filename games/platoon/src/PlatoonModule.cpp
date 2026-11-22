@@ -868,7 +868,7 @@ void PlatoonModule::update(const kke::UpdateContext& ctx) {
         m_app->window().requestClose();
     }
     kke::InputMap& in = m_input->map(0);
-    if (in.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
 
     command_kit::CommandInput::Frame f = m_cmd.update(in, *m_app, false, dt);
     padSelect(in, f, dt);
