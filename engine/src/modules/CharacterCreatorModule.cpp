@@ -1226,7 +1226,7 @@ void CharacterCreatorModule::updatePreview(float dt) {
         return;
     }
     // Baked again once the sliders rest on a new person (a bake and a retarget take a moment).
-    const std::string code = shareCode(look(), *m_pack);
+    const std::string code = kke::shareCode(look(), *m_pack);
     if ((!m_previewInstance || code != m_previewCode) && m_sinceEdit > 0.35f) {
         try {
             if (!m_ual) {
