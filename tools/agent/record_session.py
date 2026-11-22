@@ -135,7 +135,9 @@ def main():
         c.tool("Go to the Assets view", "live", what="command", arg="workspace.assets")
         models = c.tool("Which models are in the scene", "live", what="objects", arg="model").get("objects", [])
         if models:
-            c.tool("Pick the first one (a click on its scene tree row)", "live", what="select", arg=models[0]["name"])
+            # A character (@character: one no controller carries, @player: the player), else the first model: row names hold
+            # instance ids, which differ with the packs installed, so "the first row" was a mountain on the PC (158-24 note).
+            c.tool("Pick a character (as a click on its scene tree row)", "live", what="select", arg="@character|@player|" + models[0]["name"])
             c.tool("Frame it", "live", what="command", arg="scene.frame")
             c.tool("Say which way it faces", "live", what="command", arg="asset.forward=+y")
             c.tool("Give it a grip where a hand holds it", "live", what="command", arg="asset.addGrip")

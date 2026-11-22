@@ -423,6 +423,8 @@ void EditorModule::setOpen(bool open) {
 
 void EditorModule::onRawEvent(const SDL_Event& e) {
     if (dev::kEnabled && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_F2) setOpen(!m_open);
+    // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
+    if (m_open && e.type == SDL_EVENT_DROP_FILE && e.drop.data) queueImport(e.drop.data);
 }
 
 std::string EditorModule::rowTitle(const Item& item, const Mood& mood) {
@@ -971,6 +973,7 @@ void EditorModule::renderUi() {
         inspectorPanel();
     }
     problemsPanel();
+    importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
     {
         KKE_PROFILE_SCOPE("Editor.panels");
         { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }

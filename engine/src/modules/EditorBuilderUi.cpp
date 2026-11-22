@@ -21,9 +21,11 @@
 #include "kke/EditorView.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"
+#include "kke/SceneLoader.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/modules/ThumbnailModule.h"
 
 #include <imgui.h>
 // imgui.h first: ImGuizmo.h needs its types
@@ -313,6 +315,8 @@ void EditorModule::assetsView() {
         if (ui::button(nf::CodAdd, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
             placeAtCentre(m_assetPicked);
         ImGui::EndDisabled();
+        ImGui::SameLine();
+        importButton(); // copy a file from anywhere into the game's assets/ (EditorImportUi.cpp)
     }
     if (!m_builderNote.empty()) {
         ImGui::PushTextWrapPos(0.0f);
@@ -328,7 +332,86 @@ void EditorModule::assetsView() {
         ImGui::PopTextWrapPos();
         return;
     }
+    // A row's click, double-click, drag and tip: the same in the list and in the pictures.
+    auto rowActions = [&](const CatalogAsset& a, const std::string& q) {
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) m_assetPicked = q;
+        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) placeAtCentre(q);
+        if (ImGui::BeginDragDropSource()) {
+            ImGui::SetDragDropPayload(kAssetPayload, q.data(), q.size());
+            ImGui::Text("Place %s", a.name.c_str());
+            ImGui::TextDisabled("Let go over the scene view");
+            ImGui::EndDragDropSource();
+        }
+        ui::hasTip(); // what it is and how to place it (built when hovered)
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
+            char tip[640];
+            std::snprintf(tip, sizeof tip, "%s%s%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
+                          a.pack.empty() ? "" : a.pack.c_str(), a.pack.empty() ? "" : ": ", a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());
+            ui::explain(a.name.c_str(), tip);
+        }
+    };
+    auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+    if (thumbs) {
+        if (ui::button(m_assetGrid ? nf::CodListFlat : nf::CodFileMedia, m_assetGrid ? "List" : "Pictures",
+                       m_assetGrid ? "Show the models as a list of names (kind, name), a pack's name over its models."
+                                   : "Show the models as pictures: each one rendered once and kept in the cache folder."))
+            m_assetGrid = !m_assetGrid;
+    }
     ImGui::BeginChild("assets");
+    if (thumbs && m_assetGrid) {
+        // Pictures in rows, as many across as fit, drawn only where they show: a pack of thousands fills in what is on screen.
+        std::vector<int>& items = m_assetGridItems;
+        if (items.size() != m_assetCount || m_assetGridFor != m_assetRowsFor) {
+            items.clear();
+            for (const int row : m_assetRows)
+                if (row >= 0) items.push_back(row);
+            m_assetGridFor = m_assetRowsFor;
+        }
+        const float tile = fs * 6.0f, gap = ImGui::GetStyle().ItemSpacing.x;
+        const int across = std::max(1, int((ImGui::GetContentRegionAvail().x + gap) / (tile + gap)));
+        const int rows = (int(items.size()) + across - 1) / across;
+        const float rowH = tile + ImGui::GetTextLineHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
+        ImGuiListClipper clip;
+        clip.Begin(rows, rowH);
+        while (clip.Step())
+            for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r)
+                for (int c = 0; c < across; ++c) {
+                    const size_t i = size_t(r * across + c);
+                    if (i >= items.size()) break;
+                    const CatalogAsset& a = cat.assets[size_t(items[i])];
+                    const std::string q = qualified(a);
+                    ImGui::PushID(int(i));
+                    if (c) ImGui::SameLine();
+                    ImGui::BeginGroup();
+                    const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
+                    const ImVec2 at = ImGui::GetCursorScreenPos();
+                    const bool picked = m_assetPicked == q;
+                    ImGui::InvisibleButton("tile", ImVec2(tile, tile));
+                    rowActions(a, q);
+                    ImDrawList* dl = ImGui::GetWindowDrawList();
+                    const ImVec2 end(at.x + tile, at.y + tile);
+                    dl->AddRectFilled(at, end, ui::colour(ui::Colour::Night), fs * 0.3f);
+                    if (v.state == ThumbnailModule::State::Ready && v.texture)
+                        dl->AddImage(ImTextureRef(ImTextureID(v.texture)), at, end, ImVec2(v.uv0.x, v.uv0.y), ImVec2(v.uv1.x, v.uv1.y));
+                    else {
+                        const char* what = v.state == ThumbnailModule::State::Failed ? "no picture" : v.state == ThumbnailModule::State::NoMesh ? "animation" : "...";
+                        const ImVec2 ts = ImGui::CalcTextSize(what);
+                        dl->AddText(ImVec2(at.x + (tile - ts.x) * 0.5f, at.y + (tile - ts.y) * 0.5f), ui::colour(ui::Colour::Muted), what);
+                    }
+                    if (a.skinned) dl->AddText(ImVec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::colour(ui::Colour::Cyan), ui::utf8(nf::CodPerson).s);
+                    dl->AddRect(at, end, ui::colour(picked ? ui::Colour::Neon : ImGui::IsItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
+                                picked ? 2.0f : 1.0f);
+                    // The name under it, cut to the tile's width.
+                    const ImVec2 nameAt = ImGui::GetCursorScreenPos();
+                    ImGui::PushClipRect(nameAt, ImVec2(nameAt.x + tile, nameAt.y + ImGui::GetTextLineHeightWithSpacing()), true);
+                    ImGui::TextUnformatted(a.name.c_str());
+                    ImGui::PopClipRect();
+                    ImGui::EndGroup();
+                    ImGui::PopID();
+                }
+        ImGui::EndChild();
+        return;
+    }
     // One flat list (a pack's name heads its first row), drawn only where it shows: tens of thousands of rows.
     ImGuiListClipper clip;
     clip.Begin(int(m_assetRows.size()));
@@ -356,23 +439,8 @@ void EditorModule::assetsView() {
                 ImGui::PopClipRect();
                 ImGui::SameLine(kindW + ImGui::GetStyle().WindowPadding.x);
             }
-            if (ImGui::Selectable(label, m_assetPicked == q, ImGuiSelectableFlags_AllowDoubleClick)) {
-                m_assetPicked = q;
-                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) placeAtCentre(q);
-            }
-            if (ImGui::BeginDragDropSource()) {
-                ImGui::SetDragDropPayload(kAssetPayload, q.data(), q.size());
-                ImGui::Text("Place %s", a.name.c_str());
-                ImGui::TextDisabled("Let go over the scene view");
-                ImGui::EndDragDropSource();
-            }
-            ui::hasTip(); // what it is and how to place it (built when hovered)
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-                char tip[512];
-                std::snprintf(tip, sizeof tip, "%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
-                              a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());
-                ui::explain(a.name.c_str(), tip);
-            }
+            ImGui::Selectable(label, m_assetPicked == q, ImGuiSelectableFlags_AllowDoubleClick);
+            rowActions(a, q);
             ImGui::PopID();
         }
     ImGui::EndChild();

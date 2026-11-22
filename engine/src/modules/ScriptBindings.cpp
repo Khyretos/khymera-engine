@@ -13,6 +13,7 @@
 //   reason, so a script can carry on; a wrong argument raises an error.
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
+#include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
@@ -219,11 +220,22 @@ const AssetCatalog& ScriptModule::catalog() {
         const std::string root = findAssetFolder("assets/synty", {"KKE_ASSETS_DIR", "KKE_SYNTY_DIR"}, baseDir());
         if (!root.empty()) m_catalog = AssetCatalog::scan(root);
         log("", "asset catalog: " + std::to_string(m_catalog.assets.size()) + " assets" + (root.empty() ? " (no packs installed)" : " in " + root));
-        const std::string own = (std::filesystem::path(gameFolder()) / "models").string();
-        if (const size_t n = gameFolder().empty() ? 0 : m_catalog.addOwnModels(own))
+        // The game's own models: models/ (the old layout), else assets/ (the project layout, where import puts them).
+        // Opened as a project (the Projects page, ./kke open): that folder, as the editor's Files and Import use.
+        std::string game = gameFolder();
+        if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) game = project;
+        std::error_code ec;
+        std::string own = (std::filesystem::path(game) / "models").string();
+        if (!std::filesystem::is_directory(own, ec)) own = (std::filesystem::path(game) / "assets").string();
+        if (const size_t n = game.empty() ? 0 : m_catalog.addOwnModels(own))
             log("", "the game's own models: " + std::to_string(n) + " in " + own);
     }
     return m_catalog;
+}
+
+void ScriptModule::rescanCatalog() {
+    m_catalogScanned = false;
+    m_catalog = AssetCatalog{};
 }
 
 ScriptModule::Document* ScriptModule::document(int id) {

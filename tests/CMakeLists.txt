@@ -180,6 +180,7 @@ add_executable(kke_tests
     test_editor_edits.cpp
     test_editor_shell.cpp
     test_editor_hints.cpp
+    test_asset_import.cpp
     test_agent_link.cpp
     test_editor_view.cpp
     test_drone_camera.cpp

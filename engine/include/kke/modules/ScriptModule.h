@@ -117,6 +117,7 @@ class ParticleLibrary;
 class ScriptModule : public Module {
 public:
     const AssetCatalog& catalog(); // the game's models/ folder, then the installed packs; scanned on first use
+    void rescanCatalog();          // look again on next use (a file was imported into the game's assets/)
     explicit ScriptModule(std::string scriptsDir = "scripts");
     ~ScriptModule() override;
 

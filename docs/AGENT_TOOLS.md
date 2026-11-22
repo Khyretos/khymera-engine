@@ -183,6 +183,7 @@ what is picked (`"view"`, `"selected"`), so the agent always knows where it is:
 ./kke live command workspace.assets        # go to a view: workspace.scene, .code, .graph, .procedural, .animation, .assets, .ui
 ./kke live objects model                   # the scene tree's rows (name, kind): a kind (model, light, body...) or words of a name
 ./kke live select "SM_Wep_Sword"           # pick a thing, as a click on its scene tree row (words of the name are enough; "a|b" = first found)
+./kke live select @character               # a character no controller carries (@player: the player); row ids change with the packs
 ./kke live command scene.frame             # frame it (F)
 ./kke live command asset.forward=+y        # its forward axis (+x -x +y -y +z -z), saved in the game's interactions.json
 ./kke live command asset.up=+z             # its up axis

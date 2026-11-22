@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <span>
@@ -146,6 +147,8 @@ public:
     // Switches to a view. `tool` (an editor_windows id such as "###Wfc", "" for the view's own page) picks what
     // the middle of a Graph or Procedural view shows.
     void openView(Workspace v, const char* tool = nullptr);
+    // Import a file into the game's assets/ (task 66): it joins the Import window's list (EditorImportUi.cpp). Any thread.
+    void queueImport(const std::string& path);
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
     const editor::Commands& commands() const { return m_commands; }
     bool runCommand(const std::string& id);
@@ -527,6 +530,9 @@ private:
     // over the inspector and the Asset panel. runHint: what a hint's button does ("collider", "grip", "forward").
     void hintsBar(const Item& item);
     bool runHint(const std::string& id);
+    // A model with bones that no character controller carries (player false), or the one a controller carries (player
+    // true): the first by instance id, for KKE_EDITOR_SELECT=@character / @player (EditorHintsUi.cpp).
+    std::optional<uint32_t> findCharacter(bool player);
     double m_lastClickAt = -1.0;          // a second click on the same model soon after: a double-click (opens the Assets view)
     uint32_t m_lastClickModel = 0;
     bool m_showProblems = true, m_showOutput = true;
@@ -637,6 +643,21 @@ private:
     std::string m_builderNote;          // why the last place, duplicate or delete did nothing
     char m_assetFilter[64] = {};
     std::string m_assetPicked;          // the asset browser's picked row (what Place puts down)
+    bool m_assetGrid = true;            // the asset browser as pictures (task 66), else as a list
+    // Import (task 66, EditorImportUi.cpp): files from the Import button's file dialog or dropped on the window wait in
+    // m_importInbox (the dialog answers on its own thread), then the Import window shows each with its name and Replace.
+    struct ImportRow { std::string source; char name[96] = {}; bool overwrite = false; };
+    std::vector<ImportRow> m_importRows;
+    std::vector<std::string> m_importInbox;
+    std::mutex m_importMutex;
+    bool m_importOpen = false;
+    size_t m_importRowsSized = 0;            // how many files the window was last sized for
+    void importButton();                     // the asset browser's Import button
+    void importWindow();                     // the files waiting to be imported, with their options
+    std::string importFolder();              // the game folder files are imported into (KKE_PROJECT_DIR, else the scripts' game)
+    bool importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message);
+    std::vector<int> m_assetGridItems;  // the pictures' catalog indices (m_assetRows without the pack rows)
+    std::string m_assetGridFor;         // the filter they were made for
     std::vector<int> m_assetRows;       // catalog indices passing the filter
     std::string m_assetRowsFor = "\x01"; // the filter m_assetRows was made for
     size_t m_assetRowsCount = 0;

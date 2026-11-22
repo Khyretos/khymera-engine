@@ -21,6 +21,8 @@
 #include "kke/modules/EditorModule.h"
 #include "modules/LiveLinkModule.h"
 #include "kke/modules/DroneCameraModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/ThumbnailModule.h"
 #include "kke/EditorWatch.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "VolumetricFogPass.h"
@@ -1445,6 +1447,16 @@ void Application::run() {
         bool have = false;
         for (const auto& m : m_modules) have = have || dynamic_cast<EditorModule*>(m.get()) != nullptr;
         if (!have) addModule<EditorModule>();
+        // Pictures for the editor's asset browser (task 66): only when the editor opens at start (KKE_EDITOR=1, ./kke editor),
+        // so a game run alone pays nothing for them, and only where models are drawn.
+        if (const char* ed = dev::env("KKE_EDITOR"); ed && *ed == '1') {
+            bool models = false, thumbs = false;
+            for (const auto& m : m_modules) {
+                models = models || dynamic_cast<ModelModule*>(m.get()) != nullptr;
+                thumbs = thumbs || dynamic_cast<ThumbnailModule*>(m.get()) != nullptr;
+            }
+            if (models && !thumbs) addModule<ThumbnailModule>();
+        }
         // The drone camera (task 217): F4 or Share flies a free camera in every game.
         bool drone = false;
         for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
