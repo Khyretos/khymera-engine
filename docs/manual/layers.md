@@ -56,11 +56,12 @@ Rules the engine follows when it makes one (Kees, 2026-11-21):
 4. Replace the shipped file in `engine/CMakeLists.txt` and link your library there.
 5. Run `kke_tests`: a new backend needs the same results.
 
-The per-subsystem "write a backend" pages (`docs/backends/<subsystem>.md`) are written by the engine layering work (task 221);
-this page and BACKENDS.md link to them as they land.
+The per-subsystem "write a backend" steps are in [BACKENDS.md](../BACKENDS.md): audio (the model), transport (network,
+`kke/net/Transport.h`, picked by name with `NetModule::setTransport`), physics (`RigidWorld`, `supports(Feature)`), the game
+UI (`ui::Page`) and input. Each lists the files to write, where to register them and the test to pass.
 
 ## What is not behind the layer yet
 
-`check_layer.py --report` is the truth. At this writing games still include SDL in 21 files, RmlUi in 28 and ImGui in 6;
-the public headers still expose SDL (10 files), RmlUi (7), ImGui (2) and Vulkan (40). Those numbers fall as the porting
-threads finish (task 223), and the allowlist is the list of what is left.
+`check_layer.py --report` is the truth. Games and demos no longer include a library header (the porting of task 223
+is done); what is left are the engine's own public headers, which still show SDL (9 files) and Vulkan (39 files). Those
+numbers fall as the engine's own layering (task 221) continues, and the allowlist is the list of what is left.

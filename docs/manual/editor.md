@@ -43,10 +43,11 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Node graph and events graph** | Logic as boxes, the same bindings Lua uses | "The node graph view" |
 | **Animation and State Machine** | Live clips, layers, blend, states and transitions | "The Animation and State Machine panels" |
 | **Clip viewer** | Bones drawn, notes on frames, bone fixes and joint limits | "The clip viewer" |
+| **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./kke game biomes` | "The Terrain panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |
 | **UI tab** | Edit RML screens | "The UI tab" |
-| **Code tab** | Opens and highlights JSON, Lua, RML, RCSS, C++, YAML and Markdown; autocomplete and hover from the API index; errors in Problems; Markdown preview for task lists and game ideas | "Code" (task 222) |
+| **Code tab** | Opens and highlights JSON, Lua, RML, RCSS, C++, YAML and Markdown; autocomplete and hover from the API index (with clangd and lua-language-server when installed: problems as you type, hover docs, C++ names); errors in Problems; Markdown preview for task lists and game ideas | "Code" (task 222) |
 | **Problems and Output** | Every error and warning of the running game, with file and line; strict mode, pause on error | "Problems and Output" |
 | **Panels and layouts** | Dock, save and reset layouts | "Panels and layouts" |
 
@@ -70,6 +71,5 @@ The `editor` table does the same edits from a script, with undo: `editor.add`, `
 
 - New project from a template inside the editor, and the examples page (the Projects page lists and opens projects; `./kke new NAME` makes one).
 - Cloth and hair, and crowd editors (phase 3 leftovers).
-- clangd and lua-language-server over LSP for the Code tab (phase 4).
 
 What is done and what is next, per feature, is in the task list (section "Editor") and on the showcase page, with screenshots.

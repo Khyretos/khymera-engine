@@ -465,6 +465,7 @@ CHECKS = {
     "dependencies": ["tools/ci/check_dependencies.py"],
     "sounds": ["tools/ci/check_sound_events.py"],
     "lessons": ["tools/ci/check_lessons.py"],
+    "manual": ["tools/docs_site/manual.py", "check"],
     "agent": ["-m", "unittest", "discover", "-s", "tools/agent", "-p", "test_*.py"],
 }
 

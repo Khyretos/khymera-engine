@@ -159,6 +159,8 @@ jobs:
         run: python3 -W error tools/api_index/lua_index.py --strict --check
       - name: The examples catalogue is up to date (engine/api/kke_examples.json)
         run: python3 -W error tools/api_index/examples_index.py --check
+      - name: The manual is complete and up to date (task 226: every public C++ declaration documented, every demo has a recipe, generated pages remade with `python3 tools/docs_site/manual.py make`)
+        run: python3 -W error tools/docs_site/manual.py check
 
   # Every std:: name must come from a header the file includes. CI's GCC 13
   # still pulls many headers in through others; GCC 15/16 (Arch, Fedora)
