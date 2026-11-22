@@ -13,7 +13,7 @@
       }
     },
     {
-      "what": "Vitruvian body mesh, 4K skin maps and its own body morphs (morphs/L2: gender, body type, breast, hips, glutes, arms ...), the realistic body of the character creator; Breast_Round is made from them by tools/makehuman/vitruvian_pack.py",
+      "what": "Vitruvian body mesh and 4K skin maps (the realistic body of the character creator)",
       "authors": "Sean Buckley (shape, morphs, UVs, textures, rigging), Olaf Delgado-Friedrichs (the original Antonia Polygon version, topology), SirMaxim (skin LUT), Upliner, AgentA1CR, Benjamin McDonnell, Mindfront; Antonia Polygon used with its author's permission to relicense",
       "licence": "CC0-1.0",
       "url": "https://github.com/Upliner/CharMorph-Vitruvian",

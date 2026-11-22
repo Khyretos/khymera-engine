@@ -66,7 +66,7 @@ DETAIL = {
     "measure/measure-thigh-circ": [("Legs_Thigh_Size", 1.0)],
     "measure/measure-calf-circ": [("Legs_Calves_Size", 1.0)],
     "measure/measure-underbust-circ": [("Torso_RibWidth", 1.0)],
-    "measure/measure-bust-circ": [("Chest_Breast_Size", 0.35)],
+    "measure/measure-bust-circ": [("Chest_Breast_Size", 0.6)],
     "measure/measure-neck-circ": [("Neck_Girth", 1.0)],
     "measure/measure-neck-height": [("Neck_Length", 1.0)],
     "measure/measure-shoulder-dist": [("Shoulders_ShoulderWidth", 1.0)],
@@ -91,7 +91,7 @@ for _side in ("l", "r"):  # both sides carry the one morph of Vitruvian's: half 
     })
 # Body shapes: one target each, no -decr / -incr.
 SHAPES = {
-    "full-hourglass": [("Waist_Hips_Width", 0.6), ("Waist_GluteSize", 0.6), ("Waist_Width", -0.5), ("Legs_Thigh_Size", 0.3), ("Chest_Breast_Size", 0.15)],
+    "full-hourglass": [("Waist_Hips_Width", 0.5), ("Waist_GluteSize", 0.5), ("Waist_Width", -0.4), ("Chest_Breast_Size", 0.3)],
     "neat-hourglass": [("Waist_Hips_Width", 0.25), ("Waist_GluteSize", 0.25), ("Waist_Width", -0.4)],
     "triangle": [("Waist_Hips_Width", 0.5), ("Waist_GluteSize", 0.4), ("Legs_Thigh_Size", 0.3), ("Shoulders_ShoulderWidth", -0.2)],
     "invert-triangle": [("Shoulders_ShoulderWidth", 0.6), ("Shoulders_ShoulderTrapeziusSize", 0.3), ("Waist_Hips_Width", -0.4)],
@@ -280,86 +280,6 @@ def atlas_uv(uv):
 # ---- the geometry -------------------------------------------------------------
 
 
-
-# ---- Breast_Round: a corrective made here from Vitruvian's own morphs (no hand sculpting) -------------
-ROUND_BLEND = 1.0  # how far the region is pulled onto the fitted sphere cap
-ROUND_LATERAL = 0.1  # outer third of each breast drawn 10 % toward the sternum line
-
-
-def _smoothstep(e0, e1, x):
-    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
-    return t * t * (3 - 2 * t)
-
-
-def _l2_full(l2, name, n):
-    npy = os.path.join(l2, name + ".npy")
-    if os.path.exists(npy):
-        return np.load(npy).astype("f8")
-    z = np.load(os.path.join(l2, name + ".npz"))
-    d = np.zeros((n, 3))
-    d[z["idx"].astype(int)] = z["delta"].astype("f8")
-    return d
-
-
-def breast_round(vit_dir, base, log=None):
-    """Breast_Round as offsets of Vitruvian's vertices, in the file's frame (Z up, facing -Y).
-
-    The female breast (base + 1.4 Gender_Female + Chest_Breast_Size) points forward like a cone. Per side:
-    the region is where Chest_Breast_Size moves a vertex more than 15 % of its largest move, weighted by a
-    smoothstep of that ratio; a sphere is fitted (least squares) to the region's outer half (forward of the
-    chest wall); each region vertex is pulled ROUND_BLEND of the way onto the sphere, weighted; the outer
-    third is drawn ROUND_LATERAL toward the sternum line. Deterministic: no random numbers."""
-    global _EDGES, _DEG
-    l2 = os.path.join(vit_dir, "morphs", "L2")
-    n = len(base)
-    faces = np.load(os.path.join(vit_dir, "faces.npy")).astype(np.int64)
-    e = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 3]], faces[:, [3, 0]]])
-    e = e[(e[:, 0] != e[:, 1]) & (e < n).all(1)]
-    e = np.unique(np.sort(e, 1), axis=0)
-    _EDGES = e
-    _DEG = np.bincount(e.ravel(), minlength=n).astype(np.float64)
-    d = _l2_full(l2, "Chest_Breast_Size", n)
-    shaped = base + 1.4 * _l2_full(l2, "Gender_Female", n) + d
-    mag = np.linalg.norm(d, axis=1)
-    out = np.zeros((n, 3))
-    for side in (-1.0, 1.0):
-        sel = np.nonzero((np.sign(base[:, 0]) == side) & (mag > 0))[0]
-        ratio = mag[sel] / mag[sel].max()
-        reg = sel[ratio > 0.08]
-        w = _smoothstep(0.08, 0.5, mag[reg] / mag[sel].max())
-        p = shaped[reg]
-        wall = np.median(p[:, 1])  # forward is -Y: the outer half is in front of the median
-        fit = p[p[:, 1] <= wall]
-        A = np.hstack([2 * fit, np.ones((len(fit), 1))])
-        b = (fit ** 2).sum(1)
-        sol = np.linalg.lstsq(A, b, rcond=None)[0]
-        c = sol[:3]
-        r = float(np.sqrt(sol[3] + c @ c))
-        v = p - c
-        onto = c + r * v / np.linalg.norm(v, axis=1, keepdims=True)
-        off = (w * ROUND_BLEND)[:, None] * (onto - p)
-        ax = np.abs(p[:, 0])
-        lo, hi = ax.min(), ax.max()
-        outer = ax > lo + (hi - lo) * 2 / 3
-        off[outer, 0] += -ROUND_LATERAL * w[outer] * p[outer, 0]
-        # Two Laplacian passes over the region (the pulled shape, Vitruvian's own faces): the cap's edge blends in.
-        newp = shaped.copy()
-        newp[reg] += off
-        for _ in range(2):
-            avg = np.zeros_like(newp)
-            np.add.at(avg, _EDGES[:, 0], newp[_EDGES[:, 1]])
-            np.add.at(avg, _EDGES[:, 1], newp[_EDGES[:, 0]])
-            avg /= np.maximum(_DEG, 1)[:, None]
-            newp[reg] += (w[:, None] * 0.5) * (avg[reg] - newp[reg])
-        off = newp[reg] - shaped[reg]
-        out[reg] = off
-        if log:
-            log(f"Breast_Round {'left' if side > 0 else 'right'}: {len(reg)} vertices, sphere centre "
-                f"({c[0] * 1000:.1f}, {c[1] * 1000:.1f}, {c[2] * 1000:.1f}) mm, radius {r * 1000:.1f} mm, "
-                f"largest offset {np.linalg.norm(off, axis=1).max() * 1000:.1f} mm")
-    return out
-
-
 def build_pack(P, vit_npz, vit_dir, log):
     D = default_shape(P)
     shaped = P["pos"] + D
@@ -472,11 +392,7 @@ def build_pack(P, vit_npz, vit_dir, log):
         """A Vitruvian morph as offsets (dm) of the pack's vertices."""
         if name not in cache:
             npy = os.path.join(l2, name + ".npy")
-            if name == "Breast_Round":
-                d = breast_round(vit_dir, np.load(os.path.join(vit_dir, "morphs", "L1", "Default.npy")).astype("f8"), log)
-                rows = np.nonzero(np.abs(d).sum(1) > 0)[0]
-                delta = d[rows]
-            elif os.path.exists(npy):
+            if os.path.exists(npy):
                 d = np.load(npy).astype("f8")
                 rows = np.nonzero(np.abs(d).sum(1) > 0)[0]
                 delta = d[rows]
@@ -499,12 +415,12 @@ def build_pack(P, vit_npz, vit_dir, log):
             # Vitruvian's gender morphs are gentle (a man's shoulders 1 cm wider): pushed 1.4x, with the
             # shoulders and ribs on top, so the two archetypes read at a glance.
             if lv == 0:
-                return 1.4 * own("Gender_Female") - 0.3 * own("Shoulders_ShoulderWidth") + 0.6 * own("Breast_Round")
+                return 1.4 * own("Gender_Female") - 0.3 * own("Shoulders_ShoulderWidth")
             return 1.4 * own("Gender_Male") + 0.8 * own("Shoulders_ShoulderWidth") + 0.3 * own("Torso_RibWidth")
         if var == "Age":
             return [own("Age_Baby"), 0.45 * own("Age_Baby"), None, own("Age_Old")][lv]
         if var == "Muscle":
-            return {0: 0.5 * own("BodyType_Lean"), 2: 0.7 * own("BodyType_Muscular") + 0.6 * own("Arms_BicepSize") + 0.4 * own("Arms_TricepSize") + 0.3 * own("Shoulders_ShoulderTrapeziusSize")}.get(lv)
+            return {0: 0.5 * own("BodyType_Lean"), 2: 0.7 * own("BodyType_Muscular")}.get(lv)
         if var == "Weight":
             return {0: own("BodyType_Lean") + 0.4 * own("BodyType_Emaciated"), 2: own("BodyType_Fat")}.get(lv)
         if var == "Height":
@@ -512,7 +428,7 @@ def build_pack(P, vit_npz, vit_dir, log):
         if var == "Proportions":
             return {0: -0.3 * own("BodyType_LongProportions"), 2: 0.8 * own("BodyType_LongProportions")}.get(lv)
         if var == "Cup":
-            return {0: own("Chest_FemaleFlatChested"), 2: 0.5 * own("Chest_Breast_Size") + 1.5 * own("Breast_Round")}.get(lv)
+            return {0: own("Chest_FemaleFlatChested"), 2: 1.1 * own("Chest_Breast_Size")}.get(lv)
         if var in ANCESTRY:
             return own({"African": "Race_African", "Asian": "Race_EastAsian", "Caucasian": "Race_White"}[var])
         return None  # firmness: no morph of Vitruvian's
