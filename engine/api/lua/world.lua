@@ -40,6 +40,9 @@ function world.focus(id, pos) end
 ---@return boolean ok There is such a cell
 function world.force(name, on) end
 
+---
+function world.layer() end
+
 --- In no set order.
 ---@return string[] names Cell names
 function world.loaded() end

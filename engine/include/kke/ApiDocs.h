@@ -10,6 +10,7 @@
 
 namespace kke::apidocs {
 
+// One parameter or return value of a function: its name, type, what it is, and whether it can be left out.
 struct Param {
     std::string name, type, doc;
     bool optional = false;
@@ -19,7 +20,9 @@ struct Where {
     std::string path;
     int line = 0;
 };
+// One table, function or hook of the Lua API, as the Docs panel and F1 show it.
 struct Entry {
+    // What the entry documents.
     enum class Kind { Table, Function, Hook } kind = Kind::Function;
     std::string id;        // "lua:timer.Create", "lua-table:timer", "lua-hook:Think"
     std::string table;     // "timer" (empty for a hook)
@@ -34,12 +37,15 @@ struct Entry {
     std::vector<Where> sources;  // where the engine implements it
     std::vector<Where> examples; // where cookbook recipes use it
 };
+// One cookbook recipe: its file, title, summary, where it sits in the cookbook, its picture and the calls it uses.
 struct Recipe {
     std::string id, file, title, summary, chapter, page, picture;
     std::vector<std::string> functions; // what it uses
 };
 
+// Every entry of the index, tables first, in the index's order.
 const std::vector<Entry>& entries();
+// Every cookbook recipe the index knows.
 const std::vector<Recipe>& recipes();
 // "timer.Create", "Vec", "Think" or a table name: its entry, or null. A bare word the index doesn't know is tried as
 // the end of a qualified name when only one entry ends that way ("Create" alone is ambiguous: null).

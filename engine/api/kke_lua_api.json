@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 717,
+  "functions": 718,
   "documented": 717,
   "draft": 0,
-  "missing": 0
+  "missing": 1
  },
  "tables": [
   {
@@ -3426,7 +3426,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:339"
+      "engine/src/ScriptBreakables.cpp:340"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3755,7 +3755,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:333"
+      "engine/src/ScriptBreakables.cpp:334"
      ],
      "stability": "experimental",
      "errors": [
@@ -3887,7 +3887,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:325"
+      "engine/src/ScriptBreakables.cpp:326"
      ],
      "stability": "experimental",
      "errors": [
@@ -3928,7 +3928,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:528"
+      "engine/src/ScriptBehavior.cpp:529"
      ],
      "stability": "stable"
     },
@@ -3970,7 +3970,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:404"
+      "engine/src/ScriptBehavior.cpp:405"
      ],
      "stability": "stable",
      "example": "local guard = bt.create({\"selector\",\n  {\"sequence\", {\"check\", \"seesPlayer\"}, {\"action\", function(bb, dt) return \"running\" end}},\n  {\"wait\", 2}})\n",
@@ -4010,7 +4010,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:433"
+      "engine/src/ScriptBehavior.cpp:434"
      ],
      "stability": "stable"
     },
@@ -4037,7 +4037,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:560"
+      "engine/src/ScriptBehavior.cpp:561"
      ],
      "stability": "stable",
      "examples": [
@@ -4064,7 +4064,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:514"
+      "engine/src/ScriptBehavior.cpp:515"
      ],
      "stability": "stable",
      "errors": [
@@ -4094,7 +4094,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:523"
+      "engine/src/ScriptBehavior.cpp:524"
      ],
      "stability": "stable"
     },
@@ -4126,7 +4126,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:546"
+      "engine/src/ScriptBehavior.cpp:547"
      ],
      "stability": "stable"
     },
@@ -4147,7 +4147,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:500"
+      "engine/src/ScriptBehavior.cpp:501"
      ],
      "stability": "stable",
      "errors": [
@@ -4181,7 +4181,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:533"
+      "engine/src/ScriptBehavior.cpp:534"
      ],
      "stability": "stable",
      "example": "bt.set(guard, \"seesPlayer\", true)",
@@ -4218,7 +4218,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:554"
+      "engine/src/ScriptBehavior.cpp:555"
      ],
      "stability": "stable"
     },
@@ -4250,7 +4250,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBehavior.cpp:473"
+      "engine/src/ScriptBehavior.cpp:474"
      ],
      "stability": "stable",
      "example": "hook.Add(\"Think\", \"guard\", function(dt) bt.tick(guard, dt) end)",
@@ -7531,7 +7531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:244"
+      "engine/src/modules/EditorModule.cpp:246"
      ],
      "stability": "stable",
      "examples": [
@@ -7583,7 +7583,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:344"
+      "engine/src/modules/EditorModule.cpp:346"
      ],
      "stability": "stable"
     },
@@ -7610,7 +7610,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:402"
+      "engine/src/modules/EditorModule.cpp:404"
      ],
      "stability": "stable",
      "errors": [
@@ -7634,7 +7634,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:414"
+      "engine/src/modules/EditorModule.cpp:416"
      ],
      "stability": "stable",
      "examples": [
@@ -7667,7 +7667,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:407"
+      "engine/src/modules/EditorModule.cpp:409"
      ],
      "stability": "stable",
      "errors": [
@@ -7702,7 +7702,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:392"
+      "engine/src/modules/EditorModule.cpp:394"
      ],
      "stability": "stable",
      "errors": [
@@ -7726,7 +7726,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:281"
+      "engine/src/modules/EditorModule.cpp:283"
      ],
      "stability": "stable",
      "examples": [
@@ -7758,7 +7758,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:235"
+      "engine/src/modules/EditorModule.cpp:237"
      ],
      "stability": "stable",
      "errors": [
@@ -7819,7 +7819,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:217"
+      "engine/src/modules/EditorModule.cpp:219"
      ],
      "stability": "stable",
      "errors": [
@@ -7887,7 +7887,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:197"
+      "engine/src/modules/EditorModule.cpp:199"
      ],
      "stability": "stable",
      "errors": [
@@ -7922,7 +7922,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:310"
+      "engine/src/modules/EditorModule.cpp:312"
      ],
      "stability": "stable"
     },
@@ -7957,7 +7957,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:369"
+      "engine/src/modules/EditorModule.cpp:371"
      ],
      "stability": "stable"
     },
@@ -8001,7 +8001,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:329"
+      "engine/src/modules/EditorModule.cpp:331"
      ],
      "stability": "stable",
      "errors": [
@@ -8032,7 +8032,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:167"
+      "engine/src/modules/EditorModule.cpp:169"
      ],
      "stability": "stable"
     },
@@ -8059,7 +8059,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:257"
+      "engine/src/modules/EditorModule.cpp:259"
      ],
      "stability": "stable",
      "examples": [
@@ -8129,7 +8129,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:173"
+      "engine/src/modules/EditorModule.cpp:175"
      ],
      "stability": "stable",
      "errors": [
@@ -8172,7 +8172,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:376"
+      "engine/src/modules/EditorModule.cpp:378"
      ],
      "stability": "stable"
     },
@@ -8193,7 +8193,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:413"
+      "engine/src/modules/EditorModule.cpp:415"
      ],
      "stability": "stable",
      "examples": [
@@ -8226,7 +8226,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:267"
+      "engine/src/modules/EditorModule.cpp:269"
      ],
      "stability": "stable",
      "examples": [
@@ -8270,7 +8270,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:416"
+      "engine/src/modules/EditorModule.cpp:418"
      ],
      "stability": "stable",
      "examples": [
@@ -8297,7 +8297,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:388"
+      "engine/src/modules/EditorModule.cpp:390"
      ],
      "stability": "stable",
      "errors": [
@@ -8339,7 +8339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:338"
+      "engine/src/modules/EditorModule.cpp:340"
      ],
      "stability": "stable"
     },
@@ -8366,7 +8366,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:286"
+      "engine/src/modules/EditorModule.cpp:288"
      ],
      "stability": "stable",
      "examples": [
@@ -8411,7 +8411,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:357"
+      "engine/src/modules/EditorModule.cpp:359"
      ],
      "stability": "stable"
     },
@@ -8459,7 +8459,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:292"
+      "engine/src/modules/EditorModule.cpp:294"
      ],
      "stability": "stable",
      "examples": [
@@ -8504,7 +8504,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:272"
+      "engine/src/modules/EditorModule.cpp:274"
      ],
      "stability": "stable",
      "examples": [
@@ -8531,7 +8531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:412"
+      "engine/src/modules/EditorModule.cpp:414"
      ],
      "stability": "stable",
      "examples": [
@@ -9972,7 +9972,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:592"
+      "engine/src/ScriptGen.cpp:595"
      ],
      "stability": "stable"
     },
@@ -10005,7 +10005,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:604"
+      "engine/src/ScriptGen.cpp:607"
      ],
      "stability": "stable",
      "errors": [
@@ -10072,7 +10072,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:524"
+      "engine/src/ScriptGen.cpp:527"
      ],
      "stability": "stable",
      "example": "for _, g in ipairs(gen.list()) do print(g.name, g.title) end\n"
@@ -10134,7 +10134,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:534"
+      "engine/src/ScriptGen.cpp:537"
      ],
      "stability": "stable",
      "errors": [
@@ -10213,7 +10213,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:575"
+      "engine/src/ScriptGen.cpp:578"
      ],
      "stability": "stable",
      "errors": [
@@ -10249,7 +10249,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:540"
+      "engine/src/ScriptGen.cpp:543"
      ],
      "stability": "stable",
      "example": "local d = gen.run(\"dungeon\", { seed = 42, rooms = 12 })\nfor _, row in ipairs(d.map) do print(row) end\nfor _, m in ipairs(d.markers) do\n  if m.kind == \"torch\" then light.point({ pos = m.pos + Vec(0, 0.5, 0), color = Vec(1, 0.6, 0.3), intensity = 8, range = 10 }) end\nend\n",
@@ -10311,7 +10311,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:554"
+      "engine/src/ScriptGen.cpp:557"
      ],
      "stability": "stable",
      "example": "gen.start(\"wfc\", { seed = 7 }, function(level)\n  if level.ok then build(level) end\nend)\n",
@@ -20133,7 +20133,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:311"
+      "engine/src/ScriptGen.cpp:314"
      ],
      "stability": "stable",
      "example": "for _, b in ipairs(rulebook.books()) do print(b.name, b.tip) end\n"
@@ -20166,7 +20166,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:350"
+      "engine/src/ScriptGen.cpp:353"
      ],
      "stability": "stable",
      "example": "local r = rulebook.check({ \"#####\", \"#S.E#\", \"#####\" }, { start = { 2, 2 }, finish = { 4, 2 } })\nprint(r.ok, r.report)\n",
@@ -20260,7 +20260,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGen.cpp:330"
+      "engine/src/ScriptGen.cpp:333"
      ],
      "stability": "stable",
      "example": "local p = rulebook.plan(rows, { start = { 5, 20 }, finish = { 5, 2 }, seed = 7 })\nif not p.ok then print(\"make another: \" .. p.why) end\n",
@@ -24129,7 +24129,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:468"
+      "engine/src/ScriptTimeline.cpp:469"
      ],
      "stability": "stable",
      "example": "timeline.bind(door, \"hero\", \"position\", function(_, pos) models.move(hero, pos) end)",
@@ -24160,7 +24160,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:500"
+      "engine/src/ScriptTimeline.cpp:501"
      ],
      "stability": "stable"
     },
@@ -24245,7 +24245,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:362"
+      "engine/src/ScriptTimeline.cpp:363"
      ],
      "stability": "stable",
      "example": "local door = timeline.create{duration = 6, tracks = {{target = \"door\", property = \"height\", keys = {{t = 0, v = 0, ease = \"smooth\"}, {t = 2, v = 3}}}}}",
@@ -24276,7 +24276,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:489"
+      "engine/src/ScriptTimeline.cpp:490"
      ],
      "stability": "stable",
      "errors": [
@@ -24307,7 +24307,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:439"
+      "engine/src/ScriptTimeline.cpp:440"
      ],
      "stability": "stable",
      "errors": [
@@ -24337,7 +24337,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:496"
+      "engine/src/ScriptTimeline.cpp:497"
      ],
      "stability": "stable"
     },
@@ -24364,7 +24364,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:447"
+      "engine/src/ScriptTimeline.cpp:448"
      ],
      "stability": "stable",
      "errors": [
@@ -24394,7 +24394,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:505"
+      "engine/src/ScriptTimeline.cpp:506"
      ],
      "stability": "stable",
      "errors": [
@@ -24429,7 +24429,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:371"
+      "engine/src/ScriptTimeline.cpp:372"
      ],
      "stability": "stable",
      "examples": [
@@ -24462,7 +24462,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:451"
+      "engine/src/ScriptTimeline.cpp:452"
      ],
      "stability": "stable",
      "errors": [
@@ -24492,7 +24492,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:406"
+      "engine/src/ScriptTimeline.cpp:407"
      ],
      "stability": "stable",
      "errors": [
@@ -24548,7 +24548,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:394"
+      "engine/src/ScriptTimeline.cpp:395"
      ],
      "stability": "stable",
      "example": "timeline.play(door, {speed = 2})",
@@ -24586,7 +24586,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:443"
+      "engine/src/ScriptTimeline.cpp:444"
      ],
      "stability": "stable",
      "errors": [
@@ -24616,7 +24616,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:410"
+      "engine/src/ScriptTimeline.cpp:411"
      ],
      "stability": "stable",
      "errors": [
@@ -24657,7 +24657,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:421"
+      "engine/src/ScriptTimeline.cpp:422"
      ],
      "stability": "stable",
      "errors": [
@@ -24699,7 +24699,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:429"
+      "engine/src/ScriptTimeline.cpp:430"
      ],
      "stability": "stable",
      "example": "timeline.seekToMarker(intro, \"act2\")",
@@ -24736,7 +24736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:456"
+      "engine/src/ScriptTimeline.cpp:457"
      ],
      "stability": "stable",
      "errors": [
@@ -24761,7 +24761,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:414"
+      "engine/src/ScriptTimeline.cpp:415"
      ],
      "stability": "stable",
      "errors": [
@@ -24791,7 +24791,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:435"
+      "engine/src/ScriptTimeline.cpp:436"
      ],
      "stability": "stable",
      "errors": [
@@ -24832,7 +24832,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTimeline.cpp:480"
+      "engine/src/ScriptTimeline.cpp:481"
      ],
      "stability": "stable",
      "errors": [
@@ -30170,7 +30170,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:278"
+      "engine/src/ScriptWorld.cpp:284"
      ],
      "stability": "stable"
     },
@@ -30197,7 +30197,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:296"
+      "engine/src/ScriptWorld.cpp:309"
      ],
      "stability": "stable"
     },
@@ -30230,7 +30230,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:303"
+      "engine/src/ScriptWorld.cpp:316"
      ],
      "stability": "stable"
     },
@@ -30262,7 +30262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:237"
+      "engine/src/ScriptWorld.cpp:243"
      ],
      "stability": "stable",
      "example": "world.focus(\"player\", models.position(hero))",
@@ -30302,9 +30302,25 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:291"
+      "engine/src/ScriptWorld.cpp:297"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:world.layer",
+     "name": "layer",
+     "qualified": "world.layer",
+     "signature": "world.layer()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWorld.cpp:302"
+     ],
+     "stability": "stable",
+     "review": "missing"
     },
     {
      "id": "lua:world.loaded",
@@ -30323,7 +30339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:262"
+      "engine/src/ScriptWorld.cpp:268"
      ],
      "stability": "stable",
      "examples": [
@@ -30350,7 +30366,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:266"
+      "engine/src/ScriptWorld.cpp:272"
      ],
      "stability": "stable",
      "examples": [
@@ -30389,7 +30405,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:287"
+      "engine/src/ScriptWorld.cpp:293"
      ],
      "stability": "stable"
     },
@@ -30410,7 +30426,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:274"
+      "engine/src/ScriptWorld.cpp:280"
      ],
      "stability": "stable"
     },
@@ -30431,7 +30447,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:270"
+      "engine/src/ScriptWorld.cpp:276"
      ],
      "stability": "stable",
      "example": "if world.ready() then ui.show(loadingScreen, false) end",
@@ -30465,7 +30481,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:246"
+      "engine/src/ScriptWorld.cpp:252"
      ],
      "stability": "stable"
     },
@@ -30480,7 +30496,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:311"
+      "engine/src/ScriptWorld.cpp:324"
      ],
      "stability": "stable"
     },
@@ -30609,6 +30625,10 @@
       {
        "path": "docs/cookbook/recipes/endless_field.lua",
        "line": 32
+      },
+      {
+       "path": "games/biomes/scripts/biomes.lua",
+       "line": 462
       }
      ]
     },
@@ -30635,7 +30655,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:242"
+      "engine/src/ScriptWorld.cpp:248"
      ],
      "stability": "stable"
     }

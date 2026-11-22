@@ -13,6 +13,7 @@
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 
+#include <cstdio>
 #include <imgui.h>
 
 #include <algorithm>

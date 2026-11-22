@@ -1,5 +1,6 @@
 #include "kke/ApiDocs.h"
 
+#include <functional>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
