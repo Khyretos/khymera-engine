@@ -626,3 +626,56 @@ TEST(Timeline, CopiesAreIndependentIncludingTheNestedOnes) {
     EXPECT_EQ(c.subs()[0].timeline->events().size(), 1u);
     EXPECT_NE(c.subs()[0].timeline.get(), b.subs()[0].timeline.get());
 }
+
+TEST(TimelineEdit, MovingAndRemovingKeepsOrder) {
+    Timeline t;
+    const size_t k = t.addTrack("door", "height");
+    t.addScalarKey(k, 0.0f, 0.0f);
+    t.addScalarKey(k, 1.0f, 1.0f);
+    t.addScalarKey(k, 2.0f, 2.0f);
+    // Moving the first key past the second puts it second; its value goes with it.
+    EXPECT_EQ(t.moveKey(k, 0, 1.5f), 1u);
+    EXPECT_FLOAT_EQ(t.tracks()[k].keys[0].time, 1.0f);
+    EXPECT_FLOAT_EQ(t.tracks()[k].keys[1].value.x, 0.0f);
+    // Moving onto another key replaces it.
+    t.moveKey(k, 0, 2.0f);
+    EXPECT_EQ(t.tracks()[k].keys.size(), 2u);
+    EXPECT_FALSE(t.removeKey(k, 5));
+    EXPECT_TRUE(t.removeKey(k, 0));
+    EXPECT_TRUE(t.removeTrack(k));
+    EXPECT_FALSE(t.removeTrack(k));
+}
+
+TEST(TimelineEdit, EventsAndMarkersMoveAndRemove) {
+    Timeline t;
+    t.addEvent(1.0f, "a");
+    t.addEvent(2.0f, "b");
+    EXPECT_EQ(t.moveEvent(0, 3.0f), 1u);
+    EXPECT_EQ(t.events()[0].name, "b");
+    t.addMarker(1.0f, "x");
+    t.addMarker(2.0f, "y");
+    EXPECT_EQ(t.moveMarker(1, 0.5f), 0u);
+    EXPECT_EQ(t.markers()[0].name, "y");
+    EXPECT_TRUE(t.removeEvent(0));
+    EXPECT_TRUE(t.removeMarker(0));
+    t.addSpan("torch", 1.0f);
+    t.addClip({});
+    EXPECT_TRUE(t.removeSpan(0));
+    EXPECT_TRUE(t.removeClip(0));
+    EXPECT_FALSE(t.removeClip(0));
+}
+
+TEST(TimelineEdit, CopyDataKeepsThePlayhead) {
+    Timeline a, b;
+    b.addEvent(1.0f, "e");
+    b.setDuration(7.0f);
+    b.wrap = WrapMode::Loop;
+    struct Quiet : TimelineSink {} sink;
+    a.setDuration(10.0f);
+    a.seek(2.5f, sink);
+    a.copyDataFrom(b);
+    EXPECT_EQ(a.events().size(), 1u);
+    EXPECT_FLOAT_EQ(a.duration(), 7.0f);
+    EXPECT_TRUE(a.wrap == WrapMode::Loop);
+    EXPECT_FLOAT_EQ(a.time(), 2.5f);
+}

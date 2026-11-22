@@ -551,6 +551,9 @@ void EditorModule::registerCommands() {
     add("view.terrain", "View", "Terrain", "", nf::CodGlobe,
         "The Terrain panel: a brush for the land the scripts made with terrain.create. Raise, lower, smooth, flatten, paint a ground layer, cut and fill holes; every stroke undoes; Save keeps the work.",
         [this] { showTerrain(); });
+    add("view.timeline", "View", "Timeline", "", nf::CodSymbolEvent,
+        "The Timeline panel: the timelines the scripts made (timeline.create / load) on a track view. Scrub, move keys, events, markers, spans and clips, record the camera, save the JSON, render to video.",
+        [this] { showTimeline(); });
     add("view.ragdolls", "View", "Ragdolls", "", nf::CodPerson,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
         [this] { showRagdolls(); });
