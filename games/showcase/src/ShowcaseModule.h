@@ -420,6 +420,11 @@ private:
     float m_mapRepeat = 0.0f;
     std::unique_ptr<kke::ui::Page> m_mapPage;
     void syncMapPage();
+    // Picture hooks (Shots.cpp): KKE_SHOWCASE_SHOT=<name> puts the demo in a state to take a screenshot of.
+    std::string m_shot;
+    float m_shotTime = -1.0f; // seconds since the hook started, -1 = off
+    void readShotHook();
+    void updateShotHook(float dt);
     float m_demoWorld = -1.0f; // KKE_DEMO_WORLD: seconds into the tour, -1 = off
     void updateWorldDemo(float dt);
 

@@ -255,6 +255,7 @@ void ShowcaseModule::init(kke::Application& app) {
         m_demoCarry = 0.0f;
         m_rig.yaw = 150.0f; // behind and beside you, looking the way you face (+Z)
     }
+    readShotHook();
     if (const char* wd = std::getenv("KKE_DEMO_WORLD"); wd && *wd && *wd != '0') m_demoWorld = 0.0f;
     if (const char* g = std::getenv("KKE_DEMO_GUNS"); g && *g && *g != '0') m_demoGuns = 0.0f;
     if (const char* d = std::getenv("KKE_DEMO_DRIVE"); d && *d && *d != '0') {
