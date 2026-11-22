@@ -1,4 +1,5 @@
 #include "kke/City.h"
+#include "kke/Random.h"
 
 #include <nlohmann/json.hpp>
 
@@ -8,7 +9,6 @@
 #include <deque>
 #include <fstream>
 #include <map>
-#include <random>
 #include <set>
 #include <sstream>
 #include <system_error>
@@ -225,8 +225,8 @@ void City::clearRoads() {
 
 void City::grow() {
     clearRoads();
-    std::mt19937 rng(params.seed);
-    auto rand01 = [&] { return std::uniform_real_distribution<float>(0.0f, 1.0f)(rng); };
+    Rng rng(params.seed);
+    auto rand01 = [&] { return rng.unit(); };
     struct Front {
         int node;
         float heading;
