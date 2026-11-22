@@ -75,7 +75,7 @@ void WaterDemoModule::init(kke::Application& app) {
     m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
     // On a GPU with a queue for it (not a software one: KKE_MPM_GPU=1
     // forces it, =0 keeps it on the CPU).
-    m_gpu = kke::MpmWaterGpu::create(app.device());
+    m_gpu = kke::MpmWaterGpu::create(app.gpu());
     // The GPU's water a step behind, so the frame doesn't wait for it
     // (KKE_MPM_GPU_PIPELINE=0: wait every step, as before).
     if (const char* e = std::getenv("KKE_MPM_GPU_PIPELINE")) m_pipelined = std::string(e) != "0";

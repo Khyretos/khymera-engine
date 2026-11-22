@@ -15,6 +15,7 @@
 #include "kke/MpmWaterGpu.h"
 #include "kke/RuntimeFolder.h"
 #include "VulkanDevice.h"
+#include "VulkanGpuDevice.h"
 #include "kke/Window.h"
 
 #include <gtest/gtest.h>
@@ -31,6 +32,7 @@ namespace {
 struct Gpu {
     std::unique_ptr<kke::Window> window;
     std::unique_ptr<kke::VulkanDevice> device;
+    std::unique_ptr<kke::rhi::VulkanGpuDevice> gpu; // the engine's view of `device`
     std::shared_ptr<kke::MpmWaterGpu> water;
     std::string why;
 };
@@ -53,7 +55,8 @@ std::unique_ptr<Gpu> openGpu() {
         return out;
     }
     kke::setEnvironment("KKE_MPM_GPU", "1"); // lavapipe too
-    out->water = kke::MpmWaterGpu::create(*out->device);
+    out->gpu = std::make_unique<kke::rhi::VulkanGpuDevice>(*out->device);
+    out->water = kke::MpmWaterGpu::create(*out->gpu);
     if (!out->water) out->why = "MpmWaterGpu::create gave nothing";
     return out;
 }

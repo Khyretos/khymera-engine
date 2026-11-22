@@ -6,7 +6,9 @@
 
 namespace kke {
 
-class VulkanDevice;
+namespace rhi {
+class Device;
+}
 
 // The cloth protection pass's pair search on the GPU (docs/CLOTH.md, "On
 // the GPU"): which vertices may touch which triangles and which edges
@@ -16,7 +18,7 @@ class VulkanDevice;
 // beside the frame, so the physics step waits only for the search, not
 // for the frame being drawn.
 //
-//   world.setClothGpu(kke::ClothGpu::create(app.device()));
+//   world.setClothGpu(kke::ClothGpu::create(app.gpu()));
 //
 // create() gives null when the GPU has no queue of its own for compute
 // (the physics then searches on the CPU, as always). KKE_CLOTH_GPU=0 turns
@@ -28,7 +30,7 @@ class VulkanDevice;
 // the GPU, busy drawing, can take longer than the CPU).
 class ClothGpu {
 public:
-    static std::shared_ptr<ClothGpu> create(VulkanDevice& device);
+    static std::shared_ptr<ClothGpu> create(rhi::Device& device);
     ~ClothGpu();
     ClothGpu(const ClothGpu&) = delete;
     ClothGpu& operator=(const ClothGpu&) = delete;

@@ -126,7 +126,7 @@ public:
     // the default). The pool must outlive the fluid or be reset first.
     void setTaskPool(TaskPool* pool) { m_pool = pool; }
 
-    // Neighbour search elsewhere (kke::FluidGpu::create(app.device()); null:
+    // Neighbour search elsewhere (kke::FluidGpu::create(app.gpu()); null:
     // on the CPU, the default). Used from 1,024 particles up, and only while
     // it is the faster of the two: the CPU's search is timed every 64th
     // substep, as kke::ClothGpu does. Its lists match the CPU's but for a

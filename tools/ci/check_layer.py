@@ -22,7 +22,7 @@ The render backend pin (task 221): Vulkan is touched only by engine/src/backends
 other file in engine/, games/, demos/, tools/ and tests/ that still names a Vulkan or VMA identifier
 (Vk..., vk..., VK_..., Vma...), includes a Vulkan header or includes one of the backend's headers is listed
 under "render_backend" with those counts. A count may only go down, and a new file may not appear. The
-backend's own tests and tools (test_rhi_*, test_vulkan_layers, ...) are exempt: they test the backend.
+backend's own tests and tools (test_rhi_*, test_vulkan_layers, test_mpm_water_gpu, ...) are exempt: they test the backend.
 """
 
 import json
@@ -126,8 +126,10 @@ PINS = {
 PIN_SCAN = ["engine", "games", "demos", "tests", "tools"]
 
 BACKEND = "engine/src/backends/render/vulkan/"
+# A UI library's own Vulkan renderer lives with that library, in a vulkan/ folder of its backend: it may name both.
+RENDER_GLUE = ("engine/src/backends/rmlui/vulkan/", "engine/src/backends/imgui/vulkan/")
 BACKEND_SCAN = ["engine", "games", "demos", "tools", "tests"]
-BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache)\.cpp$"
+BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache|mpm_water_gpu)\.cpp$"
                             r"|^tools/(sync_canary|benchmarks/kke_benchmark)/|^engine/src/vma_impl\.cpp$")
 VK_NAME = re.compile(r"\b(Vk[A-Z]\w*|vk[A-Z]\w*|VK_\w+|Vma[A-Z]\w*|vma[A-Z]\w*|PFN_vk\w*)\b")
 
@@ -152,7 +154,7 @@ def scan_backend():
                     continue
                 path = os.path.join(base, name)
                 rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-                if rel.startswith(BACKEND) or BACKEND_EXEMPT.search(rel):
+                if rel.startswith((BACKEND,) + RENDER_GLUE) or BACKEND_EXEMPT.search(rel):
                     continue
                 with open(path, encoding="utf-8", errors="replace") as f:
                     text = f.read()

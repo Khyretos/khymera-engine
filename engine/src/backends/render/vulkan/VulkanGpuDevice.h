@@ -26,6 +26,9 @@ public:
     BufferRef ref() const override { return VulkanCommandList::buffer(m_buffer.handle()); }
     uint64_t size() const override { return m_size; }
     void upload(const void* data, uint64_t bytes, uint64_t offset = 0) override { m_buffer.uploadAt(offset, data, bytes); }
+    void download(void* out, uint64_t bytes, uint64_t offset = 0) const override { m_buffer.downloadAt(offset, out, bytes); }
+    const void* mapRead(uint64_t bytes) const override { return m_buffer.mapRead(bytes); }
+    void unmapRead() const override { m_buffer.unmapRead(); }
     uint64_t gpuAddress() const override { return m_address; }
     void setAddress(uint64_t address) { m_address = address; }
 
@@ -149,6 +152,26 @@ private:
     VkPipelineLayout m_layout;
 };
 
+// A job on Vulkan: its own command pool, command buffer and fence on one queue.
+class VulkanGpuJob final : public GpuJob {
+public:
+    VulkanGpuJob(VkDevice device, VkQueue queue, uint32_t family);
+    ~VulkanGpuJob() override;
+    VulkanGpuJob(const VulkanGpuJob&) = delete;
+    VulkanGpuJob& operator=(const VulkanGpuJob&) = delete;
+    CommandList& begin() override;
+    void submit() override;
+    bool wait(uint64_t timeoutNs = UINT64_MAX) override;
+
+private:
+    VkDevice m_device;
+    VkQueue m_queue;
+    VkCommandPool m_pool = VK_NULL_HANDLE;
+    VkCommandBuffer m_cmd = VK_NULL_HANDLE;
+    VkFence m_fence = VK_NULL_HANDLE;
+    VulkanCommandList m_list;
+};
+
 // The Device on Vulkan.
 class VulkanGpuDevice final : public Device {
 public:
@@ -164,6 +187,11 @@ public:
     void writeBindGroup(BindGroup group, const BindGroupLayout& layout, std::span<const BindingWrite> writes) override;
     void releaseBindGroup(BindGroup group) override;
     std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) override;
+    using Device::createTexture;
+    std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels, CommandList& record,
+                                           std::unique_ptr<Buffer>& staging) override;
+    bool bc7Supported() const override;
+    bool astcSupported() const override;
     std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) override;
     std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
     std::unique_ptr<ComputePipeline> createComputePipeline(const ComputePipelineDesc& desc) override;
@@ -171,6 +199,8 @@ public:
     uint32_t maxPushConstantBytes() const override;
     std::unique_ptr<Sampler> createSampler(const SamplerDesc& desc) override;
     void waitIdle(std::source_location where = std::source_location::current()) override;
+    std::unique_ptr<GpuJob> createJob(Queue queue) override;
+    bool softwareGpu() const override;
     // A texture as a binding sees it.
     static TextureRef texture(const kke::Texture& texture);
     static VkDescriptorSet set(BindGroup group) { return VulkanCommandList::fromHandle<VkDescriptorSet>(group.handle); }

@@ -19,9 +19,8 @@
 
 namespace kke {
 
-class Buffer;
-class LightingBuffer;
 class ModelModule;
+class ThumbnailGpu;
 
 // Pictures of models for asset browsers (the sandbox's Assets panel).
 //
@@ -126,15 +125,9 @@ private:
     size_t m_rendered = 0, m_fromDisk = 0, m_written = 0;
 
     // GPU.
-    bool m_atlasReady = false;         // cleared and in shader-read layout
-    std::unique_ptr<LightingBuffer> m_lighting;
     static constexpr uint32_t kFrames = Renderer::kMaxFramesInFlight;
-    std::unique_ptr<Buffer> m_readback[kFrames];
     std::vector<Readback> m_pendingReadback[kFrames];
-    std::unique_ptr<Buffer> m_upload[kFrames];
-    // The Vulkan side (in the .cpp, until it moves onto the rhi).
-    struct VulkanSide;
-    std::unique_ptr<VulkanSide> m_vk;
+    std::unique_ptr<ThumbnailGpu> m_gpu; // the scratch target, atlas and read back buffers (engine/src/ThumbnailGpu.h)
 };
 
 } // namespace kke

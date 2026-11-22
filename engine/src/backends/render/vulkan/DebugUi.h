@@ -3,7 +3,7 @@
 #include "kke/FpsCounter.h"
 
 #include "kke/UiProfile.h"
-#include "kke/rhi/NativeHandles.h"
+#include "NativeHandles.h"
 
 #include <cstdint>
 #include <functional>
@@ -57,6 +57,11 @@ public:
     // valid) but nothing is drawn and it ignores the mouse, so it can't
     // block clicks meant for the game or RmlUi.
     void setVisible(bool visible);
+
+    // A picture on the GPU (in the shader-read layout) as a texture the tool UI draws (gui::image): the id to draw it by.
+    // Give it back with removeTexture before the view goes.
+    static uint64_t addTexture(VkImageView view);
+    static void removeTexture(uint64_t texture);
 
     // Draws a main menu bar each frame before the dock space (the live
     // editor's). Empty: none.

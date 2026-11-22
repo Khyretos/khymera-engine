@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -40,7 +41,9 @@ std::unique_ptr<Buffer> VulkanGpuDevice::createBuffer(const BufferDesc& desc, co
         made = std::make_unique<VulkanBuffer>(kke::Buffer::createDeviceLocal(m_device, initial, desc.size, flags), desc.size);
     } else {
         kke::Buffer buffer(m_device, desc.size, flags,
-                           desc.memory == Memory::Upload ? VMA_MEMORY_USAGE_CPU_TO_GPU : VMA_MEMORY_USAGE_GPU_ONLY);
+                           desc.memory == Memory::Upload     ? VMA_MEMORY_USAGE_CPU_TO_GPU
+                           : desc.memory == Memory::Readback ? VMA_MEMORY_USAGE_GPU_TO_CPU
+                                                             : VMA_MEMORY_USAGE_GPU_ONLY);
         if (initial) buffer.upload(initial, desc.size);
         made = std::make_unique<VulkanBuffer>(std::move(buffer), desc.size);
     }
@@ -148,7 +151,9 @@ void VulkanGpuDevice::writeBindGroup(BindGroup group, const BindGroupLayout& lay
         vk[i].descriptorType = descriptorType(type);
         if (type == BindingType::Texture) {
             images[i] = { VulkanCommandList::fromHandle<VkSampler>(w.texture.sampler), VulkanCommandList::fromHandle<VkImageView>(w.texture.view),
-                          w.texture.computeWritten ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+                          w.texture.computeWritten ? VK_IMAGE_LAYOUT_GENERAL
+                          : w.texture.depth        ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
+                                                   : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
             vk[i].pImageInfo = &images[i];
         } else {
             buffers[i] = { VulkanCommandList::fromHandle<VkBuffer>(w.buffer.handle), w.offset, w.range ? w.range : VK_WHOLE_SIZE };
@@ -171,6 +176,21 @@ TextureRef VulkanGpuDevice::texture(const kke::Texture& texture) { return textur
 std::unique_ptr<Texture> VulkanGpuDevice::createTexture(const TextureDesc& desc, const void* pixels) {
     return std::make_unique<VulkanTexture>(m_device, desc, pixels);
 }
+
+std::unique_ptr<Texture> VulkanGpuDevice::createTexture(const TextureDesc& desc, const void* pixels, CommandList& record,
+                                                        std::unique_ptr<Buffer>& staging) {
+    std::unique_ptr<kke::Buffer> vkStaging;
+    auto texture = std::make_unique<VulkanTexture>(m_device, desc, pixels, VulkanCommandList::vk(record), vkStaging);
+    staging.reset();
+    if (vkStaging) {
+        const uint64_t size = vkStaging->size();
+        staging = std::make_unique<VulkanBuffer>(std::move(*vkStaging), size);
+    }
+    return texture;
+}
+
+bool VulkanGpuDevice::bc7Supported() const { return m_device.bc7Supported(); }
+bool VulkanGpuDevice::astcSupported() const { return m_device.astcSupported(); }
 
 namespace {
 
@@ -312,6 +332,72 @@ VulkanTexture::~VulkanTexture() {
     if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
     if (m_view) vkDestroyImageView(dev, m_view, nullptr);
     if (m_image) vmaDestroyImage(m_device.allocator(), m_image, m_allocation);
+}
+
+VulkanGpuJob::VulkanGpuJob(VkDevice device, VkQueue queue, uint32_t family) : m_device(device), m_queue(queue) {
+    VkCommandPoolCreateInfo pi{};
+    pi.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    pi.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+    pi.queueFamilyIndex = family;
+    VK_CHECK(vkCreateCommandPool(m_device, &pi, nullptr, &m_pool));
+    VkCommandBufferAllocateInfo ai{};
+    ai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    ai.commandPool = m_pool;
+    ai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    ai.commandBufferCount = 1;
+    VK_CHECK(vkAllocateCommandBuffers(m_device, &ai, &m_cmd));
+    // Made signalled: the destructor waits on it, and a job never submitted
+    // must not hang quitting.
+    VkFenceCreateInfo fi{};
+    fi.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    fi.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+    VK_CHECK(vkCreateFence(m_device, &fi, nullptr, &m_fence));
+    m_list.reset(m_cmd);
+}
+
+VulkanGpuJob::~VulkanGpuJob() {
+    if (m_fence) {
+        vkWaitForFences(m_device, 1, &m_fence, VK_TRUE, UINT64_MAX);
+        vkDestroyFence(m_device, m_fence, nullptr);
+    }
+    if (m_pool) vkDestroyCommandPool(m_device, m_pool, nullptr);
+}
+
+CommandList& VulkanGpuJob::begin() {
+    VK_CHECK(vkResetCommandBuffer(m_cmd, 0));
+    VkCommandBufferBeginInfo bi{};
+    bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    VK_CHECK(vkBeginCommandBuffer(m_cmd, &bi));
+    return m_list;
+}
+
+void VulkanGpuJob::submit() {
+    VK_CHECK(vkEndCommandBuffer(m_cmd));
+    VkSubmitInfo si{};
+    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    si.commandBufferCount = 1;
+    si.pCommandBuffers = &m_cmd;
+    VK_CHECK(vkResetFences(m_device, 1, &m_fence));
+    VK_CHECK(vkQueueSubmit(m_queue, 1, &si, m_fence));
+}
+
+bool VulkanGpuJob::wait(uint64_t timeoutNs) {
+    const VkResult r = vkWaitForFences(m_device, 1, &m_fence, VK_TRUE, timeoutNs);
+    if (r == VK_TIMEOUT) return false;
+    VK_CHECK(r);
+    return true;
+}
+
+bool VulkanGpuDevice::softwareGpu() const { return m_device.isSoftwareRasterizer(); }
+
+std::unique_ptr<GpuJob> VulkanGpuDevice::createJob(Queue queue) {
+    if (queue == Queue::Compute) {
+        const std::optional<uint32_t> family = m_device.queueFamilies().compute;
+        if (!family || m_device.computeQueue() == VK_NULL_HANDLE) return nullptr;
+        return std::make_unique<VulkanGpuJob>(m_device.device(), m_device.computeQueue(), *family);
+    }
+    return std::make_unique<VulkanGpuJob>(m_device.device(), m_device.graphicsQueue(), m_device.queueFamilies().graphicsFamily());
 }
 
 } // namespace kke::rhi

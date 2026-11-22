@@ -140,7 +140,7 @@ void ClothDemoModule::init(kke::Application& app) {
     // The editor's Hair panel edits (editor_hair.json, the same): laid over each hair by name.
     if (std::string why; !kke::watch::loadHairEdits(kke::HairEdits::fileIn(editsFolder()).string(), &why))
         kke::log::get(name())->warn("hair edits not used: {}", why);
-    m_gpu = kke::ClothGpu::create(app.device());
+    m_gpu = kke::ClothGpu::create(app.gpu());
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_floor = std::make_unique<kke::DynamicMeshRenderer>(app);
     kke::editor::watch::name(m_floor.get(), "Floor");

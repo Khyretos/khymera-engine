@@ -19,8 +19,9 @@ inline constexpr uint32_t kIndirectBuffer = 16, kCopySource = 32, kCopyTarget = 
 inline constexpr uint32_t kRayInput = 128;
 
 // Where a buffer lives: Upload is CPU-written memory the GPU reads (data
-// that changes every frame); Device is GPU memory, filled once when made.
-enum class Memory : uint8_t { Upload, Device };
+// that changes every frame); Device is GPU memory, filled once when made;
+// Readback is memory the GPU writes and the CPU reads back (download()).
+enum class Memory : uint8_t { Upload, Device, Readback };
 
 // What a buffer is: its size, how it is used and where it lives.
 struct BufferDesc {
@@ -39,6 +40,12 @@ public:
     virtual uint64_t size() const = 0;
     // Writes `bytes` bytes at `offset` (Upload memory only).
     virtual void upload(const void* data, uint64_t bytes, uint64_t offset = 0) = 0;
+    // Reads `bytes` bytes at `offset` (Readback or Upload memory, once the GPU is done writing them).
+    virtual void download(void* /*out*/, uint64_t /*bytes*/, uint64_t /*offset*/ = 0) const {}
+    // Reads in place, without download()'s copy: the first `bytes` bytes of a Readback
+    // buffer (null where the backend can't); unmapRead() once read.
+    virtual const void* mapRead(uint64_t /*bytes*/) const { return nullptr; }
+    virtual void unmapRead() const {}
     // Where it is in GPU memory, for shaders and the ray tracer (kRayInput
     // buffers on a GPU with buffer addresses), else 0.
     virtual uint64_t gpuAddress() const { return 0; }
@@ -66,6 +73,7 @@ struct TextureRef {
     uint64_t view = 0;
     uint64_t sampler = 0;
     bool computeWritten = false; // a compute pass writes it too (Vulkan reads it in the GENERAL layout)
+    bool depth = false;          // a depth buffer read by shaders (Vulkan: the read-only depth layout)
 };
 
 // What to put at one binding: a buffer range or a texture.
@@ -116,6 +124,24 @@ public:
     virtual TextureRef ref() const = 0;
 };
 
+// Which GPU queue a job runs on: the one that draws, or one of its own for
+// compute (runs beside the frame, so a long search doesn't hold drawing up).
+enum class Queue : uint8_t { Graphics, Compute };
+
+// GPU work outside the frame that the CPU waits for (a physics search, a
+// bake): record into begin(), submit(), then wait() before reading back.
+// One job at a time per GpuJob; begin() again once wait() said done.
+class GpuJob {
+public:
+    virtual ~GpuJob() = default;
+    // The command list to record into (outside any render pass).
+    virtual CommandList& begin() = 0;
+    // Sends what was recorded to the queue.
+    virtual void submit() = 0;
+    // Waits up to `timeoutNs` for the GPU to finish; false on time out (then wait again before reusing it).
+    virtual bool wait(uint64_t timeoutNs = UINT64_MAX) = 0;
+};
+
 // Makes the GPU resources a backend draws with.
 class Device {
 public:
@@ -132,6 +158,13 @@ public:
     virtual void releaseBindGroup(BindGroup group) = 0;
     // `pixels`: every level of desc, level 0 first.
     virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) = 0;
+    // The same, with the upload recorded into `record` (a frame's commands) instead of
+    // waited for: keep `staging` until that frame is done. Default: uploads now.
+    virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels, CommandList& /*record*/,
+                                                   std::unique_ptr<Buffer>& staging) {
+        staging.reset();
+        return createTexture(desc, pixels);
+    }
     // `spirv`: the shader's 32-bit words (R1h).
     virtual std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) = 0;
     // A pipeline of the two shaders, the state and the bind group layouts in `desc`; null when none can be made.
@@ -148,6 +181,13 @@ public:
     virtual std::unique_ptr<Sampler> createSampler(const SamplerDesc& /*desc*/) { return nullptr; }
     // The most push constant bytes a pipeline may have (128 everywhere, more on most desktop GPUs).
     virtual uint32_t maxPushConstantBytes() const { return 128; }
+    // True on a GPU drawn by the CPU (lavapipe, SwiftShader): heavy compute is faster on the CPU there.
+    virtual bool softwareGpu() const { return false; }
+    // The GPU samples BC7 (desktop) or ASTC 4x4/6x6 LDR (phones) as they are.
+    virtual bool bc7Supported() const { return false; }
+    virtual bool astcSupported() const { return false; }
+    // A job on `queue`; null where the backend has no compute or the GPU has no compute queue of its own.
+    virtual std::unique_ptr<GpuJob> createJob(Queue /*queue*/) { return nullptr; }
 };
 
 } // namespace kke::rhi

@@ -7,6 +7,7 @@ set(ENGINE_SOURCES
     src/backends/sdl/Window.cpp
     src/VulkanLibrary.cpp
     src/backends/render/vulkan/VulkanDevice.cpp
+    src/backends/render/vulkan/GpuInfo.cpp
     src/backends/render/vulkan/VulkanSurface.cpp
     src/backends/render/vulkan/SwapChain.cpp
     src/Pipeline.cpp
@@ -105,6 +106,10 @@ set(ENGINE_SOURCES
     src/SpriteCatalog.cpp
     src/Picking.cpp
     src/backends/render/vulkan/Xr.cpp
+    src/backends/render/vulkan/XrHost.cpp
+    src/backends/render/vulkan/ThumbnailGpu.cpp
+    src/backends/render/vulkan/FluidSurfaceGpu.cpp
+    src/backends/render/vulkan/BigCrowdModuleVulkan.cpp
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp

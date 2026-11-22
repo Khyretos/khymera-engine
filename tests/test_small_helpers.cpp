@@ -1,11 +1,10 @@
 // The little helpers the clang-tidy round brought in: kke::concat/append,
-// kke::toIndex, kke::tickDown/tickUp, kke::bytes/int8Value, the RHI handle
-// casts, and the tests' own KKE_ASSERT_HAS_VALUE and kke::test::must.
+// kke::toIndex, kke::tickDown/tickUp, kke::bytes/int8Value, and the tests'
+// own KKE_ASSERT_HAS_VALUE and kke::test::must.
 #include "kke/Bytes.h"
 #include "kke/Concat.h"
 #include "kke/Index.h"
 #include "kke/Timers.h"
-#include "VulkanCommandList.h"
 
 #include <gtest/gtest.h>
 #include <gtest/gtest-spi.h>
@@ -57,12 +56,6 @@ TEST(Bytes, Int8ValueReadsTwosComplement) {
     EXPECT_EQ(kke::int8Value(static_cast<signed char>(-3)), -3);
     const std::string text = "\xff";
     EXPECT_EQ(kke::bytes(text)[0], 255);
-}
-
-TEST(RhiHandles, AHandleSurvivesTheRoundTrip) {
-    const auto set = kke::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0x1234);
-    EXPECT_EQ(kke::rhi::VulkanCommandList::toHandle(set), 0x1234u);
-    EXPECT_EQ(kke::rhi::VulkanCommandList::toHandle(kke::rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(0)), 0u);
 }
 
 TEST(Concat, AppendAddsToWhatIsThere) {

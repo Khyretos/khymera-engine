@@ -137,14 +137,7 @@ public:
     // The last finished frame's depth (ENG-F11: GPU particles bounce off it),
     // in DEPTH_STENCIL_READ_ONLY, with the viewProj it was drawn with; a null
     // view when there is none (the depth isn't kept, the first frame).
-    struct LastFrameDepth {
-        VkImageView view = VK_NULL_HANDLE;
-        VkExtent2D extent{};
-        uint32_t samples = 1;
-        glm::mat4 viewProj{1.0f};
-    };
-    // The depth of the last frame, for effects that need it.
-    LastFrameDepth lastFrameDepth() const;
+    SceneDepth lastFrameDepth() const override;
 
     // A full-rate shading-rate image for offscreen framebuffers of passes
     // made with createSceneCompatiblePass (they have the attachment too, so

@@ -150,6 +150,7 @@ private:
     void recordCull(rhi::CommandList& list, uint32_t passes);
     void drawLevels(rhi::CommandList& list, uint32_t pass, int firstLevel, int lastLevel);
     void recordMotion(const Renderer::ObjectMotionPass& pass);
+    void waitGpu(); // until the GPU is done with every buffer (before they are freed)
     uint32_t passCount() const;
 
     Application* m_app = nullptr;
@@ -196,7 +197,7 @@ private:
 
 
     bool m_setsStale = true;
-    // The Vulkan side (in the .cpp, until it moves onto the rhi).
+    // The render backend's objects (engine/src/backends/render/vulkan/BigCrowdModuleVulkan.cpp).
     struct VulkanSide;
     std::unique_ptr<VulkanSide> m_vk;
 };

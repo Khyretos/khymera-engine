@@ -8,7 +8,9 @@
 
 namespace kke {
 
-class VulkanDevice;
+namespace rhi {
+class Device;
+}
 
 // The particle liquid's neighbour search on the GPU (docs/OPTIMIZATION.md
 // #45): the 27-cell queries that cost about half of a kke::ParticleFluid
@@ -16,7 +18,7 @@ class VulkanDevice;
 // (engine/shaders/fluid_neighbours.comp). It runs on a queue of its own beside
 // the frame, so the step waits only for the search.
 //
-//     fluid.setNeighbourSearch(kke::FluidGpu::create(app.device()));
+//     fluid.setNeighbourSearch(kke::FluidGpu::create(app.gpu()));
 //
 // create() gives null when the GPU has no queue of its own for compute
 // (the fluid then searches on the CPU, as always). KKE_FLUID_GPU=0 turns
@@ -27,7 +29,7 @@ class VulkanDevice;
 // to whichever of GPU and CPU is faster on this machine.
 class FluidGpu : public FluidNeighbourSearch {
 public:
-    static std::shared_ptr<FluidGpu> create(VulkanDevice& device);
+    static std::shared_ptr<FluidGpu> create(rhi::Device& device);
     ~FluidGpu() override;
     FluidGpu(const FluidGpu&) = delete;
     FluidGpu& operator=(const FluidGpu&) = delete;
