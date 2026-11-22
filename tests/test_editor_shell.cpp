@@ -308,3 +308,14 @@ TEST(EditorLog, StoreKeepsMessagesAndCountsProblemsOnce) {
     EXPECT_EQ(log::problemCounts().errors + log::problemCounts().warnings, 0u);
     EXPECT_FALSE(log::entriesSince(before).empty()); // Output keeps its messages
 }
+
+// The four-pane blueprint layout is for one run: a saved one made the Scene open as plans (158-23 on the PC).
+TEST(EditorShell, BlueprintLayoutIsNotKept) {
+    kke::editor::Prefs p;
+    p.blueprint = true;
+    kke::editor::Prefs back;
+    ASSERT_TRUE(kke::editor::Prefs::fromJson(p.toJson(), back));
+    EXPECT_FALSE(back.blueprint);
+    ASSERT_TRUE(kke::editor::Prefs::fromJson("{\"blueprint\": true}", back));
+    EXPECT_FALSE(back.blueprint);
+}
