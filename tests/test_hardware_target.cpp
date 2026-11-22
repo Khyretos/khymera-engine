@@ -7,6 +7,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <SDL3/SDL.h>
 
 using kke::HardwareTarget;
 using kke::platform::DeviceHints;

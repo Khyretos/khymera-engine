@@ -1,5 +1,5 @@
 #include "kke/InputEvent.h"
-#include "kke/SdlMouseIds.h"
+#include "SdlMouseIds.h"
 
 #include <SDL3/SDL.h>
 

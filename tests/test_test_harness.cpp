@@ -2,7 +2,7 @@
 // fixed frame time and picture comparison.
 
 #include "kke/InputDevices.h"
-#include "kke/TestHarness.h"
+#include "TestHarness.h"
 
 #include <gtest/gtest.h>
 
@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include "TestOptional.h"
+#include <SDL3/SDL.h>
 
 using namespace kke::harness;
 

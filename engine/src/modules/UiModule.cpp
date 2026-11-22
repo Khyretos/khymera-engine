@@ -9,7 +9,7 @@
 #include "kke/Application.h"
 #include "kke/Bidi.h"
 #include "kke/Localization.h"
-#include "kke/SdlMouseIds.h"
+#include "../SdlMouseIds.h"
 #include "kke/Subtitles.h"
 #include "kke/LateFiles.h"
 #include "kke/Log.h"
@@ -46,6 +46,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
+#include <SDL3/SDL.h>
 
 namespace kke {
 

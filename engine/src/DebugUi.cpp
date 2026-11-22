@@ -1,4 +1,6 @@
 #include "kke/DebugUi.h"
+#include <SDL3/SDL.h>
+#include <volk.h>
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"

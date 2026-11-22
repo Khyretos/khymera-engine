@@ -2,14 +2,16 @@
 
 #include "kke/InputEvent.h"
 
-#include <volk.h>
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_vulkan.h>
+#include "kke/rhi/NativeHandles.h"
+
 #include <string>
 #include <vector>
 #include <functional>
 #include <cstdint>
 #include <utility>
+
+union SDL_Event;   // the engine's own side only: a game never sees these
+struct SDL_Window;
 
 namespace kke {
 

@@ -1,7 +1,7 @@
 #include "kke/Window.h"
 #include "kke/InputEvent.h"
 
-#include "kke/PadReader.h"
+#include "PadReader.h"
 #include "kke/GlFrame.h"
 #include "kke/DevTools.h"
 #include "kke/EngineSettings.h"
@@ -23,6 +23,9 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
+#include <volk.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>

@@ -10,7 +10,7 @@
 //
 // A missing actual picture fails; a picture only in ACTUALDIR is ignored.
 
-#include "kke/TestHarness.h"
+#include "TestHarness.h"
 
 #include <stb_image.h>
 #include <stb_image_write.h>

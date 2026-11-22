@@ -6,6 +6,7 @@
 // asks for (done on the game's thread, takeActions), and the lines it
 // should say (announcements, captions).
 #include "kke/AccessKitBridge.h"
+#include <SDL3/SDL.h>
 
 #if defined(__ANDROID__) && !defined(KKE_HAS_ACCESSKIT)
 

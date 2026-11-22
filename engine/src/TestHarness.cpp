@@ -1,4 +1,4 @@
-#include "kke/TestHarness.h"
+#include "TestHarness.h"
 
 #include "kke/Log.h"
 
@@ -19,6 +19,7 @@
 #include <mutex>
 #include <unordered_set>
 #include <sstream>
+#include <SDL3/SDL.h>
 
 namespace kke::harness {
 

@@ -24,6 +24,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/UiModule.h"
+#include <SDL3/SDL.h>
 #if KKE_ENABLE_JOLT
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/ScriptClock.h"

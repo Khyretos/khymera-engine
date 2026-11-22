@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <SDL3/SDL.h>
 
 namespace kke {
 

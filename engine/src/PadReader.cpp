@@ -1,4 +1,4 @@
-#include "kke/PadReader.h"
+#include "PadReader.h"
 
 #include "kke/Log.h"
 
@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 #include <utility>
+#include <SDL3/SDL.h>
 
 namespace kke {
 

@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <SDL3/SDL.h>
 
 // P3: where a game takes Vulkan from on a Mac or an iPhone (MoltenVK in its
 // own bundle), and that elsewhere nothing changes.

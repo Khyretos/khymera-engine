@@ -32,18 +32,8 @@
   "engine/include/kke/ColorFormats.h": [
    "vulkan"
   ],
-  "engine/include/kke/DebugUi.h": [
-   "sdl",
-   "vulkan"
-  ],
   "engine/include/kke/FluidSurface.h": [
    "vulkan"
-  ],
-  "engine/include/kke/HeldKeys.h": [
-   "sdl"
-  ],
-  "engine/include/kke/InputDevices.h": [
-   "sdl"
   ],
   "engine/include/kke/LightingBuffer.h": [
    "vulkan"
@@ -53,9 +43,6 @@
   ],
   "engine/include/kke/Mesh.h": [
    "vulkan"
-  ],
-  "engine/include/kke/PadReader.h": [
-   "sdl"
   ],
   "engine/include/kke/Pipeline.h": [
    "vulkan"
@@ -68,9 +55,6 @@
   ],
   "engine/include/kke/RayScene.h": [
    "vulkan"
-  ],
-  "engine/include/kke/SdlMouseIds.h": [
-   "sdl"
   ],
   "engine/include/kke/ShaderUtils.h": [
    "vulkan"
@@ -86,9 +70,6 @@
   ],
   "engine/include/kke/TerrainLook.h": [
    "vulkan"
-  ],
-  "engine/include/kke/TestHarness.h": [
-   "sdl"
   ],
   "engine/include/kke/Texture.h": [
    "vulkan"
@@ -111,18 +92,11 @@
   "engine/include/kke/VulkanDevice.h": [
    "vulkan"
   ],
-  "engine/include/kke/Window.h": [
-   "sdl",
-   "vulkan"
-  ],
   "engine/include/kke/Xr.h": [
    "vulkan"
   ],
   "engine/include/kke/modules/BigCrowdModule.h": [
    "vulkan"
-  ],
-  "engine/include/kke/modules/InputModule.h": [
-   "sdl"
   ],
   "engine/include/kke/modules/ThumbnailModule.h": [
    "vulkan"

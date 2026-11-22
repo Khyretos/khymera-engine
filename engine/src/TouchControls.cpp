@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <SDL3/SDL.h>
 
 namespace kke {
 

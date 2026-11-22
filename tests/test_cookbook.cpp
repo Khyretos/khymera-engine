@@ -26,6 +26,7 @@
 #include <map>
 #include <string>
 #include <tuple>
+#include <SDL3/SDL.h>
 
 namespace {
 
