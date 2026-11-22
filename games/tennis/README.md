@@ -68,7 +68,7 @@ KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/tennis     # ...and join it fro
 | `KKE_TENNIS_REPLAYS=0` | no slow-motion replays of winners and aces (the menu's Replays row) |
 | `KKE_TENNIS_BENCH=singles` / `doubles` | the busiest case, a showcase and a benchmark: 100 people in the sport center, a CPU match on every court (20 players in singles, 40 in doubles), 6 or 5 people watching each match from the benches, the rest walking, and a camera flying from court to court. `kke_benchmark` runs both |
 | `KKE_NET=host` / `KKE_NET=join:ADDRESS` | host, or join a host, at startup ([docs/NETWORKING.md](../../docs/NETWORKING.md)); `KKE_NET_NAME=<name>` is player 1's name |
-| `KKE_TENNIS_CENTER=1` | the sport center instead of one match (the menu's Play row) |
+| `KKE_TENNIS_CENTER=1` | the sport center instead of one match (the menu's Play row; skips the menu by itself) |
 | `KKE_TENNIS_CROWD=<n>` | how many CPU people walk about the sport center and watch (the menu's Crowd row: 0, 20, 40 or 100) |
 | `KKE_TENNIS_EMPTY=1` | the sport center's free courts stay empty (no CPU matches) |
 | `KKE_TENNIS_WAIT=<n>` | hosting: start the match by itself once `n` people have joined (tests) |

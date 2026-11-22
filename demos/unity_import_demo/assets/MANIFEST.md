@@ -42,10 +42,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
 - `synty/Fish Pack Animated by Quaternius/OBJ/Whale.obj` (20.6 KB)
 
-## Named but not found (3)
+## Named but not found (0)
 
 Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
 
-- `Name.fbx`
-- `Name@Clip.fbx`
-- `RPG-Character@Attack1.FBX`

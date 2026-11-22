@@ -72,6 +72,10 @@ demos/*/assets/**
 !demos/*/assets/README.md
 !games/*/assets/MANIFEST.md
 !demos/*/assets/MANIFEST.md
+!games/*/assets/IGNORE.txt
+!demos/*/assets/IGNORE.txt
+!games/*/assets/MANIFEST.md
+!demos/*/assets/MANIFEST.md
 # ./kke refs NAME --link: links to the shared art a project loads (docs/AGENT_TOOLS.md)
 /games/*/references/
 /demos/*/references/
