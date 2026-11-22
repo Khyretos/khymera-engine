@@ -223,7 +223,7 @@ end
 -- The sounds of the place (Kees's own recordings, through the sound library) and a low morning mist.
 local ambience = audio.event("ambience.meadow_day", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
 local caveDrips = nil
-local music = audio.event("music.desert", { loop = true, volume = 0.25, category = "music", fade = 4 })
+audio.event("music.desert", { loop = true, volume = 0.25, category = "music", fade = 4 })
 mist.set({ thickness = 0.6, density = 0.25, coverage = 0.45, drift = 0.2, base = lo })
 
 -- ------------------------------------------------------------------ places to go
@@ -284,7 +284,7 @@ local function crumbs(p, n, mat, count)
   end
 end
 
-local function apply(key, op, p, mat)
+local function apply(key, op, p, _)
   local w = worlds[key]
   local T = TOOLS[tool]
   local ok, why

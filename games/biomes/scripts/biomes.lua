@@ -468,8 +468,8 @@ world.stream {
   },
   loadRadius = 90, unloadRadius = 140, requiredRadius = 40,
   followCamera = true,
-  load = function(cell) return true end,
-  unload = function(cell) end,
+  load = function(_) return true end,
+  unload = function(_) end,
 }
 
 -- What two of those cells hold, for the editor's World panel to bake into an HLOD stand-in (pick both cells, Bake HLOD):

@@ -1266,7 +1266,7 @@ if online and online.onHeld then
     placeRemoteFlame(f, heldFlame(top, head))
   end)
 end
-local function onlineFrame(dt, now)
+local function onlineFrame(_, now)
   onlineFrames = onlineFrames + 1
   local r, on = role()
   if not on then

@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -57,6 +58,17 @@ std::vector<std::string> gameTables(const fs::path& game) {
         for (std::sregex_iterator m(text.begin(), text.end(), re), e; m != e; ++m) names.insert((*m)[1]);
     }
     return {names.begin(), names.end()};
+}
+
+// The project folder a script belongs to: the nearest folder above it that holds game.json (games/x, demos/x), or empty.
+fs::path projectOf(const fs::path& file) {
+    std::error_code ec;
+    fs::path dir = fs::absolute(file, ec).parent_path();
+    while (!dir.empty() && dir != dir.root_path()) {
+        if (fs::exists(dir / "game.json", ec)) return dir;
+        dir = dir.parent_path();
+    }
+    return {};
 }
 
 int usage() {
@@ -131,9 +143,18 @@ int run(int argc, char** argv) {
         return 0;
     }
 
+    // A script also knows the tables its own project's C++ binds (online, coop, city ...): found by the project's
+    // game.json, so `kke_lua_check games demos` needs no --game for each.
+    std::map<fs::path, std::vector<std::string>> projectTables;
     std::vector<kke::Diagnostic> all;
     for (const fs::path& f : files) {
-        auto d = checker.checkFile(f, opts);
+        kke::LuaCheckOptions here = opts;
+        if (const fs::path project = projectOf(f); !project.empty()) {
+            auto found = projectTables.find(project);
+            if (found == projectTables.end()) found = projectTables.emplace(project, gameTables(project)).first;
+            here.globals.insert(here.globals.end(), found->second.begin(), found->second.end());
+        }
+        auto d = checker.checkFile(f, here);
         all.insert(all.end(), d.begin(), d.end());
     }
     const kke::DiagnosticCounts c = kke::countDiagnostics(all);
