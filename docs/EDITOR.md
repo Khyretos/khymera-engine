@@ -1576,6 +1576,22 @@ A game's own world is listed by itself; a module with its own world adds it with
 
 Try it: `KKE_EDITOR=1 KKE_EDITOR_CLOTH=blanket KKE_EDITOR_CLOTH_STEP=marks,soft,reset ./kke demo cloth_demo` (the Bed scene).
 
+## The Crowd panel (task 49)
+
+A bottom tab of the **Scene** view (next to Cloth and Hair): every AI world and navmesh crowd a game lets the editor see, live.
+A game adds one with `kke::watch::add("name", world)` (a `kke::watch::Scope` takes it off again); the script runtime adds its
+own (`Scripts: ai`, `Scripts: crowd`) and the crowd demo adds its wild edge (`Wild edge`): `KKE_EDITOR_CROWD=wild ./kke demo crowd_demo`.
+
+- **The sources:** name, kind (AI world or navmesh crowd), agents and how many are moving; under it the species count.
+- **The agents** of the picked source: what each is doing, its speed and where it is, and (AI world) the need it feels most.
+  A filter box narrows the list; pick one for its details.
+- **The picked agent:** its needs as bars and, over the last minutes, graphs of every need and of the moods that were up
+  (the same graph the Lighting panel uses for weather: `editor::ChannelHistory`, sampled while the game's clock runs).
+- **In the scene view:** **Agents** draws every agent coloured by what it does, **Paths** the picked agent's path, goal and
+  heading, **Places** the dens, water and food spots the animals use as rings with their kind (these are the spawn areas).
+- **Step hooks:** `KKE_EDITOR_CROWD=<name>` opens the tab on the first source with that name; `KKE_EDITOR_CROWD_STEP=next,paths,places,agents,hide,show`
+  does one every 90 frames (next agent, toggles) so the PC job can take pictures of each.
+
 ## The Hair panel (task 48)
 
 A bottom tab of the **Scene** view (next to Cloth): every hair the game's physics worlds hold, live. A hair is one

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/LiveWatch.h"
 #include "kke/AssetCatalog.h"
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
@@ -661,6 +662,7 @@ private:
     char m_consoleInput[512] = {};
     std::string m_consoleTarget = "console"; // which script's globals the console line runs in
     std::unordered_map<std::string, double> m_cpuLast, m_cpuMs; // per script: total at last frame, smoothed ms/frame
+    watch::Scope m_watch; // the scripts' AI world and crowd, for the editor's Crowd panel (declared last: goes first)
 };
 
 } // namespace kke

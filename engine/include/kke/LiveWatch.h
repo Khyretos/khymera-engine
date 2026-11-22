@@ -30,6 +30,10 @@ struct ModelData;
 namespace fsm {
 class StateMachine;
 }
+namespace ai {
+class AiWorld;
+class Crowd;
+} // namespace ai
 
 namespace watch {
 
@@ -63,6 +67,25 @@ struct World {
     std::string name;
     RigidWorld* world = nullptr;
 };
+
+// An AI world (kke::ai::AiWorld: species, agents with needs and moods, their paths, the places they use)
+// and a navmesh crowd (kke::ai::Crowd) a game lets the editor's Crowd panel see. Read only: the panel
+// draws them in the scene view and graphs the picked agent's needs and moods. They take themselves
+// off with a watch::Scope, or by remove().
+struct AiSource {
+    std::string name;
+    const ai::AiWorld* world = nullptr;
+};
+struct CrowdSource {
+    std::string name;
+    const ai::Crowd* crowd = nullptr;
+};
+void add(const std::string& name, const ai::AiWorld& world);
+void remove(const ai::AiWorld& world);
+const std::vector<AiSource>& aiWorlds();
+void add(const std::string& name, const ai::Crowd& crowd);
+void remove(const ai::Crowd& crowd);
+const std::vector<CrowdSource>& crowds();
 
 // Adding the same object again renames it.
 void add(const std::string& name, RigidWorld& world);
@@ -120,11 +143,16 @@ public:
     void watch(const std::string& name, const Animator& animator, uint64_t instance = 0);
     // Lets tools see a physics world (its cloths) by name: the editor's Cloth panel.
     void watch(const std::string& name, RigidWorld& world);
+    // Lets tools (the editor's Crowd panel) see an AI world or a crowd by name.
+    void watch(const std::string& name, const ai::AiWorld& world);
+    void watch(const std::string& name, const ai::Crowd& crowd);
     // Forgets everything watched here.
     void clear();
 
 private:
     std::vector<const RigidWorld*> m_worlds;
+    std::vector<const ai::AiWorld*> m_aiWorlds;
+    std::vector<const ai::Crowd*> m_crowds;
     std::vector<const AnimPlayer*> m_players;
     std::vector<const fsm::StateMachine*> m_machines;
     std::vector<const Animator*> m_animators;

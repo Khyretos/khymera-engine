@@ -9,6 +9,7 @@
 #include "kke/AssetCatalog.h"
 #include "kke/BigCrowd.h"
 #include "kke/LifeSim.h"
+#include "kke/LiveWatch.h"
 #include "kke/Module.h"
 #include "kke/modules/BigCrowdModule.h"
 #include "kke/modules/ModelModule.h"
@@ -397,6 +398,7 @@ private:
     std::vector<float> m_benchFrames, m_benchGpu;
     std::string m_benchFile;
     bool m_benchDone = false;
+    kke::watch::Scope m_watch; // the wild edge's AI world, for the editor's Crowd panel (last: goes first)
 };
 
 } // namespace kke_crowd

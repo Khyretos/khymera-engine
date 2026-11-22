@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <string>
 #include <vector>
 
 namespace kke {
@@ -97,6 +98,36 @@ private:
     size_t m_most;
     float m_last = -1.0f, m_flash = 0.0f;
     std::deque<std::array<float, Count>> m_samples;
+};
+
+// A few named values over the last minutes, for the panel's live graphs (an
+// agent's needs and moods, in the Crowd panel): like WeatherHistory, a sample
+// every `every` seconds of the game's own time (it stops while the game is
+// paused), at most `most` of them.
+class ChannelHistory {
+public:
+    explicit ChannelHistory(float every = 0.25f, size_t most = 240);
+    // The channels' names; clears the samples.
+    void setChannels(std::vector<std::string> names);
+    // `values`: one per channel. The first call takes a sample; a time that goes back starts again.
+    void add(float time, const std::vector<float>& values);
+    void clear();
+    size_t size() const { return m_samples.size(); }
+    size_t channels() const { return m_names.size(); }
+    const std::string& name(size_t channel) const { return m_names[channel]; }
+    // Sample `i` of a channel, 0 the oldest.
+    float at(size_t channel, size_t i) const { return m_samples[i][channel]; }
+    float latest(size_t channel) const { return m_samples.empty() ? 0.0f : m_samples.back()[channel]; }
+    float every() const { return m_every; }
+    // How many seconds the graphs can hold.
+    float span() const { return m_every * float(m_most); }
+
+private:
+    float m_every;
+    size_t m_most;
+    float m_last = -1.0f;
+    std::vector<std::string> m_names;
+    std::deque<std::vector<float>> m_samples;
 };
 
 } // namespace editor

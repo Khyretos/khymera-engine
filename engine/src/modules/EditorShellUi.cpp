@@ -636,6 +636,10 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
+    add("view.crowd", "View", "Crowd", "", nf::CodOrganization,
+        "The Crowd panel: every AI world and navmesh crowd a game shows the editor, with its agents, paths and places in the scene view and the "
+        "picked agent's needs and moods as graphs.",
+        [this] { showCrowd(); });
     add("view.hair", "View", "Hair", "", nf::CodSymbolMisc,
         "The Hair panel: every hair live, its stiffness, damping, wind and volume tuned while it moves, with a wind test; saved per hair to "
         "editor_hair.json.",

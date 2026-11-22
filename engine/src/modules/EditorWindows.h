@@ -29,4 +29,5 @@ inline constexpr const char* kBehaviour = "###Behaviour"; // EditorBehaviourUi.c
 inline constexpr const char* kCity = "###City"; // EditorCityUi.cpp (task 93)
 inline constexpr const char* kCloth = "###Cloth";
 inline constexpr const char* kHair = "###Hair";
+inline constexpr const char* kCrowd = "###Crowd";
 } // namespace kke::editor_windows

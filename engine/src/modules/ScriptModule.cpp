@@ -115,7 +115,7 @@ void appendSphere(const glm::mat4& m, float r, const glm::vec3& color, std::vect
 
 } // namespace
 
-ScriptModule::ScriptModule(std::string scriptsDir) : m_dir(std::move(scriptsDir)) {}
+ScriptModule::ScriptModule(std::string scriptsDir) : m_dir(std::move(scriptsDir)) { m_watch.watch("Scripts: ai", *m_ai); }
 ScriptModule::~ScriptModule() = default;
 
 void ScriptModule::log(const std::string& source, const std::string& text) {

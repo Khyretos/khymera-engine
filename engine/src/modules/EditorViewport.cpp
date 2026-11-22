@@ -729,6 +729,7 @@ void EditorModule::sceneOverlay() {
     // The Cloth panel's: the picked cloth's pins, seams and clipping vertices.
     clothOverlay(dl, viewProj, rect);
     hairOverlay(dl, viewProj, rect);
+    crowdOverlay(dl, viewProj, rect);
 
     // The handles.
     bool overHandle = false;

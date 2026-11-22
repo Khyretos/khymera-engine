@@ -1283,6 +1283,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (m_wildOn) bakeAnimals();
     else m_wildKinds.assign(m_wildManifest.species.size(), {});
     m_wild.setKinds(m_wildKinds, m_wildManifest);
+    m_watch.watch("Wild edge", m_wild.ai());
     if (const char* v = std::getenv("KKE_CROWD_PEOPLE"); v && *v) m_townPeople = std::max(0, std::atoi(v));
     if (const char* v = std::getenv("KKE_CROWD_PLANE"); v && *v) {
         const uint32_t want = static_cast<uint32_t>(std::max(0, std::atoi(v)));
