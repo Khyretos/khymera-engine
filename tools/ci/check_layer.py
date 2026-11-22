@@ -27,7 +27,7 @@ SCAN = ["games", "demos", os.path.join("engine", "include")]
 EXTS = (".cpp", ".h", ".hpp", ".cc", ".mm")
 SKIP_DIRS = {"build", "_deps", "third_party", ".git"}
 LIBS = {
-    "jolt": re.compile(r"^JPH/"),
+    "jolt": re.compile(r"^(JPH|Jolt)/"),
     "sdl": re.compile(r"^SDL3?/|^SDL\.h$|^SDL_"),
     "rmlui": re.compile(r"^RmlUi/"),
     "imgui": re.compile(r"^imgui|^ImGuizmo"),
@@ -35,6 +35,15 @@ LIBS = {
     "enet": re.compile(r"^enet/"),
     "miniaudio": re.compile(r"^miniaudio"),
     "box2d": re.compile(r"^box2d/"),
+}
+# Libraries that sit behind ONE backend: inside the engine only these files (or folders) may include them, so
+# swapping the library means replacing exactly these (docs/BACKENDS.md). SDL, RmlUi and ImGui are still spread over
+# many engine modules (listed in the docs as not yet swappable), so they are not pinned here.
+BACKEND_HOMES = {
+    "jolt": ["engine/src/backends/physics/jolt/"],
+    "miniaudio": ["engine/src/backends/audio/"],
+    "box2d": ["engine/src/RigidWorld2D.cpp"],
+    "enet": ["engine/src/net/EnetTransport.cpp", "engine/src/server/DirectoryNet.cpp"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
 
@@ -61,6 +70,27 @@ def scan():
                 if libs:
                     found[os.path.relpath(path, ROOT).replace(os.sep, "/")] = sorted(libs)
     return found
+
+
+def outside_homes():
+    """Engine source files that include a backend-pinned library from outside its home."""
+    bad = []
+    for base, dirs, files in os.walk(os.path.join(ROOT, "engine", "src")):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for name in files:
+            if not name.endswith(EXTS):
+                continue
+            path = os.path.join(base, name)
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            with open(path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    m = INCLUDE.match(line)
+                    if not m:
+                        continue
+                    for lib, homes in BACKEND_HOMES.items():
+                        if LIBS[lib].search(m.group(1)) and not any(rel.startswith(h) for h in homes):
+                            bad.append("%s includes %s outside its backend (%s): keep the library in its backend files" % (rel, lib, ", ".join(homes)))
+    return bad
 
 
 def load():
@@ -100,6 +130,7 @@ def main(argv):
         gone = [lib for lib in libs if lib not in now.get(path, [])]
         if gone:
             stale.append("%s no longer includes %s: run tools/ci/check_layer.py --update so the list shrinks" % (path, ", ".join(gone)))
+    bad += outside_homes()
     for line in bad + stale:
         print("check_layer: " + line)
     if bad or stale:

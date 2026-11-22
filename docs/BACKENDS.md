@@ -16,9 +16,26 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats), `kke/net/TransportRegistry.h` (by name) | ENet `EnetTransport`; WebSocket, Loopback, Secure also implement it | `registerTransport("mine", factory)`, then `NetModule::setTransport("mine")` (see below) |
 | Physics | `kke/RigidWorld.h` | Jolt, `src/backends/physics/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write `RigidWorld`'s core, say what else you do in `supports(Feature)`; swap the file set in `engine/CMakeLists.txt` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
-| Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers); the only Vulkan type a game still names is `compute(VkCommandBuffer)` in two GPU demos (jiggle, cloth) |
+| Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers) and record compute through `Module::onCompute(ComputeContext)`; no game names a Vulkan type or includes a Vulkan header |
 | UI (game) | `kke/ui/Page.h`: `Page`, `Value`, `ElementEvent` | RmlUi, `src/ui/Page.cpp` (the only file that names it; `UiModule` and the tool pages `GraphEditor`, `FormPanel`, `PlayPalette` sit beside it) | write `Page` for the new library (see below) |
 | UI (tools) | `kke/ui/Panel.h` (immediate-mode panels), `kke/ui/Overlay.h`, `kke/ui/Tools.h` | ImGui, `src/ui/Panel.cpp`, `Overlay.cpp`, `Tools.cpp` | write those three files; the editor itself still uses ImGui directly |
+
+## How swappable is each one, honestly
+
+`check_layer.py` pins four libraries to their backend files inside the engine too, so replacing one means replacing exactly
+those files and nothing else:
+
+| Library | Only these files include it | Swap work |
+|---|---|---|
+| miniaudio | `src/backends/audio/` | one file implementing `AudioOutput`, `AudioInput`, `decodeAudio` |
+| Jolt | `src/backends/physics/jolt/` | `RigidWorld` is a concrete class whose implementation is the backend: write the same class in new files (the `Rigid*` tests are the conformance suite) |
+| Box2D | `src/RigidWorld2D.cpp` | one file |
+| ENet | `src/net/EnetTransport.cpp` and `src/server/DirectoryNet.cpp` (the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
+
+SDL (57 engine files), RmlUi (29) and ImGui (66) are used by many engine modules, the editor and the tool windows, so they are
+**not** yet one file each: a game is safe from them (it uses `Page`, `Panel`, `InputEvent`), but replacing one means rewriting those
+modules. Vulkan (44 engine files) goes the same way, behind `kke/rhi/` (docs/plans/rhi.md). Narrowing these is future work; the layer
+check will pin each library to its backend files once it gets there.
 
 ## How to write a backend (audio, as the model)
 
