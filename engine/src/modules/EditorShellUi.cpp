@@ -390,6 +390,10 @@ bool EditorModule::runCommand(const std::string& id) {
     }
     // "clip.turn=z:25": the clip viewer's picked bone turned about its own axis, as a drag of its rings (task 54).
     if (id.rfind("clip.turn=", 0) == 0) return clipTurnStep(id.substr(10));
+    // "clip.warp=find": the clip viewer's Find vault windows on the shown clip (task 46b, pictures).
+    if (id == "clip.warp=find") return clipFindWarp();
+    // "clip.warp=frontLedge:4-20": that warp window of the shown clip moved to frames 4 to 20, as a drag of its ends.
+    if (id.rfind("clip.warp=", 0) == 0) return clipWarpStep(id.substr(10));
     // "lua=tools/editor/build_level.lua": runs a Lua file in the game's scripts (editor.* builds a level, task 79).
     if (id.rfind("lua=", 0) == 0) {
         auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;

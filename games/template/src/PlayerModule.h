@@ -152,6 +152,7 @@ private:
     bool m_steerSlow = false;
     bool m_captured = false;
     bool m_parked = false; // park(): out of the world until start()
+    uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
     bool m_jumpQueued = false;
     // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
     // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.

@@ -41,6 +41,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <optional>
 #include <filesystem>
 #include <future>
 #include <limits>
@@ -107,11 +108,16 @@ struct ClipViewState {
         std::string key;
         std::vector<float> a, b;
     } curve;
-    int sideTab = 0; // 0 bones, 1 marks, 2 fixes, 3 check
+    int sideTab = 0; // 0 bones, 1 marks, 2 fixes, 3 check, 4 warp
     int wantTab = -1; // a tab to bring to the front once (KKE_EDITOR_CLIP_TAB, a pick in the scene)
     char markText[128] = {};
     bool markProblem = true;
-    int drag = 0; // on the timeline: 1 scrub, 2 trim start, 3 trim end
+    int drag = 0; // on the timeline: 1 scrub, 2 trim start, 3 trim end, 4 a warp window or contact end (task 46b)
+    WarpSpan warpDrag;     // drag 4: the span being moved (name, index, its frames)
+    bool warpDragEnd = false; // drag 4: the end moves (else the start)
+    bool warpDragWindow = true; // drag 4: a window (else a contact)
+    AnimEdits warpBefore;     // the Warp tab: the edits before a drag of its numbers (one undo step)
+    std::string warpNote;     // the Warp tab: why Find vault windows found none
     bool visible = false; // the panel showed last frame (a tab behind another doesn't drive the character)
     // KKE_EDITOR_CLIP: a player (and clip) to show once there.
     std::string want, wantClip, wantBone;
@@ -345,7 +351,7 @@ void EditorModule::watchForClip(const std::string& spec) {
     if (const char* b = dev::env("KKE_EDITOR_CLIP_BONE"); b && *b) c.wantBone = b;
     if (const char* t = dev::env("KKE_EDITOR_CLIP_TAB"); t && *t) {
         const std::string tab = lower(t);
-        c.wantTab = tab == "notes" || tab == "marks" ? 1 : tab == "fixes" ? 2 : tab == "check" ? 3 : 0;
+        c.wantTab = tab == "notes" || tab == "marks" ? 1 : tab == "fixes" ? 2 : tab == "check" ? 3 : tab == "warp" ? 4 : 0;
     }
     c.wantFrames = 0;
     if (c.want.empty()) c.want = "*";
@@ -842,13 +848,22 @@ void EditorModule::clipTimeline() {
     if (edit)
         for (const BoneFix& f : edit->fixes)
             if (std::find(lanes.begin(), lanes.end(), f.bone) == lanes.end()) lanes.push_back(f.bone);
+    // The clip's motion-warp track as the game baked it, with the moves made here (task 46b): its windows in one lane
+    // (where the hands land on the edge, the body is over, the feet land), and a lane per limb for its contacts.
+    const std::shared_ptr<const WarpTrack> warp = editedWarp(watch::warp(c.clipName), &c.edits);
+    static const char* kLimbs[] = { "handL", "handR", "footL", "footR" };
+    std::vector<int> warpLanes; // -1: the windows; 0..3: a limb's contacts
+    if (warp && !warp->windows.empty()) warpLanes.push_back(-1);
+    for (int l = 0; l < 4 && warp; ++l)
+        if (std::any_of(warp->contacts.begin(), warp->contacts.end(), [&](const WarpContact& k) { return k.limb == l; })) warpLanes.push_back(l);
+    const size_t laneCount = lanes.size() + warpLanes.size();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float line = ImGui::GetFrameHeight();
     const float rulerH = line * 1.25f, markH = line, laneH = line * 0.9f;
     const float avail = ImGui::GetContentRegionAvail().x;
     const float labelW = std::min(fs * 7.5f, avail * 0.25f);
     const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const float height = std::max(rulerH + markH + laneH * float(std::max<size_t>(lanes.size(), 1)), ImGui::GetContentRegionAvail().y - line * 0.2f);
+    const float height = std::max(rulerH + markH + laneH * float(std::max<size_t>(laneCount, 1)), ImGui::GetContentRegionAvail().y - line * 0.2f);
     const float x0 = origin.x + labelW, x1 = origin.x + avail - fs * 1.4f; // room for the last frame's number
     auto xOf = [&](float f) { return x0 + (x1 - x0) * (f / float(last)); };
     auto frameAt = [&](float x) { return std::clamp((x - x0) / std::max(1.0f, x1 - x0) * float(last), 0.0f, float(last)); };
@@ -942,12 +957,49 @@ void EditorModule::clipTimeline() {
             if (hovered && mouse.x >= ea - 3.0f && mouse.x <= eb + 3.0f && mouse.y >= top && mouse.y <= bot) hoverFix = int(i);
         }
     }
-    if (lanes.empty())
+    // The warp lanes, under the fixes: bars by clip seconds; their ends drag (task 46b).
+    struct WarpHover {
+        bool window = true;
+        WarpSpan span;
+        bool end = false;
+        bool any = false;
+    } hoverWarp;
+    for (size_t w = 0; w < warpLanes.size(); ++w) {
+        const float y = ly + laneH * float(lanes.size() + w);
+        const int limb = warpLanes[w];
+        const bool hand = limb == 0 || limb == 1;
+        const ui::Colour col = limb < 0 ? ui::Colour::Info : hand ? ui::Colour::Good : ui::Colour::Lime;
+        const char* label = limb < 0 ? "warp" : limb == 0 ? "hand_l holds" : limb == 1 ? "hand_r holds" : limb == 2 ? "foot_l holds" : "foot_r holds";
+        dl->AddText(ImVec2(origin.x + fs * 0.4f, y + (laneH - fs) * 0.5f), ui::colour(col), label);
+        const float top = y + 3.0f, bot = y + laneH - 3.0f;
+        const float rate = warp->sampleRate > 0.0f ? warp->sampleRate : 30.0f;
+        auto bar = [&](const std::string& name, int index, float start, float end, const char* text) {
+            const float a = xOf(start * rate), b = std::max(xOf(end * rate), a + 2.0f);
+            const bool moved = c.drag == 4 && c.warpDrag.name == name && c.warpDrag.index == index && c.warpDragWindow == (limb < 0);
+            dl->AddRectFilled(ImVec2(a, top), ImVec2(b, bot), ui::colour(col, moved ? 0.95f : 0.6f), 2.0f);
+            ui::line(dl, ImVec2(b, top - 1.0f), ImVec2(b, bot + 1.0f), ui::colour(ui::Colour::Mist), 2.0f); // the end that counts: the target is reached here
+            if (text && b - a > ImGui::CalcTextSize(text).x + fs * 0.6f) dl->AddText(ImVec2(a + fs * 0.3f, top + (bot - top - fs) * 0.5f), ui::colour(ui::Colour::Night), text);
+            if (hovered && mouse.y >= top && mouse.y <= bot && mouse.x >= a - fs * 0.5f && mouse.x <= b + fs * 0.5f) {
+                hoverWarp.any = true;
+                hoverWarp.window = limb < 0;
+                hoverWarp.span = { name, index, start * rate, end * rate };
+                hoverWarp.end = std::abs(mouse.x - b) <= std::abs(mouse.x - a);
+            }
+        };
+        if (limb < 0) {
+            for (const WarpWindow& win : warp->windows) bar(win.target, 0, win.start, win.end, win.target.c_str());
+        } else {
+            int index = 0;
+            for (const WarpContact& k : warp->contacts)
+                if (k.limb == limb) bar(kLimbs[limb], index++, k.start, k.end, nullptr);
+        }
+    }
+    if (laneCount == 0)
         dl->AddText(ImVec2(x0 + fs * 0.4f, ly + (laneH - fs) * 0.5f), ui::colour(ui::Colour::Muted, 0.8f),
                     "Fixes show here (pick a bone, then Fix it here)");
     // Under the lanes: the picked bone's swing and twist through the clip with
     // its limits, or how much the whole body turns each frame (a pop is a spike).
-    const float py0 = ly + laneH * float(std::max<size_t>(lanes.size(), 1)) + line * 0.35f, py1 = yBottom - line * 0.35f;
+    const float py0 = ly + laneH * float(std::max<size_t>(laneCount, 1)) + line * 0.35f, py1 = yBottom - line * 0.35f;
     int hoverPlot = -1;
     if (py1 - py0 > line * 1.6f) {
         const bool boneCurve = c.bone >= 0 && size_t(c.bone) < rig.bones.size();
@@ -1050,6 +1102,12 @@ void EditorModule::clipTimeline() {
             c.pick = ClipViewState::Pick::Fix;
             c.bone = rig.findBone(edit->fixes[size_t(hoverFix)].bone);
             inspectClip();
+        } else if (hoverWarp.any) {
+            c.drag = 4;
+            c.before = c.edits;
+            c.warpDrag = hoverWarp.span;
+            c.warpDragEnd = hoverWarp.end;
+            c.warpDragWindow = hoverWarp.window;
         } else {
             c.drag = 1;
         }
@@ -1060,6 +1118,18 @@ void EditorModule::clipTimeline() {
             if (c.drag == 1) {
                 c.playing = false;
                 c.frame = frameAt(mouse.x);
+            } else if (c.drag == 4) {
+                // The span's end (or start) follows the mouse; the frame shown follows it too, to see the pose there.
+                WarpSpan& d = c.warpDrag;
+                if (c.warpDragEnd) d.to = std::clamp(f, d.from, float(last));
+                else d.from = std::clamp(f, 0.0f, d.to);
+                std::vector<WarpSpan>& list = c.warpDragWindow ? c.edits.clips[c.clipName].warpWindows : c.edits.clips[c.clipName].warpContacts;
+                auto it = std::find_if(list.begin(), list.end(), [&](const WarpSpan& x) { return x.name == d.name && x.index == d.index; });
+                if (it == list.end()) list.push_back(d);
+                else *it = d;
+                c.playing = false;
+                c.frame = c.warpDragEnd ? d.to : d.from;
+                setClipEdits(c.edits);
             } else {
                 ClipEdit& e = c.edits.clips[c.clipName];
                 if (c.drag == 2) {
@@ -1072,7 +1142,9 @@ void EditorModule::clipTimeline() {
             }
         } else {
             if (c.drag == 1) c.playing = false; // a scrub leaves it held where it was let go
-            if (c.drag >= 2) {
+            if (c.drag == 4 && !(c.before == c.edits))
+                clipEditStep(c.warpDragWindow ? "Warp window " + c.warpDrag.name : "Contact " + c.warpDrag.name, c.before);
+            if (c.drag == 2 || c.drag == 3) {
                 ClipEdit& e = c.edits.clips[c.clipName];
                 if (e.trimStart <= 0.0f && e.trimEnd >= float(last)) {
                     e.trimStart = 0.0f;
@@ -1092,6 +1164,16 @@ void EditorModule::clipTimeline() {
             const BoneFix& f = edit->fixes[size_t(hoverFix)];
             ImGui::SetTooltip("%s: frames %d to %d, eased %d in and %d out%s%s%s", f.bone.c_str(), int(f.from), int(f.to), int(f.easeIn), int(f.easeOut),
                               f.enabled ? "" : " (off)", f.note.empty() ? "" : "\n", f.note.c_str());
+        } else if (hoverWarp.any) {
+            const WarpSpan& w = hoverWarp.span;
+            if (hoverWarp.window)
+                ImGui::SetTooltip("Warp window %s: frames %d to %d\nAt frame %d the body reaches its target (%s). Drag an end to move it;\n"
+                                  "the game's vault or mantle plays it from the next one.",
+                                  w.name.c_str(), int(std::lround(w.from)), int(std::lround(w.to)), int(std::lround(w.to)),
+                                  w.name == "frontLedge" ? "the hands on the near edge" : w.name == "backLedge" ? "over the far edge" : w.name == "backFloor" ? "the feet on the floor" : "a named target");
+            else
+                ImGui::SetTooltip("%s holds on (contact %d): frames %d to %d\nThe body keeps that hand or foot where it took hold. Drag an end to move it.",
+                                  w.name.c_str(), w.index + 1, int(std::lround(w.from)), int(std::lround(w.to)));
         } else if (hoverPlot >= 0 && size_t(hoverPlot) < c.curve.a.size()) {
             if (c.bone >= 0 && size_t(c.bone) < rig.bones.size())
                 ImGui::SetTooltip("Frame %d: %s %.0f deg off its rest direction, %.0f twisted\nThe dashed lines are its limits; red frames go past them.", hoverPlot,
@@ -1310,7 +1392,147 @@ void EditorModule::clipSide() {
         ImGui::EndChild();
         ImGui::EndTabItem();
     }
+    if (c.clip >= 0 && tab(4, nf::CodGitCompare, "Warp",
+                           "Motion warping: the windows that end where the hands land, the body is over and the feet land, and when each hand and foot holds on.")) {
+        clipWarpTab();
+        ImGui::EndTabItem();
+    }
     ImGui::EndTabBar();
+}
+
+// The Warp tab (task 46b): the game's baked track for this clip, its windows and contacts as frames to type or drag,
+// the moves kept with the clip's edits (editor_animation.json) and played by the game's next vault or mantle.
+void EditorModule::clipWarpTab() {
+    ClipViewState& c = clipView();
+    const std::shared_ptr<const WarpTrack> baked = watch::warp(c.clipName);
+    if (!baked) {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("The game warps no path for this clip. A game bakes one for its vault and mantles (kke/MotionWarp.h); "
+                            "the starter game does for SafetyVault and its climbs when UAL2 is there.");
+        ImGui::PopTextWrapPos();
+        if (ui::button(nf::CodSearch, "Find vault windows", "Reads the clip's own path (the pelvis) and looks for a rise and fall like a vault. "
+                                                             "Shows what warping would do with it; the game uses a clip only when it bakes one."))
+            clipFindWarp();
+        ImGui::SameLine();
+        const int clipLast = c.src.clips && c.clip >= 0 ? lastFrame(*c.src.clips, c.clip) : 0;
+        if (clipLast > 0 && ui::button(nf::CodAdd, "Add a window by hand", "Bakes the clip's own path and puts one window (\"window\") in its middle half. "
+                                                              "Drag its ends on the timeline or here."))
+            clipWarpStep("window:" + std::to_string(clipLast / 4) + "-" + std::to_string(clipLast * 3 / 4));
+        if (!c.warpNote.empty()) ImGui::TextColored(colourVec(ui::Colour::Warn), "%s", c.warpNote.c_str());
+        return;
+    }
+    const std::shared_ptr<const WarpTrack> shown = editedWarp(baked, &c.edits);
+    const float rate = shown->sampleRate > 0.0f ? shown->sampleRate : 30.0f;
+    const float last = std::max(0.0f, shown->duration() * rate);
+    ImGui::TextDisabled("Rises %.2f m", double(shown->peak()));
+    if (shown->obstacleHeight > 0.0f) {
+        ImGui::SameLine();
+        ImGui::TextDisabled(", made for a %.2f m edge", double(shown->obstacleHeight));
+    }
+    bool changed = false, done = false;
+    auto spanRow = [&](const std::string& name, int index, float from, float to, bool window, const char* label) {
+        ImGui::PushID((name + std::to_string(index) + (window ? "w" : "c")).c_str());
+        float range[2] = { from, to };
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::DragFloat2("##span", range, 0.2f, 0.0f, last, "%.0f")) {
+            range[0] = std::clamp(std::round(range[0]), 0.0f, last);
+            range[1] = std::clamp(std::round(range[1]), range[0], last);
+            std::vector<WarpSpan>& list = window ? c.edits.clips[c.clipName].warpWindows : c.edits.clips[c.clipName].warpContacts;
+            auto it = std::find_if(list.begin(), list.end(), [&](const WarpSpan& x) { return x.name == name && x.index == index; });
+            const WarpSpan span{ name, index, range[0], range[1] };
+            if (it == list.end()) list.push_back(span);
+            else *it = span;
+            changed = true;
+            c.playing = false;
+            c.frame = range[1];
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit()) done = true;
+        ui::itemTip("%s: from frame and to frame. %s", label,
+                    window ? "At the second the body reaches the window's target." : "Between them that hand or foot stays where it took hold.");
+        ImGui::PopID();
+    };
+    ui::heading(nf::CodGitCompare, "Windows (frames)");
+    for (const WarpWindow& w : shown->windows) {
+        ImGui::TextUnformatted(w.target.c_str());
+        spanRow(w.target, 0, std::round(w.start * rate), std::round(w.end * rate), true, w.target.c_str());
+    }
+    static const char* kLimbs[] = { "handL", "handR", "footL", "footR" };
+    static const char* kLimbWords[] = { "Left hand holds", "Right hand holds", "Left foot holds", "Right foot holds" };
+    if (!shown->contacts.empty()) ui::heading(nf::CodPinned, "Hands and feet (frames)");
+    int seen[4] = {};
+    for (const WarpContact& k : shown->contacts) {
+        if (k.limb > 3) continue;
+        const int index = seen[k.limb]++;
+        ImGui::TextUnformatted(kLimbWords[k.limb]);
+        spanRow(kLimbs[k.limb], index, std::round(k.start * rate), std::round(k.end * rate), false, kLimbWords[k.limb]);
+    }
+    if (changed) setClipEdits(c.edits);
+    if (done && !(c.warpBefore == c.edits)) clipEditStep("Warp", c.warpBefore);
+    if (!changed && !ImGui::IsAnyItemActive()) c.warpBefore = c.edits; // the state a drag starts from
+    const ClipEdit* e = c.edits.clip(c.clipName);
+    ImGui::BeginDisabled(!e || (e->warpWindows.empty() && e->warpContacts.empty()));
+    if (ui::button(nf::CodDiscard, "Back to the game's", "Drops the moves made here: the windows and contacts as the game baked them (Ctrl+Z brings them back).")) {
+        const AnimEdits snapshot = c.edits;
+        ClipEdit& ce = c.edits.clips[c.clipName];
+        ce.warpWindows.clear();
+        ce.warpContacts.clear();
+        if (ce.empty()) c.edits.clips.erase(c.clipName);
+        clipEditStep("Warp: back to the game's", snapshot);
+    }
+    ImGui::EndDisabled();
+}
+
+// The shown clip's pelvis path as a track with no windows yet, or none (why says so).
+static std::optional<WarpTrack> bakeShownClip(ClipViewState& c) {
+    if (c.clip < 0 || !c.src.clips || !c.src.rig) return std::nullopt;
+    const ModelData& rig = *c.src.rig;
+    const int pelvis = rig.findBone("pelvis") >= 0 ? rig.findBone("pelvis") : rig.findBone("Hips");
+    if (pelvis < 0) {
+        c.warpNote = "No pelvis bone in this skeleton.";
+        return std::nullopt;
+    }
+    return bakeWarpTrack(*c.src.clips, rig, c.clip, pelvis);
+}
+
+bool EditorModule::clipWarpStep(const std::string& arg) {
+    ClipViewState& c = clipView();
+    const size_t colon = arg.find(':'), dash = arg.find('-', colon == std::string::npos ? 0 : colon);
+    if (c.clip < 0 || colon == std::string::npos || dash == std::string::npos) return false;
+    if (!watch::warp(c.clipName)) { // a clip the game warps nothing for: its own path, and the window placed by hand
+        std::optional<WarpTrack> t = bakeShownClip(c);
+        if (!t) return false;
+        c.warpNote.clear();
+        watch::addWarp(std::make_shared<const WarpTrack>(std::move(*t)));
+    }
+    const AnimEdits snapshot = c.edits;
+    WarpSpan span{ arg.substr(0, colon), 0, float(kke::toDouble(arg.substr(colon + 1, dash - colon - 1).c_str())),
+                   float(kke::toDouble(arg.substr(dash + 1).c_str())) };
+    span.to = std::max(span.to, span.from);
+    std::vector<WarpSpan>& list = c.edits.clips[c.clipName].warpWindows;
+    auto it = std::find_if(list.begin(), list.end(), [&](const WarpSpan& x) { return x.name == span.name; });
+    if (it == list.end()) list.push_back(span);
+    else *it = span;
+    c.playing = false;
+    c.frame = span.to;
+    clipEditStep("Warp window " + span.name, snapshot);
+    log::get("Editor")->info("clip.warp {}: frames {} to {}", span.name, span.from, span.to);
+    return true;
+}
+
+// Find vault windows: the shown clip's pelvis path with findVaultWindows, shown as a track (watch::addWarp).
+bool EditorModule::clipFindWarp() {
+    ClipViewState& c = clipView();
+    std::optional<WarpTrack> t = bakeShownClip(c);
+    if (!t) return false;
+    const ModelData& rig = *c.src.rig;
+    if (!findVaultWindows(*t, c.src.clips, &rig, c.clip, rig.findBone("hand_l"), rig.findBone("hand_r"))) {
+        c.warpNote = "No rise and fall like a vault in this clip's path (rises " + std::to_string(int(std::lround(t->peak() * 100.0f))) +
+                     " cm). Add a window by hand instead.";
+        return false;
+    }
+    c.warpNote.clear();
+    watch::addWarp(std::make_shared<const WarpTrack>(std::move(*t)));
+    return true;
 }
 
 int EditorModule::clipFixHere(bool make) {
@@ -1714,6 +1936,33 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
         const float r = int(b) == c.bone ? 4.5f : 2.6f;
         dl->AddCircleFilled(ImVec2(j.x, j.y), r + 1.2f, ui::colour(ui::Colour::Night, 0.75f));
         dl->AddCircleFilled(ImVec2(j.x, j.y), r, colourOf(b));
+    }
+    // The clip's motion-warp path (task 46b): where the body goes through the clip, drawn so the frame shown sits on
+    // the character; a dot where each window ends (its target), a ring where a hand or foot holds on.
+    if (const std::shared_ptr<const WarpTrack> warp = c.clip >= 0 ? editedWarp(watch::warp(c.clipName), &c.edits) : nullptr;
+        warp && warp->path.size() > 1) {
+        const float rate = warp->sampleRate > 0.0f ? warp->sampleRate : 30.0f;
+        const glm::vec3 now = warp->at(c.frame / rate);
+        auto world = [&](const glm::vec3& p) { return glm::vec3(place * glm::vec4(p - now, 1.0f)); };
+        for (size_t i = 1; i < warp->path.size(); ++i) {
+            glm::vec2 a, d;
+            if (!editor::projectSegment(viewProj, rect, world(warp->path[i - 1]), world(warp->path[i]), a, d)) continue;
+            ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Night, 0.6f), 4.0f);
+            ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(ui::Colour::Info, 0.9f), 2.0f);
+        }
+        for (const WarpWindow& w : warp->windows) {
+            glm::vec2 sp;
+            if (!editor::projectPoint(viewProj, rect, world(warp->at(w.end)), sp)) continue;
+            dl->AddCircleFilled(ImVec2(sp.x, sp.y), 5.0f, ui::colour(ui::Colour::Info));
+            dl->AddText(ImVec2(sp.x + 7.0f, sp.y - fs * 0.5f), ui::colour(ui::Colour::Info), w.target.c_str());
+        }
+        for (const WarpContact& k : warp->contacts) {
+            glm::vec2 sp;
+            if (!editor::projectPoint(viewProj, rect, world(warp->at(k.start) + k.offset), sp)) continue;
+            const bool holding = c.frame / rate >= k.start && c.frame / rate <= k.end;
+            const ui::Colour col = k.limb <= WarpHandR ? ui::Colour::Good : ui::Colour::Lime;
+            dl->AddCircle(ImVec2(sp.x, sp.y), holding ? 8.0f : 6.0f, ui::colour(col, holding ? 1.0f : 0.6f), 16, holding ? 3.0f : 1.5f);
+        }
     }
     // The picked bone's own axes: what a fix's Turn x y z turns about.
     if (c.bone >= 0 && size_t(c.bone) < n) {

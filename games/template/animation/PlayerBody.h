@@ -53,9 +53,10 @@ public:
     bool loaded() const { return m_instance != 0; }
     // The mantles this body's clips were baked into: hand them to
     // Locomotion::Settings::mantles (null until load()).
-    std::shared_ptr<const kke::MantleSet> mantles() const { return m_mantles; }
-    // The vault clip's path for motion warping (Locomotion::Settings::vaultWarp), null without UAL2.
-    std::shared_ptr<const kke::WarpTrack> vaultWarp() const { return m_vaultWarp; }
+    // With the editor's moved warp windows and contacts laid over (kke/AnimEdits.h editedWarp, task 46b).
+    std::shared_ptr<const kke::MantleSet> mantles() const;
+    // The vault clip's path for motion warping (Locomotion::Settings::vaultWarp), null without UAL2; edited as mantles().
+    std::shared_ptr<const kke::WarpTrack> vaultWarp() const;
     // Every frame, after Locomotion::update: `feet` where the body is drawn
     // (RigidWorld::characterDrawPosition), `visible` false in first person.
     void update(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,

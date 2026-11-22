@@ -376,3 +376,36 @@ TEST(AnimEdits, TurnAfterAddsADragAboutTheBonesOwnAxes) {
     EXPECT_GT(std::abs(glm::dot(want, got)), 0.99999f);
     EXPECT_EQ(turnAfter(glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f)), glm::vec3(0.0f)); // no drag, no -0
 }
+
+// Task 46b: windows and contacts moved in the clip viewer are kept in frames and laid over the baked track.
+TEST(AnimEdits, WarpWindowsAndContactsMovedByHand) {
+    kke::WarpTrack t;
+    t.clip = "Armature|SafetyVault";
+    t.sampleRate = 30.0f;
+    t.path.assign(61, glm::vec3(0.0f)); // 2 s
+    t.windows = { { "frontLedge", 0.0f, 0.3f }, { "backLedge", 0.3f, 0.8f } };
+    t.contacts = { { kke::WarpHandL, 0.3f, 0.6f, glm::vec3(0.0f) }, { kke::WarpHandL, 1.0f, 1.2f, glm::vec3(0.0f) } };
+    kke::AnimEdits edits;
+    kke::ClipEdit& e = edits.clips[t.clip];
+    e.warpWindows = { { "frontLedge", 0, 0.0f, 12.0f }, { "backFloor", 0, 30.0f, 45.0f } };
+    e.warpContacts = { { "handL", 1, 27.0f, 39.0f }, { "footR", 0, 1.0f, 2.0f } }; // footR has none: skipped
+    EXPECT_FALSE(e.empty());
+
+    kke::AnimEdits back;
+    ASSERT_TRUE(back.fromJson(edits.toJson()));
+    EXPECT_EQ(back.clips[t.clip].warpWindows, e.warpWindows);
+    EXPECT_EQ(back.clips[t.clip].warpContacts, e.warpContacts);
+
+    const auto baked = std::make_shared<const kke::WarpTrack>(t);
+    const auto edited = kke::editedWarp(baked, &back);
+    ASSERT_NE(edited, baked);
+    ASSERT_NE(edited->window("frontLedge"), nullptr);
+    EXPECT_FLOAT_EQ(edited->window("frontLedge")->end, 0.4f);
+    ASSERT_NE(edited->window("backFloor"), nullptr); // added
+    EXPECT_FLOAT_EQ(edited->window("backFloor")->start, 1.0f);
+    EXPECT_FLOAT_EQ(edited->window("backLedge")->end, 0.8f); // untouched
+    EXPECT_FLOAT_EQ(edited->contacts[0].start, 0.3f);        // the first handL contact is untouched
+    EXPECT_FLOAT_EQ(edited->contacts[1].start, 0.9f);        // the second moved: frames 27..39
+    EXPECT_FLOAT_EQ(edited->contacts[1].end, 1.3f);
+    EXPECT_EQ(kke::editedWarp(baked, nullptr), baked);       // no edits: the baked track itself
+}
