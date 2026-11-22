@@ -2,8 +2,10 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (10)
+## Copied here (12)
 
+- `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
+- `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
 - `animations/UAL1_Standard.fbx` (23197.9 KB)
@@ -15,10 +17,8 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
 
-## Named but not found (3)
+## Named but not found (1)
 
 Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
 
-- `Hanging Idle (1).fbx`
 - `Hanging Idle 2.fbx`
-- `Hanging_Idle.fbx`
