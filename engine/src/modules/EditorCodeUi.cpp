@@ -13,6 +13,7 @@
 #include "kke/CodeCheck.h"
 #include "kke/CodeSyntax.h"
 #include "kke/modules/ScriptModule.h"
+#include "kke/modules/UiModule.h"
 
 #include "EditorCode.h"
 #include "EditorLsp.h"
@@ -479,19 +480,34 @@ std::vector<Diagnostic> fileProblems(const CodeState& c, const CodeFile& f) {
     return out;
 }
 
-// The folder a language server works in: the nearest one up from the file with a compile_commands.json
-// (C++, also in build/) or a .luarc.json / game.json (Lua); else the game's folder, else the file's own.
+// The folder a language server works in: the nearest one up from the file with a compile database
+// (C++, compileDbIn) or a .luarc.json / game.json (Lua); else the game's folder, else the file's own.
+// C++ with no database up from the file (a file opened from the docs, a game outside the checkout) uses
+// the engine checkout's (KKE_BUILD, else its newest build*/ folder), so engine files never open without one.
 std::string serverRoot(const std::string& file, int server, const std::string& gameFolder, std::string& compileDir) {
     std::error_code ec;
-    fs::path dir = fs::absolute(file, ec).parent_path();
+    const fs::path dir = fs::absolute(file, ec).parent_path();
+    const fs::path repo = server == 0 ? projects::findRepo(programsRoot()) : fs::path();
+    if (server == 0) {
+        if (const char* b = std::getenv("KKE_BUILD"); b && *b && fs::exists(fs::path(b) / "compile_commands.json", ec)) {
+            compileDir = b;
+            return repo.empty() ? dir.string() : repo.string();
+        }
+    }
     for (fs::path d = dir; !d.empty(); d = d.parent_path()) {
         if (server == 0) {
-            if (fs::exists(d / "compile_commands.json", ec)) { compileDir = d.string(); return d.string(); }
-            if (fs::exists(d / "build" / "compile_commands.json", ec)) { compileDir = (d / "build").string(); return d.string(); }
+            if (std::string db = lsp::compileDatabaseDir(d.string()); !db.empty()) {
+                compileDir = db;
+                return d.string();
+            }
         } else if (fs::exists(d / ".luarc.json", ec) || fs::exists(d / "game.json", ec)) {
             return d.string();
         }
         if (d == d.parent_path()) break;
+    }
+    if (server == 0 && !repo.empty()) {
+        compileDir = lsp::compileDatabaseDir(repo.string());
+        if (!compileDir.empty()) return repo.string();
     }
     return gameFolder.empty() ? dir.string() : gameFolder;
 }
@@ -521,7 +537,7 @@ void attachServer(CodeState& c, CodeFile& f, const std::string& gameFolder) {
             s.setSettings(nlohmann::json{ { "Lua", lua } }.dump());
             s.start("lua-language-server", lsp::findProgram("lua-language-server", "KKE_LUA_LS"), {}, root);
         }
-        log::get("Editor")->info("Code: {}", s.status());
+        log::get("Editor")->info("Code: {}{}", s.status(), which == 0 && !compileDir.empty() ? " (compile database " + compileDir + ")" : "");
     }
     if (!s.running()) return;
     f.server = which;
@@ -691,10 +707,11 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
     if (step == "save") {
         std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
         out << f.text;
+        out.close(); // written out before the time is read, or the file looks changed on disk right after
         f.saved = f.text;
         std::error_code ec;
         f.mtime = fs::last_write_time(f.path, ec);
-        return bool(out);
+        return !out.fail();
     }
     return false;
 }
@@ -760,6 +777,20 @@ bool EditorModule::saveCode(std::string* message) {
     f.mtime = fs::last_write_time(f.path, ec);
     f.changedOnDisk = false;
     c.status = "Saved " + fs::path(f.path).filename().string();
+    // Task 222: a page or a style sheet the game shows changes at once (a script reloads by itself).
+    if (m_app) {
+        std::string ext = fs::path(f.path).extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (ext == ".rcss") {
+            if (auto* ui = m_app->getModule<UiModule>()) {
+                ui->reloadStyleSheets();
+                c.status += ": the game's pages use it now";
+            }
+        } else if (ext == ".rml") {
+            if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && scripts->reloadScriptsShowing(f.path) > 0)
+                c.status += ": the game shows it now";
+        }
+    }
     if (message) *message = c.status;
     return true;
 }

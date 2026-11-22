@@ -363,6 +363,12 @@ preview beside it ("Show preview" at the end of the tabs).
   `tools/api_index/lua_index.py`), so `physics`, `hook`, `Vec` and the
   rest are known, with their docs, instead of "undefined global".
   `KKE_LSP=0` turns them off. The status bar says which ones run.
+- **Live pages (task 222).** Saving an `.rml` page (Ctrl+S, or the step
+  `code.save`) runs the scripts that show it (`ui.load`) again, so the game
+  shows the new page at once; the Output says "reloaded (its page ... was
+  saved)" and the status bar "the game shows it now". Saving an `.rcss` style
+  sheet reloads the style sheets of every page. A `.lua` script reloads by
+  itself within half a second. Picture: `ONLY=14 tools/editor/code_shots.sh`.
 - **Quick fixes.** A problem the checker knows how to repair (a typo like
   `physics.boxx`: "Change to physics.box") puts a **lightbulb** in the
   gutter instead of the dot. Click it, or press **Ctrl+.** on that line,
@@ -826,15 +832,22 @@ the scene right now:
 | Switches | **Levels of detail** on/off, **Impostors** on/off, **Bias** (above 1 keeps detail further away, below 1 drops it sooner; default 2), **Busy above** (more copies than this shrink the bias in use; shown as "in use"), **Cross-fade** seconds, **Defaults**. Live only: the game's settings (`graphics.autoLod`, `lodBias`, `lodFade`, `impostors`) set them again when they change. |
 | Now | Copies drawn simpler and triangles saved, counted every frame from the levels the view drew (copies the GPU culls included: their level is worked out as the shader picks it), copies cross-fading, copies drawn as cards last frame. |
 | Copies at each level | A bar per level (full, L1, L2, L3, card) with how many shown copies sit there, counted every frame as the view drew them (GPU-culled copies too). |
-| Picked model | Its level now and whether its file has an impostor card. |
+| Picked model | Its level now and whether its file has an impostor card; a table of its triangles at each level (a part with nothing simpler stays full) and the distance each level, then the card, starts at for a copy at the model's own size, with this view and the bias in use. **Build its levels** makes them when no copy has been small enough yet (palette **Levels of Detail: Build the Picked Model's Levels**, step `lod.build`). **Bake its card** (no bones) bakes an impostor into the game's `impostors/` folder, as `kke_impostor` does, and uses it at once (about a second; palette, step `lod.bakeCard`; a card baked again shows after a restart). |
 | History | The share of copies below full over the last 20 seconds, newest on the right: it climbs as the camera flies away. |
 | Fly away | The scene camera flies back (and a little up) from where it is for five seconds, faster and faster: the bars and the history show detail dropping. Palette **Levels of Detail: Fly Away**. |
 | Show levels in the scene | Writes each copy's level over it in the scene view, larger than the panel's text on a dark plate: L1 green, L2 lime, L3 amber, card violet; full detail unmarked. Nearest first, and a label that would cover another is left out, so a level seen from above stays readable (at most 1500). |
 
 Palette **Levels of Detail: Drop Detail Sooner** sets the bias to 0.25 and
 turns the labels on, to see what the simpler levels look like up close.
-The panel only calls `ModelModule`'s public LOD functions; it changes
-nothing in how levels are built or chosen.
+The panel only calls `ModelModule`'s public LOD functions (`modelLods`,
+`buildLods`, `findImpostorAgain` for the picked model); it changes nothing
+in how levels are built or chosen.
+
+**Baked ahead.** `./kke bake <project>` builds every model's levels into
+the model cache and the missing impostor cards into `<project>/impostors/`
+(not committed: they are drawn from the art), so the game never simplifies
+a mesh in the middle of a frame (`kke_impostor --lods --missing`, LOD.md).
+Pictures: `tools/editor/lod_shots.sh`.
 
 ## Tooltips everywhere (task 158-11)
 

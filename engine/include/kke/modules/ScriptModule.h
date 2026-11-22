@@ -305,6 +305,9 @@ public:
     // doesn't have (its rcss or images left to the game) -> the file to read.
     std::string uiFile(const std::string& path) const;
     void reloadAll();
+    // The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view
+    // saves a page and the game shows the change (task 222). How many scripts ran again.
+    int reloadScriptsShowing(const std::string& rmlFile);
     // What the editor's Scripts view shows of each script file (docs/EDITOR.md
     // "Scripts and events"): whether it loaded, and what it made that is still there.
     struct ScriptSummary {

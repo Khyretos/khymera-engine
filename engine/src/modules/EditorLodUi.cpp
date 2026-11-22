@@ -17,14 +17,19 @@
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/EngineSettings.h"
+#include "kke/Impostor.h"
+#include "kke/Log.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/modules/ScriptModule.h"
 
 #include <imgui.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -314,9 +319,85 @@ void EditorModule::lodPanel() {
         const bool hasCard = models->hasImpostor(models->instanceModel(id));
         ImGui::TextDisabled(hasCard ? "(has a card)" : "(no card)");
         ui::tip(hasCard ? "A baked impostor card was found for its file: once very small it is drawn as that card."
-                        : "No impostor card for its file: it stays a mesh at every distance (kke_impostor bakes one).");
+                        : "No impostor card for its file: it stays a mesh at every distance (Bake its card, or ./kke bake <project>).");
+        // Its levels (task 125): triangles and the distance each starts at.
+        const ModelModule::ModelId mid = models->instanceModel(id);
+        const ModelModule::ModelLods lods = models->modelLods(mid);
+        if (!lods.built) {
+            ImGui::TextDisabled("Its levels are made the first time a copy is small enough on screen.");
+            if (ui::button(nf::CodLayers, "Build its levels", "Makes them now (./kke bake <project> makes every model's ahead, so the game never does it mid-frame)."))
+                lodBuildPicked();
+        } else if (ImGui::BeginTable("##modelLods", 3, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_RowBg)) {
+            ImGui::TableSetupColumn("Level");
+            ImGui::TableSetupColumn("Triangles");
+            ImGui::TableSetupColumn("From");
+            ImGui::TableHeadersRow();
+            auto row = [&](int level, const std::string& tris, float from) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(level == 0 ? ui::colour(ui::Colour::Mist) : levelColour(level, card)), "%s",
+                                   lodLevelName(level, card).c_str());
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(tris.c_str());
+                ImGui::TableNextColumn();
+                if (from > 0.0f) ImGui::Text("%.1f m", double(from));
+                else ImGui::TextDisabled("near");
+            };
+            row(0, thousands(lods.full), 0.0f);
+            for (size_t i = 0; i < lods.levels.size(); ++i) {
+                const float from = i < lods.fromMetres.size() ? lods.fromMetres[i] : 0.0f;
+                const std::string tris = lods.levels[i] == lods.full ? thousands(lods.full) + " (full)" : thousands(lods.levels[i]);
+                row(int(i) + 1, tris, from);
+            }
+            if (lods.card && lods.fromMetres.size() > lods.levels.size()) row(card, "2", lods.fromMetres.back());
+            ImGui::EndTable();
+            ui::itemTip("Triangles at each level (a part with nothing simpler stays full), and how far away a copy at the model's own size "
+                        "switches to it, with this view and the bias in use. Bias above 1 moves them further away.");
+        }
+        const ModelData* data = models->model(mid);
+        if (data && data->bones.empty() && ui::button(nf::CodFileMedia, hasCard ? "Bake its card again" : "Bake its card",
+                                                      "Bakes an impostor card (8 x 8 views) into the game's impostors/ folder, as kke_impostor does, and uses it at "
+                                                      "once. A card baked again shows after a restart."))
+            lodBakePickedCard();
+        if (!m_lodNote.empty()) ImGui::TextDisabled("%s", m_lodNote.c_str());
     }
     ImGui::End();
+}
+
+void EditorModule::lodBuildPicked() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !m_hasSelection || m_selected.kind != Kind::Model) return;
+    showLod();
+    models->buildLods(models->instanceModel(static_cast<ModelModule::InstanceId>(m_selected.id)));
+}
+
+bool EditorModule::lodBakePickedCard() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !m_hasSelection || m_selected.kind != Kind::Model) return false;
+    showLod();
+    const ModelModule::ModelId mid = models->instanceModel(static_cast<ModelModule::InstanceId>(m_selected.id));
+    const ModelData* data = models->model(mid);
+    const std::string file = models->modelPath(mid);
+    if (!data || !data->bones.empty() || file.empty()) {
+        m_lodNote = "A card needs a model file without bones.";
+        return false;
+    }
+    const auto t0 = std::chrono::steady_clock::now();
+    const std::filesystem::path folder = std::filesystem::path(scripts->gameFolder()) / "impostors";
+    std::error_code ec;
+    std::filesystem::create_directories(folder, ec);
+    std::string error;
+    if (!saveImpostor(bakeImpostor(*data), folder / std::filesystem::path(file).stem(), &error)) {
+        m_lodNote = "Not baked: " + error;
+        return false;
+    }
+    const bool found = models->findImpostorAgain(mid);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    m_lodNote = std::string(found ? "Baked and in use: " : "Baked, but impostors are off: ") + (folder / std::filesystem::path(file).stem()).string() +
+                ".impostor.* (" + std::to_string(int(ms)) + " ms)";
+    log::get("Editor")->info("lod.bakeCard: {}", m_lodNote);
+    return found;
 }
 
 void EditorModule::lodOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect) {

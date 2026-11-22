@@ -31,6 +31,10 @@ std::string hoverText(const std::string& resultJson);
 // `settingsJson` (an object of sections, {"Lua": {...}}), else null. lua-language-server asks for "Lua" this way.
 std::string configurationResult(const std::string& settingsJson, const std::string& paramsJson);
 
+// The folder in `dir` holding a compile_commands.json for clangd: `dir` itself, else its newest build*/
+// folder (build/, build-release/, build-debug/ ...). "" when there is none.
+std::string compileDatabaseDir(const std::string& dir);
+
 // Where a program is: KKE_<ENV> if set, else the first match on PATH. "" when not found.
 std::string findProgram(const char* name, const char* env);
 

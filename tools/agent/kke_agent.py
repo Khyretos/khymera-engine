@@ -284,6 +284,27 @@ def op_new(a):
     return {"created": f"games/{a.name}", "next": [f"./kke build {a.name}", f"./kke run {a.name}"], "output": tail(out, 10)}
 
 
+def op_bake(a):
+    """Bake a project's levels of detail and missing impostor cards ahead, so the game never builds them mid-frame (task 125)."""
+    p = find_project(a.name)
+    tool = bin_dir() / "tools" / "kke_impostor"
+    if not tool.exists():
+        raise Fail(f"{tool} is not built: ./kke build kke_impostor")
+    folder = ROOT / p["dir"]
+    models = [folder / "assets", folder / "models"]
+    models = [str(m) for m in models if m.is_dir()]
+    if not models:
+        raise Fail(f"{p['dir']} has no assets/ or models/ folder to bake")
+    cmd = [str(tool), "--lods", "--out", str(folder / "impostors")]
+    if not a.all:
+        cmd.append("--missing")
+    t0 = time.monotonic()
+    code, out = sh(cmd + models, timeout=a.timeout)
+    last = out.strip().splitlines()[-1] if out.strip() else ""
+    return {"ok": code == 0, "project": p["name"], "impostors": f"{p['dir']}/impostors", "summary": last,
+            "seconds": round(time.monotonic() - t0, 1), "output": tail(out, 20)}
+
+
 def op_build(a):
     """Build one project (its executable) or everything. Problems come back with file and line."""
     b = build_dir()
@@ -735,6 +756,9 @@ OPS = {
     "projects": (op_projects, [arg("--kind", choices=["demo", "game"], help="only demos or only games")]),
     "project": (op_project, [arg("name", help="the project's folder name, e.g. climb_race or cloth_demo")]),
     "new": (op_new, [arg("name", help="the new game's name: lower-case letters, digits and _")]),
+    "bake": (op_bake, [arg("name", help="the project whose models to bake"),
+                       arg("--all", action="store_true", help="bake every card again, not only the missing ones"),
+                       arg("--timeout", type=int, default=3600, help="give up after this many seconds")]),
     "build": (op_build, [arg("name", nargs="?", help="a project, kke_tests, kke_editor, or nothing for everything"),
                          arg("--jobs", type=int, help="how many compile jobs at once"),
                          arg("--timeout", type=int, default=7200, help="give up after this many seconds")]),

@@ -20,7 +20,7 @@
 #                               false errors (tools/project/kke_project.py)
 #
 # For people and AI agents alike (docs/AGENT_TOOLS.md; add --json for JSON):
-#   ./kke new NAME | build [NAME] | run NAME | shot NAME | log NAME | refs NAME
+#   ./kke new NAME | build [NAME] | bake NAME | run NAME | shot NAME | log NAME | refs NAME
 #   ./kke test [FILTER] | check [WHAT] | files [NAME] | read PATH | write PATH TEXT
 #   ./kke get FILE KEY | set FILE KEY VALUE | assets [PATTERN] | docs WORDS | lessons WORDS
 #   ./kke open NAME             the project in the editor, with the live link on
@@ -165,7 +165,7 @@ project)
 		exec python3 "$tool" --root "$(repo)" "$@"
 	fi
 	agent project "$@" ;;
-projects | new | build | run | shot | log | refs | check | files | read | write | get | set | assets | docs | lessons | open | live | mcp)
+projects | new | bake | build | run | shot | log | refs | check | files | read | write | get | set | assets | docs | lessons | open | live | mcp)
 	agent "$cmd" "$@" ;;
 gen) run tools kke_gen "$@" ;;
 kit) run tools kke_kit "$@" ;;

@@ -6,6 +6,10 @@
 //   kke_impostor --out DIR MODEL...       write the files there (default: beside each model)
 //   kke_impostor --frames N --size PX     views per side (8) and pixels per view (128)
 //   kke_impostor --textures DIR ...       also look for the models' textures here
+//   kke_impostor --missing ...            only models with no card yet (in --out, or beside the model)
+//   kke_impostor --lods ...               also build every part's levels of detail into the model cache
+//                                         (kke/ModelCache.h), so the game never simplifies one mid-frame;
+//                                         models with bones get their levels too (task 125)
 //
 // For each model it writes <stem>.impostor.png (colour and coverage),
 // <stem>.impostor_normal.png (model-space normals) and <stem>.impostor.json.
@@ -16,6 +20,7 @@
 #include "kke/Impostor.h"
 #include "kke/Parse.h"
 #include "kke/ModelAsset.h"
+#include "kke/ModelCache.h"
 
 #include <algorithm>
 #include <cctype>
@@ -37,7 +42,7 @@ bool isModel(const fs::path& p) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage: kke_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] MODEL_OR_FOLDER...\n");
+    std::fprintf(stderr, "usage: kke_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--missing] [--lods] MODEL_OR_FOLDER...\n");
     return 2;
 }
 
@@ -48,6 +53,7 @@ int main(int argc, char** argv) {
     fs::path out;
     std::vector<std::string> textureDirs;
     std::vector<fs::path> models;
+    bool missing = false, lods = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
@@ -55,6 +61,8 @@ int main(int argc, char** argv) {
         else if (a == "--frames") options.frames = kke::toInt(value().c_str());
         else if (a == "--size") options.frameSize = kke::toInt(value().c_str());
         else if (a == "--textures") textureDirs.push_back(value());
+        else if (a == "--missing") missing = true;
+        else if (a == "--lods") lods = true;
         else if (!a.empty() && a[0] == '-') return usage(); // -h, --help, or an option it doesn't know
         else {
             std::error_code ec;
@@ -72,8 +80,15 @@ int main(int argc, char** argv) {
         std::error_code ec;
         fs::create_directories(out, ec);
     }
-    int failed = 0, baked = 0, skipped = 0;
+    int failed = 0, baked = 0, skipped = 0, had = 0, levelled = 0;
     for (const fs::path& m : models) {
+        const fs::path base = (out.empty() ? m.parent_path() : out) / m.stem();
+        std::error_code ec;
+        const bool hasCard = fs::exists(base.string() + ".impostor.json", ec);
+        if (missing && hasCard && !lods) {
+            ++had;
+            continue;
+        }
         kke::ModelLoadOptions load;
         load.loadAnimations = false;
         load.textureSearchPaths = textureDirs;
@@ -86,13 +101,29 @@ int main(int argc, char** argv) {
             ++failed;
             continue;
         }
+        if (lods) {
+            // The settings ModelModule uses by default: the cache is keyed by them, so the game finds these.
+            size_t full = 0, coarsest = 0;
+            for (const kke::ModelMesh& mesh : data.meshes) {
+                const std::vector<kke::LodLevel> chain = kke::modelcache::lodChain(mesh, kke::LodSettings{});
+                full += mesh.indices.size() / 3;
+                coarsest += (chain.empty() ? mesh.indices.size() : chain.back().indices.size()) / 3;
+            }
+            if (coarsest < full) {
+                std::printf("%s: levels of detail, %zu -> %zu triangles at the coarsest\n", m.string().c_str(), full, coarsest);
+                ++levelled;
+            }
+        }
+        if (missing && hasCard) {
+            ++had;
+            continue;
+        }
         if (!data.bones.empty()) {
-            std::printf("%s: has bones, skipped\n", m.string().c_str());
+            std::printf("%s: has bones, no card\n", m.string().c_str());
             ++skipped;
             continue;
         }
         const kke::ImpostorAtlas atlas = kke::bakeImpostor(data, options);
-        const fs::path base = (out.empty() ? m.parent_path() : out) / m.stem();
         std::string error;
         if (!kke::saveImpostor(atlas, base, &error)) {
             std::fprintf(stderr, "%s: %s\n", m.string().c_str(), error.c_str());
@@ -102,6 +133,8 @@ int main(int argc, char** argv) {
         std::printf("%s -> %s.impostor.* (%d x %d views, %d px)\n", m.string().c_str(), base.string().c_str(), atlas.frames, atlas.frames, atlas.size());
         ++baked;
     }
-    std::printf("%d baked, %d skipped, %d failed\n", baked, skipped, failed);
+    std::printf("%d baked, %d had a card, %d skipped, %d failed", baked, had, skipped, failed);
+    if (lods) std::printf(", %d with levels of detail", levelled);
+    std::printf("\n");
     return failed ? 1 : 0;
 }
