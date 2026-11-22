@@ -36,7 +36,7 @@ struct DocsViewState {
     std::vector<std::string> back; // entries before this one (the Back button)
     int focusFrames = 0;
     std::string want;              // KKE_EDITOR_DOCS: pick this once the panel is up
-    std::vector<std::string> steps; // KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back
+    std::vector<std::string> steps; // KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back, code:, graph:, graphpick:, f1
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
@@ -137,8 +137,21 @@ void EditorModule::docsStep(DocsViewState& d) {
             d.picked = d.back.back();
             d.back.pop_back();
         }
+    } else if (s.rfind("code:", 0) == 0) { // code:<file>:<line>:<column>: the Code view on that file, the cursor there
+        const size_t c2 = s.rfind(':'), c1 = c2 == std::string::npos || c2 < 6 ? std::string::npos : s.rfind(':', c2 - 1);
+        if (c1 != std::string::npos && c1 > 5) {
+            const std::string f = s.substr(5, c1 - 5);
+            if (openCode(f)) codeGoTo(code(), f, std::atoi(s.c_str() + c1 + 1), std::atoi(s.c_str() + c2 + 1));
+        }
+    } else if (s.rfind("graph:", 0) == 0) { // graph:<example>: the Node Graph view on an example graph
+        runCommand("graph.example." + s.substr(6));
+    } else if (s.rfind("graphpick:", 0) == 0) { // graphpick:<text>: the first node whose type holds the text, picked
+        if (!graphPick(s.substr(10))) log::get(name())->warn("KKE_EDITOR_DOCS_STEP: no node of type '{}' in the graph", s.substr(10));
+    } else if (s == "f1") { // what F1 does: Docs on the word at the cursor or the picked node
+        docsHelp();
     } else {
-        log::get(name())->warn("KKE_EDITOR_DOCS_STEP: unknown step '{}' (recipes, functions, search:<words>, recipe, source, back)", s);
+        log::get(name())->warn("KKE_EDITOR_DOCS_STEP: unknown step '{}' (recipes, functions, search:<words>, recipe, source, back, "
+                               "code:<file>:<line>:<column>, graph:<example>, graphpick:<text>, f1)", s);
     }
 }
 

@@ -471,6 +471,7 @@ private:
     void docsStep(DocsViewState& d); // KKE_EDITOR_DOCS_STEP (EditorDocsUi.cpp)
     DocsViewState& docsView() const;
     std::string graphSelectedName() const; // the picked node's function or hook ("play.ragdoll", "Hit"), "" for none (EditorGraphUi.cpp)
+    bool graphPick(const std::string& text); // picks the first node whose type holds `text` (pictures and tests); false if none
     void crowdPanel();
     void crowdOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked crowd's agents, path and places in the scene view
     void crowdStep(CrowdViewState& c, const std::vector<uint32_t>& ids); // KKE_EDITOR_CROWD_STEP (EditorCrowdUi.cpp)

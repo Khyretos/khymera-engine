@@ -339,6 +339,18 @@ std::string EditorModule::graphSelectedName() const {
     return {};
 }
 
+// KKE_EDITOR_DOCS_STEP graphpick:<text>: the first node whose type holds the text, picked as a click would.
+bool EditorModule::graphPick(const std::string& text) {
+    GraphViewState& g = graphView();
+    if (!g.has) return false;
+    for (const GraphNode& n : g.shown.graph.nodes)
+        if (n.type.find(text) != std::string::npos) {
+            g.selected = { n.id };
+            return true;
+        }
+    return false;
+}
+
 std::string EditorModule::graphName() const {
     const GraphViewState& g = graphView();
     return g.has ? g.shown.graph.name : std::string();
