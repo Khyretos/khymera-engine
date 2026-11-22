@@ -306,7 +306,6 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui_tables.cpp
     ${imgui_SOURCE_DIR}/imgui_widgets.cpp
     ${imgui_SOURCE_DIR}/imgui_demo.cpp
-    ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp # the GL tier's developer UI (kke/DebugUi.h)
     ${imgui_SOURCE_DIR}/backends/imgui_impl_null.cpp    # no window, no GPU: the unit tests' ImGui (engine/src/backends/imgui/test_editor_ui.cpp)
@@ -317,7 +316,7 @@ target_include_directories(imgui PUBLIC
     ${imgui_SOURCE_DIR}/backends
 )
 target_include_directories(imgui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/engine/include) # kke/TooltipAudit.h
-target_link_libraries(imgui PUBLIC volk SDL3::SDL3)
+target_link_libraries(imgui PUBLIC volk) # the window side is the engine's own (backends/imgui/DebugUi.cpp)
 if(ANDROID)
     # imgui_impl_opengl3 calls GLES 3 directly on Android (<GLES3/gl3.h>, no loader there).
     target_link_libraries(imgui PUBLIC GLESv3)

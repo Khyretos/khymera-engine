@@ -756,14 +756,14 @@ target_include_directories(kke_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 # PUBLIC so games and modules can #include <hfsm2/machine.hpp>. SYSTEM: its warnings are not ours.
 target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/hfsm2/include)
 
+# The tool UI's library stays inside the engine (kke/Gui.h is its API): games and modules cannot include it.
+target_link_libraries(kke_engine PRIVATE imgui kke_imguizmo)
 target_link_libraries(kke_engine PUBLIC
     volk
     GPUOpen::VulkanMemoryAllocator
     SDL3::SDL3
     glm::glm
     stb
-    imgui
-    kke_imguizmo
     RmlUi::Core
     nlohmann_json::nlohmann_json
     kke_sqlite
