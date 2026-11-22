@@ -565,6 +565,8 @@ uint16_t Window::heldMods() const {
     if (m & SDL_KMOD_CTRL) r |= static_cast<uint16_t>(Mod::Ctrl);
     if (m & SDL_KMOD_ALT) r |= static_cast<uint16_t>(Mod::Alt);
     if (m & SDL_KMOD_GUI) r |= static_cast<uint16_t>(Mod::Super);
+    if (m & SDL_KMOD_CAPS) r |= static_cast<uint16_t>(Mod::CapsLock);
+    if (m & SDL_KMOD_NUM) r |= static_cast<uint16_t>(Mod::NumLock);
     return r;
 }
 
@@ -669,6 +671,8 @@ Window::Frame Window::frame() const {
 bool Window::minimized() const { return m_window && (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MINIMIZED) != 0; }
 
 bool Window::textInputActive() const { return m_window && SDL_TextInputActive(m_window); }
+
+void* Window::glProcAddress(const char* name) { return reinterpret_cast<void*>(SDL_GL_GetProcAddress(name)); }
 
 void Window::setTextInput(bool on) {
     if (!m_window) return;

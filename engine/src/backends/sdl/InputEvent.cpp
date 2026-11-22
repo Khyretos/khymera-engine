@@ -11,6 +11,8 @@ static uint16_t modsOf(SDL_Keymod m) {
     if (m & SDL_KMOD_CTRL) r |= static_cast<uint16_t>(Mod::Ctrl);
     if (m & SDL_KMOD_ALT) r |= static_cast<uint16_t>(Mod::Alt);
     if (m & SDL_KMOD_GUI) r |= static_cast<uint16_t>(Mod::Super);
+    if (m & SDL_KMOD_CAPS) r |= static_cast<uint16_t>(Mod::CapsLock);
+    if (m & SDL_KMOD_NUM) r |= static_cast<uint16_t>(Mod::NumLock);
     return r;
 }
 
@@ -86,6 +88,13 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         o.type = EventType::WindowResized;
         o.x = static_cast<float>(e.window.data1); o.y = static_cast<float>(e.window.data2);
+        return true;
+    case SDL_EVENT_WINDOW_MOVED: o.type = EventType::WindowMoved; return true;
+    case SDL_EVENT_TEXT_EDITING:
+        o.type = EventType::TextEditing;
+        o.text = e.edit.text ? e.edit.text : "";
+        o.editStart = e.edit.start;
+        o.editLength = e.edit.length;
         return true;
     case SDL_EVENT_WINDOW_FOCUS_GAINED: o.type = EventType::WindowFocusGained; return true;
     case SDL_EVENT_WINDOW_FOCUS_LOST: o.type = EventType::WindowFocusLost; return true;

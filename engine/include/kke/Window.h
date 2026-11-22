@@ -171,6 +171,8 @@ public:
     bool mouseCaptured() const;
     // Which modifier keys are held now (kke::Mod flags).
     uint16_t heldMods() const;
+    // The GL tier: a GL function's address in the window's context (null when it has none).
+    static void* glProcAddress(const char* name);
     // The player is typing into a text field (kke::EventType::TextInput arrives).
     bool textInputActive() const;
     void setTextInput(bool on);

@@ -17,6 +17,7 @@ A module overrides `void onInput(const kke::InputEvent& e)` and switches on `e.t
 |---|---|
 | `KeyDown`, `KeyUp` | `key`, `repeat` (true while the key is held), `mods` |
 | `TextInput` | `text` |
+| `TextEditing` | `text` (the word being composed, for Japanese, Chinese ...), `editStart`, `editLength` |
 | `MouseMove` | `x`, `y` (window points), `dx`, `dy` |
 | `MouseDown`, `MouseUp` | `button`, `clicks`, `x`, `y` |
 | `MouseWheel` | `dx`, `dy` |
@@ -24,10 +25,10 @@ A module overrides `void onInput(const kke::InputEvent& e)` and switches on `e.t
 | `PadAxisMove` | `device`, `padAxis`, `value` (-1..1, triggers 0..1) |
 | `PadAdded`, `PadRemoved` | `device` |
 | `TouchDown`, `TouchUp`, `TouchMove` | `finger`, `x`, `y`, `pressure` |
-| `WindowResized`, `WindowFocusGained`, `WindowFocusLost` | resized: new size in `x`, `y` |
+| `WindowResized`, `WindowMoved`, `WindowFocusGained`, `WindowFocusLost` | resized: new size in `x`, `y` |
 | `Quit` | |
 
-Held modifiers are bit flags: `if (e.mods & kke::Mod::Ctrl)`.
+Held modifiers are bit flags: `if (e.mods & kke::Mod::Ctrl)` (also `Shift`, `Alt`, `Super`, and `CapsLock`, `NumLock` while they are on).
 
 ```cpp
 void MyModule::onInput(const kke::InputEvent& e) {
