@@ -6,13 +6,17 @@
 // step; Save writes the timeline back to its JSON file (timelines/timeline<id>.json for one made in Lua).
 // Render to video writes the frame plan and prints the command line (fixed time step, one picture a frame).
 //
-// Test hook: KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]] opens the panel on that timeline, scrubbed to that time
+// Test hooks (the build thread cannot click): KKE_EDITOR_TIMELINE_STEPS=step,step,... runs one step every 15 frames
+// once the timeline is open, through the same calls the mouse uses: select:T:I, dragkey:T:I:seconds, addkey:T:seconds,
+// deletekey:T:I, event:seconds:name, marker:seconds:name, keycamera, record:frames, undo, redo, save, render, scrub:seconds.
+// KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]] opens the panel on that timeline, scrubbed to that time
 // (or playing), with the second key of the first track selected for :select.
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/Log.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/ScriptTimeline.h"
@@ -28,6 +32,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -146,6 +151,103 @@ void EditorModule::timelinePanel() {
         } else if (m_tlHookFrames > 600) {
             m_tlHookPending = false;
         }
+    }
+    if (!m_tlStepsRead) {
+        m_tlStepsRead = true;
+        if (const char* h = dev::env("KKE_EDITOR_TIMELINE_STEPS"); h && *h) {
+            std::string all = h, one;
+            size_t from = 0;
+            while (from <= all.size()) {
+                const size_t comma = all.find(',', from);
+                one = all.substr(from, comma == std::string::npos ? std::string::npos : comma - from);
+                if (!one.empty()) m_tlSteps.push_back(one);
+                if (comma == std::string::npos) break;
+                from = comma + 1;
+            }
+            m_showTimeline = true;
+            m_tlStepWait = 40;
+        }
+    }
+    if (m_tlRecordFrames > 0 && --m_tlRecordFrames == 0 && st) { // a scripted record ends
+        m_tlRecord = false;
+        st->pause(m_tlId);
+    }
+    if (!m_tlSteps.empty() && st && !st->timeline(m_tlId) && !st->ids().empty()) m_tlId = st->ids().front();
+    if (!m_tlSteps.empty() && st && !m_tlHookPending && m_open && m_tlStepWait-- <= 0 && st->timeline(m_tlId)) {
+        m_tlStepWait = 15;
+        std::vector<std::string> f;
+        {
+            std::stringstream ss(m_tlSteps.front());
+            std::string part;
+            while (std::getline(ss, part, ':')) f.push_back(part);
+        }
+        m_tlSteps.erase(m_tlSteps.begin());
+        Timeline& tl = *st->timeline(m_tlId);
+        auto num = [&](size_t i) { return i < f.size() ? float(std::atof(f[i].c_str())) : 0.0f; };
+        auto idx = [&](size_t i) { return i < f.size() ? size_t(std::max(0, std::atoi(f[i].c_str()))) : size_t(0); };
+        if (!m_tlDirty || !m_tlSnap) m_tlSnap = std::make_unique<Timeline>(tl);
+        const std::string& cmd = f.empty() ? std::string() : f[0];
+        bool edited = true;
+        if (cmd == "select") {
+            m_tlSel = SelKey;
+            m_tlTrack = idx(1);
+            m_tlIndex = idx(2);
+            edited = false;
+        } else if (cmd == "dragkey") {
+            m_tlSel = SelKey;
+            m_tlTrack = idx(1);
+            m_tlIndex = tl.moveKey(idx(1), idx(2), num(3));
+            m_tlLabel = "move key";
+        } else if (cmd == "addkey" && idx(1) < tl.tracks().size()) {
+            tl.addKey(idx(1), num(2), sampleTrack(tl.tracks()[idx(1)], num(2)), Ease::SmoothStep);
+            m_tlLabel = "add key";
+        } else if (cmd == "deletekey") {
+            tl.removeKey(idx(1), idx(2));
+            m_tlSel = SelNone;
+            m_tlLabel = "delete key";
+        } else if (cmd == "event") {
+            tl.addEvent(num(1), f.size() > 2 ? f[2] : "cue");
+            m_tlLabel = "add event";
+        } else if (cmd == "marker") {
+            tl.addMarker(num(1), f.size() > 2 ? f[2] : "cue");
+            m_tlLabel = "add marker";
+        } else if (cmd == "keycamera" && m_app) {
+            const Camera& cam = m_app->gameCamera();
+            for (const char* prop : { "position", "target" }) {
+                size_t n = tl.tracks().size();
+                for (size_t i = 0; i < tl.tracks().size(); ++i)
+                    if (tl.tracks()[i].target == "camera" && tl.tracks()[i].property == prop) n = i;
+                if (n == tl.tracks().size()) n = tl.addTrack("camera", prop, ValueKind::Vec3);
+                tl.addVec3Key(n, tl.time(), std::string(prop) == "position" ? cam.position : cam.target, Ease::SmoothStep);
+            }
+            m_tlLabel = "key camera";
+        } else if (cmd == "record") {
+            m_tlRecord = true;
+            m_tlRecordFrames = std::max(1, std::atoi(f.size() > 1 ? f[1].c_str() : "120"));
+            st->play(m_tlId);
+            edited = false;
+        } else if (cmd == "undo") {
+            undo();
+            edited = false;
+        } else if (cmd == "redo") {
+            redo();
+            edited = false;
+        } else if (cmd == "save") {
+            m_tlEditedIds.insert(m_tlId);
+            timelineSave(&m_tlMsg);
+            edited = false;
+        } else if (cmd == "render") {
+            timelineRender(&m_tlMsg);
+            edited = false;
+        } else if (cmd == "scrub") {
+            st->pause(m_tlId);
+            st->seek(m_tlId, num(1));
+            edited = false;
+        } else {
+            log::get(name())->warn("KKE_EDITOR_TIMELINE_STEPS: unknown step '{}'", cmd);
+            edited = false;
+        }
+        if (edited) timelineCommit(m_tlLabel.c_str());
     }
     if (!m_showTimeline) return;
     const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Timeline" + editor_windows::kTimeline;

@@ -678,8 +678,9 @@ private:
     std::vector<std::string> m_terrainScript; // KKE_EDITOR_TERRAIN strokes still to make
     // The timeline panel (EditorTimelineUi.cpp).
     bool m_showTimeline = false, m_tlDirty = false, m_tlRecord = false, m_tlFitted = false, m_tlScrub = false;
-    bool m_tlHookRead = false, m_tlHookPending = false, m_tlHookPlay = false, m_tlHookSelect = false;
-    int m_tlId = 0, m_tlSel = -1, m_tlDragKind = -1, m_tlKindIdx = 1, m_tlHookId = 0, m_tlHookFrames = 0, m_tlFitFrames = 0;
+    bool m_tlHookRead = false, m_tlHookPending = false, m_tlHookPlay = false, m_tlHookSelect = false, m_tlStepsRead = false;
+    int m_tlId = 0, m_tlSel = -1, m_tlDragKind = -1, m_tlKindIdx = 1, m_tlHookId = 0, m_tlHookFrames = 0, m_tlFitFrames = 0, m_tlStepWait = 0, m_tlRecordFrames = 0;
+    std::vector<std::string> m_tlSteps; // KKE_EDITOR_TIMELINE_STEPS still to run
     size_t m_tlTrack = 0, m_tlIndex = 0;
     float m_tlPxPerSec = 0.0f, m_tlScroll = 0.0f, m_tlGrabT = 0.0f, m_tlRecordAt = 0.0f, m_tlHookTime = 0.0f;
     std::unique_ptr<Timeline> m_tlSnap; // the timeline as it was before the edit in progress (for undo)

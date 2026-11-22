@@ -1369,7 +1369,7 @@ Saving: Save terrain (or the editor's normal Save) writes `terrain_editor.kkterr
 
 In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(terrain, origin, direction, maxDistance, hit)` (kke/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
 
-Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back). Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
 
 ## The Timeline panel (task 64)
 
@@ -1393,6 +1393,8 @@ The track view: a ruler across the top, then one row for each track (its keys ar
 | Render to video | Writes `renders/timeline<id>/shots.txt` (one picture a frame, fixed 30 fps) and shows the command line: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=<id>:0:play KKE_FIXED_DT=30 KKE_SHOTS=@<plan> ...` and the ffmpeg line that makes the mp4. |
 
 Every change is one undo step (a drag is one step, Record is one step). Undo puts the timeline back as it was (`Timeline::copyDataFrom`) and the game sees the values again. The edit calls are on `kke::Timeline`: `removeKey`, `removeTrack`, `moveKey`, `moveEvent`, `moveMarker`, `eventAt`, `markerAt`, `spanAt`, `clipAt`; the editor's list and transport are on `ScriptTimeline` (`ids`, `seek`, `play`, `pause`, `stop`, `save`).
+
+Test steps (nobody has to click): `KKE_EDITOR_TIMELINE_STEPS=step,step,...` runs one step every 15 frames through the same calls the mouse uses: `select:T:I`, `dragkey:T:I:seconds`, `addkey:T:seconds`, `deletekey:T:I`, `event:seconds:name`, `marker:seconds:name`, `keycamera`, `record:frames`, `undo`, `redo`, `scrub:seconds`, `save`, `render` (T = track number, I = key number, both from 0). Example: `KKE_EDITOR_TIMELINE_STEPS="select:0:1,dragkey:0:1:5,event:3:boom,undo"`.
 
 Test hook (for pictures): `KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]]` opens the panel on that timeline, scrubbed to that time (or playing; `:select` picks the second key of the first track). Example: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=1:6 ./kke game biomes`.
 
