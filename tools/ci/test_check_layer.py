@@ -27,6 +27,10 @@ class CheckLayer(unittest.TestCase):
     def test_jolt_is_pinned_to_its_backend_folder(self):
         self.assertEqual(check_layer.BACKEND_HOMES["jolt"], ["engine/src/backends/jolt/"])
 
+    def test_audio_and_network_libraries_are_pinned_to_their_backend_folders(self):
+        self.assertEqual(check_layer.BACKEND_HOMES["miniaudio"], ["engine/src/backends/miniaudio/"])
+        self.assertEqual(check_layer.BACKEND_HOMES["enet"], ["engine/src/backends/enet/"])
+
     def test_the_engines_own_headers_and_glm_are_fine(self):
         self.assertEqual(libs_of('#include "kke/Module.h"'), [])
         self.assertEqual(libs_of("#include <glm/glm.hpp>"), [])

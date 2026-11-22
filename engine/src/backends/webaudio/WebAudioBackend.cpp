@@ -21,9 +21,13 @@ private:
 };
 } // namespace
 
-std::unique_ptr<AudioOutput> makeAudioOutput() { return std::make_unique<WebOutput>(); }
-// The browser's microphone is WebMicInput (VoiceModule uses it directly): no generic input here yet.
-std::unique_ptr<AudioInput> makeAudioInput() { return nullptr; }
+// The backend registered as "webaudio" (src/backends/AudioBackends.cpp).
+// The browser's microphone is WebMicInput (VoiceModule uses it directly): no generic input here yet; decoding is miniaudio's.
+AudioBackend webAudioBackend() {
+    AudioBackend b;
+    b.output = [] { return std::unique_ptr<AudioOutput>(std::make_unique<WebOutput>()); };
+    return b;
+}
 
 } // namespace kke
 #endif

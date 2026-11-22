@@ -1,9 +1,9 @@
 #pragma once
 
-// The audio library behind the engine: three small jobs, one backend file (docs/BACKENDS.md).
-// A backend implements these and `makeAudioOutput`, `makeAudioInput` and `decodeAudio`; the mixer, the voices,
+// The audio library behind the engine: three small jobs, one backend folder (docs/BACKENDS.md).
+// A backend implements AudioOutput and AudioInput and a decoder, and is registered by name; the mixer, the voices,
 // the effects and the spatial sound are the engine's own and never touch the library.
-// Shipped backend: engine/src/backends/audio/MiniaudioBackend.cpp (and the browser's Web Audio on the web).
+// Shipped: engine/src/backends/miniaudio/ (desktop) and engine/src/backends/webaudio/ (browser).
 
 #include <cstddef>
 #include <cstdint>
@@ -43,9 +43,24 @@ public:
     virtual std::string name() const = 0;
 };
 
-// Makes the audio output.
+// One audio library: its speakers, microphone and decoder. Any part may be empty (the browser has no generic microphone, a decoder
+// only backend has no device): the engine then runs silent or asks the next backend for the decoder.
+struct AudioBackend {
+    std::function<std::unique_ptr<AudioOutput>()> output;
+    std::function<std::unique_ptr<AudioInput>()> input;
+    std::function<bool(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why)> decode;
+};
+
+// Backends by name: "miniaudio" (desktop), "webaudio" (browser, with miniaudio's decoder), or one you register from a module's init
+// before the audio starts. The one used: the KKE_AUDIO_BACKEND environment variable, else the build's default
+// (CMake KKE_AUDIO_BACKEND; the browser build says "webaudio"). Docs: docs/BACKENDS.md, docs/BACKEND-MODULE-GUIDE.md.
+bool registerAudioBackend(const std::string& name, AudioBackend backend); // false: the name is taken
+std::vector<std::string> audioBackendNames();
+std::string defaultAudioBackend();
+
+// Makes the audio output of the chosen backend (null: none, the game runs silent).
 std::unique_ptr<AudioOutput> makeAudioOutput();
-// Makes the audio input.
+// Makes the audio input of the chosen backend (null: none).
 std::unique_ptr<AudioInput> makeAudioInput();
 
 // WAV, FLAC or MP3 bytes to mono floats at `sampleRate`. False and a reason when it can't be read.

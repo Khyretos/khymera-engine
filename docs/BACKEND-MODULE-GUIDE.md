@@ -40,7 +40,7 @@ interface, not the game.
 | Subsystem | The interface (read it first) | Backend today | Real example to copy |
 |---|---|---|---|
 | Physics (3D) | `kke/PhysicsBackend.h`: `PhysicsBackend` (written from `kke/RigidWorld.h`, which games call) | `engine/src/backends/jolt/JoltWorld.cpp` (`class JoltWorld`) | Jolt; the second backend goes in its own folder beside it |
-| Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, `decodeAudio` | `engine/src/backends/audio/MiniaudioBackend.cpp` | miniaudio (smallest, start here to learn the shape) |
+| Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, a decoder, bundled as `AudioBackend` and registered by name | `engine/src/backends/miniaudio/MiniaudioBackend.cpp` (browser: `backends/webaudio/`), registry `engine/src/backends/AudioBackends.cpp` | miniaudio (smallest, start here to learn the shape) |
 | Network | `kke/net/Transport.h`: `ITransport`; `kke/net/TransportRegistry.h` | `engine/src/net/EnetTransport.cpp` | the only piece chosen by name at run time |
 | Window and input | `kke/Window.h`, `kke/InputEvent.h`, `kke/InputKeys.h`, `kke/Platform.h` | `engine/src/backends/sdl/` and `engine/src/platform/desktop/` | SDL (task 221, bundle `task221-sdl-backend`) |
 | Game UI | `kke/ui/Element.h`, `kke/ui/Page.h`, `kke/UiAccess.h`, `UiModule` | `engine/src/backends/rmlui/` | RmlUi (bundle `task221-rmlui`) |
@@ -100,7 +100,7 @@ Do **not** implement cloth, vehicles, hair and so on until the core passes its t
    option that says which backend a world uses by default is `KKE_PHYSICS_BACKEND` (root `CMakeLists.txt`, default `jolt`).
 3. In `engine/CMakeLists.txt`, add your folder's files in an `if(KKE_ENABLE_BOX3D)` block next to the `if(KKE_ENABLE_JOLT)` one,
    and link the library there. Backends that are *registered by name* (physics, network transports) can both be in one build: they
-   are different classes, chosen when the world is made. A subsystem without a registry (audio, window, UI) has one backend
+   are different classes, chosen when the world is made. A subsystem without a registry (window, UI) has one backend
    file set in the build, chosen by the CMake option.
 4. Configure and build **with the default** first (`ninja kke_tests`). It must still build and pass exactly as before. Then
    configure with your option on (`-DKKE_ENABLE_BOX3D=ON`).
@@ -141,12 +141,13 @@ Conventions to keep while writing:
 
 Two honest cases:
 
-- **Chosen at build time** (audio, window, UI): the file list in `engine/CMakeLists.txt` plus the CMake option from step 3.
+- **Chosen at build time** (window, UI): the file list in `engine/CMakeLists.txt` plus the CMake option from step 3.
   The choice lives in data you can see: the option value in the CMake preset (`CMakePresets.json`).
-- **Chosen by name when the thing is made** (physics, network transports): register in code and pick by a string from data.
+- **Chosen by name when the thing is made** (physics, audio, network transports): register in code and pick by a string from data.
   Physics: add `registerPhysicsBackend("box3d", ...)` in `engine/src/backends/PhysicsBackends.cpp` (inside `#if KKE_ENABLE_BOX3D`),
   then a world uses it when `RigidWorld::Settings::backend == "box3d"`, or the environment has `KKE_PHYSICS=box3d`, or the CMake
   default `KKE_PHYSICS_BACKEND` says so. `RigidWorld::backendName()` tells which one is running; the engine logs it at debug level.
+  Audio: `registerAudioBackend("mine", AudioBackend{...})`, picked by `KKE_AUDIO_BACKEND=mine` or the CMake default `KKE_AUDIO_BACKEND`.
   Network:
 
   ```cpp
@@ -193,12 +194,12 @@ Write them into a `TEST-<task>.md` with three headings: **Where** (paths), **How
 
 | Piece | Files | What to copy from it |
 |---|---|---|
-| miniaudio | `engine/src/backends/audio/MiniaudioBackend.cpp` (one file; the browser has `WebAudioBackend.cpp`) | the smallest complete backend: interface in `kke/AudioBackend.h`, `make...` factories, "no sound card" returns false with a reason, never a crash |
+| miniaudio | `engine/src/backends/miniaudio/MiniaudioBackend.cpp` (one file; the browser has `backends/webaudio/WebAudioBackend.cpp`) | the smallest complete backend: interface in `kke/AudioBackend.h`, a `miniaudioBackend()` function that returns the factories, registered by name in `AudioBackends.cpp`, "no sound card" returns false with a reason, never a crash |
 | SDL (window and input) | `engine/src/backends/sdl/{Window,InputEvent,InputDevices,PadReader,VirtualPad,GlFrame}.cpp`, `engine/src/platform/desktop/PlatformDesktop.cpp`, `tools/input/gen_keys.py` | translate the library's events into the engine's `InputEvent` in one function (`toInputEvent`); engine key numbers are generated with a `static_assert` per name against the library's numbers, so a library with other numbers only changes the generator table |
 | RmlUi (game UI) | `engine/src/backends/rmlui/{RmlElement,RmlPage,UiModule,UiAccess}.cpp`, `kke/ui/Element.h` | the engine invented **handles** (`Element`, `Document`) so no RmlUi type leaks; a listener must stop when its element goes; `native()` is for the backend's own files only |
 | ImGui (tool UI) | `engine/src/backends/imgui/{GuiImGui.cpp,GuiFlagChecks.inc,ImGuiTypes.h,DebugUi.cpp,EditorUi.cpp}`, `kke/Gui.h` | the facade is the library's calls renamed to the engine's style with engine types, so porting a panel is mechanical (`tools/gui/port_imgui.py`); `GuiFlagChecks.inc` makes a library update fail to compile in the backend, never in a panel; `PINS` has no allowlist |
 | Jolt (physics) | `engine/src/backends/jolt/JoltWorld.{h,cpp}` (about 2000 lines) and `JoltCloth.*`, registered in `engine/src/backends/PhysicsBackends.cpp` | the model for a physics backend, and for a backend chosen by name; see section 6 |
-| ENet (network) | `engine/src/net/EnetTransport.cpp`, `kke/net/TransportRegistry.h`, `tests/test_transport_registry.cpp` | the one piece registered and chosen by name; `checkTransportRoundTrip(server, client)` is the conformance test every transport must pass |
+| ENet (network) | `engine/src/backends/enet/EnetTransport.cpp` (and `DirectoryNet.cpp`), `kke/net/TransportRegistry.h`, `tests/test_transport_registry.cpp` | the one piece registered and chosen by name; `checkTransportRoundTrip(server, client)` is the conformance test every transport must pass |
 
 The pattern in all of them: **interface in `kke/`, one backend folder, the layer check pins the library to the folder, the existing
 tests are the conformance suite.** When you are unsure how to do something, open the same step in the nearest example and copy its

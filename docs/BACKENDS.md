@@ -14,8 +14,8 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Subsystem | Interface (what a backend implements) | Backend today | Swap by |
 |---|---|---|---|
 | Window and input | `kke/Window.h`, `kke/InputKeys.h` (Key, PadButton, PadAxis, MouseButton), `kke/InputEvent.h`, `kke/InputDevices.h`, `kke/VirtualPad.h`, `kke/Platform.h` (environment, clipboard, URL, programs, clock) | SDL, `src/backends/sdl/` (`Window.cpp`, `InputEvent.cpp`, `InputDevices.cpp`, `PadReader.*`, `VirtualPad.cpp`, `GlFrame.cpp`, ...) and `src/platform/desktop/` | write those files for the new library; `toInputEvent` is the heart of it |
-| Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, `decodeAudio` | miniaudio, `src/backends/audio/MiniaudioBackend.cpp` (browser: `WebAudioBackend.cpp`) | replace the backend file in `engine/CMakeLists.txt` |
-| Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats), `kke/net/TransportRegistry.h` (by name) | ENet `EnetTransport`; WebSocket, Loopback, Secure also implement it | `registerTransport("mine", factory)`, then `NetModule::setTransport("mine")` (see below) |
+| Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, a decoder, bundled as an `AudioBackend` | miniaudio, `src/backends/miniaudio/` (browser: `src/backends/webaudio/`) | `registerAudioBackend("mine", backend)`, then `KKE_AUDIO_BACKEND=mine` or the CMake default `KKE_AUDIO_BACKEND` |
+| Network | `kke/net/Transport.h`: `ITransport` (host, connect, send, poll, stats), `kke/net/TransportRegistry.h` (by name) | ENet, `src/backends/enet/` (`EnetTransport`; WebSocket, Loopback, Secure also implement the interface) | `registerTransport("mine", factory)`, then `NetModule::setTransport("mine")` (see below) |
 | Physics | `kke/PhysicsBackend.h`: `PhysicsBackend` (what a backend implements); `kke/RigidWorld.h` is what games call and forwards to it | Jolt, `src/backends/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write a `PhysicsBackend`, register it by name (`registerPhysicsBackend`), pick it with `RigidWorld::Settings::backend`, the `KKE_PHYSICS` variable or the CMake option `KKE_PHYSICS_BACKEND` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
 | Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers) and record compute through `Module::onCompute(ComputeContext)`; no game names a Vulkan type or includes a Vulkan header |
@@ -29,10 +29,10 @@ those files and nothing else:
 
 | Library | Only these files include it | Swap work |
 |---|---|---|
-| miniaudio | `src/backends/audio/` | one file implementing `AudioOutput`, `AudioInput`, `decodeAudio` |
+| miniaudio | `src/backends/miniaudio/` | a folder implementing `AudioOutput`, `AudioInput` and a decoder, registered by name |
 | Jolt | `src/backends/jolt/` | a second class implementing `PhysicsBackend` in its own folder, registered next to "jolt" in `src/backends/PhysicsBackends.cpp` (the `Rigid*` tests are the conformance suite) |
 | Box2D | `src/RigidWorld2D.cpp` | one file |
-| ENet | `src/net/EnetTransport.cpp` and `src/server/DirectoryNet.cpp` (the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
+| ENet | `src/backends/enet/` (`EnetTransport.cpp`, and `DirectoryNet.cpp`, the directory server's own sockets) | a transport (below); LAN search and the relay stay ENet-only |
 
 | SDL | `src/backends/sdl/` and `src/platform/` (the window, events, pads, the clock), apart from the files in the `pending` list of `tools/ci/layer_allowlist.json` (the UI and ImGui glue: `backends/rmlui/UiModule.cpp`, `AccessKitBridge.cpp`, `AndroidAccess.cpp`, `DebugUi.cpp`); that list only shrinks. The replay tape (`backends/sdl/TestHarness.*`) records the window system's own events, so it lives in the backend; `Application.cpp` reaches it through `Window` (`postQuit`, `pumpEvents`, `background`, `safeArea`) and `kke/RawEvent.h` | the window and input backend |
 
@@ -44,10 +44,13 @@ check will pin each library to its backend files once it gets there.
 ## How to write a backend (audio, as the model)
 
 1. Read the interface header. Everything a backend must do is in it, with the thread each call comes from.
-2. Make `engine/src/backends/<subsystem>/<Library>Backend.cpp`. It is the only file that includes the library.
-3. Implement every method of the interface and the `make...` factory functions. Return false and a reason
-   when something is missing (no sound card): the game then runs without it, it never crashes.
-4. Put the file in `engine/CMakeLists.txt` in place of the shipped one and link the library there.
+2. Make the folder `engine/src/backends/<library>/` (audio: `MiniaudioBackend.cpp`). Only files in it include the library.
+3. Implement every method of the interface and a function that returns your `AudioBackend` (output, input and decoder
+   factories; any may be left empty). Return false and a reason when something is missing (no sound card): the game then
+   runs without it, it never crashes.
+4. Register it by name in `engine/src/backends/AudioBackends.cpp` (next to `"miniaudio"`, behind your CMake option), list the
+   folder in `engine/CMakeLists.txt` and link the library there. Pick it with `KKE_AUDIO_BACKEND=name` or the CMake default.
+   Pin the library to the folder in `tools/ci/check_layer.py`.
 5. Run the tests: `kke_tests` covers the engine side, so a new backend only needs the same results.
 
 Names follow what a thing does (`start`, `stop`, `name`), enums are used where a choice exists, and a setting
@@ -61,7 +64,8 @@ A transport moves bytes between game instances; the replication code above it (`
 1. Implement `kke::net::ITransport` (`kke/net/Transport.h`): `host`, `connect`, `send`, `disconnect`, `poll`, `stats`, `address`,
    `port`, `close`, `backendName`. Two channels: `Reliable` (ordered, exactly once) and `Unreliable` (may be lost, never retried).
    `poll` never blocks: it sends what is queued and appends `Connected`, `Disconnected` and `Received` events.
-2. Put the file in `engine/src/net/` and list it in `engine/CMakeLists.txt` (next to `EnetTransport.cpp`).
+2. Put the file in `engine/src/backends/<library>/` (ENet's is `engine/src/backends/enet/EnetTransport.cpp`), list it in
+   `engine/CMakeLists.txt` and pin the library to the folder in `tools/ci/check_layer.py`.
 3. Register it: `kke::net::registerTransport("mine", [] { return std::make_unique<MyTransport>(); });` from a module's `init`
    (built-in names are added by `src/net/TransportRegistry.cpp`).
 4. Pick it: `netModule.setTransport("mine")`. LAN search and the relay need ENet features and stay off with another transport

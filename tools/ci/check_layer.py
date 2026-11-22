@@ -46,9 +46,9 @@ LIBS = {
 # allowlist's "pending" part (moving into the backend; it only shrinks). RmlUi lives in engine/src/backends/rmlui/; ImGui is still spread over many engine modules.
 BACKEND_HOMES = {
     "jolt": ["engine/src/backends/jolt/"],
-    "miniaudio": ["engine/src/backends/audio/"],
+    "miniaudio": ["engine/src/backends/miniaudio/"],
     "box2d": ["engine/src/RigidWorld2D.cpp"],
-    "enet": ["engine/src/net/EnetTransport.cpp", "engine/src/server/DirectoryNet.cpp"],
+    "enet": ["engine/src/backends/enet/"],
     "sdl": ["engine/src/backends/sdl/", "engine/src/platform/"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')

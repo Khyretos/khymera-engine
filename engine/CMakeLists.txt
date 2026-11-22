@@ -268,7 +268,8 @@ set(ENGINE_SOURCES
     src/WavFile.cpp
     src/modules/AudioModule.cpp
     src/modules/WebAudioOutput.cpp
-    src/backends/audio/MiniaudioBackend.cpp
+    src/backends/AudioBackends.cpp
+    src/backends/miniaudio/MiniaudioBackend.cpp
     src/backends/rmlui/RmlPage.cpp
     src/backends/rmlui/RmlElement.cpp
     src/ui/Overlay.cpp
@@ -282,7 +283,7 @@ set(ENGINE_SOURCES
     src/CodeApiNames.cpp
     src/CodeCheck.cpp
     src/CodeCppApi.cpp
-    src/backends/audio/WebAudioBackend.cpp
+    src/backends/webaudio/WebAudioBackend.cpp
     src/modules/SoundVisualizerModule.cpp
     src/ParticleFluid.cpp
     src/TaskPool.cpp
@@ -808,6 +809,7 @@ endif()
 # Physics backends by name, and RigidWorld forwarding to the one it was made with (kke/PhysicsBackend.h)
 target_sources(kke_engine PRIVATE src/backends/PhysicsBackends.cpp)
 set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_PHYSICS_DEFAULT=\"${KKE_PHYSICS_BACKEND}\"")
+set_source_files_properties(src/backends/AudioBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_AUDIO_DEFAULT=\"${KKE_AUDIO_BACKEND}\"")
 if(KKE_ENABLE_JOLT)
     target_sources(kke_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
@@ -839,7 +841,7 @@ if(KKE_ENABLE_NET AND EMSCRIPTEN)
         target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_VOICE=0)
     endif()
 elseif(KKE_ENABLE_NET)
-    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/net/EnetTransport.cpp src/net/LocalNetworks.cpp src/server/DirectoryNet.cpp src/server/DirectoryWeb.cpp
+    target_sources(kke_engine PRIVATE src/net/WebSocketTransport.cpp src/backends/enet/EnetTransport.cpp src/net/LocalNetworks.cpp src/backends/enet/DirectoryNet.cpp src/server/DirectoryWeb.cpp
         src/server/DedicatedServer.cpp src/server/RelayService.cpp src/server/Matchmaker.cpp src/net/RollbackOnline.cpp src/server/RunSender.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_NET=1 KKE_NET_UDP=1)
     target_link_libraries(kke_engine PUBLIC kke_enet)
