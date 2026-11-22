@@ -5,9 +5,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/UiModule.h"
-
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
+#include "kke/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
@@ -72,7 +70,7 @@ const char* kPadButtonShort[] = { "A", "B", "X", "Y", "Back", "Guide", "Start", 
 
 std::vector<kke::ModuleDependency> InputScreen::dependencies() const {
     return { { std::type_index(typeid(kke::InputModule)), true, "devices and bindings" },
-             { std::type_index(typeid(kke::UiModule)), true, "the input screen is an RmlUi document" } };
+             { std::type_index(typeid(kke::UiModule)), true, "the input screen is a page (input.rml)" } };
 }
 
 // The standard character actions plus a few Tarkov-style extras, so every
@@ -130,87 +128,31 @@ void InputScreen::defineGameActions() {
 void InputScreen::init(kke::Application& app) {
     m_app = &app;
     m_input = app.getModule<kke::InputModule>();
-    m_ui = app.getModule<kke::UiModule>();
     defineGameActions();
 
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("input");
-    if (auto s = c.RegisterStruct<DeviceView>()) {
-        s.RegisterMember("ref", &DeviceView::ref);
-        s.RegisterMember("label", &DeviceView::label);
-        s.RegisterMember("type", &DeviceView::type);
-        s.RegisterMember("info", &DeviceView::info);
-        s.RegisterMember("twin", &DeviceView::twin);
-        s.RegisterMember("active", &DeviceView::active);
-        s.RegisterMember("selected", &DeviceView::selected);
-        s.RegisterMember("connected", &DeviceView::connected);
-        s.RegisterMember("rumble", &DeviceView::rumble);
-    }
-    if (auto s = c.RegisterStruct<Cell>()) {
-        s.RegisterMember("name", &Cell::name);
-        s.RegisterMember("on", &Cell::on);
-    }
-    if (auto s = c.RegisterStruct<AxisView>()) {
-        s.RegisterMember("name", &AxisView::name);
-        s.RegisterMember("value", &AxisView::value);
-        s.RegisterMember("left", &AxisView::left);
-        s.RegisterMember("width", &AxisView::width);
-    }
-    if (auto s = c.RegisterStruct<BindView>()) {
-        s.RegisterMember("index", &BindView::index);
-        s.RegisterMember("text", &BindView::text);
-        s.RegisterMember("trigger", &BindView::trigger);
-        s.RegisterMember("conflict", &BindView::conflict);
-    }
-    c.RegisterArray<std::vector<BindView>>();
-    if (auto s = c.RegisterStruct<ActionView>()) {
-        s.RegisterMember("id", &ActionView::id);
-        s.RegisterMember("label", &ActionView::label);
-        s.RegisterMember("category", &ActionView::category);
-        s.RegisterMember("value", &ActionView::value);
-        s.RegisterMember("held", &ActionView::held);
-        s.RegisterMember("flash", &ActionView::flash);
-        s.RegisterMember("type", &ActionView::type);
-        s.RegisterMember("first", &ActionView::first);
-        s.RegisterMember("bindings", &ActionView::bindings);
-    }
-    c.RegisterArray<std::vector<DeviceView>>();
-    c.RegisterArray<std::vector<Cell>>();
-    c.RegisterArray<std::vector<AxisView>>();
-    c.RegisterArray<std::vector<ActionView>>();
-    c.Bind("devices", &m_devices);
-    c.Bind("selected", &m_selected);
-    c.Bind("selected_name", &m_selectedName);
-    c.Bind("selected_key", &m_selectedKey);
-    c.Bind("alias", &m_alias);
-    c.Bind("buttons", &m_buttons);
-    c.Bind("pad_buttons", &m_padButtons);
-    c.Bind("hats", &m_hats);
-    c.Bind("axes", &m_axes);
-    c.Bind("sensors", &m_sensors);
-    c.Bind("touch", &m_touch);
-    c.Bind("actions", &m_actions);
-    c.Bind("capturing", &m_capturing);
-    c.Bind("capture_hint", &m_captureHint);
-    c.Bind("last_input", &m_lastInput);
-    c.Bind("status", &m_status);
+    using kke::ui::Args;
+    using kke::ui::Value;
+    m_page = std::make_unique<kke::ui::Page>(app, "input");
+    kke::ui::Page& p = *m_page;
+    for (const char* name : { "devices", "buttons", "pad_buttons", "hats", "axes", "actions" }) p.declare(name, Value::list());
+    for (const char* name : { "selected", "selected_name", "selected_key", "alias", "sensors", "touch", "capture_hint", "last_input", "status" }) p.declare(name, std::string());
+    p.declare("capturing", false);
+    p.onChange("alias", [this](const Value& v) { m_alias = v.asText(); });
 
-    auto arg = [](const Rml::VariantList& a, size_t i) { return i < a.size() ? a[i].Get<Rml::String>() : Rml::String(); };
-    auto argInt = [](const Rml::VariantList& a, size_t i) { return i < a.size() ? a[i].Get<int>() : -1; };
-    c.BindEventCallback("select_device", [this, arg](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& a) {
+    auto arg = [](const Args& a, size_t i) { return i < a.size() ? a[i].asText() : std::string(); };
+    auto argInt = [](const Args& a, size_t i) { return i < a.size() ? a[i].asInt() : -1; };
+    p.on("select_device", [this, arg](const Args& a) {
         m_selected = arg(a, 0);
         if (const auto* d = m_input->devices().find(static_cast<uint32_t>(std::stoul(m_selected.empty() ? "0" : m_selected))))
             m_alias = d->alias;
-        m_model.DirtyVariable("alias");
     });
-    c.BindEventCallback("identify", [this, arg](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& a) {
-        m_input->devices().identify(static_cast<uint32_t>(std::stoul(arg(a, 0))));
-    });
-    c.BindEventCallback("rename", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("identify", [this, arg](const Args& a) { m_input->devices().identify(static_cast<uint32_t>(std::stoul(arg(a, 0)))); });
+    p.on("rename", [this](const Args&) {
         if (m_selected.empty()) return;
         m_input->devices().setAlias(static_cast<uint32_t>(std::stoul(m_selected)), m_alias);
         m_status = m_alias.empty() ? "Name cleared (save to keep)" : "Named '" + m_alias + "' (save to keep)";
     });
-    c.BindEventCallback("swap_twin", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("swap_twin", [this](const Args&) {
         if (m_selected.empty()) return;
         auto& devs = m_input->devices();
         const uint32_t ref = static_cast<uint32_t>(std::stoul(m_selected));
@@ -224,17 +166,13 @@ void InputScreen::init(kke::Application& app) {
                 break;
             }
     });
-    c.BindEventCallback("bind", [this, arg](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& a) {
-        startCapture(arg(a, 0) + (a.size() > 1 ? "|" + arg(a, 1) : ""));
-    });
-    c.BindEventCallback("cancel_capture", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        m_input->devices().cancelCapture();
-    });
-    c.BindEventCallback("unbind", [this, argInt](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& a) {
+    p.on("bind", [this, arg](const Args& a) { startCapture(arg(a, 0) + (a.size() > 1 ? "|" + arg(a, 1) : "")); });
+    p.on("cancel_capture", [this](const Args&) { m_input->devices().cancelCapture(); });
+    p.on("unbind", [this, argInt](const Args& a) {
         m_input->map(0).removeBinding(static_cast<size_t>(argInt(a, 0)));
         m_input->map(0).resetStates();
     });
-    c.BindEventCallback("cycle_trigger", [this, argInt](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& a) {
+    p.on("cycle_trigger", [this, argInt](const Args& a) {
         const int i = argInt(a, 0);
         auto& m = m_input->map(0);
         if (i < 0 || i >= static_cast<int>(m.bindings().size())) return;
@@ -245,25 +183,79 @@ void InputScreen::init(kke::Application& app) {
         b.trigger = order[(k + 1) % std::size(order)];
         m.resetStates();
     });
-    c.BindEventCallback("reset_action", [this, arg](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& a) {
-        m_input->map(0).restoreDefaults(arg(a, 0));
-    });
-    c.BindEventCallback("reset_all", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("reset_action", [this, arg](const Args& a) { m_input->map(0).restoreDefaults(arg(a, 0)); });
+    p.on("reset_all", [this](const Args&) {
         m_input->map(0).restoreDefaults();
         m_status = "All bindings back to defaults (save to keep)";
     });
-    c.BindEventCallback("left_handed", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("left_handed", [this](const Args&) {
         InputModule::mirrorKeyboard(m_input->map(0));
         m_status = "Keyboard mirrored for the left hand (WASD -> OKL;, Shift -> Right Shift ...). Press again to mirror back. Save to keep.";
     });
-    c.BindEventCallback("save", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        m_status = m_input->save() ? "Saved to " + m_input->path() : "Could not write " + m_input->path();
-    });
-    c.BindEventCallback("reload", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    p.on("save", [this](const Args&) { m_status = m_input->save() ? "Saved to " + m_input->path() : "Could not write " + m_input->path(); });
+    p.on("reload", [this](const Args&) {
         m_input->map(0).restoreDefaults();
         m_status = m_input->load() ? "Reloaded " + m_input->path() : "No saved bindings: using defaults";
     });
-    m_model = c.GetModelHandle();
+    if (!p.load("ui/input.rml")) m_page.reset();
+}
+
+void InputScreen::sync() {
+    if (!m_page) return;
+    using kke::ui::Value;
+    kke::ui::Page& p = *m_page;
+    auto cells = [](const std::vector<Cell>& v) {
+        Value list = Value::list();
+        for (const Cell& c : v) {
+            Value o = Value::object();
+            o["name"] = c.name; o["on"] = c.on;
+            list.push(std::move(o));
+        }
+        return list;
+    };
+    Value devices = Value::list();
+    for (const DeviceView& d : m_devices) {
+        Value o = Value::object();
+        o["ref"] = d.ref; o["label"] = d.label; o["type"] = d.type; o["info"] = d.info; o["twin"] = d.twin;
+        o["active"] = d.active; o["selected"] = d.selected; o["connected"] = d.connected; o["rumble"] = d.rumble;
+        devices.push(std::move(o));
+    }
+    Value axes = Value::list();
+    for (const AxisView& a : m_axes) {
+        Value o = Value::object();
+        o["name"] = a.name; o["value"] = a.value; o["left"] = a.left; o["width"] = a.width;
+        axes.push(std::move(o));
+    }
+    Value actions = Value::list();
+    for (const ActionView& a : m_actions) {
+        Value o = Value::object();
+        o["id"] = a.id; o["label"] = a.label; o["category"] = a.category; o["value"] = a.value; o["type"] = a.type;
+        o["held"] = a.held; o["flash"] = a.flash; o["first"] = a.first;
+        Value binds = Value::list();
+        for (const BindView& b : a.bindings) {
+            Value bo = Value::object();
+            bo["index"] = b.index; bo["text"] = b.text; bo["trigger"] = b.trigger; bo["conflict"] = b.conflict;
+            binds.push(std::move(bo));
+        }
+        o["bindings"] = std::move(binds);
+        actions.push(std::move(o));
+    }
+    p.set("devices", std::move(devices));
+    p.set("selected", m_selected);
+    p.set("selected_name", m_selectedName);
+    p.set("selected_key", m_selectedKey);
+    p.set("alias", m_alias);
+    p.set("buttons", cells(m_buttons));
+    p.set("pad_buttons", cells(m_padButtons));
+    p.set("hats", cells(m_hats));
+    p.set("axes", std::move(axes));
+    p.set("sensors", m_sensors);
+    p.set("touch", m_touch);
+    p.set("actions", std::move(actions));
+    p.set("capturing", m_capturing);
+    p.set("capture_hint", m_captureHint);
+    p.set("last_input", m_lastInput);
+    p.set("status", m_status);
 }
 
 void InputScreen::startCapture(const std::string& spec) {
@@ -487,7 +479,7 @@ void InputScreen::update(const kke::UpdateContext& ctx) {
     refreshDevices();
     refreshLive();
     refreshActions();
-    m_model.DirtyAllVariables();
+    sync();
 }
 
 } // namespace kke_demo

@@ -67,6 +67,8 @@ namespace racing {
 // KKE_RACE_CAMERA=<name or n> (chase, far, cockpit, first, bonnet, wheel,
 // tv; 0..6), KKE_RACE_QUIT=<s>
 // (quit after that long, logging every car every few seconds),
+// KKE_RACE_PLAYERS=<2-4> (that many local players share the screen: the split-screen HUD),
+// KKE_RACE_SHOT=howto (open the how-to panel) or results (everyone finishes after 2 s: the results panel),
 // KKE_RACE_CRASH=1 (every CPU driver aims for the car ahead: a damage test),
 // KKE_RACE_BENCH=pileup (the worst case, for benchmarks: 24 cars in the
 // derby pen launched head-on at full speed into the middle, again every
@@ -439,6 +441,7 @@ private:
     // ---- the HUD (Hud.cpp, ui/racing_hud.rml)
     void buildHud();
     void updateHud(float dt);
+    void shotHook(float dt); // KKE_RACE_SHOT
     void showHowTo(bool on);
 
     // ---- sound
@@ -518,6 +521,8 @@ private:
         bool racing = false, howto = false, drag = false;
     };
     Hud m_hud;
+    float m_shotClock = 0.0f;
+    bool m_shotDone = false;
     std::unique_ptr<kke::ui::Page> m_page;
     std::unordered_map<uint64_t, glm::vec2> m_fingers; // finger id -> where it is, 0..1 of the window
 };

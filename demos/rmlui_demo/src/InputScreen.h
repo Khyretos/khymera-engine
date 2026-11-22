@@ -3,15 +3,15 @@
 #include "kke/InputMap.h"
 #include "kke/Module.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
+#include "kke/ui/Page.h"
+
+#include <memory>
 
 #include <string>
 #include <vector>
 
 namespace kke {
 class InputModule;
-class UiModule;
 }
 
 namespace kke_demo {
@@ -33,6 +33,8 @@ public:
     void update(const kke::UpdateContext& ctx) override;
     void frameStart(const kke::UpdateContext& ctx) override;
     bool capturing() const { return m_capturing; }
+    // The screen (ui/input.rml); null when it could not load. ShowcaseModule shows and hides it.
+    kke::ui::Page* page() const { return m_page.get(); }
 
     struct DeviceView { std::string ref, label, type, info, twin; bool active = false, selected = false, connected = true, rumble = false; };
     struct Cell { std::string name; bool on = false; };
@@ -47,11 +49,11 @@ private:
     void refreshActions();
     void startCapture(const std::string& action);
     void finishCapture();
+    void sync(); // pushes everything to the page
 
     kke::Application* m_app = nullptr;
     kke::InputModule* m_input = nullptr;
-    kke::UiModule* m_ui = nullptr;
-    Rml::DataModelHandle m_model;
+    std::unique_ptr<kke::ui::Page> m_page;
 
     std::vector<DeviceView> m_devices;
     std::string m_selected;          // device ref (decimal) shown in the live view

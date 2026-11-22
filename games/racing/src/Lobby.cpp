@@ -93,6 +93,9 @@ void RacingModule::setupLobby() {
         m_rosterChanged = true;
         m_lobby->lobby().toast(m_lobby->lobby().seatName(seat) + " joins the next race: " + m_input->promptText("{race.again}") + " to race again now", 6.0f);
     };
+    // KKE_RACE_PLAYERS=<n>: n players on one screen without n controllers (the split-screen HUD for screenshots).
+    if (const char* n = kke::dev::env("KKE_RACE_PLAYERS"))
+        for (int i = l.joinedCount(); i < std::clamp(std::atoi(n), 1, 4); ++i) l.join(kke::Lobby::Device::Any);
     // Straight into a race: demos, tests.
     const char* lobbyVar = kke::dev::env("KKE_RACE_LOBBY");
     if (m_autopilot || (lobbyVar && std::strcmp(lobbyVar, "0") == 0)) m_lobby->close();

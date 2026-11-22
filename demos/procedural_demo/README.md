@@ -40,7 +40,7 @@ default): the ground and the ragdolls are Jolt bodies.
 | `KKE_PROC_HIT_SPEED=<m/s>` | how hard that hit and a normal click are (default 3; about 4 and up knocks them down) |
 | `KKE_PROC_QUIT=<seconds>` | quit after that long, logging each creature's gait, speed and state every 2 s |
 | `KKE_PROC_TRACE=1` | log a hit body's balance, weakest joint and lean every frame |
-| `KKE_PROC_STATION=<0-5>` | start the tour at that station |
+| `KKE_PROC_STATION=<1-6>` | start the tour at that station, numbered as the card shows it |
 
 ## Controls
 
@@ -127,7 +127,7 @@ hold:
 | 5 | Hit, stagger, fall, get up | the person | the tour hits it every 6 s while it stands, light then hard |
 | 6 | Your turn | the meadow | everything, with a pointer to docs/PROCEDURAL_ANIMATION.md |
 
-`KKE_PROC_STATION=<0-5>` starts at a station (screenshots). With
+`KKE_PROC_STATION=<1-6>` starts at a station (numbered as the card shows it) (screenshots). With
 `KKE_PROC_FOCUS` or `KKE_PROC_VIEW` set and no station, the camera stays
 where those put it.
 

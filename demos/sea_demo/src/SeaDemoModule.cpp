@@ -18,6 +18,7 @@
 #include "kke/modules/NetModule.h"
 #include "kke/modules/PhysicsModule.h"
 
+#include <cstring>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -463,7 +464,11 @@ void SeaDemoModule::steerCaptain(Captain& c, float dt) {
     c.elevation = aimElevation(c);
     if (c.aiming) predictArc(s, c.aimSideNow, c.elevation, c.arc);
     else c.arc.clear();
-    if (m.pressed("sea.fire")) fire(s, c.aimSideNow, c.elevation);
+    // KKE_SEA_SHOT=broadside (screenshots): the local ship fires once, three seconds in.
+    static const bool shotBroadside = kke::dev::env("KKE_SEA_SHOT") && std::strcmp(kke::dev::env("KKE_SEA_SHOT"), "broadside") == 0;
+    bool shotFire = false;
+    if (shotBroadside && c.input == 0 && !m_shotFired && m_started && m_time > 3.0f) shotFire = m_shotFired = true;
+    if (m.pressed("sea.fire") || shotFire) fire(s, c.aimSideNow, c.elevation);
     if (m.pressed("sea.throw") && c.input == 0) throwObject(m_kind, false);
     if (m.pressed("sea.next")) m_kind = (m_kind + 1) % kKindCount;
     if (m.pressed("sea.prev")) m_kind = (m_kind + kKindCount - 1) % kKindCount;

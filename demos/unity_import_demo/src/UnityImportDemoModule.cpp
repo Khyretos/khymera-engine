@@ -16,8 +16,7 @@
 #include "kke/modules/OrbitCameraModule.h"
 #include "kke/modules/StatsModule.h"
 
-#include "kke/ui/Overlay.h"
-#include <imgui.h>
+#include "kke/ui/Panel.h"
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -37,6 +36,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace kke_unity {
+
+using kke::ui::Panel;
 
 namespace {
 
@@ -665,7 +666,7 @@ void UnityImportDemoModule::readInput() {
     auto pressed = [&](const char* a) { return c ? c->pressed(a) : m.pressed(a); };
     // While the browser's search box has the keyboard, keys are for typing
     // (E must not close the browser, = and - not change the drone's speed).
-    if (m_browserOpen && kke::ui::overlay::toolWantsText()) return;
+    if (m_browserOpen && kke::ui::Panel::wantsText()) return;
     if (pressed("interact")) setBrowserOpen(!m_browserOpen);
     if (pressed("camera.toggle")) setDrone(!m_drone);
     if (m.pressed("drone.faster")) m_droneSpeed = std::min(80.0f, m_droneSpeed * 1.5f);
@@ -1994,29 +1995,27 @@ void drawFolder(const FolderNode& node, bool openAll, int selected, const std::f
             label += " / " + inner->folders.begin()->first;
             inner = &inner->folders.begin()->second;
         }
-        if (openAll) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
         char text[512];
         std::snprintf(text, sizeof(text), "%s  (%d)###%s", label.c_str(), inner->count, label.c_str());
-        if (ImGui::TreeNodeEx(text, ImGuiTreeNodeFlags_SpanAvailWidth)) {
+        if (Panel::treeNode(text, false, openAll ? 1 : -1)) {
             drawFolder(*inner, openAll, selected, pick);
-            ImGui::TreePop();
+            Panel::treePop();
         }
     }
     for (const auto& [name, index] : node.files) {
-        ImGui::PushID(index);
-        if (ImGui::Selectable(name.c_str(), index == selected)) pick(index);
-        if (index == selected && ImGui::IsWindowAppearing()) ImGui::SetScrollHereY();
-        ImGui::PopID();
+        Panel::pushId(index);
+        if (Panel::selectable(name, index == selected, index == selected && Panel::appearing())) pick(index);
+        Panel::popId();
     }
 }
 
 void drawClips(const char* title, const std::vector<std::string>& clips, int selected, const std::function<void(int)>& pick) {
     if (clips.empty()) return;
-    ImGui::SeparatorText(title);
+    Panel::separator(title);
     for (size_t i = 0; i < clips.size(); ++i) {
-        ImGui::PushID(static_cast<int>(i) + 100000);
-        if (ImGui::Selectable(clips[i].c_str(), static_cast<int>(i) == selected)) pick(static_cast<int>(i));
-        ImGui::PopID();
+        Panel::pushId(static_cast<int>(i) + 100000);
+        if (Panel::selectable(clips[i], static_cast<int>(i) == selected)) pick(static_cast<int>(i));
+        Panel::popId();
     }
 }
 
@@ -2056,39 +2055,32 @@ void UnityImportDemoModule::renderUi() {
 }
 
 void UnityImportDemoModule::drawBrowser() {
-    const ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + 12.0f, vp->WorkPos.y + 60.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(420.0f, vp->WorkSize.y - 120.0f), ImGuiCond_FirstUseEver);
+    const glm::vec2 area = Panel::workArea(), areaSize = Panel::workSize();
     bool open = true;
     char title[96];
     std::snprintf(title, sizeof(title), "Browse: %s (B closes)###unity-browser", kAreaNames[static_cast<int>(m_area)]);
-    if (!ImGui::Begin(title, &open)) {
-        ImGui::End();
+    if (!Panel::begin(title, &open, { area.x + 12.0f, area.y + 60.0f }, { 420.0f, areaSize.y - 120.0f })) {
+        Panel::end();
         if (!open) setBrowserOpen(false);
         return;
     }
     for (int i = 0; i < kAreas; ++i) {
-        if (i) ImGui::SameLine();
-        if (ImGui::RadioButton(kAreaNames[i], static_cast<int>(m_area) == i)) goTo(static_cast<Area>(i));
+        if (i) Panel::sameLine();
+        if (Panel::radio(kAreaNames[i], static_cast<int>(m_area) == i)) goTo(static_cast<Area>(i));
     }
-    char filter[128];
-    std::snprintf(filter, sizeof(filter), "%s", m_filter.c_str());
     if (m_browserFocusFilter) {
-        ImGui::SetKeyboardFocusHere();
+        Panel::focusNextField();
         m_browserFocusFilter = false;
     }
-    ImGui::SetNextItemWidth(-1.0f);
-    if (ImGui::InputTextWithHint("##filter", "Search (part of a name or folder)", filter, sizeof(filter))) m_filter = filter;
+    Panel::setNextWidth(-1.0f);
+    Panel::input("##filter", m_filter, "Search (part of a name or folder)");
     const bool openAll = !m_filter.empty();
 
-    ImGui::BeginChild("tree", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing() * 0.0f - 170.0f), ImGuiChildFlags_Borders);
+    Panel::child("tree", { 0.0f, -170.0f });
     auto packNode = [&](const std::string& name, int count, bool current) {
-        if (openAll && count > 0) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
         char text[256];
         std::snprintf(text, sizeof(text), "%s  (%d)###pack-%s", name.c_str(), count, name.c_str());
-        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (current) flags |= ImGuiTreeNodeFlags_DefaultOpen;
-        return ImGui::TreeNodeEx(text, flags);
+        return Panel::treeNode(text, current, openAll && count > 0 ? 1 : -1);
     };
     auto countOf = [&](const std::vector<std::string>& paths) {
         int n = 0;
@@ -2108,7 +2100,7 @@ void UnityImportDemoModule::drawBrowser() {
                     m_animFile = i;
                     loadAnimFile();
                 });
-                ImGui::TreePop();
+                Panel::treePop();
             }
         }
         break;
@@ -2125,7 +2117,7 @@ void UnityImportDemoModule::drawBrowser() {
                     m_model = i;
                     showModel();
                 });
-                ImGui::TreePop();
+                Panel::treePop();
             }
         }
         break;
@@ -2139,18 +2131,18 @@ void UnityImportDemoModule::drawBrowser() {
             const bool current = m_focus >= 0 && std::find(beasts.begin(), beasts.end(), m_focus) != beasts.end();
             if (packNode(pack, static_cast<int>(beasts.size()), current || byPack.size() == 1)) {
                 for (int i : beasts) {
-                    ImGui::PushID(i);
-                    if (ImGui::Selectable(m_specs[static_cast<size_t>(m_herd[static_cast<size_t>(i)].spec)].label.c_str(), i == m_focus)) {
+                    Panel::pushId(i);
+                    if (Panel::selectable(m_specs[static_cast<size_t>(m_herd[static_cast<size_t>(i)].spec)].label, i == m_focus)) {
                         m_focus = i;
                         m_focusClip = 0;
                         focusAnimal();
                     }
-                    ImGui::PopID();
+                    Panel::popId();
                 }
-                ImGui::TreePop();
+                Panel::treePop();
             }
         }
-        if (ImGui::Selectable("(the whole meadow)", m_focus < 0)) {
+        if (Panel::selectable("(the whole meadow)", m_focus < 0)) {
             m_focus = -1;
             goTo(Area::Wildlife);
         }
@@ -2170,15 +2162,15 @@ void UnityImportDemoModule::drawBrowser() {
                     m_effect = i;
                     playEffect();
                 });
-                ImGui::TreePop();
+                Panel::treePop();
             }
         }
         break;
     }
-    ImGui::EndChild();
+    Panel::endChild();
 
     // What is shown now and its clips.
-    ImGui::BeginChild("clips", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders);
+    Panel::child("clips");
     switch (m_area) {
     case Area::Animations:
         drawClips("Clips in this file", m_srcClips, m_animClip, [this](int i) {
@@ -2203,10 +2195,10 @@ void UnityImportDemoModule::drawBrowser() {
                 });
             }
         break;
-    case Area::Effects: ImGui::TextWrapped("Click an effect to play it at the stone."); break;
+    case Area::Effects: Panel::wrapped("Click an effect to play it at the stone."); break;
     }
-    ImGui::EndChild();
-    ImGui::End();
+    Panel::endChild();
+    Panel::end();
     if (!open) setBrowserOpen(false);
 }
 

@@ -104,11 +104,11 @@ void ProceduralDemoModule::buildTour() {
     m_card = std::make_unique<kke::ui::Page>(*m_app, "procedural_tour");
     if (m_card->load("ui/tour_card.rml")) m_card->show();
     else m_card.reset();
-    // KKE_PROC_STATION=<n>: start at that station (screenshots). Without
+    // KKE_PROC_STATION=<n>: start at station n, counted as the card shows it (1 is the first; screenshots). Without
     // it, and with a KKE_PROC_FOCUS or KKE_PROC_VIEW, the camera is left
     // as those set it.
     int start = 0;
-    if (const char* s = kke::dev::env("KKE_PROC_STATION")) start = std::atoi(s);
+    if (const char* s = kke::dev::env("KKE_PROC_STATION")) start = std::max(0, std::atoi(s) - 1);
     if (start > 0 || (m_focus < 0 && !kke::dev::env("KKE_PROC_VIEW"))) {
         goToStation(start);
     } else if (m_card) {

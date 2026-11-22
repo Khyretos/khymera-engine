@@ -76,7 +76,7 @@
                      data-class-common="slot.rarity == 'common'" data-class-uncommon="slot.rarity == 'uncommon'"
                      data-class-rare="slot.rarity == 'rare'" data-class-epic="slot.rarity == 'epic'" data-class-legendary="slot.rarity == 'legendary'"
                      data-event-mouseover="hover('e' + i)" data-event-focus="hover('e' + i)" data-event-click="select('e' + i)">
-                    <div class="item" data-if="slot.icon != ''">{{ slot.icon }}</div>
+                    <div class="item" data-attr-slot="'e' + i" data-if="slot.icon != ''">{{ slot.icon }}</div>
                 </div>
                 <span class="label">{{ slot.slot_label }}</span>
             </div>
@@ -93,7 +93,7 @@
                  data-class-common="slot.rarity == 'common'" data-class-uncommon="slot.rarity == 'uncommon'"
                  data-class-rare="slot.rarity == 'rare'" data-class-epic="slot.rarity == 'epic'" data-class-legendary="slot.rarity == 'legendary'"
                  data-event-mouseover="hover('b' + i)" data-event-focus="hover('b' + i)" data-event-click="select('b' + i)" data-event-dblclick="use('b' + i)">
-                <div class="item" data-if="slot.icon != ''">{{ slot.icon }}<span class="count" data-if="slot.count > 1">{{ slot.count }}</span></div>
+                <div class="item" data-attr-slot="'b' + i" data-if="slot.icon != ''">{{ slot.icon }}<span class="count" data-if="slot.count > 1">{{ slot.count }}</span></div>
             </div>
         </div>
 

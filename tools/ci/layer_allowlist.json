@@ -1,21 +1,6 @@
 {
  "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one.",
  "files": {
-  "demos/rmlui_demo/src/InputScreen.cpp": [
-   "rmlui"
-  ],
-  "demos/rmlui_demo/src/InputScreen.h": [
-   "rmlui"
-  ],
-  "demos/rmlui_demo/src/ShowcaseModule.cpp": [
-   "rmlui"
-  ],
-  "demos/rmlui_demo/src/ShowcaseModule.h": [
-   "rmlui"
-  ],
-  "demos/unity_import_demo/src/UnityImportDemoModule.cpp": [
-   "imgui"
-  ],
   "engine/include/engine/Buffer.h": [
    "vulkan"
   ],
