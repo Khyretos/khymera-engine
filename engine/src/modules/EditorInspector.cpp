@@ -652,7 +652,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                [data] { return PropValue(data() ? int(data()->bones.size()) : 0); }, fromFile));
         out.push_back(readOnly("Model file", "Clips", "How many animations come with it (Animation > Clip viewer plays them).", PropKind::Int,
                                [data] { return PropValue(data() ? int(data()->animations.size()) : 0); }, fromFile));
-        out.push_back(readOnly("Drawn", "Level of detail", "Which level it is drawn at now: 0 is full detail, higher is simpler (farther away).",
+        out.push_back(readOnly("Drawn", "Detail", "Which level of detail it is drawn at now: 0 is full detail, higher is simpler (farther away).",
                                PropKind::Int, [models, id] { return PropValue(models->lodOf(id)); }, "Picked each frame from how far it is."));
         out.push_back(readOnly("Drawn", "Texture", "A texture drawn instead of its own (Surfaces > Texture), or \"its own\".", PropKind::Text,
                                [models, id] {

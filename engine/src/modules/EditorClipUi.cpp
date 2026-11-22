@@ -59,6 +59,7 @@ struct ClipViewState {
     AnimSource src;
     bool has = false;
     std::string clipName; // the shown clip, by name (a set made again keeps the pick)
+    bool madeTall = false; // the panel was made taller once because the timeline had no room (a 1080p window)
     int clip = -1;
     float frame = 0.0f;   // the playhead, in frames on the clip as made
     bool playing = true, loop = true, mirror = false, onCharacter = true, original = false, bones = true, inTrim = true;
@@ -598,6 +599,12 @@ void EditorModule::clipPanel() {
         return;
     }
     const float h = ImGui::GetContentRegionAvail().y;
+    // Too short for the toolbar, the ruler, a lane and the swing curve (a 1080p window, a big font): the panel
+    // is made taller once. The button above puts it back, and then it stays as the person left it.
+    if (!c.madeTall && !m_tallPanel && h < ImGui::GetFrameHeight() * 12.0f) {
+        c.madeTall = true;
+        setTallPanel(true);
+    }
     const float listW = std::max(fs * 14.0f, ImGui::GetContentRegionAvail().x * 0.22f);
     const float sideW = std::max(fs * 16.0f, ImGui::GetContentRegionAvail().x * 0.26f);
     ImGui::BeginChild("##cliplist", ImVec2(listW, h), ImGuiChildFlags_None);
@@ -767,8 +774,13 @@ void EditorModule::clipTimeline() {
     ImGui::SameLine();
     if (ui::iconButton(nf::CodDebugStepOver, "##last", "To the end", "The last frame (of the trim, when it plays inside it).", "End")) jump(endAt);
     ImGui::SameLine();
-    // The frame, large: what a note or a fix refers to.
+    // The clip's name, then the frame, large: what a note or a fix refers to.
     {
+        ImGui::AlignTextToFramePadding();
+        const size_t bar = c.clipName.rfind('|'); // "Armature|Idle_Loop": the part after the rig's name
+        ImGui::TextUnformatted(bar == std::string::npos ? c.clipName.c_str() : c.clipName.c_str() + bar + 1);
+        ui::explain("Clip", "The clip shown (picked in the list on the left).");
+        ImGui::SameLine();
         char text[32];
         std::snprintf(text, sizeof text, "%d / %d", int(std::floor(c.frame + 0.5f)), last);
         ui::pushFont(ui::font(ui::Font::Heading));

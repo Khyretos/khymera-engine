@@ -996,7 +996,9 @@ Two panels in the bottom panel (View > Animation, View > State Machine,
 or the command palette), so the game stays in view above them while
 they show what drives it. **Taller panel** (the square at the top right
 of each, or *Toggle Taller Bottom Panel*) makes the bottom panel about
-half the window.
+half the window. The Clip Viewer does this once by itself when its
+timeline has no room for the fix lanes and the swing curve (a 1080p
+window); the button puts it back.
 
 ### Animation
 
@@ -1362,7 +1364,8 @@ when it starts, except the probes saved with **Save**.
 - **Picking something anywhere** (in the scene view, Search, a panel)
   opens the groups it is in, scrolls its row to the middle of the tree
   and outlines it for a moment. The picked row is always listed,
-  even in a group past its first 400 rows.
+  even in a group past its first 400 rows. Each group and each folder
+  lists its first 400, and a folder's number counts all that are in it.
 - **Groups (folders).** Copies of one model file fold under the file's
   name by themselves (two or more, with no group of their own). A game
   names groups in code: `models.group(inst, "Trees")` or

@@ -1652,12 +1652,15 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     // Rows: everything but the modules (those are in Systems).
     std::vector<const Item*> rowsItems;
     std::vector<editor::TreeRow> rows;
-    // A town has tens of thousands of models: each group lists its first
+    // A town has tens of thousands of models: each group and folder lists its first
     // kMaxGroupRows (that pass the filter); the rest are counted under the tree.
     // The picked one is always listed, so the tree can show where it is.
     constexpr int kMaxGroupRows = 400;
     const std::string rowFilter = lowerCase(m_filter);
-    int perKind[int(Kind::Module) + 1] = {};
+    // Counted per kind and folder: a game group of 45 blocks after 700 trees
+    // still lists all 45 (the cap was per kind, so it showed only the picked one).
+    std::unordered_map<std::string, int> perFolder;
+    int perKind[int(Kind::Module) + 1] = {}; // all that pass the filter, listed or not
     int hiddenRows = 0;
     auto models = app.getModule<ModelModule>();
     // Models of one file fold under that file's name when there are two or
@@ -1675,16 +1678,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
             continue;
         const bool picked = selectable(it);
-        if (++perKind[int(it.kind)] > kMaxGroupRows && !picked) {
-            ++hiddenRows;
-            continue;
-        }
-        if (picked) selectedRow = int(rows.size());
         std::string folder;
         if (it.kind == Kind::Model) {
             if (models && !models->group(it.id).empty()) folder = models->group(it.id);
             else if (const std::string stem = stemOf(it.label); perStem[stem] >= 2) folder = stem;
         }
+        ++perKind[int(it.kind)];
+        if (++perFolder[std::to_string(int(it.kind)) + "/" + folder] > kMaxGroupRows && !picked) {
+            ++hiddenRows;
+            continue;
+        }
+        if (picked) selectedRow = int(rows.size());
         rowsItems.push_back(&it);
         rows.push_back({ kindGroup(it.kind), it.label, it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes, std::move(folder) });
     }
@@ -1808,6 +1812,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (!item && hasKids && i != 0) {
             size_t shownCount = n.children.size();
             if (!n.folder && groupKind != Kind::Module && perKind[int(groupKind)] > int(shownCount)) shownCount = size_t(perKind[int(groupKind)]); // the whole group, listed or not
+            if (n.folder) { // a folder of models: all that are in it, listed or not ("/Game/Models/" before its own path)
+                const std::string prefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/";
+                if (path.rfind(prefix, 0) == 0)
+                    if (auto f = perFolder.find(std::to_string(int(Kind::Model)) + "/" + path.substr(prefix.size())); f != perFolder.end() && f->second > int(shownCount))
+                        shownCount = size_t(f->second);
+            }
             std::snprintf(count, sizeof count, "%zu", shownCount);
         }
         dl->PushClipRect(ImVec2(textX, rowLo.y), ImVec2(std::max(textX, clipRight), rowHi.y), true);
@@ -1956,7 +1966,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     if (!nodes.empty()) draw(0, "");
     if (hiddenRows > 0) {
         ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextDisabled("%d more not listed (each group shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
+        ImGui::TextDisabled("%d more not listed (each group and folder shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
                             hiddenRows, kMaxGroupRows);
         ImGui::PopTextWrapPos();
     }
