@@ -239,6 +239,7 @@ void ScriptModule::init(Application& app) {
         m_timeline.release(source);
         m_zones.release(source);
         m_wires.release(source);
+        m_things.release(source);
         m_music.release(source);
         m_world.release(source);
         m_weather.release(source);
@@ -347,6 +348,47 @@ void ScriptModule::init(Application& app) {
     m_timeline.bind(*m_vm);
     m_zones.bind(*m_vm);
     m_wires.bind(*m_vm, m_zones);
+    m_things.bind(*m_vm);
+    {   // What the parts make: lights from the light part, models from the model part (zones are made inside ScriptParts)
+        ScriptParts::World w;
+        w.zones = &m_zones;
+        w.addLight = [this](const ScriptLights::Desc& d) { return m_lights.add(m_app->lighting(), "things", d); };
+        w.setLight = [this](int slot, const ScriptLights::Desc& d) {
+            if (slot < 0 || !m_lights.owns(slot, "things")) return;
+            Light& l = m_app->lighting().at(slot);
+            l.position = d.position;
+            l.color = d.color;
+            l.intensity = d.intensity;
+            l.range = d.range;
+        };
+        w.removeLight = [this](int slot) {
+            if (slot >= 0 && m_lights.owns(slot, "things")) m_lights.remove(m_app->lighting(), slot);
+        };
+        w.spawnModel = [this](const std::string& asset, const glm::mat4& at) -> uint32_t {
+            auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+            if (!models) return 0;
+            std::string why;
+            const ModelModule::ModelId model = loadAsset(asset, &why);
+            if (!model) {
+                log::get(name())->warn("thing: model part: {}", why);
+                return 0;
+            }
+            return models->spawn(model, at);
+        };
+        w.updateModel = [this](uint32_t inst, const glm::mat4& at, bool visible, const glm::vec3& tint) {
+            if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) {
+                models->setTransform(inst, at);
+                models->setVisible(inst, visible);
+                models->setTint(inst, tint);
+            }
+        };
+        w.removeModel = [this](uint32_t inst) {
+            if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->remove(inst);
+        };
+        m_things.attach(std::move(w));
+        if (std::string why; !m_things.load(m_dir + "/things.json", &why)) log::get(name())->warn("things not loaded: {}", why);
+        else if (m_things.store().size() > 0) log::get(name())->info("things from {}/things.json: {}", m_dir, m_things.store().size());
+    }
     bindLevelLua(*m_vm, [this] { return gameFolder(); }); // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
     m_world.bind(*m_vm);
     m_world.setHlodHooks(

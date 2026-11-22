@@ -71,6 +71,23 @@ int ScriptZones::addEditorZone(ZoneDesc desc) {
     return id;
 }
 
+int ScriptZones::addOwnedZone(ZoneDesc desc, const std::string& source) {
+    const int id = m_set.add(std::move(desc));
+    if (!id) return 0;
+    Entry e;
+    e.source = source;
+    m_entries[id] = std::move(e);
+    return id;
+}
+
+bool ScriptZones::removeOwnedZone(int id) {
+    const auto e = m_entries.find(id);
+    if (e == m_entries.end()) return false;
+    m_set.remove(id);
+    m_entries.erase(e);
+    return true;
+}
+
 bool ScriptZones::changeZone(int id, const ZoneDesc& desc) {
     const auto e = m_entries.find(id);
     if (e == m_entries.end() || !m_set.set(id, desc)) return false;

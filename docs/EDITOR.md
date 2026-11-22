@@ -1700,6 +1700,17 @@ shape, position, size, radius, height and turn while the game runs; **Box, Spher
 **Save** (Ctrl+S too) writes `zones.json` next to the scripts (zones made here, and places for a script's zones by name).
 `KKE_EDITOR_ZONES=door` and `KKE_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` are the picture hooks.
 
+## The Things panel (tasks 99-101)
+
+A bottom tab of the **Scene** view: every thing and its parts (docs/PARTS.md). Pick a thing and each of its parts opens with
+its fields **drawn from the part's own description**: a number with its range and unit, a switch, a colour, a list of words,
+a vector, with the tooltip the description gives. There is no editor code per kind, so a kind a script registers with
+`thing.register` has an inspector too. **Add a part** puts one on the thing (a door that also burns), the bin takes one off,
+the query box shows only things that have all the named parts, and the footer shows how many bytes the thing costs on the
+network. A zone part makes a real trigger area, a light part a light, a model part a model, all at the thing's transform.
+Every edit is an undo step. **Save** (Ctrl+S too) writes `things.json`. `KKE_EDITOR_THINGS=1` and
+`KKE_EDITOR_THINGS_STEP=demo,next,save` are the picture hooks.
+
 ## The Level panel (task 78)
 
 A bottom tab of the **Scene** view: a blockout level (docs/LEVEL.md) in four views. **Top, Front, Side** are flat views with

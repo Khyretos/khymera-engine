@@ -240,6 +240,8 @@ add_executable(kke_tests
     test_script_zones.cpp
     test_script_wires.cpp
     test_level.cpp
+    test_parts.cpp
+    test_script_parts.cpp
     test_music.cpp
     test_script_music.cpp
     test_rollback.cpp

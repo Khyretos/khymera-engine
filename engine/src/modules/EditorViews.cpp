@@ -51,6 +51,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
         { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
         { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
+        { kThings, bit(V::Scene), false, nf::CodSymbolMisc, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },
         { kLevel, bit(V::Scene), false, nf::CodLayout, "Level", "A blockout level in four views: shapes on a grid, a problems list that finds leaks, TrenchBroom .map import.", &E::levelPanel, &E::m_showLevel },
         { kWires, bit(V::Scene), false, nf::CodTypeHierarchy, "Wires", "Scene wires: when one thing fires an output, another is sent an input (a button opens a door), drawn as lines in the scene.", &E::wiresPanel, &E::m_showWires },
         { kZones, bit(V::Scene), false, nf::CodSymbolRuler, "Zones", "Every trigger area live: where it is, what is inside, size and place edited while it runs.", &E::zonesPanel, &E::m_showZones },

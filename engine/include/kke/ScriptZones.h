@@ -46,6 +46,9 @@ public:
     int addEditorZone(ZoneDesc desc);
     bool changeZone(int id, const ZoneDesc& desc);
     bool removeZone(int id);
+    // A zone made for something else (a thing's zone part): never saved in zones.json, goes when removeOwnedZone says.
+    int addOwnedZone(ZoneDesc desc, const std::string& source);
+    bool removeOwnedZone(int id);
     // What a zone has done: how many times something entered it.
     uint64_t entered(int id) const;
 

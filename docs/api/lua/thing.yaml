@@ -1,0 +1,103 @@
+table: thing
+module: ScriptModule
+tip: Things made of parts - add and remove a model, light, trigger area, body or your own state while the game runs, and find things by their parts.
+doc: |
+  Things and parts (kke/Parts.h, docs/PARTS.md). A thing is a name and a bag of parts. Each kind of part (transform, model,
+  body, light, zone, state, or one you register) describes its fields once; the editor's Things panel, saving
+  (things.json) and the network sync all read that description. A light, a zone or a model part makes the real thing
+  at the thing's transform part and follows it; add and remove parts at any time (a door that is also flammable and
+  talks) and ask for "everything that has these parts" with thing.query.
+page: docs/PARTS.md
+functions:
+- name: create
+  tip: Makes a thing, optionally with parts; returns its id.
+  doc: "parts is a table of kind = {fields}, for example parts = {transform = {pos = Vec(0, 1, 0)}, light = {intensity = 3}}. A field a kind does not have, or a value that does not fit, is an error."
+  params:
+  - name: opts
+    type: table
+    doc: "The thing"
+    fields:
+    - {name: name, type: string, optional: true, doc: "What thing.find looks for"}
+    - {name: parts, type: table, optional: true, doc: "kind = {field = value}"}
+  returns: [{name: id, type: integer, doc: "The thing"}]
+  errors: ["a part does not fit its kind"]
+  example: |
+    local lamp = thing.create{name = "lamp", parts = {transform = {pos = Vec(0, 2, 0)}, light = {intensity = 3, range = 8}}}
+- name: destroy
+  tip: Removes a thing and all its parts.
+  doc: The real lights, zones and models go with it.
+  params: [{name: id, type: integer, doc: "The thing"}]
+  returns: []
+- name: add
+  tip: Adds a part to a thing while the game runs.
+  doc: Adds a part of a kind with the given fields (the rest are the defaults). A thing has one part of each kind.
+  params:
+  - {name: id, type: integer, doc: "The thing"}
+  - {name: kind, type: string, doc: "transform, model, body, light, zone, state or one you registered"}
+  - {name: fields, type: table, optional: true, doc: "field = value"}
+  returns: [{name: ok, type: boolean, doc: "false and a reason when it can't"}]
+  returns_vary: true
+  errors: ["no kind of part called that"]
+- name: remove
+  tip: Takes a part off a thing.
+  doc: The real light, zone or model of the part goes.
+  params:
+  - {name: id, type: integer, doc: "The thing"}
+  - {name: kind, type: string, doc: "The kind of part"}
+  returns: [{name: ok, type: boolean, doc: "Whether it had that part"}]
+- name: has
+  tip: Does the thing have a part of that kind?
+  doc: True when the thing has the part.
+  params:
+  - {name: id, type: integer, doc: "The thing"}
+  - {name: kind, type: string, doc: "The kind of part"}
+  returns: [{name: has, type: boolean, doc: "Whether it has it"}]
+- name: get
+  tip: A field of a part, or the whole part as a table.
+  doc: With a field name, the value (numbers, words, true/false, Vec); without, a table of every field. nil when there is no such part or field.
+  params:
+  - {name: id, type: integer, doc: "The thing"}
+  - {name: kind, type: string, doc: "The kind of part"}
+  - {name: field, type: string, optional: true, doc: "One field"}
+  returns: [{name: value, type: any, doc: "The value, or a table of values"}]
+- name: set
+  tip: Changes a field of a part (a number is clamped to the field's range).
+  doc: "thing.set(id, kind, field, value) or thing.set(id, kind, {field = value, ...}). A value that does not fit the field's type is an error; an open kind (state) takes any field."
+  params:
+  - {name: id, type: integer, doc: "The thing"}
+  - {name: kind, type: string, doc: "The kind of part"}
+  - {name: field, type: "string|table", doc: "A field name, or a table of fields"}
+  - {name: value, type: any, optional: true, doc: "The value when field is a name"}
+  returns: []
+  errors: ["the thing has no such part", "the value does not fit"]
+- name: find
+  tip: The id of the first thing with that name, or nil.
+  doc: Finds a thing by its name.
+  params: [{name: name, type: string, doc: "The thing's name"}]
+  returns: [{name: id, type: "integer|nil", doc: "The thing"}]
+- name: query
+  tip: Every thing that has all of these parts, oldest first.
+  doc: Cheap enough for 10,000 things every frame (0.3 ms for a three-part query, against a 16.7 ms frame).
+  params: [{name: kinds, type: table, doc: "A list of kinds: {\"model\", \"state\"}"}]
+  returns: [{name: ids, type: table, doc: "A list of thing ids"}]
+  example: |
+    for _, id in ipairs(thing.query{"state", "zone"}) do print(thing.get(id, "state", "line")) end
+- name: kinds
+  tip: The kinds of part there are and the fields each describes.
+  doc: A list of {name, tip, open, fields = {{name, type, min, max, default, tip, unit, options}}}. The inspector draws from the same description.
+  params: []
+  returns: [{name: kinds, type: table, doc: "The descriptions"}]
+- name: register
+  tip: Describes a new kind of part of your own; no C++ needed.
+  doc: "A kind with fields: {name, type = float|int|bool|string|vec3|colour|enum, default, min, max, tip, unit, options, sync = bits}. The editor, saving and the network sync handle it from the description."
+  params:
+  - name: opts
+    type: table
+    doc: "The kind"
+    fields:
+    - {name: name, type: string, doc: "The kind's name"}
+    - {name: tip, type: string, optional: true, doc: "What it is"}
+    - {name: fields, type: table, optional: true, doc: "A list of field descriptions"}
+    - {name: open, type: boolean, optional: true, doc: "Any other field may be set"}
+  returns: []
+  errors: ["the name is taken or a field is wrong"]

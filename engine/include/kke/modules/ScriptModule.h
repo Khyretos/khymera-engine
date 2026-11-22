@@ -20,6 +20,7 @@
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
 #include "kke/ScriptTimeline.h"
+#include "kke/ScriptParts.h"
 #include "kke/ScriptWires.h"
 #include "kke/ScriptZones.h"
 #include "kke/ScriptWeather.h"
@@ -368,6 +369,7 @@ public:
     // The trigger areas (zone.* and the editor's Zones panel).
     ScriptZones& zones() { return m_zones; }
     ScriptWires& wires() { return m_wires; }
+    ScriptParts& things() { return m_things; } // thing.* (kke/ScriptParts.h, docs/PARTS.md)
     // Where things are for the trigger areas this frame (kinds "player", "body", "agent"); also what the Zones panel shows.
     void collectZoneSubjects(std::vector<ZoneSubject>& out);
     // The behaviour trees the scripts made (bt.create), for the editor's Behaviour panel.
@@ -644,6 +646,7 @@ private:
     bool m_clockWasSent = false;
     ScriptBehavior m_behavior;                // bt.* (kke/ScriptBehavior.h)
     ScriptStateMachine m_fsm;                 // fsm.* (kke/ScriptStateMachine.h)
+    ScriptParts m_things;                     // thing.*: things made of parts
     ScriptWires m_wires;                      // wire.* (kke/ScriptWires.h, docs/WIRES.md)
     ScriptZones m_zones;                      // zone.* (kke/ScriptZones.h, docs/ZONES.md)
     ScriptTimeline m_timeline;                // timeline.* (kke/ScriptTimeline.h)

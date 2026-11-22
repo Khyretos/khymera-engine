@@ -113,6 +113,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // KKE_EDITOR_ZONES=door (or 1): the Zones panel (KKE_EDITOR_ZONES_STEP: add, sphere, capsule, next, move, grow, save).
         // KKE_EDITOR_WIRES=1: the Wires panel (KKE_EDITOR_WIRES_STEP: zones, wire, fire, lua, save).
         // KKE_EDITOR_LEVEL=1: the Level panel (KKE_EDITOR_LEVEL_STEP: room, leak, fix, problems, save, import:<file>).
+        // KKE_EDITOR_THINGS=1: the Things panel (KKE_EDITOR_THINGS_STEP: demo, next, save).
+        if (const char* tn = dev::env("KKE_EDITOR_THINGS"); tn && *tn) showThings();
         if (const char* ln = dev::env("KKE_EDITOR_LEVEL"); ln && *ln) showLevel();
         if (const char* wn = dev::env("KKE_EDITOR_WIRES"); wn && *wn) showWires();
         if (const char* zn = dev::env("KKE_EDITOR_ZONES"); zn && *zn) showZones(std::strcmp(zn, "1") == 0 ? std::string() : std::string(zn));
@@ -884,6 +886,11 @@ bool EditorModule::save(std::string* message) {
             std::string hairMsg;
             ok = saveHairEdits(&hairMsg);
             msg += "; " + hairMsg;
+        }
+        if (ok && thingsDirty()) {
+            std::string thingsMsg;
+            ok = saveThings(&thingsMsg);
+            msg += "; " + thingsMsg;
         }
         if (ok && levelDirty()) {
             std::string levelMsg;
