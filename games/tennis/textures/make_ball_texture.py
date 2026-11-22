@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes tennis_ball.png: the felt and the seam of a tennis ball, mapped
-the way games/tennis/Ball.cpp gives the FEMFX ball its UVs (u = longitude
+the way games/tennis/src/Ball.cpp gives the FEMFX ball its UVs (u = longitude
 from atan2(x, z), v = latitude from +y down). Standard library only.
 
     python3 make_ball_texture.py   # next to this script

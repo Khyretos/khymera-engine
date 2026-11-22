@@ -165,7 +165,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [UnityImportDemoModule.cpp](UnityImportDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [UnityImportDemoModule.cpp](src/UnityImportDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 The panel's first line always says which camera is on and how to fly it.
 The orbit camera stays above the ground and out of rocks and trees (it comes closer instead).

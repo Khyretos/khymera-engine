@@ -1,4 +1,4 @@
-// The starter player's procedural actions (games/template/PlayerGestures.h,
+// The starter player's procedural actions (games/template/animation/PlayerGestures.h,
 // task 122): squeeze between close walls, balance on a wall top, lean into a
 // slope, reach for a point, pick something up. On the engine's own mannequin
 // (assets/animations/UAL1_Standard.fbx, in the repository), against a

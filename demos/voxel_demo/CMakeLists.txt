@@ -1,13 +1,13 @@
 # The voxel demo (README.md, task 164): voxel worlds (kke/VoxelField.h,
 # kke/Isosurface.h, voxel.* in Lua) you dig and build in, next to the
 # heightfield terrain. Lua: scripts/voxels.lua; the player is the starter
-# game's (games/template/PlayerModule.cpp and PlayerBody.cpp), built from
+# game's (games/template/src/PlayerModule.cpp and PlayerBody.cpp), built from
 # there so it keeps every improvement the starter game gets.
 set(GAME_NAME voxel_demo)
 
 kke_add_game(${GAME_NAME} main.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
+    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used

@@ -1585,7 +1585,7 @@ if(KKE_ENABLE_JOLT)
 endif()
 
 # A dedicated physics demo, not another module bolted onto
-# kke_demo_game — see demos/physics_demo/main.cpp's own comment for
+# kke_demo_game — see demos/physics_demo/src/main.cpp's own comment for
 # why: real physics units and kke_demo_game's small-scale content
 # don't share a sensible camera. Only meaningful with FEMFX actually
 # built; skipped entirely otherwise rather than building a binary that
@@ -1599,7 +1599,7 @@ endif()
 # engine, unlike physics_demo.
 add_subdirectory(demos/imgui_demo)
 
-# A dedicated demo for RmlUi — see demos/rmlui_demo/main.cpp for
+# A dedicated demo for RmlUi — see demos/rmlui_demo/src/main.cpp for
 # details. Always built, same reasoning as imgui_demo above.
 add_subdirectory(demos/rmlui_demo)
 add_subdirectory(games/sandbox)

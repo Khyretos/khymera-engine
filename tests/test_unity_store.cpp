@@ -1,5 +1,5 @@
 // The Unity import demo's view of an unpacked Unity pack library
-// (demos/unity_import_demo/UnityStore.h): models and clip files, textures
+// (demos/unity_import_demo/src/UnityStore.h): models and clip files, textures
 // from the packs' material files, animals that can roam, clip roles by
 // name, and the converted particle effects.
 

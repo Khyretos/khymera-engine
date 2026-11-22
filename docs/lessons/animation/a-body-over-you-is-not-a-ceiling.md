@@ -11,7 +11,7 @@ what: "In the 196 PC spar the player ended on hands and knees: the starter playe
 why: "Nobody drops to a crawl because someone leans toward them; a posture change nobody chose looks like a bug and takes the fighter out of the fight."
 how: "The ceiling rays only see static and kinematic bodies (RigidWorld::raycast with an accept filter that skips Motion::Dynamic): the level's roofs, not ragdolls, thrown crates or swinging lamps. The dungeon spar calls player.crouch(false) every frame, so C / B is the dodge only."
 purpose: "Any automatic posture (crouch, crawl, duck) driven by rays: test against the level, not against moving bodies."
-proof: [games/template/PlayerModule.cpp]
+proof: [games/template/src/PlayerModule.cpp]
 source: "Task 196 PC run 2026-11-16 (showcase/3d-gameplay/task196/spar-auto.mp4), task 196b brief: no crawl pose unless chosen"
 related: [animation/crawl-through-low-spaces, animation/hit-reactions-have-a-time]
 ---
@@ -25,7 +25,7 @@ the crawl. It only stands again where the tall capsule fits, so it stayed down.
 
 ## The fix
 
-`games/template/PlayerModule.cpp` `updatePosture`: the upward rays take an accept filter that skips
+`games/template/src/PlayerModule.cpp` `updatePosture`: the upward rays take an accept filter that skips
 dynamic bodies. `demos/dungeon_demo/scripts/sparring.lua`: `player.crouch(false)` each frame.
 
 ## How to check it

@@ -5,7 +5,7 @@ sweep, flying kick and block, best of three rounds of 60 seconds. It is
 the engine's rollback netcode demo (ENG-F55): two machines over the
 internet play it with no input delay you can feel, and anyone can watch.
 The fighters are boxes on purpose: everything they do is plain integers
-in [Sim.cpp](Sim.cpp), so the same inputs give the same bytes on every
+in [Sim.cpp](src/Sim.cpp), so the same inputs give the same bytes on every
 machine, and that is all rollback needs.
 
 Start here for a fighting game, or any game where two players must see
@@ -61,12 +61,12 @@ how many rollbacks they made, the deepest one and the round trip.
 
 ## How it works
 
-- [Sim.cpp](Sim.cpp): the fight. One byte of input per player per frame
+- [Sim.cpp](src/Sim.cpp): the fight. One byte of input per player per frame
   (the buttons held), integer millimetres, attacks with startup, active
   and recovery frames, hitstun, blockstun, chip damage, combo scaling,
   rounds. `save()` writes it field by field (no padding bytes in a
   checksum), about 100 bytes.
-- [RollbackFightModule.cpp](RollbackFightModule.cpp): each fixed tick
+- [RollbackFightModule.cpp](src/RollbackFightModule.cpp): each fixed tick
   (60 Hz) it reads the controls into a byte and hands it to
   `kke::net::RollbackLink::tick` (kke/net/RollbackLink.h), which saves,
   guesses the other player's byte, runs the frame, and when the real byte
@@ -74,12 +74,12 @@ how many rollbacks they made, the deepest one and the round trip.
   `kke::net::RollbackOnline` puts that on ENet, encrypted, and does the
   join codes and matchmaking through the relay (`kke_server --roles relay`,
   docs/SERVER_HOSTING.md "Matchmaking").
-- [Draw.cpp](Draw.cpp): poses eleven boxes per fighter from the state
+- [Draw.cpp](src/Draw.cpp): poses eleven boxes per fighter from the state
   (an attack's arm or leg follows its frames), a spark where a hit lands,
   and the camera. Nothing drawn feeds back into the fight, so what is
   drawn may be a guess for a frame or two; the fight never is wrong for
   long.
-- [Hud.cpp](Hud.cpp): health, rounds, the clock, and the connection
+- [Hud.cpp](src/Hud.cpp): health, rounds, the clock, and the connection
   line: round trip, rollbacks, the deepest one, ticks waited, spectators,
   the join code.
 

@@ -29,7 +29,7 @@ namespace kke {
 //   car.render(buffer.data(), count, 48000);        // mono, adds nothing: overwrites
 //
 // Feed it into an AudioStream played by a spatial voice to hear it from
-// the car (games/racing/Sound.cpp, docs/AUDIO.md "Engines and tyres").
+// the car (games/racing/src/Sound.cpp, docs/AUDIO.md "Engines and tyres").
 class EngineSound {
 public:
     struct Params {

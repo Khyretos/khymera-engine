@@ -57,7 +57,7 @@ L2 aims, R2 fires, X throws, the d-pad picks, RB is the next ship. The bar
 at the bottom of the screen shows the buttons of the device in your hands
 and lights each one up while it is pressed. All actions are rebindable
 (Settings, Controls); `SeaDemoModule::defineInput` in
-[SeaDemoModule.cpp](SeaDemoModule.cpp) makes them.
+[SeaDemoModule.cpp](src/SeaDemoModule.cpp) makes them.
 
 | Action | Keyboard / mouse | Controller |
 |---|---|---|
@@ -212,10 +212,10 @@ aimed high and a close one flat, the way a gun crew would.
 
 | What | Where |
 |---|---|
-| Ship speed, turning, guns, health | `kClasses` in [Ships.cpp](Ships.cpp) |
+| Ship speed, turning, guns, health | `kClasses` in [Ships.cpp](src/Ships.cpp) |
 | Wind, waves, ball speed, damage, aim help | the settings panel (F3, or the pause menu) |
-| How enemies fight | `thinkEnemy` in [Battle.cpp](Battle.cpp) |
-| Fort wood strength, size, debris budget | `buildFort` in [World.cpp](World.cpp) |
+| How enemies fight | `thinkEnemy` in [Battle.cpp](src/Battle.cpp) |
+| Fort wood strength, size, debris budget | `buildFort` in [World.cpp](src/World.cpp) |
 | Particle budget | `ParticleEffects(..., 9000)` in `SeaDemoModule::init` |
 
 ## Engine features it uses
@@ -265,12 +265,12 @@ overboard are boxes built in code. The log lists every file it loaded ("pack ass
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The application and its modules |
-| [SeaDemoModule.h](SeaDemoModule.h) | The module and all its state |
-| [SeaDemoModule.cpp](SeaDemoModule.cpp) | Start, sailing, controls, camera, split screen, drawing, the panel |
-| [Ships.h](Ships.h) / [Ships.cpp](Ships.cpp) | Ship classes and their Synty art |
-| [Battle.cpp](Battle.cpp) | Aiming, broadsides, cannonballs, damage, masts, sinking, enemy captains |
-| [Effects.cpp](Effects.cpp) | Splashes, wakes, smoke, fire, splinters |
-| [World.cpp](World.cpp) | Islands, the fort, the FEMFX palisade |
-| [SeaNet.cpp](SeaNet.cpp) | Online |
+| [main.cpp](src/main.cpp) | The application and its modules |
+| [SeaDemoModule.h](src/SeaDemoModule.h) | The module and all its state |
+| [SeaDemoModule.cpp](src/SeaDemoModule.cpp) | Start, sailing, controls, camera, split screen, drawing, the panel |
+| [Ships.h](src/Ships.h) / [Ships.cpp](src/Ships.cpp) | Ship classes and their Synty art |
+| [Battle.cpp](src/Battle.cpp) | Aiming, broadsides, cannonballs, damage, masts, sinking, enemy captains |
+| [Effects.cpp](src/Effects.cpp) | Splashes, wakes, smoke, fire, splinters |
+| [World.cpp](src/World.cpp) | Islands, the fort, the FEMFX palisade |
+| [SeaNet.cpp](src/SeaNet.cpp) | Online |
 | [game.json](game.json) | Marketplace manifest |

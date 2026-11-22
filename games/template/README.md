@@ -83,7 +83,7 @@ the file when your game no longer needs it.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) makes a 1280 x 720 `kke::Application` called "Starter
+[main.cpp](src/main.cpp) makes a 1280 x 720 `kke::Application` called "Starter
 Game", sets the `playful` mood (sky, sun, fog and colour look from
 `assets/moods/playful.yaml`, [docs/MOODS.md](../../docs/MOODS.md)) and adds
 the modules in this order:
@@ -136,7 +136,7 @@ rebuild and a restart.
 
 ### The player (PlayerModule)
 
-[PlayerModule.h](PlayerModule.h) / [PlayerModule.cpp](PlayerModule.cpp) is
+[PlayerModule.h](src/PlayerModule.h) / [PlayerModule.cpp](src/PlayerModule.cpp) is
 the only C++ that belongs to the game. It declares its dependencies
 (`RigidBodyModule` and `InputModule` required, `ScriptModule` optional)
 and in `init`:
@@ -186,7 +186,7 @@ Each `update`:
 
 ### The body (PlayerBody)
 
-[PlayerBody.cpp](PlayerBody.cpp) loads the mannequin and gives it an
+[PlayerBody.cpp](animation/PlayerBody.cpp) loads the mannequin and gives it an
 `kke::Animator`: a blend space from idle through walk and jog to sprint
 (at Locomotion's own speeds, so the feet don't slide), and jump, fall and
 land clips. Each frame it picks the clip from `Locomotion::state()`, then
@@ -332,10 +332,10 @@ Pitfalls:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The modules the game is made of, the mood, where scripts are read from |
-| [PlayerModule.h](PlayerModule.h) | The player module's class: spawn point, look speeds |
-| [PlayerModule.cpp](PlayerModule.cpp) | Input, movement, camera, the `player.*` Lua functions |
-| [PlayerBody.h](PlayerBody.h), [PlayerBody.cpp](PlayerBody.cpp) | The animated mannequin: which clip for what Locomotion does, feet and hands by `kke::CharacterIk` |
+| [main.cpp](src/main.cpp) | The modules the game is made of, the mood, where scripts are read from |
+| [PlayerModule.h](src/PlayerModule.h) | The player module's class: spawn point, look speeds |
+| [PlayerModule.cpp](src/PlayerModule.cpp) | Input, movement, camera, the `player.*` Lua functions |
+| [PlayerBody.h](animation/PlayerBody.h), [PlayerBody.cpp](animation/PlayerBody.cpp) | The animated mannequin: which clip for what Locomotion does, feet and hands by `kke::CharacterIk` |
 | [scripts/game.lua](scripts/game.lua) | The level and the rules |
 | [scripts/guide.lua](scripts/guide.lua) | The card that says what this game is for (delete it when you like) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable (`GAME_NAME`), the script paths, the files copied to the runtime folder |

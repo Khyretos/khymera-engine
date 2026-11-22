@@ -232,7 +232,7 @@ leap's progress; the catch starts where its hands reach the edge.
 
 ## In the starter game
 
-`games/template/PlayerBody.cpp` is the worked example: the body plays on
+`games/template/animation/PlayerBody.cpp` is the worked example: the body plays on
 an `AnimPlayer` (a speed mixer for idle, walk, jog and sprint; the jump,
 fall and land clips; the mantle clip at the mantle's time), the mantles
 are baked from UAL2 at load, and `PlayerModule` turns on

@@ -9,7 +9,7 @@ tasks: [199]
 tags: [tennis, net, mesh, spring, ball, collision, wobble]
 what: "The net was a box: the ball bounced off it like a wall."
 why: "Kees asked for a real net that stops and drops the ball."
-how: "games/tennis/Netting.cpp: the ball pushes the mesh in as a damped spring on the dent's depth (stiff and lossy, stiffer near the posts and the ground), the cords take its speed along the mesh, and when the dent comes back to the plane the ball falls just in front on the hitter's side. The drawn cords are dented round the ball by a gaussian pinned at the posts and the ground, and wobble back once let go."
+how: "games/tennis/src/Netting.cpp: the ball pushes the mesh in as a damped spring on the dent's depth (stiff and lossy, stiffer near the posts and the ground), the cords take its speed along the mesh, and when the dent comes back to the plane the ball falls just in front on the hitter's side. The drawn cords are dented round the ball by a gaussian pinned at the posts and the ground, and wobble back once let go."
 purpose: "Any soft catcher (goal nets, cargo nets, hammocks) can use the same pocket instead of a full cloth simulation."
 kees: "a real net"
 settings:

@@ -1,6 +1,6 @@
 # Tennis (games/tennis/README.md): singles and doubles with a FEMFX soft
 # rubber ball, against the CPU, on one screen or online.
-kke_add_game(tennis main.cpp TennisModule.cpp Play.cpp Scene.cpp Hud.cpp Lobby.cpp Center.cpp Net.cpp NetTennis.cpp Court.cpp Rules.cpp Shot.cpp Swing.cpp Strings.cpp Replay.cpp Bench.cpp Marks.cpp Ball.cpp Bot.cpp Body.cpp Netting.cpp)
+kke_add_game(tennis src/main.cpp src/TennisModule.cpp src/Play.cpp src/Scene.cpp src/Hud.cpp src/Lobby.cpp src/Center.cpp src/Net.cpp src/NetTennis.cpp src/Court.cpp src/Rules.cpp src/Shot.cpp animation/Swing.cpp src/Strings.cpp src/Replay.cpp src/Bench.cpp src/Marks.cpp src/Ball.cpp src/Bot.cpp animation/Body.cpp src/Netting.cpp)
 target_link_libraries(tennis PRIVATE kke_engine)
 engine_copy_runtime_file(tennis ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/tennis/game.json)
 engine_copy_runtime_file(tennis ${CMAKE_CURRENT_SOURCE_DIR}/ui/tennis_hud.rml ui/tennis_hud.rml)
@@ -17,3 +17,6 @@ foreach(shader cube.vert cube.frag glow.frag cloth.frag translucent_absorb.frag 
 endforeach()
 # The players' bodies and clips (Quaternius' Universal Animation Library,
 # CC0) are found at runtime in assets/animations/ (or KKE_ANIMATIONS_DIR).
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(tennis PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

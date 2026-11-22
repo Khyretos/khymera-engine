@@ -29,34 +29,34 @@
   "demos/jiggle_demo/JiggleDemoModule.cpp": [
    "sdl"
   ],
-  "demos/physics_demo/BodiesLab.cpp": [
+  "demos/physics_demo/src/BodiesLab.cpp": [
    "sdl"
   ],
-  "demos/procedural_demo/ProceduralDemoModule.cpp": [
+  "demos/procedural_demo/src/ProceduralDemoModule.cpp": [
    "imgui",
    "rmlui",
    "sdl"
   ],
-  "demos/procedural_demo/Tour.cpp": [
+  "demos/procedural_demo/src/Tour.cpp": [
    "rmlui"
   ],
-  "demos/rmlui_demo/InputScreen.cpp": [
+  "demos/rmlui_demo/src/InputScreen.cpp": [
    "rmlui"
   ],
-  "demos/rmlui_demo/InputScreen.h": [
+  "demos/rmlui_demo/src/InputScreen.h": [
    "rmlui"
   ],
-  "demos/rmlui_demo/ShowcaseModule.cpp": [
+  "demos/rmlui_demo/src/ShowcaseModule.cpp": [
    "rmlui"
   ],
-  "demos/rmlui_demo/ShowcaseModule.h": [
+  "demos/rmlui_demo/src/ShowcaseModule.h": [
    "rmlui"
   ],
-  "demos/sea_demo/SeaDemoModule.cpp": [
+  "demos/sea_demo/src/SeaDemoModule.cpp": [
    "imgui",
    "sdl"
   ],
-  "demos/unity_import_demo/UnityImportDemoModule.cpp": [
+  "demos/unity_import_demo/src/UnityImportDemoModule.cpp": [
    "imgui",
    "sdl"
   ],
@@ -250,32 +250,22 @@
   "games/goblin_horde/Hud.cpp": [
    "rmlui"
   ],
-  "games/pet_companion/PetModule.cpp": [
+  "games/pet_companion/src/PetModule.cpp": [
    "sdl"
   ],
   "games/platoon/PlatoonModule.cpp": [
    "sdl"
   ],
-  "games/racing/Driving.cpp": [
+  "games/racing/src/Driving.cpp": [
    "sdl"
   ],
-  "games/racing/Hud.cpp": [
+  "games/racing/src/Hud.cpp": [
    "rmlui"
   ],
-  "games/racing/RacingModule.cpp": [
+  "games/racing/src/RacingModule.cpp": [
    "sdl"
   ],
-  "games/racing/RacingModule.h": [
-   "rmlui"
-  ],
-  "games/rollback_fight/Hud.cpp": [
-   "rmlui"
-  ],
-  "games/rollback_fight/RollbackFightModule.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/rollback_fight/RollbackFightModule.h": [
+  "games/racing/src/RacingModule.h": [
    "rmlui"
   ],
   "games/showcase/Hud.cpp": [
@@ -300,13 +290,13 @@
    "rmlui",
    "sdl"
   ],
-  "games/template/PlayerModule.cpp": [
+  "games/template/src/PlayerModule.cpp": [
    "sdl"
   ],
-  "games/tennis/Hud.cpp": [
+  "games/tennis/src/Hud.cpp": [
    "rmlui"
   ],
-  "games/tennis/TennisModule.h": [
+  "games/tennis/src/TennisModule.h": [
    "rmlui"
   ]
  }

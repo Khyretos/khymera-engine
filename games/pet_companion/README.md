@@ -152,7 +152,7 @@ up. A toy that leaves the field comes back to the middle of the garden.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) adds, in order: `SettingsModule("settings.json")`,
+[main.cpp](src/main.cpp) adds, in order: `SettingsModule("settings.json")`,
 `InputModule("pet_companion_input.json")`, `RigidBodyModule` (Jolt),
 `ModelModule`, `UiModule` (RmlUi), `AudioModule` (panel hidden),
 `ScriptModule`, `pet_companion::PetModule` and `StatsModule` (panel
@@ -515,12 +515,12 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | the app, the mood, the module list, where scripts load from |
-| [PetModule.h](PetModule.h) | the module (also a `kke::IOrderHost`), toys, bowls, poo, all state |
-| [PetModule.cpp](PetModule.cpp) | input, garden, navmesh, orders, AI setup, intent reflexes, care, toilet, agility runs, hands, toys, HUD, save, self-play |
-| [DogBody.h](DogBody.h) / [.cpp](DogBody.cpp) | the breeds, the dog's model, clips, postures, feet on the ground and head |
-| [Care.h](Care.h) / [.cpp](Care.cpp) | happiness, health, digestion, death: pure logic |
-| [Agility.h](Agility.h) / [.cpp](Agility.cpp) | the course, how a dog crosses each obstacle, the clock and faults |
+| [main.cpp](src/main.cpp) | the app, the mood, the module list, where scripts load from |
+| [PetModule.h](src/PetModule.h) | the module (also a `kke::IOrderHost`), toys, bowls, poo, all state |
+| [PetModule.cpp](src/PetModule.cpp) | input, garden, navmesh, orders, AI setup, intent reflexes, care, toilet, agility runs, hands, toys, HUD, save, self-play |
+| [DogBody.h](animation/DogBody.h) / [.cpp](animation/DogBody.cpp) | the breeds, the dog's model, clips, postures, feet on the ground and head |
+| [Care.h](src/Care.h) / [.cpp](src/Care.cpp) | happiness, health, digestion, death: pure logic |
+| [Agility.h](src/Agility.h) / [.cpp](src/Agility.cpp) | the course, how a dog crosses each obstacle, the clock and faults |
 | [scripts/pet.lua](scripts/pet.lua) | the Lua rules: praise every fetch, sit after every third |
 | [CMakeLists.txt](CMakeLists.txt) | the `pet_companion` executable, script and `game.json` copies, `command_kit_game` |
 | [game.json](game.json) | the marketplace entry |

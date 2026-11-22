@@ -51,7 +51,7 @@ added turn overshot: the view ended 27.5 degrees off the lantern.
 - `games/template/PlayerGestures.{h,cpp}`: `focus()` is the intention's
   target (pick point, reach point, `look()`); `headLayer` off when the body
   has a Gaze.
-- `games/template/PlayerBody.cpp`: the gaze last; `KKE_GAZE=0` compares;
+- `games/template/animation/PlayerBody.cpp`: the gaze last; `KKE_GAZE=0` compares;
   `player.gesture().gaze/gazeOff` report it to Lua.
 - `demos/walk_demo/scripts/walk.lua`: looks at the brazier while lifting the lantern.
 

@@ -4,8 +4,8 @@
 set(GAME_NAME cookbook)
 
 # The player's body is the starter game's (games/template/PlayerBody).
-kke_add_game(${GAME_NAME} main.cpp CookbookPlayer.cpp Mannequin.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
-target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
+kke_add_game(${GAME_NAME} main.cpp CookbookPlayer.cpp Mannequin.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 target_compile_definitions(${GAME_NAME} PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"

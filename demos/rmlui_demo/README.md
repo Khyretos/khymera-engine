@@ -141,7 +141,7 @@ UI, with enough fake game state behind it to feel real.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) builds the application in this order:
+[main.cpp](src/main.cpp) builds the application in this order:
 
 ```cpp
 auto& camera = app.addModule<kke::OrbitCameraModule>(/*distance=*/9.0f, /*pitch=*/-0.35f, /*yaw=*/-0.6f, glm::vec3(0.0f, 0.6f, 0.0f));
@@ -394,7 +394,7 @@ reads and which a controller could not edit: BUG-066.)
 
 ### The Input screen
 
-[InputScreen.cpp](InputScreen.cpp) is a module of its own because it is
+[InputScreen.cpp](src/InputScreen.cpp) is a module of its own because it is
 a complete tool: a device tester and the bindings editor for
 `kke::InputModule` ([docs/INPUT.md](../../docs/INPUT.md)).
 
@@ -555,7 +555,7 @@ line under the nav bar). To show prompts, replace a keycap with a
 
 ### The 3D backdrop
 
-[BackdropModule.cpp](BackdropModule.cpp) draws a floor and seven boxes
+[BackdropModule.cpp](src/BackdropModule.cpp) draws a floor and seven boxes
 in a ring, each with its own colour and metallic/roughness value, each
 turning at its own speed. It uses the engine's `cube.vert` / `cube.frag`
 lit pipeline and `shadow.vert` / `shadow.frag` for the shadow pass, with
@@ -613,7 +613,7 @@ cast a shadow (it is skipped in `renderShadow()`).
 |---|---|---|---|
 | dp reference height | `kReferenceHeight` in `engine/src/modules/UiModule.cpp` | 900 px (1 dp = 1 px at 900 px tall), minimum ratio 0.6 | Engine-wide: lower makes every UI bigger. Change the UI-scale setting instead for one game. |
 | Controller focus repeat | `UiModule::frameStart()` | 0.4 s delay, then every 0.11 s | Shorter moves the focus faster while held. |
-| Camera | [main.cpp](main.cpp) | distance 9, pitch -0.35, yaw -0.6, auto-orbit 6 deg/s | Framing and spin speed of the backdrop. |
+| Camera | [main.cpp](src/main.cpp) | distance 9, pitch -0.35, yaw -0.6, auto-orbit 6 deg/s | Framing and spin speed of the backdrop. |
 | Frame time clamp | `ShowcaseModule::update()` | 0.1 s | Largest step the screen logic takes after a hitch. |
 | Typewriter speed | `updateDialog()` | 45 characters per second | Higher types faster. |
 | NPC chat reply delay | `sendChat()` | 1.2 s | |
@@ -681,7 +681,7 @@ cast a shadow (it is skipped in `renderShadow()`).
    if you use checkboxes or dropdowns, since the theme's tick and arrow
    images live there.
 3. **Add the modules.** `InputModule`, `UiModule` and (for an options
-   menu) `SettingsModule`, like [main.cpp](main.cpp). Call
+   menu) `SettingsModule`, like [main.cpp](src/main.cpp). Call
    `app.window().setQuitOnEscape(false)` if Esc should open a menu.
 4. **Write one screen first.** Start from the `.rml` closest to what you
    need (a pause menu: `main_menu.rml`; an options menu: `settings.rml`).
@@ -725,12 +725,12 @@ Pitfalls the code and comments reveal:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | Creates the application, sets the mood, adds the modules. |
-| [ShowcaseModule.h](ShowcaseModule.h) | The showcase module: data-model structs (`Item`, `Ability`, `Blip`, `Quest`, `Toast`, `Damage`, `Choice`, `ChatMessage`) and the state of every screen. |
-| [ShowcaseModule.cpp](ShowcaseModule.cpp) | Loads the documents, builds the seven data models, screen switching, settings live apply, inventory moves and drag and drop, HUD simulation, dialogue and chat, loading, keyboard and controller handling, shutdown. |
-| [InputScreen.h](InputScreen.h) | The Input screen module and its view structs. |
-| [InputScreen.cpp](InputScreen.cpp) | Defines the demo's actions, the `input` data model, device and action views, binding capture. |
-| [BackdropModule.h](BackdropModule.h), [BackdropModule.cpp](BackdropModule.cpp) | The floor and ring of turning boxes behind the UI, with shadows. |
+| [main.cpp](src/main.cpp) | Creates the application, sets the mood, adds the modules. |
+| [ShowcaseModule.h](src/ShowcaseModule.h) | The showcase module: data-model structs (`Item`, `Ability`, `Blip`, `Quest`, `Toast`, `Damage`, `Choice`, `ChatMessage`) and the state of every screen. |
+| [ShowcaseModule.cpp](src/ShowcaseModule.cpp) | Loads the documents, builds the seven data models, screen switching, settings live apply, inventory moves and drag and drop, HUD simulation, dialogue and chat, loading, keyboard and controller handling, shutdown. |
+| [InputScreen.h](src/InputScreen.h) | The Input screen module and its view structs. |
+| [InputScreen.cpp](src/InputScreen.cpp) | Defines the demo's actions, the `input` data model, device and action views, binding capture. |
+| [BackdropModule.h](src/BackdropModule.h), [BackdropModule.cpp](src/BackdropModule.cpp) | The floor and ring of turning boxes behind the UI, with shadows. |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, fonts, `ui/` copy rule, shaders. |
 | [game.json](game.json) | Marketplace manifest. |
 | [ui/](ui/) | The documents, theme, two icon PNGs and the icon generator (table in "The RML and RCSS files"). |

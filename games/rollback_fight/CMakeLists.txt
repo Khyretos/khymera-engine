@@ -1,6 +1,6 @@
 # Rollback Fight (games/rollback_fight/README.md): one on one over the
 # internet with rollback netcode (kke/net/RollbackLink.h).
-kke_add_game(rollback_fight main.cpp RollbackFightModule.cpp Sim.cpp Draw.cpp Hud.cpp)
+kke_add_game(rollback_fight src/main.cpp src/RollbackFightModule.cpp src/Sim.cpp src/Draw.cpp src/Hud.cpp)
 target_link_libraries(rollback_fight PRIVATE kke_engine)
 engine_copy_runtime_file(rollback_fight ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/rollback_fight/game.json)
 engine_copy_runtime_file(rollback_fight ${CMAKE_CURRENT_SOURCE_DIR}/ui/rbf_hud.rml ui/rbf_hud.rml)
@@ -13,3 +13,6 @@ foreach(shader cube.vert cube.frag shadow.vert shadow.frag model.vert model_inst
     engine_add_shader(rollback_fight ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # Everything it shows is built from boxes in code; no assets needed.
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(rollback_fight PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

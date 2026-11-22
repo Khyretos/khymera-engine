@@ -44,7 +44,7 @@ function(replace_in file from to)
     file(WRITE "${file}" "${text}")
 endfunction()
 replace_in("${DEST}/CMakeLists.txt" "set(GAME_NAME starter_game)" "set(GAME_NAME ${NAME})")
-replace_in("${DEST}/main.cpp" "app(\"Starter Game\"" "app(\"${TITLE}\"")
+replace_in("${DEST}/src/main.cpp" "app(\"Starter Game\"" "app(\"${TITLE}\"")
 replace_in("${DEST}/game.json" "\"local.starter_game\"" "\"local.${NAME}\"")
 replace_in("${DEST}/game.json" "\"Starter Game\"" "\"${TITLE}\"")
 

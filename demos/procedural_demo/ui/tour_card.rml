@@ -1,0 +1,25 @@
+<rml>
+<head>
+  <style>
+    body { font-family: Noto Sans; font-size: 17dp; color: #f2f4f8; width: 100%; height: 100%; }
+    div { display: block; }
+    #card { position: absolute; left: 24dp; bottom: 24dp; width: 520dp; padding: 14dp 20dp;
+            background-color: #10141ed9; border-radius: 12dp; }
+    #step { color: #9aa3b8; font-size: 14dp; }
+    #title { font-size: 23dp; font-weight: bold; color: #ffd27a; margin-bottom: 6dp; }
+    .label { color: #9fe2ff; }
+    .row { margin: 5dp 0; }
+    .dim { color: #9aa3b8; font-size: 14dp; margin-top: 8dp; }
+  </style>
+</head>
+<body>
+  <div id="card">
+    <div id="step"></div>
+    <div id="title"></div>
+    <div class="row" id="what"></div>
+    <div class="row"><span class="label">Use it for: </span><span id="use"></span></div>
+    <div class="row"><span class="label">Try: </span><span id="try"></span></div>
+    <div class="dim"><prompt action="scene.prev" label="Back"/>   <prompt action="scene.next" label="Next"/>   <span id="hide"><prompt action="controls.bar" label="Hide this card"/></span></div>
+  </div>
+</body>
+</rml>

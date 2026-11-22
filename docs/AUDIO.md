@@ -639,7 +639,7 @@ brightness, intake, pops).
 
 It writes mono samples: push them into a `kke::AudioStream` played by a
 spatial voice and move the voice with the car
-(`AudioMixer::setPosition`). games/racing/Sound.cpp gives the players'
+(`AudioMixer::setPosition`). games/racing/src/Sound.cpp gives the players'
 cars and the nearest others one each (8 at once), written 0.1 s ahead of
 the speakers. Tests: tests/test_engine_sound.cpp (it fires at the revs,
 throttle is louder, sliding squeals, the same seed is the same sound).
