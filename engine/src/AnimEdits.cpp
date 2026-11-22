@@ -463,4 +463,13 @@ std::vector<ClipFinding> checkClip(const AnimationSet& set, const ModelData& rig
     return out;
 }
 
+glm::vec3 turnAfter(const glm::vec3& turnDegrees, const glm::quat& delta) {
+    // The fix is applied as clip * quat(turn) (AnimEdits::layer), so a turn about the bone's own axes multiplies on the right.
+    const glm::quat q = glm::normalize(glm::quat(glm::radians(turnDegrees)) * delta);
+    glm::vec3 d = glm::degrees(glm::eulerAngles(q));
+    for (int k = 0; k < 3; ++k)
+        if (std::abs(d[k]) < 1e-4f) d[k] = 0.0f; // no -0.0 in the file
+    return d;
+}
+
 } // namespace kke

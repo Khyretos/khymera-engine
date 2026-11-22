@@ -30,6 +30,7 @@
 #include <glm/glm.hpp>
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <ImGuizmo.h>
 
 #include <algorithm>
 #include <cctype>
@@ -113,6 +114,12 @@ struct ClipViewState {
     std::string want, wantClip, wantBone;
     float wantFrame = -1.0f;
     int wantFrames = 0;
+    // The turning handle on the picked bone (task 54): a drag in progress, one undo step for all of it.
+    bool handleDrag = false;
+    glm::mat4 handleM{ 1.0f }, handleW0{ 1.0f }; // the rings' matrix while dragged, and the bone where the drag began
+    glm::vec3 handleTurn0{ 0.0f };               // the fix's turn when the drag began
+    int handleFix = -1;
+    AnimEdits handleBefore;
 };
 
 namespace {
@@ -1291,10 +1298,33 @@ void EditorModule::clipSide() {
     ImGui::EndTabBar();
 }
 
+int EditorModule::clipFixHere(bool make) {
+    ClipViewState& c = clipView();
+    if (c.clip < 0 || c.bone < 0 || !c.src.rig || size_t(c.bone) >= c.src.rig->bones.size()) return -1;
+    const std::string& bone = c.src.rig->bones[size_t(c.bone)].name;
+    const float here = std::floor(c.frame + 0.5f);
+    if (ClipEdit* e = c.edits.clip(c.clipName) ? &c.edits.clips[c.clipName] : nullptr)
+        for (size_t i = 0; i < e->fixes.size(); ++i)
+            if (e->fixes[i].bone == bone && e->fixes[i].weight(here) >= 0.999f) return int(i);
+    if (!make) return -1;
+    const int last = lastFrame(*c.src.clips, c.clip);
+    BoneFix f;
+    f.bone = bone;
+    f.from = std::max(0.0f, here - 2.0f);
+    f.to = std::min(float(last), here + 2.0f);
+    ClipEdit& e = c.edits.clips[c.clipName];
+    e.fixes.push_back(f);
+    c.fix = int(e.fixes.size()) - 1;
+    c.pick = ClipViewState::Pick::Fix;
+    inspectClip();
+    return c.fix;
+}
+
 void EditorModule::addClipFix() {
     ClipViewState& c = clipView();
     if (c.clip < 0 || c.bone < 0 || !c.src.rig) return;
     const AnimEdits before = c.edits;
+    // A new one even when a fix covers this frame already (the inspector offers it only when none does).
     const float here = std::floor(c.frame + 0.5f);
     const int last = lastFrame(*c.src.clips, c.clip);
     BoneFix f;
@@ -1307,6 +1337,88 @@ void EditorModule::addClipFix() {
     c.pick = ClipViewState::Pick::Fix;
     inspectClip();
     clipEditStep("Fix " + f.bone, before);
+}
+
+namespace {
+// The bone's turn and place without its scale (a model in centimetres has bones scaled 0.01): the rings' frame.
+glm::mat4 unitFrame(const glm::mat4& m) {
+    glm::mat4 w(1.0f);
+    for (int k = 0; k < 3; ++k) w[k] = glm::vec4(glm::normalize(glm::vec3(m[k])), 0.0f);
+    w[3] = m[3];
+    return w;
+}
+glm::quat turnOf(const glm::mat4& m) { return glm::normalize(glm::quat_cast(glm::mat3(m))); }
+} // namespace
+
+bool EditorModule::clipBoneHandle(ImDrawList* dl, const glm::vec4& rect, const glm::mat4& boneWorld) {
+    ClipViewState& c = *m_clipView;
+    // The clip as made, the mirror and the game's own input have nothing to fix.
+    if (!c.onCharacter || c.clip < 0 || c.original || c.mirror || m_gameInput) {
+        c.handleDrag = false;
+        return false;
+    }
+    glm::mat4 view, proj;
+    if (!viewMatrices(view, proj)) return false;
+    const glm::mat4 w = unitFrame(boneWorld);
+    glm::mat4 m = c.handleDrag ? c.handleM : w;
+    glm::mat4 glProj = proj;
+    glProj[1][1] *= -1.0f; // ImGuizmo wants OpenGL's Y up
+    ImGuizmo::PushID(0xB0E5);
+    ImGuizmo::SetDrawlist(dl);
+    ImGuizmo::SetRect(rect.x, rect.y, rect.z, rect.w);
+    ImGuizmo::SetOrthographic(false);
+    ImGuizmo::SetGizmoSizeClipSpace(0.11f);
+    static const float kSteps[3] = { 5.0f, 5.0f, 5.0f }; // Ctrl: whole 5 degree steps
+    dl->PushDrawFlag(ImDrawFlags_StrokeLegacy, true);    // as the scene's handles (EditorViewport.cpp)
+    const bool changed = ImGuizmo::Manipulate(&view[0][0], &glProj[0][0], ImGuizmo::ROTATE, ImGuizmo::LOCAL, &m[0][0], nullptr,
+                                              ImGui::GetIO().KeyCtrl ? kSteps : nullptr);
+    dl->PopDrawFlag();
+    const bool using_ = ImGuizmo::IsUsing();
+    if (ImGuizmo::IsOver() || using_) m_overHandle = true;
+    ImGuizmo::PopID();
+    if (using_ && !c.handleDrag) {
+        c.handleBefore = c.edits;
+        c.handleFix = clipFixHere(true); // no fix whole here yet: the drag makes one (5 frames, eased)
+        if (c.handleFix < 0) return true;
+        c.playing = false; // the frame being fixed stays put
+        c.handleTurn0 = c.edits.clips[c.clipName].fixes[size_t(c.handleFix)].turn;
+        c.handleW0 = w;
+        c.handleDrag = true;
+        c.fix = c.handleFix;
+        c.pick = ClipViewState::Pick::Fix;
+    }
+    if (!c.handleDrag) return true;
+    c.handleM = m;
+    ClipEdit& e = c.edits.clips[c.clipName];
+    if (changed && size_t(c.handleFix) < e.fixes.size()) {
+        // The turn about the bone's own axes since the drag began, on top of the fix's turn then.
+        e.fixes[size_t(c.handleFix)].turn = turnAfter(c.handleTurn0, glm::normalize(glm::inverse(turnOf(c.handleW0)) * turnOf(m)));
+        setClipEdits(c.edits);
+    }
+    if (!using_) {
+        c.handleDrag = false;
+        if (!(c.handleBefore == c.edits)) clipEditStep("Turn " + e.fixes[size_t(c.handleFix)].bone, c.handleBefore);
+    }
+    return true;
+}
+
+// "clip.turn=z:25" (or x, y): the picked bone turned 25 degrees about its own z, as a drag of the rings does (a fix made
+// when none is whole here). One undo step.
+bool EditorModule::clipTurnStep(const std::string& arg) {
+    if (!m_clipView || arg.size() < 3 || arg[1] != ':' || (arg[0] != 'x' && arg[0] != 'y' && arg[0] != 'z')) return false;
+    ClipViewState& c = *m_clipView;
+    const AnimEdits before = c.edits;
+    const int fix = clipFixHere(true);
+    if (fix < 0) return false;
+    glm::vec3 axis(0.0f);
+    axis[arg[0] - 'x'] = 1.0f;
+    BoneFix& f = c.edits.clips[c.clipName].fixes[size_t(fix)];
+    f.turn = turnAfter(f.turn, glm::angleAxis(glm::radians(std::strtof(arg.c_str() + 2, nullptr)), axis));
+    c.playing = false;
+    setClipEdits(c.edits);
+    clipEditStep("Turn " + f.bone, before);
+    log::get(name())->info("clip.turn {}: {} turn {:.1f} {:.1f} {:.1f}", arg, f.bone, double(f.turn.x), double(f.turn.y), double(f.turn.z));
+    return true;
 }
 
 // ---------------------------------------------------------------- the inspector
@@ -1601,6 +1713,7 @@ bool EditorModule::clipOverlay(ImDrawList* dl, const glm::mat4& viewProj, const 
             const glm::vec3 dir = glm::normalize(glm::vec3(world[k]));
             if (editor::projectSegment(viewProj, rect, at[b], at[b] + dir * len, a, d)) ui::line(dl, ImVec2(a.x, a.y), ImVec2(d.x, d.y), ui::colour(kAxis[k]), 2.5f);
         }
+        m_boneHandleShown = clipBoneHandle(dl, rect, world); // rings to turn it: drag them to fix the pose here
         const glm::vec2 j = c.joints[b];
         if (!std::isnan(j.x)) {
             const char* name = rig.bones[b].name.c_str();

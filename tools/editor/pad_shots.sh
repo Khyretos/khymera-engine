@@ -31,7 +31,7 @@ PLACED=$(cd "$(dirname "$BIN")/.." && pwd)/runtime/scripts/editor_placed.json
 restore() { rm -f "$PLACED"; [ -f "$PROJECT/placed.kept" ] && cp "$PROJECT/placed.kept" "$PLACED"; rm -rf "$PROJECT"; }
 trap restore EXIT
 rm -f "$PLACED"
-shot 1-lua-level "${IMPORT}60:lua=$ROOT/tools/editor/build_level.lua" 120
+shot 1-lua-level "${IMPORT}60:lua=$ROOT/tools/editor/build_level.lua,70:view.scene" 120
 rm -f "$PLACED" # the Lua level out again: the pad starts from the bare scene
 
 # The pad: wake it (the right stick looks right and down, away from the mannequin), then build: Left x4 steps from the last

@@ -724,6 +724,7 @@ void EditorModule::sceneOverlay() {
     if (m_hasSelection && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
 
     // The clip viewer's bones over its character (a click on a joint picks the bone).
+    m_boneHandleShown = false;
     clipOverlay(dl, viewProj, rect);
     // The Lighting panel's: a lamp's reach, the light probes and portals.
     lookOverlay(dl, viewProj, rect);
@@ -747,7 +748,7 @@ void EditorModule::sceneOverlay() {
     // The handles.
     bool overHandle = false;
     GizmoTarget target;
-    if (!m_gameInput && m_hasSelection && m_tool != Tool::Select && gizmoTarget(m_selected, target) && target.set) {
+    if (!m_gameInput && !m_boneHandleShown && m_hasSelection && m_tool != Tool::Select && gizmoTarget(m_selected, target) && target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
         // kRotate holds kRotateY's bit, so ask whether all of kRotate is allowed, not any of it.
@@ -800,7 +801,7 @@ void EditorModule::sceneOverlay() {
         m_gizmoSet = nullptr;
     }
 
-    m_overHandle = overHandle;
+    m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
     // A click that wasn't on a handle picks.
     if (m_click) {
         if (!overHandle && pickAt(m_click->x, m_click->y) && m_selected.kind == Kind::Model) {

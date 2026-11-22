@@ -371,6 +371,8 @@ bool EditorModule::runCommand(const std::string& id) {
         m_exportOpen = m_exportGo = true;
         return true;
     }
+    // "clip.turn=z:25": the clip viewer's picked bone turned about its own axis, as a drag of its rings (task 54).
+    if (id.rfind("clip.turn=", 0) == 0) return clipTurnStep(id.substr(10));
     // "lua=tools/editor/build_level.lua": runs a Lua file in the game's scripts (editor.* builds a level, task 79).
     if (id.rfind("lua=", 0) == 0) {
         auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;

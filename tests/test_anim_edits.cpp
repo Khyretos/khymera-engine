@@ -356,3 +356,22 @@ TEST(AnimEdits, RealClipsPassTheDefaultLimits) {
     EXPECT_LE(limits, 3u);  // a few, on the wildest clips at most
     EXPECT_LE(jumps, 20u);  // UAL1's Jump_Start snaps the right hand shut on frame 1 (13 finger bones); a few sprint and roll snaps
 }
+
+// The clip viewer's turning handle (task 54): a drag about the bone's own axes lands in the fix's x y z degrees, and the
+// degrees turn the bone the same way the drag did.
+TEST(AnimEdits, TurnAfterAddsADragAboutTheBonesOwnAxes) {
+    using namespace kke;
+    const glm::vec3 z = turnAfter(glm::vec3(0.0f), glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 0, 1)));
+    EXPECT_NEAR(z.x, 0.0f, 1e-3f);
+    EXPECT_NEAR(z.y, 0.0f, 1e-3f);
+    EXPECT_NEAR(z.z, 30.0f, 1e-3f);
+    const glm::vec3 x = turnAfter(glm::vec3(10.0f, 0.0f, 0.0f), glm::angleAxis(glm::radians(20.0f), glm::vec3(1, 0, 0)));
+    EXPECT_NEAR(x.x, 30.0f, 1e-3f);
+    // Any start and any drag: the new degrees make the same turn as the old turn followed by the drag.
+    const glm::vec3 start(12.0f, -25.0f, 40.0f);
+    const glm::quat drag = glm::angleAxis(glm::radians(35.0f), glm::normalize(glm::vec3(0.3f, 1.0f, -0.5f)));
+    const glm::vec3 after = turnAfter(start, drag);
+    const glm::quat want = glm::quat(glm::radians(start)) * drag, got = glm::quat(glm::radians(after));
+    EXPECT_GT(std::abs(glm::dot(want, got)), 0.99999f);
+    EXPECT_EQ(turnAfter(glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f)), glm::vec3(0.0f)); // no drag, no -0
+}

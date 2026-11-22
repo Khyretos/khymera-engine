@@ -618,6 +618,51 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                "Follows its file and Scale.", "m"));
         out.push_back(readOnly("Model", "Copy", "This copy's number (models.spawn returns it).", PropKind::Int, [id] { return PropValue(int(id)); },
                                "Given when it was placed."));
+        // Task 54: more of what a model is, and its group to type.
+        out.push_back(prop("Model", "Group", "The folder the scene tree files it under (\"\" for none), as Put in group does.", PropKind::Text,
+                           [models, id] { return PropValue(models->group(id)); },
+                           [app, id](const PropValue& v) {
+                               const std::string* g = std::get_if<std::string>(&v);
+                               auto* m = app->getModule<ModelModule>();
+                               auto* s = app->getModule<ScriptModule>();
+                               const std::string k = s ? s->placedKey(id) : std::string();
+                               if (m && g) m->setGroup(id, *g);
+                               if (s && g && !k.empty()) s->setPlacedGroup(k, *g);
+                           },
+                           key.empty() ? kLiveKept : kPlacedKept));
+        if (const char* by = models->spawnedBy(id); by && *by)
+            out.push_back(readOnly("Model", "Made by", "Where it was made: the script and line, or the C++ that spawned it.", PropKind::Text,
+                                   [by] { return PropValue(std::string(by)); }, "Set where it was placed."));
+        const ModelModule::ModelId mid = models->instanceModel(id);
+        auto data = [models, mid] { return models->model(mid); };
+        constexpr const char* fromFile = "Comes from the model file.";
+        out.push_back(readOnly("Model file", "Meshes", "How many parts the file has (each drawn with one material).", PropKind::Int,
+                               [data] { return PropValue(data() ? int(data()->meshes.size()) : 0); }, fromFile));
+        out.push_back(readOnly("Model file", "Triangles", "How many triangles one copy draws at full detail.", PropKind::Int,
+                               [data] {
+                                   size_t t = 0;
+                                   if (const ModelData* d = data())
+                                       for (const ModelMesh& m : d->meshes) t += m.indices.size() / 3;
+                                   return PropValue(int(t));
+                               },
+                               fromFile));
+        out.push_back(readOnly("Model file", "Materials", "How many materials (colours and textures) the file has.", PropKind::Int,
+                               [data] { return PropValue(data() ? int(data()->materials.size()) : 0); }, fromFile));
+        out.push_back(readOnly("Model file", "Bones", "How many bones it has: 0 for a model that doesn't bend (a prop).", PropKind::Int,
+                               [data] { return PropValue(data() ? int(data()->bones.size()) : 0); }, fromFile));
+        out.push_back(readOnly("Model file", "Clips", "How many animations come with it (Animation > Clip viewer plays them).", PropKind::Int,
+                               [data] { return PropValue(data() ? int(data()->animations.size()) : 0); }, fromFile));
+        out.push_back(readOnly("Drawn", "Level of detail", "Which level it is drawn at now: 0 is full detail, higher is simpler (farther away).",
+                               PropKind::Int, [models, id] { return PropValue(models->lodOf(id)); }, "Picked each frame from how far it is."));
+        out.push_back(readOnly("Drawn", "Texture", "A texture drawn instead of its own (Surfaces > Texture), or \"its own\".", PropKind::Text,
+                               [models, id] {
+                                   const std::string t = models->textureOverride(id);
+                                   return PropValue(t.empty() ? std::string("its own") : t);
+                               },
+                               "Surfaces below changes it."));
+        if (!models->morphNames(id).empty())
+            out.push_back(readOnly("Drawn", "Face shapes", "How many shape keys (morphs) it has: faces, mouths, blinks.", PropKind::Int,
+                                   [models, id] { return PropValue(int(models->morphNames(id).size())); }, fromFile));
         break;
     }
     case Item::Kind::Body: {
@@ -851,7 +896,17 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         edit = v;
                         break;
                     }
-                    case PropKind::Text: break;
+                    case PropKind::Text: { // typed; the change counts when the field is left (Enter, Tab or a click away)
+                        const std::string* t = std::get_if<std::string>(&now);
+                        char buf[256];
+                        std::snprintf(buf, sizeof buf, "%s", t ? t->c_str() : "");
+                        ImGui::InputText("##v", buf, sizeof buf);
+                        if (ImGui::IsItemDeactivatedAfterEdit()) {
+                            edit = std::string(buf);
+                            changed = true;
+                        }
+                        break;
+                    }
                     }
                     if (three) {
                         // The tooltip of whichever of the numbers the mouse is on: "Position: y".
