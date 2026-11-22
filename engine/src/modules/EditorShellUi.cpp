@@ -597,6 +597,9 @@ void EditorModule::registerCommands() {
     add("view.behaviour", "View", "Behaviour", "", nf::CodTypeHierarchy,
         "The Behaviour panel: the behaviour trees the scripts made (bt.create) as nodes coloured by their last answer; pause and step the tree, rename nodes, read and change the blackboard.",
         [this] { showBehaviour(); });
+    add("view.city", "View", "City", "", nf::CodSymbolField,
+        "The City panel: paint a city's population and street directions, drop centres, Grow roads, drag a road node and watch blocks and lots follow, style each block, see the walking score as colour; save and load city/<name>.json.",
+        [this] { showCity(); });
     add("view.ragdolls", "View", "Ragdolls", "", nf::CodPerson,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
         [this] { showRagdolls(); });

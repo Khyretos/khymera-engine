@@ -961,6 +961,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.panels");
         { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
+        { KKE_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); } // hooks and test steps of the tools the views draw
         { KKE_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
     }
     if (m_tallFrames > 0) {
@@ -1028,7 +1029,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 // no tooltip (kke/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
-                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour",
+                                              "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour", "view.city",
                                               "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "view.dependencies", "dependencies.openBroken", "dependencies.matrix",
                                               "dependencies.time", "dependencies.kids", "dependencies.kids", "palette.open" };

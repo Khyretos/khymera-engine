@@ -21,6 +21,7 @@ def index_roots(roots):
     """{lower-case file name: [paths]} and {lower-case stem: [paths]} for every asset file below the roots."""
     by_name, by_stem = {}, {}
     seen = set()
+    every = by_name.setdefault("\0all", [])
     for r in roots:
         if not os.path.isdir(r):
             continue
@@ -34,8 +35,24 @@ def index_roots(roots):
                 if f.lower().endswith(EXT):
                     p = os.path.join(dp, f)
                     by_name.setdefault(f.lower(), []).append((r, p))
+                    every.append((r, p))
+                    by_name.setdefault("\0loose:" + loose(f), []).append((r, p))
                     by_stem.setdefault(os.path.splitext(f)[0].lower(), []).append((r, p))
     return by_name, by_stem
+
+
+def loose(name):
+    """A file name as the engine's clip finder reads it: letters and digits only, lower case, a browser's trailing " (1)" dropped
+    ("Hanging Idle (1).fbx" and "Hanging_Idle.fbx" are both "hangingidle"; "Hanging Idle 2.fbx" stays "hangingidle2")."""
+    stem = re.sub(r"\s*\(\d+\)$", "", os.path.splitext(name)[0])
+    return re.sub(r"[^a-z0-9]", "", stem.lower())
+
+
+def glob_hits(every, pattern):
+    """Every indexed file whose path ends like the glob (`*` any name part, `{var}` any folder part), for names such as
+    {forest}/Wolf/Anims/*.FBX that name a whole folder of animations."""
+    rx = re.compile(re.sub(r"\\\{[^}]*\\\}", ".*", re.escape(pattern.replace("\\", "/").lower())).replace(r"\*", "[^/]*") + "$")
+    return [(r, p) for r, p in every if rx.search(p.replace("\\", "/").lower())]
 
 
 def pick(cands, wanted):
@@ -78,7 +95,24 @@ def main():
         base = os.path.basename(n.replace("\\", "/")).lower()
         if len(base) < 3 or base.startswith(".") or base in ignore or n.lower() in ignore:
             continue
+        if "*" in n:
+            if not n.lower().endswith(EXT) or n.startswith(("dir/", "./")):
+                continue
+            hits = glob_hits(by_name["\0all"], n)
+            if not hits:
+                missing.append(n)
+            for root, hit in hits:
+                rel = os.path.relpath(hit, root)
+                target = os.path.join(dest, rel)
+                if os.path.abspath(hit) != os.path.abspath(target) and not a.dry:
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    if not os.path.exists(target):
+                        shutil.copy2(hit, target)
+                found.append((rel, os.path.getsize(hit)))
+            continue
         cands = by_name.get(base) if base.endswith(EXT) else by_stem.get(base)
+        if not cands and base.endswith(EXT):
+            cands = by_name.get("\0loose:" + loose(base))
         if not cands:
             if base.endswith(EXT):
                 missing.append(n)

@@ -7,7 +7,7 @@
 //
 // Test hook: KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],... makes those strokes by itself once the
 // terrain exists (one a frame), opens the panel and leaves the ring where the last stroke was, for pictures.
-// The words undo, redo and save may stand among the strokes (raise:...,undo shows the stroke taken back).
+// The word closeup (or closeup:top) puts the free camera close on the land the strokes touched. The words undo, redo and save may stand among the strokes (raise:...,undo shows the stroke taken back).
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -217,6 +217,14 @@ void EditorModule::terrainPanel() {
             redo();
         } else if (f.size() == 1 && f[0] == "save") {
             terrainSave(&m_terrainMsg);
+        } else if (!f.empty() && f[0] == "closeup") {
+            // The free camera close on the land the strokes touched: a slanted view (closeup:top looks straight down).
+            if (m_terrainBoxLo.x <= m_terrainBoxHi.x) {
+                if (!m_freeCam) setFreeCamera(true);
+                const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+                if (f.size() > 1 && f[1] == "top") m_fly.lookDown(m_terrainBoxLo, m_terrainBoxHi, m_app->gameCamera().fovDegrees, aspect);
+                else m_fly.frameTight(m_terrainBoxLo, m_terrainBoxHi, m_app->gameCamera().fovDegrees, aspect, 0.85f);
+            }
         } else if (f.size() >= 4 && terrainBrushFromName(f[0], mode)) {
             m_brush.mode = mode;
             const float x = float(std::atof(f[1].c_str())), z = float(std::atof(f[2].c_str()));
@@ -224,6 +232,8 @@ void EditorModule::terrainPanel() {
             if (f.size() > 4) m_brush.strength = float(std::atof(f[4].c_str()));
             if (f.size() > 5) m_brush.layer = std::clamp(std::atoi(f[5].c_str()), 0, Terrain::kLayers - 1);
             const glm::vec3 at(x, st->terrain()->heightAt(x, z), z);
+            m_terrainBoxLo = glm::min(m_terrainBoxLo, glm::vec3(x - m_brush.radius, at.y - 2.0f, z - m_brush.radius));
+            m_terrainBoxHi = glm::max(m_terrainBoxHi, glm::vec3(x + m_brush.radius, at.y + 8.0f, z + m_brush.radius));
             terrainBegin(*st, at.y);
             for (int i = 0; i < 20; ++i) terrainDab(*st, at, 0.1f); // two seconds of holding the button
             terrainEnd(*st);

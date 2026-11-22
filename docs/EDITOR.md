@@ -1429,7 +1429,7 @@ Saving: Save terrain (or the editor's normal Save) writes `terrain_editor.kkterr
 
 In code: `kke::applyBrush(terrain, brush, at, seconds)` and `kke::rayTerrain(terrain, origin, direction, maxDistance, hit)` (kke/TerrainBrush.h) are the editor's own calls; a game may use them too. After changing a terrain a script owns, call `ScriptTerrain::edited(rect)` so chunks, scattered things and collision follow.
 
-Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back). Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
+Test hook (for pictures): `KKE_EDITOR_TERRAIN=mode:x:z:radius[:strength[:layer]],...` makes those strokes by itself once the land exists, opens the panel and leaves the ring on the last one. The words `undo`, `redo` and `save` may stand among the strokes (`raise:0:0:20:1,undo` shows the stroke taken back), and `closeup` (or `closeup:top`) puts the free camera close on the land the strokes touched, so the change fills the picture. Example: `KKE_EDITOR=1 KKE_EDITOR_VIEW=top:60 KKE_EDITOR_TERRAIN="raise:0:0:20:1,paint:30:10:15:1:2,cuthole:-30:-20:6,flatten:-20:30:12:1" ./kke game biomes`.
 
 ## The Timeline panel (task 64)
 
@@ -1479,6 +1479,22 @@ The structure itself (which nodes, in which order) is written in the script: a l
 Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; `ScriptModule::behaviors()`.
 
 Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
+
+## The City panel (task 93)
+
+Where: View menu, City (command `view.city`). A top-down map of a city made of data ([CITY.md](CITY.md)); it starts empty, so paint something.
+
+| Tool | Do |
+|---|---|
+| Population | Hold the left button to paint where people live (Shift erases). Roads grow only where there is enough. The brush and amount sliders are under the map. |
+| Direction | Drag: streets under the brush turn to the way you drag (a quarter turn is the same direction). |
+| Centre | Click to drop a centre roads grow from; Shift+click or right-click removes the nearest. |
+| Road | Drag a node (white dot) to move it and watch the blocks and lots follow; drag on empty ground to add a road (kept when you Grow again); right-click a road to remove it. |
+| Style | Click a block, then pick Auto, Residential, Shops, Mixed, Park or Work. |
+
+Grow makes the roads from every centre; Clear roads keeps the ones you drew. The overlay box colours the map: population (orange), direction (blue ticks) or score (each block red to green: red has little within a walk, green has home, shop, work and park). Lots shows the plots. Spacing, min population, seed, lot size, walk and road width are on the sliders; the lot, walk and width ones remake the blocks at once. Save and Load use `city/<name>.json` in the game's scripts folder (the name box). Wheel zooms, middle drag pans, Fit shows it all. Every stroke, drag and button is one undo step.
+
+Test steps (nobody has to click): `KKE_EDITOR_CITY_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `new:size`, `centre:x:z`, `pop:x:z:radius:amount`, `dir:x:z:radius:degrees`, `grow`, `seed:n`, `move:node:x:z`, `road:x1:z1:x2:z2`, `cut:x:z`, `style:x:z:Name`, `overlay:none|population|direction|score`, `lots:on|off`, `controls:on|off` (off leaves the map alone in the window), `tool:Name`, `save:name`, `load:name`, `undo`, `redo`, `fit`. Example: `KKE_EDITOR=1 KKE_EDITOR_CITY_STEPS="new:512,pop:0:0:150:1,pop:0:0:150:1,dir:0:0:120:20,centre:0:0,grow,style:0:0:Park,overlay:score,controls:off" ./kke game biomes`.
 
 ## Edits and saving
 

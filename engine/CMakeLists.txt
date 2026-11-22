@@ -274,6 +274,7 @@ set(ENGINE_SOURCES
     src/SphereImpostors.cpp
     src/Terrain.cpp
     src/TerrainBrush.cpp
+    src/City.cpp
     src/ScriptTerrain.cpp
     src/TerrainLook.cpp
     src/DayNight.cpp
@@ -422,6 +423,7 @@ set(ENGINE_SOURCES
     src/modules/EditorTerrainUi.cpp
     src/modules/EditorTimelineUi.cpp
     src/modules/EditorBehaviourUi.cpp
+    src/modules/EditorCityUi.cpp
     src/modules/EditorRagdollUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp
@@ -504,6 +506,7 @@ set(ENGINE_HEADERS
     include/kke/TouchControls.h
     include/kke/VoxelTets.h
     include/kke/TerrainBrush.h
+    include/kke/City.h
     include/kke/Breakables.h
     include/kke/InteriorColor.h
     include/kke/FracturePattern.h

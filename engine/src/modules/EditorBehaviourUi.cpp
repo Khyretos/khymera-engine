@@ -117,7 +117,7 @@ Blackboard::Value parseValue(const std::string& s) {
 
 bool EditorModule::showBehaviour() {
     m_showBehaviour = true;
-    focusWindow(editor_windows::kBehaviour);
+    openView(Workspace::Graph, editor_windows::kBehaviour);
     return true;
 }
 
@@ -140,7 +140,8 @@ void EditorModule::behaviourBlackboardStep(const std::string& key, std::optional
     m_undo.push({ "Blackboard: " + key, [put, before] { put(before); }, [put, after] { put(after); } });
 }
 
-void EditorModule::behaviourPanel() {
+// Hooks and test steps: they run every frame whatever view is up (the view only draws the panel).
+void EditorModule::behaviourTick() {
     ScriptBehavior* sb = scriptBehaviors();
     // The hooks.
     if (!m_btHooksRead) {
@@ -173,7 +174,7 @@ void EditorModule::behaviourPanel() {
         m_btHookPending = false;
         m_btId = m_btHookId;
         m_btFitted = false;
-        focusWindow(editor_windows::kBehaviour);
+        openView(Workspace::Graph, editor_windows::kBehaviour);
     }
     // The steps.
     if (!m_btSteps.empty() && sb && m_open && sb->tree(m_btId) && m_btStepWait-- <= 0) {
@@ -185,7 +186,7 @@ void EditorModule::behaviourPanel() {
             while (std::getline(ss, part, ':')) f.push_back(part);
         }
         m_btSteps.erase(m_btSteps.begin());
-        focusWindow(editor_windows::kBehaviour);
+        openView(Workspace::Graph, editor_windows::kBehaviour);
         ai::BehaviorTree& tree = *sb->tree(m_btId);
         const std::string cmd = f.empty() ? std::string() : f[0];
         if (cmd == "select") {
@@ -224,6 +225,10 @@ void EditorModule::behaviourPanel() {
             log::get(name())->warn("KKE_EDITOR_BEHAVIOUR_STEPS: unknown step '{}'", cmd);
         }
     }
+}
+
+void EditorModule::behaviourPanel() {
+    ScriptBehavior* sb = scriptBehaviors();
     if (!m_showBehaviour) return;
     const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Behaviour" + editor_windows::kBehaviour;
     if (!ImGui::Begin(title.c_str(), &m_showBehaviour)) {
