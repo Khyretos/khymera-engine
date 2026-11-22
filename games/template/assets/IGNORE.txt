@@ -1,0 +1,2 @@
+# Names that only appear as examples in comments (gather_assets.py skips them).
+Hanging Idle 2.fbx
