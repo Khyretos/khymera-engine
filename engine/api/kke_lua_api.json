@@ -3363,7 +3363,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:107"
+      "engine/src/ScriptLevel.cpp:106"
      ],
      "stability": "stable",
      "errors": [
@@ -3393,7 +3393,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:84"
+      "engine/src/ScriptLevel.cpp:83"
      ],
      "stability": "stable",
      "errors": [
@@ -3429,7 +3429,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:38"
+      "engine/src/ScriptLevel.cpp:37"
      ],
      "stability": "stable",
      "example": "local lv = blockout.read(\"arena\")\nfor _, b in ipairs(lv.brushes) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
@@ -24292,7 +24292,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:274"
+      "engine/src/ScriptParts.cpp:273"
      ],
      "stability": "stable",
      "errors": [
@@ -24342,7 +24342,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:239"
+      "engine/src/ScriptParts.cpp:238"
      ],
      "stability": "stable",
      "example": "local lamp = thing.create{name = \"lamp\", parts = {transform = {pos = Vec(0, 2, 0)}, light = {intensity = 3, range = 8}}}\n",
@@ -24373,7 +24373,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:269"
+      "engine/src/ScriptParts.cpp:268"
      ],
      "stability": "stable"
     },
@@ -24400,7 +24400,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:333"
+      "engine/src/ScriptParts.cpp:332"
      ],
      "stability": "stable"
     },
@@ -24438,7 +24438,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:295"
+      "engine/src/ScriptParts.cpp:294"
      ],
      "stability": "stable",
      "examples": [
@@ -24476,7 +24476,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:290"
+      "engine/src/ScriptParts.cpp:289"
      ],
      "stability": "stable"
     },
@@ -24497,7 +24497,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:360"
+      "engine/src/ScriptParts.cpp:359"
      ],
      "stability": "stable"
     },
@@ -24524,7 +24524,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:339"
+      "engine/src/ScriptParts.cpp:338"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(thing.query{\"state\", \"zone\"}) do print(thing.get(id, \"state\", \"line\")) end\n",
@@ -24577,7 +24577,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:410"
+      "engine/src/ScriptParts.cpp:409"
      ],
      "stability": "stable",
      "errors": [
@@ -24618,7 +24618,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:286"
+      "engine/src/ScriptParts.cpp:285"
      ],
      "stability": "stable",
      "examples": [
@@ -24661,7 +24661,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptParts.cpp:318"
+      "engine/src/ScriptParts.cpp:317"
      ],
      "stability": "stable",
      "errors": [
