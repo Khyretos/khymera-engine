@@ -4,6 +4,7 @@
 #include "kke/Capabilities.h"
 #include "kke/AccessKitBridge.h"
 #include "kke/UiAccess.h"
+#include "kke/ui/Element.h"
 
 #include <glm/glm.hpp>
 #include <cstdint>
@@ -14,14 +15,6 @@
 #include <set>
 #include <string>
 #include <unordered_map>
-
-namespace Rml {
-class Context;
-class Element;
-class ElementDocument;
-class EventListener;
-class FontEngineInterface;
-} // namespace Rml
 
 class RenderInterface_GL3; // third_party/rmlui-gl3
 
@@ -91,12 +84,23 @@ public:
     void shutdown() override;
     void onSettingsChanged(const EngineSettings& settings) override;
 
-    // Lets other modules (e.g. MarketplaceUiModule, LightingControlsModule)
-    // add their own Rml::ElementDocument into the same context/render
-    // pipeline, without each needing to own a separate Rml::Context
-    // (RmlUi supports many documents in one context; a second context
-    // is a heavier and unnecessary tool for "another panel").
-    Rml::Context* context() { return m_context; }
+    // The UI library's own context, for the UI backend only (engine/src/backends/rmlui/RmlBackend.h rml::context): every page
+    // of every module lives in it. Other code uses load(), loadText() and documents().
+    void* native() const;
+
+    // Pages in the engine's words (kke/ui/Element.h): load a .rml file (full path) or markup made in code (`name` is what the log
+    // and the editor call it, and where its relative paths start). Empty when the UI isn't running or the markup is broken.
+    ui::Document load(const std::string& path);
+    // True once the UI is up (after init, until shutdown); false headless or when it failed to start.
+    bool running() const;
+    ui::Document loadText(const std::string& markup, const std::string& name);
+    // Every page loaded now, back to front.
+    std::vector<ui::Document> documents() const;
+    // The UI's size in its pixels (what Element::box measures in).
+    glm::vec2 size() const;
+    // The element under the pointer, and the one with keyboard or pad focus (empty when none).
+    ui::Element hovered() const;
+    ui::Element focused() const;
 
     // User-facing UI scale multiplier (1.0 = default). The effective
     // density-independent pixel ratio is this times a factor from the
@@ -165,33 +169,20 @@ private:
     std::unique_ptr<State> m_state;
     std::unique_ptr<RmlVulkanRenderInterface> m_renderInterface;
     std::unique_ptr<RenderInterface_GL3> m_glRenderInterface; // the GL tier's, instead
-    Rml::Context* m_context = nullptr;
     bool m_exactScale = false;
     bool m_hidden = false; // setHidden
-    // UI sounds (docs/AUDIO.md "Accessibility"): focus, click and change
-    // in any document of the context play an AudioModule earcon.
-    std::unique_ptr<Rml::EventListener> m_earcons;
     std::unique_ptr<PromptInstancer> m_prompts;
     // On-screen buttons (ButtonPrompts::touchButton): the one under a
     // point of the window (0..1 each way), for InputModule; and the ones
     // held now (by finger id, the mouse as ~0), drawn pressed.
     // (nx, ny) = a point on the whole frame, 0..1 (SDL touch coordinates).
-    Rml::Element* screenButtonAt(float nx, float ny) const;
-    void showScreenButtonPressed(uint64_t pointer, Rml::Element* button);
+    ui::Element screenButtonAt(float nx, float ny) const;
+    void showScreenButtonPressed(uint64_t pointer, ui::Element button);
         bool m_finderSet = false;
     std::unique_ptr<class TouchOverlay> m_touchOverlay; // draws InputModule's touch controls
     bool m_initialised = false;
     Application* m_app = nullptr; // needed each frame in update() to detect window resize
 
-    // Real slider-drag state -- see onRawEvent()'s own comment on why this
-    // exists at all (RmlUi's own <input type="range"> internals never
-    // receive click/drag events directly, confirmed by reading its
-    // source, not assumed). Without this, mousedown could jump a
-    // slider's value once, but there was nothing tracking that a drag
-    // was in progress, so mouse motion afterward did nothing --
-    // matching a real, reported "cannot drag sliders" complaint.
-    // Cleared on mouse-up regardless of where the button is released,
-    // so a drag that ends off the slider doesn't leave this stuck.
     float m_uiScale = 1.0f;
 
     // Words and captions (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).
@@ -201,7 +192,6 @@ private:
     std::set<std::string> m_worldFonts;    // CJK/Thai/Indic faces already loaded ("path#face")
     bool m_emojiLoaded = false;
     unsigned m_lateFiles = 0;              // kke::lateFilesArrived() when fonts were last loaded
-    std::unique_ptr<Rml::FontEngineInterface> m_fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
     // Screen readers (docs/ACCESSIBILITY.md "Screen reader"): the UI's tree, sent to the platform
     // through AccessKit when the build has it; without a screen reader attached, focus changes are
     // spoken through Accessibility::announce.
@@ -215,7 +205,6 @@ private:
     bool m_announcerIsBridge = false;
     bool m_ownsAnnouncer = false;
     int m_localeListener = 0;
-    Rml::ElementDocument* m_subtitleDoc = nullptr;
     unsigned m_subtitleRevision = ~0u;
     int m_lastAnnouncedId = 0;
     float m_subtitleSize = 1.0f, m_subtitleBackground = 0.6f;
@@ -234,12 +223,9 @@ private:
     // frame size never set, a 0 x 0 viewport (VUID-VkViewport-width-01770).
     bool m_laidOut = false;
 
-    Rml::Element* m_draggingSlider = nullptr;
-
-    // Real panel-dragging state -- same mousedown/mousemove/mouseup
-    // pattern as m_draggingSlider above, tracking a different kind of
-    // drag: moving a whole panel by its own title bar, not scrubbing a
-    // single control's value. m_dragPanelStartOffset is the panel's
+    // Panel dragging (the panel itself is State::draggingPanel): moving a
+    // whole panel by its own title bar, not scrubbing a single control's
+    // value. m_dragPanelStartOffset is the panel's
     // own absolute pixel position (queried once, at drag start, via
     // GetAbsoluteOffset() rather than trying to parse whatever units
     // its left/top happen to be set in) and m_dragStartMouse is the
@@ -247,7 +233,6 @@ private:
     // event computes a pixel delta from these two and applies it,
     // rather than accumulating small per-frame deltas that could drift
     // from the true mouse offset over a long drag.
-    Rml::Element* m_draggingPanel = nullptr;
     glm::vec2 m_dragPanelStartOffset{0.0f, 0.0f};
     glm::vec2 m_dragStartMouse{0.0f, 0.0f};
 };

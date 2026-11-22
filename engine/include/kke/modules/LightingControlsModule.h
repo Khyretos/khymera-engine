@@ -1,13 +1,9 @@
 #pragma once
 
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 #include <memory>
-
-namespace Rml {
-class ElementDocument;
-class Event;
-} // namespace Rml
 
 namespace kke {
 
@@ -56,27 +52,13 @@ public:
     void shutdown() override;
 
 private:
-    class PresetButtonListener;
-
     Application* m_app = nullptr;
     float m_left;
     float m_top;
-    Rml::ElementDocument* m_document = nullptr;
+    ui::Document m_document;
     float m_lastAmbient = -1.0f;
     float m_lastKeyIntensity = -1.0f;
     float m_lastFillIntensity = -1.0f;
-    // Raw pointer, not unique_ptr<PresetButtonListener> -- that
-    // combination (a unique_ptr member of an only-forward-declared
-    // nested type) hit a real, confirmed compile error even with an
-    // out-of-line destructor defined where the type is complete
-    // (standard "Pimpl" pattern): std::make_unique<LightingControlsModule>(),
-    // instantiated from games/kke_demo_game/main.cpp where only this
-    // header (not the .cpp) is visible, still required
-    // PresetButtonListener to be complete. A raw pointer sidesteps
-    // this entirely -- managed manually in init()/shutdown(), which
-    // this class already needs regardless for m_document's own
-    // Close() call.
-    PresetButtonListener* m_listener = nullptr;
 };
 
 } // namespace kke

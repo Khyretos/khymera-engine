@@ -6,7 +6,7 @@
 
 #include "kke/AccessKitBridge.h"
 #include "kke/Localization.h"
-#include "kke/UiAccess.h"
+#include "backends/rmlui/RmlAccess.h"
 
 #include <RmlUi/Core.h>
 #include <gtest/gtest.h>

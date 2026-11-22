@@ -70,7 +70,7 @@ protected:
 TEST_F(MenuClosed, ClosedMenuDrawsNoBackdrop) {
     Rml::ElementDocument* doc = m_context->LoadDocumentFromMemory(kBackdrop);
     ASSERT_NE(doc, nullptr);
-    kke::GameShellModule::showClosed(doc);
+    kke::GameShellModule::showClosed(kke::ui::Document::fromNative(doc));
     EXPECT_EQ(draws(), 0);
 }
 

@@ -5,6 +5,7 @@
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/UiModule.h"
+#include "RmlBackend.h"
 
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -142,9 +143,10 @@ struct Page::Impl {
 
     Rml::Context* context() const {
         auto* ui = app->getModule<UiModule>();
-        return ui ? ui->context() : nullptr;
+        return ui ? rml::context(*ui) : nullptr;
     }
     Rml::Element* element(const std::string& id) const { return doc ? doc->GetElementById(id) : nullptr; }
+    bool open(const std::string& full, const std::string* markup); // load() and loadText()
 };
 
 void Page::Impl::Listener::ProcessEvent(Rml::Event& event) {
@@ -166,6 +168,15 @@ void Page::Impl::Listener::ProcessEvent(Rml::Event& event) {
             ev.dropTargetAttr = attrOf(e);
             auto* dragged = static_cast<Rml::Element*>(event.GetParameter<void*>("drag_element", nullptr));
             ev.draggedAttr = attrOf(dragged);
+            Rml::Element* target = event.GetTargetElement();
+            ev.target = [target] { return Element::fromNative(target); };
+            ev.current = [e] { return Element::fromNative(e); };
+            ev.dragged = [dragged] { return Element::fromNative(dragged); };
+            ev.stop = [&event] { event.StopPropagation(); };
+            ev.button = event.GetParameter<int>("button", 0);
+            ev.value = event.GetParameter<Rml::String>("value", "");
+            ev.linebreak = event.GetParameter<bool>("linebreak", false);
+            ev.wheel = event.GetParameter<float>("wheel_delta_y", 0.0f);
             s.fn(ev);
         }
         if (any) break; // the innermost match hears it
@@ -222,6 +233,17 @@ void Page::onChange(const std::string& name, std::function<void(const Value&)> f
 void Page::on(const std::string& event, Handler handler) { m->handlers[event] = std::move(handler); }
 
 bool Page::load(const std::string& path) {
+    const char* base = runtimeBasePath();
+    const std::string full = (!path.empty() && path[0] == '/') || (path.size() > 1 && path[1] == ':') ? path : std::string(base ? base : "") + path;
+    return m->open(full, nullptr);
+}
+
+bool Page::loadText(const std::string& markup, const std::string& name) { return m->open(name, &markup); }
+
+Document Page::document() const { return Document::fromNative(m->doc); }
+
+bool Page::Impl::open(const std::string& full, const std::string* markup) {
+    Impl* const m = this;
     Rml::Context* ctx = m->context();
     if (!ctx) return false;
     Rml::DataModelConstructor c = ctx->CreateDataModel(m->model);
@@ -240,10 +262,8 @@ bool Page::load(const std::string& path) {
         });
     }
     m->handle = c.GetModelHandle();
-    const char* base = runtimeBasePath();
-    const std::string full = (!path.empty() && path[0] == '/') || (path.size() > 1 && path[1] == ':') ? path : std::string(base ? base : "") + path;
     m->ctx = ctx;
-    m->doc = ctx->LoadDocument(full);
+    m->doc = markup ? ctx->LoadDocumentFromMemory(*markup, full) : ctx->LoadDocument(full);
     if (!m->doc) {
         log::get("UI")->warn("Page '{}': could not load {}", m->model, full);
         ctx->RemoveDataModel(m->model);

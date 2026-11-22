@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/ui/Element.h"
+
 #include <glm/glm.hpp>
 
 #include <cstddef>
@@ -9,19 +11,11 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class Context;
-class Element;
-class ElementDocument;
-} // namespace Rml
-
 namespace kke {
 class UiModule;
 }
 
 namespace kke::ui {
-
-class FormPanelListener;
 
 // A Build mode panel (Assets, Sandbox) in RmlUi, written like an ImGui
 // window: every frame the sandbox says which rows it holds, between
@@ -48,9 +42,9 @@ public:
     FormPanel(const FormPanel&) = delete;
     FormPanel& operator=(const FormPanel&) = delete;
 
-    // Needs a UiModule's context; without one nothing is shown.
-    void attach(Rml::Context* context, const kke::UiModule& ui);
-    // Closes the document; before the UiModule shuts RmlUi down.
+    // Shows it with this UI; before the UI runs nothing is shown.
+    void attach(kke::UiModule& ui);
+    // Closes the page; before the UI shuts down.
     void detach();
 
     // Shows or hides the panel.
@@ -100,7 +94,6 @@ public:
     void blur();
 
 private:
-    friend class FormPanelListener;
     enum class Kind : uint8_t { Section, Text, Button, Key, Break, Toggle, Choice, Slider, Number, Colour, TextField, Tile };
     enum class Part : uint8_t { Press, Minus, Plus, Bar, Text };
     struct Event {
@@ -121,9 +114,8 @@ private:
         glm::vec3 swatch{ 0.0f };
         bool on = false, enabled = true;
         // What the document shows, to touch it only on change.
-        Rml::Element* valueEl = nullptr;
-        Rml::Element* stateEl = nullptr;
-        Rml::Element* fillEl[3] = { nullptr, nullptr, nullptr };
+        Element valueEl, stateEl;
+        Element fillEl[3];
         std::string shownValue;
         float shownFill[3] = { -1.0f, -1.0f, -1.0f };
         int shownState = -1;
@@ -137,11 +129,10 @@ private:
     float barFraction(size_t row, int sub, float pixelX) const;
     void pressed(size_t row, Part part, int sub, float pixelX);
     void typed(size_t row, std::string text);
+    void heard(const ElementEvent& ev);
 
     std::string m_name, m_style;
-    Rml::Context* m_context = nullptr;
-    Rml::ElementDocument* m_doc = nullptr;
-    std::unique_ptr<FormPanelListener> m_listener;
+    Document m_doc;
     const kke::UiModule* m_ui = nullptr; // window points <-> context pixels (toContext/toPoints)
     bool m_visible = false;
 

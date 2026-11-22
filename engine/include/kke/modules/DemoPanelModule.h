@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 #include <cstdint>
 #include <deque>
@@ -10,10 +11,6 @@
 #include <utility>
 #include <vector>
 
-namespace Rml {
-class Element;
-class ElementDocument;
-} // namespace Rml
 
 namespace kke {
 
@@ -166,7 +163,7 @@ public:
     float screenShare() const;
     // The same for any panel element in a view `viewWidth` px wide. It lays
     // the panel's document out first, so a side or width set this frame counts.
-    static float screenShareOf(Rml::Element* panel, int viewWidth, Side side);
+    static float screenShareOf(ui::Element panel, int viewWidth, Side side);
     // A small crosshair in the middle of the screen while the player uses
     // a controller: what "click" means without a mouse (the demo acts on
     // the middle of the screen).
@@ -241,17 +238,16 @@ private:
         std::function<std::string()> liveLabel;
         std::string tip; // Section::tip
         // Built document: the row, its value text and a slider's fill.
-        Rml::Element* el = nullptr;
-        Rml::Element* value = nullptr;
-        Rml::Element* fill = nullptr;
-        Rml::Element* labelEl = nullptr;
-        Rml::Element* countEl = nullptr; // a choice's "2/4"
+        ui::Element el = nullptr;
+        ui::Element value = nullptr;
+        ui::Element fill = nullptr;
+        ui::Element labelEl = nullptr;
+        ui::Element countEl = nullptr; // a choice's "2/4"
         std::string shown, shownLabel, shownCount;
         float shownFill = -1.0f;
         bool hidden = false;
         bool focusable() const { return kind >= Kind::SliderF; }
     };
-    class Listener;
     friend class Section;
 
     void build();
@@ -265,7 +261,7 @@ private:
     void change(size_t row, int direction);
     void press(size_t row);
     void setSliderFromMouse(size_t row, float mouseX);
-    void onClick(Rml::Element* target, float mouseX, bool down);
+    void onClick(ui::Element target, float mouseX, bool down);
     std::vector<size_t> order() const; // every row, section by section
     bool rowVisible(size_t row) const;
     bool rowLive(size_t row) const;
@@ -294,12 +290,11 @@ private:
     bool m_dirty = true;
     int m_fpsShown = 0; // pixels the panel was moved down for the frame-rate readout (0: not)
     size_t m_focus = SIZE_MAX; // none yet: the first time Active, the first row that does something
-    Rml::ElementDocument* m_doc = nullptr;
-    Rml::Element* m_hint = nullptr;
-    Rml::Element* m_titleEl = nullptr;
-    Rml::Element* m_rowsEl = nullptr;
+    ui::Document m_doc = nullptr;
+    ui::Element m_hint = nullptr;
+    ui::Element m_titleEl = nullptr;
+    ui::Element m_rowsEl = nullptr;
     std::string m_hintShown;
-    std::unique_ptr<Listener> m_listener;
     long long m_dragRow = -1;          // slider under a held mouse button
     float m_held[2] = {};              // left/right held time (pad), for repeats
     float m_repeatAt[2] = {};

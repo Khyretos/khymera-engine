@@ -1,13 +1,10 @@
 #pragma once
 
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 #include <string>
 
-namespace Rml {
-class Element;
-class ElementDocument;
-} // namespace Rml
 
 namespace kke {
 
@@ -45,10 +42,8 @@ public:
 private:
     void build();
     Application* m_app = nullptr;
-    Rml::ElementDocument* m_doc = nullptr;
-    Rml::Element* m_box = nullptr;
-    Rml::Element* m_label = nullptr;
-    Rml::Element* m_fill = nullptr;
+    ui::Document m_doc;
+    ui::Element m_box, m_label, m_fill;
     std::string m_text, m_shownText;
     float m_fraction = 0.0f, m_shownFraction = -1.0f;
     float m_alpha = 0.0f, m_shownAlpha = -1.0f;

@@ -52,14 +52,6 @@
 #include <set>
 #include <unordered_set>
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Event.h>
-#include <RmlUi/Core/EventListener.h>
-#include <RmlUi/Core/PropertyDefinition.h>
-#include <RmlUi/Core/StyleSheetSpecification.h>
-#include <RmlUi/Core/Tween.h>
 #include <SDL3/SDL.h>
 #include <lua.h>
 
@@ -85,24 +77,26 @@ bool safeRelativePath(const std::string& path) {
     return path.find('\\') == std::string::npos && path.find(':') == std::string::npos;
 }
 
-// "back-out", "elastic-in-out", "linear" -> an RmlUi tween (ui.animate, ENG-F45).
-bool uiTween(const std::string& name, Rml::Tween& out) {
+// "back-out", "elastic-in-out", "linear" -> a curve and its eased end (ui.animate, ENG-F45).
+bool uiTween(const std::string& name, ui::Curve& curve, ui::Ease& ease) {
     if (name == "linear") {
-        out = Rml::Tween(Rml::Tween::Linear, Rml::Tween::InOut);
+        curve = ui::Curve::Linear;
+        ease = ui::Ease::InOut;
         return true;
     }
-    static const std::pair<const char*, Rml::Tween::Type> curves[] = {
-        { "quadratic", Rml::Tween::Quadratic }, { "cubic", Rml::Tween::Cubic },       { "quartic", Rml::Tween::Quartic },
-        { "quintic", Rml::Tween::Quintic },     { "sine", Rml::Tween::Sine },         { "circular", Rml::Tween::Circular },
-        { "exponential", Rml::Tween::Exponential }, { "back", Rml::Tween::Back },     { "elastic", Rml::Tween::Elastic },
-        { "bounce", Rml::Tween::Bounce },
+    static const std::pair<const char*, ui::Curve> curves[] = {
+        { "quadratic", ui::Curve::Quadratic }, { "cubic", ui::Curve::Cubic },       { "quartic", ui::Curve::Quartic },
+        { "quintic", ui::Curve::Quintic },     { "sine", ui::Curve::Sine },         { "circular", ui::Curve::Circular },
+        { "exponential", ui::Curve::Exponential }, { "back", ui::Curve::Back },     { "elastic", ui::Curve::Elastic },
+        { "bounce", ui::Curve::Bounce },
     };
-    for (const auto& [curve, type] : curves) {
-        const std::string c = curve;
-        if (name == c + "-in") out = Rml::Tween(type, Rml::Tween::In);
-        else if (name == c + "-out" || name == c) out = Rml::Tween(type, Rml::Tween::Out);
-        else if (name == c + "-in-out") out = Rml::Tween(type, Rml::Tween::InOut);
+    for (const auto& [c, type] : curves) {
+        const std::string n = c;
+        if (name == n + "-in") ease = ui::Ease::In;
+        else if (name == n + "-out" || name == n) ease = ui::Ease::Out;
+        else if (name == n + "-in-out") ease = ui::Ease::InOut;
         else continue;
+        curve = type;
         return true;
     }
     return false;
@@ -134,29 +128,22 @@ glm::vec3 fieldScale(lua_State* L, int table, float fallback) {
 
 // One listener for every script document: a click anywhere in a document
 // is matched against the ui.onClick handlers of the clicked element and its
-// parents, and run at the next update (not inside RmlUi's event dispatch).
-class ScriptClickListener : public Rml::EventListener {
-public:
-    ScriptClickListener(ScriptModule& module) : m_module(module) {}
-    void ProcessEvent(Rml::Event& event) override {
-        Rml::Element* e = event.GetTargetElement();
-        Rml::ElementDocument* doc = e ? e->GetOwnerDocument() : nullptr;
-        if (!doc) return;
-        const int id = doc->GetAttribute<int>("data-kke-script-doc", 0);
-        if (event.GetId() == Rml::EventId::Dragdrop) { // ui.onDrop (ENG-F43): the dragged element landed on e or a parent
-            auto* dragged = static_cast<Rml::Element*>(event.GetParameter<void*>("drag_element", nullptr));
-            if (!dragged || dragged->GetId().empty()) return;
-            for (; e && e != doc; e = e->GetParentNode())
-                if (!e->GetId().empty()) m_module.queueDrop(id, e->GetId(), dragged->GetId());
-            return;
-        }
-        for (; e && e != doc; e = e->GetParentNode())
-            if (!e->GetId().empty()) m_module.queueClick(id, e->GetId());
+// parents, and run at the next update (not inside the UI's event dispatch).
+void ScriptModule::heardClick(const ui::ElementEvent& event) {
+    ui::Element e = event.target();
+    const ui::Document doc = e.document();
+    if (!doc) return;
+    const int id = doc.root().attributeInt("data-kke-script-doc", 0);
+    if (event.type == "dragdrop") { // ui.onDrop (ENG-F43): the dragged element landed on e or a parent
+        const ui::Element dragged = event.dragged();
+        if (!dragged || dragged.id().empty()) return;
+        for (; e && e != doc.root(); e = e.parent())
+            if (!e.id().empty()) queueDrop(id, e.id(), dragged.id());
+        return;
     }
-
-private:
-    ScriptModule& m_module;
-};
+    for (; e && e != doc.root(); e = e.parent())
+        if (!e.id().empty()) queueClick(id, e.id());
+}
 
 void ScriptModule::queueClick(int document, const std::string& elementId) { m_pendingClicks.emplace_back(document, elementId); }
 
@@ -876,26 +863,23 @@ void ScriptModule::bindUi() {
     auto* ui = m_app->getModule<UiModule>();
     if (!ui) return;
     ScriptVM& vm = *m_vm;
-    m_clickListener = std::make_unique<ScriptClickListener>(*this);
     ui->setPathResolver([this](const std::string& path) { return uiFile(path); }); // packs' style sheets and images (ENG-G14)
 
     // `url`: where relative paths inside the document (images, style
     // sheets) are looked up.
     auto open = [this, ui](lua_State* L, const std::string& rml, const std::string& url, const std::string& what) {
-        Rml::Context* ctx = ui->context();
-        if (!ctx) return luaL_error(L, "%s: the UI isn't running", what.c_str());
+        if (!ui->running()) return luaL_error(L, "%s: the UI isn't running", what.c_str());
         const std::string src = m_vm->currentSource();
         size_t mine = 0;
         for (const Document& d : m_documents) mine += d.source == src;
         if (mine >= maxDocumentsPerScript) return luaL_error(L, "%s: this script already has %d documents (maxDocumentsPerScript)", what.c_str(), int(maxDocumentsPerScript));
-        Rml::ElementDocument* doc = ctx->LoadDocumentFromMemory(rml, url);
-        if (!doc) return luaL_error(L, "%s: RmlUi couldn't load the document (see the log for why)", what.c_str());
+        ui::Document doc = ui->loadText(rml, url);
+        if (!doc) return luaL_error(L, "%s: the UI couldn't load the document (see the log for why)", what.c_str());
         const int id = m_nextId++;
-        doc->SetAttribute("data-kke-script-doc", id);
-        doc->SetAttribute("data-kke-script", src); // the editor's UI tab: which script opened it
-        doc->AddEventListener(Rml::EventId::Click, m_clickListener.get());
-        doc->AddEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
-        doc->Show();
+        doc.root().setAttribute("data-kke-script-doc", std::to_string(id));
+        doc.root().setAttribute("data-kke-script", src); // the editor's UI tab: which script opened it
+        for (const char* event : { "click", "dragdrop" }) doc.root().listen(event, [this](const ui::ElementEvent& e) { heardClick(e); });
+        doc.show(true);
         m_documents.push_back({id, doc, src});
         lua_pushinteger(L, id);
         return 1;
@@ -920,12 +904,12 @@ void ScriptModule::bindUi() {
         ss << in.rdbuf();
         return open(L, ss.str(), file.generic_string(), "ui.load");
     });
-    auto element = [this](lua_State* L, const char* what) -> Rml::Element* {
+    auto element = [this](lua_State* L, const char* what) -> ui::Element {
         const int id = checkId(L, 1, what);
         Document* d = document(id);
         if (!d || d->source != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
         const char* elementId = luaL_checkstring(L, 2);
-        Rml::Element* e = d->doc->GetElementById(elementId);
+        ui::Element e = d->doc.find(elementId);
         if (!e) kke::luaError(L, "%s: the document has no element with id '%s'", what, elementId);
         return e;
     };
@@ -939,25 +923,24 @@ void ScriptModule::bindUi() {
     });
     // ui.text(doc, id, text): plain text, shown as typed (no markup).
     vm.registerFunction("ui", "text", [element](lua_State* L) {
-        Rml::Element* e = element(L, "ui.text");
-        e->SetInnerRML(escapeRmlText(luaL_tolstring(L, 3, nullptr)));
+        element(L, "ui.text").setText(luaL_tolstring(L, 3, nullptr));
         return 0;
     });
     // ui.rml(doc, id, rml): markup.
     vm.registerFunction("ui", "rml", [element](lua_State* L) {
-        element(L, "ui.rml")->SetInnerRML(luaL_checkstring(L, 3));
+        element(L, "ui.rml").setMarkup(luaL_checkstring(L, 3));
         return 0;
     });
     // ui.class(doc, id, name, on)
     vm.registerFunction("ui", "class", [element](lua_State* L) {
-        element(L, "ui.class")->SetClass(luaL_checkstring(L, 3), lua_toboolean(L, 4));
+        element(L, "ui.class").setClass(luaL_checkstring(L, 3), lua_toboolean(L, 4));
         return 0;
     });
     // ui.property(doc, id, name, value): an RCSS property ("width", "40%").
     vm.registerFunction("ui", "property", [element](lua_State* L) {
         const char* prop = luaL_checkstring(L, 3);
         const char* value = luaL_checkstring(L, 4);
-        if (!element(L, "ui.property")->SetProperty(prop, value)) return luaL_error(L, "ui.property: '%s: %s' isn't a valid property", prop, value);
+        if (!element(L, "ui.property").setProperty(prop, value)) return luaL_error(L, "ui.property: '%s: %s' isn't a valid property", prop, value);
         return 0;
     });
     auto ownedDoc = [this](lua_State* L, const char* what) -> Document& {
@@ -975,8 +958,8 @@ void ScriptModule::bindUi() {
     });
     vm.registerFunction("ui", "show", [ownedDoc](lua_State* L) {
         Document& d = ownedDoc(L, "ui.show");
-        if (lua_isnoneornil(L, 2) || lua_toboolean(L, 2)) d.doc->Show();
-        else d.doc->Hide();
+        if (lua_isnoneornil(L, 2) || lua_toboolean(L, 2)) d.doc.show(true);
+        else d.doc.hide();
         return 0;
     });
     vm.registerFunction("ui", "close", [this, ownedDoc](lua_State* L) {
@@ -989,10 +972,7 @@ void ScriptModule::bindUi() {
                 ++it;
             }
         }
-        Document* d = document(id);
-        d->doc->RemoveEventListener(Rml::EventId::Click, m_clickListener.get());
-        d->doc->RemoveEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
-        d->doc->Close();
+        document(id)->doc.close(); // its listeners go with it
         m_documents.erase(std::remove_if(m_documents.begin(), m_documents.end(), [&](const Document& x) { return x.id == id; }), m_documents.end());
         return 0;
     });
@@ -1013,9 +993,9 @@ void ScriptModule::bindUi() {
     });
     // ui.draggable(doc, id [, on]): the element can be picked up and dropped (ENG-F43; RCSS `drag: drag-drop`).
     vm.registerFunction("ui", "draggable", [element](lua_State* L) {
-        Rml::Element* e = element(L, "ui.draggable");
+        ui::Element e = element(L, "ui.draggable");
         // clone: a copy follows the pointer and the element stays put until the drop says otherwise.
-        e->SetProperty("drag", lua_isnoneornil(L, 3) || lua_toboolean(L, 3) ? "clone" : "none");
+        e.setProperty("drag", lua_isnoneornil(L, 3) || lua_toboolean(L, 3) ? "clone" : "none");
         return 0;
     });
     // ui.onDrop(doc, id, fn(draggedId, targetId)): something draggable was dropped on the element (or inside it).
@@ -1037,17 +1017,16 @@ void ScriptModule::bindUi() {
     // to the value; easing "linear", "<curve>-in", "<curve>-out" (default "cubic-out") or "<curve>-in-out" with
     // curve quadratic, cubic, quartic, quintic, sine, circular, exponential, back, elastic or bounce.
     vm.registerFunction("ui", "animate", [element](lua_State* L) {
-        Rml::Element* e = element(L, "ui.animate");
+        ui::Element e = element(L, "ui.animate");
         const std::string prop = luaL_checkstring(L, 3), value = luaL_checkstring(L, 4);
         const float seconds = std::max(0.0f, float(luaL_checknumber(L, 5)));
         const std::string easing = luaL_optstring(L, 6, "cubic-out");
         const int repeat = int(luaL_optinteger(L, 7, 1));
-        Rml::Tween tween;
-        if (!uiTween(easing, tween)) return luaL_error(L, "ui.animate: unknown easing '%s' (cubic-out, back-out, elastic-in-out, bounce-out, linear...)", easing.c_str());
-        const Rml::PropertyDefinition* def = Rml::StyleSheetSpecification::GetProperty(prop);
-        Rml::Property target;
-        if (!def || !def->ParseValue(target, value)) return luaL_error(L, "ui.animate: '%s: %s' isn't a valid property", prop.c_str(), value.c_str());
-        if (!e->Animate(prop, target, seconds, tween, repeat == 0 ? -1 : repeat, repeat < 0))
+        ui::Curve curve = ui::Curve::Cubic;
+        ui::Ease ease = ui::Ease::Out;
+        if (!uiTween(easing, curve, ease)) return luaL_error(L, "ui.animate: unknown easing '%s' (cubic-out, back-out, elastic-in-out, bounce-out, linear...)", easing.c_str());
+        if (!ui::isProperty(prop, value)) return luaL_error(L, "ui.animate: '%s: %s' isn't a valid property", prop.c_str(), value.c_str());
+        if (!e.animate(prop, value, seconds, curve, ease, repeat == 0 ? -1 : repeat, repeat < 0))
             return luaL_error(L, "ui.animate: '%s' can't be animated", prop.c_str());
         return 0;
     });
@@ -3040,11 +3019,7 @@ void ScriptModule::releaseScript(const std::string& source) {
         if (mine(h.source)) m_vm->unref(h.ref);
     m_clickHandlers.erase(std::remove_if(m_clickHandlers.begin(), m_clickHandlers.end(), [&](const ClickHandler& h) { return mine(h.source); }), m_clickHandlers.end());
     for (const Document& d : m_documents)
-        if (mine(d.source)) {
-            d.doc->RemoveEventListener(Rml::EventId::Click, m_clickListener.get());
-            d.doc->RemoveEventListener(Rml::EventId::Dragdrop, m_clickListener.get());
-            d.doc->Close();
-        }
+        if (mine(d.source)) ui::Document(d.doc).close(); // its listeners go with it
     m_documents.erase(std::remove_if(m_documents.begin(), m_documents.end(), [&](const Document& d) { return mine(d.source); }), m_documents.end());
 
 #if KKE_ENABLE_JOLT

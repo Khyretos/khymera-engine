@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**473 headers, 9735 public declarations, 9734 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**474 headers, 9828 public declarations, 9812 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -338,7 +338,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
 | `TwoD.h` | The 2D toolkit's pure parts (ENG-F19, docs/TWO_D.md): tilemaps, sprite animation, 2D physics for platformers and top-down games, and parall… | 60 | 60 |
 | `Tyre.h` | A tyre's life beyond its friction curve: how hot it is, how worn, how much air is in it, how load and the ground change its grip, and what'… | 31 | 31 |
-| `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): RmlUi's visible documents turned into a tree of named, role… | 9 | 9 |
+| `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): the UI's visible pages turned into a tree of named, roled n… | 7 | 7 |
 | `UiPages.h` | The engine's own UI pages (task 158-12): the menus every game gets (GameShellModule, "game_shell") and the demo panel (DemoPanelModule, "de… | 4 | 4 |
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
 | `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
@@ -425,7 +425,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
 | `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 8 | 8 |
-| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 18 | 18 |
+| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 25 | 25 |
 | `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 10 |
 | `modules/VoiceModule.h` | Voice chat (docs/NETWORKING.md "Voice"): the microphone, coded with Opus, sent through NetModule, played back where each speaker stands. | 26 | 26 |
 | `modules/WebMicInput.h` | The microphone in a browser (web builds only; docs/WEB.md "Voice chat"). | 6 | 6 |
@@ -509,10 +509,11 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
+| `ui/Element.h` | Elements and documents on screen, in the engine's words (task 221, docs/BACKENDS.md "UI"). | 91 | 76 |
 | `ui/FormPanel.h` | A Build mode panel (Assets, Sandbox) in RmlUi, written like an ImGui window: every frame the sandbox says which rows it holds, between begi… | 25 | 25 |
 | `ui/GraphEditor.h` | The node graph window of play-to-make's Intermediate level (docs/PLAY_TO_MAKE.md), in RmlUi and styled after Drawflow (github.com/jerosoler… | 28 | 28 |
 | `ui/Overlay.h` | Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and keyboard. | 10 | 10 |
-| `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 43 | 43 |
+| `ui/Page.h` | A page on screen: a menu, a HUD, a dialog (task 223, docs/BACKENDS.md "UI"). | 40 | 40 |
 | `ui/Panel.h` | A developer panel in the immediate-mode style: call these every frame from Module::renderUi, in the order the controls should appear. | 35 | 35 |
 | `ui/PlayPalette.h` | Play mode's row of big pictures along the bottom (play-to-make's Simple level, docs/PLAY_TO_MAKE.md), in RmlUi: what a player uses is RmlUi… | 10 | 10 |
 | `ui/Tools.h` | The developer tool panels (F1): a few helpers for demos that show or arrange them. | 3 | 3 |

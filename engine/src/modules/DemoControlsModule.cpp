@@ -11,8 +11,6 @@
 #include "kke/LuaAux.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
 #include <imgui.h>
 
@@ -154,18 +152,18 @@ void DemoControlsModule::afterInit(Application& app) {
 
 void DemoControlsModule::build() {
     auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
-    if (!ui || !ui->context() || m_doc) return;
-    m_doc = ui->context()->LoadDocumentFromMemory(kBarRml, "demo_controls");
+    if (!ui || !ui->running() || m_doc) return;
+    m_doc = ui->loadText(kBarRml, "demo_controls");
     if (!m_doc) {
         log::get(name())->error("could not build the controls bar");
         return;
     }
-    m_barEl = m_doc->GetElementById("bar");
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_barEl = m_doc.find("bar");
+    m_doc.show();
 }
 
 void DemoControlsModule::shutdown() {
-    if (m_doc) m_doc->Close();
+    m_doc.close();
     m_doc = nullptr;
     m_barEl = nullptr;
 }
@@ -488,10 +486,10 @@ void DemoControlsModule::draw() {
     const std::string rml = barRml();
     if (rml != m_shown) {
         m_shown = rml;
-        m_barEl->SetInnerRML(rml);
+        m_barEl.setMarkup(rml);
     }
     // On a phone the bottom of the screen is the touch sticks'.
-    m_barEl->SetClass("top", m_input && m_input->promptStyle(0) == PromptStyle::Touch);
+    m_barEl.setClass("top", m_input && m_input->promptStyle(0) == PromptStyle::Touch);
 }
 
 void DemoControlsModule::writeReport() const {

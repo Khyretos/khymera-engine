@@ -3,12 +3,6 @@
 #include "kke/modules/UiModule.h"
 #include "kke/Log.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Elements/ElementFormControl.h>
-#include <RmlUi/Core/Event.h>
-#include <RmlUi/Core/EventListener.h>
 
 #include <stdexcept>
 #include <cstdlib>
@@ -75,95 +69,60 @@ const char* kLightingControlsRml = R"(
 </rml>
 )";
 
-float readSliderValue(Rml::Element* element, float fallback) {
+float readSliderValue(ui::Element element, float fallback) {
     if (!element) return fallback;
-    if (auto* control = dynamic_cast<Rml::ElementFormControl*>(element)) {
-        try {
-            return std::stof(control->GetValue());
-        } catch (...) {
-            return fallback;
-        }
+    try {
+        return std::stof(element.value());
+    } catch (...) {
+        return fallback;
     }
-    return fallback;
+}
+
+// A preset button: button clicks dispatch through the UI's normal event path, so this needs none of the click-position handling
+// UiModule applies specifically to input.range.
+void applyPreset(Application& app, ui::Document doc, const std::string& id) {
+    Lighting& lighting = app.lighting();
+    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(std::to_string(value)); };
+
+    if (id == "preset-warm") {
+        lighting.ambientColor = glm::vec3(0.15f, 0.15f, 0.15f);
+        lighting.lights[0].color = glm::vec3(1.0f, 0.85f, 0.65f);
+        lighting.lights[0].intensity = 1.0f;
+        lighting.lights[1].enabled = true;
+        lighting.lights[1].isDirectional = true;
+        lighting.lights[1].direction = glm::normalize(glm::vec3(0.6f, -0.3f, 0.5f));
+        lighting.lights[1].color = glm::vec3(0.55f, 0.65f, 0.85f);
+        lighting.lights[1].intensity = 0.4f;
+        setSlider("ambient", lighting.ambientColor.x);
+        setSlider("key-intensity", lighting.lights[0].intensity);
+        setSlider("fill-intensity", lighting.lights[1].intensity);
+    } else if (id == "preset-dramatic") {
+        lighting.ambientColor = glm::vec3(0.03f, 0.03f, 0.05f);
+        lighting.lights[0].intensity = 1.6f;
+        lighting.lights[1].enabled = false;
+        setSlider("ambient", lighting.ambientColor.x);
+        setSlider("key-intensity", lighting.lights[0].intensity);
+        setSlider("fill-intensity", 0.0f);
+    } else if (id == "preset-flat") {
+        lighting.ambientColor = glm::vec3(0.6f, 0.6f, 0.6f);
+        lighting.lights[0].intensity = 0.5f;
+        lighting.lights[1].enabled = false;
+        setSlider("ambient", lighting.ambientColor.x);
+        setSlider("key-intensity", lighting.lights[0].intensity);
+        setSlider("fill-intensity", 0.0f);
+    } else if (id == "preset-reset") {
+        const Lighting::WaterLook water = lighting.water; // the player's setting, not a look
+        lighting = Lighting{}; // real default-constructed state, not hand-copied duplicate values
+        lighting.water = water;
+        lighting.lights[1].enabled = false;
+        setSlider("ambient", lighting.ambientColor.x);
+        setSlider("key-intensity", lighting.lights[0].intensity);
+        setSlider("fill-intensity", 0.0f);
+    }
 }
 
 } // namespace
 
-// A real Rml::EventListener, not a workaround -- button clicks already
-// dispatch correctly through RmlUi's normal event path (proven
-// elsewhere in this engine: tabs, "Submit", radio/checkbox all already
-// work via the standard path), so this needs none of the click-
-// position handling UiModule applies specifically to input.range.
-class LightingControlsModule::PresetButtonListener : public Rml::EventListener {
-public:
-    explicit PresetButtonListener(Application* app) : m_app(app) {}
-
-    void ProcessEvent(Rml::Event& event) override {
-        Rml::Element* target = event.GetTargetElement();
-        if (!target || !m_app) return;
-        const Rml::String& id = target->GetId();
-
-        Lighting& lighting = m_app->lighting();
-        Rml::ElementDocument* doc = target->GetOwnerDocument();
-        auto setSlider = [doc](const char* elementId, float value) {
-            if (Rml::Element* el = doc->GetElementById(elementId)) {
-                if (auto* control = dynamic_cast<Rml::ElementFormControl*>(el)) {
-                    control->SetValue(std::to_string(value));
-                }
-            }
-        };
-
-        if (id == "preset-warm") {
-            lighting.ambientColor = glm::vec3(0.15f, 0.15f, 0.15f);
-            lighting.lights[0].color = glm::vec3(1.0f, 0.85f, 0.65f);
-            lighting.lights[0].intensity = 1.0f;
-            lighting.lights[1].enabled = true;
-            lighting.lights[1].isDirectional = true;
-            lighting.lights[1].direction = glm::normalize(glm::vec3(0.6f, -0.3f, 0.5f));
-            lighting.lights[1].color = glm::vec3(0.55f, 0.65f, 0.85f);
-            lighting.lights[1].intensity = 0.4f;
-            setSlider("ambient", lighting.ambientColor.x);
-            setSlider("key-intensity", lighting.lights[0].intensity);
-            setSlider("fill-intensity", lighting.lights[1].intensity);
-        } else if (id == "preset-dramatic") {
-            lighting.ambientColor = glm::vec3(0.03f, 0.03f, 0.05f);
-            lighting.lights[0].intensity = 1.6f;
-            lighting.lights[1].enabled = false;
-            setSlider("ambient", lighting.ambientColor.x);
-            setSlider("key-intensity", lighting.lights[0].intensity);
-            setSlider("fill-intensity", 0.0f);
-        } else if (id == "preset-flat") {
-            lighting.ambientColor = glm::vec3(0.6f, 0.6f, 0.6f);
-            lighting.lights[0].intensity = 0.5f;
-            lighting.lights[1].enabled = false;
-            setSlider("ambient", lighting.ambientColor.x);
-            setSlider("key-intensity", lighting.lights[0].intensity);
-            setSlider("fill-intensity", 0.0f);
-        } else if (id == "preset-reset") {
-            const Lighting::WaterLook water = lighting.water; // the player's setting, not a look
-            lighting = Lighting{}; // real default-constructed state, not hand-copied duplicate values
-            lighting.water = water;
-            lighting.lights[1].enabled = false;
-            setSlider("ambient", lighting.ambientColor.x);
-            setSlider("key-intensity", lighting.lights[0].intensity);
-            setSlider("fill-intensity", 0.0f);
-        }
-    }
-
-private:
-    Application* m_app;
-};
-
-// Defined here, not defaulted in the header — PresetButtonListener is
-// only forward-declared there (via std::unique_ptr<PresetButtonListener>
-// in LightingControlsModule.h), and unique_ptr's destructor needs the
-// complete type to know how to delete it. An implicit/defaulted
-// destructor at the header's point of use would need that complete
-// type too early; a real destructor defined here, where
-// PresetButtonListener's full definition is already visible just
-// above, resolves it correctly. The body can still just be "= default"
-// — this exists for the compiler's benefit, not because any custom
-// cleanup logic is actually needed beyond what the members already do.
 LightingControlsModule::~LightingControlsModule() = default;
 
 LightingControlsModule::LightingControlsModule(float left, float top) : m_left(left), m_top(top) {}
@@ -171,15 +130,15 @@ LightingControlsModule::LightingControlsModule(float left, float top) : m_left(l
 void LightingControlsModule::init(Application& app) {
     m_app = &app;
     UiModule* ui = app.getModule<UiModule>();
-    if (!ui || !ui->context()) {
+    if (!ui || !ui->running()) {
         throw std::runtime_error("LightingControlsModule requires kke::UiModule to be added and initialised first");
     }
 
-    m_document = ui->context()->LoadDocumentFromMemory(kLightingControlsRml);
+    m_document = ui->loadText(kLightingControlsRml, "lighting_controls");
     if (!m_document) {
-        throw std::runtime_error("LightingControlsModule: LoadDocumentFromMemory failed");
+        throw std::runtime_error("LightingControlsModule: the panel's markup failed to load");
     }
-    m_document->Show();
+    m_document.show(true);
 
     // Real repositioning via SetProperty, not baked into the RML/RCSS
     // string — lets more than one instance of this kind of content
@@ -194,16 +153,14 @@ void LightingControlsModule::init(Application& app) {
     // m_top stay pixel values in this class's own public constructor
     // API; converted to a percentage of the 1600x900 reference design
     // size here, the one point they're actually applied.
-    if (Rml::Element* panel = m_document->GetElementById("lighting-controls-panel")) {
-        panel->SetProperty("left", std::to_string(m_left / 1600.0f * 100.0f) + "%");
-        panel->SetProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
+    if (ui::Element panel = m_document.find("lighting-controls-panel")) {
+        panel.setProperty("left", std::to_string(m_left / 1600.0f * 100.0f) + "%");
+        panel.setProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
     }
 
-    m_listener = new PresetButtonListener(m_app);
     for (const char* buttonId : { "preset-warm", "preset-dramatic", "preset-flat", "preset-reset" }) {
-        if (Rml::Element* button = m_document->GetElementById(buttonId)) {
-            button->AddEventListener(Rml::EventId::Click, m_listener);
-        }
+        const std::string id = buttonId;
+        m_document.find(id).listen("click", [this, id](const ui::ElementEvent&) { applyPreset(*m_app, m_document, id); });
     }
 }
 
@@ -214,9 +171,9 @@ void LightingControlsModule::update(const UpdateContext& /*ctx*/) {
     // event -- see the class comment for why this deliberate
     // simplicity is the right call for the small number of values
     // here.
-    float ambient = readSliderValue(m_document->GetElementById("ambient"), m_lastAmbient);
-    float keyIntensity = readSliderValue(m_document->GetElementById("key-intensity"), m_lastKeyIntensity);
-    float fillIntensity = readSliderValue(m_document->GetElementById("fill-intensity"), m_lastFillIntensity);
+    float ambient = readSliderValue(m_document.find("ambient"), m_lastAmbient);
+    float keyIntensity = readSliderValue(m_document.find("key-intensity"), m_lastKeyIntensity);
+    float fillIntensity = readSliderValue(m_document.find("fill-intensity"), m_lastFillIntensity);
 
     if (ambient != m_lastAmbient) {
         m_app->lighting().ambientColor = glm::vec3(ambient);
@@ -243,19 +200,7 @@ void LightingControlsModule::update(const UpdateContext& /*ctx*/) {
 }
 
 void LightingControlsModule::shutdown() {
-    if (m_document) {
-        // Detach before deleting the listener — see MaterialGridModule::
-        // shutdown() and docs/BUGS.md BUG-025 for the use-after-free this avoids.
-        for (const char* buttonId : { "preset-warm", "preset-dramatic", "preset-flat", "preset-reset" }) {
-            if (Rml::Element* button = m_document->GetElementById(buttonId)) {
-                button->RemoveEventListener(Rml::EventId::Click, m_listener);
-            }
-        }
-        m_document->Close();
-        m_document = nullptr;
-    }
-    delete m_listener;
-    m_listener = nullptr;
+    m_document.close(); // the preset buttons' listeners go with it
 }
 
 } // namespace kke

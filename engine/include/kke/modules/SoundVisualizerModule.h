@@ -2,16 +2,13 @@
 
 #include "kke/AudioMixer.h"
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 #include <glm/glm.hpp>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
-namespace Rml {
-class Element;
-class ElementDocument;
-} // namespace Rml
 
 namespace kke {
 
@@ -99,7 +96,7 @@ public:
 private:
     void drawOverlay(float dt);
     bool makeDocument();
-    Rml::Element* pooled(std::vector<Rml::Element*>& pool, size_t index, const char* cls);
+    ui::Element pooled(std::vector<ui::Element>& pool, size_t index, const char* cls);
     void drawPanel();
 
     Application* m_app = nullptr;
@@ -107,10 +104,10 @@ private:
     struct Mark { ActiveSound sound; float level = 0.0f; };
     std::unordered_map<uint32_t, Mark> m_marks;
     std::string m_path;
-    Rml::ElementDocument* m_doc = nullptr;
-    Rml::Element* m_marksEl = nullptr;
-    Rml::Element* m_bottomEl = nullptr;
-    std::vector<Rml::Element*> m_bars, m_captionEls; // reused every frame; extras hidden
+    ui::Document m_doc = nullptr;
+    ui::Element m_marksEl = nullptr;
+    ui::Element m_bottomEl = nullptr;
+    std::vector<ui::Element> m_bars, m_captionEls; // reused every frame; extras hidden
     size_t m_barsShown = 0, m_captionsShown = 0;
     std::string m_bottomShown;
     bool m_noUiLogged = false;

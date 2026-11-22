@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/ui/Element.h"
+
 #include <glm/glm.hpp>
 
 #include <functional>
@@ -7,18 +9,11 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class Context;
-class ElementDocument;
-}
-
 namespace kke {
 class UiModule;
 }
 
 namespace kke::ui {
-
-class PlayPaletteListener;
 
 // Play mode's row of big pictures along the bottom (play-to-make's Simple
 // level, docs/PLAY_TO_MAKE.md), in RmlUi: what a player uses is RmlUi, the
@@ -43,9 +38,9 @@ public:
     PlayPalette(const PlayPalette&) = delete;
     PlayPalette& operator=(const PlayPalette&) = delete;
 
-    // Needs a UiModule's context; without one nothing is shown.
-    void attach(Rml::Context* context, const kke::UiModule& ui);
-    // Closes the document; before the UiModule shuts RmlUi down.
+    // Shows it with this UI; before the UI runs nothing is shown.
+    void attach(kke::UiModule& ui);
+    // Closes the page; before the UI shuts down.
     void detach();
 
     // Shows or hides the palette.
@@ -65,10 +60,7 @@ public:
     std::function<void(const std::string& id)> onPress;
 
 private:
-    friend class PlayPaletteListener;
-    Rml::Context* m_context = nullptr;
-    Rml::ElementDocument* m_doc = nullptr;
-    std::unique_ptr<PlayPaletteListener> m_listener;
+    Document m_doc;
     const kke::UiModule* m_ui = nullptr; // window points <-> context pixels (toContext/toPoints)
     bool m_visible = false;
     std::string m_shown; // the RML last built, to rebuild only on change

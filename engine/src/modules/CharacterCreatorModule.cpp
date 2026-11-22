@@ -2,6 +2,7 @@
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/CharacterCreatorModule.h"
+#include "kke/ui/Page.h"
 
 #include "kke/AnimRig.h"
 #include "kke/AnimeRenderer.h"
@@ -27,10 +28,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/Event.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -243,13 +240,8 @@ struct CharacterCreatorModule::WornPiece {
     std::vector<Vertex> vertices;
 };
 
-struct CharacterCreatorModule::Handle {
-    Rml::DataModelHandle handle;
-};
-
 CharacterCreatorModule::CharacterCreatorModule(std::string saveName)
     : m_saveName(std::move(saveName)), m_rng(static_cast<uint32_t>(deriveSeed(sessionSeed(), "character-creator"))) {
-    m_handle = std::make_unique<Handle>();
 }
 
 CharacterCreatorModule::~CharacterCreatorModule() = default;
@@ -259,7 +251,7 @@ void CharacterCreatorModule::init(Application& app) {
     m_ui = app.getModule<UiModule>();
     m_models = app.getModule<ModelModule>();
     m_orbit = app.getModule<OrbitCameraModule>();
-    if (!m_ui || !m_ui->context() || !m_models)
+    if (!m_ui || !m_ui->running() || !m_models)
         throw std::runtime_error("CharacterCreatorModule needs a UiModule and a ModelModule added before it");
 
     const char* base = kke::runtimeBasePath();
@@ -314,7 +306,7 @@ void CharacterCreatorModule::init(Application& app) {
     if (const char* view = dev::env("KKE_CREATOR_VIEW")) setView(view);
     if (const char* style = dev::env("KKE_CREATOR_STYLE")) { // screenshots
         m_anime = std::string(style) == "anime";
-        m_handle->handle.DirtyVariable("anime");
+        publish("anime");
         applyStyle();
     }
     if (const char* hair = dev::env("KKE_CREATOR_HAIR")) { // screenshots and CI: "long", "afro", "" = none
@@ -336,141 +328,176 @@ void CharacterCreatorModule::init(Application& app) {
     open();
 }
 
+namespace {
+
+// Every value creator.rml reads, by the name it reads it as.
+constexpr const char* kBound[] = { "tabs",     "tab",           "sliders",     "skin_swatches", "eye_swatches", "hair_choices",
+                                   "hair_swatches", "hair_style", "hair_length", "garments",   "presets",      "archetype",
+                                   "body_type", "cloth_swatches", "cloth_slot", "cloth_slot_label", "mirror", "turntable", "preview",
+                                   "code",     "status",        "view",        "anime" };
+
+template <class T, class Fn> ui::Value listOf(const std::vector<T>& items, Fn fn) {
+    ui::Value out = ui::Value::list();
+    for (const T& item : items) out.push(fn(item));
+    return out;
+}
+
+} // namespace
+
+ui::Value CharacterCreatorModule::valueOf(const std::string& name) const {
+    auto swatches = [](const std::vector<SwatchView>& list) {
+        return listOf(list, [](const SwatchView& w) {
+            ui::Value v = ui::Value::object();
+            v["name"] = w.name;
+            v["css"] = w.css;
+            return v;
+        });
+    };
+    if (name == "tabs")
+        return listOf(m_tabs, [](const TabView& t) {
+            ui::Value v = ui::Value::object();
+            v["id"] = t.id;
+            v["label"] = t.label;
+            return v;
+        });
+    if (name == "sliders")
+        return listOf(m_sliders, [](const SliderView& sl) {
+            ui::Value v = ui::Value::object();
+            v["name"] = sl.name;
+            v["label"] = sl.label;
+            v["value"] = sl.value;
+            v["min"] = sl.min;
+            v["max"] = sl.max;
+            return v;
+        });
+    if (name == "skin_swatches") return swatches(m_skinSwatches);
+    if (name == "eye_swatches") return swatches(m_eyeSwatches);
+    if (name == "hair_swatches") return swatches(m_hairSwatches);
+    if (name == "cloth_swatches") return swatches(m_clothSwatches);
+    if (name == "hair_choices")
+        return listOf(m_hairChoices, [](const HairChoice& h) {
+            ui::Value v = ui::Value::object();
+            v["id"] = h.id;
+            v["label"] = h.label;
+            return v;
+        });
+    if (name == "garments")
+        return listOf(m_garments, [](const GarmentView& g) {
+            ui::Value v = ui::Value::object();
+            v["id"] = g.id;
+            v["label"] = g.label;
+            v["slot"] = g.slot;
+            v["thumb"] = g.thumb;
+            v["worn"] = g.worn;
+            return v;
+        });
+    if (name == "presets") return listOf(m_presets, [](const std::string& p) { return ui::Value(p); });
+    if (name == "tab") return m_tab;
+    if (name == "hair_style") return m_hairStyle;
+    if (name == "hair_length") return m_hairLength;
+    if (name == "archetype") return m_archetype;
+    if (name == "body_type") return m_bodyType;
+    if (name == "cloth_slot") return m_clothSlot;
+    if (name == "cloth_slot_label") return m_clothSlotLabel;
+    if (name == "mirror") return m_mirror;
+    if (name == "turntable") return m_turntable;
+    if (name == "preview") return m_preview;
+    if (name == "code") return m_codeShort;
+    if (name == "status") return m_status;
+    if (name == "view") return m_view;
+    if (name == "anime") return m_anime;
+    return {};
+}
+
+void CharacterCreatorModule::publish(const std::string& name) {
+    if (m_page) m_page->set(name, valueOf(name));
+}
+
+void CharacterCreatorModule::publishAll() {
+    for (const char* name : kBound) publish(name);
+}
+
 void CharacterCreatorModule::buildModel() {
-    Rml::DataModelConstructor c = m_ui->context()->CreateDataModel("creator");
-    if (!c) throw std::runtime_error("CharacterCreatorModule: the data model 'creator' exists already");
-    if (auto t = c.RegisterStruct<TabView>()) {
-        t.RegisterMember("id", &TabView::id);
-        t.RegisterMember("label", &TabView::label);
-    }
-    c.RegisterArray<std::vector<TabView>>();
-    if (auto s = c.RegisterStruct<SliderView>()) {
-        s.RegisterMember("name", &SliderView::name);
-        s.RegisterMember("label", &SliderView::label);
-        s.RegisterMember("value", &SliderView::value);
-        s.RegisterMember("min", &SliderView::min);
-        s.RegisterMember("max", &SliderView::max);
-    }
-    c.RegisterArray<std::vector<SliderView>>();
-    if (auto w = c.RegisterStruct<SwatchView>()) {
-        w.RegisterMember("name", &SwatchView::name);
-        w.RegisterMember("css", &SwatchView::css);
-    }
-    c.RegisterArray<std::vector<SwatchView>>();
-    c.Bind("tabs", &m_tabs);
-    c.Bind("tab", &m_tab);
-    c.Bind("sliders", &m_sliders);
-    c.Bind("skin_swatches", &m_skinSwatches);
-    c.Bind("eye_swatches", &m_eyeSwatches);
-    if (auto h = c.RegisterStruct<HairChoice>()) {
-        h.RegisterMember("id", &HairChoice::id);
-        h.RegisterMember("label", &HairChoice::label);
-    }
-    c.RegisterArray<std::vector<HairChoice>>();
-    c.Bind("hair_choices", &m_hairChoices);
-    c.Bind("hair_swatches", &m_hairSwatches);
-    c.Bind("hair_style", &m_hairStyle);
-    c.Bind("hair_length", &m_hairLength);
-    if (auto g = c.RegisterStruct<GarmentView>()) {
-        g.RegisterMember("id", &GarmentView::id);
-        g.RegisterMember("label", &GarmentView::label);
-        g.RegisterMember("slot", &GarmentView::slot);
-        g.RegisterMember("thumb", &GarmentView::thumb);
-        g.RegisterMember("worn", &GarmentView::worn);
-    }
-    c.RegisterArray<std::vector<GarmentView>>();
-    c.Bind("garments", &m_garments);
-    c.RegisterArray<std::vector<Rml::String>>();
-    c.Bind("presets", &m_presets);
-    c.Bind("archetype", &m_archetype);
-    c.Bind("body_type", &m_bodyType);
-    c.BindEventCallback("archetype", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) applyArchetype(args[0].Get<Rml::String>() == "male");
+    m_page = std::make_unique<ui::Page>(*m_app, "creator");
+    for (const char* name : kBound) m_page->declare(name, valueOf(name));
+    ui::Page& c = *m_page;
+    c.on("archetype", [this](const ui::Args& args) {
+        if (!args.empty()) applyArchetype(args[0].asText() == "male");
     });
-    c.BindEventCallback("preset", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) applyPreset(args[0].Get<Rml::String>());
+    c.on("preset", [this](const ui::Args& args) {
+        if (!args.empty()) applyPreset(args[0].asText());
     });
-    c.Bind("cloth_swatches", &m_clothSwatches);
-    c.Bind("cloth_slot", &m_clothSlot);
-    c.Bind("cloth_slot_label", &m_clothSlotLabel);
-    c.Bind("mirror", &m_mirror);
-    c.Bind("turntable", &m_turntable);
-    c.Bind("preview", &m_preview);
-    c.Bind("code", &m_codeShort);
-    c.Bind("status", &m_status);
-    c.Bind("view", &m_view);
-    c.BindEventCallback("set_tab", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) m_tab = args[0].Get<Rml::String>();
+    c.on("set_tab", [this](const ui::Args& args) {
+        if (!args.empty()) m_tab = args[0].asText();
         fillSliders();
     });
-    c.BindEventCallback("toggle_mirror", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
+    c.on("toggle_mirror", [this](const ui::Args&) {
         m_mirror = !m_mirror;
-        h.DirtyVariable("mirror");
+        publish("mirror");
         fillSliders();
     });
-    c.Bind("anime", &m_anime);
-    c.BindEventCallback("style", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
-        m_anime = !args.empty() && args[0].Get<Rml::String>() == "anime";
-        h.DirtyVariable("anime");
+    c.on("style", [this](const ui::Args& args) {
+        m_anime = !args.empty() && args[0].asText() == "anime";
+        publish("anime");
         applyStyle();
     });
-    c.BindEventCallback("preview", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
-        setPreview(args.empty() ? std::string("pose") : args[0].Get<Rml::String>());
-        h.DirtyVariable("preview");
+    c.on("preview", [this](const ui::Args& args) {
+        setPreview(args.empty() ? std::string("pose") : args[0].asText());
+        publish("preview");
     });
-    c.BindEventCallback("toggle_turntable", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList&) {
+    c.on("toggle_turntable", [this](const ui::Args&) {
         m_turntable = !m_turntable; // the figure turns (fixedUpdate), so its hair swings
-        h.DirtyVariable("turntable");
+        publish("turntable");
     });
-    c.BindEventCallback("view", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
+    c.on("view", [this](const ui::Args& args) {
         m_turntable = false;
         m_yaw = 0.0f; // face the camera again
-        h.DirtyVariable("turntable");
-        if (!args.empty()) setView(args[0].Get<Rml::String>());
+        publish("turntable");
+        if (!args.empty()) setView(args[0].asText());
     });
-    c.BindEventCallback("hair_style", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
-        m_look.hair = args.empty() ? std::string() : args[0].Get<Rml::String>();
+    c.on("hair_style", [this](const ui::Args& args) {
+        m_look.hair = args.empty() ? std::string() : args[0].asText();
         m_hairStyle = m_look.hair;
-        h.DirtyVariable("hair_style");
+        publish("hair_style");
         buildHair();
     });
-    c.BindEventCallback("hair_colour", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const int i = args.empty() ? -1 : args[0].Get<int>();
+    c.on("hair_colour", [this](const ui::Args& args) {
+        const int i = args.empty() ? -1 : args[0].asInt();
         if (i < 0 || i >= static_cast<int>(hairColours().size())) return;
         m_look.hairRoot = hairColours()[static_cast<size_t>(i)].root;
         m_look.hairTip = hairColours()[static_cast<size_t>(i)].tip;
         applyColours(); // the brows
         buildHair();
     });
-    c.BindEventCallback("wear", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) wear(args[0].Get<Rml::String>());
+    c.on("wear", [this](const ui::Args& args) {
+        if (!args.empty()) wear(args[0].asText());
     });
-    c.BindEventCallback("cloth_slot", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) m_clothSlot = args[0].Get<Rml::String>();
+    c.on("cloth_slot", [this](const ui::Args& args) {
+        if (!args.empty()) m_clothSlot = args[0].asText();
         fillClothes();
     });
-    c.BindEventCallback("cloth_colour", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const int i = args.empty() ? -1 : args[0].Get<int>();
+    c.on("cloth_colour", [this](const ui::Args& args) {
+        const int i = args.empty() ? -1 : args[0].asInt();
         if (i < 0 || i >= static_cast<int>(m_clothSwatches.size())) return;
         const glm::vec3 dye{ m_clothSwatches[static_cast<size_t>(i)].r, m_clothSwatches[static_cast<size_t>(i)].g, m_clothSwatches[static_cast<size_t>(i)].b };
         for (HumanLook::Worn& w : m_look.clothes)
             if (const GarmentInfo* g = findGarment(w.id); g && g->slot == m_clothSlot) w.colour = dye;
         applyColours(); // no new fitting: only the dye
     });
-    c.BindEventCallback("skin", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const int i = args.empty() ? -1 : args[0].Get<int>();
+    c.on("skin", [this](const ui::Args& args) {
+        const int i = args.empty() ? -1 : args[0].asInt();
         if (i < 0 || i >= static_cast<int>(m_skinSwatches.size())) return;
         m_look.skin = { m_skinSwatches[static_cast<size_t>(i)].r, m_skinSwatches[static_cast<size_t>(i)].g, m_skinSwatches[static_cast<size_t>(i)].b };
         applyColours();
     });
-    c.BindEventCallback("eyes", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const int i = args.empty() ? -1 : args[0].Get<int>();
+    c.on("eyes", [this](const ui::Args& args) {
+        const int i = args.empty() ? -1 : args[0].asInt();
         if (i < 0 || i >= static_cast<int>(m_eyeSwatches.size())) return;
         m_look.eyes = { m_eyeSwatches[static_cast<size_t>(i)].r, m_eyeSwatches[static_cast<size_t>(i)].g, m_eyeSwatches[static_cast<size_t>(i)].b };
         applyColours();
     });
-    c.BindEventCallback("reset_slider", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        const int i = args.empty() ? -1 : args[0].Get<int>();
+    c.on("reset_slider", [this](const ui::Args& args) {
+        const int i = args.empty() ? -1 : args[0].asInt();
         if (i < 0 || i >= static_cast<int>(m_sliders.size())) return;
         pushUndo();
         const int m = m_pack->findModifier(m_sliders[static_cast<size_t>(i)].name);
@@ -480,7 +507,7 @@ void CharacterCreatorModule::buildModel() {
         m_shapeDirty = true;
         fillSliders();
     });
-    c.BindEventCallback("reset_tab", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    c.on("reset_tab", [this](const ui::Args&) {
         pushUndo();
         for (const SliderView& s : m_sliders) {
             const int m = m_pack->findModifier(s.name);
@@ -491,28 +518,28 @@ void CharacterCreatorModule::buildModel() {
         m_shapeDirty = true;
         fillSliders();
     });
-    c.BindEventCallback("randomise", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        randomise(!args.empty() && args[0].Get<Rml::String>() == "all");
+    c.on("randomise", [this](const ui::Args& args) {
+        randomise(!args.empty() && args[0].asText() == "all");
     });
-    c.BindEventCallback("undo", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    c.on("undo", [this](const ui::Args&) {
         if (m_undo.empty()) return setStatus("Nothing to undo");
         m_redo.push_back(m_human->values());
         restore(m_undo.back());
         m_undo.pop_back();
     });
-    c.BindEventCallback("redo", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    c.on("redo", [this](const ui::Args&) {
         if (m_redo.empty()) return setStatus("Nothing to redo");
         m_undo.push_back(m_human->values());
         restore(m_redo.back());
         m_redo.pop_back();
     });
-    c.BindEventCallback("save", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { save(); });
-    c.BindEventCallback("load", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { load(); });
-    c.BindEventCallback("copy_code", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    c.on("save", [this](const ui::Args&) { save(); });
+    c.on("load", [this](const ui::Args&) { load(); });
+    c.on("copy_code", [this](const ui::Args&) {
         SDL_SetClipboardText(shareCode().c_str());
         setStatus("Share code copied");
     });
-    c.BindEventCallback("paste_code", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    c.on("paste_code", [this](const ui::Args&) {
         char* text = SDL_GetClipboardText();
         const std::string code = text ? text : "";
         SDL_free(text);
@@ -523,17 +550,15 @@ void CharacterCreatorModule::buildModel() {
         setLook(look);
         setStatus("Character loaded from the code");
     });
-    c.BindEventCallback("done", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+    c.on("done", [this](const ui::Args&) {
         save();
         if (m_onDone) m_onDone(look());
     });
-    m_handle->handle = c.GetModelHandle();
 }
 
 void CharacterCreatorModule::loadDocument() {
     const std::string root = uiRoot();
-    m_doc = m_ui->context()->LoadDocument(root + "creator.rml");
-    if (!m_doc) throw std::runtime_error("CharacterCreatorModule: can't load " + root + "creator.rml (kke_use_character_creator in CMake copies it)");
+    if (!m_page->load(root + "creator.rml")) throw std::runtime_error("CharacterCreatorModule: can't load " + root + "creator.rml (kke_use_character_creator in CMake copies it)");
 }
 
 void CharacterCreatorModule::spawnBody() {
@@ -841,7 +866,7 @@ void CharacterCreatorModule::reshape() {
     moveClothes();
     m_code = shareCode();
     m_codeShort = m_code.size() > 40 ? m_code.substr(0, 36) + "... (" + std::to_string(m_code.size()) + " letters)" : m_code;
-    m_handle->handle.DirtyVariable("code");
+    publish("code");
 }
 
 void CharacterCreatorModule::fillSliders() {
@@ -870,13 +895,13 @@ void CharacterCreatorModule::fillSliders() {
             m_sliders.push_back(std::move(s));
         }
     m_archetype = m_human->get("macrodetails/Gender") < 0.5f ? "female" : "male"; // after a load, an undo, a random person
-    m_handle->handle.DirtyVariable("archetype");
+    publish("archetype");
     m_hairStyle = m_look.hair;
     m_hairLength = m_hairLengthShown = m_look.hairLength;
-    m_handle->handle.DirtyVariable("sliders");
-    m_handle->handle.DirtyVariable("tab");
-    m_handle->handle.DirtyVariable("hair_style");
-    m_handle->handle.DirtyVariable("hair_length");
+    publish("sliders");
+    publish("tab");
+    publish("hair_style");
+    publish("hair_length");
     fillClothes();
 }
 
@@ -905,7 +930,7 @@ void CharacterCreatorModule::setBodyType(const std::string& name) {
     // the type's targets (HumanBodyTypes.h, BodyMeasure.h).
     if (!applyBodyType(*m_human, name)) return;
     m_bodyType = name;
-    if (m_handle->handle) m_handle->handle.DirtyVariable("body_type");
+    publish("body_type");
 }
 
 void CharacterCreatorModule::applyArchetype(bool male) {
@@ -1016,7 +1041,13 @@ void CharacterCreatorModule::randomise(bool everything) {
 void CharacterCreatorModule::update(const UpdateContext& ctx) {
     if (!m_open) return;
     m_sinceEdit += ctx.dt;
-    // A dragged slider writes its value into m_sliders; hand it on.
+    // A dragged slider writes its value into the page; hand it on.
+    if (m_page) {
+        const ui::Value& shown = m_page->get("sliders");
+        for (size_t i = 0; i < m_sliders.size() && i < shown.size(); ++i)
+            if (const ui::Value* v = shown.at(i).find("value")) m_sliders[i].value = static_cast<float>(v->asNumber());
+        m_hairLength = static_cast<float>(m_page->get("hair_length").asNumber());
+    }
     bool dragged = false;
     for (SliderView& s : m_sliders) {
         // The range input snaps a value it is given to its 0.01 step and
@@ -1035,7 +1066,7 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
         // The ancestry three move together.
         if (s.name == "macrodetails/African" || s.name == "macrodetails/Asian" || s.name == "macrodetails/Caucasian") {
             for (SliderView& o : m_sliders) o.value = o.shown = m_human->get(o.name);
-            m_handle->handle.DirtyVariable("sliders");
+            publish("sliders");
         }
     }
     if (std::abs(m_hairLength - m_hairLengthShown) > 0.004f) { // the length slider
@@ -1102,20 +1133,20 @@ void CharacterCreatorModule::update(const UpdateContext& ctx) {
     }
     if (!m_status.empty() && tickDown(m_statusTime, ctx.dt)) {
         m_status.clear();
-        m_handle->handle.DirtyVariable("status");
+        publish("status");
     }
 }
 
 void CharacterCreatorModule::setStatus(const std::string& text) {
     m_status = text;
     m_statusTime = 4.0f;
-    m_handle->handle.DirtyVariable("status");
+    publish("status");
     log::get(name())->info("{}", text);
 }
 
 void CharacterCreatorModule::setView(const std::string& view) {
     m_view = view;
-    m_handle->handle.DirtyVariable("view");
+    publish("view");
     if (!m_orbit) return;
     // The figure faces +Z; the camera sits at target - forward * distance.
     const std::vector<glm::vec3> shaped = m_human->shapedPositions();
@@ -1137,7 +1168,8 @@ void CharacterCreatorModule::setView(const std::string& view) {
 
 void CharacterCreatorModule::open() {
     m_open = true;
-    if (m_doc) m_doc->Show();
+    publishAll(); // values set without a publish() before the page was first drawn
+    if (m_page) m_page->show();
     if (m_body) m_models->setVisible(m_body, true);
     if (m_parts) m_models->setVisible(m_parts, true);
     if (m_irises) m_models->setVisible(m_irises, true);
@@ -1148,7 +1180,7 @@ void CharacterCreatorModule::open() {
 
 void CharacterCreatorModule::close() {
     m_open = false;
-    if (m_doc) m_doc->Hide();
+    if (m_page) m_page->hide();
     if (m_body) m_models->setVisible(m_body, false);
     if (m_parts) m_models->setVisible(m_parts, false);
     if (m_irises) m_models->setVisible(m_irises, false);
@@ -1215,7 +1247,7 @@ void CharacterCreatorModule::setPreview(const std::string& preview) {
         m_previewAnimator->play(m_previewAnimator->addClipState(m_preview, clip, true), 0.0f);
         log::get(name())->info("preview: plays '{}'", m_previewSet->clipName(clip));
     }
-    if (m_handle) m_handle->handle.DirtyVariable("preview");
+    publish("preview");
 }
 
 void CharacterCreatorModule::dropPreview() {
@@ -1323,11 +1355,7 @@ void CharacterCreatorModule::shutdown() {
     m_springs.reset();
     undress();
     m_world.reset();
-    if (m_doc) {
-        m_doc->Close();
-        m_doc = nullptr;
-    }
-    if (m_ui && m_ui->context()) m_ui->context()->RemoveDataModel("creator");
+    m_page.reset(); // closes the page and its data
 }
 
 void CharacterCreatorModule::buildWorld() {
@@ -1565,9 +1593,9 @@ void CharacterCreatorModule::fillClothes() {
     m_clothSlotLabel = "Colour: nothing worn on this slot";
     for (const HumanLook::Worn& w : m_look.clothes)
         if (const GarmentInfo* g = findGarment(w.id); g && g->slot == m_clothSlot) m_clothSlotLabel = "Colour: " + g->label;
-    m_handle->handle.DirtyVariable("garments");
-    m_handle->handle.DirtyVariable("cloth_slot");
-    m_handle->handle.DirtyVariable("cloth_slot_label");
+    publish("garments");
+    publish("cloth_slot");
+    publish("cloth_slot_label");
 }
 
 void CharacterCreatorModule::placeFigure() {

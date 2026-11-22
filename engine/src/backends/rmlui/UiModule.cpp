@@ -1,16 +1,18 @@
 #include "kke/modules/UiModule.h"
+#include "RmlAccess.h"
 #include "kke/Parse.h"
 #include "kke/ui/Page.h"
-#include "../ui/UiText.h"
-#include "../ui/RmlVulkanRenderInterface.h"
+#include "RmlBackend.h"
+#include "UiText.h"
+#include "RmlVulkanRenderInterface.h"
 #include "kke/RuntimeFolder.h"
 
-#include "../TouchOverlay.h"
+#include "TouchOverlay.h"
 #include "kke/Accessibility.h"
 #include "kke/Application.h"
 #include "kke/Bidi.h"
 #include "kke/Localization.h"
-#include "../SdlMouseIds.h"
+#include "../../SdlMouseIds.h"
 #include "kke/Subtitles.h"
 #include "kke/LateFiles.h"
 #include "kke/Log.h"
@@ -158,12 +160,31 @@ public:
 
 struct UiModule::State {
     EngineSystemInterface system;
+    Rml::Context* context = nullptr;
+    // UI sounds (docs/AUDIO.md "Accessibility"): focus, click and change in any document of the context play an AudioModule earcon.
+    std::unique_ptr<Rml::EventListener> earcons;
+    std::unique_ptr<Rml::FontEngineInterface> fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
+    Rml::ElementDocument* subtitleDoc = nullptr;
+    // The slider a mouse drag moves now, and the panel (UiModule::m_dragPanelStartOffset). Real slider-drag state -- see onRawEvent()'s own comment on why this
+    // exists at all (RmlUi's own <input type="range"> internals never
+    // receive click/drag events directly, confirmed by reading its
+    // source, not assumed). Without this, mousedown could jump a
+    // slider's value once, but there was nothing tracking that a drag
+    // was in progress, so mouse motion afterward did nothing --
+    // matching a real, reported "cannot drag sliders" complaint.
+    // Cleared on mouse-up regardless of where the button is released,
+    // so a drag that ends off the slider doesn't leave this stuck.
+    Rml::Element* draggingSlider = nullptr;
+    Rml::Element* draggingPanel = nullptr;
     std::unordered_map<uint64_t, Rml::ObserverPtr<Rml::Element>> pressedButtons; // on-screen buttons held now, by finger id (the mouse as ~0)
     ui::TextComposition composition; // IME: the text being composed, shown in the focused field
 };
 
 UiModule::UiModule() : m_state(std::make_unique<State>()) {}
 UiModule::~UiModule() = default;
+
+bool UiModule::running() const { return m_state->context != nullptr; }
+void* UiModule::native() const { return m_state->context; }
 
 void UiModule::setPathResolver(std::function<std::string(const std::string&)> resolver) { m_state->system.resolver = std::move(resolver); }
 
@@ -367,15 +388,16 @@ bool UiModule::EngineSystemInterface::LogMessage(Rml::Log::Type type, const Rml:
     return true;
 }
 
-Rml::Element* UiModule::screenButtonAt(float nx, float ny) const {
-    if (!m_context) return nullptr;
-    Rml::Element* e = m_context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
+ui::Element UiModule::screenButtonAt(float nx, float ny) const {
+    if (!m_state->context) return nullptr;
+    Rml::Element* e = m_state->context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
     for (; e; e = e->GetParentNode())
-        if (e->HasAttribute("data-kke-action")) return e;
+        if (e->HasAttribute("data-kke-action")) return ui::Element::fromNative(e);
     return nullptr;
 }
 
-void UiModule::showScreenButtonPressed(uint64_t pointer, Rml::Element* button) {
+void UiModule::showScreenButtonPressed(uint64_t pointer, ui::Element pressed) {
+    Rml::Element* button = static_cast<Rml::Element*>(pressed.native());
     if (auto it = m_state->pressedButtons.find(pointer); it != m_state->pressedButtons.end()) {
         if (it->second) it->second->RemoveProperty("opacity");
         m_state->pressedButtons.erase(it);
@@ -386,7 +408,8 @@ void UiModule::showScreenButtonPressed(uint64_t pointer, Rml::Element* button) {
 }
 
 void UiModule::frameStart(const UpdateContext& ctx) {
-    if (!m_context || !m_app) return;
+    ui::rml::collectListeners();
+    if (!m_state->context || !m_app) return;
     if (const unsigned late = lateFilesArrived(); late != m_lateFiles) {
         // Fonts a web export fetched after the start (kke/LateFiles.h): load
         // them, then drop the glyph caches so text already on screen is
@@ -409,7 +432,7 @@ void UiModule::frameStart(const UpdateContext& ctx) {
     if (!input) return;
     if (!m_finderSet) {
         input->setScreenButtonFinder([this](float nx, float ny, int& player, std::string& action) {
-            Rml::Element* b = screenButtonAt(nx, ny);
+            auto* b = static_cast<Rml::Element*>(screenButtonAt(nx, ny).native());
             if (!b) return false;
             action = b->GetAttribute<Rml::String>("data-kke-action", "");
             player = b->GetAttribute<int>("data-kke-player", 0);
@@ -417,8 +440,8 @@ void UiModule::frameStart(const UpdateContext& ctx) {
         });
         // The touch controls leave a menu's buttons and tappable prompts alone.
         input->setUiHitTest([this](float nx, float ny) {
-            if (!m_context) return false;
-            Rml::Element* e = m_context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
+            if (!m_state->context) return false;
+            Rml::Element* e = m_state->context->GetElementAtPoint(Rml::Vector2f(nx * m_frameSize.x - m_origin.x, ny * m_frameSize.y - m_origin.y));
             for (; e; e = e->GetParentNode()) {
                 const Rml::String& tag = e->GetTagName();
                 if (tag == "button" || tag == "input" || tag == "select" || tag == "textarea" || e->HasAttribute("data-kke-action") ||
@@ -427,16 +450,16 @@ void UiModule::frameStart(const UpdateContext& ctx) {
             }
             return false;
         });
-        m_touchOverlay = std::make_unique<TouchOverlay>(m_context, input);
+        m_touchOverlay = std::make_unique<TouchOverlay>(m_state->context, input);
         m_finderSet = true;
     }
     const InputMap& map = input->map(0);
     auto tap = [&](Rml::Input::KeyIdentifier k, int mods = 0) {
         // Nothing focused yet: the first press just focuses the first control.
-        Rml::Element* focus = m_context->GetFocusElement();
+        Rml::Element* focus = m_state->context->GetFocusElement();
         if ((!focus || focus->GetOwnerDocument() == focus) && k != Rml::Input::KI_ESCAPE) k = Rml::Input::KI_TAB;
-        m_context->ProcessKeyDown(k, mods);
-        m_context->ProcessKeyUp(k, mods);
+        m_state->context->ProcessKeyDown(k, mods);
+        m_state->context->ProcessKeyUp(k, mods);
     };
     // Directions repeat while held: after 0.4 s, every 0.11 s.
     const char* dirs[4] = { "ui.up", "ui.down", "ui.left", "ui.right" };
@@ -528,8 +551,8 @@ void UiModule::init(Application& app) {
     else Rml::SetRenderInterface(m_renderInterface.get());
     // Text is shaped (HarfBuzz) so Devanagari, Thai and the other scripts that build
     // syllables from several letters show right, and IME composition shows in the field.
-    m_fontEngine = ui::makeShapingFontEngine();
-    Rml::SetFontEngineInterface(m_fontEngine.get());
+    m_state->fontEngine = ui::makeShapingFontEngine();
+    Rml::SetFontEngineInterface(m_state->fontEngine.get());
     Rml::SetTextInputHandler(&m_state->composition);
 
     if (!Rml::Initialise()) {
@@ -538,6 +561,7 @@ void UiModule::init(Application& app) {
     m_initialised = true;
     m_prompts = std::make_unique<PromptInstancer>();
     Rml::Factory::RegisterElementInstancer("prompt", m_prompts.get());
+    ui::rml::registerElements(); // <draw> (kke/ui/Element.h onDraw)
 
     // The default fallback font every game gets even if it never loads
     // its own — see docs/HISTORY.md "Default fonts / font fallback chain." A game
@@ -579,13 +603,13 @@ void UiModule::init(Application& app) {
     m_lateFiles = lateFilesArrived();
 
     const glm::uvec2 extent = app.frameSize();
-    m_context = Rml::CreateContext("main", Rml::Vector2i(static_cast<int>(extent.x), static_cast<int>(extent.y)));
-    if (!m_context) {
+    m_state->context = Rml::CreateContext("main", Rml::Vector2i(static_cast<int>(extent.x), static_cast<int>(extent.y)));
+    if (!m_state->context) {
         throw std::runtime_error("Rml::CreateContext() failed");
     }
 
-    m_earcons = std::make_unique<EarconListener>(app);
-    for (const char* ev : {"focus", "click", "change"}) m_context->AddEventListener(ev, m_earcons.get(), true);
+    m_state->earcons = std::make_unique<EarconListener>(app);
+    for (const char* ev : {"focus", "click", "change"}) m_state->context->AddEventListener(ev, m_state->earcons.get(), true);
 
     // Screen readers: speech for focus changes and captions when nothing else speaks, and the
     // UI tree for the platform's screen reader where the build has AccessKit.
@@ -611,8 +635,8 @@ void UiModule::init(Application& app) {
         .speaker { color: #ffd479; font-weight: bold; }
         .sound { font-style: italic; color: #d4ecff; }
         </style></head><body><div id="subtitles"></div></body></rml>)";
-    m_subtitleDoc = m_context->LoadDocumentFromMemory(kSubtitleRml, "subtitles");
-    if (m_subtitleDoc) m_subtitleDoc->Show();
+    m_state->subtitleDoc = m_state->context->LoadDocumentFromMemory(kSubtitleRml, "subtitles");
+    if (m_state->subtitleDoc) m_state->subtitleDoc->Show();
 
     if (m_glRenderInterface) std::cout << "[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)" << '\n';
     else std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << '\n';
@@ -642,7 +666,7 @@ void UiModule::removeBeforeLayout(int id) {
 }
 
 void UiModule::renderUi() {
-    if (!m_context) return;
+    if (!m_state->context) return;
     const glm::uvec2 extent = m_app->frameSize();
     // Menus keep to the safe area: clear of notches, rounded corners, the
     // system bars and the profile's standard margin (kke/UiProfile.h).
@@ -655,7 +679,7 @@ void UiModule::renderUi() {
     m_origin = glm::vec2(std::round(safe.x), std::round(safe.y));
     const Rml::Vector2i wanted(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
                                std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
-    if (m_context->GetDimensions() != wanted) m_context->SetDimensions(wanted);
+    if (m_state->context->GetDimensions() != wanted) m_state->context->SetDimensions(wanted);
     m_laidOut = m_frameSize.x >= 1.0f && m_frameSize.y >= 1.0f;
     // Per-screen classes on every document's body (ui.profile() in
     // docs/SCRIPTING.md): one menu's RCSS can lay itself out per kind of screen
@@ -669,8 +693,8 @@ void UiModule::renderUi() {
         // its corner panels clear of the stick, the buttons and pause.
         auto* input = m_app->getModule<InputModule>();
         const bool touch = input && input->touchShown();
-        for (int i = 0; i < m_context->GetNumDocuments(); ++i) {
-            Rml::ElementDocument* doc = m_context->GetDocument(i);
+        for (int i = 0; i < m_state->context->GetNumDocuments(); ++i) {
+            Rml::ElementDocument* doc = m_state->context->GetDocument(i);
             doc->SetClass("kke-phone", profile == UiProfile::Phone);
             doc->SetClass("kke-desktop", profile == UiProfile::Desktop);
             doc->SetClass("kke-console", profile == UiProfile::Console);
@@ -689,16 +713,16 @@ void UiModule::renderUi() {
     // A floor keeps text readable in a tiny window; the editor's UI tab shows a
     // screen scaled down, exactly (setExactScale), so a phone looks like a phone.
     const float ratio = std::max(m_exactScale ? 0.05f : 0.6f, shortSide / kReferenceHeight) * m_uiScale;
-    if (std::abs(ratio - m_dpRatio) > 1e-3f || std::abs(m_context->GetDensityIndependentPixelRatio() - ratio) > 1e-3f) {
+    if (std::abs(ratio - m_dpRatio) > 1e-3f || std::abs(m_state->context->GetDensityIndependentPixelRatio() - ratio) > 1e-3f) {
         m_dpRatio = ratio;
-        m_context->SetDensityIndependentPixelRatio(ratio);
+        m_state->context->SetDensityIndependentPixelRatio(ratio);
     }
     if (m_prompts) m_prompts->refresh(m_app->getModule<InputModule>());
     if (m_touchOverlay) m_touchOverlay->update(m_origin.x, m_origin.y);
     for (size_t i = 0; i < m_beforeLayout.size(); ++i) // by index: a callback may add another
         if (m_beforeLayout[i].second) m_beforeLayout[i].second();
-    m_context->Update();
-    m_app->setUiCapturesMouse(m_context->IsMouseInteracting() || m_draggingSlider || m_draggingPanel);
+    m_state->context->Update();
+    m_app->setUiCapturesMouse(m_state->context->IsMouseInteracting() || m_state->draggingSlider || m_state->draggingPanel);
 }
 
 void UiModule::onSettingsChanged(const EngineSettings& settings) {
@@ -725,14 +749,14 @@ void UiModule::loadLanguageFonts() {
 // The UI tree for screen readers: rebuilt when focus moves and a few times a second otherwise
 // (values and texts change without events), sent when a screen reader listens.
 void UiModule::syncAccessibility(bool force) {
-    if (!m_context) return;
-    Rml::Element* focus = m_context->GetFocusElement();
+    if (!m_state->context) return;
+    Rml::Element* focus = m_state->context->GetFocusElement();
     const bool focusMoved = reinterpret_cast<uint64_t>(focus) != m_spokenFocus;
     if (!force && !focusMoved && !m_accessDirty && --m_accessCountdown > 0) return;
     m_accessCountdown = 10;
     m_accessDirty = false;
     const char* title = m_state->system.window ? SDL_GetWindowTitle(m_state->system.window) : nullptr;
-    m_accessTree = ui::accessTree(*m_context, title ? title : "");
+    m_accessTree = ui::accessTree(*m_state->context, title ? title : "");
     // Context pixels -> window pixels (the context starts at the safe area's corner).
     for (ui::AccessNode& n : m_accessTree.nodes)
         if (n.id != ui::kRootId) {
@@ -766,7 +790,7 @@ void UiModule::syncAccessibility(bool force) {
 // What a screen reader asked for (move focus, press, change a value), on the main thread.
 void UiModule::doAccessActions() {
     for (const ui::AccessKitBridge::Action& a : m_access.takeActions()) {
-        Rml::Element* e = m_context ? ui::elementFor(*m_context, a.target) : nullptr;
+        Rml::Element* e = m_state->context ? ui::elementFor(*m_state->context, a.target) : nullptr;
         if (!e) continue;
         auto* control = dynamic_cast<Rml::ElementFormControl*>(e);
         switch (a.kind) {
@@ -806,9 +830,9 @@ void UiModule::doAccessActions() {
 // The lines on screen, when they change: speaker, then the words, newest at the bottom.
 void UiModule::syncSubtitles() {
     Subtitles& subtitles = Subtitles::get();
-    if (!m_subtitleDoc || subtitles.revision() == m_subtitleRevision) return;
+    if (!m_state->subtitleDoc || subtitles.revision() == m_subtitleRevision) return;
     m_subtitleRevision = subtitles.revision();
-    Rml::Element* box = m_subtitleDoc->GetElementById("subtitles");
+    Rml::Element* box = m_state->subtitleDoc->GetElementById("subtitles");
     if (!box) return;
     char style[160];
     std::snprintf(style, sizeof(style), "font-size: %.1fdp; background-color: #000000%02x;", static_cast<double>(22.0f * m_subtitleSize),
@@ -839,27 +863,27 @@ void UiModule::syncSubtitles() {
 }
 
 void UiModule::reloadStyleSheets() {
-    if (!m_context) return;
-    for (int i = 0; i < m_context->GetNumDocuments(); ++i) {
-        m_context->GetDocument(i)->ReloadStyleSheet();
+    if (!m_state->context) return;
+    for (int i = 0; i < m_state->context->GetNumDocuments(); ++i) {
+        m_state->context->GetDocument(i)->ReloadStyleSheet();
     }
-    log::get(name())->info("reloaded stylesheets for {} document(s)", m_context->GetNumDocuments());
+    log::get(name())->info("reloaded stylesheets for {} document(s)", m_state->context->GetNumDocuments());
 }
 
 void UiModule::renderOverlay(const RenderContext& ctx) {
     // Only what renderUi() laid out this frame: hidden, it didn't run.
-    if (!m_context || !m_laidOut) return;
+    if (!m_state->context || !m_laidOut) return;
     m_laidOut = false;
     if (m_hidden) return;
 
     if (m_glRenderInterface) {
         // The GL tier: the context's size at the safe area's corner, in GL's
         // window coordinates (bottom row first).
-        const Rml::Vector2i size = m_context->GetDimensions();
+        const Rml::Vector2i size = m_state->context->GetDimensions();
         m_glRenderInterface->SetViewport(size.x, size.y, static_cast<int>(m_origin.x),
                                          static_cast<int>(m_frameSize.y - m_origin.y) - size.y);
         m_glRenderInterface->BeginFrame();
-        m_context->Render();
+        m_state->context->Render();
         m_glRenderInterface->EndFrame();
         return;
     }
@@ -867,7 +891,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     // and the safe area's corner come from renderUi(), which ran this frame.
     m_renderInterface->beginFrame(ctx.cmd, glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y),
                                   m_app->renderer().overlayTarget());
-    m_context->Render();
+    m_state->context->Render();
     m_renderInterface->endFrame();
     // A backdrop-filter over the 3D scene reads the frame's own image, which
     // needs a swapchain that can be copied from (recreated next frame).
@@ -875,7 +899,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
 }
 
 void UiModule::onRawEvent(const SDL_Event& event) {
-    if (!m_context || m_hidden) return;
+    if (!m_state->context || m_hidden) return;
 
     int modifiers = currentRmlModifiers();
     // Window coordinates -> framebuffer pixels (see Window::pixelsPerPoint()),
@@ -886,17 +910,17 @@ void UiModule::onRawEvent(const SDL_Event& event) {
 
     switch (event.type) {
         case SDL_EVENT_MOUSE_MOTION:
-            m_context->ProcessMouseMove(static_cast<int>(cx(event.motion.x)), static_cast<int>(cy(event.motion.y)), modifiers);
+            m_state->context->ProcessMouseMove(static_cast<int>(cx(event.motion.x)), static_cast<int>(cy(event.motion.y)), modifiers);
             // Real slider dragging -- see this class's own header
-            // comment on m_draggingSlider for why this exists. Every
+            // comment on m_state->draggingSlider for why this exists. Every
             // motion event while a range input is being dragged
             // recomputes and sets its value from the current mouse X,
             // the same real fix already applied to the initial click
             // below, just repeated continuously instead of once.
-            if (m_draggingSlider) {
-                setRangeSliderValueFromMouseX(m_draggingSlider, cx(event.motion.x));
+            if (m_state->draggingSlider) {
+                setRangeSliderValueFromMouseX(m_state->draggingSlider, cx(event.motion.x));
             }
-            // Real panel dragging — see m_draggingPanel's own header
+            // Real panel dragging — see m_state->draggingPanel's own header
             // comment. A pixel delta from the drag's own start point,
             // converted to the same percentage units this project's
             // panels are actually positioned in (see
@@ -905,15 +929,15 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             // comments) against the context's current dimensions, so a
             // dragged panel keeps tracking the mouse correctly even if
             // the window is resized mid-drag.
-            if (m_draggingPanel) {
-                Rml::Vector2i ctxSize = m_context->GetDimensions();
+            if (m_state->draggingPanel) {
+                Rml::Vector2i ctxSize = m_state->context->GetDimensions();
                 float dx = event.motion.x * ppp - m_dragStartMouse.x;
                 float dy = event.motion.y * ppp - m_dragStartMouse.y;
                 float newLeftPx = m_dragPanelStartOffset.x + dx;
                 float newTopPx = m_dragPanelStartOffset.y + dy;
                 if (ctxSize.x > 0 && ctxSize.y > 0) {
-                    m_draggingPanel->SetProperty("left", std::to_string(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
-                    m_draggingPanel->SetProperty("top", std::to_string(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("left", std::to_string(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("top", std::to_string(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
                 }
             }
             break;
@@ -922,7 +946,7 @@ void UiModule::onRawEvent(const SDL_Event& event) {
                 m_frameSize.y > 0.0f)
                 showScreenButtonPressed(~uint64_t{0}, screenButtonAt(event.button.x * ppp / m_frameSize.x, event.button.y * ppp / m_frameSize.y));
             int button = sdlButtonToRmlButton(event.button.button);
-            if (button >= 0) m_context->ProcessMouseButtonDown(button, modifiers);
+            if (button >= 0) m_state->context->ProcessMouseButtonDown(button, modifiers);
 
             // A real, working fix for a real, deeply-diagnosed RmlUi
             // quirk, not a guess: <input type="range">'s internal
@@ -946,7 +970,7 @@ void UiModule::onRawEvent(const SDL_Event& event) {
             // through the same public SetValue() API a working
             // slider would end up calling internally.
             if (button == 0) {
-                Rml::Element* hover = m_context->GetHoverElement();
+                Rml::Element* hover = m_state->context->GetHoverElement();
                 if (isRangeSliderInput(hover)) {
                     setRangeSliderValueFromMouseX(hover, cx(event.button.x));
                     // Real drag start, not just a one-time click — a
@@ -958,7 +982,7 @@ void UiModule::onRawEvent(const SDL_Event& event) {
                     // module doesn't outlive a single frame's elements
                     // in a way that would make the pointer stale
                     // before mouse-up clears it below.
-                    m_draggingSlider = hover;
+                    m_state->draggingSlider = hover;
                 } else if (hover && hover->GetClassNames().find("draggable-handle") != Rml::String::npos) {
                     // Real panel-move start — a genuine, reported gap
                     // this closes: panels couldn't be repositioned by
@@ -974,7 +998,7 @@ void UiModule::onRawEvent(const SDL_Event& event) {
                     // Marketplace panel visibly moved as one unit,
                     // following the mouse.
                     if (Rml::Element* panel = findDraggablePanelAncestor(hover)) {
-                        m_draggingPanel = panel;
+                        m_state->draggingPanel = panel;
                         {
                             const Rml::Vector2f offset = panel->GetAbsoluteOffset(Rml::BoxArea::Border);
                             m_dragPanelStartOffset = glm::vec2(offset.x, offset.y);
@@ -995,19 +1019,19 @@ void UiModule::onRawEvent(const SDL_Event& event) {
         case SDL_EVENT_MOUSE_BUTTON_UP: {
             if (event.button.which != kke::kTouchMouseId && event.button.button == SDL_BUTTON_LEFT) showScreenButtonPressed(~uint64_t{0}, nullptr);
             int button = sdlButtonToRmlButton(event.button.button);
-            if (button >= 0) m_context->ProcessMouseButtonUp(button, modifiers);
+            if (button >= 0) m_state->context->ProcessMouseButtonUp(button, modifiers);
             // Ends the drag unconditionally on any button-up, even if
             // the mouse has moved off the slider by then (a real,
             // expected case for a fast drag) -- matching how every
             // native slider control behaves, rather than leaving this
             // stuck set and having the next unrelated mouse motion
             // keep dragging a slider the user has already let go of.
-            m_draggingSlider = nullptr;
-            m_draggingPanel = nullptr;
+            m_state->draggingSlider = nullptr;
+            m_state->draggingPanel = nullptr;
             break;
         }
         case SDL_EVENT_MOUSE_WHEEL:
-            m_context->ProcessMouseWheel(Rml::Vector2f(-event.wheel.x, -event.wheel.y), modifiers);
+            m_state->context->ProcessMouseWheel(Rml::Vector2f(-event.wheel.x, -event.wheel.y), modifiers);
             break;
         case SDL_EVENT_KEY_DOWN: {
             if (event.key.key == SDLK_F5 || (event.key.key == SDLK_R && (event.key.mod & SDL_KMOD_CTRL))) {
@@ -1015,16 +1039,16 @@ void UiModule::onRawEvent(const SDL_Event& event) {
                 break;
             }
             Rml::Input::KeyIdentifier key = sdlKeyToRmlKey(event.key.key);
-            if (key != Rml::Input::KI_UNKNOWN) m_context->ProcessKeyDown(key, modifiers);
+            if (key != Rml::Input::KI_UNKNOWN) m_state->context->ProcessKeyDown(key, modifiers);
             break;
         }
         case SDL_EVENT_KEY_UP: {
             Rml::Input::KeyIdentifier key = sdlKeyToRmlKey(event.key.key);
-            if (key != Rml::Input::KI_UNKNOWN) m_context->ProcessKeyUp(key, modifiers);
+            if (key != Rml::Input::KI_UNKNOWN) m_state->context->ProcessKeyUp(key, modifiers);
             break;
         }
         case SDL_EVENT_TEXT_INPUT:
-            m_context->ProcessTextInput(Rml::String(event.text.text));
+            m_state->context->ProcessTextInput(Rml::String(event.text.text));
             break;
         case SDL_EVENT_WINDOW_MOVED:
         case SDL_EVENT_WINDOW_RESIZED:
@@ -1047,7 +1071,7 @@ void UiModule::shutdown() {
     m_spokenFocus = 0;
     if (m_localeListener) Localization::get().removeOnChange(m_localeListener);
     m_localeListener = 0;
-    m_subtitleDoc = nullptr;
+    m_state->subtitleDoc = nullptr;
     if (m_finderSet && m_app)
         if (InputModule* input = m_app->getModule<InputModule>()) {
             input->setScreenButtonFinder(nullptr);
@@ -1056,22 +1080,47 @@ void UiModule::shutdown() {
     m_touchOverlay.reset();
     m_finderSet = false;
     m_state->pressedButtons.clear();
-    if (m_context && m_earcons)
-        for (const char* ev : {"focus", "click", "change"}) m_context->RemoveEventListener(ev, m_earcons.get(), true);
+    if (m_state->context && m_state->earcons)
+        for (const char* ev : {"focus", "click", "change"}) m_state->context->RemoveEventListener(ev, m_state->earcons.get(), true);
     if (m_initialised) {
         ui::pagesUiShutDown(); // pages outlive the UI module (a game module owns them): they forget their documents first
         Rml::Shutdown();
+        ui::rml::collectListeners(); // the elements went, and with them every listener's hold
         m_initialised = false;
-        m_context = nullptr;
+        m_state->context = nullptr;
     }
     m_renderInterface.reset();
     m_glRenderInterface.reset(); // before the GL context goes (Application keeps it until the modules are gone)
     if (m_app && m_app->glTier()) RmlGL3::Shutdown();
     m_prompts.reset();
-    m_fontEngine.reset();
+    m_state->fontEngine.reset();
     m_worldFonts.clear();
     m_languageFonts.clear();
     m_emojiLoaded = false;
 }
+
+ui::Document UiModule::load(const std::string& path) {
+    return ui::Document::fromNative(m_state->context ? m_state->context->LoadDocument(path) : nullptr);
+}
+
+ui::Document UiModule::loadText(const std::string& markup, const std::string& name) {
+    return ui::Document::fromNative(m_state->context ? m_state->context->LoadDocumentFromMemory(markup, name) : nullptr);
+}
+
+glm::vec2 UiModule::size() const {
+    if (!m_state->context) return glm::vec2(0.0f);
+    const Rml::Vector2i d = m_state->context->GetDimensions();
+    return { float(d.x), float(d.y) };
+}
+
+std::vector<ui::Document> UiModule::documents() const {
+    std::vector<ui::Document> out;
+    if (!m_state->context) return out;
+    for (int i = 0; i < m_state->context->GetNumDocuments(); ++i) out.push_back(ui::Document::fromNative(m_state->context->GetDocument(i)));
+    return out;
+}
+
+ui::Element UiModule::hovered() const { return ui::Element::fromNative(m_state->context ? m_state->context->GetHoverElement() : nullptr); }
+ui::Element UiModule::focused() const { return ui::Element::fromNative(m_state->context ? m_state->context->GetFocusElement() : nullptr); }
 
 } // namespace kke

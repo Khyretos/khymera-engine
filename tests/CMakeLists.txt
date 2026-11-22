@@ -339,6 +339,7 @@ add_executable(kke_tests
     test_rml_data_binding.cpp
     test_menu_closed.cpp
     test_menu_fit.cpp
+    test_ui_element.cpp
     test_rml_filters.cpp
     test_frame_retire_queue.cpp
     test_geometry_arena.cpp

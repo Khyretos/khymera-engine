@@ -9,9 +9,6 @@
 #include "kke/modules/NetModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
 
 #include <glm/gtc/constants.hpp>
 
@@ -72,8 +69,8 @@ std::string deg(float radians) {
     return b;
 }
 
-void show(Rml::Element* e, bool on) {
-    if (e) e->SetClass("hidden", !on);
+void show(ui::Element e, bool on) {
+    if (e) e.setClass("hidden", !on);
 }
 
 } // namespace
@@ -92,7 +89,7 @@ void VoiceHudModule::init(Application& app) {
 }
 
 void VoiceHudModule::shutdown() {
-    if (m_doc) m_doc->Close();
+    m_doc.close();
     m_doc = nullptr;
     m_marksEl = m_listEl = m_selfEl = nullptr;
     m_marks.clear();
@@ -220,46 +217,46 @@ void VoiceHudModule::addToPanel(DemoPanelModule& panel, const std::string& title
 bool VoiceHudModule::makeDocument() {
     if (m_doc) return true;
     auto* ui = m_app->getModule<UiModule>();
-    if (!ui || !ui->context()) {
+    if (!ui || !ui->running()) {
         if (!m_noUiLogged) log::get(name())->warn("Voice markers need a UiModule (RmlUi): add app.addModule<kke::UiModule>()");
         m_noUiLogged = true;
         return false;
     }
-    m_doc = ui->context()->LoadDocumentFromMemory(kHudRml, "voice_hud");
+    m_doc = ui->loadText(kHudRml, "voice_hud");
     if (!m_doc) {
         log::get(name())->error("could not build the voice markers document");
         m_noUiLogged = true;
         return false;
     }
-    m_marksEl = m_doc->GetElementById("marks");
-    m_listEl = m_doc->GetElementById("list");
-    m_selfEl = m_doc->GetElementById("self");
+    m_marksEl = m_doc.find("marks");
+    m_listEl = m_doc.find("list");
+    m_selfEl = m_doc.find("self");
     if (!m_marksEl || !m_listEl || !m_selfEl) return false;
     for (int i = 0; i < kMaxSlots; ++i) {
-        Rml::ElementPtr row = m_doc->CreateElement("div");
-        row->SetClass("slot", true);
-        row->SetClass("hidden", true);
-        row->SetInnerRML("<span class=\"num\">" + std::to_string(i + 1) +
+        ui::Element row = m_listEl.add("div");
+        row.setClass("slot", true);
+        row.setClass("hidden", true);
+        row.setMarkup("<span class=\"num\">" + std::to_string(i + 1) +
                          "</span><span class=\"dir\"><div class=\"chev\"></div></span><span class=\"who\"></span><span class=\"info\"></span>"
                          "<span class=\"lvl\"></span>");
         SlotEls& e = m_slotEls[size_t(i)];
-        e.row = m_listEl->AppendChild(std::move(row));
-        e.chev = e.row->GetChild(1)->GetChild(0);
-        e.name = e.row->GetChild(2);
-        e.info = e.row->GetChild(3);
-        e.fill = e.row->GetChild(4); // a bar as long as the voice is loud
+        e.row = row;
+        e.chev = e.row.child(1).child(0);
+        e.name = e.row.child(2);
+        e.info = e.row.child(3);
+        e.fill = e.row.child(4); // a bar as long as the voice is loud
     }
     m_builtCorner = settings.corner == Corner::BottomLeft ? Corner::TopLeft : Corner::BottomLeft; // placed on the first draw
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_doc.show();
     return true;
 }
 
-Rml::Element* VoiceHudModule::pooled(std::vector<Rml::Element*>& pool, size_t index, const char* cls) {
+ui::Element VoiceHudModule::pooled(std::vector<ui::Element>& pool, size_t index, const char* cls) {
     while (pool.size() <= index) {
-        Rml::ElementPtr e = m_doc->CreateElement("div");
-        e->SetClass(cls, true);
-        e->SetInnerRML(std::string(cls) == "mark" ? "<div class=\"ring\"></div><div class=\"nm\"></div>" : "<div class=\"chev\"></div><div class=\"nm\"></div>");
-        pool.push_back(m_marksEl->AppendChild(std::move(e)));
+        ui::Element e = m_marksEl.add("div");
+        e.setClass(cls, true);
+        e.setMarkup(std::string(cls) == "mark" ? "<div class=\"ring\"></div><div class=\"nm\"></div>" : "<div class=\"chev\"></div><div class=\"nm\"></div>");
+        pool.push_back(e);
     }
     return pool[index];
 }
@@ -278,8 +275,7 @@ void VoiceHudModule::frameStart(const UpdateContext&) {
 void VoiceHudModule::draw() {
     auto* ui = m_app->getModule<UiModule>();
     const float dp = ui ? ui->dpRatio() : 1.0f;
-    const Rml::Vector2i ctxSize = m_doc->GetContext()->GetDimensions();
-    const glm::vec2 size(float(ctxSize.x), float(ctxSize.y));
+    const glm::vec2 size = ui ? ui->size() : glm::vec2(0.0f);
     const glm::vec2 frame = ui && ui->frameSize().x > 0.0f ? ui->frameSize() : size;
     const glm::vec2 origin = ui ? ui->frameOrigin() : glm::vec2(0.0f);
     // Not over a start menu (its player cards sit where the list does); voices still play.
@@ -302,44 +298,44 @@ void VoiceHudModule::draw() {
                 // Nearer is bigger; louder is a thicker ring.
                 const float r = s * std::clamp(16.0f * 6.0f / std::max(t.distance, 1.0f), 9.0f, 22.0f);
                 const float w = s * (2.0f + 6.0f * t.level);
-                Rml::Element* m = pooled(m_marks, marks++, "mark");
-                m->SetClass("hidden", false);
-                m->SetProperty("left", px(at.x));
-                m->SetProperty("top", px(at.y));
-                m->SetProperty("opacity", std::to_string(fade));
-                Rml::Element* ring = m->GetChild(0);
-                ring->SetProperty("left", px(-r));
-                ring->SetProperty("top", px(-r));
-                ring->SetProperty("width", px(2.0f * r));
-                ring->SetProperty("height", px(2.0f * r));
-                ring->SetProperty("border-width", px(w));
-                ring->SetProperty("border-radius", px(r)); // (RmlUi takes no % here)
-                Rml::Element* nm = m->GetChild(1);
-                nm->SetProperty("top", px(r + 2.0f * dp));
+                ui::Element m = pooled(m_marks, marks++, "mark");
+                m.setClass("hidden", false);
+                m.setProperty("left", px(at.x));
+                m.setProperty("top", px(at.y));
+                m.setProperty("opacity", std::to_string(fade));
+                ui::Element ring = m.child(0);
+                ring.setProperty("left", px(-r));
+                ring.setProperty("top", px(-r));
+                ring.setProperty("width", px(2.0f * r));
+                ring.setProperty("height", px(2.0f * r));
+                ring.setProperty("border-width", px(w));
+                ring.setProperty("border-radius", px(r)); // (RmlUi takes no % here)
+                ui::Element nm = m.child(1);
+                nm.setProperty("top", px(r + 2.0f * dp));
                 const std::string rml = escapeRmlText(t.name);
-                if (nm->GetInnerRML() != rml) nm->SetInnerRML(rml);
+                if (nm.markup() != rml) nm.setMarkup(rml);
             } else {
                 // Ahead but off the side: the way it went off screen; behind: by the ears' direction.
                 const float angle = inFront ? std::atan2(at.x - size.x * 0.5f, size.y * 0.5f - at.y) : t.azimuth;
                 const glm::vec2 p = edgePoint(angle, size, settings.edgeInset * std::min(size.x, size.y));
-                Rml::Element* a = pooled(m_arrows, arrows++, "arrow");
-                a->SetClass("hidden", false);
-                a->SetProperty("left", px(p.x));
-                a->SetProperty("top", px(p.y));
-                a->SetProperty("opacity", std::to_string(fade * (0.6f + 0.4f * t.level)));
-                a->GetChild(0)->SetProperty("transform", deg(angle - glm::quarter_pi<float>()));
-                Rml::Element* nm = a->GetChild(1);
+                ui::Element a = pooled(m_arrows, arrows++, "arrow");
+                a.setClass("hidden", false);
+                a.setProperty("left", px(p.x));
+                a.setProperty("top", px(p.y));
+                a.setProperty("opacity", std::to_string(fade * (0.6f + 0.4f * t.level)));
+                a.child(0).setProperty("transform", deg(angle - glm::quarter_pi<float>()));
+                ui::Element nm = a.child(1);
                 // The name on the inside of the arrow, so it stays on screen.
                 const glm::vec2 in = glm::normalize(size * 0.5f - p) * 22.0f * dp;
-                nm->SetProperty("left", px(in.x));
-                nm->SetProperty("top", px(in.y - 8.0f * dp));
+                nm.setProperty("left", px(in.x));
+                nm.setProperty("top", px(in.y - 8.0f * dp));
                 const std::string rml = escapeRmlText(t.name);
-                if (nm->GetInnerRML() != rml) nm->SetInnerRML(rml);
+                if (nm.markup() != rml) nm.setMarkup(rml);
             }
         }
     }
-    for (size_t i = marks; i < m_marksShown; ++i) m_marks[i]->SetClass("hidden", true);
-    for (size_t i = arrows; i < m_arrowsShown; ++i) m_arrows[i]->SetClass("hidden", true);
+    for (size_t i = marks; i < m_marksShown; ++i) m_marks[i].setClass("hidden", true);
+    for (size_t i = arrows; i < m_arrowsShown; ++i) m_arrows[i].setClass("hidden", true);
     m_marksShown = marks;
     m_arrowsShown = arrows;
 
@@ -348,10 +344,10 @@ void VoiceHudModule::draw() {
         m_builtCorner = settings.corner;
         const bool left = settings.corner == Corner::TopLeft || settings.corner == Corner::BottomLeft;
         const bool top = settings.corner == Corner::TopLeft || settings.corner == Corner::TopRight;
-        m_listEl->SetProperty(left ? "left" : "right", "16dp");
-        m_listEl->SetProperty(left ? "right" : "left", "auto");
-        m_listEl->SetProperty(top ? "top" : "bottom", top ? "16dp" : "96dp");
-        m_listEl->SetProperty(top ? "bottom" : "top", "auto");
+        m_listEl.setProperty(left ? "left" : "right", "16dp");
+        m_listEl.setProperty(left ? "right" : "left", "auto");
+        m_listEl.setProperty(top ? "top" : "bottom", top ? "16dp" : "96dp");
+        m_listEl.setProperty(top ? "bottom" : "top", "auto");
     }
     show(m_listEl, on && settings.list);
     show(m_selfEl, m_voice->talking());
@@ -359,18 +355,18 @@ void VoiceHudModule::draw() {
         const Slot& slot = m_slots[size_t(i)];
         SlotEls& e = m_slotEls[size_t(i)];
         if (!e.row) continue;
-        e.row->SetClass("hidden", !slot.used);
+        e.row.setClass("hidden", !slot.used);
         if (!slot.used) continue;
         const VoiceModule::Talker& t = slot.talker;
-        e.row->SetClass("talking", t.speaking && !t.muted);
-        e.row->SetClass("muted", t.muted);
+        e.row.setClass("talking", t.speaking && !t.muted);
+        e.row.setClass("muted", t.muted);
         show(e.chev, t.placed);
-        if (t.placed) e.chev->SetProperty("transform", deg(t.azimuth - glm::quarter_pi<float>()));
+        if (t.placed) e.chev.setProperty("transform", deg(t.azimuth - glm::quarter_pi<float>()));
         const std::string nm = escapeRmlText(t.name);
-        if (nm != e.shownName) e.name->SetInnerRML(e.shownName = nm);
+        if (nm != e.shownName) e.name.setMarkup(e.shownName = nm);
         const std::string info = t.muted ? "muted" : t.placed ? std::to_string(int(std::lround(t.distance))) + " m" : "radio";
-        if (info != e.shownInfo) e.info->SetInnerRML(e.shownInfo = info);
-        e.fill->SetProperty("width", px(dp * (2.0f + 18.0f * std::clamp(t.level, 0.0f, 1.0f))));
+        if (info != e.shownInfo) e.info.setMarkup(e.shownInfo = info);
+        e.fill.setProperty("width", px(dp * (2.0f + 18.0f * std::clamp(t.level, 0.0f, 1.0f))));
     }
 }
 

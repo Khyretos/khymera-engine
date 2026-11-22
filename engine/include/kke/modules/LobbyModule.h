@@ -4,13 +4,13 @@
 #include "kke/InputDevices.h"
 #include "kke/Lobby.h"
 #include "kke/Module.h"
+#include "kke/ui/Page.h"
 
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace Rml { class ElementDocument; }
 
 namespace kke {
 
@@ -157,9 +157,8 @@ private:
     };
     bool m_textInput = false; // SDL text input is on (while typing)
     View m_view;
-    struct Model; // RmlUi data model handle, defined in LobbyModule.cpp
-    std::unique_ptr<Model> m_model;
-    Rml::ElementDocument* m_doc = nullptr;
+    std::unique_ptr<ui::Page> m_page; // the menu (kke_lobby): m_view as page values
+    ui::Document m_doc;
     bool tapAt(float x, float y); // window points; true when it hit a row or a key
 };
 

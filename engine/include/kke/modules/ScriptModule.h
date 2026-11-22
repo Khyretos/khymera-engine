@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/LiveWatch.h"
+#include "kke/ui/Element.h"
 #include "kke/AssetCatalog.h"
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
@@ -43,11 +44,6 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-namespace Rml {
-class ElementDocument;
-class EventListener;
-}
 
 namespace kke {
 
@@ -424,7 +420,7 @@ private:
     struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)
     struct Breakable { uint32_t handle; std::string source; bool broken = false; uint16_t netId = 0; uint16_t netKind = 0; std::vector<uint8_t> netDesc{}; };
-    struct Document { int id; Rml::ElementDocument* doc; std::string source; };
+    struct Document { int id; ui::Document doc; std::string source; };
     struct ClickHandler { int document; std::string element; int ref; std::string source; };
     struct Scene { int id; LoadedScene loaded; std::string source; glm::vec3 spawn; float spawnYaw; };
 
@@ -547,7 +543,7 @@ private:
     std::vector<std::pair<int, std::string>> m_pendingClicks;
     struct PendingDrop { int document; std::string target, dragged; };
     std::vector<PendingDrop> m_pendingDrops; // ui.onDrop's handlers live in m_clickHandlers as "drop:<id>"
-    std::unique_ptr<Rml::EventListener> m_clickListener;
+    void heardClick(const ui::ElementEvent& event); // a click or a drop on any script document
     std::vector<Scene> m_scenes;
     struct SceneLoad {
         int ticket = 0;
@@ -606,7 +602,7 @@ private:
     WorldButtons m_worldButtons;              // button.*
     std::function<glm::vec3()> m_playerFeet;  // setPlayerFeet
     int m_buttonFocus = 0;                    // the button in reach this frame
-    Rml::ElementDocument* m_buttonDoc = nullptr; // its prompt
+    ui::Document m_buttonDoc;                 // its prompt
     std::string m_buttonShown;                // the prompt's text shown now
     std::string m_buttonPlain;                // the same as plain text ("E  Start target practice")
     std::string m_buttonCoveredBy;            // the panel over it now, logged once (task 166c)

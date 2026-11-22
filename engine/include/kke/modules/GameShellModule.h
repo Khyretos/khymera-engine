@@ -3,6 +3,7 @@
 #include "kke/EngineSettings.h"
 #include "kke/InputMap.h"
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 #include "kke/SettingsCatalog.h"
 #include "kke/UiProfile.h"
 
@@ -13,10 +14,6 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class Element;
-class ElementDocument;
-} // namespace Rml
 
 namespace kke {
 
@@ -246,13 +243,13 @@ public:
     static int frameCapIndex(float fps);
     // Shows the menu document closed. Show() makes a document visible, so the menu is hidden after it: hidden first, its
     // dimmed backdrop stayed over the game and every other UI while no menu was open.
-    static void showClosed(Rml::ElementDocument* doc);
+    static void showClosed(ui::Document doc);
     // Sizes the menu document's rows (.item, .text under #rows) and its box
     // (#menu) to fit their text as MenuWidth says, and returns the row width
     // in dp. A value element with a data-options attribute (options split by
     // '\n', a Choice row) is sized for its widest option, so cycling through
     // them doesn't make the menu jump.
-    static float fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& w);
+    static float fitMenuWidth(ui::Document doc, const MenuWidth& w);
     // Whether the Settings and Controls pages fill the screen (tabs on top, rows on the left,
     // a pane on the right that explains the focused row, shows every choice, a controller map
     // or the touch layout) rather than the side panel. `layout` is graphics.menuLayout
@@ -289,14 +286,14 @@ private:
         // What the full-screen layout's right pane shows besides the row's words: a map of the
         // controller's buttons, of the keyboard and mouse, both, or the on-screen touch controls.
         enum class Detail : uint8_t { None, Controller, Keyboard, Both, Touch } detail = Detail::None;
-        Rml::Element* el = nullptr;
-        Rml::Element* value = nullptr;
-        Rml::Element* value2 = nullptr; // full screen, a Binding row: the second key
-        Rml::Element* value3 = nullptr; // and the press type
-        Rml::Element* countEl = nullptr; // a Choice row: where its option is in the list, "2/4"
+        ui::Element el = nullptr;
+        ui::Element value = nullptr;
+        ui::Element value2 = nullptr; // full screen, a Binding row: the second key
+        ui::Element value3 = nullptr; // and the press type
+        ui::Element countEl = nullptr; // a Choice row: where its option is in the list, "2/4"
         std::string shown2, shown3, shownCount;
         std::string category;           // Binding rows: the action's, for the search
-        Rml::Element* fill = nullptr;
+        ui::Element fill = nullptr;
         std::string shown;
         float shownFill = -1.0f;
         bool focusable() const { return kind >= Kind::SliderF && locked.empty(); }
@@ -316,9 +313,8 @@ private:
     SettingInfo gameSettingInfo(const GameSetting& g);
     const GameSetting* findGameSetting(const std::string& key) const;
     void loadGameValues(const EngineSettings& s);
-    void onHover(Rml::Element* target);
+    void onHover(ui::Element target);
     std::string tabsRml() const;
-    class Listener;
     friend class Rows;
 
     void setPage(Page page);
@@ -329,7 +325,7 @@ private:
     void change(int direction);
     void press();
     void back();
-    void onClick(Rml::Element* target, float mouseX, bool down);
+    void onClick(ui::Element target, float mouseX, bool down);
     void setSliderFromMouse(size_t row, float mouseX);
     bool rowVisible(const Row& r) const;
     void addRow(Row row);
@@ -417,9 +413,8 @@ private:
     std::string m_capture;       // the action waiting for a key or button, or empty
     float m_captureCooldown = 0.0f;
 
-    Rml::ElementDocument* m_doc = nullptr;
-    Rml::Element* m_rowsEl = nullptr;
-    std::unique_ptr<Listener> m_listener;
+    ui::Document m_doc = nullptr;
+    ui::Element m_rowsEl = nullptr;
     long long m_dragRow = -1;
     float m_held[2] = {}, m_repeatAt[2] = {}, m_vHeld[2] = {}, m_vRepeatAt[2] = {};
     std::string m_hintShown;

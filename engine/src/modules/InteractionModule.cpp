@@ -12,10 +12,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
@@ -222,12 +218,12 @@ void InteractionModule::updatePrompt() {
     m_shown = want;
     if (!m_doc) {
         auto* ui = m_app->getModule<UiModule>();
-        if (!ui || !ui->context()) return;
-        m_doc = ui->context()->LoadDocumentFromMemory(kRml, "interaction_prompt.rml");
+        if (!ui || !ui->running()) return;
+        m_doc = ui->loadText(kRml, "interaction_prompt.rml");
         if (!m_doc) return;
     }
-    if (Rml::Element* t = m_doc->GetElementById("t")) t->SetInnerRML(want);
-    if (Rml::Element* p = m_doc->GetElementById("p")) p->SetProperty("display", want.empty() ? "none" : "block");
+    if (ui::Element t = m_doc.find("t")) t.setMarkup(want);
+    if (ui::Element p = m_doc.find("p")) p.setProperty("display", want.empty() ? "none" : "block");
 }
 
 // The white outline: each side of the thing's screen outline is a thin
@@ -237,7 +233,7 @@ void InteractionModule::updatePrompt() {
 // moves to just under the outline, staying in the lower half.
 void InteractionModule::layoutOutline() {
     auto* ui = m_app->getModule<UiModule>();
-    if (!ui || !ui->context()) return;
+    if (!ui || !ui->running()) return;
     const Interactable* f = m_blocked ? nullptr : m_things.focused();
     std::vector<glm::vec2> hull;
     const glm::vec2 frame = ui->frameSize();
@@ -252,15 +248,15 @@ void InteractionModule::layoutOutline() {
     }
     const bool outline = hull.size() >= 3;
     if (!m_doc && (outline || !m_shown.empty())) {
-        m_doc = ui->context()->LoadDocumentFromMemory(kRml, "interaction_prompt.rml");
+        m_doc = ui->loadText(kRml, "interaction_prompt.rml");
         if (m_doc)
-            if (Rml::Element* t = m_doc->GetElementById("t")) t->SetInnerRML(m_shown);
+            if (ui::Element t = m_doc.find("t")) t.setMarkup(m_shown);
     }
     if (!m_doc) return;
     const bool show = outline || !m_shown.empty();
     if (show != m_docShown) {
-        if (show) m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-        else m_doc->Hide();
+        if (show) m_doc.show();
+        else m_doc.hide();
         m_docShown = show;
     }
     if (!show && !m_edgesShown) return;
@@ -273,40 +269,40 @@ void InteractionModule::layoutOutline() {
         return std::string(buf);
     };
     const std::string line = colour(a), glow = colour(a * m_settings.glowAlpha);
-    auto place = [&](Rml::Element* e, const glm::vec2& p0, const glm::vec2& p1, float thick, const std::string& col) {
+    auto place = [&](ui::Element e, const glm::vec2& p0, const glm::vec2& p1, float thick, const std::string& col) {
         const glm::vec2 d = p1 - p0;
         const float len = glm::length(d);
         if (len < 0.5f || thick <= 0.0f) {
-            e->SetProperty("display", "none");
+            e.setProperty("display", "none");
             return;
         }
         const glm::vec2 dir = d / len;
         const glm::vec2 start = p0 - dir * (thick * 0.5f) - origin; // round ends close the corners
         char buf[96];
-        e->SetProperty("display", "block");
+        e.setProperty("display", "block");
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(start.x));
-        e->SetProperty("left", buf);
+        e.setProperty("left", buf);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(start.y - thick * 0.5f));
-        e->SetProperty("top", buf);
+        e.setProperty("top", buf);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(len + thick));
-        e->SetProperty("width", buf);
+        e.setProperty("width", buf);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(thick));
-        e->SetProperty("height", buf);
+        e.setProperty("height", buf);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(thick * 0.5f));
-        e->SetProperty("border-radius", buf);
+        e.setProperty("border-radius", buf);
         std::snprintf(buf, sizeof(buf), "rotate(%.2fdeg)", double(std::atan2(dir.y, dir.x) * 57.29578f));
-        e->SetProperty("transform", buf);
-        e->SetProperty("background-color", col);
+        e.setProperty("transform", buf);
+        e.setProperty("background-color", col);
     };
     const int n = outline ? int(hull.size()) : 0;
     for (int i = 0; i < kEdges; ++i) {
-        Rml::Element* g = m_doc->GetElementById("g" + std::to_string(i));
-        Rml::Element* l = m_doc->GetElementById("l" + std::to_string(i));
+        ui::Element g = m_doc.find("g" + std::to_string(i));
+        ui::Element l = m_doc.find("l" + std::to_string(i));
         if (!g || !l) continue;
         if (i >= n) {
             if (m_edgesShown) {
-                g->SetProperty("display", "none");
-                l->SetProperty("display", "none");
+                g.setProperty("display", "none");
+                l.setProperty("display", "none");
             }
             continue;
         }
@@ -317,7 +313,7 @@ void InteractionModule::layoutOutline() {
     m_edgesShown = n > 0;
     // The prompt just under the thing, kept in the lower half and clear of
     // the controls bar; without an outline, at its usual place.
-    if (Rml::Element* p = m_doc->GetElementById("p")) {
+    if (ui::Element p = m_doc.find("p")) {
         char buf[48];
         if (outline && m_settings.promptFollows) {
             float low = 0.0f, high = 1e9f;
@@ -325,23 +321,23 @@ void InteractionModule::layoutOutline() {
                 low = std::max(low, q.y);
                 high = std::min(high, q.y);
             }
-            const float h = float(ui->context()->GetDimensions().y);
+            const float h = float(ui->size().y);
             float top = low - origin.y + 14.0f * s;
             if (top > h * 0.78f) {
                 // No room under it (it lies low on the screen): above it instead,
                 // the prompt's own height (a box, or a list's rows) clear of it.
-                Rml::Element* t = m_doc->GetElementById("t");
-                const float tall = t ? t->GetBox().GetSize(Rml::BoxArea::Border).y : 44.0f * s;
+                ui::Element t = m_doc.find("t");
+                const float tall = t ? t.height(ui::Area::Border) : 44.0f * s;
                 top = high - origin.y - 14.0f * s - std::max(tall, 30.0f * s);
             }
             top = std::clamp(top, h * 0.5f, h * 0.78f);
             std::snprintf(buf, sizeof(buf), "%.1fpx", double(top));
-            p->SetProperty("top", buf);
-            p->SetProperty("bottom", "auto");
+            p.setProperty("top", buf);
+            p.setProperty("bottom", "auto");
         } else {
             std::snprintf(buf, sizeof(buf), "%.1f%%", double(std::clamp(m_settings.promptBottom, 0.02f, 0.5f) * 100.0f));
-            p->SetProperty("top", "auto");
-            p->SetProperty("bottom", buf);
+            p.setProperty("top", "auto");
+            p.setProperty("bottom", buf);
         }
     }
 }
@@ -384,7 +380,7 @@ void InteractionModule::shutdown() {
     if (auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr; ui && m_layoutHook) ui->removeBeforeLayout(m_layoutHook);
     m_layoutHook = 0;
     if (m_doc) {
-        m_doc->Close();
+        m_doc.close();
         m_doc = nullptr;
     }
     m_things.clear();

@@ -6,16 +6,6 @@
 #include "kke/PlayScript.h"
 #include "kke/RmlTextSafety.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/ElementInstancer.h>
-#include <RmlUi/Core/Elements/ElementFormControl.h>
-#include <RmlUi/Core/EventListener.h>
-#include <RmlUi/Core/Factory.h>
-#include <RmlUi/Core/Geometry.h>
-#include <RmlUi/Core/Mesh.h>
-#include <RmlUi/Core/RenderManager.h>
 
 #include <algorithm>
 #include <cmath>
@@ -29,7 +19,7 @@ namespace kke::ui {
 namespace {
 
 // Drawflow's look (github.com/jerosoler/drawflow, MIT), in RCSS: a light
-// dotted canvas (the dots are drawn by <graphwires>), white rounded
+// dotted canvas (the dots are drawn by <draw id="wires">), white rounded
 // blocks with a coloured head, round ports on the edges, a blue outline
 // on what's selected and a round x to remove it. Sizes in dp so it
 // scales with the window (UiModule), and big enough for fingers.
@@ -75,7 +65,7 @@ button.off { opacity: 0.4; }
 /* Big, so blocks size to their contents instead of squeezing into it. */
 #world { position: absolute; left: 0; top: 0; width: 20000dp; height: 20000dp; transform-origin: left top; }
 /* Dots and wires under the blocks, also after the blocks are rebuilt. */
-graphwires { display: block; position: absolute; left: 0; top: 0; width: 1dp; height: 1dp; z-index: 0; }
+#wires { display: block; position: absolute; left: 0; top: 0; width: 1dp; height: 1dp; z-index: 0; }
 #nodes { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; }
 .node { position: absolute; min-width: 190dp; background-color: #ffffff; border: 2dp #cfd4df; border-bottom-width: 4dp;
         border-radius: 12dp; }
@@ -181,7 +171,7 @@ input.text.pinname { width: 80dp; }
   </div>
   <div id="main">
     <div id="blocks"></div>
-    <div id="canvas"><div id="world"><graphwires id="wires"></graphwires><div id="nodes"></div></div><div id="overlay"></div></div>
+    <div id="canvas"><div id="world"><draw id="wires"></draw><div id="nodes"></div></div><div id="overlay"></div></div>
     <div id="lua"></div>
   </div>
   <div id="problem"></div>
@@ -285,129 +275,80 @@ float distanceToSegment(const glm::vec2& p, const glm::vec2& a, const glm::vec2&
     return glm::length(p - (a + ab * t));
 }
 
-Rml::Element* withAttribute(Rml::Element* e, const char* name) {
-    for (; e; e = e->GetParentNode())
-        if (e->GetAttribute(name)) return e;
+ui::Element withAttribute(ui::Element e, const char* name) {
+    for (; e; e = e.parent())
+        if (e.hasAttribute(name)) return e;
     return nullptr;
 }
 
-std::string attr(Rml::Element* e, const char* name) { return e ? e->GetAttribute<Rml::String>(name, "") : std::string(); }
+std::string attr(ui::Element e, const char* name) { return e ? e.attribute(name, "") : std::string(); }
 
 } // namespace
 
 // ---------------------------------------------------------------- the wires
 
-// <graphwires>: the dots of the canvas and the curved wires, drawn as
+// <draw id="wires">: the dots of the canvas and the curved wires, drawn as
 // geometry inside the zoomed and panned world (so they move and scale
-// with the blocks). RmlUi has no curves of its own.
-class GraphWires : public Rml::Element {
-public:
-    explicit GraphWires(const Rml::String& tag) : Rml::Element(tag) {}
-    GraphEditor* editor = nullptr;
-    glm::vec2 gridMin{0.0f}, gridMax{0.0f}; // local pixels to cover with dots
-    float gridStep = 24.0f;
-
-protected:
-    void OnRender() override {
-        if (!editor || !editor->isOpen()) return;
-        Rml::Mesh mesh;
-        auto colour = [](const glm::vec4& c) {
-            return Rml::Colourb(Rml::byte(c.r * 255.0f), Rml::byte(c.g * 255.0f), Rml::byte(c.b * 255.0f), Rml::byte(c.a * 255.0f))
-                .ToPremultiplied();
-        };
-        auto quad = [&](glm::vec2 a, glm::vec2 b, glm::vec2 c, glm::vec2 d, Rml::ColourbPremultiplied col) {
-            const int base = int(mesh.vertices.size());
-            for (const glm::vec2& p : { a, b, c, d }) mesh.vertices.push_back(Rml::Vertex{ Rml::Vector2f(p.x, p.y), col, Rml::Vector2f(0, 0) });
-            mesh.indices.insert(mesh.indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
-        };
-        // Dots, Drawflow's background.
-        if (gridStep > 1.0f && gridMax.x > gridMin.x) {
-            const Rml::ColourbPremultiplied dot = colour({ 0.72f, 0.75f, 0.82f, 1.0f });
-            const float r = std::max(1.0f, gridStep * 0.06f);
-            const float x0 = std::floor(gridMin.x / gridStep) * gridStep, y0 = std::floor(gridMin.y / gridStep) * gridStep;
-            int count = 0;
-            for (int row = 0; count < 20000; ++row) {
-                const float y = y0 + float(row) * gridStep;
-                if (y > gridMax.y) break;
-                for (int col = 0; count < 20000; ++col, ++count) {
-                    const float x = x0 + float(col) * gridStep;
-                    if (x > gridMax.x) break;
-                    quad({ x - r, y - r }, { x + r, y - r }, { x + r, y + r }, { x - r, y + r }, dot);
-                }
+// with the blocks). The UI has no curves of its own.
+void GraphEditor::drawWires(Mesh& mesh) const {
+    if (!isOpen()) return;
+    // Dots, Drawflow's background.
+    if (m_gridStep > 1.0f && m_gridMax.x > m_gridMin.x) {
+        const glm::vec4 dot(0.72f, 0.75f, 0.82f, 1.0f);
+        const float r = std::max(1.0f, m_gridStep * 0.06f);
+        const float x0 = std::floor(m_gridMin.x / m_gridStep) * m_gridStep, y0 = std::floor(m_gridMin.y / m_gridStep) * m_gridStep;
+        int count = 0;
+        for (int row = 0; count < 20000; ++row) {
+            const float y = y0 + float(row) * m_gridStep;
+            if (y > m_gridMax.y) break;
+            for (int col = 0; count < 20000; ++col, ++count) {
+                const float x = x0 + float(col) * m_gridStep;
+                if (x > m_gridMax.x) break;
+                mesh.quad({ x - r, y - r }, { x + r, y - r }, { x + r, y + r }, { x - r, y + r }, dot);
             }
         }
-        // Wires: a strip along the curve.
-        for (const GraphEditor::Wire& w : editor->wires()) {
-            glm::vec2 c1, c2;
-            curve(w.a, w.b, c1, c2);
-            const Rml::ColourbPremultiplied col = colour(w.color);
-            constexpr int kSteps = 32;
-            glm::vec2 prev = w.a;
-            for (int i = 1; i <= kSteps; ++i) {
-                const glm::vec2 p = bezier(w.a, c1, c2, w.b, float(i) / kSteps);
-                glm::vec2 d = p - prev;
-                const float len = glm::length(d);
-                if (len < 1e-4f) continue;
-                const glm::vec2 n = glm::vec2(-d.y, d.x) / len * (w.width * 0.5f);
-                // Overlap each piece a little so the joins don't crack.
-                const glm::vec2 ext = d / len * (w.width * 0.25f);
-                quad(prev - ext + n, p + ext + n, p + ext - n, prev - ext - n, col);
-                prev = p;
-            }
-        }
-        if (mesh.indices.empty()) return;
-        Rml::RenderManager* rm = GetRenderManager();
-        if (!rm) return;
-        Rml::Geometry geometry = rm->MakeGeometry(std::move(mesh));
-        geometry.Render(GetAbsoluteOffset(Rml::BoxArea::Border));
     }
-};
-
-namespace {
-
-Rml::ElementInstancerGeneric<GraphWires>& wiresInstancer() {
-    static Rml::ElementInstancerGeneric<GraphWires> instancer;
-    return instancer;
+    // Wires: a strip along the curve.
+    for (const Wire& w : m_wires) {
+        glm::vec2 c1, c2;
+        curve(w.a, w.b, c1, c2);
+        constexpr int kSteps = 32;
+        glm::vec2 prev = w.a;
+        for (int i = 1; i <= kSteps; ++i) {
+            const glm::vec2 p = bezier(w.a, c1, c2, w.b, float(i) / kSteps);
+            glm::vec2 d = p - prev;
+            const float len = glm::length(d);
+            if (len < 1e-4f) continue;
+            const glm::vec2 n = glm::vec2(-d.y, d.x) / len * (w.width * 0.5f);
+            // Overlap each piece a little so the joins don't crack.
+            const glm::vec2 ext = d / len * (w.width * 0.25f);
+            mesh.quad(prev - ext + n, p + ext + n, p + ext - n, prev - ext - n, w.color);
+            prev = p;
+        }
+    }
 }
-
-} // namespace
 
 // ---------------------------------------------------------------- events
 
-class GraphEditorListener : public Rml::EventListener {
-public:
-    explicit GraphEditorListener(GraphEditor& e) : m_editor(e) {}
-    void ProcessEvent(Rml::Event& event) override {
-        Rml::Element* target = event.GetTargetElement();
-        const glm::vec2 px(event.GetParameter<float>("mouse_x", 0.0f), event.GetParameter<float>("mouse_y", 0.0f));
-        switch (event.GetId()) {
-        case Rml::EventId::Mousedown:
-            if (event.GetParameter<int>("button", 0) == 0) m_editor.onMouseDown(target, px);
-            break;
-        case Rml::EventId::Click:
-            m_editor.onClick(target);
-            break;
-        case Rml::EventId::Change:
-            // Text fields: applied on Enter (and on leaving the field, below),
-            // not on every letter, so the game isn't restarted mid-word.
-            if (event.GetParameter<bool>("linebreak", false))
-                if (auto* f = dynamic_cast<Rml::ElementFormControl*>(target)) m_editor.onValue(target, f->GetValue());
-            break;
-        case Rml::EventId::Blur:
-            if (auto* f = dynamic_cast<Rml::ElementFormControl*>(target)) m_editor.onValue(target, f->GetValue());
-            break;
-        case Rml::EventId::Mousescroll:
-            m_editor.onScroll(event.GetParameter<float>("wheel_delta_y", 0.0f), m_editor.isOpen() ? px : glm::vec2(0.0f));
-            event.StopPropagation();
-            break;
-        default:
-            break;
-        }
+// Every event on the document comes here: presses, clicks, typed values, the wheel.
+void GraphEditor::heard(const ElementEvent& event) {
+    const Element target = event.target();
+    const glm::vec2 px(event.x, event.y);
+    if (event.type == "mousedown") {
+        if (event.button == 0) onMouseDown(target, px);
+    } else if (event.type == "click") {
+        onClick(target);
+    } else if (event.type == "change") {
+        // Text fields: applied on Enter (and on leaving the field, below),
+        // not on every letter, so the game isn't restarted mid-word.
+        if (event.linebreak && target.isField()) onValue(target, target.value());
+    } else if (event.type == "blur") {
+        if (target.isField()) onValue(target, target.value());
+    } else if (event.type == "mousescroll") {
+        onScroll(event.wheel, isOpen() ? px : glm::vec2(0.0f));
+        event.stop();
     }
-
-private:
-    GraphEditor& m_editor;
-};
+}
 
 // ---------------------------------------------------------------- editor
 
@@ -417,37 +358,21 @@ GraphEditor::~GraphEditor() { detach(); }
 
 void GraphEditor::detach() {
     close();
-    if (m_doc) {
-        m_doc->RemoveEventListener(Rml::EventId::Blur, m_listener.get(), true);
-        for (Rml::EventId id : { Rml::EventId::Mousedown, Rml::EventId::Click, Rml::EventId::Change, Rml::EventId::Mousescroll })
-            m_doc->RemoveEventListener(id, m_listener.get());
-        m_doc->Close();
-        m_doc = nullptr;
-    }
-    m_listener.reset();
-    m_context = nullptr;
+    m_doc.close(); // its listeners go with it
 }
 
-void GraphEditor::attach(Rml::Context* context, const kke::UiModule& ui) {
-    m_context = context;
+void GraphEditor::attach(kke::UiModule& ui) {
     m_ui = &ui;
-    if (!m_context || m_doc) return;
-    static bool registered = false;
-    if (!registered) {
-        Rml::Factory::RegisterElementInstancer("graphwires", &wiresInstancer());
-        registered = true;
-    }
-    m_doc = m_context->LoadDocumentFromMemory(kDocument, "graph-editor");
+    if (m_doc) return;
+    m_doc = ui.loadText(kDocument, "graph-editor");
     if (!m_doc) {
         kke::log::get("Sandbox")->warn("the node graph editor's document didn't load");
         return;
     }
-    m_listener = std::make_unique<GraphEditorListener>(*this);
-    for (Rml::EventId id : { Rml::EventId::Mousedown, Rml::EventId::Click, Rml::EventId::Change, Rml::EventId::Mousescroll })
-        m_doc->AddEventListener(id, m_listener.get());
-    m_doc->AddEventListener(Rml::EventId::Blur, m_listener.get(), true); // blur doesn't bubble: capture it
-    if (auto* w = dynamic_cast<GraphWires*>(m_doc->GetElementById("wires"))) w->editor = this;
-    m_doc->Hide();
+    for (const char* event : { "mousedown", "click", "change", "mousescroll" }) m_doc.root().listen(event, [this](const ElementEvent& e) { heard(e); });
+    m_doc.root().listen("blur", [this](const ElementEvent& e) { heard(e); }, true); // blur doesn't bubble: capture it
+    m_doc.find("wires").onDraw([this](Mesh& mesh) { drawWires(mesh); });
+    m_doc.hide();
 }
 
 void GraphEditor::open(kke::NodeGraph* graph, const kke::NodeLibrary* library, std::string title) {
@@ -473,7 +398,7 @@ void GraphEditor::open(kke::NodeGraph* graph, const kke::NodeLibrary* library, s
     m_notice.clear();
     rebuildList();
     m_needRebuild = true;
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_doc.show();
 }
 
 void GraphEditor::rebuildList() {
@@ -505,10 +430,10 @@ void GraphEditor::rebuildList() {
     rml += "<h1>My blocks</h1>";
     for (const kke::NodeDef& d : m_graph->blockDefs()) entry(d, "k-mine");
     rml += "<div class=\"add new\" data-act=\"newblock\">+ New block</div>";
-    m_doc->GetElementById("blocks")->SetInnerRML(rml);
+    m_doc.find("blocks").setMarkup(rml);
     std::string title = "Inside: " + esc(m_title);
     if (const kke::GraphBlock* b = m_graph->block(m_view)) title += " &#8250; " + esc(b->title);
-    m_doc->GetElementById("title")->SetInnerRML(title);
+    m_doc.find("title").setMarkup(title);
 }
 
 const kke::NodeDef* GraphEditor::def(const kke::GraphNode& n) const { return m_graph->nodeDef(*m_library, n); }
@@ -553,7 +478,7 @@ void GraphEditor::close() {
     m_graph = nullptr;
     m_library = nullptr;
     m_drag = Drag::None;
-    if (m_doc) m_doc->Hide();
+    if (m_doc) m_doc.hide();
 }
 
 void GraphEditor::setCompiled(const kke::CompiledGraph& compiled, const std::string& shownLua) {
@@ -586,28 +511,28 @@ void GraphEditor::saw(int node, const std::string& pin, const std::string& text)
     was = text;
     if (!m_doc) return;
     // Straight onto the block's input, without rebuilding the blocks.
-    if (Rml::Element* e = m_doc->GetElementById("s" + std::to_string(node) + "-" + pin)) {
-        e->SetInnerRML("= " + esc(text));
-        e->SetClass("none", false);
+    if (ui::Element e = m_doc.find("s" + std::to_string(node) + "-" + pin)) {
+        e.setMarkup("= " + esc(text));
+        e.setClass("none", false);
     }
 }
 
 bool GraphEditor::contains(const glm::vec2& p) const {
     if (!isOpen() || !m_doc) return false;
-    Rml::Element* panel = m_doc->GetElementById("panel");
-    const Rml::Vector2f o = panel->GetAbsoluteOffset(Rml::BoxArea::Border);
-    const Rml::Vector2f s = panel->GetBox().GetSize(Rml::BoxArea::Border);
+    ui::Element panel = m_doc.find("panel");
+    const glm::vec2 o = panel.box(ui::Area::Border).at();
+    const glm::vec2 s = panel.box(ui::Area::Border).size();
     const glm::vec2 px = m_ui->toContext(p);
     return px.x >= o.x && px.y >= o.y && px.x <= o.x + s.x && px.y <= o.y + s.y;
 }
 
 glm::vec2 GraphEditor::canvasOrigin() const {
-    const Rml::Vector2f o = m_doc->GetElementById("canvas")->GetAbsoluteOffset(Rml::BoxArea::Padding);
+    const glm::vec2 o = m_doc.find("canvas").box(ui::Area::Padding).at();
     return { o.x, o.y };
 }
 
 glm::vec2 GraphEditor::toWorld(const glm::vec2& px) const {
-    const float dp = m_context ? m_context->GetDensityIndependentPixelRatio() : 1.0f;
+    const float dp = m_ui ? m_ui->dpRatio() : 1.0f;
     return (px - canvasOrigin() - m_pan) / (m_zoom * dp);
 }
 
@@ -623,7 +548,7 @@ void GraphEditor::zoom(float steps, const glm::vec2& aroundPoints) {
     const glm::vec2 before = toWorld(px);
     m_zoom = std::clamp(m_zoom * std::pow(1.15f, steps), 0.3f, 2.5f);
     // Keep the point under the finger (or cursor) where it is.
-    const float dp = m_context->GetDensityIndependentPixelRatio();
+    const float dp = m_ui->dpRatio();
     m_pan = px - canvasOrigin() - before * (m_zoom * dp);
     applyTransform();
 }
@@ -649,16 +574,16 @@ void GraphEditor::applyTransform() {
     if (!m_doc) return;
     char t[128];
     std::snprintf(t, sizeof(t), "translate(%.1fpx, %.1fpx) scale(%.3f)", double(m_pan.x), double(m_pan.y), double(m_zoom));
-    m_doc->GetElementById("world")->SetProperty("transform", t);
+    m_doc.find("world").setProperty("transform", t);
 }
 
-int GraphEditor::nodeFromElement(Rml::Element* e) const {
-    Rml::Element* n = withAttribute(e, "data-node");
+int GraphEditor::nodeFromElement(ui::Element e) const {
+    ui::Element n = withAttribute(e, "data-node");
     return n ? kke::toInt(attr(n, "data-node").c_str()) : 0;
 }
 
-bool GraphEditor::pinFromElement(Rml::Element* e, PinRef& out) const {
-    Rml::Element* p = withAttribute(e, "data-port");
+bool GraphEditor::pinFromElement(ui::Element e, PinRef& out) const {
+    ui::Element p = withAttribute(e, "data-port");
     if (!p) return false;
     out.node = nodeFromElement(p);
     out.pin = attr(p, "data-port");
@@ -692,12 +617,12 @@ void GraphEditor::setValue(int node, const std::string& pin, const std::string& 
     m_changed = m_needRebuild = true;
 }
 
-void GraphEditor::onMouseDown(Rml::Element* target, const glm::vec2& px) {
+void GraphEditor::onMouseDown(ui::Element target, const glm::vec2& px) {
     if (!isOpen()) return;
     m_mousePx = px;
     // Buttons, fields and the block list do their own thing (click).
-    if (withAttribute(target, "data-act") || dynamic_cast<Rml::ElementFormControl*>(target)) return;
-    if (Rml::Element* fits = m_doc->GetElementById("fits"); fits && target && (target == fits || target->GetParentNode() == fits)) return;
+    if (withAttribute(target, "data-act") || target.isField()) return;
+    if (ui::Element fits = m_doc.find("fits"); fits && target && (target == fits || target.parent() == fits)) return;
     m_fitsOpen = false;
     m_dragStartPx = m_dragLastPx = px;
     m_dragMoved = false;
@@ -728,9 +653,9 @@ void GraphEditor::onMouseDown(Rml::Element* target, const glm::vec2& px) {
         return;
     }
     // The canvas: a wire under the pointer is selected, else drag the view.
-    Rml::Element* canvas = m_doc->GetElementById("canvas");
+    ui::Element canvas = m_doc.find("canvas");
     bool onCanvas = false;
-    for (Rml::Element* e = target; e; e = e->GetParentNode()) onCanvas = onCanvas || e == canvas;
+    for (ui::Element e = target; e; e = e.parent()) onCanvas = onCanvas || e == canvas;
     if (!onCanvas) return;
     const int link = hitWire(toWorld(px));
     if (link != m_selectedLink || m_selectedNode) {
@@ -741,9 +666,9 @@ void GraphEditor::onMouseDown(Rml::Element* target, const glm::vec2& px) {
     m_drag = link >= 0 ? Drag::None : Drag::Canvas;
 }
 
-void GraphEditor::onClick(Rml::Element* target) {
+void GraphEditor::onClick(ui::Element target) {
     if (!isOpen()) return;
-    Rml::Element* e = withAttribute(target, "data-act");
+    ui::Element e = withAttribute(target, "data-act");
     if (!e) return;
     const std::string act = attr(e, "data-act");
     const int node = nodeFromElement(e);
@@ -785,12 +710,12 @@ void GraphEditor::onClick(Rml::Element* target) {
         m_needRebuild = true;
     } else if (act == "fit") m_fitPending = true;
     else if (act == "zoomin" || act == "zoomout") {
-        const Rml::Vector2f s = m_doc->GetElementById("canvas")->GetBox().GetSize(Rml::BoxArea::Padding);
+        const glm::vec2 s = m_doc.find("canvas").box(ui::Area::Padding).size();
         zoom(act == "zoomin" ? 1.0f : -1.0f, m_ui->toPoints(canvasOrigin() + glm::vec2(s.x, s.y) * 0.5f));
     } else if (act == "remove" || act == "delnode" || act == "dellink") removeSelected();
     else if (act == "add") {
         // In the middle of the view, nudged so repeated taps don't stack.
-        const Rml::Vector2f s = m_doc->GetElementById("canvas")->GetBox().GetSize(Rml::BoxArea::Padding);
+        const glm::vec2 s = m_doc.find("canvas").box(ui::Area::Padding).size();
         const glm::vec2 mid = toWorld(canvasOrigin() + glm::vec2(s.x * 0.4f, s.y * 0.35f));
         const float jitter = float(m_graph->nextId % 5) * 22.0f;
         addNode(attr(e, "data-type"), mid + glm::vec2(jitter));
@@ -838,7 +763,7 @@ void GraphEditor::onClick(Rml::Element* target) {
     }
 }
 
-void GraphEditor::onValue(Rml::Element* target, const std::string& value) {
+void GraphEditor::onValue(ui::Element target, const std::string& value) {
     if (!isOpen()) return;
     if (const std::string field = attr(target, "data-varfield"); !field.empty()) {
         variableValue(attr(target, "data-var"), field, value);
@@ -932,15 +857,15 @@ void GraphEditor::blockPinClick(const std::string& act, int node, const std::str
 void GraphEditor::onScroll(float delta, const glm::vec2& px) {
     if (!isOpen() || delta == 0.0f) return;
     // Only on the canvas: the block list and the Lua scroll as usual.
-    Rml::Element* hover = m_context->GetHoverElement();
-    Rml::Element* canvas = m_doc->GetElementById("canvas");
+    ui::Element hover = m_ui->hovered();
+    ui::Element canvas = m_doc.find("canvas");
     bool onCanvas = false;
-    for (Rml::Element* e = hover; e; e = e->GetParentNode()) onCanvas = onCanvas || e == canvas;
+    for (ui::Element e = hover; e; e = e.parent()) onCanvas = onCanvas || e == canvas;
     if (onCanvas) zoom(-delta, m_ui->toPoints(px));
 }
 
 int GraphEditor::hitWire(const glm::vec2& world) const {
-    const float dp = m_context->GetDensityIndependentPixelRatio();
+    const float dp = m_ui->dpRatio();
     const glm::vec2 local = world * dp;
     const float reach = 10.0f * dp;
     int best = -1;
@@ -992,11 +917,11 @@ void GraphEditor::openFitsMenu(const PinRef& from, const glm::vec2& world) {
     m_fitsFrom = from;
     m_fitsAt = world;
     // Shown at the drop point, in canvas pixels (outside the zoom).
-    const float dp = m_context->GetDensityIndependentPixelRatio();
+    const float dp = m_ui->dpRatio();
     const glm::vec2 at = world * (m_zoom * dp) + m_pan;
     char style[96];
     std::snprintf(style, sizeof(style), "left: %.0fpx; top: %.0fpx;", double(at.x), double(at.y));
-    m_doc->GetElementById("overlay")->SetInnerRML("<div id=\"fits\" style=\"" + std::string(style) + "\">" + rml + "</div>");
+    m_doc.find("overlay").setMarkup("<div id=\"fits\" style=\"" + std::string(style) + "\">" + rml + "</div>");
 }
 
 void GraphEditor::rebuild() {
@@ -1105,19 +1030,19 @@ void GraphEditor::rebuild() {
         if (n.id == m_selectedNode) rml << "<div class=\"x\" data-act=\"delnode\">&#215;</div>";
         rml << "</div>";
     }
-    m_doc->GetElementById("nodes")->SetInnerRML(rml.str());
-    if (!m_fitsOpen) m_doc->GetElementById("overlay")->SetInnerRML("");
-    m_doc->GetElementById("canvas")->SetClass("withlua", m_showLua);
-    Rml::Element* lua = m_doc->GetElementById("lua");
-    lua->SetProperty("display", m_showLua ? "block" : "none");
-    m_doc->GetElementById("luabutton")->SetInnerRML(m_showLua ? "Hide Lua" : "Show Lua");
+    m_doc.find("nodes").setMarkup(rml.str());
+    if (!m_fitsOpen) m_doc.find("overlay").setMarkup("");
+    m_doc.find("canvas").setClass("withlua", m_showLua);
+    ui::Element lua = m_doc.find("lua");
+    lua.setProperty("display", m_showLua ? "block" : "none");
+    m_doc.find("luabutton").setMarkup(m_showLua ? "Hide Lua" : "Show Lua");
     // Always there (buttons don't move under a finger), faded with nothing to remove.
-    m_doc->GetElementById("removebutton")->SetClass("off", !m_selectedNode && m_selectedLink < 0);
-    m_doc->GetElementById("backbutton")->SetProperty("display", m_view ? "inline-block" : "none");
-    m_doc->GetElementById("toluabutton")->SetProperty("display", m_allowToLua && !m_view ? "inline-block" : "none");
-    Rml::Element* group = m_doc->GetElementById("groupbutton");
-    group->SetClass("on", m_picking);
-    group->SetInnerRML(!m_picking ? "Group" : m_picked.empty() ? "Cancel" : "Make a block (" + std::to_string(m_picked.size()) + ")");
+    m_doc.find("removebutton").setClass("off", !m_selectedNode && m_selectedLink < 0);
+    m_doc.find("backbutton").setProperty("display", m_view ? "inline-block" : "none");
+    m_doc.find("toluabutton").setProperty("display", m_allowToLua && !m_view ? "inline-block" : "none");
+    ui::Element group = m_doc.find("groupbutton");
+    group.setClass("on", m_picking);
+    group.setMarkup(!m_picking ? "Group" : m_picked.empty() ? "Cancel" : "Make a block (" + std::to_string(m_picked.size()) + ")");
     if (m_showLua) rebuildLua();
     updateStatus();
 }
@@ -1137,7 +1062,7 @@ void GraphEditor::rebuildLua() {
         std::snprintf(num, sizeof(num), "%3d  ", n);
         rml << "<p" << (bad ? " class=\"bad\"" : "") << "><span class=\"n\">" << num << "</span>" << esc(line) << "</p>";
     }
-    m_doc->GetElementById("lua")->SetInnerRML(rml.str());
+    m_doc.find("lua").setMarkup(rml.str());
 }
 
 void GraphEditor::updateStatus() {
@@ -1148,20 +1073,20 @@ void GraphEditor::updateStatus() {
         ++errors;
         if (!first) first = &i;
     }
-    Rml::Element* status = m_doc->GetElementById("status");
-    status->SetClassNames("");
+    ui::Element status = m_doc.find("status");
+    for (const char* c : { "bad", "empty", "ok" }) status.setClass(c, false);
     if (!m_runtimeError.empty()) {
-        status->SetClass("bad", true);
-        status->SetInnerRML("It broke while running");
+        status.setClass("bad", true);
+        status.setMarkup("It broke while running");
     } else if (errors) {
-        status->SetClass("bad", true);
-        status->SetInnerRML(errors == 1 ? "1 thing to fix" : std::to_string(errors) + " things to fix");
+        status.setClass("bad", true);
+        status.setMarkup(errors == 1 ? "1 thing to fix" : std::to_string(errors) + " things to fix");
     } else if (m_view == 0 && m_graph->empty()) {
-        status->SetClass("empty", true);
-        status->SetInnerRML("Empty: start with a When block");
+        status.setClass("empty", true);
+        status.setMarkup("Empty: start with a When block");
     } else {
-        status->SetClass("ok", true);
-        status->SetInnerRML("Working");
+        status.setClass("ok", true);
+        status.setMarkup("Working");
     }
     // A problem not on any block (the graph as a whole) shows on top.
     std::string loose = m_notice;
@@ -1169,26 +1094,24 @@ void GraphEditor::updateStatus() {
     if (!m_runtimeError.empty() && !m_errorNode && loose.empty()) loose = m_runtimeError;
     for (const kke::GraphIssue& i : m_issues)
         if (i.error && !i.node && loose.empty()) loose = i.message;
-    Rml::Element* problem = m_doc->GetElementById("problem");
-    problem->SetProperty("display", loose.empty() ? "none" : "block");
-    problem->SetInnerRML(esc(loose.substr(0, 200)));
+    ui::Element problem = m_doc.find("problem");
+    problem.setProperty("display", loose.empty() ? "none" : "block");
+    problem.setMarkup(esc(loose.substr(0, 200)));
 }
 
 void GraphEditor::layoutWires() {
     m_wires.clear();
-    Rml::Element* world = m_doc->GetElementById("world");
-    const Rml::Vector2f wo = world->GetAbsoluteOffset(Rml::BoxArea::Border);
-    const float dp = m_context->GetDensityIndependentPixelRatio();
+    ui::Element world = m_doc.find("world");
+    const glm::vec2 wo = world.box(ui::Area::Border).at();
+    const float dp = m_ui->dpRatio();
     // Port centres, in the world's own (unzoomed) pixels.
     auto portAt = [&](int node, const std::string& pin, bool output, glm::vec2& out) {
-        Rml::Element* n = m_doc->GetElementById("n" + std::to_string(node));
+        ui::Element n = m_doc.find("n" + std::to_string(node));
         if (!n) return false;
-        Rml::ElementList ports;
-        n->GetElementsByClassName(ports, "port");
-        for (Rml::Element* p : ports) {
+        for (ui::Element p : n.findByClass("port")) {
             if (attr(p, "data-port") != pin || (attr(p, "data-side") == "out") != output) continue;
-            const Rml::Vector2f o = p->GetAbsoluteOffset(Rml::BoxArea::Border);
-            const Rml::Vector2f s = p->GetBox().GetSize(Rml::BoxArea::Border);
+            const glm::vec2 o = p.box(ui::Area::Border).at();
+            const glm::vec2 s = p.box(ui::Area::Border).size();
             out = glm::vec2(o.x - wo.x + s.x * 0.5f, o.y - wo.y + s.y * 0.5f);
             return true;
         }
@@ -1239,15 +1162,15 @@ void GraphEditor::layoutWires() {
         overlay = "<div class=\"x\" data-act=\"dellink\" style=\"" + std::string(style) + "\">&#215;</div>";
     }
     if (!m_fitsOpen) {
-        Rml::Element* o = m_doc->GetElementById("overlay");
-        if (o->GetInnerRML() != overlay) o->SetInnerRML(overlay);
+        ui::Element o = m_doc.find("overlay");
+        if (o.markup() != overlay) o.setMarkup(overlay);
     }
     // Dots over what the canvas shows, in the world's pixels.
-    if (auto* wires = dynamic_cast<GraphWires*>(m_doc->GetElementById("wires"))) {
-        const Rml::Vector2f cs = m_doc->GetElementById("canvas")->GetBox().GetSize(Rml::BoxArea::Padding);
-        wires->gridStep = 24.0f * dp;
-        wires->gridMin = -m_pan / m_zoom;
-        wires->gridMax = (glm::vec2(cs.x, cs.y) - m_pan) / m_zoom;
+    {
+        const Box cs = m_doc.find("canvas").box(Area::Padding);
+        m_gridStep = 24.0f * dp;
+        m_gridMin = -m_pan / m_zoom;
+        m_gridMax = (glm::vec2(cs.width, cs.height) - m_pan) / m_zoom;
     }
 }
 
@@ -1256,7 +1179,7 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
     m_moved = false;
     const glm::vec2 px = m_ui->toContext(mouse);
     m_mousePx = px;
-    const float dp = m_context->GetDensityIndependentPixelRatio();
+    const float dp = m_ui->dpRatio();
 
     // Drags follow the pointer until the button comes up.
     if (m_drag != Drag::None) {
@@ -1269,9 +1192,9 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
         } else if (m_drag == Drag::Node && m_dragMoved) {
             if (kke::GraphNode* n = m_graph->find(m_dragNode)) {
                 n->pos = glm::round(m_nodeStart + (px - m_dragStartPx) / (m_zoom * dp));
-                if (Rml::Element* e = m_doc->GetElementById("n" + std::to_string(n->id))) {
-                    e->SetProperty("left", fmt(n->pos.x) + "dp");
-                    e->SetProperty("top", fmt(n->pos.y) + "dp");
+                if (ui::Element e = m_doc.find("n" + std::to_string(n->id))) {
+                    e.setProperty("left", fmt(n->pos.x) + "dp");
+                    e.setProperty("top", fmt(n->pos.y) + "dp");
                 }
             }
         }
@@ -1292,7 +1215,7 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
             }
             if (m_drag == Drag::Wire) {
                 PinRef to;
-                if (pinFromElement(m_context->GetHoverElement(), to) && to.output != m_dragPin.output) {
+                if (pinFromElement(m_ui->hovered(), to) && to.output != m_dragPin.output) {
                     const kke::GraphLink link = m_dragPin.output ? kke::GraphLink{ m_dragPin.node, m_dragPin.pin, to.node, to.pin }
                                                                  : kke::GraphLink{ to.node, to.pin, m_dragPin.node, m_dragPin.pin };
                     if (m_graph->connect(*m_library, link)) m_changed = true;
@@ -1317,7 +1240,7 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
         m_needRebuild = m_needRebuild || m_drag == Drag::None;
     }
     for (const Lit& l : m_lit)
-        if (Rml::Element* e = m_doc->GetElementById("n" + std::to_string(l.node))) e->SetClass("lit", true);
+        if (ui::Element e = m_doc.find("n" + std::to_string(l.node))) e.setClass("lit", true);
 
     // Fitting needs the blocks laid out: never in the frame they're rebuilt.
     bool rebuilt = false;
@@ -1332,14 +1255,14 @@ GraphEditor::Result GraphEditor::update(float dt, const glm::vec2& mouse, bool m
         for (const kke::GraphNode& n : m_graph->nodes) {
             if (!visible(n)) continue;
             glm::vec2 size(200.0f, 120.0f);
-            if (Rml::Element* e = m_doc->GetElementById("n" + std::to_string(n.id))) {
-                const Rml::Vector2f s = e->GetBox().GetSize(Rml::BoxArea::Border);
+            if (ui::Element e = m_doc.find("n" + std::to_string(n.id))) {
+                const glm::vec2 s = e.box(ui::Area::Border).size();
                 size = glm::vec2(s.x, s.y) / dp;
             }
             mn = glm::min(mn, n.pos);
             mx = glm::max(mx, n.pos + size);
         }
-        const Rml::Vector2f cs = m_doc->GetElementById("canvas")->GetBox().GetSize(Rml::BoxArea::Padding);
+        const glm::vec2 cs = m_doc.find("canvas").box(ui::Area::Padding).size();
         const glm::vec2 view = glm::vec2(cs.x, cs.y) / dp;
         const glm::vec2 extent = glm::max(mx - mn, glm::vec2(1.0f)) + glm::vec2(80.0f);
         m_zoom = std::clamp(std::min(view.x / extent.x, view.y / extent.y), 0.3f, 1.2f);

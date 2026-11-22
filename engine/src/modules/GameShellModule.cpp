@@ -21,11 +21,6 @@
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/ElementText.h>
-#include <RmlUi/Core/ElementUtilities.h>
-#include <RmlUi/Core/EventListener.h>
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -71,10 +66,10 @@ bool envIs(const char* value) {
 // the game's own documents let clicks through (the sandbox palette's
 // body), the hidden menu took the click, came to the front and from then
 // on took every click meant for the game's buttons.
-void showDocument(Rml::ElementDocument* doc, bool shown) {
+void showDocument(ui::Document doc, bool shown) {
     if (!doc) return;
-    doc->SetProperty("visibility", shown ? "visible" : "hidden");
-    doc->SetProperty("pointer-events", shown ? "auto" : "none");
+    doc.setProperty("visibility", shown ? "visible" : "hidden");
+    doc.setProperty("pointer-events", shown ? "auto" : "none");
 }
 
 } // namespace
@@ -167,18 +162,6 @@ GameShellModule::Rows& GameShellModule::Rows::hint(std::string text) {
 }
 
 // ---------------------------------------------------------------- clicks
-
-class GameShellModule::Listener : public Rml::EventListener {
-public:
-    explicit Listener(GameShellModule& s) : m_shell(s) {}
-    void ProcessEvent(Rml::Event& event) override {
-        if (event.GetType() == "mouseover") m_shell.onHover(event.GetTargetElement());
-        else m_shell.onClick(event.GetTargetElement(), event.GetParameter<float>("mouse_x", 0.0f), event.GetType() == "mousedown");
-    }
-
-private:
-    GameShellModule& m_shell;
-};
 
 // ---------------------------------------------------------------- helpers
 
@@ -832,19 +815,20 @@ void GameShellModule::init(Application& app) {
     loadSettings();
 
     auto* ui = app.getModule<UiModule>();
-    if (ui && ui->context()) {
-        m_doc = ui->context()->LoadDocumentFromMemory(uipages::text("game_shell"), uipages::url("game_shell"));
+    if (ui && ui->running()) {
+        m_doc = ui->loadText(uipages::text("game_shell"), uipages::url("game_shell"));
         if (!m_doc) log::get(name())->error("could not build the menu document");
     }
     if (m_doc) {
-        m_listener = std::make_unique<Listener>(*this);
-        m_doc->AddEventListener("click", m_listener.get());
-        m_doc->AddEventListener("mousedown", m_listener.get());
-        m_doc->AddEventListener("mouseover", m_listener.get()); // the hint follows the mouse
-        m_rowsEl = m_doc->GetElementById("rows");
+        for (const char* event : { "click", "mousedown", "mouseover" }) // mouseover: the hint follows the mouse
+            m_doc.root().listen(event, [this](const ui::ElementEvent& e) {
+                if (e.type == "mouseover") onHover(e.target());
+                else onClick(e.target(), e.x, e.type == "mousedown");
+            });
+        m_rowsEl = m_doc.find("rows");
         showClosed(m_doc);
         // Above the game's own documents (the HUD, the lobby).
-        m_doc->PullToFront();
+        m_doc.toFront();
     }
 
     // A benchmark or a headless check plays the game, not the menu.
@@ -881,9 +865,9 @@ void GameShellModule::init(Application& app) {
     if (!skip && m_openPage == Page::None) setPage(Page::Title);
 }
 
-void GameShellModule::showClosed(Rml::ElementDocument* doc) {
+void GameShellModule::showClosed(ui::Document doc) {
     if (!doc) return;
-    doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    doc.show();
     showDocument(doc, false);
 }
 
@@ -892,34 +876,32 @@ const char* GameShellModule::menuRml() { return uipages::embedded("game_shell");
 namespace {
 
 // The text written directly in an element (its label), not in its children.
-std::string ownText(Rml::Element* el) {
+std::string ownText(ui::Element el) {
     std::string text;
-    for (int i = 0; i < el->GetNumChildren(); ++i)
-        if (auto* t = rmlui_dynamic_cast<Rml::ElementText*>(el->GetChild(i))) text += t->GetText();
+    for (size_t i = 0; i < el.childCount(); ++i) text += el.child(i).text();
     return text;
 }
 
-Rml::Element* childWithClass(Rml::Element* el, const char* cls) {
-    for (int i = 0; i < el->GetNumChildren(); ++i)
-        if (el->GetChild(i)->IsClassSet(cls)) return el->GetChild(i);
+ui::Element childWithClass(ui::Element el, const char* cls) {
+    for (size_t i = 0; i < el.childCount(); ++i)
+        if (el.child(i).hasClass(cls)) return el.child(i);
     return nullptr;
 }
 
-Rml::Element* withOptions(Rml::Element* el) {
-    if (el->HasAttribute("data-options")) return el;
-    for (int i = 0; i < el->GetNumChildren(); ++i)
-        if (Rml::Element* e = withOptions(el->GetChild(i))) return e;
+ui::Element withOptions(ui::Element el) {
+    if (el.hasAttribute("data-options")) return el;
+    for (size_t i = 0; i < el.childCount(); ++i)
+        if (ui::Element e = withOptions(el.child(i))) return e;
     return nullptr;
 }
 
 } // namespace
 
-float GameShellModule::fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& w) {
-    Rml::Element* menu = doc ? doc->GetElementById("menu") : nullptr;
-    Rml::Element* rows = doc ? doc->GetElementById("rows") : nullptr;
-    Rml::Context* ctx = doc ? doc->GetContext() : nullptr;
-    if (!menu || !rows || !ctx) return w.width;
-    const float dp = std::max(ctx->GetDensityIndependentPixelRatio(), 0.01f);
+float GameShellModule::fitMenuWidth(ui::Document doc, const MenuWidth& w) {
+    ui::Element menu = doc ? doc.find("menu") : nullptr;
+    ui::Element rows = doc ? doc.find("rows") : nullptr;
+    if (!menu || !rows) return w.width;
+    const float dp = std::max(doc.dpRatio(), 0.01f);
     // The box around the rows: their 20dp side padding and room for the scroll bar (440dp box, 380dp rows).
     constexpr float kBoxExtra = 60.0f;
     // Between a label and its value, and the focused row's extra left padding (32dp instead of 20dp).
@@ -929,31 +911,31 @@ float GameShellModule::fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& 
     if (w.grow) {
         // Measure the values on one line, in rows far wider than any text: a float is never
         // wider than its row, so in the current rows a long value would measure short.
-        menu->SetClass("wrap", false);
-        menu->SetProperty("max-width", "none");
-        menu->SetProperty("width", "100000px");
-        for (int i = 0; i < rows->GetNumChildren(); ++i)
-            if (rows->GetChild(i)->IsClassSet("item")) rows->GetChild(i)->SetProperty("width", "90000px");
-        doc->UpdateDocument();
-        for (int i = 0; i < rows->GetNumChildren(); ++i) {
-            Rml::Element* row = rows->GetChild(i);
-            if (!row->IsClassSet("item") || row->IsClassSet("hidden")) continue;
-            float px = static_cast<float>(Rml::ElementUtilities::GetStringWidth(row, ownText(row)));
-            if (Rml::Element* value = childWithClass(row, "value")) {
-                float valuePx = value->GetOffsetWidth();
-                if (Rml::Element* opts = withOptions(value)) {
+        menu.setClass("wrap", false);
+        menu.setProperty("max-width", "none");
+        menu.setProperty("width", "100000px");
+        for (size_t i = 0; i < rows.childCount(); ++i)
+            if (rows.child(i).hasClass("item")) rows.child(i).setProperty("width", "90000px");
+        doc.update();
+        for (size_t i = 0; i < rows.childCount(); ++i) {
+            ui::Element row = rows.child(i);
+            if (!row.hasClass("item") || row.hasClass("hidden")) continue;
+            float px = std::floor(row.textWidth(ownText(row)));
+            if (ui::Element value = childWithClass(row, "value")) {
+                float valuePx = value.width(ui::Area::Border);
+                if (ui::Element opts = withOptions(value)) {
                     // Swap the shown option's width for the widest option's.
-                    const Rml::String all = opts->GetAttribute<Rml::String>("data-options", "");
-                    int widest = 0;
+                    const std::string all = opts.attribute("data-options", "");
+                    float widest = 0.0f;
                     size_t start = 0;
                     while (start <= all.size()) {
                         size_t end = all.find('\n', start);
-                        if (end == Rml::String::npos) end = all.size();
-                        widest = std::max(widest, Rml::ElementUtilities::GetStringWidth(opts, Rml::StringView(all.data() + start, all.data() + end)));
+                        if (end == std::string::npos) end = all.size();
+                        widest = std::max(widest, std::floor(opts.textWidth(all.substr(start, end - start))));
                         start = end + 1;
                     }
-                    const int current = Rml::ElementUtilities::GetStringWidth(opts, ownText(opts));
-                    valuePx += static_cast<float>(std::max(widest - current, 0));
+                    const float current = std::floor(opts.textWidth(ownText(opts)));
+                    valuePx += std::max(widest - current, 0.0f);
                 }
                 px += kGap * dp + valuePx;
             }
@@ -961,34 +943,25 @@ float GameShellModule::fitMenuWidth(Rml::ElementDocument* doc, const MenuWidth& 
         }
     }
     // The widest the box may be on this window.
-    const float capDp = static_cast<float>(ctx->GetDimensions().x) * w.maxScreen / dp - kBoxExtra;
+    const float capDp = doc.viewSize().x * w.maxScreen / dp - kBoxExtra;
     const float rowDp = w.grow ? std::max(w.width, std::min(neededDp, capDp)) : w.width;
     // A value that is still too wide wraps, inside its row (the rows are flow roots, so they grow taller).
-    menu->SetClass("wrap", !w.grow || neededDp > capDp);
+    menu.setClass("wrap", !w.grow || neededDp > capDp);
     char buf[32];
     std::snprintf(buf, sizeof(buf), "%.1fdp", static_cast<double>(rowDp + kBoxExtra));
-    menu->SetProperty("width", buf);
+    menu.setProperty("width", buf);
     std::snprintf(buf, sizeof(buf), "%.1f%%", static_cast<double>(w.maxScreen * 100.0f));
-    menu->SetProperty("max-width", buf);
+    menu.setProperty("max-width", buf);
     std::snprintf(buf, sizeof(buf), "%.1fdp", static_cast<double>(rowDp));
-    for (int i = 0; i < rows->GetNumChildren(); ++i) {
-        Rml::Element* row = rows->GetChild(i);
-        if (row->IsClassSet("item") || row->IsClassSet("text")) row->SetProperty("width", buf);
+    for (size_t i = 0; i < rows.childCount(); ++i) {
+        ui::Element row = rows.child(i);
+        if (row.hasClass("item") || row.hasClass("text")) row.setProperty("width", buf);
     }
     return rowDp;
 }
 
 void GameShellModule::shutdown() {
-    if (m_doc) {
-        if (m_listener) {
-            m_doc->RemoveEventListener("click", m_listener.get());
-            m_doc->RemoveEventListener("mousedown", m_listener.get());
-            m_doc->RemoveEventListener("mouseover", m_listener.get());
-        }
-        m_doc->Close();
-        m_doc = nullptr;
-    }
-    m_listener.reset();
+    m_doc.close(); // its listeners go with it
     if (m_bindingsChanged && m_input) m_input->save();
 }
 
@@ -1033,7 +1006,7 @@ void GameShellModule::setPage(Page page) {
     // takes it back with a click, as after Esc).
     if (open && was == Page::None) {
         SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
-        if (m_doc) m_doc->PullToFront(); // over documents the game opened since
+        if (m_doc) m_doc.toFront(); // over documents the game opened since
     }
     // Freezing: the pause menu offline; the title once the game behind it
     // has settled (frameStart).
@@ -1097,8 +1070,8 @@ void GameShellModule::buildPage() {
     m_rows.clear();
     m_wide = wantWide();
     if (m_doc) {
-        m_doc->SetClass("wide", m_wide);
-        m_doc->SetClass("bindings", m_wide && m_page == Page::Controls);
+        m_doc.setClass("wide", m_wide);
+        m_doc.setClass("bindings", m_wide && m_page == Page::Controls);
     }
     m_bheadShown = m_mapShown = "-";
     auto button = [&](std::string label, std::function<void()> fn) {
@@ -1406,38 +1379,38 @@ void GameShellModule::buildPage() {
             break;
         }
     }
-    m_rowsEl->SetInnerRML(rml);
+    m_rowsEl.setMarkup(rml);
     for (size_t i = 0; i < m_rows.size(); ++i) {
         const std::string id = std::to_string(i);
-        m_rows[i].el = m_doc->GetElementById("r" + id);
-        m_rows[i].value = m_doc->GetElementById("v" + id);
-        m_rows[i].value2 = m_doc->GetElementById("k" + id);
-        m_rows[i].value3 = m_doc->GetElementById("t" + id);
-        m_rows[i].countEl = m_doc->GetElementById("c" + id);
+        m_rows[i].el = m_doc.find("r" + id);
+        m_rows[i].value = m_doc.find("v" + id);
+        m_rows[i].value2 = m_doc.find("k" + id);
+        m_rows[i].value3 = m_doc.find("t" + id);
+        m_rows[i].countEl = m_doc.find("c" + id);
         m_rows[i].shownCount.clear();
         m_rows[i].shown2.clear();
         m_rows[i].shown3.clear();
-        m_rows[i].fill = m_doc->GetElementById("f" + id);
+        m_rows[i].fill = m_doc.find("f" + id);
         m_rows[i].shown.clear();
         m_rows[i].shownFill = -1.0f;
         // The widest choice sizes the row (fitMenuWidth), not the one shown now.
         if (m_rows[i].kind == Row::Kind::Choice && m_rows[i].value && m_rows[i].locked.empty()) {
             std::string all;
             for (const std::string& o : m_rows[i].options) all += (all.empty() ? "" : "\n") + o;
-            m_rows[i].value->SetAttribute("data-options", all);
+            m_rows[i].value.setAttribute("data-options", all);
         }
     }
     m_fitDirty = true;
-    if (Rml::Element* e = m_doc->GetElementById("brand")) e->SetInnerRML(escapeRmlText(m_brand));
-    if (Rml::Element* e = m_doc->GetElementById("title")) e->SetInnerRML(escapeRmlText(title));
-    if (Rml::Element* e = m_doc->GetElementById("subtitle")) {
-        e->SetInnerRML(prompts(subtitle));
-        e->SetClass("hidden", subtitle.empty());
+    if (ui::Element e = m_doc.find("brand")) e.setMarkup(escapeRmlText(m_brand));
+    if (ui::Element e = m_doc.find("title")) e.setMarkup(escapeRmlText(title));
+    if (ui::Element e = m_doc.find("subtitle")) {
+        e.setMarkup(prompts(subtitle));
+        e.setClass("hidden", subtitle.empty());
     }
-    if (Rml::Element* e = m_doc->GetElementById("tabs")) {
+    if (ui::Element e = m_doc.find("tabs")) {
         const std::string tabs = tabsRml();
-        e->SetInnerRML(tabs);
-        e->SetClass("hidden", tabs.empty());
+        e.setMarkup(tabs);
+        e.setClass("hidden", tabs.empty());
     }
     m_hintShown.clear();
     m_aboutShown = "-";
@@ -1500,9 +1473,9 @@ void GameShellModule::refresh() {
         Row& r = m_rows[i];
         if (!r.el) continue;
         const bool vis = rowVisible(r);
-        if (r.el->IsClassSet("hidden") == vis) m_fitDirty = true; // a row came or went
-        r.el->SetClass("hidden", !vis);
-        r.el->SetClass("focused", i == m_focus && vis);
+        if (r.el.hasClass("hidden") == vis) m_fitDirty = true; // a row came or went
+        r.el.setClass("hidden", !vis);
+        r.el.setClass("focused", i == m_focus && vis);
         if (!vis) {
             focusLost |= i == m_focus;
             continue;
@@ -1524,7 +1497,7 @@ void GameShellModule::refresh() {
             shown = v >= 0 && v < count ? escapeRmlText(r.options[static_cast<size_t>(v)]) : "-";
             std::string at = DemoPanelModule::positionText(v, count);
             if (r.countEl && at != r.shownCount) {
-                r.countEl->SetInnerRML(escapeRmlText(at));
+                r.countEl.setMarkup(escapeRmlText(at));
                 r.shownCount = std::move(at);
                 m_fitDirty = true;
             }
@@ -1548,7 +1521,7 @@ void GameShellModule::refresh() {
                 const std::string second = slotText(r.action, deviceClass(), 1);
                 if (second != r.shown2) {
                     r.shown2 = second;
-                    r.value2->SetInnerRML(second);
+                    r.value2.setMarkup(second);
                 }
                 std::string type = "-";
                 if (m_input) {
@@ -1560,12 +1533,12 @@ void GameShellModule::refresh() {
                 }
                 if (type != r.shown3) {
                     r.shown3 = type;
-                    r.value3->SetInnerRML(type);
+                    r.value3.setMarkup(type);
                 }
                 // The box Enter acts on: the focused row's, in the picked column.
-                if (r.value) r.value->SetClass("on", i == m_focus && m_bindCol == 0);
-                r.value2->SetClass("on", i == m_focus && m_bindCol == 1);
-                r.value3->SetClass("on", i == m_focus && m_bindCol == 2);
+                if (r.value) r.value.setClass("on", i == m_focus && m_bindCol == 0);
+                r.value2.setClass("on", i == m_focus && m_bindCol == 1);
+                r.value3.setClass("on", i == m_focus && m_bindCol == 2);
             }
             break;
         default:
@@ -1573,9 +1546,9 @@ void GameShellModule::refresh() {
         }
         if (r.value && shown != r.shown) {
             r.shown = shown;
-            if (r.kind == Row::Kind::Toggle) r.value->SetClass("on", shown == "on");
+            if (r.kind == Row::Kind::Toggle) r.value.setClass("on", shown == "on");
             else {
-                r.value->SetInnerRML(shown);
+                r.value.setMarkup(shown);
                 m_fitDirty = true;
             }
         }
@@ -1583,15 +1556,15 @@ void GameShellModule::refresh() {
             r.shownFill = fill;
             char pct[32];
             std::snprintf(pct, sizeof(pct), "%.2f%%", static_cast<double>(std::clamp(fill, 0.0f, 1.0f) * 100.0f));
-            r.fill->SetProperty("width", pct);
+            r.fill.setProperty("width", pct);
         }
     }
     if (focusLost) move(1);
 
     // Rows as wide as their text (a long monitor name), again when the window or the menu size changes.
-    if (Rml::Context* ctx = m_doc->GetContext()) {
-        const int widthPx = ctx->GetDimensions().x;
-        const float dp = ctx->GetDensityIndependentPixelRatio();
+    if (m_doc) {
+        const int widthPx = static_cast<int>(m_doc.viewSize().x);
+        const float dp = m_doc.dpRatio();
         if (widthPx != m_fitWidthPx || dp != m_fitDp) m_fitDirty = true;
         if (m_fitDirty) {
             m_fitWidthPx = widthPx;
@@ -1620,7 +1593,7 @@ void GameShellModule::refresh() {
     hint += device == HintDevice::Touch ? escapeRmlText(line) : prompts(line);
     if (hint != m_hintShown) {
         m_hintShown = hint;
-        if (Rml::Element* e = m_doc->GetElementById("hint")) e->SetInnerRML(hint);
+        if (ui::Element e = m_doc.find("hint")) e.setMarkup(hint);
     }
     // What the focused row does (Kees: a tooltip on everything).
     {
@@ -1635,36 +1608,36 @@ void GameShellModule::refresh() {
         }
         if (about != m_aboutShown) {
             m_aboutShown = about;
-            if (Rml::Element* e = m_doc->GetElementById("about")) e->SetInnerRML(escapeRmlText(about));
+            if (ui::Element e = m_doc.find("about")) e.setMarkup(escapeRmlText(about));
         }
         // Full screen: the pane on the right says it all again, bigger, with every choice.
         if (bindingsView()) {
             const std::string head = bindingsHeadRml();
             if (head != m_bheadShown) {
                 m_bheadShown = head;
-                if (Rml::Element* e = m_doc->GetElementById("bhead")) e->SetInnerRML(head);
+                if (ui::Element e = m_doc.find("bhead")) e.setMarkup(head);
             }
             const std::string action = m_focus < m_rows.size() ? m_rows[m_focus].action : std::string();
             const std::string map = m_controlsDevice == 0 ? keyboardMapRml(action, false) : controllerMapRml(action, false);
             if (map != m_mapShown) {
                 m_mapShown = map;
-                if (Rml::Element* e = m_doc->GetElementById("mapbar")) e->SetInnerRML(map);
+                if (ui::Element e = m_doc.find("mapbar")) e.setMarkup(map);
             }
         }
         const std::string detail = m_wide && !bindingsView() ? detailRml() : std::string();
         if (detail != m_detailShown) {
             m_detailShown = detail;
-            if (Rml::Element* e = m_doc->GetElementById("detail")) e->SetInnerRML(detail);
+            if (ui::Element e = m_doc.find("detail")) e.setMarkup(detail);
         }
     }
-    if (Rml::Element* c = m_doc->GetElementById("confirm")) {
+    if (ui::Element c = m_doc.find("confirm")) {
         const bool asking = m_confirmLeft >= 0.0f;
         if (asking != m_confirmShown) {
             m_confirmShown = asking;
-            c->SetProperty("display", asking ? "block" : "none");
+            c.setProperty("display", asking ? "block" : "none");
         }
         if (asking)
-            if (Rml::Element* t = m_doc->GetElementById("confirmtext")) {
+            if (ui::Element t = m_doc.find("confirmtext")) {
                 const bool keys = !m_input || m_input->promptStyle() == PromptStyle::Keyboard;
                 const int left = static_cast<int>(std::ceil(m_confirmLeft));
                 const std::string text = escapeRmlText(tr("Keep these display settings?")) + "<br/><span>" +
@@ -1674,20 +1647,20 @@ void GameShellModule::refresh() {
                                          prompts(keys ? "{key:Escape}" : "{ui.back}") + " " + escapeRmlText(tr("Go back")) + "</span>";
                 if (text != m_confirmText) {
                     m_confirmText = text;
-                    t->SetInnerRML(text);
+                    t.setMarkup(text);
                 }
             }
     }
-    if (Rml::Element* c = m_doc->GetElementById("capture")) {
+    if (ui::Element c = m_doc.find("capture")) {
         const bool capturing = !m_capture.empty();
-        c->SetProperty("display", capturing ? "block" : "none");
+        c.setProperty("display", capturing ? "block" : "none");
         if (capturing)
-            if (Rml::Element* t = m_doc->GetElementById("capturetext")) {
+            if (ui::Element t = m_doc.find("capturetext")) {
                 const ActionDef* a = m_input ? m_input->map(0).action(m_capture) : nullptr;
                 const std::string what = a ? (a->label.empty() ? a->id : a->label) : m_capture;
                 const std::string device = deviceClass() == DeviceClass::KeyboardMouse ? "a key or a mouse button" : "a button on the controller";
                 const std::string cancel = deviceClass() == DeviceClass::KeyboardMouse ? "Esc" : "Start";
-                t->SetInnerRML(escapeRmlText("Press " + device + " for " + what) + "<br/><span>" + escapeRmlText(cancel + " keeps it as it was") + "</span>");
+                t.setMarkup(escapeRmlText("Press " + device + " for " + what) + "<br/><span>" + escapeRmlText(cancel + " keeps it as it was") + "</span>");
             }
     }
 }
@@ -1702,7 +1675,7 @@ void GameShellModule::move(int direction) {
     if (it == focusable.end() && direction < 0) at = static_cast<int>(focusable.size()) - 1;
     at = DemoPanelModule::cycle(at, static_cast<int>(focusable.size()), 0);
     m_focus = focusable[static_cast<size_t>(at)];
-    if (m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el->ScrollIntoView(false);
+    if (m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
 }
 
 void GameShellModule::change(int direction) {
@@ -1861,10 +1834,11 @@ void GameShellModule::captureEvent(const SDL_Event& e) {
 void GameShellModule::setSliderFromMouse(size_t index, float mouseX) {
     if (index >= m_rows.size() || !m_doc) return;
     Row& r = m_rows[index];
-    Rml::Element* bar = m_doc->GetElementById("b" + std::to_string(index));
+    ui::Element bar = m_doc.find("b" + std::to_string(index));
     if (!bar) return;
-    const float left = bar->GetAbsoluteLeft() + bar->GetClientLeft();
-    const float width = bar->GetClientWidth();
+    const ui::Box inner = bar.box(ui::Area::Padding);
+    const float left = inner.x;
+    const float width = inner.width;
     if (width <= 0.0f) return;
     const float t = std::clamp((mouseX - left) / width, 0.0f, 1.0f);
     if (r.kind == Row::Kind::SliderF) {
@@ -1885,29 +1859,29 @@ void GameShellModule::setSliderFromMouse(size_t index, float mouseX) {
     }
 }
 
-void GameShellModule::onHover(Rml::Element* target) {
+void GameShellModule::onHover(ui::Element target) {
     // Only a mouse that moved: rows drawn again under a resting pointer (a new tab) must not take the
     // controller's or the keyboard's focus.
     if (!m_mouseMoved || m_page == Page::None || !m_capture.empty() || m_confirmLeft >= 0.0f || m_dragRow >= 0) return;
-    for (Rml::Element* el = target; el; el = el->GetParentNode())
-        if (el->HasAttribute("data-row")) {
-            const size_t index = static_cast<size_t>(el->GetAttribute<int>("data-row", -1));
+    for (ui::Element el = target; el; el = el.parent())
+        if (el.hasAttribute("data-row")) {
+            const size_t index = static_cast<size_t>(el.attributeInt("data-row", -1));
             if (index < m_rows.size() && m_rows[index].focusable()) m_focus = index;
             return;
         }
 }
 
-void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
+void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     if (!target || m_page == Page::None || !m_capture.empty()) return;
-    for (Rml::Element* el = target; el && !down; el = el->GetParentNode()) {
-        if (el->HasAttribute("data-confirm")) {
-            confirmDisplay(el->GetAttribute<int>("data-confirm", 0) == 1);
+    for (ui::Element el = target; el && !down; el = el.parent()) {
+        if (el.hasAttribute("data-confirm")) {
+            confirmDisplay(el.attributeInt("data-confirm", 0) == 1);
             return;
         }
-        if (el->HasAttribute("data-pick") && m_focus < m_rows.size() && m_confirmLeft < 0.0f) {
+        if (el.hasAttribute("data-pick") && m_focus < m_rows.size() && m_confirmLeft < 0.0f) {
             // The pane's list of choices (full screen): that one, for the focused row.
             Row& r = m_rows[m_focus];
-            const int k = el->GetAttribute<int>("data-pick", 0);
+            const int k = el.attributeInt("data-pick", 0);
             if (r.kind == Row::Kind::Choice && r.i && r.i() && k >= 0 && k < static_cast<int>(r.options.size()) && *r.i() != k) {
                 *r.i() = k;
                 if (r.onChange) r.onChange();
@@ -1917,13 +1891,13 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
             }
             return;
         }
-        if (el->HasAttribute("data-devtab") && bindingsView()) {
-            const int d = el->GetAttribute<int>("data-devtab", 0);
+        if (el.hasAttribute("data-devtab") && bindingsView()) {
+            const int d = el.attributeInt("data-devtab", 0);
             if (d != m_controlsDevice) switchTab(1);
             return;
         }
-        if (el->HasAttribute("data-tab") && m_page == Page::Settings) {
-            const int k = el->GetAttribute<int>("data-tab", 0);
+        if (el.hasAttribute("data-tab") && m_page == Page::Settings) {
+            const int k = el.attributeInt("data-tab", 0);
             if (k >= 0 && k < kSettingsTabCount && static_cast<SettingsTab>(k) != m_settingsTab) {
                 m_settingsTab = static_cast<SettingsTab>(k);
                 m_dirty = true;
@@ -1934,14 +1908,14 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
     }
     if (m_confirmLeft >= 0.0f) return;
     int dir = 0;
-    Rml::Element* rowEl = target;
+    ui::Element rowEl = target;
     int dev = -1;
-    for (; rowEl && !rowEl->HasAttribute("data-row"); rowEl = rowEl->GetParentNode()) {
-        if (dir == 0 && rowEl->HasAttribute("data-dir")) dir = rowEl->GetAttribute<int>("data-dir", 1);
-        if (dev < 0 && rowEl->HasAttribute("data-col")) dev = rowEl->GetAttribute<int>("data-col", 0);
+    for (; rowEl && !rowEl.hasAttribute("data-row"); rowEl = rowEl.parent()) {
+        if (dir == 0 && rowEl.hasAttribute("data-dir")) dir = rowEl.attributeInt("data-dir", 1);
+        if (dev < 0 && rowEl.hasAttribute("data-col")) dev = rowEl.attributeInt("data-col", 0);
     }
     if (!rowEl) return;
-    const size_t index = static_cast<size_t>(rowEl->GetAttribute<int>("data-row", -1));
+    const size_t index = static_cast<size_t>(rowEl.attributeInt("data-row", -1));
     if (index >= m_rows.size() || !m_rows[index].focusable()) return;
     m_focus = index;
     const Row::Kind kind = m_rows[index].kind;
@@ -1977,7 +1951,7 @@ void GameShellModule::onRawEvent(const SDL_Event& e) {
     if (e.type == SDL_EVENT_MOUSE_MOTION) {
         m_mouseMoved = true;
         // RmlUi may have moved its hover before this module heard the motion: the row under it now.
-        if (m_doc && m_doc->GetContext()) onHover(m_doc->GetContext()->GetHoverElement());
+        if (const UiModule* ui = m_doc ? m_app->getModule<UiModule>() : nullptr) onHover(ui->hovered());
     }
     if (e.type == SDL_EVENT_MOUSE_MOTION && m_dragRow >= 0) {
         const UiModule* ui = m_app->getModule<UiModule>();

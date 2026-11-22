@@ -5,10 +5,6 @@
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/DemoPanelModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <RmlUi/Core/EventListener.h>
 
 #include <algorithm>
 #include <cmath>
@@ -104,63 +100,44 @@ std::string hex(const glm::vec3& c) {
 
 } // namespace
 
-class FormPanelListener : public Rml::EventListener {
-public:
-    explicit FormPanelListener(FormPanel& p) : m_panel(p) {}
-    void ProcessEvent(Rml::Event& event) override {
-        Rml::Element* e = event.GetTargetElement();
-        for (; e && !e->HasAttribute("data-part"); e = e->GetParentNode()) {}
-        if (!e) return;
-        const size_t row = static_cast<size_t>(e->GetAttribute<int>("data-row", 0));
-        const Rml::String part = e->GetAttribute<Rml::String>("data-part", "");
-        if (event.GetId() == Rml::EventId::Change) {
-            if (part == "text") m_panel.typed(row, event.GetParameter<Rml::String>("value", ""));
-            return;
-        }
-        if (event.GetParameter<int>("button", 0) != 0) return;
-        const FormPanel::Part p = part == "minus" ? FormPanel::Part::Minus
-                                  : part == "plus" ? FormPanel::Part::Plus
-                                  : part == "bar"  ? FormPanel::Part::Bar
-                                                   : FormPanel::Part::Press;
-        if (part == "text") return; // a click in a field only gives it the keyboard
-        m_panel.pressed(row, p, e->GetAttribute<int>("data-sub", 0), event.GetParameter<float>("mouse_x", 0.0f));
-    }
-
-private:
-    FormPanel& m_panel;
-};
-
 FormPanel::FormPanel(std::string name, std::string style) : m_name(std::move(name)), m_style(std::move(style)) {}
 
 FormPanel::~FormPanel() { detach(); }
 
-void FormPanel::attach(Rml::Context* context, const kke::UiModule& ui) {
-    m_context = context;
+void FormPanel::attach(kke::UiModule& ui) {
     m_ui = &ui;
-    if (!m_context || m_doc) return;
-    m_doc = m_context->LoadDocumentFromMemory(kDocument, "build-" + m_name);
+    if (m_doc) return;
+    m_doc = ui.loadText(kDocument, "build-" + m_name);
     if (!m_doc) {
         kke::log::get("Sandbox")->warn("the {} panel's document didn't load", m_name);
         return;
     }
-    m_doc->GetElementById("panel")->SetAttribute("style", m_style);
-    m_listener = std::make_unique<FormPanelListener>(*this);
-    m_doc->AddEventListener(Rml::EventId::Mousedown, m_listener.get());
-    m_doc->AddEventListener(Rml::EventId::Change, m_listener.get());
+    m_doc.find("panel").setAttribute("style", m_style);
+    for (const char* event : { "mousedown", "change" }) m_doc.root().listen(event, [this](const ElementEvent& ev) { heard(ev); });
     for (Row& r : m_rows) r.builtSig.clear(); // build on the next end()
-    if (m_visible) m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-    else m_doc->Hide();
+    if (m_visible) m_doc.show();
+    else m_doc.hide();
+}
+
+// A press or a typed change somewhere on the panel: which row and which part of it.
+void FormPanel::heard(const ElementEvent& ev) {
+    Element e = ev.target();
+    for (; e && !e.hasAttribute("data-part"); e = e.parent()) {}
+    if (!e) return;
+    const size_t row = static_cast<size_t>(e.attributeInt("data-row", 0));
+    const std::string part = e.attribute("data-part");
+    if (ev.type == "change") {
+        if (part == "text") typed(row, ev.value);
+        return;
+    }
+    if (ev.button != 0) return;
+    const Part p = part == "minus" ? Part::Minus : part == "plus" ? Part::Plus : part == "bar" ? Part::Bar : Part::Press;
+    if (part == "text") return; // a click in a field only gives it the keyboard
+    pressed(row, p, e.attributeInt("data-sub", 0), ev.x);
 }
 
 void FormPanel::detach() {
-    if (m_doc) {
-        m_doc->RemoveEventListener(Rml::EventId::Mousedown, m_listener.get());
-        m_doc->RemoveEventListener(Rml::EventId::Change, m_listener.get());
-        m_doc->Close();
-        m_doc = nullptr;
-    }
-    m_listener.reset();
-    m_context = nullptr;
+    m_doc.close(); // its listeners go with it
     for (Row& r : m_rows) {
         r.builtSig.clear();
         r.valueEl = r.stateEl = nullptr;
@@ -173,10 +150,10 @@ void FormPanel::setVisible(bool visible) {
     m_visible = visible;
     if (!m_doc) return;
     if (visible) {
-        m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+        m_doc.show();
     } else {
-        if (Rml::Element* focus = m_context->GetFocusElement(); focus && focus->GetOwnerDocument() == m_doc) focus->Blur();
-        m_doc->Hide();
+        if (Element focus = m_ui->focused(); focus && focus.document() == m_doc) focus.blur();
+        m_doc.hide();
     }
 }
 
@@ -474,15 +451,15 @@ void FormPanel::build() {
             rml += "<div></div>";
         rml += rowRml(i);
     }
-    m_doc->GetElementById("rows")->SetInnerRML(rml);
+    m_doc.find("rows").setMarkup(rml);
     for (size_t i = 0; i < m_rows.size(); ++i) {
         Row& r = m_rows[i];
         const std::string n = std::to_string(i);
         r.builtSig = r.sig;
-        r.valueEl = m_doc->GetElementById("v" + n);
-        r.stateEl = m_doc->GetElementById("s" + n);
+        r.valueEl = m_doc.find("v" + n);
+        r.stateEl = m_doc.find("s" + n);
         for (int c = 0; c < 3; ++c) {
-            r.fillEl[c] = m_doc->GetElementById("f" + n + "_" + std::to_string(c));
+            r.fillEl[c] = m_doc.find("f" + n + "_" + std::to_string(c));
             r.shownFill[c] = -1.0f;
         }
         r.shownValue.clear();
@@ -495,26 +472,25 @@ void FormPanel::build() {
 }
 
 void FormPanel::refresh() {
-    Rml::Element* focus = m_context ? m_context->GetFocusElement() : nullptr;
+    const Element focus = m_ui ? m_ui->focused() : nullptr;
     for (Row& r : m_rows) {
         if (r.kind == Kind::TextField) {
             // The field is the value while it has the keyboard.
-            if (r.valueEl && r.valueEl != focus && r.valueEl->GetAttribute<Rml::String>("value", "") != r.value)
-                r.valueEl->SetAttribute("value", r.value);
+            if (r.valueEl && r.valueEl != focus && r.valueEl.attribute("value") != r.value) r.valueEl.setAttribute("value", r.value);
         } else if (r.valueEl && r.shownValue != r.value) {
-            r.valueEl->SetInnerRML(esc(r.value));
+            r.valueEl.setMarkup(esc(r.value));
             r.shownValue = r.value;
         }
         for (int c = 0; c < 3; ++c) {
             if (!r.fillEl[c] || std::abs(r.shownFill[c] - r.fill[c]) < 1e-4f) continue;
-            r.fillEl[c]->SetProperty("width", std::to_string(r.fill[c] * 100.0f) + "%");
+            r.fillEl[c].setProperty("width", std::to_string(r.fill[c] * 100.0f) + "%");
             r.shownFill[c] = r.fill[c];
         }
         if (!r.stateEl) continue;
         if (r.kind == Kind::Colour) {
             const std::string h = hex(r.swatch);
             if (h != r.shownValue) {
-                r.stateEl->SetProperty("background-color", h);
+                r.stateEl.setProperty("background-color", h);
                 r.shownValue = h;
             }
             continue;
@@ -523,17 +499,18 @@ void FormPanel::refresh() {
         const int state = isButton ? (r.enabled ? 1 : 0) : (r.on ? 1 : 0);
         if (state == r.shownState) continue;
         r.shownState = state;
-        if (isButton) r.stateEl->SetClass("disabled", !r.enabled);
-        else r.stateEl->SetClass("on", r.on);
+        if (isButton) r.stateEl.setClass("disabled", !r.enabled);
+        else r.stateEl.setClass("on", r.on);
     }
 }
 
 float FormPanel::barFraction(size_t row, int sub, float pixelX) const {
     if (!m_doc) return 0.0f;
-    Rml::Element* bar = m_doc->GetElementById("b" + std::to_string(row) + "_" + std::to_string(sub));
+    const Element bar = m_doc.find("b" + std::to_string(row) + "_" + std::to_string(sub));
     if (!bar) return 0.0f;
-    const float x = bar->GetAbsoluteOffset(Rml::BoxArea::Border).x;
-    const float w = bar->GetBox().GetSize(Rml::BoxArea::Border).x;
+    const Box b = bar.box(Area::Border);
+    const float x = b.x;
+    const float w = b.width;
     return w > 0.0f ? std::clamp((pixelX - x) / w, 0.0f, 1.0f) : 0.0f;
 }
 
@@ -567,28 +544,26 @@ void FormPanel::typed(size_t row, std::string text) {
 
 bool FormPanel::contains(glm::vec2 point) const {
     if (!m_doc || !m_visible) return false;
-    Rml::Element* panel = m_doc->GetElementById("panel");
-    const Rml::Vector2f o = panel->GetAbsoluteOffset(Rml::BoxArea::Border);
-    const Rml::Vector2f s = panel->GetBox().GetSize(Rml::BoxArea::Border);
+    const Box b = m_doc.find("panel").box(Area::Border);
     const glm::vec2 px = m_ui->toContext(point);
-    return px.x >= o.x && px.y >= o.y && px.x <= o.x + s.x && px.y <= o.y + s.y;
+    return px.x >= b.x && px.y >= b.y && px.x <= b.x + b.width && px.y <= b.y + b.height;
 }
 
 void FormPanel::scroll(float points) {
     if (!m_doc || !m_visible) return;
-    Rml::Element* panel = m_doc->GetElementById("panel");
-    panel->SetScrollTop(panel->GetScrollTop() + points * m_ui->pixelsPerPoint());
+    Element panel = m_doc.find("panel");
+    panel.setScrollTop(panel.scrollTop() + points * m_ui->pixelsPerPoint());
 }
 
 bool FormPanel::typing() const {
-    if (!m_doc || !m_visible || !m_context) return false;
-    const Rml::Element* focus = m_context->GetFocusElement();
-    return focus && focus->GetOwnerDocument() == m_doc && focus->GetTagName() == "input";
+    if (!m_doc || !m_visible || !m_ui) return false;
+    const Element focus = m_ui->focused();
+    return focus && focus.document() == m_doc && focus.tag() == "input";
 }
 
 void FormPanel::blur() {
     if (!typing()) return;
-    m_context->GetFocusElement()->Blur();
+    m_ui->focused().blur();
 }
 
 } // namespace kke::ui

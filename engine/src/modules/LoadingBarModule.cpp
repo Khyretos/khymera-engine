@@ -4,8 +4,6 @@
 #include "kke/Log.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -41,16 +39,16 @@ void LoadingBarModule::init(Application& app) { m_app = &app; }
 
 void LoadingBarModule::build() {
     auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
-    if (!ui || !ui->context() || m_doc) return;
-    m_doc = ui->context()->LoadDocumentFromMemory(kRml, "loading_bar");
+    if (!ui || !ui->running() || m_doc) return;
+    m_doc = ui->loadText(kRml, "loading_bar");
     if (!m_doc) {
         log::get(name())->error("could not build the loading bar");
         return;
     }
-    m_box = m_doc->GetElementById("box");
-    m_label = m_doc->GetElementById("label");
-    m_fill = m_doc->GetElementById("fill");
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_box = m_doc.find("box");
+    m_label = m_doc.find("label");
+    m_fill = m_doc.find("fill");
+    m_doc.show();
 }
 
 void LoadingBarModule::show(const std::string& label, float fraction) {
@@ -74,32 +72,31 @@ void LoadingBarModule::frameStart(const UpdateContext& ctx) {
     if (!m_doc || !m_box) return;
     if (m_alpha != m_shownAlpha) {
         m_shownAlpha = m_alpha;
-        if (m_alpha <= 0.0f) m_doc->Hide();
+        if (m_alpha <= 0.0f) m_doc.hide();
         else {
-            if (!m_doc->IsVisible()) m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
-            m_box->SetProperty("opacity", std::to_string(m_alpha));
+            if (!m_doc.visible()) m_doc.show();
+            m_box.setProperty("opacity", std::to_string(m_alpha));
         }
     }
-    if (m_alpha > 0.0f) m_doc->PullToFront(); // over the menus
+    if (m_alpha > 0.0f) m_doc.toFront(); // over the menus
     char pct[24];
     std::snprintf(pct, sizeof pct, "  %d%%", static_cast<int>(std::lround(m_fraction * 100.0f)));
     const std::string text = m_text + pct;
     if (text != m_shownText) {
         m_shownText = text;
-        m_label->SetInnerRML(Rml::StringUtilities::EncodeRml(text));
+        m_label.setText(text);
     }
     if (m_fraction != m_shownFraction) {
         m_shownFraction = m_fraction;
         char w[24];
         std::snprintf(w, sizeof w, "%.1f%%", static_cast<double>(m_fraction * 100.0f));
-        m_fill->SetProperty("width", w);
+        m_fill.setProperty("width", w);
     }
 }
 
 void LoadingBarModule::shutdown() {
-    if (m_doc) m_doc->Close();
-    m_doc = nullptr;
-    m_box = m_label = m_fill = nullptr;
+    m_doc.close();
+    m_box = m_label = m_fill = {};
 }
 
 } // namespace kke

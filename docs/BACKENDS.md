@@ -17,7 +17,7 @@ knows the library. Keep an interface thin: what a game needs, in the engine's wo
 | Physics | `kke/RigidWorld.h` | Jolt, `src/backends/physics/jolt/` (`JoltWorld.cpp`, `JoltCloth.*`) | write `RigidWorld`'s core, say what else you do in `supports(Feature)`; swap the file set in `engine/CMakeLists.txt` |
 | 2D physics | `kke/RigidWorld2D.h` | Box2D | one file, `src/RigidWorld2D.cpp` |
 | Render | `kke/rhi/*` (command list, device, bind groups, pipelines) | Vulkan (`rhi/Vulkan*`), GL ES in `docs/plans/rhi.md` | rhi plan: R1i (frame context), R2. Games ask `renderer().size()` / `renderSize()` (plain numbers) and record compute through `Module::onCompute(ComputeContext)`; no game names a Vulkan type or includes a Vulkan header |
-| UI (game) | `kke/ui/Page.h`: `Page`, `Value`, `ElementEvent` | RmlUi, `src/ui/Page.cpp` (the only file that names it; `UiModule` and the tool pages `GraphEditor`, `FormPanel`, `PlayPalette` sit beside it) | write `Page` for the new library (see below) |
+| UI (game) | `kke/ui/Element.h`: `Element`, `Document`, `ElementEvent`, `Mesh`; `kke/ui/Page.h`: `Page`, `Value`; `UiModule` (`load`, `loadText`, `documents`, `running`) | RmlUi, `src/backends/rmlui/` (the only folder that includes or names it: `RmlElement.cpp`, `RmlPage.cpp`, `UiModule.cpp`, the Vulkan renderer, text, filters, screen reader, touch overlay) | write the files of that folder for the new library (see below) |
 | UI (tools) | `kke/ui/Panel.h` (immediate-mode panels), `kke/ui/Overlay.h`, `kke/ui/Tools.h` | ImGui, `src/ui/Panel.cpp`, `Overlay.cpp`, `Tools.cpp` | write those three files; the editor itself still uses ImGui directly |
 
 ## How swappable is each one, honestly
@@ -74,11 +74,35 @@ time. The engine's own tests (`kke_tests`, the `Rigid*` suites) are the conforma
 
 ## Write a UI backend (game UI)
 
-`kke::ui::Page` (`kke/ui/Page.h`) is what a game's menus and HUD use: declare named values, handlers by event name, load a markup file,
-show and hide, set values, `listen` to element events, ask where an element is (`box`, `over`). `src/ui/Page.cpp` is the whole RmlUi
-side. A backend that keeps those calls and their meaning (a value change shows next frame; a text input writes back through
-`onChange`) runs every game's UI. The markup language is the one thing a backend brings: games ship `.rml` today, so a new
-library needs a converter or its own files next to them. `UiModule` (context, input, rendering) is the other half to replace.
+Every menu, HUD, lobby, editor UI tab and script card talks to the engine's UI types, never to RmlUi. All of RmlUi is in
+`engine/src/backends/rmlui/`; `tools/ci/check_layer.py` fails when any other file includes an RmlUi header or names `Rml::`
+(forward declarations count), and `tools/ci/test_check_layer.py` pins that the list is empty.
+
+What a backend implements:
+
+1. **`kke::ui::Element` and `kke::ui::Document`** (`kke/ui/Element.h`, today `RmlElement.cpp`). They are handles, like pointers:
+   cheap to copy, empty when a lookup found nothing, `const` is about the handle. An element has an id, a tag, attributes, style
+   properties (`setProperty` returns false for one the library does not take), markup and text, classes, a parent and children
+   (`add(tag)`, `remove`), its box in UI pixels (`box(Area)`, `edges(Area)`, the CSS box model), form values, scrolling, focus,
+   `animate(property, to, seconds, Curve, Ease)`, and `listen(event, fn)` that returns an id for `unlisten`. A listener must stop
+   by itself when its element goes (RmlUi's backend frees them in `rml::collectListeners`, once a frame). A document can show,
+   hide, come to the front or back, close, and tell its source, title, view size and dp ratio.
+2. **`<draw>` and `Element::onDraw(Mesh&)`**: an element that draws triangles each frame (the graph editor's wires). The backend
+   registers the tag and turns `Mesh` (points in the element's own pixels, colours 0..1) into the library's geometry.
+3. **`kke::ui::Page`** (`kke/ui/Page.h`, today `RmlPage.cpp`): declared values (`Value`: bool, number, text, lists, objects),
+   handlers by event name with their arguments (`pick(3, 'red')` gives `[3, "red"]`), `onChange` for inputs that write back, and
+   the same element calls by id. A value change shows next frame.
+4. **`UiModule`** (`src/backends/rmlui/UiModule.cpp`): starts and stops the library, lays out and draws every frame, feeds it input
+   (`onInput`), and gives the engine `load(path)`, `loadText(markup, name)`, `documents()`, `running()`, `hovered()`, `focused()`,
+   `size()`. `native()` hands the library's context to the backend's own files only (`rml::context` in `RmlBackend.h`).
+5. **The screen reader tree** (`kke/UiAccess.h`): the backend builds `AccessTree` from its pages (`RmlAccess.h`, `UiAccess.cpp`).
+
+The markup is the one thing a backend brings with it: games ship `.rml` and `.rcss` today, so a new library needs a converter or
+its own files beside them. Swap the folder's files in `engine/CMakeLists.txt`. The conformance suite is `kke_tests` (the `Page*`,
+`UiElement*`, `DemoPanel*`, `MenuFit*`, `UiAccess*` suites) plus the screenshots in the TEST sheet of task 221.
+
+To add an engine call a module needs (say `Element::offsetParent`): declare it in `kke/ui/Element.h` in plain words, implement it in
+`RmlElement.cpp`, and use it. Never reach past the facade with `native()` outside the backend folder.
 
 ## Write an input backend
 

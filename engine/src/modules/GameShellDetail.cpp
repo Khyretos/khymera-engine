@@ -11,8 +11,6 @@
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_scancode.h>
 
@@ -97,11 +95,9 @@ bool GameShellModule::wideMenu(const std::string& layout, UiProfile profile, flo
 
 bool GameShellModule::wantWide() {
     if (!m_app || !m_doc || (m_page != Page::Settings && m_page != Page::Controls)) return false;
-    Rml::Context* ctx = m_doc->GetContext();
-    if (!ctx) return false;
-    const float dp = std::max(ctx->GetDensityIndependentPixelRatio(), 0.01f);
-    return wideMenu(engineSettings().graphics.menuLayout, m_app->uiProfile(), static_cast<float>(ctx->GetDimensions().x) / dp,
-                    static_cast<float>(ctx->GetDimensions().y) / dp);
+    const float dp = std::max(m_doc.dpRatio(), 0.01f);
+    const glm::vec2 view = m_doc.viewSize();
+    return wideMenu(engineSettings().graphics.menuLayout, m_app->uiProfile(), view.x / dp, view.y / dp);
 }
 
 std::string GameShellModule::detailRml() const {

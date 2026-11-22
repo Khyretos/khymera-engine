@@ -30,15 +30,13 @@
 
 #include "kke/Interactables.h"
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 #include <functional>
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace Rml {
-class ElementDocument;
-}
 
 namespace kke {
 
@@ -127,7 +125,7 @@ private:
     PlayerSource m_playerSource;
     std::vector<std::function<bool()>> m_blockers;
     std::vector<Event> m_events;
-    Rml::ElementDocument* m_doc = nullptr;
+    ui::Document m_doc = nullptr;
     std::string m_shown; // the prompt markup on screen now
     std::string m_plain;
     std::string m_loggedFocus;

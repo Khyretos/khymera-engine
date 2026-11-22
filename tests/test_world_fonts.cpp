@@ -6,7 +6,7 @@
 
 #include "kke/Bidi.h"
 #include "kke/RuntimeFolder.h"
-#include "ui/UiText.h"
+#include "backends/rmlui/UiText.h"
 #include "kke/WorldFonts.h"
 
 #include <RmlUi/Core.h>

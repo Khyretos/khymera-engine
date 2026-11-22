@@ -2,6 +2,7 @@
 
 #include "kke/Material.h"
 #include "kke/Module.h"
+#include "kke/ui/Element.h"
 
 // This entire module only exists when KKE_ENABLE_FEMFX is on — same
 // guard, same reasoning, as kke::PhysicsModule itself (see
@@ -17,10 +18,6 @@
 // materials for.
 #if KKE_ENABLE_FEMFX
 
-namespace Rml {
-class ElementDocument;
-class Event;
-} // namespace Rml
 
 namespace kke {
 
@@ -57,15 +54,10 @@ public:
     static Material presetMaterial(int index);
 
 private:
-    class CardClickListener;
-
     Application* m_app = nullptr;
     float m_left;
     float m_top;
-    Rml::ElementDocument* m_document = nullptr;
-    CardClickListener* m_listener = nullptr; // raw pointer, not unique_ptr -- see
-                                              // LightingControlsModule.h's own comment
-                                              // for the real, confirmed reason why
+    ui::Document m_document;
 };
 
 } // namespace kke

@@ -17,11 +17,6 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class ElementDocument;
-class Event;
-}
-
 namespace kke {
 
 class AnimeRenderer;
@@ -29,6 +24,10 @@ class HairRenderer;
 class OrbitCameraModule;
 class RigidWorld;
 class UiModule;
+namespace ui {
+class Page;
+class Value;
+}
 class VrmSprings;
 
 // A character creator screen (docs/HUMANS.md "The creator screen"): a
@@ -171,9 +170,11 @@ private:
     bool m_selfTested = false;
     DoneFn m_onDone;
 
-    Rml::ElementDocument* m_doc = nullptr;
-    struct Handle; // RmlUi data model handle, defined in CharacterCreatorModule.cpp
-    std::unique_ptr<Handle> m_handle;
+    // The page (assets/ui/character_creator/creator.rml) and what it shows: publish(name) hands the page a value after it changed.
+    std::unique_ptr<ui::Page> m_page;
+    ui::Value valueOf(const std::string& name) const;
+    void publish(const std::string& name);
+    void publishAll();
     std::vector<TabView> m_tabs;
     std::string m_tab = "body";
     std::vector<SliderView> m_sliders;

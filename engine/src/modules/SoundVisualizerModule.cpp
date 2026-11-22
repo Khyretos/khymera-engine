@@ -10,9 +10,6 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
 
 #include <glm/gtc/constants.hpp>
 #include <imgui.h>
@@ -176,10 +173,10 @@ void SoundVisualizerModule::frameStart(const UpdateContext& ctx) {
         return;
     }
     // Off: hide whatever was up.
-    for (size_t i = 0; i < m_barsShown; ++i) m_bars[i]->SetProperty("display", "none");
-    for (size_t i = 0; i < m_captionsShown; ++i) m_captionEls[i]->SetProperty("display", "none");
+    for (size_t i = 0; i < m_barsShown; ++i) m_bars[i].setProperty("display", "none");
+    for (size_t i = 0; i < m_captionsShown; ++i) m_captionEls[i].setProperty("display", "none");
     m_barsShown = m_captionsShown = 0;
-    if (!m_bottomShown.empty()) m_bottomEl->SetInnerRML("");
+    if (!m_bottomShown.empty()) m_bottomEl.setMarkup("");
     m_bottomShown.clear();
     m_marks.clear();
 }
@@ -191,7 +188,7 @@ void SoundVisualizerModule::renderUi() {
 }
 
 void SoundVisualizerModule::shutdown() {
-    if (m_doc) m_doc->Close();
+    m_doc.close();
     m_doc = nullptr;
     m_marksEl = m_bottomEl = nullptr;
     m_bars.clear();
@@ -201,39 +198,38 @@ void SoundVisualizerModule::shutdown() {
 bool SoundVisualizerModule::makeDocument() {
     if (m_doc) return true;
     auto* ui = m_app->getModule<UiModule>();
-    if (!ui || !ui->context()) {
+    if (!ui || !ui->running()) {
         if (!m_noUiLogged && settings.enabled)
             log::get(name())->warn("The sound ring needs a UiModule (RmlUi): add app.addModule<kke::UiModule>()");
         m_noUiLogged = true;
         return false;
     }
-    m_doc = ui->context()->LoadDocumentFromMemory(kOverlayRml, "sound_visualizer");
+    m_doc = ui->loadText(kOverlayRml, "sound_visualizer");
     if (!m_doc) {
         log::get(name())->error("could not build the sound ring document");
         m_noUiLogged = true;
         return false;
     }
-    m_marksEl = m_doc->GetElementById("marks");
-    m_bottomEl = m_doc->GetElementById("bottom");
-    m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_marksEl = m_doc.find("marks");
+    m_bottomEl = m_doc.find("bottom");
+    m_doc.show();
     return m_marksEl && m_bottomEl;
 }
 
-Rml::Element* SoundVisualizerModule::pooled(std::vector<Rml::Element*>& pool, size_t index, const char* cls) {
+ui::Element SoundVisualizerModule::pooled(std::vector<ui::Element>& pool, size_t index, const char* cls) {
     while (pool.size() <= index) {
-        Rml::ElementPtr e = m_doc->CreateElement("div");
-        e->SetClass(cls, true);
-        pool.push_back(m_marksEl->AppendChild(std::move(e)));
+        ui::Element e = m_marksEl.add("div");
+        e.setClass(cls, true);
+        pool.push_back(e);
     }
     return pool[index];
 }
 
 void SoundVisualizerModule::drawOverlay(float frameDt) {
-    const Rml::Vector2i size = m_doc->GetContext()->GetDimensions();
-    const glm::vec2 screen(float(size.x), float(size.y));
+    auto* ui = m_app->getModule<UiModule>();
+    const glm::vec2 screen = ui ? ui->size() : glm::vec2(0.0f);
     const glm::vec2 center = screen * 0.5f;
     const float radius = std::min(screen.x, screen.y) * settings.ringScale;
-    auto* ui = m_app->getModule<UiModule>();
     const float dp = ui ? ui->dpRatio() : 1.0f;
     const float px = dp * settings.markScale;
     std::vector<std::string> captions;
@@ -298,18 +294,18 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
             const glm::vec2 dir = glm::normalize(p1 - p0);
             const glm::vec2 mid = (p0 + p1) * 0.5f + dir * ((first ? -w * 0.25f : 0.0f) + (last ? w * 0.25f : 0.0f));
             const std::string round = pxValue(w * 0.5f);
-            Rml::Element* e = pooled(m_bars, bars++, "bar");
-            e->SetClass("first", first);
-            e->SetClass("last", last);
-            e->SetProperty("border-radius", first && last ? round : first ? concat(round, " 0 0 ", round) : last ? concat("0 ", round, " ", round, " 0") : "0");
-            e->SetProperty("display", "block");
-            e->SetProperty("left", pxValue(mid.x - len * 0.5f));
-            e->SetProperty("top", pxValue(mid.y - w * 0.5f));
-            e->SetProperty("width", pxValue(len));
-            e->SetProperty("height", pxValue(w));
-            e->SetProperty("background-color", color);
-            e->SetProperty("border-color", shadow);
-            e->SetProperty("transform", "rotate(" + std::to_string(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
+            ui::Element e = pooled(m_bars, bars++, "bar");
+            e.setClass("first", first);
+            e.setClass("last", last);
+            e.setProperty("border-radius", first && last ? round : first ? concat(round, " 0 0 ", round) : last ? concat("0 ", round, " ", round, " 0") : "0");
+            e.setProperty("display", "block");
+            e.setProperty("left", pxValue(mid.x - len * 0.5f));
+            e.setProperty("top", pxValue(mid.y - w * 0.5f));
+            e.setProperty("width", pxValue(len));
+            e.setProperty("height", pxValue(w));
+            e.setProperty("background-color", color);
+            e.setProperty("border-color", shadow);
+            e.setProperty("transform", "rotate(" + std::to_string(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
         }
         if (settings.captions) {
             // The default material says nothing about the sound, so it is
@@ -330,7 +326,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
             same->offset = std::max(same->offset, thick + 10.0f * px);
         }
     }
-    for (size_t i = bars; i < m_barsShown; ++i) m_bars[i]->SetProperty("display", "none");
+    for (size_t i = bars; i < m_barsShown; ++i) m_bars[i].setProperty("display", "none");
     m_barsShown = bars;
 
     // Different kinds of sound from about the same direction: stacked outward.
@@ -343,15 +339,15 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
     for (const Caption& cap : spatialCaptions) {
         const std::string text = ringCaption(cap.materials, cap.category, cap.muffled);
         const glm::vec2 t = ringPoint(cap.azimuth, center, radius + cap.offset);
-        Rml::Element* e = pooled(m_captionEls, shown++, "cap");
-        e->SetProperty("display", "block");
-        e->SetProperty("left", pxValue(t.x));
-        e->SetProperty("top", pxValue(t.y));
-        e->SetProperty("color", cap.color);
+        ui::Element e = pooled(m_captionEls, shown++, "cap");
+        e.setProperty("display", "block");
+        e.setProperty("left", pxValue(t.x));
+        e.setProperty("top", pxValue(t.y));
+        e.setProperty("color", cap.color);
         const std::string rml = escapeRmlText(text);
-        if (e->GetInnerRML() != rml) e->SetInnerRML(rml);
+        if (e.markup() != rml) e.setMarkup(rml);
     }
-    for (size_t i = shown; i < m_captionsShown; ++i) m_captionEls[i]->SetProperty("display", "none");
+    for (size_t i = shown; i < m_captionsShown; ++i) m_captionEls[i].setProperty("display", "none");
     m_captionsShown = shown;
 
     // Sounds with no place (UI, music): captioned at the bottom, newest lowest.
@@ -359,10 +355,10 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
     if (settings.captions)
         for (const std::string& t : captions) bottom = concat("[", escapeRmlText(t), "]", bottom.empty() ? "" : "<br/>", bottom);
     if (bottom != m_bottomShown) {
-        m_bottomEl->SetInnerRML(bottom);
+        m_bottomEl.setMarkup(bottom);
         m_bottomShown = bottom;
     }
-    m_bottomEl->SetProperty("color", rgba(glm::vec3(1.0f), settings.opacity));
+    m_bottomEl.setProperty("color", rgba(glm::vec3(1.0f), settings.opacity));
 }
 
 void SoundVisualizerModule::drawPanel() {
