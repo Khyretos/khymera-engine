@@ -42,9 +42,9 @@ import map_sounds  # noqa: E402  (the same word rules and music-pack test as the
 ALLOWED = {
     "games/racing/src/Sound.cpp": "car engines and tyres: kke::EngineSound follows the revs (task 145 round 2)",
     "games/racing/src/RacingModule.h": "the same",
-    "games/showcase/Vehicles.cpp": "the ridden vehicle's engine: kke::EngineSound (task 145 round 2)",
-    "games/showcase/ShowcaseModule.h": "the same",
-    "games/showcase/ShowcaseModule.cpp": "the same",
+    "games/showcase/src/Vehicles.cpp": "the ridden vehicle's engine: kke::EngineSound (task 145 round 2)",
+    "games/showcase/src/ShowcaseModule.h": "the same",
+    "games/showcase/src/ShowcaseModule.cpp": "the same",
     "demos/flying_demo/FlyingModule.cpp": "plane engines follow the throttle (task 145 round 2)",
     "demos/flying_demo/FlyingModule.h": "the same",
 }

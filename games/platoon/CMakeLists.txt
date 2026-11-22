@@ -1,6 +1,6 @@
 # Platoon (games/platoon/README.md): command a squad with the engine's
 # orders (docs/COMMANDS.md); soldiers on both sides are AI core agents.
-kke_add_game(platoon main.cpp PlatoonModule.cpp)
+kke_add_game(platoon src/main.cpp src/PlatoonModule.cpp)
 target_link_libraries(platoon PRIVATE kke_command_kit)
 target_compile_definitions(platoon PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
@@ -8,3 +8,6 @@ target_compile_definitions(platoon PRIVATE
 engine_copy_runtime_file(platoon ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/platoon/game.json)
 engine_copy_runtime_file(platoon ${CMAKE_CURRENT_SOURCE_DIR}/scripts/platoon.lua games/platoon/scripts/platoon.lua)
 command_kit_game(platoon)
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(platoon PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

@@ -483,9 +483,8 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
 }
 
 void ShowcaseModule::toast(std::string text) {
-    m_hud.toast = std::move(text);
     m_toastTime = 2.5f;
-    if (m_hudModel) m_hudModel.DirtyVariable("toast");
+    if (m_hudPage) m_hudPage->set("toast", std::move(text));
 }
 
 } // namespace kke_showcase

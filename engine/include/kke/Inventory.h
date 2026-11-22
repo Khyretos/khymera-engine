@@ -22,7 +22,7 @@ namespace kke {
 // (loadSpeedFactor).
 //
 // Pure data, no engine: tests/test_inventory.cpp checks it on its own. A
-// game shows it with its own screen (games/showcase/InventoryScreen.cpp
+// game shows it with its own screen (games/showcase/src/InventoryScreen.cpp
 // is an RmlUi one) and saves it with save() / load().
 
 // A kind of item: its id, name, size on the grid, weight and more.

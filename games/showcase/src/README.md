@@ -1,0 +1,31 @@
+# KKE Showcase: src/
+
+The C++ of KKE Showcase. It uses only the engine's API (`kke/...`); no SDL, RmlUi, ImGui or Vulkan header is included here
+(`python3 tools/ci/check_layer.py` checks that). Quoted includes resolve across `src/` and `animation/`.
+
+- `Carry.cpp`: Picking things up in kke_demo (Kees, 2026-09-28: "id like to be able to
+- `Geometry.cpp`: (no summary line yet)
+- `Geometry.h`: Plain shapes for kke_demo's level and props, vertex-coloured (the
+- `Guns.cpp`: Guns, grenades and explosions in kke_demo (Kees, 2026-10-03: "a gun to
+- `Hud.cpp`: kke_demo's RmlUi HUD (docs/ACTION_PLAN.md 1.4, issue #12) and its rows in the
+- `InventoryScreen.cpp`: kke_demo's bag (Kees, 2026-09-28: "a grid like escape from tarkof or
+- `Items.cpp`: Items in kke_demo (Kees, 2026-09-28: "an inventory something akin to a
+- `LavaStation.cpp`: (no summary line yet)
+- `LavaStation.h`: (no summary line yet)
+- `Layout.h`: Where kke_demo's stations are (one place, so the level, the stress
+- `Nature.cpp`: The nature park and the snow field (Kees, 2026-10-03: "a Synty nature
+- `NetEvents.h`: kke_demo's game events and spawned-object descriptions (NetModule
+- `Online.cpp`: Spawning and carrying online (Kees's showcase list: "online for
+- `Parkour.cpp`: The parkour park (layout::kZones[1], north of the yard): Kees, 2026-10-03,
+- `Parts.h`: (no summary line yet)
+- `Range.cpp`: The firing range (Kees, 2026-10-03: "a gun to shoot things and see
+- `ShowcaseModule.cpp`: (no summary line yet)
+- `ShowcaseModule.h`: (no summary line yet)
+- `Spawner.cpp`: kke_demo's spawn menu (Kees, 2026-09-28: "rb spawns boxes but i cannot
+- `SplitScreen.cpp`: Split screen (docs/ACTION_PLAN.md 1.3): up to four players on one machine,
+- `Stations.cpp`: kke_demo's stations (docs/ACTION_PLAN.md 1.4, issue #12). The lava basin
+- `StressTest.cpp`: The end-user stress test (docs/ACTION_PLAN.md 1.7). Same script on every
+- `Vehicles.cpp`: Cars and the plane (Kees, 2026-10-03: "drivable cars, flyable planes").
+- `Weather.cpp`: kke_demo's weather and ground mist (Kees, 2026-11-12: "a demo with a
+- `World.cpp`: kke_demo's open world (Kees, 2026-09-28: "this demo is a complete
+- `main.cpp`: (no summary line yet)

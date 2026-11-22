@@ -11,7 +11,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -105,37 +104,37 @@ void PlatoonModule::init(kke::Application& app) {
     for (const char* unused : { "jump", "sprint", "walk", "crouch", "fire", "aim", "interact", "camera.toggle", "audio.ping", "voice.talk" })
         in.clearBindings(unused);
     using IM = kke::InputModule;
-    auto quick = [&](const char* id, const char* label, SDL_Scancode key, SDL_GamepadButton pad) {
+    auto quick = [&](const char* id, const char* label, kke::Key key, kke::PadButton pad) {
         in.defineAction({ id, label, "Orders", "game" });
-        if (key != SDL_SCANCODE_UNKNOWN) in.addBinding(IM::bind(id, IM::key(key)));
-        if (pad != SDL_GAMEPAD_BUTTON_INVALID) in.addBinding(IM::bind(id, IM::pad(pad)));
+        if (key != kke::Key::Unknown) in.addBinding(IM::bind(id, IM::key(key)));
+        if (pad != kke::PadButton::Invalid) in.addBinding(IM::bind(id, IM::pad(pad)));
     };
-    quick("rts.select", "Select what's under the pointer", SDL_SCANCODE_UNKNOWN, SDL_GAMEPAD_BUTTON_SOUTH);
-    quick("rts.all", "Select everyone", SDL_SCANCODE_SPACE, SDL_GAMEPAD_BUTTON_DPAD_UP);
-    quick("rts.next", "Next soldier", SDL_SCANCODE_PERIOD, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
-    quick("rts.prev", "Previous soldier", SDL_SCANCODE_COMMA, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-    quick("rts.hold", "Hold position", SDL_SCANCODE_H, SDL_GAMEPAD_BUTTON_WEST);
-    quick("rts.cover", "Take cover", SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_NORTH);
-    quick("rts.regroup", "Regroup", SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-    quick("rts.formation", "Next formation", SDL_SCANCODE_G, SDL_GAMEPAD_BUTTON_RIGHT_STICK);
-    quick("rts.left", "Turn the view left", SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_INVALID);
-    quick("rts.right", "Turn the view right", SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_INVALID);
-    quick("rts.center", "Centre the view on the selected", SDL_SCANCODE_F, SDL_GAMEPAD_BUTTON_LEFT_STICK);
-    quick("panels", "Developer panels", SDL_SCANCODE_F1, SDL_GAMEPAD_BUTTON_INVALID);
+    quick("rts.select", "Select what's under the pointer", kke::Key::Unknown, kke::PadButton::South);
+    quick("rts.all", "Select everyone", kke::Key::Space, kke::PadButton::DpadUp);
+    quick("rts.next", "Next soldier", kke::Key::Period, kke::PadButton::DpadRight);
+    quick("rts.prev", "Previous soldier", kke::Key::Comma, kke::PadButton::DpadLeft);
+    quick("rts.hold", "Hold position", kke::Key::H, kke::PadButton::West);
+    quick("rts.cover", "Take cover", kke::Key::C, kke::PadButton::North);
+    quick("rts.regroup", "Regroup", kke::Key::R, kke::PadButton::DpadDown);
+    quick("rts.formation", "Next formation", kke::Key::G, kke::PadButton::RightStick);
+    quick("rts.left", "Turn the view left", kke::Key::Q, kke::PadButton::Invalid);
+    quick("rts.right", "Turn the view right", kke::Key::E, kke::PadButton::Invalid);
+    quick("rts.center", "Centre the view on the selected", kke::Key::F, kke::PadButton::LeftStick);
+    quick("panels", "Developer panels", kke::Key::F1, kke::PadButton::Invalid);
     // Groups: 1-9 recall, with cmd.force held (Ctrl / LT) they store. On a
     // controller hold RT (rts.groups) and the d-pad is groups 1-4 (up,
     // right, down, left) instead of its usual orders.
     for (int g = 1; g <= 9; ++g) {
         const std::string id = "rts.group" + std::to_string(g);
         in.defineAction({ id, "Group " + std::to_string(g) + " (Ctrl: store)", "Orders", "game" });
-        in.addBinding(IM::bind(id, IM::key(SDL_Scancode(SDL_SCANCODE_1 + g - 1))));
+        in.addBinding(IM::bind(id, IM::key(static_cast<kke::Key>(static_cast<int>(kke::Key::Num1) + g - 1))));
     }
     in.defineAction({ "rts.groups", "Hold: the d-pad picks groups 1-4", "Orders", "game" });
     kke::Binding rt = IM::bind("rts.groups", IM::padAxis(kke::PadAxis::RightTrigger, 1), kke::Trigger::Continuous);
     rt.threshold = 0.4f;
     in.addBinding(rt);
-    const SDL_GamepadButton groupPad[] = { SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
-                                           SDL_GAMEPAD_BUTTON_DPAD_LEFT };
+    const kke::PadButton groupPad[] = { kke::PadButton::DpadUp, kke::PadButton::DpadRight, kke::PadButton::DpadDown,
+                                           kke::PadButton::DpadLeft };
     for (int g = 1; g <= 4; ++g) in.addBinding(IM::bind("rts.group" + std::to_string(g), IM::pad(groupPad[g - 1])));
     // Start, Select and Esc are the pause menu (kke::GameShellModule); the
     // settings panel is a row there, or F3.
@@ -778,10 +777,12 @@ void PlatoonModule::kill(Soldier& s) {
 
 // ---------------------------------------------------------------- the frame
 
-void PlatoonModule::onEvent(const SDL_Event& e) {
-    m_cmd.onEvent(e);
-    if (e.type == SDL_EVENT_MOUSE_WHEEL && !m_app->uiCapturesMouse())
-        m_distanceGoal = std::clamp(m_distanceGoal * std::pow(0.88f, e.wheel.y), 8.0f, 50.0f);
+void PlatoonModule::onInput(const kke::InputEvent& e) {
+    m_cmd.onInput(e);
+    if (e.type == kke::EventType::WindowFocusGained) m_windowFocused = true;
+    if (e.type == kke::EventType::WindowFocusLost) m_windowFocused = false;
+    if (e.type == kke::EventType::MouseWheel && !m_app->uiCapturesMouse())
+        m_distanceGoal = std::clamp(m_distanceGoal * std::pow(0.88f, e.dy), 8.0f, 50.0f);
 }
 
 void PlatoonModule::centerOnSelection() {
@@ -819,10 +820,11 @@ void PlatoonModule::updateCamera(const command_kit::CommandInput::Frame& f, floa
     if (m_edgePan && !m_app->uiCapturesMouse() && !m_cmd.padActive() && !f.dragging) {
         int w = 1, h = 1;
         m_app->window().size(w, h);
-        float mx = 0.0f, my = 0.0f;
-        const SDL_MouseButtonFlags buttons = SDL_GetMouseState(&mx, &my);
+        const kke::Window::MouseState& mouse = m_app->window().mouseState();
+        const float mx = mouse.x, my = mouse.y;
+        const bool buttons = mouse.leftButtonDown || mouse.rightButtonDown || mouse.middleButtonDown;
         const float edge = 6.0f;
-        if (buttons == 0 && (SDL_GetWindowFlags(m_app->window().handle()) & SDL_WINDOW_MOUSE_FOCUS)) {
+        if (!buttons && m_windowFocused && mx >= 0.0f && my >= 0.0f && mx <= float(w) && my <= float(h)) {
             if (mx <= edge) sidePan -= 1.0f;
             if (mx >= float(w) - edge) sidePan += 1.0f;
             if (my <= edge) fwdPan += 1.0f;

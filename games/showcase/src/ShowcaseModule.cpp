@@ -16,6 +16,7 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/PhysicsBridgeModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/ui/Overlay.h"
 #include "kke/modules/InteractionModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
@@ -27,7 +28,6 @@
 #include "kke/modules/PhysicsModule.h"
 #endif
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 
@@ -909,13 +909,12 @@ void ShowcaseModule::setCaptured(bool on) {
 
 // Only what isn't an action: clicking the view grabs the mouse. Esc is
 // the pause menu (kke::GameShellModule), which lets the mouse go.
-void ShowcaseModule::onEvent(const SDL_Event& e) {
-    ImGuiIO& io = ImGui::GetIO();
+void ShowcaseModule::onInput(const kke::InputEvent& e) {
     // Esc or Start with the bag or the spawn menu open close it (the
     // pause menu waits: GameShellModule::blockPause). View is the bag's
     // own close (inv.close).
-    if ((m_invOpen || m_spawnOpen || m_mapOpen) && ((e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.key == SDLK_ESCAPE) ||
-                                       (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_START))) {
+    if ((m_invOpen || m_spawnOpen || m_mapOpen) && ((e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) ||
+                                                    (e.type == kke::EventType::PadButtonDown && e.padButton == kke::PadButton::Start))) {
         if (m_invOpen && m_invMoving) {
             m_invMoving = 0; // put back first
             m_invDirty = true;
@@ -926,8 +925,12 @@ void ShowcaseModule::onEvent(const SDL_Event& e) {
         }
         return;
     }
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !m_captured && !m_menuOpen && !m_spawnOpen && !m_invOpen && !m_mapOpen && !io.WantCaptureMouse && !m_app->uiCapturesMouse() &&
-        e.button.button == SDL_BUTTON_LEFT) {
+    if (e.type == kke::EventType::MouseDown && m_invOpen) {
+        invMouseDown(e.button);
+        return;
+    }
+    if (e.type == kke::EventType::MouseDown && !m_captured && !m_menuOpen && !m_spawnOpen && !m_invOpen && !m_mapOpen && !m_app->toolsCaptureMouse() &&
+        !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left) {
         setCaptured(true);
         m_swallowFire = true; // this click grabbed the mouse; it isn't a shot
         return;
@@ -939,8 +942,8 @@ void ShowcaseModule::onEvent(const SDL_Event& e) {
 void ShowcaseModule::readActions(float dt) {
     kke::InputMap& in = m_input->map(0);
     // Typing in an ImGui field: the game doesn't hear the keys.
-    in.setContextEnabled("game", !ImGui::GetIO().WantTextInput && !m_menuOpen && !m_spawnOpen && !m_invOpen && !m_mapOpen); // a menu has the controls
-    const bool mouseLeft = m_input->devices().value({ kke::SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 }, nullptr) > 0.5f;
+    in.setContextEnabled("game", !kke::ui::overlay::toolWantsText() && !m_menuOpen && !m_spawnOpen && !m_invOpen && !m_mapOpen); // a menu has the controls
+    const bool mouseLeft = m_input->devices().value(kke::InputModule::mouse(kke::MouseButton::Left), nullptr) > 0.5f;
     if (!mouseLeft) m_swallowFire = false;
 
     if (m_captured) {

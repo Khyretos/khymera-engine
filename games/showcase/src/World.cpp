@@ -30,10 +30,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/UiModule.h"
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -375,48 +371,19 @@ void ShowcaseModule::buildMapScreen() {
     in.defineAction({ "map.down", "Map: down", "Showcase", "maplist" });
     in.defineAction({ "map.go", "Map: go there", "Showcase", "maplist" });
     in.defineAction({ "map.close", "Map: close", "Showcase", "maplist" });
-    for (SDL_Scancode k : { SDL_SCANCODE_W, SDL_SCANCODE_UP }) in.addBinding(IM::bind("map.up", IM::key(k)));
-    for (SDL_Scancode k : { SDL_SCANCODE_S, SDL_SCANCODE_DOWN }) in.addBinding(IM::bind("map.down", IM::key(k)));
+    for (kke::Key k : { kke::Key::W, kke::Key::Up }) in.addBinding(IM::bind("map.up", IM::key(k)));
+    for (kke::Key k : { kke::Key::S, kke::Key::Down }) in.addBinding(IM::bind("map.down", IM::key(k)));
     in.addBinding(IM::bind("map.up", IM::pad(kke::PadButton::DpadUp)));
     in.addBinding(IM::bind("map.down", IM::pad(kke::PadButton::DpadDown)));
     in.addBinding(IM::bind("map.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
     in.addBinding(IM::bind("map.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
-    for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("map.go", IM::key(k)));
+    for (kke::Key k : { kke::Key::Space, kke::Key::Return, kke::Key::KeypadEnter }) in.addBinding(IM::bind("map.go", IM::key(k)));
     in.addBinding(IM::bind("map.go", IM::pad(kke::PadButton::South)));
-    for (SDL_Scancode k : { SDL_SCANCODE_M, SDL_SCANCODE_BACKSPACE }) in.addBinding(IM::bind("map.close", IM::key(k)));
+    for (kke::Key k : { kke::Key::M, kke::Key::Backspace }) in.addBinding(IM::bind("map.close", IM::key(k)));
     in.addBinding(IM::bind("map.close", IM::pad(kke::PadButton::East)));
     in.setContextEnabled("maplist", false);
 
-    if (!m_ui || !m_ui->context()) return;
-    Rml::Context* ctx = m_ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("worldmap");
-    if (!c) return;
-    if (auto s = c.RegisterStruct<MapZone>()) {
-        s.RegisterMember("name", &MapZone::name);
-        s.RegisterMember("text", &MapZone::text);
-        s.RegisterMember("dot", &MapZone::dot);
-        s.RegisterMember("label", &MapZone::label);
-        s.RegisterMember("sel", &MapZone::sel);
-    }
-    c.RegisterArray<std::vector<MapZone>>();
-    if (auto s = c.RegisterStruct<MapRoad>()) s.RegisterMember("style", &MapRoad::style);
-    c.RegisterArray<std::vector<MapRoad>>();
-    c.Bind("open", &m_mapOpen);
-    c.Bind("zones", &m_mapZones);
-    c.Bind("roads", &m_mapRoads);
-    c.Bind("me", &m_mapMe);
-    c.Bind("keys", &m_mapKeys);
-    c.BindEventCallback("go", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) travelTo(args[0].Get<int>());
-    });
-    c.BindEventCallback("hover", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
-        if (args.empty() || args[0].Get<int>() == m_mapSel) return;
-        m_mapSel = args[0].Get<int>();
-        for (size_t k = 0; k < m_mapZones.size(); ++k) m_mapZones[k].sel = static_cast<int>(k) == m_mapSel;
-        h.DirtyVariable("zones");
-    });
-    c.BindEventCallback("close", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { openMap(false); });
-    m_mapModel = c.GetModelHandle();
+    if (!m_ui) return;
     // What doesn't move: the zones' circles and the roads.
     for (int k = 0; k < kZoneCount; ++k) {
         const Zone& z = kZones[k];
@@ -446,14 +413,55 @@ void ShowcaseModule::buildMapScreen() {
                           static_cast<double>(glm::degrees(std::atan2(b.y - a.y, b.x - a.x))));
             m_mapRoads.push_back({ buf });
         }
-    const char* base = kke::runtimeBasePath();
-    const std::string root = std::string(base ? base : "") + "ui/";
-    m_mapDoc = ctx->LoadDocument(root + "showcase_map.rml");
-    if (!m_mapDoc) {
-        kke::log::get(name())->warn("world map: could not load {}showcase_map.rml", root);
+    m_mapPage = std::make_unique<kke::ui::Page>(*m_app, "worldmap");
+    m_mapPage->declare("open", false);
+    m_mapPage->declare("zones", kke::ui::Value::list());
+    m_mapPage->declare("roads", kke::ui::Value::list());
+    m_mapPage->declare("me", "");
+    m_mapPage->declare("keys", "");
+    m_mapPage->on("go", [this](const kke::ui::Args& args) {
+        if (!args.empty()) travelTo(args[0].asInt());
+    });
+    m_mapPage->on("hover", [this](const kke::ui::Args& args) {
+        if (args.empty() || args[0].asInt() == m_mapSel) return;
+        m_mapSel = args[0].asInt();
+        for (size_t k = 0; k < m_mapZones.size(); ++k) m_mapZones[k].sel = static_cast<int>(k) == m_mapSel;
+        syncMapPage();
+    });
+    m_mapPage->on("close", [this](const kke::ui::Args&) { openMap(false); });
+    if (!m_mapPage->load("ui/showcase_map.rml")) {
+        kke::log::get(name())->warn("world map: could not load ui/showcase_map.rml");
+        m_mapPage.reset();
         return;
     }
-    m_mapDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_mapPage->show();
+    syncMapPage();
+}
+
+// The page shows what the game's state says (a value that did not change does nothing).
+void ShowcaseModule::syncMapPage() {
+    if (!m_mapPage) return;
+    kke::ui::Value zones = kke::ui::Value::list();
+    for (const MapZone& z : m_mapZones) {
+        kke::ui::Value v = kke::ui::Value::object();
+        v["name"] = z.name;
+        v["text"] = z.text;
+        v["dot"] = z.dot;
+        v["label"] = z.label;
+        v["sel"] = z.sel;
+        zones.push(std::move(v));
+    }
+    kke::ui::Value roads = kke::ui::Value::list();
+    for (const MapRoad& r : m_mapRoads) {
+        kke::ui::Value v = kke::ui::Value::object();
+        v["style"] = r.style;
+        roads.push(std::move(v));
+    }
+    m_mapPage->set("open", m_mapOpen);
+    m_mapPage->set("zones", std::move(zones));
+    m_mapPage->set("roads", std::move(roads));
+    m_mapPage->set("me", m_mapMe);
+    m_mapPage->set("keys", m_mapKeys);
 }
 
 void ShowcaseModule::openMap(bool open) {
@@ -481,7 +489,7 @@ void ShowcaseModule::openMap(bool open) {
         m_swallowFire = true;
     }
     m_mapHeldDir = 0;
-    if (m_mapModel) m_mapModel.DirtyAllVariables();
+    syncMapPage();
 }
 
 void ShowcaseModule::updateMap(float dt) {
@@ -513,7 +521,7 @@ void ShowcaseModule::updateMap(float dt) {
     if (step != 0) {
         m_mapSel = (m_mapSel + step + kZoneCount) % kZoneCount;
         for (size_t k = 0; k < m_mapZones.size(); ++k) m_mapZones[k].sel = static_cast<int>(k) == m_mapSel;
-        if (m_mapModel) m_mapModel.DirtyVariable("zones");
+        syncMapPage();
     }
     if (in.pressed("map.go")) {
         travelTo(m_mapSel);
@@ -527,7 +535,7 @@ void ShowcaseModule::updateMap(float dt) {
                   static_cast<double>(m_facing));
     if (m_mapMe != buf) {
         m_mapMe = buf;
-        if (m_mapModel) m_mapModel.DirtyVariable("me");
+        syncMapPage();
     }
 }
 

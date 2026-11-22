@@ -49,7 +49,7 @@ public:
     void update(const kke::UpdateContext& ctx) override;
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void shutdown() override;
 
     // kke::IOrderHost: Lua orders go to whoever is selected.
@@ -160,6 +160,7 @@ private:
     float m_camYaw = 0.0f, m_camPitch = 50.0f, m_camDistance = 19.0f;
     float m_yawGoal = 0.0f, m_pitchGoal = 50.0f, m_distanceGoal = 19.0f;
     bool m_edgePan = false; // settings: the mouse at the window's edge moves the view
+    bool m_windowFocused = true; // edge panning only while the window has the focus
     float m_lastClick = -1.0f; uint32_t m_lastClicked = 0; // a double click on a soldier centres on it
 
     float m_clock = 0.0f, m_quitAfter = -1.0f;

@@ -62,3 +62,8 @@ assets/animations/**/*.fbx
 # tools/sounds/map_sounds.py with its sound_events.yaml, stays local.
 assets/sounds/
 .clangd
+
+# Copies of packs a project uses, made by tools/project/gather_assets.py: visible locally, never committed (the sources are downloaded or licensed separately).
+games/*/assets/**/*.fbx
+games/*/assets/**/*.glb
+games/*/assets/**/*.gltf

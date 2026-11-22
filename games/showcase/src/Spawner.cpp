@@ -21,10 +21,6 @@
 #include "kke/modules/NetModule.h"
 #endif
 
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -69,48 +65,53 @@ void ShowcaseModule::buildSpawnMenu() {
     in.defineAction({ "spawn.down", "Spawn menu: down", "Showcase", "spawnlist" });
     in.defineAction({ "spawn.pick", "Spawn menu: spawn", "Showcase", "spawnlist" });
     in.defineAction({ "spawn.close", "Spawn menu: close", "Showcase", "spawnlist" });
-    for (SDL_Scancode k : { SDL_SCANCODE_W, SDL_SCANCODE_UP }) in.addBinding(IM::bind("spawn.up", IM::key(k)));
-    for (SDL_Scancode k : { SDL_SCANCODE_S, SDL_SCANCODE_DOWN }) in.addBinding(IM::bind("spawn.down", IM::key(k)));
+    for (kke::Key k : { kke::Key::W, kke::Key::Up }) in.addBinding(IM::bind("spawn.up", IM::key(k)));
+    for (kke::Key k : { kke::Key::S, kke::Key::Down }) in.addBinding(IM::bind("spawn.down", IM::key(k)));
     in.addBinding(IM::bind("spawn.up", IM::pad(kke::PadButton::DpadUp)));
     in.addBinding(IM::bind("spawn.down", IM::pad(kke::PadButton::DpadDown)));
     in.addBinding(IM::bind("spawn.up", IM::padAxis(kke::PadAxis::LeftY, -1)));
     in.addBinding(IM::bind("spawn.down", IM::padAxis(kke::PadAxis::LeftY, 1)));
-    for (SDL_Scancode k : { SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER }) in.addBinding(IM::bind("spawn.pick", IM::key(k)));
+    for (kke::Key k : { kke::Key::Space, kke::Key::Return, kke::Key::KeypadEnter }) in.addBinding(IM::bind("spawn.pick", IM::key(k)));
     in.addBinding(IM::bind("spawn.pick", IM::pad(kke::PadButton::South)));
     in.addBinding(IM::bind("spawn.close", IM::key(kke::Key::Backspace)));
     in.addBinding(IM::bind("spawn.close", IM::pad(kke::PadButton::East)));
     in.setContextEnabled("spawnlist", false);
 
-    if (!m_ui || !m_ui->context()) return;
-    Rml::Context* ctx = m_ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("spawn");
-    if (!c) return;
-    if (auto row = c.RegisterStruct<SpawnRow>()) {
-        row.RegisterMember("label", &SpawnRow::label);
-        row.RegisterMember("hint", &SpawnRow::hint);
+    if (!m_ui) return;
+    m_spawnPage = std::make_unique<kke::ui::Page>(*m_app, "spawn");
+    kke::ui::Value rows = kke::ui::Value::list();
+    for (const SpawnRow& row : m_spawnRows) {
+        kke::ui::Value v = kke::ui::Value::object();
+        v["label"] = row.label;
+        v["hint"] = row.hint;
+        rows.push(std::move(v));
     }
-    c.RegisterArray<std::vector<SpawnRow>>();
-    c.Bind("rows", &m_spawnRows);
-    c.Bind("sel", &m_spawnSel);
-    c.Bind("open", &m_spawnOpen);
-    c.Bind("note", &m_spawnNote);
-    c.BindEventCallback("pick", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
-        if (!args.empty()) spawnRow(args[0].Get<int>());
+    m_spawnPage->declare("rows", std::move(rows));
+    m_spawnPage->declare("sel", 0);
+    m_spawnPage->declare("open", false);
+    m_spawnPage->declare("note", "");
+    m_spawnPage->on("pick", [this](const kke::ui::Args& args) {
+        if (!args.empty()) spawnRow(args[0].asInt());
     });
-    c.BindEventCallback("hover", [this](Rml::DataModelHandle h, Rml::Event&, const Rml::VariantList& args) {
-        if (args.empty() || args[0].Get<int>() == m_spawnSel) return;
-        m_spawnSel = args[0].Get<int>();
-        h.DirtyVariable("sel");
+    m_spawnPage->on("hover", [this](const kke::ui::Args& args) {
+        if (args.empty() || args[0].asInt() == m_spawnSel) return;
+        m_spawnSel = args[0].asInt();
+        syncSpawnPage();
     });
-    m_spawnModel = c.GetModelHandle();
-    const char* base = kke::runtimeBasePath();
-    const std::string root = std::string(base ? base : "") + "ui/";
-    m_spawnDoc = ctx->LoadDocument(root + "showcase_spawn.rml");
-    if (!m_spawnDoc) {
-        kke::log::get(name())->warn("spawn menu: could not load {}showcase_spawn.rml", root);
+    if (!m_spawnPage->load("ui/showcase_spawn.rml")) {
+        kke::log::get(name())->warn("spawn menu: could not load ui/showcase_spawn.rml");
+        m_spawnPage.reset();
         return;
     }
-    m_spawnDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_spawnPage->show();
+}
+
+// The page shows what the game's state says (a value that did not change does nothing).
+void ShowcaseModule::syncSpawnPage() {
+    if (!m_spawnPage) return;
+    m_spawnPage->set("open", m_spawnOpen);
+    m_spawnPage->set("sel", m_spawnSel);
+    m_spawnPage->set("note", m_spawnNote);
 }
 
 void ShowcaseModule::openSpawnMenu(bool open) {
@@ -132,10 +133,7 @@ void ShowcaseModule::openSpawnMenu(bool open) {
         m_swallowFire = true; // the click that picked the last row isn't a shot
     }
     m_spawnHeldDir = 0;
-    if (m_spawnModel) {
-        m_spawnModel.DirtyVariable("open");
-        m_spawnModel.DirtyVariable("note");
-    }
+    syncSpawnPage();
 }
 
 void ShowcaseModule::updateSpawnMenu(float dt) {
@@ -168,7 +166,7 @@ void ShowcaseModule::updateSpawnMenu(float dt) {
     }
     if (step != 0) {
         m_spawnSel = (m_spawnSel + step + kRowCount) % kRowCount;
-        if (m_spawnModel) m_spawnModel.DirtyVariable("sel");
+        syncSpawnPage();
     }
     if (in.pressed("spawn.pick")) spawnRow(m_spawnSel);
 }
@@ -334,7 +332,7 @@ void ShowcaseModule::spawnRow(int row) {
         // our spot, for everyone (Online.cpp).
         askHostToSpawn(row, at, base);
         m_spawnNote = "Asked the host";
-        if (m_spawnModel) m_spawnModel.DirtyVariable("note");
+        syncSpawnPage();
         return;
     }
     m_sharing = true;
@@ -376,7 +374,7 @@ void ShowcaseModule::spawnRowAt(int row, const glm::vec3& at, const glm::vec3& t
                                                   "A ball",   "A tower",       "A dummy",   "Cleared",       "The world is back as it was" };
     if (m_spawnNote.empty()) m_spawnNote = kDone[row];
     kke::log::get(name())->info("spawn menu: {} ({:.1f} {:.1f} {:.1f}), {} props, {} dummies", m_spawnNote, at.x, at.y, at.z, m_props.size(), m_dummies.size());
-    if (m_spawnModel) m_spawnModel.DirtyVariable("note");
+    syncSpawnPage();
 }
 
 // Every prop in two meshes (plain and metal), rebuilt from the bodies each

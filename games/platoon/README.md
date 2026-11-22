@@ -113,7 +113,7 @@ them.
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) adds, in order: `SettingsModule("settings.json")`,
+[main.cpp](src/main.cpp) adds, in order: `SettingsModule("settings.json")`,
 `InputModule("platoon_input.json")`, `RigidBodyModule` (Jolt),
 `ModelModule`, `UiModule` (RmlUi), `AudioModule` (panel hidden),
 `ScriptModule`, `platoon::PlatoonModule` and `StatsModule` (panel hidden).
@@ -433,9 +433,9 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | the app, the mood, the module list, where scripts load from |
-| [PlatoonModule.h](PlatoonModule.h) | the module (also a `kke::IOrderHost`), soldier, cover spot and tracer structs |
-| [PlatoonModule.cpp](PlatoonModule.cpp) | input, field and cover, species and soldiers, orders, selection and picking, shots, camera, bodies, HUD, self-play |
+| [main.cpp](src/main.cpp) | the app, the mood, the module list, where scripts load from |
+| [PlatoonModule.h](src/PlatoonModule.h) | the module (also a `kke::IOrderHost`), soldier, cover spot and tracer structs |
+| [PlatoonModule.cpp](src/PlatoonModule.cpp) | input, field and cover, species and soldiers, orders, selection and picking, shots, camera, bodies, HUD, self-play |
 | [scripts/platoon.lua](scripts/platoon.lua) | Lua reactions to orders |
 | [CMakeLists.txt](CMakeLists.txt) | the `platoon` executable, script and `game.json` copies, `command_kit_game` |
 | [game.json](game.json) | the marketplace entry |

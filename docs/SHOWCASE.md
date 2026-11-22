@@ -7,7 +7,7 @@ HUD at the bottom says what to try there.
 
 ## The course
 
-Positions are in `games/showcase/Layout.h`, so the level, the stress test
+Positions are in `games/showcase/src/Layout.h`, so the level, the stress test
 and the HUD agree.
 
 | Station | Where | What it shows |

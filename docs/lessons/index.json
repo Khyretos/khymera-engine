@@ -10963,7 +10963,7 @@
    ],
    "proof": [
     "engine/src/modules/ScriptModule.cpp",
-    "games/showcase/ShowcaseModule.cpp"
+    "games/showcase/src/ShowcaseModule.cpp"
    ],
    "related": [
     "animation/a-teleport-lets-go-of-the-old-spot",
