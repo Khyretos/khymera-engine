@@ -873,6 +873,9 @@ public:
     // What kind of screen the menus are made for (kke/UiProfile.h): phone,
     // desktop or console, from the hardware target or KKE_UI_PROFILE.
     UiProfile uiProfile() const { return m_uiProfile; }
+    // Lays the menus out for another kind of screen from now on (the editor's UI tab previews a phone or a TV with it):
+    // the body classes and the safe margin follow on the next frame.
+    void setUiProfile(UiProfile profile) { m_uiProfile = profile; }
     // The part of the drawn frame (renderer extent, pixels) that menus and
     // HUDs keep to: the system's safe area (notch, rounded corners, status
     // and navigation bars) plus the profile's standard margin. RmlUi and

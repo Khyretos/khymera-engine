@@ -20,6 +20,8 @@
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/RmlPatch.h"
+#include "kke/UiProfile.h"
+#include "kke/ui/Page.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/UiModule.h"
 
@@ -54,6 +56,10 @@ struct UiTabState {
     bool reveal = false;  // open the tree down to the pick (picked in the frame)
     int preset = 1;       // kPresets
     bool boxes = true;    // outline every visible element
+    bool boxModel = true; // the pick's margin, border, padding and content as coloured bands (task 75, like a browser's dev tools)
+    int profile = 0;      // kProfiles: 0 as the game runs, else a kind of screen to preview
+    UiProfile gameProfile = UiProfile::Desktop; // the game's own, put back when the preview ends
+    bool layersOpen = true;
     bool gameUi = true;   // UiModule::setHidden(!gameUi)
     // Changes not saved yet, in order, by file: replayed into the files by Save.
     struct Edit {
@@ -99,6 +105,41 @@ constexpr Preset kPresets[] = {
     { "2048 x 1536 (tablet)", 2048.0f, 1536.0f, "A 4:3 tablet." },
     { "3440 x 1440 (ultrawide)", 3440.0f, 1440.0f, "A 21:9 ultrawide monitor." },
 };
+
+// The kinds of screen the UI can be previewed for (Application::setUiProfile): the body classes kke-phone, kke-desktop,
+// kke-console and the safe margin follow.
+struct ProfileChoice {
+    const char* name;
+    UiProfile profile;
+    const char* why;
+};
+constexpr ProfileChoice kProfiles[] = {
+    { "As the game runs", UiProfile::Desktop, "The kind of screen this computer is (KKE_UI_PROFILE overrides it)." },
+    { "Desktop", UiProfile::Desktop, "A PC monitor with mouse and keys: body class kke-desktop, no margin." },
+    { "Phone", UiProfile::Phone, "A phone: body class kke-phone, 2.5% kept free on each side for the notch and rounded corners." },
+    { "Console / TV", UiProfile::Console, "A TV or a handheld played with a pad: body class kke-console, 5% kept free (the TV's title-safe area)." },
+};
+
+// The page's data model: the data-model attribute on the element or one it is inside ("" when none).
+std::string modelOf(Rml::Element* e) {
+    for (; e; e = e->GetParentNode())
+        if (const Rml::Variant* v = e->GetAttribute("data-model")) return v->Get<Rml::String>();
+    return {};
+}
+
+// A value as one short line.
+std::string valueText(const ui::Value& v) {
+    char buf[64];
+    switch (v.kind()) {
+    case ui::Value::Kind::Bool: return v.asBool() ? "true" : "false";
+    case ui::Value::Kind::Number: std::snprintf(buf, sizeof buf, "%g", v.asNumber()); return buf;
+    case ui::Value::Kind::Text: return "\"" + (v.asText().size() > 24 ? v.asText().substr(0, 24) + "..." : v.asText()) + "\"";
+    case ui::Value::Kind::List: std::snprintf(buf, sizeof buf, "list of %zu", v.size()); return buf;
+    case ui::Value::Kind::Object: std::snprintf(buf, sizeof buf, "%zu fields", v.fields().size()); return buf;
+    case ui::Value::Kind::None: break;
+    }
+    return "none";
+}
 
 // The properties the right column shows and edits (no shorthands: RmlUi
 // reads those as their parts).
@@ -270,6 +311,21 @@ glm::vec4 EditorModule::uiTabViewport(const glm::vec4& area) const {
     return { std::floor(room.x + (room.z - w) * 0.5f), std::floor(room.y + (room.w - h) * 0.5f), w, h };
 }
 
+bool EditorModule::uiProfileStep(const std::string& name) {
+    if (!m_uiTab) m_uiTab = std::make_shared<UiTabState>();
+    UiTabState& s = *m_uiTab;
+    for (int i = 0; i < int(std::size(kProfiles)); ++i) {
+        std::string n = kProfiles[i].name;
+        for (char& c : n) c = char(std::tolower(static_cast<unsigned char>(c)));
+        if (n.rfind(name, 0) != 0 && !(i == 0 && name == "game")) continue;
+        if (s.profile == 0) s.gameProfile = m_app->uiProfile();
+        s.profile = i;
+        m_app->setUiProfile(i == 0 ? s.gameProfile : kProfiles[i].profile);
+        return true;
+    }
+    return false;
+}
+
 void EditorModule::uiToolbar() {
     if (!m_uiTab) m_uiTab = std::make_shared<UiTabState>();
     UiTabState& s = *m_uiTab;
@@ -288,6 +344,25 @@ void EditorModule::uiToolbar() {
         ImGui::EndCombo();
     }
     ui::explain("Screen", "The shape of the screen the game's UI is laid out for: the frame takes that shape (the UI is laid out again at once, as on that screen).");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(fs * 11.5f);
+    if (ImGui::BeginCombo("##uiprofile", s.profile == 0 ? (std::string("As the game runs (") + uiProfileName(m_app->uiProfile()) + ")").c_str()
+                                                        : kProfiles[s.profile].name)) {
+        for (int i = 0; i < int(std::size(kProfiles)); ++i) {
+            if (ImGui::Selectable(kProfiles[i].name, i == s.profile) && i != s.profile) {
+                if (s.profile == 0) s.gameProfile = m_app->uiProfile(); // keep the game's own to put back
+                s.profile = i;
+                m_app->setUiProfile(i == 0 ? s.gameProfile : kProfiles[i].profile);
+            }
+            ui::tip(kProfiles[i].why);
+        }
+        ImGui::EndCombo();
+    }
+    ui::explain("Kind of screen", "Lay the pages out as on a phone, a desktop or a TV: every page's body gets the class kke-phone, kke-desktop or "
+                                  "kke-console (RCSS styles each), and the safe margin of that kind of screen. Lua reads it with ui.profile().");
+    ImGui::SameLine();
+    ui::toggle(nf::CodSymbolStructure, "##uiboxmodel", &s.boxModel,
+               "Box model: show the picked element's margin (orange), border (yellow), padding (green) and content (blue), as a browser's dev tools do.");
     ImGui::SameLine();
     ui::toggle(nf::CodSymbolRuler, "##uiboxes", &s.boxes, "Outline every visible element: see how the page is built from boxes.");
     ImGui::SameLine();
@@ -382,8 +457,14 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     // Pictures and tests: KKE_EDITOR_UI_PICK=<element id> picks it once it is open.
     if (!s.picked && ctx && !s.autoPicked) {
         if (const char* want = dev::env("KKE_EDITOR_UI_PICK"); want && *want) {
+            // "<id>", or "<page>#<id>" for the id on one page only (climb_hud#hint: several pages have a #hint).
+            const std::string w = want;
+            const size_t hash = w.find('#');
+            const std::string page = hash == std::string::npos ? std::string() : w.substr(0, hash);
+            const std::string id = hash == std::string::npos ? w : w.substr(hash + 1);
             for (int d = 0; d < ctx->GetNumDocuments() && !s.picked; ++d)
-                if (Rml::Element* found = ctx->GetDocument(d)->GetElementById(want)) {
+                if (Rml::Element* found = (page.empty() || docLabel(ctx->GetDocument(d)).find(page) != std::string::npos)
+                                              ? ctx->GetDocument(d)->GetElementById(id) : nullptr) {
                     s.picked = found;
                     s.reveal = true;
                     s.autoPicked = true;
@@ -448,6 +529,51 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     ImGui::SetNextWindowPos(ImVec2(area.x, area.y));
     ImGui::SetNextWindowSize(ImVec2(left, area.w));
     if (ImGui::Begin("##UiTree", nullptr, colFlags)) {
+        // Layers: the pages from the front one down, each with its eye and to front / to back (task 75).
+        if (ctx && ctx->GetNumDocuments() > 0) {
+            ImGui::SetNextItemOpen(s.layersOpen, ImGuiCond_Always);
+            s.layersOpen = ImGui::CollapsingHeader("Layers");
+            ui::explain("Layers", "Which page is drawn over which: the top row is in front. The eye shows or hides a page; the arrows bring it to the "
+                                  "front or send it to the back (ui::Page::toFront in code). Inside a page, z-index orders its elements (Box, on the right).");
+            if (s.layersOpen) {
+                Rml::ElementDocument* toFront = nullptr;
+                Rml::ElementDocument* toBack = nullptr;
+                for (int d = ctx->GetNumDocuments() - 1; d >= 0; --d) {
+                    Rml::ElementDocument* doc = ctx->GetDocument(d);
+                    ImGui::PushID(doc);
+                    // The name, then three small buttons at the right edge: eye, to front, to back.
+                    const float btn = ImGui::GetFrameHeight() * 0.8f, gap = ImGui::GetStyle().ItemSpacing.x * 0.5f;
+                    const float nameW = std::max(fs * 3.0f, ImGui::GetContentRegionAvail().x - 3.0f * (btn + gap));
+                    if (!doc->IsVisible()) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Muted));
+                    if (ImGui::Selectable(docLabel(doc).c_str(), s.picked == doc, 0, ImVec2(nameW, 0.0f))) s.picked = doc;
+                    if (!doc->IsVisible()) ImGui::PopStyleColor();
+                    ui::tip(docLabel(doc).c_str());
+                    ImDrawList* ldl = ImGui::GetWindowDrawList();
+                    auto small = [&](const char* id, ui::Icon icon, bool lit, const char* tip) {
+                        ImGui::SameLine(0.0f, gap);
+                        const ImVec2 at = ImGui::GetCursorScreenPos();
+                        const bool hit = ImGui::InvisibleButton(id, ImVec2(btn, btn));
+                        const bool hov = ImGui::IsItemHovered();
+                        if (hov) ldl->AddRectFilled(at, ImVec2(at.x + btn, at.y + btn), ui::colour(ui::Colour::Violet), fs * 0.2f);
+                        const ImVec2 ts = ImGui::CalcTextSize(ui::utf8(icon).s);
+                        ldl->AddText(ImVec2(at.x + (btn - ts.x) * 0.5f, at.y + (btn - ts.y) * 0.5f), ui::colour(lit ? ui::Colour::Lilac : ui::Colour::Muted),
+                                     ui::utf8(icon).s);
+                        ui::tip(tip);
+                        return hit;
+                    };
+                    if (small("eye", doc->IsVisible() ? nf::CodEye : nf::CodEyeClosed, doc->IsVisible(), "Show or hide this page (as ui.show / ui.hide do).")) {
+                        if (doc->IsVisible()) doc->Hide();
+                        else doc->Show();
+                    }
+                    if (small("front", nf::CodArrowUp, true, "Bring this page to the front.")) toFront = doc;
+                    if (small("back", nf::CodArrowDown, true, "Send this page to the back.")) toBack = doc;
+                    ImGui::PopID();
+                }
+                if (toFront) toFront->PullToFront();
+                if (toBack) toBack->PushToBack();
+                ImGui::Separator();
+            }
+        }
         ui::heading(nf::CodTypeHierarchy, "Pages");
         ui::explain("Pages", "Every RmlUi page the game has open (a menu, the HUD, a script's card) and the elements it is built from. Click one to pick it.");
         if (!ctx) {
@@ -563,6 +689,31 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             if (s.picked && s.picked->IsVisible(true)) {
                 ImVec2 a, b;
                 boxOf(s.picked, a, b);
+                if (s.boxModel) {
+                    // Margin, border, padding, content: each area as a band between it and the next one in, coloured as the
+                    // browsers' dev tools colour them, so where the space around an element comes from is seen, not guessed.
+                    auto areaOf = [&](Rml::BoxArea area, ImVec2& lo, ImVec2& hi) {
+                        const Rml::Vector2f at = s.picked->GetAbsoluteOffset(area);
+                        const Rml::Vector2f size = s.picked->GetBox().GetSize(area);
+                        lo = ImVec2((at.x + origin.x) * toPts.x, (at.y + origin.y) * toPts.y);
+                        hi = ImVec2((at.x + size.x + origin.x) * toPts.x, (at.y + size.y + origin.y) * toPts.y);
+                    };
+                    auto band = [&](const ImVec2& olo, const ImVec2& ohi, const ImVec2& ilo, const ImVec2& ihi, uint32_t col) {
+                        dl->AddRectFilled(olo, ImVec2(ohi.x, ilo.y), col);
+                        dl->AddRectFilled(ImVec2(olo.x, ihi.y), ohi, col);
+                        dl->AddRectFilled(ImVec2(olo.x, ilo.y), ImVec2(ilo.x, ihi.y), col);
+                        dl->AddRectFilled(ImVec2(ihi.x, ilo.y), ImVec2(ohi.x, ihi.y), col);
+                    };
+                    ImVec2 m0, m1, b0, b1, p0, p1, c0, c1;
+                    areaOf(Rml::BoxArea::Margin, m0, m1);
+                    areaOf(Rml::BoxArea::Border, b0, b1);
+                    areaOf(Rml::BoxArea::Padding, p0, p1);
+                    areaOf(Rml::BoxArea::Content, c0, c1);
+                    band(m0, m1, b0, b1, ui::srgb(0.98f, 0.65f, 0.30f, 0.45f)); // margin
+                    band(b0, b1, p0, p1, ui::srgb(0.99f, 0.86f, 0.40f, 0.55f)); // border
+                    band(p0, p1, c0, c1, ui::srgb(0.55f, 0.80f, 0.45f, 0.45f)); // padding
+                    dl->AddRectFilled(c0, c1, ui::srgb(0.45f, 0.65f, 0.90f, 0.35f)); // content
+                }
                 dl->AddRect(a, b, ui::colour(ui::Colour::Orange), 0.0f, 2.0f);
                 const float g = std::round(fs * 0.45f);
                 const ImVec2 grip(b.x - g, b.y - g);
@@ -672,6 +823,51 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ImGui::TextWrapped("%s", e->GetClassNames().c_str());
                 ui::explain("Classes", "The style groups it is in (class=\"...\"): the page's RCSS styles each class once for every element in it.");
             }
+            // The box model as numbers (dp), nested as the dev tools draw it: margin, border, padding round the content.
+            if (e != doc) {
+                ImGui::Spacing();
+                ui::heading(nf::CodSymbolStructure, "Box");
+                ui::explain("Box", "Where its space comes from, in dp: the margin (orange) keeps others away, the border (yellow) is drawn, the padding "
+                                   "(green) keeps its content in, the content (blue) is its text or children. The frame shows the same colours.");
+                const Rml::Box& box = e->GetBox();
+                auto edge = [&](Rml::BoxArea area, Rml::BoxEdge side) {
+                    char buf[16];
+                    std::snprintf(buf, sizeof buf, "%.0f", double(box.GetEdge(area, side) / std::max(dpRatio, 0.01f)));
+                    return std::string(buf);
+                };
+                const float w = ImGui::GetContentRegionAvail().x, rowH = ImGui::GetTextLineHeight(), h = rowH * 9.5f;
+                const ImVec2 at = ImGui::GetCursorScreenPos();
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                const uint32_t cols[4] = { ui::srgb(0.98f, 0.65f, 0.30f, 0.55f), ui::srgb(0.99f, 0.86f, 0.40f, 0.65f), ui::srgb(0.55f, 0.80f, 0.45f, 0.55f),
+                                           ui::srgb(0.45f, 0.65f, 0.90f, 0.55f) };
+                const char* names[3] = { "margin", "border", "padding" };
+                const Rml::BoxArea areas[3] = { Rml::BoxArea::Margin, Rml::BoxArea::Border, Rml::BoxArea::Padding };
+                const float stepX = w * 0.1f, stepY = rowH * 1.55f;
+                const uint32_t ink = ui::srgb(0.08f, 0.06f, 0.1f);
+                for (int k = 0; k < 4; ++k) {
+                    const ImVec2 lo(at.x + stepX * float(k), at.y + stepY * float(k)), hi(at.x + w - stepX * float(k), at.y + h - stepY * float(k));
+                    dl->AddRectFilled(lo, hi, cols[k]);
+                    if (k == 3) {
+                        const Rml::Vector2f c = box.GetSize(Rml::BoxArea::Content);
+                        char t[48];
+                        std::snprintf(t, sizeof t, "%.0f x %.0f", double(c.x / std::max(dpRatio, 0.01f)), double(c.y / std::max(dpRatio, 0.01f)));
+                        const ImVec2 ts = ImGui::CalcTextSize(t);
+                        dl->AddText(ImVec2((lo.x + hi.x - ts.x) * 0.5f, (lo.y + hi.y - ts.y) * 0.5f), ink, t);
+                        break;
+                    }
+                    dl->AddText(ImVec2(lo.x + 3.0f, lo.y + 1.0f), ink, names[k]);
+                    const std::string top = edge(areas[k], Rml::BoxEdge::Top), bottom = edge(areas[k], Rml::BoxEdge::Bottom);
+                    const std::string lft = edge(areas[k], Rml::BoxEdge::Left), rgt = edge(areas[k], Rml::BoxEdge::Right);
+                    const float midX = (lo.x + hi.x) * 0.5f, midY = (lo.y + hi.y) * 0.5f;
+                    dl->AddText(ImVec2(midX - ImGui::CalcTextSize(top.c_str()).x * 0.5f, lo.y + 1.0f), ink, top.c_str());
+                    dl->AddText(ImVec2(midX - ImGui::CalcTextSize(bottom.c_str()).x * 0.5f, hi.y - rowH - 1.0f), ink, bottom.c_str());
+                    dl->AddText(ImVec2(lo.x + 2.0f, midY - rowH * 0.5f), ink, lft.c_str());
+                    dl->AddText(ImVec2(hi.x - ImGui::CalcTextSize(rgt.c_str()).x - 2.0f, midY - rowH * 0.5f), ink, rgt.c_str());
+                }
+                ImGui::Dummy(ImVec2(w, h));
+                if (const Rml::Property* z = e->GetProperty("z-index"))
+                    ImGui::TextDisabled("Layer (z-index): %s", z->ToString().c_str());
+            }
             // Fill the fields from the element when the pick changes.
             if (s.fieldsFor != e) {
                 s.fieldsFor = e;
@@ -712,6 +908,46 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                                   } });
                 }
                 ui::explain("Text", "What it says. Scripts change it with ui.text(doc, id, \"...\"); a script's value wins while the game runs.");
+                // Values to show: the ones the page's code declared (ui::Page::declare), picked, never typed (task 75).
+                const std::string model = modelOf(e);
+                std::vector<ui::PageValue> values;
+                for (ui::PageValue& v : ui::pageValues())
+                    if (!model.empty() && v.model == model) values.push_back(std::move(v));
+                ImGui::Spacing();
+                ui::heading(nf::CodSymbolVariable, "Show a value");
+                ui::explain("Show a value", "The values this page's code gives it (ui::Page::declare). Click one to show it here: {{name}} goes into the text, and "
+                                            "the page keeps it up to date while the game runs. Save writes it into the .rml.");
+                if (model.empty()) ImGui::TextDisabled("This page has no data-model: its values come from scripts (ui.text).");
+                else if (values.empty()) ImGui::TextDisabled("The page \"%s\" declares no values yet.", model.c_str());
+                for (const ui::PageValue& v : values) {
+                    ImGui::PushID(v.name.c_str());
+                    const bool list = v.value.kind() == ui::Value::Kind::List || v.value.kind() == ui::Value::Kind::Object;
+                    ImGui::BeginDisabled(list);
+                    const std::string row = v.name + "   " + valueText(v.value);
+                    if (ImGui::Selectable(row.c_str())) {
+                        const std::string before = ownText(e), after = before + "{{" + v.name + "}}", id = e->GetId();
+                        e->SetInnerRML(rmlpatch::escapeText(after));
+                        s.pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, after, {} });
+                        if (id.empty()) s.note = "Shown now; Save needs the element to have an id in its file.";
+                        s.fieldsFor = nullptr;
+                        m_undo.push({ label(e) + ": show " + v.name,
+                                      [this, e, before, file, id] {
+                                          if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
+                                          e->SetInnerRML(rmlpatch::escapeText(before));
+                                          m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, before, {} });
+                                          m_uiTab->fieldsFor = nullptr;
+                                      },
+                                      [this, e, after, file, id] {
+                                          if (!m_uiTab || !alive(m_app->getModule<UiModule>()->context(), e)) return;
+                                          e->SetInnerRML(rmlpatch::escapeText(after));
+                                          m_uiTab->pending.push_back({ UiTabState::Edit::Kind::Text, file, id, {}, after, {} });
+                                          m_uiTab->fieldsFor = nullptr;
+                                      } });
+                    }
+                    ImGui::EndDisabled();
+                    if (list) ui::tip("A list or a group of fields: show it with data-for on an element in the .rml (one row per item).");
+                    ImGui::PopID();
+                }
             }
             // Styles.
             ImGui::Spacing();

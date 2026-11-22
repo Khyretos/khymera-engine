@@ -365,6 +365,7 @@ bool EditorModule::runCommand(const std::string& id) {
         queueImport(id.substr(11));
         return true;
     }
+    if (id.rfind("ui.profile=", 0) == 0) return uiProfileStep(id.substr(11));
     // "export.go": File > Export Game, then Export with what it shows (tests and pictures, EditorExportUi.cpp).
     if (id == "export.go") {
         m_exportOpen = m_exportGo = true;

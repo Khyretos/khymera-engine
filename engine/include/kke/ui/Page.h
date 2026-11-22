@@ -108,6 +108,15 @@ struct Box {
     float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
 };
 
+// One value a page declared, for tools (the editor's UI tab lists them to bind, so a binding is picked, never typed).
+struct PageValue {
+    std::string model; // the page's data-model name
+    std::string name;  // what the .rml reads: {{name}}
+    Value value;       // its value now
+};
+// Every value every live page declared, by model then name.
+std::vector<PageValue> pageValues();
+
 // Called by the UI module when RmlUi goes down: every page still alive forgets its document, so destroying it afterwards touches
 // nothing. Games never call this.
 void pagesUiShutDown();
@@ -162,6 +171,7 @@ public:
 private:
     struct Impl;
     friend void pagesUiShutDown();
+    friend std::vector<PageValue> pageValues();
     std::unique_ptr<Impl> m;
 };
 

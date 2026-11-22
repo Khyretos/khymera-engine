@@ -670,6 +670,8 @@ private:
     bool m_importOpen = false;
     // Export (task 66, EditorExportUi.cpp): File > Export Game runs tools/packaging/export_game.py for one project and
     // shows what it prints. The running export lives in exportState (EditorExportUi.cpp), not in this header.
+    // "ui.profile=phone" (desktop, console, game): the UI tab's kind-of-screen preview (EditorUiTab.cpp, tests and pictures).
+    bool uiProfileStep(const std::string& name);
     bool m_exportOpen = false;
     bool m_exportGo = false; // export.go: start the export the window shows (tests and pictures)
     void exportWindow();

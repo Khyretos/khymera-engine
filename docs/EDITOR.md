@@ -867,6 +867,34 @@ carries a copy built into the program (`kke::uipages`, generated at
 build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
 (pictures and tests); `KKE_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright).
 
+
+### Layers, box model, kind of screen, values (task 75)
+
+- **Layers** (top of the left column): the pages from the front one
+  down. The eye shows or hides a page, the arrows bring it to the front
+  or send it to the back. Inside a page, `z-index` orders its elements
+  (shown under Box).
+- **Box model** (toolbar toggle, on by default): the picked element's
+  margin (orange), border (yellow), padding (green) and content (blue)
+  drawn over the frame as a browser's dev tools draw them, and as numbers
+  in dp in the right column's **Box** diagram.
+- **Kind of screen** (toolbar, next to the screen size): *As the game
+  runs*, *Desktop*, *Phone* or *Console / TV*. The pages are laid out
+  for that kind of screen at once (`Application::setUiProfile`): every
+  body gets `kke-desktop`, `kke-phone` or `kke-console`, and the safe
+  margin of that screen (phone 2.5%, TV 5%). *As the game runs* puts the
+  game's own back. Lua reads it with `ui.profile()`.
+- **Show a value** (right column, for an element that holds text): the
+  values the page's code declared (`ui::Page::declare`, listed by
+  `ui::pageValues()`), with their values now. Click one and `{{name}}`
+  goes into the text, so a binding is picked, never typed; Save writes it
+  into the .rml. A list or a group of fields is shown with `data-for`
+  (greyed, with a tip).
+
+Steps for pictures: `KKE_EDITOR_UI_PICK=<page>#<id>` (the id on one
+page: `climb_hud#hint`), `ui.profile=phone` (desktop, console, game).
+`tools/editor/ui_shots.sh` takes them on climb_race.
+
 ## The node graph view (phase 3)
 
 The **Node Graph** tab in the middle shows a node graph (kke/NodeGraph.h):
