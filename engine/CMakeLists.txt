@@ -88,6 +88,7 @@ set(ENGINE_SOURCES
     src/GenDungeon.cpp
     src/RuleBook.cpp
     src/DepGraph.cpp
+    src/DepScene.cpp
     src/DepLayout.cpp
     src/DungeonRules.cpp
     src/Hearing.cpp

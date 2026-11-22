@@ -91,6 +91,29 @@ kinds: slay N (`slay`, `amount`), solve a puzzle (`puzzle`), the key from room X
 `room`), a weighted button (`button`, `amount`), a co-op action (`minPlayers` 2+, always optional or
 with a way for one player).
 
+## From a scene you built by hand (task 215)
+
+You placed a key, a door and a button and wired them: that is a puzzle, and the engine can check it. In the editor open
+**Dependencies > From this scene**. It reads the scene's wires, its zones and its interactables (`kke/DepScene.h`,
+`dep::fromScene`) and runs the same check as for a generated dungeon.
+
+| In the scene | In the graph |
+|---|---|
+| a thing tagged `key`, `item` (`pickup`), `lock` (`locked`, `door`), `button`, `puzzle`, `slay`, `zone` / `area`, `goal` (`exit`, `win`), `start` | a node of that kind |
+| a wire "when A fires, B is sent an input" | B comes after A (a key into a lock is an `unlocks` link) |
+| a tag `needs:A` on B / `unlocks:B` on A | the same link, without a wire |
+| a wire that sends `win`, `finish` or `complete` (or goes to `game` / `level`) | a goal node ("End of the level") that the wire's source leads to |
+| a thing nothing mentions | left out (the note says how many) |
+
+The first things a player can do (nothing before them) hang off a "start" node. A lock nothing unlocks, a goal nothing
+leads to, a cycle of wires and a key behind its own door stay what they are: problems the check names with a fix line.
+
+**The token view.** While the game plays, every output a thing fires marks it done. Done steps get a green dot, steps that
+can be done now an amber ring, the rest stay plain (`dep::tokenView`; `missingNeeds` says what a step waits for). **Reset
+play** forgets it. The line above the bar lists the order so far and whether that order was possible
+(`dep::replay`: it names the first step that could not be done yet, or says the level is finished).
+A `dep::PlayOrder` is `{ "name": "speed run", "steps": ["red key", "iron door", ...] }` in JSON, to keep next to the level.
+
 ## In the editor (task 214)
 
 View > Dependencies lays a graph out by itself (layers, crossings swept out, swimlanes per room,
