@@ -32,6 +32,7 @@
 #include "kke/ScriptClock.h"
 #include "kke/Hearing.h"
 #include "kke/ScriptBreakables.h"
+#include "kke/ScriptLevel.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVoxels.h"
 #include "kke/Terrain.h"
@@ -115,6 +116,36 @@ void appendSphere(const glm::mat4& m, float r, const glm::vec3& color, std::vect
 
 ScriptModule::ScriptModule(std::string scriptsDir) : m_dir(std::move(scriptsDir)) { m_watch.watch("Scripts: ai", *m_ai); }
 ScriptModule::~ScriptModule() = default;
+
+// Things with a model part (and no zone, which is already a wire thing) can be wired: show, hide and toggle set the part's `visible`.
+void ScriptModule::syncPartWires() {
+    if (m_things.changes() == m_partWiresSeen) return;
+    m_partWiresSeen = m_things.changes();
+    parts::Store& store = m_things.store();
+    std::set<std::string> now;
+    for (const parts::ThingId id : store.with({ "model" })) {
+        const parts::Thing* t = store.get(id);
+        if (!t || t->name.empty() || store.hasPart(id, "zone")) continue;
+        now.insert(t->name);
+        if (m_partWireNames.count(t->name)) continue;
+        auto setVisible = [this, id](int mode) { // 0 hide, 1 show, 2 toggle
+            parts::Value cur;
+            bool vis = true;
+            if (m_things.store().getField(id, "model", "visible", cur))
+                if (const bool* b = std::get_if<bool>(&cur)) vis = *b;
+            m_things.store().setField(id, "model", "visible", mode == 2 ? !vis : mode == 1);
+        };
+        WireThing w;
+        w.name = t->name;
+        w.source = "things";
+        m_wires.bus().addThing(std::move(w), { { "show", [setVisible](const std::string&) { setVisible(1); } },
+                                               { "hide", [setVisible](const std::string&) { setVisible(0); } },
+                                               { "toggle", [setVisible](const std::string&) { setVisible(2); } } });
+    }
+    for (const std::string& n : m_partWireNames)
+        if (!now.count(n)) m_wires.bus().removeThing(n);
+    m_partWireNames = std::move(now);
+}
 
 void ScriptModule::collectZoneSubjects(std::vector<ZoneSubject>& out) {
     if (m_playerFeet) out.push_back({ "player", 1, m_playerFeet() });
@@ -214,6 +245,10 @@ void ScriptModule::init(Application& app) {
         WireSet wires;
         if (std::string why; !wires.load(m_dir + "/wires.json", &why)) log::get(name())->warn("wires not used: {}", why);
         else if (!wires.empty()) log::get(name())->info("wires from {}/wires.json: {}", m_dir, wires.wires.size());
+        if (m_placed.hasWires) { // the scene file's wires are the game's
+            wires.wires = m_placed.wires;
+            log::get(name())->info("wires from the scene file: {}", wires.wires.size());
+        }
         m_wires.setWires(std::move(wires));
     }
     m_vm = std::make_unique<ScriptVM>();
@@ -231,6 +266,7 @@ void ScriptModule::init(Application& app) {
         m_timeline.release(source);
         m_zones.release(source);
         m_wires.release(source);
+        m_things.release(source);
         m_music.release(source);
         m_world.release(source);
         m_weather.release(source);
@@ -339,6 +375,76 @@ void ScriptModule::init(Application& app) {
     m_timeline.bind(*m_vm);
     m_zones.bind(*m_vm);
     m_wires.bind(*m_vm, m_zones);
+    m_things.bind(*m_vm);
+    {   // What the parts make: lights from the light part, models from the model part (zones are made inside ScriptParts)
+        ScriptParts::World w;
+        w.zones = &m_zones;
+        w.addLight = [this](const ScriptLights::Desc& d) { return m_lights.add(m_app->lighting(), "things", d); };
+        w.setLight = [this](int slot, const ScriptLights::Desc& d) {
+            if (slot < 0 || !m_lights.owns(slot, "things")) return;
+            Light& l = m_app->lighting().at(slot);
+            l.position = d.position;
+            l.color = d.color;
+            l.intensity = d.intensity;
+            l.range = d.range;
+        };
+        w.removeLight = [this](int slot) {
+            if (slot >= 0 && m_lights.owns(slot, "things")) m_lights.remove(m_app->lighting(), slot);
+        };
+        w.spawnModel = [this](const std::string& asset, const glm::mat4& at) -> uint32_t {
+            auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+            if (!models) return 0;
+            std::string why;
+            const ModelModule::ModelId model = loadAsset(asset, &why);
+            if (!model) {
+                log::get(name())->warn("thing: model part: {}", why);
+                return 0;
+            }
+            return models->spawn(model, at);
+        };
+        w.updateModel = [this](uint32_t inst, const glm::mat4& at, bool visible, const glm::vec3& tint) {
+            if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) {
+                models->setTransform(inst, at);
+                models->setVisible(inst, visible);
+                models->setTint(inst, tint);
+            }
+        };
+        w.removeModel = [this](uint32_t inst) {
+            if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->remove(inst);
+        };
+#if KKE_ENABLE_JOLT
+        if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr) {
+            w.addBody = [rbm](const ScriptParts::World::Body& b) -> uint32_t {
+                RigidWorld::BodyDesc d;
+                const glm::vec3 size = glm::max(b.size, glm::vec3(0.02f));
+                if (b.shape == "sphere") {
+                    d.shape = RigidWorld::Shape::Sphere;
+                    d.radius = size.x;
+                } else if (b.shape == "capsule") {
+                    d.shape = RigidWorld::Shape::Capsule;
+                    d.radius = size.x;
+                    d.halfHeight = std::max(0.01f, size.y * 0.5f - size.x);
+                } else {
+                    d.halfExtents = size * 0.5f;
+                }
+                d.position = b.pos;
+                d.rotation = glm::angleAxis(glm::radians(b.yawDegrees), glm::vec3(0, 1, 0));
+                if (b.isStatic) d.motion = RigidWorld::Motion::Static;
+                else d.mass = b.mass;
+                const RigidWorld::BodyId id = rbm->world().add(d);
+                return id == RigidWorld::kNoBody ? 0u : uint32_t(id) + 1u; // +1: 0 means no body here
+            };
+            w.moveBody = [rbm](uint32_t id, const ScriptParts::World::Body& b) {
+                rbm->world().setTransform(RigidWorld::BodyId(id - 1u), b.pos, glm::angleAxis(glm::radians(b.yawDegrees), glm::vec3(0, 1, 0)));
+            };
+            w.removeBody = [rbm](uint32_t id) { rbm->world().remove(RigidWorld::BodyId(id - 1u)); };
+        }
+#endif
+        m_things.attach(std::move(w));
+        if (std::string why; !m_things.load(m_dir + "/things.json", &why)) log::get(name())->warn("things not loaded: {}", why);
+        else if (m_things.store().size() > 0) log::get(name())->info("things from {}/things.json: {}", m_dir, m_things.store().size());
+    }
+    bindLevelLua(*m_vm, [this] { return gameFolder(); }); // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
     m_world.bind(*m_vm);
     m_world.setHlodHooks(
         [this](const std::string& file) -> uint32_t { // a far stand-in goes up where it was baked (its vertices are in world coordinates)
@@ -1479,6 +1585,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_zones.tracked(*m_vm, subjects);
         m_zones.update(ctx.dt, *m_vm, subjects);
     }
+    syncPartWires();
     m_wires.update(ctx.dt, *m_vm, m_zones);                // wires: delayed sends, zones as things
     m_fsm.update(ctx.dt);                                   // state machines (fsm.*) that step by themselves
     // Per-script CPU time this frame, smoothed for the panel.

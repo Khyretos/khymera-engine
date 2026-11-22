@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-66 examples call 231 of the engine's 736 Lua functions, from 54 of its 67 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+68 examples call 240 of the engine's 751 Lua functions, from 56 of its 69 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -62,9 +62,11 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [explosion.lua](cookbook/recipes/explosion.lua) | Press B to blow up the heap | intermediate | `Vec`, `audio.impact`, `camera.shake`, `hook.Add`, `input.define`, `input.pressed` ... |
 | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `kke.log`, `kke.time` ... |
 | [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `kke.time` ... |
+| [level_play.lua](cookbook/recipes/level_play.lua) | Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it | first steps | `Vec`, `blockout.problems`, `blockout.read`, `physics.box` |
 | [living_sky.lua](cookbook/recipes/living_sky.lua) | A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [mist.lua](cookbook/recipes/mist.lua) | Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along | intermediate | `Vec`, `camera.forward`, `camera.position`, `camera.target`, `hook.Add`, `input.define` ... |
 | [natural_light.lua](cookbook/recipes/natural_light.lua) | Natural light, every way the engine lights a scene, on one courtyard under a living sky: the sun by day and the moon by night, with volumetric clouds drifting over (their shadows dim the direct light and, through each probe's sun share, the bounce light too) | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
+| [parts_kinds.lua](cookbook/recipes/parts_kinds.lua) | Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body) | intermediate | `Vec`, `thing.add`, `thing.create`, `thing.get`, `thing.query`, `thing.register` ... |
 | [rays.lua](cookbook/recipes/rays.lua) | ENG-F86: sun and moon shadows, shadow map against ray query against our software rays, on one scene | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [round.lua](cookbook/recipes/round.lua) | A whole game round | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `store.load` ... |
 | [shading_rate.lua](cookbook/recipes/shading_rate.lua) | ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.start`, `hook.Add`, `kke.log` ... |
@@ -193,6 +195,7 @@ so the gaps are plain to see.
 | `ai` | [villagers.lua](cookbook/recipes/villagers.lua) |
 | `anim` | [anim_player.lua](cookbook/recipes/anim_player.lua) |
 | `audio` | [explosion.lua](cookbook/recipes/explosion.lua), [sounds.lua](cookbook/recipes/sounds.lua) |
+| `blockout` | [level_play.lua](cookbook/recipes/level_play.lua) |
 | `breakable` | [collapse.lua](cookbook/recipes/collapse.lua), [glass.lua](cookbook/recipes/glass.lua) |
 | `bt` | [sentry.lua](cookbook/recipes/sentry.lua) |
 | `button` | none yet: see its functions in the Lua API reference |
@@ -243,6 +246,7 @@ so the gaps are plain to see.
 | `store` | [round.lua](cookbook/recipes/round.lua) |
 | `subtitles` | [languages.lua](cookbook/recipes/languages.lua), [talking_head.lua](cookbook/recipes/talking_head.lua) |
 | `terrain` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
+| `thing` | [parts_kinds.lua](cookbook/recipes/parts_kinds.lua) |
 | `timeline` | [stroll.lua](cookbook/recipes/stroll.lua) |
 | `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua) ... |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |

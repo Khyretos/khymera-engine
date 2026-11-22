@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 66,
-  "functions_shown": 231,
-  "functions": 736,
-  "tables_shown": 54,
-  "tables": 67
+  "examples": 68,
+  "functions_shown": 240,
+  "functions": 751,
+  "tables_shown": 56,
+  "tables": 69
  },
  "chapters": [
   {
@@ -656,6 +656,29 @@
    "level": "intermediate"
   },
   {
+   "id": "example:cookbook/recipes/level_play",
+   "file": "docs/cookbook/recipes/level_play.lua",
+   "title": "Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it",
+   "summary": "Every brush becomes a static box; the player start says where you begin.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 20,
+   "functions": [
+    "Vec",
+    "blockout.problems",
+    "blockout.read",
+    "physics.box"
+   ],
+   "tables": [
+    "Vec",
+    "blockout",
+    "physics"
+   ],
+   "hooks": [],
+   "level": "first steps"
+  },
+  {
    "id": "example:cookbook/recipes/living_sky",
    "file": "docs/cookbook/recipes/living_sky.lua",
    "title": "A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground",
@@ -784,6 +807,32 @@
    "hooks": [
     "Think"
    ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/parts_kinds",
+   "file": "docs/cookbook/recipes/parts_kinds.lua",
+   "title": "Three kinds of object made from parts, with no new C++: a lamp (a transform and a light), a door (a trigger area, some state, and later flammable) and a barrel (a model and a body)",
+   "summary": "A kind of part describes its fields once; the editor's Things panel, saving and the network all read that.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "",
+   "lines": 35,
+   "functions": [
+    "Vec",
+    "thing.add",
+    "thing.create",
+    "thing.get",
+    "thing.query",
+    "thing.register",
+    "thing.remove",
+    "thing.set"
+   ],
+   "tables": [
+    "Vec",
+    "thing"
+   ],
+   "hooks": [],
    "level": "intermediate"
   },
   {
@@ -2275,9 +2324,11 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/level_play",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/parts_kinds",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
@@ -2328,6 +2379,9 @@
   "audio": [
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/sounds"
+  ],
+  "blockout": [
+   "example:cookbook/recipes/level_play"
   ],
   "breakable": [
    "example:cookbook/recipes/collapse",
@@ -2564,6 +2618,7 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/level_play",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
@@ -2651,6 +2706,9 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/valley"
   ],
+  "thing": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
   "timeline": [
    "example:cookbook/recipes/stroll"
   ],
@@ -2721,9 +2779,11 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/level_play",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
+   "example:cookbook/recipes/parts_kinds",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/shading_rate",
@@ -2825,6 +2885,12 @@
   ],
   "audio.materials": [
    "example:cookbook/recipes/sounds"
+  ],
+  "blockout.problems": [
+   "example:cookbook/recipes/level_play"
+  ],
+  "blockout.read": [
+   "example:cookbook/recipes/level_play"
   ],
   "breakable.ball": [
    "example:cookbook/recipes/glass"
@@ -3365,6 +3431,7 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/level_play",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light",
    "example:cookbook/recipes/rays",
@@ -3657,6 +3724,27 @@
   ],
   "terrain.smooth": [
    "example:cookbook/recipes/valley"
+  ],
+  "thing.add": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
+  "thing.create": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
+  "thing.get": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
+  "thing.query": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
+  "thing.register": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
+  "thing.remove": [
+   "example:cookbook/recipes/parts_kinds"
+  ],
+  "thing.set": [
+   "example:cookbook/recipes/parts_kinds"
   ],
   "timeline.bind": [
    "example:cookbook/recipes/stroll"

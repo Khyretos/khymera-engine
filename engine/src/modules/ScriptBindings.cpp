@@ -2978,7 +2978,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     return m_placed.save(file, error);
 }

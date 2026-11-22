@@ -98,3 +98,21 @@ TEST(Prefab, TheLibraryReadsAFolderSeesChangesAndSaves) {
     EXPECT_EQ(other.get("torch"), nullptr);
     std::filesystem::remove_all(dir);
 }
+
+TEST(Prefab, WiresInAPrefabReadAndWriteBack) {
+    prefab::Prefab p;
+    p.name = "torch";
+    std::string why;
+    const char* text = R"({ "model": "m.obj", "parts": [ { "name": "glow", "kind": "light" } ],
+      "wires": [ { "from": "self", "output": "onUse", "to": "glow", "input": "toggle", "delay": 0.25, "once": true } ] })";
+    ASSERT_TRUE(prefab::fromJson(text, p, &why)) << why;
+    ASSERT_EQ(p.wires.size(), 1u);
+    EXPECT_EQ(p.wires[0].to, "glow");
+    EXPECT_FLOAT_EQ(p.wires[0].delay, 0.25f);
+    EXPECT_TRUE(p.wires[0].once);
+    prefab::Prefab again;
+    again.name = "torch";
+    ASSERT_TRUE(prefab::fromJson(prefab::toJson(p), again, &why)) << why;
+    ASSERT_EQ(again.wires.size(), 1u);
+    EXPECT_EQ(again.wires[0].input, "toggle");
+}

@@ -1,6 +1,6 @@
 // The editor's Wires panel (task 77, docs/EDITOR.md "The Wires panel", docs/WIRES.md): the scene's wires (kke/Wires.h)
 // as a list, with lines drawn in the scene view between the things they join. Pick things and outputs and inputs from
-// lists, set a delay, test-fire an output, see the Lua a wire means, and Save to wires.json.
+// lists, set a delay, test-fire an output, see the Lua a wire means, and Save (into the scene file).
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -62,11 +62,12 @@ bool EditorModule::saveWires(std::string* message) {
         if (message) *message = "Wires not saved: this game runs no scripts.";
         return false;
     }
-    const std::string file = scripts->scriptsDir() + "/wires.json";
-    std::string why;
+    // The wires go into the scene file (editor_placed.json) with the placed models.
     const WireSet& w = scripts->wires().bus().wires();
-    const bool ok = w.save(file, &why);
-    const std::string msg = ok ? "Saved " + std::to_string(w.wires.size()) + " wire(s) to " + file : "Wires not saved: " + why;
+    scripts->setSceneWires(w.wires);
+    std::string where, why;
+    const bool ok = scripts->savePlacedOverrides(&where, &why);
+    const std::string msg = ok ? "Saved " + std::to_string(w.wires.size()) + " wire(s) to " + where : "Wires not saved: " + why;
     if (ok) wiresView().dirty = false;
     log::get(name())->info("{}", msg);
     if (message) *message = msg;
@@ -187,7 +188,7 @@ void EditorModule::wiresPanel() {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!v.dirty);
-    if (ui::button(nf::CodSave, "Save##wires", "Writes wires.json next to the game's scripts.")) saveWires();
+    if (ui::button(nf::CodSave, "Save##wires", "Writes the wires into the scene file (editor_placed.json) with the placed models.")) saveWires();
     ImGui::EndDisabled();
     ImGui::SameLine();
     ui::toggle(nf::CodCode, "Lua##wires", &v.showLua, "Show Lua", "Shows the Lua these wires mean, to read or paste into a script.");

@@ -1,0 +1,209 @@
+// Blockout levels (kke/Level.h): save/load, snapping, shapes, the problems list (leaks and missing things), .map import.
+#include "kke/Level.h"
+
+#include <glm/glm.hpp>
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <sstream>
+
+using namespace kke;
+
+namespace {
+
+LevelBrush box(const char* name, glm::vec3 pos, glm::vec3 size) {
+    LevelBrush b;
+    b.name = name;
+    b.position = pos;
+    b.size = size;
+    return b;
+}
+
+// A closed room: a floor, four walls and (when `roof`) a ceiling, 6 m inside, with a player start in it.
+Level room(bool roof) {
+    Level l;
+    l.brushes.push_back(box("floor", { 0, -0.25f, 0 }, { 7, 0.5f, 7 }));
+    l.brushes.push_back(box("wall +x", { 3.25f, 1.5f, 0 }, { 0.5f, 4, 7 }));
+    l.brushes.push_back(box("wall -x", { -3.25f, 1.5f, 0 }, { 0.5f, 4, 7 }));
+    l.brushes.push_back(box("wall +z", { 0, 1.5f, 3.25f }, { 7, 4, 0.5f }));
+    l.brushes.push_back(box("wall -z", { 0, 1.5f, -3.25f }, { 7, 4, 0.5f }));
+    if (roof) l.brushes.push_back(box("roof", { 0, 3.75f, 0 }, { 7, 0.5f, 7 }));
+    LevelEntity start;
+    start.classname = "info_player_start";
+    start.position = { 0, 0, 0 };
+    l.entities.push_back(start);
+    return l;
+}
+
+int count(const std::vector<LevelProblem>& p, LevelProblem::Kind k, const char* word) {
+    int n = 0;
+    for (const LevelProblem& x : p)
+        if (x.kind == k && x.text.find(word) != std::string::npos) ++n;
+    return n;
+}
+
+// The planes of an axis-aligned brush from (lo) to (hi), in Quake's winding (the normal points out).
+std::string quakeBox(glm::vec3 lo, glm::vec3 hi) {
+    std::ostringstream o;
+    auto face = [&](glm::vec3 p, glm::vec3 n) {
+        glm::vec3 t1 = std::abs(n.x) > 0.5f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0);
+        glm::vec3 t2 = glm::cross(n, t1); // t2 x t1 = n  <=>  n x t1 = -t2 ... pick the pair whose b x a points out
+        if (glm::dot(glm::cross(t2, t1), n) < 0) t2 = -t2;
+        const glm::vec3 a = t1, b = t2, p2 = p + a, p3 = p + b;
+        o << "( " << p.x << " " << p.y << " " << p.z << " ) ( " << p2.x << " " << p2.y << " " << p2.z << " ) ( " << p3.x << " " << p3.y << " " << p3.z << " ) wall 0 0 0 1 1\n";
+    };
+    face(lo, { -1, 0, 0 });
+    face(hi, { 1, 0, 0 });
+    face(lo, { 0, -1, 0 });
+    face(hi, { 0, 1, 0 });
+    face(lo, { 0, 0, -1 });
+    face(hi, { 0, 0, 1 });
+    return o.str();
+}
+
+} // namespace
+
+TEST(Level, SavesAndLoadsAndSnaps) {
+    Level l = room(true);
+    l.brushes[0].material = "steel";
+    l.brushes[1].shape = LevelShape::Wedge;
+    l.brushes[1].yaw = 90;
+    const std::string file = (std::filesystem::temp_directory_path() / "kke_level_test.json").string();
+    std::string why;
+    ASSERT_TRUE(l.save(file, &why)) << why;
+    Level back;
+    ASSERT_TRUE(back.load(file, &why)) << why;
+    ASSERT_EQ(back.brushes.size(), l.brushes.size());
+    EXPECT_EQ(back.brushes[0].material, "steel");
+    EXPECT_EQ(back.brushes[1].shape, LevelShape::Wedge);
+    EXPECT_FLOAT_EQ(back.brushes[1].yaw, 90.0f);
+    ASSERT_EQ(back.entities.size(), 1u);
+    EXPECT_EQ(back.entities[0].classname, "info_player_start");
+    EXPECT_FLOAT_EQ(snapToGrid(1.26f, 0.5f), 1.5f);
+    EXPECT_FLOAT_EQ(snapToGrid(1.26f, 0.0f), 1.26f);
+    EXPECT_FALSE(back.fromJson("[1]", &why));
+    EXPECT_FALSE(back.fromJson(R"({"brushes":[{"shape":"cone"}]})", &why));
+}
+
+TEST(Level, PullingAFaceKeepsTheOppositeFaceStill) {
+    LevelBrush b;
+    b.position = glm::vec3(0, 1, 0);
+    b.size = glm::vec3(2, 2, 2);
+    // pull the +x face from x = 1 out to 3.1: snaps to 3, the -x face stays at -1
+    ASSERT_TRUE(resizeBrushFace(b, 0, 1.0f, 3.1f, 0.5f));
+    EXPECT_FLOAT_EQ(b.size.x, 4.0f);
+    EXPECT_FLOAT_EQ(b.position.x - b.size.x * 0.5f, -1.0f);
+    // push the -y face past the other side: never under one grid step
+    ASSERT_TRUE(resizeBrushFace(b, 1, -1.0f, -5.0f, 0.5f));
+    EXPECT_FLOAT_EQ(b.size.y, 0.5f);
+    EXPECT_FLOAT_EQ(b.position.y + b.size.y * 0.5f, 2.0f);
+    EXPECT_FALSE(resizeBrushFace(b, 1, -1.0f, -5.0f, 0.5f)) << "nothing changed, nothing to undo";
+    // a turned brush grows along its own axis
+    LevelBrush r;
+    r.size = glm::vec3(2, 2, 2);
+    r.yaw = 90.0f;
+    ASSERT_TRUE(resizeBrushFace(r, 0, 1.0f, 2.0f, 0.5f));
+    EXPECT_FLOAT_EQ(r.size.x, 3.0f);
+    EXPECT_NEAR(r.position.z, -0.5f, 1e-4f) << "local x of a brush turned 90 degrees runs along -z";
+}
+
+TEST(Level, ShapesKnowWhatIsInsideThem) {
+    LevelBrush b = box("b", { 0, 1, 0 }, { 2, 2, 2 });
+    EXPECT_TRUE(brushContains(b, { 0.9f, 1.9f, 0.9f }));
+    EXPECT_FALSE(brushContains(b, { 1.1f, 1, 0 }));
+    b.shape = LevelShape::Cylinder;
+    EXPECT_FALSE(brushContains(b, { 0.9f, 1, 0.9f })) << "the corner of a round post is empty";
+    EXPECT_TRUE(brushContains(b, { 0.9f, 1, 0 }));
+    b.shape = LevelShape::Wedge; // full height at +z, nothing at -z
+    EXPECT_TRUE(brushContains(b, { 0, 0.2f, 0.5f }));
+    EXPECT_FALSE(brushContains(b, { 0, 1.8f, -0.5f }));
+    EXPECT_TRUE(brushContains(b, { 0, 1.8f, 0.9f }));
+    b.shape = LevelShape::Box;
+    b.yaw = 90; // turned: a long box swings its length onto the other axis
+    b.size = { 4, 2, 1 };
+    EXPECT_TRUE(brushContains(b, { 0, 1, 1.9f }));
+    EXPECT_FALSE(brushContains(b, { 1.9f, 1, 0 }));
+}
+
+TEST(Level, AClosedRoomHasNoLeakAndAMissingRoofIsOne) {
+    using K = LevelProblem::Kind;
+    EXPECT_EQ(count(levelProblems(room(true)), K::Error, "LEAK"), 0);
+    EXPECT_EQ(count(levelProblems(room(false)), K::Error, "LEAK"), 1);
+}
+
+TEST(Level, MissingThingsAndMistakesAreListed) {
+    using K = LevelProblem::Kind;
+    Level l = room(true);
+    l.entities.clear();
+    EXPECT_EQ(count(levelProblems(l), K::Error, "No player start"), 1);
+    l = room(true);
+    l.entities[0].position = { 3.25f, 0, 0 }; // inside the +x wall
+    EXPECT_EQ(count(levelProblems(l), K::Error, "inside wall +x"), 1);
+    l = room(true);
+    l.brushes.push_back(box("flat", { 0, 0.5f, 0 }, { 1, 0, 1 }));
+    l.brushes.push_back(l.brushes[0]);
+    const auto p = levelProblems(l);
+    EXPECT_EQ(count(p, K::Error, "no size"), 1);
+    EXPECT_EQ(count(p, K::Warning, "duplicate"), 1);
+    l = room(true);
+    l.brushes.push_back(box("odd", { 0.1f, 0.5f, 0 }, { 1, 1, 1 }));
+    EXPECT_EQ(count(levelProblems(l), K::Info, "off the"), 1);
+}
+
+TEST(Level, ATrenchBroomMapImportsAsBoxesAndEntities) {
+    // 64 units = 2 m. A floor slab and a wall, and a start at (32, 32, 16).
+    std::string map = "// Game: kke\n{\n\"classname\" \"worldspawn\"\n";
+    map += "{\n" + quakeBox({ 0, 0, -16 }, { 128, 128, 0 }) + "}\n";
+    map += "{\n" + quakeBox({ 0, 0, 0 }, { 128, 16, 96 }) + "}\n}\n";
+    map += "{\n\"classname\" \"info_player_start\"\n\"origin\" \"32 32 16\"\n\"angle\" \"90\"\n}\n";
+    Level l;
+    std::string why;
+    std::vector<std::string> report;
+    ASSERT_TRUE(importMap(map, l, &why, &report)) << why;
+    ASSERT_EQ(l.brushes.size(), 2u);
+    // Z up -> Y up: the floor is 4 m x 0.5 m x 4 m, centred at (2, -0.25, -2)
+    EXPECT_NEAR(l.brushes[0].size.x, 4.0f, 1e-3f);
+    EXPECT_NEAR(l.brushes[0].size.y, 0.5f, 1e-3f);
+    EXPECT_NEAR(l.brushes[0].size.z, 4.0f, 1e-3f);
+    EXPECT_NEAR(l.brushes[0].position.x, 2.0f, 1e-3f);
+    EXPECT_NEAR(l.brushes[0].position.y, -0.25f, 1e-3f);
+    EXPECT_NEAR(l.brushes[0].position.z, -2.0f, 1e-3f);
+    ASSERT_EQ(l.entities.size(), 1u);
+    EXPECT_EQ(l.entities[0].classname, "info_player_start");
+    EXPECT_NEAR(l.entities[0].position.x, 1.0f, 1e-3f);
+    EXPECT_NEAR(l.entities[0].position.y, 0.5f, 1e-3f);
+    EXPECT_NEAR(l.entities[0].position.z, -1.0f, 1e-3f);
+    EXPECT_FLOAT_EQ(l.entities[0].yaw, 90.0f);
+    EXPECT_TRUE(report.empty()) << report[0];
+}
+
+TEST(Level, AMapWithASlopeSaysItKeptTheBox) {
+    // A 64-unit cube whose +z face is replaced by a plane tilted 45 degrees: the box that holds it is still the cube.
+    std::ostringstream o;
+    auto face = [&](glm::vec3 p, glm::vec3 n) {
+        n = glm::normalize(n);
+        glm::vec3 t1 = std::abs(n.x) < 0.9f ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+        t1 = glm::normalize(t1 - n * glm::dot(t1, n));
+        glm::vec3 t2 = glm::cross(n, t1);
+        if (glm::dot(glm::cross(t2, t1), n) < 0) t2 = -t2;
+        const glm::vec3 p2 = p + t1, p3 = p + t2;
+        o << "( " << p.x << " " << p.y << " " << p.z << " ) ( " << p2.x << " " << p2.y << " " << p2.z << " ) ( " << p3.x << " " << p3.y << " " << p3.z << " ) a 0 0 0 1 1\n";
+    };
+    o << "{\n\"classname\" \"worldspawn\"\n{\n";
+    face({ 0, 0, 0 }, { -1, 0, 0 });
+    face({ 64, 64, 64 }, { 1, 0, 0 });
+    face({ 0, 0, 0 }, { 0, -1, 0 });
+    face({ 64, 64, 64 }, { 0, 1, 0 });
+    face({ 0, 0, 0 }, { 0, 0, -1 });
+    face({ 0, 0, 64 }, { 0, 1, 1 });
+    o << "}\n}\n";
+    Level l;
+    std::string why;
+    std::vector<std::string> report;
+    ASSERT_TRUE(importMap(o.str(), l, &why, &report)) << why;
+    ASSERT_EQ(l.brushes.size(), 1u);
+    EXPECT_NEAR(l.brushes[0].size.x, 2.0f, 1e-3f);
+    ASSERT_EQ(report.size(), 1u);
+    EXPECT_NE(report[0].find("not plain boxes"), std::string::npos);
+    EXPECT_FALSE(importMap("{ \"classname\" ", l, &why));
+}

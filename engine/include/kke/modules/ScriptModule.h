@@ -21,6 +21,7 @@
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
 #include "kke/ScriptTimeline.h"
+#include "kke/ScriptParts.h"
 #include "kke/ScriptWires.h"
 #include "kke/ScriptZones.h"
 #include "kke/ScriptWeather.h"
@@ -40,6 +41,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -164,6 +166,8 @@ public:
     void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
     const EditorOverrides& placedOverrides() const { return m_placed; }
+    // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).
+    void setSceneWires(const std::vector<Wire>& wires) { m_placed.hasWires = true; m_placed.wires = wires; }
     // Surfaces (task 158-7, ScriptSurfaces.cpp): another texture in place of a
     // model's albedo textures, for one copy (a script's or the editor's model,
     // by its saved key) or every copy of its asset; kept by Save in
@@ -365,6 +369,7 @@ public:
     // The trigger areas (zone.* and the editor's Zones panel).
     ScriptZones& zones() { return m_zones; }
     ScriptWires& wires() { return m_wires; }
+    ScriptParts& things() { return m_things; } // thing.* (kke/ScriptParts.h, docs/PARTS.md)
     // Where things are for the trigger areas this frame (kinds "player", "body", "agent"); also what the Zones panel shows.
     void collectZoneSubjects(std::vector<ZoneSubject>& out);
     // The behaviour trees the scripts made (bt.create), for the editor's Behaviour panel.
@@ -484,6 +489,9 @@ private:
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
+    uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
+    std::set<std::string> m_partWireNames;           // model things that are wire things now
+    void syncPartWires();
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
     std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls
@@ -502,6 +510,9 @@ private:
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);
     void dropPrefabParts(LivePrefab& live);
+    void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
+    void unregisterPrefabThings(LivePrefab& live);
+    static std::string prefabThingName(const std::string& prefabName, ModelModule::InstanceId instance);
     void updatePrefabs(float dt);
     void bindPrefabs(); // prefab.* (ScriptPrefabs.cpp)
     // Interactions (ScriptInteractions.cpp).
@@ -638,6 +649,7 @@ private:
     bool m_clockWasSent = false;
     ScriptBehavior m_behavior;                // bt.* (kke/ScriptBehavior.h)
     ScriptStateMachine m_fsm;                 // fsm.* (kke/ScriptStateMachine.h)
+    ScriptParts m_things;                     // thing.*: things made of parts
     ScriptWires m_wires;                      // wire.* (kke/ScriptWires.h, docs/WIRES.md)
     ScriptZones m_zones;                      // zone.* (kke/ScriptZones.h, docs/ZONES.md)
     ScriptTimeline m_timeline;                // timeline.* (kke/ScriptTimeline.h)

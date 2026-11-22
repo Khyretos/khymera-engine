@@ -185,10 +185,35 @@ int WireBus::fire(const std::string& thing, const std::string& output, const std
         const Wire& w = m_wires.wires[i];
         if (w.from != thing || w.output != output || m_spent.count(i)) continue;
         ++started;
-        if (w.delay > 0.0f) m_queue.push_back({ m_time + double(w.delay), i, arg });
+        if (w.delay > 0.0f) m_queue.push_back({ m_time + double(w.delay), i, 0, arg });
         else deliver(i, arg);
     }
+    for (const Owned& o : m_owned) {
+        if (o.wire.from != thing || o.wire.output != output || o.spent) continue;
+        ++started;
+        if (o.wire.delay > 0.0f) m_queue.push_back({ m_time + double(o.wire.delay), 0, o.id, arg });
+        else deliverOwned(o.id, arg);
+    }
     return started;
+}
+
+void WireBus::addOwned(const std::string& owner, const std::vector<Wire>& wires) {
+    for (const Wire& w : wires) m_owned.push_back({ m_ownedNext++, owner, w, false });
+}
+
+void WireBus::removeOwned(const std::string& owner) {
+    m_owned.erase(std::remove_if(m_owned.begin(), m_owned.end(), [&](const Owned& o) { return o.owner == owner; }), m_owned.end());
+}
+
+void WireBus::deliverOwned(uint64_t id, const std::string& arg) {
+    for (Owned& o : m_owned)
+        if (o.id == id) {
+            if (o.wire.once && o.spent) return;
+            o.spent = o.spent || o.wire.once;
+            const Wire w = o.wire; // by value: a handler may remove the owner
+            send(w.to, w.input, arg.empty() ? w.arg : arg, w.from, w.output);
+            return;
+        }
 }
 
 void WireBus::deliver(size_t index, const std::string& arg) {
@@ -221,7 +246,10 @@ void WireBus::update(float dt) {
     for (Due& d : m_queue) (d.at <= m_time ? due : later).push_back(std::move(d));
     m_queue = std::move(later);
     std::stable_sort(due.begin(), due.end(), [](const Due& a, const Due& b) { return a.at < b.at; });
-    for (const Due& d : due) deliver(d.wire, d.arg);
+    for (const Due& d : due) {
+        if (d.owned) deliverOwned(d.owned, d.arg);
+        else deliver(d.wire, d.arg);
+    }
 }
 
 } // namespace kke

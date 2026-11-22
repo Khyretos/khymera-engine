@@ -48,7 +48,9 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Hair** | Every hair live: stiffness, damping, wind and volume with a wind test, saved per hair | "The Hair panel" |
 | **Crowd** | Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs | "The Crowd panel" |
 | **Zones** | Every trigger area live: drawn in the scene view, size and place edited while the game runs, saved by name in `zones.json` | "The Zones panel" |
-| **Wires** | Join one thing's output to another's input (a button to a door) with a delay, test-fire it, see the Lua it means; drawn as lines in the scene view, saved in `wires.json` | "The Wires panel" |
+| **Things** | Every thing and its parts (model, light, trigger area, body, state, your own kinds), edited from the parts' descriptions; add and remove parts while the game runs; find things by their parts; saved in `things.json` | "The Things panel" |
+| **Level** | Block out a level in a top, front, side and 3D view with grid snapping; a problems list finds leaks and missing things; imports a TrenchBroom `.map`; saved as `levels/<name>.level.json` | "The Level panel" |
+| **Wires** | Join one thing's output to another's input (a button to a door) with a delay, test-fire it, see the Lua it means; drawn as lines in the scene view, saved in the scene file | "The Wires panel" |
 | **Docs** | F1 on a name in the Code view or a block in the Node Graph view opens the API docs: signature, parameters, example, the engine source and the cookbook recipes that use it; a Recipes list by chapter | "The Docs panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |

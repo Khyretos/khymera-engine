@@ -36,6 +36,30 @@ saves it in `wires.json`. ([All about wires](../WIRES.md).)
 
 [Download wire_door.lua](recipes/wire_door.lua){ .md-button }
 
+## Playing a blockout level
+
+Block a room out in the editor's Level panel (or import a TrenchBroom map), save it, and build it in a script: every brush
+becomes a static box and the player starts on the player start. `blockout.problems` says what is wrong with it first.
+([All about levels](../LEVEL.md).)
+
+```lua title="level_play.lua"
+--8<-- "docs/cookbook/recipes/level_play.lua"
+```
+
+[Download level_play.lua](recipes/level_play.lua){ .md-button }
+
+## Objects made from parts
+
+A thing is a name and parts: a model, a light, a trigger area, a body, some state, or a kind you describe yourself with
+`thing.register`. Add and remove parts while the game runs (a door that is also flammable and talks) and ask for everything
+that has certain parts with `thing.query`. ([All about parts](../PARTS.md).)
+
+```lua title="parts_kinds.lua"
+--8<-- "docs/cookbook/recipes/parts_kinds.lua"
+```
+
+[Download parts_kinds.lua](recipes/parts_kinds.lua){ .md-button }
+
 ## Shooting with rays
 
 A ray is a line tested against the world: where it hits, what it hits,

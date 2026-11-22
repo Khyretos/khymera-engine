@@ -57,6 +57,8 @@ struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
 class ScriptModule;
+struct ThingsViewState;  // the Things panel's (EditorThingsUi.cpp)
+struct LevelViewState;   // the Level panel's (EditorLevelUi.cpp)
 struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
@@ -310,6 +312,10 @@ public:
     void showZones(const std::string& name = std::string());
     // The Wires panel (task 77).
     void showWires();
+    // The Level panel (task 78): a blockout level in four views.
+    void showLevel();
+    // The Things panel (tasks 99-101): things and their parts, edited from their descriptions.
+    void showThings();
     void showDocs(const std::string& name = std::string());
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
     void docsHelp();
@@ -494,6 +500,17 @@ private:
     WiresViewState& wiresView() const;
     bool wiresDirty() const;
     bool saveWires(std::string* message = nullptr);
+    void levelPanel();
+    void levelStep(LevelViewState& v); // KKE_EDITOR_LEVEL_STEP (EditorLevelUi.cpp)
+    LevelViewState& levelView() const;
+    bool levelDirty() const;
+    bool saveLevel(std::string* message = nullptr);
+    bool importLevelMap(const std::string& path);
+    void thingsPanel();
+    void thingsStep(ThingsViewState& v, ScriptModule& scripts); // KKE_EDITOR_THINGS_STEP (EditorThingsUi.cpp)
+    ThingsViewState& thingsView() const;
+    bool thingsDirty() const;
+    bool saveThings(std::string* message = nullptr);
     void docsPanel();
     void docsStep(DocsViewState& d); // KKE_EDITOR_DOCS_STEP (EditorDocsUi.cpp)
     DocsViewState& docsView() const;
@@ -968,6 +985,10 @@ private:
     mutable std::shared_ptr<ClothViewState> m_clothView;
     mutable std::shared_ptr<HairViewState> m_hairView;
     mutable std::shared_ptr<ZonesViewState> m_zonesView;
+    mutable std::shared_ptr<ThingsViewState> m_thingsView;
+    bool m_showThings = false; // the Things panel (EditorThingsUi.cpp)
+    mutable std::shared_ptr<LevelViewState> m_levelView;
+    bool m_showLevel = false; // the Level panel (EditorLevelUi.cpp)
     mutable std::shared_ptr<WiresViewState> m_wiresView;
     bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)

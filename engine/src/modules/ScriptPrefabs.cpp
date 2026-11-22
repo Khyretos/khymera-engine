@@ -133,9 +133,97 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
         default: break; // sockets and origins are places, nothing to make
         }
     }
+    registerPrefabThings(live);
+}
+
+std::string ScriptModule::prefabThingName(const std::string& prefabName, ModelModule::InstanceId instance) {
+    return prefabName + "#" + std::to_string(instance);
+}
+
+// A copy and its parts as things to wire (docs/WIRES.md "Prefabs"): "<prefab>#<id>" is the copy, "<prefab>#<id>.<part>" a
+// part. Lights answer on, off and toggle; effects and sounds answer on and off. The prefab's own wires are added with
+// "self" and part names turned into these.
+void ScriptModule::registerPrefabThings(LivePrefab& live) {
+    const prefab::Prefab* p = m_prefabLib.get(live.name);
+    auto* models = m_app->getModule<ModelModule>();
+    if (!p || !models) return;
+    WireBus& bus = m_wires.bus();
+    const std::string copy = prefabThingName(live.name, live.instance);
+    const ModelModule::InstanceId inst = live.instance;
+    const glm::mat4 at = models->transform(inst);
+    WireThing self;
+    self.name = copy;
+    self.source = live.source;
+    self.position = glm::vec3(at[3]);
+    self.hasPosition = true;
+    bus.addThing(std::move(self));
+    for (size_t i = 0; i < p->parts.size(); ++i) {
+        const prefab::Part& part = p->parts[i];
+        WireThing t;
+        t.name = copy + "." + part.name;
+        t.source = live.source;
+        t.position = glm::vec3(prefab::partWorld(at, part)[3]);
+        t.hasPosition = true;
+        std::map<std::string, WireBus::Handler> handlers;
+        auto setOn = [this, inst, i](bool on) {
+            for (LivePrefab& l : m_livePrefabs) {
+                if (l.instance != inst || i >= l.parts.size()) continue;
+                const prefab::Prefab* pf = m_prefabLib.get(l.name);
+                if (!pf || i >= pf->parts.size()) return;
+                const prefab::Part& pt = pf->parts[i];
+                LivePart& lp = l.parts[i];
+                if (pt.kind == prefab::PartKind::Light && lp.light >= 0) m_app->lighting().at(lp.light).intensity = on ? pt.intensity : 0.0f;
+                else if (pt.kind == prefab::PartKind::Sound && lp.voice) {
+                    if (auto* audio = m_app->getModule<AudioModule>()) audio->mixer().fade(lp.voice, on ? std::clamp(pt.volume, 0.0f, 4.0f) : 0.0f, 0.05f);
+                } else if (pt.kind == prefab::PartKind::Effect) {
+                    if (on && !lp.fx) {
+                        const auto* models2 = m_app->getModule<ModelModule>();
+                        const glm::mat4 world = prefab::partWorld(models2 ? models2->transform(inst) : glm::mat4(1.0f), pt);
+                        lp.fx = fxLibrary().start(pt.asset, spotOf(world, pt.scale));
+                        if (lp.fx) m_fx.track(ScriptFx::EmitterId(lp.fx), l.source);
+                    } else if (!on && lp.fx) {
+                        fxLibrary().stop(ParticleLibrary::EmitterId(lp.fx));
+                        m_fx.forget(ScriptFx::EmitterId(lp.fx));
+                        lp.fx = 0;
+                    }
+                }
+            }
+        };
+        if (part.kind == prefab::PartKind::Light || part.kind == prefab::PartKind::Sound || part.kind == prefab::PartKind::Effect) {
+            handlers["on"] = [setOn](const std::string&) { setOn(true); };
+            handlers["off"] = [setOn](const std::string&) { setOn(false); };
+            if (part.kind == prefab::PartKind::Light)
+                handlers["toggle"] = [this, inst, i, setOn](const std::string&) {
+                    for (const LivePrefab& l : m_livePrefabs)
+                        if (l.instance == inst && i < l.parts.size() && l.parts[i].light >= 0) {
+                            setOn(m_app->lighting().at(l.parts[i].light).intensity <= 0.0f);
+                            return;
+                        }
+                };
+        }
+        bus.addThing(std::move(t), std::move(handlers));
+    }
+    // The prefab's wires: a name that is "self" or a part of this prefab means this copy's.
+    auto local = [&](const std::string& n) { return n == "self" ? copy : p->find(n) >= 0 ? copy + "." + n : n; };
+    std::vector<Wire> wires = p->wires;
+    for (Wire& w : wires) {
+        w.from = local(w.from);
+        w.to = local(w.to);
+    }
+    bus.addOwned(copy, wires);
+}
+
+void ScriptModule::unregisterPrefabThings(LivePrefab& live) {
+    WireBus& bus = m_wires.bus();
+    const std::string copy = prefabThingName(live.name, live.instance);
+    bus.removeOwned(copy);
+    bus.removeThing(copy);
+    if (const prefab::Prefab* p = m_prefabLib.get(live.name))
+        for (const prefab::Part& part : p->parts) bus.removeThing(copy + "." + part.name);
 }
 
 void ScriptModule::dropPrefabParts(LivePrefab& live) {
+    unregisterPrefabThings(live);
     auto* models = m_app->getModule<ModelModule>();
     auto* audio = m_app->getModule<AudioModule>();
     for (const LivePart& lp : live.parts) {
@@ -182,7 +270,9 @@ void ScriptModule::updatePrefabs(float dt) {
                     if (lp.fx) fxLibrary().move(ParticleLibrary::EmitterId(lp.fx), spotOf(world, p->parts[i].scale));
                     if (lp.voice && audio) audio->mixer().setPosition(lp.voice, glm::vec3(world[3]));
                     if (lp.model) models->setTransform(lp.model, world);
+                    m_wires.bus().setPosition(prefabThingName(live.name, live.instance) + "." + p->parts[i].name, glm::vec3(world[3]));
                 }
+            m_wires.bus().setPosition(prefabThingName(live.name, live.instance), glm::vec3(at[3]));
         }
         ++it;
     }
@@ -306,6 +396,13 @@ void ScriptModule::bindPrefabs() {
             lua_pushstring(L, names[i].c_str());
             lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
+        return 1;
+    });
+    // prefab.thing(inst) -> the copy's name for wire.*: parts are "<name>.<part>" (docs/WIRES.md).
+    vm.registerFunction("prefab", "thing", [this](lua_State* L) {
+        const std::string* p = prefabOf(ModelModule::InstanceId(luaL_checkinteger(L, 1)));
+        if (p) lua_pushstring(L, prefabThingName(*p, ModelModule::InstanceId(lua_tointeger(L, 1))).c_str());
+        else lua_pushnil(L);
         return 1;
     });
     // prefab.of(inst) -> the prefab's name, or nil for a plain model.
