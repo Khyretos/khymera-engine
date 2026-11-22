@@ -138,7 +138,7 @@ std::string g_runtimeDirNote;
 
 // Enters the runtime directory and hands the title on, so the window (the
 // first member) is made after the working directory is fixed.
-const std::string& enterRuntimeDirectoryThen(const std::string& title) {
+std::string enterRuntimeDirectoryThen(const std::string& title) {
     g_runtimeDirNote = enterRuntimeDirectory();
     return title;
 }
@@ -264,10 +264,10 @@ void noteFirstPicture() {
     std::string steps;
     double before = 0.0;
     for (const StartMark& m : g_startMarks) {
-        steps += (steps.empty() ? "" : ", ") + std::string(m.what) + " " + std::to_string(static_cast<int>(m.ms - before + 0.5)) + " ms";
+        steps += (steps.empty() ? "" : ", ") + std::string(m.what) + " " + std::to_string(std::lround(m.ms - before)) + " ms";
         before = m.ms;
     }
-    steps += (steps.empty() ? "" : ", ") + std::string("first picture ") + std::to_string(static_cast<int>(at - before + 0.5)) + " ms";
+    steps += (steps.empty() ? "" : ", ") + std::string("first picture ") + std::to_string(std::lround(at - before)) + " ms";
     log::get("Application")->info("window shows its first picture {:.0f} ms after the program started ({})", at, steps);
 }
 

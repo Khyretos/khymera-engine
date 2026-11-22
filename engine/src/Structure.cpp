@@ -443,6 +443,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
     }
     if (!out.bonds.empty()) {
         std::vector<float> areas;
+        areas.reserve(out.bonds.size());
         for (const RigidFracture::Bond& b : out.bonds) areas.push_back(b.area);
         std::nth_element(areas.begin(), areas.begin() + std::ptrdiff_t(areas.size() / 2), areas.end());
         out.minBondArea = 0.25f * areas[areas.size() / 2];

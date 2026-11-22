@@ -64,7 +64,7 @@ fs::path writeAnimOnlyFbx(const fs::path& dir, const char* limb = "Limb", bool t
     const int64_t second = 46186158000LL; // FBX time units per second
     std::string keys;
     for (int f = 0; f <= 60; ++f) {
-        if (f) keys += ",";
+        if (f) keys += ',';
         keys += std::to_string(f * second / 30) + "," + std::to_string(f * 0.1) + ",L";
     }
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
@@ -157,6 +157,7 @@ TEST(ClipList, ARigidPartUnderABoneFollowsIt) {
         return lo;
     };
     std::vector<glm::mat4> rest;
+    rest.reserve(m.bones.size());
     for (const kke::ModelBone& b : m.bones) rest.push_back(b.localRest);
     // At rest: where the file put it (head at 1.5 units, tusk 10 above; centimeters).
     EXPECT_NEAR(lowest(rest).y, 0.115f, 1e-4f);

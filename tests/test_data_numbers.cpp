@@ -14,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <random>
@@ -24,6 +25,12 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
+
+// The number a value reads as, or NaN (which no expectation matches) when it reads as none.
+double numberOrNaN(const json& v) {
+    const auto n = datafile::numberOf(v);
+    return n ? *n : std::nan("");
+}
 
 struct TempDir {
     fs::path path;
@@ -58,17 +65,17 @@ TEST(DataNumbers, EverySpellingReads) {
     // As the YAML reader hands them over: the first five stay text.
     const json j = yaml("a: 0.900000\nb: 9e-1\nc: -.5\nd: +2\ne: 5.\nf: 0x1F\ng: 0o17\nh: 1.5\ni: 7\nj: \" 3 \"\nk: 1E+2\n");
     EXPECT_TRUE(j["a"].is_string()); // the cause of the bug: not is_number()
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["a"]), 0.9);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["b"]), 0.9);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["c"]), -0.5);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["d"]), 2.0);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["e"]), 5.0);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["f"]), 31.0);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["g"]), 15.0);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["h"]), 1.5);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["i"]), 7.0);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["j"]), 3.0);
-    EXPECT_DOUBLE_EQ(*datafile::numberOf(j["k"]), 100.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["a"]), 0.9);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["b"]), 0.9);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["c"]), -0.5);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["d"]), 2.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["e"]), 5.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["f"]), 31.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["g"]), 15.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["h"]), 1.5);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["i"]), 7.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["j"]), 3.0);
+    EXPECT_DOUBLE_EQ(numberOrNaN(j["k"]), 100.0);
     // Text that only looks a bit like a number stays text: versions keep their spelling.
     EXPECT_EQ(yaml("version: 1.10")["version"], "1.10");
 }

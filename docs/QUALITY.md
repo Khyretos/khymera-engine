@@ -25,7 +25,7 @@ Every check the engine runs on its own code, what each one catches, and where it
 | Unit tests | 2,315 of 2,340 pass, 24 skipped (art packs not in the repository, PostgreSQL); 1 fails under clang -O0 only (`MpmWater.AnIceCubeKeepsItsShape`, a tolerance). Run them from `build/bin` or the repository root: a few tests read `assets/` from the working folder. |
 | Coverage, unit tests only | logic 90.3%, all 62.8% |
 | Coverage, with a starter game run and the 36 cookbook recipes | logic 90.9%, GPU 42.7%, game modules 39.4%, all **74.5%** |
-| clang-tidy | **0** in all 804 engine, game, tool, test and benchmark files, with every finding an error. One check is off, by Kees's choice: easily swapped parameters. No `NOLINT` anywhere. |
+| clang-tidy | **0** in all 804 engine, game, tool, test and benchmark files, with every finding an error. A few checks are off, each with a reason ("Checks that are off"). No `NOLINT` anywhere. |
 | Strict warnings | **0** in all 819 files (it was 94). |
 | GL tier | all 29 built demos start with `KKE_RENDERER=gl` |
 | Lua checker | 49 shipped scripts: 0 errors, 0 warnings, 1 note |
@@ -56,7 +56,7 @@ In code where speed matters, the conversion is written at the spot where it alre
 - `performance-*`: copies that could be references, a `push_back` loop without `reserve`, string concatenation that allocates each time;
 - a few `misc-*` checks: redundant expressions, a `const` that applies to the pointer and not the thing it points at.
 
-Every check is on except one: `bugprone-easily-swappable-parameters`, which flags every function taking two values of one type, `(x, y)` (Kees, 2026-11-08). Every finding is an error (`WarningsAsErrors: '*'`) and the count is 0. When a check flags code that is right, the code is rewritten so it says so, not silenced with a `NOLINT`; there are none. The shapes that came up most, and the way each one is written now:
+Every check is on except the ones listed under "Checks that are off" below (the first was Kees's choice, 2026-11-08; the others were added with TD-1, 2026-11-22, each with its reason). Every finding is an error (`WarningsAsErrors: '*'`) and the count is 0. When a check flags code that is right, the code is rewritten so it says so, not silenced with a `NOLINT`; there are none. The shapes that came up most, and the way each one is written now:
 
 | finding | written now as |
 |---|---|
@@ -78,6 +78,35 @@ clang-tidy-18 -p build engine/src/Terrain.cpp                  # one file
 ```
 
 It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `kke-ci:2`, which adds clang-18 and clang-tidy-18) rather than on every change.
+
+### Checks that are off
+
+Each one is off for a reason, also written at the top of `.clang-tidy`. A new check is only turned off with a reason here.
+
+| check | why it is off |
+|---|---|
+| `bugprone-easily-swappable-parameters` | flags every function with two parameters of one type, `(x, y)` and `(width, height)` included. Kees chose to leave it out (2026-11-08). |
+| `bugprone-signed-bitwise` | ints used as bit masks and flags, as SDL, Vulkan and the key tables do; it would need an unsigned type on every flag. |
+| `bugprone-throwing-static-initialization` | a namespace-scope `std::string` or table that could run out of memory before `main`; the engine cannot start without them anyway. |
+| `bugprone-random-generator-seed` | fixed seeds are on purpose: replays, world generation and tests must repeat exactly (docs/DETERMINISM.md). |
+| `bugprone-invalid-enum-default-initialization` | every `VkFooInfo info{}` is flagged because Vulkan's flag enums have no zero value; zero-initialising the C structs is the Vulkan, Miniaudio, OpenXR and FidelityFX idiom. |
+| `performance-enum-size` | asks every enum for the smallest base type; the key, button and flag enums use `int32_t` on purpose, to match SDL's numbers. |
+| `bugprone-implicit-widening-of-multiplication-result` | `w * 4` bytes per row, `kChunk * kChunk` array sizes and `2u * 1024u * 1024u` limits are int products of small constants and image sizes; they cannot overflow. The index form `static_cast<size_t>(y * w + x)` is a different check, still on: write `kke::toIndex(y * w + x)`. |
+| `bugprone-integer-division` | `i % 3` and `i / 3` for grid rows and columns are integer division on purpose. |
+| `performance-inefficient-string-concatenation` | `"a" + b + "c"` in error messages and one-off UI labels, never in a hot path; `kke::concat` is there when a loop needs it. |
+| `bugprone-inc-dec-in-conditions`, `bugprone-assignment-in-if-condition` | the countdown idiom `if (n > 0 && --n == 0)` and `(t -= dt) <= 0` for frame and timer counters. |
+| `bugprone-branch-clone` | switch cases that give the same colour or shape for different kinds, kept apart so each kind can change on its own. |
+| `bugprone-suspicious-memory-comparison` | tests compare `vec3`, `quat` and `float` bit for bit on purpose (replays must repeat exactly). |
+| `bugprone-nondeterministic-pointer-iteration-order` | ModelAsset fills an index-addressed array from a pointer-keyed map; the order cannot matter. |
+| `bugprone-multi-level-implicit-pointer-conversion` | C APIs that take `void**` or hand out arrays (SDL, Vulkan); the call is the API. |
+| `bugprone-exception-escape` | `main()` and destructors that stop a thread or close a file; an exception there ends the process, which is what we want. |
+| `bugprone-command-processor` | tests and tools run a fixed command through `std::system` on purpose (the CPU check, the art guard). |
+| `bugprone-macro-parentheses` | the GL function table is an X-macro whose arguments are pieces of a declaration (a return type, a parameter list), which cannot be wrapped in parentheses. |
+| `misc-misplaced-const` | `const VkBuffer` is const on the handle, which is a pointer typedef; it is right as written. |
+
+## Newer clang-tidy
+
+CI uses clang-tidy 18. The editor's clangd (and the PC run) use clang-tidy 23, which has newer checks (`inefficient-vector-operation` on more shapes, `use-std-move`, `faster-string-find`, `unchecked-optional-access` in more places). Both read the same `.clang-tidy`. The goal is that VS Code shows zero hints, so the 23 run counts too: CI's nightly `static-analysis` job runs both (tidy 18 from the image, tidy 23 from a pip wheel). To run 23 yourself: `/tmp/ctvenv`-style `pip install clang-tidy` wheel, then the `run-clang-tidy` line above with `-clang-tidy-binary` pointing at it.
 
 ## Sync validation
 

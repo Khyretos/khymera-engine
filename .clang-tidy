@@ -9,7 +9,7 @@
 # says so (a cast, a named constant, an explicit check) rather than a
 # NOLINT; there are none in the engine.
 #
-# Six checks are off, each for a reason (docs/QUALITY.md "Checks that are off"):
+# These checks are off, each for a reason (docs/QUALITY.md "Checks that are off"):
 # - bugprone-easily-swappable-parameters flags every function with two
 #   parameters of one type, (x, y) and (width, height) included; Kees chose to
 #   leave it out (2026-11-08).
@@ -26,6 +26,37 @@
 #   is the Vulkan, Miniaudio, OpenXR and FidelityFX idiom.
 # - performance-enum-size: asks every enum for the smallest base type; the key,
 #   button and flag enums use int32_t on purpose, to match SDL's numbers.
+# - bugprone-implicit-widening-of-multiplication-result: `w * 4` bytes per row
+#   for stbi_write_png, `kChunk * kChunk` array sizes and `2u * 1024u * 1024u`
+#   limits are int products of small constants and image sizes; they cannot
+#   overflow. (The index form, `static_cast<size_t>(y * w + x)`, is the
+#   separate check bugprone-misplaced-widening-cast, which stays on: write
+#   `kke::toIndex(y * w + x)`.)
+# - bugprone-integer-division: `i % 3` and `i / 3` for grid rows and columns
+#   are integer division on purpose.
+# - performance-inefficient-string-concatenation: `"a" + b + "c"` in error
+#   messages and one-off UI labels, never in a hot path; `+=` chains would
+#   read worse.
+# - bugprone-inc-dec-in-conditions and bugprone-assignment-in-if-condition:
+#   the countdown idiom `if (n > 0 && --n == 0)` and `(t -= dt) <= 0`, used
+#   for frame and timer counters; one line says it better than two.
+# - bugprone-branch-clone: switch cases that return the same colour or shape
+#   for different kinds, kept apart so each kind can change on its own.
+# - bugprone-suspicious-memory-comparison: tests compare vec3, quat and float
+#   bit for bit on purpose (replays must repeat exactly).
+# - bugprone-nondeterministic-pointer-iteration-order: ModelAsset fills an
+#   index-addressed array from a pointer-keyed map; the order cannot matter.
+# - bugprone-multi-level-implicit-pointer-conversion: C APIs that take void**
+#   or hand out arrays (SDL, Vulkan, memcpy of a T*); the call is the API.
+# - bugprone-exception-escape: main() and destructors that stop a thread or
+#   close a file; an exception there ends the process, which is what we want.
+# - bugprone-command-processor: tests and tools run a fixed command through
+#   std::system on purpose (the CPU check, the art guard).
+# - bugprone-macro-parentheses: the GL function table is an X-macro whose
+#   arguments are pieces of a declaration (a return type, a parameter list),
+#   which cannot be wrapped in parentheses.
+# - misc-misplaced-const: `const VkBuffer` is const on the handle, which is a
+#   pointer typedef; it is right as written.
 Checks: >
   -*,
   bugprone-*,
@@ -34,6 +65,17 @@ Checks: >
   -bugprone-throwing-static-initialization,
   -bugprone-random-generator-seed,
   -bugprone-invalid-enum-default-initialization,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-integer-division,
+  -bugprone-inc-dec-in-conditions,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-branch-clone,
+  -bugprone-suspicious-memory-comparison,
+  -bugprone-nondeterministic-pointer-iteration-order,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-exception-escape,
+  -bugprone-command-processor,
+  -bugprone-macro-parentheses,
   clang-analyzer-core.*,
   clang-analyzer-cplusplus.*,
   clang-analyzer-deadcode.DeadStores,
@@ -41,11 +83,11 @@ Checks: >
   clang-analyzer-unix.MismatchedDeallocator,
   performance-*,
   -performance-enum-size,
+  -performance-inefficient-string-concatenation,
   misc-redundant-expression,
   misc-unused-using-decls,
   misc-throw-by-value-catch-by-reference,
-  misc-definitions-in-headers,
-  misc-misplaced-const
+  misc-definitions-in-headers
 WarningsAsErrors: '*'
 HeaderFilterRegex: '.*/(kk-engine[^/]*|engine)/(engine/(include|src)|games|demos|tests|tools)/.*'
 FormatStyle: none

@@ -243,7 +243,8 @@ float xOf(std::string_view line, size_t col0, bool tabsAsSpaces) {
         const std::string seg = tabsToSpaces(line.substr(0, col0));
         return ImGui::CalcTextSize(seg.c_str(), seg.c_str() + seg.size()).x;
     }
-    return ImGui::CalcTextSize(line.data(), line.data() + col0).x;
+    const std::string head(line.substr(0, col0));
+    return ImGui::CalcTextSize(head.c_str(), head.c_str() + head.size()).x;
 }
 
 // The byte under x (from the line's left edge), the inverse of xOf.

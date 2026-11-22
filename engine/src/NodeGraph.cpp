@@ -16,6 +16,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
+#include <utility>
 
 namespace kke {
 
@@ -448,7 +449,7 @@ bool NodeGraph::changeVariable(const std::string& variableName, const GraphVaria
     next.name = variableName;
     if (!goodVariableValue(next, error)) return false;
     const bool retyped = next.type != mine->type;
-    *mine = next;
+    *mine = std::move(next);
     if (retyped) {
         // Wires into Set and out of Get were made for the old type.
         std::erase_if(links, [&](const GraphLink& l) {

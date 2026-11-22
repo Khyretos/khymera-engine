@@ -603,7 +603,7 @@ modelcache::Baked parseUfbx(const std::string& path, const std::vector<uint8_t>&
             anim.name = std::move(name);
             anim.sampleRate = options.animationSampleRate;
             anim.duration = static_cast<float>(std::max(0.0, t1 - t0));
-            int frameCount = std::max(1, static_cast<int>(anim.duration * anim.sampleRate + 0.5f) + 1);
+            int frameCount = std::max(1, static_cast<int>(std::lround(anim.duration * anim.sampleRate)) + 1);
             anim.frames.resize(static_cast<size_t>(frameCount));
             for (int f = 0; f < frameCount; ++f) {
                 double t = std::min(t1, t0 + f / static_cast<double>(anim.sampleRate));

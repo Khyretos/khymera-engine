@@ -1,6 +1,7 @@
 // Tile sets, the overlapping model and the grid-wide constraints for Wave
 // Function Collapse (kke/WfcModels.h, docs/WFC.md, task 162).
 #include "kke/WfcModels.h"
+#include "kke/Index.h"
 
 #include <algorithm>
 #include <map>
@@ -173,14 +174,14 @@ Rules TileSet::build() const {
     // Sides: precompute every copy's labels once.
     std::vector<std::string> side(static_cast<size_t>(count) * static_cast<size_t>(dirs));
     for (int v = 0; v < count; ++v)
-        for (int d = 0; d < dirs; ++d) side[static_cast<size_t>(v * dirs + d)] = sideOf(v, d);
+        for (int d = 0; d < dirs; ++d) side[kke::toIndex(v * dirs + d)] = sideOf(v, d);
     for (int a = 0; a < count; ++a) {
         if (m_defs[static_cast<size_t>(m_variants[static_cast<size_t>(a)].tile)].sides.empty()) continue;
         for (int d = 0; d < dirs; d += 2) { // each pair once; allow() adds the other way
-            const std::string& sa = side[static_cast<size_t>(a * dirs + d)];
+            const std::string& sa = side[kke::toIndex(a * dirs + d)];
             for (int b = 0; b < count; ++b) {
                 if (m_defs[static_cast<size_t>(m_variants[static_cast<size_t>(b)].tile)].sides.empty()) continue;
-                const std::string& sb = side[static_cast<size_t>(b * dirs + Topology::opposite(d))];
+                const std::string& sb = side[kke::toIndex(b * dirs + Topology::opposite(d))];
                 const bool vertical = ringIndex(d) < 0;
                 const bool fits = vertical ? sa == sb : (sa.size() == sb.size() && std::equal(sa.begin(), sa.end(), sb.rbegin()));
                 if (fits) rules.allow(a, d, b);
@@ -218,13 +219,13 @@ OverlapModel::OverlapModel(int width, int height, const std::vector<uint32_t>& s
     auto rotate = [n, nn](const std::vector<uint16_t>& p) {
         std::vector<uint16_t> r(nn);
         for (int y = 0; y < n; ++y)
-            for (int x = 0; x < n; ++x) r[static_cast<size_t>(x + y * n)] = p[static_cast<size_t>(n - 1 - y + x * n)];
+            for (int x = 0; x < n; ++x) r[kke::toIndex(x + y * n)] = p[kke::toIndex(n - 1 - y + x * n)];
         return r;
     };
     auto reflect = [n, nn](const std::vector<uint16_t>& p) {
         std::vector<uint16_t> r(nn);
         for (int y = 0; y < n; ++y)
-            for (int x = 0; x < n; ++x) r[static_cast<size_t>(x + y * n)] = p[static_cast<size_t>(n - 1 - x + y * n)];
+            for (int x = 0; x < n; ++x) r[kke::toIndex(x + y * n)] = p[kke::toIndex(n - 1 - x + y * n)];
         return r;
     };
     std::map<std::vector<uint16_t>, int> seen;
@@ -236,7 +237,7 @@ OverlapModel::OverlapModel(int width, int height, const std::vector<uint32_t>& s
             ps[0].resize(nn);
             for (int dy = 0; dy < n; ++dy)
                 for (int dx = 0; dx < n; ++dx)
-                    ps[0][static_cast<size_t>(dx + dy * n)] = idx[static_cast<size_t>((x + dx) % w + ((y + dy) % h) * w)];
+                    ps[0][kke::toIndex(dx + dy * n)] = idx[kke::toIndex((x + dx) % w + ((y + dy) % h) * w)];
             ps[1] = reflect(ps[0]);
             ps[2] = rotate(ps[0]);
             ps[3] = reflect(ps[2]);
@@ -260,7 +261,7 @@ OverlapModel::OverlapModel(int width, int height, const std::vector<uint32_t>& s
     auto agrees = [n](const std::vector<uint16_t>& a, const std::vector<uint16_t>& b, int dx, int dy) {
         for (int y = std::max(0, dy); y < std::min(n, n + dy); ++y)
             for (int x = std::max(0, dx); x < std::min(n, n + dx); ++x)
-                if (a[static_cast<size_t>(x + n * y)] != b[static_cast<size_t>(x - dx + n * (y - dy))]) return false;
+                if (a[kke::toIndex(x + n * y)] != b[kke::toIndex(x - dx + n * (y - dy))]) return false;
         return true;
     };
     for (int d = 0; d < 4; d += 2) {
@@ -294,7 +295,7 @@ bool OverlapModel::cellFor(int outW, int outH, bool wrap, int x, int y, int& cel
 }
 
 uint32_t OverlapModel::colourAt(int pattern, int x, int y) const {
-    return m_colours[m_patterns[static_cast<size_t>(pattern)][static_cast<size_t>(x + y * m_n)]];
+    return m_colours[m_patterns[static_cast<size_t>(pattern)][kke::toIndex(x + y * m_n)]];
 }
 
 std::vector<uint32_t> OverlapModel::decode(const Solver& solver, int outW, int outH, bool wrap, uint32_t undecided) const {
@@ -308,7 +309,7 @@ std::vector<uint32_t> OverlapModel::decode(const std::vector<int>& tiles, int ou
             int cell = 0, ox = 0, oy = 0;
             if (!cellFor(outW, outH, wrap, x, y, cell, ox, oy) || static_cast<size_t>(cell) >= tiles.size()) continue;
             const int p = tiles[static_cast<size_t>(cell)];
-            if (p >= 0 && p < patternCount()) out[static_cast<size_t>(x + y * outW)] = colourAt(p, ox, oy);
+            if (p >= 0 && p < patternCount()) out[kke::toIndex(x + y * outW)] = colourAt(p, ox, oy);
         }
     return out;
 }

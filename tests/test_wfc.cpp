@@ -1,5 +1,6 @@
 // Wave Function Collapse (kke/Wfc.h, kke/WfcModels.h, task 162).
 #include "kke/BackgroundJobs.h"
+#include "kke/Index.h"
 #include "kke/Wfc.h"
 #include "kke/WfcModels.h"
 
@@ -353,7 +354,7 @@ TEST(Wfc, OverlapModelOnlyMakesPatchesFromTheSample) {
         for (int x = 0; x + 3 <= W; ++x) {
             std::vector<uint32_t> v;
             for (int dy = 0; dy < 3; ++dy)
-                for (int dx = 0; dx < 3; ++dx) v.push_back(out[static_cast<size_t>(x + dx + (y + dy) * W)]);
+                for (int dx = 0; dx < 3; ++dx) v.push_back(out[kke::toIndex(x + dx + (y + dy) * W)]);
             EXPECT_TRUE(known.count(v)) << "patch at " << x << "," << y;
         }
 }

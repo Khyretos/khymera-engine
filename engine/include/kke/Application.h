@@ -433,7 +433,7 @@ public:
     // the next frame's frameStart camera() is this camera (so UI drawn over
     // the scene matches it), and gameCamera() is gameplay's. One view only:
     // split screen (views()) and a headset ignore it.
-    void setCameraOverride(std::optional<Camera> camera) { m_cameraOverride = std::move(camera); }
+    void setCameraOverride(std::optional<Camera> camera) { m_cameraOverride = camera; }
     bool cameraOverridden() const { return m_cameraSwapped; }
     Camera& gameCamera() { return m_cameraSwapped ? m_cameraUnderOverride : m_camera; }
     // Split screen / picture-in-picture (docs/ACTION_PLAN.md 1.3): each view

@@ -652,7 +652,7 @@ std::string Localization::pseudo(std::string_view text) {
         if (c == '}') inBrace = false;
     }
     out += std::string(letters / 3 + 1, '~');
-    out += "]";
+    out += ']';
     return out;
 }
 

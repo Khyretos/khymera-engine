@@ -531,7 +531,7 @@ Piece guess(const std::string& name) {
         Grip g;
         if (guessGrip(p, g)) {
             p.hasGrip = true;
-            p.grip = g;
+            p.grip = std::move(g);
         }
     }
     return p;
@@ -1021,7 +1021,7 @@ std::string Report::text() const {
     std::string s = line;
     s += "roles:";
     for (const auto& [role, n] : perRole) s += " " + role + " " + std::to_string(n);
-    s += "\n";
+    s += '\n';
     return s;
 }
 

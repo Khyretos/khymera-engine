@@ -1,4 +1,5 @@
 #include "kke/LodChain.h"
+#include "kke/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -420,8 +421,8 @@ ModelMesh autoSmoothedRock(int seg, float degrees) {
     std::vector<glm::vec3> fn;
     for (int i = 0; i < seg; ++i)
         for (int j = 0; j < 2 * seg; ++j) {
-            const uint32_t a = id[static_cast<size_t>(i * w + j)], b = id[static_cast<size_t>(i * w + j + 1)], c = id[static_cast<size_t>((i + 1) * w + j)],
-                           d = id[static_cast<size_t>((i + 1) * w + j + 1)];
+            const uint32_t a = id[kke::toIndex(i * w + j)], b = id[kke::toIndex(i * w + j + 1)], c = id[kke::toIndex((i + 1) * w + j)],
+                           d = id[kke::toIndex((i + 1) * w + j + 1)];
             for (const std::array<uint32_t, 3>& f : { std::array<uint32_t, 3>{ a, b, c }, std::array<uint32_t, 3>{ b, d, c } }) {
                 const glm::vec3 cr = glm::cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]);
                 if (glm::length(cr) < 1e-9f) continue;

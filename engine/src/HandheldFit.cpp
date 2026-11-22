@@ -162,7 +162,7 @@ BreakerFit fitBreaker(const std::vector<glm::vec3>& body, const std::vector<glm:
     const float bodyHeight = hi.y - lo.y;
     std::vector<glm::vec3> placedBit = bit;
     if (!bit.empty()) {
-        glm::vec3 blo, bhi;
+        glm::vec3 blo(0.0f), bhi(0.0f);
         pointBounds(bit, blo, bhi);
         // Already under the body: its top no higher than a quarter of the
         // body up. Otherwise it is round a pivot of its own: that pivot (its

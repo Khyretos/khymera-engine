@@ -912,7 +912,7 @@ struct Checker {
         int maxLayer = 0;
         for (size_t v = 0; v < n; ++v)
             if (steps[v] >= 0.0f) {
-                r.layer[v] = static_cast<int>(steps[v] + 0.5f);
+                r.layer[v] = static_cast<int>(std::lround(steps[v]));
                 maxLayer = std::max(maxLayer, r.layer[v]);
             }
         r.widths.assign(static_cast<size_t>(maxLayer) + 1, 0);

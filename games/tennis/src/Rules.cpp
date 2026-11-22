@@ -113,11 +113,11 @@ std::string Score::callText() const {
 std::string Score::setsText(int team) const {
     std::string out;
     for (int i = 0; i < m_setsPlayed && i < kMaxSets; ++i) {
-        if (!out.empty()) out += " ";
+        if (!out.empty()) out += ' ';
         out += std::to_string(m_history[i][team]);
     }
     if (!over()) {
-        if (!out.empty()) out += " ";
+        if (!out.empty()) out += ' ';
         out += std::to_string(m_games[team]);
     }
     return out;

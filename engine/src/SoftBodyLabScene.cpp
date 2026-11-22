@@ -239,7 +239,7 @@ LabOptions::LabOptions() {
     steel.roughness = 0.3f;
 }
 
-Lab::Lab(Host& host, LabOptions options) : m_host(host), m_options(std::move(options)), m_segments(humanoidSegments()) {}
+Lab::Lab(Host& host, LabOptions options) : m_host(host), m_options(options), m_segments(humanoidSegments()) {}
 
 Lab::~Lab() { clear(); }
 

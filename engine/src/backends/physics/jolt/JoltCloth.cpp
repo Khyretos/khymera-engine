@@ -753,6 +753,7 @@ size_t ClothSystem::clothCount() const {
 
 std::vector<uint32_t> ClothSystem::hairIds() const {
     std::vector<uint32_t> ids;
+    ids.reserve(m_hairs.size());
     for (const auto& [id, parts] : m_hairs) ids.push_back(id);
     std::sort(ids.begin(), ids.end()); // the order they were added in
     return ids;

@@ -376,6 +376,7 @@ TEST(Garment, TheShirtFollowsTheArmsDown) {
     const kke::ModelData& model = bake.model;
     const std::vector<glm::mat4> dressing = kke::dressingPose(model);
     std::vector<glm::mat4> rest;
+    rest.reserve(model.bones.size());
     for (const kke::ModelBone& b : model.bones) rest.push_back(b.localRest);
     std::vector<glm::mat4> skin = kke::computeSkinMatrices(model, dressing);
     const kke::BodyMeasures m = kke::measureBody(model, skin);

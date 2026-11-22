@@ -12,6 +12,7 @@
 // needs no code for it. Games without a scripts module have nowhere to keep
 // it: the browser says so.
 #include "kke/modules/EditorModule.h"
+#include "kke/Index.h"
 #include "kke/Steps.h"
 
 #include "kke/Application.h"
@@ -430,7 +431,7 @@ void EditorModule::assetsView() {
         while (clip.Step())
             for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r)
                 for (int c = 0; c < across; ++c) {
-                    const size_t i = size_t(r * across + c);
+                    const size_t i = kke::toIndex(r * across + c);
                     if (i >= items.size()) break;
                     const CatalogAsset& a = cat.assets[size_t(items[i])];
                     const std::string q = qualified(a);

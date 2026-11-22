@@ -11,6 +11,7 @@
 // road:x1:z1:x2:z2, cut:x:z (take away the road there), style:x:z:Name, overlay:none|population|direction|score,
 // lots:on|off, controls:on|off (off leaves the map alone in the window, for pictures), tool:Name, save:name, load:name, undo, redo, fit.
 #include "kke/modules/EditorModule.h"
+#include "kke/Index.h"
 #include "kke/Parse.h"
 
 #include "EditorWindows.h"
@@ -369,7 +370,7 @@ void EditorModule::cityPanel() {
         if (m_cityOverlay == OverlayPopulation || m_cityOverlay == OverlayDirection || m_cityTool == ToolPopulation || m_cityTool == ToolDirection) {
             for (int z = 0; z < p.cells; ++z)
                 for (int x = 0; x < p.cells; ++x) {
-                    const size_t i = size_t(z * p.cells + x);
+                    const size_t i = kke::toIndex(z * p.cells + x);
                     const glm::vec2 a(-half + float(x) * cell, -half + float(z) * cell);
                     if (m_cityOverlay == OverlayPopulation || m_cityTool == ToolPopulation) {
                         if (m_city.population[i] > 0.01f) dl->AddRectFilled(toScreen(a), toScreen(a + glm::vec2(cell)), IM_COL32(230, 150, 50, int(40 + 150 * m_city.population[i])));

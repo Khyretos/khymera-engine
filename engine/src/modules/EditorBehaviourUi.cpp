@@ -128,7 +128,7 @@ ScriptBehavior* EditorModule::scriptBehaviors() const {
 }
 
 // One undo step for a blackboard value (nullopt: the key is not there) or a node's name.
-void EditorModule::behaviourBlackboardStep(const std::string& key, std::optional<Blackboard::Value> before, std::optional<Blackboard::Value> after) {
+void EditorModule::behaviourBlackboardStep(const std::string& key, const std::optional<Blackboard::Value>& before, const std::optional<Blackboard::Value>& after) {
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     const int id = m_btId;
     auto put = [scripts, id, key](const std::optional<Blackboard::Value>& v) {
@@ -243,7 +243,6 @@ void EditorModule::behaviourPanel() {
         ImGui::End();
         return;
     }
-    ai::BehaviorTree* tree = sb->tree(m_btId);
     // Which tree, and the controls.
     {
         const std::string now = "#" + std::to_string(m_btId) + "  " + std::filesystem::path(sb->sourceOf(m_btId)).filename().string();
@@ -258,7 +257,7 @@ void EditorModule::behaviourPanel() {
             ImGui::EndCombo();
         }
         ui::tip("The behaviour trees the game's scripts made with bt.create.");
-        tree = sb->tree(m_btId);
+        ai::BehaviorTree* shown = sb->tree(m_btId);
         ImGui::SameLine();
         const bool frozen = sb->frozen(m_btId);
         if (ImGui::Button(frozen ? "Resume" : "Pause")) sb->setFrozen(m_btId, !frozen);
@@ -273,14 +272,15 @@ void EditorModule::behaviourPanel() {
         if (ImGui::Button("Fit")) m_btFitted = false;
         ui::itemTip("Shows the whole tree. Wheel zooms, drag pans.");
         ImGui::SameLine();
-        if (ImGui::Button("Copy text")) {
-            ImGui::SetClipboardText(tree->describe().c_str());
+        if (ImGui::Button("Copy text") && shown) {
+            ImGui::SetClipboardText(shown->describe().c_str());
             m_btMsg = "Copied the tree as text.";
         }
         ui::itemTip("The tree as indented text with each node's last answer (what bt.describe prints).");
         ImGui::SameLine();
-        ImGui::TextDisabled("%s, %llu ticks%s", ai::btStatusName(tree->lastStatus()), static_cast<unsigned long long>(tree->ticks()), frozen ? ", paused" : "");
+        if (shown) ImGui::TextDisabled("%s, %llu ticks%s", ai::btStatusName(shown->lastStatus()), static_cast<unsigned long long>(shown->ticks()), frozen ? ", paused" : "");
     }
+    ai::BehaviorTree* tree = sb->tree(m_btId);
     if (!tree || !tree->root()) {
         ImGui::TextDisabled("This tree is empty.");
         ImGui::End();

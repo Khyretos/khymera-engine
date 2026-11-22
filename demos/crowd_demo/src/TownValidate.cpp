@@ -1,4 +1,5 @@
 #include "TownValidate.h"
+#include "kke/Index.h"
 
 #include "TownRules.h"
 
@@ -126,7 +127,7 @@ std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built,
             for (const glm::ivec2 c : built_[uu][static_cast<size_t>(s)]) {
                 const bool lift = k.elevatorCell == c;
                 const bool stair = k.stairCell == c || lift; // a lift's shaft has its floor at the foot only, as a stair
-                const bool top = s + 1 >= k.storeys || !contains(built_[uu][static_cast<size_t>(s + 1)], c);
+                const bool top = s + 1 >= k.storeys || !contains(built_[uu][kke::toIndex(s + 1)], c);
                 if ((!stair || s == 0) && !has(u, s, c, KitRole::Floor)) add("floor", u, s, "cell " + cellText(c) + " has no floor");
                 if (lift && s == 0) {
                     const glm::ivec2 door = c + k.elevatorOpen;
@@ -139,7 +140,7 @@ std::vector<TownProblem> validateKit(const KitPlan& plan, const KitBuilt& built,
                     if (!has(u, s, c, KitRole::Stair)) add("stair", u, s, "stair cell " + cellText(c) + " has no flight");
                     const glm::ivec2 foot = c + k.stairOpen;
                     if (!contains(built_[uu][static_cast<size_t>(s)], foot)) add("stair open", u, s, "the stair opens onto " + cellText(foot) + ", outside the storey");
-                    if (!contains(built_[uu][static_cast<size_t>(s + 1)], foot)) add("stair open", u, s + 1, "the stair arrives at " + cellText(foot) + ", outside the storey");
+                    if (!contains(built_[uu][kke::toIndex(s + 1)], foot)) add("stair open", u, s + 1, "the stair arrives at " + cellText(foot) + ", outside the storey");
                 }
                 for (const glm::ivec2 n : kDirs) {
                     const glm::ivec2 e = c + n;

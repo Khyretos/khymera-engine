@@ -254,8 +254,8 @@ void showThree(const glm::vec3& v, bool colour) {
 // The small icon before a property's name: what kind of value it is, at a glance.
 // A colour's icon is drawn in that colour.
 void kindIcon(const Prop& p, const PropValue& now) {
-    ui::Icon icon = nf::CodSymbolNumeric;
-    uint32_t tint = ui::colour(ui::Colour::Slate);
+    ui::Icon icon;
+    uint32_t tint;
     switch (p.kind) {
     case PropKind::Bool: icon = nf::CodSymbolBoolean; tint = ui::colour(ui::Colour::Teal); break;
     case PropKind::Int: icon = nf::CodSymbolNumeric; tint = ui::colour(ui::Colour::Lime); break;
@@ -274,6 +274,7 @@ void kindIcon(const Prop& p, const PropValue& now) {
     }
     case PropKind::Choice: icon = nf::CodSymbolEnum; tint = ui::colour(ui::Colour::Magenta); break;
     case PropKind::Text: icon = nf::CodSymbolString; tint = ui::colour(ui::Colour::Orange); break;
+    default: icon = nf::CodSymbolNumeric; tint = ui::colour(ui::Colour::Slate); break;
     }
     if (!p.editable()) tint = (tint & 0x00FFFFFFu) | 0x8C000000u; // read only: dimmer
     ui::icon(icon, tint);
@@ -293,8 +294,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
     if (m_moodOriginal.name != app->mood().name || m_moodOriginal.file != app->mood().file) m_moodOriginal = app->mood();
     const Mood& original = m_moodOriginal;
     // A value of the mood: read from it, written by changing a copy and putting it back.
-    auto moodProp = [&](const char* section, const char* name, const char* tip, PropKind kind, std::function<PropValue(const Mood&)> get,
-                        std::function<void(Mood&, const PropValue&)> set, const char* unit = "", float min = 0.0f, float max = 0.0f,
+    auto moodProp = [&](const char* section, const char* name, const char* tip, PropKind kind, const std::function<PropValue(const Mood&)>& get,
+                        const std::function<void(Mood&, const PropValue&)>& set, const char* unit = "", float min = 0.0f, float max = 0.0f,
                         float speed = 0.01f, const char* kept = kMoodKept) {
         out.push_back(prop(section, name, tip, kind, [app, get] { return get(app->mood()); },
                            [app, self, set](const PropValue& v) {
@@ -946,10 +947,11 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight()));
                     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
                     if (ui::iconButton(nf::CodDiscard, "reset", ("Back to " + editor::formatValue(p, *p.reset) + " (one undo step).").c_str())) {
-                        const PropValue before = now, after = *p.reset;
+                        PropValue before = now;
+                        const PropValue after = *p.reset;
                         editor::apply(p, after);
                         auto set = p.set;
-                        m_undo.push({ what + ": reset " + p.name, [set, before] { set(before); }, [set, after] { set(after); } });
+                        m_undo.push({ what + ": reset " + p.name, [set, kept = std::move(before)] { set(kept); }, [set, after] { set(after); } });
                         changedAny = true;
                     }
                     ui::popIconTint();

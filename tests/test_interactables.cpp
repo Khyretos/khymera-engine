@@ -8,7 +8,7 @@
 
 namespace {
 
-kke::Interactable thing(const glm::vec3& at, std::vector<std::string> labels, glm::vec3 half = glm::vec3(0.2f)) {
+kke::Interactable thing(const glm::vec3& at, const std::vector<std::string>& labels, glm::vec3 half = glm::vec3(0.2f)) {
     kke::Interactable t;
     t.owner = "test";
     t.world = glm::translate(glm::mat4(1.0f), at);

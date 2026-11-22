@@ -39,7 +39,7 @@ ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset
 // picks them): the callbacks share `catalog`, so it lives as long as any
 // copy of the options does. `asset` must be one of its assets (15f: the
 // party crashed on a catalog that had gone away).
-ModelLoadOptions packLoadOptions(std::shared_ptr<const AssetCatalog> catalog, const CatalogAsset& asset);
+ModelLoadOptions packLoadOptions(const std::shared_ptr<const AssetCatalog>& catalog, const CatalogAsset& asset);
 
 // Puts a scene into the world; returns what it made.
 LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world,

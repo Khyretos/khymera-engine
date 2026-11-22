@@ -140,6 +140,14 @@ struct SyncEvent {
 };
 
 ThreadPool* g_pool = nullptr;
+
+// Points g_pool at a pool for the length of one scope, so no global is left pointing at a pool that is gone.
+struct PoolScope {
+    explicit PoolScope(ThreadPool* pool) { g_pool = pool; }
+    ~PoolScope() { g_pool = nullptr; }
+    PoolScope(const PoolScope&) = delete;
+    PoolScope& operator=(const PoolScope&) = delete;
+};
 std::mutex g_threadIdsMutex;
 std::set<std::thread::id> g_observedThreadIds; // proves real dispatch, not just "looks right"
 
@@ -253,7 +261,7 @@ BenchmarkResult runBenchmark(int numWorkers, int numTetObjects, int numSteps) {
     BenchmarkResult result;
 
     ThreadPool pool(numWorkers);
-    g_pool = &pool;
+    const PoolScope poolScope(&pool);
     {
         std::lock_guard<std::mutex> lock(g_threadIdsMutex);
         g_observedThreadIds.clear();

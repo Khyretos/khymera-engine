@@ -317,7 +317,7 @@ void ScriptModule::bindGenPlace() {
                 continue;
             }
             const std::string bpKey = bp ? fieldText(L, p, "blueprint") : std::string();
-            if (!bpKey.empty() && (bp->edits.removed.count(bpKey) || bp->edits.edges.count(bpKey) || bp->edits.items.count(bpKey))) {
+            if (bp && !bpKey.empty() && (bp->edits.removed.count(bpKey) || bp->edits.edges.count(bpKey) || bp->edits.items.count(bpKey))) {
                 ++m_spawnCount[src]; // taken out or changed by hand (the new piece comes below): the keys after it stay the same
                 lua_pop(L, 1);
                 continue;

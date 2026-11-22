@@ -1,4 +1,5 @@
 #include "kke/StairGait.h"
+#include "kke/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -108,8 +109,6 @@ void StairGait::profile(const glm::vec3& origin, const glm::vec3& dir, const Gro
         if (!open) {
             cur = Tread{};
             cur.s0 = k == 0 || !m_hOk[static_cast<size_t>(k - 1)] ? s : s - 0.5f * m_s.sample;
-            sum = 0.0f;
-            count = 0;
             open = true;
         }
         cur.s1 = s + 0.5f * m_s.sample;
@@ -199,7 +198,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
             // The approach: the step evened out so the one after it reaches the first tread (two
             // steps over what is left), and never with the toes over the first riser.
             if (approach) {
-                const Tread& next = m_treads[static_cast<size_t>(frontTread + 1)];
+                const Tread& next = m_treads[kke::toIndex(frontTread + 1)];
                 const float first = next.s0 + m_s.heelBack + m_s.margin;
                 const float steps = std::max(1.0f, std::round((first - frontS) / flatLen));
                 s = frontS + (first - frontS) / steps;

@@ -342,7 +342,6 @@ void InputModule::init(Application& app) {
             std::string k;
             if (const std::optional<double> at = takeNumber<double>(fields); at && takeChar(fields, ':')) {
                 step.at = *at;
-                n = 1;
                 while (!fields.empty() && fields.front() == ' ') fields.remove_prefix(1);
                 const size_t kindLength = fields.find(' ');
                 k = std::string(fields.substr(0, kindLength));

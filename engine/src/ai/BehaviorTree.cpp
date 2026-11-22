@@ -196,7 +196,7 @@ std::string describeNode(const BtNode& n, int depth) {
     const std::string d = n.detail();
     if (!d.empty()) out += " " + d;
     out += n.visited() ? std::string(" [") + btStatusName(n.lastStatus()) + "]" : " [idle]";
-    out += "\n";
+    out += '\n';
     for (const auto& child : n.children()) out += describeNode(*child, depth + 1);
     return out;
 }

@@ -284,7 +284,7 @@ void PlayerBody::logStats(const char* when) const {
     if (m_crawlFrames)
         kke::log::get("Player")->info("crawl {}: {} frames on hands and knees, {} planted hand/knee phases, sliding {:.1f} cm a phase on average ({:.1f} worst); "
                                       "limbs at most {:.2f} m/s, {:.0f} m/s^2, {} frames past the twitch limits",
-                                      when, m_crawlFrames, m_crawlPhases, m_crawlPhases ? m_crawlSlideSum * 100.0 / m_crawlPhases : 0.0, m_crawlSlideWorst * 100.0f,
+                                      when, m_crawlFrames, m_crawlPhases, m_crawlPhases ? m_crawlSlideSum * 100.0 / static_cast<double>(m_crawlPhases) : 0.0, m_crawlSlideWorst * 100.0f,
                                       m_crawlSpeedWorst, m_crawlAccelWorst, m_crawlFramesOver);
     if (st.hangFrames)
         kke::log::get("Player")->info("hang fit {} ({}): the body {:.1f} cm in the wall at worst ({:.1f} as the clip has it), a shoulder {:.1f} cm past "
@@ -1535,9 +1535,9 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         if (m_held->raise <= 0.0f) {
             m_models->remove(m_held->instance);
             m_held->equip.unequip(holdSlot());
-            kke::Equipment hands = std::move(m_held->equip); // the palms stay; the item goes
+            kke::Equipment hands = m_held->equip; // the palms stay; the item goes
             *m_held = Held{};
-            m_held->equip = std::move(hands);
+            m_held->equip = hands;
             return;
         }
     } else {

@@ -2,6 +2,7 @@
 // saves (kke/Mood.h saveMoodChanges: the sky, fog colour, look and LUT),
 // and the mood row's title in the Inspector and the status bar.
 #include "kke/ColorLut.h"
+#include "kke/Index.h"
 #include "kke/EditorLook.h"
 #include "kke/Mood.h"
 #include "kke/modules/EditorModule.h"
@@ -96,14 +97,14 @@ TEST(EditorLook, DomeLightFollowsTheSky) {
     // A 4 x 2 equirect image: one bright column, which faces north (u = 0.5) unturned.
     std::vector<float> rgb(4 * 2 * 3, 0.0f);
     for (int y = 0; y < 2; ++y)
-        for (int c = 0; c < 3; ++c) rgb[size_t((y * 4 + 2) * 3 + c)] = 1.0f;
+        for (int c = 0; c < 3; ++c) rgb[kke::toIndex((y * 4 + 2) * 3 + c)] = 1.0f;
     const kke::SkyImage image(4, 2, rgb);
     sky.kind = kke::Sky::Kind::Image;
     auto northLight = [&](float yaw) {
         sky.yawDegrees = yaw;
         const std::vector<glm::vec3> l = kke::editor::skyDomeLight(sky, &image, 2.0f, 4, 16);
         float north = 0.0f;
-        for (int g : { 0, 15 }) north += l[size_t(3 * 16 + g)].r; // the ring nearest the horizon, either side of north
+        for (int g : { 0, 15 }) north += l[kke::toIndex(3 * 16 + g)].r; // the ring nearest the horizon, either side of north
         return north;
     };
     EXPECT_GT(northLight(0.0f), northLight(180.0f) + 0.5f);
@@ -355,7 +356,7 @@ TEST(EditorLook, MoodRowTitleFollowsTheLoadedMood) {
     TempDir dir("kke_test_mood_title");
     const std::optional<kke::Mood> clear = shippedMood(dir.path, "clear_day");
     const std::optional<kke::Mood> golden = shippedMood(dir.path, "golden_hour");
-    ASSERT_TRUE(clear && golden);
+    if (!clear || !golden) FAIL() << "clear_day and golden_hour must ship";
     EXPECT_EQ(golden->name, "golden_hour");
 
     // Loaded straight away: the row says so.

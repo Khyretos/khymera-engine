@@ -121,6 +121,14 @@ private:
 thread_local int ThreadPool::tl_index = -1;
 ThreadPool* g_pool = nullptr;
 
+// Points g_pool at a pool for the length of one scope, so no global is left pointing at a pool that is gone.
+struct PoolScope {
+    explicit PoolScope(ThreadPool* pool) { g_pool = pool; }
+    ~PoolScope() { g_pool = nullptr; }
+    PoolScope(const PoolScope&) = delete;
+    PoolScope& operator=(const PoolScope&) = delete;
+};
+
 struct SyncEvent { std::mutex m; std::condition_variable cv; bool on = false; };
 int numThreads() { return g_pool->size(); }
 int workerIndex() { return ThreadPool::tl_index; }
@@ -394,7 +402,7 @@ int runFracture(const std::string& which, int seeds, int threads) {
         size_t piecesTotal = 0, bakedTotal = 0;
         for (int s = 1; s <= seeds; ++s) {
             ThreadPool pool(threads);
-            g_pool = &pool;
+            const PoolScope poolScope(&pool);
             FmScene* scene = makeScene(threads, 4, 1024);
             const bool pane = pattern == kke::FracturePattern::Radial;
             kke::TetMeshData box = pane ? gridBox({ 12, 1, 12 }, { 2.0f, 0.15f, 2.0f }) : gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
@@ -467,7 +475,7 @@ int runRest(int seeds) {
     for (int s = 1; s <= seeds; ++s) {
         for (int snapped = 0; snapped < 2; ++snapped) {
             ThreadPool pool(1);
-            g_pool = &pool;
+            const PoolScope poolScope(&pool);
             FmScene* scene = makeScene(1, 4, 256);
             kke::TetMeshData box = gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
             kke::FractureSeedOptions o;
@@ -517,7 +525,7 @@ int runShoot(const std::string& which, float speed) {
     std::printf("%s crate, ball at %.0f m/s:\n", kke::fracturePatternName(pattern), static_cast<double>(speed));
     for (float base : bases) {
         ThreadPool pool(1);
-        g_pool = &pool;
+        const PoolScope poolScope(&pool);
         FmScene* scene = makeScene(1, 256, 1024);
         const bool pane = pattern == kke::FracturePattern::Radial;
         kke::TetMeshData box = pane ? gridBox({ 10, 1, 10 }, { 1.4f, 0.06f, 1.4f }) : gridBox({ 5, 5, 5 }, { 0.8f, 0.8f, 0.8f });
@@ -573,7 +581,7 @@ int runShoot(const std::string& which, float speed) {
 // oldest piece. Reports step time per second of simulated time.
 int runVolcano(float seconds, int threads, float rate, int maxBodies, int lavaCount) {
     ThreadPool pool(threads);
-    g_pool = &pool;
+    const PoolScope poolScope(&pool);
     FmScene* scene = makeScene(threads, 1024, 8192);
     const Mat rock{ 2600.0f, 3.0e7f, 0.25f, 1.2e5f };
     std::deque<LabBreakable> boulders;
@@ -727,7 +735,7 @@ void printStats(const kke::softlab::Lab::Stats& s) {
 
 int runBodyCase(const std::string& which, int threads) {
     ThreadPool pool(std::max(1, threads));
-    g_pool = &pool;
+    const PoolScope poolScope(&pool);
     kke::softlab::Case c = kke::softlab::Case::All;
     if (!kke::softlab::parseCase(which, c)) { std::printf("unknown case %s (shield, arm, arrow, all)\n", which.c_str()); return 2; }
     FmScene* scene = makeLabScene(threads, 1);
@@ -766,7 +774,7 @@ int runBodyCase(const std::string& which, int threads) {
 // there and then 30 steps more (each part's first steps are awake).
 int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
     ThreadPool pool(std::max(1, threads));
-    g_pool = &pool;
+    const PoolScope poolScope(&pool);
     const float dt = 1.0f / 60.0f;
     std::printf("%-6s %-7s %10s %10s %7s\n", "bodies", "spawn", "max ms", "frames", "parts/f");
     for (size_t i = 0; i < counts.size();) {
@@ -808,7 +816,7 @@ int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
 
 int runBodies(int threads, const std::string& counts, const std::string& csvPath) {
     ThreadPool pool(std::max(1, threads));
-    g_pool = &pool;
+    const PoolScope poolScope(&pool);
     std::vector<int> ns;
     for (size_t i = 0; i < counts.size();) {
         size_t j = counts.find(',', i);
@@ -869,7 +877,7 @@ int main(int argc, char** argv) {
     if (mode == "shoot") return runShoot(argc > 2 ? argv[2] : "voronoi", static_cast<float>(argc > 3 ? kke::toDouble(argv[3]) : 18.0));
     if (mode == "freefall") {
         ThreadPool pool(1);
-        g_pool = &pool;
+        const PoolScope poolScope(&pool);
         FmScene* scene = makeScene(1, 4, 256);
         kke::TetMeshData box = gridBox({ 8, 4, 4 }, { 1.0f, 0.5f, 0.5f });
         Mat m = kStone;

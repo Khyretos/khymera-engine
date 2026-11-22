@@ -128,7 +128,7 @@ Day aDay(uint64_t seed) {
             if (a.dragging && std::find(dragging.begin(), dragging.end(), a.dragging) == dragging.end()) dragging.push_back(a.dragging);
         }
         d.hiddenMost = std::max(d.hiddenMost, hidden);
-        const int whole = static_cast<int>(hour * 10.0f + 0.5f);
+        const int whole = static_cast<int>(std::lround(hour * 10.0f));
         if (whole % 10 == 0) {
             const int h = whole / 10;
             std::map<std::string, std::pair<int, int>> counts;

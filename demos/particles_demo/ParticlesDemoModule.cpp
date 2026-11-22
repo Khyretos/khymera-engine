@@ -60,6 +60,7 @@ void ParticlesDemoModule::init(kke::Application& app) {
     for (const std::string& n : m_names)
         if (const kke::ParticleLibrary::Effect* e = m_library->effect(n)) {
             std::vector<float> flames;
+            flames.reserve(e->layers.size());
             for (const kke::ParticleLibrary::Layer& l : e->layers) flames.push_back(l.flame);
             m_flameOf.emplace_back(n, std::move(flames));
         }

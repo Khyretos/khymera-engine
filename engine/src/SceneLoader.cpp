@@ -119,7 +119,7 @@ ModelLoadOptions packOptions(const AssetCatalog& catalog, const CatalogAsset& as
 
 ModelLoadOptions packLoadOptions(const AssetCatalog& catalog, const CatalogAsset& asset) { return packOptions(catalog, asset, nullptr); }
 
-ModelLoadOptions packLoadOptions(std::shared_ptr<const AssetCatalog> catalog, const CatalogAsset& asset) {
+ModelLoadOptions packLoadOptions(const std::shared_ptr<const AssetCatalog>& catalog, const CatalogAsset& asset) {
     const AssetCatalog& c = *catalog;
     return packOptions(c, asset, catalog);
 }

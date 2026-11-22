@@ -1,4 +1,5 @@
 #include "kke/AnimRig.h"
+#include "kke/Index.h"
 
 #include "kke/DevTools.h"
 
@@ -489,7 +490,7 @@ float FootPlacer::planShift(int foot, const glm::vec3& landing, const glm::vec3&
     for (int k = -kHalf; k <= kHalf; ++k) {
         const glm::vec3 q = landing + forward * (float(k) * kStep);
         glm::vec3 hit, n;
-        const size_t j = static_cast<size_t>(k + kHalf);
+        const size_t j = kke::toIndex(k + kHalf);
         // Within a step's reach of the standing foot's floor (the body's own height moves through
         // the swing: what is out of reach now from the body's origin is not from the other foot).
         ok[j] = ground(glm::vec3(q.x, top, q.z), hit, n) && n.y > 0.7f && hit.y < base + m_s.maxRaise + 0.05f && hit.y > base - m_s.maxDrop - 0.05f;
@@ -503,11 +504,11 @@ float FootPlacer::planShift(int foot, const glm::vec3& landing, const glm::vec3&
     const int reach = std::min(kHalf - std::max(back, front), static_cast<int>(m_s.planFoothold / kStep));
     float best = 1e9f, bestShift = 0.0f;
     for (int c = -reach; c <= reach; ++c) {
-        const size_t jc = static_cast<size_t>(c + kHalf);
+        const size_t jc = kke::toIndex(c + kHalf);
         if (!ok[jc]) continue;
         bool clear = true;
         for (int k = c - back; k <= c + front && clear; ++k) {
-            const size_t j = static_cast<size_t>(k + kHalf);
+            const size_t j = kke::toIndex(k + kHalf);
             clear = ok[j] && std::abs(h[j] - h[jc]) < kSame;
         }
         if (!clear) continue;

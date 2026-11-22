@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <sstream>
 #include <cstdlib>
+#include <utility>
 
 namespace kke::ui {
 
@@ -712,7 +713,7 @@ void GraphEditor::onMouseDown(Rml::Element* target, const glm::vec2& px) {
             }
         }
         m_drag = Drag::Wire;
-        m_dragPin = pin;
+        m_dragPin = std::move(pin);
         return;
     }
     if (const int node = nodeFromElement(target)) {

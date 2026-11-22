@@ -2498,6 +2498,7 @@ void PhysicsModule::spawnScene(Scene scene) {
         // starting tetrahedra) would rest on or knock the pieces.
         {
             std::vector<ObjectHandle> handles;
+            handles.reserve(m_objects.size());
             for (auto& [h, o] : m_objects) handles.push_back(h);
             for (ObjectHandle h : handles) removeObject(h);
             m_breakables.clear();
@@ -2826,6 +2827,7 @@ void PhysicsModule::shutdown() {
     clearRubble();
 
     std::vector<RagdollHandle> ragdolls;
+    ragdolls.reserve(m_ragdolls.size());
     for (auto& [h, rd] : m_ragdolls) ragdolls.push_back(h);
     for (RagdollHandle h : ragdolls) destroyRagdoll(h);
     destroyExternalProxies();

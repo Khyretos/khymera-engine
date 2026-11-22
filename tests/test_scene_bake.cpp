@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <utility>
 
 using namespace kke;
 namespace fs = std::filesystem;
@@ -76,7 +77,7 @@ SceneFile everything() {
     b.texture = "PolygonFarm_Texture_02.png";
     b.breakable = "wood";
     b.fractureSeed = 77;
-    b.graph = bat;
+    b.graph = std::move(bat);
     s.objects.push_back(b);
     s.objects.push_back(a); // the same asset twice: stored once
     return s;

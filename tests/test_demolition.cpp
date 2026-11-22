@@ -188,7 +188,7 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
         for (const auto& [id, c] : close)
             if (const uint32_t made = wear.crumble(id, c, 3.0f, glm::vec3(0.0f, 6.0f, 0.0f))) objects.push_back(made);
         for (int k = 0; k < 48; ++k) {
-            const uint32_t id = objects[next(0.0f, float(objects.size()) - 0.01f)];
+            const uint32_t id = objects[static_cast<size_t>(next(0.0f, float(objects.size()) - 0.01f))];
             const kke::RigidFracture* f = rb.fracture(id);
             if (!f || f->chunks.empty()) continue;
             const uint32_t c = uint32_t(next(0.0f, float(f->chunks.size()) - 0.01f));
@@ -735,7 +735,7 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
         for (const auto& [id, c] : close)
             if (const uint32_t made = wear.crumble(id, c, 3.0f, glm::vec3(0.0f, 6.0f, 0.0f))) objects.push_back(made);
         for (int k = 0; k < 48; ++k) { // the fragments
-            const uint32_t id = objects[next(0.0f, float(objects.size()) - 0.01f)];
+            const uint32_t id = objects[static_cast<size_t>(next(0.0f, float(objects.size()) - 0.01f))];
             const kke::RigidFracture* f = rb.fracture(id);
             if (!f || f->chunks.empty()) continue;
             const uint32_t c = uint32_t(next(0.0f, float(f->chunks.size()) - 0.01f));

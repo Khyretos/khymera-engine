@@ -36,6 +36,7 @@
 #include <string>
 #include <system_error>
 #include <vector>
+#include <utility>
 
 namespace kke {
 
@@ -432,7 +433,7 @@ bool EditorModule::openGraph(const std::string& what, std::string* error) {
         std::vector<editor::GraphSource> examples = editor::exampleGraphs();
         auto it = std::find_if(examples.begin(), examples.end(), [&](const editor::GraphSource& s) { return s.block == want; });
         if (it == examples.end()) return fail("No graph file or example called \"" + what + "\".");
-        g.sources = examples;
+        g.sources = std::move(examples);
         showSource(g, *it);
     }
     g.openError.clear();
@@ -915,7 +916,8 @@ void EditorModule::graphCanvas() {
                 try {
                     graph = NodeGraph::fromJson(g.before, graph.name);
                     g.changed();
-                } catch (const std::exception&) {
+                } catch (const std::exception& e) {
+                    log::get("Editor")->warn("Graph cancel: {}", e.what());
                 }
                 break;
             }

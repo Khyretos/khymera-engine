@@ -262,7 +262,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5} -> id
     vm.registerFunction("breakable", "structure", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
-        const std::string src = vm.currentSource();
+        const std::string& src = vm.currentSource();
         size_t mine = 0;
         for (const Item& i : m_items) mine += i.source == src;
         if (mine >= maxPerScript) return luaL_error(L, "breakable.structure: this script already has %d breakables", int(maxPerScript));
@@ -311,6 +311,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         ro.mixedGrip = std::clamp(ScriptVM::fieldNumber(L, 1, "grip", 1.5f), 0.1f, 100.0f);
         std::vector<glm::vec3> colors;
         RigidFracture f = kke::makeStructure(parts, materials, so);
+        colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
         const uint32_t id = makeStructure(std::move(f), ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)), ro, std::move(colors), src);
         if (!id) {
@@ -571,6 +572,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
             source = i.source; // released with what they came from
         }
     std::vector<glm::vec3> centres;
+    centres.reserve(pieces.chunks.size());
     for (const RigidFracture::Chunk& p : pieces.chunks) centres.push_back(p.centre);
     const size_t count = pieces.chunks.size();
     RigidBreakables::Options o;

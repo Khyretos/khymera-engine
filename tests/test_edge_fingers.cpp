@@ -155,7 +155,7 @@ TEST(EdgeFingers, CatchingAndLettingGoStayUnderTheJointSpeedLimit) {
     NEED_UAL();
     const kke::AnimationSet set(ual());
     const kke::HandRig h = kke::makeHandRig(ual(), false);
-    const Pose clip = set.restPose();
+    const Pose& clip = set.restPose();
     const HandFrame f = frameOf(h, kke::poseToModel(ual(), clip));
     const kke::EdgeSolid e = cornerUnder(h, f, 0.02f, 0.01f);
     kke::EdgeFingers ef;

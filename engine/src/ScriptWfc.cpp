@@ -321,7 +321,7 @@ void ScriptWfc::pushResult(lua_State* L, const wfc::Built& built, const wfc::Out
     lua_createtable(L, static_cast<int>(rows.size()), 0);
     for (size_t i = 0; i < rows.size(); ++i) {
         lua_pushlstring(L, rows[i].data(), rows[i].size());
-        lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     lua_setfield(L, -2, "map");
     if (!built.tiles) return;
@@ -363,7 +363,7 @@ void ScriptWfc::pushResult(lua_State* L, const wfc::Built& built, const wfc::Out
     lua_createtable(L, static_cast<int>(out.order.size()), 0);
     for (size_t i = 0; i < out.order.size(); ++i) {
         lua_pushinteger(L, out.order[i] + 1);
-        lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     lua_setfield(L, -2, "order");
 }

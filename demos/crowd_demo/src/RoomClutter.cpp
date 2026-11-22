@@ -1,4 +1,5 @@
 #include "RoomClutter.h"
+#include "kke/Index.h"
 
 #include "TownKit.h"
 
@@ -102,7 +103,7 @@ ScatterGrid roomScatterGrid(const StoreyPlan& plan, int roomIndex, const std::ve
     g.origin = glm::vec2(lo) * M;
     g.width = (hi.x - lo.x + 1) * per;
     g.height = (hi.y - lo.y + 1) * per;
-    const size_t n = static_cast<size_t>(g.width * g.height);
+    const size_t n = kke::toIndex(g.width * g.height);
     g.usable.assign(n, 0);
     g.wall.assign(n, 0);
     g.corner.assign(n, 0);
@@ -140,7 +141,7 @@ ScatterGrid roomScatterGrid(const StoreyPlan& plan, int roomIndex, const std::ve
     constexpr std::array<glm::ivec2, 4> kDirs{ { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } };
     for (int y = 0; y < g.height; ++y)
         for (int x = 0; x < g.width; ++x) {
-            const size_t i = static_cast<size_t>(x + y * g.width);
+            const size_t i = kke::toIndex(x + y * g.width);
             const glm::ivec2 kc = lo + glm::ivec2(x / per, y / per);
             if (std::find(room.cells.begin(), room.cells.end(), kc) == room.cells.end()) continue;
             const Box b{ g.origin + glm::vec2(static_cast<float>(x), static_cast<float>(y)) * g.cell,

@@ -610,7 +610,7 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
            "},\"kkeSummary\":[";
     bool first = true;
     for (const ZoneSummary& z : m_lastZones) {
-        if (!first) out += ",";
+        if (!first) out += ',';
         first = false;
         out += "\n{\"zone\":\"";
         appendEscaped(out, z.name);

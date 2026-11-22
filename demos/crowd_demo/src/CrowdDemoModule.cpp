@@ -273,6 +273,7 @@ void CrowdDemoModule::bakeAnimals() {
                     }
                 clipFiles[i] = files.size();
                 std::vector<const kke::ModelData*> sources;
+                sources.reserve(files.size());
                 for (const kke::ModelData& f : files) sources.push_back(&f);
                 const kke::ModelData full = sources.empty() ? body : kke::withClipsFrom(body, sources);
                 kke::CrowdBakeOptions o;
@@ -611,7 +612,7 @@ void CrowdDemoModule::buildTown() {
                 wallsBothSides(parsed[i], assets[i]->name);
                 ok[i] = 1;
             } catch (const std::exception&) {
-                // modelFor() loads it again on the main thread and logs why
+                ok[i] = 0; // modelFor() loads it again on the main thread and logs why
             }
         });
         for (size_t i = 0; i < assets.size(); ++i)
@@ -1025,6 +1026,7 @@ void CrowdDemoModule::buildDronePath() {
     kke::Rng rng(77);
     // The places to visit, round the middle by angle.
     std::vector<glm::vec3> spots; // x, z, radius
+    spots.reserve(m_worldLayout.obstacles.size());
     for (const glm::vec3& o : m_worldLayout.obstacles) spots.push_back(o);
     if (spots.empty())
         for (int k = 0; k < 6; ++k) {
@@ -1188,19 +1190,19 @@ void CrowdDemoModule::applyIsland() {
             lua_createtable(L, static_cast<int>(m_edge.buildings.size()), 0);
             for (size_t i = 0; i < m_edge.buildings.size(); ++i) {
                 circle(m_edge.buildings[i].pos.x, m_edge.buildings[i].pos.y, m_edge.buildings[i].radius);
-                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
             }
             lua_setfield(L, -2, "pads");
             lua_createtable(L, static_cast<int>(m_edge.meadows.size()), 0);
             for (size_t i = 0; i < m_edge.meadows.size(); ++i) {
                 circle(m_edge.meadows[i].x, m_edge.meadows[i].y, m_edge.meadows[i].z);
-                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
             }
             lua_setfield(L, -2, "meadows");
             lua_createtable(L, static_cast<int>(m_trailPoints.size()), 0);
             for (size_t i = 0; i < m_trailPoints.size(); ++i) {
                 circle(m_trailPoints[i].x, m_trailPoints[i].y, 1.4f);
-                lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
             }
             lua_setfield(L, -2, "trail");
             return 1;

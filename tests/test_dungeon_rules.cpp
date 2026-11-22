@@ -19,7 +19,7 @@ using namespace kke;
 
 namespace {
 
-gen::Result make(std::map<std::string, std::string> given) {
+gen::Result make(const std::map<std::string, std::string>& given) {
     const gen::Generator* g = gen::registry().find("dungeon");
     return gen::run(*g, given);
 }
@@ -213,8 +213,8 @@ TEST(DungeonRules, MarkersAreInMetres) {
     EXPECT_GT(far, r.layout.cell * 2.0f);
     for (const gen::Marker& m : r.layout.markers) {
         if (m.kind != "door") continue;
-        const int x = static_cast<int>(std::floor(m.pos.x / r.layout.cell + r.layout.width * 0.5f));
-        const int y = static_cast<int>(std::floor(m.pos.z / r.layout.cell + r.layout.height * 0.5f));
+        const int x = static_cast<int>(std::floor(m.pos.x / r.layout.cell + static_cast<float>(r.layout.width) * 0.5f));
+        const int y = static_cast<int>(std::floor(m.pos.z / r.layout.cell + static_cast<float>(r.layout.height) * 0.5f));
         EXPECT_NE(r.layout.at(x, y), '#') << "a door marker in the rock at " << x << ", " << y;
     }
 }

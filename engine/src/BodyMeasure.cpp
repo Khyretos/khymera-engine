@@ -63,6 +63,7 @@ Ring scan(const std::vector<glm::vec3>& skin, const std::vector<uint8_t>& isArm,
     // A level with far fewer points than its neighbours (a gap in a coarse
     // mesh) has a hull too small to be a body: leave it out.
     std::vector<int> counts;
+    counts.reserve(rings.size());
     for (const Ring& r : rings) counts.push_back(r.count);
     std::sort(counts.begin(), counts.end());
     const int floor = counts[counts.size() / 2] * 6 / 10;

@@ -410,7 +410,7 @@ TEST(ClothSettle, TheBedsLayersStayOnTopOfEachOther) {
             add(throwCloth, "denim throw");
         }
         w.step(dt);
-        const int every = std::getenv("KKE_BED_EVERY") ? kke::toInt(std::getenv("KKE_BED_EVERY")) : 30;
+        const int every = std::max(1, std::getenv("KKE_BED_EVERY") ? kke::toInt(std::getenv("KKE_BED_EVERY")) : 30);
         if (i % every != every - 1) continue;
         if (std::getenv("KKE_BED_TRACE")) {
             std::printf("  t %.2f asleep:", double(i + 1) / 60.0);

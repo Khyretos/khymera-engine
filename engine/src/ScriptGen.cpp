@@ -246,7 +246,10 @@ const rulebook::Book& readGrid(lua_State* L, rulebook::Grid& grid) {
     }
     const std::string name = opts ? optText(L, opts, "book", "static") : "static";
     const rulebook::Book* book = rulebook::findBook(name);
-    if (!book) luaL_error(L, "no rule book '%s'", name.c_str());
+    if (!book) {
+        luaL_error(L, "no rule book '%s'", name.c_str());
+        __builtin_unreachable(); // luaL_error does not come back
+    }
     return *book;
 }
 
@@ -545,7 +548,7 @@ void ScriptGen::bind(ScriptVM& vm) {
         pushResult(L, *g, params, r);
         Job kept;
         kept.source = m_vm->currentSourceCopy();
-        kept.generator = g;
+        kept.generator = std::move(g);
         kept.params = params;
         keep(kept, std::move(r));
         return 1;

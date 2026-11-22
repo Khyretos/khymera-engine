@@ -442,7 +442,7 @@ std::string toJson(const Layout& l, bool withTimings) {
         o += n ? ", " : "";
         jsonString(o, l.notes[n]);
     }
-    o += "]";
+    o += ']';
     if (withTimings) {
         o += ",\n  \"timings\": {";
         for (size_t t = 0; t < l.timings.size(); ++t) {
@@ -450,7 +450,7 @@ std::string toJson(const Layout& l, bool withTimings) {
             jsonString(o, l.timings[t].stage);
             o += ": " + number(l.timings[t].ms);
         }
-        o += "}";
+        o += '}';
     }
     o += "\n}\n";
     return o;
@@ -636,7 +636,7 @@ std::string describe(const Generator& g) {
     }
     s += "\n  stages:";
     for (const Stage& st : g.stages) s += " " + st.name;
-    s += "\n";
+    s += '\n';
     return s;
 }
 

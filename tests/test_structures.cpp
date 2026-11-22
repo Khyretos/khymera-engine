@@ -610,6 +610,7 @@ TEST(Structure, ChargesTogetherBreakTheSameAndSplitTheFrameOnce) {
     kke::RigidBreakables rb(w);
     const uint32_t id = settledFrame(w, rb);
     std::vector<kke::RigidBreakables::Blast> blasts;
+    blasts.reserve(at.size());
     for (const glm::vec3& a : at) blasts.push_back({ a, 2500.0f, 1.6f, 0.0f });
     const size_t broke = rb.blast(blasts);
     EXPECT_EQ(broke, brokeOne);

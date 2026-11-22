@@ -61,6 +61,7 @@ ai::BehaviorTree* ScriptBehavior::tree(int id) {
 
 std::vector<int> ScriptBehavior::ids() const {
     std::vector<int> out;
+    out.reserve(m_trees.size());
     for (const auto& [id, t] : m_trees) out.push_back(id);
     return out;
 }

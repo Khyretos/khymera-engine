@@ -5,6 +5,7 @@
 // the suburb's houses stand apart in their gardens; nothing placed stands in anything else.
 
 #include "TownGrammar.h"
+#include "kke/Index.h"
 #include "kke/Steps.h"
 #include "TownKit.h"
 #include "TownLayout.h"
@@ -42,7 +43,7 @@ std::vector<int> cellOwners(const std::vector<kke_crowd::ShopLot>& lots, bool& s
         const kke_crowd::KitUnit& u = lots[l].unit;
         for (int j = u.cell.y; j < u.cell.y + u.size.y; ++j)
             for (int i = u.cell.x; i < u.cell.x + u.size.x; ++i) {
-                int& o = own[static_cast<size_t>(j * kke_crowd::kBlockCells + i)];
+                int& o = own[kke::toIndex(j * kke_crowd::kBlockCells + i)];
                 if (o >= 0) shared = true;
                 o = static_cast<int>(l);
             }
