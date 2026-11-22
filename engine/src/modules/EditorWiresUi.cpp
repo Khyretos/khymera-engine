@@ -13,6 +13,7 @@
 #include "kke/Log.h"
 #include "kke/modules/ScriptModule.h"
 
+#include <cstdio>
 #include <glm/glm.hpp>
 #include <imgui.h>
 

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**474 headers, 9828 public declarations, 9812 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**474 headers, 9828 public declarations, 9827 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -509,7 +509,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 
 | Header | What it is | Public | Documented |
 |---|---|---|---|
-| `ui/Element.h` | Elements and documents on screen, in the engine's words (task 221, docs/BACKENDS.md "UI"). | 91 | 76 |
+| `ui/Element.h` | Elements and documents on screen, in the engine's words (task 221, docs/BACKENDS.md "UI"). | 91 | 91 |
 | `ui/FormPanel.h` | A Build mode panel (Assets, Sandbox) in RmlUi, written like an ImGui window: every frame the sandbox says which rows it holds, between begi… | 25 | 25 |
 | `ui/GraphEditor.h` | The node graph window of play-to-make's Intermediate level (docs/PLAY_TO_MAKE.md), in RmlUi and styled after Drawflow (github.com/jerosoler… | 28 | 28 |
 | `ui/Overlay.h` | Drawing on top of everything for one frame, and asking what the tools (the debug and editor panels) are doing with the mouse and keyboard. | 10 | 10 |

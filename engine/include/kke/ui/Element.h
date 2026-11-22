@@ -37,7 +37,9 @@ enum class Ease : uint8_t { In, Out, InOut };
 // Where an element is, in the UI's pixels (the same space as ElementEvent::x, y).
 struct Box {
     float x = 0.0f, y = 0.0f, width = 0.0f, height = 0.0f;
+    // Top-left corner, in pixels.
     glm::vec2 at() const { return { x, y }; }
+    // Width and height, in pixels.
     glm::vec2 size() const { return { width, height }; }
 };
 
@@ -97,10 +99,14 @@ public:
     bool operator!=(const Element& o) const { return m_e != o.m_e; }
     bool operator<(const Element& o) const { return m_e < o.m_e; } // to keep elements in a std::set or std::map
 
+    // The element's id attribute ("" if none).
     std::string id() const;
+    // Sets the id attribute.
     void setId(const std::string& id) const;
+    // The tag name ("div", "button" ...).
     std::string tag() const;
 
+    // An attribute's text, or `fallback` when it is not set.
     std::string attribute(const std::string& name, const std::string& fallback = {}) const;
     // An attribute as a number (data-row="3"), or the fallback when it is missing or not a number.
     int attributeInt(const std::string& name, int fallback = 0) const;
@@ -124,11 +130,14 @@ public:
     // The plain text of a text node (what a player reads), empty for other elements.
     std::string text() const;
 
+    // Adds (`on`) or removes a class.
     void setClass(const std::string& name, bool on) const;
+    // Is the class set?
     bool hasClass(const std::string& name) const;
     // Every class, space separated.
     std::string classes() const;
 
+    // The parent element (empty for the root).
     Element parent() const;
     // The element its position is measured from (the nearest positioned one it is inside).
     Element offsetParent() const;
@@ -160,6 +169,7 @@ public:
     std::string value() const;
     void setValue(const std::string& value) const;
 
+    // Scrolls its containers so it is in view.
     void scrollIntoView() const;
     // How far its content is scrolled down, in UI pixels.
     float scrollTop() const;
@@ -201,6 +211,7 @@ public:
     bool operator==(const Element& e) const { return root() == e; }
     // A page is also its own top element (its <body>): it can be picked, compared and walked like one.
     operator Element() const { return root(); }
+    // An attribute of the document's root element, or `fallback`.
     std::string attribute(const std::string& name, const std::string& fallback = {}) const;
 
     // Shows it (focus: true moves keyboard and pad focus onto it, for menus).
@@ -215,7 +226,9 @@ public:
     // Lays it out now instead of before the frame draws (to read box() right after a change).
     void update() const;
 
+    // The document's root element.
     Element root() const;
+    // The element with this id anywhere in the document (empty if none).
     Element find(const std::string& id) const { return root().find(id); }
     // The same as on root(): the page's own style and classes.
     bool setProperty(const std::string& name, const std::string& value) const { return root().setProperty(name, value); }
@@ -229,7 +242,9 @@ public:
     std::string source() const;
     std::string title() const;
 
+    // The backend's own document pointer (backends only).
     void* native() const { return m_d; }
+    // A handle on a backend document pointer (backends only).
     static Document fromNative(void* d) { Document out; out.m_d = d; return out; }
 
 private:
