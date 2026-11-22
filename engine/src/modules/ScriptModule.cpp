@@ -1289,6 +1289,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
     updatePrefabs(ctx.dt); // prefab copies' parts follow them (ScriptPrefabs.cpp)
     updateInteractions(ctx.dt); // interactions.json changed on disk: read again (dev builds)
+    syncAssetBodies();          // "body" shapes: the colliders follow their copies (ScriptInteractions.cpp)
     // Polling for edits (hot reload) is compiled out of shipping builds;
     // a change of network role below still rescans.
     bool rescan = dev::kEnabled && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;
@@ -1730,6 +1731,7 @@ void ScriptModule::shutdown() {
     }
     m_water.reset();
     unbindRigidReplication();
+    dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     m_rigidBreakables.reset(); // before the physics world goes
     if (m_buttonDoc) {
         m_buttonDoc->Close();

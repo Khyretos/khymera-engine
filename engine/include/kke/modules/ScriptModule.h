@@ -494,6 +494,20 @@ private:
     std::unordered_map<uint32_t, std::string> m_assetKeys; // model id -> asset key (assetOfModel)
     std::string findAssetKey(const std::string& path);
     void updateInteractions(float dt);
+    // "body" shapes (interact::ShapeKind::Body): one kinematic box per shape, per copy of an asset that has them,
+    // kept where the copy stands. Looked over again when the table or the number of copies changes; a moved copy
+    // moves its boxes. Few copies have bodies, so the frame cost is a matrix compare each.
+    struct AssetBodies {
+        uint32_t instance = 0;
+        std::vector<uint32_t> bodies; // RigidWorld::BodyId, one per body shape in the entry's order
+        std::vector<glm::mat4> local; // each shape's place in the model's space
+        glm::mat4 at{ 0.0f };         // the copy's matrix the boxes were last put at
+    };
+    std::vector<AssetBodies> m_assetBodies;
+    uint64_t m_assetBodiesGen = 0;
+    size_t m_assetBodiesCopies = 0;
+    void syncAssetBodies();
+    void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
     void applySurface(ModelModule::InstanceId instance, const std::string& key); // the saved texture, if any (ScriptSurfaces.cpp)

@@ -49,6 +49,7 @@ ui::Icon kindIcon(interact::ShapeKind k) {
     switch (k) {
     case interact::ShapeKind::Grab: return nf::CodGripper;
     case interact::ShapeKind::Sit: return nf::CodPrimitiveSquare;
+    case interact::ShapeKind::Body: return nf::CodShield;
     default: return nf::CodPerson;
     }
 }
@@ -57,6 +58,7 @@ ui::Colour kindColour(interact::ShapeKind k) {
     switch (k) {
     case interact::ShapeKind::Grab: return ui::Colour::Orange;
     case interact::ShapeKind::Sit: return ui::Colour::Good;
+    case interact::ShapeKind::Body: return ui::Colour::Warn;
     default: return ui::Colour::Cyan;
     }
 }
@@ -69,6 +71,9 @@ const char* kindWhy(interact::ShapeKind k) {
     case interact::ShapeKind::Sit:
         return "Where a body sits: a box, or a plane when its height is 0 (a seat, a bench, a crate's top). The sitter faces +z. "
                "Lua: interact.inside(inst, \"seat\", pos).";
+    case interact::ShapeKind::Body:
+        return "Its collider: a solid box the physics keeps where each copy stands, so it stops the player and things hit it. "
+               "Moves with the copy. No code needed.";
     default:
         return "Where to stand to use it: a door's handle side, a lever's front, a chest's lid side. The user faces +z. "
                "Lua: interact.inside(inst, \"front\", pos).";
@@ -544,33 +549,19 @@ void EditorModule::interactInspector(const Item& item) {
     ImGui::TextDisabled("Add");
     ui::explain("Add", "A new shape, placed where it usually goes on a thing this size (a grab point a third of the way up, a seat on top, "
                        "a use zone in front), picked so the gizmo can put it right.");
-    static constexpr interact::ShapeKind kAdd[] = { interact::ShapeKind::Grab, interact::ShapeKind::Sit, interact::ShapeKind::Use };
-    static constexpr const char* kAddLabel[] = { "Grab point", "Sit area", "Use zone" };
+    static constexpr interact::ShapeKind kAdd[] = { interact::ShapeKind::Grab, interact::ShapeKind::Sit, interact::ShapeKind::Use,
+                                                    interact::ShapeKind::Body };
+    static constexpr const char* kAddLabel[] = { "Grab point", "Sit area", "Use zone", "Collider" };
     for (size_t i = 0; i < std::size(kAdd); ++i) {
         if (i) ImGui::SameLine();
         if (!ui::button(kindIcon(kAdd[i]), kAddLabel[i], kindWhy(kAdd[i]))) continue;
         interact::Entry next = cur;
         interact::Shape s;
         s.kind = kAdd[i];
-        s.name = next.uniqueName(kAdd[i] == interact::ShapeKind::Grab ? "grip" : kAdd[i] == interact::ShapeKind::Sit ? "seat" : "front");
+        s.name = next.uniqueName(interact::defaultName(kAdd[i]));
         glm::vec3 lo(-0.25f, 0.0f, -0.25f), hi(0.25f, 0.5f, 0.25f);
         localBounds(*models, item.id, lo, hi);
-        const glm::vec3 mid = (lo + hi) * 0.5f, half = (hi - lo) * 0.5f;
-        switch (s.kind) {
-        case interact::ShapeKind::Grab:
-            s.position = { mid.x, lo.y + (hi.y - lo.y) * 0.3f, mid.z };
-            s.halfSize = { std::clamp(std::min(half.x, half.z), 0.008f, 0.05f), std::clamp(half.y * 0.25f, 0.03f, 0.08f), 0.0f };
-            break;
-        case interact::ShapeKind::Sit:
-            s.position = { mid.x, hi.y, mid.z };
-            s.halfSize = { std::max(half.x * 0.8f, 0.1f), 0.0f, std::max(half.z * 0.8f, 0.1f) };
-            break;
-        default:
-            s.position = { mid.x, lo.y + 0.9f, hi.z + 0.45f };
-            s.halfSize = { std::max(half.x, 0.35f), 0.9f, 0.3f };
-            s.rotationDegrees = { 0.0f, 180.0f, 0.0f }; // facing the thing
-            break;
-        }
+        interact::placeDefault(s, lo, hi, !models->boneWorld(item.id).empty());
         next.shapes.push_back(s);
         m_interShape = s.name;
         m_prefabPart.clear();

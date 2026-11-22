@@ -1,0 +1,101 @@
+// Guided hints (docs/EDITOR.md "Hints", Kees 2026-11-22: "This character has no collider. Add one?"): over the
+// inspector and the Asset panel, one line per thing the picked model is missing, each with one button that fixes it
+// and saves as data (interactions.json), so nobody has to know where the setting lives. Which hints apply is pure
+// logic in kke/EditorHints.h; this file gathers the facts and draws the lines.
+#include "kke/EditorHints.h"
+#include "kke/modules/EditorModule.h"
+
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Interactions.h"
+#include "kke/RigidWorld.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+using Kind = EditorModule::Item::Kind;
+
+namespace {
+
+bool hasShape(const interact::Entry* e, interact::ShapeKind kind) {
+    return e && std::any_of(e->shapes.begin(), e->shapes.end(), [kind](const interact::Shape& s) { return s.kind == kind; });
+}
+
+bool hasTag(const interact::Entry* e, const char* tag) {
+    return e && std::find(e->tags.begin(), e->tags.end(), tag) != e->tags.end();
+}
+
+// Something in the physics stands where the model is: a character controller with its feet in its box, a ragdoll's
+// limb or a body inside it. The ground and the walls around it (bodies far bigger than it) don't count.
+bool physicsHolds(RigidBodyModule* rigid, const glm::vec3& lo, const glm::vec3& hi) {
+    if (!rigid) return false;
+    RigidWorld& world = rigid->world();
+    const glm::vec3 size = hi - lo, pad(0.1f);
+    for (RigidWorld::CharacterId c : world.characterIds()) {
+        const glm::vec3 feet = world.characterPosition(c);
+        if (glm::all(glm::greaterThanEqual(feet, lo - pad)) && glm::all(glm::lessThanEqual(feet, glm::vec3(hi.x, lo.y + 0.5f * size.y, hi.z) + pad)))
+            return true;
+    }
+    // The middle of its height only: the floor under its feet and the ceiling over its head are left out.
+    std::vector<RigidWorld::BodyBox> bodies;
+    world.bodiesInBox(glm::vec3(lo.x, lo.y + 0.25f * size.y, lo.z), glm::vec3(hi.x, hi.y - 0.25f * size.y, hi.z), bodies);
+    const float big = 2.0f * std::max({ size.x, size.y, size.z, 0.5f });
+    return std::any_of(bodies.begin(), bodies.end(), [big](const RigidWorld::BodyBox& b) { return std::max({ b.halfExtents.x, b.halfExtents.y, b.halfExtents.z }) < big; });
+}
+
+} // namespace
+
+void EditorModule::hintsBar(const Item& item) {
+    if (item.kind != Kind::Model || !m_app) return;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!scripts || !models) return;
+    std::string key;
+    const interact::Entry* e = scripts->interactionsOf(item.id, &key);
+    editor::ModelFacts f;
+    f.canKeep = !key.empty();
+    f.character = !models->boneWorld(item.id).empty();
+    glm::vec3 lo, hi;
+    if (hasShape(e, interact::ShapeKind::Body)) f.collider = true;
+    else if (f.character && models->instanceBounds(item.id, lo, hi)) f.collider = physicsHolds(m_app->getModule<RigidBodyModule>(), lo, hi);
+    f.pickup = hasTag(e, "pickup") || hasTag(e, "inventory");
+    f.grip = hasShape(e, interact::ShapeKind::Grab);
+    f.weapon = hasTag(e, "weapon") || editor::looksLikeWeapon(item.label) || editor::looksLikeWeapon(models->modelPath(models->instanceModel(item.id)));
+    f.forward = e && glm::any(glm::notEqual(e->forward, glm::vec3(0.0f)));
+    const std::vector<editor::Hint> hints = editor::modelHints(f);
+    if (hints.empty()) return;
+    const ImVec4 warn = ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Warn));
+    for (const editor::Hint& h : hints) {
+        ImGui::PushID(h.id.c_str());
+        ui::icon(nf::CodLightbulb, ui::colour(ui::Colour::Warn));
+        ImGui::SameLine();
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextColored(warn, "%s", h.text.c_str());
+        ImGui::PopTextWrapPos();
+        if (ui::button(nf::CodAdd, h.action.c_str(), "Adds it to this asset's entry in interactions.json, for every copy (Ctrl+Z takes it back). Save keeps it."))
+            runHint(h.id);
+        ImGui::PopID();
+    }
+    ImGui::Separator();
+}
+
+bool EditorModule::runHint(const std::string& id) {
+    if (id == "collider") return assetStep("addCollider", "");
+    if (id == "grip") return assetStep("addGrip", "");
+    if (id == "forward") {
+        openView(Workspace::Assets); // the six axes as arrows, and Forward to click
+        return true;
+    }
+    return false;
+}
+
+} // namespace kke

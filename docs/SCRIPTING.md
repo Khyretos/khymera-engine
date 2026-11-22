@@ -224,6 +224,7 @@ Interactions (docs/EDITOR.md "Interactions"): tags and grab, sit and use shapes 
 made in the editor. `interact.points(inst [, kind])` gives each shape where it is now ({name, kind, pos, forward, up, half,
 hand, hands}), `interact.has(inst, tag)`, `interact.tags(inst)`, `interact.inside(inst, shape, pos)`,
 `interact.near(pos, radius [, tag])` (instances, nearest first). `player.hold(model)` with no grip uses its first grab point.
+A `body` shape is a collider: the engine keeps a solid box there for every copy and moves it with the copy (no Lua needed).
 
 Using things (docs/INTERACTION.md, task 208): `interact.add{inst | pos, size, name, actions = {"Pick up", {id, label, input}},
 reach, priority, on = fn(id, action)}` → id makes something usable: walking up to it outlines it in white and prompts

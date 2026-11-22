@@ -27,6 +27,7 @@ set(ENGINE_SOURCES
     src/RendererFrameGen.cpp
     src/DebugUi.cpp
     src/EditorShell.cpp
+    src/EditorHints.cpp
     src/FpsCounter.cpp
     src/EditorProps.cpp
     src/EditorView.cpp
@@ -441,6 +442,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLsp.cpp
     src/modules/EditorViews.cpp
     src/modules/EditorAssetUi.cpp
+    src/modules/EditorHintsUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

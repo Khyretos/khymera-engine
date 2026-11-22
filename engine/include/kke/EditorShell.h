@@ -36,7 +36,9 @@ struct Prefs {
     // handle is dragged, and the steps it snaps to.
     bool grid = true, snap = false;
     bool showMarkers = true; // effects and sounds drawn as markers in the scene view (task 158)
-    bool blueprint = false;  // the scene view split in four: the game's view and top, front and side plans (task 158-4)
+    // The scene view split in four: the game's view and top, front and side plans (task 158-4). For this run only:
+    // not kept in prefs.json, so the editor always opens on the plain Scene view (a saved one surprised, 2026-11-22).
+    bool blueprint = false;
     bool surfaceSnap = true; // things placed or dropped land on the surface under them (task 158-4)
     float snapMove = 0.5f;   // metres
     float snapAngle = 15.0f; // degrees

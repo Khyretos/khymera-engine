@@ -117,11 +117,29 @@ bool EditorModule::assetStep(const std::string& step, const std::string& arg) {
         next.shapes.push_back(newGrip(next, lo, hi));
         m_interShape = next.shapes.back().name;
         m_interShapeOf = m_selected.id;
+    } else if (step == "addCollider") {
+        glm::vec3 lo, hi;
+        if (!ownBounds(*models, m_selected.id, lo, hi)) return false;
+        interact::Shape body;
+        body.kind = interact::ShapeKind::Body;
+        body.name = next.uniqueName(interact::defaultName(body.kind));
+        interact::placeDefault(body, lo, hi, !models->boneWorld(m_selected.id).empty());
+        next.shapes.push_back(body);
+        m_interShape = body.name;
+        m_interShapeOf = m_selected.id;
     } else {
         return false;
     }
+    const interact::Entry before = found ? *found : interact::Entry{};
     scripts->interactions().put(key, next);
     m_interactDirty = true;
+    auto apply = [this, key](const interact::Entry& e) {
+        if (auto* s = m_app->getModule<ScriptModule>()) {
+            s->interactions().put(key, e);
+            m_interactDirty = true;
+        }
+    };
+    m_undo.push({ key + ": " + step, [apply, before] { apply(before); }, [apply, next] { apply(next); } });
     return true;
 }
 
@@ -170,6 +188,7 @@ void EditorModule::assetPanel() {
         ImGui::SameLine(fs * 6.0f);
         ImGui::TextWrapped("%s", tags.c_str());
     }
+    hintsBar(m_selected); // "This weapon has no grip" and the like, each with its one-click fix
     if (key.empty()) {
         ImGui::End();
         return;
