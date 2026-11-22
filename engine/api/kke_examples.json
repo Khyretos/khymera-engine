@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 65,
-  "functions_shown": 228,
-  "functions": 727,
-  "tables_shown": 53,
-  "tables": 66
+  "examples": 66,
+  "functions_shown": 231,
+  "functions": 733,
+  "tables_shown": 54,
+  "tables": 67
  },
  "chapters": [
   {
@@ -2224,6 +2224,36 @@
    ],
    "set": "play",
    "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/wire_door",
+   "file": "docs/cookbook/recipes/wire_door.lua",
+   "title": "A door wired to a button",
+   "summary": "The button is a trigger zone (a named zone is a thing: it fires onEnter and onLeave), the door is a thing with two inputs. The wires are one line each, the same as the editor's Wires panel writes to wires.json.",
+   "chapter": "",
+   "page": "",
+   "picture": "",
+   "lines": 30,
+   "functions": [
+    "Vec",
+    "physics.box",
+    "physics.remove",
+    "timer.Simple",
+    "wire.on",
+    "wire.send",
+    "wire.thing",
+    "zone.add",
+    "zone.track"
+   ],
+   "tables": [
+    "Vec",
+    "physics",
+    "timer",
+    "wire",
+    "zone"
+   ],
+   "hooks": [],
+   "level": "intermediate"
   }
  ],
  "byTable": {
@@ -2283,7 +2313,8 @@
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
-   "example:cookbook/recipes/tower"
+   "example:cookbook/recipes/tower",
+   "example:cookbook/recipes/wire_door"
   ],
   "accessibility": [
    "example:cookbook/recipes/accessibility"
@@ -2557,7 +2588,8 @@
    "example:cookbook/recipes/market",
    "example:cookbook/recipes/accessibility",
    "example:cookbook/recipes/replay",
-   "example:cookbook/recipes/rules"
+   "example:cookbook/recipes/rules",
+   "example:cookbook/recipes/wire_door"
   ],
   "play": [
    "example:cookbook/recipes/play/bat",
@@ -2636,7 +2668,8 @@
    "example:cookbook/recipes/market",
    "example:cookbook/recipes/saves",
    "example:cookbook/recipes/tower",
-   "example:cookbook/recipes/play/ouch"
+   "example:cookbook/recipes/play/ouch",
+   "example:cookbook/recipes/wire_door"
   ],
   "twod": [
    "example:cookbook/recipes/tower"
@@ -2658,11 +2691,15 @@
   "window": [
    "example:cookbook/recipes/window"
   ],
+  "wire": [
+   "example:cookbook/recipes/wire_door"
+  ],
   "world": [
    "example:cookbook/recipes/endless_field"
   ],
   "zone": [
-   "example:cookbook/recipes/zone_door"
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/wire_door"
   ]
  },
  "byFunction": {
@@ -2722,7 +2759,8 @@
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
-   "example:cookbook/recipes/tower"
+   "example:cookbook/recipes/tower",
+   "example:cookbook/recipes/wire_door"
   ],
   "accessibility.announce": [
    "example:cookbook/recipes/accessibility"
@@ -3346,7 +3384,8 @@
    "example:cookbook/recipes/market",
    "example:cookbook/recipes/accessibility",
    "example:cookbook/recipes/replay",
-   "example:cookbook/recipes/rules"
+   "example:cookbook/recipes/rules",
+   "example:cookbook/recipes/wire_door"
   ],
   "physics.position": [
    "example:cookbook/recipes/guard_states",
@@ -3386,7 +3425,8 @@
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/endless_field",
    "example:cookbook/recipes/market",
-   "example:cookbook/recipes/accessibility"
+   "example:cookbook/recipes/accessibility",
+   "example:cookbook/recipes/wire_door"
   ],
   "physics.setVelocity": [
    "example:cookbook/recipes/guard_states",
@@ -3665,7 +3705,8 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/talking_head",
-   "example:cookbook/recipes/play/ouch"
+   "example:cookbook/recipes/play/ouch",
+   "example:cookbook/recipes/wire_door"
   ],
   "twod.background": [
    "example:cookbook/recipes/tower"
@@ -3726,6 +3767,15 @@
   "window.fullscreen": [
    "example:cookbook/recipes/window"
   ],
+  "wire.on": [
+   "example:cookbook/recipes/wire_door"
+  ],
+  "wire.send": [
+   "example:cookbook/recipes/wire_door"
+  ],
+  "wire.thing": [
+   "example:cookbook/recipes/wire_door"
+  ],
   "world.focus": [
    "example:cookbook/recipes/endless_field"
   ],
@@ -3742,10 +3792,12 @@
    "example:cookbook/recipes/endless_field"
   ],
   "zone.add": [
-   "example:cookbook/recipes/zone_door"
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/wire_door"
   ],
   "zone.track": [
-   "example:cookbook/recipes/zone_door"
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/wire_door"
   ]
  },
  "tablesWithoutExamples": [

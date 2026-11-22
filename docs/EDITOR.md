@@ -1639,6 +1639,18 @@ shape, position, size, radius, height and turn while the game runs; **Box, Spher
 **Save** (Ctrl+S too) writes `zones.json` next to the scripts (zones made here, and places for a script's zones by name).
 `KKE_EDITOR_ZONES=door` and `KKE_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` are the picture hooks.
 
+## The Wires panel (task 77)
+
+A bottom tab of the **Scene** view: the scene's wires (docs/WIRES.md). A wire joins one thing's **output** to another thing's
+**input** ("when `button` fires `onEnter`, send `door` the input `disable`"), with a delay and a once flag. A named zone is a
+thing (outputs onEnter, onLeave; inputs enable, disable); scripts make more with `wire.thing{...}`. **Wire** adds one: pick the
+thing and output, the thing and input from the lists (a wire to a thing that is not there is shown in yellow and waits).
+**Test fire** fires the output now; the *Sent* column counts what each wire has sent. **Draw** puts a line with an arrow in
+the scene view from each wire's thing to the one it drives (bright for a second after it sent). **Lua** shows the script
+the wires mean. **Save** (Ctrl+S too) writes `wires.json` next to the scripts; it loads again with the game.
+`KKE_EDITOR_WIRES=1` and `KKE_EDITOR_WIRES_STEP=zones,wire,fire,lua,save` are the picture hooks (`zones` makes zones called
+button and door; `wire` joins them).
+
 ## The Docs panel (task 62)
 
 A bottom tab in every view (Scene, Code, Graph, Procedural): the engine's Lua API and the cookbook, inside the editor.

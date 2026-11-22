@@ -48,6 +48,7 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Hair** | Every hair live: stiffness, damping, wind and volume with a wind test, saved per hair | "The Hair panel" |
 | **Crowd** | Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs | "The Crowd panel" |
 | **Zones** | Every trigger area live: drawn in the scene view, size and place edited while the game runs, saved by name in `zones.json` | "The Zones panel" |
+| **Wires** | Join one thing's output to another's input (a button to a door) with a delay, test-fire it, see the Lua it means; drawn as lines in the scene view, saved in `wires.json` | "The Wires panel" |
 | **Docs** | F1 on a name in the Code view or a block in the Node Graph view opens the API docs: signature, parameters, example, the engine source and the cookbook recipes that use it; a Recipes list by chapter | "The Docs panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |

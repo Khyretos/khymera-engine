@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-65 examples call 228 of the engine's 727 Lua functions, from 53 of its 66 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+66 examples call 231 of the engine's 733 Lua functions, from 54 of its 67 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -180,6 +180,14 @@ Taught in [Play to make](cookbook/play-to-make.md).
 | [bat.lua](cookbook/recipes/play/bat.lua) | What the bat's node graph says, written as Lua (with the other `play` scripts) | first steps | `hook.Add`, `play.ragdoll`, `play.sound` |
 | [ouch.lua](cookbook/recipes/play/ouch.lua) | The Lua level of play-to-make, on the same blocks as the pictures and the node graph (with the other `play` scripts) | intermediate | `hook.Add`, `play.addScore`, `play.isDown`, `play.ragdoll`, `play.say`, `play.sound` ... |
 
+## Other
+
+
+
+| Example | What it shows | Level | Uses |
+|---|---|---|---|
+| [wire_door.lua](cookbook/recipes/wire_door.lua) | A door wired to a button | intermediate | `Vec`, `physics.box`, `physics.remove`, `timer.Simple`, `wire.on`, `wire.send` ... |
+
 ## By table
 
 Which examples use each part of the engine. A table with no example yet is listed too,
@@ -251,8 +259,9 @@ so the gaps are plain to see.
 | `weather` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
 | `wfc` | none yet: see its functions in the Lua API reference |
 | `window` | [window.lua](cookbook/recipes/window.lua) |
+| `wire` | [wire_door.lua](cookbook/recipes/wire_door.lua) |
 | `world` | [endless_field.lua](cookbook/recipes/endless_field.lua) |
-| `zone` | [zone_door.lua](cookbook/recipes/zone_door.lua) |
+| `zone` | [zone_door.lua](cookbook/recipes/zone_door.lua), [wire_door.lua](cookbook/recipes/wire_door.lua) |
 
 ## In the editor
 
