@@ -473,6 +473,9 @@ private:
     void behaviourBlackboardStep(const std::string& key, const std::optional<ai::Blackboard::Value>& before, const std::optional<ai::Blackboard::Value>& after);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
+    // code.waitServer (pictures, task 52): the timed KKE_EDITOR_RUN steps wait (their frames stop counting) until the
+    // open file's language server has loaded, at most two minutes. Steady-clock milliseconds when it began, -1 none.
+    int64_t m_stepWaitSince = -1;
     void lodBuildPicked();    // lod.build: the picked model's levels now (task 125)
     bool lodBakePickedCard(); // lod.bakeCard: its impostor card into <game>/impostors, used at once
     std::string m_lodNote;    // what the last bake said

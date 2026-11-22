@@ -77,6 +77,7 @@ struct CodeFile {
     bool completeHovered = false; // the mouse was over the completion list last frame (it stays while clicked)
     size_t hoverAt = std::string::npos; // the byte the tooltip is about, and the server's answer for it
     uint64_t hoverSeq = 0;
+    bool hoverEarly = false; // asked before the server had settled (its answer may be empty): asked again once it has
     bool dirty() const { return text != saved; }
     void touched() {
         ++editSeq;
@@ -283,9 +284,10 @@ void codeTooltip(CodeState& c, CodeFile& f, const std::vector<Diagnostic>& probl
     std::string api = code::hover(f.lang, f.text, at);
     // Ask the language server too (C++ especially: clangd knows the game's own code), once per spot.
     lsp::Client* server = f.server >= 0 && c.servers[f.server].running() ? &c.servers[f.server] : nullptr;
-    if (server && f.hoverAt != at) {
+    if (server && (f.hoverAt != at || (f.hoverEarly && server->settled() && server->hover().empty()))) {
         f.hoverAt = at;
         f.hoverSeq = server->hoverSeq();
+        f.hoverEarly = !server->settled();
         server->requestHover(f.path, line - 1, col - 1);
     }
     if (server && server->hoverSeq() > f.hoverSeq && !server->hover().empty() && api.empty()) api = server->hover();
@@ -714,6 +716,15 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         return !out.fail();
     }
     return false;
+}
+
+bool codeServerSettled(const CodeState& c, std::string* busy) {
+    if (c.current < 0 || c.current >= int(c.files.size())) return true;
+    const CodeFile& f = c.files[size_t(c.current)];
+    if (f.server < 0 || !c.servers[f.server].running()) return true; // none for this file (or not installed): nothing to wait for
+    const lsp::Client& s = c.servers[f.server];
+    if (busy) *busy = s.name() + (s.progress().empty() ? std::string(" starting") : ": " + s.progress());
+    return s.settled();
 }
 
 std::string codeServersStatus(const CodeState& c) {
