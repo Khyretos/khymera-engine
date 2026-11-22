@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**465 headers, 9577 public declarations, 9576 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**465 headers, 9586 public declarations, 9585 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -280,7 +280,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
 | `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 15 | 15 |
-| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 17 | 17 |
+| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 24 | 24 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 63 | 63 |
 | `ScriptVoxels.h` | ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164). | 21 | 21 |
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 22 |
@@ -395,7 +395,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/DemoControlsModule.h` | The controls every demo shares (kke/DemoControls.h has the layout), and a bar at the bottom of the screen that always says what the buttons… | 24 | 24 |
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
-| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 119 | 119 |
+| `modules/EditorModule.h` | The live editor (ED2 to ED4 and the phase 1 shell, docs/EDITOR.md): opening a project is playing it, and the editor opens on top of the run… | 120 | 120 |
 | `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 66 | 66 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 55 | 55 |
@@ -412,7 +412,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Needed for real, not forward-declarable: unlike FmScene/FmRigidBody (opaque pointers below, forward declaration is enough), FmVector3 FmTet… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 93 | 93 |
+| `modules/ScriptModule.h` | Lua gameplay scripts in a game, Garry's Mod style (docs/SCRIPTING.md). | 94 | 94 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

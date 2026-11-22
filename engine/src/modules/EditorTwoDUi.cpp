@@ -1,0 +1,414 @@
+// The editor's 2D panel (task 67, docs/EDITOR.md "The 2D panel"): the tilemaps a game's scripts made with twod.tilemap
+// and twod.tiled, edited on a flat map. Tools: Paint (left button; right button erases), Erase, Fill (flood the same
+// tile), Rect (drag a box), Pick (take the tile under the mouse). The palette is the atlas the layer draws with; Solid
+// says whether a tile stops bodies. Lights, sprites and occluders the scripts made show as marks on the map. Every
+// stroke, fill and rectangle is one undo step. Save writes tilemap_edits.json in the game's scripts folder, and the
+// same layer (same script, same order) gets its tiles back the next run.
+//
+// Test steps (nobody has to click): KKE_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
+// calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
+// fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
+// controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Log.h"
+#include "kke/ScriptTwoD.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <imgui.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+
+namespace {
+
+enum Tool { ToolPaint, ToolErase, ToolFill, ToolRect, ToolPick, ToolCount };
+const char* const kToolNames[ToolCount] = { "paint", "erase", "fill", "rect", "pick" };
+
+// A colour for a tile id: the same id is always the same colour, neighbours differ.
+ImU32 tileColour(int tile, int alpha = 255) {
+    const float h = std::fmod(float(tile) * 0.381966f, 1.0f);
+    const float s = 0.55f, v = 0.85f;
+    float r = 0, g = 0, b = 0;
+    ImGui::ColorConvertHSVtoRGB(h, s, v, r, g, b);
+    return IM_COL32(int(r * 255), int(g * 255), int(b * 255), alpha);
+}
+
+} // namespace
+
+bool EditorModule::showTwoD() {
+    m_showTwoD = true;
+    openView(Workspace::Scene, editor_windows::kTwoD);
+    focusWindow(editor_windows::kTwoD); // a bottom tab: bring it to the front
+    return true;
+}
+
+ScriptTwoD* EditorModule::scriptTwoD() const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    return scripts ? scripts->twod() : nullptr;
+}
+
+void EditorModule::twodBegin() {
+    ScriptTwoD* t = scriptTwoD();
+    Tilemap* m = t ? t->editableMap(m_twodMap) : nullptr;
+    if (!m || m_twodHaveSnap) return;
+    m_twodSnap.assign(size_t(m->width()) * size_t(m->height()), 0);
+    for (int y = 0; y < m->height(); ++y)
+        for (int x = 0; x < m->width(); ++x) m_twodSnap[size_t(y * m->width() + x)] = m->at(x, y);
+    m_twodHaveSnap = true;
+}
+
+void EditorModule::twodCommit(const char* label) {
+    ScriptTwoD* t = scriptTwoD();
+    Tilemap* m = t ? t->editableMap(m_twodMap) : nullptr;
+    if (!m || !m_twodHaveSnap) return;
+    m_twodHaveSnap = false;
+    std::vector<uint16_t> after(m_twodSnap.size(), 0);
+    for (int y = 0; y < m->height(); ++y)
+        for (int x = 0; x < m->width(); ++x) after[size_t(y * m->width() + x)] = m->at(x, y);
+    if (after == m_twodSnap) return; // nothing changed: no undo step
+    const int id = m_twodMap, w = m->width();
+    auto put = [this, id, w](std::vector<uint16_t> tiles) {
+        return [this, id, w, tiles = std::move(tiles)] {
+            ScriptTwoD* tw = scriptTwoD();
+            Tilemap* mm = tw ? tw->editableMap(id) : nullptr;
+            if (!mm || mm->width() != w) return;
+            for (size_t i = 0; i < tiles.size(); ++i) mm->set(int(i % size_t(w)), int(i / size_t(w)), tiles[i]);
+        };
+    };
+    m_undo.push({ std::string("2D: ") + label, put(m_twodSnap), put(std::move(after)) });
+}
+
+bool EditorModule::twodPaint(int x, int y, uint16_t tile) {
+    ScriptTwoD* t = scriptTwoD();
+    Tilemap* m = t ? t->editableMap(m_twodMap) : nullptr;
+    if (!m || x < 0 || y < 0 || x >= m->width() || y >= m->height() || m->at(x, y) == tile) return false;
+    twodBegin();
+    m->set(x, y, tile);
+    return true;
+}
+
+bool EditorModule::twodFill(int x, int y, uint16_t tile) {
+    ScriptTwoD* t = scriptTwoD();
+    Tilemap* m = t ? t->editableMap(m_twodMap) : nullptr;
+    if (!m || x < 0 || y < 0 || x >= m->width() || y >= m->height()) return false;
+    const uint16_t from = m->at(x, y);
+    if (from == tile) return false;
+    twodBegin();
+    std::vector<glm::ivec2> todo{ { x, y } };
+    while (!todo.empty()) {
+        const glm::ivec2 c = todo.back();
+        todo.pop_back();
+        if (c.x < 0 || c.y < 0 || c.x >= m->width() || c.y >= m->height() || m->at(c.x, c.y) != from) continue;
+        m->set(c.x, c.y, tile);
+        todo.push_back({ c.x + 1, c.y });
+        todo.push_back({ c.x - 1, c.y });
+        todo.push_back({ c.x, c.y + 1 });
+        todo.push_back({ c.x, c.y - 1 });
+    }
+    return true;
+}
+
+bool EditorModule::twodRect(int x0, int y0, int x1, int y1, uint16_t tile) {
+    bool any = false;
+    for (int y = std::min(y0, y1); y <= std::max(y0, y1); ++y)
+        for (int x = std::min(x0, x1); x <= std::max(x0, x1); ++x) any |= twodPaint(x, y, tile);
+    return any;
+}
+
+bool EditorModule::twodSave(std::string* message) {
+    ScriptTwoD* t = scriptTwoD();
+    std::string where, err;
+    if (!t || !t->saveMapEdits(&where, &err)) {
+        if (message) *message = "2D not saved: " + (t ? err : std::string("there is no 2D world"));
+        return false;
+    }
+    if (message) *message = "Saved the tiles to " + where;
+    return true;
+}
+
+void EditorModule::twodStep(const std::string& step) {
+    std::vector<std::string> f;
+    {
+        std::stringstream ss(step);
+        std::string part;
+        while (std::getline(ss, part, ':')) f.push_back(part);
+    }
+    if (f.empty()) return;
+    ScriptTwoD* t = scriptTwoD();
+    auto num = [&](size_t i) { return i < f.size() ? int(std::atoi(f[i].c_str())) : 0; };
+    const std::string& cmd = f[0];
+    const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
+    if (cmd == "layer") {
+        const size_t n = size_t(std::max(0, num(1)));
+        if (n < maps.size()) {
+            m_twodMap = maps[n].id;
+            m_twodFitted = false;
+        }
+    } else if (cmd == "tile") {
+        m_twodTile = std::max(1, num(1));
+    } else if (cmd == "tool" && f.size() > 1) {
+        for (int i = 0; i < ToolCount; ++i)
+            if (f[1] == kToolNames[i]) m_twodTool = i;
+    } else if (cmd == "paint") {
+        twodPaint(num(1), num(2), uint16_t(m_twodTile));
+        twodCommit("paint");
+    } else if (cmd == "erase") {
+        twodPaint(num(1), num(2), 0);
+        twodCommit("erase");
+    } else if (cmd == "fill") {
+        twodFill(num(1), num(2), uint16_t(m_twodTile));
+        twodCommit("fill");
+    } else if (cmd == "rect") {
+        twodRect(num(1), num(2), num(3), num(4), uint16_t(m_twodTile));
+        twodCommit("rectangle");
+    } else if (cmd == "solid" && t) {
+        if (Tilemap* m = t->editableMap(m_twodMap)) {
+            const bool was = m->solid(uint16_t(m_twodTile)), now = f.size() < 2 || f[1] != "off";
+            if (was != now) {
+                m->setSolid(uint16_t(m_twodTile), now);
+                const int id = m_twodMap, tile = m_twodTile;
+                auto flag = [this, id, tile](bool v) {
+                    return [this, id, tile, v] {
+                        if (ScriptTwoD* tw = scriptTwoD())
+                            if (Tilemap* mm = tw->editableMap(id)) mm->setSolid(uint16_t(tile), v);
+                    };
+                };
+                m_undo.push({ "2D: solid tile", flag(was), flag(now) });
+            }
+        }
+    } else if (cmd == "marks") {
+        m_twodMarks = f.size() < 2 || f[1] != "off";
+    } else if (cmd == "controls") {
+        m_twodControls = f.size() < 2 || f[1] != "off";
+    } else if (cmd == "undo") {
+        undo();
+    } else if (cmd == "redo") {
+        redo();
+    } else if (cmd == "save") {
+        twodSave(&m_twodMsg);
+    } else if (cmd == "fit") {
+        m_twodFitted = false;
+    } else {
+        log::get(name())->warn("KKE_EDITOR_2D_STEPS: unknown step '{}'", cmd);
+    }
+}
+
+void EditorModule::twodTick() {
+    if (!m_twodHookRead) {
+        m_twodHookRead = true;
+        if (const char* h = dev::env("KKE_EDITOR_2D_STEPS"); h && *h) {
+            const std::string all = h;
+            size_t from = 0;
+            while (from <= all.size()) {
+                const size_t comma = all.find(',', from);
+                const std::string one = all.substr(from, comma == std::string::npos ? std::string::npos : comma - from);
+                if (!one.empty()) m_twodSteps.push_back(one);
+                if (comma == std::string::npos) break;
+                from = comma + 1;
+            }
+            m_showTwoD = true;
+            m_twodStepWait = 30;
+        }
+    }
+    if (!m_twodSteps.empty() && m_open && scriptTwoD() && !scriptTwoD()->mapInfos().empty() && m_twodStepWait-- <= 0) {
+        m_twodStepWait = 10;
+        openView(Workspace::Scene, editor_windows::kTwoD);
+        focusWindow(editor_windows::kTwoD);
+        const std::string step = m_twodSteps.front();
+        m_twodSteps.erase(m_twodSteps.begin());
+        twodStep(step);
+    }
+}
+
+void EditorModule::twodPanel() {
+    if (!m_showTwoD) return;
+    const std::string title = std::string(ui::utf8(nf::CodSymbolMisc).s) + "  2D" + editor_windows::kTwoD;
+    if (!ImGui::Begin(title.c_str(), &m_showTwoD)) {
+        ImGui::End();
+        return;
+    }
+    ScriptTwoD* t = scriptTwoD();
+    const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
+    if (maps.empty()) {
+        ImGui::TextDisabled("No tilemap yet. A script makes one with twod.tilemap or twod.tiled; it shows here.");
+        ImGui::End();
+        return;
+    }
+    const ScriptTwoD::MapInfo* info = nullptr;
+    for (const auto& m : maps)
+        if (m.id == m_twodMap) info = &m;
+    if (!info) {
+        info = &maps.front();
+        m_twodMap = info->id;
+        m_twodFitted = false;
+    }
+    Tilemap* map = t->editableMap(m_twodMap);
+    if (m_twodControls) {
+        // Layer and tools.
+        ImGui::SetNextItemWidth(220.0f);
+        char cur[160];
+        std::snprintf(cur, sizeof(cur), "Layer %d: %d x %d, %s", info->id, info->width, info->height, info->atlas.empty() ? "no atlas" : info->atlas.c_str());
+        if (ImGui::BeginCombo("##twodlayer", cur)) {
+            for (const auto& m : maps) {
+                char row[160];
+                std::snprintf(row, sizeof(row), "Layer %d: %d x %d, %s", m.id, m.width, m.height, m.atlas.empty() ? "no atlas" : m.atlas.c_str());
+                if (ImGui::Selectable(row, m.id == m_twodMap)) {
+                    m_twodMap = m.id;
+                    m_twodFitted = false;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ui::itemTip("Which tilemap layer to edit.");
+        for (int i = 0; i < ToolCount; ++i) {
+            ImGui::SameLine();
+            if (ImGui::RadioButton(kToolNames[i], m_twodTool == i)) m_twodTool = i;
+        }
+        ui::tip("Paint: left button paints, right button erases. Erase. Fill: flood the tiles of the same kind. Rect: drag a box. Pick: take the tile under the mouse. Middle button drags the view, the wheel zooms.");
+        ImGui::SameLine();
+        ImGui::Checkbox("marks", &m_twodMarks);
+        ui::itemTip("Show the lights (with their reach), sprites and occluders the scripts made.");
+        ImGui::SameLine();
+        if (ImGui::Button("Undo")) undo();
+        ImGui::SameLine();
+        if (ImGui::Button("Redo")) redo();
+        ImGui::SameLine();
+        if (ImGui::Button("Fit")) m_twodFitted = false;
+        ImGui::SameLine();
+        if (ImGui::Button("Save")) twodSave(&m_twodMsg);
+        ui::itemTip("Writes every layer's tiles to tilemap_edits.json in the game's scripts folder; the scripts' layers get them back on the next run.");
+        // The palette: the atlas cells.
+        const int cells = std::max(1, info->columns * info->rows);
+        ImGui::TextDisabled("tile");
+        for (int tile = 1; tile <= cells; ++tile) {
+            ImGui::SameLine();
+            ImGui::PushID(tile);
+            const ImVec4 col = ImGui::ColorConvertU32ToFloat4(tileColour(tile));
+            if (ImGui::ColorButton("##tile", col, ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoAlpha, ImVec2(20, 20))) m_twodTile = tile;
+            if (m_twodTile == tile) ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), IM_COL32(255, 255, 255, 255), 0.0f, 2.0f);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Tile %d (atlas cell %d)%s", tile, tile - 1, map->solid(uint16_t(tile)) ? ", solid" : "");
+            ImGui::PopID();
+        }
+        bool solid = map->solid(uint16_t(m_twodTile));
+        ImGui::SameLine();
+        if (ImGui::Checkbox("solid", &solid)) twodStep(solid ? "solid:on" : "solid:off");
+        ui::itemTip("Whether the picked tile stops bodies. Changing it is one undo step.");
+        if (!m_twodMsg.empty()) ImGui::TextDisabled("%s", m_twodMsg.c_str());
+    }
+    // The map.
+    ImGui::BeginChild("##twodmap", ImVec2(0, std::max(100.0f, ImGui::GetContentRegionAvail().y - 4.0f)), true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p0 = ImGui::GetCursorScreenPos(), size = ImGui::GetContentRegionAvail();
+        const float w = float(info->width), h = float(info->height);
+        if (!m_twodFitted || m_twodFitFrames < 10) {
+            m_twodZoom = std::clamp(std::min(size.x / w, size.y / h) * 0.96f, 2.0f, 80.0f);
+            m_twodView = glm::vec2(w * 0.5f, h * 0.5f);
+            m_twodFitted = true;
+            ++m_twodFitFrames;
+        }
+        const ImVec2 mid(p0.x + size.x * 0.5f, p0.y + size.y * 0.5f);
+        auto toScreen = [&](const glm::vec2& c) { return ImVec2(mid.x + (c.x - m_twodView.x) * m_twodZoom, mid.y - (c.y - m_twodView.y) * m_twodZoom); };
+        auto toCell = [&](const ImVec2& s) { return glm::vec2((s.x - mid.x) / m_twodZoom + m_twodView.x, -(s.y - mid.y) / m_twodZoom + m_twodView.y); };
+        ImGui::InvisibleButton("##twodcanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight);
+        const bool hovered = ImGui::IsItemHovered();
+        const ImGuiIO& io = ImGui::GetIO();
+        const glm::vec2 at = toCell(io.MousePos);
+        const glm::ivec2 cell(int(std::floor(at.x)), int(std::floor(at.y)));
+        if (hovered && io.MouseWheel != 0.0f) {
+            const glm::vec2 before = toCell(io.MousePos);
+            m_twodZoom = std::clamp(m_twodZoom * (io.MouseWheel > 0 ? 1.15f : 1.0f / 1.15f), 1.0f, 120.0f);
+            m_twodView += before - toCell(io.MousePos);
+        }
+        if (hovered && ImGui::IsMouseDragging(ImGuiMouseButton_Middle)) m_twodView += glm::vec2(-io.MouseDelta.x, io.MouseDelta.y) / m_twodZoom;
+        dl->PushClipRect(p0, ImVec2(p0.x + size.x, p0.y + size.y), true);
+        dl->AddRectFilled(toScreen({ 0.0f, h }), toScreen({ w, 0.0f }), IM_COL32(26, 28, 36, 255));
+        for (int y = 0; y < info->height; ++y)
+            for (int x = 0; x < info->width; ++x) {
+                const uint16_t tile = map->at(x, y);
+                const ImVec2 a = toScreen({ float(x), float(y + 1) }), b = toScreen({ float(x + 1), float(y) });
+                if (tile) {
+                    dl->AddRectFilled(a, b, tileColour(tile, map->solid(tile) ? 255 : 150));
+                    if (map->oneWay(tile)) dl->AddLine(a, ImVec2(b.x, a.y), IM_COL32(255, 255, 255, 255), 2.0f);
+                    if (m_twodZoom >= 14.0f) {
+                        char n[8];
+                        std::snprintf(n, sizeof(n), "%d", int(tile));
+                        dl->AddText(ImVec2(a.x + 2, a.y + 1), IM_COL32(20, 20, 30, 255), n);
+                    }
+                }
+                if (m_twodZoom >= 6.0f) dl->AddRect(a, b, IM_COL32(255, 255, 255, 18));
+            }
+        // Lights, sprites and occluders, in cells.
+        if (m_twodMarks) {
+            const float ts = std::max(info->tileSize, 0.0001f);
+            auto cellOf = [&](const glm::vec2& wp) { return (wp - info->origin) / ts; };
+            for (const ScriptTwoD::Mark& mk : t->marks()) {
+                const ImVec2 c = toScreen(cellOf(mk.position));
+                if (mk.kind == "light") {
+                    dl->AddCircle(c, std::max(3.0f, mk.radius / ts * m_twodZoom), IM_COL32(255, 220, 120, 90), 48, 1.5f);
+                    dl->AddCircleFilled(c, 5.0f, IM_COL32(255, 220, 120, 255));
+                } else if (mk.kind == "sprite") {
+                    const float r = std::max(3.0f, mk.radius / ts * m_twodZoom);
+                    dl->AddRect(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), IM_COL32(110, 220, 255, 255), 0.0f, 2.0f);
+                } else {
+                    dl->AddCircleFilled(c, 4.0f, IM_COL32(255, 120, 200, 255));
+                }
+            }
+        }
+        // The cell under the mouse and the rectangle being dragged.
+        const bool inMap = cell.x >= 0 && cell.y >= 0 && cell.x < info->width && cell.y < info->height;
+        if (hovered && inMap) dl->AddRect(toScreen({ float(cell.x), float(cell.y + 1) }), toScreen({ float(cell.x + 1), float(cell.y) }), IM_COL32(255, 255, 255, 255), 0.0f, 2.0f);
+        if (m_twodDragRect) {
+            const glm::ivec2 lo = glm::min(m_twodRectFrom, cell), hi = glm::max(m_twodRectFrom, cell);
+            dl->AddRect(toScreen({ float(lo.x), float(hi.y + 1) }), toScreen({ float(hi.x + 1), float(lo.y) }), IM_COL32(255, 230, 140, 255), 0.0f, 2.0f);
+        }
+        dl->PopClipRect();
+        // The mouse.
+        const uint16_t tile = uint16_t(m_twodTile);
+        if (hovered && inMap) {
+            const bool left = ImGui::IsMouseDown(ImGuiMouseButton_Left), right = ImGui::IsMouseDown(ImGuiMouseButton_Right);
+            if ((m_twodTool == ToolPaint || m_twodTool == ToolErase) && (left || right)) {
+                if (twodPaint(cell.x, cell.y, (m_twodTool == ToolErase || right) ? uint16_t(0) : tile)) m_twodLabel = (m_twodTool == ToolErase || right) ? "erase" : "paint";
+                m_twodStroke = true;
+            } else if (m_twodTool == ToolFill && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                if (twodFill(cell.x, cell.y, tile)) twodCommit("fill");
+            } else if (m_twodTool == ToolPick && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                if (map->at(cell.x, cell.y)) m_twodTile = map->at(cell.x, cell.y);
+            } else if (m_twodTool == ToolRect && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+                m_twodDragRect = true;
+                m_twodRectFrom = cell;
+            }
+        }
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
+            if (m_twodDragRect) {
+                m_twodDragRect = false;
+                const glm::ivec2 c = glm::clamp(cell, glm::ivec2(0), glm::ivec2(info->width - 1, info->height - 1));
+                twodRect(m_twodRectFrom.x, m_twodRectFrom.y, c.x, c.y, tile);
+                twodCommit("rectangle");
+            }
+            if (m_twodStroke) {
+                m_twodStroke = false;
+                twodCommit(m_twodLabel.empty() ? "paint" : m_twodLabel.c_str());
+            }
+        }
+    }
+    ImGui::EndChild();
+    ImGui::End();
+}
+
+} // namespace kke

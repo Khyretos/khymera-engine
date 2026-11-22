@@ -1592,6 +1592,21 @@ Engine calls: `ScriptBehavior::ids`, `sourceOf`, `setFrozen`, `frozen`, `step`; 
 
 Test steps (nobody has to click): `KKE_EDITOR_BEHAVIOUR=<id>` opens the panel on that tree; `KKE_EDITOR_BEHAVIOUR_STEPS=step,step,...` runs one step every 15 frames: `select:1.2` (child numbers from the root, `select:root` for the root), `rename:1:name`, `set:key:value` (a number, true, false or text), `erase:key`, `freeze`, `thaw`, `step`, `copy`, `fit`, `undo`, `redo`. Example: `KKE_EDITOR=1 KKE_EDITOR_BEHAVIOUR=1 KKE_EDITOR_BEHAVIOUR_STEPS="select:1,rename:1:rest-first,set:stamina:3,freeze,undo" ./kke game biomes`.
 
+## The 2D panel (task 67)
+
+Scene view, bottom tab "2D". It edits the tilemaps a game's scripts made with `twod.tilemap` and `twod.tiled`, on a flat map where each tile is a coloured square (the colour is the tile's number; the number shows when you zoom in). The game view above shows the same change live.
+
+- **Layer**: the box at the top lists every tilemap layer with its size and atlas.
+- **Tools**: *paint* (left button paints, right button erases), *erase*, *fill* (floods the tiles of the same kind), *rect* (drag a box), *pick* (takes the tile under the mouse). Middle button drags the view, the wheel zooms, *Fit* shows the whole layer.
+- **Palette**: one square per atlas cell; the picked tile has a white frame. **solid** says whether that tile stops bodies; one-way tiles show a white top line.
+- **Marks**: lights (with their reach as a ring), sprites (a box) and occluders (a dot) the scripts made, shown over the map. Tick *marks* off to hide them.
+- **Undo**: every stroke, fill, rectangle and solid change is one undo step.
+- **Save** writes `tilemap_edits.json` in the game's scripts folder: every layer's tiles and solid flags, keyed by the script's file name and the layer's order in that script. The next run puts them back on the layer (when the layer's size still fits), so the Lua can stay as it is. Delete the file to go back to what the script makes.
+
+Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `layer:N` (the Nth layer), `tile:n`, `tool:paint|erase|fill|rect|pick`, `paint:x:y`, `erase:x:y`, `fill:x:y`, `rect:x1:y1:x2:y2` (cells, y up from the lower left), `solid:on|off` (for the picked tile), `marks:on|off`, `controls:on|off` (off leaves the map alone in the window), `undo`, `redo`, `save`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_SCRIPTS_DIR=demos/two_d_demo/scripts KKE_EDITOR_2D_STEPS="layer:0,tile:4,rect:3:6:9:6,tile:2,rect:12:3:14:5,fit,controls:off" ./kke game starter_game` (a *save* step writes the file into that folder, so leave it out of runs on committed demos or delete the file after).
+
+Not yet: moving lights and sprites by dragging, drawing physics shapes, an atlas picture instead of colours, auto-tile rules (LDtk) and object layers (Tiled).
+
 ## The City panel (task 93)
 
 Where: View menu, City (command `view.city`). A top-down map of a city made of data ([CITY.md](CITY.md)); it starts empty, so paint something.

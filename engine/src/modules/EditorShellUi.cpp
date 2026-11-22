@@ -633,6 +633,9 @@ void EditorModule::registerCommands() {
     add("view.terrain", "View", "Terrain", "", nf::CodGlobe,
         "The Terrain panel: a brush for the land the scripts made with terrain.create. Raise, lower, smooth, flatten, paint a ground layer, cut and fill holes; every stroke undoes; Save keeps the work.",
         [this] { showTerrain(); });
+    add("view.twod", "View", "2D", "", nf::CodSymbolMisc,
+        "The 2D panel: the tilemaps the scripts made (twod.tilemap, twod.tiled). Paint, erase, flood fill, rectangle, pick a tile, mark it solid; lights, sprites and occluders show on the map; every edit undoes; Save keeps the tiles in tilemap_edits.json.",
+        [this] { showTwoD(); });
     add("view.timeline", "View", "Timeline", "", nf::CodSymbolEvent,
         "The Timeline panel: the timelines the scripts made (timeline.create / load) on a track view. Scrub, move keys, events, markers, spans and clips, record the camera, save the JSON, render to video.",
         [this] { showTimeline(); });

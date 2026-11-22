@@ -68,6 +68,33 @@ public:
     // colliding tilemaps (not one-way ones), rigid bodies and twod.occluder shapes.
     void shadowSegments(std::vector<glm::vec2>& out) const;
 
+    // A tilemap layer as the 2D editor lists it (task 67).
+    struct MapInfo {
+        int id = 0;
+        std::string source, atlas; // the script that made it; the atlas name
+        int width = 0, height = 0, columns = 1, rows = 1;
+        float tileSize = 1.0f;
+        glm::vec2 origin{0.0f};
+        bool collides = true, visible = true;
+    };
+    // Every tilemap layer.
+    std::vector<MapInfo> mapInfos() const;
+    // The tiles of a layer, to paint on (`set` and `setSolid` bump its version, so shadows and collision follow); null for an unknown id.
+    Tilemap* editableMap(int id);
+    // A light, a sprite or an occluder, for the 2D editor's overlay.
+    struct Mark {
+        int id = 0;
+        std::string kind, source; // "light", "sprite", "occluder"
+        glm::vec2 position{0.0f};
+        float radius = 0.0f;      // a light's reach; a sprite's half size
+    };
+    // Every light, sprite and occluder with where it is.
+    std::vector<Mark> marks() const;
+    // Where the tile edits are written, beside the scripts: tilemap_edits.json.
+    std::filesystem::path mapEditsFile() const;
+    // Writes every layer's tiles to mapEditsFile(); a layer made again (same script, same order) gets them back. False with `error` set when it cannot.
+    bool saveMapEdits(std::string* where = nullptr, std::string* error = nullptr) const;
+
     // The 2D world.
     World2D& world() { return m_world; }
     // The 2D physics world.
@@ -126,6 +153,7 @@ private:
         bool closed = true;
     };
     struct Gpu;
+    void addMap(MapLayer&& m); // keeps it; a saved edit of the same layer is put back
 
     Application* m_app;
     std::vector<Atlas> m_atlases;
