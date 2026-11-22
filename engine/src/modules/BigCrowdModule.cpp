@@ -2,6 +2,8 @@
 #include "../QueueWait.h"
 
 #include "../SubmitNow.h"
+#include <volk.h>
+#include <vk_mem_alloc.h>
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"

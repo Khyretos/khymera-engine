@@ -32,9 +32,6 @@
   "engine/include/kke/LightingBuffer.h": [
    "vulkan"
   ],
-  "engine/include/kke/Pipeline.h": [
-   "vulkan"
-  ],
   "engine/include/kke/RayScene.h": [
    "vulkan"
   ],
@@ -60,12 +57,6 @@
    "vulkan"
   ],
   "engine/include/kke/Xr.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/modules/BigCrowdModule.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/modules/ThumbnailModule.h": [
    "vulkan"
   ],
   "engine/include/kke/rhi/NativeHandles.h": [
