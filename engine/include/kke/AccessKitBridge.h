@@ -15,7 +15,9 @@
 #include <string>
 #include <vector>
 
-struct SDL_Window;
+namespace kke {
+class Window;
+}
 
 namespace kke::ui {
 
@@ -41,8 +43,8 @@ public:
     // Whether this build has AccessKit.
     static bool available();
 
-    // Attaches to the window. False when there is no AccessKit or it failed.
-    bool start(SDL_Window* window);
+    // Attaches to the window. False when there is no AccessKit, no window, or it failed.
+    bool start(const Window* window);
     void stop();
     bool started() const;
     // A screen reader (or another assistive tool) has asked for the tree.
@@ -54,7 +56,7 @@ public:
     // captions, "Saved"). `interrupt` makes it assertive.
     void announce(const std::string& text, bool interrupt);
     // Window moved, resized, or gained or lost focus (Linux needs telling).
-    void windowChanged(SDL_Window* window);
+    void windowChanged(const Window* window);
     void windowFocus(bool focused);
 
     // Takes the requests and clears them.

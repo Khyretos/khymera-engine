@@ -76,12 +76,6 @@
   ]
  },
  "pending": {
-  "engine/src/AccessKitBridge.cpp": [
-   "sdl"
-  ],
-  "engine/src/AndroidAccess.cpp": [
-   "sdl"
-  ],
   "engine/src/backends/rmlui/UiModule.cpp": [
    "sdl"
   ]
