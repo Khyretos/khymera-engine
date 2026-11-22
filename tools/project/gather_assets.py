@@ -2,6 +2,8 @@
 """Copies every model, animation, texture and sound a project names into its own assets/ folder (task 223c).
 
     python3 tools/project/gather_assets.py games/racing [--dry] [--search DIR ...]
+    python3 tools/project/gather_assets.py --find wolf idle            # which files have these words in their name
+    python3 tools/project/gather_assets.py games/racing --add Wolf_Idle SK_Chr_Dog_01   # pull these by name into a project
 
 Reads the project's C++, Lua, RML and data files and takes every quoted string that names an asset: a path ending in a model,
 animation, texture or sound extension, or a bare name (SK_Chr_Dog_01) that is the name of one such file. Each is looked up BY NAME
@@ -64,19 +66,60 @@ def pick(cands, wanted):
     return cands[0]
 
 
+def words_match(path, words):
+    """True when every word is in the file's name, in any spelling (case, spaces, underscores and dashes do not matter)."""
+    flat = loose(os.path.basename(path))
+    return all(loose(w) in flat for w in words)
+
+
+def find_by_name(every, words, limit=60):
+    """The indexed files whose name holds all the words, shortest names first (the closest match on top)."""
+    hits = sorted({p: r for r, p in every if words_match(p, words)}.items(), key=lambda kv: (len(os.path.basename(kv[0])), kv[0]))
+    return hits[:limit], len(hits)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("project")
+    ap.add_argument("project", nargs="?")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--search", nargs="*", default=[])
+    ap.add_argument("--find", nargs="+", metavar="WORD", help="list the asset files whose name has all these words (no project needed)")
+    ap.add_argument("--add", nargs="+", metavar="NAME", help="copy these models or animations, by name, into the project's assets/")
     a = ap.parse_args()
-    proj = os.path.join(ROOT, a.project)
+    if not a.project and not a.find:
+        ap.error("name a project (games/racing) or use --find WORD...")
+    proj = os.path.join(ROOT, a.project or "")
     roots = [os.path.join(ROOT, "assets"), os.path.join(ROOT, "assets", "synty"), os.path.join(ROOT, "assets", "animations")]
     if os.environ.get("KKE_ASSETS_DIR"):
         roots.append(os.environ["KKE_ASSETS_DIR"])
     roots += [os.path.abspath(s) for s in a.search] + [proj]
     by_name, by_stem = index_roots(roots)
+    if a.find:
+        hits, total = find_by_name(by_name["\0all"], a.find)
+        for p, r in hits:
+            print("%s  (%.1f KB)" % (os.path.relpath(p, r) if r else p, os.path.getsize(p) / 1024))
+        print("%d file(s) match%s" % (total, "" if total <= len(hits) else ", the first %d shown" % len(hits)))
+        return
     dest = os.path.join(proj, "assets")
+    if a.add:
+        copied = 0
+        for n in a.add:
+            base = os.path.basename(n.replace("\\", "/")).lower()
+            cands = by_name.get(base) or by_stem.get(base) or by_name.get("\0loose:" + loose(base)) or [
+                (r, p) for r, p in by_name["\0all"] if words_match(p, re.split(r"[\s_\-]+", os.path.splitext(base)[0]))]
+            if not cands:
+                print("not found:", n)
+                continue
+            root, hit = pick(cands, n)
+            target = os.path.join(dest, os.path.relpath(hit, root))
+            if not a.dry and os.path.abspath(hit) != os.path.abspath(target):
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                if not os.path.exists(target):
+                    shutil.copy2(hit, target)
+            print("%s -> %s" % (n, os.path.relpath(target, ROOT)))
+            copied += 1
+        print("%d of %d added%s" % (copied, len(a.add), " (dry run)" if a.dry else ""))
+        return
     names = set()
     for dp, dn, fn in os.walk(proj):
         if os.path.abspath(dp).startswith(os.path.abspath(dest)):
