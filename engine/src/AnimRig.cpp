@@ -1257,9 +1257,15 @@ PoseRetarget::PoseRetarget(const ModelData& source, const ModelData& target, con
     m_restFix.assign(nt, glm::quat(1, 0, 0, 0));
     if (!matchRest) return;
     std::vector<int> child(nt, -1), children(nt, 0);
+    // A bone's matched child, through bones that have no match: MakeHuman splits each limb (upperarm01 -> upperarm02
+    // -> lowerarm01) and puts shoulder01 between clavicle and upperarm01, so the next matched bone down is the one
+    // that says where the limb points. Without this its arms kept their A-pose under T-pose clips and folded across
+    // the chest.
     for (size_t c = 0; c < nt; ++c) {
-        const int p = m_targetParent[c];
-        if (p < 0 || m_match.sourceOf[c] < 0) continue;
+        if (m_match.sourceOf[c] < 0) continue;
+        int p = m_targetParent[c];
+        while (p >= 0 && m_match.sourceOf[static_cast<size_t>(p)] < 0) p = m_targetParent[static_cast<size_t>(p)];
+        if (p < 0) continue;
         child[static_cast<size_t>(p)] = static_cast<int>(c);
         ++children[static_cast<size_t>(p)];
     }
