@@ -2445,7 +2445,7 @@ void Application::run() {
             // the entire point of holding a frame steady for inspection.
             if (advancingThisFrame) {
                 for (Module* m : m_initOrder) {
-                    safeInvoke(m, "compute", [&] { m->compute(cmd); });
+                    safeInvoke(m, "compute", [&] { m->onCompute(ComputeContext{ cmd }); });
                 }
             }
             // computeEveryFrame() runs paused or not, unless a menu covers the

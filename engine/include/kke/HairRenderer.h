@@ -45,6 +45,8 @@ public:
     // Builds the hairs' points for this frame (before any render pass:
     // Module::compute). Nothing is drawn until it has run once.
     void compute(VkCommandBuffer cmd);
+    // The same, for a game's Module::onCompute.
+    void compute(const ComputeContext& ctx) { compute(ctx.cmd); }
     // At most this share of the hairs drawn (0.05 .. 1, default 1), each
     // wider so the hair stays as full: for slower GPUs and phones. Far
     // away heads draw fewer by themselves (level of detail).

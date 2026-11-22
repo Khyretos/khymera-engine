@@ -711,11 +711,11 @@ void JiggleDemoModule::update(const kke::UpdateContext& ctx) {
     }
 }
 
-void JiggleDemoModule::compute(VkCommandBuffer cmd) {
+void JiggleDemoModule::onCompute(const kke::ComputeContext& ctx) {
 #if KKE_ENABLE_JOLT
-    if (m_scene == Scene::Body && m_hairDrawn) m_hairDrawn->compute(cmd); // the hairs' points, before the passes draw them
+    if (m_scene == Scene::Body && m_hairDrawn) m_hairDrawn->compute(ctx); // the hairs' points, before the passes draw them
 #else
-    (void)cmd;
+    (void)ctx;
 #endif
 }
 

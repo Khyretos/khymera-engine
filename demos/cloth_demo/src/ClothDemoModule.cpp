@@ -1085,8 +1085,8 @@ void ClothDemoModule::update(const kke::UpdateContext& ctx) {
     }
 }
 
-void ClothDemoModule::compute(VkCommandBuffer cmd) {
-    for (auto& h : m_heads) h->drawn->compute(cmd); // the hairs' points, before the passes draw them
+void ClothDemoModule::onCompute(const kke::ComputeContext& ctx) {
+    for (auto& h : m_heads) h->drawn->compute(ctx); // the hairs' points, before the passes draw them
 }
 
 void ClothDemoModule::applyHairSettings() {

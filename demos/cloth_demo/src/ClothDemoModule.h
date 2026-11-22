@@ -47,7 +47,7 @@ public:
     void init(kke::Application& app) override;
     void fixedUpdate(const kke::FixedUpdateContext& ctx) override;
     void update(const kke::UpdateContext& ctx) override;
-    void compute(VkCommandBuffer cmd) override;
+    void onCompute(const kke::ComputeContext& ctx) override;
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
 
