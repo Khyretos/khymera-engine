@@ -188,6 +188,7 @@ add_executable(kke_tests
     test_prefab.cpp
     test_interactions.cpp
     test_anim_edits.cpp
+    test_cloth_edits.cpp
     test_editor_clip.cpp
     test_editor_look.cpp
     test_editor_lod.cpp

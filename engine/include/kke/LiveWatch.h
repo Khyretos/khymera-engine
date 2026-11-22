@@ -22,7 +22,9 @@ namespace kke {
 class AnimPlayer;
 class Animator;
 class AnimationSet;
+class RigidWorld;
 struct AnimEdits;
+struct ClothEdits;
 struct ModelData;
 namespace fsm {
 class StateMachine;
@@ -52,7 +54,19 @@ struct Machine {
     uint64_t instance = 0;       // a model instance it drives (0 = none)
 };
 
+// A physics world whose cloth the editor's Cloth panel lists (each by
+// ClothDesc::name). The game's own world (RigidBodyModule) is added by
+// itself; a module that makes its own (the cloth demo) adds it. A world
+// takes itself off when it goes.
+struct World {
+    std::string name;
+    RigidWorld* world = nullptr;
+};
+
 // Adding the same object again renames it.
+void add(const std::string& name, RigidWorld& world);
+void remove(const RigidWorld& world);
+const std::vector<World>& worlds();
 void add(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
 void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
 void add(const std::string& name, const Animator& animator, uint64_t instance = 0);
@@ -75,6 +89,17 @@ const std::shared_ptr<const AnimEdits>& animEdits();
 // Bumped by setAnimEdits: ModelModule lays them over its own sets when it changes.
 uint64_t animEditsGeneration();
 
+// The project's cloth edits (kke/ClothEdits.h, editor_cloth.json):
+// RigidWorld::addCloth lays them over every cloth with an edited name as it
+// is added. ScriptModule sets them from the scripts folder when it starts
+// (loadClothEdits for a game without scripts); the editor's Cloth panel as
+// they change. Null takes them off (cloth already added keeps its tune).
+void setClothEdits(std::shared_ptr<const ClothEdits> edits);
+const std::shared_ptr<const ClothEdits>& clothEdits();
+// Reads `file` (a missing one is no edits) and sets what it holds. false
+// (and `error`) when it can't be read: the edits are left as they were.
+bool loadClothEdits(const std::string& file, std::string* error = nullptr);
+
 // Removes what it added when it goes.
 class Scope {
 public:
@@ -88,10 +113,13 @@ public:
     void watch(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
     // Lets tools see an animator by name.
     void watch(const std::string& name, const Animator& animator, uint64_t instance = 0);
+    // Lets tools see a physics world (its cloths) by name: the editor's Cloth panel.
+    void watch(const std::string& name, RigidWorld& world);
     // Forgets everything watched here.
     void clear();
 
 private:
+    std::vector<const RigidWorld*> m_worlds;
     std::vector<const AnimPlayer*> m_players;
     std::vector<const fsm::StateMachine*> m_machines;
     std::vector<const Animator*> m_animators;

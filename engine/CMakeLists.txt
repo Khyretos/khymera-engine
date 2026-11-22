@@ -40,6 +40,7 @@ set(ENGINE_SOURCES
     src/Interactions.cpp
     src/RmlPatch.cpp
     src/AnimEdits.cpp
+    src/ClothEdits.cpp
     src/EditorClip.cpp
     src/EditorLook.cpp
     src/EditorUi.cpp
@@ -420,6 +421,7 @@ set(ENGINE_SOURCES
     src/modules/EditorVoxelUi.cpp
     src/modules/EditorTerrainUi.cpp
     src/modules/EditorRagdollUi.cpp
+    src/modules/EditorClothUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp
     src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp src/modules/EditorBlueprintUi.cpp src/modules/EditorWorldBlueprintUi.cpp

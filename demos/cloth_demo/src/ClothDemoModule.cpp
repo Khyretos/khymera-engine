@@ -3,8 +3,10 @@
 #include "kke/Application.h"
 #include "kke/Text.h"
 #include "kke/BenchRecorder.h"
+#include "kke/ClothEdits.h"
 #include "kke/ClothGpu.h"
 #include "kke/EditorWatch.h"
+#include "kke/LiveWatch.h"
 #include "kke/Log.h"
 #include "kke/DemoControls.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -122,6 +124,9 @@ void ClothDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
     m_camera = app.getModule<kke::OrbitCameraModule>();
+    // The editor's Cloth panel edits (editor_cloth.json next to the demo; it runs no scripts): laid over each cloth by name.
+    if (std::string why; !kke::watch::loadClothEdits(kke::ClothEdits::fileIn(".").string(), &why))
+        kke::log::get(name())->warn("cloth edits not used: {}", why);
     m_gpu = kke::ClothGpu::create(app.device());
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_floor = std::make_unique<kke::DynamicMeshRenderer>(app);
@@ -193,6 +198,7 @@ void ClothDemoModule::clear() {
     m_app->renderer().retire(std::shared_ptr<void>(std::move(last)));
     // A new world per scene: nothing of the last one lingers in Jolt.
     m_world = std::make_unique<kke::RigidWorld>();
+    kke::watch::add("Cloth demo", *m_world); // the editor's Cloth panel lists its cloth (the world takes itself off when it goes)
     m_world->setClothGpu(m_gpu); // Full protection's pair search on the GPU, when it has a queue for it
     m_world->setClothSubstepFocus(m_clothFocus);
     m_world->setClothSubsteps(m_clothSubsteps);
@@ -210,6 +216,7 @@ ClothDemoModule::Piece& ClothDemoModule::addCloth(const kke::ClothDesc& desc, co
     p->mesh = desc.mesh;
     p->label = label;
     kke::ClothDesc d = desc;
+    if (d.name.empty()) d.name = label; // the editor's Cloth panel lists it by this, and saves its edits by it
     d.protection = m_protection;
     p->id = m_world->addCloth(d);
     p->mesh3d = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
@@ -321,12 +328,14 @@ void ClothDemoModule::buildFabrics() {
         drape.mesh = kke::clothGrid(glm::vec3(x, 1.5f, 0.4f), 1.2f, 1.2f, 28, 28, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
         drape.fabric = f;
         drape.wind = 0.1f; // sheltered: the drapes show how each fabric falls, the banners how it flies
+        drape.name = f.name + " drape";
         addCloth(drape, f.name);
         // A banner of it in the wind.
         kke::ClothDesc banner;
         banner.mesh = kke::clothGrid(glm::vec3(x, 2.25f, -1.8f), 0.9f, 1.5f, 18, 30, glm::vec3(1, 0, 0), glm::vec3(0, -1, 0));
         banner.fabric = f;
         for (int c = 0; c < banner.mesh.columns; ++c) banner.pinned.push_back(kke::clothGridIndex(banner.mesh, c, 0));
+        banner.name = f.name + " banner";
         addCloth(banner, "");
     }
     addSolidBox(glm::vec3(0.0f, 3.02f, -1.8f), glm::vec3(5.4f, 0.03f, 0.03f), glm::vec3(0.35f, 0.25f, 0.15f), 0.6f, false); // the rod
@@ -441,6 +450,7 @@ void ClothDemoModule::buildCape() {
     }
     for (int c = 0; c < cape.mesh.columns; ++c) cape.pinned.push_back(kke::clothGridIndex(cape.mesh, c, 0));
     cape.backStop = 0.01f;
+    cape.name = "cape";
     addCloth(cape, "");
     // A curtain across its path to run through: a doorway at the top of
     // the circle (a quarter turn in), spanning the circle's radius so the
@@ -473,6 +483,7 @@ void ClothDemoModule::buildStress() {
         kke::ClothDesc d;
         d.mesh = kke::clothGrid(at + glm::vec3(0.0f, 1.3f, 0.0f), 1.6f, 1.6f, m_stressRes, m_stressRes, glm::vec3(1, 0, 0), glm::vec3(0, 0, 1));
         d.fabric = kke::clothFabric(kke::clothFabricNames()[size_t(i) % 6]);
+        d.name = d.fabric.name + " sheet";
         addCloth(d, "");
     }
     m_gusts = false;
@@ -989,6 +1000,9 @@ void ClothDemoModule::buildSurface(Piece& p) const {
 
 void ClothDemoModule::updateMeshes(const glm::vec3& cameraPos) {
     const auto t0 = Clock::now();
+    // The look as the world has it now: the editor's Cloth panel (or editor_cloth.json) may have changed the fabric.
+    for (auto& p : m_cloth)
+        if (const kke::ClothDesc* d = m_world->clothDesc(p->id)) p->fabric = d->fabric;
     // Sheets and garments: built in parallel (smoothing is most of the
     // cost), then uploaded here.
     m_surfaces.clear();

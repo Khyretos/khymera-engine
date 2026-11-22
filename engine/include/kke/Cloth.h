@@ -124,6 +124,11 @@ inline uint32_t clothGridIndex(const ClothMesh& m, int column, int row) { return
 
 // What a piece of cloth is: its mesh, fabric, protection and pinned points.
 struct ClothDesc {
+    // What tools call it ("blanket", "Player cape"): the editor's Cloth
+    // panel lists it by this, and its saved changes (kke/ClothEdits.h,
+    // editor_cloth.json) find it by this. Empty: shown as "cloth <id>",
+    // and edits can't be saved for it.
+    std::string name;
     ClothMesh mesh;
     Fabric fabric;
     ClothProtection protection = ClothProtection::Full;

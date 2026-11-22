@@ -2,6 +2,7 @@
 
 #include "kke/AnimEdits.h"
 #include "kke/AnimPlayer.h"
+#include "kke/ClothEdits.h"
 
 #include <algorithm>
 #include <type_traits>
@@ -14,6 +15,8 @@ struct Lists {
     std::vector<Player> players;
     std::vector<Machine> machines;
     std::vector<AnimatorEntry> animators;
+    std::vector<World> worlds;
+    std::shared_ptr<const ClothEdits> clothEdits;
     uint64_t generation = 0;
     std::shared_ptr<const AnimEdits> edits;
     uint64_t editsGeneration = 0;
@@ -112,6 +115,36 @@ void remove(const fsm::StateMachine& machine) {
     ++lists().generation;
 }
 
+void add(const std::string& name, RigidWorld& world) {
+    for (World& w : lists().worlds)
+        if (w.world == &world) {
+            w.name = name;
+            ++lists().generation;
+            return;
+        }
+    lists().worlds.push_back(World{ name, &world });
+    ++lists().generation;
+}
+
+void remove(const RigidWorld& world) {
+    auto& v = lists().worlds;
+    const size_t before = v.size();
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const World& w) { return w.world == &world; }), v.end());
+    if (v.size() != before) ++lists().generation;
+}
+
+const std::vector<World>& worlds() { return lists().worlds; }
+
+void setClothEdits(std::shared_ptr<const ClothEdits> edits) { lists().clothEdits = std::move(edits); }
+const std::shared_ptr<const ClothEdits>& clothEdits() { return lists().clothEdits; }
+
+bool loadClothEdits(const std::string& file, std::string* error) {
+    auto edits = std::make_shared<ClothEdits>();
+    if (!edits->load(file, error)) return false;
+    setClothEdits(std::move(edits));
+    return true;
+}
+
 const std::vector<Player>& players() { return lists().players; }
 const std::vector<Machine>& machines() { return lists().machines; }
 const std::vector<AnimatorEntry>& animators() { return lists().animators; }
@@ -132,6 +165,11 @@ void Scope::watch(const std::string& name, const Animator& animator, uint64_t in
     if (std::find(m_animators.begin(), m_animators.end(), &animator) == m_animators.end()) m_animators.push_back(&animator);
 }
 
+void Scope::watch(const std::string& name, RigidWorld& world) {
+    add(name, world);
+    if (std::find(m_worlds.begin(), m_worlds.end(), &world) == m_worlds.end()) m_worlds.push_back(&world);
+}
+
 void Scope::clear() {
     for (const AnimPlayer* p : m_players) remove(*p);
     for (const fsm::StateMachine* m : m_machines) remove(*m);
@@ -139,6 +177,8 @@ void Scope::clear() {
     m_players.clear();
     m_machines.clear();
     m_animators.clear();
+    for (const RigidWorld* w : m_worlds) remove(*w);
+    m_worlds.clear();
 }
 
 } // namespace kke::watch

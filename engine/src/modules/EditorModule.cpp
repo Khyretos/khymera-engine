@@ -106,6 +106,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* l = dev::env("KKE_EDITOR_LOOK"); l && *l) watchForLook(l);
         // KKE_EDITOR_WEATHER=storm (or rain:20, or 1): the Lighting panel's Weather view, changing to it.
         if (const char* w = dev::env("KKE_EDITOR_WEATHER"); w && *w) watchForWeather(w);
+        // KKE_EDITOR_CLOTH=blanket (or 1): the Cloth panel, picking the first cloth with that in its name once one exists.
+        if (const char* c = dev::env("KKE_EDITOR_CLOTH"); c && *c) showCloth(std::strcmp(c, "1") == 0 ? std::string() : std::string(c));
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
         m_wantFreeCam = false;
@@ -582,6 +584,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     ImGui::DockBuilderDockWindow(kMachine, bottom);
     ImGui::DockBuilderDockWindow(kClips, bottom);
     ImGui::DockBuilderDockWindow(kLook, bottom);
+    ImGui::DockBuilderDockWindow(kCloth, bottom);
     // A docked window is drawn as a child of its dock node's host
     // (ImGuiWindowFlags_ChildWindow), so a docked panel is told apart from a
     // real child window by its dock id.
@@ -593,7 +596,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
             continue;
         if (std::strstr(w->Name, "###SideBar") || std::strstr(w->Name, "###Inspector") || std::strstr(w->Name, "###Problems") ||
             std::strstr(w->Name, "###Output") || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) || std::strstr(w->Name, kClips) ||
-            std::strstr(w->Name, kLook))
+            std::strstr(w->Name, kLook) || std::strstr(w->Name, kCloth))
             continue;
         ImGui::DockBuilderDockWindow(w->Name, bottom);
     }
@@ -745,7 +748,11 @@ bool EditorModule::save(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     std::string where, error, msg;
     bool ok = false;
-    if (!scripts) {
+    if (!scripts && clothEditsDirty()) {
+        // A game with no scripts (the cloth demo): only the Cloth panel's tunes, next to the game.
+        ok = saveClothEdits(&msg);
+        if (ok) m_undo.markSaved();
+    } else if (!scripts) {
         msg = "Nothing to save: this game runs no scripts.";
     } else if (scripts->savePlacedOverrides(&where, &error)) {
         ok = true;
@@ -778,6 +785,11 @@ bool EditorModule::save(std::string* message) {
             std::string clipMsg;
             ok = saveClipEdits(&clipMsg);
             msg += "; " + clipMsg;
+        }
+        if (ok && clothEditsDirty()) {
+            std::string clothMsg;
+            ok = saveClothEdits(&clothMsg);
+            msg += "; " + clothMsg;
         }
         if (ok) m_undo.markSaved();
     } else {
@@ -831,8 +843,8 @@ void EditorModule::renderUi() {
     // first drawn, and tab them in with Problems once the layout is there.
     if (!m_newPanelsChecked) {
         m_newPanelsChecked = true;
-        const char* ids[] = { kAnimation, kMachine, kClips, kLook };
-        for (int i = 0; i < 4; ++i) m_dockNew[i] = ImGui::FindWindowSettingsByID(ImHashStr(ids[i])) == nullptr;
+        const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth };
+        for (int i = 0; i < 5; ++i) m_dockNew[i] = ImGui::FindWindowSettingsByID(ImHashStr(ids[i])) == nullptr;
     }
     // First open: no layout saved for the dock space yet, so lay the panels out.
     if (const unsigned dock = m_app->debugUi().dockSpaceId(); dock != 0) {
@@ -910,11 +922,11 @@ void EditorModule::renderUi() {
         }
     }
     if (m_tipAuditStep >= 0) tipAuditStep();
-    if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2] || m_dockNew[3])) {
-        const char* ids[] = { kAnimation, kMachine, kClips, kLook };
+    if (m_openFrames >= 3 && (m_dockNew[0] || m_dockNew[1] || m_dockNew[2] || m_dockNew[3] || m_dockNew[4])) {
+        const char* ids[] = { kAnimation, kMachine, kClips, kLook, kCloth };
         ImGuiWindow* problems = ImGui::FindWindowByID(ImHashStr(kProblems));
         if (!problems || problems->DockId == 0) problems = ImGui::FindWindowByID(ImHashStr(kOutput));
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < 5; ++i) {
             if (!m_dockNew[i]) continue;
             ImGuiWindow* w = ImGui::FindWindowByID(ImHashStr(ids[i]));
             if (!w) continue; // not drawn yet: its view hasn't been up

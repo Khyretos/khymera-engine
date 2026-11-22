@@ -1,6 +1,8 @@
 #include "kke/RigidWorld.h"
 #include "kke/Profiler.h"
 #include "kke/BenchRecorder.h"
+#include "kke/ClothEdits.h"
+#include "kke/LiveWatch.h"
 #include "kke/Platform.h"
 
 #include "JoltCloth.h"
@@ -303,6 +305,7 @@ RigidWorld::RigidWorld(const Settings& settings) : m(std::make_unique<Impl>()) {
 bool RigidWorld::supports(Feature) const { return true; }
 
 RigidWorld::~RigidWorld() {
+    watch::remove(*this); // the editor's Cloth panel lists it no more
     for (auto& [id, v] : m->vehicles) {
         m->system.RemoveStepListener(v.constraint);
         m->system.RemoveConstraint(v.constraint);
@@ -1886,7 +1889,15 @@ void RigidWorld::resetVehicle(VehicleId id) {
 double RigidWorld::lastStepMs() const { return m->stepMs; }
 RigidWorld::StepParts RigidWorld::lastStepParts() const { return m->stepParts; }
 
-RigidWorld::ClothId RigidWorld::addCloth(const ClothDesc& desc) { return m->clothSystem().add(desc); }
+RigidWorld::ClothId RigidWorld::addCloth(const ClothDesc& desc) {
+    // The project's saved Cloth panel edits for this name (kke/ClothEdits.h), if any.
+    if (const auto& edits = watch::clothEdits(); edits && !desc.name.empty() && edits->cloths.count(desc.name) != 0) {
+        ClothDesc tuned = desc;
+        edits->apply(tuned);
+        return m->clothSystem().add(tuned);
+    }
+    return m->clothSystem().add(desc);
+}
 void RigidWorld::removeCloth(ClothId id) {
     if (m->cloth) m->cloth->remove(id);
 }
@@ -1903,6 +1914,12 @@ void RigidWorld::resetCloth(ClothId id) {
     if (m->cloth) m->cloth->reset(id);
 }
 ClothStats RigidWorld::clothStats(ClothId id) const { return m->cloth ? m->cloth->stats(id) : ClothStats{}; }
+std::vector<RigidWorld::ClothId> RigidWorld::clothIds() const { return m->cloth ? m->cloth->clothIds() : std::vector<ClothId>{}; }
+const ClothDesc* RigidWorld::clothDesc(ClothId id) const { return m->cloth ? m->cloth->desc(id) : nullptr; }
+bool RigidWorld::retuneCloth(ClothId id, const ClothDesc& desc) { return m->cloth && m->cloth->retune(id, desc); }
+size_t RigidWorld::clothInsideSolids(ClothId id, std::vector<uint32_t>* vertices) const {
+    return m->cloth ? m->cloth->insideSolids(id, vertices) : 0;
+}
 void RigidWorld::setClothSewing(ClothId id, float share) {
     if (m->cloth) m->cloth->setSewing(id, share);
 }

@@ -9,6 +9,7 @@
 #include "kke/GroundMist.h"
 #include "kke/AnimEdits.h"
 #include "kke/DataFile.h"
+#include "kke/ClothEdits.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -164,6 +165,14 @@ void ScriptModule::init(Application& app) {
             log::get(name())->info("effect edits from {}: {} effect(s)", file.string(), edits->size());
             ParticleLibrary::setEdits(std::move(edits));
         }
+    }
+    // The Cloth panel's edits (kke/ClothEdits.h): every cloth added with an edited name gets its tune.
+    {
+        const std::filesystem::path file = ClothEdits::fileIn(m_dir);
+        if (std::string why; !watch::loadClothEdits(file.string(), &why))
+            log::get(name())->warn("cloth edits not used: {}", why);
+        else if (const auto& e = watch::clothEdits(); e && !e->cloths.empty())
+            log::get(name())->info("cloth edits from {}: {} cloth(s)", file.string(), e->cloths.size());
     }
     m_vm = std::make_unique<ScriptVM>();
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
