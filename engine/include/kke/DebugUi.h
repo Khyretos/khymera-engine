@@ -10,14 +10,14 @@
 #include <string>
 #include <utility>
 
-union SDL_Event; // the engine's own side only: a game never sees it
-
 namespace kke {
 
 class Window;
 class VulkanDevice;
+struct InputEvent;
 
-// Wraps Dear ImGui's SDL3 + Vulkan backends (engine/src/backends/imgui/DebugUi.cpp). Panels draw
+// Runs Dear ImGui on the engine's window and input (kke::Window, kke::InputEvent) and draws it with its Vulkan or GL
+// renderer (engine/src/backends/imgui/DebugUi.cpp). It never sees the window library itself. Panels draw
 // through kke/Gui.h; nothing outside the backend folder touches an ImGui header — same rule as Window.h hiding SDL3, so ImGui
 // stays swappable/removable as its own lego piece.
 class DebugUi {
@@ -42,10 +42,9 @@ public:
     // docked, placed and menu-bar windows stay clear of notches and bars.
     void beginFrame(const ScreenRect& safe, float frameW, float frameH);
 
-    // Forwards a raw SDL event into ImGui (mouse/keyboard/etc). Call this
-    // from Window::pollEvents()'s callback so main.cpp never has to touch
-    // an ImGui header itself.
-    void processEvent(const SDL_Event& event);
+    // Hands an input event to the tool UI (keys, typed text, the mouse, window focus). Application calls it for every
+    // event from Window::pollEvents(), so main.cpp never touches an ImGui header itself.
+    void processEvent(const InputEvent& event);
 
     // Records ImGui's draw data into cmd. Must be called while a render
     // pass compatible with the one passed to the constructor is active,
@@ -95,7 +94,13 @@ public:
 private:
     void drawFps();
     void renderForegroundOnly(VkCommandBuffer cmd);
+    void newPlatformFrame(); // the window's size, the clock, the mouse leaving, the pointer's look, text input
+    Window* m_window = nullptr;
     VulkanDevice* m_device = nullptr; // null on the GL tier
+    double m_lastTime = 0.0;          // seconds on a steady clock at the last frame (0: none yet)
+    int m_buttonsDown = 0;            // ImGui mouse buttons held (bit per button)
+    bool m_mouseWasOver = false;
+    bool m_textInputOn = false;       // this UI started the window's text input (a field is being typed in)
     VkDescriptorPool m_descriptorPool{};
     bool m_visible = true;
     bool m_linear = true;     // ImGui colours converted to linear (see DebugUi.cpp)

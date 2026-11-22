@@ -435,10 +435,7 @@ void EditorModule::levelPanel() {
             if (vi == 0 && b.shape == LevelShape::Cylinder) {
                 const glm::vec2 ctr = c.toScreen(b.position);
                 const glm::vec2 rad(b.size.x * 0.5f * c.ppm, b.size.z * 0.5f * c.ppm);
-                for (int k = 0; k < 32; ++k) { // an ellipse as 32 segments (gui::DrawList has circles, not ellipses)
-                    const float t0 = 6.2831853f * float(k) / 32.0f, t1 = 6.2831853f * float(k + 1) / 32.0f;
-                    dl.addLine(ctr + rad * glm::vec2(std::cos(t0), std::sin(t0)), ctr + rad * glm::vec2(std::cos(t1), std::sin(t1)), col, w);
-                }
+                dl.addEllipse(ctr, rad, col, 0.0f, 32, w);
                 continue;
             }
             glm::vec3 k[8];

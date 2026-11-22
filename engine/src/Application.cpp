@@ -1713,16 +1713,19 @@ void Application::run() {
         InputEvent in;
         const bool mapped = toInputEvent(e, in);
         m_dispatching = &e;
+        m_dispatchingIn = mapped ? &in : nullptr;
         if (mapped)
             for (const auto& [id, claim] : m_eventClaims)
                 if (claim(in)) {
                     m_dispatching = nullptr;
+                    m_dispatchingIn = nullptr;
                     return;
                 }
-        if (m_debugUi) m_debugUi->processEvent(e);
+        if (m_debugUi && mapped) m_debugUi->processEvent(in);
         if (mapped)
             for (Module* m : m_initOrder) safeInvoke(m, "onInput", [&] { m->onInput(in); });
         m_dispatching = nullptr;
+        m_dispatchingIn = nullptr;
     })) {
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
@@ -3482,7 +3485,7 @@ void Application::feedInputDevices(InputDevices& devices) {
 }
 
 void Application::feedTools() {
-    if (m_dispatching && m_debugUi) m_debugUi->processEvent(*m_dispatching);
+    if (m_dispatchingIn && m_debugUi) m_debugUi->processEvent(*m_dispatchingIn);
 }
 
 void Application::removeEventClaim(int id) {

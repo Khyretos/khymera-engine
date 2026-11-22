@@ -49,6 +49,9 @@ std::string windowModeText(const WindowMode& mode);
 // com.kreativekompas.kke.desktop gives them the Kreative Kompas icon.
 inline constexpr const char* kAppIdentifier = "com.kreativekompas.kke";
 
+// The mouse pointer's look over the window (Window::setCursorShape): the tool UI's resize arrows, the text bar over a field.
+enum class CursorShape : uint8_t { Arrow, Text, Move, ResizeUpDown, ResizeLeftRight, ResizeUpRight, ResizeUpLeft, Hand, Wait, Busy, NotAllowed, Hidden };
+
 // The game window: events, mouse state, size, displays and the surface to draw on.
 class Window {
 public:
@@ -187,6 +190,17 @@ public:
     // The mouse: its position in window points, and whether any button is down.
     void mousePosition(float& x, float& y) const;
     bool anyMouseButtonDown() const;
+    // The mouse pointer is over this window (not over another program's).
+    bool mouseOver() const;
+    // The pointer's look; set every frame or only on a change, either is cheap.
+    void setCursorShape(CursorShape shape);
+    // While held, the window keeps hearing the mouse when it leaves (a panel edge dragged past the window's border).
+    void holdMouse(bool hold);
+    // The desktop's text scale on top of the pixel density (1.5 on a 150 % desktop that does not scale pixels; a phone's
+    // reading size): what tool panels multiply their font size by.
+    float textScale() const;
+    // The window is minimised (nothing to draw).
+    bool minimized() const;
     // The system's "open file" dialog, which answers on another thread: `done` gets the chosen paths (none when cancelled).
     struct FileFilter {
         std::string name;        // "Models"

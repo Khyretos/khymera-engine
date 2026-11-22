@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -225,7 +226,19 @@ bool Window::setIconFromPng(const unsigned char* png, size_t size) {
     return ok;
 }
 
+namespace {
+SDL_Cursor* g_cursors[size_t(CursorShape::Hidden)] = {}; // made the first time each is shown
+CursorShape g_cursorShown = CursorShape::Arrow;
+bool g_cursorSet = false;
+} // namespace
+
 Window::~Window() {
+    for (SDL_Cursor*& c : g_cursors)
+        if (c) {
+            SDL_DestroyCursor(c);
+            c = nullptr;
+        }
+    g_cursorSet = false;
     if (m_window) {
         SDL_DestroyWindow(m_window);
     }
@@ -599,6 +612,39 @@ void Window::injectTouch(EventType type, uint64_t finger, float x, float y) {
     e.tfinger.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
     if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected touch lost: {}", SDL_GetError());
 }
+
+bool Window::mouseOver() const { return m_window && SDL_GetMouseFocus() == m_window; }
+
+void Window::setCursorShape(CursorShape shape) {
+    if (g_cursorSet && shape == g_cursorShown) return;
+    g_cursorSet = true;
+    g_cursorShown = shape;
+    if (shape == CursorShape::Hidden) {
+        SDL_HideCursor();
+        return;
+    }
+    static constexpr SDL_SystemCursor kSystem[] = { SDL_SYSTEM_CURSOR_DEFAULT, SDL_SYSTEM_CURSOR_TEXT, SDL_SYSTEM_CURSOR_MOVE, SDL_SYSTEM_CURSOR_NS_RESIZE,
+                                                    SDL_SYSTEM_CURSOR_EW_RESIZE, SDL_SYSTEM_CURSOR_NESW_RESIZE, SDL_SYSTEM_CURSOR_NWSE_RESIZE,
+                                                    SDL_SYSTEM_CURSOR_POINTER, SDL_SYSTEM_CURSOR_WAIT, SDL_SYSTEM_CURSOR_PROGRESS,
+                                                    SDL_SYSTEM_CURSOR_NOT_ALLOWED };
+    static_assert(std::size(kSystem) == size_t(CursorShape::Hidden));
+    SDL_Cursor*& c = g_cursors[size_t(shape)];
+    if (!c) c = SDL_CreateSystemCursor(kSystem[size_t(shape)]);
+    if (c) SDL_SetCursor(c);
+    if (!mouseCaptured()) SDL_ShowCursor(); // mouse look keeps it hidden
+}
+
+void Window::holdMouse(bool hold) {
+    if (m_window) SDL_CaptureMouse(hold);
+}
+
+float Window::textScale() const {
+    if (!m_window) return 1.0f;
+    const float density = SDL_GetWindowPixelDensity(m_window);
+    return density > 0.0f ? SDL_GetWindowDisplayScale(m_window) / density : 1.0f;
+}
+
+bool Window::minimized() const { return m_window && (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MINIMIZED) != 0; }
 
 bool Window::textInputActive() const { return m_window && SDL_TextInputActive(m_window); }
 
