@@ -104,6 +104,7 @@ public:
     // Which transport carries the game (kke/net/TransportRegistry.h): "enet" by default. LAN search and the relay need ENet and are
     // off with another one.
     void setTransport(const std::string& name) { m_transportName = name; }
+    // The transport's name now.
     const std::string& transport() const { return m_transportName; }
     ~NetModule() override;
 

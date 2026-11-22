@@ -20,13 +20,18 @@ public:
     VirtualPad(const VirtualPad&) = delete;
     VirtualPad& operator=(const VirtualPad&) = delete;
 
-    // Plug it in. False (with error() set) if that failed.
+    // Plugs it in. False (with error() set) if that failed.
     bool attach(const std::string& name = "KKE virtual gamepad");
-    void detach(); // unplug it (the destructor does this too)
+    // Unplugs it (the destructor does this too).
+    void detach();
+    // True while it is plugged in.
     bool attached() const { return m_joystick != nullptr; }
 
-    void setAxis(PadAxis axis, float value);      // -1..1 (triggers 0..1)
+    // Moves a stick or trigger: -1..1 (triggers 0..1).
+    void setAxis(PadAxis axis, float value);
+    // Presses or releases a button.
     void setButton(PadButton button, bool down);
+    // Why attach() failed.
     const std::string& error() const { return m_error; }
 
 private:

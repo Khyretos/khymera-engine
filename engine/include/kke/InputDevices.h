@@ -78,14 +78,22 @@ public:
         std::string label() const;           // alias, or name (+ " #2")
 
         // Raw state, in the engine's names (a gamepad's buttons and sticks, a keyboard's keys, a joystick's hats).
-        bool hasPadButton(PadButton button) const; // the pad has such a button
+        // True when the pad has such a button.
+        bool hasPadButton(PadButton button) const;
+        // True when the pad has such a stick or trigger.
         bool hasPadAxis(PadAxis axis) const;
+        // True while the pad button is held.
         bool padButtonDown(PadButton button) const;
-        float padAxisValue(PadAxis axis) const;   // -1..1 (triggers 0..1)
+        // A stick or trigger now: -1..1 (triggers 0..1).
+        float padAxisValue(PadAxis axis) const;
+        // True while the key is held (a keyboard device).
         bool keyDown(Key key) const;
+        // Every key held now.
         std::vector<Key> heldKeys() const;
-        bool hatDown(int hat, Hat direction) const; // joystick hat number, 0 is the first
-        double secondsSinceActive() const;        // since the player last touched it; a huge number if never
+        // True while a joystick hat (0 is the first) points that way.
+        bool hatDown(int hat, Hat direction) const;
+        // Seconds since the player last touched the device; a huge number if never.
+        double secondsSinceActive() const;
     };
 
     // Identity for keying: pure, so HOSAS numbering is unit-tested.
