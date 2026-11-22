@@ -119,7 +119,7 @@ set(ENGINE_SOURCES
     src/FracturePattern.cpp
     src/VoronoiFracture.cpp
     src/SoftBodyLab.cpp
-    src/SoftBodyLabScene.cpp
+    src/backends/femfx/SoftBodyLabScene.cpp
     src/BreakGraph.cpp
     src/RigidFracture.cpp
     src/ImpactFracture.cpp
@@ -490,10 +490,10 @@ set(ENGINE_SOURCES
     src/modules/GameShellDetail.cpp
     src/modules/MaterialGridModule.cpp
     src/modules/DebugControlModule.cpp
-    src/modules/PhysicsModule.cpp
-    src/modules/PhysicsModuleBridge.cpp
-    src/modules/PhysicsModuleRubble.cpp
-    src/modules/PhysicsModuleMotion.cpp
+    src/backends/femfx/PhysicsModule.cpp
+    src/backends/femfx/PhysicsModuleBridge.cpp
+    src/backends/femfx/PhysicsModuleRubble.cpp
+    src/backends/femfx/PhysicsModuleMotion.cpp
     src/modules/SettingsModule.cpp
     src/modules/BigCrowdModule.cpp
     src/modules/ModelModule.cpp

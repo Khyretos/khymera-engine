@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "kke/SoftBodyLab.h"
+#include "FemfxHandles.h"
 #include "kke/SoftBodyLabScene.h"
 
 #include <glm/glm.hpp>
@@ -242,7 +243,7 @@ struct LabWorld {
         FmTaskSystemCallbacks cb;
         cb.SetCallbacks(numThreads, workerIndex, submit, createEvent, destroyEvent, waitEvent, triggerEvent);
         FmSetSceneTaskSystemCallbacks(scene, cb);
-        host = std::make_unique<BareHost>(scene);
+        host = std::make_unique<BareHost>(kke::soft(scene));
         lab = std::make_unique<Lab>(*host, o);
         lab->build();
     }

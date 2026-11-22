@@ -21,7 +21,7 @@
 
 #if KKE_ENABLE_FEMFX
 
-#include <AMD_FEMFX.h>
+#include "kke/SoftScene.h"
 
 #include <cstdint>
 #include <functional>
@@ -53,9 +53,9 @@ public:
     // 0 = failed.
     virtual Handle spawn(const TetMeshData& mesh, const Material& material, const SpawnOptions& options) = 0;
     virtual void remove(Handle handle) = 0;
-    virtual AMD::FmScene* scene() = 0;
+    virtual SoftScene* scene() = 0;
     // Every piece of the object (one until it breaks).
-    virtual void forEachPiece(Handle handle, const std::function<void(AMD::FmTetMesh&)>& fn) = 0;
+    virtual void forEachPiece(Handle handle, const std::function<void(SoftMesh&)>& fn) = 0;
 };
 
 // A Host on a bare FEMFX scene the caller made (no drawing): what
@@ -63,21 +63,21 @@ public:
 // (kke_physics_lab bodies) and the tests.
 class BareHost : public Host {
 public:
-    explicit BareHost(AMD::FmScene* scene) : m_scene(scene) {}
+    explicit BareHost(SoftScene* scene) : m_scene(scene) {}
     ~BareHost() override;
     BareHost(const BareHost&) = delete;
     BareHost& operator=(const BareHost&) = delete;
     Handle spawn(const TetMeshData& mesh, const Material& material, const SpawnOptions& options) override;
     void remove(Handle handle) override;
-    AMD::FmScene* scene() override { return m_scene; }
-    void forEachPiece(Handle handle, const std::function<void(AMD::FmTetMesh&)>& fn) override;
+    SoftScene* scene() override { return m_scene; }
+    void forEachPiece(Handle handle, const std::function<void(SoftMesh&)>& fn) override;
     // Why the last spawn() returned 0.
     const std::string& lastError() const { return m_lastError; }
 
 private:
     struct Object;
     std::string m_lastError;
-    AMD::FmScene* m_scene;
+    SoftScene* m_scene;
     std::vector<std::pair<Handle, Object*>> m_objects;
     Handle m_next = 1;
 };
@@ -223,7 +223,7 @@ private:
     void sleepCheck(Part& p, float dt);
     void armShield(Part& p, float dt);
     void flyArrows(float dt);
-    TissueHit tissueAt(const glm::vec3& point, int* tetOut, AMD::FmTetMesh** pieceOut, glm::vec4* weightsOut);
+    TissueHit tissueAt(const glm::vec3& point, int* tetOut, SoftMesh** pieceOut, glm::vec4* weightsOut);
     void pushTissue(const glm::vec3& point, const glm::vec3& impulse, int part);
     void refreshBoxes();
     void setupGroups();

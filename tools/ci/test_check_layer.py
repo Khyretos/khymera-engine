@@ -32,12 +32,17 @@ class CheckLayer(unittest.TestCase):
         self.assertEqual(check_layer.BACKEND_HOMES["enet"], ["engine/src/backends/enet/"])
 
     def test_every_other_library_is_pinned_to_the_files_that_use_it(self):
-        for lib in ("openxr", "yaml", "tracy", "fsr", "bc7", "steamaudio", "meshopt", "cgltf", "ufbx", "femfx",
+        for lib in ("openxr", "yaml", "tracy", "fsr", "bc7", "steamaudio", "meshopt", "cgltf", "ufbx",
                     "voicecodec", "monocypher", "spirvcross", "detour", "database"):
             self.assertIn(lib, check_layer.LIBS)
             self.assertTrue(check_layer.BACKEND_HOMES[lib], lib)
         self.assertTrue(check_layer.LIBS["detour"].search("DetourNavMesh.h"))
         self.assertFalse(check_layer.LIBS["detour"].search("kke/NavMesh.h"))
+
+    def test_femfx_lives_only_in_its_backend_folder(self):
+        self.assertEqual(check_layer.BACKENDS["femfx"]["folder"], "engine/src/backends/femfx/")
+        self.assertTrue(check_layer.BACKENDS["femfx"]["names"].search("AMD::FmScene* s;"))
+        self.assertFalse(check_layer.BACKENDS["femfx"]["names"].search("SoftScene* s;"))
 
     def test_the_engines_own_headers_and_glm_are_fine(self):
         self.assertEqual(libs_of('#include "kke/Module.h"'), [])

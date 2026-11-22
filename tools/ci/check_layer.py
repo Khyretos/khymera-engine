@@ -75,7 +75,6 @@ BACKEND_HOMES = {
     "meshopt": ["engine/src/MeshLod.cpp"],
     "cgltf": ["engine/src/GltfAsset.cpp", "engine/src/Vrm.cpp", "engine/third_party_impl/"],
     "ufbx": ["engine/src/ModelAsset.cpp"],
-    "femfx": ["engine/src/modules/PhysicsModule.cpp"],
     "voicecodec": ["engine/src/voice/"],
     "monocypher": ["engine/src/server/RelayService.cpp", "engine/src/net/Relay.cpp", "engine/src/net/SecureTransport.cpp",
                    "engine/src/CookedFile.cpp", "engine/src/License.cpp", "engine/src/PackSeal.cpp"],
@@ -87,6 +86,7 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
 # Libraries with a backend folder: in engine/src only that folder may use them. Also caught: the folder's own headers
 # ("backends/rmlui/RmlBackend.h") and the library's names in code (a forward declaration in a public header is a use too).
 BACKENDS = {
+    "femfx": {"folder": "engine/src/backends/femfx/", "include": re.compile(r"(^|/)backends/femfx/"), "names": re.compile(r"\bAMD::|\bFm[A-Z][a-z]")},
     "rmlui": {"folder": "engine/src/backends/rmlui/", "include": re.compile(r"(^|/)backends/rmlui/"), "names": re.compile(r"\bRml::|\bnamespace\s+Rml\b")},
 }
 

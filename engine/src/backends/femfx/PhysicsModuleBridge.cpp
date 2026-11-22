@@ -3,7 +3,7 @@
 // bodies, and the momentum FEMFX's contacts gave them, measured from the
 // velocity change of the vertices touching them.
 
-#include "kke/modules/PhysicsModule.h"
+#include "FemfxTypes.h"
 
 #if KKE_ENABLE_FEMFX
 
@@ -21,13 +21,13 @@ constexpr float kContactSkin = 0.03f;
 } // namespace
 
 void PhysicsModule::setExternalBoxes(const std::vector<BridgeBox>& boxes) {
-    if (!m_scene) return;
+    if (!fm(m_scene)) return;
     // Gone: out of the scene.
     for (auto it = m_external.begin(); it != m_external.end();) {
         const bool listed = std::any_of(boxes.begin(), boxes.end(), [&](const BridgeBox& b) { return b.key == it->first; });
         if (listed) { ++it; continue; }
-        AMD::FmRemoveRigidBodyFromScene(m_scene, it->second.id);
-        AMD::FmDestroyRigidBody(it->second.body);
+        AMD::FmRemoveRigidBodyFromScene(fm(m_scene), it->second.id);
+        AMD::FmDestroyRigidBody(fm(it->second.body));
         it = m_external.erase(it);
     }
     for (const BridgeBox& b : boxes) {
@@ -40,11 +40,11 @@ void PhysicsModule::setExternalBoxes(const std::vector<BridgeBox>& boxes) {
         if (it != m_external.end()) {
             // A box that changed size (a character crouching) is rebuilt.
             if (glm::any(glm::greaterThan(glm::abs(it->second.box.halfExtents - b.halfExtents), glm::vec3(1e-4f)))) {
-                AMD::FmRemoveRigidBodyFromScene(m_scene, it->second.id);
-                AMD::FmDestroyRigidBody(it->second.body);
+                AMD::FmRemoveRigidBodyFromScene(fm(m_scene), it->second.id);
+                AMD::FmDestroyRigidBody(fm(it->second.body));
                 m_external.erase(it);
             } else {
-                AMD::FmSetState(m_scene, it->second.body, st);
+                AMD::FmSetState(fm(m_scene), fm(it->second.body), st);
                 it->second.box = b;
                 continue;
             }
@@ -66,9 +66,9 @@ void PhysicsModule::setExternalBoxes(const std::vector<BridgeBox>& boxes) {
         AMD::FmRigidBody* body = AMD::FmCreateRigidBody(params);
         if (!body) continue;
         ExternalProxy proxy;
-        proxy.body = body;
-        proxy.id = AMD::FmAddRigidBodyToScene(m_scene, body);
-        AMD::FmEnableSleeping(m_scene, body, true); // let pieces resting on it sleep
+        proxy.body = soft(body);
+        proxy.id = AMD::FmAddRigidBodyToScene(fm(m_scene), body);
+        AMD::FmEnableSleeping(fm(m_scene), body, true); // let pieces resting on it sleep
         proxy.box = b;
         m_external.emplace(b.key, proxy);
     }
@@ -76,8 +76,8 @@ void PhysicsModule::setExternalBoxes(const std::vector<BridgeBox>& boxes) {
 
 void PhysicsModule::destroyExternalProxies() {
     for (auto& [key, proxy] : m_external) {
-        if (m_scene) AMD::FmRemoveRigidBodyFromScene(m_scene, proxy.id);
-        AMD::FmDestroyRigidBody(proxy.body);
+        if (fm(m_scene)) AMD::FmRemoveRigidBodyFromScene(fm(m_scene), proxy.id);
+        AMD::FmDestroyRigidBody(fm(proxy.body));
     }
     m_external.clear();
     m_externalSamples.clear();
@@ -117,7 +117,7 @@ void PhysicsModule::sampleExternalContacts() {
                 for (uint32_t v = 0; v < verts; ++v) {
                     const glm::vec3 p = toG(AMD::FmGetVertPosition(*piece, v));
                     if (!boundsOverlap(lo, hi, p, p)) continue;
-                    samples.push_back({ piece, v, toG(AMD::FmGetVertVelocity(*piece, v)) });
+                    samples.push_back({ soft(piece), v, toG(AMD::FmGetVertVelocity(*piece, v)) });
                 }
             }
         }
@@ -131,7 +131,7 @@ void PhysicsModule::sampleExternalContacts() {
 void PhysicsModule::measureExternalContacts(float dt) {
     m_externalImpulses.clear();
     if (m_externalOrder.empty()) return;
-    const glm::vec3 gravity = toG(AMD::FmGetSceneControlParams(*m_scene).gravityVector);
+    const glm::vec3 gravity = toG(AMD::FmGetSceneControlParams(*fm(m_scene)).gravityVector);
     std::vector<BridgeVertex> verts;
     for (size_t i = 0; i < m_externalOrder.size(); ++i) {
         auto it = m_external.find(m_externalOrder[i]);
@@ -140,11 +140,11 @@ void PhysicsModule::measureExternalContacts(float dt) {
         for (const ExternalSample& s : m_externalSamples[i]) {
             // A piece that split during the step renumbers its vertices:
             // skip what no longer exists (one noisy step at worst).
-            if (s.vert >= AMD::FmGetNumVerts(*s.mesh)) continue;
+            if (s.vert >= AMD::FmGetNumVerts(*fm(s.mesh))) continue;
             BridgeVertex v;
-            v.position = toG(AMD::FmGetVertPosition(*s.mesh, s.vert));
-            v.deltaVelocity = toG(AMD::FmGetVertVelocity(*s.mesh, s.vert)) - s.velocity;
-            v.mass = AMD::FmGetVertMass(*s.mesh, s.vert);
+            v.position = toG(AMD::FmGetVertPosition(*fm(s.mesh), s.vert));
+            v.deltaVelocity = toG(AMD::FmGetVertVelocity(*fm(s.mesh), s.vert)) - s.velocity;
+            v.mass = AMD::FmGetVertMass(*fm(s.mesh), s.vert);
             verts.push_back(v);
         }
         ExternalImpulse e;
