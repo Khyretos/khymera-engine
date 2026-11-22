@@ -10,7 +10,7 @@
 #include "kke/Log.h"
 #include "kke/modules/AudioModule.h"
 
-#include <imgui.h>
+#include "kke/Gui.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -88,28 +88,28 @@ bool EditorModule::openTable(const std::string& path, std::string* error) {
 void EditorModule::mediaWindows() {
     MediaState& m = media();
     auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
-    const float fs = ImGui::GetFontSize();
+    const float fs = gui::fontSize();
     if (m.soundOpen) {
         static const std::string title = ui::title(nf::SetiAudio, "Sound");
-        ImGui::SetNextWindowSize(ImVec2(fs * 24.0f, fs * 6.0f), ImGuiCond_Appearing);
-        if (ImGui::Begin(title.c_str(), &m.soundOpen, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse)) {
-            ImGui::TextUnformatted(fs::path(m.soundPath).filename().string().c_str());
+        gui::setNextWindowSize(glm::vec2(fs * 24.0f, fs * 6.0f), gui::Cond::Appearing);
+        if (gui::begin(title.c_str(), &m.soundOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
+            gui::textUnformatted(fs::path(m.soundPath).filename().string().c_str());
             const bool playing = audio && m.voice && audio->mixer().isPlaying(m.voice);
-            if (audio && m.voice) ImGui::TextDisabled("%.2f s%s", audio->mixer().voiceLength(m.voice), playing ? ", playing" : "");
+            if (audio && m.voice) gui::textDisabled("%.2f s%s", audio->mixer().voiceLength(m.voice), playing ? ", playing" : "");
             if (ui::button(nf::CodDebugStart, "Play##sound", "Play it from the start.")) previewSound(m.soundPath);
-            ImGui::SameLine();
+            gui::sameLine();
             if (ui::button(nf::CodDebugStop, "Stop##sound", "Stop it.") && audio && m.voice) audio->mixer().stop(m.voice);
         }
-        ImGui::End();
+        gui::end();
         if (!m.soundOpen && audio && m.voice) audio->mixer().stop(m.voice);
     }
     if (!m.tableOpen) return;
     static const std::string title = ui::title(nf::CodTable, "Table");
-    ImGui::SetNextWindowSize(ImVec2(fs * 40.0f, fs * 24.0f), ImGuiCond_Appearing);
-    if (ImGui::Begin((title + "###table").c_str(), &m.tableOpen, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse)) {
-        ImGui::TextUnformatted(fs::path(m.tablePath).filename().string().c_str());
-        ImGui::SameLine();
-        ImGui::TextDisabled("%zu rows, %zu columns%s", m.table.size(), csv::columns(m.table), m.tableDirty ? ", not saved" : "");
+    gui::setNextWindowSize(glm::vec2(fs * 40.0f, fs * 24.0f), gui::Cond::Appearing);
+    if (gui::begin((title + "###table").c_str(), &m.tableOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
+        gui::textUnformatted(fs::path(m.tablePath).filename().string().c_str());
+        gui::sameLine();
+        gui::textDisabled("%zu rows, %zu columns%s", m.table.size(), csv::columns(m.table), m.tableDirty ? ", not saved" : "");
         const size_t cols = std::max<size_t>(csv::columns(m.table), 1);
         if (ui::button(nf::CodSave, "Save##table", "Write the table back to the file.")) {
             std::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
@@ -118,44 +118,44 @@ void EditorModule::mediaWindows() {
             m.tableNote = out.good() ? "Saved " + m.tablePath : "Not saved: can't write " + m.tablePath;
             log::get(name())->info("{}", m.tableNote);
         }
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodAdd, "Row##table", "Add an empty row at the end.")) {
             m.table.emplace_back(cols);
             m.tableDirty = true;
         }
-        ImGui::SameLine();
+        gui::sameLine();
         if (ui::button(nf::CodAdd, "Column##table", "Add an empty column at the end.")) {
             for (auto& r : m.table) r.resize(cols + 1);
             if (m.table.empty()) m.table.emplace_back(cols + 1);
             m.tableDirty = true;
         }
-        if (!m.tableNote.empty()) ImGui::TextDisabled("%s", m.tableNote.c_str());
-        if (ImGui::BeginTable("##cells", int(cols), ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable)) {
-            ImGuiListClipper clip;
-            clip.Begin(int(m.table.size()));
-            while (clip.Step())
-                for (int r = clip.DisplayStart; r < clip.DisplayEnd; ++r) {
-                    ImGui::TableNextRow();
+        if (!m.tableNote.empty()) gui::textDisabled("%s", m.tableNote.c_str());
+        if (gui::beginTable("##cells", int(cols), gui::TableFlags::Borders | gui::TableFlags::RowBg | gui::TableFlags::ScrollX | gui::TableFlags::ScrollY | gui::TableFlags::Resizable)) {
+            gui::ListClipper clip;
+            clip.begin(int(m.table.size()));
+            while (clip.step())
+                for (int r = clip.displayStart; r < clip.displayEnd; ++r) {
+                    gui::tableNextRow();
                     for (size_t c = 0; c < cols; ++c) {
-                        ImGui::TableSetColumnIndex(int(c));
+                        gui::tableSetColumnIndex(int(c));
                         std::string& cell = m.table[size_t(r)].size() > c ? m.table[size_t(r)][c] : m.table[size_t(r)].emplace_back();
                         char buf[512];
                         std::snprintf(buf, sizeof buf, "%s", cell.c_str());
-                        ImGui::PushID(r * 4096 + int(c));
-                        ImGui::SetNextItemWidth(-FLT_MIN);
-                        if (r == 0) ImGui::PushStyleColor(ImGuiCol_Text, ui::colour(ui::Colour::Orange));
-                        if (ImGui::InputText("##c", buf, sizeof buf)) {
+                        gui::pushId(r * 4096 + int(c));
+                        gui::setNextItemWidth(-FLT_MIN);
+                        if (r == 0) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Orange));
+                        if (gui::inputText("##c", buf, sizeof buf)) {
                             cell = buf;
                             m.tableDirty = true;
                         }
-                        if (r == 0) ImGui::PopStyleColor();
-                        ImGui::PopID();
+                        if (r == 0) gui::popStyleColor();
+                        gui::popId();
                     }
                 }
-            ImGui::EndTable();
+            gui::endTable();
         }
     }
-    ImGui::End();
+    gui::end();
 }
 
 } // namespace kke
