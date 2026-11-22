@@ -609,6 +609,10 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
+    add("view.hair", "View", "Hair", "", nf::CodSymbolMisc,
+        "The Hair panel: every hair live, its stiffness, damping, wind and volume tuned while it moves, with a wind test; saved per hair to "
+        "editor_hair.json.",
+        [this] { showHair(); });
     add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
         "Makes the bottom panel about half the window (for the Animation, State Machine, Clip Viewer and Lighting panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
     add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });

@@ -3,6 +3,7 @@
 #include "kke/AnimEdits.h"
 #include "kke/AnimPlayer.h"
 #include "kke/ClothEdits.h"
+#include "kke/HairEdits.h"
 
 #include <algorithm>
 #include <type_traits>
@@ -17,6 +18,7 @@ struct Lists {
     std::vector<AnimatorEntry> animators;
     std::vector<World> worlds;
     std::shared_ptr<const ClothEdits> clothEdits;
+    std::shared_ptr<const HairEdits> hairEdits;
     uint64_t generation = 0;
     std::shared_ptr<const AnimEdits> edits;
     uint64_t editsGeneration = 0;
@@ -137,6 +139,16 @@ const std::vector<World>& worlds() { return lists().worlds; }
 
 void setClothEdits(std::shared_ptr<const ClothEdits> edits) { lists().clothEdits = std::move(edits); }
 const std::shared_ptr<const ClothEdits>& clothEdits() { return lists().clothEdits; }
+
+void setHairEdits(std::shared_ptr<const HairEdits> edits) { lists().hairEdits = std::move(edits); }
+const std::shared_ptr<const HairEdits>& hairEdits() { return lists().hairEdits; }
+
+bool loadHairEdits(const std::string& file, std::string* error) {
+    auto edits = std::make_shared<HairEdits>();
+    if (!edits->load(file, error)) return false;
+    setHairEdits(std::move(edits));
+    return true;
+}
 
 bool loadClothEdits(const std::string& file, std::string* error) {
     auto edits = std::make_shared<ClothEdits>();

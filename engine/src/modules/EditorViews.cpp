@@ -51,6 +51,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
         { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
         { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
+        { kHair, bit(V::Scene), false, nf::CodSymbolMisc, "Hair", "Every hair live: stiffness, damping, wind and volume tuned while it moves; strands in the scene.", &E::hairPanel, &E::m_showHair },
         { kTerrain, bit(V::Scene), false, nf::CodGlobe, "Terrain", "A brush for terrain.create land: raise, lower, smooth, flatten, paint, holes; one stroke, one undo.", &E::terrainPanel, &E::m_showTerrain },
         { kDemo, kSceneViews, false, nf::CodSettingsGear, "Demo settings", "The demo's own settings.", &E::demoSettingsPanel, &E::m_showDemo },
         // Bottom, in the Assets view.

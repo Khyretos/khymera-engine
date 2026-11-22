@@ -6,14 +6,17 @@
 #include "kke/ClothEdits.h"
 #include "kke/ClothGpu.h"
 #include "kke/EditorWatch.h"
+#include "kke/HairEdits.h"
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/DemoControls.h"
 #include "kke/modules/DemoControlsModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 
+#include <filesystem>
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -120,13 +123,22 @@ const char* protectionName(kke::ClothProtection p) {
 
 } // namespace
 
+// Where the editor saves the demo's Cloth and Hair panel edits: its project folder (cloth_demo runs no scripts).
+static std::filesystem::path editsFolder() {
+    const std::filesystem::path project = kke::currentProjectFolder();
+    return project.empty() ? std::filesystem::path(".") : project;
+}
+
 void ClothDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_pool = std::make_unique<kke::TaskPool>(app.resourceBudget().workerThreads);
     m_camera = app.getModule<kke::OrbitCameraModule>();
     // The editor's Cloth panel edits (editor_cloth.json next to the demo; it runs no scripts): laid over each cloth by name.
-    if (std::string why; !kke::watch::loadClothEdits(kke::ClothEdits::fileIn(".").string(), &why))
+    if (std::string why; !kke::watch::loadClothEdits(kke::ClothEdits::fileIn(editsFolder()).string(), &why))
         kke::log::get(name())->warn("cloth edits not used: {}", why);
+    // The editor's Hair panel edits (editor_hair.json, the same): laid over each hair by name.
+    if (std::string why; !kke::watch::loadHairEdits(kke::HairEdits::fileIn(editsFolder()).string(), &why))
+        kke::log::get(name())->warn("hair edits not used: {}", why);
     m_gpu = kke::ClothGpu::create(app.device());
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_floor = std::make_unique<kke::DynamicMeshRenderer>(app);
@@ -613,6 +625,7 @@ void ClothDemoModule::buildHair() {
             addCapsule(v, idx, glm::vec3(x, 1.43f, 0.0f), glm::vec3(x, 1.53f, 0.0f), 0.045f, skin, 14);                                        // neck
             h->mesh->upload(v, idx);
         }
+        d.name = "head: " + h->label; // the editor's Hair panel lists it by this, and saves its edits by it
         h->hair = m_world->addHair(d);
         m_world->setHairVolume(h->hair, m_hairVolume, m_hairCohesion);
         h->drawn = std::make_unique<kke::HairRenderer>(*m_app);

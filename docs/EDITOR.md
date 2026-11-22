@@ -1530,7 +1530,7 @@ A game's own world is listed by itself; a module with its own world adds it with
   (stretch, shear, bend, density, damping, air drag, friction, thickness, max stretch, iterations), where it is (gravity, wind,
   back-stop) and how it looks (colour, roughness, sheen, weave, fuzz, specular). A slider retunes the cloth live without
   jumping it back to its rest pose, and one drag is one undo step.
-- **Saving:** Ctrl+S (or Save) writes `editor_cloth.json` next to the game's scripts (or the folder the game runs in). The game
+- **Saving:** Ctrl+S (or Save) writes `editor_cloth.json` next to the game's scripts (a game with no scripts: its project folder). The game
   lays it over every cloth with that `ClothDesc::name`, editor open or not (`kke/ClothEdits.h`). A cloth with no name still
   tunes live but cannot be saved: the panel says so.
 - **Opening it from a script or a test:** `KKE_EDITOR_CLOTH=<part of a name>` (or `1`) opens it and picks that cloth once it exists.
@@ -1538,6 +1538,31 @@ A game's own world is listed by itself; a module with its own world adds it with
   (softer or stiffer fabric, reset, revert, undo, save, all marks on): the PC job's screenshots.
 
 Try it: `KKE_EDITOR=1 KKE_EDITOR_CLOTH=blanket KKE_EDITOR_CLOTH_STEP=marks,soft,reset ./kke demo cloth_demo` (the Bed scene).
+
+## The Hair panel (task 48)
+
+A bottom tab of the **Scene** view (next to Cloth): every hair the game's physics worlds hold, live. A hair is one
+`kke::HairDesc` (a head's guide strands, however many); `HairDesc::name` is what the list shows and what saved edits find it by.
+A game's own world is listed by itself; a module with its own world adds it with `kke::watch::add("name", world)`
+(the cloth demo's Hair scene does: `KKE_CLOTH_SCENE=Hair ./kke demo cloth_demo`).
+
+- **The list:** name, style (the hair type), guides, points simulated, and State (moving or asleep).
+- **The picked hair:** Settle (back to its rest pose, tune kept: watch it fall and settle with the new numbers), Revert (every
+  number as first seen), Save, Copy as C++; **Strands** draws its guide strands in the scene view; a **Wind test** blows a steady
+  wind along +X on its world while it is on (the world's own wind comes back when it goes off or the panel closes); then sliders
+  for how the strands move (stretch, bend, root stiffness, density, damping, air drag, friction, thickness, hold, max stretch,
+  iterations), where it is (gravity, wind) and the hair as a whole (volume, cohesion). A slider retunes the hair live
+  without it falling back to its rest pose (`RigidWorld::retuneHair`), and one drag is one undo step.
+- **Not here:** how the hair looks (colour, shine, curl, length) and its number of strands: the game draws from its description, and
+  changing the strands means making the hair again.
+- **Saving:** Ctrl+S (or Save) writes `editor_hair.json` next to the game's scripts (a game with no scripts: its project folder). The game lays
+  it over every hair with that `HairDesc::name`, editor open or not (`kke/HairEdits.h`). A hair with no name tunes live but can't
+  be saved: the panel says so.
+- **Opening it from a script or a test:** `KKE_EDITOR_HAIR=<part of a name>` (or `1`) opens it and picks that hair once it exists.
+  `KKE_EDITOR_HAIR_STEP=soft,stiff,wind,calm,reset,revert,undo,save,marks` then runs one step every 90 frames after the hair is
+  picked (limper or stiffer strands, wind on and off, settle, revert, undo, save, strands drawn): the PC job's screenshots.
+
+Try it: `KKE_CLOTH_SCENE=Hair KKE_EDITOR=1 KKE_EDITOR_HAIR=4c KKE_EDITOR_HAIR_STEP=soft,wind,calm ./kke demo cloth_demo`.
 
 ## Edits and saving
 

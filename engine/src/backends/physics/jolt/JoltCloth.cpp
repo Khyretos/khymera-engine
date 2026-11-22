@@ -595,7 +595,7 @@ uint32_t ClothSystem::add(const ClothDesc& d, uint32_t reuse) {
 // root and the follicle vertex are skinned hard to the head, so the strand
 // leaves the scalp the way it grows; the rest may swing as far as `hold`
 // lets them from their styled place.
-uint32_t ClothSystem::addHair(const HairDesc& d) {
+uint32_t ClothSystem::addHair(const HairDesc& d, uint32_t reuse) {
     const size_t per = size_t(hairStrandVertices(d.style));
     const std::vector<glm::vec3> rest = hairRestPose(d);
     const size_t guides = rest.size() / per;
@@ -611,8 +611,9 @@ uint32_t ClothSystem::addHair(const HairDesc& d) {
         if (part) parts.push_back(part);
     }
     if (parts.empty()) return 0;
-    const uint32_t id = m_next++;
+    const uint32_t id = reuse != 0 ? reuse : m_next++;
     m_hairs.emplace(id, std::move(parts));
+    m_hairDescs[id] = std::make_shared<const HairDesc>(d);
     return id;
 }
 
@@ -749,6 +750,77 @@ size_t ClothSystem::clothCount() const {
     return size_t(std::count_if(m_cloths.begin(), m_cloths.end(), [](const auto& e) { return !e.second.hair; }));
 }
 
+std::vector<uint32_t> ClothSystem::hairIds() const {
+    std::vector<uint32_t> ids;
+    for (const auto& [id, parts] : m_hairs) ids.push_back(id);
+    std::sort(ids.begin(), ids.end()); // the order they were added in
+    return ids;
+}
+
+const HairDesc* ClothSystem::hairDesc(uint32_t id) const {
+    auto it = m_hairDescs.find(id);
+    return it == m_hairDescs.end() ? nullptr : it->second.get();
+}
+
+// The strands' stiffness is built into Jolt's shared settings (each
+// segment's compliance, the tethers), so a change makes the soft bodies
+// anew from the new description, under the same id, and carries over where
+// every vertex is and how fast it moves, the head it follows and how much
+// it moves: the hair goes on from where it was instead of falling back to
+// its rest pose. Not for a different number of strands or segments.
+bool ClothSystem::retuneHair(uint32_t id, const HairDesc& d) {
+    auto it = m_hairs.find(id);
+    auto old = m_hairDescs.find(id);
+    if (it == m_hairs.end() || old == m_hairDescs.end()) return false;
+    if (d.roots.size() != old->second->roots.size() || hairStrandVertices(d.style) != hairStrandVertices(old->second->style)) return false;
+    const std::vector<uint32_t> parts = it->second;
+    std::vector<glm::vec3> pos, vel;
+    glm::mat4 head = d.bindPose;
+    bool followsHead = false;
+    const float motion = hairMotion(id);
+    for (uint32_t p : parts) {
+        auto c = m_cloths.find(p);
+        if (c == m_cloths.end()) return false;
+        if (!followsHead && !c->second.jointsNow.empty()) {
+            head = c->second.jointsNow.front();
+            followsHead = true;
+        }
+        JPH::BodyLockRead lock(m_system.GetBodyLockInterface(), c->second.body);
+        if (!lock.Succeeded()) return false;
+        const JPH::Body& b = lock.GetBody();
+        const JPH::RMat44 com = b.GetCenterOfMassTransform();
+        for (const auto& v : static_cast<const JPH::SoftBodyMotionProperties*>(b.GetMotionProperties())->GetVertices()) {
+            const JPH::RVec3 w = com * v.mPosition;
+            pos.emplace_back(float(w.GetX()), float(w.GetY()), float(w.GetZ()));
+            vel.push_back(toG(v.mVelocity));
+        }
+    }
+    for (uint32_t p : parts) remove(p);
+    m_hairs.erase(it);
+    m_hairDescs.erase(old);
+    if (addHair(d, id) != id) return false;
+    if (motion != 1.0f) setHairMotion(id, motion);
+    if (followsHead) setHairJoint(id, head);
+    if (motion <= 0.0f) return true; // solid: put where the style has it by setHairJoint
+    size_t at = 0;
+    for (uint32_t p : m_hairs.at(id)) {
+        Cloth& c = m_cloths.at(p);
+        JPH::BodyLockWrite lock(m_system.GetBodyLockInterface(), c.body);
+        if (!lock.Succeeded()) return false;
+        JPH::Body& b = lock.GetBody();
+        const JPH::RMat44 inv = b.GetCenterOfMassTransform().InversedRotationTranslation();
+        auto& verts = softOf(b)->GetVertices();
+        for (size_t i = 0; i < verts.size() && at + i < pos.size(); ++i) {
+            verts[i].mPosition = JPH::Vec3(inv * JPH::RVec3(pos[at + i].x, pos[at + i].y, pos[at + i].z));
+            verts[i].mPreviousPosition = verts[i].mPosition;
+            if (verts[i].mInvMass > 0.0f) verts[i].mVelocity = toJ(vel[at + i]);
+        }
+        at += verts.size();
+    }
+    for (uint32_t p : m_hairs.at(id)) m_system.GetBodyInterface().ActivateBody(m_cloths.at(p).body);
+    return true;
+}
+
 bool ClothSystem::hairPositions(uint32_t id, std::vector<glm::vec3>& out) const {
     auto it = m_hairs.find(id);
     if (it == m_hairs.end()) return false;
@@ -837,6 +909,7 @@ void ClothSystem::removeHair(uint32_t id) {
     if (it == m_hairs.end()) return;
     for (uint32_t p : it->second) remove(p);
     m_hairs.erase(it);
+    m_hairDescs.erase(id);
 }
 
 HairStats ClothSystem::hairStats(uint32_t id) const {

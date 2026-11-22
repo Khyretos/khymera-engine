@@ -489,6 +489,16 @@ public:
     HairId addHair(const HairDesc& desc);
     // Takes the hair out.
     void removeHair(HairId id);
+    // Every hair, in the order they were added: the editor's Hair panel.
+    std::vector<HairId> hairIds() const;
+    // The description it was made from (as last retuned); null for an unknown id.
+    const HairDesc* hairDesc(HairId id) const;
+    // Makes it anew from `desc` (changed stiffness, damping, wind, volume...;
+    // the same strands), keeping its id, where every point is and how fast it
+    // moves, the head it follows and how much it moves: a live change without
+    // the hair falling back to its rest pose. false: unknown id, or a
+    // different number of strands or segments.
+    bool retuneHair(HairId id, const HairDesc& desc);
     // How many hairs there are.
     size_t hairCount() const;
     // Fills `out` with the hair's current points; false for an unknown hair.

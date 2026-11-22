@@ -65,4 +65,11 @@ void anchorRelativePathSettings(const std::filesystem::path& startDir);
 // Windows), SDL_getenv and child processes. Text is UTF-8.
 void setEnvironment(const char* name, const std::string& value, bool overwrite = true);
 
+// The folder of the project this program belongs to, where the editor keeps what it saves for it
+// (editor_cloth.json, editor_hair.json): KKE_PROJECT_DIR when the project was opened from the
+// Projects page or ./kke open, else the project in the engine's source folder whose program this
+// is (./kke demo NAME runs it from the build tree). Empty when it has none (a program built
+// outside the source tree, a shipped game).
+std::filesystem::path currentProjectFolder();
+
 } // namespace kke

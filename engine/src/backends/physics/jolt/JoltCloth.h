@@ -53,7 +53,12 @@ public:
     size_t insideSolids(uint32_t id, std::vector<uint32_t>* vertices) const;
     // Hair: guide strands (chains of distance constraints), in soft bodies of up to
     // kHairPart guides each (Jolt steps each body on its own thread).
-    uint32_t addHair(const HairDesc& desc);
+    // reuse: the id to give it (retuneHair()), 0 = a new one.
+    uint32_t addHair(const HairDesc& desc, uint32_t reuse = 0);
+    // RigidWorld::hairIds / hairDesc / retuneHair (the editor's Hair panel).
+    std::vector<uint32_t> hairIds() const;
+    const HairDesc* hairDesc(uint32_t id) const;
+    bool retuneHair(uint32_t id, const HairDesc& desc);
     void remove(uint32_t id);
     size_t count() const { return m_cloths.size(); } // soft bodies: cloth and hair parts
     size_t hairCount() const { return m_hairs.size(); }
@@ -346,6 +351,7 @@ private:
     std::unordered_map<uint32_t, Cloth> m_cloths;
     uint32_t m_next = 1;
     std::unordered_map<uint32_t, std::vector<uint32_t>> m_hairs; // hair id -> its parts (ids in m_cloths)
+    std::unordered_map<uint32_t, std::shared_ptr<const HairDesc>> m_hairDescs; // hair id -> as added (retuneHair makes it anew from this)
     glm::vec3 m_wind{0.0f};
     float m_dt = 1.0f / 60.0f; // this collision step (OnStep), for friction
     bool m_onlyCrossings = false; // protect(): this pass only undoes crossings (checking the last one's pushes)

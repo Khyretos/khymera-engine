@@ -108,6 +108,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* w = dev::env("KKE_EDITOR_WEATHER"); w && *w) watchForWeather(w);
         // KKE_EDITOR_CLOTH=blanket (or 1): the Cloth panel, picking the first cloth with that in its name once one exists.
         if (const char* c = dev::env("KKE_EDITOR_CLOTH"); c && *c) showCloth(std::strcmp(c, "1") == 0 ? std::string() : std::string(c));
+        // KKE_EDITOR_HAIR=afro (or 1): the Hair panel, picking the first hair with that in its name once one exists.
+        if (const char* h = dev::env("KKE_EDITOR_HAIR"); h && *h) showHair(std::strcmp(h, "1") == 0 ? std::string() : std::string(h));
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
         m_wantFreeCam = false;
@@ -749,9 +751,15 @@ bool EditorModule::save(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     std::string where, error, msg;
     bool ok = false;
-    if (!scripts && clothEditsDirty()) {
-        // A game with no scripts (the cloth demo): only the Cloth panel's tunes, next to the game.
-        ok = saveClothEdits(&msg);
+    if (!scripts && (clothEditsDirty() || hairEditsDirty())) {
+        // A game with no scripts (the cloth demo): only the Cloth and Hair panels' tunes, next to the game.
+        ok = true;
+        if (clothEditsDirty()) ok = saveClothEdits(&msg) && ok;
+        if (hairEditsDirty()) {
+            std::string hairMsg;
+            ok = saveHairEdits(&hairMsg) && ok;
+            msg += (msg.empty() ? "" : "; ") + hairMsg;
+        }
         if (ok) m_undo.markSaved();
     } else if (!scripts) {
         msg = "Nothing to save: this game runs no scripts.";
@@ -796,6 +804,11 @@ bool EditorModule::save(std::string* message) {
             std::string clothMsg;
             ok = saveClothEdits(&clothMsg);
             msg += "; " + clothMsg;
+        }
+        if (ok && hairEditsDirty()) {
+            std::string hairMsg;
+            ok = saveHairEdits(&hairMsg);
+            msg += "; " + hairMsg;
         }
         if (ok) m_undo.markSaved();
     } else {
