@@ -7,7 +7,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <cmath>

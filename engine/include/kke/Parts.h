@@ -17,7 +17,9 @@
 
 namespace kke::parts {
 
+// The kind of value a part field holds.
 enum class FieldType : uint8_t { Bool, Int, Float, String, Vec3, Colour, Enum };
+// "bool", "int", "float", "string", "vec3", "colour" or "enum".
 const char* fieldTypeName(FieldType t);
 
 using Value = std::variant<bool, int64_t, double, std::string, glm::vec3>;
@@ -50,11 +52,14 @@ struct Part {
 };
 
 using ThingId = uint32_t;
+// A thing: a name and its parts.
 struct Thing {
     ThingId id = 0;
     std::string name;
     std::vector<Part> parts;           // in the order they were added
+    // Its part of this kind, or null.
     const Part* find(const std::string& kind) const;
+    // Its part of this kind, or null (to change it).
     Part* find(const std::string& kind);
 };
 
@@ -65,6 +70,7 @@ bool valueFromJson(const FieldDesc& f, const std::string& json, Value& out); // 
 // A value made to fit a field: clamped to its range, an Enum word that exists, the type of the field. False: it can't be.
 bool fitValue(const FieldDesc& f, const Value& in, Value& out);
 
+// What changed in a store (the network and the editor listen).
 enum class Change : uint8_t { ThingAdded, ThingRemoved, PartAdded, PartSet, PartRemoved };
 
 // The kinds there are, and the things that have parts.

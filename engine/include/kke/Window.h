@@ -183,6 +183,7 @@ public:
         std::string name;        // "Models"
         std::string extensions;  // "fbx;glb;obj"
     };
+    // The system's open-file dialog; `done` gets the chosen paths (empty when cancelled), on the main thread.
     void openFileDialog(const std::vector<FileFilter>& filters, bool multiple, std::function<void(const std::vector<std::string>&)> done);
     // Make the engine hear something the player didn't do, for pad-as-mouse, replays and on-screen buttons. It arrives like the real
     // thing (onInput, the UI, the tools), one frame later. Points are window points.

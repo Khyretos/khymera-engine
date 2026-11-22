@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**479 headers, 9970 public declarations, 9942 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**479 headers, 9970 public declarations, 9969 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -171,7 +171,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 8 |
 | `LateFiles.h` | Files that arrive after the game started. | 1 | 1 |
 | `LdtkMap.h` | Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT): a .ldtk project with its levels inside it or in .ldtkl files beside… | 11 | 11 |
-| `Level.h` | Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities (a player start, a light),… | 18 | 6 |
+| `Level.h` | Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities (a player start, a light),… | 18 | 18 |
 | `License.h` | Kreative DRM (docs/DRM.md): optional licences for developers who want them. | 14 | 14 |
 | `LifeSim.h` | A living town (docs/LIVING_TOWN.md): everyone in a kke::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sl… | 41 | 41 |
 | `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 5 |
@@ -222,20 +222,20 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Outfit.h` | A humanoid's clothes as colours (docs/OUTFITS.md): the skin, a top, the trousers and the shoes, painted onto any skinned humanoid by which… | 8 | 8 |
 | `PackSeal.h` | Tamper evidence for game data (docs/ANTI_CHEAT.md "Sealed game data"). | 24 | 24 |
 | `Parse.h` | Reading numbers from text that may be wrong: an environment variable, a command line, a field in a file. | 9 | 9 |
-| `PartSync.h` | PartSync (task 100, docs/PARTS.md "Online"): the field descriptions of kke/Parts.h also say what is sent over the network and in how many b… | 7 | 5 |
+| `PartSync.h` | PartSync (task 100, docs/PARTS.md "Online"): the field descriptions of kke/Parts.h also say what is sent over the network and in how many b… | 7 | 7 |
 | `ParticleEffects.h` | Smoke, sparks, fire, flakes and rings: tyre smoke from a burnout, a cloud from a wrecked engine, dust, sparks off metal scraping a wall, fl… | 18 | 18 |
 | `ParticleFluid.h` | The fluid's settings: particle size, density, gravity and the solver. | 29 | 29 |
 | `ParticleLibrary.h` | Ready-made particle effects by name: "explosion", "campfire", "dust", "wood_chips", "glass_shatter", "confetti", "snow", "rain", "magic", "… | 34 | 34 |
 | `ParticleMotion.h` | Where a particle is `t` seconds after its birth, in closed form (ENG-G18 part 4): the motion kke::ParticleSim steps frame by frame, solved… | 2 | 2 |
 | `ParticleSim.h` | The CPU half of kke::ParticleEffects (ENG-G18): every particle's motion, life and death, with no GPU in sight, so it is tested on its own (… | 29 | 29 |
 | `ParticleStep.h` | GPU particles that need a step each frame (ENG-F11). | 5 | 5 |
-| `Parts.h` | Parts (tasks 99-101, docs/PARTS.md): the scene layer. | 39 | 33 |
+| `Parts.h` | Parts (tasks 99-101, docs/PARTS.md): the scene layer. | 39 | 39 |
 | `PeopleLibrary.h` | People a player can pick as their body in a start menu (docs/OUTFITS.md "Synty people"): the POLYGON City Characters, drawn over a game's o… | 9 | 9 |
 | `PhysicsBridge.h` | FEMFX <-> Jolt (issue #7, docs/PHYSICS_BRIDGE.md): the two worlds don't see each other, so each fixed step the bridge 1. | 6 | 6 |
 | `PhysicsWorld.h` | Every physics engine at once (kke::IPhysicsWorld, issue #31). | 5 | 5 |
 | `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 11 | 11 |
 | `Pipeline.h` | Every knob a graphics pipeline in this engine might need to flip. | 7 | 7 |
-| `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 28 | 26 |
+| `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 28 | 28 |
 | `PlayBlocks.h` | Building blocks for Simple mode ("make the game while playing it", docs/PLAY_TO_MAKE.md): the big-icon palette a five-year-old drags things… | 34 | 34 |
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
 | `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
@@ -281,7 +281,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptLevel.h` | blockout.* in Lua (task 78, kke/Level.h, docs/LEVEL.md): read a blockout level, list its problems, import a TrenchBroom .map. | 2 | 2 |
 | `ScriptLights.h` | ScriptLights manages point lights placed by Lua scripts in free engine slots. | 8 | 8 |
 | `ScriptMusic.h` | ScriptMusic: the music.* Lua API over kke::MusicDirector (docs/AUDIO.md "Adaptive music"). | 7 | 7 |
-| `ScriptParts.h` | ScriptParts: the thing.* Lua API over kke::parts::Store (docs/PARTS.md) and the real objects the parts make: a zone part is a trigger area,… | 22 | 18 |
+| `ScriptParts.h` | ScriptParts: the thing.* Lua API over kke::parts::Store (docs/PARTS.md) and the real objects the parts make: a zone part is a trigger area,… | 22 | 22 |
 | `ScriptRagdoll.h` | ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, kke/PoweredRagdoll.h). | 23 | 23 |
 | `ScriptStateMachine.h` | ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md). | 11 | 11 |
 | `ScriptStore.h` | Lua scripts keeping what outlives a session (docs/SCRIPTING.md "Saving"): a high score, what a player unlocked, the blocks someone built. | 8 | 8 |
@@ -371,7 +371,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `WfcModels.h` | The two ways to make Wave Function Collapse rules (kke/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs. | 37 | 37 |
 | `WfcRecipe.h` | A Wave Function Collapse problem written down as data (task 162, docs/WFC.md): what Lua's wfc.solve{...} reads, what the editor's Wave Func… | 14 | 14 |
 | `WindSway.h` | ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything that must know where a swaying tip is): how far a vertex at `… | 1 | 1 |
-| `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 61 | 60 |
+| `Window.h` | KKE_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KKE_WINDOW=720x16… | 61 | 61 |
 | `Wires.h` | Scene wires (task 77, docs/WIRES.md): Hammer's outputs and inputs. | 30 | 30 |
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |

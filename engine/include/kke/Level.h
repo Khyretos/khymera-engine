@@ -11,10 +11,14 @@
 
 namespace kke {
 
+// The shape of a brush.
 enum class LevelShape { Box, Wedge, Cylinder, Stairs };
+// "box", "wedge", "cylinder" or "stairs".
 const char* levelShapeName(LevelShape shape);
+// The shape a name means; false for an unknown name.
 bool levelShapeFromName(const std::string& name, LevelShape& out);
 
+// One blockout shape of a level: its shape, place, size, turn and material.
 struct LevelBrush {
     std::string name;
     LevelShape shape = LevelShape::Box;
@@ -24,6 +28,7 @@ struct LevelBrush {
     std::string material;        // what the surface is (steel, brick); free text
 };
 
+// A point in a level that is not a shape: a player start, a light, a thing to spawn.
 struct LevelEntity {
     std::string classname;       // "info_player_start", "light", "item_key" ...
     glm::vec3 position{ 0.0f };
@@ -31,7 +36,9 @@ struct LevelEntity {
     std::map<std::string, std::string> props;
 };
 
+// Something the problems list found wrong with a level (a leak, no player start).
 struct LevelProblem {
+    // How bad it is.
     enum class Kind { Error, Warning, Info };
     Kind kind = Kind::Warning;
     std::string text;
@@ -39,14 +46,19 @@ struct LevelProblem {
     int entity = -1;  // the entity it is about, or -1
 };
 
+// A blockout level: its brushes and entities, saved as levels/<name>.level.json.
 struct Level {
     float grid = 0.5f;           // snap size in metres
     std::vector<LevelBrush> brushes;
     std::vector<LevelEntity> entities;
 
+    // The level as JSON text.
     std::string toJson() const;
+    // Reads JSON text; false (and `error`) when it is not valid.
     bool fromJson(const std::string& text, std::string* error = nullptr);
+    // Reads a .level.json file; false (and `error`) when it fails.
     bool load(const std::string& file, std::string* error = nullptr);
+    // Writes a .level.json file; false (and `error`) when it fails.
     bool save(const std::string& file, std::string* error = nullptr) const;
 };
 

@@ -1,5 +1,6 @@
 #include "kke/Level.h"
 
+#include <cctype>
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
 

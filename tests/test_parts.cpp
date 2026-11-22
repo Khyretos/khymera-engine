@@ -4,6 +4,7 @@
 #include "kke/PartSync.h"
 #include "kke/Parts.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <chrono>

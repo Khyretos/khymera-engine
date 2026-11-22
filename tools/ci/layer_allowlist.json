@@ -94,7 +94,7 @@
   "engine/src/TestHarness.h": [
    "sdl"
   ],
-  "engine/src/modules/UiModule.cpp": [
+  "engine/src/backends/rmlui/UiModule.cpp": [
    "sdl"
   ]
  }

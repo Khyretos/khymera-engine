@@ -5,7 +5,6 @@
 #include "kke/ScriptVM.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <filesystem>
 #include <fstream>

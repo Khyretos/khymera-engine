@@ -1,6 +1,7 @@
 // Blockout levels (kke/Level.h): save/load, snapping, shapes, the problems list (leaks and missing things), .map import.
 #include "kke/Level.h"
 
+#include <cmath>
 #include <glm/glm.hpp>
 #include <gtest/gtest.h>
 

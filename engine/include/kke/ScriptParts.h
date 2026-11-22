@@ -17,10 +17,13 @@ namespace kke {
 class ScriptVM;
 class ScriptZones;
 
+// The thing.* Lua functions and the real objects (lights, zones, models, bodies) parts make.
 class ScriptParts {
 public:
     ScriptParts();
+    // The things and their parts.
     parts::Store& store() { return m_store; }
+    // The things and their parts, read only.
     const parts::Store& store() const { return m_store; }
 
     // What the real world offers. Every one may be left empty (no models in a headless test).
@@ -45,6 +48,7 @@ public:
         std::function<void(uint32_t, const Body&)> moveBody;           // the thing moved (the body keeps its speed)
         std::function<void(uint32_t)> removeBody;
     };
+    // Hands it the calls that make, move and remove bodies in the physics world.
     void attach(World world) { m_world = std::move(world); }
     // Adds the thing.* functions to a script.
     void bind(ScriptVM& vm);

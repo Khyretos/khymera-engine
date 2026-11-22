@@ -130,6 +130,7 @@ struct ProcessSpec {
     bool captureOutput = false;         // read what it prints (error output joined to it) with Process::readOutput
 };
 
+// A program the engine started (the export tool, a language server), with its output.
 class Process {
 public:
     // Starts it. nullptr, with the reason in *error when given, if it can't.

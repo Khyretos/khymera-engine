@@ -13,6 +13,7 @@
 
 namespace kke::parts {
 
+// Keeps a store of things in step over the network: what changed, as small messages.
 class Sync {
 public:
     // What changed in `store` since the last encode, as bytes (empty when nothing did).
