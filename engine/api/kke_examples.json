@@ -4,9 +4,9 @@
  "counts": {
   "examples": 65,
   "functions_shown": 228,
-  "functions": 727,
+  "functions": 736,
   "tables_shown": 53,
-  "tables": 66
+  "tables": 67
  },
  "chapters": [
   {
@@ -2658,6 +2658,7 @@
   "window": [
    "example:cookbook/recipes/window"
   ],
+  "wire": [],
   "world": [
    "example:cookbook/recipes/endless_field"
   ],
@@ -3761,6 +3762,7 @@
   "ragdoll",
   "rulebook",
   "voxel",
-  "wfc"
+  "wfc",
+  "wire"
  ]
 }

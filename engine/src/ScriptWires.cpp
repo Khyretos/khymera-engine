@@ -5,7 +5,6 @@
 #include "kke/ScriptZones.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <utility>

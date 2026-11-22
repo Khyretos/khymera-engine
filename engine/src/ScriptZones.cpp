@@ -4,7 +4,6 @@
 #include "kke/ScriptVM.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <utility>
