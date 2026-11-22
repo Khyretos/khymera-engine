@@ -1,9 +1,10 @@
 #include "kke/DemoControls.h"
+#include "kke/InputDevices.h"
+#include "kke/InputKeys.h"
 #include "kke/TouchControls.h"
 
 #include "kke/modules/InputModule.h"
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -89,37 +90,37 @@ void define(InputMap& m) {
         if (m.bindingsFor(action).empty()) add();
     };
     bindOnce(kUse, [&] {
-        m.addBinding(IM::bind(kUse, IM::key(SDL_SCANCODE_F)));
-        m.addBinding(IM::bind(kUse, IM::pad(SDL_GAMEPAD_BUTTON_WEST)));
+        m.addBinding(IM::bind(kUse, IM::key(kke::Key::F)));
+        m.addBinding(IM::bind(kUse, IM::pad(kke::PadButton::West)));
     });
     // Keys without Shift: Shift is held to sprint, and Shift+Q would then
     // turn every Q into "previous". Z and X sit side by side like the d-pad.
     bindOnce(kItemNext, [&] {
-        m.addBinding(IM::bind(kItemNext, IM::key(SDL_SCANCODE_Q)));
-        m.addBinding(IM::bind(kItemNext, IM::key(SDL_SCANCODE_X)));
-        m.addBinding(IM::bind(kItemNext, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
+        m.addBinding(IM::bind(kItemNext, IM::key(kke::Key::Q)));
+        m.addBinding(IM::bind(kItemNext, IM::key(kke::Key::X)));
+        m.addBinding(IM::bind(kItemNext, IM::pad(kke::PadButton::DpadRight)));
     });
     bindOnce(kItemPrev, [&] {
-        m.addBinding(IM::bind(kItemPrev, IM::key(SDL_SCANCODE_Z)));
-        m.addBinding(IM::bind(kItemPrev, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT)));
+        m.addBinding(IM::bind(kItemPrev, IM::key(kke::Key::Z)));
+        m.addBinding(IM::bind(kItemPrev, IM::pad(kke::PadButton::DpadLeft)));
     });
     for (int i = 0; i < 9; ++i) {
         const std::string id = itemAction(i);
-        if (m.bindingsFor(id).empty()) m.addBinding(IM::bind(id, IM::key(static_cast<SDL_Scancode>(SDL_SCANCODE_1 + i))));
+        if (m.bindingsFor(id).empty()) m.addBinding(IM::bind(id, IM::key(static_cast<kke::Key>(kke::asInt(kke::Key::Num1) + i))));
     }
     bindOnce(kSceneNext, [&] {
-        m.addBinding(IM::bind(kSceneNext, IM::key(SDL_SCANCODE_TAB)));
-        m.addBinding(IM::bind(kSceneNext, IM::pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)));
+        m.addBinding(IM::bind(kSceneNext, IM::key(kke::Key::Tab)));
+        m.addBinding(IM::bind(kSceneNext, IM::pad(kke::PadButton::RightShoulder)));
     });
     bindOnce(kScenePrev, [&] {
         // Page Up: the key left of 1 (`) is the panel's hide key now (task 218-9), and Shift+Tab: see Z above.
-        m.addBinding(IM::bind(kScenePrev, IM::key(SDL_SCANCODE_PAGEUP)));
-        m.addBinding(IM::bind(kScenePrev, IM::pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)));
+        m.addBinding(IM::bind(kScenePrev, IM::key(kke::Key::PageUp)));
+        m.addBinding(IM::bind(kScenePrev, IM::pad(kke::PadButton::LeftShoulder)));
     });
     bindOnce(kReset, [&] {
-        m.addBinding(IM::bind(kReset, IM::key(SDL_SCANCODE_R)));
+        m.addBinding(IM::bind(kReset, IM::key(kke::Key::R)));
         // Held a second: a quick press of Y is "interact", never a reset by accident.
-        Binding y = IM::bind(kReset, IM::pad(SDL_GAMEPAD_BUTTON_NORTH), Trigger::Hold);
+        Binding y = IM::bind(kReset, IM::pad(kke::PadButton::North), Trigger::Hold);
         y.holdTime = 1.0f;
         m.addBinding(y);
         // Then "interact" on Y fires on a quick release (a tap), not as Y
@@ -127,7 +128,7 @@ void define(InputMap& m) {
         std::vector<Binding> in;
         for (size_t i : m.bindingsFor("interact")) in.push_back(m.bindings()[i]);
         auto onY = [](const Binding& b) {
-            return b.source.kind == SourceKind::GamepadButton && b.source.code == SDL_GAMEPAD_BUTTON_NORTH && b.trigger == Trigger::Press && b.modifiers.empty();
+            return b.source.kind == SourceKind::GamepadButton && b.source.code == kke::asInt(kke::PadButton::North) && b.trigger == Trigger::Press && b.modifiers.empty();
         };
         if (std::any_of(in.begin(), in.end(), onY)) {
             m.clearBindings("interact");
@@ -141,21 +142,21 @@ void define(InputMap& m) {
         }
     });
     bindOnce(kCloser, [&] {
-        Binding in = IM::bind(kCloser, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_UP), Trigger::Continuous);
-        Binding out = IM::bind(kCloser, IM::pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), Trigger::Continuous);
+        Binding in = IM::bind(kCloser, IM::pad(kke::PadButton::DpadUp), Trigger::Continuous);
+        Binding out = IM::bind(kCloser, IM::pad(kke::PadButton::DpadDown), Trigger::Continuous);
         out.scale = -1.0f;
         m.addBinding(in);
         m.addBinding(out);
     });
-    bindOnce(kBar, [&] { m.addBinding(IM::bind(kBar, IM::key(SDL_SCANCODE_H))); });
+    bindOnce(kBar, [&] { m.addBinding(IM::bind(kBar, IM::key(kke::Key::H))); });
 }
 
 std::string describe(const InputSource& s) {
     char buf[96];
     switch (s.kind) {
     case SourceKind::Key: {
-        const char* n = SDL_GetScancodeName(static_cast<SDL_Scancode>(s.code));
-        std::snprintf(buf, sizeof(buf), "key %s", n && *n ? n : std::to_string(s.code).c_str());
+        const std::string n = keyName(static_cast<kke::Key>(s.code));
+        std::snprintf(buf, sizeof(buf), "key %s", !n.empty() ? n.c_str() : std::to_string(s.code).c_str());
         return buf;
     }
     case SourceKind::MouseButton: {
@@ -166,13 +167,13 @@ std::string describe(const InputSource& s) {
     case SourceKind::MouseWheel: return s.code == 0 ? "mouse wheel" : "mouse wheel sideways";
     case SourceKind::MouseMotion: return s.code == 0 ? "mouse x" : "mouse y";
     case SourceKind::GamepadButton: {
-        const char* n = SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(s.code));
-        std::snprintf(buf, sizeof(buf), "pad %s", n ? n : std::to_string(s.code).c_str());
+        const std::string n = padButtonName(static_cast<kke::PadButton>(s.code));
+        std::snprintf(buf, sizeof(buf), "pad %s", !n.empty() ? n.c_str() : std::to_string(s.code).c_str());
         return buf;
     }
     case SourceKind::GamepadAxis: {
-        const char* n = SDL_GetGamepadStringForAxis(static_cast<SDL_GamepadAxis>(s.code));
-        std::snprintf(buf, sizeof(buf), "pad %s%s", n ? n : std::to_string(s.code).c_str(), s.half > 0 ? "+" : s.half < 0 ? "-" : "");
+        const std::string n = padAxisName(static_cast<kke::PadAxis>(s.code));
+        std::snprintf(buf, sizeof(buf), "pad %s%s", !n.empty() ? n.c_str() : std::to_string(s.code).c_str(), s.half > 0 ? "+" : s.half < 0 ? "-" : "");
         return buf;
     }
     default: std::snprintf(buf, sizeof(buf), "%s %d", toString(s.kind), s.code); return buf;

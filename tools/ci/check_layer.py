@@ -37,13 +37,14 @@ LIBS = {
     "box2d": re.compile(r"^box2d/"),
 }
 # Libraries that sit behind ONE backend: inside the engine only these files (or folders) may include them, so
-# swapping the library means replacing exactly these (docs/BACKENDS.md). SDL, RmlUi and ImGui are still spread over
-# many engine modules (listed in the docs as not yet swappable), so they are not pinned here.
+# swapping the library means replacing exactly these (docs/BACKENDS.md). SDL is pinned too, except for the files in the
+# allowlist's "pending" part (moving into the backend; it only shrinks). RmlUi and ImGui are still spread over many engine modules.
 BACKEND_HOMES = {
     "jolt": ["engine/src/backends/physics/jolt/"],
     "miniaudio": ["engine/src/backends/audio/"],
     "box2d": ["engine/src/RigidWorld2D.cpp"],
     "enet": ["engine/src/net/EnetTransport.cpp", "engine/src/server/DirectoryNet.cpp"],
+    "sdl": ["engine/src/backends/sdl/", "engine/src/platform/"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]')
 
@@ -72,9 +73,10 @@ def scan():
     return found
 
 
-def outside_homes():
-    """Engine source files that include a backend-pinned library from outside its home."""
+def outside_homes(pending):
+    """Engine source files that include a backend-pinned library from outside its home (and not on the pending list)."""
     bad = []
+    seen = {}
     for base, dirs, files in os.walk(os.path.join(ROOT, "engine", "src")):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for name in files:
@@ -89,14 +91,16 @@ def outside_homes():
                         continue
                     for lib, homes in BACKEND_HOMES.items():
                         if LIBS[lib].search(m.group(1)) and not any(rel.startswith(h) for h in homes):
-                            bad.append("%s includes %s outside its backend (%s): keep the library in its backend files" % (rel, lib, ", ".join(homes)))
-    return bad
+                            seen.setdefault(rel, set()).add(lib)
+                            if lib not in pending.get(rel, []):
+                                bad.append("%s includes %s outside its backend (%s): keep the library in its backend files" % (rel, lib, ", ".join(homes)))
+    return bad, {path: sorted(libs) for path, libs in seen.items()}
 
 
-def load():
+def load(part="files"):
     try:
         with open(ALLOW, encoding="utf-8") as f:
-            return json.load(f).get("files", {})
+            return json.load(f).get(part, {})
     except FileNotFoundError:
         return {}
 
@@ -104,9 +108,11 @@ def load():
 def main(argv):
     now = scan()
     if "--update" in argv:
+        _, pending_now = outside_homes({})
         with open(ALLOW, "w", encoding="utf-8") as f:
-            json.dump({"about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one.",
-                       "files": dict(sorted(now.items()))}, f, indent=1)
+            json.dump({"about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one. "
+                                "\"pending\": engine files outside a pinned library's backend folder that still include it.",
+                       "files": dict(sorted(now.items())), "pending": dict(sorted(pending_now.items()))}, f, indent=1)
             f.write("\n")
         print("check_layer: wrote %d files" % len(now))
         return 0
@@ -130,7 +136,13 @@ def main(argv):
         gone = [lib for lib in libs if lib not in now.get(path, [])]
         if gone:
             stale.append("%s no longer includes %s: run tools/ci/check_layer.py --update so the list shrinks" % (path, ", ".join(gone)))
-    bad += outside_homes()
+    pending = load("pending")
+    outside, pending_now = outside_homes(pending)
+    bad += outside
+    for path, libs in sorted(pending.items()):
+        gone = [lib for lib in libs if lib not in pending_now.get(path, [])]
+        if gone:
+            stale.append("%s no longer includes %s outside its backend: run tools/ci/check_layer.py --update so the pending list shrinks" % (path, ", ".join(gone)))
     for line in bad + stale:
         print("check_layer: " + line)
     if bad or stale:

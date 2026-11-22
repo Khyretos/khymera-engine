@@ -1,8 +1,8 @@
 #include "kke/BenchRecorder.h"
+#include "kke/Platform.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/FrameStats.h"
 
-#include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -38,10 +38,11 @@ std::string eventsPartCause(const BenchRecorder::EventsParts& p, double stageMs)
     return buf;
 }
 
-// SDL_getenv, not std::getenv: UTF-8 on every OS, so a results folder
+// platform::environment, not std::getenv: UTF-8 on every OS, so a results folder
 // under a user name like "José" survives the trip from the launcher.
 double envNumber(const char* name, double fallback) {
-    const char* v = SDL_getenv(name);
+    const std::string vs = platform::environment(name);
+    const char* v = vs.c_str();
     if (!v || !*v) return fallback;
     char* end = nullptr;
     const double d = std::strtod(v, &end);
@@ -99,19 +100,20 @@ const char* BenchRecorder::stageName(int stage) {
 }
 
 std::optional<BenchRecorder::Options> BenchRecorder::fromEnvironment() {
-    const char* v = SDL_getenv("KKE_BENCHMARK");
+    const std::string vs = platform::environment("KKE_BENCHMARK");
+    const char* v = vs.c_str();
     if (!v || !*v || std::strcmp(v, "0") == 0) return std::nullopt;
     Options o;
     const double seconds = envNumber("KKE_BENCHMARK", o.seconds);
     if (seconds > 1.0) o.seconds = seconds; // "1" = on, default length
     o.warmup = std::max(0.0, envNumber("KKE_BENCH_WARMUP", o.warmup));
-    if (const char* d = SDL_getenv("KKE_BENCH_DIR"); d && *d) o.dir = d;
-    if (const char* n = SDL_getenv("KKE_BENCH_NAME"); n && *n) o.name = n;
-    if (const char* s = SDL_getenv("KKE_BENCH_VSYNC"); s && *s && std::strcmp(s, "0") != 0) o.uncapped = false;
-    if (const char* s = SDL_getenv("KKE_BENCH_SHOTS"); s && std::strcmp(s, "0") == 0) o.screenshots = false;
+    if (const std::string d = platform::environment("KKE_BENCH_DIR"); !d.empty()) o.dir = d;
+    if (const std::string n = platform::environment("KKE_BENCH_NAME"); !n.empty()) o.name = n;
+    if (const std::string s = platform::environment("KKE_BENCH_VSYNC"); !s.empty() && s != "0") o.uncapped = false;
+    if (platform::environment("KKE_BENCH_SHOTS") == "0") o.screenshots = false;
     // KKE_BENCH_HITCH=<factor>:<ms>: a finer hitch rule, e.g. 1.1:2 with vsync on finds the frames that
     // just miss 16.7 ms (task 148); the default 2:8 only finds the big ones.
-    if (const char* s = SDL_getenv("KKE_BENCH_HITCH"); s && *s) parseHitchRule(s, o);
+    if (const std::string s = platform::environment("KKE_BENCH_HITCH"); !s.empty()) parseHitchRule(s.c_str(), o);
     return o;
 }
 

@@ -5,7 +5,6 @@
 #include "kke/Log.h"
 #include "kke/SceneLoader.h"
 
-#include <SDL3/SDL.h>
 
 #include <exception>
 #include <memory>

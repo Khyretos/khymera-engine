@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/AudioBackend.h"
+#include "kke/InputEvent.h"
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
 #include "kke/Capabilities.h"
@@ -105,7 +106,7 @@ public:
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void renderUi() override;
     void shutdown() override;
 

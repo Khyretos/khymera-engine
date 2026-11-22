@@ -4,7 +4,7 @@
     python3 tools/input/gen_keys.py SDL_INCLUDE_DIR      e.g. build/_deps/sdl3-src/include
 
   engine/include/kke/InputKeys.h   kke::Key, kke::PadButton, kke::PadAxis, kke::MouseButton (no SDL include)
-  engine/src/InputKeys.cpp         static_asserts that every value is SDL's: if SDL renumbers, the engine's
+  engine/src/backends/sdl/InputKeys.cpp         static_asserts that every value is SDL's: if SDL renumbers, the engine's
                                    build says so in one place and games are untouched
   tools/input/sdl_names.json       SDL_SCANCODE_X -> Key::Name etc., what migrate_sdl_input.py rewrites with
 
@@ -123,7 +123,7 @@ def main(inc):
     for n, s in (("Left", "SDL_BUTTON_LEFT"), ("Middle", "SDL_BUTTON_MIDDLE"), ("Right", "SDL_BUTTON_RIGHT"), ("X1", "SDL_BUTTON_X1"), ("X2", "SDL_BUTTON_X2")):
         c.append("static_assert(static_cast<int>(kke::MouseButton::%s) == %s, \"kke::MouseButton::%s\");" % (n, s, n))
     c.append("")
-    open(os.path.join(ROOT, "engine/src/InputKeys.cpp"), "w", encoding="utf-8").write("\n".join(c))
+    open(os.path.join(ROOT, "engine/src/backends/sdl/InputKeys.cpp"), "w", encoding="utf-8").write("\n".join(c))
     with open(os.path.join(ROOT, "tools/input/sdl_names.json"), "w", encoding="utf-8") as f:
         json.dump(dict(sorted(mapping.items())), f, indent=1)
         f.write("\n")

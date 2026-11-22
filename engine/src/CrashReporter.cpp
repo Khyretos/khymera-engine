@@ -1,8 +1,8 @@
 #include "kke/CrashReporter.h"
+#include "kke/UserData.h"
 
 #include "kke/Log.h"
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <atomic>
@@ -546,12 +546,8 @@ std::string readWhole(const std::string& path) {
 } // namespace
 
 std::string defaultFolder() {
-    std::string folder = "crashes";
-    if (char* pref = SDL_GetPrefPath("KreativeKompas", "crashes")) {
-        folder = pref;
-        SDL_free(pref);
-    }
-    return folder;
+    std::string folder = userDataFolder("crashes");
+    return folder.empty() ? "crashes" : folder;
 }
 
 bool install(const Options& options) {

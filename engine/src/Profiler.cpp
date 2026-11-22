@@ -1,8 +1,8 @@
 #include "kke/Profiler.h"
+#include "kke/UserData.h"
 
 #include "kke/Log.h"
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -537,11 +537,8 @@ std::vector<Profiler::ZoneSummary> Profiler::summary() const {
 
 std::string Profiler::newCapturePath() {
     namespace fs = std::filesystem;
-    fs::path folder = "profiles";
-    if (char* pref = SDL_GetPrefPath("KreativeKompas", "profiles")) {
-        folder = pref;
-        SDL_free(pref);
-    }
+    fs::path folder = userDataFolder("profiles");
+    if (folder.empty()) folder = "profiles";
     std::error_code ec;
     fs::create_directories(folder, ec);
     char stamp[32];

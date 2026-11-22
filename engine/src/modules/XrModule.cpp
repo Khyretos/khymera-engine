@@ -6,7 +6,6 @@
 #include "kke/Viewports.h"
 #include "kke/rhi/VulkanViews.h"
 
-#include <SDL3/SDL.h>
 
 #include <cmath>
 #include <cstdlib>
@@ -131,10 +130,7 @@ void XrModule::frameEnd() {
                                  h == 0 ? "left" : "right", t.tracked ? "tracked" : "not tracked", tip.position.x, tip.position.y,
                                  tip.position.z, t.pinch);
         }
-        SDL_Event quit;
-        SDL_zero(quit);
-        quit.type = SDL_EVENT_QUIT;
-        SDL_PushEvent(&quit);
+        m_app->window().requestClose();
         m_checkAt = 0;
     }
 }

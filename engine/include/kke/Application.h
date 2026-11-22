@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/Window.h"
+#include "kke/InputEvent.h"
 #include "kke/Renderer.h"
 #include "kke/DebugUi.h"
 #include "kke/Module.h"
@@ -50,6 +51,8 @@
 #include <vector>
 
 namespace kke {
+
+class InputDevices;
 
 class LogoIntro;
 
@@ -898,11 +901,16 @@ public:
     // also a click or a camera drag in the game. `claim` returns true for
     // an event it has handled; then no module (and not the developer UI)
     // sees it. Returns an id for removeEventClaim().
-    using EventClaim = std::function<bool(const SDL_Event&)>;
+    using EventClaim = std::function<bool(const InputEvent&)>;
     // Lets a module claim input events before every other module; returns an id for removeEventClaim.
     int addEventClaim(EventClaim claim);
     // Takes a claim away.
     void removeEventClaim(int id);
+    // From inside a claim: hands the event being claimed to the developer UI (ImGui) as well, for a claim that takes the event
+    // but whose tools still need to see it (the editor's handles read the mouse through it).
+    void feedTools();
+    // From inside onInput: lets `devices` (the list of keyboards, mice and pads, kke/InputDevices.h) see the event being handled.
+    void feedInputDevices(InputDevices& devices);
 
     // The ImGui developer overlay (Performance, Physics, Camera panels...).
     DebugUi& debugUi() { return *m_debugUi; }
@@ -975,6 +983,7 @@ private:
     // The safe area of the whole window, whatever the game area (the developer panels use it).
     ScreenRect windowSafeRect() const;
     std::vector<std::pair<int, EventClaim>> m_eventClaims;
+    const SDL_Event* m_dispatching = nullptr; // the event the claims are looking at (feedTools)
     int m_nextEventClaim = 1;
     void resolveInitOrder();
     bool startGpu();           // the constructor's choice of API: true for Vulkan (docs/plans/rhi.md R4)

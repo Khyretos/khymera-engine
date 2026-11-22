@@ -1,9 +1,9 @@
 #include "kke/CookedFile.h"
+#include "kke/Platform.h"
 #include "kke/PackSeal.h"
 
 #include "kke_art_key.h" // generated from KKE_ART_KEY_FILE (engine/CMakeLists.txt)
 
-#include <SDL3/SDL.h>
 #include <monocypher.h>
 
 #include <cstring>
@@ -43,14 +43,14 @@ private:
 static_assert(sizeof(kArtKeyMasked) == 32 && sizeof(kArtKeyMask) == 32, "the art key is 32 bytes");
 
 void trace(const std::string& path) {
-    const char* file = SDL_getenv("KKE_ASSET_TRACE");
-    if (!file || !*file) return;
+    const std::string file = platform::environment("KKE_ASSET_TRACE");
+    if (file.empty()) return;
     static std::mutex mutex;
     std::error_code ec;
     const std::filesystem::path abs = std::filesystem::absolute(std::filesystem::path(path), ec);
     const std::u8string u = (ec ? std::filesystem::path(path) : abs).lexically_normal().generic_u8string();
     std::lock_guard<std::mutex> lock(mutex);
-    std::ofstream out(std::filesystem::path(std::u8string(file, file + std::strlen(file))), std::ios::app | std::ios::binary);
+    std::ofstream out(std::filesystem::path(std::u8string(file.begin(), file.end())), std::ios::app | std::ios::binary);
     out << std::string(u.begin(), u.end()) << "\n";
 }
 } // namespace

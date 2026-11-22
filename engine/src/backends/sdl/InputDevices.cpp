@@ -1,10 +1,12 @@
 #include "kke/InputDevices.h"
+#include "kke/InputKeys.h"
+#include "kke/Application.h"
 
 #include "kke/Bytes.h"
 #include "kke/Log.h"
 #include "PadReader.h"
 #include "SdlMouseIds.h"
-#include "TestHarness.h"
+#include "../../TestHarness.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
@@ -95,6 +97,43 @@ double InputDevices::Device::secondsSinceActive() const { return lastActivity < 
 std::string keyName(Key key) {
     const char* name = SDL_GetScancodeName(static_cast<SDL_Scancode>(key));
     return name ? name : "";
+}
+
+std::string keyLayoutName(Key key) {
+    const char* name = nullptr;
+    if (SDL_WasInit(SDL_INIT_VIDEO)) name = SDL_GetKeyName(SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(key), SDL_KMOD_NONE, false));
+    if (!name || !*name) name = SDL_GetScancodeName(static_cast<SDL_Scancode>(key));
+    return name ? name : "";
+}
+
+Key keyFromName(const std::string& name) { return static_cast<Key>(SDL_GetScancodeFromName(name.c_str())); }
+
+std::string padButtonName(PadButton button) {
+    const char* name = SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(button));
+    return name ? name : "";
+}
+
+std::string padAxisName(PadAxis axis) {
+    const char* name = SDL_GetGamepadStringForAxis(static_cast<SDL_GamepadAxis>(axis));
+    return name ? name : "";
+}
+
+int padAxisFromName(const std::string& name) {
+    const SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(name.c_str());
+    return axis == SDL_GAMEPAD_AXIS_INVALID ? -1 : static_cast<int>(axis);
+}
+
+PadFamily padFamilyOf(int gamepadType) {
+    switch (static_cast<SDL_GamepadType>(gamepadType)) {
+    case SDL_GAMEPAD_TYPE_PS3:
+    case SDL_GAMEPAD_TYPE_PS4:
+    case SDL_GAMEPAD_TYPE_PS5: return PadFamily::PlayStation;
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return PadFamily::Switch;
+    default: return PadFamily::Generic;
+    }
 }
 
 std::string InputDevices::Device::label() const {
@@ -643,6 +682,12 @@ void InputDevices::takeTapeEvents(std::vector<SDL_Event>& out) {
         for (size_t i = 0; i < d.padAxes.size(); ++i)
             if (d.padAxes[i] != seen.padAxes[i]) change(harness::PadTapeChange::PadAxis, i, seen.padAxes[i] = d.padAxes[i]);
     }
+}
+
+void InputDevices::recordTapeChanges(Application& app) {
+    std::vector<SDL_Event> changes;
+    takeTapeEvents(changes);
+    for (const SDL_Event& e : changes) app.recordInputEvent(e);
 }
 
 void InputDevices::setTapePlayback(bool on) {

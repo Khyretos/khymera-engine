@@ -2,6 +2,7 @@
 // the pane on the right that explains the focused row, lists every choice, maps the
 // controller's buttons and shows the on-screen touch controls. docs/GAME_SHELL.md.
 #include "kke/modules/GameShellModule.h"
+#include "kke/InputKeys.h"
 
 #include "kke/Application.h"
 #include "kke/ButtonPrompts.h"
@@ -13,8 +14,6 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL_gamepad.h>
-#include <SDL3/SDL_scancode.h>
 
 #include <algorithm>
 #include <map>
@@ -53,24 +52,24 @@ struct PadSpot {
 // own glyphs on it).
 const std::vector<PadSpot>& padSpots() {
     static const std::vector<PadSpot> spots = {
-        { SourceKind::GamepadAxis, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 20.0f, 4.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 24.0f, 17.0f, true },
-        { SourceKind::GamepadAxis, SDL_GAMEPAD_AXIS_LEFTX, 25.0f, 40.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_LEFT_STICK, 25.0f, 40.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_DPAD_UP, 38.0f, 56.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_DPAD_LEFT, 31.0f, 66.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 45.0f, 66.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_DPAD_DOWN, 38.0f, 76.0f, true },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_BACK, 42.0f, 36.0f, true },
-        { SourceKind::GamepadAxis, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 80.0f, 4.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 76.0f, 17.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_START, 58.0f, 36.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_NORTH, 76.0f, 28.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_WEST, 69.0f, 40.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_EAST, 83.0f, 40.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_SOUTH, 76.0f, 52.0f, false },
-        { SourceKind::GamepadAxis, SDL_GAMEPAD_AXIS_RIGHTX, 62.0f, 68.0f, false },
-        { SourceKind::GamepadButton, SDL_GAMEPAD_BUTTON_RIGHT_STICK, 62.0f, 68.0f, false },
+        { SourceKind::GamepadAxis, kke::asInt(kke::PadAxis::LeftTrigger), 20.0f, 4.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::LeftShoulder), 24.0f, 17.0f, true },
+        { SourceKind::GamepadAxis, kke::asInt(kke::PadAxis::LeftX), 25.0f, 40.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::LeftStick), 25.0f, 40.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::DpadUp), 38.0f, 56.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::DpadLeft), 31.0f, 66.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::DpadRight), 45.0f, 66.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::DpadDown), 38.0f, 76.0f, true },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::Back), 42.0f, 36.0f, true },
+        { SourceKind::GamepadAxis, kke::asInt(kke::PadAxis::RightTrigger), 80.0f, 4.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::RightShoulder), 76.0f, 17.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::Start), 58.0f, 36.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::North), 76.0f, 28.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::West), 69.0f, 40.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::East), 83.0f, 40.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::South), 76.0f, 52.0f, false },
+        { SourceKind::GamepadAxis, kke::asInt(kke::PadAxis::RightX), 62.0f, 68.0f, false },
+        { SourceKind::GamepadButton, kke::asInt(kke::PadButton::RightStick), 62.0f, 68.0f, false },
     };
     return spots;
 }
@@ -79,8 +78,8 @@ const std::vector<PadSpot>& padSpots() {
 bool onSpot(const PadSpot& spot, const InputSource& src) {
     if (src.kind != spot.kind) return false;
     if (spot.kind == SourceKind::GamepadButton) return src.code == spot.code;
-    if (spot.code == SDL_GAMEPAD_AXIS_LEFTX) return src.code == SDL_GAMEPAD_AXIS_LEFTX || src.code == SDL_GAMEPAD_AXIS_LEFTY;
-    if (spot.code == SDL_GAMEPAD_AXIS_RIGHTX) return src.code == SDL_GAMEPAD_AXIS_RIGHTX || src.code == SDL_GAMEPAD_AXIS_RIGHTY;
+    if (spot.code == kke::asInt(kke::PadAxis::LeftX)) return src.code == kke::asInt(kke::PadAxis::LeftX) || src.code == kke::asInt(kke::PadAxis::LeftY);
+    if (spot.code == kke::asInt(kke::PadAxis::RightX)) return src.code == kke::asInt(kke::PadAxis::RightX) || src.code == kke::asInt(kke::PadAxis::RightY);
     return src.code == spot.code;
 }
 
@@ -183,9 +182,9 @@ std::string GameShellModule::controllerMapRml(const std::string& action, bool li
     out += "<div class=\"pad\"><div class=\"grip gl\"></div><div class=\"grip gr\"></div><div class=\"padbody\"></div>";
     for (size_t k = 0; k < spots.size(); ++k) {
         const PadSpot& s = spots[k];
-        if (s.kind == SourceKind::GamepadButton && (s.code == SDL_GAMEPAD_BUTTON_LEFT_STICK || s.code == SDL_GAMEPAD_BUTTON_RIGHT_STICK)) continue;
+        if (s.kind == SourceKind::GamepadButton && (s.code == kke::asInt(kke::PadButton::LeftStick) || s.code == kke::asInt(kke::PadButton::RightStick))) continue;
         bool hl = lit[k];
-        if (s.kind == SourceKind::GamepadAxis && (s.code == SDL_GAMEPAD_AXIS_LEFTX || s.code == SDL_GAMEPAD_AXIS_RIGHTX)) hl = hl || lit[k + 1];
+        if (s.kind == SourceKind::GamepadAxis && (s.code == kke::asInt(kke::PadAxis::LeftX) || s.code == kke::asInt(kke::PadAxis::RightX))) hl = hl || lit[k + 1];
         out += std::string("<div class=\"spot") + (hl ? " hl" : "") + (does[k].empty() ? " unused" : "") + "\" style=\"left: " + pct(s.x) +
                "; top: " + pct(s.y) + ";\">" + glyph(s) + "</div>";
     }
@@ -241,21 +240,21 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
         float units;
     };
     static const std::vector<std::vector<Cap>> rows = {
-        { { SDL_SCANCODE_ESCAPE, "Esc", 1 }, { 0, "", 0.4f }, { SDL_SCANCODE_1, "1", 1 }, { SDL_SCANCODE_2, "2", 1 }, { SDL_SCANCODE_3, "3", 1 },
-          { SDL_SCANCODE_4, "4", 1 }, { SDL_SCANCODE_5, "5", 1 }, { SDL_SCANCODE_6, "6", 1 }, { SDL_SCANCODE_7, "7", 1 }, { SDL_SCANCODE_8, "8", 1 },
-          { SDL_SCANCODE_9, "9", 1 }, { SDL_SCANCODE_0, "0", 1 }, { SDL_SCANCODE_MINUS, "-", 1 }, { SDL_SCANCODE_EQUALS, "=", 1 },
-          { SDL_SCANCODE_BACKSPACE, "Bksp", 1.6f } },
-        { { SDL_SCANCODE_TAB, "Tab", 1.5f }, { SDL_SCANCODE_Q, "Q", 1 }, { SDL_SCANCODE_W, "W", 1 }, { SDL_SCANCODE_E, "E", 1 }, { SDL_SCANCODE_R, "R", 1 },
-          { SDL_SCANCODE_T, "T", 1 }, { SDL_SCANCODE_Y, "Y", 1 }, { SDL_SCANCODE_U, "U", 1 }, { SDL_SCANCODE_I, "I", 1 }, { SDL_SCANCODE_O, "O", 1 },
-          { SDL_SCANCODE_P, "P", 1 }, { SDL_SCANCODE_LEFTBRACKET, "[", 1 }, { SDL_SCANCODE_RIGHTBRACKET, "]", 1 }, { SDL_SCANCODE_BACKSLASH, "\\", 1.5f } },
-        { { SDL_SCANCODE_CAPSLOCK, "Caps", 1.8f }, { SDL_SCANCODE_A, "A", 1 }, { SDL_SCANCODE_S, "S", 1 }, { SDL_SCANCODE_D, "D", 1 }, { SDL_SCANCODE_F, "F", 1 },
-          { SDL_SCANCODE_G, "G", 1 }, { SDL_SCANCODE_H, "H", 1 }, { SDL_SCANCODE_J, "J", 1 }, { SDL_SCANCODE_K, "K", 1 }, { SDL_SCANCODE_L, "L", 1 },
-          { SDL_SCANCODE_SEMICOLON, ";", 1 }, { SDL_SCANCODE_APOSTROPHE, "'", 1 }, { SDL_SCANCODE_RETURN, "Enter", 2.2f } },
-        { { SDL_SCANCODE_LSHIFT, "Shift", 2.3f }, { SDL_SCANCODE_Z, "Z", 1 }, { SDL_SCANCODE_X, "X", 1 }, { SDL_SCANCODE_C, "C", 1 }, { SDL_SCANCODE_V, "V", 1 },
-          { SDL_SCANCODE_B, "B", 1 }, { SDL_SCANCODE_N, "N", 1 }, { SDL_SCANCODE_M, "M", 1 }, { SDL_SCANCODE_COMMA, ",", 1 }, { SDL_SCANCODE_PERIOD, ".", 1 },
-          { SDL_SCANCODE_SLASH, "/", 1 }, { SDL_SCANCODE_RSHIFT, "Shift", 1.7f }, { 0, "", 0.6f }, { SDL_SCANCODE_UP, "Up", 1 } },
-        { { SDL_SCANCODE_LCTRL, "Ctrl", 1.5f }, { SDL_SCANCODE_LALT, "Alt", 1.3f }, { SDL_SCANCODE_SPACE, "Space", 6.2f }, { SDL_SCANCODE_RALT, "Alt", 1.3f },
-          { SDL_SCANCODE_RCTRL, "Ctrl", 1.5f }, { 0, "", 0.3f }, { SDL_SCANCODE_LEFT, "Left", 1 }, { SDL_SCANCODE_DOWN, "Down", 1 }, { SDL_SCANCODE_RIGHT, "Right", 1 } },
+        { { kke::asInt(kke::Key::Escape), "Esc", 1 }, { 0, "", 0.4f }, { kke::asInt(kke::Key::Num1), "1", 1 }, { kke::asInt(kke::Key::Num2), "2", 1 }, { kke::asInt(kke::Key::Num3), "3", 1 },
+          { kke::asInt(kke::Key::Num4), "4", 1 }, { kke::asInt(kke::Key::Num5), "5", 1 }, { kke::asInt(kke::Key::Num6), "6", 1 }, { kke::asInt(kke::Key::Num7), "7", 1 }, { kke::asInt(kke::Key::Num8), "8", 1 },
+          { kke::asInt(kke::Key::Num9), "9", 1 }, { kke::asInt(kke::Key::Num0), "0", 1 }, { kke::asInt(kke::Key::Minus), "-", 1 }, { kke::asInt(kke::Key::Equals), "=", 1 },
+          { kke::asInt(kke::Key::Backspace), "Bksp", 1.6f } },
+        { { kke::asInt(kke::Key::Tab), "Tab", 1.5f }, { kke::asInt(kke::Key::Q), "Q", 1 }, { kke::asInt(kke::Key::W), "W", 1 }, { kke::asInt(kke::Key::E), "E", 1 }, { kke::asInt(kke::Key::R), "R", 1 },
+          { kke::asInt(kke::Key::T), "T", 1 }, { kke::asInt(kke::Key::Y), "Y", 1 }, { kke::asInt(kke::Key::U), "U", 1 }, { kke::asInt(kke::Key::I), "I", 1 }, { kke::asInt(kke::Key::O), "O", 1 },
+          { kke::asInt(kke::Key::P), "P", 1 }, { kke::asInt(kke::Key::LeftBracket), "[", 1 }, { kke::asInt(kke::Key::RightBracket), "]", 1 }, { kke::asInt(kke::Key::Backslash), "\\", 1.5f } },
+        { { kke::asInt(kke::Key::CapsLock), "Caps", 1.8f }, { kke::asInt(kke::Key::A), "A", 1 }, { kke::asInt(kke::Key::S), "S", 1 }, { kke::asInt(kke::Key::D), "D", 1 }, { kke::asInt(kke::Key::F), "F", 1 },
+          { kke::asInt(kke::Key::G), "G", 1 }, { kke::asInt(kke::Key::H), "H", 1 }, { kke::asInt(kke::Key::J), "J", 1 }, { kke::asInt(kke::Key::K), "K", 1 }, { kke::asInt(kke::Key::L), "L", 1 },
+          { kke::asInt(kke::Key::Semicolon), ";", 1 }, { kke::asInt(kke::Key::Apostrophe), "'", 1 }, { kke::asInt(kke::Key::Return), "Enter", 2.2f } },
+        { { kke::asInt(kke::Key::LeftShift), "Shift", 2.3f }, { kke::asInt(kke::Key::Z), "Z", 1 }, { kke::asInt(kke::Key::X), "X", 1 }, { kke::asInt(kke::Key::C), "C", 1 }, { kke::asInt(kke::Key::V), "V", 1 },
+          { kke::asInt(kke::Key::B), "B", 1 }, { kke::asInt(kke::Key::N), "N", 1 }, { kke::asInt(kke::Key::M), "M", 1 }, { kke::asInt(kke::Key::Comma), ",", 1 }, { kke::asInt(kke::Key::Period), ".", 1 },
+          { kke::asInt(kke::Key::Slash), "/", 1 }, { kke::asInt(kke::Key::RightShift), "Shift", 1.7f }, { 0, "", 0.6f }, { kke::asInt(kke::Key::Up), "Up", 1 } },
+        { { kke::asInt(kke::Key::LeftCtrl), "Ctrl", 1.5f }, { kke::asInt(kke::Key::LeftAlt), "Alt", 1.3f }, { kke::asInt(kke::Key::Space), "Space", 6.2f }, { kke::asInt(kke::Key::RightAlt), "Alt", 1.3f },
+          { kke::asInt(kke::Key::RightCtrl), "Ctrl", 1.5f }, { 0, "", 0.3f }, { kke::asInt(kke::Key::Left), "Left", 1 }, { kke::asInt(kke::Key::Down), "Down", 1 }, { kke::asInt(kke::Key::Right), "Right", 1 } },
     };
     constexpr float kUnit = 23.0f; // dp per key, 3dp apart
     auto cls = [](bool used, bool lit) { return std::string(lit ? " hl" : used ? " used" : ""); };

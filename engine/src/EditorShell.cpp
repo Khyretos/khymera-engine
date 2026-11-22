@@ -1,8 +1,8 @@
 #include "kke/EditorShell.h"
+#include "kke/UserData.h"
 
 #include "kke/Log.h"
 
-#include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -187,11 +187,7 @@ float panelShare(float pixels, float total) {
 }
 
 std::filesystem::path prefsPath() {
-    std::filesystem::path dir;
-    if (char* pref = SDL_GetPrefPath("KreativeKompas", "editor")) {
-        dir = pref;
-        SDL_free(pref);
-    }
+    const std::filesystem::path dir = userDataFolder("editor");
     return dir.empty() ? dir : dir / "prefs.json";
 }
 

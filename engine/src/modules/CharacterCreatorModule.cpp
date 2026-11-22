@@ -1,5 +1,7 @@
 #include "kke/Timers.h"
 #include "kke/Parse.h"
+#include "kke/Platform.h"
+#include "kke/UserData.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/CharacterCreatorModule.h"
 
@@ -29,7 +31,6 @@
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Event.h>
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -499,13 +500,11 @@ void CharacterCreatorModule::buildModel() {
     c.BindEventCallback("save", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { save(); });
     c.BindEventCallback("load", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { load(); });
     c.BindEventCallback("copy_code", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        SDL_SetClipboardText(shareCode().c_str());
+        platform::setClipboardText(shareCode());
         setStatus("Share code copied");
     });
     c.BindEventCallback("paste_code", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-        char* text = SDL_GetClipboardText();
-        const std::string code = text ? text : "";
-        SDL_free(text);
+        const std::string code = platform::clipboardText();
         HumanLook look;
         std::string error;
         if (!fromShareCode(code, *m_pack, look, &error)) return setStatus("Can't use that code: " + error);
@@ -1187,11 +1186,9 @@ ModelData CharacterCreatorModule::bakeSkinned() const {
 }
 
 std::string CharacterCreatorModule::savePath() const {
-    char* pref = SDL_GetPrefPath("KreativeKompas", "characters");
-    if (!pref) return {};
-    std::string path = std::string(pref) + m_saveName + ".kkhuman";
-    SDL_free(pref);
-    return path;
+    const std::string folder = userDataFolder("characters");
+    if (folder.empty()) return {};
+    return folder + m_saveName + ".kkhuman";
 }
 
 void CharacterCreatorModule::save() {

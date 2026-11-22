@@ -4,7 +4,7 @@ set(ENGINE_SOURCES
     third_party_impl/stb_image.cpp
     third_party_impl/stb_image_write.cpp
     third_party_impl/cgltf.cpp
-    src/Window.cpp
+    src/backends/sdl/Window.cpp
     src/VulkanLibrary.cpp
     src/VulkanDevice.cpp
     src/SwapChain.cpp
@@ -17,7 +17,7 @@ set(ENGINE_SOURCES
     src/rhi/GlApi.cpp
     src/rhi/GlShaderCross.cpp
     src/rhi/GlDevice.cpp
-    src/GlFrame.cpp
+    src/backends/sdl/GlFrame.cpp
     src/BigCrowd.cpp
     src/LifeSim.cpp
     src/Buffer.cpp
@@ -52,7 +52,7 @@ set(ENGINE_SOURCES
     src/ProbeMeshScene.cpp
     src/ShaderUtils.cpp
     src/Application.cpp
-    src/RuntimeFolder.cpp
+    src/backends/sdl/RuntimeFolder.cpp
     src/LogoMesh.cpp
     src/LogoIntro.cpp
     src/RmlVulkanRenderInterface.cpp
@@ -238,8 +238,8 @@ set(ENGINE_SOURCES
     src/DemoControls.cpp
     src/WorldButtons.cpp
     src/Interactables.cpp
-    src/InputDevices.cpp
-    src/PadReader.cpp
+    src/backends/sdl/InputDevices.cpp
+    src/backends/sdl/PadReader.cpp
     src/HeldKeys.cpp
     src/modules/InputModule.cpp
     src/Lobby.cpp
@@ -263,7 +263,7 @@ set(ENGINE_SOURCES
     src/ui/Overlay.cpp
     src/ui/Tools.cpp
     src/ui/Panel.cpp
-    src/UserData.cpp
+    src/backends/sdl/UserData.cpp
     src/ui/GraphEditor.cpp
     src/ui/FormPanel.cpp
     src/ui/PlayPalette.cpp
@@ -364,7 +364,7 @@ set(ENGINE_SOURCES
     src/OceanRenderer.cpp
     src/FluidSurface.cpp
     src/FluidSpray.cpp
-    src/SystemInfo.cpp
+    src/backends/sdl/SystemInfo.cpp
     src/TetMeshAsset.cpp
     src/LightingBuffer.cpp
     src/ToneMap.cpp
@@ -397,7 +397,7 @@ set(ENGINE_SOURCES
     src/QueueWait.cpp
     src/UploadQueue.cpp
     src/Bidi.cpp
-    src/Localization.cpp
+    src/backends/sdl/Localization.cpp
     src/Accessibility.cpp
     src/Subtitles.cpp
     src/CrashReporter.cpp
@@ -443,9 +443,9 @@ set(ENGINE_SOURCES
     src/modules/EditorLodUi.cpp
     src/modules/EditorKitUi.cpp
     src/modules/EditorDependenciesUi.cpp
-    src/InputKeys.cpp
-    src/InputEvent.cpp
-    src/VirtualPad.cpp
+    src/backends/sdl/InputKeys.cpp
+    src/backends/sdl/InputEvent.cpp
+    src/backends/sdl/VirtualPad.cpp
     src/modules/EditorCodeUi.cpp
     src/modules/EditorLsp.cpp
     src/modules/EditorViews.cpp

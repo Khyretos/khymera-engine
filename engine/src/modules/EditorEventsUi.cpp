@@ -8,6 +8,7 @@
 // listener's Open goes to its line. Filled from ScriptVM::listing() (hook.Run
 // counts who ran it since the start: Listing::firedBy), read twice a second.
 #include "kke/modules/EditorModule.h"
+#include "kke/Platform.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -17,7 +18,6 @@
 #include "kke/ScriptVM.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <imgui.h>
 
 #include <algorithm>
@@ -144,7 +144,8 @@ void openFile(const std::string& file, spdlog::logger& logger) {
     std::error_code ec;
     const std::filesystem::path abs = std::filesystem::absolute(file, ec);
     const std::string url = "file://" + (ec ? file : abs.generic_string());
-    if (!SDL_OpenURL(url.c_str())) logger.warn("Could not open {}: {}", url, SDL_GetError());
+    std::string why;
+    if (!platform::openUrl(url, &why)) logger.warn("Could not open {}: {}", url, why);
 }
 } // namespace
 

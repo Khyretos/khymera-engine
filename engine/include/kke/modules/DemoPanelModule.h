@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/Module.h"
+#include "kke/InputEvent.h"
 
 #include <cstdint>
 #include <deque>
@@ -138,7 +139,7 @@ public:
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void shutdown() override;
 
     // A section by title: the same title gives the same section.

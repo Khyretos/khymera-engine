@@ -1,4 +1,5 @@
 #include "kke/modules/DemoControlsModule.h"
+#include "kke/InputKeys.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -13,7 +14,6 @@
 
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 #include <imgui.h>
 
 #include <algorithm>
@@ -84,7 +84,7 @@ void DemoControlsModule::init(Application& app) {
         else if (!m.action(demo_controls::kBar)) {
             // Only the bar's own key: a vehicle demo keeps its layout.
             m.defineAction({ demo_controls::kBar, "Controls bar: big / small", "Menus" });
-            m.addBinding(InputModule::bind(demo_controls::kBar, InputModule::key(SDL_SCANCODE_H)));
+            m.addBinding(InputModule::bind(demo_controls::kBar, InputModule::key(kke::Key::H)));
         }
     }
     applyLabels();
@@ -311,7 +311,7 @@ bool DemoControlsModule::mouseButtonDown(int button) const {
     if (!m_app) return false;
     // The window's state, fed by the events (and a replay's tape), not SDL's live mouse.
     const auto& ms = m_app->window().mouseState();
-    return button == SDL_BUTTON_LEFT ? ms.leftButtonDown : button == SDL_BUTTON_RIGHT ? ms.rightButtonDown : button == SDL_BUTTON_MIDDLE && ms.middleButtonDown;
+    return button == kke::asInt(kke::MouseButton::Left) ? ms.leftButtonDown : button == kke::asInt(kke::MouseButton::Right) ? ms.rightButtonDown : button == kke::asInt(kke::MouseButton::Middle) && ms.middleButtonDown;
 }
 
 bool DemoControlsModule::clickOnUi(const std::string& action) const {
@@ -346,7 +346,7 @@ void DemoControlsModule::frameStart(const UpdateContext& ctx) {
     const InputMap& m = m_input->map(0);
     // Where the mouse was when a button went down decides whose click it is
     // for as long as it is held.
-    const bool anyDown = mouseButtonDown(SDL_BUTTON_LEFT) || mouseButtonDown(SDL_BUTTON_RIGHT) || mouseButtonDown(SDL_BUTTON_MIDDLE);
+    const bool anyDown = mouseButtonDown(kke::asInt(kke::MouseButton::Left)) || mouseButtonDown(kke::asInt(kke::MouseButton::Right)) || mouseButtonDown(kke::asInt(kke::MouseButton::Middle));
     if (!anyDown) m_mouseWasOnUi = mouseOnUi();
     // Keys typed into a text box (a search field) are not the game's.
     if (typing()) {
@@ -503,7 +503,7 @@ void DemoControlsModule::writeReport() const {
         return;
     }
     f << "# Controls report (kke::DemoControlsModule)\n";
-    if (m_app && m_app->window().handle()) f << "demo: " << SDL_GetWindowTitle(m_app->window().handle()) << "\n";
+    if (m_app) f << "demo: " << m_app->window().title() << "\n";
     std::vector<std::string> problems = audit();
     // Touch buttons that do nothing here (task 131b), shared layout only:
     // a demo with its own layout reads its actions straight from the map.

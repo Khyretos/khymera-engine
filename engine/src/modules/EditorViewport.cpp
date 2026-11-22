@@ -3,6 +3,9 @@
 // and scale the selection with undo and snapping, and a free camera flies
 // around without the game knowing. The math is in kke/EditorView.h.
 #include "kke/modules/EditorModule.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
+#include "kke/Platform.h"
 #include "kke/modules/DroneCameraModule.h"
 
 #include "kke/Application.h"
@@ -17,7 +20,6 @@
 #include "kke/modules/DebugDrawModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <imgui.h>
@@ -55,11 +57,11 @@ Light* lightOf(Application& app, uint32_t slot) {
     return i < l.manyLights.size() ? &l.manyLights[i] : nullptr;
 }
 
-bool isMovementKey(SDL_Scancode s) {
-    return s == SDL_SCANCODE_W || s == SDL_SCANCODE_A || s == SDL_SCANCODE_S || s == SDL_SCANCODE_D || s == SDL_SCANCODE_Q || s == SDL_SCANCODE_E;
+bool isMovementKey(kke::Key s) {
+    return s == kke::Key::W || s == kke::Key::A || s == kke::Key::S || s == kke::Key::D || s == kke::Key::Q || s == kke::Key::E;
 }
 
-unsigned buttonBit(uint8_t button) { return 1u << (button & 7u); }
+unsigned buttonBit(kke::MouseButton button) { return 1u << (static_cast<unsigned>(button) & 7u); }
 
 } // namespace
 
@@ -92,31 +94,27 @@ void EditorModule::startFlying() {
     if (!m_freeCam) setFreeCamera(true);
     m_flying = true;
     m_lookDelta = glm::vec2(0.0f);
-    if (m_app) SDL_SetWindowRelativeMouseMode(m_app->window().handle(), true);
+    if (m_app) m_app->window().setMouseCaptured(true);
 }
 
 void EditorModule::stopFlying() {
     if (!m_flying) return;
     m_flying = false;
-    if (m_app) SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+    if (m_app) m_app->window().setMouseCaptured(false);
     m_prefs.flySpeed = m_fly.speed;
 }
 
 // ---------------------------------------------------------------- input
 
-bool EditorModule::claimEvent(const SDL_Event& e) {
-    m_heldKeys.onEvent(e); // every key, claimed or not: the free camera reads it with SDL's state (tapes' keys reach only this)
+bool EditorModule::claimEvent(const InputEvent& e) {
+    m_heldKeys.onEvent(e); // every key, claimed or not: the free camera reads it with the keyboard's state (tapes' keys reach only this)
     if (!m_app || !m_open || m_tab != Tab::Scene || m_gameInput || m_sceneUi.z < 1.0f) return false;
     // A controller's buttons and sticks are the editor's here (task 79, EditorPadUi.cpp reads the pads' state): Start
     // doesn't also open the game's pause menu. Plugging pads in and out still reaches the game.
     switch (e.type) {
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-    case SDL_EVENT_GAMEPAD_BUTTON_UP:
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-    case SDL_EVENT_JOYSTICK_BUTTON_UP:
-    case SDL_EVENT_JOYSTICK_AXIS_MOTION:
-    case SDL_EVENT_JOYSTICK_HAT_MOTION: return true;
+    case EventType::PadButtonDown:
+    case EventType::PadButtonUp:
+    case EventType::PadAxisMove: return true;
     default: break;
     }
     const ImGuiIO& io = ImGui::GetIO();
@@ -125,66 +123,65 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
     };
     // A panel, menu or popup over the scene view keeps its clicks, as before (ImGui first, then the game).
     const bool overUi = io.WantCaptureMouse && !m_overHandle; // ImGuizmo asks for the mouse over a handle: that one is still ours
-    DebugUi& ui = m_app->debugUi();
     switch (e.type) {
-    case SDL_EVENT_MOUSE_BUTTON_DOWN: {
-        if (!inScene(e.button.x, e.button.y) || overUi) return false;
-        m_mouseHeld |= buttonBit(e.button.button);
-        if (e.button.button == SDL_BUTTON_RIGHT) {
-            m_rightDownAt = glm::vec2(e.button.x, e.button.y);
-            m_rightDownMs = SDL_GetTicks();
+    case EventType::MouseDown: {
+        if (!inScene(e.x, e.y) || overUi) return false;
+        m_mouseHeld |= buttonBit(e.button);
+        if (e.button == kke::MouseButton::Right) {
+            m_rightDownAt = glm::vec2(e.x, e.y);
+            m_rightDownMs = platform::ticksMs();
             m_rightMoved = 0.0f;
             startFlying();
             return true;
         }
-        ui.processEvent(e); // the handles read the mouse through ImGui
-        if (e.button.button == SDL_BUTTON_LEFT) m_click = glm::vec2(e.button.x, e.button.y);
-        if (e.button.button == SDL_BUTTON_MIDDLE) {
+        m_app->feedTools(); // the handles read the mouse through ImGui // the handles read the mouse through ImGui
+        if (e.button == kke::MouseButton::Left) m_click = glm::vec2(e.x, e.y);
+        if (e.button == kke::MouseButton::Middle) {
             if (!m_freeCam) setFreeCamera(true);
             m_panning = true;
         }
         return true;
     }
-    case SDL_EVENT_MOUSE_BUTTON_UP: {
-        const unsigned bit = buttonBit(e.button.button);
+    case EventType::MouseUp: {
+        const unsigned bit = buttonBit(e.button);
         if (!(m_mouseHeld & bit)) return false;
         m_mouseHeld &= ~bit;
-        if (e.button.button == SDL_BUTTON_RIGHT) {
+        if (e.button == kke::MouseButton::Right) {
             stopFlying();
             // A tap, not a fly: the item under the pointer gets its menu.
-            if (m_rightMoved < 6.0f && SDL_GetTicks() - m_rightDownMs < 350) m_contextClick = m_rightDownAt;
+            if (m_rightMoved < 6.0f && platform::ticksMs() - m_rightDownMs < 350) m_contextClick = m_rightDownAt;
             return true;
         }
-        if (e.button.button == SDL_BUTTON_MIDDLE) m_panning = false;
-        ui.processEvent(e);
+        if (e.button == kke::MouseButton::Middle) m_panning = false;
+        m_app->feedTools(); // the handles read the mouse through ImGui
         return true;
     }
-    case SDL_EVENT_MOUSE_MOTION:
+    case EventType::MouseMove:
         if (m_flying) {
-            m_rightMoved += std::abs(e.motion.xrel) + std::abs(e.motion.yrel);
-            m_lookDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
+            m_rightMoved += std::abs(e.dx) + std::abs(e.dy);
+            m_lookDelta += glm::vec2(e.dx, e.dy);
             return true;
         }
-        if (m_panning) m_panDelta += glm::vec2(e.motion.xrel, e.motion.yrel);
-        if (m_mouseHeld || (inScene(e.motion.x, e.motion.y) && !overUi)) {
-            ui.processEvent(e);
+        if (m_panning) m_panDelta += glm::vec2(e.dx, e.dy);
+        if (m_mouseHeld || (inScene(e.x, e.y) && !overUi)) {
+            m_app->feedTools(); // the handles read the mouse through ImGui
             return true;
         }
         return false;
-    case SDL_EVENT_MOUSE_WHEEL: {
+    case EventType::MouseWheel: {
         float x = 0.0f, y = 0.0f;
-        SDL_GetMouseState(&x, &y);
+        m_app->window().mousePosition(x, y);
         if (!(m_freeCam || m_flying) || overUi || (!m_flying && !inScene(x, y))) return false; // the game camera's own zoom keeps the wheel
-        m_wheel += e.wheel.y;
+        m_wheel += e.dy;
         return true;
     }
-    case SDL_EVENT_KEY_DOWN:
-    case SDL_EVENT_KEY_UP: {
-        if (m_flying) return isMovementKey(e.key.scancode); // flying: W A S D Q E move the camera, not the player
-        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || io.WantTextInput) return false;
-        if (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI | SDL_KMOD_SHIFT)) return false;
+    case EventType::KeyDown:
+    case EventType::KeyUp: {
+        if (m_flying) return isMovementKey(e.key); // flying: W A S D Q E move the camera, not the player
+        if (e.type != EventType::KeyDown || e.repeat || io.WantTextInput) return false;
+        if (e.mods != 0) return false; // Ctrl, Alt, Super or Shift
         // F frames the pick wherever the mouse is (just picked in the scene tree, the mouse is over the tree).
-        if (e.key.key == SDLK_F) {
+        if (e.key == kke::Key::F) {
             if (!frameSelection()) {
                 m_status = m_hasSelection ? "F: " + m_selected.label + " has no place in the world to fly to (pick a model, light, body or effect)"
                                           : std::string("F: pick something first (in the scene or the tree)");
@@ -193,15 +190,15 @@ bool EditorModule::claimEvent(const SDL_Event& e) {
             return true;
         }
         float x = 0.0f, y = 0.0f;
-        SDL_GetMouseState(&x, &y);
+        m_app->window().mousePosition(x, y);
         if (!inScene(x, y) || overUi) return false;
-        switch (e.key.key) {
-        case SDLK_Q: setTool(Tool::Select); return true;
-        case SDLK_W: setTool(Tool::Move); return true;
-        case SDLK_E: setTool(Tool::Rotate); return true;
-        case SDLK_R: setTool(Tool::Scale); return true;
-        case SDLK_T: m_local = !m_local; return true;
-        case SDLK_KP_7: topView(); return true; // as in Blender: the plan from above
+        switch (e.key) {
+        case kke::Key::Q: setTool(Tool::Select); return true;
+        case kke::Key::W: setTool(Tool::Move); return true;
+        case kke::Key::E: setTool(Tool::Rotate); return true;
+        case kke::Key::R: setTool(Tool::Scale); return true;
+        case kke::Key::T: m_local = !m_local; return true;
+        case kke::Key::Keypad7: topView(); return true; // as in Blender: the plan from above
         default: return false;
         }
     }
@@ -221,11 +218,10 @@ void EditorModule::updateFlight(float dt) {
     }
     if (m_flying) {
         m_fly.look(m_lookDelta.x, m_lookDelta.y);
-        const bool* keys = SDL_GetKeyboardState(nullptr);
-        auto key = [this, keys](SDL_Scancode s) { return (keys && keys[s]) || m_heldKeys.held(s) ? 1.0f : 0.0f; };
-        const glm::vec3 input(key(SDL_SCANCODE_D) - key(SDL_SCANCODE_A), key(SDL_SCANCODE_E) - key(SDL_SCANCODE_Q),
-                              key(SDL_SCANCODE_W) - key(SDL_SCANCODE_S));
-        const float boost = (SDL_GetModState() & SDL_KMOD_SHIFT) || m_heldKeys.held(SDL_SCANCODE_LSHIFT) || m_heldKeys.held(SDL_SCANCODE_RSHIFT) ? 4.0f : 1.0f;
+        auto key = [this](kke::Key s) { return m_app->window().keyHeld(s) || m_heldKeys.held(s) ? 1.0f : 0.0f; };
+        const glm::vec3 input(key(kke::Key::D) - key(kke::Key::A), key(kke::Key::E) - key(kke::Key::Q),
+                              key(kke::Key::W) - key(kke::Key::S));
+        const float boost = (m_app->window().heldMods() & Mod::Shift) || m_heldKeys.held(kke::Key::LeftShift) || m_heldKeys.held(kke::Key::RightShift) ? 4.0f : 1.0f;
         m_fly.move(input, dt, boost);
         if (m_wheel != 0.0f) m_fly.changeSpeed(m_wheel);
     } else if (m_wheel != 0.0f) {

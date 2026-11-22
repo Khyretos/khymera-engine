@@ -9,7 +9,6 @@
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
-#include <SDL3/SDL.h>
 #include <RmlUi/Core/Dictionary.h>
 #include <RmlUi/Core/Variant.h>
 #include <RmlUi/Core/DecorationTypes.h>

@@ -16,6 +16,7 @@
 // Copy as YAML gives the effect with the changes, for the game's effects file.
 
 #include "kke/modules/EditorModule.h"
+#include "kke/Platform.h"
 
 #include "EditorAnimSources.h"
 #include "EditorWindows.h"
@@ -49,7 +50,6 @@
 #include "kke/modules/PhysicsModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -1356,7 +1356,8 @@ void EditorModule::watchInspectorExtras(const Item& item) {
             std::error_code ec;
             const std::filesystem::path abs = std::filesystem::absolute(path, ec);
             const std::string url = "file://" + (ec ? path : abs.generic_string());
-            if (!SDL_OpenURL(url.c_str())) log::get(name())->warn("Could not open {}: {}", url, SDL_GetError());
+            std::string why;
+            if (!platform::openUrl(url, &why)) log::get(name())->warn("Could not open {}: {}", url, why);
         }
         ImGui::SameLine();
         if (ui::button(nf::CodRefresh, "Reload", "Runs the script again from its file: its hooks, timers and what it made start over.")) {

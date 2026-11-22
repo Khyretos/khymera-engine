@@ -1,10 +1,10 @@
 #include "kke/InputMap.h"
+#include "kke/InputKeys.h"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <SDL3/SDL.h>
 
 namespace kke {
 
@@ -113,7 +113,7 @@ float InputMap::sourceValue(const InputState& s, const InputSource& src) const {
 }
 
 namespace {
-// SDL_GamepadAxis: 0..3 are the sticks (left x, left y, right x, right y), 4 and 5 the triggers.
+// kke::PadAxis: 0..3 are the sticks (left x, left y, right x, right y), 4 and 5 the triggers.
 constexpr int32_t kFirstTriggerAxis = 4;
 bool isPadStick(const InputSource& s) { return s.kind == SourceKind::GamepadAxis && s.code < kFirstTriggerAxis; }
 bool isPadTrigger(const InputSource& s) { return s.kind == SourceKind::GamepadAxis && s.code >= kFirstTriggerAxis; }

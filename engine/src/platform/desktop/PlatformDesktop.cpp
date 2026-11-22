@@ -482,4 +482,101 @@ DeviceHints deviceHints() {
     return h;
 }
 
+std::string environment(const char* name) {
+    const char* v = SDL_getenv(name); // UTF-8 on every OS
+    return v ? v : "";
+}
+
+bool openUrl(const std::string& url, std::string* error) {
+    if (SDL_OpenURL(url.c_str())) return true;
+    if (error) *error = SDL_GetError();
+    return false;
+}
+
+std::string clipboardText() {
+    char* text = SDL_GetClipboardText();
+    std::string out = text ? text : "";
+    SDL_free(text);
+    return out;
+}
+
+void setClipboardText(const std::string& text) { SDL_SetClipboardText(text.c_str()); }
+
+bool isTouchDevice() {
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_IOS)
+    return true;
+#else
+    return false;
+#endif
+}
+
+uint64_t ticksMs() { return SDL_GetTicks(); }
+uint64_t ticksNs() { return SDL_GetTicksNS(); }
+
+std::string programFolder() {
+    const char* base = SDL_GetBasePath();
+    return base ? base : "";
+}
+
+struct Process::Impl {
+    SDL_Process* process = nullptr;
+};
+
+Process::Process() : m(std::make_unique<Impl>()) {}
+
+Process::~Process() {
+    if (m && m->process) SDL_DestroyProcess(m->process); // a detached one keeps running
+}
+
+std::unique_ptr<Process> Process::start(const ProcessSpec& spec, std::string* error) {
+    if (spec.args.empty()) {
+        if (error) *error = "no program to start";
+        return nullptr;
+    }
+    std::vector<const char*> argv;
+    for (const std::string& a : spec.args) argv.push_back(a.c_str());
+    argv.push_back(nullptr);
+    SDL_Environment* env = nullptr;
+    if (!spec.setEnvironment.empty() || !spec.unsetEnvironment.empty()) {
+        env = SDL_CreateEnvironment(true);
+        if (!env) {
+            if (error) *error = SDL_GetError();
+            return nullptr;
+        }
+        for (const auto& [name, value] : spec.setEnvironment) SDL_SetEnvironmentVariable(env, name.c_str(), value.c_str(), true);
+        for (const std::string& name : spec.unsetEnvironment) SDL_UnsetEnvironmentVariable(env, name.c_str());
+    }
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, static_cast<void*>(argv.data()));
+    if (env) SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
+    if (!spec.workingFolder.empty()) SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, spec.workingFolder.c_str());
+    if (spec.detached) SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
+    if (spec.captureOutput) {
+        SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+        SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+    }
+    SDL_Process* process = SDL_CreateProcessWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (env) SDL_DestroyEnvironment(env);
+    if (!process) {
+        if (error) *error = SDL_GetError();
+        return nullptr;
+    }
+    std::unique_ptr<Process> out(new Process());
+    out->m->process = process;
+    return out;
+}
+
+size_t Process::readOutput(char* out, size_t size) {
+    SDL_IOStream* io = m->process ? SDL_GetProcessOutput(m->process) : nullptr;
+    return io ? SDL_ReadIO(io, out, size) : 0;
+}
+
+bool Process::finished(int* exitCode) {
+    int code = 0;
+    if (!m->process || !SDL_WaitProcess(m->process, false, &code)) return !m->process;
+    if (exitCode) *exitCode = code;
+    return true;
+}
+
 } // namespace kke::platform

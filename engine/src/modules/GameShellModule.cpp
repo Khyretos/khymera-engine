@@ -1,5 +1,7 @@
 #include "kke/Accessibility.h"
 #include "kke/Parse.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
 #include "kke/Localization.h"
 #include "kke/Timers.h"
 #include "kke/Concat.h"
@@ -26,7 +28,6 @@
 #include <RmlUi/Core/ElementText.h>
 #include <RmlUi/Core/ElementUtilities.h>
 #include <RmlUi/Core/EventListener.h>
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cctype>
@@ -814,8 +815,8 @@ void GameShellModule::definePauseAction() {
         InputMap& m = m_input->map(p);
         if (!m.action("shell.pause")) m.defineAction({ "shell.pause", "Pause menu", "Menus", "shell" });
         if (m.bindingsFor("shell.pause").empty()) {
-            m.addBinding(InputModule::bind("shell.pause", InputModule::key(SDL_SCANCODE_ESCAPE)));
-            m.addBinding(InputModule::bind("shell.pause", InputModule::pad(SDL_GAMEPAD_BUTTON_START)));
+            m.addBinding(InputModule::bind("shell.pause", InputModule::key(kke::Key::Escape)));
+            m.addBinding(InputModule::bind("shell.pause", InputModule::pad(kke::PadButton::Start)));
         }
     }
 }
@@ -1032,7 +1033,7 @@ void GameShellModule::setPage(Page page) {
     // The mouse is free in a menu (and stays free after it: every game
     // takes it back with a click, as after Esc).
     if (open && was == Page::None) {
-        SDL_SetWindowRelativeMouseMode(m_app->window().handle(), false);
+        m_app->window().setMouseCaptured(false);
         if (m_doc) m_doc->PullToFront(); // over documents the game opened since
     }
     // Freezing: the pause menu offline; the title once the game behind it
@@ -1832,28 +1833,28 @@ void GameShellModule::finishCapture(const InputSource* source) {
     for (int p = 0; m_input && p < m_input->players(); ++p) m_input->map(p).resetStates();
 }
 
-void GameShellModule::captureEvent(const SDL_Event& e) {
+void GameShellModule::captureEvent(const kke::InputEvent& e) {
     const bool keys = deviceClass() == DeviceClass::KeyboardMouse;
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-        if (e.key.key == SDLK_ESCAPE) {
+    if (e.type == kke::EventType::KeyDown && !e.repeat) {
+        if (e.key == kke::Key::Escape) {
             finishCapture(nullptr);
         } else if (keys) {
-            const InputSource s = InputModule::key(e.key.scancode);
+            const InputSource s = InputModule::key(e.key);
             finishCapture(&s);
         }
-    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && keys) {
-        const InputSource s = InputModule::mouse(e.button.button);
+    } else if (e.type == kke::EventType::MouseDown && keys) {
+        const InputSource s = InputModule::mouse(e.button);
         finishCapture(&s);
-    } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && !keys) {
-        if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) {
+    } else if (e.type == kke::EventType::PadButtonDown && !keys) {
+        if (e.padButton == kke::PadButton::Start) {
             finishCapture(nullptr);
         } else {
-            const InputSource s = InputModule::pad(static_cast<SDL_GamepadButton>(e.gbutton.button));
+            const InputSource s = InputModule::pad(static_cast<kke::PadButton>(e.padButton));
             finishCapture(&s);
         }
-    } else if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && !keys &&
-               (e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) && e.gaxis.value > 20000) {
-        const InputSource s = InputModule::padAxis(static_cast<SDL_GamepadAxis>(e.gaxis.axis), 1);
+    } else if (e.type == kke::EventType::PadAxisMove && !keys &&
+               (e.padAxis == kke::PadAxis::LeftTrigger || e.padAxis == kke::PadAxis::RightTrigger) && e.value > 0.61f) { // 20000 of SDL's 32767
+        const InputSource s = InputModule::padAxis(static_cast<kke::PadAxis>(e.padAxis), 1);
         finishCapture(&s);
     }
 }
@@ -1961,7 +1962,7 @@ void GameShellModule::onClick(Rml::Element* target, float mouseX, bool down) {
     else press();
 }
 
-void GameShellModule::onRawEvent(const SDL_Event& e) {
+void GameShellModule::onInput(const kke::InputEvent& e) {
     if (!m_app) return;
     if (!m_capture.empty()) {
         captureEvent(e);
@@ -1969,20 +1970,20 @@ void GameShellModule::onRawEvent(const SDL_Event& e) {
     }
     if (m_touchEditing) {
         // The touch layout's own bar has the screen; Esc or B is Done.
-        if ((e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE) ||
-            (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST))
+        if ((e.type == kke::EventType::KeyDown && e.key == kke::Key::Escape) ||
+            (e.type == kke::EventType::PadButtonDown && e.padButton == kke::PadButton::East))
             m_input->editTouch(false);
         return;
     }
-    if (e.type == SDL_EVENT_MOUSE_MOTION) {
+    if (e.type == kke::EventType::MouseMove) {
         m_mouseMoved = true;
         // RmlUi may have moved its hover before this module heard the motion: the row under it now.
         if (m_doc && m_doc->GetContext()) onHover(m_doc->GetContext()->GetHoverElement());
     }
-    if (e.type == SDL_EVENT_MOUSE_MOTION && m_dragRow >= 0) {
+    if (e.type == kke::EventType::MouseMove && m_dragRow >= 0) {
         const UiModule* ui = m_app->getModule<UiModule>();
-        if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.motion.x, e.motion.y)).x);
-    } else if (e.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+        if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.x, e.y)).x);
+    } else if (e.type == kke::EventType::MouseUp) {
         m_dragRow = -1;
     }
 
@@ -1993,69 +1994,73 @@ void GameShellModule::onRawEvent(const SDL_Event& e) {
         if (blockPause && blockPause()) return;
         const bool inLobby = m_lobby && m_lobby->isOpen();
         bool open = false;
-        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
-            open = (e.gbutton.button == SDL_GAMEPAD_BUTTON_BACK && !(selectIsTheGames && selectIsTheGames())) ||
-                   (e.gbutton.button == SDL_GAMEPAD_BUTTON_START && !inLobby && !(startIsTheGames && startIsTheGames()));
-        else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat)
-            open = e.key.key == SDLK_ESCAPE && !inLobby;
+        if (e.type == kke::EventType::PadButtonDown)
+            open = (e.padButton == kke::PadButton::Back && !(selectIsTheGames && selectIsTheGames())) ||
+                   (e.padButton == kke::PadButton::Start && !inLobby && !(startIsTheGames && startIsTheGames()));
+        else if (e.type == kke::EventType::KeyDown && !e.repeat)
+            open = e.key == kke::Key::Escape && !inLobby;
         if (open) openPause();
         return;
     }
 
     // In a menu: Start / Select on the pause page go back to the game.
-    if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && m_stack.empty() && m_page == Page::Pause &&
-        (e.gbutton.button == SDL_GAMEPAD_BUTTON_START || e.gbutton.button == SDL_GAMEPAD_BUTTON_BACK)) {
+    if (e.type == kke::EventType::PadButtonDown && m_stack.empty() && m_page == Page::Pause &&
+        (e.padButton == kke::PadButton::Start || e.padButton == kke::PadButton::Back)) {
         closeMenu();
         return;
     }
-    if (e.type != SDL_EVENT_KEY_DOWN) return;
+    if (e.type != kke::EventType::KeyDown) return;
     if (m_confirmLeft >= 0.0f) {
-        if (e.key.repeat) return;
-        if (e.key.key == SDLK_RETURN || e.key.key == SDLK_KP_ENTER || e.key.key == SDLK_SPACE) confirmDisplay(true);
-        else if (e.key.key == SDLK_ESCAPE || e.key.key == SDLK_BACKSPACE) confirmDisplay(false);
+        if (e.repeat) return;
+        if (e.key == kke::Key::Return || e.key == kke::Key::KeypadEnter || e.key == kke::Key::Space) confirmDisplay(true);
+        else if (e.key == kke::Key::Escape || e.key == kke::Key::Backspace) confirmDisplay(false);
         return;
     }
     // The bindings table: letters and digits search, Backspace takes one back, Esc clears the search
     // first, Delete empties the picked key box.
     if (bindingsView()) {
-        const SDL_Keycode k = e.key.key;
-        const bool plain = (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) == 0;
-        if (plain && ((k >= SDLK_A && k <= SDLK_Z) || (k >= SDLK_0 && k <= SDLK_9))) {
-            if (m_search.size() < 32) m_search += static_cast<char>(k);
+        const kke::Key k = e.key;
+        const bool plain = (e.mods & ~static_cast<uint16_t>(kke::Mod::Shift)) == 0; // no Ctrl, Alt or Super
+        const bool letter = k >= kke::Key::A && k <= kke::Key::Z, digit = k >= kke::Key::Num1 && k <= kke::Key::Num0;
+        if (plain && (letter || digit)) {
+            if (m_search.size() < 32) {
+                if (letter) m_search += static_cast<char>('a' + (static_cast<int>(k) - static_cast<int>(kke::Key::A)));
+                else m_search += k == kke::Key::Num0 ? '0' : static_cast<char>('1' + (static_cast<int>(k) - static_cast<int>(kke::Key::Num1)));
+            }
             return;
         }
-        if ((k == SDLK_BACKSPACE || k == SDLK_ESCAPE) && !m_search.empty()) {
-            if (k == SDLK_BACKSPACE) m_search.pop_back();
+        if ((k == kke::Key::Backspace || k == kke::Key::Escape) && !m_search.empty()) {
+            if (k == kke::Key::Backspace) m_search.pop_back();
             else m_search.clear();
             return;
         }
-        if (k == SDLK_DELETE && !e.key.repeat && m_focus < m_rows.size() && m_rows[m_focus].kind == Row::Kind::Binding && m_bindCol < 2 && m_input) {
+        if (k == kke::Key::Delete && !e.repeat && m_focus < m_rows.size() && m_rows[m_focus].kind == Row::Kind::Binding && m_bindCol < 2 && m_input) {
             for (int p = 0; p < m_input->players(); ++p) m_bindingsChanged |= clearSlot(m_input->map(p), m_rows[m_focus].action, deviceClass(), m_bindCol);
             return;
         }
     }
     // The keyboard reaches the menu directly (ui.* are pad-only by default).
-    switch (e.key.key) {
-    case SDLK_Q:
-    case SDLK_PAGEUP:
-        if (!e.key.repeat) switchTab(-1);
+    switch (e.key) {
+    case kke::Key::Q:
+    case kke::Key::PageUp:
+        if (!e.repeat) switchTab(-1);
         break;
-    case SDLK_E:
-    case SDLK_PAGEDOWN:
-        if (!e.key.repeat) switchTab(1);
+    case kke::Key::E:
+    case kke::Key::PageDown:
+        if (!e.repeat) switchTab(1);
         break;
-    case SDLK_UP: move(-1); break;
-    case SDLK_DOWN: move(1); break;
-    case SDLK_LEFT: change(-1); break;
-    case SDLK_RIGHT: change(1); break;
-    case SDLK_RETURN:
-    case SDLK_KP_ENTER:
-    case SDLK_SPACE:
-        if (!e.key.repeat) press();
+    case kke::Key::Up: move(-1); break;
+    case kke::Key::Down: move(1); break;
+    case kke::Key::Left: change(-1); break;
+    case kke::Key::Right: change(1); break;
+    case kke::Key::Return:
+    case kke::Key::KeypadEnter:
+    case kke::Key::Space:
+        if (!e.repeat) press();
         break;
-    case SDLK_ESCAPE:
-    case SDLK_BACKSPACE:
-        if (!e.key.repeat) back();
+    case kke::Key::Escape:
+    case kke::Key::Backspace:
+        if (!e.repeat) back();
         break;
     default: break;
     }

@@ -1,5 +1,5 @@
 {
- "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one.",
+ "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one. \"pending\": engine files outside a pinned library's backend folder that still include it.",
  "files": {
   "engine/include/engine/Buffer.h": [
    "vulkan"
@@ -73,6 +73,29 @@
   ],
   "engine/include/kke/rhi/VulkanViews.h": [
    "vulkan"
+  ]
+ },
+ "pending": {
+  "engine/src/AccessKitBridge.cpp": [
+   "sdl"
+  ],
+  "engine/src/AndroidAccess.cpp": [
+   "sdl"
+  ],
+  "engine/src/Application.cpp": [
+   "sdl"
+  ],
+  "engine/src/DebugUi.cpp": [
+   "sdl"
+  ],
+  "engine/src/TestHarness.cpp": [
+   "sdl"
+  ],
+  "engine/src/TestHarness.h": [
+   "sdl"
+  ],
+  "engine/src/modules/UiModule.cpp": [
+   "sdl"
   ]
  }
 }

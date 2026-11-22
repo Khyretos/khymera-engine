@@ -1,9 +1,9 @@
 // Projects (ProjectList.h).
 #include "ProjectList.h"
+#include "kke/Platform.h"
 
 #include "kke/RuntimeFolder.h"
 
-#include <SDL3/SDL.h>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -164,31 +164,18 @@ bool open(const Project& project, std::string* error) {
         if (error) *error = project.name + " is not built yet: ./kke build " + (project.target.empty() ? project.name : project.target);
         return false;
     }
-    SDL_Environment* env = SDL_CreateEnvironment(true);
-    if (!env) {
-        if (error) *error = SDL_GetError();
+    platform::ProcessSpec spec;
+    spec.args = { project.program.string() };
+    spec.workingFolder = project.program.parent_path().string();
+    spec.detached = true; // it keeps running on its own
+    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", "1" }, { "KKE_PROJECT_DIR", project.dir.string() } };
+    if (!project.scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", project.scripts.string());
+    spec.unsetEnvironment = { "KKE_EDITOR_PAGE" }; // the project opens on its scene, not on this list
+    std::string why;
+    if (!platform::Process::start(spec, &why)) {
+        if (error) *error = "can't start " + spec.args[0] + ": " + why;
         return false;
     }
-    SDL_SetEnvironmentVariable(env, "KKE_EDITOR", "1", true);
-    SDL_SetEnvironmentVariable(env, "KKE_LIVE", "1", true);
-    SDL_SetEnvironmentVariable(env, "KKE_PROJECT_DIR", project.dir.string().c_str(), true);
-    if (!project.scripts.empty()) SDL_SetEnvironmentVariable(env, "KKE_SCRIPTS_DIR", project.scripts.string().c_str(), true);
-    SDL_UnsetEnvironmentVariable(env, "KKE_EDITOR_PAGE"); // the project opens on its scene, not on this list
-    const std::string program = project.program.string();
-    const char* args[] = { program.c_str(), nullptr };
-    const SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, static_cast<void*>(args));
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
-    SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, project.program.parent_path().string().c_str());
-    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
-    SDL_Process* process = SDL_CreateProcessWithProperties(props);
-    SDL_DestroyProperties(props);
-    SDL_DestroyEnvironment(env);
-    if (!process) {
-        if (error) *error = std::string("can't start ") + program + ": " + SDL_GetError();
-        return false;
-    }
-    SDL_DestroyProcess(process); // it keeps running on its own (background)
     return true;
 }
 

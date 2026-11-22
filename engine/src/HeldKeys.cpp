@@ -1,20 +1,18 @@
 #include "kke/HeldKeys.h"
 
-#include <SDL3/SDL_events.h>
-#include <SDL3/SDL_scancode.h>
+#include "kke/InputEvent.h"
 
 namespace kke {
 
-static_assert(SDL_SCANCODE_COUNT <= 512, "HeldKeys::keyCount is too small for SDL's scancodes");
-
-void HeldKeys::onEvent(const SDL_Event& e) {
+void HeldKeys::onEvent(const InputEvent& e) {
     switch (e.type) {
-    case SDL_EVENT_KEY_DOWN:
-    case SDL_EVENT_KEY_UP:
-        if (e.key.scancode > SDL_SCANCODE_UNKNOWN && e.key.scancode < SDL_SCANCODE_COUNT)
-            m_down.set(static_cast<size_t>(e.key.scancode), e.type == SDL_EVENT_KEY_DOWN);
+    case EventType::KeyDown:
+    case EventType::KeyUp: {
+        const int key = static_cast<int>(e.key);
+        if (key > 0 && key < keyCount) m_down.set(static_cast<size_t>(key), e.type == EventType::KeyDown);
         break;
-    case SDL_EVENT_WINDOW_FOCUS_LOST: m_down.reset(); break; // the key-ups go to some other window
+    }
+    case EventType::WindowFocusLost: m_down.reset(); break; // the key-ups go to some other window
     default: break;
     }
 }

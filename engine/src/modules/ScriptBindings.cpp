@@ -60,7 +60,6 @@
 #include <RmlUi/Core/PropertyDefinition.h>
 #include <RmlUi/Core/StyleSheetSpecification.h>
 #include <RmlUi/Core/Tween.h>
-#include <SDL3/SDL.h>
 #include <lua.h>
 
 #include <glm/gtc/matrix_transform.hpp>

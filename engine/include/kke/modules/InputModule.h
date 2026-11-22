@@ -1,6 +1,8 @@
 #pragma once
 
 #include "kke/ButtonPrompts.h"
+#include "kke/Platform.h"
+#include "kke/InputEvent.h"
 #include "kke/Haptics.h"
 #include "kke/InputDevices.h"
 #include "kke/InputSanity.h"
@@ -9,7 +11,7 @@
 #include "kke/Module.h"
 #include "kke/TouchControls.h"
 #include "kke/TouchGestures.h"
-
+#include "kke/VirtualPad.h"
 
 #include <functional>
 #include <memory>
@@ -18,8 +20,6 @@
 #include <unordered_map>
 #include <vector>
 
-union SDL_Event;   // the engine's own side only: a game never sees these
-struct SDL_Joystick;
 
 namespace kke {
 
@@ -45,7 +45,7 @@ public:
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void frameEnd() override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void shutdown() override;
 
     // The devices.
@@ -215,7 +215,7 @@ public:
     // The control ids it reports: kind in the top 4 bits (1 key, 2 mouse
     // button, 3 pad button, 4 pad axis), then the pad (low 12 bits of its
     // id) and the SDL scancode / button / axis in the low 8 or 16 bits.
-    static uint32_t sanityControl(const SDL_Event& event);
+    static uint32_t sanityControl(const InputEvent& event);
 
 private:
     void defineUiActions(InputMap& m);
@@ -225,11 +225,11 @@ private:
     std::vector<PadStep> m_padScript; // KKE_VIRTUAL_PAD_SCRIPT, in time order
     std::vector<std::pair<double, int>> m_padReleases; // (time, button) of scripted taps
     // KKE_VIRTUAL_TOUCH_SCRIPT: fingers pushed as SDL events.
-    struct TouchStep { double at = 0.0; uint32_t type = 0; uint64_t finger = 0; glm::vec2 pos{ 0.0f }; };
+    struct TouchStep { double at = 0.0; kke::EventType type = kke::EventType::None; uint64_t finger = 0; glm::vec2 pos{ 0.0f }; };
     std::vector<TouchStep> m_touchScript;
     std::unordered_map<uint64_t, glm::vec2> m_scriptFingers;
     void playTouchScript(double now);
-    struct Virtual { uint32_t id = 0; SDL_Joystick* joy = nullptr; bool pad = false; int index = 0; };
+    struct Virtual { std::unique_ptr<VirtualPad> device; bool pad = false; int index = 0; };
     std::vector<Virtual> m_virtual;
     bool m_animateVirtual = false;
     double m_lateAt = 0.0;
@@ -245,7 +245,7 @@ private:
 
     // Returns true when the event pressed or released an on-screen button
     // (and so is not the game's).
-    bool screenButtonEvent(const SDL_Event& event);
+    bool screenButtonEvent(const InputEvent& event);
     struct HeldScreenButton { int player = 0; std::string action; };
     ScreenButtonFinder m_screenButtonAt;
     std::unordered_map<uint64_t, HeldScreenButton> m_fingerButtons;
@@ -253,11 +253,10 @@ private:
     bool m_touchMouseOnButton = false;             // a finger's emulated click, swallowed
 
     // Touch controls: claims fingers before every module (Application::addEventClaim).
-    bool claimTouch(const SDL_Event& event);
-    bool claimTouchControls(const SDL_Event& event);
-    void feedGesture(const SDL_Event& event);
+    bool claimTouch(const InputEvent& event);
+    bool claimTouchControls(const InputEvent& event);
+    void feedGesture(const InputEvent& event);
     GestureRecognizer m_gestures;
-    std::vector<SDL_Event> m_tapeEvents; // this frame's pad changes, for a recording tape
     std::vector<TouchGesture> m_gestureEvents;               // this frame's
     std::vector<std::pair<TouchGesture::Kind, std::string>> m_gestureBindings;
     std::vector<std::string> m_gesturePressed;               // released next frame
@@ -281,7 +280,7 @@ private:
     struct PlayerHaptics {
         HapticMixer mixer;
         HapticMix sent;
-        uint64_t sentAtMs = 0; // SDL_GetTicks
+        uint64_t sentAtMs = 0; // platform::ticksMs
     };
     std::vector<PlayerHaptics> m_haptics;
     std::vector<uint32_t> m_rumbleReported;

@@ -1,5 +1,8 @@
 #include "kke/modules/LobbyModule.h"
 #include "kke/Parse.h"
+#include "kke/InputEvent.h"
+#include "kke/InputKeys.h"
+#include "kke/Platform.h"
 
 #include "kke/Application.h"
 #include "kke/Concat.h"
@@ -15,7 +18,6 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -359,18 +361,18 @@ void LobbyModule::readDevices(float dt) {
             }
             if (button(0)) now |= kConfirm;
         } else {
-            auto button = [&](SDL_GamepadButton b) { return devices.value({ SourceKind::GamepadButton, ref, static_cast<int32_t>(b), 0 }, nullptr) > 0.5f; };
-            auto axis = [&](SDL_GamepadAxis a) { return devices.value({ SourceKind::GamepadAxis, ref, static_cast<int32_t>(a), 0 }, nullptr); };
+            auto button = [&](kke::PadButton b) { return devices.value({ SourceKind::GamepadButton, ref, static_cast<int32_t>(b), 0 }, nullptr) > 0.5f; };
+            auto axis = [&](kke::PadAxis a) { return devices.value({ SourceKind::GamepadAxis, ref, static_cast<int32_t>(a), 0 }, nullptr); };
             if (open) {
-                const float x = axis(SDL_GAMEPAD_AXIS_LEFTX), y = axis(SDL_GAMEPAD_AXIS_LEFTY);
-                if (button(SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -0.55f) now |= kUp;
-                if (button(SDL_GAMEPAD_BUTTON_DPAD_DOWN) || y > 0.55f) now |= kDown;
-                if (button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -0.55f) now |= kLeft;
-                if (button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > 0.55f) now |= kRight;
-                if (button(SDL_GAMEPAD_BUTTON_EAST)) now |= kBack;
-                if (button(SDL_GAMEPAD_BUTTON_START)) now |= kStart;
+                const float x = axis(kke::PadAxis::LeftX), y = axis(kke::PadAxis::LeftY);
+                if (button(kke::PadButton::DpadUp) || y < -0.55f) now |= kUp;
+                if (button(kke::PadButton::DpadDown) || y > 0.55f) now |= kDown;
+                if (button(kke::PadButton::DpadLeft) || x < -0.55f) now |= kLeft;
+                if (button(kke::PadButton::DpadRight) || x > 0.55f) now |= kRight;
+                if (button(kke::PadButton::East)) now |= kBack;
+                if (button(kke::PadButton::Start)) now |= kStart;
             }
-            if (button(SDL_GAMEPAD_BUTTON_SOUTH)) now |= kConfirm;
+            if (button(kke::PadButton::South)) now |= kConfirm;
         }
         if (!open) m_tapped[ref] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[ref], m_tapped[ref], dt);
@@ -382,17 +384,17 @@ void LobbyModule::readDevices(float dt) {
         }
     }
     {
-        auto key = [&](SDL_Scancode sc) { return devices.value(InputModule::key(sc), nullptr) > 0.5f; };
+        auto key = [&](kke::Key sc) { return devices.value(InputModule::key(sc), nullptr) > 0.5f; };
         unsigned now = 0;
         if (open) {
-            if (key(SDL_SCANCODE_UP) || key(SDL_SCANCODE_W)) now |= kUp;
-            if (key(SDL_SCANCODE_DOWN) || key(SDL_SCANCODE_S)) now |= kDown;
-            if (key(SDL_SCANCODE_LEFT) || key(SDL_SCANCODE_A)) now |= kLeft;
-            if (key(SDL_SCANCODE_RIGHT) || key(SDL_SCANCODE_D)) now |= kRight;
-            if (key(SDL_SCANCODE_ESCAPE) || key(SDL_SCANCODE_BACKSPACE)) now |= kBack;
-            if (key(SDL_SCANCODE_SPACE)) now |= kConfirm;
+            if (key(kke::Key::Up) || key(kke::Key::W)) now |= kUp;
+            if (key(kke::Key::Down) || key(kke::Key::S)) now |= kDown;
+            if (key(kke::Key::Left) || key(kke::Key::A)) now |= kLeft;
+            if (key(kke::Key::Right) || key(kke::Key::D)) now |= kRight;
+            if (key(kke::Key::Escape) || key(kke::Key::Backspace)) now |= kBack;
+            if (key(kke::Key::Space)) now |= kConfirm;
         }
-        if (key(SDL_SCANCODE_RETURN) || key(SDL_SCANCODE_KP_ENTER)) now |= kConfirm;
+        if (key(kke::Key::Return) || key(kke::Key::KeypadEnter)) now |= kConfirm;
         if (!open) m_tapped[0] &= kConfirm;
         Lobby::Press p = pressFrom(now, m_held[0], m_tapped[0], dt);
         p.device = Lobby::Device::KeyboardMouse;
@@ -402,69 +404,66 @@ void LobbyModule::readDevices(float dt) {
     m_tapped.clear();
 }
 
-void LobbyModule::onRawEvent(const SDL_Event& e) {
+void LobbyModule::onInput(const kke::InputEvent& e) {
     if (m_suspended) return;
     // A finger (SDL's mouse from it) or the mouse on a row or a key.
-    if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT && m_lobby.isOpen() && tapAt(e.button.x, e.button.y)) return;
+    if (e.type == kke::EventType::MouseDown && e.button == kke::MouseButton::Left && m_lobby.isOpen() && tapAt(e.x, e.y)) return;
     if (m_lobby.editing() && m_lobby.isOpen()) {
         // Typing into a text row: the keyboard types (controllers still
         // drive the on-screen keyboard below).
-        if (e.type == SDL_EVENT_TEXT_INPUT) {
-            m_lobby.typeText(e.text.text);
+        if (e.type == kke::EventType::TextInput) {
+            m_lobby.typeText(e.text);
             return;
         }
-        if (e.type == SDL_EVENT_KEY_DOWN) {
-            switch (e.key.scancode) {
-            case SDL_SCANCODE_BACKSPACE: m_lobby.backspace(); break;
-            case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: if (!e.key.repeat) m_lobby.finishEditing(true); break;
-            case SDL_SCANCODE_ESCAPE: if (!e.key.repeat) m_lobby.finishEditing(false); break;
-            case SDL_SCANCODE_V:
-                if (e.key.mod & SDL_KMOD_CTRL) // paste an address someone sent
-                    if (char* clip = SDL_GetClipboardText()) {
-                        m_lobby.typeText(clip);
-                        SDL_free(clip);
-                    }
+        if (e.type == kke::EventType::KeyDown) {
+            switch (e.key) {
+            case kke::Key::Backspace: m_lobby.backspace(); break;
+            case kke::Key::Return: case kke::Key::KeypadEnter: if (!e.repeat) m_lobby.finishEditing(true); break;
+            case kke::Key::Escape: if (!e.repeat) m_lobby.finishEditing(false); break;
+            case kke::Key::V:
+                if (e.mods & kke::Mod::Ctrl) // paste an address someone sent
+                    m_lobby.typeText(platform::clipboardText());
                 break;
             default: break;
             }
             m_held[0].bits = ~0u; // keys down while typing (Enter, Esc) aren't presses after it
             return;
         }
-        if (e.type == SDL_EVENT_KEY_UP) return;
+        if (e.type == kke::EventType::KeyUp) return;
     }
-    if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
+    if (e.type == kke::EventType::KeyDown && !e.repeat) {
         // The same keys as readDevices(); Space only confirms in the menu.
         unsigned bit = 0;
-        switch (e.key.scancode) {
-        case SDL_SCANCODE_UP: case SDL_SCANCODE_W: bit = kUp; break;
-        case SDL_SCANCODE_DOWN: case SDL_SCANCODE_S: bit = kDown; break;
-        case SDL_SCANCODE_LEFT: case SDL_SCANCODE_A: bit = kLeft; break;
-        case SDL_SCANCODE_RIGHT: case SDL_SCANCODE_D: bit = kRight; break;
-        case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: bit = kBack; break;
-        case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: bit = kConfirm; break;
-        case SDL_SCANCODE_SPACE: bit = m_lobby.isOpen() ? static_cast<unsigned>(kConfirm) : 0u; break;
+        switch (e.key) {
+        case kke::Key::Up: case kke::Key::W: bit = kUp; break;
+        case kke::Key::Down: case kke::Key::S: bit = kDown; break;
+        case kke::Key::Left: case kke::Key::A: bit = kLeft; break;
+        case kke::Key::Right: case kke::Key::D: bit = kRight; break;
+        case kke::Key::Escape: case kke::Key::Backspace: bit = kBack; break;
+        case kke::Key::Return: case kke::Key::KeypadEnter: bit = kConfirm; break;
+        case kke::Key::Space: bit = m_lobby.isOpen() ? static_cast<unsigned>(kConfirm) : 0u; break;
         default: break;
         }
         m_tapped[0] |= bit;
-    } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+    } else if (e.type == kke::EventType::PadButtonDown) {
         unsigned bit = 0;
-        switch (e.gbutton.button) {
-        case SDL_GAMEPAD_BUTTON_DPAD_UP: bit = kUp; break;
-        case SDL_GAMEPAD_BUTTON_DPAD_DOWN: bit = kDown; break;
-        case SDL_GAMEPAD_BUTTON_DPAD_LEFT: bit = kLeft; break;
-        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: bit = kRight; break;
-        case SDL_GAMEPAD_BUTTON_SOUTH: bit = kConfirm; break;
-        case SDL_GAMEPAD_BUTTON_EAST: bit = kBack; break;
-        case SDL_GAMEPAD_BUTTON_START: bit = kStart; break;
+        switch (e.padButton) {
+        case kke::PadButton::DpadUp: bit = kUp; break;
+        case kke::PadButton::DpadDown: bit = kDown; break;
+        case kke::PadButton::DpadLeft: bit = kLeft; break;
+        case kke::PadButton::DpadRight: bit = kRight; break;
+        case kke::PadButton::South: bit = kConfirm; break;
+        case kke::PadButton::East: bit = kBack; break;
+        case kke::PadButton::Start: bit = kStart; break;
         default: break;
         }
         for (const InputDevices::Device& d : m_input->devices().devices())
-            if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == e.gbutton.which) m_tapped[d.ref] |= bit;
-    } else if (e.type == SDL_EVENT_JOYSTICK_BUTTON_DOWN && m_flightSticks && e.jbutton.button <= 1) {
+            if (d.connected && d.kind == InputDevices::Kind::Gamepad && d.sdlId == e.device) m_tapped[d.ref] |= bit;
+    } else if (e.type == kke::EventType::JoystickButtonDown && m_flightSticks && e.joyButton <= 1) {
         // A flight stick's quick trigger pull (gamepads send their own events above).
-        const unsigned bit = e.jbutton.button == 0 ? kConfirm : kBack;
+        const unsigned bit = e.joyButton == 0 ? kConfirm : kBack;
         for (const InputDevices::Device& d : m_input->devices().devices())
-            if (d.connected && d.kind == InputDevices::Kind::Joystick && d.sdlId == e.jbutton.which) m_tapped[d.ref] |= bit;
+            if (d.connected && d.kind == InputDevices::Kind::Joystick && d.sdlId == e.device) m_tapped[d.ref] |= bit;
     }
 }
 
@@ -501,8 +500,7 @@ void LobbyModule::update(const UpdateContext& ctx) {
     if (m_lobby.editing() != m_textInput) {
         // Text events (with the layout and any IME) only while typing.
         m_textInput = m_lobby.editing();
-        if (m_textInput) SDL_StartTextInput(m_app->window().handle());
-        else SDL_StopTextInput(m_app->window().handle());
+        m_app->window().setTextInput(m_textInput);
     }
     if (!m_applied.empty()) assignDevices();
     refreshUi();

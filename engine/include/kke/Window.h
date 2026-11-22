@@ -171,6 +171,19 @@ public:
     // The player is typing into a text field (kke::EventType::TextInput arrives).
     bool textInputActive() const;
     void setTextInput(bool on);
+    // Where the text field being typed into sits (window points), so the system's input method puts its popup beside it.
+    void setTextInputArea(int x, int y, int width, int height);
+    // True while that key is held (the keyboard's own state, as of the last pollEvents()).
+    bool keyHeld(Key key) const;
+    // The mouse: its position in window points, and whether any button is down.
+    void mousePosition(float& x, float& y) const;
+    bool anyMouseButtonDown() const;
+    // The system's "open file" dialog, which answers on another thread: `done` gets the chosen paths (none when cancelled).
+    struct FileFilter {
+        std::string name;        // "Models"
+        std::string extensions;  // "fbx;glb;obj"
+    };
+    void openFileDialog(const std::vector<FileFilter>& filters, bool multiple, std::function<void(const std::vector<std::string>&)> done);
     // Make the engine hear something the player didn't do, for pad-as-mouse, replays and on-screen buttons. It arrives like the real
     // thing (onInput, the UI, the tools), one frame later. Points are window points.
     void warpMouse(float x, float y);

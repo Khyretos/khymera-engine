@@ -37,7 +37,6 @@
 #include <array>
 #include <map>
 #include <chrono>
-#include <SDL3/SDL.h>
 #if defined(__x86_64__) || defined(_M_X64) || defined(__i386__)
 #include <immintrin.h> // _mm_pause
 #endif
@@ -2287,10 +2286,7 @@ void PhysicsModule::benchTick(uint64_t tickIndex) {
         m_benchFrames ? m_benchRenderPrepMsTotal / static_cast<double>(m_benchFrames) : 0.0,
         m_objects.size(), pieces, totalTets);
     writeBenchReport(wall, pieces, totalTets);
-    SDL_Event quit;
-    SDL_zero(quit);
-    quit.type = SDL_EVENT_QUIT;
-    SDL_PushEvent(&quit);
+    if (m_app) m_app->window().requestClose();
 }
 
 // Writes benchmark/physics_<time>_<host>.{json,txt} (or $KKE_BENCH_DIR) —

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/ButtonPrompts.h"
+#include "kke/InputEvent.h"
 #include "kke/InputDevices.h"
 #include "kke/Lobby.h"
 #include "kke/Module.h"
@@ -45,7 +46,7 @@ public:
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
     void shutdown() override;
 
     // The lobby.

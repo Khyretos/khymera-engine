@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/DroneCamera.h"
+#include "kke/InputEvent.h"
 #include "kke/Module.h"
 
 #include <functional>
@@ -41,7 +42,7 @@ public:
     void init(Application& app) override;
     void afterInit(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
-    void onRawEvent(const SDL_Event& event) override;
+    void onInput(const InputEvent& event) override;
 
     // True while the drone flies.
     bool flying() const { return m_on; }

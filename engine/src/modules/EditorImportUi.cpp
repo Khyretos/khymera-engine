@@ -13,7 +13,6 @@
 #include "kke/Window.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL_dialog.h>
 #include <imgui.h>
 
 #include <algorithm>
@@ -28,14 +27,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// The file dialog answers on its own thread, maybe after the frame: the paths go into the editor's inbox.
-void SDLCALL dialogDone(void* user, const char* const* files, int /*filter*/) {
-    if (!files) return; // an error (SDL_GetError says) or no dialog on this system
-    auto* editor = static_cast<EditorModule*>(user);
-    for (const char* const* f = files; *f; ++f) editor->queueImport(*f);
-}
-
-constexpr SDL_DialogFileFilter kFilters[] = {
+const std::vector<Window::FileFilter> kFilters = {
     { "Models, textures, sounds", "fbx;glb;gltf;obj;dae;3ds;ply;png;jpg;jpeg;tga;bmp;hdr;ktx2;dds;wav;ogg;mp3;flac" },
     { "Models", "fbx;glb;gltf;obj;dae;3ds;ply" },
     { "Textures", "png;jpg;jpeg;tga;bmp;hdr;ktx2;dds" },
@@ -88,7 +80,9 @@ void EditorModule::importButton() {
     if (ui::button(nf::CodCloudDownload, "Import",
                    "Copy a model, texture or sound from anywhere on this computer into the game's assets/ folder, with the files it needs "
                    "(an .obj's materials, a .gltf's buffers, the images). Or drop files on the window."))
-        SDL_ShowOpenFileDialog(dialogDone, this, m_app->window().handle(), kFilters, int(std::size(kFilters)), nullptr, true);
+        m_app->window().openFileDialog(kFilters, true, [this](const std::vector<std::string>& files) { // answers on another thread: the inbox is locked
+            for (const std::string& f : files) queueImport(f);
+        });
     ImGui::EndDisabled();
 }
 
