@@ -3,6 +3,7 @@
 // on that function; the sources and the recipes that use it open in the Code view at the line. Everything comes from
 // the index built into the engine (kke/ApiDocs.h), so it works in any install.
 #include "kke/modules/EditorModule.h"
+#include "kke/Parse.h"
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
@@ -141,7 +142,7 @@ void EditorModule::docsStep(DocsViewState& d) {
         const size_t c2 = s.rfind(':'), c1 = c2 == std::string::npos || c2 < 6 ? std::string::npos : s.rfind(':', c2 - 1);
         if (c1 != std::string::npos && c1 > 5) {
             const std::string f = s.substr(5, c1 - 5);
-            if (openCode(f)) codeGoTo(code(), f, std::atoi(s.c_str() + c1 + 1), std::atoi(s.c_str() + c2 + 1));
+            if (openCode(f)) codeGoTo(code(), f, kke::toInt(s.c_str() + c1 + 1), kke::toInt(s.c_str() + c2 + 1));
         }
     } else if (s.rfind("graph:", 0) == 0) { // graph:<example>: the Node Graph view on an example graph
         runCommand("graph.example." + s.substr(6));

@@ -1,4 +1,5 @@
 #include "kke/Level.h"
+#include "kke/Parse.h"
 
 #include <cctype>
 #include <glm/glm.hpp>
@@ -433,7 +434,7 @@ bool importMap(const std::string& text, Level& out, std::string* error, std::vec
                 is >> o.x >> o.y >> o.z;
                 e.position = toLevel(o);
             }
-            if (props.count("angle")) e.yaw = float(std::atof(props["angle"].c_str()));
+            if (props.count("angle")) e.yaw = kke::toFloat(props["angle"].c_str());
             for (const auto& [k, v] : props)
                 if (k != "classname" && k != "origin" && k != "angle") e.props[k] = v;
             level.entities.push_back(std::move(e));

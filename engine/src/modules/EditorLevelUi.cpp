@@ -2,6 +2,7 @@
 // in four views (top, front, side and a 3D one), with grid snapping, shapes to place, a problems list that finds leaks
 // and missing things, .map import and save to <game>/levels/<name>.level.json.
 #include "kke/modules/EditorModule.h"
+#include "kke/Steps.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -413,14 +414,14 @@ void EditorModule::levelPanel() {
             const float step = g * c.ppm < 6.0f ? g * std::ceil(6.0f / (g * c.ppm)) : g;
             const glm::vec2 lo = c.toWorld(c.min), hi = c.toWorld(c.max);
             const float x0 = std::min(lo.x, hi.x), x1 = std::max(lo.x, hi.x), y0 = std::min(lo.y, hi.y), y1 = std::max(lo.y, hi.y);
-            for (float x = std::floor(x0 / step) * step; x <= x1; x += step) {
+            for (const float x : kke::steps<float>(std::floor(x0 / step) * step, x1, step)) {
                 glm::vec3 a = vi == 2 ? glm::vec3(0, 0, x) : glm::vec3(x, 0, 0);
                 const glm::vec2 sa = vi == 0 ? c.toScreen({ x, 0, y0 }) : c.toScreen(vi == 1 ? glm::vec3(x, y0, 0) : glm::vec3(0, y0, x));
                 (void)a;
                 const glm::vec2 sb = vi == 0 ? c.toScreen({ x, 0, y1 }) : c.toScreen(vi == 1 ? glm::vec3(x, y1, 0) : glm::vec3(0, y1, x));
                 dl.addLine(sa, sb, std::abs(x) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);
             }
-            for (float y = std::floor(y0 / step) * step; y <= y1; y += step) {
+            for (const float y : kke::steps<float>(std::floor(y0 / step) * step, y1, step)) {
                 const glm::vec2 sa = vi == 0 ? c.toScreen({ x0, 0, y }) : c.toScreen(vi == 1 ? glm::vec3(x0, y, 0) : glm::vec3(0, y, x0));
                 const glm::vec2 sb = vi == 0 ? c.toScreen({ x1, 0, y }) : c.toScreen(vi == 1 ? glm::vec3(x1, y, 0) : glm::vec3(0, y, x1));
                 dl.addLine(sa, sb, std::abs(y) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);

@@ -214,7 +214,7 @@ void ScriptParts::apply(ThingId id) {
         } else if ((b.pos != o.pos || b.yawDegrees != o.yawDegrees) && m_world.moveBody) {
             m_world.moveBody(r.body, b);
         }
-        r.bodyDesc = b;
+        r.bodyDesc = std::move(b);
     } else if (r.body) {
         if (m_world.removeBody) m_world.removeBody(r.body);
         r.body = 0;
@@ -337,7 +337,7 @@ void ScriptParts::bind(ScriptVM& vm) {
         const std::string kind = luaL_checkstring(L, 2);
         if (!m_store.hasPart(id, kind)) kke::luaError(L, "thing.set: thing %d has no \"%s\" part (thing.add makes one)", int(id), kind.c_str());
         std::map<std::string, Value> values;
-        if (lua_istable(L, 3) && lua_type(L, 3) == LUA_TTABLE && !lua_isstring(L, 3)) values = readFields(L, 3, "thing.set");
+        if (lua_type(L, 3) == LUA_TTABLE) values = readFields(L, 3, "thing.set");
         else {
             Value v;
             if (!readValue(L, 4, v)) kke::luaError(L, "thing.set: the value is not a number, word, true/false or Vec");
@@ -369,7 +369,7 @@ void ScriptParts::bind(ScriptVM& vm) {
         lua_createtable(L, int(ids.size()), 0);
         for (size_t i = 0; i < ids.size(); ++i) {
             lua_pushinteger(L, lua_Integer(ids[i]));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -412,14 +412,14 @@ void ScriptParts::bind(ScriptVM& vm) {
                     lua_createtable(L, int(fd.options.size()), 0);
                     for (size_t o = 0; o < fd.options.size(); ++o) {
                         lua_pushstring(L, fd.options[o].c_str());
-                        lua_rawseti(L, -2, lua_Integer(o + 1));
+                        lua_rawseti(L, -2, lua_Integer(o) + 1);
                     }
                     lua_setfield(L, -2, "options");
                 }
-                lua_rawseti(L, -2, lua_Integer(f + 1));
+                lua_rawseti(L, -2, lua_Integer(f) + 1);
             }
             lua_setfield(L, -2, "fields");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

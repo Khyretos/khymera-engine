@@ -10,6 +10,8 @@
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
 // controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
 #include "kke/modules/EditorModule.h"
+#include "kke/Index.h"
+#include "kke/Parse.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -68,7 +70,7 @@ void EditorModule::twodBegin() {
     if (!m || m_twodHaveSnap) return;
     m_twodSnap.assign(size_t(m->width()) * size_t(m->height()), 0);
     for (int y = 0; y < m->height(); ++y)
-        for (int x = 0; x < m->width(); ++x) m_twodSnap[size_t(y * m->width() + x)] = m->at(x, y);
+        for (int x = 0; x < m->width(); ++x) m_twodSnap[kke::toIndex(y * m->width() + x)] = m->at(x, y);
     m_twodHaveSnap = true;
 }
 
@@ -79,7 +81,7 @@ void EditorModule::twodCommit(const char* label) {
     m_twodHaveSnap = false;
     std::vector<uint16_t> after(m_twodSnap.size(), 0);
     for (int y = 0; y < m->height(); ++y)
-        for (int x = 0; x < m->width(); ++x) after[size_t(y * m->width() + x)] = m->at(x, y);
+        for (int x = 0; x < m->width(); ++x) after[kke::toIndex(y * m->width() + x)] = m->at(x, y);
     if (after == m_twodSnap) return; // nothing changed: no undo step
     const int id = m_twodMap, w = m->width();
     auto put = [this, id, w](std::vector<uint16_t> tiles) {
@@ -150,7 +152,7 @@ void EditorModule::twodStep(const std::string& step) {
     }
     if (f.empty()) return;
     ScriptTwoD* t = scriptTwoD();
-    auto num = [&](size_t i) { return i < f.size() ? int(std::atoi(f[i].c_str())) : 0; };
+    auto num = [&](size_t i) { return i < f.size() ? kke::toInt(f[i].c_str()) : 0; };
     const std::string& cmd = f[0];
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (cmd == "layer") {

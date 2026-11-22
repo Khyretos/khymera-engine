@@ -192,6 +192,7 @@ const ZoneDesc* ZoneSet::get(int zone) const {
 
 std::vector<int> ZoneSet::ids() const {
     std::vector<int> out;
+    out.reserve(m_zones.size());
     for (const auto& [id, item] : m_zones) out.push_back(id);
     return out;
 }
@@ -275,6 +276,7 @@ std::vector<ZoneEvent> ZoneSet::update(std::span<const ZoneSubject> subjects) {
     stable(enters);
     stable(stays);
     stable(leaves);
+    out.reserve(out.size() + enters.size() + stays.size() + leaves.size());
     for (auto& p : enters) out.push_back(std::move(p.second));
     for (auto& p : stays) out.push_back(std::move(p.second));
     for (auto& p : leaves) out.push_back(std::move(p.second));

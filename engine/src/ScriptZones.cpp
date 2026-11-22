@@ -265,7 +265,7 @@ void ScriptZones::bind(ScriptVM& vm) {
         lua_createtable(L, int(ids.size()), 0);
         for (size_t i = 0; i < ids.size(); ++i) {
             lua_pushinteger(L, ids[i]);
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -276,7 +276,7 @@ void ScriptZones::bind(ScriptVM& vm) {
         lua_createtable(L, int(in.size()), 0);
         for (size_t i = 0; i < in.size(); ++i) {
             pushWho(L, id, m_set.get(id) ? m_set.get(id)->name : std::string(), in[i].first, in[i].second);
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

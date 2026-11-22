@@ -239,7 +239,7 @@ std::string label(ui::Element e) {
 }
 
 std::string fileOf(ui::Document doc) {
-    const std::string url = doc.source();
+    std::string url = doc.source();
     std::error_code ec;
     if (!url.empty() && std::filesystem::is_regular_file(url, ec)) return url;
     return {};

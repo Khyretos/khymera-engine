@@ -550,7 +550,7 @@ bool InputModule::claimTouch(const kke::InputEvent& e) {
     // is a gesture too: a tap on the world while looking around is still
     // a tap. Fingers on the sticks and buttons never are.
     bool lookFinger = false;
-    if (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchMove || e.type == kke::EventType::TouchUp || e.type == kke::EventType::TouchUp) {
+    if (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchMove || e.type == kke::EventType::TouchUp) {
         const uint64_t id = e.finger;
         if (e.type == kke::EventType::TouchDown && m_app) {
             const glm::uvec2 x = m_app->frameSize();
@@ -558,7 +558,7 @@ bool InputModule::claimTouch(const kke::InputEvent& e) {
             if (touchEnabled() && !m_touch.editing() && m_touch.controlAt(px) < 0) m_lookFingers.push_back(id);
         }
         lookFinger = std::find(m_lookFingers.begin(), m_lookFingers.end(), id) != m_lookFingers.end();
-        if (e.type == kke::EventType::TouchUp || e.type == kke::EventType::TouchUp)
+        if (e.type == kke::EventType::TouchUp)
             m_lookFingers.erase(std::remove(m_lookFingers.begin(), m_lookFingers.end(), id), m_lookFingers.end());
     }
     const bool claimed = claimTouchControls(e);
@@ -567,7 +567,7 @@ bool InputModule::claimTouch(const kke::InputEvent& e) {
 }
 
 void InputModule::feedGesture(const kke::InputEvent& e) {
-    if (e.type != kke::EventType::TouchDown && e.type != kke::EventType::TouchMove && e.type != kke::EventType::TouchUp && e.type != kke::EventType::TouchUp) return;
+    if (e.type != kke::EventType::TouchDown && e.type != kke::EventType::TouchMove && e.type != kke::EventType::TouchUp) return;
     glm::vec2 frame(1.0f);
     if (m_app) {
         const glm::uvec2 x = m_app->frameSize();

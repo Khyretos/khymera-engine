@@ -1022,7 +1022,7 @@ constexpr ApiEntry kEntries[] = {
     { "BindingWrite", "struct kke::rhi::BindingWrite", "What to put at one binding: a buffer range or a texture.", "kke/rhi/Device.h" },
     { "bindInteractables", "void bindInteractables()", "", "kke/modules/ScriptModule.h" },
     { "bindInteractions", "void bindInteractions()", "", "kke/modules/ScriptModule.h" },
-    { "bindLevelLua", "void bindLevelLua(ScriptVM& vm, std::function<std::string()> gameFolder)", "`gameFolder` says where the game's folder is; a level called \"arena\" is <game>/levels/arena.level.json, a path with a slash or an extension is taken from the...", "kke/ScriptLevel.h" },
+    { "bindLevelLua", "void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder)", "`gameFolder` says where the game's folder is; a level called \"arena\" is <game>/levels/arena.level.json, a path with a slash or an extension is taken from the...", "kke/ScriptLevel.h" },
     { "bindLocale", "void bindLocale()", "", "kke/modules/ScriptModule.h" },
     { "bindLua", "void bindLua()", "", "kke/modules/EditorModule.h" },
     { "bindLua", "void bindLua(ScriptVM& vm)", "The dep.* Lua functions (docs/api/lua/dep.yaml); ScriptGen binds them next to rulebook.*.", "kke/DepGraph.h" },

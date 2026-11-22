@@ -110,7 +110,7 @@ bool startExport(ExportState& s, std::string* why) {
     std::vector<std::string> args = { python, script, "--build", build, "--game", p.target, "--out", s.out, "--version", s.version, "--json" };
     if (s.rebuild) args.push_back("--rebuild");
     platform::ProcessSpec spec;
-    spec.args = args;
+    spec.args = std::move(args);
     spec.workingFolder = s.repo.string();
     spec.captureOutput = true;
     std::string error;

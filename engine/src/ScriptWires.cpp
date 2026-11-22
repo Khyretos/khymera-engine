@@ -191,7 +191,7 @@ void ScriptWires::bind(ScriptVM& vm, ScriptZones& zones) {
         lua_createtable(L, int(names.size()), 0);
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushstring(L, names[i].c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -207,7 +207,7 @@ void ScriptWires::bind(ScriptVM& vm, ScriptZones& zones) {
             lua_setfield(L, -2, "once");
             lua_pushinteger(L, lua_Integer(m_bus.sent(i)));
             lua_setfield(L, -2, "sent");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
