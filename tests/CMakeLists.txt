@@ -350,7 +350,6 @@ add_executable(kke_tests
     test_frame_retire_queue.cpp
     test_geometry_arena.cpp
     test_held_keys.cpp
-    test_module_input.cpp
     test_anti_cheat.cpp
     test_fair_play.cpp
     test_content_packs.cpp

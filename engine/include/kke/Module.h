@@ -290,13 +290,6 @@ public:
     // A game overrides this one; onRawEvent above is the engine's own raw hook. Same moment, same order.
     virtual void onInput(const InputEvent& /*event*/) {}
 
-    // How the engine hands one event to a module (engine-internal; Application's event loop and the tests use it): the raw hook
-    // first, for every event, then onInput when the event has an InputEvent form (`mapped`, null when it has none).
-    void deliverInput(const SDL_Event& raw, const InputEvent* mapped) {
-        onRawEvent(raw);
-        if (mapped) onInput(*mapped);
-    }
-
     // Whether Application calls this module's renderUi(). Lets a game
     // hide engine debug panels it doesn't want on screen (the sandbox
     // keeps Physics/Camera/Stats behind one toggle) without every module
