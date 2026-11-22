@@ -18,7 +18,7 @@ int main() {
         kke::Application app("Kreative Kompas Engine - Character Creator", 1280, 720);
         // An even studio light shows a face's shape best (assets/moods).
         app.setMood("studio");
-        app.debugUi().setVisible(false); // the creator is the whole screen
+        app.setPanelsVisible(false); // the creator is the whole screen
         app.addModule<kke::InputModule>("character_creator_input.json");
         app.addModule<kke::ModelModule>();
         app.addModule<kke::UiModule>();

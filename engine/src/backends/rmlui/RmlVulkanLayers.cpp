@@ -6,10 +6,11 @@
 // while its pass is open, and every switch to another image ends that pass
 // and begins the next one, with explicit barriers between them.
 
+#include "VulkanPipeline.h"
 #include "RmlVulkanRenderInterface.h"
-#include "../../QueueWait.h"
-#include "kke/VulkanDevice.h"
-#include "../../VulkanCheck.h"
+#include "QueueWait.h"
+#include "VulkanDevice.h"
+#include "VulkanCheck.h"
 #include "kke/Log.h"
 
 #include <algorithm>
@@ -291,7 +292,7 @@ void RmlVulkanRenderInterface::beginPass(LayerTarget* target, bool filterPass) {
     if (!filterPass) {
         for (const ClipMaskOp& op : m_clipOps) drawClipMask(op);
     }
-    m_pipeline->bind(m_currentCmd);
+    vk::bind(m_currentCmd, *m_pipeline);
     applyStencilState();
 }
 
@@ -371,15 +372,15 @@ void RmlVulkanRenderInterface::drawFullscreen(LayerTarget* destination, LayerTar
     // A filter image (not a layer, not the frame's own image) gets a filter pass.
     const auto isFilter = [&](const std::unique_ptr<LayerTarget>& t) { return t.get() == destination; };
     beginPass(destination, destination && (std::any_of(m_post.begin(), m_post.end(), isFilter) || std::any_of(m_half.begin(), m_half.end(), isFilter)));
-    pipeline.bind(m_currentCmd);
+    vk::bind(m_currentCmd, pipeline);
     // Only the composite pipelines test the clip mask (dynamic stencil state).
     if (&pipeline == m_compositeBlend.get() || &pipeline == m_compositeReplace.get()) applyStencilState();
     const std::array<VkDescriptorSet, 2> sets = { source.descriptorSet, mask ? mask : m_defaultTexture.descriptorSet };
-    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.layout(), 0, static_cast<uint32_t>(sets.size()),
+    vkCmdBindDescriptorSets(m_currentCmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(pipeline), 0, static_cast<uint32_t>(sets.size()),
                             sets.data(), 0, nullptr);
-    vkCmdPushConstants(m_currentCmd, pipeline.layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+    vkCmdPushConstants(m_currentCmd, vk::layout(pipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
     vkCmdDraw(m_currentCmd, 3, 1, 0, 0);
-    m_pipeline->bind(m_currentCmd);
+    vk::bind(m_currentCmd, *m_pipeline);
     applyStencilState();
 }
 

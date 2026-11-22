@@ -3,7 +3,7 @@
 #include "kke/InputKeys.h"
 
 #include "kke/Application.h"
-#include "kke/DebugUi.h"
+#include "DebugUi.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"

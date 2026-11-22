@@ -706,7 +706,7 @@ void FlyingModule::backToLobby() {
 void FlyingModule::update(const kke::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.1f);
     m_runTime += ctx.dt;
-    if (m_input->players() > 0 && m_input->map(0).pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (m_input->players() > 0 && m_input->map(0).pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     updateNet(dt);
     if (m_phase == Phase::Lobby && (!m_lobby || !m_lobby->isOpen()) && !netClient()) startFromLobby();
     if (m_phase == Phase::Lobby) {

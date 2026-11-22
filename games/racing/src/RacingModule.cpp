@@ -328,7 +328,7 @@ void RacingModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
     shotHook(dt);
     kke::InputMap& p1 = m_input->map(0);
-    if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     // Presses the physics tick acts on (it may run 0 or 2 times this frame).
     const int players = m_input->players();
     m_shift.resize(static_cast<size_t>(players), 0);

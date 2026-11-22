@@ -58,7 +58,7 @@ public:
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
     void fixedUpdate(const FixedUpdateContext& ctx) override;
-    void compute(VkCommandBuffer cmd) override;
+    void onCompute(const ComputeContext& ctx) override;
     void render(const RenderContext& ctx) override;
     void renderShadow(const ShadowRenderContext& ctx) override;
     void shutdown() override;

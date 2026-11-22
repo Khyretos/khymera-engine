@@ -5,7 +5,7 @@
 #include "kke/Concat.h"
 #include "kke/Index.h"
 #include "kke/Timers.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "VulkanCommandList.h"
 
 #include <gtest/gtest.h>
 #include <gtest/gtest-spi.h>

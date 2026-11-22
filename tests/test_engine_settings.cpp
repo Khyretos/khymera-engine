@@ -1,6 +1,6 @@
 #include "kke/Application.h"
 #include "kke/EngineSettings.h"
-#include "kke/LightingBuffer.h"
+#include "kke/LightingBlock.h"
 
 #include <gtest/gtest.h>
 
@@ -378,7 +378,7 @@ TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     s.sanitize();
     kke::Lighting lighting;
     lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
-    const std::vector<uint8_t> block = kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
+    const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
     constexpr size_t kGlowFromEnd = 5 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, mistSpare, mistSlab
     ASSERT_GE(block.size(), kGlowFromEnd);
     glm::vec4 glow;
@@ -386,7 +386,7 @@ TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     EXPECT_FLOAT_EQ(glow.y, 0.0f);
     EXPECT_FLOAT_EQ(glow.z, 0.25f);
     lighting.water = {};
-    std::memcpy(&glow, kke::LightingBuffer::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - kGlowFromEnd, sizeof(glow));
+    std::memcpy(&glow, kke::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f)).data() + block.size() - kGlowFromEnd, sizeof(glow));
     EXPECT_FLOAT_EQ(glow.y, 1.0f);
     EXPECT_FLOAT_EQ(glow.z, 1.0f);
 }

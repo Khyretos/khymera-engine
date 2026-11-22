@@ -656,7 +656,7 @@ void ClimbRaceModule::updateCamera(Racer& r, float dt, kke::Camera& out) {
 void ClimbRaceModule::update(const kke::UpdateContext& ctx) {
     const float dt = ctx.dt;
     kke::InputMap& p1 = m_input->map(0);
-    if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     updateNet(dt);
     if (m_phase == Phase::Lobby) {
         updateLobby(dt);

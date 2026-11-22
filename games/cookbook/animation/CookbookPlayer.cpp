@@ -223,7 +223,7 @@ void CookbookPlayer::update(const kke::UpdateContext& ctx) {
     if (in.pressed("camera.next")) setView(static_cast<View>((static_cast<int>(m_view) + 1) % static_cast<int>(View::Count)));
     if (in.pressed("camera.toggle")) setView(m_view == View::First ? View::Third : View::First);
     if (in.pressed("jump")) m_jumpQueued = true;
-    if (in.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - in.axis("zoom") * 4.0f * dt, 1.5f, 8.0f);
 
     // Stick "forward" means whatever is forward for this camera.

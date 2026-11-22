@@ -4,7 +4,7 @@
 
 #include "kke/Pipeline.h"
 #include "kke/rhi/CommandList.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "VulkanCommandList.h"
 
 #include <gtest/gtest.h>
 

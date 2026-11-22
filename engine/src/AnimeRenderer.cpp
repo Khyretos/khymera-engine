@@ -5,8 +5,7 @@
 #include "kke/Mesh.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "kke/rhi/Device.h"
 
 #include <algorithm>
 #include <cctype>
@@ -49,7 +48,6 @@ std::string upper(std::string s) {
 
 struct AnimeRenderer::Shared {
     std::unique_ptr<rhi::BindGroupLayout> group;
-    VkDescriptorSetLayout setLayout = VK_NULL_HANDLE;
     std::unique_ptr<Pipeline> lit, litTwoSided, blend, outline, shadow;
     std::unique_ptr<Texture> flatNormal, black;
     explicit Shared(Application& app) {
@@ -57,23 +55,22 @@ struct AnimeRenderer::Shared {
         for (uint32_t i = 0; i < 6; ++i) b[i] = { i, rhi::BindingType::Texture, rhi::kVertex | rhi::kFragment };
         b[6] = { 6, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment };
         group = app.gpu().createBindGroupLayout(b);
-        setLayout = rhi::VulkanBindGroupLayout::vk(*group);
         PipelineConfig c;
         c.frontFace = rhi::FrontFace::CounterClockwise; // as ModelModule's (BUG-040)
         c.cullMode = rhi::CullMode::Back;
         c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(AnimePush) };
-        c.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), setLayout };
-        const auto pass = app.renderer().renderPass();
-        lit = std::make_unique<Pipeline>(app.device(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", c);
+        c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), group.get() };
+        const rhi::RenderPassRef pass = app.scenePass();
+        lit = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", c);
         c.cullMode = rhi::CullMode::None;
-        litTwoSided = std::make_unique<Pipeline>(app.device(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", c);
+        litTwoSided = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", c);
         PipelineConfig bl = c;
         bl.blendEnable = true;
         bl.depthWriteEnable = false;
-        blend = std::make_unique<Pipeline>(app.device(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", bl);
+        blend = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/anime.vert.spv", "shaders/anime.frag.spv", bl);
         PipelineConfig o = c;
         o.cullMode = rhi::CullMode::Front;
-        outline = std::make_unique<Pipeline>(app.device(), pass, "shaders/anime_outline.vert.spv", "shaders/anime_outline.frag.spv", o);
+        outline = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/anime_outline.vert.spv", "shaders/anime_outline.frag.spv", o);
         PipelineConfig s = ShadowMap::casterConfig();
         s.cullMode = rhi::CullMode::None;
         s.pushConstantRange = { rhi::kVertex, 0, sizeof(ShadowPush) };
@@ -87,9 +84,9 @@ struct AnimeRenderer::Shared {
 
 AnimeRenderer::AnimeRenderer(Application& app) : m_app(app) {
     static std::mutex lock;
-    static std::map<std::tuple<Application*, VkRenderPass, VkRenderPass>, std::weak_ptr<Shared>> cache;
+    static std::map<std::tuple<Application*, uint64_t, uint64_t>, std::weak_ptr<Shared>> cache;
     const std::lock_guard<std::mutex> hold(lock);
-    std::weak_ptr<Shared>& slot = cache[{ &app, app.renderer().renderPass(), app.shadowMap().renderPass() }];
+    std::weak_ptr<Shared>& slot = cache[{ &app, app.scenePass().handle, app.shadowPass().handle }];
     m_shared = slot.lock();
     if (!m_shared) {
         m_shared = std::make_shared<Shared>(app);
@@ -99,13 +96,13 @@ AnimeRenderer::AnimeRenderer(Application& app) : m_app(app) {
 
 AnimeRenderer::~AnimeRenderer() {
     for (Material& m : m_materials)
-        if (m.set) m_app.gpu().releaseBindGroup(rhi::VulkanCommandList::group(m.set));
+        if (m.set.handle) m_app.gpu().releaseBindGroup(m.set);
 }
 
 void AnimeRenderer::build(const VrmAvatar& avatar) {
     for (Material& m : m_materials) {
         if (m.params) m_app.renderer().retire(std::move(m.params));
-        if (m.set) m_app.gpu().releaseBindGroup(rhi::VulkanCommandList::group(m.set));
+        if (m.set.handle) m_app.gpu().releaseBindGroup(m.set);
     }
     for (Part& p : m_parts)
         if (p.indices) m_app.renderer().retire(std::move(p.indices));
@@ -124,7 +121,7 @@ void AnimeRenderer::build(const VrmAvatar& avatar) {
         else if (face && name.find("SKIN") != std::string::npos) m.kind = Kind::Face;
         else if (face) m.kind = Kind::FacePart;
         else if (name.find("HAIR") != std::string::npos) m.kind = Kind::Hair;
-        m.params = std::make_unique<Buffer>(m_app.device(), sizeof(ToonGpu), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        m.params = m_app.gpu().createBuffer({ sizeof(ToonGpu), rhi::kUniformBuffer, rhi::Memory::Upload });
         writeParams(m);
         const Texture& white = m_app.defaultWhiteTexture();
         auto tex = [&](const std::string& path, bool linear, const Texture* fallback) -> const Texture* {
@@ -141,10 +138,10 @@ void AnimeRenderer::build(const VrmAvatar& avatar) {
             continue;
         }
         rhi::BindingWrite writes[7];
-        for (uint32_t b = 0; b < 6; ++b) writes[b] = { .binding = b, .texture = rhi::VulkanGpuDevice::texture(*maps[b]) };
-        writes[6] = { .binding = 6, .buffer = rhi::VulkanCommandList::buffer(m.params->handle()), .range = sizeof(ToonGpu) };
+        for (uint32_t b = 0; b < 6; ++b) writes[b] = { .binding = b, .texture = maps[b]->ref() };
+        writes[6] = { .binding = 6, .buffer = m.params->ref(), .range = sizeof(ToonGpu) };
         m_app.gpu().writeBindGroup(group, *m_shared->group, writes);
-        m.set = rhi::VulkanGpuDevice::set(group);
+        m.set = group;
     }
 
     uint64_t offset = 0;
@@ -158,8 +155,7 @@ void AnimeRenderer::build(const VrmAvatar& avatar) {
         p.vertexOffset = offset;
         offset += mesh.vertices.size() * sizeof(Vertex);
         if (!mesh.indices.empty())
-            p.indices = std::make_unique<Buffer>(Buffer::createDeviceLocal(m_app.device(), mesh.indices.data(), mesh.indices.size() * sizeof(uint32_t),
-                                                                           VK_BUFFER_USAGE_INDEX_BUFFER_BIT));
+            p.indices = m_app.gpu().createBuffer({ mesh.indices.size() * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device }, mesh.indices.data());
         m_parts.push_back(std::move(p));
         // Twins: vertices at the same place (a UV seam, a hard edge) share
         // one outline normal, so the hull doesn't split there.
@@ -252,7 +248,7 @@ void AnimeRenderer::upload(uint32_t frame) {
     if (f.capacity < m_bytes.size()) {
         if (f.vertices) m_app.renderer().retire(std::move(f.vertices));
         f.capacity = m_bytes.size();
-        f.vertices = std::make_unique<Buffer>(m_app.device(), std::max<size_t>(f.capacity, 16), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        f.vertices = m_app.gpu().createBuffer({ std::max<size_t>(f.capacity, 16), rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     if (!m_bytes.empty()) f.vertices->upload(m_bytes.data(), m_bytes.size());
     f.version = m_version;
@@ -265,22 +261,22 @@ void AnimeRenderer::draw(const RenderContext& ctx) {
     if (!f.vertices) return;
     AnimePush push{ m_figure, glm::vec4(m_headCentre, m_look.faceSmooth), glm::vec4(m_headForward, 1.0f),
                     glm::vec4(m_look.toony, m_look.ring, m_look.rim, m_look.faceOutline) };
-    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet };
+    const rhi::BindGroup sets[2] = { ctx.lightingGroup, ctx.shadowMapGroup };
     const uint32_t stages = rhi::kVertex | rhi::kFragment;
     auto drawWith = [&](Pipeline& pipe, auto&& want) {
         bool bound = false;
         for (const Part& p : m_parts) {
             const Material& m = m_materials[p.material];
-            if (!p.indexCount || !m.set || !want(m)) continue;
+            if (!p.indexCount || !m.set.handle || !want(m)) continue;
             if (!bound) {
                 pipe.bind(*ctx.list);
-                ctx.list->bindGroups(pipe, 0, rhi::VulkanCommandList::groups(sets, 2));
+                ctx.list->bindGroups(pipe, 0, std::span<const rhi::BindGroup>(sets, 2));
                 ctx.list->pushConstants(pipe, stages, 0, sizeof(push), &push);
                 bound = true;
             }
-            ctx.list->bindGroups(pipe, 2, rhi::VulkanCommandList::groups(&m.set, 1));
-            ctx.list->bindVertexBuffer(0, rhi::VulkanCommandList::buffer(f.vertices->handle()), p.vertexOffset);
-            ctx.list->bindIndexBuffer(rhi::VulkanCommandList::buffer(p.indices->handle()), 0, rhi::IndexType::U32);
+            ctx.list->bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&m.set, 1));
+            ctx.list->bindVertexBuffer(0, f.vertices->ref(), p.vertexOffset);
+            ctx.list->bindIndexBuffer(p.indices->ref(), 0, rhi::IndexType::U32);
             ctx.list->drawIndexed(p.indexCount, 1, 0, 0, 0);
         }
     };
@@ -305,8 +301,8 @@ void AnimeRenderer::drawShadow(const ShadowRenderContext& ctx) {
     for (const Part& p : m_parts) {
         const Material& m = m_materials[p.material];
         if (!p.indexCount || m.toon.alpha == VrmToon::Alpha::Blend || m.kind == Kind::FacePart || m.kind == Kind::Eye) continue;
-        ctx.list->bindVertexBuffer(0, rhi::VulkanCommandList::buffer(f.vertices->handle()), p.vertexOffset);
-        ctx.list->bindIndexBuffer(rhi::VulkanCommandList::buffer(p.indices->handle()), 0, rhi::IndexType::U32);
+        ctx.list->bindVertexBuffer(0, f.vertices->ref(), p.vertexOffset);
+        ctx.list->bindIndexBuffer(p.indices->ref(), 0, rhi::IndexType::U32);
         ctx.list->drawIndexed(p.indexCount, 1, 0, 0, 0);
     }
 }

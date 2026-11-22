@@ -1,6 +1,4 @@
 #include "kke/Mesh.h"
-#include "kke/VulkanDevice.h"
-#include "kke/rhi/VulkanDevice.h"
 
 namespace kke {
 
@@ -13,44 +11,11 @@ std::array<rhi::VertexAttribute, 4> Vertex::attributeDescriptions() {
                { 3, 0, rhi::VertexFormat::Float2, static_cast<uint32_t>(offsetof(Vertex, uv)) } } };
 }
 
-Mesh::Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices)
-    : m_indexCount(static_cast<uint32_t>(indices.size())) {
-    rhi::VulkanGpuDevice gpu(device);
-    m_vertexBuffer = gpu.createBuffer({ sizeof(Vertex) * vertices.size(), rhi::kVertexBuffer, rhi::Memory::Device }, vertices.data());
-    m_indexBuffer = gpu.createBuffer({ sizeof(uint32_t) * indices.size(), rhi::kIndexBuffer, rhi::Memory::Device }, indices.data());
-}
-
-Mesh::Mesh(VulkanDevice& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory)
-    : m_indexCount(static_cast<uint32_t>(indices.size())) {
-    if (memory == Memory::DeviceLocal) {
-        *this = Mesh(device, vertices, indices);
-        return;
-    }
-    rhi::VulkanGpuDevice gpu(device);
-    m_vertexBuffer = gpu.createBuffer({ sizeof(Vertex) * vertices.size(), rhi::kVertexBuffer, rhi::Memory::Upload }, vertices.data());
-    m_indexBuffer = gpu.createBuffer({ sizeof(uint32_t) * indices.size(), rhi::kIndexBuffer, rhi::Memory::Upload }, indices.data());
-}
-
 Mesh::Mesh(rhi::Device& device, const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Memory memory)
     : m_indexCount(static_cast<uint32_t>(indices.size())) {
     const rhi::Memory where = memory == Memory::DeviceLocal ? rhi::Memory::Device : rhi::Memory::Upload;
     m_vertexBuffer = device.createBuffer({ sizeof(Vertex) * vertices.size(), rhi::kVertexBuffer, where }, vertices.data());
     m_indexBuffer = device.createBuffer({ sizeof(uint32_t) * indices.size(), rhi::kIndexBuffer, where }, indices.data());
-}
-
-void Mesh::bind(VkCommandBuffer cmd) const {
-    VkBuffer buffers[] = { rhi::VulkanBuffer::handle(*m_vertexBuffer) };
-    VkDeviceSize offsets[] = { 0 };
-    vkCmdBindVertexBuffers(cmd, 0, 1, buffers, offsets);
-    vkCmdBindIndexBuffer(cmd, rhi::VulkanBuffer::handle(*m_indexBuffer), 0, VK_INDEX_TYPE_UINT32);
-}
-
-void Mesh::draw(VkCommandBuffer cmd) const {
-    vkCmdDrawIndexed(cmd, m_indexCount, 1, 0, 0, 0);
-}
-
-void Mesh::drawInstanced(VkCommandBuffer cmd, uint32_t instances, uint32_t firstInstance) const {
-    vkCmdDrawIndexed(cmd, m_indexCount, instances, 0, 0, firstInstance);
 }
 
 void Mesh::bind(rhi::CommandList& list) const {
@@ -120,13 +85,6 @@ void cubeData(std::vector<Vertex>& vertices, std::vector<uint32_t>& indices) {
 
 }
 } // namespace
-
-Mesh Mesh::createCube(VulkanDevice& device) {
-    std::vector<Vertex> vertices;
-    std::vector<uint32_t> indices;
-    cubeData(vertices, indices);
-    return Mesh(device, vertices, indices);
-}
 
 Mesh Mesh::createCube(rhi::Device& device) {
     std::vector<Vertex> vertices;

@@ -644,7 +644,7 @@ void HordeModule::onInput(const kke::InputEvent& e) {
 
 void HordeModule::update(const kke::UpdateContext& ctx) {
     const float dt = std::min(ctx.dt, 0.05f);
-    if (m_input->map(0).pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (m_input->map(0).pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     if (m_captured && (m_phase == Phase::Lobby || m_app->uiCapturesMouse())) {
         m_captured = false;
         m_app->window().setMouseCaptured(false);

@@ -42,7 +42,7 @@ double percentile(std::vector<double> values, double p);
 // when given a Vulkan physical device — GPU name, type, driver and API
 // version. Also build type and compiler. Never throws; unknown fields
 // say "unknown".
-std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* vkPhysicalDevice = nullptr);
+std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* gpu = nullptr);
 
 // Peak resident memory of this process so far, in MB (0 if unknown).
 double peakResidentMemoryMb();

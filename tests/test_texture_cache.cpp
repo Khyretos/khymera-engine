@@ -78,7 +78,7 @@ TEST(TextureCache, CooksInTheBackgroundToAWholeKtx2) {
         kke::ktx2::Image img;
         std::string why;
         ASSERT_TRUE(kke::ktx2::read(bytes.data(), bytes.size(), img, &why)) << why;
-        EXPECT_EQ(img.vkFormat, srgb ? kke::ktx2::kBc7Srgb : kke::ktx2::kBc7Unorm);
+        EXPECT_EQ(img.pixelFormat, srgb ? kke::ktx2::kBc7Srgb : kke::ktx2::kBc7Unorm);
         EXPECT_EQ(img.width, w);
         EXPECT_EQ(img.height, h);
         EXPECT_EQ(img.levels.size(), 7u); // 64x32 down to 1x1

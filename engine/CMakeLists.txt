@@ -1,30 +1,33 @@
 set(ENGINE_SOURCES
-    src/vma_impl.cpp
+    src/backends/render/vulkan/vma_impl.cpp
     # Header libraries' implementations, each in its own file (third_party_impl/stb_image.cpp says why).
     third_party_impl/stb_image.cpp
     third_party_impl/stb_image_write.cpp
     third_party_impl/cgltf.cpp
     src/backends/sdl/Window.cpp
     src/VulkanLibrary.cpp
-    src/VulkanDevice.cpp
-    src/SwapChain.cpp
+    src/backends/render/vulkan/VulkanDevice.cpp
+    src/backends/render/vulkan/VulkanSurface.cpp
+    src/backends/render/vulkan/SwapChain.cpp
     src/Pipeline.cpp
-    src/rhi/VulkanCommandList.cpp
-    src/rhi/VulkanDevice.cpp
-    src/rhi/VulkanPipelineState.cpp
-    src/rhi/VulkanPipeline.cpp
-    src/rhi/VulkanGraphicsPipeline.cpp
+    src/ShaderFile.cpp
+    src/backends/render/vulkan/VulkanCommandList.cpp
+    src/backends/render/vulkan/VulkanGpuDevice.cpp
+    src/backends/render/vulkan/VulkanPipelineState.cpp
+    src/backends/render/vulkan/VulkanPipeline.cpp
+    src/backends/render/vulkan/VulkanGraphicsPipeline.cpp
     src/rhi/GlApi.cpp
     src/rhi/GlShaderCross.cpp
     src/rhi/GlDevice.cpp
     src/backends/sdl/GlFrame.cpp
     src/BigCrowd.cpp
     src/LifeSim.cpp
-    src/Buffer.cpp
+    src/backends/render/vulkan/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp
-    src/RendererHeadset.cpp
-    src/RendererFrameGen.cpp
+    src/backends/render/vulkan/VulkanRenderer.cpp
+    src/backends/render/vulkan/VulkanRendererHeadset.cpp
+    src/backends/render/vulkan/VulkanRendererFrameGen.cpp
     src/backends/imgui/DebugUi.cpp
     src/backends/imgui/GuiImGui.cpp
     src/EditorShell.cpp
@@ -59,7 +62,7 @@ set(ENGINE_SOURCES
     src/EditorEdits.cpp
     src/TriangleBvh.cpp
     src/ProbeMeshScene.cpp
-    src/ShaderUtils.cpp
+    src/backends/render/vulkan/ShaderUtils.cpp
     src/Application.cpp
     src/backends/sdl/RuntimeFolder.cpp
     src/LogoMesh.cpp
@@ -100,7 +103,7 @@ set(ENGINE_SOURCES
     src/KnownPacks.cpp
     src/SpriteCatalog.cpp
     src/Picking.cpp
-    src/Xr.cpp
+    src/backends/render/vulkan/Xr.cpp
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp
@@ -302,15 +305,15 @@ set(ENGINE_SOURCES
     src/ParticleStep.cpp
     src/ParticleMotion.cpp
     src/ScreenGi.cpp
-    src/ScreenGiPass.cpp
+    src/backends/render/vulkan/ScreenGiPass.cpp
     src/ReflectionMarch.cpp
     src/Refraction.cpp
     src/Smaa.cpp
-    src/ClusterLightPass.cpp
-    src/GroundMistBake.cpp
+    src/backends/render/vulkan/ClusterLightPass.cpp
+    src/backends/render/vulkan/GroundMistBake.cpp
     src/Bloom.cpp
     src/Decals.cpp
-    src/DecalTextures.cpp
+    src/backends/render/vulkan/DecalTextures.cpp
     src/DepthOfField.cpp
     src/MotionBlur.cpp
     src/Occlusion.cpp
@@ -318,7 +321,7 @@ set(ENGINE_SOURCES
     src/ClusteredLights.cpp
     src/ShadowRays.cpp
     src/ShadingRate.cpp
-    src/ShadingRatePass.cpp
+    src/backends/render/vulkan/ShadingRatePass.cpp
     src/ContactShadows.cpp
     src/AudioDiffraction.cpp
     src/TwoD.cpp
@@ -331,9 +334,9 @@ set(ENGINE_SOURCES
     src/LightProbes.cpp
     src/ProbeTransfer.cpp
     src/CloudNoise.cpp
-    src/CloudNoiseTextures.cpp
-    src/CloudPass.cpp
-    src/LightProbeTextures.cpp
+    src/backends/render/vulkan/CloudNoiseTextures.cpp
+    src/backends/render/vulkan/CloudPass.cpp
+    src/backends/render/vulkan/LightProbeTextures.cpp
     src/Upscale.cpp
     src/Haptics.cpp
     src/Mods.cpp
@@ -342,26 +345,26 @@ set(ENGINE_SOURCES
     src/Taa.cpp
     src/GroundMist.cpp
     src/VolumetricFog.cpp
-    src/BehindPass.cpp
-    src/BloomPass.cpp
-    src/DofPass.cpp
-    src/MotionBlurPass.cpp
-    src/DepthMapPass.cpp
-    src/ColorLutTexture.cpp
-    src/RefractionRays.cpp
-    src/VolumetricFogPass.cpp
-    src/ReflectionPass.cpp
-    src/ShadowRayPass.cpp
-    src/ContactShadowPass.cpp
-    src/Fsr2Pass.cpp
-    src/Fsr3Upscaler.cpp
-    src/Fsr3FrameGen.cpp
-    src/SmaaPass.cpp
-    src/TaaPass.cpp
-    src/RayScene.cpp
+    src/backends/render/vulkan/BehindPass.cpp
+    src/backends/render/vulkan/BloomPass.cpp
+    src/backends/render/vulkan/DofPass.cpp
+    src/backends/render/vulkan/MotionBlurPass.cpp
+    src/backends/render/vulkan/DepthMapPass.cpp
+    src/backends/render/vulkan/ColorLutTexture.cpp
+    src/backends/render/vulkan/RefractionRays.cpp
+    src/backends/render/vulkan/VolumetricFogPass.cpp
+    src/backends/render/vulkan/ReflectionPass.cpp
+    src/backends/render/vulkan/ShadowRayPass.cpp
+    src/backends/render/vulkan/ContactShadowPass.cpp
+    src/backends/render/vulkan/Fsr2Pass.cpp
+    src/backends/render/vulkan/Fsr3Upscaler.cpp
+    src/backends/render/vulkan/Fsr3FrameGen.cpp
+    src/backends/render/vulkan/SmaaPass.cpp
+    src/backends/render/vulkan/TaaPass.cpp
+    src/backends/render/vulkan/RayScene.cpp
     src/SoftwareBvh.cpp
-    src/SoftwareRayScene.cpp
-    src/RaySelfTest.cpp
+    src/backends/render/vulkan/SoftwareRayScene.cpp
+    src/backends/render/vulkan/RaySelfTest.cpp
     src/GpuParticleRing.cpp
     src/ParticleEffects.cpp
     src/ParticleLibrary.cpp
@@ -378,26 +381,28 @@ set(ENGINE_SOURCES
     src/FluidSpray.cpp
     src/backends/sdl/SystemInfo.cpp
     src/TetMeshAsset.cpp
-    src/LightingBuffer.cpp
+    src/LightingBlock.cpp
+    src/backends/render/vulkan/LightingBuffer.cpp
     src/ToneMap.cpp
-    src/ColorFormats.cpp
+    src/backends/render/vulkan/ColorFormats.cpp
     src/Sky.cpp
     src/EnvMap.cpp
     src/GpuSkin.cpp
     src/SkyRenderer.cpp
     src/Mood.cpp
     src/ShadowMap.cpp
+    src/backends/render/vulkan/VulkanShadowMap.cpp
     src/ScriptLights.cpp
     src/ScriptFx.cpp
     src/Texture.cpp
     src/TextureCache.cpp
-    src/TextureStreaming.cpp
-    src/VirtualTexture.cpp
+    src/backends/render/vulkan/TextureStreaming.cpp
+    src/backends/render/vulkan/VirtualTexture.cpp
     src/ModelCache.cpp
     src/MaterialList.cpp
-    src/PipelineCache.cpp
+    src/backends/render/vulkan/PipelineCache.cpp
     src/GpuCulling.cpp
-    src/GpuCuller.cpp
+    src/backends/render/vulkan/GpuCuller.cpp
     src/TextureCompress.cpp
     src/TextureMips.cpp
     src/Ktx2.cpp
@@ -406,8 +411,8 @@ set(ENGINE_SOURCES
     src/Log.cpp
     src/Printf.cpp
     src/Profiler.cpp
-    src/QueueWait.cpp
-    src/UploadQueue.cpp
+    src/backends/render/vulkan/QueueWait.cpp
+    src/backends/render/vulkan/UploadQueue.cpp
     src/Bidi.cpp
     src/backends/sdl/Localization.cpp
     src/Accessibility.cpp
@@ -419,7 +424,7 @@ set(ENGINE_SOURCES
     src/backends/rmlui/UiAccess.cpp
     src/AccessKitBridge.cpp
     src/AndroidAccess.cpp
-    src/HardwareCheck.cpp
+    src/backends/render/vulkan/HardwareCheck.cpp
     src/modules/GridModule.cpp
     src/modules/XrModule.cpp
     src/modules/StatsModule.cpp
@@ -504,16 +509,17 @@ set(ENGINE_SOURCES
 
 set(ENGINE_HEADERS
     include/kke/Window.h
-    include/kke/VulkanDevice.h
-    include/kke/SwapChain.h
+    src/backends/render/vulkan/VulkanDevice.h
+    src/backends/render/vulkan/SwapChain.h
     include/kke/Pipeline.h
     include/kke/GlFrame.h
-    include/kke/Buffer.h
+    src/backends/render/vulkan/Buffer.h
     include/kke/Mesh.h
     include/kke/Renderer.h
-    src/VulkanCheck.h
-    include/kke/DebugUi.h
-    src/ShaderUtils.h
+    include/kke/VirtualTextureSettings.h
+    src/backends/render/vulkan/VulkanCheck.h
+    src/backends/render/vulkan/DebugUi.h
+    src/backends/render/vulkan/ShaderUtils.h
     include/kke/Module.h
     include/kke/LogoMesh.h
     src/LogoIntro.h
@@ -567,12 +573,12 @@ set(ENGINE_HEADERS
     include/kke/HardwareTarget.h
     include/kke/modules/ThumbnailModule.h
     include/kke/TetMeshAsset.h
-    include/kke/LightingBuffer.h
+    include/kke/LightingBlock.h
     include/kke/ShadowMap.h
     include/kke/Texture.h
     include/kke/TextureCache.h
     include/kke/ModelCache.h
-    src/PipelineCache.h
+    src/backends/render/vulkan/PipelineCache.h
     include/kke/GpuCulling.h
     include/kke/DrawGroups.h
     include/kke/MarketplaceIndex.h
@@ -742,6 +748,9 @@ add_dependencies(kke_engine kke_prompt_glyphs)
 target_include_directories(kke_engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+# The Vulkan backend (docs/BACKENDS.md "Render"): the only folder that includes Vulkan, volk or VMA.
+target_include_directories(kke_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/backends/render/vulkan)
+target_include_directories(kke_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h only
 target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
 target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)

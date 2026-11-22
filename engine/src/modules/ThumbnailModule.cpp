@@ -1,16 +1,15 @@
 #include "kke/modules/ThumbnailModule.h"
-#include "../QueueWait.h"
+#include "QueueWait.h"
 
-#include <volk.h>
-#include <vk_mem_alloc.h>
 #include "kke/Application.h"
-#include "kke/Buffer.h"
-#include "kke/LightingBuffer.h"
+#include "VulkanRenderer.h"
+#include "Buffer.h"
+#include "LightingBuffer.h"
 #include "kke/Log.h"
-#include "../VulkanCheck.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanCheck.h"
+#include "VulkanDevice.h"
 #include "kke/modules/ModelModule.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "VulkanCommandList.h"
 
 #include <backends/imgui_impl_vulkan.h>
 #include <stb_image.h>
@@ -24,6 +23,21 @@
 
 namespace kke {
 
+struct ThumbnailModule::VulkanSide {
+    VkRenderPass m_pass = VK_NULL_HANDLE;
+    VkFormat m_colorFormat = VK_FORMAT_UNDEFINED, m_depthFormat = VK_FORMAT_UNDEFINED;
+    struct Image {
+        VkImage image = VK_NULL_HANDLE;
+        VmaAllocation alloc = VK_NULL_HANDLE;
+        VkImageView view = VK_NULL_HANDLE;
+    };
+    Image m_atlas, m_scratchColor, m_scratchDepth;
+    Image m_scratchMsaa; // with MSAA: the multisampled colour, resolved into m_scratchColor
+    uint32_t m_samples = 1;
+    VkFramebuffer m_framebuffer = VK_NULL_HANDLE;
+    VkDescriptorSet m_imguiSet = VK_NULL_HANDLE;
+};
+
 namespace {
 constexpr VkDeviceSize kTileBytes = VkDeviceSize(ThumbnailModule::kTile) * ThumbnailModule::kTile * 4;
 // A tile as drawn: the scene's HDR format, four half floats per pixel.
@@ -34,7 +48,7 @@ constexpr uint64_t kStaleFrames = 120;
 } // namespace
 
 ThumbnailModule::ThumbnailModule() : ThumbnailModule(Settings{}) {}
-ThumbnailModule::ThumbnailModule(const Settings& s) : settings(s) {}
+ThumbnailModule::ThumbnailModule(const Settings& s) : settings(s), m_vk(std::make_unique<VulkanSide>()) {}
 ThumbnailModule::~ThumbnailModule() {
     // shutdown() normally ran; this only makes sure the thread never outlives us.
     {
@@ -68,11 +82,11 @@ void ThumbnailModule::init(Application& app) {
 // ------------------------------------------------------------------ GPU
 
 void ThumbnailModule::createGpu() {
-    Renderer& r = m_app->renderer();
+    VulkanRenderer& r = m_app->vulkanRenderer();
     VulkanDevice& device = m_app->device();
     VkDevice dev = device.device();
-    m_colorFormat = static_cast<uint32_t>(r.colorFormat()); // HDR scene light; tone mapped on the CPU after the readback
-    m_depthFormat = static_cast<uint32_t>(r.depthFormat());
+    m_vk->m_colorFormat = r.colorFormat(); // HDR scene light; tone mapped on the CPU after the readback
+    m_vk->m_depthFormat = r.depthFormat();
 
     // Laid out exactly like the scene pass (formats, MSAA, resolve,
     // subpass dependency), so ModelModule's lit pipeline draws in it; the
@@ -80,10 +94,10 @@ void ThumbnailModule::createGpu() {
     // same anti-aliasing as the game.
     // Left as an attachment; the barrier after the pass moves it to
     // TRANSFER_SRC with the pass's writes visible to the copy.
-    m_pass = r.createSceneCompatiblePass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-    m_samples = r.msaaSamples();
+    m_vk->m_pass = r.createSceneCompatiblePass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    m_vk->m_samples = r.msaaSamples();
 
-    auto makeImage = [&](Image& img, uint32_t size, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect,
+    auto makeImage = [&](VulkanSide::Image& img, uint32_t size, VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect,
                          uint32_t samples = 1) {
         VkImageCreateInfo ii{};
         ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -108,34 +122,34 @@ void ThumbnailModule::createGpu() {
         vi.subresourceRange = { aspect, 0, 1, 0, 1 };
         VK_CHECK(vkCreateImageView(dev, &vi, nullptr, &img.view));
     };
-    makeImage(m_scratchColor, kTile, static_cast<VkFormat>(m_colorFormat), VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
-    makeImage(m_scratchDepth, kTile, static_cast<VkFormat>(m_depthFormat), VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
-              VK_IMAGE_ASPECT_DEPTH_BIT | (r.hasStencil() ? VK_IMAGE_ASPECT_STENCIL_BIT : 0), m_samples);
-    if (m_samples > 1)
-        makeImage(m_scratchMsaa, kTile, static_cast<VkFormat>(m_colorFormat), VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT, m_samples);
+    makeImage(m_vk->m_scratchColor, kTile, m_vk->m_colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+    makeImage(m_vk->m_scratchDepth, kTile, m_vk->m_depthFormat, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+              VK_IMAGE_ASPECT_DEPTH_BIT | (r.hasStencil() ? VK_IMAGE_ASPECT_STENCIL_BIT : 0), m_vk->m_samples);
+    if (m_vk->m_samples > 1)
+        makeImage(m_vk->m_scratchMsaa, kTile, m_vk->m_colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_ASPECT_COLOR_BIT, m_vk->m_samples);
     // Finished sRGB pictures, the same bytes as the cache PNGs. ImGui reads
     // them as linear for an sRGB swapchain, raw for a UNORM (10-bit) one.
     const VkFormat atlasFormat = r.outputEncodesSrgb() ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM;
-    makeImage(m_atlas, kAtlas, atlasFormat, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+    makeImage(m_vk->m_atlas, kAtlas, atlasFormat, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
 
     // With MSAA, attachment 2 is the resolve target (see createSceneCompatiblePass).
-    std::vector<VkImageView> views = m_samples > 1 ? std::vector<VkImageView>{ m_scratchMsaa.view, m_scratchDepth.view, m_scratchColor.view }
-                                                   : std::vector<VkImageView>{ m_scratchColor.view, m_scratchDepth.view };
+    std::vector<VkImageView> views = m_vk->m_samples > 1 ? std::vector<VkImageView>{ m_vk->m_scratchMsaa.view, m_vk->m_scratchDepth.view, m_vk->m_scratchColor.view }
+                                                   : std::vector<VkImageView>{ m_vk->m_scratchColor.view, m_vk->m_scratchDepth.view };
     // The scene pass's shading-rate image (ENG-F06), when it has one: full rate for thumbnails.
     if (VkImageView rate = r.flatShadingRateView()) views.push_back(rate);
     VkFramebufferCreateInfo fb{};
     fb.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-    fb.renderPass = m_pass;
+    fb.renderPass = m_vk->m_pass;
     fb.attachmentCount = static_cast<uint32_t>(views.size());
     fb.pAttachments = views.data();
     fb.width = kTile;
     fb.height = kTile;
     fb.layers = 1;
-    VK_CHECK(vkCreateFramebuffer(dev, &fb, nullptr, &m_framebuffer));
+    VK_CHECK(vkCreateFramebuffer(dev, &fb, nullptr, &m_vk->m_framebuffer));
 
     // ImGui's Vulkan backend samples with its own sampler since 1.92.8
     // (linear, clamped: what the atlas had of its own before).
-    m_imguiSet = ImGui_ImplVulkan_AddTexture(m_atlas.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    m_vk->m_imguiSet = ImGui_ImplVulkan_AddTexture(m_vk->m_atlas.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     m_atlasReady = false;
 
     // A small studio: a warm key light from the upper left, a cool fill
@@ -170,17 +184,17 @@ void ThumbnailModule::destroyGpu() {
     if (!m_app) return;
     VulkanDevice& device = m_app->device();
     VkDevice dev = device.device();
-    if (m_imguiSet) ImGui_ImplVulkan_RemoveTexture(m_imguiSet);
-    m_imguiSet = VK_NULL_HANDLE;
-    if (m_framebuffer) vkDestroyFramebuffer(dev, m_framebuffer, nullptr);
-    m_framebuffer = VK_NULL_HANDLE;
-    for (Image* img : { &m_atlas, &m_scratchColor, &m_scratchDepth, &m_scratchMsaa }) {
+    if (m_vk->m_imguiSet) ImGui_ImplVulkan_RemoveTexture(m_vk->m_imguiSet);
+    m_vk->m_imguiSet = VK_NULL_HANDLE;
+    if (m_vk->m_framebuffer) vkDestroyFramebuffer(dev, m_vk->m_framebuffer, nullptr);
+    m_vk->m_framebuffer = VK_NULL_HANDLE;
+    for (VulkanSide::Image* img : { &m_vk->m_atlas, &m_vk->m_scratchColor, &m_vk->m_scratchDepth, &m_vk->m_scratchMsaa }) {
         if (img->view) vkDestroyImageView(dev, img->view, nullptr);
         if (img->image) vmaDestroyImage(device.allocator(), img->image, img->alloc);
-        *img = Image{};
+        *img = VulkanSide::Image{};
     }
-    if (m_pass) vkDestroyRenderPass(dev, m_pass, nullptr);
-    m_pass = VK_NULL_HANDLE;
+    if (m_vk->m_pass) vkDestroyRenderPass(dev, m_vk->m_pass, nullptr);
+    m_vk->m_pass = VK_NULL_HANDLE;
     m_lighting.reset();
     for (uint32_t f = 0; f < kFrames; ++f) {
         m_readback[f].reset();
@@ -206,7 +220,7 @@ ThumbnailModule::View ThumbnailModule::get(const std::string& path, const std::s
             m_slots.touch(slot, m_frame);
             const ThumbnailTileRect r = thumbnailTileRect(slot, kAtlas, kTile);
             v.state = State::Ready;
-            v.texture = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(m_imguiSet));
+            v.texture = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(m_vk->m_imguiSet));
             v.uv0 = r.uv0;
             v.uv1 = r.uv1;
             return v;
@@ -322,8 +336,8 @@ void ThumbnailModule::workerLoop() {
 // --------------------------------------------------------------- frame
 
 void ThumbnailModule::prepass(const PrepassContext& ctx) {
-    if (!m_unavailable.empty() || !m_pass) return;
-    VkCommandBuffer cmd = ctx.cmd;
+    if (!m_unavailable.empty() || !m_vk->m_pass) return;
+    VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*ctx.list);
     const uint32_t f = ctx.frameIndex % kFrames;
     VulkanDevice& device = m_app->device();
 
@@ -381,14 +395,14 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         b.oldLayout = m_atlasReady ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
         b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
         b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        b.image = m_atlas.image;
+        b.image = m_vk->m_atlas.image;
         b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         // After last frame's ImGui reads of the atlas.
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
         if (!m_atlasReady) {
             VkClearColorValue clear{};
             VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-            vkCmdClearColorImage(cmd, m_atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear, 1, &range);
+            vkCmdClearColorImage(cmd, m_vk->m_atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear, 1, &range);
             VkMemoryBarrier mb{ VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT };
             vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
             m_atlasReady = true;
@@ -438,7 +452,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
     if (!copies.empty()) {
         m_upload[f]->upload(staging.data(), staging.size());
         atlasToTransfer();
-        vkCmdCopyBufferToImage(cmd, m_upload[f]->handle(), m_atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, uint32_t(copies.size()), copies.data());
+        vkCmdCopyBufferToImage(cmd, m_upload[f]->handle(), m_vk->m_atlas.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, uint32_t(copies.size()), copies.data());
     }
 
     // 4. Models: render each into the scratch target and copy it to the
@@ -478,17 +492,16 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         clears[1].depthStencil = { 1.0f, 0 };
         VkRenderPassBeginInfo rp{};
         rp.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        rp.renderPass = m_pass;
-        rp.framebuffer = m_framebuffer;
+        rp.renderPass = m_vk->m_pass;
+        rp.framebuffer = m_vk->m_framebuffer;
         rp.renderArea = { { 0, 0 }, { uint32_t(kTile), uint32_t(kTile) } };
-        rp.clearValueCount = m_samples > 1 ? 3u : 2u;
+        rp.clearValueCount = m_vk->m_samples > 1 ? 3u : 2u;
         rp.pClearValues = clears.data();
         vkCmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
         rhi::VulkanCommandList list(cmd);
         list.setViewport(0.0f, 0.0f, float(kTile), float(kTile));
         list.setScissor(0, 0, uint32_t(kTile), uint32_t(kTile));
-        m_models->drawStandalone(list, id, framing, rhi::VulkanCommandList::group(m_lighting->descriptorSet()),
-                                 rhi::VulkanCommandList::group(app.shadowMapDescriptorSet()), rhi::VulkanCommandList::group(app.defaultTextureDescriptorSet()));
+        m_models->drawStandalone(list, id, framing, m_lighting->group(), app.shadowMapGroup(), app.defaultTextureGroup());
         vkCmdEndRenderPass(cmd);
         m_models->unload(id); // its buffers are freed once this frame is done
 
@@ -500,7 +513,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         toCopy.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
         toCopy.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         toCopy.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        toCopy.image = m_scratchColor.image;
+        toCopy.image = m_vk->m_scratchColor.image;
         toCopy.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1,
                              &toCopy);
@@ -509,7 +522,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         bc.bufferOffset = kHdrTileBytes * index;
         bc.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
         bc.imageExtent = { uint32_t(kTile), uint32_t(kTile), 1 };
-        vkCmdCopyImageToBuffer(cmd, m_scratchColor.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_readback[f]->handle(), 1, &bc);
+        vkCmdCopyImageToBuffer(cmd, m_vk->m_scratchColor.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_readback[f]->handle(), 1, &bc);
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             ++m_rendered;
@@ -528,7 +541,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
         b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
         b.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        b.image = m_atlas.image;
+        b.image = m_vk->m_atlas.image;
         b.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
     }
@@ -536,7 +549,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
 }
 
 void ThumbnailModule::shutdown() {
-    if (m_app && m_pass) {
+    if (m_app && m_vk->m_pass) {
         // Save what was rendered but not yet read back.
         waitDeviceIdle(m_app->device().device());
         for (uint32_t f = 0; f < kFrames; ++f) {
@@ -560,7 +573,7 @@ void ThumbnailModule::shutdown() {
     }
     m_wake.notify_all();
     if (m_worker.joinable()) m_worker.join(); // after the last PNG is written
-    if (m_pass) {
+    if (m_vk->m_pass) {
         waitDeviceIdle(m_app->device().device());
         destroyGpu();
     }

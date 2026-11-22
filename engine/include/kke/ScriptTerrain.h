@@ -2,7 +2,7 @@
 // ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md).
 #include "kke/Terrain.h"
 #include "kke/TerrainStream.h"
-#include "kke/VirtualTexture.h"
+#include "VirtualTexture.h"
 
 #include <glm/glm.hpp>
 

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "kke/Pipeline.h"
-#include "kke/Buffer.h"
-#include "kke/Renderer.h"
+#include "Buffer.h"
+#include "VulkanRenderer.h"
 #include "RmlFilters.h"
 
 #include <RmlUi/Core/RenderInterface.h>

@@ -7,7 +7,7 @@
 //   kke_gl_view <model.gltf|.glb> [--mood clear_day] [--es] [--shot out.png]
 //               [--eye x,y,z] [--at x,y,z] [--size 1280x720] [--fov 45] [--no-ground]
 //
-// The lighting block is LightingBuffer::compose's, the sun and sky the
+// The lighting block is LightingBlock::compose's, the sun and sky the
 // mood's (Mood::applyTo, SkyResolver), the shadow matrix ShadowMap's and the
 // tone map makePostParams': the same CPU side the Vulkan frame uses. One
 // shadow cascade (the Vulkan frame has four).
@@ -15,7 +15,7 @@
 #include "kke/Application.h"
 #include "kke/Parse.h"
 #include "kke/CookedFile.h"
-#include "kke/LightingBuffer.h"
+#include "kke/LightingBlock.h"
 #include "kke/Mesh.h"
 #include "kke/ModelAsset.h"
 #include "kke/Mood.h"
@@ -264,7 +264,7 @@ int run(const Options& o) {
         const glm::mat4 lightViewProj = ShadowMap::computeLightViewProj(sunDir, glm::vec3(0.0f), g * 1.5f, shadowSize);
 
         // Set 0: the lighting block and the sky's reflections; set 1: the shadow maps.
-        const std::vector<uint8_t> block = LightingBuffer::compose(lighting, eye, lightViewProj, viewProj, &env, envLevels);
+        const std::vector<uint8_t> block = LightingBlock::compose(lighting, eye, lightViewProj, viewProj, &env, envLevels);
         auto lightingBuffer = device.createBuffer({ block.size(), rhi::kUniformBuffer, rhi::Memory::Upload }, block.data());
         const rhi::BindingLayout lightingBindings[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment },
                                                          { 1, rhi::BindingType::Texture, rhi::kFragment } };

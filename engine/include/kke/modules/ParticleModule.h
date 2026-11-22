@@ -2,7 +2,6 @@
 
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
-#include "kke/Buffer.h"
 #include "kke/rhi/Device.h"
 
 #include <memory>
@@ -31,7 +30,7 @@ public:
 
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
-    void compute(VkCommandBuffer cmd) override;
+    void onCompute(const ComputeContext& ctx) override;
     void render(const RenderContext& ctx) override;
     void renderUi() override;
     void shutdown() override;
@@ -41,18 +40,13 @@ private:
     void createDescriptors();
     void createComputePipeline();
 
-    VulkanDevice* m_device = nullptr;
     rhi::Device* m_gpu = nullptr;
     uint32_t m_particleCount;
 
-    std::unique_ptr<Buffer> m_particleBuffer;
-
+    std::unique_ptr<rhi::Buffer> m_particleBuffer;
     std::unique_ptr<rhi::BindGroupLayout> m_groupLayout; // made by the RHI device
-    VkDescriptorSetLayout m_descriptorSetLayout = VK_NULL_HANDLE; // m_groupLayout's, for the pipelines
-    VkDescriptorSet m_descriptorSet = VK_NULL_HANDLE;
-
-    VkPipelineLayout m_computeLayout = VK_NULL_HANDLE;
-    VkPipeline m_computePipeline = VK_NULL_HANDLE;
+    rhi::BindGroup m_group{};
+    std::unique_ptr<rhi::ComputePipeline> m_computePipeline; // particle.comp
 
     std::unique_ptr<Pipeline> m_renderPipeline;
 

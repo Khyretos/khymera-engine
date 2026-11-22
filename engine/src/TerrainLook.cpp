@@ -7,8 +7,6 @@
 #include "kke/Pipeline.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Texture.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
 
 #include <glm/glm.hpp>
 
@@ -92,8 +90,8 @@ TerrainLook::TerrainLook(Application& app) : m_app(app) {
             bakeBindings[5] = { 5, rhi::BindingType::StorageBuffer, rhi::kFragment };
             bakeBindings[6] = { 6, rhi::BindingType::StorageBuffer, rhi::kVertex };
             m_bakeLayout = app.gpu().createBindGroupLayout(bakeBindings);
-            app.addFrameCompute(this, [this](VkCommandBuffer cmd) {
-                if (m_vt) m_vt->frame(cmd);
+            app.addFrameCompute(this, [this](const ComputeContext& ctx) {
+                if (m_vt) m_vt->frame(*ctx.list);
             });
         } catch (const std::exception& e) {
             log::get("terrain")->warn("virtual texturing unavailable ({}); the layers blend live", e.what());
@@ -146,7 +144,7 @@ TerrainLook::Made TerrainLook::make(const uint8_t* rgba, uint32_t width, uint32_
     } else {
         std::shared_ptr<Texture> t = linearData ? std::make_shared<Texture>(m_app.device(), rgba, width, height, Texture::LinearData{})
                                                 : std::make_shared<Texture>(m_app.device(), rgba, width, height);
-        out.ref = rhi::VulkanGpuDevice::texture(*t);
+        out.ref = t->ref();
         out.keep = std::move(t);
     }
     return out;
@@ -229,7 +227,7 @@ void TerrainLook::sync(const Terrain& t, float dt) {
     syncVirtual(t, layersChanged, controlTouched, controlAll);
 }
 
-bool TerrainLook::drawsVirtual() const { return m_vt && m_vt->ready() && m_vtSet != VK_NULL_HANDLE && m_bakeSet != VK_NULL_HANDLE; }
+bool TerrainLook::drawsVirtual() const { return m_vt && m_vt->ready() && m_vtSet && m_bakeSet; }
 
 void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrain::Rect& controlTouched, bool controlAll) {
     const VirtualTextureQuality& q = m_app.virtualTextureQuality();
@@ -245,7 +243,7 @@ void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrai
         // Off, or a new size: the live blend until a new one is made.
         retireGroup(m_vtGroup);
         retireGroup(m_bakeGroup);
-        m_vtSet = m_bakeSet = VK_NULL_HANDLE;
+        m_vtSet = m_bakeSet = {};
         if (m_vt) m_app.retire(std::move(m_vt));
         if (m_bakePipeline) m_app.retire(std::move(m_bakePipeline));
         m_vtKey.clear();
@@ -262,15 +260,15 @@ void TerrainLook::syncVirtual(const Terrain& t, bool layersChanged, const Terrai
             bc.cullMode = rhi::CullMode::None;
             bc.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(BakePushData) };
             bc.bindGroupLayouts = { m_bakeLayout.get() };
-            m_bakePipeline = std::make_unique<Pipeline>(m_app.device(), made->renderPass(), "shaders/terrain_vt_bake.vert.spv",
-                                                        "shaders/terrain_vt_bake.frag.spv", bc);
+            m_bakePipeline = std::make_unique<Pipeline>(m_app.gpu(), made->pass(), "shaders/terrain_vt_bake.vert.spv",
+                                                         "shaders/terrain_vt_bake.frag.spv", bc);
             m_vt = std::move(made);
         } catch (const std::exception& e) {
             log::get("terrain")->warn("no virtual texture for the terrain ({}); the layers blend live", e.what());
             virtualTexture = false;
             return;
         }
-        m_vt->bake = [this](VkCommandBuffer cmd, std::span<const vt::BakeJob> jobs) { bakePages(cmd, jobs); };
+        m_vt->bake = [this](rhi::CommandList& list, std::span<const vt::BakeJob> jobs) { bakePages(list, jobs); };
         m_vtCacheBytes = cacheBytes;
         m_vtOptions = virtualOptions;
         if (!m_jobs)
@@ -332,15 +330,14 @@ void TerrainLook::rebuildVirtualSets() {
         if (bakeGroup.handle) gpu.releaseBindGroup(bakeGroup);
         return;
     }
-    using rhi::VulkanCommandList;
-    const rhi::TextureRef table{ VulkanCommandList::toHandle(m_vt->tableView()), VulkanCommandList::toHandle(m_vt->tableSampler()) };
-    const rhi::TextureRef atlas{ VulkanCommandList::toHandle(m_vt->atlasView()), VulkanCommandList::toHandle(m_vt->atlasSampler()) };
+    const rhi::TextureRef table = m_vt->table();
+    const rhi::TextureRef atlas = m_vt->atlas();
     rhi::BindingWrite writes[8];
     writes[0] = { .binding = 0, .texture = m_controlTexture.ref };
     for (uint32_t i = 0; i < uint32_t(Terrain::kLayers); ++i) writes[i + 1] = { .binding = i + 1, .texture = m_layerTextures[i] };
     writes[5] = { .binding = 5, .texture = table };
     writes[6] = { .binding = 6, .texture = atlas };
-    writes[7] = { .binding = 7, .buffer = VulkanCommandList::buffer(m_vt->feedbackBuffer()) };
+    writes[7] = { .binding = 7, .buffer = m_vt->feedback() };
     gpu.writeBindGroup(vtGroup, *m_vtLayout, writes);
     writes[5] = { .binding = 5, .buffer = m_heights->ref() };
     writes[6] = { .binding = 6, .buffer = m_jobs->ref() };
@@ -349,22 +346,22 @@ void TerrainLook::rebuildVirtualSets() {
     retireGroup(m_bakeGroup);
     m_vtGroup = vtGroup.handle;
     m_bakeGroup = bakeGroup.handle;
-    m_vtSet = rhi::VulkanGpuDevice::set(vtGroup);
-    m_bakeSet = rhi::VulkanGpuDevice::set(bakeGroup);
+    m_vtSet = vtGroup;
+    m_bakeSet = bakeGroup;
 }
 
 // Inside the atlas's pass (kke::VirtualTexture::frame): one instance per page.
-void TerrainLook::bakePages(VkCommandBuffer cmd, std::span<const vt::BakeJob> jobs) {
-    if (m_bakeSet == VK_NULL_HANDLE || !m_bakePipeline || jobs.empty()) return;
+void TerrainLook::bakePages(rhi::CommandList& list, std::span<const vt::BakeJob> jobs) {
+    if (!m_bakeSet || !m_bakePipeline || jobs.empty()) return;
     const uint32_t f = m_app.renderer().currentFrameIndex() % uint32_t(Renderer::kMaxFramesInFlight);
     const size_t count = std::min<size_t>(jobs.size(), kMaxJobs);
     m_jobs->upload(jobs.data(), count * sizeof(vt::BakeJob), uint64_t(f) * kMaxJobs * sizeof(vt::BakeJob));
     BakePushData push = m_bakePush;
     push.bake.x = float(f * kMaxJobs);
-    m_bakePipeline->bind(cmd);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_bakePipeline->layout(), 0, 1, &m_bakeSet, 0, nullptr);
-    vkCmdPushConstants(cmd, m_bakePipeline->layout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-    vkCmdDraw(cmd, 6, uint32_t(count), 0, 0);
+    m_bakePipeline->bind(list);
+    list.bindGroups(*m_bakePipeline, 0, { &m_bakeSet, 1 });
+    list.pushConstants(*m_bakePipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
+    list.draw(6, uint32_t(count), 0, 0);
 }
 
 void TerrainLook::rebuildSet() {
@@ -390,7 +387,7 @@ void TerrainLook::rebuildSet() {
         }));
     }
     m_group = group.handle;
-    m_set = rhi::VulkanGpuDevice::set(group);
+    m_set = group;
 }
 
 void TerrainLook::draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t) {

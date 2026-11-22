@@ -5,9 +5,10 @@
 #include "kke/TextureCache.h"
 #include "kke/TextureCompress.h"
 #include "kke/TextureMips.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanDevice.h"
 #include "kke/Log.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "VulkanGpuDevice.h"
+#include "VulkanCommandList.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
@@ -46,7 +47,7 @@ bool Texture::loadKtx2(const std::string& ktxPath, bool srgb, std::string& why) 
     if (!cooked::readAssetFile(ktxPath, bytes, &why)) return false;
     ktx2::Image image;
     if (!ktx2::read(bytes.data(), bytes.size(), image, &why)) return false;
-    if (ktx2::isSrgb(image.vkFormat) != srgb) {
+    if (ktx2::isSrgb(image.pixelFormat) != srgb) {
         why = srgb ? "cooked as data (kke_texcook --linear), used as colour" : "cooked as colour, used as data (normal, roughness or metallic map)";
         return false;
     }
@@ -65,8 +66,8 @@ void Texture::createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool
     desc.height = std::max(1u, image.height >> firstLevel);
     desc.levels = count - firstLevel;
     desc.anisotropic = true;
-    const bool bc7 = image.vkFormat == ktx2::kBc7Srgb || image.vkFormat == ktx2::kBc7Unorm;
-    const uint32_t astc = ktx2::astcBlock(image.vkFormat);
+    const bool bc7 = image.pixelFormat == ktx2::kBc7Srgb || image.pixelFormat == ktx2::kBc7Unorm;
+    const uint32_t astc = ktx2::astcBlock(image.pixelFormat);
     if (astc) {
         static std::once_flag said;
         std::call_once(said, [&] {
@@ -97,7 +98,7 @@ void Texture::createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool
             data = toRgba8Chain(image);
         } else {
             ktx2::Image tail;
-            tail.vkFormat = image.vkFormat;
+            tail.pixelFormat = image.pixelFormat;
             tail.width = desc.width;
             tail.height = desc.height;
             tail.levels.assign(image.levels.begin() + firstLevel, image.levels.end());
@@ -164,7 +165,7 @@ std::string Texture::cachePath(const std::string& filePath, const std::vector<ui
 Texture::Texture(VulkanDevice& device, const std::string& filePath) : m_device(device) { loadFile(filePath, true); }
 
 Texture::Texture(VulkanDevice& device, const ktx2::Image& image, uint32_t firstLevel, bool srgb) : m_device(device) {
-    if (ktx2::isSrgb(image.vkFormat) != srgb) throw std::runtime_error("kke::Texture: a KTX2 image cooked as the other colour space");
+    if (ktx2::isSrgb(image.pixelFormat) != srgb) throw std::runtime_error("kke::Texture: a KTX2 image cooked as the other colour space");
     createFromKtx2(image, firstLevel, srgb);
 }
 
@@ -227,7 +228,7 @@ Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width,
 }
 
 Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, uint32_t levels, HalfFloatSkyMips,
-                 VkCommandBuffer record, std::unique_ptr<Buffer>& staging)
+                 rhi::CommandList& record, std::unique_ptr<Buffer>& staging)
     : m_device(device) {
     rhi::TextureDesc desc;
     desc.width = width;
@@ -235,13 +236,10 @@ Texture::Texture(VulkanDevice& device, const uint16_t* halfRgba, uint32_t width,
     desc.levels = levels;
     desc.format = rhi::TextureFormat::RGBA16F;
     desc.wrap = rhi::Wrap::RepeatAroundOnly;
-    m_gpu = std::make_unique<rhi::VulkanTexture>(m_device, desc, halfRgba, record, staging);
+    m_gpu = std::make_unique<rhi::VulkanTexture>(m_device, desc, halfRgba, rhi::VulkanCommandList::vk(record), staging);
 }
 
 Texture::~Texture() = default;
 
-VkImageView Texture::imageView() const { return static_cast<const rhi::VulkanTexture&>(*m_gpu).view(); }
-
-VkSampler Texture::sampler() const { return static_cast<const rhi::VulkanTexture&>(*m_gpu).sampler(); }
 
 } // namespace kke

@@ -3,16 +3,18 @@
 
 #include "ShaderUtils.h"
 #include "kke/rhi/GraphicsPipeline.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
-#include "kke/rhi/VulkanPipelineState.h"
+#include "VulkanCommandList.h"
+#include "VulkanGpuDevice.h"
+#include "VulkanPipelineState.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <stdexcept>
+#include <vector>
 
 using namespace kke;
 

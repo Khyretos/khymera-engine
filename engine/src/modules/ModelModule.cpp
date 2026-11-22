@@ -1,4 +1,5 @@
 #include "kke/modules/ModelModule.h"
+#include "TextureStreaming.h"
 #include "kke/Parse.h"
 #include "kke/AnimCompress.h"
 #include "kke/AnimEdits.h"
@@ -13,11 +14,11 @@
 #include "kke/ModelCache.h"
 #include "kke/EngineSettings.h"
 #include "kke/Morph.h"
-#include "../PipelineCache.h"
+#include "PipelineCache.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/DrawOrder.h"
 
-#include "../GpuCuller.h"
+#include "GpuCuller.h"
 #include "kke/Application.h"
 #include "kke/GpuSkin.h"
 #include "kke/InteriorColor.h"
@@ -26,11 +27,11 @@
 #include "kke/Log.h"
 #include "kke/Picking.h"
 #include "kke/Profiler.h"
-#include "kke/RayScene.h"
-#include "../ShaderUtils.h"
-#include "../VulkanCheck.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "RayScene.h"
+#include "ShaderUtils.h"
+#include "VulkanCheck.h"
+#include "VulkanCommandList.h"
+#include "VulkanGpuDevice.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -79,18 +80,18 @@ struct ShadowBinder {
     Pipeline* cutout; // null: none, cut-out parts cast solid shadows
     ShadowPushConstants pc;
     Pipeline* bound;  // what the list has bound now
-    VkDescriptorSet maps = VK_NULL_HANDLE;
+    rhi::BindGroup maps{};
 
-    void use(bool cut, VkDescriptorSet set) {
+    void use(bool cut, rhi::BindGroup set) {
         Pipeline* want = cut && cutout && set ? cutout : &plain;
         if (want != bound) {
             want->bind(list);
             list.pushConstants(*want, rhi::kVertex, 0, sizeof(pc), &pc);
             bound = want;
-            maps = VK_NULL_HANDLE;
+            maps = {};
         }
         if (want == cutout && set != maps) {
-            list.bindGroups(*want, 0, rhi::VulkanCommandList::groups(&set, 1));
+            list.bindGroups(*want, 0, std::span<const rhi::BindGroup>(&set, 1));
             maps = set;
         }
     }
@@ -183,7 +184,8 @@ private:
 };
 
 ModelModule::GpuSkinState::~GpuSkinState() {
-    if (pool) vkDestroyDescriptorPool(device, pool, nullptr);
+    if (gpu)
+        for (const rhi::BindGroup g : groups) gpu->releaseBindGroup(g);
 }
 
 ModelModule::ModelModule() = default;
@@ -207,7 +209,6 @@ void ModelModule::init(Application& app) {
     // The GL tier (Application::glTier): no motion vectors, streaming, GPU skinning or GPU culling.
     const bool gl = app.glTier();
     if (!gl) {
-        m_device = app.device().device();
         app.renderer().setObjectMotionWriter([this](const Renderer::ObjectMotionPass& pass) { recordMotionVectors(pass); });
     }
     // ENG-G03: set 2 = albedo, normal, roughness and metallic maps (model.frag); 4: the emissive map.
@@ -362,9 +363,9 @@ void ModelModule::init(Application& app) {
 }
 
 // Shared with every other module through Application's texture cache.
-VkDescriptorSet ModelModule::textureSetFor(const std::string& path) { return m_app->textureSet(path); }
+rhi::BindGroup ModelModule::textureSetFor(const std::string& path) { return m_app->textureSet(path); }
 
-VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
+rhi::BindGroup ModelModule::surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
                                           const std::string& metallic, bool stream, const std::string& emissive) {
     const bool gl = m_app->glTier();
     stream = stream && !gl && m_app->textureStreamer().enabled();
@@ -414,7 +415,7 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
     for (uint32_t i = 0; i < 5; ++i) writes[i] = { .binding = i, .texture = refs[i] };
     m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
     // On GL a bit cast of its bind group, like every set this module keeps (RenderContext's too).
-    const auto set = rhi::VulkanGpuDevice::set(group);
+    const auto set = group;
 
     m_surfaceSets[key] = set;
     if (stream) {
@@ -431,7 +432,7 @@ VkDescriptorSet ModelModule::surfaceSetFor(const std::string& albedo, const std:
 // ENG-F61: a streamed texture is new: each set that binds it is made again (the old one
 // may still be in frames in flight, so it goes once they are done), and the materials
 // that hold it take the new one.
-void ModelModule::textureReplaced(TextureStreamer::Id id) {
+void ModelModule::textureReplaced(uint32_t id) {
     TextureStreamer& streamer = m_app->textureStreamer();
     for (StreamSurface& surface : m_streamSurfaces) {
         if (std::find(surface.ids.begin(), surface.ids.end(), id) == surface.ids.end()) continue;
@@ -444,7 +445,7 @@ void ModelModule::textureReplaced(TextureStreamer::Id id) {
         }
         writes[4] = { .binding = 4, .texture = rhi::VulkanGpuDevice::texture(surface.emissive ? *surface.emissive : m_app->defaultWhiteTexture()) };
         m_app->gpu().writeBindGroup(group, *m_surfaceLayout, writes);
-        const auto old = surface.set, set = rhi::VulkanGpuDevice::set(group);
+        const auto old = surface.set, set = group;
         surface.set = set;
         m_surfaceSets[surface.key] = set;
         m_feedbackBySet.erase(old);
@@ -453,7 +454,7 @@ void ModelModule::textureReplaced(TextureStreamer::Id id) {
             for (GpuMaterial& mat : lm->materials)
                 if (mat.textureSet == old) mat.textureSet = set;
         rhi::Device* gpu = &m_app->gpu();
-        const rhi::BindGroup oldGroup = rhi::VulkanCommandList::group(old);
+        const rhi::BindGroup oldGroup = old;
         m_app->retire(std::shared_ptr<void>(gpu, [oldGroup](rhi::Device* d) { d->releaseBindGroup(oldGroup); }));
     }
 }
@@ -527,8 +528,7 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
         if (m.skinned && m_gpuSkinning && !m.vertices.empty()) {
             // ENG-G08: the bind vertices skin.comp reads, uploaded once.
             const std::vector<glm::vec4> bind = packSkinBind(m.vertices);
-            gm.skinBind = std::make_unique<Buffer>(
-                Buffer::createDeviceLocal(m_app->device(), bind.data(), bind.size() * sizeof(glm::vec4), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
+            gm.skinBind = m_app->gpu().createBuffer({ bind.size() * sizeof(glm::vec4), rhi::kStorageBuffer, rhi::Memory::Device }, bind.data());
         }
         loaded->meshes.push_back(std::move(gm));
     }
@@ -572,10 +572,10 @@ void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::
     auto it = m_models.find(id);
     if (it == m_models.end()) return;
     LoadedModel& lm = *it->second;
-    const rhi::BindGroup groups[] = { lighting, shadowMap, rhi::VulkanCommandList::group(m_defaultSurface), defaultTexture };
+    const rhi::BindGroup groups[] = { lighting, shadowMap, m_defaultSurface, defaultTexture };
     list.bindPipeline(*m_pipeline);
     list.bindGroups(*m_pipeline, 0, groups);
-    VkDescriptorSet bound = m_defaultSurface;
+    rhi::BindGroup bound = m_defaultSurface;
     for (GpuMesh& gm : lm.meshes) {
         if (!gm.mesh) {
             // Skinned parts are drawn from per-instance skinned copies;
@@ -601,9 +601,9 @@ void ModelModule::drawStandalone(rhi::CommandList& list, ModelId id, const glm::
             gm.mesh = std::make_unique<Mesh>(m_app->gpu(), verts, m.indices, Mesh::Memory::HostVisible);
         }
         const GpuMaterial& mat = lm.materials[gm.material];
-        VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+        rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
         if (tex != bound) {
-            list.bindGroups(*m_pipeline, 2, rhi::VulkanCommandList::groups(&tex, 1));
+            list.bindGroups(*m_pipeline, 2, std::span<const rhi::BindGroup>(&tex, 1));
             bound = tex;
         }
         PushConstants pc{ transform, glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(mat.color, 0.0f),
@@ -707,16 +707,12 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
                                     m_gpuSkinning ? rhi::kVertexBuffer | rhi::kStorageBuffer : rhi::kVertexBuffer,
                                     m_gpuSkinning ? rhi::Memory::Device : rhi::Memory::Upload };
         const rhi::BufferDesc indexDesc{ src.indices.size() * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device };
-        if (m_app->glTier()) { // no rays there
-            for (auto& vb : sb.vertices) vb = m_app->gpu().createBuffer(desc, nullptr);
-            sb.indices = m_app->gpu().createBuffer(indexDesc, src.indices.data());
-        } else {
-            const VkBufferUsageFlags rays =
-                (m_app->device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
-                (m_app->device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
-            for (auto& vb : sb.vertices) vb = m_app->vulkanGpu().createBuffer(desc, nullptr, rays);
-            sb.indices = m_app->vulkanGpu().createBuffer(indexDesc, src.indices.data(), rays);
-        }
+        // Rays read them too (by address), where the GPU traces any (the GL tier has none).
+        rhi::BufferDesc rayDesc = desc, rayIndexDesc = indexDesc;
+        rayDesc.usage |= rhi::kRayInput;
+        rayIndexDesc.usage |= rhi::kRayInput;
+        for (auto& vb : sb.vertices) vb = m_app->gpu().createBuffer(rayDesc, nullptr);
+        sb.indices = m_app->gpu().createBuffer(rayIndexDesc, src.indices.data());
         sb.indexCount = static_cast<uint32_t>(src.indices.size());
         inst.skinned.push_back(std::move(sb));
     }
@@ -796,7 +792,7 @@ bool ModelModule::drawCandidate(const Frustum& f, const glm::vec3& lo, const glm
 }
 
 DrawGroupKey ModelModule::drawKey(const Instance& inst) const {
-    return { inst.model, rhi::VulkanCommandList::toHandle(inst.textureOverride), inst.overlay };
+    return { inst.model, inst.textureOverride.handle, inst.overlay };
 }
 
 void ModelModule::remove(InstanceId id) {
@@ -871,7 +867,7 @@ void ModelModule::setPointShadowCaster(InstanceId id, bool casts) {
 void ModelModule::setTextureOverride(InstanceId id, const std::string& texturePath) {
     auto it = m_instances.find(id);
     if (it == m_instances.end()) return;
-    it->second.textureOverride = texturePath.empty() ? VK_NULL_HANDLE : surfaceSetFor(texturePath, "", "", "");
+    it->second.textureOverride = texturePath.empty() ? rhi::BindGroup{} : surfaceSetFor(texturePath, "", "", "");
     it->second.textureOverridePath = texturePath;
     m_drawGroups.rekey(&it->second, drawKey(it->second));
     m_gpuLayoutDirty = true;
@@ -884,7 +880,7 @@ std::string ModelModule::textureOverride(InstanceId id) const {
 }
 
 void ModelModule::setWorldOverlay(const std::string& texturePath, float tileSizeMetres, float strength) {
-    m_overlaySet = texturePath.empty() ? VK_NULL_HANDLE : textureSetFor(texturePath);
+    m_overlaySet = texturePath.empty() ? rhi::BindGroup{} : textureSetFor(texturePath);
     m_overlayTile = m_overlaySet ? tileSizeMetres : 0.0f;
     m_overlayStrength = strength;
 }
@@ -912,7 +908,7 @@ void ModelModule::setToon(InstanceId id, bool toon, float outline) {
     config.cullMode = rhi::CullMode::Back;
     config.frontFace = rhi::FrontFace::CounterClockwise;
     config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
-    config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+    config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
     m_toonPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/model.vert.spv", "shaders/model_toon.frag.spv", config);
     // The inverted hull: the mesh pushed out along its normals, only its
     // back faces drawn, so it shows as a rim round the silhouette and creases.
@@ -1092,100 +1088,31 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
     recordInstancedMotion(pass);
     if (m_singles.empty()) return;
     // Pushes 144 bytes: devices that only give the guaranteed 128 keep the camera's motion.
-    VkPhysicalDeviceProperties props{};
-    vkGetPhysicalDeviceProperties(m_app->device().physicalDevice(), &props);
-    if (props.limits.maxPushConstantsSize < sizeof(MotionObjectPush)) return;
-    if (!m_motionPipeline || m_motionRenderPass != pass.renderPass) {
-        if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
-        if (!m_motionLayout) {
-            VkPushConstantRange range{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(MotionObjectPush) };
-            VkPipelineLayoutCreateInfo pl{};
-            pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-            pl.pushConstantRangeCount = 1;
-            pl.pPushConstantRanges = &range;
-            VK_CHECK(vkCreatePipelineLayout(m_device, &pl, nullptr, &m_motionLayout));
-        }
-        VkShaderModule vs = loadShaderModule(m_app->device(), "shaders/motion_objects.vert.spv");
-        VkShaderModule fs = loadShaderModule(m_app->device(), "shaders/motion_objects.frag.spv");
-        VkPipelineShaderStageCreateInfo stages[2]{};
-        stages[0].sType = stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-        stages[0].module = vs;
-        stages[0].pName = "main";
-        stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-        stages[1].module = fs;
-        stages[1].pName = "main";
-        const VkVertexInputBindingDescription bindings[2] = { { 0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX }, { 1, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX } };
-        const VkVertexInputAttributeDescription attrs[2] = { { 0, 0, VK_FORMAT_R32G32B32_SFLOAT, static_cast<uint32_t>(offsetof(Vertex, position)) },
-                                                             { 4, 1, VK_FORMAT_R32G32B32_SFLOAT, static_cast<uint32_t>(offsetof(Vertex, position)) } };
-        VkPipelineVertexInputStateCreateInfo vi{};
-        vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-        vi.vertexBindingDescriptionCount = 2;
-        vi.pVertexBindingDescriptions = bindings;
-        vi.vertexAttributeDescriptionCount = 2;
-        vi.pVertexAttributeDescriptions = attrs;
-        VkPipelineInputAssemblyStateCreateInfo ia{};
-        ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-        ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-        VkPipelineViewportStateCreateInfo vps{};
-        vps.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-        vps.viewportCount = 1;
-        vps.scissorCount = 1;
-        VkPipelineRasterizationStateCreateInfo rs{};
-        rs.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-        rs.polygonMode = VK_POLYGON_MODE_FILL;
-        rs.cullMode = VK_CULL_MODE_NONE;
-        rs.lineWidth = 1.0f;
-        VkPipelineMultisampleStateCreateInfo ms{};
-        ms.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-        ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-        VkPipelineDepthStencilStateCreateInfo ds{};
-        ds.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        ds.depthTestEnable = VK_TRUE; // only where this surface is the one the scene shows
-        ds.depthWriteEnable = VK_FALSE;
-        ds.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-        VkPipelineColorBlendAttachmentState blend{};
-        blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT;
-        VkPipelineColorBlendStateCreateInfo cb{};
-        cb.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-        cb.attachmentCount = 1;
-        cb.pAttachments = &blend;
-        const VkDynamicState dyn[2] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-        VkPipelineDynamicStateCreateInfo dy{};
-        dy.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dy.dynamicStateCount = 2;
-        dy.pDynamicStates = dyn;
-        VkGraphicsPipelineCreateInfo gi{};
-        gi.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        gi.stageCount = 2;
-        gi.pStages = stages;
-        gi.pVertexInputState = &vi;
-        gi.pInputAssemblyState = &ia;
-        gi.pViewportState = &vps;
-        gi.pRasterizationState = &rs;
-        gi.pMultisampleState = &ms;
-        gi.pDepthStencilState = &ds;
-        gi.pColorBlendState = &cb;
-        gi.pDynamicState = &dy;
-        gi.layout = m_motionLayout;
-        gi.renderPass = pass.renderPass;
-        VK_CHECK(pipelinecache::createGraphics(m_device, &gi, &m_motionPipeline));
-        vkDestroyShaderModule(m_device, vs, nullptr);
-        vkDestroyShaderModule(m_device, fs, nullptr);
-        m_motionRenderPass = pass.renderPass;
+    if (m_app->gpu().maxPushConstantBytes() < sizeof(MotionObjectPush)) return;
+    if (!m_motionPipe || m_motionPassOf != pass.pass.handle) {
+        PipelineConfig c;
+        // This frame's positions at binding 0, last frame's at binding 1.
+        c.customVertexBindings = { { 0, sizeof(Vertex), false }, { 1, sizeof(Vertex), false } };
+        c.customVertexAttributes = { { 0, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(Vertex, position)) },
+                                     { 4, 1, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(Vertex, position)) } };
+        c.cullMode = rhi::CullMode::None;
+        c.depthTestEnable = true; // only where this surface is the one the scene shows
+        c.depthWriteEnable = false;
+        c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(MotionObjectPush) };
+        m_motionPipe = std::make_unique<Pipeline>(m_app->gpu(), pass.pass, "shaders/motion_objects.vert.spv", "shaders/motion_objects.frag.spv", c);
+        m_motionPassOf = pass.pass.handle;
     }
-    VkCommandBuffer cmd = pass.cmd;
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionPipeline);
+    rhi::CommandList& list = *pass.list;
+    m_motionPipe->bind(list);
     const uint32_t slot = pass.frameSlot % Renderer::kMaxFramesInFlight;
     const uint32_t prevSlot = (slot + Renderer::kMaxFramesInFlight - 1) % Renderer::kMaxFramesInFlight;
-    auto vk = [](const rhi::Buffer& b) { return rhi::VulkanBuffer::handle(b); };
     // The main view's single draws (instanced batches are scattered, still things: the camera's motion is theirs).
     for (Instance* inst : m_singles) {
         if (!inst->deformed.empty()) continue; // deformed in world space by game code: no previous copy to compare
         const bool movedRigidly = inst->transform != inst->prevTransform;
         if (!movedRigidly && inst->skinned.empty()) continue; // still: the camera's motion is right
         const MotionObjectPush push{ pass.jitteredViewProj * inst->transform, pass.previousViewProj * inst->prevTransform, glm::vec4(pass.jitterNdc, 0.0f, 0.0f) };
-        vkCmdPushConstants(cmd, m_motionLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+        list.pushConstants(*m_motionPipe, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
         const LoadedModel& lm = *m_models[inst->model];
         size_t si = 0;
         for (const GpuMesh& gm : lm.meshes) {
@@ -1194,17 +1121,14 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
                 if (!sb.indexCount || !sb.vertices[slot]) continue;
                 // Last frame's skinned vertices where they were made, else this frame's (rigid motion only).
                 const rhi::Buffer& prev = sb.vertices[prevSlot] ? *sb.vertices[prevSlot] : *sb.vertices[slot];
-                const VkBuffer vbs[2] = { vk(*sb.vertices[slot]), vk(prev) };
-                const VkDeviceSize offs[2] = { 0, 0 };
-                vkCmdBindVertexBuffers(cmd, 0, 2, vbs, offs);
-                vkCmdBindIndexBuffer(cmd, vk(*sb.indices), 0, VK_INDEX_TYPE_UINT32);
-                vkCmdDrawIndexed(cmd, sb.indexCount, 1, 0, 0, 0);
+                list.bindVertexBuffer(0, sb.vertices[slot]->ref(), 0);
+                list.bindVertexBuffer(1, prev.ref(), 0);
+                list.bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
+                list.drawIndexed(sb.indexCount, 1, 0, 0, 0);
             } else {
-                gm.mesh->bind(cmd); // binding 0 and the indices
-                const auto vb = vk(gm.mesh->vertexBuffer());
-                const VkDeviceSize off = 0;
-                vkCmdBindVertexBuffers(cmd, 1, 1, &vb, &off); // a rigid mesh was the same last frame
-                gm.mesh->draw(cmd);
+                gm.mesh->bind(list); // binding 0 and the indices
+                list.bindVertexBuffer(1, gm.mesh->vertexBuffer().ref(), 0); // a rigid mesh was the same last frame
+                gm.mesh->draw(list);
             }
         }
     }
@@ -1215,92 +1139,22 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
 // per mesh part with each copy's now and last-frame matrices.
 void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) {
     if (m_motionBatches.empty()) return;
-    VkPhysicalDeviceProperties props{};
-    vkGetPhysicalDeviceProperties(m_app->device().physicalDevice(), &props);
-    if (props.limits.maxPushConstantsSize < sizeof(MotionInstancedPush)) return; // 176 bytes; such GPUs keep the camera's motion
-    if (!m_motionInstancedPipeline || m_motionInstancedRenderPass != pass.renderPass) {
-        if (m_motionInstancedPipeline) vkDestroyPipeline(m_device, m_motionInstancedPipeline, nullptr);
-        if (!m_motionInstancedLayout) {
-            VkPushConstantRange range{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(MotionInstancedPush) };
-            VkPipelineLayoutCreateInfo pl{};
-            pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-            pl.pushConstantRangeCount = 1;
-            pl.pPushConstantRanges = &range;
-            VK_CHECK(vkCreatePipelineLayout(m_device, &pl, nullptr, &m_motionInstancedLayout));
+    if (m_app->gpu().maxPushConstantBytes() < sizeof(MotionInstancedPush)) return; // 176 bytes; such GPUs keep the camera's motion
+    if (!m_motionInstancedPipe || m_motionInstancedPassOf != pass.pass.handle) {
+        PipelineConfig c;
+        c.customVertexBindings = { { 0, sizeof(Vertex), false }, { 1, sizeof(MotionInstanceGpu), true } };
+        c.customVertexAttributes = { { 0, 0, rhi::VertexFormat::Float3, static_cast<uint32_t>(offsetof(Vertex, position)) } };
+        for (uint32_t k = 0; k < 4; ++k) {
+            c.customVertexAttributes.push_back({ 1 + k, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(MotionInstanceGpu, now) + sizeof(glm::vec4) * k) });
+            c.customVertexAttributes.push_back({ 5 + k, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(MotionInstanceGpu, prev) + sizeof(glm::vec4) * k) });
         }
-        VkShaderModule vs = loadShaderModule(m_app->device(), "shaders/motion_instanced.vert.spv");
-        VkShaderModule fs = loadShaderModule(m_app->device(), "shaders/motion_objects.frag.spv");
-        VkPipelineShaderStageCreateInfo stages[2]{};
-        stages[0].sType = stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-        stages[0].module = vs;
-        stages[0].pName = "main";
-        stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-        stages[1].module = fs;
-        stages[1].pName = "main";
-        const VkVertexInputBindingDescription bindings[2] = { { 0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX },
-                                                              { 1, sizeof(MotionInstanceGpu), VK_VERTEX_INPUT_RATE_INSTANCE } };
-        std::vector<VkVertexInputAttributeDescription> attrs{ { 0, 0, VK_FORMAT_R32G32B32_SFLOAT, static_cast<uint32_t>(offsetof(Vertex, position)) } };
-        for (uint32_t c = 0; c < 4; ++c) {
-            attrs.push_back({ 1 + c, 1, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<uint32_t>(offsetof(MotionInstanceGpu, now) + sizeof(glm::vec4) * c) });
-            attrs.push_back({ 5 + c, 1, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<uint32_t>(offsetof(MotionInstanceGpu, prev) + sizeof(glm::vec4) * c) });
-        }
-        attrs.push_back({ 9, 1, VK_FORMAT_R32G32B32A32_SFLOAT, static_cast<uint32_t>(offsetof(MotionInstanceGpu, sway)) });
-        VkPipelineVertexInputStateCreateInfo vi{};
-        vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-        vi.vertexBindingDescriptionCount = 2;
-        vi.pVertexBindingDescriptions = bindings;
-        vi.vertexAttributeDescriptionCount = static_cast<uint32_t>(attrs.size());
-        vi.pVertexAttributeDescriptions = attrs.data();
-        VkPipelineInputAssemblyStateCreateInfo ia{};
-        ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-        ia.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-        VkPipelineViewportStateCreateInfo vps{};
-        vps.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-        vps.viewportCount = 1;
-        vps.scissorCount = 1;
-        VkPipelineRasterizationStateCreateInfo rs{};
-        rs.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-        rs.polygonMode = VK_POLYGON_MODE_FILL;
-        rs.cullMode = VK_CULL_MODE_NONE;
-        rs.lineWidth = 1.0f;
-        VkPipelineMultisampleStateCreateInfo ms{};
-        ms.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-        ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-        VkPipelineDepthStencilStateCreateInfo ds{};
-        ds.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-        ds.depthTestEnable = VK_TRUE; // only where this copy is what the scene shows
-        ds.depthWriteEnable = VK_FALSE;
-        ds.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-        VkPipelineColorBlendAttachmentState blend{};
-        blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT;
-        VkPipelineColorBlendStateCreateInfo cb{};
-        cb.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-        cb.attachmentCount = 1;
-        cb.pAttachments = &blend;
-        const VkDynamicState dyn[2] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-        VkPipelineDynamicStateCreateInfo dy{};
-        dy.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dy.dynamicStateCount = 2;
-        dy.pDynamicStates = dyn;
-        VkGraphicsPipelineCreateInfo gi{};
-        gi.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-        gi.stageCount = 2;
-        gi.pStages = stages;
-        gi.pVertexInputState = &vi;
-        gi.pInputAssemblyState = &ia;
-        gi.pViewportState = &vps;
-        gi.pRasterizationState = &rs;
-        gi.pMultisampleState = &ms;
-        gi.pDepthStencilState = &ds;
-        gi.pColorBlendState = &cb;
-        gi.pDynamicState = &dy;
-        gi.layout = m_motionInstancedLayout;
-        gi.renderPass = pass.renderPass;
-        VK_CHECK(pipelinecache::createGraphics(m_device, &gi, &m_motionInstancedPipeline));
-        vkDestroyShaderModule(m_device, vs, nullptr);
-        vkDestroyShaderModule(m_device, fs, nullptr);
-        m_motionInstancedRenderPass = pass.renderPass;
+        c.customVertexAttributes.push_back({ 9, 1, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(MotionInstanceGpu, sway)) });
+        c.cullMode = rhi::CullMode::None;
+        c.depthTestEnable = true;
+        c.depthWriteEnable = false;
+        c.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(MotionInstancedPush) };
+        m_motionInstancedPipe = std::make_unique<Pipeline>(m_app->gpu(), pass.pass, "shaders/motion_instanced.vert.spv", "shaders/motion_objects.frag.spv", c);
+        m_motionInstancedPassOf = pass.pass.handle;
     }
     const uint32_t slot = pass.frameSlot % Renderer::kMaxFramesInFlight;
     auto& buf = m_motionInstances[slot];
@@ -1310,15 +1164,13 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
         buf = m_app->gpu().createBuffer({ std::max<size_t>(bytes * 2, sizeof(MotionInstanceGpu) * 256), rhi::kVertexBuffer, rhi::Memory::Upload });
     }
     buf->upload(m_motionData.data(), bytes);
-    VkCommandBuffer cmd = pass.cmd;
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_motionInstancedPipeline);
+    rhi::CommandList& list = *pass.list;
+    m_motionInstancedPipe->bind(list);
     const MotionInstancedPush push{ pass.jitteredViewProj, pass.previousViewProj, glm::vec4(pass.jitterNdc, 0.0f, 0.0f), windPush(), m_windPrevPush };
-    vkCmdPushConstants(cmd, m_motionInstancedLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-    const auto ib = rhi::VulkanBuffer::handle(*buf);
+    list.pushConstants(*m_motionInstancedPipe, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
     for (const MotionBatch& b : m_motionBatches) {
         const LoadedModel& lm = *m_models[b.model];
-        const VkDeviceSize off = sizeof(MotionInstanceGpu) * b.first;
-        vkCmdBindVertexBuffers(cmd, 1, 1, &ib, &off);
+        list.bindVertexBuffer(1, buf->ref(), sizeof(MotionInstanceGpu) * b.first);
         auto leader = b.leader ? m_instances.find(b.leader) : m_instances.end();
         size_t si = 0;
         for (const GpuMesh& gm : lm.meshes) {
@@ -1326,16 +1178,14 @@ void ModelModule::recordInstancedMotion(const Renderer::ObjectMotionPass& pass) 
                 // Shared-pose followers: the leader's skinned vertices, each moved by its own matrices.
                 SkinnedBuffers& sb = leader->second.skinned[si++];
                 if (!sb.indexCount || !sb.vertices[slot]) continue;
-                const auto vb = rhi::VulkanBuffer::handle(*sb.vertices[slot]);
-                const VkDeviceSize zero = 0;
-                vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &zero);
-                vkCmdBindIndexBuffer(cmd, rhi::VulkanBuffer::handle(*sb.indices), 0, VK_INDEX_TYPE_UINT32);
-                vkCmdDrawIndexed(cmd, sb.indexCount, b.count, 0, 0, 0);
+                list.bindVertexBuffer(0, sb.vertices[slot]->ref(), 0);
+                list.bindIndexBuffer(sb.indices->ref(), 0, rhi::IndexType::U32);
+                list.drawIndexed(sb.indexCount, b.count, 0, 0, 0);
                 continue;
             }
             if (gm.skinned || !gm.mesh) continue;
-            gm.mesh->bind(cmd); // binding 0 and the indices (full detail: a far copy on a lower level differs by a hair)
-            gm.mesh->drawInstanced(cmd, b.count);
+            gm.mesh->bind(list); // binding 0 and the indices (full detail: a far copy on a lower level differs by a hair)
+            gm.mesh->drawInstanced(list, b.count);
         }
     }
 }
@@ -1610,55 +1460,24 @@ void ModelModule::createSkinPipeline() {
     // The shader first: when it is missing (no compiled shaders where the
     // game started) init() throws before anything below exists, and a
     // module whose init() threw never gets shutdown() (BUG-093).
-    VkShaderModule module = loadShaderModule(m_app->device(), "shaders/skin.comp.spv");
-    VkDescriptorSetLayoutBinding bindings[3]{};
-    for (uint32_t i = 0; i < 3; ++i) bindings[i] = { i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
-    VkDescriptorSetLayoutCreateInfo layoutInfo{};
-    layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    layoutInfo.bindingCount = 3;
-    layoutInfo.pBindings = bindings;
-    VK_CHECK(vkCreateDescriptorSetLayout(m_device, &layoutInfo, nullptr, &m_skinSetLayout));
-    const VkPushConstantRange push{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(SkinPush) };
-    VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
-    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pipelineLayoutInfo.setLayoutCount = 1;
-    pipelineLayoutInfo.pSetLayouts = &m_skinSetLayout;
-    pipelineLayoutInfo.pushConstantRangeCount = 1;
-    pipelineLayoutInfo.pPushConstantRanges = &push;
-    VK_CHECK(vkCreatePipelineLayout(m_device, &pipelineLayoutInfo, nullptr, &m_skinLayout));
-    VkComputePipelineCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-    info.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    info.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-    info.stage.module = module;
-    info.stage.pName = "main";
-    info.layout = m_skinLayout;
-    VK_CHECK(pipelinecache::createCompute(m_device, &info, &m_skinPipeline));
-    vkDestroyShaderModule(m_device, module, nullptr);
+    const auto shader = m_app->gpu().createShaderModule(loadSpirv("shaders/skin.comp.spv"));
+    rhi::BindingLayout bindings[3];
+    for (uint32_t i = 0; i < 3; ++i) bindings[i] = { i, rhi::BindingType::StorageBuffer, rhi::kCompute };
+    m_skinGroupLayout = m_app->gpu().createBindGroupLayout(bindings);
+    const rhi::BindGroupLayout* layouts[] = { m_skinGroupLayout.get() };
+    m_skinPipeline = m_app->gpu().createComputePipeline({ .shader = shader.get(), .bindGroupLayouts = layouts, .pushConstantSize = sizeof(SkinPush), .constants = {} });
 }
 
 // An instance's own descriptor pool, with one skin.comp set per skinned
 // part and frame slot. The sets point at the buffers once packSkin has
 // made the slot's data buffer (writeSkinSets).
 void ModelModule::createGpuSkin(Instance& inst) {
-    const uint32_t sets = static_cast<uint32_t>(inst.skinned.size()) * Renderer::kMaxFramesInFlight;
     auto state = std::make_shared<GpuSkinState>();
-    state->device = m_device;
-    const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3 * sets };
-    VkDescriptorPoolCreateInfo poolInfo{};
-    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    poolInfo.maxSets = sets;
-    poolInfo.poolSizeCount = 1;
-    poolInfo.pPoolSizes = &size;
-    VK_CHECK(vkCreateDescriptorPool(m_device, &poolInfo, nullptr, &state->pool));
+    state->gpu = &m_app->gpu();
     for (SkinnedBuffers& sb : inst.skinned) {
-        for (VkDescriptorSet& set : sb.skinSets) {
-            VkDescriptorSetAllocateInfo alloc{};
-            alloc.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-            alloc.descriptorPool = state->pool;
-            alloc.descriptorSetCount = 1;
-            alloc.pSetLayouts = &m_skinSetLayout;
-            VK_CHECK(vkAllocateDescriptorSets(m_device, &alloc, &set));
+        for (rhi::BindGroup& set : sb.skinSets) {
+            set = m_app->gpu().createBindGroup(*m_skinGroupLayout);
+            state->groups.push_back(set);
         }
     }
     inst.gpuSkin = std::move(state);
@@ -1677,19 +1496,10 @@ void ModelModule::writeSkinSets(Instance& inst, uint32_t slot) {
         if (!gm.skinBind) continue;
         // A part with blend shapes at work reads its own morphed bind vertices.
         const bool morphed = part < inst.morphParts.size() && inst.morphParts[part].useBind[slot] && inst.morphParts[part].bind[slot];
-        const VkDescriptorBufferInfo infos[3] = { { (morphed ? inst.morphParts[part].bind[slot].get() : gm.skinBind.get())->handle(), 0, VK_WHOLE_SIZE },
-                                                  { inst.gpuSkin->data[slot]->handle(), 0, VK_WHOLE_SIZE },
-                                                  { rhi::VulkanBuffer::handle(*sb.vertices[slot]), 0, VK_WHOLE_SIZE } };
-        VkWriteDescriptorSet writes[3]{};
-        for (uint32_t b = 0; b < 3; ++b) {
-            writes[b].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-            writes[b].dstSet = sb.skinSets[slot];
-            writes[b].dstBinding = b;
-            writes[b].descriptorCount = 1;
-            writes[b].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            writes[b].pBufferInfo = &infos[b];
-        }
-        vkUpdateDescriptorSets(m_device, 3, writes, 0, nullptr);
+        const rhi::BindingWrite writes[3] = { { .binding = 0, .buffer = (morphed ? inst.morphParts[part].bind[slot].get() : gm.skinBind.get())->ref() },
+                                              { .binding = 1, .buffer = inst.gpuSkin->data[slot]->ref() },
+                                              { .binding = 2, .buffer = sb.vertices[slot]->ref() } };
+        m_app->gpu().writeBindGroup(sb.skinSets[slot], *m_skinGroupLayout, writes);
     }
 }
 
@@ -1706,8 +1516,7 @@ void ModelModule::packSkin(Instance& inst, uint32_t slot) {
     packSkinData(skin, inst.skinJiggle, state.packed);
     if (state.capacity[slot] < state.packed.size() || !state.data[slot]) {
         state.capacity[slot] = std::max<size_t>(state.packed.size(), kSkinVec4sPerBone);
-        state.data[slot] = std::make_unique<Buffer>(m_app->device(), state.capacity[slot] * sizeof(glm::vec4), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                    VMA_MEMORY_USAGE_CPU_TO_GPU);
+        state.data[slot] = m_app->gpu().createBuffer({ state.capacity[slot] * sizeof(glm::vec4), rhi::kStorageBuffer, rhi::Memory::Upload });
         writeSkinSets(inst, slot);
     }
     if (!state.packed.empty()) state.data[slot]->upload(state.packed.data(), state.packed.size() * sizeof(glm::vec4));
@@ -1715,7 +1524,7 @@ void ModelModule::packSkin(Instance& inst, uint32_t slot) {
 
 // One skin.comp dispatch per skinned part of an instance (the pipeline is
 // bound by the caller).
-void ModelModule::recordSkin(VkCommandBuffer cmd, Instance& inst, uint32_t slot) {
+void ModelModule::recordSkin(rhi::CommandList& list, Instance& inst, uint32_t slot) {
     const LoadedModel& lm = *m_models.at(inst.model);
     const SkinPush base{ 0u, static_cast<uint32_t>(lm.data.bones.size()), static_cast<uint32_t>(inst.skinJiggle.size()), 0u };
     size_t si = 0;
@@ -1725,9 +1534,9 @@ void ModelModule::recordSkin(VkCommandBuffer cmd, Instance& inst, uint32_t slot)
         if (!gm.skinBind) continue;
         SkinPush pc = base;
         pc.vertexCount = static_cast<uint32_t>(lm.data.meshes[gm.meshIndex].vertices.size());
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_skinLayout, 0, 1, &sb.skinSets[slot], 0, nullptr);
-        vkCmdPushConstants(cmd, m_skinLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
-        vkCmdDispatch(cmd, (pc.vertexCount + kSkinGroupSize - 1) / kSkinGroupSize, 1, 1);
+        list.bindComputeGroups(*m_skinPipeline, 0, { &sb.skinSets[slot], 1 });
+        list.pushComputeConstants(*m_skinPipeline, 0, sizeof(pc), &pc);
+        list.dispatch((pc.vertexCount + kSkinGroupSize - 1) / kSkinGroupSize, 1, 1);
     }
 }
 
@@ -1760,7 +1569,7 @@ void ModelModule::rebuildGpuLayout() {
         GpuCuller::Draw draw;
         GpuDrawRef ref;
         bool cutout;
-        VkDescriptorSet tex;
+        rhi::BindGroup tex;
         const GpuMaterial* mat;
         uint32_t texRank = 0, matRank = 0; // the order tex and mat first came in (handles and addresses differ run to run)
     };
@@ -1773,14 +1582,13 @@ void ModelModule::rebuildGpuLayout() {
         layout.groups[g] = glm::uvec2(base, levels);
         base += static_cast<uint32_t>(group.members.size());
         if (!used[g]) continue;
-        VkDescriptorSet texture = VK_NULL_HANDLE;
-        std::memcpy(&texture, &group.key.texture, sizeof(VkDescriptorSet));
+        const rhi::BindGroup texture{ group.key.texture };
         const ModelId model = static_cast<ModelId>(group.key.model);
         for (uint32_t part = 0; part < lm.meshes.size(); ++part) {
             const GpuMesh& gm = lm.meshes[part];
             const Arena::Part* at = m_arenaOn && placeInArena(model, part, gm) ? m_arena->find((static_cast<uint64_t>(model) << 32) | part) : nullptr;
             const GpuMaterial& mat = lm.materials[gm.material];
-            VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+            rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
             if (texture && mat.albedo) tex = texture;
             for (uint32_t l = 0; l < levels; ++l) {
                 const GpuLod* level = lodIndices(gm, static_cast<int>(l));
@@ -1807,7 +1615,7 @@ void ModelModule::rebuildGpuLayout() {
     // put things), and so did the draw order with them, which coplanar and cut-out copies show (two runs of one
     // build differed by a few pixel levels). Equal ranks are still equal state, so runs of one state stay together.
     {
-        std::unordered_map<VkDescriptorSet, uint32_t> texRanks;
+        std::unordered_map<rhi::BindGroup, uint32_t> texRanks;
         std::unordered_map<const GpuMaterial*, uint32_t> matRanks;
         for (Entry& e : entries) {
             e.texRank = texRanks.try_emplace(e.tex, static_cast<uint32_t>(texRanks.size())).first->second;
@@ -1838,36 +1646,28 @@ bool ModelModule::placeInArena(ModelId model, uint32_t part, const GpuMesh& gm) 
             [&app](uint64_t bytes, bool index) {
                 return std::shared_ptr<rhi::Buffer>(app.gpu().createBuffer({ bytes, index ? rhi::kIndexBuffer : rhi::kVertexBuffer, rhi::Memory::Device }, nullptr));
             },
-            [](const std::shared_ptr<rhi::Buffer>& b) { return rhi::VulkanBuffer::handle(*b); }, static_cast<uint32_t>(sizeof(Vertex)));
+            [](const std::shared_ptr<rhi::Buffer>& b) { return b->ref(); }, static_cast<uint32_t>(sizeof(Vertex)));
     }
     std::vector<Arena::Source> lods;
     lods.reserve(gm.lods.size());
-    for (const GpuLod& l : gm.lods) lods.push_back({ rhi::VulkanBuffer::handle(*l.indices), l.indices->size() });
+    for (const GpuLod& l : gm.lods) lods.push_back({ l.indices->ref(), l.indices->size() });
     const rhi::Buffer& vb = gm.mesh->vertexBuffer();
     const rhi::Buffer& ib = gm.mesh->indexBuffer();
-    return m_arena->place((static_cast<uint64_t>(model) << 32) | part, { rhi::VulkanBuffer::handle(vb), vb.size() },
-                          { rhi::VulkanBuffer::handle(ib), ib.size() }, lods);
+    return m_arena->place((static_cast<uint64_t>(model) << 32) | part, { vb.ref(), vb.size() },
+                          { ib.ref(), ib.size() }, lods);
 }
 
-void ModelModule::recordArenaCopies(VkCommandBuffer cmd) {
+void ModelModule::recordArenaCopies(rhi::CommandList& list) {
     if (!m_arena || !m_arena->pending()) return;
     std::vector<std::shared_ptr<rhi::Buffer>> retired;
-    for (const Arena::Copy& c : m_arena->takeCopies(&retired)) {
-        VkBufferCopy region{};
-        region.dstOffset = c.to;
-        region.size = c.bytes;
-        vkCmdCopyBuffer(cmd, c.src, rhi::VulkanBuffer::handle(*(c.index ? m_arena->indices() : m_arena->vertices())), 1, &region);
-    }
-    VkMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr);
+    for (const Arena::Copy& c : m_arena->takeCopies(&retired))
+        list.copyBuffer(c.src, 0, (c.index ? m_arena->indices() : m_arena->vertices())->ref(), c.to, c.bytes);
+    list.barrier(rhi::kTransferWrite, rhi::kVertexRead);
     // Frames in flight, and this frame's moves, read the old buffers: the retire queue frees them after this frame.
     for (std::shared_ptr<rhi::Buffer>& old : retired) m_app->retire(std::shared_ptr<void>(std::move(old)));
 }
 
-void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
+void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     const Application::FrameViews& fv = m_app->frameViews();
     const bool wanted = m_gpuCullMode == 1 || (m_gpuCullMode < 0 && m_gpuEligible >= kGpuCullingFrom);
     const bool was = m_gpuCulling;
@@ -1880,7 +1680,7 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     }
     {
         KKE_PROFILE_SCOPE("Models: arena copies");
-        recordArenaCopies(cmd);
+        recordArenaCopies(list);
     }
     if (m_gpuDraws.empty()) {
         m_gpuCulling = false;
@@ -1927,7 +1727,7 @@ void ModelModule::recordGpuCulling(VkCommandBuffer cmd) {
     }
     {
         KKE_PROFILE_SCOPE("Models: GPU culler recorded");
-        m_gpuCuller->record(cmd, m_app->frameSlot(), m_gpuSlots, planes, lod);
+        m_gpuCuller->record(rhi::VulkanCommandList::vk(list), m_app->frameSlot(), m_gpuSlots, planes, lod);
     }
     m_gpuPlanes = std::move(planes);
 }
@@ -1996,13 +1796,13 @@ void ModelModule::gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye,
     }
 }
 
-bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
+bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
                                 Pipeline* camera, bool prepass) {
     if (!m_gpuCulling || m_gpuDraws.empty()) return false;
     Pipeline& pipe = shadow ? *m_instancedShadowPipeline : camera ? *camera : *m_instancedPipeline;
     pipe.bind(list);
     list.bindVertexBuffer(1, rhi::VulkanCommandList::buffer(m_gpuCuller->instances()), 0);
-    const VkBuffer commands = m_gpuCuller->commands();
+    const rhi::BufferRef commands = rhi::VulkanCommandList::buffer(m_gpuCuller->commands());
     std::optional<ShadowBinder> caster;
     if (shadow) {
         ShadowPushConstants pc{ *lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
@@ -2032,7 +1832,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
     // the texture and the material's push constants.
     struct State {
         const Pipeline* pipeline = nullptr;
-        VkDescriptorSet set = VK_NULL_HANDLE;
+        rhi::BindGroup set{};
         PushConstants pc{};
     };
     auto stateOf = [&](const GpuDrawRef& d, const GpuMaterial& mat) {
@@ -2040,7 +1840,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
         if (caster) {
             const bool cut = mat.cutout && caster->cutout && mat.textureSet;
             st.pipeline = cut ? caster->cutout : &caster->plain;
-            st.set = cut ? mat.textureSet : VK_NULL_HANDLE;
+            st.set = cut ? mat.textureSet : rhi::BindGroup{};
             return st;
         }
         st.set = mat.textureSet ? mat.textureSet : m_defaultSurface;
@@ -2061,9 +1861,9 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
     };
     auto apply = [&](const State& st) {
         if (caster) {
-            caster->use(st.pipeline == caster->cutout, st.set ? st.set : VK_NULL_HANDLE);
+            caster->use(st.pipeline == caster->cutout, st.set);
         } else {
-            if (!stateSet || st.set != bound.set) list.bindGroups(pipe, 2, rhi::VulkanCommandList::groups(&st.set, 1));
+            if (!stateSet || st.set != bound.set) list.bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&st.set, 1));
             if (!stateSet || std::memcmp(&st.pc, &bound.pc, sizeof(PushConstants)) != 0)
                 list.pushConstants(pipe, rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants), &st.pc);
         }
@@ -2077,11 +1877,11 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
         if (!open) return;
         const uint32_t count = runEnd - runStart;
         if (m_multiDraw) {
-            vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, runStart), count, GpuCuller::kCommandStride);
+            list.drawIndexedIndirect(commands, m_gpuCuller->commandOffset(pass, runStart), count, GpuCuller::kCommandStride);
             if (!caster && !prepass) ++m_drawCalls;
         } else {
             for (uint32_t k = runStart; k < runEnd; ++k)
-                vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, k), 1, GpuCuller::kCommandStride);
+                list.drawIndexedIndirect(commands, m_gpuCuller->commandOffset(pass, k), 1, GpuCuller::kCommandStride);
             if (!caster && !prepass) m_drawCalls += count;
         }
         open = false;
@@ -2108,7 +1908,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uin
                 gm.mesh->bind(list);
             }
             arenaBound = false;
-            vkCmdDrawIndexedIndirect(cmd, commands, m_gpuCuller->commandOffset(pass, i), 1, GpuCuller::kCommandStride);
+            list.drawIndexedIndirect(commands, m_gpuCuller->commandOffset(pass, i), 1, GpuCuller::kCommandStride);
             if (!caster && !prepass) ++m_drawCalls;
             continue;
         }
@@ -2190,7 +1990,8 @@ void ModelModule::lodDumpCheck() {
     write(rows);
 }
 
-void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
+void ModelModule::computeEveryFrame(const ComputeContext& ctx) {
+    rhi::CommandList& list = *ctx.list;
     if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) {
         KKE_PROFILE_SCOPE("Models: levels of detail");
         updateLods(fv.eye[0], fv.proj[0], true);
@@ -2198,7 +1999,7 @@ void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
     if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
     {
         KKE_PROFILE_SCOPE("Models: GPU culling");
-        recordGpuCulling(cmd);
+        recordGpuCulling(list);
     }
     if (!m_gpuSkinning || !m_showMeshes) return;
     const uint32_t slot = m_app->frameSlot();
@@ -2215,20 +2016,11 @@ void ModelModule::computeEveryFrame(VkCommandBuffer cmd) {
     // This slot's previous frame drew from these vertex buffers (write after
     // read: execution is enough) and wrote them here (write after write: that
     // write must be made available too, or sync validation flags it).
-    VkMemoryBarrier rewrite{};
-    rewrite.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    rewrite.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    rewrite.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1,
-                         &rewrite, 0, nullptr, 0, nullptr);
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_skinPipeline);
-    for (Instance* inst : m_toSkin) recordSkin(cmd, *inst, slot);
+    list.barrier(rhi::kComputeWrite | rhi::kVertexRead, rhi::kComputeRead);
+    list.bindComputePipeline(*m_skinPipeline);
+    for (Instance* inst : m_toSkin) recordSkin(list, *inst, slot);
     // The shadow, main and pick passes read the vertices as vertex input.
-    VkMemoryBarrier barrier{};
-    barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, 0, 1, &barrier, 0, nullptr, 0, nullptr);
+    list.barrier(rhi::kComputeWrite, rhi::kVertexRead);
 }
 
 void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex) {
@@ -2461,7 +2253,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             config.cullMode = rhi::CullMode::None; // a card: seen from either side
             config.frontFace = rhi::FrontFace::CounterClockwise;
             config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
-            config.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+            config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
             config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };
             std::vector<rhi::VertexAttribute> attrs;
             attrs.reserve(static_cast<size_t>(4));
@@ -2675,7 +2467,7 @@ void ModelModule::uploadMorphBind(Instance& inst, uint32_t slot) {
         }
         const std::vector<glm::vec4> bind = packSkinBind(part.vertices);
         const size_t bytes = bind.size() * sizeof(glm::vec4);
-        if (!part.bind[slot]) part.bind[slot] = std::make_unique<Buffer>(m_app->device(), bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
+        if (!part.bind[slot]) part.bind[slot] = m_app->gpu().createBuffer({ bytes, rhi::kStorageBuffer, rhi::Memory::Upload });
         part.bind[slot]->upload(bind.data(), bytes);
         part.useBind[slot] = true;
     }
@@ -2754,7 +2546,7 @@ void ModelModule::buildPoseBatches(const Frustum& f, std::vector<PoseBatch>& out
     for (auto& [id, ip] : m_rigged) {
         Instance& inst = *ip;
         if (!inst.leader || !inst.visible || !mightBeVisible(inst, f)) continue;
-        const std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), rhi::VulkanCommandList::toHandle(inst.textureOverride), inst.overlay ? 1u : 0u };
+        const std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), inst.textureOverride.handle, inst.overlay ? 1u : 0u };
         m_poseScratch.emplace_back(key, &inst);
     }
     // Stable: the same followers in the same order every frame.
@@ -2851,7 +2643,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         [&](const DrawGroupKey& key, int lod, const std::vector<Instance*>& list) {
             if (used == m_batchLists.size()) m_batchLists.emplace_back();
             BatchList& b = m_batchLists[used++];
-            const auto texture = rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(key.texture);
+            const auto texture = rhi::VulkanCommandList::fromHandle<rhi::BindGroup>(key.texture);
             b.batch = Batch{ static_cast<ModelId>(key.model), texture, key.overlay, lod, 0, 0 };
             b.items.assign(list.begin(), list.end());
         },
@@ -2929,7 +2721,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
 
 // Impostor cards (docs/LOD.md "Impostors"): the instanced batches at the card level (in this view's instance buffer)
 // and single instances' cards (m_cardData), six vertices each, lit by impostor_card.frag.
-void ModelModule::drawCards(const RenderContext& ctx, int pass, VkDescriptorSet* sets) {
+void ModelModule::drawCards(const RenderContext& ctx, int pass, const rhi::BindGroup* sets) {
     if (m_cardDraws.empty() || !m_impostorPipeline) return;
     if (!m_cardData.empty()) {
         auto& buf = m_cardBuffers[pass][ctx.frameIndex];
@@ -2941,14 +2733,14 @@ void ModelModule::drawCards(const RenderContext& ctx, int pass, VkDescriptorSet*
         buf->upload(m_cardData.data(), sizeof(InstanceGpu) * m_cardData.size());
     }
     m_impostorPipeline->bind(*ctx.list);
-    ctx.list->bindGroups(*m_impostorPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
-    VkDescriptorSet bound = VK_NULL_HANDLE;
+    ctx.list->bindGroups(*m_impostorPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
+    rhi::BindGroup bound{};
     for (const CardDraw& d : m_cardDraws) {
         const LoadedModel& lm = *m_models[d.model];
         const LoadedModel::Impostor& imp = *lm.impostor;
         if (imp.set != bound) {
-            VkDescriptorSet set = imp.set;
-            ctx.list->bindGroups(*m_impostorPipeline, 2, rhi::VulkanCommandList::groups(&set, 1));
+            rhi::BindGroup set = imp.set;
+            ctx.list->bindGroups(*m_impostorPipeline, 2, std::span<const rhi::BindGroup>(&set, 1));
             bound = imp.set;
         }
         const GpuMaterial& mat = lm.materials.empty() ? GpuMaterial{ glm::vec3(1.0f), 0.0f, 0.8f } : lm.materials.front();
@@ -3003,7 +2795,7 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     // Task 148c: a point light's faces walk only the copies within its reach (pointCandidates).
     const std::vector<PointCandidate>* nearLight = m_showMeshes && ctx.pointLight >= 0 && m_pointCull ? &pointCandidates(ctx.pointLight) : nullptr;
     const bool gpu = m_showMeshes && ctx.pointLight < 0 &&
-                     drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
+                     drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades) + 1 + ctx.cascade, true, &ctx.lightViewProj);
     if (gpu) m_shadowPipeline->bind(*ctx.list);
     // Instanced groups first; what they drew is skipped below.
     if (m_showMeshes) {
@@ -3025,7 +2817,7 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
             const rhi::BufferRef ib = m_instanceBuffers[pass][ctx.frameIndex]->ref();
             for (const Batch& b : m_batches) {
                 const LoadedModel& lm = *m_models[b.model];
-                VkDeviceSize off = sizeof(InstanceGpu) * b.first;
+                uint64_t off = sizeof(InstanceGpu) * b.first;
                 ctx.list->bindVertexBuffer(1, ib, off);
                 for (const GpuMesh& gm : lm.meshes) {
                     const GpuMaterial& mat = lm.materials[gm.material];
@@ -3157,7 +2949,7 @@ void ModelModule::buildPointBatches(const Frustum& f, const std::vector<PointCan
         while (j < pick.size() && pick[j].first == pick[i].first) ++j;
         if (j - i >= 2) {
             const auto& key = groups[static_cast<size_t>(pick[i].first >> 8)].key;
-            Batch b{ static_cast<ModelId>(key.model), rhi::VulkanCommandList::fromHandle<VkDescriptorSet>(key.texture), key.overlay,
+            Batch b{ static_cast<ModelId>(key.model), rhi::VulkanCommandList::fromHandle<rhi::BindGroup>(key.texture), key.overlay,
                      static_cast<int>(pick[i].first & 0xffu), static_cast<uint32_t>(m_instanceData.size()), static_cast<uint32_t>(j - i) };
             for (size_t k = i; k < j; ++k) {
                 Instance* inst = pick[k].second;
@@ -3185,8 +2977,8 @@ void ModelModule::render(const RenderContext& ctx) {
     const Frustum frustum = Frustum::fromViewProj(ctx.proj * ctx.view);
     // Occlusion culling (ENG-F13): the renderer's depth map, for the first view (null in split screen or when off).
     m_occlusion = ctx.viewIndex == 0 && !m_app->glTier() ? m_app->renderer().occlusionMap() : nullptr;
-    VkDescriptorSet overlay = m_overlaySet ? m_overlaySet : ctx.defaultMaterialTextureDescriptorSet;
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, m_defaultSurface, overlay };
+    rhi::BindGroup overlay = m_overlaySet ? m_overlaySet : ctx.defaultMaterialGroup;
+    rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_defaultSurface, overlay };
     const uint32_t pcStages = rhi::kVertex | rhi::kFragment;
     if (m_showMeshes) {
         if (ctx.viewIndex > 0) updateLods(ctx.cameraPos, ctx.proj, false); // the first view's: computeEveryFrame
@@ -3201,16 +2993,16 @@ void ModelModule::render(const RenderContext& ctx) {
         Pipeline* shadedPipe = prepass ? m_instancedAfterPrepassPipeline.get() : m_instancedPipeline.get();
         if (prepass) {
             m_prepassPipeline->bind(*ctx.list);
-            ctx.list->bindGroups(*m_prepassPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
-            drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, m_prepassPipeline.get(), true);
+            ctx.list->bindGroups(*m_prepassPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
+            drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, m_prepassPipeline.get(), true);
         }
         if (m_gpuCulling) {
             shadedPipe->bind(*ctx.list);
-            ctx.list->bindGroups(*shadedPipe, 0, rhi::VulkanCommandList::groups(sets, 4));
+            ctx.list->bindGroups(*shadedPipe, 0, std::span<const rhi::BindGroup>(sets, 4));
         }
-        const bool gpu = drawGpuCulled(*ctx.list, ctx.cmd, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, shadedPipe);
+        const bool gpu = drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, shadedPipe);
         // Their cross-fades: the level each fading copy leaves, in the pixels the new one has not taken yet.
-        if (gpu && ctx.viewIndex == 0 && m_gpuFadePass != ~0u) drawGpuCulled(*ctx.list, ctx.cmd, m_gpuFadePass, false, nullptr);
+        if (gpu && ctx.viewIndex == 0 && m_gpuFadePass != ~0u) drawGpuCulled(*ctx.list, m_gpuFadePass, false, nullptr);
         const int cardLod = impostorLevel();
         m_cardDraws.clear();
         m_cardData.clear();
@@ -3227,9 +3019,9 @@ void ModelModule::render(const RenderContext& ctx) {
         uploadInstances(pass, ctx.frameIndex, m_instanceData);
         if (!m_batches.empty()) {
             m_instancedPipeline->bind(*ctx.list);
-            ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+            ctx.list->bindGroups(*m_instancedPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
             const rhi::BufferRef ib = m_instanceBuffers[pass][ctx.frameIndex]->ref();
-            VkDescriptorSet bound = m_defaultSurface;
+            rhi::BindGroup bound = m_defaultSurface;
             for (const Batch& b : m_batches) {
                 const LoadedModel& lm = *m_models[b.model];
                 if (lm.impostor && b.lod == cardLod) { // impostors: drawn as cards after the meshes
@@ -3237,14 +3029,14 @@ void ModelModule::render(const RenderContext& ctx) {
                     m_instancedCount += b.count;
                     continue;
                 }
-                VkDeviceSize off = sizeof(InstanceGpu) * b.first;
+                uint64_t off = sizeof(InstanceGpu) * b.first;
                 ctx.list->bindVertexBuffer(1, ib, off);
                 for (const GpuMesh& gm : lm.meshes) {
                     const GpuMaterial& mat = lm.materials[gm.material];
-                    VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+                    rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
                     if (b.textureOverride && mat.albedo) tex = b.textureOverride;
                     if (tex != bound) {
-                        ctx.list->bindGroups(*m_instancedPipeline, 2, rhi::VulkanCommandList::groups(&tex, 1));
+                        ctx.list->bindGroups(*m_instancedPipeline, 2, std::span<const rhi::BindGroup>(&tex, 1));
                         bound = tex;
                     }
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
@@ -3261,9 +3053,9 @@ void ModelModule::render(const RenderContext& ctx) {
         if (ctx.viewIndex == 0) m_sharedDrawn = 0;
         if (!m_poseBatches.empty()) {
             m_instancedPipeline->bind(*ctx.list);
-            ctx.list->bindGroups(*m_instancedPipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+            ctx.list->bindGroups(*m_instancedPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
             const rhi::BufferRef ib = m_instanceBuffers[pass][ctx.frameIndex]->ref();
-            VkDescriptorSet bound = m_defaultSurface;
+            rhi::BindGroup bound = m_defaultSurface;
             for (const PoseBatch& b : m_poseBatches) {
                 const LoadedModel& lm = *m_models[b.model];
                 Instance& leader = m_instances.at(b.leader);
@@ -3271,10 +3063,10 @@ void ModelModule::render(const RenderContext& ctx) {
                 size_t si = 0;
                 for (const GpuMesh& gm : lm.meshes) {
                     const GpuMaterial& mat = lm.materials[gm.material];
-                    VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+                    rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
                     if (b.textureOverride && mat.albedo) tex = b.textureOverride;
                     if (tex != bound) {
-                        ctx.list->bindGroups(*m_instancedPipeline, 2, rhi::VulkanCommandList::groups(&tex, 1));
+                        ctx.list->bindGroups(*m_instancedPipeline, 2, std::span<const rhi::BindGroup>(&tex, 1));
                         bound = tex;
                     }
                     PushConstants pc{ glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)),
@@ -3298,8 +3090,8 @@ void ModelModule::render(const RenderContext& ctx) {
             }
         }
         m_pipeline->bind(*ctx.list);
-        ctx.list->bindGroups(*m_pipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
-        VkDescriptorSet boundTexture = m_defaultSurface;
+        ctx.list->bindGroups(*m_pipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
+        rhi::BindGroup boundTexture = m_defaultSurface;
         // Single draws nearest first too (early-Z, #37). Deformed parts are
         // in world space already (identity transform): they sort by their
         // own origin, i.e. last among close objects, which is harmless.
@@ -3342,10 +3134,10 @@ void ModelModule::render(const RenderContext& ctx) {
                 // A texture variant (e.g. Synty's _Texture_02) replaces the
                 // atlas of every textured material; untextured ones keep
                 // their plain color.
-                VkDescriptorSet tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
+                rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
                 if (inst.textureOverride && mat.albedo) tex = inst.textureOverride;
                 if (tex != boundTexture) {
-                    ctx.list->bindGroups(pipe, 2, rhi::VulkanCommandList::groups(&tex, 1));
+                    ctx.list->bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&tex, 1));
                     boundTexture = tex;
                 }
                 float tile = inst.overlay && !inst.toon ? m_overlayTile : 0.0f;
@@ -3402,7 +3194,7 @@ void ModelModule::render(const RenderContext& ctx) {
             for (Pipeline* pipe : { m_toonPipeline.get(), m_outlinePipeline.get() }) {
                 if (pipe == m_outlinePipeline.get() && inst->outline <= 0.0f) continue;
                 pipe->bind(*ctx.list);
-                ctx.list->bindGroups(*pipe, 0, rhi::VulkanCommandList::groups(sets, 4));
+                ctx.list->bindGroups(*pipe, 0, std::span<const rhi::BindGroup>(sets, 4));
                 boundTexture = m_defaultSurface;
                 drawParts(*inst, *pipe, pipe == m_outlinePipeline.get() ? inst->outline : 0.0f, inst->lod, lodKeepAll());
             }
@@ -3411,8 +3203,8 @@ void ModelModule::render(const RenderContext& ctx) {
     m_occlusion = nullptr; // only this view's draws above use it
     if (!m_showBones) return;
     m_bonePipeline->bind(*ctx.list);
-    sets[3] = ctx.defaultMaterialTextureDescriptorSet;
-    ctx.list->bindGroups(*m_bonePipeline, 0, rhi::VulkanCommandList::groups(sets, 4));
+    sets[3] = ctx.defaultMaterialGroup;
+    ctx.list->bindGroups(*m_bonePipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
     m_boneMesh->bind(*ctx.list);
     for (auto& [id, inst] : m_instances) {
         if (!inst.visible || inst.locals.empty()) continue;
@@ -3440,14 +3232,8 @@ void ModelModule::render(const RenderContext& ctx) {
 
 void ModelModule::shutdown() {
     if (m_app && !m_app->glTier()) m_app->renderer().setObjectMotionWriter({});
-    if (m_motionPipeline) vkDestroyPipeline(m_device, m_motionPipeline, nullptr);
-    if (m_motionLayout) vkDestroyPipelineLayout(m_device, m_motionLayout, nullptr);
-    m_motionPipeline = VK_NULL_HANDLE;
-    m_motionLayout = VK_NULL_HANDLE;
-    if (m_motionInstancedPipeline) vkDestroyPipeline(m_device, m_motionInstancedPipeline, nullptr);
-    if (m_motionInstancedLayout) vkDestroyPipelineLayout(m_device, m_motionInstancedLayout, nullptr);
-    m_motionInstancedPipeline = VK_NULL_HANDLE;
-    m_motionInstancedLayout = VK_NULL_HANDLE;
+    m_motionPipe.reset();
+    m_motionInstancedPipe.reset();
     for (auto& b : m_motionInstances) b.reset();
     m_skinWorkers.reset();
     m_drawGroups.clear();
@@ -3460,20 +3246,16 @@ void ModelModule::shutdown() {
     m_rigged.clear();
     m_moved.clear();
     m_instances.clear();
-    if (m_skinPipeline) vkDestroyPipeline(m_device, m_skinPipeline, nullptr);
-    if (m_skinLayout) vkDestroyPipelineLayout(m_device, m_skinLayout, nullptr);
-    if (m_skinSetLayout) vkDestroyDescriptorSetLayout(m_device, m_skinSetLayout, nullptr);
-    m_skinPipeline = VK_NULL_HANDLE;
-    m_skinLayout = VK_NULL_HANDLE;
-    m_skinSetLayout = VK_NULL_HANDLE;
+    m_skinPipeline.reset();
+    m_skinGroupLayout.reset();
     m_models.clear();
-    for (const auto& [key, set] : m_surfaceSets) m_app->gpu().releaseBindGroup(rhi::VulkanCommandList::group(set));
+    for (const auto& [key, set] : m_surfaceSets) m_app->gpu().releaseBindGroup(set);
     m_surfaceSets.clear();
     m_streamSurfaces.clear();
     m_feedbackBySet.clear();
     if (m_streamListener) m_app->textureStreamer().onReplaced[m_streamListener - 1] = nullptr; // never set on GL
     m_streamListener = 0;
-    m_defaultSurface = VK_NULL_HANDLE;
+    m_defaultSurface = {};
     m_surfaceLayout.reset();
     m_flatNormal.reset();
     m_flatNormalGl.reset();
@@ -3531,7 +3313,7 @@ const ModelModule::StandIn& ModelModule::rigidFor(ModelId id, RayScene& scene, b
     return out;
 }
 
-const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu) {
+const rhi::Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu) {
     auto& parts = m_simplified[id];
     const LoadedModel& lm = *m_models.at(id);
     if (parts.empty()) {
@@ -3542,10 +3324,7 @@ const Buffer* ModelModule::simplifiedIndices(ModelId id, uint32_t meshIndex, uin
             const std::vector<uint32_t> idx = simplifyIndices(m, kKkeTriangleShare);
             parts[i].count = static_cast<uint32_t>(idx.size());
             parts[i].cpu = idx; // software rays build their tree from it
-            parts[i].buffer = std::make_unique<Buffer>(Buffer::createDeviceLocal(
-                m_app->device(), idx.data(), idx.size() * sizeof(uint32_t),
-                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
-                    (m_app->device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0)));
+            parts[i].buffer = m_app->gpu().createBuffer({ idx.size() * sizeof(uint32_t), rhi::kStorageBuffer | rhi::kRayInput, rhi::Memory::Device }, idx.data());
         }
     }
     count = meshIndex < parts.size() ? parts[meshIndex].count : 0;
@@ -3609,13 +3388,13 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
             rhi::Buffer& vb = *sb.vertices[context.frame % Renderer::kMaxFramesInFlight];
             const uint32_t vertexCount = static_cast<uint32_t>(lm.data.meshes[gm.meshIndex].vertices.size());
             uint32_t indexCount = sb.indexCount;
-            VkDeviceAddress indices = 0;
+            uint64_t indices = 0;
             const ModelMesh& mesh = lm.data.meshes[gm.meshIndex];
             const std::vector<uint32_t>* cpuIndices = &mesh.indices;
             if (context.classic) {
-                if (sb.indices) indices = rhi::VulkanBuffer::deviceAddress(*sb.indices);
-            } else if (const Buffer* simple = simplifiedIndices(inst.model, gm.meshIndex, indexCount, &cpuIndices)) {
-                indices = simple->deviceAddress();
+                if (sb.indices) indices = sb.indices->gpuAddress();
+            } else if (const rhi::Buffer* simple = simplifiedIndices(inst.model, gm.meshIndex, indexCount, &cpuIndices)) {
+                indices = simple->gpuAddress();
             }
             // One entry per skinned part, in order; a part with nothing to trace keeps an empty one (made once,
             // not again every frame).
@@ -3624,7 +3403,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
                 ++si;
                 continue;
             }
-            const VkDeviceAddress vbAddress = rhi::VulkanBuffer::deviceAddress(vb);
+            const uint64_t vbAddress = vb.gpuAddress();
             if (parts[si].geometry == kNoRayGeometry) {
                 // Software rays build the part's tree from the bind pose on the CPU (nothing waits for the GPU);
                 // the refits follow the pose.
@@ -3638,7 +3417,7 @@ void ModelModule::addToRayScene(RayScene& scene, std::vector<RayMaterial>& mater
                                                cpu ? cpuIndices : nullptr),
                               partColor(lm.data, mesh) };
             }
-            if (refit) scene.refit(context.cmd, parts[si].geometry, vbAddress);
+            if (refit) scene.refit(rhi::VulkanCommandList::vk(context.list), parts[si].geometry, vbAddress);
             // The hit reads the skinned vertex (kke::Vertex: normal at byte 24; its colour slot isn't a colour here).
             RayMaterial m;
             m.color = parts[si].color * glm::vec4(inst.tint, 1.0f);

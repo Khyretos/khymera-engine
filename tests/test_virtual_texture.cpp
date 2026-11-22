@@ -2,7 +2,7 @@
 // pyramid's shape, which page a pixel wants, the page table's stand-ins and the
 // page cache's choice of what to give up. The GPU side runs in the engine
 // (docs/TERRAIN.md "Virtual texture").
-#include "kke/VirtualTexture.h"
+#include "VirtualTexture.h"
 
 #include <gtest/gtest.h>
 

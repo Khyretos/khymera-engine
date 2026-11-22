@@ -11,7 +11,7 @@
 #include "kke/ScriptVM.h"
 #include "kke/SphereImpostors.h"
 #include "TerrainLook.h"
-#include "kke/VirtualTexture.h"
+#include "VirtualTexture.h"
 #include "kke/modules/ModelModule.h"
 #if KKE_ENABLE_JOLT
 #include "kke/RigidWorld.h"

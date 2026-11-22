@@ -61,16 +61,16 @@ std::vector<uint32_t> descriptor(uint32_t format) {
 
 } // namespace
 
-bool isSrgb(uint32_t vkFormat) { return vkFormat == kRgba8Srgb || vkFormat == kBc7Srgb || vkFormat == kAstc4x4Srgb || vkFormat == kAstc6x6Srgb; }
+bool isSrgb(uint32_t pixelFormat) { return pixelFormat == kRgba8Srgb || pixelFormat == kBc7Srgb || pixelFormat == kAstc4x4Srgb || pixelFormat == kAstc6x6Srgb; }
 
-uint32_t astcBlock(uint32_t vkFormat) {
-    return vkFormat == kAstc4x4Unorm || vkFormat == kAstc4x4Srgb ? 4u : vkFormat == kAstc6x6Unorm || vkFormat == kAstc6x6Srgb ? 6u : 0u;
+uint32_t astcBlock(uint32_t pixelFormat) {
+    return pixelFormat == kAstc4x4Unorm || pixelFormat == kAstc4x4Srgb ? 4u : pixelFormat == kAstc6x6Unorm || pixelFormat == kAstc6x6Srgb ? 6u : 0u;
 }
 
-bool isAstc(uint32_t vkFormat) { return astcBlock(vkFormat) > 0; }
+bool isAstc(uint32_t pixelFormat) { return astcBlock(pixelFormat) > 0; }
 
-size_t levelSize(uint32_t vkFormat, uint32_t width, uint32_t height) {
-    switch (vkFormat) {
+size_t levelSize(uint32_t pixelFormat, uint32_t width, uint32_t height) {
+    switch (pixelFormat) {
     case kBc7Unorm:
     case kBc7Srgb: return size_t((width + 3) / 4) * ((height + 3) / 4) * 16;
     case kRgba8Unorm:
@@ -99,7 +99,7 @@ bool read(const uint8_t* b, size_t size, Image& out, std::string* error) {
     const uint32_t levels = std::max(1u, levelCount);
     if (levels > fullChain) return fail(error, "KTX2 has more levels than its size allows");
     if (size < kHeaderSize + levels * kLevelEntrySize) return fail(error, "KTX2 level index cut short");
-    out.vkFormat = format;
+    out.pixelFormat = format;
     out.width = width;
     out.height = height;
     out.levels.assign(levels, {});
@@ -116,7 +116,7 @@ bool read(const uint8_t* b, size_t size, Image& out, std::string* error) {
 
 std::vector<uint8_t> write(const Image& image) {
     const uint32_t levels = static_cast<uint32_t>(image.levels.size());
-    const std::vector<uint32_t> dfd = descriptor(image.vkFormat);
+    const std::vector<uint32_t> dfd = descriptor(image.pixelFormat);
     const size_t dfdOffset = kHeaderSize + levels * kLevelEntrySize;
     const size_t dfdBytes = dfd.size() * 4;
     auto aligned = [](size_t n) { return (n + kAlign - 1) / kAlign * kAlign; };
@@ -129,7 +129,7 @@ std::vector<uint8_t> write(const Image& image) {
     }
     std::vector<uint8_t> out(end, 0);
     std::memcpy(out.data(), kIdentifier, sizeof(kIdentifier));
-    put32(out, 12, image.vkFormat);
+    put32(out, 12, image.pixelFormat);
     put32(out, 16, 1); // typeSize: bytes per component (1 for block formats)
     put32(out, 20, image.width);
     put32(out, 24, image.height);

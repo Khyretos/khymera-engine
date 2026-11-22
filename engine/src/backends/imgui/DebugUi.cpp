@@ -1,4 +1,4 @@
-#include "kke/DebugUi.h"
+#include "DebugUi.h"
 #include "kke/Parse.h"
 #include <volk.h>
 #include "kke/DevTools.h"
@@ -7,8 +7,8 @@
 #include "kke/Window.h"
 #include "kke/InputEvent.h"
 #include "kke/Platform.h"
-#include "kke/VulkanDevice.h"
-#include "../../VulkanCheck.h"
+#include "VulkanDevice.h"
+#include "VulkanCheck.h"
 #include "ImGuiTypes.h"
 
 #include <imgui.h>

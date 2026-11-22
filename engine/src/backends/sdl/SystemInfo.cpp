@@ -94,7 +94,7 @@ std::string hostNameForFileName() { return platform::hostName(); }
 
 double peakResidentMemoryMb() { return platform::peakResidentMemoryMb(); }
 
-std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* vkPhysicalDevice) {
+std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* gpu) {
     std::vector<BenchmarkReport::KeyValue> info;
     info.emplace_back("os", SDL_GetPlatform());
     info.emplace_back("os_version", platform::osVersion());
@@ -105,9 +105,9 @@ std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* vkPhysicalDevice)
     info.emplace_back("cpu_logical_cores", std::to_string(SDL_GetNumLogicalCPUCores()));
     info.emplace_back("cpu_usable_cores", std::to_string(platform::usableCpuCount()));
     info.emplace_back("ram_mb", std::to_string(SDL_GetSystemRAM()));
-    if (vkPhysicalDevice) {
+    if (gpu) {
         VkPhysicalDeviceProperties props{};
-        vkGetPhysicalDeviceProperties(static_cast<VkPhysicalDevice>(vkPhysicalDevice), &props);
+        vkGetPhysicalDeviceProperties(static_cast<VkPhysicalDevice>(gpu), &props);
         const char* type = props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? "discrete"
                          : props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? "integrated"
                          : props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU ? "cpu (software)"
@@ -127,11 +127,11 @@ std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* vkPhysicalDevice)
             VkPhysicalDeviceProperties2 props2{};
             props2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
             props2.pNext = &driver;
-            vkGetPhysicalDeviceProperties2(static_cast<VkPhysicalDevice>(vkPhysicalDevice), &props2);
+            vkGetPhysicalDeviceProperties2(static_cast<VkPhysicalDevice>(gpu), &props2);
             info.emplace_back("gpu_driver", std::string(driver.driverName) + " " + driver.driverInfo);
         }
         VkPhysicalDeviceMemoryProperties mem{};
-        vkGetPhysicalDeviceMemoryProperties(static_cast<VkPhysicalDevice>(vkPhysicalDevice), &mem);
+        vkGetPhysicalDeviceMemoryProperties(static_cast<VkPhysicalDevice>(gpu), &mem);
         VkDeviceSize local = 0;
         for (uint32_t i = 0; i < mem.memoryHeapCount; ++i)
             if (mem.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) local += mem.memoryHeaps[i].size;

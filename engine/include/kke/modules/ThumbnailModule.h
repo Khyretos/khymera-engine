@@ -5,7 +5,6 @@
 #include "kke/Renderer.h"
 #include "kke/Thumbnails.h"
 
-#include "kke/rhi/NativeHandles.h"
 
 #include <condition_variable>
 #include <cstdint>
@@ -127,24 +126,15 @@ private:
     size_t m_rendered = 0, m_fromDisk = 0, m_written = 0;
 
     // GPU.
-    VkRenderPass m_pass = nullptr;
-    uint32_t m_colorFormat = 0, m_depthFormat = 0; // VkFormat values; 0 = VK_FORMAT_UNDEFINED (kept as numbers so this header names no Vulkan enum)
-    struct Image {
-        VkImage image = nullptr;
-        VmaAllocation alloc = nullptr;
-        VkImageView view = nullptr;
-    };
-    Image m_atlas, m_scratchColor, m_scratchDepth;
-    Image m_scratchMsaa; // with MSAA: the multisampled colour, resolved into m_scratchColor
-    uint32_t m_samples = 1;
-    VkFramebuffer m_framebuffer = nullptr;
-    VkDescriptorSet m_imguiSet = nullptr;
     bool m_atlasReady = false;         // cleared and in shader-read layout
     std::unique_ptr<LightingBuffer> m_lighting;
     static constexpr uint32_t kFrames = Renderer::kMaxFramesInFlight;
     std::unique_ptr<Buffer> m_readback[kFrames];
     std::vector<Readback> m_pendingReadback[kFrames];
     std::unique_ptr<Buffer> m_upload[kFrames];
+    // The Vulkan side (in the .cpp, until it moves onto the rhi).
+    struct VulkanSide;
+    std::unique_ptr<VulkanSide> m_vk;
 };
 
 } // namespace kke

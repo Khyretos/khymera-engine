@@ -3,7 +3,7 @@
 #include "kke/Application.h"
 #include "kke/GlFrame.h"
 #include "kke/Index.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "VulkanCommandList.h"
 
 #include <algorithm>
 #include <cmath>
@@ -130,7 +130,7 @@ void OceanRenderer::drawOcean(const RenderContext& ctx, const OceanWaves& waves,
     glm::vec2 origin(std::floor(cameraPos.x / m_cellSize) * m_cellSize, std::floor(cameraPos.z / m_cellSize) * m_cellSize);
     pc.data[7] = glm::vec4(time, origin.x, origin.y, waves.seaLevel);
     m_ocean->bind(*ctx.list);
-    rhi::BindGroup groups[2] = { rhi::VulkanCommandList::group(ctx.lightingDescriptorSet), m_shared->noneGroup };
+    rhi::BindGroup groups[2] = { ctx.lightingGroup, m_shared->noneGroup };
     if (!m_masks.empty()) {
         const uint32_t slot = ctx.frameIndex % uint32_t(m_maskBuffers.size());
         if (!m_maskBuffers[slot]) {

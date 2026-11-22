@@ -3,8 +3,6 @@
 #include "kke/rhi/GraphicsPipeline.h"
 #include "kke/rhi/PipelineState.h"
 
-#include "kke/rhi/NativeHandles.h"
-
 #include <glm/glm.hpp>
 #include <cstdint>
 #include <memory>
@@ -14,7 +12,6 @@
 
 namespace kke {
 
-class VulkanDevice;
 namespace rhi {
 class BindGroupLayout;
 class CommandList;
@@ -68,10 +65,7 @@ struct PipelineConfig {
     // all). 2+ for multiple render targets, 0 for depth-only passes.
     uint32_t colorAttachmentCount = 1;
     rhi::PushRange pushConstantRange{}; // size == 0 => pipeline has no push constants
-    std::vector<VkDescriptorSetLayout> descriptorSetLayouts; // empty => no descriptor sets
-    // The same in the RHI's words (docs/plans/rhi.md R2): set 0, 1, ... as bind group
-    // layouts. Used instead of descriptorSetLayouts when not empty; the only kind a
-    // pipeline on another backend (GL) can take.
+    // Set 0, 1, ... as bind group layouts (empty => no sets).
     std::vector<const rhi::BindGroupLayout*> bindGroupLayouts;
     // The fragment shader's specialization constants (constant_id 0, 1, ...,
     // 32-bit each; a bool is 0 or 1): e.g. the UI shaders' "the target is
@@ -85,9 +79,6 @@ struct PipelineConfig {
 // config, not a new code path in the renderer.
 class Pipeline {
 public:
-    Pipeline(VulkanDevice& device, VkRenderPass renderPass,
-              const std::string& vertPath, const std::string& fragPath,
-              const PipelineConfig& config = {});
     // On any rhi::Device (docs/plans/rhi.md R2): drawn in `pass` (Application::scenePass(),
     // shadowPass(); {} on GL), the sets from config.bindGroupLayouts. Throws when the device
     // can't make it.
@@ -98,9 +89,7 @@ public:
     Pipeline& operator=(const Pipeline&) = delete;
 
     // Binds the pipeline.
-    void bind(VkCommandBuffer cmd) const;
-    void bind(rhi::CommandList& list) const; // the RHI's way (docs/plans/rhi.md)
-    VkPipelineLayout layout() const;
+    void bind(rhi::CommandList& list) const;
     // The backend's pipeline, for the command lists.
     const rhi::GraphicsPipeline& gpu() const { return *m_pipeline; }
 

@@ -4,7 +4,7 @@
 // bind group a table of what each binding points at.
 
 #include "kke/rhi/Device.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "VulkanGpuDevice.h"
 
 #include <gtest/gtest.h>
 

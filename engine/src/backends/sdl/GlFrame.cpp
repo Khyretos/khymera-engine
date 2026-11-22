@@ -4,7 +4,7 @@
 #include "kke/CookedFile.h"
 #include "kke/DevTools.h"
 #include "kke/EnvMap.h"
-#include "kke/LightingBuffer.h"
+#include "kke/LightingBlock.h"
 #include "kke/Pipeline.h"
 #include "kke/TextureMips.h"
 #include "kke/rhi/GlDevice.h"
@@ -154,7 +154,7 @@ GlFrame::GlFrame(SDL_Window* window, bool es) : m_window(window) {
     m_blackSky = m_device->createTexture({ 1, 1, 1, rhi::TextureFormat::RGBA16F, rhi::Wrap::Repeat, false, false }, blackHalf);
 
     // Set 0: the lighting block and the sky's reflections.
-    const std::vector<uint8_t> block = LightingBuffer::compose(Lighting{}, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
+    const std::vector<uint8_t> block = LightingBlock::compose(Lighting{}, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
     m_lightingBuffer = m_device->createBuffer({ block.size(), rhi::kUniformBuffer, rhi::Memory::Upload }, block.data());
     const rhi::BindingLayout lighting[2] = { { 0, rhi::BindingType::UniformBuffer, rhi::kVertex | rhi::kFragment },
                                              { 1, rhi::BindingType::Texture, rhi::kFragment } };
@@ -265,7 +265,7 @@ void GlFrame::updateLighting(const Lighting& lighting, const glm::vec3& cameraPo
                              const glm::vec4* cascadeScaleOffsets, float skyTime) {
     glm::vec4 tiles[kCascades];
     for (uint32_t c = 0; c < kCascades; ++c) tiles[c] = tileRect(c);
-    const std::vector<uint8_t> block = LightingBuffer::compose(lighting, cameraPos, lightViewProj, viewProj, m_env, m_reflectionLevels, SkyLife{},
+    const std::vector<uint8_t> block = LightingBlock::compose(lighting, cameraPos, lightViewProj, viewProj, m_env, m_reflectionLevels, SkyLife{},
                                                                skyTime, tiles, cascadeScaleOffsets);
     m_lightingBuffer->upload(block.data(), block.size());
 }

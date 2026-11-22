@@ -1,16 +1,22 @@
 #pragma once
 
 #include "kke/rhi/CommandList.h"
+#include "kke/rhi/ComputePipeline.h"
 #include "kke/rhi/GraphicsPipeline.h"
 
 #include <cstdint>
 #include <memory>
+#include <source_location>
 #include <span>
 
 namespace kke::rhi {
 
 // What a buffer is used for, any combination (docs/plans/rhi.md, R1c).
 inline constexpr uint32_t kVertexBuffer = 1, kIndexBuffer = 2, kUniformBuffer = 4, kStorageBuffer = 8;
+// More uses: arguments of indirect draws and dispatches, copy source and target.
+inline constexpr uint32_t kIndirectBuffer = 16, kCopySource = 32, kCopyTarget = 64;
+// The ray tracer may read it as geometry, by its gpuAddress() (ignored by a backend or GPU without rays).
+inline constexpr uint32_t kRayInput = 128;
 
 // Where a buffer lives: Upload is CPU-written memory the GPU reads (data
 // that changes every frame); Device is GPU memory, filled once when made.
@@ -33,6 +39,9 @@ public:
     virtual uint64_t size() const = 0;
     // Writes `bytes` bytes at `offset` (Upload memory only).
     virtual void upload(const void* data, uint64_t bytes, uint64_t offset = 0) = 0;
+    // Where it is in GPU memory, for shaders and the ray tracer (kRayInput
+    // buffers on a GPU with buffer addresses), else 0.
+    virtual uint64_t gpuAddress() const { return 0; }
 };
 
 // What one binding of a bind group holds (R1d).
@@ -76,6 +85,18 @@ enum class TextureFormat : uint8_t { RGBA8Srgb, RGBA8, RGBA16F, BC7Srgb, BC7, AS
 // How it repeats: Repeat both ways (a material), around the horizon only (an equirectangular sky), or not at all (a sprite atlas).
 enum class Wrap : uint8_t { Repeat, RepeatAroundOnly, Clamp };
 
+// How a sampler reads a texture: nearest texel or blended (with blended mips), clamped or repeated.
+struct SamplerDesc {
+    bool nearest = false;
+    Wrap wrap = Wrap::Clamp;
+};
+// A sampler made by the Device; a binding names it in a TextureRef.
+class Sampler {
+public:
+    virtual ~Sampler() = default;
+    virtual uint64_t handle() const = 0;
+};
+
 // What a texture is: its size, mips, format and use.
 struct TextureDesc {
     uint32_t width = 0, height = 0;
@@ -115,8 +136,18 @@ public:
     virtual std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) = 0;
     // A pipeline of the two shaders, the state and the bind group layouts in `desc`; null when none can be made.
     virtual std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) = 0;
+    // A compute pipeline (kke/rhi/ComputePipeline.h); null where the backend has no compute
+    // (the GL tier) or the shader can't be made: the caller then skips that work.
+    virtual std::unique_ptr<ComputePipeline> createComputePipeline(const ComputePipelineDesc& /*desc*/) { return nullptr; }
     // How many samples the pass's colour target has (MSAA); 1 where the backend has no passes (GL).
     virtual uint32_t passSamples(RenderPassRef /*pass*/) const { return 1; }
+    // Waits until the GPU has finished everything (shutdown, freeing what a frame in flight reads).
+    // `where` names the caller in the stall log.
+    virtual void waitIdle(std::source_location /*where*/ = std::source_location::current()) {}
+    // A sampler, to read textures with other than their own.
+    virtual std::unique_ptr<Sampler> createSampler(const SamplerDesc& /*desc*/) { return nullptr; }
+    // The most push constant bytes a pipeline may have (128 everywhere, more on most desktop GPUs).
+    virtual uint32_t maxPushConstantBytes() const { return 128; }
 };
 
 } // namespace kke::rhi

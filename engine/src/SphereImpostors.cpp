@@ -4,7 +4,6 @@
 #include "kke/DevTools.h"
 #include "kke/EditorWatch.h"
 #include "kke/GlFrame.h"
-#include "kke/rhi/VulkanDevice.h"
 
 #include <algorithm>
 #include <cstring>
@@ -78,8 +77,8 @@ void SphereImpostorRenderer::draw(const RenderContext& ctx, const std::vector<Sp
     }
     m_buffers[f]->upload(m_scratch.data(), m_scratch.size() * sizeof(Vertex));
     m_pipeline->bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet };
-    ctx.list->bindGroups(*m_pipeline, 0, rhi::VulkanCommandList::groups(sets, 2));
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup };
+    ctx.list->bindGroups(*m_pipeline, 0, std::span<const rhi::BindGroup>(sets, 2));
     ctx.list->bindVertexBuffer(0, m_buffers[f]->ref(), 0);
     ctx.list->draw(static_cast<uint32_t>(m_scratch.size()), 1, 0, 0);
 }
@@ -159,9 +158,9 @@ void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std:
 DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const {
     RayView v;
     const FrameBuffers& fb = m_frames[frame % Renderer::kMaxFramesInFlight];
-    if (fb.vertices && fb.indices && m_app.device().bufferAddresses()) {
-        v.vertices = rhi::VulkanBuffer::deviceAddress(*fb.vertices);
-        v.indices = rhi::VulkanBuffer::deviceAddress(*fb.indices);
+    if (fb.vertices && fb.indices && fb.vertices->gpuAddress() && fb.indices->gpuAddress()) {
+        v.vertices = fb.vertices->gpuAddress();
+        v.indices = fb.indices->gpuAddress();
         v.vertexBuffer = fb.vertices.get();
         v.indexBuffer = fb.indices.get();
         v.vertexCapacity = static_cast<uint32_t>(fb.vCap);
@@ -183,11 +182,9 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
     if (fb.version == m_version || m_indices.empty()) return;
     // The buffers are also what classic ray tracing traces, by address (with ray query or without, ENG-F86).
     // The GL tier has no rays: plain buffers there.
-    auto create = [this](const rhi::BufferDesc& desc) {
-        if (m_app.glTier()) return m_app.gpu().createBuffer(desc);
-        const VkBufferUsageFlags rays = (m_app.device().bufferAddresses() ? VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT : 0) |
-                                        (m_app.device().rayQuery() ? VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR : 0);
-        return m_app.vulkanGpu().createBuffer(desc, nullptr, rays);
+    auto create = [this](rhi::BufferDesc desc) {
+        desc.usage |= rhi::kRayInput;
+        return m_app.gpu().createBuffer(desc);
     };
     // Room to grow, and all of it defined: rays may read a whole buffer (rayView's capacities).
     if (fb.vCap < m_vertices.size()) {
@@ -255,7 +252,7 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
         // Refraction reads the scene behind (Vulkan's frame only: the GL tier has none).
         if (!app.glTier()) m_refractPipeline = sharedPipeline(app, app.scenePass(), "mesh refract", [&] {
             // behind = the scene where the refracted ray leads x transmittance
-            return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv", "shaders/translucent_refract.frag.spv",
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", "shaders/translucent_refract.frag.spv",
                                               config(rhi::BlendFactor::One, rhi::BlendFactor::Zero));
         });
     }
@@ -269,11 +266,10 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
             c.blendEnable = true;
             c.customColorBlend = true;
             c.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
-            c.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), app.shadowMapSetLayout(), app.materialTextureSetLayout(),
-                                       app.refractionRayLayout() };
+            c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout(), &app.refractionRayLayout() };
             c.srcColorBlendFactor = rhi::BlendFactor::One;
             c.dstColorBlendFactor = rhi::BlendFactor::Zero;
-            return std::make_shared<Pipeline>(app.device(), app.renderer().renderPass(), "shaders/cube.vert.spv",
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
                                               "shaders/translucent_refract_rays.frag.spv", c);
         });
     }
@@ -304,8 +300,8 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     m_clothPipeline->bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, ctx.defaultMaterialTextureDescriptorSet };
-    ctx.list->bindGroups(*m_clothPipeline, 0, rhi::VulkanCommandList::groups(sets, 3));
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, ctx.defaultMaterialGroup };
+    ctx.list->bindGroups(*m_clothPipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
     ClothPush pc{ model, 0.0f, fabric.roughness, 0.0f, 0.0f, glm::vec4(fabric.sheenColor, fabric.sheen),
                   glm::vec4(float(fabric.weave), fabric.weaveScale, fabric.fuzz, fabric.specular) };
     ctx.list->pushConstants(*m_clothPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);
@@ -315,15 +311,15 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
     if (m_app.recordingRays() && ctx.viewIndex == 0) m_app.recordRayDraw(this, model);
 }
 
-void DynamicMeshRenderer::drawWith(const RenderContext& ctx, Pipeline& pipeline, VkDescriptorSet materialSet, const void* push, uint32_t pushSize,
+void DynamicMeshRenderer::drawWith(const RenderContext& ctx, Pipeline& pipeline, rhi::BindGroup materialSet, const void* push, uint32_t pushSize,
                                    uint32_t stages) {
     if (m_indices.empty()) return;
     noteDraw("own material", glm::mat4(1.0f));
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     pipeline.bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, materialSet };
-    ctx.list->bindGroups(pipeline, 0, rhi::VulkanCommandList::groups(sets, 3));
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, materialSet };
+    ctx.list->bindGroups(pipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
     if (push && pushSize) ctx.list->pushConstants(pipeline, stages, 0, pushSize, push);
     ctx.list->bindVertexBuffer(0, fb.vertices->ref(), 0);
     ctx.list->bindIndexBuffer(fb.indices->ref(), 0, rhi::IndexType::U32);
@@ -332,13 +328,13 @@ void DynamicMeshRenderer::drawWith(const RenderContext& ctx, Pipeline& pipeline,
 }
 
 void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeline, const glm::mat4& model, float metallic, float roughness,
-                                      VkDescriptorSet raySet) {
+                                      rhi::BindGroup raySet) {
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     pipeline.bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, ctx.defaultMaterialTextureDescriptorSet };
-    ctx.list->bindGroups(pipeline, 0, rhi::VulkanCommandList::groups(sets, 3));
-    if (raySet) ctx.list->bindGroups(pipeline, 3, rhi::VulkanCommandList::groups(&raySet, 1));
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, ctx.defaultMaterialGroup };
+    ctx.list->bindGroups(pipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
+    if (raySet.handle) ctx.list->bindGroups(pipeline, 3, std::span<const rhi::BindGroup>(&raySet, 1));
     MeshPush pc{ model, metallic, roughness };
     ctx.list->pushConstants(pipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->bindVertexBuffer(0, fb.vertices->ref(), 0);

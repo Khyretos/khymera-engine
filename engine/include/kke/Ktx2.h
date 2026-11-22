@@ -11,7 +11,7 @@ namespace kke::ktx2 {
 // supercompression. kke_texcook writes BC7 ones next to the PNGs and
 // kke::Texture prefers them (docs/ASSETS.md "Compressed textures").
 
-// The vkFormat values the engine knows.
+// The pixelFormat values the engine knows.
 inline constexpr uint32_t kRgba8Unorm = 37;  // VK_FORMAT_R8G8B8A8_UNORM
 inline constexpr uint32_t kRgba8Srgb = 43;   // VK_FORMAT_R8G8B8A8_SRGB
 inline constexpr uint32_t kBc7Unorm = 145;   // VK_FORMAT_BC7_UNORM_BLOCK
@@ -23,7 +23,7 @@ inline constexpr uint32_t kAstc6x6Srgb = 166;  // VK_FORMAT_ASTC_6x6_SRGB_BLOCK
 
 // A KTX 2 image: its format, size and levels.
 struct Image {
-    uint32_t vkFormat = 0;
+    uint32_t pixelFormat = 0;
     uint32_t width = 0, height = 0;
     std::vector<std::vector<uint8_t>> levels; // level 0 (full size) first
 };
@@ -39,10 +39,10 @@ std::vector<uint8_t> write(const Image& image);
 
 // Bytes in one level of `format`: 16 per block for BC7 (4x4) and ASTC
 // (4x4 or 6x6), 4 per texel for RGBA8; 0 for a format this subset doesn't know.
-size_t levelSize(uint32_t vkFormat, uint32_t width, uint32_t height);
-bool isSrgb(uint32_t vkFormat);
-bool isAstc(uint32_t vkFormat);
+size_t levelSize(uint32_t pixelFormat, uint32_t width, uint32_t height);
+bool isSrgb(uint32_t pixelFormat);
+bool isAstc(uint32_t pixelFormat);
 // ASTC's block width (= height here), 0 for other formats.
-uint32_t astcBlock(uint32_t vkFormat);
+uint32_t astcBlock(uint32_t pixelFormat);
 
 } // namespace kke::ktx2

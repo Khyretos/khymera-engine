@@ -79,18 +79,11 @@ public:
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
 
-    // Required instance extensions for creating a surface on this platform.
-    std::vector<const char*> getRequiredInstanceExtensions() const;
-
-    // Makes the Vulkan surface for the window.
-    VkSurfaceKHR createSurface(VkInstance instance) const;
-
     // The Vulkan library this window loaded itself (kke/VulkanLibrary.h:
     // MoltenVK from a Mac bundle, or KKE_VULKAN_LIBRARY), empty when the
     // system's loader is used; VulkanDevice then starts volk from its
     // vkGetInstanceProcAddr instead of volk's own search.
     const std::string& vulkanLibrary() const { return m_vulkanLibrary; }
-    PFN_vkGetInstanceProcAddr vulkanGetInstanceProcAddr() const;
     // Candidates that failed, for the log (the window opens before it).
     const std::vector<std::string>& vulkanLibraryNotes() const { return m_vulkanLibraryNotes; }
 

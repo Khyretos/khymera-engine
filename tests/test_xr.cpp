@@ -1,6 +1,6 @@
 #include "kke/Picking.h"
-#include "kke/VulkanDevice.h"
-#include "kke/Xr.h"
+#include "VulkanDevice.h"
+#include "Xr.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>

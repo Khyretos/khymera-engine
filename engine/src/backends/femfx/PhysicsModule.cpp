@@ -6,9 +6,9 @@
 #include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/Application.h"
-#include "../../VulkanCheck.h"
+#include "VulkanCheck.h"
 #include "kke/BenchmarkReport.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanDevice.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/Random.h"
 #include "kke/BenchRecorder.h"
@@ -40,7 +40,6 @@
 #include <immintrin.h> // _mm_pause
 #endif
 #include "../../ui/ToolPlacement.h"
-#include "kke/rhi/VulkanCommandList.h"
 #include "kke/GlFrame.h" // tierShader
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -578,7 +577,6 @@ void PhysicsModule::init(Application& app) {
                                                       shadowConfig);
     }
 
-    if (!app.glTier()) m_vkDevice = app.device().device();
 
     // A real material texture library — five distinct, procedurally
     // generated textures, one per kke::MaterialGridModule preset (see
@@ -666,7 +664,7 @@ void PhysicsModule::init(Application& app) {
             const rhi::BindGroup group = app.gpu().createBindGroup(app.materialTextureLayout());
             const rhi::BindingWrite write{ .binding = 0, .texture = mt.texture->ref() };
             app.gpu().writeBindGroup(group, app.materialTextureLayout(), { &write, 1 });
-            mt.descriptorSet = rhi::VulkanGpuDevice::set(group);
+            mt.descriptorSet = group;
         }
     }
 
@@ -766,7 +764,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshWithOptions(const TetMesh
         }
         obj.textureSet = m_app->textureSet(options.texturePath); // shared engine cache
         if (obj.textureSet) obj.color = glm::vec3(1.0f); // the texture carries the color
-        obj.interior = resolveInterior(options, obj.textureSet != VK_NULL_HANDLE);
+        obj.interior = resolveInterior(options, obj.textureSet.handle != 0);
     }
     return h;
 }
@@ -795,7 +793,7 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnBreakable(const TetMeshData& mes
     b.drawOnlyCracks = options.drawOnlyCracks;
     b.vertexUVs = options.vertexUVs.size() == mesh.vertices.size() ? options.vertexUVs : std::vector<glm::vec2>{};
     b.textureSet = m_app->textureSet(options.texturePath);
-    b.interior = resolveInterior(options, b.textureSet != VK_NULL_HANDLE);
+    b.interior = resolveInterior(options, b.textureSet.handle != 0);
     // Textured (an image, or the material's own texture): shown as is,
     // not tinted by the debug palette.
     b.color = (b.textureSet || material.textureId >= 0) ? glm::vec3(1.0f) : kColorPalette[bh % (sizeof(kColorPalette) / sizeof(kColorPalette[0]))];
@@ -2006,8 +2004,8 @@ void PhysicsModule::render(const RenderContext& ctx) {
     } prepTimer{ this, prepStart };
 
     m_pipeline->bind(*ctx.list);
-    VkDescriptorSet sets[] = { ctx.lightingDescriptorSet, ctx.shadowMapDescriptorSet, ctx.defaultMaterialTextureDescriptorSet };
-    ctx.list->bindGroups(*m_pipeline, 0, rhi::VulkanCommandList::groups(sets, 3));
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, ctx.defaultMaterialGroup };
+    ctx.list->bindGroups(*m_pipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
 
     // Resolves a spawned object's own material to its real texture's
     // descriptor set (see the material texture library built in
@@ -2017,14 +2015,14 @@ void PhysicsModule::render(const RenderContext& ctx) {
     // own textureId field documents. Rebinding just set 2 per object
     // (firstSet=2, count=1) rather than all three sets again — 0 and 1
     // (lighting, shadow) never change between objects in this loop.
-    auto bindMaterialTexture = [&](const Material& material, VkDescriptorSet textureOverride) {
-        VkDescriptorSet textureSet = ctx.defaultMaterialTextureDescriptorSet;
-        if (textureOverride) {
+    auto bindMaterialTexture = [&](const Material& material, rhi::BindGroup textureOverride) {
+        rhi::BindGroup textureSet = ctx.defaultMaterialGroup;
+        if (textureOverride.handle) {
             textureSet = textureOverride;
         } else if (material.textureId >= 0 && material.textureId < static_cast<int>(m_materialTextures.size())) {
             textureSet = m_materialTextures[static_cast<size_t>(material.textureId)].descriptorSet;
         }
-        ctx.list->bindGroups(*m_pipeline, 2, rhi::VulkanCommandList::groups(&textureSet, 1));
+        ctx.list->bindGroups(*m_pipeline, 2, std::span<const rhi::BindGroup>(&textureSet, 1));
     };
 
     // Ground plane — a unit cube scaled to a visually-proportionate
@@ -2074,7 +2072,7 @@ void PhysicsModule::render(const RenderContext& ctx) {
     }
 
     if (m_showRagdollBodies) {
-        ctx.list->bindGroups(*m_pipeline, 2, rhi::VulkanCommandList::groups(&ctx.defaultMaterialTextureDescriptorSet, 1));
+        ctx.list->bindGroups(*m_pipeline, 2, std::span<const rhi::BindGroup>(&ctx.defaultMaterialGroup, 1));
         m_groundMesh->bind(*ctx.list);
         std::vector<glm::mat4> transforms;
         for (auto& [handle, rd] : m_ragdolls) {
@@ -2299,7 +2297,7 @@ void PhysicsModule::benchTick(uint64_t tickIndex) {
 void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t totalTets) {
     BenchmarkReport r;
     r.name = "physics";
-    if (!m_app->glTier()) r.system = collectSystemInfo(m_app->device().physicalDevice());
+    if (!m_app->glTier()) r.system = m_app->systemInfo();
     auto env = [](const char* k) { const char* v = std::getenv(k); return std::string(v ? v : ""); };
     r.config = {
         { "scene", "scripted: glass, brick, car crash, lava, rubber ball, fracture cubes (PhysicsModule::benchTick)" },
@@ -2812,7 +2810,7 @@ void PhysicsModule::shutdown() {
     // image/view/sampler automatically once cleared; their bind groups
     // go back to the RHI device.
     for (const auto& mt : m_materialTextures)
-        if (mt.descriptorSet && m_app) m_app->gpu().releaseBindGroup(rhi::VulkanCommandList::group(mt.descriptorSet));
+        if (mt.descriptorSet && m_app) m_app->gpu().releaseBindGroup(mt.descriptorSet);
     m_materialTextures.clear();
 
     // Copy handles first — same reasoning as clearAll().

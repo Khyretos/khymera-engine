@@ -1,11 +1,11 @@
 #include "kke/FluidGpu.h"
 
-#include "kke/Buffer.h"
+#include "Buffer.h"
 #include "kke/Log.h"
 #include "PipelineCache.h"
 #include "ShaderUtils.h"
 #include "VulkanCheck.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanDevice.h"
 
 #include <algorithm>
 #include <cstdlib>

@@ -1,8 +1,9 @@
+#include "VulkanPipeline.h"
 #include "kke/FluidSurface.h"
 #include "QueueWait.h"
 
 #include "kke/Application.h"
-#include "kke/Buffer.h"
+#include "Buffer.h"
 #include "kke/Mesh.h"
 #include "kke/Pipeline.h"
 #include "kke/Renderer.h"
@@ -14,7 +15,10 @@
 #include "PipelineCache.h"
 #include "ShaderUtils.h"
 #include "VulkanCheck.h"
-#include "kke/VulkanDevice.h"
+#include "VulkanDevice.h"
+#include "VulkanRenderer.h"
+#include "VulkanGpuDevice.h"
+#include "VulkanCommandList.h"
 
 #include <algorithm>
 #include <cmath>
@@ -162,21 +166,21 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_gpu
     pc.cullMode = rhi::CullMode::None;
     pc.colorAttachmentCount = 2;
     pc.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::vec4) };
-    pc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
+    pc.bindGroupLayouts = { &app.lightingLayout() };
     // One instance a particle, read straight from the caller's Particle array.
     pc.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(Particle), true } };
     pc.customVertexAttributes = { { 0, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(Particle, center)) },
                                   { 1, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(Particle, color)) },
                                   { 2, 0, rhi::VertexFormat::Float, static_cast<uint32_t>(offsetof(Particle, foam)) } };
-    m_gpu->particlePipeline = std::make_unique<Pipeline>(app.device(), m_gpu->pass, "shaders/fluid_particle.vert.spv", "shaders/fluid_depth.frag.spv", pc);
+    m_gpu->particlePipeline = vk::makePipeline(app.device(),  m_gpu->pass, "shaders/fluid_particle.vert.spv", "shaders/fluid_depth.frag.spv", pc);
 
     PipelineConfig cc;
     cc.useVertexInput = false;
     cc.cullMode = rhi::CullMode::None;
     cc.pushConstantRange = { rhi::kFragment, 0, sizeof(CompositePush) };
-    cc.descriptorSetLayouts = { app.lightingBuffer().descriptorSetLayout(), m_gpu->sampleLayout };
-    m_gpu->compositePipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv",
-                                                     "shaders/fluid_composite.frag.spv", cc);
+    const VkDescriptorSetLayout compositeSets[] = { rhi::VulkanBindGroupLayout::vk(app.lightingLayout()), m_gpu->sampleLayout };
+    m_gpu->compositePipeline = vk::makePipeline(app.device(), app.vulkanRenderer().renderPass(), "shaders/sky.vert.spv",
+                                                "shaders/fluid_composite.frag.spv", cc, compositeSets);
 
     // Clear water: thickness pass (RG16F, every sphere added, no depth
     // test) and the see-through surface drawn in renderTranslucent.
@@ -211,16 +215,18 @@ FluidSurfaceRenderer::FluidSurfaceRenderer(Application& app) : m_app(app), m_gpu
     tc.srcColorBlendFactor = rhi::BlendFactor::One;
     tc.dstColorBlendFactor = rhi::BlendFactor::One;
     tc.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::vec4) };
-    tc.bindGroupLayouts = { &app.lightingBuffer().bindGroupLayout() };
+    tc.bindGroupLayouts = { &app.lightingLayout() };
     tc.customVertexBindings = pc.customVertexBindings;
     tc.customVertexAttributes = pc.customVertexAttributes;
     // Quads twice a particle's radius: room for Settings::softThickness's blobs.
-    m_gpu->thickPipeline = std::make_unique<Pipeline>(app.device(), m_gpu->thickPass, "shaders/fluid_particle_wide.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
+    m_gpu->thickPipeline = vk::makePipeline(app.device(),  m_gpu->thickPass, "shaders/fluid_particle_wide.vert.spv", "shaders/fluid_thickness.frag.spv", tc);
     PipelineConfig wc = cc;
     wc.blendEnable = true;
     wc.premultipliedAlpha = true;
     wc.pushConstantRange = { rhi::kFragment, 0, sizeof(WaterPush) };
-    m_gpu->waterPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc);
+    // The composite's sets too (lighting, then the fluid's own pictures).
+    m_gpu->waterPipeline = vk::makePipeline(app.device(), app.vulkanRenderer().renderPass(), "shaders/sky.vert.spv", "shaders/fluid_water.frag.spv", wc,
+                                            compositeSets);
     if constexpr (dev::kEnabled) editor::watch::addLiquid(this);
 }
 
@@ -335,6 +341,8 @@ void FluidSurfaceRenderer::Gpu::createTargets(VkExtent2D e) {
 }
 
 void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<Particle>& particles, size_t depthCount) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*ctx.list);
+    const VkDescriptorSet lightingSet = rhi::VulkanGpuDevice::set(ctx.lightingGroup);
     m_hasContent = false;
     if constexpr (dev::kEnabled) {
         const uint64_t tick = editor::watch::frameTick();
@@ -379,20 +387,20 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     bi.renderArea = { { 0, 0 }, m_gpu->extent };
     bi.clearValueCount = 3;
     bi.pClearValues = clears;
-    vkCmdBeginRenderPass(ctx.cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
+    vkCmdBeginRenderPass(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
     VkViewport vp{ 0.0f, 0.0f, float(m_gpu->extent.width), float(m_gpu->extent.height), 0.0f, 1.0f };
     VkRect2D sc{ { 0, 0 }, m_gpu->extent };
-    vkCmdSetViewport(ctx.cmd, 0, 1, &vp);
-    vkCmdSetScissor(ctx.cmd, 0, 1, &sc);
-    m_gpu->particlePipeline->bind(ctx.cmd);
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->particlePipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
+    vkCmdSetViewport(cmd, 0, 1, &vp);
+    vkCmdSetScissor(cmd, 0, 1, &sc);
+    vk::bind(cmd, *m_gpu->particlePipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*m_gpu->particlePipeline), 0, 1, &lightingSet, 0, nullptr);
     glm::vec4 forward(-ctx.view[0][2], -ctx.view[1][2], -ctx.view[2][2], 0.0f);
-    vkCmdPushConstants(ctx.cmd, m_gpu->particlePipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(forward), &forward);
+    vkCmdPushConstants(cmd, vk::layout(*m_gpu->particlePipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(forward), &forward);
     VkBuffer vb = m_gpu->buffers[f]->handle();
     VkDeviceSize off = 0;
-    vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
-    vkCmdDraw(ctx.cmd, 6, static_cast<uint32_t>(std::min<size_t>(count, depthCount)), 0, 0);
-    vkCmdEndRenderPass(ctx.cmd);
+    vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &off);
+    vkCmdDraw(cmd, 6, static_cast<uint32_t>(std::min<size_t>(count, depthCount)), 0, 0);
+    vkCmdEndRenderPass(cmd);
 
     // 1b. Clear water: how much water each pixel looks through.
     if (m_settings.clearWater) {
@@ -401,16 +409,16 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
         bi.framebuffer = m_gpu->thickFramebuffer;
         bi.clearValueCount = 1;
         bi.pClearValues = &zero;
-        vkCmdBeginRenderPass(ctx.cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
-        vkCmdSetViewport(ctx.cmd, 0, 1, &vp);
-        vkCmdSetScissor(ctx.cmd, 0, 1, &sc);
-        m_gpu->thickPipeline->bind(ctx.cmd);
-        vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->thickPipeline->layout(), 0, 1, &ctx.lightingDescriptorSet, 0, nullptr);
+        vkCmdBeginRenderPass(cmd, &bi, VK_SUBPASS_CONTENTS_INLINE);
+        vkCmdSetViewport(cmd, 0, 1, &vp);
+        vkCmdSetScissor(cmd, 0, 1, &sc);
+        vk::bind(cmd, *m_gpu->thickPipeline);
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*m_gpu->thickPipeline), 0, 1, &lightingSet, 0, nullptr);
         const glm::vec4 params(m_settings.particleVolume, m_settings.softThickness ? 1.0f : 0.0f, 0.0f, 0.0f);
-        vkCmdPushConstants(ctx.cmd, m_gpu->thickPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(params), &params);
-        vkCmdBindVertexBuffers(ctx.cmd, 0, 1, &vb, &off);
-        vkCmdDraw(ctx.cmd, 6, count, 0, 0);
-        vkCmdEndRenderPass(ctx.cmd);
+        vkCmdPushConstants(cmd, vk::layout(*m_gpu->thickPipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(params), &params);
+        vkCmdBindVertexBuffers(cmd, 0, 1, &vb, &off);
+        vkCmdDraw(cmd, 6, count, 0, 0);
+        vkCmdEndRenderPass(cmd);
     }
 
     // 2. Bilateral blur, z -> tmp -> z, in GENERAL layout.
@@ -422,9 +430,9 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
     toGeneral.image = m_gpu->zTmp.image;
     toGeneral.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
     toGeneral.dstAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-    vkCmdPipelineBarrier(ctx.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0,
                          0, nullptr, 0, nullptr, 1, &toGeneral);
-    vkCmdBindPipeline(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_gpu->blurPipeline);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_gpu->blurPipeline);
     const float projScale = float(m_gpu->extent.height) * std::fabs(ctx.proj[1][1]) * 0.5f;
     const uint32_t gx = (m_gpu->extent.width + 15) / 16, gy = (m_gpu->extent.height + 15) / 16;
     VkMemoryBarrier mb{};
@@ -439,10 +447,10 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
             BlurPush bp{ horizontal ? glm::ivec2(1, 0) : glm::ivec2(0, 1), projScale, m_settings.blurWorldRadius, m_settings.depthFalloff,
                          m_settings.filter == Filter::NarrowRange ? 1 : 0 };
             VkDescriptorSet set = pass == 0 ? m_gpu->blurAB : m_gpu->blurBA;
-            vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_gpu->blurPipelineLayout, 0, 1, &set, 0, nullptr);
-            vkCmdPushConstants(ctx.cmd, m_gpu->blurPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(bp), &bp);
-            vkCmdDispatch(ctx.cmd, gx, gy, 1);
-            vkCmdPipelineBarrier(ctx.cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_gpu->blurPipelineLayout, 0, 1, &set, 0, nullptr);
+            vkCmdPushConstants(cmd, m_gpu->blurPipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(bp), &bp);
+            vkCmdDispatch(cmd, gx, gy, 1);
+            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                                  VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
         }
     }
@@ -452,29 +460,33 @@ void FluidSurfaceRenderer::prepass(const PrepassContext& ctx, const std::vector<
 }
 
 void FluidSurfaceRenderer::drawWater(const RenderContext& ctx) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*ctx.list);
+    const VkDescriptorSet lightingSet = rhi::VulkanGpuDevice::set(ctx.lightingGroup);
     if (!m_hasContent || ctx.viewCount > 1 || !m_settings.clearWater) return;
-    m_gpu->waterPipeline->bind(ctx.cmd);
-    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, m_gpu->sampleSet };
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->waterPipeline->layout(), 0, 2, sets, 0, nullptr);
+    vk::bind(cmd, *m_gpu->waterPipeline);
+    VkDescriptorSet sets[2] = { lightingSet, m_gpu->sampleSet };
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*m_gpu->waterPipeline), 0, 2, sets, 0, nullptr);
     WaterPush pc{};
     pc.invProj = m_invProj;
     const glm::vec3& a = m_settings.absorption;
     for (int i = 0; i < 3; ++i) pc.toWorld[i] = glm::vec4(glm::vec3(m_invView[i]), a[i]);
     pc.deepRefract = glm::vec4(m_settings.deepColor, m_settings.refraction);
-    vkCmdPushConstants(ctx.cmd, m_gpu->waterPipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
-    vkCmdDraw(ctx.cmd, 3, 1, 0, 0);
+    vkCmdPushConstants(cmd, vk::layout(*m_gpu->waterPipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
+    vkCmdDraw(cmd, 3, 1, 0, 0);
 }
 
 void FluidSurfaceRenderer::draw(const RenderContext& ctx) {
+    const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*ctx.list);
+    const VkDescriptorSet lightingSet = rhi::VulkanGpuDevice::set(ctx.lightingGroup);
     // The prepass drew the whole window from the first view's camera:
     // with split screen that image fits none of the views.
     if (!m_hasContent || ctx.viewCount > 1 || m_settings.clearWater) return;
-    m_gpu->compositePipeline->bind(ctx.cmd);
-    VkDescriptorSet sets[2] = { ctx.lightingDescriptorSet, m_gpu->sampleSet };
-    vkCmdBindDescriptorSets(ctx.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_gpu->compositePipeline->layout(), 0, 2, sets, 0, nullptr);
+    vk::bind(cmd, *m_gpu->compositePipeline);
+    VkDescriptorSet sets[2] = { lightingSet, m_gpu->sampleSet };
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*m_gpu->compositePipeline), 0, 2, sets, 0, nullptr);
     CompositePush pc{ m_invProj, m_invView };
-    vkCmdPushConstants(ctx.cmd, m_gpu->compositePipeline->layout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
-    vkCmdDraw(ctx.cmd, 3, 1, 0, 0);
+    vkCmdPushConstants(cmd, vk::layout(*m_gpu->compositePipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
+    vkCmdDraw(cmd, 3, 1, 0, 0);
 }
 
 } // namespace kke

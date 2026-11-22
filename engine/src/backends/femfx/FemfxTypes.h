@@ -86,7 +86,7 @@ struct PhysicsModule::SpawnedTet {
     AMD::FmTetMaterialParams armedParams{};          // the real material, applied when armed
     std::vector<float> settleStress;                 // per tet: peak stress while settling
     std::vector<float> tetStrength;                  // per tet threshold multiplier (TetSpawnOptions)
-    VkDescriptorSet textureSet = VK_NULL_HANDLE;     // image file texture (TetSpawnOptions), else the material's own
+    rhi::BindGroup textureSet{};    // image file texture (TetSpawnOptions), else the material's own
     std::vector<glm::vec2> vertexUVs;                // per original vertex (optional)
     InteriorFill interior;                           // crack face colour (TetSpawnOptions::interior)
     std::vector<uint8_t> originalExterior;

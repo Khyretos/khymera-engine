@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kke/Buffer.h"
+#include "kke/rhi/Device.h"
 #include "kke/Module.h"
 #include "kke/Pipeline.h"
 #include "kke/Renderer.h"
@@ -86,18 +86,18 @@ private:
     struct Part {
         uint32_t mesh = 0, material = 0;
         uint32_t indexCount = 0;
-        std::unique_ptr<Buffer> indices;
+        std::unique_ptr<rhi::Buffer> indices;
         uint64_t vertexOffset = 0; // bytes into the frame's vertex buffer
     };
     struct Material {
         VrmToon toon;
         Kind kind = Kind::Other;
         glm::vec3 tint{ 1.0f };
-        std::unique_ptr<Buffer> params;
-        VkDescriptorSet set = VK_NULL_HANDLE;
+        std::unique_ptr<rhi::Buffer> params;
+        rhi::BindGroup set{};
     };
     struct FrameData {
-        std::unique_ptr<Buffer> vertices;
+        std::unique_ptr<rhi::Buffer> vertices;
         size_t capacity = 0;
         uint64_t version = 0;
     };

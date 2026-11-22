@@ -539,7 +539,7 @@ void PartyModule::update(const kke::UpdateContext& ctx) {
     m_clock += ctx.dt;
     updatePause();
     kke::InputMap& p1 = m_input->map(0);
-    if (p1.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     updateNet(dt);
     m_status.clear();
     m_phaseTime += dt;

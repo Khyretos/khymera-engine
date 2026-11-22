@@ -7,7 +7,6 @@
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
-#include "kke/DebugUi.h"
 #include "kke/Random.h"
 #include "kke/Log.h"
 #include "kke/ModelAsset.h"
@@ -1499,7 +1498,7 @@ void CrowdDemoModule::update(const kke::UpdateContext& ctx) {
     if (!m_fpsApplied) {
         // On in this demo (after the settings have been read: the player can turn it off there).
         m_fpsApplied = true;
-        m_app->debugUi().setFpsCounter(m_fpsMode);
+        m_app->setFpsCounter(m_fpsMode);
     }
     // KKE_CROWD_VIEW=free: the drone camera from the first frame (task 217).
     if (m_frameNo == 0 && m_view == View::Free && m_drone && !m_drone->flying() && !std::getenv("KKE_CROWD_FREE_EYE")) {
@@ -2521,7 +2520,7 @@ void CrowdDemoModule::buildPanel() {
     top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)",
                                                  "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
-    top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->debugUi().setFpsCounter(m_fpsMode); });
+    top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });
     top.text([this] { return peopleLine(); });
     top.note("The big number top left is frames a second: green holds 60, amber 30, red under. The lines above are the last four seconds; 16.7 ms is a whole 60 fps frame.");

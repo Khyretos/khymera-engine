@@ -4,22 +4,20 @@
 #include "kke/Window.h"
 #include "kke/InputEvent.h"
 #include "kke/Renderer.h"
-#include "kke/DebugUi.h"
 #include "kke/Module.h"
 #include "kke/EngineError.h"
-#include "kke/LightingBuffer.h"
 #include "kke/Sky.h"
 #include "kke/ToneMap.h"
+#include "kke/BenchmarkReport.h"
 #include "kke/Viewports.h"
 #include "kke/ResourceGovernor.h"
 #include "kke/HardwareTarget.h"
 #include "kke/UiProfile.h"
-#include "kke/RayScene.h"
 #include "kke/Reflections.h"
 #include "kke/ColorLut.h"
 #include "kke/Decals.h"
-#include "kke/rhi/VulkanCommandList.h"
-#include "kke/rhi/VulkanDevice.h"
+#include "kke/rhi/Device.h"
+#include "kke/VirtualTextureSettings.h"
 #include "kke/GroundMist.h"
 #include "kke/VolumetricFog.h"
 #include "kke/Taa.h"
@@ -29,11 +27,12 @@
 // The application: it owns the window, renderer, modules and the main loop.
 // A game makes an Application, adds its modules, and calls run().
 #include "kke/LightProbes.h"
+#include "kke/LightPortals.h"
+#include "kke/ClusteredLights.h"
+#include "kke/RayMaterial.h"
 #include "kke/ScreenGi.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
-#include "kke/TextureStreaming.h"
-#include "kke/VirtualTexture.h"
 #include "kke/LoadProgress.h"
 
 #include <glm/glm.hpp>
@@ -60,6 +59,15 @@ class LogoIntro;
 class BenchRecorder;
 struct BenchOptions;
 class SkyRenderer;
+class VulkanRenderer;
+class VulkanShadowMap;
+class LightingBuffer;
+class VulkanDevice;
+class DebugUi;
+class RayScene;
+class TextureStreamer;
+class Buffer;
+namespace rhi { class VulkanGpuDevice; class VulkanCommandList; }
 class GlFrame;
 class ScreenGiPass;
 class ReflectionPass;
@@ -390,9 +398,11 @@ public:
     // The window.
     Window& window() { return m_window; }
     // The renderer.
-    Renderer& renderer() { return *m_renderer; }
-    // The Vulkan device.
-    VulkanDevice& device() { return m_renderer->device(); }
+    Renderer& renderer();
+    // The Vulkan device (the Vulkan backend's own code only).
+    VulkanDevice& device();
+    // The renderer as the Vulkan backend (its own code only; null on the GL tier).
+    VulkanRenderer& vulkanRenderer() { return *m_renderer; }
     // The RHI device: GPU buffers for drawing (docs/plans/rhi.md, R1c).
     rhi::Device& gpu() { return *m_device; }
     // The GL tier (KKE_RENDERER=gl or gles, kke/GlFrame.h): no Renderer, no Vulkan device;
@@ -581,7 +591,7 @@ public:
     // Work an engine part (not a module) records each frame before the 3D
     // pass, paused or not (ENG-F11: kke::ParticleEffects steps its GPU
     // particles); `owner` removes it again.
-    void addFrameCompute(const void* owner, std::function<void(VkCommandBuffer)> step);
+    void addFrameCompute(const void* owner, std::function<void(const ComputeContext&)> step);
     void removeFrameCompute(const void* owner);
     // Decals (ENG-F12, kke/Decals.h): scorch marks, splats, cracks, holes,
     // puddles and footprints laid onto whatever lit surface is in their box.
@@ -783,7 +793,7 @@ public:
     VolumetricFogSettings& volumetricFogSettings() { return m_volumetricFogSettings; }
     // Set 3's layout for see-through surfaces that trace refracted rays
     // (RenderContext::refractionRays); made on first use, ray-query devices only.
-    VkDescriptorSetLayout refractionRayLayout();
+    const rhi::BindGroupLayout& refractionRayLayout();
     ReflectionSettings& reflectionSettings() { return m_reflectionSettings; }
     // The shadow map sampler's descriptor SET LAYOUT (not the set
     // itself -- that's bound automatically via RenderContext, see
@@ -791,36 +801,36 @@ public:
     // pipeline-creation time, since that pipeline's layout must
     // declare a compatible set 1 whether or not that module's own
     // geometry casts a shadow.
-    VkDescriptorSetLayout shadowMapSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_shadowMapLayout); }
     const rhi::BindGroupLayout& shadowMapLayout() const { return *m_shadowMapLayout; }
     // The passes a module's pipelines draw in, as the RHI names them (docs/plans/rhi.md R2):
     // the scene (lit geometry) and the shadow map's.
     rhi::RenderPassRef scenePass() const;
     rhi::RenderPassRef shadowPass() const;
+    // The pass the UI and 2D overlays draw in (the screen image); empty on the GL tier.
+    rhi::RenderPassRef overlayPass() const;
     // The ShadowMap instance itself — needed by real shadow-casting
     // modules (see CubeModule) at pipeline-creation time, to get its
     // render pass (shadowMap().renderPass()) for their own shadow
     // pipeline.
-    ShadowMap& shadowMap() { return *m_shadowMap; }
+    ShadowMap& shadowMap();
     // Set 2's own layout -- needed by any module drawing through
     // cube.frag at pipeline-creation time, same reasoning as
     // shadowMapSetLayout() above.
-    VkDescriptorSetLayout materialTextureSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_materialTextureLayout); }
     const rhi::BindGroupLayout& materialTextureLayout() const { return *m_materialTextureLayout; }
     // The default (1x1 white) texture's own descriptor set -- what
     // every object without a real texture of its own binds. Modules
     // with a real texture (see CubeModule) create and bind their own
     // separate descriptor set using the same materialTextureSetLayout()
     // instead of this one.
-    VkDescriptorSet defaultTextureDescriptorSet() const { return m_defaultTextureDescriptorSet; }
-    VkDescriptorSet shadowMapDescriptorSet() const { return m_shadowMapDescriptorSet; }
+    rhi::BindGroup defaultTextureGroup() const { return m_defaultTextureGroup; }
+    rhi::BindGroup shadowMapGroup() const { return m_shadowMapGroup; }
     // The engine-wide image cache: loads an image file once (decode + mip
     // chain) and returns a descriptor set for materialTextureSetLayout().
     // Every module asking for the same path shares one GPU copy — a Synty
     // atlas is 2048x2048 (21 MB with mips), and loading it per module both
-    // doubled memory and cost ~200 ms per extra load. VK_NULL_HANDLE if the
+    // doubled memory and cost ~200 ms per extra load. {0} if the
     // file can't be loaded (logged once).
-    VkDescriptorSet textureSet(const std::string& path);
+    rhi::BindGroup textureSet(const std::string& path);
     // The same cache's Texture, for modules that build their own
     // descriptor sets (kke::ModelModule's material maps); nullptr when
     // the file can't be loaded. linearData: a data map (normals,
@@ -913,8 +923,17 @@ public:
     // From inside onInput: lets `devices` (the list of keyboards, mice and pads, kke/InputDevices.h) see the event being handled.
     void feedInputDevices(InputDevices& devices);
 
-    // The ImGui developer overlay (Performance, Physics, Camera panels...).
+    // The ImGui developer overlay (Performance, Physics, Camera panels...): engine side only.
     DebugUi& debugUi() { return *m_debugUi; }
+    // The developer panels (F1) shown or hidden, for games: the same switch as debugUi().setVisible.
+    bool panelsVisible() const;
+    void setPanelsVisible(bool visible);
+    // The frame-rate box: 0 off, 1 frames a second, 2 with the frame time.
+    void setFpsCounter(int mode);
+    // This machine for a report: OS, CPU, RAM and the GPU drawing (collectSystemInfo).
+    std::vector<BenchmarkReport::KeyValue> systemInfo();
+    // True when the GPU traces rays in hardware (ray query).
+    bool rayQuery();
     bool uiCapturesMouse() const { return m_uiCapturesMouse; }
     // The developer panels (the debug UI) want the mouse: a game does not take a click they are using.
     bool toolsCaptureMouse() const;
@@ -1015,7 +1034,7 @@ private:
     uint32_t gpuZoneId(const char* pass);
 
     Window m_window;
-    std::unique_ptr<Renderer> m_renderer; // created after window, needs it for the surface
+    std::unique_ptr<VulkanRenderer> m_renderer; // created after window, needs it for the surface
     std::unique_ptr<GlFrame> m_glFrame;   // instead of m_renderer on the GL tier
     rhi::Device* m_device = nullptr;      // gpu(): m_gpu, or m_glFrame's device
     struct ScreenshotRequest {
@@ -1074,7 +1093,7 @@ private:
     bool m_motionBlurRequested = false; // what the settings asked; "reduce motion" can hold it off
     std::optional<bool> m_occlusionEnv; // KKE_OCCLUSION
     bool m_occlusionOn = false;
-    std::vector<std::pair<const void*, std::function<void(VkCommandBuffer)>>> m_frameCompute;
+    std::vector<std::pair<const void*, std::function<void(const ComputeContext&)>>> m_frameCompute;
     std::vector<const void*> m_depthWanted;
     std::vector<const void*> m_behindWanted; // task 203: wantSceneBehind
     float m_heatHaze = 1.0f;
@@ -1132,7 +1151,7 @@ private:
     std::vector<GpuDecal> m_decalRecords;
     std::vector<glm::vec4> m_decalSpheres;
     float m_now = 0.0f; // seconds since the start, this frame (decals fade by it)
-    rhi::VulkanCommandList m_commandList; // the frame's command buffer as the RHI sees it (RenderContext::list)
+    std::unique_ptr<rhi::VulkanCommandList> m_commandList; // the frame's command buffer as the RHI sees it (RenderContext::list)
     std::unique_ptr<rhi::VulkanGpuDevice> m_gpu; // gpu(), made with the renderer
     bool m_clustersOff = false;                         // KKE_CLUSTERS=0
     ClusterGrid m_clusterGrid;                          // KKE_CLUSTER_GRID (many lights and decals share it)
@@ -1146,9 +1165,10 @@ private:
     TaaSettings m_taaSettings;
     uint32_t m_taaFrame = 0; // which sub-pixel offset this frame draws with
     void updateSceneDepthReadable(); // kept when GI, reflections or TAA read it
+    std::unique_ptr<rhi::BindGroupLayout> m_refractionRayLayout; // m_refractionRays' layout, borrowed
     std::unique_ptr<RefractionRays> m_refractionRays; // made the first time refraction traces rays
     // This frame's kke::RayScene from what is drawn (KKE and classic ray tracing), into rays; once a frame.
-    void buildRayScene(VkCommandBuffer cmd, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays);
+    void buildRayScene(rhi::CommandList& list, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays);
     bool m_refractionsOff = false;
     ReflectionSettings m_reflectionSettings;
     std::unique_ptr<RayScene> m_rayScene;    // KKE ray tracing's stand-ins, made the first time they're traced
@@ -1160,7 +1180,7 @@ private:
     struct MeshRay { uint32_t geometry = 0; uint64_t version = 0; const void* vertices = nullptr; const void* indices = nullptr; };
     std::optional<uint32_t> m_meshBox; // one unit box in the ray scene, scaled to each big mesh
     std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshTriangles[2];
-    void addMeshesToRayScene(bool classic, VkCommandBuffer cmd, uint32_t frame);
+    void addMeshesToRayScene(bool classic, rhi::CommandList& list, uint32_t frame);
     std::vector<View> m_views;
     std::optional<ScreenRect> m_gameArea;
     EyeViewsFn m_eyeViews;
@@ -1183,11 +1203,11 @@ private:
     // cube.frag (CubeModule, PhysicsModule, DestructionModule) needs
     // this same layout at pipeline-creation time, before any of them
     // necessarily has a live ShadowMap reference yet.
-    std::unique_ptr<ShadowMap> m_shadowMap;
+    std::unique_ptr<VulkanShadowMap> m_shadowMap;
     // Point-light shadows: six faces per shadow-casting point light (ShadowMap::pointFaceViewProj).
-    std::unique_ptr<ShadowMap> m_pointShadowMap;
+    std::unique_ptr<VulkanShadowMap> m_pointShadowMap;
     std::unique_ptr<rhi::BindGroupLayout> m_shadowMapLayout; // set 1, made by m_gpu (R1g)
-    VkDescriptorSet m_shadowMapDescriptorSet = VK_NULL_HANDLE;
+    rhi::BindGroup m_shadowMapGroup{};
 
     // The material albedo texture's own descriptor infrastructure (set
     // 2 in cube.frag) -- same reasoning, same pattern, as the shadow
@@ -1197,8 +1217,8 @@ private:
     // and CubeModule for the first real, non-default consumer).
     std::unique_ptr<Texture> m_defaultWhiteTexture;
     std::unique_ptr<rhi::BindGroupLayout> m_materialTextureLayout; // made by m_gpu (R1d)
-    VkDescriptorSet m_defaultTextureDescriptorSet = VK_NULL_HANDLE;
-    struct CachedTexture { std::unique_ptr<Texture> texture; VkDescriptorSet set = VK_NULL_HANDLE; };
+    rhi::BindGroup m_defaultTextureGroup{};
+    struct CachedTexture { std::unique_ptr<Texture> texture; rhi::BindGroup set{}; };
     std::unordered_map<std::string, CachedTexture> m_textureCache;
     std::unique_ptr<TextureStreamer> m_textureStreamer;
     float m_fixedDt;

@@ -2,9 +2,8 @@
 // TerrainLook: textured terrain layers on the GPU (ENG-F76, docs/TERRAIN.md).
 #include "kke/Terrain.h"
 #include "kke/rhi/Device.h"
-#include "kke/VirtualTexture.h"
+#include "VirtualTexture.h"
 
-#include <volk.h>
 
 #include <array>
 #include <functional>
@@ -77,7 +76,7 @@ public:
     void sync(const Terrain& t, float dt);
     float controlInterval = 0.1f;
     // True when it is ready to draw.
-    bool ready() const { return m_set != VK_NULL_HANDLE; }
+    bool ready() const { return static_cast<bool>(m_set); }
     // Draws one chunk mesh (world space, from Terrain::buildMesh) with this look.
     void draw(const RenderContext& ctx, DynamicMeshRenderer& mesh, const Terrain& t);
 
@@ -89,12 +88,12 @@ private:
     void rebuildSet();
     void syncVirtual(const Terrain& t, bool layersChanged, const Terrain::Rect& controlTouched, bool controlAll);
     void rebuildVirtualSets();
-    void bakePages(VkCommandBuffer cmd, std::span<const vt::BakeJob> jobs);
+    void bakePages(rhi::CommandList& list, std::span<const vt::BakeJob> jobs);
     void retireGroup(uint64_t& group);
     Application& m_app;
     std::unique_ptr<rhi::BindGroupLayout> m_layout;
     std::unique_ptr<Pipeline> m_pipeline;
-    VkDescriptorSet m_set = VK_NULL_HANDLE;
+    rhi::BindGroup m_set{};
     uint64_t m_group = 0; // rhi::BindGroup handle of m_set
     std::vector<uint8_t> m_control;
     int m_controlSamples = 0;
@@ -120,7 +119,7 @@ private:
     std::unique_ptr<VirtualTexture> m_vt;
     std::unique_ptr<rhi::BindGroupLayout> m_vtLayout, m_bakeLayout;
     std::unique_ptr<Pipeline> m_vtPipeline, m_bakePipeline;
-    VkDescriptorSet m_vtSet = VK_NULL_HANDLE, m_bakeSet = VK_NULL_HANDLE;
+    rhi::BindGroup m_vtSet{}, m_bakeSet{};
     uint64_t m_vtGroup = 0, m_bakeGroup = 0;
     std::shared_ptr<rhi::Buffer> m_heights, m_jobs;
     uint64_t m_heightsVersion = ~0ull;

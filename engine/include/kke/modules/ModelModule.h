@@ -8,17 +8,15 @@
 #include "kke/GpuCulling.h"
 #include "kke/LodChain.h"
 #include "kke/Module.h"
-#include "kke/Buffer.h"
 #include "kke/rhi/Device.h"
 #include "kke/JigglePhysics.h"
 #include "kke/Mesh.h"
 #include "kke/ModelAsset.h"
+#include "kke/RayMaterial.h"
 #include "kke/Pipeline.h"
-#include "kke/RayScene.h"
 #include "kke/Renderer.h"
 #include "kke/ShadowMap.h"
 #include "kke/Texture.h"
-#include "kke/TextureStreaming.h"
 
 #include <glm/glm.hpp>
 
@@ -35,6 +33,8 @@
 #include <utility>
 
 namespace kke {
+
+class RayScene;
 
 // Loads FBX/OBJ models (kke::loadModel — e.g. Synty packs) and draws any
 // number of placed instances of them, lit, textured and shadow-casting,
@@ -74,7 +74,7 @@ public:
     void render(const RenderContext& ctx) override;
     void renderShadow(const ShadowRenderContext& ctx) override;
     // ENG-G08: skins every visible skinned instance on the GPU (engine/shaders/skin.comp).
-    void computeEveryFrame(VkCommandBuffer cmd) override;
+    void computeEveryFrame(const ComputeContext& ctx) override;
     void onSettingsChanged(const EngineSettings& settings) override; // graphics.autoLod, graphics.lodBias
     void shutdown() override;
 
@@ -440,7 +440,7 @@ private:
     // albedo texture (a texture override replaces only those).
     // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
     // feedback: texture streaming's slot for its maps (ENG-F61; model.frag's keep.w), 0 = none.
-    struct GpuMaterial { glm::vec3 color; float metallic, roughness; VkDescriptorSet textureSet = VK_NULL_HANDLE; bool albedo = false; bool cutout = false; uint32_t feedback = 0; glm::vec3 emissive{0.0f}; bool opaque = false; };
+    struct GpuMaterial { glm::vec3 color; float metallic, roughness; rhi::BindGroup textureSet{}; bool albedo = false; bool cutout = false; uint32_t feedback = 0; glm::vec3 emissive{0.0f}; bool opaque = false; };
     // The push constants' emissive: the glow, and w = 1 for an opaque material
     // (ModelMaterial::opaque: model.frag cuts nothing out by the albedo's alpha).
     static glm::vec4 glowPush(const GpuMaterial& mat) { return glm::vec4(mat.emissive, mat.opaque ? 1.0f : 0.0f); }
@@ -456,7 +456,7 @@ private:
         uint32_t material = 0;
         bool skinned = false;
         uint32_t meshIndex = 0;
-        std::unique_ptr<Buffer> skinBind;
+        std::unique_ptr<rhi::Buffer> skinBind;
         // Levels of detail (ensureLods): lods are the distinct lists, lodSlots[i] is the one the model's level i + 1
         // draws (an index into lods; -1 = this part has nothing coarser for that level and draws in full).
         std::vector<GpuLod> lods;
@@ -473,7 +473,7 @@ private:
         bool anyLod = false;    // some part got a level, or there is an impostor
         // A baked impostor (ensureLods looks): its atlas as a set-2 surface (colour, normals), where it sits.
         struct Impostor {
-            VkDescriptorSet set = VK_NULL_HANDLE;
+            rhi::BindGroup set{};
             glm::vec3 centre{ 0.0f };
             float radius = 0.0f;
             int frames = 0;
@@ -486,7 +486,7 @@ private:
         std::unique_ptr<rhi::Buffer> indices;
         std::vector<Vertex> cpu;
         uint32_t indexCount = 0;
-        VkDescriptorSet skinSets[Renderer::kMaxFramesInFlight] = {}; // GPU skinning: skin.comp's set per frame slot
+        rhi::BindGroup skinSets[Renderer::kMaxFramesInFlight] = {}; // GPU skinning: skin.comp's set per frame slot
     };
     // Blend shapes of one skinned part of an instance: its vertices at the current weights, and (GPU
     // skinning) its own bind buffer per frame slot for skin.comp to read instead of the model's shared one.
@@ -494,7 +494,7 @@ private:
         std::vector<ModelVertex> vertices;       // the morphed bind vertices (when `active`)
         uint64_t computed = 0;                   // the instance's morphVersion they are for
         bool active = false;                     // any weight not zero on this part
-        std::unique_ptr<Buffer> bind[Renderer::kMaxFramesInFlight];
+        std::unique_ptr<rhi::Buffer> bind[Renderer::kMaxFramesInFlight];
         uint64_t uploaded[Renderer::kMaxFramesInFlight] = {};
         bool useBind[Renderer::kMaxFramesInFlight] = {}; // skin.comp reads bind[slot], not the model's
     };
@@ -503,9 +503,9 @@ private:
     // go up each frame into that frame slot's data buffer, which grows when
     // they no longer fit. Retired with the instance (frames in flight).
     struct GpuSkinState {
-        VkDevice device = VK_NULL_HANDLE;
-        VkDescriptorPool pool = VK_NULL_HANDLE;
-        std::unique_ptr<Buffer> data[Renderer::kMaxFramesInFlight];
+        rhi::Device* gpu = nullptr;
+        std::vector<rhi::BindGroup> groups; // every part's skin.comp sets, released with the state
+        std::unique_ptr<rhi::Buffer> data[Renderer::kMaxFramesInFlight];
         size_t capacity[Renderer::kMaxFramesInFlight] = {}; // vec4s each data buffer holds
         std::vector<glm::vec4> packed;                        // this frame's packSkinData
         GpuSkinState() = default;
@@ -522,7 +522,7 @@ private:
         float sway = 0.0f; // setSway
         bool visible = true;
         bool overlay = true;
-        VkDescriptorSet textureOverride = VK_NULL_HANDLE;
+        rhi::BindGroup textureOverride{};
         std::string textureOverridePath;
         bool toon = false;  // setToon
         float outline = 0.0f;
@@ -581,13 +581,13 @@ private:
     struct InstanceGpu { glm::mat4 model; glm::vec4 tint; glm::vec4 keep; };
     // A run of instances sharing model + texture + overlay: one draw per
     // mesh part. Built each frame after culling.
-    struct Batch { ModelId model; VkDescriptorSet textureOverride; bool overlay; int lod; uint32_t first, count; bool fadingOut = false; };
+    struct Batch { ModelId model; rhi::BindGroup textureOverride; bool overlay; int lod; uint32_t first, count; bool fadingOut = false; };
     // eye set (camera passes): instances in each batch and the batches
     // themselves come out nearest first (kke/DrawOrder.h).
     void recordInstancedMotion(const Renderer::ObjectMotionPass& pass);
     // Shared poses: followers grouped by leader, level, texture and overlay;
     // their InstanceGpu appended to `data`. One stamp (m_poseStamp) per call.
-    struct PoseBatch { uint32_t leader; ModelId model; VkDescriptorSet textureOverride; bool overlay; int lod; uint32_t first, count; };
+    struct PoseBatch { uint32_t leader; ModelId model; rhi::BindGroup textureOverride; bool overlay; int lod; uint32_t first, count; };
     void buildPoseBatches(const struct Frustum& f, std::vector<PoseBatch>& out, std::vector<InstanceGpu>& data, bool cameraView);
     void reassignPose(InstanceId id, Instance& inst);
     uint32_t leaderFor(ModelId model, int clip, float speed, int copy);
@@ -622,20 +622,20 @@ private:
     // The GPU-culled meshes in one vertex and one index buffer (kke/GeometryArena.h: copied there on the GPU,
     // appended as models and levels come): a pass binds them once, and runs of draws with the same material are
     // one multi-draw call.
-    using Arena = GeometryArena<std::shared_ptr<rhi::Buffer>, VkBuffer>;
+    using Arena = GeometryArena<std::shared_ptr<rhi::Buffer>, rhi::BufferRef>;
     std::unique_ptr<Arena> m_arena;
     bool placeInArena(ModelId model, uint32_t part, const GpuMesh& gm); // false: drawn from its own buffers
-    void recordArenaCopies(VkCommandBuffer cmd);
+    void recordArenaCopies(rhi::CommandList& list);
     bool m_arenaOn = true;    // KKE_GPU_ARENA=0: each mesh bound for its own draw
     bool m_multiDraw = false; // the device draws several indirect commands per call
-    void recordGpuCulling(VkCommandBuffer cmd);
+    void recordGpuCulling(rhi::CommandList& list);
     // The instanced draws the GPU wrote for `pass` (view * (1 + cascades) +
     // 0 for the camera, 1 + c for cascade c). False: nothing was drawn.
     // camera: the pipeline a camera pass draws with instead of m_instancedPipeline (the depth prepass, or the
     // shaded pass after it); prepass: depth only, left out of the draw counts.
-    bool drawGpuCulled(rhi::CommandList& list, VkCommandBuffer cmd, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
+    bool drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
                        Pipeline* camera = nullptr, bool prepass = false);
-    struct GpuDrawRef { ModelId model; uint32_t part; int lod; VkDescriptorSet textureOverride; bool overlay; uint32_t group; bool arena; };
+    struct GpuDrawRef { ModelId model; uint32_t part; int lod; rhi::BindGroup textureOverride; bool overlay; uint32_t group; bool arena; };
     // Per draw group, made each frame GPU culling is on (recordGpuCulling): the box round its GPU-drawn copies
     // and the levels they can be at. A pass records only the draws of groups whose box it sees, at those levels;
     // the rest would be empty indirect draws (thousands, with the plane's world of every pack and the island).
@@ -694,27 +694,27 @@ private:
     uint64_t m_materialVersion = 0; // setGlow
     uint64_t m_animEditsSeen = 0;   // watch::animEditsGeneration() last laid over the sets
 
-    VkDescriptorSet textureSetFor(const std::string& path);
+    rhi::BindGroup textureSetFor(const std::string& path);
     // ENG-G03: model.frag's set 2 = albedo, normal, roughness and metallic
     // maps (an empty path = that map's 1x1 default). One set per distinct
     // combination, shared by every material that uses it.
     // `stream`: the maps stream (ENG-F61, models' own materials): the set is replaced
     // when one of them does, so only lm.materials may keep it.
     // Binding 4: the emissive map (never streamed; white when there is none).
-    VkDescriptorSet surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
+    rhi::BindGroup surfaceSetFor(const std::string& albedo, const std::string& normal, const std::string& roughness,
                                   const std::string& metallic, bool stream = false, const std::string& emissive = "");
     // ENG-F61: a streamed texture changed; every set that binds it is made again.
-    void textureReplaced(TextureStreamer::Id id);
+    void textureReplaced(uint32_t id); // a TextureStreamer::Id
     struct StreamSurface {
         std::string key;
-        VkDescriptorSet set = VK_NULL_HANDLE;
-        std::array<TextureStreamer::Id, 4> ids{};      // 0: not streamed
+        rhi::BindGroup set{};
+        std::array<uint32_t, 4> ids{};            // 0: not streamed
         std::array<const Texture*, 4> fixed{};         // the maps that aren't
         const Texture* emissive = nullptr;             // binding 4, never streamed
         uint32_t feedback = 0;
     };
     std::vector<StreamSurface> m_streamSurfaces;
-    std::unordered_map<VkDescriptorSet, uint32_t> m_feedbackBySet; // a streamed set -> its feedback slot
+    std::unordered_map<rhi::BindGroup, uint32_t> m_feedbackBySet; // a streamed set -> its feedback slot
     size_t m_streamListener = 0; // its place in TextureStreamer::onReplaced, + 1
     void skinInstance(Instance& inst, uint32_t frameIndex);
     // Skins every visible skinned instance not yet skinned this frame, on
@@ -764,7 +764,7 @@ private:
     bool m_impostorPipelineFailed = false;
     void findImpostorFor(LoadedModel& lm);
     struct CardDraw { ModelId model; uint32_t first, count; bool single; };
-    void drawCards(const RenderContext& ctx, int pass, VkDescriptorSet* sets);
+    void drawCards(const RenderContext& ctx, int pass, const rhi::BindGroup* sets);
     std::vector<CardDraw> m_cardDraws;          // render(): this view's impostor draws
     std::vector<InstanceGpu> m_cardData;        // render(): cards of single instances, uploaded to m_cardBuffers
     std::unique_ptr<rhi::Buffer> m_cardBuffers[kMaxViews][Renderer::kMaxFramesInFlight];
@@ -776,7 +776,7 @@ private:
     size_t m_lodInstances = 0, m_lodSaved = 0;
     void uploadMorphBind(Instance& inst, uint32_t slot);
     void packSkin(Instance& inst, uint32_t slot);
-    void recordSkin(VkCommandBuffer cmd, Instance& inst, uint32_t slot);
+    void recordSkin(rhi::CommandList& list, Instance& inst, uint32_t slot);
     void uploadDeformed(Instance& inst, uint32_t frameIndex);
     std::vector<glm::mat4> currentBoneWorld(const Instance& inst) const;
     struct StandIn {
@@ -791,9 +791,9 @@ private:
     const StandIn& rigidFor(ModelId id, RayScene& scene, bool classic);
     std::unordered_map<ModelId, StandIn> m_standIns, m_full;
     // KKE: each model's skinned parts as simplified index lists over their skinned vertices.
-    struct SimplifiedPart { std::unique_ptr<Buffer> buffer; uint32_t count = 0; std::vector<uint32_t> cpu; };
+    struct SimplifiedPart { std::unique_ptr<rhi::Buffer> buffer; uint32_t count = 0; std::vector<uint32_t> cpu; };
     std::unordered_map<ModelId, std::vector<SimplifiedPart>> m_simplified;
-    const Buffer* simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu = nullptr);
+    const rhi::Buffer* simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu = nullptr);
     // Each instance's skinned parts, refitted every frame.
     std::unordered_map<InstanceId, std::vector<StandIn::Part>> m_skinnedRays;
     bool m_rayClassic = false;
@@ -810,7 +810,6 @@ private:
     std::unique_ptr<Pipeline> m_toonPipeline, m_outlinePipeline; // made by the first setToon
     std::vector<Instance*> m_toons; // render(): this view's toon draws, reused
     std::unique_ptr<Mesh> m_boneMesh;
-    VkDevice m_device = VK_NULL_HANDLE;
 
     std::unordered_map<std::string, ModelId> m_modelByPath;
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
@@ -821,12 +820,12 @@ private:
     ModelId m_nextModel = 1;
     InstanceId m_nextInstance = 1;
     bool m_showBones = false, m_showMeshes = true;
-    VkDescriptorSet m_overlaySet = VK_NULL_HANDLE;
+    rhi::BindGroup m_overlaySet{};
     std::unique_ptr<rhi::BindGroupLayout> m_surfaceLayout; // set 2: albedo, normal, roughness, metallic (made by the RHI device)
     std::unique_ptr<Texture> m_flatNormal; // (128, 128, 255, 0): alpha 0 tells model.frag "no normal map"
     std::unique_ptr<rhi::Texture> m_flatNormalGl; // the same on the GL tier
-    std::unordered_map<std::string, VkDescriptorSet> m_surfaceSets;
-    VkDescriptorSet m_defaultSurface = VK_NULL_HANDLE;
+    std::unordered_map<std::string, rhi::BindGroup> m_surfaceSets;
+    rhi::BindGroup m_defaultSurface{};
     float m_overlayTile = 0.0f, m_overlayStrength = 1.0f;
     uint64_t m_frame = 0;
     // Per-object motion vectors for FSR 2 (ENG-F14, Renderer::setObjectMotionWriter).
@@ -839,12 +838,8 @@ private:
     std::vector<MotionBatch> m_motionBatches;
     std::unique_ptr<rhi::Buffer> m_motionInstances[Renderer::kMaxFramesInFlight];
     glm::vec4 m_windPrevPush{ 0.0f }; // windPush() as last frame's draw used it
-    VkPipeline m_motionInstancedPipeline = VK_NULL_HANDLE;
-    VkPipelineLayout m_motionInstancedLayout = VK_NULL_HANDLE;
-    VkRenderPass m_motionInstancedRenderPass = VK_NULL_HANDLE;
-    VkPipeline m_motionPipeline = VK_NULL_HANDLE;
-    VkPipelineLayout m_motionLayout = VK_NULL_HANDLE;
-    VkRenderPass m_motionRenderPass = VK_NULL_HANDLE; // the one m_motionPipeline was made for
+    std::unique_ptr<Pipeline> m_motionPipe, m_motionInstancedPipe; // made for the motion pass they last drew in
+    uint64_t m_motionPassOf = 0, m_motionInstancedPassOf = 0;
     glm::vec3 m_wind{ 1.2f, 0.0f, 0.6f }; // setWind
     float m_windTime = 0.0f;              // seconds, for the sway's waves
     glm::vec4 windPush() const;           // (x, z direction, m/s, seconds) for the instanced shaders
@@ -880,9 +875,8 @@ private:
     std::unique_ptr<SkinWorkers> m_skinWorkers;
     std::vector<Instance*> m_toSkin;
     bool m_gpuSkinning = false; // ENG-G08; KKE_CPU_SKINNING=1 turns it off
-    VkDescriptorSetLayout m_skinSetLayout = VK_NULL_HANDLE;
-    VkPipelineLayout m_skinLayout = VK_NULL_HANDLE;
-    VkPipeline m_skinPipeline = VK_NULL_HANDLE;
+    std::unique_ptr<rhi::BindGroupLayout> m_skinGroupLayout; // skin.comp's set: bind vertices, skin data, out vertices
+    std::unique_ptr<rhi::ComputePipeline> m_skinPipeline;
 };
 
 } // namespace kke

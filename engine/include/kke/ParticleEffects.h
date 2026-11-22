@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kke/Buffer.h"
 #include "kke/rhi/Device.h"
 #include "kke/GpuParticleRing.h"
 #include "kke/Module.h"
@@ -15,6 +14,8 @@
 #include <vector>
 
 namespace kke {
+
+class Buffer;
 
 class Application;
 
@@ -160,45 +161,16 @@ private:
         glm::vec4 posBirth; // where it is now, the birth time this state belongs to
         glm::vec4 velRest;  // velocity, 1 when it came to rest on something
     };
-    // One kind's GPU particles: the ring of slots, the CPU's copy of every
-    // record, and per frame in flight its own buffer, written only while
-    // that frame is recorded (its last use has finished), so no frame the
-    // GPU is still drawing is ever written.
-    struct GpuKind {
-        GpuParticleRing ring;
-        std::vector<GpuParticle> records;
-        std::vector<uint32_t> pending[Renderer::kMaxFramesInFlight]; // slots this frame's buffer hasn't had yet
-        std::unique_ptr<Buffer> buffers[Renderer::kMaxFramesInFlight];
-        size_t bufferSlots[Renderer::kMaxFramesInFlight] = {};
-        VkDescriptorSet sets[Renderer::kMaxFramesInFlight] = {};
-        VkBuffer setBuffers[Renderer::kMaxFramesInFlight][3] = {}; // what each set points at now (records, state, order)
-        // ENG-F11: the stepped particles' state, one per slot, kept between frames.
-        std::unique_ptr<Buffer> state;
-        size_t stateSlots = 0;
-        bool stepped = false; // any particle of this kind was stepped since the last clear()
-        VkDescriptorSet stepSets[Renderer::kMaxFramesInFlight] = {};
-        bool trails = false;  // any particle of this kind has a trail
-        // ENG-F11: the back-to-front order (effect_sort.comp): (distance, slot) pairs, a power of two of them.
-        std::unique_ptr<Buffer> pairs;
-        size_t pairSlots = 0;
-        bool sorted = false;  // this frame's draw follows the order
-        VkDescriptorSet sortSets[Renderer::kMaxFramesInFlight] = {};
-        // KKE_PARTICLE_SORT_CHECK=1: each frame's order read back and checked when that frame comes round again.
-        std::unique_ptr<Buffer> checks[Renderer::kMaxFramesInFlight];
-        uint32_t checkPairs[Renderer::kMaxFramesInFlight] = {};
-        uint32_t checkSlots[Renderer::kMaxFramesInFlight] = {};
-    };
     void takeBorn();
     // This frame's buffer of a kind's records up to date; false when it has none.
     bool syncGpu(Kind kind, uint32_t frame);
     void drawGpu(const RenderContext& ctx, Kind kind);
     Pipeline& gpuPipeline(Kind kind);
     // ENG-F11: steps the stepped particles before the 3D pass (Application::addFrameCompute).
-    void step(VkCommandBuffer cmd);
-    void stepParticles(VkCommandBuffer cmd);
-    VkPipeline stepPipeline(bool multisampled);
+    void step(rhi::CommandList& list);
+    void stepParticles(rhi::CommandList& list);
     // ENG-F11: sorts each see-through kind's ring back to front (after the step).
-    void sortGpu(VkCommandBuffer cmd);
+    void sortGpu(rhi::CommandList& list);
 
     Application& m_app;
     ParticleSim m_sim;
@@ -208,22 +180,9 @@ private:
     std::vector<Slot> m_slots[Renderer::kMaxFramesInFlight];
     std::vector<GpuInstance> m_scratch;
     mutable std::vector<uint32_t> m_order;
-    GpuKind m_gpu[kKindCount];
     std::unique_ptr<Pipeline> m_gpuPipelines[kKindCount];
     std::unique_ptr<rhi::BindGroupLayout> m_gpuSetLayout; // set 2 of the GPU-stepped draw (made by the RHI device)
     std::vector<ParticleSim::Born> m_born;
-    // ENG-F11: the step's pipeline (single-sampled depth, multisampled), its sets, its per-frame
-    // uniforms, a one-slot state for kinds with none and a 1x1 depth for frames with none.
-    VkDescriptorSetLayout m_stepSetLayout = VK_NULL_HANDLE;
-    VkPipelineLayout m_stepLayout = VK_NULL_HANDLE;
-    VkPipeline m_stepPipelines[2] = { VK_NULL_HANDLE, VK_NULL_HANDLE };
-    VkDescriptorPool m_stepPool = VK_NULL_HANDLE;
-    std::unique_ptr<Buffer> m_stepFrames[Renderer::kMaxFramesInFlight];
-    std::unique_ptr<Buffer> m_noState;
-    VkImage m_noDepth = VK_NULL_HANDLE;
-    VmaAllocation m_noDepthAlloc = VK_NULL_HANDLE;
-    VkImageView m_noDepthView = VK_NULL_HANDLE;
-    VkSampler m_nearest = VK_NULL_HANDLE;
     float m_steppedAt = -1.0f; // the sim time of the last step
     bool m_wantDepth = false;
     // ENG-F11: trails' pipelines ([kind is see-through]), CPU and GPU, and their per-frame pieces.
@@ -237,10 +196,6 @@ private:
     uint32_t m_sortChecked = 0, m_sortWrong = 0;
     void checkSort(Kind kind, uint32_t frame);
     glm::vec3 m_eye{ 0.0f }; // the first view's camera, last drawn
-    VkDescriptorSetLayout m_sortSetLayout = VK_NULL_HANDLE;
-    VkPipelineLayout m_sortLayout = VK_NULL_HANDLE;
-    VkPipeline m_sortPipeline = VK_NULL_HANDLE;
-    VkDescriptorPool m_sortPool = VK_NULL_HANDLE;
     std::unique_ptr<Buffer> m_noOrder;
     // Task 203: flames.
     FlameLook m_flameLook;
@@ -250,6 +205,9 @@ private:
     bool m_wantBehind = false; // asked Application for the behind image (the haze)
     float m_lastFlameAt = -1.0f; // sim time a flame was last drawn
     static constexpr float kHazeKeep = 10.0f; // s the behind image is still asked for after the last flame
+    // The Vulkan side (in the .cpp, until it moves onto the rhi).
+    struct VulkanSide;
+    std::unique_ptr<VulkanSide> m_vk;
 };
 
 } // namespace kke

@@ -1,8 +1,7 @@
 #include "LogoIntro.h"
 #include "kke/Application.h"
 #include "kke/Log.h"
-#include "VulkanCheck.h"
-#include "kke/rhi/VulkanCommandList.h"
+#include "kke/rhi/Device.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -82,16 +81,16 @@ float needleAngle(float t) {
 
 } // namespace
 
-LogoIntro::LogoIntro(Application& app) : m_app(app), m_device(app.device().device()) {
+LogoIntro::LogoIntro(Application& app) : m_app(app) {
     for (auto& piece : logo::buildPieces()) {
         PieceGpu gpu;
-        gpu.mesh = std::make_unique<Mesh>(app.device(), piece.vertices, piece.indices);
+        gpu.mesh = std::make_unique<Mesh>(app.gpu(), piece.vertices, piece.indices);
         gpu.name = piece.name;
         gpu.center = piece.center;
         m_pieces.push_back(std::move(gpu));
     }
 
-    const auto pass = app.renderer().renderPass();
+    const rhi::RenderPassRef pass = app.scenePass();
     const uint32_t stages = rhi::kVertex | rhi::kFragment;
 
     PipelineConfig backdrop;
@@ -100,54 +99,34 @@ LogoIntro::LogoIntro(Application& app) : m_app(app), m_device(app.device().devic
     backdrop.depthTestEnable = false;
     backdrop.depthWriteEnable = false;
     backdrop.pushConstantRange = { stages, 0, sizeof(BackdropPush) };
-    m_backdrop = std::make_unique<Pipeline>(app.device(), pass, "shaders/logo_backdrop.vert.spv", "shaders/logo_backdrop.frag.spv", backdrop);
+    m_backdrop = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/logo_backdrop.vert.spv", "shaders/logo_backdrop.frag.spv", backdrop);
     PipelineConfig fade = backdrop;
     fade.blendEnable = true;
-    m_fade = std::make_unique<Pipeline>(app.device(), pass, "shaders/logo_backdrop.vert.spv", "shaders/logo_backdrop.frag.spv", fade);
+    m_fade = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/logo_backdrop.vert.spv", "shaders/logo_backdrop.frag.spv", fade);
 
     PipelineConfig logoConfig;
     // Counter-clockwise model triangles stay counter-clockwise on screen
     // (the projection's Y flip and framebuffer Y cancel; see BUG-040).
     logoConfig.frontFace = rhi::FrontFace::CounterClockwise;
     logoConfig.pushConstantRange = { stages, 0, sizeof(LogoPush) };
-    m_logo = std::make_unique<Pipeline>(app.device(), pass, "shaders/logo.vert.spv", "shaders/logo.frag.spv", logoConfig);
+    m_logo = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/logo.vert.spv", "shaders/logo.frag.spv", logoConfig);
 
     buildTitleTexture();
     if (m_titleTexture) {
-        VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 };
-        VkDescriptorPoolCreateInfo poolInfo{};
-        poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        poolInfo.maxSets = 1;
-        poolInfo.poolSizeCount = 1;
-        poolInfo.pPoolSizes = &size;
-        VK_CHECK(vkCreateDescriptorPool(m_device, &poolInfo, nullptr, &m_pool));
-        VkDescriptorSetLayout layout = app.materialTextureSetLayout();
-        VkDescriptorSetAllocateInfo alloc{};
-        alloc.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        alloc.descriptorPool = m_pool;
-        alloc.descriptorSetCount = 1;
-        alloc.pSetLayouts = &layout;
-        VK_CHECK(vkAllocateDescriptorSets(m_device, &alloc, &m_titleSet));
-        VkDescriptorImageInfo image{ m_titleTexture->sampler(), m_titleTexture->imageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-        VkWriteDescriptorSet write{};
-        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        write.dstSet = m_titleSet;
-        write.descriptorCount = 1;
-        write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        write.pImageInfo = &image;
-        vkUpdateDescriptorSets(m_device, 1, &write, 0, nullptr);
-
+        m_titleSet = app.gpu().createBindGroup(app.materialTextureLayout());
+        const rhi::BindingWrite write{ .binding = 0, .texture = m_titleTexture->ref() };
+        app.gpu().writeBindGroup(m_titleSet, app.materialTextureLayout(), { &write, 1 });
         PipelineConfig text = backdrop;
         text.blendEnable = true;
         text.premultipliedAlpha = true;
         text.pushConstantRange = { stages, 0, sizeof(TextPush) };
-        text.descriptorSetLayouts = { layout };
-        m_text = std::make_unique<Pipeline>(app.device(), pass, "shaders/logo_text.vert.spv", "shaders/logo_text.frag.spv", text);
+        text.bindGroupLayouts = { &app.materialTextureLayout() };
+        m_text = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/logo_text.vert.spv", "shaders/logo_text.frag.spv", text);
     }
 }
 
 LogoIntro::~LogoIntro() {
-    if (m_pool) vkDestroyDescriptorPool(m_device, m_pool, nullptr);
+    if (m_titleSet) m_app.gpu().releaseBindGroup(m_titleSet);
 }
 
 // "KREATIVE KOMPAS" over a letter-spaced "ENGINE", rasterized once with
@@ -329,7 +308,7 @@ void LogoIntro::render(rhi::CommandList& list) {
             TextPush text{ { -widthNdc * 0.5f, top, widthNdc * 0.5f, top + heightNdc },
                            { a, m_titleSplit, -0.3f + 1.6f * progress(t, settle + 0.4f, 1.2f), 0.0f } };
             list.bindPipeline(*m_text);
-            list.bindGroups(*m_text, 0, rhi::VulkanCommandList::groups(&m_titleSet, 1));
+            list.bindGroups(*m_text, 0, std::span<const rhi::BindGroup>(&m_titleSet, 1));
             list.pushConstants(*m_text, stages, 0, sizeof(text), &text);
             list.draw(6, 1, 0, 0);
         }

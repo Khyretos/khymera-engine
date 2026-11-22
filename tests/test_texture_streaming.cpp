@@ -1,7 +1,7 @@
 // Texture streaming's choices (ENG-F61, kke/TextureStreaming.h): what the shader's
 // feedback asks for, the tail that always stays, and when levels come and go.
 #include "kke/Ktx2.h"
-#include "kke/TextureStreaming.h"
+#include "TextureStreaming.h"
 
 #include <gtest/gtest.h>
 

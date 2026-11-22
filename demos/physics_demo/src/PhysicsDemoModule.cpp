@@ -88,7 +88,7 @@ void PhysicsDemoModule::init(kke::Application& app) {
     addFloor();
     // The engine's ImGui windows are developer tools: hidden until F1
     // (PlayerModule's key; the panel's own F1 is off, see main.cpp).
-    app.debugUi().setVisible(false);
+    app.setPanelsVisible(false);
 
     // The controls every demo shares (kke/DemoControls.h): R2 / a left
     // click drops a tetrahedron, X / F the chosen scene, the d-pad or the

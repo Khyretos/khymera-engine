@@ -148,7 +148,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         m_rig.mode = m_rig.mode == kke::CameraRig::Mode::ThirdPerson ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
     if (in.pressed("jump")) m_jumpQueued = true;
     // F1: the engine's developer panels (scripts and their console, stats).
-    if (in.pressed("panels")) m_app->debugUi().setVisible(!m_app->debugUi().visible());
+    if (in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
 
     // Move relative to where the camera looks. What "jump" turns into
     // (a jump, a vault over a fence, a climb onto a ledge) is Locomotion's

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kke/rhi/CommandList.h"
+
 #include <cstdint>
 #include <glm/glm.hpp>
 #include "kke/rhi/NativeHandles.h"
@@ -81,7 +83,7 @@ struct RayMaterial;
 // What a ray contributor is told: the mode, command buffer and frame.
 struct RaySceneContext {
     bool classic = false;
-    VkCommandBuffer cmd = nullptr;
+    rhi::CommandList* list = nullptr; // where classic refits are recorded
     uint32_t frame = 0;
 };
 // Something that adds objects to the ray-traced scene.

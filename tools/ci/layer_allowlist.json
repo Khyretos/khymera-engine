@@ -1,83 +1,188 @@
 {
- "about": "Files that include a third-party header directly (tools/ci/check_layer.py). Only shrinks: --update after removing one. \"pending\": engine files outside a pinned library's backend folder that still include it.",
+ "about": "Files that include a third-party header directly, and files outside the render backend that still touch Vulkan (tools/ci/check_layer.py). Only shrinks: --update after removing one. \"pending\": engine files outside a pinned library's backend folder that still include it.",
  "files": {
-  "engine/include/engine/Buffer.h": [
-   "vulkan"
-  ],
-  "engine/include/engine/Mesh.h": [
-   "vulkan"
-  ],
-  "engine/include/engine/Pipeline.h": [
-   "vulkan"
-  ],
-  "engine/include/engine/SwapChain.h": [
-   "vulkan"
-  ],
-  "engine/include/engine/VulkanCheck.h": [
-   "vulkan"
-  ],
-  "engine/include/engine/VulkanDevice.h": [
-   "vulkan"
-  ],
-  "engine/include/engine/Window.h": [
-   "sdl",
-   "vulkan"
-  ],
-  "engine/include/kke/Buffer.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/ColorFormats.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/LightingBuffer.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/RayScene.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/ShadowMap.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/SwapChain.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/Texture.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/TextureStreaming.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/UploadQueue.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/VirtualTexture.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/VulkanDevice.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/Xr.h": [
-   "vulkan"
-  ],
   "engine/include/kke/rhi/NativeHandles.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/rhi/VulkanCommandList.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/rhi/VulkanDevice.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/rhi/VulkanPipelineState.h": [
-   "vulkan"
-  ],
-  "engine/include/kke/rhi/VulkanViews.h": [
    "vulkan"
   ]
  },
  "pending": {
+  "engine/src/backends/render/vulkan/Fsr2Pass.cpp": [
+   "fsr"
+  ],
+  "engine/src/backends/render/vulkan/VulkanSurface.cpp": [
+   "sdl"
+  ],
+  "engine/src/backends/render/vulkan/Xr.cpp": [
+   "openxr"
+  ],
   "engine/src/backends/rmlui/UiModule.cpp": [
    "sdl"
   ]
+ },
+ "render_backend": {
+  "engine/include/kke/ScriptTerrain.h": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/include/kke/modules/XrModule.h": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/include/kke/rhi/NativeHandles.h": {
+   "names": 50,
+   "includes": 1
+  },
+  "engine/src/Application.cpp": {
+   "names": 48,
+   "includes": 28
+  },
+  "engine/src/ClothGpu.cpp": {
+   "names": 158,
+   "includes": 5
+  },
+  "engine/src/FluidGpu.cpp": {
+   "names": 138,
+   "includes": 5
+  },
+  "engine/src/FluidSpray.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/FluidSurface.cpp": {
+   "names": 325,
+   "includes": 12
+  },
+  "engine/src/MpmWaterGpu.cpp": {
+   "names": 230,
+   "includes": 5
+  },
+  "engine/src/OceanRenderer.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/ParticleEffects.cpp": {
+   "names": 270,
+   "includes": 8
+  },
+  "engine/src/ScriptTerrain.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/ScriptTwoD.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/SkyRenderer.cpp": {
+   "names": 0,
+   "includes": 5
+  },
+  "engine/src/TerrainLook.h": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/Texture.cpp": {
+   "names": 0,
+   "includes": 3
+  },
+  "engine/src/backends/femfx/PhysicsModule.cpp": {
+   "names": 0,
+   "includes": 2
+  },
+  "engine/src/backends/imgui/DebugUi.cpp": {
+   "names": 21,
+   "includes": 4
+  },
+  "engine/src/backends/rmlui/RmlVulkanLayers.cpp": {
+   "names": 238,
+   "includes": 4
+  },
+  "engine/src/backends/rmlui/RmlVulkanRenderInterface.cpp": {
+   "names": 190,
+   "includes": 4
+  },
+  "engine/src/backends/rmlui/RmlVulkanRenderInterface.h": {
+   "names": 55,
+   "includes": 3
+  },
+  "engine/src/backends/rmlui/UiModule.cpp": {
+   "names": 0,
+   "includes": 2
+  },
+  "engine/src/backends/sdl/SystemInfo.cpp": {
+   "names": 24,
+   "includes": 1
+  },
+  "engine/src/modules/BigCrowdModule.cpp": {
+   "names": 397,
+   "includes": 9
+  },
+  "engine/src/modules/DemoPanelModule.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/modules/EditorModule.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/modules/EditorShellUi.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/modules/EditorViewport.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/modules/ModelModule.cpp": {
+   "names": 0,
+   "includes": 8
+  },
+  "engine/src/modules/SettingsModule.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "engine/src/modules/ThumbnailModule.cpp": {
+   "names": 156,
+   "includes": 7
+  },
+  "engine/src/modules/XrModule.cpp": {
+   "names": 3,
+   "includes": 4
+  },
+  "tests/test_gl_device.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "tests/test_mpm_water_gpu.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "tests/test_queue_wait.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "tests/test_small_helpers.cpp": {
+   "names": 2,
+   "includes": 1
+  },
+  "tests/test_texture_streaming.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "tests/test_upload_queue.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "tests/test_viewports.cpp": {
+   "names": 10,
+   "includes": 1
+  },
+  "tests/test_virtual_texture.cpp": {
+   "names": 0,
+   "includes": 1
+  },
+  "tests/test_xr.cpp": {
+   "names": 0,
+   "includes": 2
+  }
  }
 }
