@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game racing`. The page that describes the game: [
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Racing`, `Stats`, `GameShell`, `Physics`.
 - Screens (RML/RCSS): `ui/racing_hud.rml`.
-- 30 files in the folder; C++ of its own besides `main.cpp`.
+- 37 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/Vehicle.h`, `kke/Tyre.h`, `kke/Viewports.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [VEHICLES.md](../../VEHICLES.md), [DETERMINISM.md](../../DETERMINISM.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md).
 

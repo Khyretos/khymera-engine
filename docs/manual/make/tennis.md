@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke game tennis`. The page that describes the game: [
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Physics`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `DemoPanel`, `Interaction`, `Tennis`, `Stats`, `GameShell`, `Voice`, `VoiceHud`.
 - Screens (RML/RCSS): `ui/tennis_hud.rml`.
-- 38 files in the folder; C++ of its own besides `main.cpp`.
+- 45 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `fsm`.
 - C++ headers worth reading: `kke/CharacterIk.h`, `kke/Locomotion.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md), [EQUIPMENT.md](../../EQUIPMENT.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md).

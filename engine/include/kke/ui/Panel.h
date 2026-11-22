@@ -12,6 +12,7 @@
 
 namespace kke::ui {
 
+// The panel calls, all static: begin() a window, add controls, end() it.
 class Panel {
 public:
     // A window. `open` (may be null) gets the close button's choice. pos and size are in window points scaled with the UI, used the
@@ -22,8 +23,8 @@ public:
     static void end();
     static bool appearing(); // the window opened this frame
 
-    static void text(const std::string& s);
-    static void wrapped(const std::string& s);
+    static void text(const std::string& s); // a line of text
+    static void wrapped(const std::string& s); // text that wraps at the window's edge
     static void separator(const std::string& label = {}); // a line, with the label in it when there is one
     static void sameLine();
     static void textDisabled(const std::string& s);

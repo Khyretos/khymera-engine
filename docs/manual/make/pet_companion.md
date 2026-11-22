@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game pet_companion`. The page that describes the 
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Pet`, `Stats`, `GameShell`.
 - Lua scripts: `scripts/pet.lua`.
-- 13 files in the folder; C++ of its own besides `main.cpp`.
+- 19 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `order`, `ai`, `models`.
 - C++ headers worth reading: `kke/Orders.h`, `kke/OrderBridge.h`, `kke/Locomotion.h`, `kke/ProceduralAnim.h`, `kke/Picking.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [AI.md](../../AI.md), [COMMANDS.md](../../COMMANDS.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).

@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke game rollback_fight`. The page that describes the
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `Models`, `UI`, `GameShell`, `Audio`, `RollbackFight`, `Stats`.
 - Screens (RML/RCSS): `ui/rbf_hud.rml`.
-- 11 files in the folder; C++ of its own besides `main.cpp`.
+- 17 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `net`.
 - C++ headers worth reading: `kke/net/RollbackLink.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [NETWORKING.md](../../NETWORKING.md), [SERVER_HOSTING.md](../../SERVER_HOSTING.md), [DETERMINISM.md](../../DETERMINISM.md).

@@ -1,5 +1,8 @@
 #pragma once
 
+// kke::Module: the base of every engine and game system. The Application calls init, update, render and the event and input
+// hooks on each module in the order they were added.
+
 #include "kke/InputEvent.h"
 #include "kke/rhi/CommandList.h"
 #include "kke/rhi/NativeHandles.h"
