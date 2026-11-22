@@ -543,7 +543,7 @@ local function updateThrow(dt, pos)
     end
   end
   -- A vase a stone broke says so once (the videos' and checks' proof that the stone hit).
-  for i, id in ipairs(vases) do
+  for i, _ in ipairs(vases) do
     if not vasesBroken[i] and breakable.broken(id) then
       vasesBroken[i] = true
       kke.log(string.format("walk: vase %d broken", i))
