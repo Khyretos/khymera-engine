@@ -425,6 +425,8 @@ set(ENGINE_SOURCES
     src/VirtualPad.cpp
     src/modules/EditorCodeUi.cpp
     src/modules/EditorLsp.cpp
+    src/modules/EditorViews.cpp
+    src/modules/EditorAssetUi.cpp
     src/modules/EditorUiTab.cpp
     src/modules/ParticleModule.cpp
     src/modules/CharacterCreatorModule.cpp

@@ -95,13 +95,17 @@ struct Shape {
 struct Entry {
     std::vector<std::string> tags;
     std::vector<Shape> shapes;
+    // Which way the thing points in its own space: a sword's blade tip, a gun's muzzle (unit, one of +-x, +-y, +-z),
+    // and its top. Zero: not said (code that needs it guesses, as kke::fitGun does). Set in the editor's Assets view.
+    glm::vec3 forward{ 0.0f };
+    glm::vec3 up{ 0.0f };
 
     // True when the entry has the tag.
     bool hasTag(const std::string& tag) const;
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty(); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

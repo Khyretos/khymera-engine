@@ -330,6 +330,7 @@ bool EditorModule::saveMood(std::string* message) {
 }
 
 bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
+    openView(Workspace::Scene);
     LookViewState& c = lookView();
     m_showLook = true;
     m_prefs.showPanel = true;
@@ -367,6 +368,7 @@ int EditorModule::lookViewShown() const {
 }
 
 void EditorModule::showLookView(int view) {
+    openView(Workspace::Scene);
     lookView().viewWant = view;
     m_showLook = true;
     m_prefs.showPanel = true;

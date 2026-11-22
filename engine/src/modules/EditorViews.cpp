@@ -1,0 +1,209 @@
+// The editor's views (docs/manual/editor.md "Views: one place per job"): the left icon bar picks one, and the
+// view decides what the side bar lists, what the strip over the middle holds, what the middle shows and which
+// windows sit in the bottom panel. A window belongs to views through kWindows below: a tool that fills the
+// middle (the Graph and Procedural views) is drawn docked into the middle by toolPage(), a bottom window only
+// while its view is up. Game modules' own panels (a demo's Scripts window, the stats) show in the scene views.
+#include "kke/modules/EditorModule.h"
+
+#include "EditorWindows.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+
+#include <string>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+
+namespace {
+constexpr uint8_t bit(EditorModule::Workspace v) { return uint8_t(1u << unsigned(v)); }
+using V = EditorModule::Workspace;
+constexpr uint8_t kSceneViews = bit(V::Scene) | bit(V::Animation) | bit(V::Assets);
+
+// The views that show the running game in the middle: the game's own panels stay with them.
+bool sceneLike(V v) { return v == V::Scene || v == V::Animation || v == V::Assets; }
+
+// The dock node in the middle that a Graph or Procedural tool is drawn in: no tab bar, so no box in a box.
+ImGuiID middleDock() { return ImHashStr("kke.editor.middle"); }
+} // namespace
+
+struct EditorModule::ViewWindow {
+    const char* id;    // editor_windows id ("###Wfc")
+    uint8_t views;     // bit(View) for each view it shows in
+    bool middle;       // fills the middle (a tool) instead of sitting in the bottom panel
+    ui::Icon icon;
+    const char* name;
+    const char* tip;
+    void (EditorModule::*draw)();
+    bool EditorModule::*shown; // its open flag (a tool picked in the strip is opened)
+};
+
+std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
+    using namespace editor_windows;
+    using E = EditorModule;
+    static const ViewWindow kWindows[] = {
+        // Bottom, in the scene views.
+        { kLook, bit(V::Scene), false, nf::WeatherDaySunny, "Lighting", "Moods, sky, sun, fog and the colour look.", &E::lookPanel, &E::m_showLook },
+        { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
+        { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
+        { kDemo, kSceneViews, false, nf::CodSettingsGear, "Demo settings", "The demo's own settings.", &E::demoSettingsPanel, &E::m_showDemo },
+        // Bottom, in the Assets view.
+        { kAsset, bit(V::Assets), false, nf::CodPackage, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
+        // Bottom, in the Animation view.
+        { kAnimation, bit(V::Animation), false, nf::CodPerson, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
+        { kMachine, bit(V::Animation), false, nf::CodTypeHierarchySub, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
+        { kClips, bit(V::Animation), false, nf::CodFileMedia, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
+        // The Graph view's tools (its own page is the Node Graph).
+        { kEvents, bit(V::Graph), true, nf::CodSymbolEvent, "Events",
+          "What runs each hook event, which scripts listen and how often. Double-click a listener to open its script.", &E::eventsPanel, &E::m_showEvents },
+        { kDependencies, bit(V::Graph), true, nf::CodTypeHierarchy, "Dependencies",
+          "A game's puzzle dependency chart: what must be done, got and reached before the end, checked live.", &E::dependenciesPanel, &E::m_showDependencies },
+        { kWorldBlueprint, bit(V::Graph), true, nf::CodMap, "World Blueprint",
+          "One generated world three ways: its room graph, its grid plan and its 3D world.", &E::worldBlueprintPanel, &E::m_showWorldBlueprint },
+        // The Procedural view's tools.
+        { kWfc, bit(V::Procedural), true, nf::CodSymbolArray, "Wave Function Collapse",
+          "The grids the game's scripts filled (wfc.solve), run again choice by choice.", &E::wfcPanel, &E::m_showWfc },
+        { kVoxels, bit(V::Procedural), true, nf::CodPackage, "Voxels", "The voxel worlds the scripts made and every setting.", &E::voxelsPanel, &E::m_showVoxels },
+        { kKit, bit(V::Procedural), true, nf::CodTag, "Kit", "A pack's pieces as the generators see them: roles, tags, cells, sockets, grips.", &E::kitPanel, &E::m_showKit },
+    };
+    return kWindows;
+}
+
+void EditorModule::openView(Workspace v, const char* tool) {
+    if (v >= Workspace::Count) return;
+    m_view = v;
+    std::string& middle = m_middle[size_t(v)];
+    if (tool) middle = tool;
+    if (v == Workspace::Procedural && middle.empty()) middle = editor_windows::kWfc;
+    switch (v) {
+    case Workspace::Code: m_tab = Tab::Code; break;
+    case Workspace::Ui: m_tab = Tab::Ui; break;
+    case Workspace::Graph:
+    case Workspace::Procedural:
+        m_tab = middle.empty() ? Tab::Graph : Tab::Tool;
+        for (const ViewWindow& w : viewWindows())
+            if (w.middle && middle == w.id) this->*w.shown = true;
+        break;
+    default: m_tab = Tab::Scene; break;
+    }
+    m_lastTab = m_tab;
+}
+
+void EditorModule::syncView() {
+    if (m_tab != m_lastTab) { // openCode, openGraph, a command: the view follows the page
+        switch (m_tab) {
+        case Tab::Code: openView(Workspace::Code); break;
+        case Tab::Graph: openView(Workspace::Graph, ""); break;
+        case Tab::Ui: openView(Workspace::Ui); break;
+        case Tab::Scene:
+            if (!sceneLike(m_view)) openView(Workspace::Scene);
+            break;
+        default: break; // Welcome and Settings sit over the view
+        }
+        m_lastTab = m_tab;
+    }
+    // The game modules' panels: in the scene views (the Lua console in the Code view too), hidden in the others.
+    if (!m_app) return;
+    auto allowed = [this](Module* m) { return sceneLike(m_view) || (m_view == Workspace::Code && dynamic_cast<ScriptModule*>(m) != nullptr); };
+    for (auto it = m_viewHidden.begin(); it != m_viewHidden.end();) {
+        if (allowed(*it)) {
+            (*it)->setUiVisible(true);
+            it = m_viewHidden.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (Module* m : m_app->modules())
+        if (m != this && m->uiVisible() && !allowed(m)) {
+            m->setUiVisible(false);
+            m_viewHidden.push_back(m);
+        }
+}
+
+void EditorModule::viewPanels() {
+    for (const ViewWindow& w : viewWindows())
+        if (!w.middle && (w.views & bit(m_view))) (this->*w.draw)();
+}
+
+void EditorModule::viewTools() {
+    const float fs = ImGui::GetFontSize();
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled(m_view == Workspace::Graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
+                                              : "The generators: what they made and how. Pick one to fill the middle.");
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(0.0f, fs * 0.3f));
+    const std::string& middle = m_middle[size_t(m_view)];
+    auto row = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
+        ImGui::PushID(name);
+        const bool on = middle == id;
+        if (ui::selectable(icon, name, on, tip)) openView(m_view, id);
+        ImGui::Indent(fs * 1.6f);
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextDisabled("%s", tip);
+        ImGui::PopTextWrapPos();
+        ImGui::Unindent(fs * 1.6f);
+        ImGui::PopID();
+    };
+    if (m_view == Workspace::Graph)
+        row(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
+    for (const ViewWindow& w : viewWindows())
+        if (w.middle && (w.views & bit(m_view))) row(w.icon, w.name, w.tip, w.id);
+    if (m_view == Workspace::Graph) {
+        ImGui::Separator();
+        if (ui::button(nf::CodNewFile, "New graph", "An empty node graph.")) runCommand("graph.new");
+        if (ui::button(nf::CodBook, "Example: bat", "A play-to-make block as a graph, to look at and learn from.")) runCommand("graph.example.bat");
+        if (ui::button(nf::CodTypeHierarchy, "Broken puzzle sample", "A crypt whose keys don't add up: the dependency check goes red.")) runCommand("dependencies.openBroken");
+    }
+}
+
+bool EditorModule::viewStrip() {
+    if (m_view == Workspace::Code) {
+        codeTabs();
+        return true;
+    }
+    if (m_view != Workspace::Graph && m_view != Workspace::Procedural) return false;
+    if (ImGui::BeginTabBar("##viewTools", ImGuiTabBarFlags_FittingPolicyScroll)) {
+        const std::string middle = m_middle[size_t(m_view)];
+        auto tab = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
+            const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "###" + id + name;
+            if (ImGui::BeginTabItem(label.c_str(), nullptr, middle == id ? ImGuiTabItemFlags_SetSelected : 0)) ImGui::EndTabItem();
+            if (ImGui::IsItemClicked()) openView(m_view, id);
+            ui::explain(name, tip);
+        };
+        if (m_view == Workspace::Graph) tab(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit.", "");
+        for (const ViewWindow& w : viewWindows())
+            if (w.middle && (w.views & bit(m_view))) tab(w.icon, w.name, w.tip, w.id);
+        ImGui::EndTabBar();
+    }
+    return true;
+}
+
+void EditorModule::toolPage(const glm::vec4& area) {
+    const ViewWindow* tool = nullptr;
+    for (const ViewWindow& w : viewWindows())
+        if (w.middle && m_middle[size_t(m_view)] == w.id) tool = &w;
+    if (!tool) return;
+    // A host window over the middle holding a dock space without a tab bar; the tool docks into it, so it
+    // fills the middle edge to edge as one surface.
+    ImGui::SetNextWindowPos(ImVec2(area.x, area.y));
+    ImGui::SetNextWindowSize(ImVec2(area.z, area.w));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    const ImGuiWindowFlags host = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
+                                  ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNavFocus;
+    if (ImGui::Begin("##EditorToolHost", nullptr, host))
+        ImGui::DockSpace(middleDock(), ImVec2(0.0f, 0.0f),
+                         ImGuiDockNodeFlags(ImGuiDockNodeFlags_NoTabBar) | ImGuiDockNodeFlags_NoDockingSplit | ImGuiDockNodeFlags_NoUndocking);
+    ImGui::End();
+    ImGui::PopStyleVar(3);
+    this->*tool->shown = true;
+    ImGui::SetNextWindowDockID(middleDock(), ImGuiCond_Always);
+    (this->*tool->draw)();
+}
+
+} // namespace kke

@@ -149,6 +149,7 @@ void openFile(const std::string& file, spdlog::logger& logger) {
 } // namespace
 
 bool EditorModule::showEvents() {
+    openView(Workspace::Graph, editor_windows::kEvents);
     m_showEvents = true;
     focusWindow(editor_windows::kEvents);
     return true;

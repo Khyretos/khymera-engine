@@ -162,6 +162,7 @@ void paneTitle(ImDrawList* dl, ImVec2 lo, ImVec2 hi, const char* text) {
 } // namespace
 
 bool EditorModule::showWorldBlueprint() {
+    openView(Workspace::Graph, editor_windows::kWorldBlueprint);
     m_showWorldBlueprint = true;
     focusWindow(editor_windows::kWorldBlueprint);
     return true;

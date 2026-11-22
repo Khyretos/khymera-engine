@@ -721,6 +721,7 @@ void EditorModule::sceneOverlay() {
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
     prefabOverlay(dl, viewProj, rect);
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
+    assetOverlay(dl, viewProj, rect);    // the Assets view: the model's own axes, forward and up (EditorAssetUi.cpp)
     surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)
     generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)
     lodOverlay(dl, viewProj, rect); // each model's level of detail, while the LOD panel shows them (EditorLodUi.cpp)
@@ -784,7 +785,18 @@ void EditorModule::sceneOverlay() {
     m_overHandle = overHandle;
     // A click that wasn't on a handle picks.
     if (m_click) {
-        if (!overHandle) pickAt(m_click->x, m_click->y);
+        if (!overHandle && pickAt(m_click->x, m_click->y) && m_selected.kind == Kind::Model) {
+            // The same model twice in a row, quickly: look at it as an asset (its axes, forward, grips).
+            const double now = ImGui::GetTime();
+            if (m_lastClickModel == m_selected.id && now - m_lastClickAt < 0.4) {
+                openView(Workspace::Assets);
+                frameSelection();
+                m_lastClickAt = -1.0;
+            } else {
+                m_lastClickAt = now;
+            }
+            m_lastClickModel = m_selected.id;
+        }
         m_click.reset();
     }
 
@@ -800,6 +812,12 @@ void EditorModule::sceneOverlay() {
         if (ui::menuItem(nf::CodSymbolProperty, "Open definition", "", false,
                          "Shows this item's definition in the Inspector: its values, and for a model its grip, sit and use points with the ghost hand."))
             m_showInspector = true;
+        if (m_selected.kind == Kind::Model &&
+            ui::menuItem(nf::CodPackage, "View asset", "double-click", false,
+                         "Opens the Assets view on it: its own axes as arrows, which way it points, where a hand holds it, its file and definition.")) {
+            openView(Workspace::Assets);
+            frameSelection();
+        }
         if (ui::menuItem(nf::CodTarget, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
         if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
         if (ui::menuItem(nf::CodArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");

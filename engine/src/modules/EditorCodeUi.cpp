@@ -48,7 +48,6 @@ struct CodeFile {
     fs::file_time_type mtime{};
     bool markdown = false;
     code::Lang lang = code::Lang::Plain;
-    bool edit = true;    // the plain text box (typing); off: the coloured read view with line numbers
     bool preview = true; // Markdown: the rendered side
     // The coloured view's cache: the state each line starts in, and where each line starts in `text`.
     bool viewValid = false;
@@ -67,7 +66,9 @@ struct CodeFile {
     uint64_t askedSeq = 0;    // the edit the last completion request was for
     uint64_t seenCompletion = 0; // the server's completion answer already taken in
     std::vector<std::string> serverWords; // the language server's last completion (a member name: "box", not "physics.box")
-    int jumpLine = 0;         // read view: scroll to this line next frame
+    int jumpLine = 0;         // scroll to this line next frame
+    uint64_t completeHidden = 0; // Escape hid the completion list for this edit
+    bool completeHovered = false; // the mouse was over the completion list last frame (it stays while clicked)
     size_t hoverAt = std::string::npos; // the byte the tooltip is about, and the server's answer for it
     uint64_t hoverSeq = 0;
     bool dirty() const { return text != saved; }
@@ -284,7 +285,9 @@ void codeTooltip(CodeState& c, CodeFile& f, const std::vector<Diagnostic>& probl
             any = true;
     if (!any && api.empty()) return;
     if (below) ImGui::SetNextWindowPos(*below); // a held tooltip (code.hover) sits under its word, not at the mouse
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, ui::colour(ui::Colour::Panel)); // solid: the code under it must not show through
     ImGui::BeginTooltip();
+    ImGui::PopStyleColor();
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 36.0f);
     for (const Diagnostic& d : problems) {
         if (!(line >= d.range.line && line <= std::max(d.range.line, d.range.endLine) && (line != d.range.line || col >= d.range.col) &&
@@ -306,86 +309,23 @@ void codeTooltip(CodeState& c, CodeFile& f, const std::vector<Diagnostic>& probl
     ImGui::EndTooltip();
 }
 
-// The file as coloured text with line numbers: only the visible lines are drawn. `hoverAt` is set to the byte
-// under the mouse (npos when it is not over the text).
-void drawCodeView(CodeFile& f, const std::vector<Diagnostic>& problems, ImVec2 size, size_t& hoverAt, size_t want, ImVec2& wantPos) {
-    hoverAt = std::string::npos;
-    if (!f.viewValid) {
-        f.lineStart.assign(1, 0);
-        for (size_t i = 0; i < f.text.size(); ++i)
-            if (f.text[i] == '\n') f.lineStart.push_back(i + 1);
-        f.lineState.assign(f.lineStart.size(), code::State{});
-        code::State st;
-        std::vector<code::Span> spans;
-        for (size_t l = 0; l < f.lineStart.size(); ++l) {
-            f.lineState[l] = st;
-            const size_t b = f.lineStart[l];
-            const size_t e = l + 1 < f.lineStart.size() ? f.lineStart[l + 1] - 1 : f.text.size();
-            code::highlightLine(f.lang, std::string_view(f.text).substr(b, e - b), st, spans);
-        }
-        f.viewValid = true;
-    }
-    ui::pushFont(ui::font(ui::Font::Code));
-    ImGui::BeginChild("##codeView", size, ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
-    const float lineH = ImGui::GetTextLineHeight() + 2.0f;
-    const float charW = ImGui::CalcTextSize("M").x;
-    const int count = int(f.lineStart.size());
-    const float gutter = charW * float(std::to_string(count).size() + 2);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    if (f.jumpLine > 0) {
-        ImGui::SetScrollY(std::max(0.0f, float(f.jumpLine - 1) * lineH - ImGui::GetWindowHeight() * 0.33f));
-        f.jumpLine = 0;
-    }
-    // The worst problem per line, for the gutter mark.
-    std::vector<int8_t> worst(size_t(count) + 1, -1);
-    for (const Diagnostic& d : problems) {
-        const size_t l = size_t(std::clamp(d.range.line, 1, count));
-        if (worst[l] < 0 || int(d.severity) < worst[l]) worst[l] = int8_t(d.severity);
-    }
-    const bool hovered = ImGui::IsWindowHovered();
-    const ImVec2 mouse = ImGui::GetIO().MousePos;
-    ImGuiListClipper clip;
-    clip.Begin(count, lineH);
+// Where each line starts and the highlighter's state at its start, redone after an edit: then the visible lines
+// can be coloured alone, each frame.
+void ensureLines(CodeFile& f) {
+    if (f.viewValid) return;
+    f.lineStart.assign(1, 0);
+    for (size_t i = 0; i < f.text.size(); ++i)
+        if (f.text[i] == '\n') f.lineStart.push_back(i + 1);
+    f.lineState.assign(f.lineStart.size(), code::State{});
+    code::State st;
     std::vector<code::Span> spans;
-    float widest = 0.0f;
-    while (clip.Step()) {
-        for (int l = clip.DisplayStart; l < clip.DisplayEnd; ++l) {
-            const ImVec2 at = ImGui::GetCursorScreenPos();
-            const std::string num = std::to_string(l + 1);
-            dl->AddText(ImVec2(at.x + gutter - charW * 1.5f - ImGui::CalcTextSize(num.c_str()).x, at.y), ui::colour(ui::Colour::Muted, 0.7f), num.c_str());
-            if (worst[size_t(l) + 1] >= 0) dl->AddCircleFilled(ImVec2(at.x + charW * 0.45f, at.y + lineH * 0.5f), charW * 0.3f, severityColour(Severity(worst[size_t(l) + 1])));
-            const size_t b = f.lineStart[size_t(l)];
-            const size_t e = l + 1 < count ? f.lineStart[size_t(l) + 1] - 1 : f.text.size();
-            const std::string_view line = std::string_view(f.text).substr(b, e - b);
-            code::State st = f.lineState[size_t(l)];
-            code::highlightLine(f.lang, line, st, spans);
-            float x = at.x + gutter;
-            size_t pos = 0;
-            auto draw = [&](size_t from, size_t to, const ImVec4& col) {
-                if (to <= from) return;
-                const std::string seg = tabsToSpaces(line.substr(from, to - from));
-                dl->AddText(ImVec2(x, at.y), ImGui::ColorConvertFloat4ToU32(col), seg.c_str());
-                x += charW * float(seg.size());
-            };
-            const ImVec4 plain = ImGui::GetStyleColorVec4(ImGuiCol_Text);
-            for (const code::Span& sp : spans) {
-                draw(pos, sp.begin, plain);
-                draw(sp.begin, sp.end, tokColour(sp.tok));
-                pos = sp.end;
-            }
-            draw(pos, line.size(), plain);
-            underline(dl, problems, l + 1, line, ImVec2(at.x + gutter, at.y), lineH, true);
-            if (hovered && mouse.y >= at.y && mouse.y < at.y + lineH && mouse.x >= at.x + gutter)
-                hoverAt = b + colAt(line, mouse.x - at.x - gutter, true);
-            if (want >= b && want <= e) wantPos = ImVec2(at.x + gutter + xOf(line, want - b, true), at.y + lineH + 2.0f);
-            widest = std::max(widest, x - at.x);
-            ImGui::Dummy(ImVec2(0.0f, lineH));
-        }
+    for (size_t l = 0; l < f.lineStart.size(); ++l) {
+        f.lineState[l] = st;
+        const size_t b = f.lineStart[l];
+        const size_t e = l + 1 < f.lineStart.size() ? f.lineStart[l + 1] - 1 : f.text.size();
+        code::highlightLine(f.lang, std::string_view(f.text).substr(b, e - b), st, spans);
     }
-    ImGui::SetCursorPosX(std::max(widest, 0.0f));
-    ImGui::Dummy(ImVec2(1.0f, 1.0f));
-    ImGui::EndChild();
-    ImGui::PopFont();
+    f.viewValid = true;
 }
 
 // "| a | b |" rows as a grid: the "|---|---|" row only marks the header.
@@ -630,7 +570,7 @@ void codeGoTo(CodeState& c, const std::string& path, int line, int col) {
         if (f.path != path && !fs::equivalent(f.path, path, ec)) continue;
         f.setCursor = int(code::offsetOf(f.text, std::max(line, 1), std::max(col, 1)));
         f.jumpLine = std::max(line, 1);
-        f.refocus = f.edit;
+        f.refocus = true;
     }
 }
 
@@ -657,7 +597,6 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         const size_t at = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
         f.text.insert(at, text);
         f.cursor = f.setCursor = int(at + text.size());
-        f.edit = true;
         f.refocus = true;
         f.touched();
         return true;
@@ -669,10 +608,7 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         f.cursor = f.setCursor;
         return true;
     }
-    if (step == "edit") {
-        f.edit = arg != "0";
-        return true;
-    }
+    if (step == "edit") return true; // the text is always editable and coloured now (kept for older run lists)
     if (step == "hover") {
         int line = 0, col = 0;
         lineCol(line, col);
@@ -737,7 +673,6 @@ bool EditorModule::openCode(const std::string& path, std::string* error) {
     f.mtime = fs::last_write_time(path, ec);
     f.markdown = isMarkdown(path);
     f.lang = code::langForPath(path);
-    f.edit = f.lang == code::Lang::Plain || f.markdown; // code opens as the coloured read view; Edit switches to typing
     c.files.push_back(std::move(f));
     c.current = c.pendingFocus = int(c.files.size()) - 1;
     c.status.clear();
@@ -773,6 +708,86 @@ bool EditorModule::codeDirty() const {
     return false;
 }
 
+uint32_t codeBackground() {
+    // Darker than the panels in a dark look, so the code reads as its own surface; a light look keeps its ground.
+    const ImVec4 n = ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Night));
+    const float light = 0.2126f * n.x + 0.7152f * n.y + 0.0722f * n.z;
+    if (light > 0.5f) return ui::colour(ui::Colour::Night);
+    return ImGui::ColorConvertFloat4ToU32(ImVec4(n.x * 0.55f, n.y * 0.55f, n.z * 0.55f, 1.0f));
+}
+
+void EditorModule::codeTabs() {
+    CodeState& c = code();
+    if (c.files.empty()) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("No file open: double-click one in Files on the left.");
+        return;
+    }
+    if (!ImGui::BeginTabBar("##codeTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_Reorderable)) return;
+    for (int i = 0; i < int(c.files.size()); ++i) {
+        CodeFile& f = c.files[size_t(i)];
+        bool open = true;
+        // The dot on the tab marks unsaved edits; Ctrl+S saves the tab in front.
+        const std::string label = fs::path(f.path).filename().string() + "###code" + f.path;
+        ImGuiTabItemFlags flags = f.dirty() ? ImGuiTabItemFlags_UnsavedDocument : 0;
+        if (c.pendingFocus == i) flags |= ImGuiTabItemFlags_SetSelected;
+        if (ImGui::BeginTabItem(label.c_str(), &open, flags)) {
+            c.current = i;
+            ImGui::EndTabItem();
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s%s", f.path.c_str(), f.dirty() ? "\nNot saved: Ctrl+S saves it." : "");
+        if (!open) {
+            if (f.dirty()) c.askClose = i;
+            else {
+                if (f.server >= 0) c.servers[f.server].close(f.path);
+                c.files.erase(c.files.begin() + i);
+                c.current = std::min(c.current, int(c.files.size()) - 1);
+                --i;
+            }
+        }
+    }
+    if (c.current >= 0 && c.current < int(c.files.size()) && c.files[size_t(c.current)].markdown) {
+        CodeFile& f = c.files[size_t(c.current)];
+        if (ImGui::TabItemButton(f.preview ? "Hide preview" : "Show preview", ImGuiTabItemFlags_Trailing)) f.preview = !f.preview;
+        ui::tip("The rendered Markdown beside the text.");
+    }
+    ImGui::EndTabBar();
+    c.pendingFocus = -1;
+}
+
+void EditorModule::codeStatus() {
+    CodeState& c = code();
+    if (c.current < 0 || c.current >= int(c.files.size())) return;
+    const CodeFile& f = c.files[size_t(c.current)];
+    const DiagnosticCounts n = countDiagnostics(fileProblems(c, f));
+    const ImVec4 hue = ImGui::ColorConvertU32ToFloat4(n.errors     ? severityColour(Severity::Error)
+                                                      : n.warnings ? severityColour(Severity::Warning)
+                                                                   : ui::colour(ui::Colour::Muted));
+    ImGui::SameLine();
+    ImGui::TextColored(hue, "%s: %d error%s, %d warning%s", fs::path(f.path).filename().string().c_str(), n.errors, n.errors == 1 ? "" : "s", n.warnings,
+                       n.warnings == 1 ? "" : "s");
+    ui::explain("This file's problems", "Underlined in the text; the Problems panel below lists them (click a row to go there).");
+    if (ImGui::IsItemClicked()) runCommand("view.problems");
+    int line = 0, col = 0;
+    code::lineColOf(f.text, std::min(size_t(std::max(f.cursor, 0)), f.text.size()), line, col);
+    ImGui::SameLine(0.0f, ImGui::GetFontSize());
+    ImGui::TextDisabled("Ln %d, Col %d   %s%s", line, col, code::langName(f.lang), f.dirty() ? "   not saved" : "");
+    // The language servers, short ("clangd on", "lua-language-server off"); the tooltip says why.
+    for (int i = 0; i < 2; ++i) {
+        if (!c.tried[i]) continue;
+        const lsp::Client& server = c.servers[i];
+        ImGui::SameLine(0.0f, ImGui::GetFontSize());
+        ImGui::TextColored(colourVec(server.running() ? ui::Colour::Good : ui::Colour::Muted), "%s %s", i == 0 ? "clangd" : "lua-ls",
+                           server.running() ? "on" : "off");
+        const std::string why = server.status() + ". clangd (C++) and lua-language-server (Lua) add their own errors and completion; KKE_LSP=0 turns them off.";
+        ui::explain("Language server", why.c_str());
+    }
+    if (!c.status.empty()) {
+        ImGui::SameLine(0.0f, ImGui::GetFontSize());
+        ImGui::TextColored(colourVec(ui::Colour::Good), "%s", c.status.c_str());
+    }
+}
+
 void EditorModule::codePage() {
     CodeState& c = code();
     const float fs = ImGui::GetFontSize();
@@ -781,15 +796,19 @@ void EditorModule::codePage() {
         codeTick(c, scripts ? scripts->gameFolder() : std::string());
     }
     if (c.files.empty()) {
-        ui::heading(nf::CodCode, "Code editor");
+        ImGui::SetCursorPos(ImVec2(fs * 1.5f, fs * 1.2f));
+        ImGui::BeginGroup();
+        ui::heading(nf::CodCode, "Code");
         ImGui::PushTextWrapPos(fs * 44.0f);
-        ImGui::TextUnformatted("Open a file from the Files view (the folder icon on the left): double-click it. Lua, C++, JSON, YAML, RML and Markdown open here; "
-                               "Markdown files also show a preview beside the text.");
+        ImGui::TextUnformatted("Double-click a file in Files on the left: Lua, C++, JSON, YAML, RML and Markdown open here, in colour, ready to type in. "
+                               "Markdown also shows a preview beside the text.");
         ImGui::Dummy(ImVec2(0, fs * 0.5f));
-        ImGui::TextDisabled("Problems are underlined as you type (hover one to read it), Ctrl+Space finishes a word, hovering an engine function shows its docs. "
-                            "With clangd or lua-language-server on PATH they add their own errors and completion.");
+        ImGui::TextDisabled("Problems are underlined as you type (hover one to read it) and listed in Problems below. Completion pops up under the "
+                            "cursor (Ctrl+Space takes the first); hovering an engine function shows its docs. Ctrl+S saves. With clangd or "
+                            "lua-language-server on PATH they add their own errors and completion.");
         ImGui::PopTextWrapPos();
         if (!c.status.empty()) ImGui::TextColored(colourVec(ui::Colour::Bad), "%s", c.status.c_str());
+        ImGui::EndGroup();
         return;
     }
     // Files changed outside the editor (VS Code, git): noticed here, never overwritten silently.
@@ -801,132 +820,148 @@ void EditorModule::codePage() {
             f.mtime = now;
         }
     }
-
-    if (ImGui::BeginTabBar("##codeTabs", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_Reorderable)) {
-        for (int i = 0; i < int(c.files.size()); ++i) {
-            CodeFile& f = c.files[size_t(i)];
-            bool open = true;
-            const std::string label = fs::path(f.path).filename().string() + (f.dirty() ? " *" : "") + "###code" + std::to_string(i);
-            ImGuiTabItemFlags flags = f.dirty() ? ImGuiTabItemFlags_UnsavedDocument : 0;
-            if (c.pendingFocus == i) flags |= ImGuiTabItemFlags_SetSelected;
-            if (ImGui::BeginTabItem(label.c_str(), &open, flags)) {
-                c.current = i;
-                ImGui::EndTabItem();
-            }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", f.path.c_str());
-            if (!open) {
-                if (f.dirty()) c.askClose = i;
-                else {
-                    if (f.server >= 0) c.servers[f.server].close(f.path);
-                    c.files.erase(c.files.begin() + i);
-                    c.current = std::min(c.current, int(c.files.size()) - 1);
-                    --i;
-                }
-            }
-        }
-        ImGui::EndTabBar();
-    }
-    c.pendingFocus = -1;
     if (c.current < 0 || c.current >= int(c.files.size())) return;
     CodeFile& f = c.files[size_t(c.current)];
-
-    if (ui::iconButton(nf::CodSave, "##codeSave", "Save", "Write the text to its file.", "Ctrl+S")) saveCode();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!f.dirty());
-    if (ui::iconButton(nf::CodDiscard, "##codeRevert", "Revert", "Throw away the edits and show the file as last saved.")) { f.text = f.saved; f.touched(); }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ui::iconButton(nf::CodRefresh, "##codeReload", "Reload", "Read the file from disk again (after VS Code or git changed it). Unsaved edits are lost.")) {
-        std::string why;
-        if (readFile(f.path, f.text, why)) {
-            f.touched();
-            f.saved = f.text;
+    if (f.changedOnDisk) {
+        ImGui::SetCursorPosX(fs * 0.5f);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(colourVec(ui::Colour::Warn), "This file changed on disk.");
+        ImGui::SameLine();
+        if (ui::button(nf::CodRefresh, "Reload", "Read the file from disk again. Unsaved edits here are lost.")) {
+            std::string why;
+            if (readFile(f.path, f.text, why)) {
+                f.touched();
+                f.saved = f.text;
+            } else {
+                c.status = why;
+            }
             f.changedOnDisk = false;
-        } else {
-            c.status = why;
         }
-    }
-    if (f.lang != code::Lang::Plain) {
         ImGui::SameLine();
-        ui::toggle(nf::CodEdit, "##codeEdit", &f.edit, "Edit", "Type in the file. Off: the file in colour, with line numbers.");
+        if (ui::button(nf::CodClose, "Keep mine", "Keep the text here; Ctrl+S writes it over the file.")) f.changedOnDisk = false;
     }
-    if (f.markdown) {
-        ImGui::SameLine();
-        ui::toggle(nf::CodPreview, "##codePreview", &f.preview, "Markdown preview", "Show the rendered Markdown beside the text.");
-    }
-    ImGui::SameLine();
-    ImGui::TextDisabled("%s", f.path.c_str());
-    if (f.changedOnDisk)
-        ImGui::TextColored(colourVec(ui::Colour::Warn), "This file changed on disk. Reload to see the new text (your edits here stay until you do).");
-    if (!c.status.empty()) ImGui::TextColored(colourVec(ui::Colour::Good), "%s", c.status.c_str());
 
     const std::vector<Diagnostic> problems = fileProblems(c, f);
     const ImVec2 avail = ImGui::GetContentRegionAvail();
     const bool both = f.markdown && f.preview;
-    const float editW = both ? avail.x * 0.5f - 4.0f : avail.x;
-    // Room under the text: the completion row, this file's problems (up to 4 rows) and the status line.
-    const int problemRows = std::min<int>(int(problems.size()), 4);
-    const float below = fs * (f.edit ? 2.8f : 1.4f) + (problems.empty() ? 0.0f : ImGui::GetFrameHeightWithSpacing() * float(problemRows + 1));
+    const float editW = both ? std::floor(avail.x * 0.5f) : avail.x;
+    ensureLines(f);
+    ui::pushFont(ui::font(ui::Font::Code));
+    const float charW = ImGui::CalcTextSize("M").x;
+    const int count = int(f.lineStart.size());
+    const float gutter = charW * float(std::to_string(count).size() + 3);
+    const ImVec2 top = ImGui::GetCursorScreenPos();
+    // One text box that is always editable. ImGui draws its text see-through; the colours are drawn over it
+    // from the highlighter, so they stay while typing. The line numbers sit in a gutter to its left.
+    ImGui::SetCursorScreenPos(ImVec2(top.x + gutter, top.y));
+    f.text.reserve(f.text.size() + 1);
+    if (f.refocus) {
+        ImGui::SetKeyboardFocusHere();
+        f.refocus = false;
+    }
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_InputTextCursor, ImGui::ColorConvertU32ToFloat4(ui::colour(ui::Colour::Mist)));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(fs * 0.3f, fs * 0.3f));
+    const ImGuiID textId = ImGui::GetID("##codeText");
+    ImGui::InputTextMultiline("##codeText", f.text.data(), f.text.capacity() + 1, ImVec2(editW - gutter, avail.y),
+                              ImGuiInputTextFlags_CallbackResize | ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_CallbackEdit |
+                                  ImGuiInputTextFlags_AllowTabInput,
+                              editCallback, &f);
+    ImGui::PopStyleVar(3);
+    ImGui::PopStyleColor(3);
+    const bool textHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip);
+    const bool textActive = ImGui::IsItemActive();
+    ensureLines(f); // the frame's typing changed the lines
     size_t hoverAt = std::string::npos;
     ImVec2 heldPos(-1.0f, -1.0f); // where the held tooltip's word is drawn
-    if (f.edit) {
-        f.viewValid = false; // the text may change under the cursor
-        ui::pushFont(ui::font(ui::Font::Code));
-        f.text.reserve(f.text.size() + 1);
-        if (f.refocus) {
-            ImGui::SetKeyboardFocusHere();
-            f.refocus = false;
+    ImVec2 cursorPos(-1.0f, -1.0f); // under the typing cursor: the completion list goes there
+    char childName[256];
+    std::snprintf(childName, sizeof childName, "%s/%s_%08X", ImGui::GetCurrentWindow()->Name, "##codeText", textId);
+    if (ImGuiWindow* box = ImGui::FindWindowByName(childName)) {
+        // The text box's child window holds the text, scrolled; ImGui draws its lines FontSize apart.
+        const float lineH = ImGui::GetFontSize();
+        if (f.jumpLine > 0) {
+            ImGui::SetScrollY(box, std::max(0.0f, float(f.jumpLine - 1) * lineH - box->Size.y * 0.33f));
+            f.jumpLine = 0;
         }
-        const ImGuiID textId = ImGui::GetID("##codeText");
-        ImGui::InputTextMultiline("##codeText", f.text.data(), f.text.capacity() + 1, ImVec2(editW, avail.y - below),
-                                  ImGuiInputTextFlags_CallbackResize | ImGuiInputTextFlags_CallbackAlways | ImGuiInputTextFlags_CallbackEdit |
-                                      ImGuiInputTextFlags_AllowTabInput,
-                                  editCallback, &f);
-        const bool textHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip);
-        // Underlines over the text box: its child window holds the text, scrolled; ImGui draws lines FontSize apart.
-        char childName[256];
-        std::snprintf(childName, sizeof childName, "%s/%s_%08X", ImGui::GetCurrentWindow()->Name, "##codeText", textId);
-        if (ImGuiWindow* box = ImGui::FindWindowByName(childName); box && (!problems.empty() || textHovered || c.heldHover != std::string::npos)) {
-            const ImGuiInputTextState* st = ImGui::GetInputTextState(textId);
-            const float scrollX = st ? st->Scroll.x : 0.0f;
-            const ImVec2 origin(box->Pos.x + ImGui::GetStyle().FramePadding.x - scrollX, box->Pos.y + ImGui::GetStyle().FramePadding.y - box->Scroll.y);
-            const float lineH = ImGui::GetFontSize();
-            const int first = std::max(0, int(box->Scroll.y / lineH) - 1);
-            const int last = first + int(box->Size.y / lineH) + 2;
-            box->DrawList->PushClipRect(box->InnerClipRect.Min, box->InnerClipRect.Max, true);
-            const ImVec2 mouse = ImGui::GetIO().MousePos;
-            size_t lineBegin = 0;
-            for (int l = 0; lineBegin <= f.text.size() && l <= last; ++l) {
-                size_t lineEnd = f.text.find('\n', lineBegin);
-                if (lineEnd == std::string::npos) lineEnd = f.text.size();
-                if (l >= first) {
-                    const std::string_view line = std::string_view(f.text).substr(lineBegin, lineEnd - lineBegin);
-                    const ImVec2 at(origin.x, origin.y + float(l) * lineH);
-                    underline(box->DrawList, problems, l + 1, line, at, lineH + 1.0f, false);
-                    if (textHovered && mouse.y >= at.y && mouse.y < at.y + lineH) hoverAt = lineBegin + colAt(line, mouse.x - at.x, false);
-                    if (c.heldHover >= lineBegin && c.heldHover <= lineEnd) heldPos = ImVec2(at.x + xOf(line, c.heldHover - lineBegin, false), at.y + lineH + 2.0f);
-                }
-                lineBegin = lineEnd + 1;
+        const ImGuiInputTextState* st = ImGui::GetInputTextState(textId);
+        const float scrollX = st ? st->Scroll.x : 0.0f;
+        const ImVec2 origin(box->Pos.x + ImGui::GetStyle().FramePadding.x - scrollX, box->Pos.y + fs * 0.3f - box->Scroll.y);
+        const int first = std::clamp(int(box->Scroll.y / lineH) - 1, 0, count);
+        const int last = std::min(count, first + int(box->Size.y / lineH) + 3);
+        std::vector<int8_t> worst(size_t(count) + 1, -1); // the worst problem per line, for the gutter
+        for (const Diagnostic& d : problems) {
+            const size_t l = size_t(std::clamp(d.range.line, 1, count));
+            if (worst[l] < 0 || int(d.severity) < worst[l]) worst[l] = int8_t(d.severity);
+        }
+        int cursorLine = 0, cursorCol = 0;
+        const size_t cursor = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
+        code::lineColOf(f.text, cursor, cursorLine, cursorCol);
+        ImDrawList* dl = box->DrawList;
+        ImDrawList* page = ImGui::GetWindowDrawList();
+        dl->PushClipRect(box->InnerClipRect.Min, box->InnerClipRect.Max, true);
+        page->PushClipRect(ImVec2(top.x, box->Pos.y), ImVec2(top.x + gutter, box->Pos.y + box->Size.y), true);
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const ImU32 plain = ui::colour(ui::Colour::Mist);
+        std::vector<code::Span> spans;
+        for (int l = first; l < last; ++l) {
+            const size_t b = f.lineStart[size_t(l)];
+            const size_t e = l + 1 < count ? f.lineStart[size_t(l) + 1] - 1 : f.text.size();
+            const std::string_view line = std::string_view(f.text).substr(b, e - b);
+            const ImVec2 at(origin.x, origin.y + float(l) * lineH);
+            // Gutter: the number (brighter on the cursor's line) and a dot for the line's worst problem.
+            const std::string num = std::to_string(l + 1);
+            page->AddText(ImVec2(top.x + gutter - charW * 1.2f - ImGui::CalcTextSize(num.c_str()).x, at.y),
+                          ui::colour(l + 1 == cursorLine ? ui::Colour::Mist : ui::Colour::Muted, l + 1 == cursorLine ? 0.9f : 0.6f), num.c_str());
+            if (worst[size_t(l) + 1] >= 0)
+                page->AddCircleFilled(ImVec2(top.x + charW * 0.7f, at.y + lineH * 0.5f), charW * 0.3f, severityColour(Severity(worst[size_t(l) + 1])));
+            // The text in colour, measured as the text box measures it (tabs are ImGui's tab glyph).
+            code::State hs = f.lineState[size_t(l)];
+            code::highlightLine(f.lang, line, hs, spans);
+            float x = at.x;
+            size_t pos = 0;
+            auto draw = [&](size_t from, size_t to, ImU32 col) {
+                if (to <= from) return;
+                const char* s0 = line.data() + from;
+                const char* s1 = line.data() + to;
+                dl->AddText(ImVec2(x, at.y), col, s0, s1);
+                x += ImGui::CalcTextSize(s0, s1).x;
+            };
+            for (const code::Span& sp : spans) {
+                draw(pos, sp.begin, plain);
+                draw(sp.begin, sp.end, ImGui::ColorConvertFloat4ToU32(tokColour(sp.tok)));
+                pos = sp.end;
             }
-            box->DrawList->PopClipRect();
+            draw(pos, line.size(), plain);
+            underline(dl, problems, l + 1, line, at, lineH + 1.0f, false);
+            if (textHovered && mouse.y >= at.y && mouse.y < at.y + lineH && mouse.x >= at.x) hoverAt = b + colAt(line, mouse.x - at.x, false);
+            if (c.heldHover >= b && c.heldHover <= e) heldPos = ImVec2(at.x + xOf(line, c.heldHover - b, false), at.y + lineH + 2.0f);
+            if (cursor >= b && cursor <= e) cursorPos = ImVec2(at.x + xOf(line, cursor - b, false), at.y + lineH + 2.0f);
         }
-        ImGui::PopFont();
-    } else {
-        drawCodeView(f, problems, ImVec2(editW, avail.y - below), hoverAt, c.heldHover, heldPos);
+        page->PopClipRect();
+        dl->PopClipRect();
     }
+    ImGui::PopFont();
     if (hoverAt != std::string::npos && hoverAt <= f.text.size()) codeTooltip(c, f, problems, hoverAt);
     else if (c.heldHover <= f.text.size()) codeTooltip(c, f, problems, c.heldHover, heldPos.x >= 0.0f ? &heldPos : nullptr);
-    if (hoverAt == std::string::npos) ui::tip("The file's text. Tab inserts a tab, Ctrl+S saves, Ctrl+Z undoes, Ctrl+Space finishes the word.");
     if (both) {
-        ImGui::SameLine();
-        ImGui::BeginChild("##codePreviewPane", ImVec2(0, avail.y - below), ImGuiChildFlags_Borders);
+        ImGui::SetCursorScreenPos(ImVec2(top.x + editW, top.y));
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ui::colour(ui::Colour::Plum));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs, fs * 0.6f));
+        ImGui::BeginChild("##codePreviewPane", ImVec2(avail.x - editW, avail.y), ImGuiChildFlags_AlwaysUseWindowPadding);
         drawMarkdown(f.text);
         ImGui::EndChild();
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor();
     }
-    if (f.edit && f.lang != code::Lang::Plain) {
-        // Words that could finish what is being typed: click one (or Ctrl+Space for the first).
+
+    // Completion: the words that could finish the name at the cursor, in a list under it while typing.
+    if (f.lang != code::Lang::Plain && !f.markdown) {
         size_t start = 0;
-        const size_t cursor = std::min(size_t(std::max(0, f.cursor)), f.text.size());
+        const size_t cursor = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
         const auto words = code::complete(f.lang, f.text, cursor, start, 8);
         // The language server's words, asked for after each edit; they replace only the name after the last . or ::
         size_t nameStart = cursor;
@@ -937,9 +972,7 @@ void EditorModule::codePage() {
                 f.askedSeq = f.editSeq;
                 int line = 0, col = 0;
                 code::lineColOf(f.text, cursor, line, col);
-                if (f.checkedSeq != f.editSeq) { // the server must have this text before it is asked about it
-                    server.change(f.path, f.text);
-                }
+                if (f.checkedSeq != f.editSeq) server.change(f.path, f.text); // the server must have this text before it is asked about it
                 server.requestCompletion(f.path, line - 1, col - 1);
             }
             if (server.completionSeq() != f.seenCompletion) {
@@ -951,55 +984,45 @@ void EditorModule::codePage() {
             }
             if (cursor == nameStart) f.serverWords.clear();
         }
-        ImGui::TextDisabled("Complete:");
-        int shown = 0;
-        auto pick = [&](const std::string& w, size_t from, int i) {
-            ImGui::SameLine();
-            if (ImGui::SmallButton((w + "##c" + std::to_string(i)).c_str())) {
-                f.text.replace(from, cursor - from, w);
-                f.setCursor = int(from + w.size());
-                f.refocus = true;
-                f.touched();
-            }
-            ui::explain(w.c_str(), shown == 0 ? "Click to put this word in, or press Ctrl+Space." : "Click to put this word in place of the one being typed.");
-            ++shown;
+        struct Pick {
+            std::string word;
+            size_t from;
         };
-        for (size_t i = 0; i < f.serverWords.size() && i < 6; ++i) pick(f.serverWords[i], nameStart, int(i));
-        for (size_t i = 0; i < words.size() && shown < 10; ++i)
-            if (std::find(f.serverWords.begin(), f.serverWords.end(), words[i]) == f.serverWords.end()) pick(words[i], start, 100 + int(i));
-        if (shown == 0) {
-            ImGui::SameLine();
-            ImGui::TextDisabled("(type two letters)");
+        std::vector<Pick> picks;
+        for (size_t i = 0; i < f.serverWords.size() && picks.size() < 6; ++i) picks.push_back({ f.serverWords[i], nameStart });
+        for (const std::string& w : words)
+            if (picks.size() < 9 && std::find(f.serverWords.begin(), f.serverWords.end(), w) == f.serverWords.end()) picks.push_back({ w, start });
+        if (textActive && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) f.completeHidden = f.editSeq;
+        const bool typing = cursor > nameStart && f.editSeq > 1 && f.completeHidden != f.editSeq;
+        if (!picks.empty() && typing && cursorPos.x >= 0.0f && (textActive || f.completeHovered)) {
+            ImGui::SetCursorScreenPos(cursorPos);
+            ImGui::PushStyleColor(ImGuiCol_ChildBg, ui::colour(ui::Colour::Panel));
+            ImGui::PushStyleColor(ImGuiCol_Border, ui::colour(ui::Colour::Violet, 0.8f));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.4f, fs * 0.3f));
+            ImGui::BeginChild("##codeComplete", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY,
+                              ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoNav);
+            f.completeHovered = ImGui::IsWindowHovered();
+            ui::pushFont(ui::font(ui::Font::Code));
+            for (size_t i = 0; i < picks.size(); ++i) {
+                ImGui::PushID(int(i));
+                if (ImGui::Selectable(picks[i].word.c_str(), i == 0)) {
+                    f.text.replace(picks[i].from, cursor - picks[i].from, picks[i].word);
+                    f.setCursor = int(picks[i].from + picks[i].word.size());
+                    f.refocus = true;
+                    f.touched();
+                    f.completeHovered = false;
+                }
+                ImGui::PopID();
+            }
+            ImGui::PopFont();
+            ImGui::TextDisabled("Ctrl+Space: the first   Esc: hide");
+            ImGui::EndChild();
+            ImGui::PopStyleVar();
+            ImGui::PopStyleColor(2);
+        } else {
+            f.completeHovered = false;
         }
     }
-    if (!problems.empty()) {
-        // This file's problems, worst first: click one to go to it (the Problems panel lists every file's).
-        const DiagnosticCounts n = countDiagnostics(problems);
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(severityColour(n.errors ? Severity::Error : n.warnings ? Severity::Warning : Severity::Info)),
-                           "%d error%s, %d warning%s%s", n.errors, n.errors == 1 ? "" : "s", n.warnings, n.warnings == 1 ? "" : "s",
-                           n.infos + n.hints ? (", " + std::to_string(n.infos + n.hints) + " more").c_str() : "");
-        std::vector<const Diagnostic*> order;
-        for (const Diagnostic& d : problems) order.push_back(&d);
-        std::stable_sort(order.begin(), order.end(), [](const Diagnostic* a, const Diagnostic* b) { return a->severity < b->severity; });
-        ui::pushFont(ui::font(ui::Font::Code));
-        for (int i = 0; i < problemRows; ++i) {
-            const Diagnostic& d = *order[size_t(i)];
-            ImGui::PushID(i);
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(severityColour(d.severity)), "%s", severityWord(d.severity));
-            ImGui::SameLine();
-            const std::string row = std::to_string(d.range.line) + ":" + std::to_string(d.range.col) + "  " + d.message + "  [" + d.source + (d.code.empty() ? "" : " " + d.code) + "]";
-            if (ImGui::Selectable(row.c_str(), false)) codeGoTo(c, f.path, d.range.line, d.range.col);
-            ui::explain(d.message.c_str(), d.tip.empty() ? "Click to go to this line." : (d.tip + " Click to go to this line.").c_str());
-            ImGui::PopID();
-        }
-        ImGui::PopFont();
-    }
-    int lines = 1;
-    for (char ch : f.text)
-        if (ch == '\n') ++lines;
-    const std::string servers = codeServersStatus(c);
-    ImGui::TextDisabled("%s, %d lines, %zu bytes%s%s%s", code::langName(f.lang), lines, f.text.size(), f.dirty() ? ", not saved" : "",
-                        servers.empty() ? "" : ". ", servers.c_str());
 
     if (c.askClose >= 0) {
         ImGui::OpenPopup("Unsaved changes##code");

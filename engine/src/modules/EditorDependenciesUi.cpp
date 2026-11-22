@@ -739,6 +739,7 @@ void pickedNode(DepView& v) {
 } // namespace
 
 bool EditorModule::showDependencies() {
+    openView(Workspace::Graph, editor_windows::kDependencies);
     m_showDependencies = true;
     m_dependenciesPlace = true;
     focusWindow(editor_windows::kDependencies);

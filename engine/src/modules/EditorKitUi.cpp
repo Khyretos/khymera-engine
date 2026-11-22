@@ -94,6 +94,7 @@ void pieceDetails(const kit::Kit& k, const kit::Piece& p) {
 } // namespace
 
 bool EditorModule::showKit() {
+    openView(Workspace::Procedural, editor_windows::kKit);
     m_showKit = true;
     focusWindow(editor_windows::kKit);
     return true;

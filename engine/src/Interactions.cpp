@@ -179,6 +179,8 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 e.shapes.push_back(std::move(s));
             }
         }
+        e.forward = vec3Of(ej, "forward", e.forward);
+        e.up = vec3Of(ej, "up", e.up);
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
@@ -191,6 +193,8 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
         if (e.empty()) continue;
         nlohmann::ordered_json ej;
         if (!e.tags.empty()) ej["tags"] = e.tags;
+        if (e.forward != glm::vec3(0.0f)) ej["forward"] = arrayOf(e.forward);
+        if (e.up != glm::vec3(0.0f)) ej["up"] = arrayOf(e.up);
         if (!e.shapes.empty()) {
             nlohmann::ordered_json shapes = nlohmann::ordered_json::array();
             for (const Shape& s : e.shapes) {

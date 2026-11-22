@@ -805,6 +805,7 @@ void EditorModule::renderUi() {
     playHint();
     if (!m_open) return;
     shortcuts();
+    syncView(); // the view follows a page opened from elsewhere; the game panels follow the view (EditorViews.cpp)
     {
         KKE_PROFILE_SCOPE("Editor.outline");
         frameItems();
@@ -908,8 +909,9 @@ void EditorModule::renderUi() {
         if (!problems || problems->DockId == 0) problems = ImGui::FindWindowByID(ImHashStr(kOutput));
         for (int i = 0; i < 4; ++i) {
             if (!m_dockNew[i]) continue;
-            m_dockNew[i] = false;
             ImGuiWindow* w = ImGui::FindWindowByID(ImHashStr(ids[i]));
+            if (!w) continue; // not drawn yet: its view hasn't been up
+            m_dockNew[i] = false;
             if (w && w->DockId == 0 && problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
         }
     }
@@ -928,7 +930,8 @@ void EditorModule::renderUi() {
                 std::strstr(w->Name, kProblems) || std::strstr(w->Name, kOutput) || std::strstr(w->Name, kAnimation) || std::strstr(w->Name, kMachine) ||
                 std::strstr(w->Name, kClips) || std::strstr(w->Name, kLook) || std::strstr(w->Name, kDemo) ||
                 std::strstr(w->Name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
-                std::strstr(w->Name, kDependencies))
+                std::strstr(w->Name, kDependencies) || std::strstr(w->Name, kWfc) || std::strstr(w->Name, kVoxels) ||
+                std::strstr(w->Name, kEvents) || std::strstr(w->Name, kKit)) // the middle's tools (EditorViews.cpp)
                 continue;
             if (problems && problems->DockId != 0) ImGui::DockBuilderDockWindow(w->Name, problems->DockId);
         }
@@ -938,7 +941,7 @@ void EditorModule::renderUi() {
         KKE_PROFILE_SCOPE("Editor.sideBar");
         sideBar(items);
     }
-    {
+    if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui) {
         KKE_PROFILE_SCOPE("Editor.inspector");
         inspectorPanel();
     }
@@ -946,19 +949,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.panels");
         { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.anim"); animationPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.machine"); machinePanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.clip"); clipPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.look"); lookPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.wfc"); wfcPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.worldBlueprint"); worldBlueprintPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.voxels"); voxelsPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.events"); eventsPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.lod"); lodPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.ragdolls"); ragdollPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.kit"); kitPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.dependencies"); dependenciesPanel(); }
-        demoSettingsPanel();
+        { KKE_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
     }
     if (m_tallFrames > 0) {
         --m_tallFrames;

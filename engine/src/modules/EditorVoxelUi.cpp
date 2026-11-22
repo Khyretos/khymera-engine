@@ -27,6 +27,7 @@ namespace kke {
 namespace nf = ui::icons::nf;
 
 bool EditorModule::showVoxels() {
+    openView(Workspace::Procedural, editor_windows::kVoxels);
     m_showVoxels = true;
     focusWindow(editor_windows::kVoxels);
     return true;

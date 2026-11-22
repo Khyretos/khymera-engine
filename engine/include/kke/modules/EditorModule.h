@@ -21,6 +21,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -124,11 +125,17 @@ public:
     std::string placeModel(uint32_t instance, const PlacedOverride& after);
 
     // What the activity bar can show in the side bar.
-    enum class Activity : uint8_t { Scene, Files, Search, Systems, Assets, Count };
-    // The tabs over the middle of the screen. Scene is the running game.
-    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Count };
+    enum class Activity : uint8_t { Scene, Files, Search, Systems, Assets, Tools, Count };
+    // What the middle of the screen shows. Scene is the running game; Tool is a view's tool (EditorViews.cpp).
+    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Tool, Count };
+    // The views (workspaces) on the left icon bar, one per job: each shows only its own panels (docs/manual/editor.md "Views").
+    enum class Workspace : uint8_t { Scene, Code, Graph, Procedural, Animation, Assets, Ui, Count };
     Activity activity() const { return Activity(m_prefs.activity); }
     Tab tab() const { return m_tab; }
+    Workspace workspace() const { return m_view; }
+    // Switches to a view. `tool` (an editor_windows id such as "###Wfc", "" for the view's own page) picks what
+    // the middle of a Graph or Procedural view shows.
+    void openView(Workspace v, const char* tool = nullptr);
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
     const editor::Commands& commands() const { return m_commands; }
     bool runCommand(const std::string& id);
@@ -440,6 +447,26 @@ private:
     editor::Commands m_commands;
     bool m_commandsMade = false;
     Tab m_tab = Tab::Scene;
+    Tab m_lastTab = Tab::Scene;           // m_tab as syncView() last saw it: a change from elsewhere (openCode) picks the view
+    Workspace m_view = Workspace::Scene;
+    std::string m_middle[size_t(Workspace::Count)]; // the tool each view's middle shows ("" its own page)
+    std::vector<Module*> m_viewHidden;    // module panels the view hid, shown again in a view that has them
+    struct ViewWindow;                    // EditorViews.cpp: which window belongs to which view
+    static std::span<const ViewWindow> viewWindows();
+    void syncView();                      // once a frame, before the panels
+    void viewPanels();                    // the bottom windows of the view
+    void viewTools();                     // the side bar of Graph and Procedural: their tools
+    bool viewStrip();                     // the strip over the middle for Code, Graph and Procedural; false: not drawn
+    void toolPage(const glm::vec4& area); // a Graph or Procedural tool filling the middle (x, y, width, height)
+    void codeTabs();                      // the open files as tabs (EditorCodeUi.cpp)
+    void codeStatus();                    // the Code view's part of the status bar
+    void assetPanel();                    // the Assets view's picked model: file, definition, forward, grips (EditorAssetUi.cpp)
+    void assetOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // its own axes as arrows in the scene
+    bool m_showAsset = true;
+    // Test and picture steps (KKE_EDITOR_RUN "asset.forward=+y", "asset.up=+z", "asset.addGrip") on the picked model.
+    bool assetStep(const std::string& step, const std::string& arg);
+    double m_lastClickAt = -1.0;          // a second click on the same model soon after: a double-click (opens the Assets view)
+    uint32_t m_lastClickModel = 0;
     bool m_showProblems = true, m_showOutput = true;
     std::vector<Module*> m_hiddenPanels; // module panels Ctrl+J hid, shown again by the next Ctrl+J
     std::set<std::string> m_collapsed;   // scene tree nodes closed by hand, by their path

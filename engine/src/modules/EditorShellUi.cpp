@@ -347,6 +347,21 @@ bool EditorModule::runCommand(const std::string& id) {
     // "code.type=phys": a Code tab step with an argument (tests and screenshots, EditorCode.h).
     if (const size_t eq = id.find('='); id.rfind("code.", 0) == 0 && eq != std::string::npos)
         return codeRun(code(), id.substr(5, eq - 5), id.substr(eq + 1), [this](const std::string& path) { return openCode(path); });
+    // "asset.forward=+y", "asset.up=+z", "asset.addGrip": the Assets view's buttons on the picked model (EditorAssetUi.cpp).
+    if (id.rfind("asset.", 0) == 0) {
+        const size_t eq = id.find('=');
+        return assetStep(id.substr(6, eq == std::string::npos ? std::string::npos : eq - 6), eq == std::string::npos ? std::string() : id.substr(eq + 1));
+    }
+    // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
+    if (id.rfind("scene.click=", 0) == 0) {
+        const std::string arg = id.substr(12);
+        const size_t colon = arg.find(':');
+        if (colon == std::string::npos || m_sceneUi.z < 1.0f) return false;
+        const float fx = std::strtof(arg.c_str(), nullptr), fy = std::strtof(arg.c_str() + colon + 1, nullptr);
+        const bool hit = pickAt(m_sceneUi.x + fx * m_sceneUi.z, m_sceneUi.y + fy * m_sceneUi.w);
+        log::get(name())->info("scene.click {}: {}", arg, hit ? selectedTitle() : std::string("nothing there"));
+        return true;
+    }
     if (id == "code.complete" || id == "code.save") return codeRun(code(), id.substr(5), "", [this](const std::string& path) { return openCode(path); });
     return m_commands.run(id);
 }
@@ -420,6 +435,10 @@ void EditorModule::registerCommands() {
     };
     auto view = [this](Activity a) {
         return [this, a] {
+            // The scene tree, the systems and the assets live in the scene views: go to one that lists it.
+            const bool scene = m_view == Workspace::Scene || m_view == Workspace::Animation;
+            if ((a == Activity::Scene && !scene) || (a == Activity::Systems && m_view != Workspace::Scene)) openView(Workspace::Scene);
+            if (a == Activity::Assets && !scene && m_view != Workspace::Assets) openView(Workspace::Assets);
             m_prefs.activity = int(a);
             m_prefs.showSideBar = true;
             keepPrefs();
@@ -461,6 +480,26 @@ void EditorModule::registerCommands() {
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", nf::CodSettingsGear, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
     add("view.code", "View", "Code Editor", "", nf::CodCode, "The text editor: Lua, C++, JSON, RML and Markdown files of the game, open in tabs. Markdown shows a preview beside the text.", tab(Tab::Code));
+    {
+        using W = Workspace;
+        struct Ws {
+            const char* id;
+            W w;
+            ui::Icon icon;
+            const char* title;
+            const char* tip;
+        };
+        static constexpr Ws kWorkspaces[] = {
+            { "workspace.scene", W::Scene, nf::CodGame, "Go to the Scene View", "The running game in 3D, the scene tree and the inspector." },
+            { "workspace.code", W::Code, nf::CodCode, "Go to the Code View", "The game's text files in tabs." },
+            { "workspace.graph", W::Graph, nf::CodRepoForked, "Go to the Graph View", "The node graph, events, dependencies and World Blueprint." },
+            { "workspace.procedural", W::Procedural, nf::CodSymbolArray, "Go to the Procedural View", "Wave Function Collapse, voxels and kits." },
+            { "workspace.animation", W::Animation, nf::CodPerson, "Go to the Animation View", "Animation, State Machine and Clip Viewer with the scene." },
+            { "workspace.assets", W::Assets, nf::CodPackage, "Go to the Assets View", "The game's models and the installed packs." },
+            { "workspace.ui", W::Ui, nf::CodBrowser, "Go to the UI View", "The game's menus and HUD on a real screen shape." },
+        };
+        for (const Ws& w : kWorkspaces) add(w.id, "View", w.title, "", w.icon, w.tip, [this, v = w.w] { openView(v); });
+    }
     add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
     add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
     add("view.ui", "View", "UI", "Ctrl+Shift+U", nf::CodBrowser,
@@ -1302,33 +1341,38 @@ void EditorModule::activityBar() {
         const uint32_t n = c.errors ? c.errors : c.warnings;
         if (n) std::snprintf(badge, sizeof badge, n > 99 ? "99+" : "%u", n);
         const ui::Colour badgeHue = c.errors || m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn;
+        // The views, one per job (EditorViews.cpp). The active one again hides or shows the side bar, as in VS Code.
         struct Entry {
-            Activity activity;
+            Workspace view;
             ui::Icon icon;
             ui::Colour hue;
             const char* what;
             const char* why;
-            const char* key;
         };
         static constexpr Entry entries[] = {
-            { Activity::Scene, nf::CodListTree, ui::Colour::Cyan, "Scene",
-              "The scene tree: what the game is made of right now (camera, environment, lights, models, bodies, probes).", "Ctrl+Shift+E" },
-            { Activity::Files, nf::CodFiles, ui::Colour::Orange, "Files", "The game's folder: scripts, scenes, models, moods and sounds.", nullptr },
-            { Activity::Search, nf::CodSearch, ui::Colour::Info, "Search", "Find scene nodes, files and commands by name, all at once.", "Ctrl+Shift+F" },
-            { Activity::Assets, nf::CodPackage, ui::Colour::Lime, "Assets",
-              "Every model of the game and the installed packs: drag one into the scene view (or pick it and press Place) to build the level.", "Ctrl+Shift+A" },
-            { Activity::Systems, nf::CodExtensions, ui::Colour::Magenta, "Systems",
-              "The engine's systems (modules): their panels and their problems (the badge counts them). Later phases add the animation, state machine, lighting, cloth, crowd and node graph editors here.",
-              nullptr },
+            { Workspace::Scene, nf::CodGame, ui::Colour::Cyan, "Scene",
+              "The running game in 3D: the scene tree, files, search, systems and assets on the left, the inspector on the right, Lighting, LOD and "
+              "Ragdolls at the bottom." },
+            { Workspace::Code, nf::CodCode, ui::Colour::Info, "Code",
+              "The game's text files (Lua, C++, JSON, YAML, RML, Markdown) in tabs: colours, problems as you type, completion and hover docs." },
+            { Workspace::Graph, nf::CodRepoForked, ui::Colour::Periwinkle, "Graph",
+              "Diagrams: the node graph (scripts as blocks), the events graph, the puzzle dependency chart and the World Blueprint." },
+            { Workspace::Procedural, nf::CodSymbolArray, ui::Colour::Orange, "Procedural",
+              "The generators: Wave Function Collapse, voxel worlds and the kit of pieces they build with." },
+            { Workspace::Animation, nf::CodPerson, ui::Colour::Magenta, "Animation",
+              "Characters moving: the Animation panel, the state machine and the clip viewer, with the scene in view." },
+            { Workspace::Assets, nf::CodPackage, ui::Colour::Lime, "Assets",
+              "The game's models and the installed packs: drag one into the scene to place it." },
+            { Workspace::Ui, nf::CodBrowser, ui::Colour::Teal, "UI",
+              "The game's menus and HUD on a real screen shape: pick, move and size elements, then Save into the .rml files." },
         };
         for (const Entry& e : entries) {
-            const bool active = m_prefs.showSideBar && activity() == e.activity;
-            const char* b = e.activity == Activity::Systems ? badge : nullptr;
-            if (activityButton(e.icon, e.what, active, e.hue, e.what, e.why, e.key, side, b, badgeHue)) {
-                // VS Code: the active one again hides the side bar.
-                if (active) m_prefs.showSideBar = false;
+            const bool active = m_view == e.view && m_tab != Tab::Welcome && m_tab != Tab::Settings;
+            const char* b = e.view == Workspace::Scene ? badge : nullptr;
+            if (activityButton(e.icon, e.what, active, e.hue, e.what, e.why, nullptr, side, b, badgeHue)) {
+                if (active) m_prefs.showSideBar = !m_prefs.showSideBar;
                 else {
-                    m_prefs.activity = int(e.activity);
+                    openView(e.view);
                     m_prefs.showSideBar = true;
                 }
                 keepPrefs();
@@ -1338,11 +1382,15 @@ void EditorModule::activityBar() {
         const float bottom = ImGui::GetWindowHeight() - side * 2.0f;
         if (ImGui::GetCursorPosY() < bottom) ImGui::SetCursorPosY(bottom);
         if (activityButton(nf::CodHome, "welcome", m_tab == Tab::Welcome, ui::Colour::Lilac, "Welcome",
-                           "The layout explained, the shortcuts, and what the next phases add.", nullptr, side))
-            m_tab = m_tab == Tab::Welcome ? Tab::Scene : Tab::Welcome;
+                           "The layout explained, the shortcuts, and what the next phases add.", nullptr, side)) {
+            if (m_tab == Tab::Welcome) openView(m_view);
+            else m_tab = Tab::Welcome;
+        }
         if (activityButton(nf::CodSettingsGear, "settings", m_tab == Tab::Settings, ui::Colour::Lilac, "Editor settings",
-                           "Font, strict mode, pause on error, the frame budget.", "Ctrl+,", side))
-            m_tab = m_tab == Tab::Settings ? Tab::Scene : Tab::Settings;
+                           "Font, strict mode, pause on error, the frame budget.", "Ctrl+,", side)) {
+            if (m_tab == Tab::Settings) openView(m_view);
+            else m_tab = Tab::Settings;
+        }
     }
     ImGui::End();
     ImGui::PopStyleVar(2);
@@ -1397,7 +1445,8 @@ void EditorModule::statusBar() {
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause or play.",
                        ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
             runCommand("run.toggle");
-        if (m_hasSelection) {
+        if (m_tab == Tab::Code) codeStatus(); // the open file: its problems, the cursor, the language servers
+        if (m_hasSelection && m_tab != Tab::Code) {
             ImGui::SameLine();
             flatButton(kindIcon(m_selected.kind), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
                        kindColour(m_selected.kind));
@@ -1449,20 +1498,59 @@ bool EditorModule::selectable(const Item& item) const {
 
 void EditorModule::sideBar(const std::vector<Item>& items) {
     if (!m_prefs.showSideBar) return;
-    static constexpr const char* kTitles[] = { "Scene", "Files", "Search", "Systems", "Assets" };
-    static constexpr ui::Icon kIcons[] = { nf::CodListTree, nf::CodFiles, nf::CodSearch, nf::CodExtensions, nf::CodPackage };
-    const int a = std::clamp(m_prefs.activity, 0, int(Activity::Count) - 1);
-    const std::string title = std::string(ui::utf8(kIcons[a]).s) + "  " + kTitles[a] + kSideBar;
+    // What the side bar can list in each view; the small icons along its top pick one when there are several.
+    using A = Activity;
+    static constexpr const char* kTitles[] = { "Scene", "Files", "Search", "Systems", "Assets", "Tools" };
+    static constexpr ui::Icon kIcons[] = { nf::CodListTree, nf::CodFiles, nf::CodSearch, nf::CodExtensions, nf::CodPackage, nf::CodTools };
+    static constexpr const char* kWhy[] = {
+        "The scene tree: what the game is made of right now (camera, environment, lights, models, bodies, probes).",
+        "The game's folder: scripts, scenes, models, moods and sounds. Double-click a text file to edit it in the Code view.",
+        "Find scene nodes, files and commands by name, all at once.",
+        "The engine's systems (modules): their panels and their problems.",
+        "Every model of the game and the installed packs: drag one into the scene view (or pick it and press Place).",
+        "The tools of this view: pick one to fill the middle.",
+    };
+    static constexpr const char* kViewNames[] = { "Scene", "Code", "Graph", "Procedural", "Animation", "Assets", "UI" };
+    std::vector<A> shown;
+    switch (m_view) {
+    case Workspace::Scene: shown = { A::Scene, A::Files, A::Search, A::Systems, A::Assets }; break;
+    case Workspace::Code: shown = { A::Files, A::Search }; break;
+    case Workspace::Graph:
+    case Workspace::Procedural: shown = { A::Tools, A::Files }; break;
+    case Workspace::Animation: shown = { A::Scene, A::Assets }; break;
+    case Workspace::Assets: shown = { A::Assets, A::Files }; break;
+    case Workspace::Ui: shown = { A::Files }; break;
+    case Workspace::Count: return;
+    }
+    A a = A(std::clamp(m_prefs.activity, 0, int(A::Count) - 1));
+    if (std::find(shown.begin(), shown.end(), a) == shown.end()) a = shown.front();
+    const std::string title = std::string(ui::utf8(kIcons[int(a)]).s) + "  " + kViewNames[int(m_view)] + kSideBar;
     placeNextDebugWindowHint();
     bool open = true;
     if (ImGui::Begin(title.c_str(), &open)) {
-        switch (Activity(a)) {
-        case Activity::Scene: sceneTree(items); break;
-        case Activity::Files: filesView(); break;
-        case Activity::Search: searchView(items); break;
-        case Activity::Systems: systemsView(); break;
-        case Activity::Assets: assetsView(); break;
-        case Activity::Count: break;
+        if (shown.size() > 1) {
+            for (A s : shown) {
+                ImGui::PushID(int(s));
+                bool on = s == a;
+                if (ui::toggle(kIcons[int(s)], "##part", &on, kTitles[int(s)], kWhy[int(s)]) && s != a) {
+                    a = s;
+                    m_prefs.activity = int(s);
+                    keepPrefs();
+                }
+                ImGui::PopID();
+                ImGui::SameLine();
+            }
+            ImGui::TextDisabled("%s", kTitles[int(a)]);
+            ImGui::Separator();
+        }
+        switch (a) {
+        case A::Scene: sceneTree(items); break;
+        case A::Files: filesView(); break;
+        case A::Search: searchView(items); break;
+        case A::Systems: systemsView(); break;
+        case A::Assets: assetsView(); break;
+        case A::Tools: viewTools(); break;
+        case A::Count: break;
         }
     }
     ImGui::End();
@@ -1471,7 +1559,6 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
         keepPrefs();
     }
 }
-
 
 void EditorModule::sceneTree(const std::vector<Item>& items) {
     Application& app = *m_app;
@@ -1995,49 +2082,29 @@ void EditorModule::centre() {
     const float fs = ImGui::GetFontSize();
     const ImVec2 pos = central->Pos, size = central->Size;
     if (size.x < fs * 8.0f || size.y < fs * 4.0f) return;
-    // The tab strip and the scene toolbar under it, along the top of the middle.
-    const float stripH = m_tab == Tab::Scene ? ImGui::GetFrameHeight() * 2.0f + ImGui::GetStyle().ItemSpacing.y + 6.0f : ImGui::GetFrameHeight() + 4.0f;
+    // One strip along the top of the middle, holding what the view needs: the scene toolbar, the open files,
+    // the view's tools, the UI toolbar; Welcome and Settings as a tab that closes back to the view.
+    const float stripH = ImGui::GetFrameHeight() + 6.0f;
     ImGui::SetNextWindowPos(pos);
     ImGui::SetNextWindowSize(ImVec2(size.x, stripH));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.3f, 2.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(fs * 0.3f, 3.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
                                    ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus;
     if (ImGui::Begin("##EditorTabs", nullptr, flags)) {
-        struct TabInfo {
-            Tab tab;
-            ui::Icon icon;
-            const char* name;
-            const char* why;
-        };
-        static constexpr TabInfo tabs[] = {
-            { Tab::Scene, nf::CodGame, "Scene",
-              "The running game: the editor's scene view. Click to pick, drag the handles to move things, hold the right mouse button to fly. Game input "
-              "(Ctrl+G) hands the mouse and keys to the game." },
-            { Tab::Graph, nf::CodRepoForked, "Node Graph",
-              "Scripts drawn as blocks and wires: a level's graph, a palette block's recipe or a graph file. The checker marks problems on the nodes; "
-              "Show Lua has what the game runs." },
-            { Tab::Ui, nf::CodBrowser, "UI",
-              "The game's RmlUi pages (menus, HUD, cards) on a real screen shape: pick an element to see its styles and the file line behind it, drag to "
-              "move or size it, add elements, Save into the .rml files." },
-            { Tab::Welcome, nf::CodHome, "Welcome", "The layout explained, the shortcuts, and what the next phases add." },
-            { Tab::Settings, nf::CodSettingsGear, "Settings", "The editor's own settings (font, strict mode, pause on error, frame budget)." },
-            { Tab::Code, nf::CodCode, "Code", "Edit the game's text files: scripts, data, design notes (Markdown shows a preview). Open one from the Files view." },
-        };
-        if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
-            for (const TabInfo& t : tabs) {
-                const std::string label = std::string(ui::utf8(t.icon).s) + "  " + t.name + "###" + t.name;
-                const bool select = m_tab == t.tab;
-                const ImGuiTabItemFlags tf = select ? ImGuiTabItemFlags_SetSelected : 0;
-                if (ImGui::BeginTabItem(label.c_str(), nullptr, tf)) ImGui::EndTabItem();
-                if (ImGui::IsItemClicked()) m_tab = t.tab;
-                ui::explain(t.name, t.why);
+        if (m_tab == Tab::Welcome || m_tab == Tab::Settings) {
+            if (ImGui::BeginTabBar("##pageTab")) {
+                const bool welcome = m_tab == Tab::Welcome;
+                bool keep = true;
+                const std::string label = std::string(ui::utf8(welcome ? nf::CodHome : nf::CodSettingsGear).s) + (welcome ? "  Welcome" : "  Settings");
+                if (ImGui::BeginTabItem(label.c_str(), &keep)) ImGui::EndTabItem();
+                ui::explain(welcome ? "Welcome" : "Settings", "Close it (or click its icon at the bottom left again) to go back to the view.");
+                if (!keep) openView(m_view);
+                ImGui::EndTabBar();
             }
-            ImGui::EndTabBar();
-        }
-        // The scene toolbar (Godot's): tools, camera, play.
-        if (m_tab == Tab::Scene) {
+        } else if (m_tab == Tab::Scene) {
+            // The scene toolbar (Godot's): tools, camera, play.
             sceneToolbar();
             ImGui::SameLine();
             ImGui::TextDisabled("|");
@@ -2049,7 +2116,7 @@ void EditorModule::centre() {
             ImGui::TextDisabled("|");
             ImGui::SameLine();
             bool shown = gameUiShown();
-            if (ui::toggle(nf::CodEye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI tab edits them."))
+            if (ui::toggle(nf::CodEye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
                 setGameUiShown(shown);
         } else if (m_tab == Tab::Ui) {
             uiToolbar();
@@ -2057,6 +2124,8 @@ void EditorModule::centre() {
             ImGui::TextDisabled("|");
             ImGui::SameLine();
             playControls();
+        } else {
+            viewStrip(); // Code: the open files; Graph and Procedural: their tools (EditorViews.cpp)
         }
     }
     ImGui::End();
@@ -2088,14 +2157,19 @@ void EditorModule::centre() {
         uiTabPage(glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH));
         return;
     }
+    if (m_tab == Tab::Tool) {
+        toolPage(glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH));
+        return;
+    }
     // A page over the rest of the middle (the game keeps running under it).
     ImGui::SetNextWindowPos(ImVec2(pos.x, pos.y + stripH));
     ImGui::SetNextWindowSize(ImVec2(size.x, size.y - stripH));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     // The node graph fills the page edge to edge (its canvas pans and zooms instead of scrolling).
-    const bool canvasPage = m_tab == Tab::Graph;
+    // The code fills it edge to edge too, on its own darker ground (codeBackground, EditorCodeUi.cpp).
+    const bool canvasPage = m_tab == Tab::Graph || m_tab == Tab::Code;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, canvasPage ? ImVec2(0.0f, 0.0f) : ImVec2(fs * 1.5f, fs * 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Plum));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, m_tab == Tab::Code ? codeBackground() : ui::colour(ui::Colour::Plum));
     const ImGuiWindowFlags pageFlags = (flags & ~ImGuiWindowFlags_NoBringToFrontOnFocus) |
                                        (canvasPage ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None);
     if (ImGui::Begin("##EditorPage", nullptr, pageFlags)) {

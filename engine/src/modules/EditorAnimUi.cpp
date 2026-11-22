@@ -204,6 +204,7 @@ const std::vector<AnimSource>& animSources(Application* app) {
 }
 
 bool EditorModule::showAnimation(const std::string& name) {
+    openView(Workspace::Animation);
     AnimViewState& a = animView();
     a.sources = animSources(m_app);
     m_showAnimation = true;
