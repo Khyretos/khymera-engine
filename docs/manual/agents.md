@@ -41,7 +41,7 @@ An MCP server lets an agent call the engine as tools instead of parsing text. It
 | Server | State |
 |---|---|
 | **kke** (`./kke mcp`, or `python3 tools/agent/kke_mcp.py`; Claude Code finds it through `.mcp.json`) | Built. Every `./kke` command is a tool with the same arguments and the same JSON: projects, build, run, shot (the picture comes back to the model), log, refs, test, check, files, read, write, get, set, assets, docs (the manual search), lessons, open, live. [AGENT_TOOLS.md](../AGENT_TOOLS.md) |
-| **Live link** (the `live` tool, `./kke live ...`) | Built. A project opened with `./kke open NAME` or from the editor's Projects page listens on 127.0.0.1:7357: run Lua in it, run any editor command, take a picture, read the problems and the log, quit. |
+| **Live link** (the `live` tool, `./kke live ...`) | Built. A project opened with `./kke open NAME` or from the editor's Projects page listens on 127.0.0.1:7357: run Lua in it, run any editor command, go to a view, pick a thing (`select`), set an asset's axes and grips, take a picture, read the problems and the log, quit. Every answer says which view shows and what is picked. |
 | **Lessons** as a separate server | Not needed now: the kke server's `lessons` tool searches them. [lessons/MCP_PLAN.md](../lessons/MCP_PLAN.md) has the fuller design. |
 
 Connect any other client with the command `python3 <engine folder>/tools/agent/kke_mcp.py` (Python 3, nothing else).

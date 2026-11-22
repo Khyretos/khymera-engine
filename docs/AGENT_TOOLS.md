@@ -97,7 +97,7 @@ run (the message says why and what to do).
 | `./kke docs` | Search the manual (docs/, every project's README and design notes) for words; returns the best places with file:line. Read one with ./kke read. | `words`: what to look for, e.g. 'voxel minecraft' or 'how to add a sound'<br>`--limit`: at most this many places<br>`--lessons`: search the lessons too (./kke lessons is better for them) |
 | `./kke lessons` | Lessons learned (docs/lessons): the fixes already made and the settings that worked. Look before tuning how something looks, moves or sounds. | `words`: what to look for, e.g. 'ledge grab hands'<br>`--limit`: at most this many |
 | `./kke open` | Open a project in the editor in a window on this computer (it keeps running; this returns at once). | `name`: the project to open in the editor<br>`--page`: start on this editor page (projects: the project list) |
-| `./kke live` | Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command, take a picture, read the problems. | `what`: what to ask the running program<br>[`arg`]: lua: the code; command: an editor command id (./kke live command list); shot: the PNG path; open: a project name; log: how many lines<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
+| `./kke live` | Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command or go to a view, list and pick things in the scene, take a picture, read the problems. | `what`: what to ask the running program<br>[`arg`]: lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); shot: the PNG path; open: a project name; log: how many lines<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
 <!-- AGENT-TOOLS-END -->
 
 ### What the results look like
@@ -143,7 +143,11 @@ A project that is not built yet is greyed, with the command that builds it.
 The list is the same one `./kke projects` prints (engine/src/ProjectList.cpp
 and `tools/agent/kke_agent.py` follow the same rules: a folder in `demos/` or
 `games/` with a `game.json` or a `CMakeLists.txt`; its program is the
-`kke_add_game()` target).
+`kke_add_game()` target). A project written only in Lua names the program it
+runs in with `"host"` in its `game.json` (`two_d_demo` runs in `starter_game`,
+`first_lua_game` in `kke_demo`) and opens there with its own `scripts/`; a
+project tagged `library` with no program (`command_kit`) is built into others
+and has nothing to open.
 
 ## The live link
 
@@ -156,6 +160,7 @@ the running game the way a person at the keyboard does:
 ./kke live lua "print(#world.bodies())" # run Lua in the game; what it printed comes back
 ./kke live command list                 # every editor command (the palette's list)
 ./kke live command view.problems        # run one
+./kke live select "door shop"            # pick a thing in the scene (see below)
 ./kke live shot look.png                # a picture of the next frame (real GPU when it has one)
 ./kke live problems                     # the Problems panel: every distinct warning and error
 ./kke live log 50                       # the last 50 log messages
@@ -165,6 +170,32 @@ the running game the way a person at the keyboard does:
 
 Over MCP it is the `live` tool (`what`, `arg`, `port`); `shot` returns the
 picture to the model.
+
+### Doing in the editor what Kees does by hand
+
+The editor's views (the left icon bar: Scene, Code, Graph, Procedural,
+Animation, Assets, UI), picking a thing and the Assets view's axes and grips
+are all reachable from outside. Every answer says which view is showing and
+what is picked (`"view"`, `"selected"`), so the agent always knows where it is:
+
+```bash
+./kke live command editor.open             # the editor over the game
+./kke live command workspace.assets        # go to a view: workspace.scene, .code, .graph, .procedural, .animation, .assets, .ui
+./kke live objects model                   # the scene tree's rows (name, kind): a kind (model, light, body...) or words of a name
+./kke live select "SM_Wep_Sword"           # pick a thing, as a click on its scene tree row (words of the name are enough; "a|b" = first found)
+./kke live command scene.frame             # frame it (F)
+./kke live command asset.forward=+y        # its forward axis (+x -x +y -y +z -z), saved in the game's interactions.json
+./kke live command asset.up=+z             # its up axis
+./kke live command asset.addGrip           # a grip where a hand holds it
+./kke live command scene.click=0.5:0.5     # a click in the scene view (share of width:height) picks what is there
+./kke live shot look.png                   # see the result
+```
+
+`./kke live command list` gives every palette command and, under `"steps"`,
+the ones that take a value (above, plus `code.type=TEXT`, `code.complete`,
+`code.save` for the Code view). A step on a model with nothing picked fails
+with "select a model first". Anything else the editor does has a palette
+command or an `editor.*` Lua function (`./kke live lua "editor.undo()"`).
 
 How it works: one JSON object per line each way over TCP on **127.0.0.1**
 port 7357 (the next free one up to 7366 when several programs are open), read

@@ -123,7 +123,8 @@ void EditorModule::projectsPage() {
         const bool built = !p.program.empty();
         char tip[768];
         std::snprintf(tip, sizeof tip, "%s (%s). %s%s", p.title.c_str(), p.name.c_str(), p.description.c_str(),
-                      built ? " Double-click to open it in the editor." : " Not built yet: ./kke build <name>.");
+                      built ? " Double-click to open it in the editor."
+                      : p.library ? " A library: other projects build it in." : " Not built yet: ./kke build <name>.");
         if (!built) ImGui::PushStyleColor(ImGuiCol_Text, hue(ui::Colour::Muted));
         if (ui::selectable(p.kind == "demo" ? nf::CodBeaker : nf::CodGame, (p.title + "   " + p.name).c_str(), s.selected == int(i), tip)) s.selected = int(i);
         if (!built) ImGui::PopStyleColor();
@@ -156,8 +157,12 @@ void EditorModule::projectsPage() {
         if (!built) {
             ImGui::EndDisabled();
             ImGui::SameLine();
-            ImGui::TextColored(hue(ui::Colour::Warn), "not built: ./kke build %s", p.name.c_str());
+            if (p.library)
+                ImGui::TextDisabled("a library: other projects build it in");
+            else
+                ImGui::TextColored(hue(ui::Colour::Warn), "not built: ./kke build %s", (p.target.empty() ? p.name : p.target).c_str());
         }
+        if (!p.scripts.empty()) ImGui::TextDisabled("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
         ImGui::Separator();
         // What it holds, by kind (counted once, the first time it is picked).
         auto& counts = s.counts[size_t(s.selected)];

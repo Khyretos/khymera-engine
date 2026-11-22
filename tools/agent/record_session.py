@@ -5,7 +5,8 @@
 
 It is an MCP client: it starts the kke MCP server (tools/agent/kke_mcp.py) and does what an agent does, one
 tool call at a time: reads the manual, lists the projects, looks at one, runs it, takes a picture, opens the
-editor on its Projects page, works in it over the live link (Lua, editor commands, problems, a picture),
+editor on its Projects page, works in it over the live link (Lua, editor commands, problems, a picture; the
+Assets view: a model picked, its forward axis set, a grip added),
 opens a second project from it the way a double-click does, and closes both. Every call and its answer go
 to OUT_DIR/session.jsonl and OUT_DIR/session.md; the pictures to OUT_DIR/. On a desktop it uses the real
 screen and GPU; --headless runs it all in Xvfb with software Vulkan.
@@ -130,6 +131,16 @@ def main():
         print(f"     {len(cmds.get('commands', []))} editor commands")
         c.tool("Show the Problems panel", "live", what="command", arg="view.problems")
         c.tool("What it has logged as problems", "live", what="problems")
+        # Doing by hand what Kees does in the editor: a view, a pick, the Assets view's axes and a grip.
+        c.tool("Go to the Assets view", "live", what="command", arg="workspace.assets")
+        models = c.tool("Which models are in the scene", "live", what="objects", arg="model").get("objects", [])
+        if models:
+            c.tool("Pick the first one (a click on its scene tree row)", "live", what="select", arg=models[0]["name"])
+            c.tool("Frame it", "live", what="command", arg="scene.frame")
+            c.tool("Say which way it faces", "live", what="command", arg="asset.forward=+y")
+            c.tool("Give it a grip where a hand holds it", "live", what="command", arg="asset.addGrip")
+            time.sleep(2)
+            c.tool("Its axes, forward and grip in the Assets view", "live", what="shot", arg=str(out / "live-assets.png"))
         first = wait_for(c, 1)[0]["port"]
         c.tool(f"Open {p} from it (a double-click on the Projects page)", "live", what="open", arg=p, port=first)
         two = wait_for(c, 2, 240)

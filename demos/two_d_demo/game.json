@@ -2,6 +2,7 @@
   "id": "engine.kke.two_d_demo",
   "title": "KKE 2D Cave",
   "description": "A 2D night scene written only in Lua: a Tiled level, a hero on ramps, Box2D crates, and lamps that light and shadow every pixel through normal maps.",
+  "host": "starter_game",
   "version": "0.1.0",
   "icon": "",
   "banner": "",

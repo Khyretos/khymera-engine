@@ -31,6 +31,7 @@ Nothing else is needed. The smallest project is a `game.json` and one Lua file (
 | `modules` | The engine modules it uses (`Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, ...). Declared by you; the list on each [recipe page](make/index.md) is read from here. |
 | `requirements` | Minimum and recommended VRAM and Vulkan version, and notes (`kke/HardwareCheck.h`). |
 | `icon`, `banner` | Optional pictures, relative to the folder. |
+| `host` | A project written only in Lua (no `CMakeLists.txt`): the program it runs in, e.g. `starter_game` or `kke_demo`. `./kke run`, `./kke open` and the editor's Projects page start that program with `KKE_SCRIPTS_DIR` set to the project's `scripts/`. A project with no program and no host, tagged `library` (`command_kit`), is built into other projects and is not opened. |
 
 The reader is `kke::loadGameManifest` (`kke/GameManifest.h`); a bad manifest names the problem in plain words.
 

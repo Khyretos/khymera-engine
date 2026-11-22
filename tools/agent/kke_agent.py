@@ -50,9 +50,10 @@ def build_dir():
 
 
 def bin_dir():
-    """Where the built programs are: KKE_BIN (the play folder), else <build>/bin."""
-    if os.environ.get("KKE_BIN"):
-        return pathlib.Path(os.environ["KKE_BIN"]).resolve()
+    """Where the built programs are: KKE_BIN when it holds them (the play folder), else <build>/bin."""
+    given = os.environ.get("KKE_BIN")
+    if given and (pathlib.Path(given) / "editor").is_dir():
+        return pathlib.Path(given).resolve()
     return build_dir() / "bin"
 
 
@@ -157,28 +158,47 @@ def all_projects():
             if not d.is_dir() or not ((d / "game.json").exists() or (d / "CMakeLists.txt").exists()):
                 continue
             info = {"name": d.name, "kind": kind, "dir": rel(d), "title": d.name, "description": "", "tags": []}
+            host = None
             try:
                 j = json.loads((d / "game.json").read_text(encoding="utf-8"))
                 info["title"] = j.get("title") or d.name
                 info["description"] = j.get("description", "")
                 info["tags"] = j.get("tags", [])
+                host = j.get("host")
             except (OSError, ValueError):
                 info["manifest_problem"] = "no game.json" if not (d / "game.json").exists() else "game.json does not parse"
             t = target_of(d)
+            info["scripts"] = None
+            if not t and isinstance(host, str) and host:
+                # Lua only: it runs in its host program with its own scripts/ (game.json "host").
+                t = host
+                info["scripts"] = rel(d / "scripts")
             exe = exe_of(t, kind)
             info["target"] = t
+            info["library"] = not t and "library" in info["tags"]
             info["built"] = exe is not None
             info["exe"] = str(exe) if exe else None
             out.append(info)
     return out
 
 
+def need_program(p):
+    """Fails with what to do when a project has no program to run."""
+    if p["library"]:
+        raise Fail(f"{p['name']} is a library that other projects build in; run one of them")
+    if not p["built"]:
+        raise Fail(f"{p['name']} is not built: ./kke build {p['target'] or p['name']} (programs looked for in {bin_dir()})")
+
+
 def find_project(name):
     """A project by folder name or target, with or without _demo."""
-    for p in all_projects():
-        if name in (p["name"], p["target"]) or p["name"] == name + "_demo":
-            return p
-    names = " ".join(p["name"] for p in all_projects())
+    ps = all_projects()
+    # Its folder name first, then the program it builds (a Lua-only project only borrows its host's).
+    for test in (lambda p: p["name"] in (name, name + "_demo"), lambda p: p["target"] == name and not p["scripts"]):
+        for p in ps:
+            if test(p):
+                return p
+    names = " ".join(p["name"] for p in ps)
     raise Fail(f"no project '{name}'. Projects: {names}")
 
 
@@ -284,8 +304,7 @@ def op_build(a):
 
 def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=None, pad=False, headless=True, seconds=None):
     p = find_project(name)
-    if not p["built"]:
-        raise Fail(f"{name} is not built: ./kke build {name}")
+    need_program(p)
     wd = work_dir(p["name"])
     log = wd / "last.log"
     cmd = [sys.executable, str(ROOT / "tools" / "check_game"), p["target"], "--bin", str(bin_dir()), "--json", "--log", str(log)]
@@ -295,6 +314,7 @@ def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=Non
     cmd += ["--seconds", str(seconds or max(60, frames // 2 + 60 if frames else 60))]
     if shots:
         cmd += ["--shots", ",".join(f"{f}:{path}" for f, path in shots)]
+    scripts = scripts or p["scripts"]  # a Lua-only project runs its own scripts/ in its host
     if scripts:
         cmd += ["--scripts", str(inside_repo(scripts))]
     if keys:
@@ -677,9 +697,10 @@ def op_lessons(a):
 def op_open(a):
     """Open a project in the editor in a window on this computer (it keeps running; this returns at once)."""
     p = find_project(a.name)
-    if not p["built"]:
-        raise Fail(f"{p['name']} is not built: ./kke build {p['name']}")
+    need_program(p)
     env = dict(os.environ, KKE_EDITOR="1", KKE_LIVE="1", KKE_PROJECT_DIR=str(ROOT / p["dir"]))
+    if p["scripts"]:
+        env["KKE_SCRIPTS_DIR"] = str(ROOT / p["scripts"])
     env.pop("KKE_EDITOR_PAGE", None)
     if a.page:
         env["KKE_EDITOR_PAGE"] = a.page
@@ -690,7 +711,7 @@ def op_open(a):
 
 
 def op_live(a):
-    """Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command, take a picture, read the problems."""
+    """Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command or go to a view, list and pick things in the scene, take a picture, read the problems."""
     sys.path.insert(0, str(pathlib.Path(__file__).parent))
     import kke_live  # noqa: E402
     try:
@@ -761,8 +782,8 @@ OPS = {
                              arg("--limit", type=int, default=5, help="at most this many")]),
     "open": (op_open, [arg("name", help="the project to open in the editor"),
                        arg("--page", choices=["projects"], help="start on this editor page (projects: the project list)")]),
-    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
-                       arg("arg", nargs="?", help="lua: the code; command: an editor command id (./kke live command list); shot: the PNG path; open: a project name; log: how many lines"),
+    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
+                       arg("arg", nargs="?", help="lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); shot: the PNG path; open: a project name; log: how many lines"),
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
 }
 

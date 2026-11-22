@@ -34,6 +34,13 @@ class Projects(unittest.TestCase):
         self.assertEqual(ps["showcase"]["target"], "kke_demo")  # the editor's own program
         self.assertEqual(ps["cloth_demo"]["kind"], "demo")
         self.assertEqual(ps["template"]["target"], "starter_game")  # set(GAME_NAME starter_game)
+        # Lua only: runs in its host with its own scripts/ (game.json "host"); a library has no program.
+        self.assertEqual(ps["two_d_demo"]["target"], "starter_game")
+        self.assertEqual(ps["two_d_demo"]["scripts"], "demos/two_d_demo/scripts")
+        self.assertEqual(ps["first_lua_game"]["target"], "kke_demo")
+        self.assertTrue(ps["command_kit"]["library"])
+        with self.assertRaisesRegex(kke_agent.Fail, "library"):
+            kke_agent.need_program(ps["command_kit"])
 
     def test_a_project_by_name_target_or_without_demo(self):
         self.assertEqual(kke_agent.find_project("cloth")["name"], "cloth_demo")
