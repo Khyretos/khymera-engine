@@ -91,7 +91,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 |---|---|---|---|---|---|
 | anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
-| biomes | 14 of 40 | 1 | 0 | 25 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
+| biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
@@ -148,7 +148,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Particle effects (`particles`) | 15 of 40 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
 | Rigid bodies (`rigid`) | 24 of 40 | Jolt rigid bodies and collision (the RigidBodies module) |
 | Soft bodies (`soft`) | 11 of 40 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
-| NPCs and AI (`npcs`) | 7 of 40 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
+| NPCs and AI (`npcs`) | 8 of 40 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
 | Crowds (`crowd`) | 2 of 40 | hundreds of people at once (the BigCrowd module, LifeSim) |
 | Movement set (`movement`) | 14 of 40 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
 | IK and procedural animation (`ik`) | 20 of 40 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
@@ -412,7 +412,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | <!-- keys --> | `npcs` | `crowd` | `combat` | `items` |
 | anim_demo | no | no | no | no |
 | audio_demo | no | no | no | no |
-| biomes | no | no | no | no |
+| biomes | yes | no | no | no |
 | character_creator | no | no | no | no |
 | climb_race | no | no | no | yes |
 | cloth_demo | no | no | no | no |
@@ -512,7 +512,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### biomes
 
-- Missing: Animated characters, Destruction, Music, Cloth, Hair, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Lamps, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Animated characters, Destruction, Music, Cloth, Hair, Particle effects, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Lamps, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 - Stand-in, Volumetric clouds: it has weather, but the clouds are the flat painted layer (sky.cloudVolume stays 0)
 
 ### character_creator
