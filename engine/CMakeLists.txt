@@ -106,6 +106,10 @@ set(ENGINE_SOURCES
     src/SpriteCatalog.cpp
     src/Picking.cpp
     src/backends/render/vulkan/Xr.cpp
+    src/backends/render/vulkan/XrHost.cpp
+    src/backends/render/vulkan/ThumbnailGpu.cpp
+    src/backends/render/vulkan/FluidSurfaceGpu.cpp
+    src/backends/render/vulkan/BigCrowdModuleVulkan.cpp
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp

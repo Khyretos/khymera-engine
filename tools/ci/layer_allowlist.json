@@ -1,10 +1,6 @@
 {
  "about": "Files that include a third-party header directly, and files outside the render backend that still touch Vulkan (tools/ci/check_layer.py). Only shrinks: --update after removing one. \"pending\": engine files outside a pinned library's backend folder that still include it.",
- "files": {
-  "engine/include/kke/rhi/NativeHandles.h": [
-   "vulkan"
-  ]
- },
+ "files": {},
  "pending": {
   "engine/src/backends/render/vulkan/Fsr2Pass.cpp": [
    "fsr"
@@ -21,21 +17,9 @@
    "names": 3,
    "includes": 0
   },
-  "engine/include/kke/modules/XrModule.h": {
-   "names": 0,
-   "includes": 1
-  },
-  "engine/include/kke/rhi/NativeHandles.h": {
-   "names": 50,
-   "includes": 1
-  },
   "engine/src/Application.cpp": {
    "names": 48,
    "includes": 27
-  },
-  "engine/src/FluidSurface.cpp": {
-   "names": 325,
-   "includes": 12
   },
   "engine/src/SkyRenderer.cpp": {
    "names": 0,
@@ -46,7 +30,7 @@
    "includes": 3
   },
   "engine/src/backends/imgui/DebugUi.cpp": {
-   "names": 21,
+   "names": 24,
    "includes": 4
   },
   "engine/src/backends/rmlui/RmlVulkanLayers.cpp": {
@@ -64,10 +48,6 @@
   "engine/src/backends/rmlui/UiModule.cpp": {
    "names": 0,
    "includes": 2
-  },
-  "engine/src/modules/BigCrowdModule.cpp": {
-   "names": 397,
-   "includes": 9
   },
   "engine/src/modules/DemoPanelModule.cpp": {
    "names": 0,
@@ -88,14 +68,6 @@
   "engine/src/modules/ModelModule.cpp": {
    "names": 0,
    "includes": 2
-  },
-  "engine/src/modules/ThumbnailModule.cpp": {
-   "names": 156,
-   "includes": 7
-  },
-  "engine/src/modules/XrModule.cpp": {
-   "names": 3,
-   "includes": 4
   },
   "tests/test_gl_device.cpp": {
    "names": 0,

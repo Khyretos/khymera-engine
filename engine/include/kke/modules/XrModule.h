@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kke/Module.h"
-#include "Xr.h"
+#include "kke/XrSession.h"
 
 #include <memory>
 

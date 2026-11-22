@@ -254,6 +254,14 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
                                                              ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
 }
 
+uint64_t DebugUi::addTexture(VkImageView view) {
+    return reinterpret_cast<uint64_t>(ImGui_ImplVulkan_AddTexture(view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+}
+
+void DebugUi::removeTexture(uint64_t texture) {
+    if (texture) ImGui_ImplVulkan_RemoveTexture(reinterpret_cast<VkDescriptorSet>(texture));
+}
+
 void DebugUi::processEvent(const InputEvent& e) {
     ImGuiIO& io = ImGui::GetIO();
     switch (e.type) {

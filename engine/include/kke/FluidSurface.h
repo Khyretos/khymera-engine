@@ -105,10 +105,12 @@ public:
     // How much was drawn.
     const Seen& seen() const { return m_seen; }
 
+    // The render backend's side (pictures, passes, pipelines, buffers): engine/src/FluidSurfaceGpu.h, so a game that
+    // includes this names no graphics API type.
+    struct Gpu;
+
 private:
     Seen m_seen;
-    // The Vulkan side (images, passes, pipelines, buffers): in FluidSurface.cpp, so a game that includes this names no Vulkan type.
-    struct Gpu;
     Application& m_app;
     Settings m_settings;
     std::unique_ptr<Gpu> m_gpu;

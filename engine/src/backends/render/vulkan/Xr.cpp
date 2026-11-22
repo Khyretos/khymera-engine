@@ -383,8 +383,12 @@ std::unique_ptr<XrSession> XrSession::start(const std::string& appName, std::str
     return s;
 }
 
-bool XrSession::bind(VkInstance instance, VkPhysicalDevice physicalDevice, VkDevice device, uint32_t queueFamily, uint32_t queueIndex,
-                     VkFormat windowFormat, std::string* error) {
+bool XrSession::bind(const GpuBinding& gpu, std::string* error) {
+    const VkInstance instance = gpu.instance;
+    const VkPhysicalDevice physicalDevice = gpu.physicalDevice;
+    const VkDevice device = gpu.device;
+    const uint32_t queueFamily = gpu.queueFamily, queueIndex = gpu.queueIndex;
+    const VkFormat windowFormat = gpu.windowFormat;
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -887,7 +891,10 @@ void transferSource(VkCommandBuffer cmd, VkImage image, bool back) {
 }
 } // namespace
 
-void XrSession::copyEyes(VkCommandBuffer cmd, VkImage image, VkExtent2D /*extent*/, const VkRect2D rects[2]) {
+void XrSession::copyEyes(const ImageCopy& from) {
+    const VkCommandBuffer cmd = from.cmd;
+    const VkImage image = from.image;
+    const VkRect2D* rects = from.rects;
     if (!shouldRender() || m->copied) return;
     const bool readback = m->readbackWanted && m->eyesReadable && (m->readBuffers[0] || m->makeReadback());
     transferSource(cmd, image, false);
@@ -912,7 +919,10 @@ bool XrSession::panelOn() const { return m->panelWanted; }
 
 xr::Pose XrSession::panelPose() const { return xr::panelPose(m->follow, m->panelDistance); }
 
-void XrSession::copyPanel(VkCommandBuffer cmd, VkImage image, VkExtent2D extent) {
+void XrSession::copyPanel(const ImageCopy& from) {
+    const VkCommandBuffer cmd = from.cmd;
+    const VkImage image = from.image;
+    const VkExtent2D extent = from.extent;
     if (!m->panelWanted || !shouldRender() || m->panelCopied || !image || extent.width == 0 || extent.height == 0) return;
     // The panel keeps the window's shape, as large as the runtime allows.
     const float fit = std::min({ 1.0f, static_cast<float>(m->maxSwapchainWidth) / static_cast<float>(extent.width),
@@ -1030,7 +1040,7 @@ void XrSession::vibrate(int hand, float amplitude, float seconds) {
 
 std::string XrSession::runtimeName() const { return m->runtime; }
 std::string XrSession::systemName() const { return m->systemName; }
-VkExtent2D XrSession::eyeExtent() const { return m->eyeExtent; }
+xr::Size XrSession::eyeExtent() const { return { m->eyeExtent.width, m->eyeExtent.height }; }
 int XrSession::state() const { return static_cast<int>(m->state); }
 bool XrSession::running() const { return m->running; }
 bool XrSession::exitRequested() const { return m->exitRequested; }
@@ -1097,14 +1107,14 @@ std::unique_ptr<XrSession> XrSession::start(const std::string&, std::string* err
     if (error) *error = "this build has no OpenXR (KKE_ENABLE_XR=OFF)";
     return nullptr;
 }
-bool XrSession::bind(VkInstance, VkPhysicalDevice, VkDevice, uint32_t, uint32_t, VkFormat, std::string*) { return false; }
+bool XrSession::bind(const GpuBinding&, std::string*) { return false; }
 bool XrSession::beginFrame() { return false; }
 bool XrSession::frameBegun() const { return false; }
 bool XrSession::shouldRender() const { return false; }
-void XrSession::copyEyes(VkCommandBuffer, VkImage, VkExtent2D, const VkRect2D[2]) {}
+void XrSession::copyEyes(const ImageCopy&) {}
 void XrSession::setPanel(bool, float, float) {}
 bool XrSession::panelOn() const { return false; }
-void XrSession::copyPanel(VkCommandBuffer, VkImage, VkExtent2D) {}
+void XrSession::copyPanel(const ImageCopy&) {}
 xr::Pose XrSession::panelPose() const { return {}; }
 void XrSession::endFrame() {}
 const std::array<XrSession::Eye, 2>& XrSession::eyes() const {
@@ -1118,7 +1128,7 @@ const XrSession::Hand& XrSession::hand(int) const {
 void XrSession::vibrate(int, float, float) {}
 std::string XrSession::runtimeName() const { return {}; }
 std::string XrSession::systemName() const { return {}; }
-VkExtent2D XrSession::eyeExtent() const { return {}; }
+xr::Size XrSession::eyeExtent() const { return {}; }
 int XrSession::state() const { return 0; }
 bool XrSession::running() const { return false; }
 bool XrSession::exitRequested() const { return false; }

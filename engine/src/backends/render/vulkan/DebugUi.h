@@ -58,6 +58,11 @@ public:
     // block clicks meant for the game or RmlUi.
     void setVisible(bool visible);
 
+    // A picture on the GPU (in the shader-read layout) as a texture the tool UI draws (gui::image): the id to draw it by.
+    // Give it back with removeTexture before the view goes.
+    static uint64_t addTexture(VkImageView view);
+    static void removeTexture(uint64_t texture);
+
     // Draws a main menu bar each frame before the dock space (the live
     // editor's). Empty: none.
     void setMenuBar(std::function<void()> draw) { m_menuBar = std::move(draw); }

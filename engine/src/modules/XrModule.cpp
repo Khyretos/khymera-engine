@@ -4,10 +4,8 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 #include "kke/Viewports.h"
-#include "VulkanDevice.h"
-#include "Xr.h"
-#include "VulkanRenderer.h"
-#include "VulkanViews.h"
+#include "kke/Renderer.h"
+#include "../XrHost.h"
 
 
 #include <cmath>
@@ -27,30 +25,13 @@ XrModule::~XrModule() = default;
 void XrModule::init(Application& app) {
     m_app = &app;
     if (!m_session) return;
-    // The headset binds to the Vulkan device itself (OpenXR's Vulkan binding): XR sits on the render backend.
-    VulkanRenderer& renderer = app.vulkanRenderer();
-    VulkanDevice& device = renderer.device();
+    // The render backend binds the headset to its device and copies each frame into the eyes (XrHost.h).
     std::string error;
-    if (!m_session->bind(device.instance(), device.physicalDevice(), device.device(), device.queueFamilies().graphicsFamily(), 0,
-                         renderer.overlayTarget().colorFormat, &error)) {
+    if (!xrhost::attach(app, *m_session, [this] { return m_drawing; }, &error)) {
         log::get("XR")->warn("no headset: {}; the game runs flat", error);
         m_session.reset();
         return;
     }
-    // The headset paces the frames (xrWaitFrame); the window waiting for
-    // its own refresh as well would halve the rate.
-    renderer.setVSync(false);
-    // Both eyes side by side, each at the headset's own size: the scene
-    // is drawn at that size, not the window's (Renderer::setHeadsetOutput).
-    const VkExtent2D eye = m_session->eyeExtent();
-    renderer.setHeadsetOutput({ 2 * eye.width, eye.height });
-    renderer.setFrameTap([this](VkCommandBuffer cmd, const VulkanRenderer::TapImages& images) {
-        if (!m_drawing) return;
-        const VkRect2D rects[2] = { viewPixels(kEyeRects[0], images.extent), viewPixels(kEyeRects[1], images.extent) };
-        m_session->copyEyes(cmd, images.image, images.extent, rects);
-        // Menus and HUDs: on a panel in front of the player, in both eyes.
-        if (images.overlay) m_session->copyPanel(cmd, images.overlay, images.overlayExtent);
-    });
     app.setEyeViews([this](const Camera& player, Application::EyeView* eyes, uint32_t maxEyes) -> uint32_t {
         if (!m_drawing || maxEyes < 2) return 0;
         m_rig = xr::rigTransform(player.position, player.target);
@@ -73,7 +54,7 @@ void XrModule::init(Application& app) {
     // it even when the headset can't, to check the image (KKE_XR_CHECK).
     if (const char* pt = std::getenv("KKE_XR_PASSTHROUGH"); pt && *pt && pt[0] != '0') {
         if (!setPassthrough(true)) log::get("XR")->warn("passthrough asked for, but this headset can't show the room");
-        if (const char* force = dev::env("KKE_XR_PASSTHROUGH"); force && std::string(force) == "force") renderer.setSeeThrough(true);
+        if (const char* force = dev::env("KKE_XR_PASSTHROUGH"); force && std::string(force) == "force") app.renderer().setSeeThrough(true);
     }
     if (const char* check = dev::env("KKE_XR_CHECK"); check && *check) m_checkAt = std::strtoull(check, nullptr, 10);
     log::get("XR")->info("headset ready: {} on {}", m_session->systemName(), m_session->runtimeName());
@@ -142,8 +123,7 @@ void XrModule::frameEnd() {
 void XrModule::shutdown() {
     if (!m_app) return;
     m_app->setEyeViews({});
-    m_app->vulkanRenderer().setFrameTap({});
-    m_app->vulkanRenderer().setHeadsetOutput({}); // back to the window's size
+    xrhost::detach(*m_app); // no more copies into the eyes, the window's size again
     m_app->renderer().setSeeThrough(false);
     m_session.reset(); // the swapchains go before the device (the Application waited for the GPU)
 }
