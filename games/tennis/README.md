@@ -83,17 +83,17 @@ KKE_NET=join:127.0.0.1 KKE_NET_NAME=Rook ./games/tennis     # ...and join it fro
 | `KKE_SKELETON_BRANCHES=0` | (engine) the IK computes every bone again after each step, as before PF2b: slower, the same poses |
 | `KKE_TENNIS_CLOSEUP=<n>` | the camera side-on to player `n` (0 = the first), close: for looking at swings |
 | `KKE_TENNIS_CLOSEUP_DISTANCE=<m>` | how far that camera is (default 3.8): about 1.5 to look at the hands on the racket; negative puts it on the player's other side |
-| `KKE_TENNIS_POSE=<stroke>,<f\|b>,<t>` | player 1 held in one moment of a stroke, e.g. `drive,b,-1` (a backhand drive's full takeback) or `flat serve,f,0` (contact); names as `strokeName` in [Swing.cpp](Swing.cpp) |
+| `KKE_TENNIS_POSE=<stroke>,<f\|b>,<t>` | player 1 held in one moment of a stroke, e.g. `drive,b,-1` (a backhand drive's full takeback) or `flat serve,f,0` (contact); names as `strokeName` in [Swing.cpp](animation/Swing.cpp) |
 | `KKE_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
 | `KKE_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
 
 Rebindings are saved to `tennis_input.json` and the menu's choices to
-`tennis_lobby.json` (the names passed in [main.cpp](main.cpp)).
+`tennis_lobby.json` (the names passed in [main.cpp](src/main.cpp)).
 
 ## Controls
 
 All bindings are made in `TennisModule::defineControls`
-([TennisModule.cpp](TennisModule.cpp)), the same for players 1 to 4, and
+([TennisModule.cpp](src/TennisModule.cpp)), the same for players 1 to 4, and
 are rebindable actions in the "Shots" and "Game" groups.
 
 | Action | Keyboard / mouse | Controller |
@@ -130,7 +130,7 @@ are rebindable actions in the "Shots" and "Game" groups.
   straight under it on the court (smaller and darker as it comes down),
   and a shot coming at you shows a yellow ring where it will land; the
   ring stays a moment after the bounce, shrinking
-  ([Marks.cpp](Marks.cpp)).
+  ([Marks.cpp](src/Marks.cpp)).
 - **The serve.** Stand still and hold a shot button: the ball goes up and
   the racket goes back. Let go to swing; the best serve meets the ball
   near the top of the toss. Topspin and Lob serve a kick serve (high and
@@ -181,7 +181,7 @@ are rebindable actions in the "Shots" and "Game" groups.
   match on, sits on a bench or stands beside it, and cheers or groans at
   every point. After a match its players walk off at the gate, and every
   match won goes on the board top right, "Matches won here".
-- **Scoring.** Real tennis ([Rules.cpp](Rules.cpp)): 15, 30, 40, game;
+- **Scoring.** Real tennis ([Rules.cpp](src/Rules.cpp)): 15, 30, 40, game;
   deuce and advantage (or no-ad); a tiebreak to 7, two clear, at 6 games
   all (or 4 all, or 2 all); the serve changes every game and every two
   points of a tiebreak; ends change after every odd game and every 6
@@ -211,13 +211,13 @@ are rebindable actions in the "Shots" and "Game" groups.
   shots when brave, slices, flats, topspin) and aim away from you. Their
   levels differ in speed (3.6 to 6.2 m/s), reaction time (0.45 to 0.1 s),
   how straight they aim, how hard they hit and how close to the lines
-  they go ([Bot.cpp](Bot.cpp) `BotSkill::forLevel`).
+  they go ([Bot.cpp](src/Bot.cpp) `BotSkill::forLevel`).
 
 ## How it works
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) sets the mood `clear_day` and adds the modules in
+[main.cpp](src/main.cpp) sets the mood `clear_day` and adds the modules in
 this order: Settings, Input, RigidBody (Jolt), Physics (FEMFX, metre
 scale, no demo objects, its own ground drawing off), Model, Ui, Audio,
 Lobby, Net, DemoPanel, Tennis, Stats. The order matters once: fixed
@@ -225,14 +225,14 @@ updates run in add order, so FEMFX has stepped the ball before
 `TennisModule::fixedUpdate` reads it.
 
 Each fixed step (`TennisModule::fixedUpdate`, `stepMatch` in
-[Play.cpp](Play.cpp)): the ball moves and reports what it touched, the
+[Play.cpp](src/Play.cpp)): the ball moves and reports what it touched, the
 umpire hears it, every player thinks (CPU) or reads the controls (people),
 runs and maybe hits. Each frame (`update`): the menu, the controls, the
 bodies' animation and IK, the cameras, the HUD.
 
 ### The ball: our flight, FEMFX's body
 
-[Ball.cpp](Ball.cpp). The first version let FEMFX fly the ball, and the
+[Ball.cpp](src/Ball.cpp). The first version let FEMFX fly the ball, and the
 ball test measured why that can't work for tennis: FEMFX's implicit
 solver is made for soft, heavy things, and on a 57 g ball it lost most of
 gravity (a 2 m drop reached the court at 1.2 m/s instead of 6.2) and
@@ -268,7 +268,7 @@ either. The net has no box: it gives (next section).
 
 ### The net
 
-[Netting.h](Netting.h) (pure, tested), drawn in [Scene.cpp](Scene.cpp)
+[Netting.h](src/Netting.h) (pure, tested), drawn in [Scene.cpp](src/Scene.cpp)
 (task 199, Kees: "a real net"). Two posts, a cord mesh (a knot every 9 cm,
 drawn a bit coarser than a real 4.5 cm net so it reads instead of
 shimmering), the white tape over the sagging cable and the centre strap
@@ -297,7 +297,7 @@ stays behind the player instead of jumping in front of the fence.
 
 ### The maths everyone agrees on
 
-[Shot.cpp](Shot.cpp) is pure maths, tested in
+[Shot.cpp](src/Shot.cpp) is pure maths, tested in
 [tests/test_tennis.cpp](../../tests/test_tennis.cpp):
 
 - `Flight`: position and velocity at any time, in closed form, with
@@ -315,7 +315,7 @@ stays behind the player instead of jumping in front of the fence.
 
 ### Swings and hitting
 
-[Swing.h](Swing.h) is pure maths (tested): the fourteen strokes, each a
+[Swing.h](animation/Swing.h) is pure maths (tested): the fourteen strokes, each a
 `StrokeShape` (the racket head's path through ready, takeback, slot,
 contact and finish in the body's frame, the face's angle, how far the
 shoulders turn and the knees bend, how long the takeback, forward swing
@@ -327,7 +327,7 @@ for a backhand) and `Stamina`.
 A swing runs on one clock, t: -2 to -1 the takeback (held as long as
 the button is), -1 to 0 the forward swing (from the release, taking
 `forward` seconds), 0 contact, 0 to 1 the follow-through. `stepPlayer`
-and `stepSwing` in [Play.cpp](Play.cpp): on release the contact time is
+and `stepSwing` in [Play.cpp](src/Play.cpp): on release the contact time is
 known (`contactAt`); when the ball crosses the hitting plane (a distance
 in front of the body, or a height for an overhead) within reach, that is
 `crossAt`. The timing error is `contactAt - crossAt`; within `maxError`
@@ -344,7 +344,7 @@ Easy to 18 ms Expert).
 
 ### The strings
 
-[Strings.h](Strings.h), [Strings.cpp](Strings.cpp). Each racket's string
+[Strings.h](src/Strings.h), [Strings.cpp](src/Strings.cpp). Each racket's string
 bed is a FEMFX slab (6 x 7 cells, 4 cm thick; thinner ones jitter)
 whose rim is pinned in the frame (`TetSpawnOptions::pinnedVerts`) and
 stretched 3% into it (`moveVertices`), so it has tension like strings.
@@ -360,7 +360,7 @@ FEMFX never sleeps a lone object by itself). A real pocket lasts about
 
 ### The CPU player
 
-[Bot.cpp](Bot.cpp) has no engine in it: it is told where the ball is
+[Bot.cpp](src/Bot.cpp) has no engine in it: it is told where the ball is
 going (a `Flight`), where it stands, where the opponent stands and what
 the rules allow, and answers where to run, how urgently, and whether to
 arm a shot, which, aimed where. The test drives a Hard bot at its own
@@ -369,7 +369,7 @@ at least 90%.
 
 ### Bodies and swings
 
-[Body.cpp](Body.cpp). The players are the UAL mannequin with its idle,
+[Body.cpp](animation/Body.cpp). The players are the UAL mannequin with its idle,
 walk, jog and sprint clips blended by speed, UAL2's side steps when that
 pack is there, and sitting, cheering and groaning. There are no swing
 clips: `racketAt` gives the racket head's place, and the body follows it.
@@ -416,7 +416,7 @@ mesh built in code.
 
 ### The sport center
 
-[Court.cpp](Court.cpp), [Scene.cpp](Scene.cpp). Ten courts to ITF size in
+[Court.cpp](src/Court.cpp), [Scene.cpp](src/Scene.cpp). Ten courts to ITF size in
 two rows of five, one scene, with a green surround, lines, net and posts,
 fences with windscreens (see-through: `drawTranslucent`), an umpire's
 chair, floodlights, benches along the promenade between the rows, and
@@ -424,7 +424,7 @@ spectators' seats beside every court and a standing row behind the
 promenade end. The fences and floodlight poles are Jolt walls, so people
 can't walk onto another court or through a pole.
 
-[Center.cpp](Center.cpp) runs it. Everyone out of a match is a `Walker`
+[Center.cpp](src/Center.cpp) runs it. Everyone out of a match is a `Walker`
 (a Jolt character and a `Body`): a person at this screen, moved by the
 stick relative to their camera, or one of the crowd. Each court has a
 `Gate` (who waits, the countdown); `startCourt` turns the people waiting
@@ -452,8 +452,8 @@ a real GPU is the test that counts.
 Player 1 sets **Online** in the menu to **Host** or **Join** (the games
 found on the network and on this PC are listed; pick one and press Join).
 Everyone at each screen plays: a second person at a screen is a
-`NetModule` local player, like the menu's seats. [Net.cpp](Net.cpp) has
-the game's side, [NetTennis.h](NetTennis.h) the messages (event kinds
+`NetModule` local player, like the menu's seats. [Net.cpp](src/Net.cpp) has
+the game's side, [NetTennis.h](src/NetTennis.h) the messages (event kinds
 from `0x5400`).
 
 - **Who plays.** The host's Start builds the match: its own seats, then
@@ -506,7 +506,7 @@ gate and plays the CPU, and both logs show every court's matches.
 
 ### Replays
 
-[Replay.cpp](Replay.cpp) keeps the last five seconds of a match, one
+[Replay.cpp](src/Replay.cpp) keeps the last five seconds of a match, one
 frame per fixed step: the ball's flight state and every player's feet,
 facing and swing. When the point's last hitter wins it, the replay starts
 0.7 s before that hit and ends 0.6 s after the ball lands. The ball flies
@@ -523,7 +523,7 @@ once the ball has bounced.
 
 ### The busiest case (KKE_TENNIS_BENCH)
 
-[Bench.cpp](Bench.cpp) fills the sport center to 100 people: a CPU match
+[Bench.cpp](src/Bench.cpp) fills the sport center to 100 people: a CPU match
 on every court (always singles, or always doubles), 6 (or 5) spectators
 put straight onto each court's benches, spread along both sides, and the
 rest strolling the promenade. Matches are sets to 6 so the courts stay
@@ -541,7 +541,7 @@ enough to see over the net, that swings round when ends change; two
 people split the screen, three or four split it in four. With only CPU
 players (and in the menu) it's the TV view: high behind one end, both
 baselines in sight. The HUD is RmlUi ([ui/tennis_hud.rml](ui/tennis_hud.rml),
-[Hud.cpp](Hud.cpp)): the scoreboard with who serves, the umpire's call,
+[Hud.cpp](src/Hud.cpp)): the scoreboard with who serves, the umpire's call,
 "Second serve" and "Tiebreak", and the controls for whoever is at this
 screen. On a phone held upright the board is narrower; with the
 on-screen touch controls showing the board and the stamina bars move to
@@ -581,25 +581,25 @@ sits between the stick and the shot buttons, or above them upright.
 
 | What | Where | Value |
 |---|---|---|
-| Bounce: vertical kept, along kept | `BounceModel` in [Shot.h](Shot.h) | 0.75, 0.62 |
-| Air drag | `kDrag` in [Shot.h](Shot.h) | 0.4 /s |
-| Spin pull (topspin, slice, lob, drop, serve) | `spinPull` in [Shot.cpp](Shot.cpp) | 6, -2.5, 1, -1.5, 2 m/s² |
-| Shot speeds | `speedFor` in [Play.cpp](Play.cpp) | flat 25-35, topspin 20-28, slice 15-20, lob 9-10.5, serve 30-46 m/s |
-| Run speed, while charging | `kRunSpeed`, `kChargeSpeed` in [Play.cpp](Play.cpp) | 5.8, 3.6 m/s |
+| Bounce: vertical kept, along kept | `BounceModel` in [Shot.h](src/Shot.h) | 0.75, 0.62 |
+| Air drag | `kDrag` in [Shot.h](src/Shot.h) | 0.4 /s |
+| Spin pull (topspin, slice, lob, drop, serve) | `spinPull` in [Shot.cpp](src/Shot.cpp) | 6, -2.5, 1, -1.5, 2 m/s² |
+| Shot speeds | `speedFor` in [Play.cpp](src/Play.cpp) | flat 25-35, topspin 20-28, slice 15-20, lob 9-10.5, serve 30-46 m/s |
+| Run speed, while charging | `kRunSpeed`, `kChargeSpeed` in [Play.cpp](src/Play.cpp) | 5.8, 3.6 m/s |
 | Reach, helping hand's extra | `kReachMin`, `kReachMax`, `kReachHelp` | 0.2, 1.5, 0.45 m |
-| Stroke paths, times, windows, speed, steadiness | `shapes()` in [Swing.cpp](Swing.cpp) | forward swing 0.1-0.25 s, window 25-50 ms, miss past 100-180 ms |
-| Stamina costs and effects | `Stamina` in [Swing.cpp](Swing.cpp) | swing 0.015 + 0.05 x power², recovery 0.02 /s in a rally, 0.18 /s between points |
+| Stroke paths, times, windows, speed, steadiness | `shapes()` in [Swing.cpp](animation/Swing.cpp) | forward swing 0.1-0.25 s, window 25-50 ms, miss past 100-180 ms |
+| Stamina costs and effects | `Stamina` in [Swing.cpp](animation/Swing.cpp) | swing 0.015 + 0.05 x power², recovery 0.02 /s in a rally, 0.18 /s between points |
 | Swing timing choice | `setTiming` | Relaxed 1.5x, Normal 1x, Pro 0.7x the window |
-| CPU timing error | `BotSkill::timing` in [Bot.cpp](Bot.cpp) | 55, 38, 27, 18 ms |
-| The strings | `stringMaterial`, `kStretch`, `kPush` in [Strings.cpp](Strings.cpp) | 1e4 stiffness, 3% stretch, 0.1 x the ball's speed |
-| CPU levels | `BotSkill::forLevel` in [Bot.cpp](Bot.cpp) | speed, reaction, aim, power, risk |
-| A CPU's aim wandering in a long rally | `tired` in `hitBall` ([Play.cpp](Play.cpp)) | +10 cm a shot after the 3rd |
-| Sport center: walking, the crowd's stroll | `kWalkSpeed`, `kCrowdSpeed` in [Center.cpp](Center.cpp) | 4.2, 1.5 m/s |
+| CPU timing error | `BotSkill::timing` in [Bot.cpp](src/Bot.cpp) | 55, 38, 27, 18 ms |
+| The strings | `stringMaterial`, `kStretch`, `kPush` in [Strings.cpp](src/Strings.cpp) | 1e4 stiffness, 3% stretch, 0.1 x the ball's speed |
+| CPU levels | `BotSkill::forLevel` in [Bot.cpp](src/Bot.cpp) | speed, reaction, aim, power, risk |
+| A CPU's aim wandering in a long rally | `tired` in `hitBall` ([Play.cpp](src/Play.cpp)) | +10 cm a shot after the 3rd |
+| Sport center: walking, the crowd's stroll | `kWalkSpeed`, `kCrowdSpeed` in [Center.cpp](src/Center.cpp) | 4.2, 1.5 m/s |
 | Sport center: gate reach, countdown, a court's rest before CPU players take it | `kGateReach`, `kGateCountdown`, `kCourtRest` | 3 m, 4 s, 6 s |
-| The ball's body | `ballMaterial`, `buildSphere(4, ...)` in [Ball.cpp](Ball.cpp) | 400 kg/m³, 1e4 stiffness |
-| How hard the body is steered | `steerBody` in [Ball.cpp](Ball.cpp) | 25 /s blend, 20 /s pull onto the path |
-| The net's pocket and look | `NetLook` in [Netting.h](Netting.h) (panel: Court and swings) | 55 rad/s spring, 0.6 damping, 9 cm mesh, 1.2 m/s back out, 26 rad/s wobble |
-| How far players turn to the ball | `stepPlayer` facing in [Play.cpp](Play.cpp) | 35 degrees; the eyes do the rest |
+| The ball's body | `ballMaterial`, `buildSphere(4, ...)` in [Ball.cpp](src/Ball.cpp) | 400 kg/m³, 1e4 stiffness |
+| How hard the body is steered | `steerBody` in [Ball.cpp](src/Ball.cpp) | 25 /s blend, 20 /s pull onto the path |
+| The net's pocket and look | `NetLook` in [Netting.h](src/Netting.h) (panel: Court and swings) | 55 rad/s spring, 0.6 damping, 9 cm mesh, 1.2 m/s back out, 26 rad/s wobble |
+| How far players turn to the ball | `stepPlayer` facing in [Play.cpp](src/Play.cpp) | 35 degrees; the eyes do the rest |
 
 ## Engine features it uses
 
@@ -651,7 +651,7 @@ sits between the stick and the shot buttons, or above them upright.
    decision, then test its footwork without a window.
 5. **Online, send what happened, not where things are.** A hit, a toss,
    the umpire's call: small events every machine applies the same way
-   ([Net.cpp](Net.cpp)); only people's poses stream.
+   ([Net.cpp](src/Net.cpp)); only people's poses stream.
 6. **Read next:** [the physics demo](../../demos/physics_demo/README.md),
    [Climb Race](../climb_race/README.md) for more online play with local
    guests, [docs/LOBBY.md](../../docs/LOBBY.md).
@@ -660,24 +660,24 @@ sits between the stick and the shot buttons, or above them upright.
 
 | File | What's in it |
 |---|---|
-| [main.cpp](main.cpp) | The modules and the mood |
-| [TennisModule.h](TennisModule.h), [TennisModule.cpp](TennisModule.cpp) | Players and matches, startup, controls, the frame, the ball test |
-| [Play.cpp](Play.cpp) | A match's step: points, the umpire, people's controls, CPU players, serving, hitting |
-| [Scene.cpp](Scene.cpp) | The sport center's meshes and walls, bodies, cameras |
-| [Hud.cpp](Hud.cpp), [ui/tennis_hud.rml](ui/tennis_hud.rml) | The scoreboard, the calls, the hints |
-| [Lobby.cpp](Lobby.cpp) | The start menu's fields and options |
-| [Center.cpp](Center.cpp) | The sport center: walkers, gates, the crowd, CPU matches on free courts, the win board |
-| [Replay.cpp](Replay.cpp) | Slow-motion replays of winners and aces, and the ball camera |
-| [Bench.cpp](Bench.cpp) | The busiest case: ten matches, 100 people, the flying camera |
-| [Net.cpp](Net.cpp) | Online: Host / Join rows, who plays, events in and out, other machines' players |
-| [NetTennis.h](NetTennis.h), [NetTennis.cpp](NetTennis.cpp) | The online messages and how they are packed (tested) |
-| [Rules.h](Rules.h), [Rules.cpp](Rules.cpp) | The score and the umpire (pure) |
-| [Shot.h](Shot.h), [Shot.cpp](Shot.cpp) | Flights, bounces, planning a shot, where to meet a ball (pure) |
-| [Court.h](Court.h), [Court.cpp](Court.cpp) | Court sizes, boxes, positions, the ten-court layout, seats |
-| [Ball.h](Ball.h), [Ball.cpp](Ball.cpp) | The ball: its flight and its FEMFX body |
-| [Netting.h](Netting.h), [Netting.cpp](Netting.cpp) | The net's pocket, dent and cords (pure, tested) |
-| [Bot.h](Bot.h), [Bot.cpp](Bot.cpp) | The CPU player (pure) |
-| [Swing.h](Swing.h), [Swing.cpp](Swing.cpp) | The strokes, their paths and timing, stamina (pure, tested) |
-| [Strings.h](Strings.h), [Strings.cpp](Strings.cpp) | The FEMFX string beds and the strings' ribbons |
-| [Body.h](Body.h), [Body.cpp](Body.cpp) | The mannequin, its clips, the procedural swings, the racket |
+| [main.cpp](src/main.cpp) | The modules and the mood |
+| [TennisModule.h](src/TennisModule.h), [TennisModule.cpp](src/TennisModule.cpp) | Players and matches, startup, controls, the frame, the ball test |
+| [Play.cpp](src/Play.cpp) | A match's step: points, the umpire, people's controls, CPU players, serving, hitting |
+| [Scene.cpp](src/Scene.cpp) | The sport center's meshes and walls, bodies, cameras |
+| [Hud.cpp](src/Hud.cpp), [ui/tennis_hud.rml](ui/tennis_hud.rml) | The scoreboard, the calls, the hints |
+| [Lobby.cpp](src/Lobby.cpp) | The start menu's fields and options |
+| [Center.cpp](src/Center.cpp) | The sport center: walkers, gates, the crowd, CPU matches on free courts, the win board |
+| [Replay.cpp](src/Replay.cpp) | Slow-motion replays of winners and aces, and the ball camera |
+| [Bench.cpp](src/Bench.cpp) | The busiest case: ten matches, 100 people, the flying camera |
+| [Net.cpp](src/Net.cpp) | Online: Host / Join rows, who plays, events in and out, other machines' players |
+| [NetTennis.h](src/NetTennis.h), [NetTennis.cpp](src/NetTennis.cpp) | The online messages and how they are packed (tested) |
+| [Rules.h](src/Rules.h), [Rules.cpp](src/Rules.cpp) | The score and the umpire (pure) |
+| [Shot.h](src/Shot.h), [Shot.cpp](src/Shot.cpp) | Flights, bounces, planning a shot, where to meet a ball (pure) |
+| [Court.h](src/Court.h), [Court.cpp](src/Court.cpp) | Court sizes, boxes, positions, the ten-court layout, seats |
+| [Ball.h](src/Ball.h), [Ball.cpp](src/Ball.cpp) | The ball: its flight and its FEMFX body |
+| [Netting.h](src/Netting.h), [Netting.cpp](src/Netting.cpp) | The net's pocket, dent and cords (pure, tested) |
+| [Bot.h](src/Bot.h), [Bot.cpp](src/Bot.cpp) | The CPU player (pure) |
+| [Swing.h](animation/Swing.h), [Swing.cpp](animation/Swing.cpp) | The strokes, their paths and timing, stamina (pure, tested) |
+| [Strings.h](src/Strings.h), [Strings.cpp](src/Strings.cpp) | The FEMFX string beds and the strings' ribbons |
+| [Body.h](animation/Body.h), [Body.cpp](animation/Body.cpp) | The mannequin, its clips, the procedural swings, the racket |
 | [textures/](textures/) | The ball's texture and the script that makes it |

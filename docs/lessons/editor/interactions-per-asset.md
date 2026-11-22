@@ -52,7 +52,7 @@ time; entries the editor put are kept until the file itself changes).
 copy, then its model, else the asset key; the asset key per model id is
 cached because finding it scans the catalog) and `interact.*`.
 `engine/src/modules/EditorInteractUi.cpp`: the inspector section, the gizmo
-on a shape, the boxes and the ghost hand. `games/template/PlayerModule.cpp`:
+on a shape, the boxes and the ghost hand. `games/template/src/PlayerModule.cpp`:
 `player.hold` / `player.pickUp` without `grip` use the first grab point.
 Also `editor.run(command)` and `editor.shape(name)` for pictures and tests.
 

@@ -3,7 +3,7 @@
 # start.
 set(GAME_NAME starter_game)
 
-kke_add_game(${GAME_NAME} main.cpp PlayerModule.cpp PlayerBody.cpp PlayerGestures.cpp PlayerFingers.cpp PlayerCrawl.cpp)
+kke_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
@@ -34,3 +34,6 @@ foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.ve
                rml_ui.vert rml_ui.frag rml_gradient.frag)
     engine_add_shader(${GAME_NAME} ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(${GAME_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

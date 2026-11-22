@@ -1,4 +1,4 @@
-// The starter player's crawl on hands and knees (games/template/PlayerCrawl.h,
+// The starter player's crawl on hands and knees (games/template/animation/PlayerCrawl.h,
 // task 122d): through a low cave the body stays out of the ceiling and the
 // walls, the hands and knees are on the floor, and a limb on the floor does
 // not slide. On the engine's own mannequin and its crouch walk

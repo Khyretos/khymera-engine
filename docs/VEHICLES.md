@@ -167,7 +167,7 @@ samples from the car.
 A car driven on another machine doesn't need a vehicle here: a kinematic
 body with the same hull, moved each frame with `moveKinematic` to where
 its owner says, pushes and is pushed by the local cars. The racing demo
-does this (games/racing/Net.cpp).
+does this (games/racing/src/Net.cpp).
 
 ## Notes
 

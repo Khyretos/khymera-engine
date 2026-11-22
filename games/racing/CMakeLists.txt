@@ -1,6 +1,6 @@
 # Racing (games/racing/README.md): oval, drift and drag races on Jolt's
 # vehicle physics (kke/Vehicle.h), with dents, smoke and sparks.
-kke_add_game(racing main.cpp RacingModule.cpp Race.cpp Sound.cpp Wheels.cpp Crumple.cpp Cameras.cpp Controllers.cpp Derby.cpp Driving.cpp Damage.cpp Lobby.cpp Net.cpp NetRace.cpp Hud.cpp Track.cpp Cars.cpp)
+kke_add_game(racing src/main.cpp src/RacingModule.cpp src/Race.cpp src/Sound.cpp animation/Wheels.cpp src/Crumple.cpp src/Cameras.cpp src/Controllers.cpp src/Derby.cpp src/Driving.cpp src/Damage.cpp src/Lobby.cpp src/Net.cpp src/NetRace.cpp src/Hud.cpp src/Track.cpp src/Cars.cpp)
 target_link_libraries(racing PRIVATE kke_engine)
 engine_copy_runtime_file(racing ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/racing/game.json)
 engine_copy_runtime_file(racing ${CMAKE_CURRENT_SOURCE_DIR}/ui/racing_hud.rml ui/racing_hud.rml)
@@ -22,3 +22,6 @@ foreach(shader cube.vert cube.frag glow.frag shadow.vert shadow.frag model.vert 
 endforeach()
 # The cars and props (Synty's POLYGON Street Racer) are found at runtime in
 # assets/synty (or KKE_ASSETS_DIR); without them the cars are blocks.
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(racing PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation)

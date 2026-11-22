@@ -40,8 +40,8 @@ import map_sounds  # noqa: E402  (the same word rules and music-pack test as the
 # the engine notes to recorded loops once the mixer can change a playing
 # voice's pitch (a car's revs) and the packs turn out to have engine loops.
 ALLOWED = {
-    "games/racing/Sound.cpp": "car engines and tyres: kke::EngineSound follows the revs (task 145 round 2)",
-    "games/racing/RacingModule.h": "the same",
+    "games/racing/src/Sound.cpp": "car engines and tyres: kke::EngineSound follows the revs (task 145 round 2)",
+    "games/racing/src/RacingModule.h": "the same",
     "games/showcase/Vehicles.cpp": "the ridden vehicle's engine: kke::EngineSound (task 145 round 2)",
     "games/showcase/ShowcaseModule.h": "the same",
     "games/showcase/ShowcaseModule.cpp": "the same",

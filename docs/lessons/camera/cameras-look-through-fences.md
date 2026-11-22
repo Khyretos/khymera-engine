@@ -17,7 +17,7 @@ settings:
     does: "0.25 m"
   - name: Panel
     does: "colour (0.4, 0.42, 0.43), density 0.12"
-proof: [games/tennis/Scene.cpp]
+proof: [games/tennis/src/Scene.cpp]
 ---
 
 Cloud check: bot rallies with the follow camera behind the baseline; the

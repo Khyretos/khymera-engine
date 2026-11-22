@@ -153,7 +153,7 @@ flick. `apply(model, pose, hand, side, edge, hold, dt, world)` runs after
 the arm IK; `hold` 0 brings the clip's fingers back. `measure` and
 `contact` report each finger's gap and depth.
 
-The starter player (`games/template/PlayerFingers.cpp`) puts the knuckles
+The starter player (`games/template/animation/PlayerFingers.cpp`) puts the knuckles
 on the lip in the braced hang and the fingers on the top with it;
 `KKE_EDGE_FINGERS=0` turns it off, and `KKE_ANIM_STATS=1` logs "fingers on
 the edge" lines.

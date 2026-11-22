@@ -1,5 +1,5 @@
 // The Unity import demo's close-up of an animal's head (KKE_UNITY_CLOSE=1,
-// demos/unity_import_demo/CloseUp.h, task 137c): the camera frames the head
+// demos/unity_import_demo/src/CloseUp.h, task 137c): the camera frames the head
 // from outside the animal as it is posed, whatever its size, even when the
 // file's rest pose is somewhere else entirely (polyperfect's elephant).
 

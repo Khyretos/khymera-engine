@@ -3,7 +3,7 @@
 A character walks a tour where the world decides what the body does. No
 clip was made for any of it: the walk is the same Universal Animation
 Library walk the starter game plays, and the starter player's procedural
-layer (`games/template/PlayerGestures.h`) puts the rest on top, every frame,
+layer (`games/template/animation/PlayerGestures.h`) puts the rest on top, every frame,
 from what rays find round the body.
 
 | Where | What the body does | How |
@@ -15,7 +15,7 @@ from what rays find round the body.
 | The narrow wall top (the beam) | arms out at the sides, slowly see-sawing, careful steps | rays down beside the feet: a drop on both sides |
 | The cave | walks in past torches on the walls, their light in each flame | the flame is the middle of the torch head's vertices (`models.centreAt`), the light and the fire put there |
 | The gap in the rock | turns the shoulders sideways, tucks the arms in, slows down | rays left and right: walls closer than `squeezeStart` (1.05 m) turn the upper body by up to `squeezeTurn` |
-| The low cave (0.85 m) | ducks before its head gets there, then goes on hands and knees, the hands and knees planted while the body moves over them; up again outside | the ceiling ahead picks standing, crouching or crawling and the capsule's height (`PlayerModule::updatePosture`); the crawl is made from the crouch walk (`games/template/PlayerCrawl.h`): the trunk tipped level, the limbs walking left hand, right knee, right hand, left knee, the body's capsules fitted under the roof and off the walls |
+| The low cave (0.85 m) | ducks before its head gets there, then goes on hands and knees, the hands and knees planted while the body moves over them; up again outside | the ceiling ahead picks standing, crouching or crawling and the capsule's height (`PlayerModule::updatePosture`); the crawl is made from the crouch walk (`games/template/animation/PlayerCrawl.h`): the trunk tipped level, the limbs walking left hand, right knee, right hand, left knee, the body's capsules fitted under the roof and off the walls |
 | The ditch | runs, jumps across | `player.jump()` |
 | The lantern on the sand | looks at it, bends the knees and the back, the hand takes it, stands up and carries it low at the side | `player.pickUp` lowers the pelvis (the feet stay on the ground, so the knees bend) and hands it to `player.hold{low = true}`; its light sits in the glass, moved with `player.onHeld` |
 | The brazier | looks at the bowl and holds the lantern up to it; the main light catches, then it lowers the lantern | `player.hold{low = false}` eases the lantern up in front; the brazier lights once the lantern's flame is near its bowl |
@@ -122,14 +122,14 @@ how far the arms go out for balance, the hand on walls, footprints.
   sound, and runs the tour. The stone the feet stand on (stairs, the wall
   top, the cave) is plain boxes, so every step is exactly where the
   collision is; the Synty pieces dress it.
-- [games/template/PlayerGestures.cpp](../../games/template/PlayerGestures.cpp)
+- [games/template/animation/PlayerGestures.cpp](../../games/template/animation/PlayerGestures.cpp)
   is the layer. It runs after the clip and before `kke::CharacterIk`, so
   its hand targets go through the human arm solver (joint ranges, the arm
   kept out of the body) and the feet stay on the ground while it lowers the
   hips. Each part fades in and out (no pops) and has a switch and its
   numbers in `Gestures::Settings`; Lua sets them with `player.gestures{}`
   and reads what the body does with `player.gesture()`.
-- [games/template/PlayerCrawl.cpp](../../games/template/PlayerCrawl.cpp)
+- [games/template/animation/PlayerCrawl.cpp](../../games/template/animation/PlayerCrawl.cpp)
   is the crawl (task 122d). It runs last, after `kke::CharacterIk`: from the
   crouch walk it tips the trunk level, walks the four limbs in the lateral
   sequence on the distance covered (three on the floor at any time, a limb
@@ -142,7 +142,7 @@ how far the arms go out for balance, the hand on walls, footprints.
   points at `Gestures::focus()` (what it picks up, what it reaches for, or
   `player.look(pos)`), eased, never faster than a head turns, and only
   as far as a neck goes. It runs last, after the IK and the rate limits.
-- [games/template/PlayerModule.cpp](../../games/template/PlayerModule.cpp)
+- [games/template/src/PlayerModule.cpp](../../games/template/src/PlayerModule.cpp)
   adds `player.reach`, `player.pickUp`, `player.look`, `player.gestures`,
   `player.gesture` (with `posture`, `crawl`, `ceiling`, `clearance`, `gaze`, `gazeOff`),
   `player.jump`, `player.crouch` and `player.skin`, holds the feet still while picking

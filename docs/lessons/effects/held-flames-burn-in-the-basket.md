@@ -40,7 +40,7 @@ into the hand with it, a grey block in front of the hand camera, and pulled the 
 
 ## The fix
 
-- `games/template/PlayerModule.cpp`: `player.onHeld(fn)` (called after the body's update, with the
+- `games/template/src/PlayerModule.cpp`: `player.onHeld(fn)` (called after the body's update, with the
   torch's top, the middle of its head and how far it is raised); `player.held()` returns the same three.
   `carriedModel()` swaps a wall piece for its trimmed copy (log: `player.hold: model N is carried without
   K of its M pieces ...`).

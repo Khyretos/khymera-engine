@@ -66,14 +66,14 @@ thread count and writes a summary ([tools/run_physics_benchmarks.cmake](../../to
 [docs/PERFORMANCE_NOTES.md](../../docs/PERFORMANCE_NOTES.md)).
 
 Rebindings are saved to `physics_demo_input.json` (the name passed to
-`InputModule` in [main.cpp](main.cpp)).
+`InputModule` in [main.cpp](src/main.cpp)).
 
 ## Controls
 
 The demo uses the layout every demo shares
 ([kke/DemoControls.h](../../engine/include/kke/DemoControls.h),
 `kke::DemoControlsModule`): the standard third-person layout. The
-character is the starter game's ([games/template/PlayerModule.cpp](../../games/template/PlayerModule.cpp)),
+character is the starter game's ([games/template/src/PlayerModule.cpp](../../games/template/src/PlayerModule.cpp)),
 compiled from that folder. `PhysicsDemoModule::init` hangs the demo's
 own actions on the shared buttons.
 
@@ -115,7 +115,7 @@ Notes from the code:
   (`PhysicsDemoModule::update`), so the view stays free on an upright
   phone. Tap its title to open it.
 - F1 is `PlayerModule`'s developer-panels key, so the panel's own F1 is
-  off (`setDeveloperPanelsKey(false)` in [main.cpp](main.cpp)); otherwise
+  off (`setDeveloperPanelsKey(false)` in [main.cpp](src/main.cpp)); otherwise
   one press would show and hide them.
 - Esc opens the shared pause menu (`GameShellModule`; with it the panel
   leaves Esc alone) and lets go of the mouse.
@@ -170,7 +170,7 @@ the materials break differently.
 ## Bodies lab (task 182)
 
 The last scene in the list, **Bodies lab**, is a proof of concept for
-soft bodies in a fight ([BodiesLab.h](BodiesLab.h),
+soft bodies in a fight ([BodiesLab.h](src/BodiesLab.h),
 [kke/SoftBodyLabScene.h](../../engine/include/kke/SoftBodyLabScene.h),
 [kke/SoftBodyLab.h](../../engine/include/kke/SoftBodyLab.h)): one to eight
 people stand in a row, each body part a FEM muscle cage whose inner nodes
@@ -229,7 +229,7 @@ section 8 of research/souls-dungeon-tools.md).
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) is compiled with `#if KKE_ENABLE_FEMFX`. Without
+[main.cpp](src/main.cpp) is compiled with `#if KKE_ENABLE_FEMFX`. Without
 FEMFX, `main` prints "physics_demo requires -DKKE_ENABLE_FEMFX=ON" and
 returns 1; in practice CMake never builds it then. With FEMFX it creates
 the `Application` (1280 x 720), sets the `studio` mood (a neutral
@@ -455,7 +455,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 ## Design decisions
 
 - **A separate demo instead of more buttons in `kke_demo_game`.** The
-  comment at the top of [main.cpp](main.cpp): real physics units (a floor
+  comment at the top of [main.cpp](src/main.cpp): real physics units (a floor
   at metre scale, gravity 9.88, objects falling from 5 m) "don't share a
   sensible camera" with `kke_demo_game`'s unit cube "without a render-time
   scale hack shrinking everything down to nearly invisible." So
@@ -500,7 +500,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 - **Car crash starts on the floor.** "They used to spawn ~6 m up and
   fall first, which is not what a car crash looks like."
 - **A fill light.** The second light is turned on in
-  [main.cpp](main.cpp) as a cool, dim fill from the opposite side of the
+  [main.cpp](src/main.cpp) as a cool, dim fill from the opposite side of the
   key light.
 - **`main` still checks `KKE_ENABLE_FEMFX`.** CMake already skips the
   folder, but the `#if` keeps `main.cpp` compiling if it is ever built
@@ -510,11 +510,11 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 
 | What | Where | Effect |
 |---|---|---|
-| `renderScale` (1.0), `initialObjectCount` (6) | [main.cpp](main.cpp), `PhysicsModule` constructor | render scale of physics units; objects at start |
-| Player spawn (0, 0.1, 7) | [main.cpp](main.cpp) | where you start; the camera is `kke::CameraRig`'s third-person view |
-| Floor width 40 m (`kFloorWidth`) | [PhysicsDemoModule.h](PhysicsDemoModule.h) | drawn and walkable floor; past its edge you fall and start again |
+| `renderScale` (1.0), `initialObjectCount` (6) | [main.cpp](src/main.cpp), `PhysicsModule` constructor | render scale of physics units; objects at start |
+| Player spawn (0, 0.1, 7) | [main.cpp](src/main.cpp) | where you start; the camera is `kke::CameraRig`'s third-person view |
+| Floor width 40 m (`kFloorWidth`) | [PhysicsDemoModule.h](src/PhysicsDemoModule.h) | drawn and walkable floor; past its edge you fall and start again |
 | Drop distance 2.5 m, height 4 m | `PhysicsDemoModule::dropInFront` | where a dropped tetrahedron falls |
-| Fill light direction, colour, intensity | [main.cpp](main.cpp) | softer or harder shadows |
+| Fill light direction, colour, intensity | [main.cpp](src/main.cpp) | softer or harder shadows |
 | Material presets | `kPresets` in `engine/src/modules/MaterialGridModule.cpp` | lower `fractureStressThreshold` breaks sooner; lower `plasticYieldThreshold` dents sooner; higher `plasticCreep` dents faster |
 | Scene materials, sizes, cells, speeds | `PhysicsModule::spawnScene` | more cells: more, smaller pieces, more cost |
 | `chunkSize`, `cellsPerCluster`, pattern | `spawnPatternedBox` calls in `spawnScene` | piece size and how pieces group |
@@ -535,7 +535,7 @@ copy of the fracture seed, "Debug Control", "Performance") start hidden
 | Debris budget, sleeping | `PhysicsModule::setDebrisBudget` | [OPTIMIZATION.md](../../docs/OPTIMIZATION.md), [SCALING.md](../../docs/SCALING.md) |
 | Impact and break sounds | `kke/modules/AudioModule.h` | [AUDIO.md](../../docs/AUDIO.md) "FEMFX impacts" |
 | Sound visualizer | `kke/modules/SoundVisualizerModule.h` | [AUDIO.md](../../docs/AUDIO.md) |
-| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/PlayerModule.h`, `kke/Locomotion.h`, `kke/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
+| The starter game's player: Jolt character, locomotion, animated mannequin, follow camera | `games/template/src/PlayerModule.h`, `kke/Locomotion.h`, `kke/CameraRig.h` | [MOVEMENT.md](../../docs/MOVEMENT.md) |
 | Shared demo controls and their bar | `kke/modules/DemoControlsModule.h` | [INPUT.md](../../docs/INPUT.md) |
 | Touch controls (phones) | `kke/TouchControls.h` | [TOUCH.md](../../docs/TOUCH.md) |
 | Settings panel (RmlUi, pad + keyboard + mouse) | `kke/modules/DemoPanelModule.h` | [DEMO_PANEL.md](../../docs/DEMO_PANEL.md) |
@@ -614,9 +614,9 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | The FEMFX guard, the application, mood, camera, fill light and module list |
-| [PhysicsDemoModule.h](PhysicsDemoModule.h) | The module: controls summary, chosen material, scene and debris budget |
-| [PhysicsDemoModule.cpp](PhysicsDemoModule.cpp) | The scene list, the five actions, the RmlUi panel section, input handling |
-| [BodiesLab.h](BodiesLab.h), [BodiesLab.cpp](BodiesLab.cpp) | The Bodies lab scene: PhysicsModule as the lab's FEMFX host, its keys, panel, slow motion and the 1/2/4/8 measurement |
+| [main.cpp](src/main.cpp) | The FEMFX guard, the application, mood, camera, fill light and module list |
+| [PhysicsDemoModule.h](src/PhysicsDemoModule.h) | The module: controls summary, chosen material, scene and debris budget |
+| [PhysicsDemoModule.cpp](src/PhysicsDemoModule.cpp) | The scene list, the five actions, the RmlUi panel section, input handling |
+| [BodiesLab.h](src/BodiesLab.h), [BodiesLab.cpp](src/BodiesLab.cpp) | The Bodies lab scene: PhysicsModule as the lab's FEMFX host, its keys, panel, slow motion and the 1/2/4/8 measurement |
 | [game.json](game.json) | Marketplace manifest (id, title, description, tags, modules, requirements) |
 | [CMakeLists.txt](CMakeLists.txt) | The executable, fonts and manifest copies, the cube, shadow and RmlUi shaders |

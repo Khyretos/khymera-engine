@@ -942,7 +942,7 @@
    "purpose": "Any automatic posture (crouch, crawl, duck) driven by rays: test against the level, not against moving bodies.",
    "source": "Task 196 PC run 2026-11-16 (showcase/3d-gameplay/task196/spar-auto.mp4), task 196b brief: no crawl pose unless chosen",
    "proof": [
-    "games/template/PlayerModule.cpp"
+    "games/template/src/PlayerModule.cpp"
    ],
    "related": [
     "animation/crawl-through-low-spaces",
@@ -3212,7 +3212,7 @@
     }
    ],
    "proof": [
-    "games/tennis/Scene.cpp"
+    "games/tennis/src/Scene.cpp"
    ],
    "path": "camera/cameras-look-through-fences.md",
    "words": 54
@@ -8961,7 +8961,7 @@
    ],
    "what": "The net was a box: the ball bounced off it like a wall.",
    "why": "Kees asked for a real net that stops and drops the ball.",
-   "how": "games/tennis/Netting.cpp: the ball pushes the mesh in as a damped spring on the dent's depth (stiff and lossy, stiffer near the posts and the ground), the cords take its speed along the mesh, and when the dent comes back to the plane the ball falls just in front on the hitter's side. The drawn cords are dented round the ball by a gaussian pinned at the posts and the ground, and wobble back once let go.",
+   "how": "games/tennis/src/Netting.cpp: the ball pushes the mesh in as a damped spring on the dent's depth (stiff and lossy, stiffer near the posts and the ground), the cords take its speed along the mesh, and when the dent comes back to the plane the ball falls just in front on the hitter's side. The drawn cords are dented round the ball by a gaussian pinned at the posts and the ground, and wobble back once let go.",
    "purpose": "Any soft catcher (goal nets, cargo nets, hammocks) can use the same pocket instead of a full cloth simulation.",
    "kees": "a real net",
    "settings": [

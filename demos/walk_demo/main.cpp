@@ -2,7 +2,7 @@
 // packs walks over sand dunes, up stone stairs, past ruins, sideways through
 // a tight hallway and along a narrow wall top, rings a bell it reaches up to
 // and picks a lantern up off the ground. The body reacts to all of it with
-// the starter player's procedural layer (games/template/PlayerGestures.h):
+// the starter player's procedural layer (games/template/animation/PlayerGestures.h):
 // lean into the hill, a hand on the wall, the shoulders turned, the arms out
 // for balance, the knees bent to pick up. The level and the tour are Lua
 // (scripts/walk.lua); the player is the starter game's, built from that

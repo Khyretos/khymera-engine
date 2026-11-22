@@ -1,9 +1,9 @@
-# The player is the starter game's (games/template/PlayerModule.cpp and
+# The player is the starter game's (games/template/src/PlayerModule.cpp and
 # PlayerBody.cpp), built from there so it keeps every improvement the
 # starter game gets (task 135).
-kke_add_game(physics_demo main.cpp PhysicsDemoModule.cpp BodiesLab.cpp
-    ${CMAKE_SOURCE_DIR}/games/template/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
-target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
+kke_add_game(physics_demo src/main.cpp src/PhysicsDemoModule.cpp src/BodiesLab.cpp
+    ${CMAKE_SOURCE_DIR}/games/template/src/PlayerModule.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerBody.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerFingers.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 target_link_libraries(physics_demo PRIVATE kke_engine)
 
 # engine_copy_runtime_file is shared across every game's CMakeLists.txt
@@ -27,3 +27,6 @@ foreach(shader cube.vert cube.frag shadow.vert shadow.frag model.vert model_inst
                debug.vert debug.frag)
     engine_add_shader(physics_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
+
+# project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there
+target_include_directories(physics_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

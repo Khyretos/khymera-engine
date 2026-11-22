@@ -46,7 +46,7 @@ default): the ground and the ragdolls are Jolt bodies.
 
 A controller has no cursor, so it aims with the middle of the screen: the
 panel draws a small crosshair there (`setPadCrosshair(true)` in
-[main.cpp](main.cpp)) while you use a pad and the panel is not Active.
+[main.cpp](src/main.cpp)) while you use a pad and the panel is not Active.
 The pad buttons do exactly what a click at the crosshair would.
 
 Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
@@ -66,7 +66,7 @@ Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "De
 | Pause menu (Controls page: rebind, Reset) | Esc | Start |
 | Controls bar big / small | H | - |
 
-The demo hangs its own jobs on the shared actions in [ProceduralDemoModule.cpp](ProceduralDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
+The demo hangs its own jobs on the shared actions in [ProceduralDemoModule.cpp](src/ProceduralDemoModule.cpp) through `kke::DemoControlsModule` (`onPress`, `items`, `scenes`, `prompt`); rebindings are saved next to the demo and the pause menu's Controls page has Reset.
 
 Notes from the code:
 
@@ -113,7 +113,7 @@ window; the panel's "Quit" row, just above "Hide panel", does.
 
 Kees asked what this demo is *for* (2026-09-28: "im missing the reason to
 use it and how it could be handy"), and picked a guided tour (2026-10-03).
-A card at the bottom left walks through six stations ([Tour.cpp](Tour.cpp)).
+A card at the bottom left walks through six stations ([Tour.cpp](src/Tour.cpp)).
 Each points the camera at one creature and says what you see, which games
 need it ("Use it for") and what to try, with the buttons for the device you
 hold:
@@ -147,7 +147,7 @@ The panel lists each creature's gait, speed, head turn and state
 
 ### Startup and the frame
 
-[main.cpp](main.cpp) sets the mood `morning` and adds, in order:
+[main.cpp](src/main.cpp) sets the mood `morning` and adds, in order:
 
 1. `SettingsModule("settings.json")`
 2. `RigidBodyModule` (Jolt)
@@ -477,9 +477,9 @@ Pitfalls the code shows:
 
 | File | What is in it |
 |---|---|
-| [main.cpp](main.cpp) | the app, the mood, the module list, the camera's pad controls, the panel and its crosshair |
-| [ProceduralDemoModule.h](ProceduralDemoModule.h) | the module, the `Part` and `Creature` structs, the switches in a comment |
-| [ProceduralDemoModule.cpp](ProceduralDemoModule.cpp) | mesh helpers, ground and steps, the four creature builders, think / move / animate, hits and the active ragdoll, clicks, input actions (`defineInput`, `readInput`), the RmlUi panel (`buildPanel`) |
-| [Tour.cpp](Tour.cpp) | the guided tour: the six stations, the card (RmlUi), the tour's buttons, the timed hits at station 5 |
+| [main.cpp](src/main.cpp) | the app, the mood, the module list, the camera's pad controls, the panel and its crosshair |
+| [ProceduralDemoModule.h](src/ProceduralDemoModule.h) | the module, the `Part` and `Creature` structs, the switches in a comment |
+| [ProceduralDemoModule.cpp](src/ProceduralDemoModule.cpp) | mesh helpers, ground and steps, the four creature builders, think / move / animate, hits and the active ragdoll, clicks, input actions (`defineInput`, `readInput`), the RmlUi panel (`buildPanel`) |
+| [Tour.cpp](src/Tour.cpp) | the guided tour: the six stations, the card (RmlUi), the tour's buttons, the timed hits at station 5 |
 | [CMakeLists.txt](CMakeLists.txt) | the `procedural_demo` executable, `game.json` and shader copies, `kke_use_ui` (the RmlUi shaders and fonts) |
 | [game.json](game.json) | the marketplace entry |

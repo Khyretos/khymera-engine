@@ -82,18 +82,18 @@ the PC has (7.2 cm and 23.3 cm exactly), so each cause was measured, not guessed
 
 ## The fix
 
-- `games/template/PlayerBody.cpp`: the clip's wall push unblended
+- `games/template/animation/PlayerBody.cpp`: the clip's wall push unblended
   (`m_hangWallClip`), the drawn pose's wall feedback apart (`m_hangWallResidual`),
   `kneesOffWall` after the IK, reach measured once the hands hold (and the catch
   time logged); the crawl's own meter (`measureCrawl`) instead of the stance and
   twitch meters while crawling; the carry guard after the limits (`heldInBody`);
   the limits before the crawl and on while it fades; the jump clip at 1.4x from 30 %.
-- `games/template/PlayerCrawl.cpp` `clearance`: a roof hit counts only above the
+- `games/template/animation/PlayerCrawl.cpp` `clearance`: a roof hit counts only above the
   floor (`m_groundY + 5 cm`); the still frame is taken afresh until the crawl is half
   in (`baseUntil`, the crouch under it blended in).
 - `games/template/PlayerCrawl.{h,cpp}`: the still base frame, `shoulderReach`,
   the continuous blend, the steady fade, sin-squared lift.
-- `games/template/PlayerModule.cpp`: crawl at 0.42 m/s, no faster while still
+- `games/template/src/PlayerModule.cpp`: crawl at 0.42 m/s, no faster while still
   getting up.
 - `engine/src/Inertialization.cpp`: carried velocities capped.
 - `engine/src/TestHarness.cpp`, `Application.cpp`: `KKE_SHOTS=@file`, so

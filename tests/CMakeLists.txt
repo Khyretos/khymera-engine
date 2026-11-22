@@ -84,16 +84,16 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/games/climb_race/Progress.cpp
     ${CMAKE_SOURCE_DIR}/games/climb_race/Ghost.cpp
     test_tennis.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/Rules.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/Court.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/Netting.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/Shot.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/Swing.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/Bot.cpp
-    ${CMAKE_SOURCE_DIR}/games/tennis/NetTennis.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/src/Rules.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/src/Court.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/src/Netting.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/src/Shot.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/animation/Swing.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/src/Bot.cpp
+    ${CMAKE_SOURCE_DIR}/games/tennis/src/NetTennis.cpp
     test_unity_store.cpp
     test_unity_skin_bind.cpp
-    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/UnityStore.cpp
+    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src/UnityStore.cpp
     test_flight.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/Flight.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/Course.cpp
@@ -147,7 +147,7 @@ add_executable(kke_tests
     test_demolition.cpp
     ${CMAKE_SOURCE_DIR}/demos/destruction_demo/Demolition.cpp
     test_unity_closeup.cpp
-    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/CloseUp.cpp
+    ${CMAKE_SOURCE_DIR}/demos/unity_import_demo/src/CloseUp.cpp
     test_resource_governor.cpp
     test_hardware_target.cpp
     test_frame_stats.cpp
@@ -404,10 +404,10 @@ target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/tennis)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/crowd_demo)
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destruction_demo)
 # The starter player's procedural actions (task 122): built from games/template.
-target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerGestures.cpp)
+target_sources(kke_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp)
 # The starter player's crawl on hands and knees (task 122d).
-target_sources(kke_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/PlayerCrawl.cpp)
-target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template)
+target_sources(kke_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 # The Unity import demo's pack library (test_unity_store.cpp).
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/unity_import_demo)
 
