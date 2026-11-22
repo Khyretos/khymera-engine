@@ -282,6 +282,25 @@ TEST(EditorLook, MoodSkyImageAndListsByName) {
     EXPECT_EQ(readAll(from).find("image:"), std::string::npos) << readAll(from);
 }
 
+TEST(EditorLook, ChannelHistoryKeepsTheLastSamplesPerChannel) {
+    kke::editor::ChannelHistory h(0.5f, 4);
+    h.setChannels({ "hunger", "fear" });
+    ASSERT_EQ(h.channels(), 2u);
+    EXPECT_EQ(h.name(1), "fear");
+    h.add(0.0f, { 0.1f, 0.0f });
+    h.add(0.2f, { 0.9f, 0.9f }); // too soon: no sample
+    EXPECT_EQ(h.size(), 1u);
+    for (int i = 1; i <= 6; ++i) h.add(0.5f * float(i), { 0.1f * float(i), 0.5f });
+    EXPECT_EQ(h.size(), 4u) << "only the last four";
+    EXPECT_FLOAT_EQ(h.latest(0), 0.6f);
+    EXPECT_FLOAT_EQ(h.at(0, 0), 0.3f);
+    EXPECT_FLOAT_EQ(h.span(), 2.0f);
+    h.add(0.0f, { 1.0f, 1.0f }); // the clock went back: start again
+    EXPECT_EQ(h.size(), 1u);
+    h.clear();
+    EXPECT_EQ(h.size(), 0u);
+}
+
 TEST(EditorLook, WeatherHistoryKeepsTheLastMinutesAndEveryFlash) {
     kke::editor::WeatherHistory h(0.2f, 10);
     kke::WeatherState s;

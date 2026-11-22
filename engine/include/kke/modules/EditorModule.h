@@ -52,6 +52,7 @@ struct WatchViewState;   // effects, sounds, scripts and events (EditorWatchUi.c
 struct UiTabState;       // the UI tab's (EditorUiTab.cpp)
 class RigidWorld;
 struct ClothViewState;   // the Cloth panel's (EditorClothUi.cpp)
+struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
 struct HairViewState;    // the Hair panel's (EditorHairUi.cpp)
 struct Mood;
 
@@ -290,6 +291,7 @@ public:
     // The Hair panel (docs/EDITOR.md "The Hair panel"): every hair of the worlds a game shows, tuned live.
     // Shows it, picking the first hair whose name has `name` in it once one exists (KKE_EDITOR_HAIR; "" any).
     void showHair(const std::string& name = std::string());
+    void showCrowd(const std::string& name = std::string()); // the Crowd panel, picking the first AI world or crowd with `name` in it
     // Hair tunes changed since they were saved; saving them to editor_hair.json (save() does too).
     bool hairEditsDirty() const;
     bool saveHairEdits(std::string* message = nullptr);
@@ -429,6 +431,10 @@ private:
     void lookOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect);
     LightsViewState& lightsView() const;
     void clothPanel();
+    void crowdPanel();
+    void crowdOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked crowd's agents, path and places in the scene view
+    void crowdStep(CrowdViewState& c, const std::vector<uint32_t>& ids); // KKE_EDITOR_CROWD_STEP (EditorCrowdUi.cpp)
+    CrowdViewState& crowdView() const;
     void hairPanel();
     void hairOverlay(ImDrawList* dl, const glm::mat4& viewProj, const glm::vec4& rect); // the picked hair's strands in the scene view
     void hairStep(HairViewState& c, const std::string& key, const std::string& label, RigidWorld& world, uint32_t id); // KKE_EDITOR_HAIR_STEP (EditorHairUi.cpp)
@@ -804,6 +810,8 @@ private:
     bool m_demoDocked = false; // docked with the inspector once, the first time it shows
     mutable std::shared_ptr<ClothViewState> m_clothView;
     mutable std::shared_ptr<HairViewState> m_hairView;
+    mutable std::shared_ptr<CrowdViewState> m_crowdView;
+    bool m_showCrowd = false; // the Crowd panel (EditorCrowdUi.cpp)
     bool m_showHair = false; // the Hair panel (EditorHairUi.cpp)
     bool m_tallPanel = false;
     int m_tallFrames = 0;

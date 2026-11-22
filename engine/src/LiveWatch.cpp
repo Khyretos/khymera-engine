@@ -17,6 +17,8 @@ struct Lists {
     std::vector<Machine> machines;
     std::vector<AnimatorEntry> animators;
     std::vector<World> worlds;
+    std::vector<AiSource> aiWorlds;
+    std::vector<CrowdSource> crowds;
     std::shared_ptr<const ClothEdits> clothEdits;
     std::shared_ptr<const HairEdits> hairEdits;
     uint64_t generation = 0;
@@ -137,6 +139,46 @@ void remove(const RigidWorld& world) {
 
 const std::vector<World>& worlds() { return lists().worlds; }
 
+void add(const std::string& name, const ai::AiWorld& world) {
+    for (AiSource& w : lists().aiWorlds)
+        if (w.world == &world) {
+            w.name = name;
+            ++lists().generation;
+            return;
+        }
+    lists().aiWorlds.push_back(AiSource{ name, &world });
+    ++lists().generation;
+}
+
+void remove(const ai::AiWorld& world) {
+    auto& v = lists().aiWorlds;
+    const size_t before = v.size();
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const AiSource& w) { return w.world == &world; }), v.end());
+    if (v.size() != before) ++lists().generation;
+}
+
+const std::vector<AiSource>& aiWorlds() { return lists().aiWorlds; }
+
+void add(const std::string& name, const ai::Crowd& crowd) {
+    for (CrowdSource& c : lists().crowds)
+        if (c.crowd == &crowd) {
+            c.name = name;
+            ++lists().generation;
+            return;
+        }
+    lists().crowds.push_back(CrowdSource{ name, &crowd });
+    ++lists().generation;
+}
+
+void remove(const ai::Crowd& crowd) {
+    auto& v = lists().crowds;
+    const size_t before = v.size();
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const CrowdSource& c) { return c.crowd == &crowd; }), v.end());
+    if (v.size() != before) ++lists().generation;
+}
+
+const std::vector<CrowdSource>& crowds() { return lists().crowds; }
+
 void setClothEdits(std::shared_ptr<const ClothEdits> edits) { lists().clothEdits = std::move(edits); }
 const std::shared_ptr<const ClothEdits>& clothEdits() { return lists().clothEdits; }
 
@@ -182,7 +224,21 @@ void Scope::watch(const std::string& name, RigidWorld& world) {
     if (std::find(m_worlds.begin(), m_worlds.end(), &world) == m_worlds.end()) m_worlds.push_back(&world);
 }
 
+void Scope::watch(const std::string& name, const ai::AiWorld& world) {
+    add(name, world);
+    if (std::find(m_aiWorlds.begin(), m_aiWorlds.end(), &world) == m_aiWorlds.end()) m_aiWorlds.push_back(&world);
+}
+
+void Scope::watch(const std::string& name, const ai::Crowd& crowd) {
+    add(name, crowd);
+    if (std::find(m_crowds.begin(), m_crowds.end(), &crowd) == m_crowds.end()) m_crowds.push_back(&crowd);
+}
+
 void Scope::clear() {
+    for (const ai::AiWorld* w : m_aiWorlds) remove(*w);
+    for (const ai::Crowd* c : m_crowds) remove(*c);
+    m_aiWorlds.clear();
+    m_crowds.clear();
     for (const AnimPlayer* p : m_players) remove(*p);
     for (const fsm::StateMachine* m : m_machines) remove(*m);
     for (const Animator* a : m_animators) remove(*a);

@@ -1837,6 +1837,7 @@ void ScriptModule::bindNav() {
         for (const auto& [area, cost] : m_navCosts) m_nav->setAreaCost(area, cost);
         // A crowd walks one mesh: the old one's agents go with it.
         if (!m_crowdMembers.empty()) log::get("Scripts")->warn("nav.build: the crowd's {} agent(s) are gone with the old navmesh", m_crowdMembers.size());
+        if (m_crowd) watch::remove(*m_crowd);
         m_crowd.reset();
         m_crowdMembers.clear();
         m_ai->setNavMesh(m_nav.get());
@@ -2001,7 +2002,10 @@ void ScriptModule::bindCrowd() {
     // crowd.add(pos, {radius, height, speed, accel, separation, quality, model, walk, idle}) -> id; or nil, reason.
     vm.registerFunction("crowd", "add", [this, models](lua_State* L) {
         if (!m_nav || !m_nav->valid()) return luaL_error(L, "crowd.add: there's no navmesh yet (call nav.build first)");
-        if (!m_crowd) m_crowd = std::make_unique<ai::Crowd>(*m_nav, 1024, 2.0f);
+        if (!m_crowd) {
+            m_crowd = std::make_unique<ai::Crowd>(*m_nav, 1024, 2.0f);
+            m_watch.watch("Scripts: crowd", *m_crowd);
+        }
         if (!m_crowd->valid()) return luaL_error(L, "crowd.add: the crowd couldn't start on this navmesh");
         const glm::vec3 pos = ScriptVM::toVec3(L, 1);
         ai::CrowdAgentParams p;

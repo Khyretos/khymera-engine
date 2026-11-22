@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace kke::editor {
 namespace {
@@ -111,6 +112,27 @@ std::vector<DayHour> dayHours(const DayNight& clock, int count) {
         d.exposure = look.exposure;
     }
     return out;
+}
+
+ChannelHistory::ChannelHistory(float every, size_t most) : m_every(std::max(every, 1e-3f)), m_most(std::max<size_t>(most, 2)) {}
+
+void ChannelHistory::setChannels(std::vector<std::string> names) {
+    m_names = std::move(names);
+    clear();
+}
+
+void ChannelHistory::clear() {
+    m_samples.clear();
+    m_last = -1.0f;
+}
+
+void ChannelHistory::add(float time, const std::vector<float>& values) {
+    if (!std::isfinite(time) || values.size() != m_names.size()) return;
+    if (m_last >= 0.0f && time < m_last) clear();
+    if (m_last >= 0.0f && time - m_last < m_every) return;
+    m_samples.push_back(values);
+    while (m_samples.size() > m_most) m_samples.pop_front();
+    m_last = time;
 }
 
 WeatherHistory::WeatherHistory(float every, size_t most) : m_every(std::max(every, 1e-3f)), m_most(std::max<size_t>(most, 2)) {}

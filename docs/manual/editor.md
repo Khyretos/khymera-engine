@@ -72,6 +72,5 @@ The `editor` table does the same edits from a script, with undo: `editor.add`, `
 ## Not built yet
 
 - New project from a template inside the editor, and the examples page (the Projects page lists and opens projects; `./kke new NAME` makes one).
-- The crowd editor (phase 3 leftover).
 
 What is done and what is next, per feature, is in the task list (section "Editor") and on the showcase page, with screenshots.
