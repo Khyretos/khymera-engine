@@ -107,6 +107,18 @@ void EditorModule::stopFlying() {
 bool EditorModule::claimEvent(const SDL_Event& e) {
     m_heldKeys.onEvent(e); // every key, claimed or not: the free camera reads it with SDL's state (tapes' keys reach only this)
     if (!m_app || !m_open || m_tab != Tab::Scene || m_gameInput || m_sceneUi.z < 1.0f) return false;
+    // A controller's buttons and sticks are the editor's here (task 79, EditorPadUi.cpp reads the pads' state): Start
+    // doesn't also open the game's pause menu. Plugging pads in and out still reaches the game.
+    switch (e.type) {
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_UP:
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+    case SDL_EVENT_JOYSTICK_BUTTON_UP:
+    case SDL_EVENT_JOYSTICK_AXIS_MOTION:
+    case SDL_EVENT_JOYSTICK_HAT_MOTION: return true;
+    default: break;
+    }
     const ImGuiIO& io = ImGui::GetIO();
     auto inScene = [this](float x, float y) {
         return x >= m_sceneUi.x && y >= m_sceneUi.y && x < m_sceneUi.x + m_sceneUi.z && y < m_sceneUi.y + m_sceneUi.w;
@@ -225,6 +237,7 @@ void EditorModule::updateFlight(float dt) {
         else if (const float t = rayPlaneY(Ray{ from, ahead }, 0.0f); t > 0.0f) m_fly.focus = std::clamp(t, 0.5f, editor::FlyCamera::kMaxFocus);
         m_fly.dolly(m_wheel);
     }
+    if (m_padMode) padFly(dt); // a controller (task 79, EditorPadUi.cpp)
     if (m_panning && m_sceneUi.w > 1.0f) {
         // A pixel of dragging moves the point the camera looks at by a pixel's width there.
         const float half = glm::radians(std::clamp(m_app->gameCamera().fovDegrees, 5.0f, 170.0f)) * 0.5f;

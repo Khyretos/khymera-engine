@@ -165,3 +165,44 @@ functions:
   doc: Undoes the last edit.
   params: []
   returns: [{name: done, type: boolean, doc: "False when there was nothing to undo"}]
+- name: move
+  tip: Moves a model by so many metres and turns it, one undo step (the pad's D-pad).
+  doc: The model is picked (as editor.select) and moved by the offset, then turned by the degrees about its up axis. Kept by Save. Models the game's C++ made can't be moved here.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: by, type: Vec, doc: "How far, in metres"}
+  - {name: turnDegrees, type: number, optional: true, default: "0", doc: "How far to turn it"}
+  returns: [{name: ok, type: boolean, doc: "Moved"}, {name: why, type: string, doc: "Why not (only with false)"}]
+  errors: ["not a model"]
+- name: selected
+  tip: The picked model, or nil.
+  doc: The model the scene view, the tree or the controller's A picked last; nil when nothing is picked or the pick is not a model.
+  params: []
+  returns: [{name: inst, type: InstanceId, doc: "The picked model, or nil"}]
+- name: camera
+  tip: Sets or reads the editor's own camera (turning it on); degrees.
+  doc: The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down.
+  params: [{name: view, type: table, optional: true, doc: "{pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}"}]
+  returns:
+  - {name: pos, type: Vec, doc: "Where it is"}
+  - {name: yaw, type: number, doc: "Degrees"}
+  - {name: pitch, type: number, doc: "Degrees"}
+- name: snap
+  tip: Sets or reads the grid step and the turn step; 0 metres turns snapping off.
+  doc: The steps that dragging, dropping, placing and the controller's D-pad move and turn by (Preferences > Snap).
+  params:
+  - {name: metres, type: number, optional: true, doc: "The grid step; 0 turns snapping off"}
+  - {name: degrees, type: number, optional: true, doc: "The turn step"}
+  returns: [{name: metres, type: number, doc: "The grid step (0 when off)"}, {name: degrees, type: number, doc: "The turn step"}]
+- name: model
+  tip: The model Place and the pad's Y put down; sets it or steps through the browser.
+  doc: A name (as models.load takes it) sets it; a number steps to the next (1) or the previous (-1) model in the browser's order, or the next pack with byPack. The browser's filter is kept.
+  params:
+  - {name: which, type: string|number, optional: true, doc: "An asset name, or 1 / -1 to step"}
+  - {name: byPack, type: boolean, optional: true, default: "false", doc: "Step a pack at a time"}
+  returns: [{name: asset, type: string, doc: "The model picked now (\"\" when the game has none)"}]
+- name: placeHere
+  tip: Puts a model where the middle of the view looks, as Place and the pad's Y do.
+  doc: On the surface there (Land on surfaces), else on the ground, snapped to the grid. Kept by Save. Needs the editor open on the Scene view.
+  params: [{name: asset, type: string, optional: true, doc: "The model; the picked one (editor.model) when left out"}]
+  returns: [{name: inst, type: InstanceId, doc: "The new model, or nil"}, {name: why, type: string, doc: "Why not (only with nil)"}]

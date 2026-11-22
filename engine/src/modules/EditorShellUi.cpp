@@ -371,6 +371,11 @@ bool EditorModule::runCommand(const std::string& id) {
         m_exportOpen = m_exportGo = true;
         return true;
     }
+    // "lua=tools/editor/build_level.lua": runs a Lua file in the game's scripts (editor.* builds a level, task 79).
+    if (id.rfind("lua=", 0) == 0) {
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        return scripts && scripts->hasVm() && scripts->vm().runFile(id.substr(4));
+    }
     // "hint=collider": a guided hint's button on the picked model (EditorHintsUi.cpp).
     if (id.rfind("hint=", 0) == 0) return runHint(id.substr(5));
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
