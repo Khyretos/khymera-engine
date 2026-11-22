@@ -1722,8 +1722,7 @@ void Application::run() {
                     return;
                 }
         if (m_debugUi && mapped) m_debugUi->processEvent(in);
-        if (mapped)
-            for (Module* m : m_initOrder) safeInvoke(m, "onInput", [&] { m->onInput(in); });
+        for (Module* m : m_initOrder) safeInvoke(m, "onInput", [&] { m->deliverInput(e, mapped ? &in : nullptr); });
         m_dispatching = nullptr;
         m_dispatchingIn = nullptr;
     })) {
