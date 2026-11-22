@@ -361,6 +361,9 @@ private:
     void codePage();
     // The Code tab (158-19): open a text file of the game in a tab (false: unreadable or not text), save the shown one, and whether any has unsaved edits.
     bool openCode(const std::string& path, std::string* error = nullptr);
+    // Opens a file by what it is: node graphs in the Graph tab, models, images and sounds in the Assets view (the browser is
+    // filtered to its name), everything else as text in the Code tab. False when nothing could open it.
+    bool openByKind(const std::string& path, std::string* error = nullptr);
     bool saveCode(std::string* message = nullptr);
     bool codeDirty() const;
     CodeState& code() const;

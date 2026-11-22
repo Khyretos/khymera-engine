@@ -2051,6 +2051,21 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     gui::endChild();
 }
 
+bool EditorModule::openByKind(const std::string& path, std::string* error) {
+    const std::string ext = lowerCase(std::filesystem::path(path).extension().string());
+    static const char* const kMedia[] = { ".png", ".jpg", ".jpeg", ".ktx2", ".hdr", ".exr", ".tga", ".bmp", ".wav", ".ogg", ".mp3", ".flac",
+                                          ".glb", ".gltf", ".fbx", ".obj", ".vrm" };
+    for (const char* e : kMedia)
+        if (ext == e) {
+            const std::string stem = std::filesystem::path(path).stem().string();
+            std::snprintf(m_assetFilter, sizeof m_assetFilter, "%s", stem.c_str());
+            openView(Workspace::Assets);
+            return true;
+        }
+    if (editor::mayHoldGraphs(path)) return openGraph(path, error);
+    return openCode(path, error);
+}
+
 void EditorModule::filesView() {
     auto* scripts = m_app->getModule<ScriptModule>();
     std::string root = scripts ? scripts->gameFolder() : std::string();
@@ -2094,14 +2109,13 @@ void EditorModule::filesView() {
                 const bool graphs = editor::mayHoldGraphs(f.path);
                 std::snprintf(tip, sizeof tip,
                               graphs ? "%s, %s. Holds node graphs: double-click opens them in the Node Graph tab; right-click opens it in the Code tab or copies the path."
-                                     : "%s, %s. Double-click opens it in the Code tab; right-click copies the path.",
+                                     : "%s, %s. Double-click opens it (text in the Code tab; models, images and sounds in the Assets view); right-click copies the path.",
                               f.path.c_str(), sizeText(f.bytes).c_str());
                 gui::indent(gui::fontSize() * 1.1f);
                 const Tint t(fileHue(f));
                 if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, tip)) m_fileSelected = f.path;
                 if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
-                    if (graphs) openGraph(f.path);
-                    else openCode(f.path);
+                    openByKind(f.path);
                 }
                 gui::unindent(gui::fontSize() * 1.1f);
                 if (gui::beginPopupContextItem("file")) {

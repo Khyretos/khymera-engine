@@ -114,3 +114,10 @@ TEST(CodeSyntax, CompletesKeywordsFileWordsAndApi) {
     EXPECT_EQ(c[0].rfind("physics.b", 0), 0u);
     EXPECT_EQ(start, 0u);
 }
+
+TEST(CodeSyntax, TiledFilesGetTheirLanguage) {
+    EXPECT_EQ(kke::code::langForPath("map.tmj"), kke::code::Lang::Json);
+    EXPECT_EQ(kke::code::langForPath("tiles.tsj"), kke::code::Lang::Json);
+    EXPECT_EQ(kke::code::langForPath("map.tmx"), kke::code::Lang::Markup);
+    EXPECT_EQ(kke::code::langForPath("tiles.tsx"), kke::code::Lang::Markup);
+}

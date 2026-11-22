@@ -322,9 +322,9 @@ Lang langForPath(const std::string& path) {
     if (endsWith(path, ".lua")) return Lang::Lua;
     for (const char* e : { ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hh", ".c", ".glsl", ".comp", ".frag", ".vert" })
         if (endsWith(path, e)) return Lang::Cpp;
-    if (endsWith(path, ".json") || endsWith(path, ".jsonc")) return Lang::Json;
+    if (endsWith(path, ".json") || endsWith(path, ".jsonc") || endsWith(path, ".tmj") || endsWith(path, ".tsj")) return Lang::Json; // Tiled maps and tilesets too
     if (endsWith(path, ".yaml") || endsWith(path, ".yml")) return Lang::Yaml;
-    for (const char* e : { ".rml", ".rcss", ".xml", ".html", ".htm", ".svg" })
+    for (const char* e : { ".rml", ".rcss", ".xml", ".html", ".htm", ".svg", ".tmx", ".tsx" })
         if (endsWith(path, e)) return Lang::Markup;
     if (endsWith(path, ".md") || endsWith(path, ".markdown")) return Lang::Markdown;
     return Lang::Plain;
