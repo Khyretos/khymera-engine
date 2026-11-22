@@ -4,6 +4,7 @@
 #include "SparringBot.h"
 
 #include "kke/Application.h"
+#include "kke/ui/Page.h"
 #include "kke/Log.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/DebugDrawModule.h"
@@ -11,8 +12,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
-#include <RmlUi/Core/ElementDocument.h>
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -74,8 +73,7 @@ void DuelModule::shutdown() {
         f.anim.reset();
         f.ik.reset();
     }
-    if (m_hudDoc) m_hudDoc->Close();
-    m_hudDoc = nullptr;
+    m_hudPage.reset();
     m_arena.reset();
     m_block.reset();
     m_animSet.reset();
@@ -222,16 +220,16 @@ void DuelModule::init(kke::Application& app) {
         in.defineAction({ "duel.hitboxes", "Show the hitboxes (F4 pauses, F5 steps a frame)", "Game", "game" });
         if (p == 1) {
             in.clearBindings("move");
-            auto dirKey = [&](SDL_Scancode sc, int component, float scale) {
+            auto dirKey = [&](kke::Key sc, int component, float scale) {
                 kke::Binding b = IM::bind("move", IM::key(sc), kke::Trigger::Continuous);
                 b.component = component;
                 b.scale = scale;
                 in.addBinding(b);
             };
-            dirKey(SDL_SCANCODE_UP, 1, 1.0f);
-            dirKey(SDL_SCANCODE_DOWN, 1, -1.0f);
-            dirKey(SDL_SCANCODE_RIGHT, 0, 1.0f);
-            dirKey(SDL_SCANCODE_LEFT, 0, -1.0f);
+            dirKey(kke::Key::Up, 1, 1.0f);
+            dirKey(kke::Key::Down, 1, -1.0f);
+            dirKey(kke::Key::Right, 0, 1.0f);
+            dirKey(kke::Key::Left, 0, -1.0f);
             kke::Binding stick = IM::bind("move", IM::padAxis(kke::PadAxis::LeftX), kke::Trigger::Continuous);
             stick.sourceY = IM::padAxis(kke::PadAxis::LeftY);
             stick.deadzone = 0.15f;
@@ -481,12 +479,12 @@ void DuelModule::startRound(bool newMatch) {
     syncAi();
 }
 
-void DuelModule::onEvent(const SDL_Event& event) {
+void DuelModule::onInput(const kke::InputEvent& event) {
     // With the hitbox view up: F4 pauses (updates stop, so this comes as an
     // event), F5 steps one frame while paused.
-    if (!m_hitboxView.visible() || event.type != SDL_EVENT_KEY_DOWN || event.key.repeat) return;
-    if (event.key.scancode == SDL_SCANCODE_F4) m_app->setPaused(!m_app->isPaused());
-    else if (event.key.scancode == SDL_SCANCODE_F5) m_app->stepOneFrame();
+    if (!m_hitboxView.visible() || event.type != kke::EventType::KeyDown || event.repeat) return;
+    if (event.key == kke::Key::F4) m_app->setPaused(!m_app->isPaused());
+    else if (event.key == kke::Key::F5) m_app->stepOneFrame();
 }
 
 DuelModule::Intent DuelModule::readPlayer(Fighter& f) {

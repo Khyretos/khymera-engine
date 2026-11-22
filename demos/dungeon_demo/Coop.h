@@ -51,7 +51,7 @@ public:
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void shutdown() override;
 
 private:

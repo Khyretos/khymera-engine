@@ -5,25 +5,22 @@
 // player picks another controller.
 
 #include "FlyingModule.h"
-#include "kke/RuntimeFolder.h"
 
 #include "kke/Log.h"
 #include "kke/Viewports.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/NetModule.h"
-#include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
 namespace flying {
+
+namespace ui = kke::ui;
 
 namespace {
 
@@ -65,97 +62,78 @@ std::string points(int n) {
 
 } // namespace
 
-void FlyingModule::buildHud() {
-    auto* ui = m_app->getModule<kke::UiModule>();
-    if (!ui || !ui->context()) return;
-    Rml::Context* ctx = ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("flying");
-    if (!c) return;
-    if (auto t = c.RegisterStruct<TagHud>()) {
-        t.RegisterMember("name", &TagHud::name);
-        t.RegisterMember("accent", &TagHud::accent);
-        t.RegisterMember("health", &TagHud::health);
-        t.RegisterMember("x", &TagHud::x);
-        t.RegisterMember("y", &TagHud::y);
-        t.RegisterMember("hurt", &TagHud::hurt);
-        t.RegisterMember("bar", &TagHud::bar);
-    }
-    c.RegisterArray<std::vector<TagHud>>();
-    if (auto p = c.RegisterStruct<PlayerHud>()) {
-        p.RegisterMember("name", &PlayerHud::name);
-        p.RegisterMember("speed", &PlayerHud::speed);
-        p.RegisterMember("altitude", &PlayerHud::altitude);
-        p.RegisterMember("throttle", &PlayerHud::throttle);
-        p.RegisterMember("status", &PlayerHud::status);
-        p.RegisterMember("big", &PlayerHud::big);
-        p.RegisterMember("sub", &PlayerHud::sub);
-        p.RegisterMember("device", &PlayerHud::device);
-        p.RegisterMember("accent", &PlayerHud::accent);
-        p.RegisterMember("x", &PlayerHud::x);
-        p.RegisterMember("y", &PlayerHud::y);
-        p.RegisterMember("w", &PlayerHud::w);
-        p.RegisterMember("trick", &PlayerHud::trick);
-        p.RegisterMember("arrow", &PlayerHud::arrow);
-        p.RegisterMember("stall", &PlayerHud::stall);
-        p.RegisterMember("down", &PlayerHud::down);
-        p.RegisterMember("health", &PlayerHud::health);
-        p.RegisterMember("hurt", &PlayerHud::hurt);
-        p.RegisterMember("sight", &PlayerHud::sight);
-        p.RegisterMember("sight_x", &PlayerHud::sightX);
-        p.RegisterMember("sight_y", &PlayerHud::sightY);
-        p.RegisterMember("hit", &PlayerHud::hit);
-        p.RegisterMember("tags", &PlayerHud::tags);
-    }
-    c.RegisterArray<std::vector<PlayerHud>>();
-    if (auto r = c.RegisterStruct<RowHud>()) {
-        r.RegisterMember("place", &RowHud::place);
-        r.RegisterMember("name", &RowHud::name);
-        r.RegisterMember("what", &RowHud::what);
-        r.RegisterMember("accent", &RowHud::accent);
-        r.RegisterMember("you", &RowHud::you);
-    }
-    c.RegisterArray<std::vector<RowHud>>();
-    if (auto r = c.RegisterStruct<PauseRow>()) {
-        r.RegisterMember("label", &PauseRow::label);
-        r.RegisterMember("value", &PauseRow::value);
-        r.RegisterMember("focused", &PauseRow::focused);
-        r.RegisterMember("arrows", &PauseRow::arrows);
-        r.RegisterMember("taken", &PauseRow::taken);
-    }
-    c.RegisterArray<std::vector<PauseRow>>();
-    c.Bind("players", &m_hud.players);
-    c.Bind("standings", &m_hud.standings);
-    c.Bind("banner", &m_hud.banner);
-    c.Bind("sub", &m_hud.sub);
-    c.Bind("hint", &m_hud.hint);
-    c.Bind("flash", &m_hud.flash);
-    c.Bind("clock", &m_hud.clock);
-    c.Bind("art_status", &m_hud.artStatus);
-    c.Bind("flying", &m_hud.flying);
-    c.Bind("results", &m_hud.results);
-    c.Bind("paused", &m_hud.paused);
-    c.Bind("pause_title", &m_hud.pauseTitle);
-    c.Bind("pause_hint", &m_hud.pauseHint);
-    c.Bind("pause", &m_hud.pause);
-    c.Bind("devices", &m_hud.devices);
-    m_hudModel = c.GetModelHandle();
+namespace {
 
-    const char* base = kke::runtimeBasePath();
-    const std::string path = std::string(base ? base : "") + "ui/flying_hud.rml";
-    m_hudDoc = ctx->LoadDocument(path);
-    if (!m_hudDoc) {
-        kke::log::get(name())->warn("HUD: could not load {}", path);
+ui::Value tagsValue(const std::vector<TagHud>& items) {
+    ui::Value list = ui::Value::list();
+    for (const TagHud& t : items) {
+        ui::Value v = ui::Value::object();
+        v["name"] = t.name; v["accent"] = t.accent; v["health"] = t.health; v["x"] = t.x; v["y"] = t.y; v["hurt"] = t.hurt; v["bar"] = t.bar;
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+ui::Value playersValue(const std::vector<PlayerHud>& items) {
+    ui::Value list = ui::Value::list();
+    for (const PlayerHud& p : items) {
+        ui::Value v = ui::Value::object();
+        v["name"] = p.name; v["speed"] = p.speed; v["altitude"] = p.altitude; v["throttle"] = p.throttle; v["status"] = p.status;
+        v["big"] = p.big; v["sub"] = p.sub; v["device"] = p.device; v["accent"] = p.accent; v["x"] = p.x; v["y"] = p.y; v["w"] = p.w;
+        v["trick"] = p.trick; v["arrow"] = p.arrow; v["stall"] = p.stall; v["down"] = p.down; v["health"] = p.health; v["hurt"] = p.hurt;
+        v["sight"] = p.sight; v["sight_x"] = p.sightX; v["sight_y"] = p.sightY; v["hit"] = p.hit;
+        v["tags"] = tagsValue(p.tags);
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+ui::Value rowsValue(const std::vector<RowHud>& items) {
+    ui::Value list = ui::Value::list();
+    for (const RowHud& r : items) {
+        ui::Value v = ui::Value::object();
+        v["place"] = r.place; v["name"] = r.name; v["what"] = r.what; v["accent"] = r.accent; v["you"] = r.you;
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+ui::Value pauseValue(const std::vector<PauseRow>& items) {
+    ui::Value list = ui::Value::list();
+    for (const PauseRow& r : items) {
+        ui::Value v = ui::Value::object();
+        v["label"] = r.label; v["value"] = r.value; v["focused"] = r.focused; v["arrows"] = r.arrows; v["taken"] = r.taken;
+        list.push(std::move(v));
+    }
+    return list;
+}
+
+ui::Value textsValue(const std::vector<std::string>& items) {
+    ui::Value list = ui::Value::list();
+    for (const std::string& t : items) list.push(t);
+    return list;
+}
+
+} // namespace
+
+void FlyingModule::buildHud() {
+    m_hudPage = std::make_unique<ui::Page>(*m_app, "flying");
+    for (const char* name : { "players", "standings", "pause", "devices" }) m_hudPage->declare(name, ui::Value::list());
+    for (const char* name : { "banner", "sub", "hint", "flash", "clock", "art_status", "pause_title", "pause_hint" }) m_hudPage->declare(name, std::string());
+    for (const char* name : { "flying", "results", "paused" }) m_hudPage->declare(name, false);
+    if (!m_hudPage->load("ui/flying_hud.rml")) {
+        kke::log::get(name())->warn("HUD: could not load ui/flying_hud.rml");
         return;
     }
-    m_hudDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_hudPage->show();
 }
 
 void FlyingModule::updateHud(float) {
-    if (!m_hudModel) return;
+    if (!m_hudPage || !m_hudPage->loaded()) return;
     auto set = [this](auto& field, const auto& value, const char* var) {
         if (field == value) return;
         field = value;
-        m_hudModel.DirtyVariable(var);
+        m_hudPage->set(var, field);
     };
     const bool flying = m_phase != Phase::Lobby;
     set(m_hud.flying, flying, "flying");
@@ -285,7 +263,7 @@ void FlyingModule::updateHud(float) {
     }
     if (dirty) {
         m_hud.players = std::move(next);
-        m_hudModel.DirtyVariable("players");
+        m_hudPage->set("players", playersValue(m_hud.players));
     }
 
     // The standings: everyone, leader first.
@@ -316,7 +294,7 @@ void FlyingModule::updateHud(float) {
         dirty = rows[i].name != m_hud.standings[i].name || rows[i].what != m_hud.standings[i].what || rows[i].accent != m_hud.standings[i].accent;
     if (dirty) {
         m_hud.standings = std::move(rows);
-        m_hudModel.DirtyVariable("standings");
+        m_hudPage->set("standings", rowsValue(m_hud.standings));
     }
 
     // The middle of the screen.
@@ -418,11 +396,11 @@ void FlyingModule::updateHud(float) {
                 pause[i].taken != m_hud.pause[i].taken;
     if (dirty) {
         m_hud.pause = std::move(pause);
-        m_hudModel.DirtyVariable("pause");
+        m_hudPage->set("pause", pauseValue(m_hud.pause));
     }
     if (devices != m_hud.devices) {
         m_hud.devices = std::move(devices);
-        m_hudModel.DirtyVariable("devices");
+        m_hudPage->set("devices", textsValue(m_hud.devices));
     }
 }
 

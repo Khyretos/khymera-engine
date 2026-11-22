@@ -14,11 +14,9 @@
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/NetModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 
-#include <RmlUi/Core/Element.h>
-#include <RmlUi/Core/ElementDocument.h>
 
-#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -58,14 +56,14 @@ struct SkyPick {
 const SkyPick kSkies[] = { { "Day", "clear_day" }, { "Morning", "morning" }, { "Golden hour", "golden_hour" }, { "Sunset", "sunset" }, { "Stormy", "stormy" } };
 const char* const kModeNames[] = { "Race", "Stunts", "Free flight", "Dogfight" };
 
-void axisKeys(kke::InputMap& in, const char* action, SDL_Scancode plus, SDL_Scancode minus) {
+void axisKeys(kke::InputMap& in, const char* action, kke::Key plus, kke::Key minus) {
     kke::Binding p = IM::bind(action, IM::key(plus), kke::Trigger::Continuous);
     kke::Binding m = IM::bind(action, IM::key(minus), kke::Trigger::Continuous);
     m.scale = -1.0f;
     in.addBinding(p);
     in.addBinding(m);
 }
-void padStick(kke::InputMap& in, const char* action, SDL_GamepadAxis axis, float scale, float deadzone = 0.12f) {
+void padStick(kke::InputMap& in, const char* action, kke::PadAxis axis, float scale, float deadzone = 0.12f) {
     kke::Binding b = IM::bind(action, IM::padAxis(axis), kke::Trigger::Continuous);
     b.scale = scale;
     b.deadzone = deadzone;
@@ -132,8 +130,8 @@ void FlyingModule::defineActions() {
         // Gamepad: left stick flies (pull back: nose up), bumpers the
         // rudder, triggers the throttle, A smoke (in a dogfight A or B
         // fire), X brakes, Y camera, right stick looks, Start pauses.
-        padStick(in, "fly.pitch", SDL_GAMEPAD_AXIS_LEFTY, 1.0f);
-        padStick(in, "fly.roll", SDL_GAMEPAD_AXIS_LEFTX, 1.0f);
+        padStick(in, "fly.pitch", kke::PadAxis::LeftY, 1.0f);
+        padStick(in, "fly.roll", kke::PadAxis::LeftX, 1.0f);
         in.addBinding(IM::bind("fly.yaw", IM::pad(kke::PadButton::RightShoulder), kke::Trigger::Continuous));
         {
             kke::Binding b = IM::bind("fly.yaw", IM::pad(kke::PadButton::LeftShoulder), kke::Trigger::Continuous);
@@ -168,11 +166,11 @@ void FlyingModule::defineActions() {
         // dogfight Space, F or the left button fire), B brakes, C camera;
         // the mouse is a stick that centres itself, the right button held
         // looks around instead.
-        axisKeys(in, "fly.pitch", SDL_SCANCODE_S, SDL_SCANCODE_W);
-        axisKeys(in, "fly.pitch", SDL_SCANCODE_DOWN, SDL_SCANCODE_UP);
-        axisKeys(in, "fly.roll", SDL_SCANCODE_D, SDL_SCANCODE_A);
-        axisKeys(in, "fly.roll", SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT);
-        axisKeys(in, "fly.yaw", SDL_SCANCODE_E, SDL_SCANCODE_Q);
+        axisKeys(in, "fly.pitch", kke::Key::S, kke::Key::W);
+        axisKeys(in, "fly.pitch", kke::Key::Down, kke::Key::Up);
+        axisKeys(in, "fly.roll", kke::Key::D, kke::Key::A);
+        axisKeys(in, "fly.roll", kke::Key::Right, kke::Key::Left);
+        axisKeys(in, "fly.yaw", kke::Key::E, kke::Key::Q);
         in.addBinding(IM::bind("fly.throttle.up", IM::key(kke::Key::LeftShift), kke::Trigger::Continuous));
         in.addBinding(IM::bind("fly.throttle.down", IM::key(kke::Key::LeftCtrl), kke::Trigger::Continuous));
         in.addBinding(IM::bind("fly.smoke", IM::key(kke::Key::Space)));
@@ -232,13 +230,13 @@ void FlyingModule::defineActions() {
         // The pause menu: D-pad or stick, arrows or WASD, a stick's hat.
         const struct {
             const char *action, *stick;
-            SDL_GamepadButton button;
-            SDL_Scancode key, key2;
+            kke::PadButton button;
+            kke::Key key, key2;
             int hat;
-        } nav[] = { { "pause.up", "stick.up", SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_SCANCODE_UP, SDL_SCANCODE_W, 0 },
-                    { "pause.down", "stick.down", SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_SCANCODE_DOWN, SDL_SCANCODE_S, 2 },
-                    { "pause.left", "stick.left", SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_SCANCODE_LEFT, SDL_SCANCODE_A, 3 },
-                    { "pause.right", "stick.right", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_D, 1 } };
+        } nav[] = { { "pause.up", "stick.up", kke::PadButton::DpadUp, kke::Key::Up, kke::Key::W, 0 },
+                    { "pause.down", "stick.down", kke::PadButton::DpadDown, kke::Key::Down, kke::Key::S, 2 },
+                    { "pause.left", "stick.left", kke::PadButton::DpadLeft, kke::Key::Left, kke::Key::A, 3 },
+                    { "pause.right", "stick.right", kke::PadButton::DpadRight, kke::Key::Right, kke::Key::D, 1 } };
         for (const auto& n : nav) {
             in.addBinding(IM::bind(n.action, IM::pad(n.button)));
             in.addBinding(IM::bind(n.action, IM::key(n.key)));
@@ -807,21 +805,22 @@ void FlyingModule::stepPauseDevice(int step) {
 // A tap (or a click) on a pause row picks it, as A would: a phone has no
 // d-pad. On the Controls row the value's arrows step through the free
 // devices and the label takes the one shown.
-void FlyingModule::onEvent(const SDL_Event& e) {
-    if (m_pauseSeat < 0 || !m_hudDoc || m_pauseAge <= 0.15f || e.type != SDL_EVENT_MOUSE_BUTTON_DOWN || e.button.button != SDL_BUTTON_LEFT) return;
+void FlyingModule::onInput(const kke::InputEvent& e) {
+    if (m_pauseSeat < 0 || !m_hudPage || !m_hudPage->loaded() || m_pauseAge <= 0.15f || e.type != kke::EventType::MouseDown ||
+        e.button != kke::MouseButton::Left)
+        return;
     const kke::UiModule* ui = m_app->getModule<kke::UiModule>();
     if (!ui) return;
-    const glm::vec2 p = ui->toContext(glm::vec2(e.button.x, e.button.y));
-    Rml::ElementList rows;
-    m_hudDoc->GetElementsByClassName(rows, "item");
-    for (Rml::Element* el : rows) {
-        const Rml::Vector2f at = el->GetAbsoluteOffset(Rml::BoxArea::Border), size = el->GetBox().GetSize(Rml::BoxArea::Border);
-        if (p.x < at.x || p.y < at.y || p.x >= at.x + size.x || p.y >= at.y + size.y) continue;
-        const int row = el->GetAttribute<int>("data-row", -1);
-        if (row < 0) return;
+    const glm::vec2 p = ui->toContext(glm::vec2(e.x, e.y));
+    // The pause rows are ui/flying_hud.rml's "pause0" .. "pause5".
+    for (int row = 0; row < 6; ++row) {
+        const std::string id = "pause" + std::to_string(row);
+        if (!m_hudPage->has(id)) continue;
+        const kke::ui::Box b = m_hudPage->box(id);
+        if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) continue;
         m_pauseRow = row;
         // The Controls row's value: the left half steps back, the right on; its label takes the device.
-        const float fx = (p.x - at.x) / std::max(1.0f, size.x);
+        const float fx = (p.x - b.x) / std::max(1.0f, b.width);
         if (row == 1 && fx > 0.4f) stepPauseDevice(fx < 0.7f ? -1 : 1);
         else pauseAction(row);
         return;

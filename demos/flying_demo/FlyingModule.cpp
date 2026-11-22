@@ -20,6 +20,7 @@
 #include "kke/modules/LobbyModule.h"
 #include "kke/modules/NetModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/ui/Page.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -134,6 +135,7 @@ void FlyingModule::init(kke::Application& app) {
 }
 
 void FlyingModule::shutdown() {
+    m_hudPage.reset(); // the UI is still up: a page closes its document with it
     if (m_engine) m_engine->close();
     if (m_audio && m_engineVoice) m_audio->mixer().stop(m_engineVoice);
     for (Pilot& p : m_pilots) removeArt(p);

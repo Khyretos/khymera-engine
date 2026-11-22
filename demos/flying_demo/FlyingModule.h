@@ -12,8 +12,6 @@
 #include "FlyNet.h"
 #include "Stunts.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <cstdint>
 #include <memory>
@@ -29,9 +27,30 @@ class NetModule;
 class ParticleEffects;
 namespace net { struct GameEventMsg; }
 } // namespace kke
-namespace Rml { class ElementDocument; }
+namespace kke::ui { class Page; }
 
 namespace flying {
+
+// What the HUD shows (Hud.cpp).
+struct TagHud { // another plane in this player's view: its name and, in a dogfight, its health
+    std::string name, accent, health, x, y;
+    bool hurt = false, bar = false;
+    bool operator==(const TagHud&) const = default;
+};
+struct PlayerHud {
+    std::string name, speed, altitude, throttle, status, big, sub, device, accent, x, y, w, trick, arrow, health, sightX, sightY;
+    int throttlePct = 0;
+    bool stall = false, down = false, hurt = false, sight = false, hit = false;
+    std::vector<TagHud> tags;
+};
+struct RowHud {
+    std::string place, name, what, accent;
+    bool you = false;
+};
+struct PauseRow {
+    std::string label, value;
+    bool focused = false, arrows = false, taken = false;
+};
 
 // The Flying demo (README.md): stunt planes over a generated island, a
 // desert canyon or a mega city (Course.h Map).
@@ -74,7 +93,7 @@ public:
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void renderTranslucent(const kke::RenderContext& ctx) override;
@@ -411,25 +430,6 @@ private:
     double m_enginePhase[4] = {};
 
     // HUD model.
-    struct TagHud { // another plane in this player's view: its name and, in a dogfight, its health
-        std::string name, accent, health, x, y;
-        bool hurt = false, bar = false;
-        bool operator==(const TagHud&) const = default;
-    };
-    struct PlayerHud {
-        std::string name, speed, altitude, throttle, status, big, sub, device, accent, x, y, w, trick, arrow, health, sightX, sightY;
-        int throttlePct = 0;
-        bool stall = false, down = false, hurt = false, sight = false, hit = false;
-        std::vector<TagHud> tags;
-    };
-    struct RowHud {
-        std::string place, name, what, accent;
-        bool you = false;
-    };
-    struct PauseRow {
-        std::string label, value;
-        bool focused = false, arrows = false, taken = false;
-    };
     struct Hud {
         std::vector<PlayerHud> players;
         std::vector<RowHud> standings;
@@ -440,8 +440,7 @@ private:
         std::vector<std::string> devices; // the pause menu's list: every device and who holds it
     };
     Hud m_hud;
-    Rml::DataModelHandle m_hudModel;
-    Rml::ElementDocument* m_hudDoc = nullptr;
+    std::unique_ptr<kke::ui::Page> m_hudPage;
 };
 
 } // namespace flying

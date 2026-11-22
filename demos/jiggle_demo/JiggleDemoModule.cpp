@@ -14,7 +14,6 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/OrbitCameraModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -29,6 +28,13 @@
 namespace kke_jiggle {
 
 namespace {
+// The environment's choices match without regard to case.
+bool sameName(const char* a, const char* b) {
+    for (; *a && *b; ++a, ++b)
+        if (std::tolower(static_cast<unsigned char>(*a)) != std::tolower(static_cast<unsigned char>(*b))) return false;
+    return *a == *b;
+}
+
 
 constexpr float kWalkSpeed = 1.6f, kJogSpeed = 3.6f, kSprintSpeed = 6.2f; // UAL clip speeds (showcase)
 constexpr size_t kMaxBalls = 14;
@@ -335,7 +341,7 @@ void JiggleDemoModule::init(kke::Application& app) {
     // KKE_JIGGLE_HAIR=<style> (or "bald"): her hair at the start, for screenshots.
     if (const char* e = std::getenv("KKE_JIGGLE_HAIR"))
         for (int i = 0; i < kHairStyleCount; ++i)
-            if (SDL_strcasecmp(e, kHairStyles[i]) == 0) m_hairStyle = i;
+            if (sameName(e, kHairStyles[i])) m_hairStyle = i;
     m_tissue.bust = 0.075f;
     m_tissue.glutes = 0.06f;
     m_tissue.hips = 0.03f;

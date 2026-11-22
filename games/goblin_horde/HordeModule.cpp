@@ -6,6 +6,7 @@
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
+#include "kke/ui/Page.h"
 #include "kke/DataFile.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
@@ -820,6 +821,7 @@ void HordeModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void HordeModule::shutdown() {
+    m_hudPage.reset(); // the UI is still up: a page closes its document with it
     for (auto& f : m_foes)
         if (f->ragdoll && m_ragdolls) m_ragdolls->destroyRagdoll(f->ragdoll);
     m_foes.clear();

@@ -3,22 +3,19 @@
 // controls at the bottom.
 
 #include "DuelModule.h"
-#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
 #include "kke/modules/InputModule.h"
-#include "kke/modules/UiModule.h"
-
-#include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/ElementDocument.h>
+#include "kke/ui/Page.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 
 namespace duel {
+
+namespace ui = kke::ui;
 
 namespace {
 
@@ -28,46 +25,29 @@ std::string percent(float fraction) {
     return buf;
 }
 
+ui::Value cornerValue(const Corner& c) {
+    ui::Value v = ui::Value::object();
+    v["name"] = c.name; v["health"] = c.health; v["stamina"] = c.stamina; v["wins"] = c.wins; v["note"] = c.note; v["low"] = c.low;
+    return v;
+}
+
 } // namespace
 
 void DuelModule::buildHud() {
-    auto* ui = m_app->getModule<kke::UiModule>();
-    if (!ui || !ui->context()) return;
-    Rml::Context* ctx = ui->context();
-    Rml::DataModelConstructor c = ctx->CreateDataModel("duel");
-    if (!c) return;
-    if (auto p = c.RegisterStruct<Corner>()) {
-        p.RegisterMember("name", &Corner::name);
-        p.RegisterMember("health", &Corner::health);
-        p.RegisterMember("stamina", &Corner::stamina);
-        p.RegisterMember("wins", &Corner::wins);
-        p.RegisterMember("note", &Corner::note);
-        p.RegisterMember("low", &Corner::low);
-    }
-    c.Bind("blue", &m_hud.c[0]);
-    c.Bind("red", &m_hud.c[1]);
-    c.Bind("banner", &m_hud.banner);
-    c.Bind("sub", &m_hud.sub);
-    c.Bind("hint", &m_hud.hint);
-    c.Bind("round", &m_hud.round);
-    m_hudModel = c.GetModelHandle();
-
-    const char* base = kke::runtimeBasePath();
-    const std::string path = std::string(base ? base : "") + "ui/duel_hud.rml";
-    m_hudDoc = ctx->LoadDocument(path);
-    if (!m_hudDoc) {
-        kke::log::get(name())->warn("HUD: could not load {}", path);
-        return;
-    }
-    m_hudDoc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
+    m_hudPage = std::make_unique<ui::Page>(*m_app, "duel");
+    m_hudPage->declare("blue", cornerValue(m_hud.c[0]));
+    m_hudPage->declare("red", cornerValue(m_hud.c[1]));
+    for (const char* name : { "banner", "sub", "hint", "round" }) m_hudPage->declare(name, std::string());
+    if (!m_hudPage->load("ui/duel_hud.rml")) return;
+    m_hudPage->show();
 }
 
 void DuelModule::updateHud() {
-    if (!m_hudModel) return;
+    if (!m_hudPage || !m_hudPage->loaded()) return;
     auto set = [this](std::string& field, const std::string& value, const char* var) {
         if (field == value) return;
         field = value;
-        m_hudModel.DirtyVariable(var);
+        m_hudPage->set(var, field);
     };
     for (int i = 0; i < 2; ++i) {
         const Fighter& f = m_fighters[i];
@@ -88,7 +68,7 @@ void DuelModule::updateHud() {
         if (next.name != h.name || next.health != h.health || next.stamina != h.stamina || next.wins != h.wins || next.low != h.low ||
             next.note != h.note) {
             h = next;
-            m_hudModel.DirtyVariable(i == 0 ? "blue" : "red");
+            m_hudPage->set(i == 0 ? "blue" : "red", cornerValue(h));
         }
     }
     std::string banner, sub;

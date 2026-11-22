@@ -12,8 +12,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
-
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -49,16 +47,16 @@ void CoopModule::init(kke::Application& app) {
 // Player 1 has the device they first touch. With the menu closed the lobby only pins a
 // controller (a game without a menu gives player 1 the keyboard and the first controller), so
 // the friend's pad, if it was the first one plugged in, could never join: the keyboard pins it.
-void CoopModule::onEvent(const SDL_Event& e) {
+void CoopModule::onInput(const kke::InputEvent& e) {
     if (!m_lobby) return;
     kke::Lobby& l = m_lobby->lobby();
     if (l.seat(0).device != kke::Lobby::Device::Any) return;
-    if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+    if (e.type == kke::EventType::KeyDown || e.type == kke::EventType::MouseDown) {
         l.setSeatDevice(0, kke::Lobby::Device::KeyboardMouse);
         kke::log::get(name())->info("coop: player 1 is on the keyboard and mouse; a controller pressing A joins as player 2");
-    } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+    } else if (e.type == kke::EventType::PadButtonDown) {
         for (const kke::InputDevices::Device& d : m_input->devices().devices())
-            if (d.connected && d.sdlId == e.gbutton.which) {
+            if (d.connected && d.sdlId == e.device) {
                 l.setSeatDevice(0, kke::Lobby::Device::Pad, d.ref);
                 kke::log::get(name())->info("coop: player 1 is on {}; another controller (or Enter) joins as player 2", d.label());
                 break;

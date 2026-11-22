@@ -17,8 +17,6 @@
 #include "kke/ai/NavMesh.h"
 #include "kke/modules/ModelModule.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <cstdint>
 #include <deque>
@@ -27,8 +25,8 @@
 #include <string>
 #include <vector>
 
-namespace Rml {
-class ElementDocument;
+namespace kke::ui {
+class Page;
 }
 
 namespace kke {
@@ -46,6 +44,17 @@ struct GameEventMsg;
 } // namespace kke
 
 namespace horde {
+
+// What the HUD shows: a panel per player, the inventory rows.
+struct PlayerHud {
+    std::string name, health = "100%", stamina = "100%", weapon, ammo, accent = "#e8b64c", charge = "0%", status;
+    bool low = false, aiming = false, charged = false, down = false, drawing = false;
+    std::string x = "0%", y = "0%", w = "100%", h = "100%";
+};
+struct InventoryRow {
+    std::string label, kind, line;
+    bool focused = false, equipped = false;
+};
 
 // Goblin Horde: hold the old fort against waves of goblins, alone or
 // with up to three friends at the same screen and more online.
@@ -409,25 +418,15 @@ private:
     int m_shotsFired = 0, m_heroHits = 0;
 
     // HUD
-    struct PlayerHud {
-        Rml::String name, health = "100%", stamina = "100%", weapon, ammo, accent = "#e8b64c", charge = "0%", status;
-        bool low = false, aiming = false, charged = false, down = false, drawing = false;
-        Rml::String x = "0%", y = "0%", w = "100%", h = "100%";
-    };
-    struct InventoryRow {
-        Rml::String label, kind, line;
-        bool focused = false, equipped = false;
-    };
     struct Hud {
         std::vector<PlayerHud> players;
-        Rml::String wave, left, kills, banner, sub, hint, boss, bossHealth = "0%";
+        std::string wave, left, kills, banner, sub, hint, boss, bossHealth = "0%";
         bool bossShown = false, inventory = false;
         std::vector<InventoryRow> rows;
-        Rml::String inventoryTitle, inventoryHint, invX = "0%", invY = "0%", invW = "100%", invH = "100%";
+        std::string inventoryTitle, inventoryHint, invX = "0%", invY = "0%", invW = "100%", invH = "100%";
     };
     Hud m_hud;
-    Rml::DataModelHandle m_hudModel;
-    Rml::ElementDocument* m_hudDoc = nullptr;
+    std::unique_ptr<kke::ui::Page> m_hudPage;
     int m_inventoryHero = -1, m_inventoryRow = 0;
     bool m_inventoryFresh = false; // opened this frame (the button that opened it isn't a menu press)
 };

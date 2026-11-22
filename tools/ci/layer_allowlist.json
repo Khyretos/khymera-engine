@@ -4,30 +4,11 @@
   "demos/audio_demo/AudioDemoModule.cpp": [
    "imgui"
   ],
-  "demos/cloth_demo/ClothDemoModule.cpp": [
-   "sdl"
-  ],
   "demos/crowd_demo/CrowdDemoModule.cpp": [
-   "sdl"
-  ],
-  "demos/dungeon_demo/Coop.cpp": [
-   "sdl"
-  ],
-  "demos/flying_demo/FlyingModule.h": [
-   "rmlui"
-  ],
-  "demos/flying_demo/Hud.cpp": [
-   "rmlui"
-  ],
-  "demos/flying_demo/Players.cpp": [
-   "rmlui",
    "sdl"
   ],
   "demos/imgui_demo/ImGuiShowcaseModule.cpp": [
    "imgui"
-  ],
-  "demos/jiggle_demo/JiggleDemoModule.cpp": [
-   "sdl"
   ],
   "demos/physics_demo/BodiesLab.cpp": [
    "sdl"
@@ -232,22 +213,6 @@
   ],
   "games/command_kit/CommandInput.h": [
    "sdl"
-  ],
-  "games/duel/DuelModule.cpp": [
-   "rmlui",
-   "sdl"
-  ],
-  "games/duel/DuelModule.h": [
-   "rmlui"
-  ],
-  "games/duel/Hud.cpp": [
-   "rmlui"
-  ],
-  "games/goblin_horde/HordeModule.h": [
-   "rmlui"
-  ],
-  "games/goblin_horde/Hud.cpp": [
-   "rmlui"
   ],
   "games/pet_companion/PetModule.cpp": [
    "sdl"

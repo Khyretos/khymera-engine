@@ -13,8 +13,6 @@
 #include "kke/ai/AiWorld.h"
 #include "kke/modules/ModelModule.h"
 
-#include <RmlUi/Core/DataModelHandle.h>
-#include <RmlUi/Core/Texture.h> // Rml::Texture defined, not only forward-declared beside kke::Texture (clang-tidy forward-declaration-namespace)
 
 #include <cstdint>
 #include <map>
@@ -28,11 +26,17 @@ class DynamicMeshRenderer;
 class InputModule;
 class RigidBodyModule;
 } // namespace kke
-namespace Rml { class ElementDocument; }
+namespace kke::ui { class Page; }
 
 namespace duel {
 
 class SparringBot;
+
+// One corner of the HUD: what its panel shows.
+struct Corner {
+    std::string name, health = "100%", stamina = "100%", wins, note;
+    bool low = false;
+};
 
 // Duel: a one-on-one fist fight in a ring, best of three rounds. The rules
 // are kke::Combatant's (kke/Combat.h): jabs are quick and cheap, the
@@ -62,7 +66,7 @@ public:
     void update(const kke::UpdateContext& ctx) override;
     void render(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
-    void onEvent(const SDL_Event& event) override;
+    void onInput(const kke::InputEvent& event) override;
 
     // What a fighter wants this frame: from a player's controls or a bot.
     struct Intent {
@@ -204,11 +208,9 @@ private:
     } m_st;
 
     // HUD.
-    struct Corner { std::string name, health = "100%", stamina = "100%", wins, note; bool low = false; };
     struct Hud { Corner c[2]; std::string banner, sub, hint, round; };
     Hud m_hud;
-    Rml::DataModelHandle m_hudModel;
-    Rml::ElementDocument* m_hudDoc = nullptr;
+    std::unique_ptr<kke::ui::Page> m_hudPage;
 };
 
 } // namespace duel
