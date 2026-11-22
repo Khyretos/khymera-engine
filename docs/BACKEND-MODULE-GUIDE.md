@@ -26,7 +26,7 @@ make, what to put in them, how to prove they work.
         |
  kke/<Interface>.h               <- the engine's words, no library types
         |
- engine/src/backends/<area>/<library>/   <- the ONLY place the library is included
+ engine/src/backends/<library>/         <- the ONLY place the library is included
         |
  the library (Jolt, Box3D, SDL ...)
 ```
@@ -41,7 +41,7 @@ interface, not the game.
 |---|---|---|---|
 | Physics (3D) | `kke/PhysicsBackend.h`: `PhysicsBackend` (written from `kke/RigidWorld.h`, which games call) | `engine/src/backends/jolt/JoltWorld.cpp` (`class JoltWorld`) | Jolt; the second backend goes in its own folder beside it |
 | Audio | `kke/AudioBackend.h`: `AudioOutput`, `AudioInput`, a decoder, bundled as `AudioBackend` and registered by name | `engine/src/backends/miniaudio/MiniaudioBackend.cpp` (browser: `backends/webaudio/`), registry `engine/src/backends/AudioBackends.cpp` | miniaudio (smallest, start here to learn the shape) |
-| Network | `kke/net/Transport.h`: `ITransport`; `kke/net/TransportRegistry.h` | `engine/src/net/EnetTransport.cpp` | the only piece chosen by name at run time |
+| Network | `kke/net/Transport.h`: `ITransport`; `kke/net/TransportRegistry.h` | `engine/src/backends/enet/EnetTransport.cpp` | chosen by name at run time, like physics and audio |
 | Window and input | `kke/Window.h`, `kke/InputEvent.h`, `kke/InputKeys.h`, `kke/Platform.h` | `engine/src/backends/sdl/` and `engine/src/platform/desktop/` | SDL (task 221, bundle `task221-sdl-backend`) |
 | Game UI | `kke/ui/Element.h`, `kke/ui/Page.h`, `kke/UiAccess.h`, `UiModule` | `engine/src/backends/rmlui/` | RmlUi (bundle `task221-rmlui`) |
 | Tool UI (editor, F1 panels) | `kke/Gui.h`, `kke/EditorUi.h`, `kke/DebugUi.h` | `engine/src/backends/imgui/` | ImGui (bundle `task221-imgui-backend`) |
@@ -55,7 +55,7 @@ list is your to-do list: each one must exist in your backend (an unsupported one
 ```
 engine/
   include/kke/<Interface>.h                 the engine layer: already exists for every subsystem above
-  src/backends/<area>/<library>/            your backend, one folder
+  src/backends/<library>/                   your backend, one folder (jolt, miniaudio, enet, sdl, rmlui, imgui: one per library)
       <Library>Thing.cpp                    implements the interface (this is where the library is included)
       <Library>Types.h                      private conversions: glm <-> library types (not in include/)
       <Library>FlagChecks.inc               optional: one static_assert per library constant you rely on
@@ -93,26 +93,41 @@ Do **not** implement cloth, vehicles, hair and so on until the core passes its t
 
 ### Step 3: add the library to the build
 
+**Box3D:** the library is already fetched for you, so skip 1 and 2. Root `CMakeLists.txt` has the block "Box3D (MIT, ...)" and the
+option `KKE_ENABLE_BOX3D` (default OFF); its licence is `third_party/LICENSES/Box3D-MIT.txt`. Do 3 and 4. The library's own files
+(read them, they are the library's documentation) are in the build folder after the first configure with the option on:
+`<build>/_deps/box3d-src/include/box3d/box3d.h` and the other headers beside it (a C API, every name starts with `b3`;
+`<build>` is the folder with `CMakeCache.txt`).
+
+For any other library:
+
 1. In the root `CMakeLists.txt`, find how an existing backend library is fetched (search `FetchContent_Declare` for `JoltPhysics`
    or `box2d`). Copy the block for your library: pinned version or commit, license comment, options that turn off the library's
-   own tests, samples and demos.
+   own tests, samples and demos. Keep a copy of its licence in `third_party/LICENSES/` and add a row to `docs/DEPENDENCIES.md`.
 2. Make a build **option** that turns your backend on (physics: `KKE_ENABLE_BOX3D`, default OFF, next to `KKE_ENABLE_JOLT`). The
    option that says which backend a world uses by default is `KKE_PHYSICS_BACKEND` (root `CMakeLists.txt`, default `jolt`).
-3. In `engine/CMakeLists.txt`, add your folder's files in an `if(KKE_ENABLE_BOX3D)` block next to the `if(KKE_ENABLE_JOLT)` one,
-   and link the library there. Backends that are *registered by name* (physics, network transports) can both be in one build: they
-   are different classes, chosen when the world is made. A subsystem without a registry (window, UI) has one backend
-   file set in the build, chosen by the CMake option.
-4. Configure and build **with the default** first (`ninja kke_tests`). It must still build and pass exactly as before. Then
-   configure with your option on (`-DKKE_ENABLE_BOX3D=ON`).
+3. In `engine/CMakeLists.txt`, add your folder's files in an `if(KKE_ENABLE_BOX3D)` block next to the `if(KKE_ENABLE_JOLT)` one
+   (search for `KKE_ENABLE_JOLT` there), set the define the code tests (`KKE_ENABLE_BOX3D=1`, as Jolt does with
+   `target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=1)`), and link the library with `target_link_libraries(kke_engine
+   PRIVATE box3d)`. Keep Jolt **on**: a second physics backend is added *beside* Jolt (the rest of the physics code is built in
+   the Jolt block); both are in one program and the registry picks one by name. A build with Box3D and no Jolt is not supported.
+4. Configure and build **with the default** first, then with your option on:
+
+   ```
+   cmake -S . -B build/box3d -DKKE_ENABLE_BOX3D=ON      # or add -DKKE_ENABLE_BOX3D=ON to the build folder you already have
+   ./kke build kke_tests                                 # the agent command; or: cmake --build <build> --target kke_tests
+   ```
+
+   The first build is long. Build only what you need (`kke_tests`, then your demo's target); do not rebuild everything for every edit.
 
 ### Step 4: teach the layer check about your library
 
 Open `tools/ci/check_layer.py`.
 
-1. Add the include pattern to `LIBS` (for example `"box3d": re.compile(r"^box3d/")`; use the library's real header folder).
-2. Pin it to your folder: in the newer script put `"box3d": ["engine/src/backends/box3d/"]` in `PINS` (a pinned library may
-   appear **only** there, in the engine, tests, games, demos and tools, and no allowlist can excuse a file). In the older script use
-   `BACKEND_HOMES`.
+1. Add the include pattern to the `LIBS` table (for example `"box3d": re.compile(r"^box3d/")`; the pattern matches the path in
+   `#include <box3d/box3d.h>`).
+2. Pin it to your folder: add `"box3d": ["engine/src/backends/box3d/"]` to `BACKEND_HOMES` (the engine's files may include it
+   only there). Games, demos and anything else outside `engine/src/` are checked automatically: they may not include it at all.
 3. Add one line to `tools/ci/test_check_layer.py` that checks your include is recognised (copy the Jolt line).
 4. Run `python3 tools/ci/check_layer.py`. It must print `OK`.
 
@@ -225,8 +240,8 @@ Jolt stays; you **add** a backend beside it.
   (so the header never includes the library), and a `make<Library>Backend(settings)` function at the end of the `.cpp`.
 - Ids are `BodyId` (`uint32_t`), `kNoBody` means none. A body has a `Motion` (Static, Kinematic, Dynamic) and a `Shape` (Box,
   Sphere, Capsule, ConvexHull, Mesh, HeightField, Compound). Describe a body with `BodyDesc` and create it with `add(desc)`.
-- `convexHullTriangles` (end of `RigidWorld.h`) is a free function the backend that is built in defines; Jolt's is in
-  `JoltWorld.cpp`. A build with Box3D and without Jolt needs its own definition in the Box3D folder.
+- `convexHullTriangles` (end of `RigidWorld.h`) is a free function that Jolt's `JoltWorld.cpp` defines. Jolt always stays in the
+  build, so you do not define it again; call it if you need hulls.
 - The engine's tests drive physics only through `RigidWorld`, so if your backend behaves, the tests pass. To run the suite on
   your backend, set `KKE_PHYSICS=box3d` in the environment (tests that build a `RigidWorld` then get it).
 
@@ -250,7 +265,7 @@ Jolt stays; you **add** a backend beside it.
 8. **Rung G, the rest, only if the library can**: joints, characters, ragdolls: override them and make `supports` say true. Everything
    left out stays at the do-nothing default and says false.
 
-**What a bowling demo needs** (it is the proof for step 9): a static lane (Box, Static), ten pins (Capsule or Box, Dynamic, with a
+**What a bowling demo needs** (it is the proof of the whole guide): a static lane (Box, Static), ten pins (Capsule or Box, Dynamic, with a
 mass), a ball (Sphere, Dynamic, `addVelocity` to throw), friction and restitution from `BodyDesc`, `position`/`rotation` every
 frame to draw, and `isActive`/`velocity` to count pins that fell. That is rungs A to C only. Run it with the backend chosen by name:
 `KKE_PHYSICS=box3d ./kke demo <name>`. If the demo needs anything higher, the interface is missing a call: add it in `RigidWorld.h`
@@ -275,7 +290,7 @@ frame to draw, and `isActive`/`velocity` to count pins that fell. That is rungs 
 ## 8. Final checklist (copy this into your report and tick it)
 
 - [ ] I read the interface header and wrote the list of everything in it
-- [ ] The library is included only in `engine/src/backends/<area>/<library>/` (layer check OK, library pinned, no allowlist change)
+- [ ] The library is included only in `engine/src/backends/<library>/` (layer check OK, library pinned, no allowlist change)
 - [ ] The default backend still builds and passes everything
 - [ ] The new backend builds with its option; the existing conformance suites pass or skip through `supports()`
 - [ ] My own test file is listed in `tests/CMakeLists.txt` and passes
