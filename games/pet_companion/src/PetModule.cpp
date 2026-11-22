@@ -11,7 +11,6 @@
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
 
-#include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
@@ -1490,10 +1489,10 @@ void PetModule::updateToys(float dt) {
 
 // ---------------------------------------------------------------- the frame
 
-void PetModule::onEvent(const SDL_Event& e) {
-    m_cmd.onEvent(e);
+void PetModule::onInput(const kke::InputEvent& e) {
+    m_cmd.onInput(e);
     // A finger on the screen: the pointer is the finger, not the reticle.
-    if (e.type == SDL_EVENT_FINGER_DOWN && m_captured) {
+    if (e.type == kke::EventType::TouchDown && m_captured) {
         m_captured = false;
         m_app->window().setMouseCaptured(false);
     }

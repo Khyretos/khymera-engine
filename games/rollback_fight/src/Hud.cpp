@@ -20,7 +20,8 @@ namespace rbf {
 
 void RollbackFightModule::buildHud() {
     m_page = std::make_unique<kke::ui::Page>(*m_app, "rbf");
-    for (const char* var : { "name1", "name2", "wins1", "wins2", "clock", "banner", "sub", "net", "hint", "address", "relay" }) m_page->declare(var, std::string());
+    for (const char* var : { "name1", "name2", "wins1", "wins2", "clock", "banner", "sub", "net", "hint", "address" }) m_page->declare(var, std::string());
+    m_page->declare("relay", m_relay); // the join box starts with the relay this game has set
     m_page->declare("health1", std::string("0%"));
     m_page->declare("health2", std::string("0%"));
     m_page->declare("low1", false);

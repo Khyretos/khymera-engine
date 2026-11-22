@@ -65,7 +65,6 @@ void RollbackFightModule::init(kke::Application& app) {
     m_botSalt = static_cast<uint32_t>(envInt("KKE_RBF_BOT_SALT", 1));
     m_quitAt = envInt("KKE_RBF_QUIT", -1);
     m_lagMs = static_cast<float>(envInt("KKE_RBF_LAG", 100));
-    m_hud.relay = m_relay;
 
     defineControls();
     app.camera().fovDegrees = 40.0f;

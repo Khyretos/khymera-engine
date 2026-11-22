@@ -29,17 +29,6 @@
   "demos/jiggle_demo/JiggleDemoModule.cpp": [
    "sdl"
   ],
-  "demos/physics_demo/src/BodiesLab.cpp": [
-   "sdl"
-  ],
-  "demos/procedural_demo/src/ProceduralDemoModule.cpp": [
-   "imgui",
-   "rmlui",
-   "sdl"
-  ],
-  "demos/procedural_demo/src/Tour.cpp": [
-   "rmlui"
-  ],
   "demos/rmlui_demo/src/InputScreen.cpp": [
    "rmlui"
   ],
@@ -52,13 +41,8 @@
   "demos/rmlui_demo/src/ShowcaseModule.h": [
    "rmlui"
   ],
-  "demos/sea_demo/src/SeaDemoModule.cpp": [
-   "imgui",
-   "sdl"
-  ],
   "demos/unity_import_demo/src/UnityImportDemoModule.cpp": [
-   "imgui",
-   "sdl"
+   "imgui"
   ],
   "engine/include/engine/Buffer.h": [
    "vulkan"
@@ -225,15 +209,6 @@
   "engine/include/kke/rhi/VulkanPipelineState.h": [
    "vulkan"
   ],
-  "games/command_kit/CommandHud.cpp": [
-   "rmlui"
-  ],
-  "games/command_kit/CommandHud.h": [
-   "rmlui"
-  ],
-  "games/command_kit/CommandInput.h": [
-   "sdl"
-  ],
   "games/duel/DuelModule.cpp": [
    "rmlui",
    "sdl"
@@ -250,23 +225,8 @@
   "games/goblin_horde/Hud.cpp": [
    "rmlui"
   ],
-  "games/pet_companion/src/PetModule.cpp": [
-   "sdl"
-  ],
   "games/platoon/PlatoonModule.cpp": [
    "sdl"
-  ],
-  "games/racing/src/Driving.cpp": [
-   "sdl"
-  ],
-  "games/racing/src/Hud.cpp": [
-   "rmlui"
-  ],
-  "games/racing/src/RacingModule.cpp": [
-   "sdl"
-  ],
-  "games/racing/src/RacingModule.h": [
-   "rmlui"
   ],
   "games/showcase/Hud.cpp": [
    "rmlui"
@@ -289,15 +249,6 @@
   "games/showcase/World.cpp": [
    "rmlui",
    "sdl"
-  ],
-  "games/template/src/PlayerModule.cpp": [
-   "sdl"
-  ],
-  "games/tennis/src/Hud.cpp": [
-   "rmlui"
-  ],
-  "games/tennis/src/TennisModule.h": [
-   "rmlui"
   ]
  }
 }
