@@ -121,7 +121,7 @@ uint32_t AudioMixer::play(const VoiceDesc& desc) {
     v.viaActive = desc.viaOpening;
     v.via = desc.via;
     v.pathLength = std::max(0.0f, desc.viaPathLength);
-    v.desc.pitch = std::isfinite(desc.pitch) ? std::clamp(desc.pitch, 0.25f, 4.0f) : 1.0f;
+    v.desc.pitch = std::isfinite(desc.pitch) ? std::clamp(desc.pitch, kMinPitch, kMaxPitch) : 1.0f;
     if (desc.fadeIn > 0.0f && std::isfinite(desc.fadeIn)) {
         v.fade = 0.0f;
         v.fadeRate = 1.0f / desc.fadeIn;
@@ -156,7 +156,7 @@ std::vector<uint32_t> AudioMixer::playScheduled(const std::vector<VoiceDesc>& de
         v.desc = desc;
         v.estLoudness = estimate(desc);
         v.transmission = std::clamp(desc.transmission, 0.0f, 1.0f);
-        v.desc.pitch = std::isfinite(desc.pitch) ? std::clamp(desc.pitch, 0.25f, 4.0f) : 1.0f;
+        v.desc.pitch = std::isfinite(desc.pitch) ? std::clamp(desc.pitch, kMinPitch, kMaxPitch) : 1.0f;
         if (desc.fadeIn > 0.0f && std::isfinite(desc.fadeIn)) {
             v.fade = 0.0f;
             v.fadeRate = 1.0f / desc.fadeIn;

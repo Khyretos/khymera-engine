@@ -88,6 +88,10 @@ enum class SpatialMode : uint8_t { Stereo, Binaural, Hrtf };
 const char* spatialModeName(SpatialMode m);
 
 // What to play: a sound, where, how loud, how fast and whether it loops.
+// The playback speeds a voice accepts (the editor's sound player goes up to 10 and takes typed values).
+constexpr float kMinPitch = 0.05f;
+constexpr float kMaxPitch = 16.0f;
+
 struct VoiceDesc {
     SoundHandle sound;
     glm::vec3 position{0.0f};
@@ -107,7 +111,7 @@ struct VoiceDesc {
     glm::vec3 via{0.0f};
     float viaPathLength = 0.0f;
     AudioStreamHandle stream;     // set: plays this live stream (at the mixer's rate) instead of `sound`
-    float pitch = 1.0f;           // playback speed, 0.25..4 (2 = an octave up); streams play at 1
+    float pitch = 1.0f;           // playback speed, kMinPitch..kMaxPitch (0.05..16; 2 = an octave up); streams play at 1
     float fadeIn = 0.0f;          // seconds from silence to `gain` (0: at once)
     // Set instead of `sound` while the sound is being decoded: the voice is
     // silent (and isPlaying) until it is ready, then plays it from the start.

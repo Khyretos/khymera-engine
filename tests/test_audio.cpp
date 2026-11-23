@@ -389,12 +389,14 @@ TEST(AudioMixer, PitchChangesSpeed) {
     EXPECT_TRUE(m.isPlaying(id));
     m.mix(out.data(), 4800);
     EXPECT_FALSE(m.isPlaying(id)); // 0.3 s in
-    d.pitch = 100.0f; // clamped to 4
+    d.pitch = 10.0f; // ten times as fast is allowed (up to 16): over in 0.05 s
     const uint32_t fast = m.play(d);
     m.mix(out.data(), 4800);
-    EXPECT_TRUE(m.isPlaying(fast)); // 0.1 s in: a quarter of the way at 4x would end at 0.125 s
-    m.mix(out.data(), 4800);
-    EXPECT_FALSE(m.isPlaying(fast));
+    EXPECT_FALSE(m.isPlaying(fast)); // 0.1 s in: at the old limit of 4x it would still play until 0.125 s
+    d.pitch = 0.001f; // clamped to the slowest, 0.05: ten seconds long
+    const uint32_t slow = m.play(d);
+    for (int i = 0; i < 5; ++i) m.mix(out.data(), 4800);
+    EXPECT_TRUE(m.isPlaying(slow));
 }
 
 TEST(AudioMixer, BusesGlideOnTopOfThePlayersVolume) {

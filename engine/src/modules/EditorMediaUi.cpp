@@ -27,6 +27,7 @@ struct MediaState {
     // sound
     std::string soundPath;
     uint32_t voice = 0;
+    float speed = 1.0f; // the player's playback speed (0.05 to 10 by dragging, more or less by typing: the mixer keeps 0.05..16)
     bool soundOpen = false;
     // table
     std::string tablePath;
@@ -61,6 +62,7 @@ bool EditorModule::previewSound(const std::string& path, std::string* error) {
         return false;
     }
     d.spatial = false;
+    d.pitch = m.speed;
     d.category = SoundCategory::Ui;
     m.voice = audio->mixer().play(d);
     return true;
@@ -99,6 +101,13 @@ void EditorModule::mediaWindows() {
             if (ui::button(nf::CodDebugStart, "Play##sound", "Play it from the start.")) previewSound(m.soundPath);
             gui::sameLine();
             if (ui::button(nf::CodDebugStop, "Stop##sound", "Stop it.") && audio && m.voice) audio->mixer().stop(m.voice);
+            gui::sameLine();
+            gui::setNextItemWidth(fs * 6.0f);
+            if (gui::dragFloat("Speed##sound", &m.speed, 0.02f, 0.05f, 10.0f, "%.2fx")) {
+                m.speed = std::clamp(m.speed, kMinPitch, kMaxPitch);
+                if (playing) previewSound(m.soundPath); // the new speed from the start
+            }
+            gui::setItemTooltip("How fast it plays: 1 is as recorded. Drag from 0.05 to 10, or Ctrl+click to type any value up to 16.");
         }
         gui::end();
         if (!m.soundOpen && audio && m.voice) audio->mixer().stop(m.voice);
