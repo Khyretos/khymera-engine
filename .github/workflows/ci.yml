@@ -55,6 +55,14 @@ jobs:
         run: python3 -W error tools/ci/check_licences.py
       - name: Every borrowed idea names its source, and docs/CREDITS.md is current (release blocker)
         run: python3 -W error tools/ci/check_credits.py
+      - name: No private network address in a workflow or config file (task 102f)
+        run: python3 -W error tools/ci/check_no_addresses.py
+      - name: The address check finds an address and leaves prose examples alone
+        run: python3 -W error tools/ci/test_check_no_addresses.py
+      - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
+        run: python3 -W error tools/ci/test_check_pins.py
+      - name: The docs and the website name the C++ standard the engine is built with (task 102e)
+        run: python3 -W error tools/ci/check_cpp_standard.py
       - name: Every lesson says what, why and how, and the index is current (task 155)
         run: python3 -W error tools/ci/check_lessons.py
       - name: The lessons tool finds, checks and indexes lessons (task 155)

@@ -149,6 +149,14 @@ jobs:
         run: python3 -W error tools/ci/check_licences.py
       - name: Every borrowed idea names its source, and docs/CREDITS.md is current (release blocker)
         run: python3 -W error tools/ci/check_credits.py
+      - name: No private network address in a workflow or config file (task 102f)
+        run: python3 -W error tools/ci/check_no_addresses.py
+      - name: The address check finds an address and leaves prose examples alone
+        run: python3 -W error tools/ci/test_check_no_addresses.py
+      - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
+        run: python3 -W error tools/ci/test_check_pins.py
+      - name: The docs and the website name the C++ standard the engine is built with (task 102e)
+        run: python3 -W error tools/ci/check_cpp_standard.py
       - name: The credits check tells a source from a date
         run: python3 -W error tools/ci/test_check_credits.py
       - name: Every lesson says what, why and how, and the index is current (task 155)
@@ -505,6 +513,28 @@ jobs:
 
       - name: Unit tests (Release)
         run: ./build/bin/tests/kke_tests --gtest_brief=1
+
+  # The Renovate config must be one Renovate accepts: with a bad key it ignored the whole file
+  # (docs/RENOVATE.md, task 102i).
+  renovate-config:
+    runs-on: ubuntu-latest
+    container:
+      image: node:24-trixie-slim
+    steps:
+      - uses: actions/checkout@v4
+      - name: renovate.json is valid
+        run: npx --yes --package renovate renovate-config-validator .github/renovate.json
+
+  # Libraries Renovate cannot read (SQLite, copies pinned to a commit, Tracy): which have fallen
+  # behind upstream. Only on the schedule or by hand; a red job is a nudge, not a failure of the code
+  # (docs/RENOVATE.md, task 102h).
+  pinned-libraries:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which pinned libraries are behind upstream
+        run: python3 -W error tools/ci/check_pins.py --strict
 
   # The promise in docs/PLATFORMS.md ("CPUs without AVX2"): the low-end-pc preset builds, and
   # no engine or third-party object holds an AVX, FMA, F16C, BMI or SSE4 instruction (Opus and

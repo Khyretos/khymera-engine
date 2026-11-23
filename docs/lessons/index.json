@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 26
+   "count": 28
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 349,
+ "count": 351,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -174,11 +174,21 @@
   "102d": [
    "sound/a-capture-run-decodes-sounds-in-the-asking-frame"
   ],
+  "102e": [
+   "testing/a-fact-written-in-many-places-gets-a-check"
+  ],
+  "102f": [
+   "testing/a-fact-written-in-many-places-gets-a-check"
+  ],
   "102g": [
    "testing/run-the-other-configuration"
   ],
   "102h": [
-   "testing/a-local-shortcut-hides-later-steps"
+   "testing/a-local-shortcut-hides-later-steps",
+   "testing/run-the-bot-yourself-before-trusting-its-config"
+  ],
+  "102i": [
+   "testing/run-the-bot-yourself-before-trusting-its-config"
   ],
   "104": [
    "process/check-every-reader-of-a-setting"
@@ -10918,6 +10928,30 @@
    "words": 449
   },
   {
+   "id": "testing/a-fact-written-in-many-places-gets-a-check",
+   "title": "A fact written in many places, or a rule about repo files, gets a small CI check",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "102e",
+    "102f"
+   ],
+   "tags": [
+    "ci",
+    "docs",
+    "rule"
+   ],
+   "what": "check_cpp_standard.py makes the docs and website name the standard CMake builds with (C++20; they said C++17). check_no_addresses.py fails on a private network address in workflow and config files.",
+   "why": "Both were fixed by hand before and came back. The one place for the standard is CMAKE_CXX_STANDARD; addresses belong in Forgejo secrets (OLLAMA_URL in lint-fix.yml).",
+   "how": "Both scripts run in the dependencies CI job with a test; the address test plants addresses and leaves example addresses in prose alone.",
+   "purpose": "Fix it once, and let CI notice when it drifts.",
+   "proof": [],
+   "path": "testing/a-fact-written-in-many-places-gets-a-check.md",
+   "words": 30
+  },
+  {
    "id": "testing/a-local-shortcut-hides-later-steps",
    "title": "A local copy in place of a download hides the steps after it",
    "area": "testing",
@@ -11474,6 +11508,30 @@
    ],
    "path": "testing/run-it-the-way-the-person-runs-it.md",
    "words": 223
+  },
+  {
+   "id": "testing/run-the-bot-yourself-before-trusting-its-config",
+   "title": "Run Renovate's validator and a dry run; a bad key made it ignore the whole config",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "102i",
+    "102h"
+   ],
+   "tags": [
+    "renovate",
+    "ci",
+    "config"
+   ],
+   "what": ".github/renovate.json had dependencyDashboard as an object; Renovate wants a boolean and reports the whole file invalid. Fixed, and CI runs renovate-config-validator.",
+   "why": "A config nobody ran looked right for weeks. npx --package renovate renovate-config-validator and renovate --platform=local --dry-run=extract (Node 22 works) show in a minute what the bot reads.",
+   "how": "Job renovate-config in .forgejo/workflows/ci.yml. The dry run also showed that every uses line is read, that the GitHub ones need the bot token (github-token-required) and the code.forgejo.org ones do not.",
+   "purpose": "A rule written for a bot is proven by running the bot's own checker, not by reading it.",
+   "proof": [],
+   "path": "testing/run-the-bot-yourself-before-trusting-its-config.md",
+   "words": 20
   },
   {
    "id": "testing/run-the-other-configuration",

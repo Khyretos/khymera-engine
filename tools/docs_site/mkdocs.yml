@@ -2,7 +2,7 @@
 # Built from docs/ by .forgejo/workflows/docs.yml on every push to main.
 # Locally: pip install -r tools/docs_site/requirements.txt && mkdocs serve -f tools/docs_site/mkdocs.yml
 site_name: Kreative Kompas Engine
-site_description: A modular, open-source Vulkan game engine in C++17, with Lua scripting.
+site_description: A modular, open-source Vulkan game engine in C++20, with Lua scripting.
 # The Docker image (docs/website/) builds it for engine.kreative-kompas.com/docs/.
 site_url: !ENV [KKE_DOCS_SITE_URL, "https://khyretos.github.io/kk-engine/"]
 repo_url: https://github.com/Khyretos/kk-engine

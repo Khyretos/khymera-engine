@@ -34,6 +34,27 @@ npx renovate --platform=local --dry-run=extract        # LOG_LEVEL=debug prints 
 npx --package renovate renovate-config-validator .github/renovate.json
 ```
 
+## CI actions (task 102i)
+
+Every `uses:` line in `.forgejo/workflows` and `.github/workflows` is read by Renovate's
+built-in rule (checked with `renovate --platform=local --dry-run=extract`: all of them are found). Actions from GitHub (`actions/checkout`, `upload-artifact`,
+`download-artifact`, `msvc-dev-cmd`, `setup-vulkan-sdk`) need the GitHub.com token on the bot's
+side (below); the ones with a full `https://code.forgejo.org/...` address are looked up on
+Forgejo itself and need no token. How we want them:
+
+- **One pull request for all of them** (`groupName: "CI actions"`, label `ci-actions`).
+- **Plain major tags** (`@v4`), never a digest pin: the actions are ones we trust, and a
+  digest would turn every patch release into a pull request. Say so on the pull request
+  if a tag should be pinned after all.
+- **One version of each action across the workflows.** Today they differ (`checkout` is v4 in
+  some files and v5 in others, `upload-artifact` v4 and v6); the first grouped pull request
+  brings them level, and CI on kireserver must be green before it is merged.
+
+The current Renovate release refused our config until 2026-11-23: `dependencyDashboard` was
+written as an object (`{"enabled": true}`) and the key is a plain boolean, so the whole file was
+reported as invalid (the validator and a dry run found it). `npx --package renovate renovate-config-validator .github/renovate.json` now runs in
+CI (job `renovate-config`), so that cannot come back unseen.
+
 ## What a pull request cannot do by itself
 
 Three kinds of pull request need a hand before they can pass; each gets a
@@ -55,17 +76,31 @@ the library's row in `docs/DEPENDENCIES.md` in the same pull request
 (`tools/ci/check_dependencies.py` only checks that every library has a row,
 not the version in it).
 
-## Not watched (check these by hand now and then)
+## Not watched by Renovate, covered by `check_pins.py` (task 102h)
 
-- SQLite: the version is encoded in the file name (`3540100`) and the year
-  is in the URL.
-- The RNNoise model, the fonts in `assets/fonts`, the sky images: plain
-  files.
-- Copies in `third_party/` that are pinned to a commit and not a tag (bc7enc,
-  hfsm2, tinybvh, FSR 2, ImGuizmo, luacheck), and Tracy.
-- wayland-scanner (its version comes from the installed Wayland), Emscripten
-  and the Vulkan SDK on the build machines, apt packages (they follow the
-  Ubuntu release of the image).
+`python3 tools/ci/check_pins.py` reads our pin where we wrote it, asks the library's own
+git repository what is newest (`git ls-remote`, public, no token), and prints a table;
+`--strict` exits 1 when one is behind. The CI job `pinned-libraries` runs it on the schedule
+(and by hand from the Actions page), so a library that fell behind turns that job red.
+It only tells: Kees decides, and each `KKE_VENDORED.md` holds the update recipe.
+
+| Library | Our pin | Compared with |
+|---|---|---|
+| SQLite | the file name in `CMakeLists.txt` (`3540100` = 3.54.1) | the newest `version-X.Y.Z` tag |
+| Tracy client | the version in `docs/DEPENDENCIES.md` | the newest `vX.Y.Z` tag |
+| bc7enc, HFSM2, tinybvh, FSR 2, ImGuizmo, luacheck | the commit in `third_party/<name>/KKE_VENDORED.md` | the newest commit of the default branch |
+
+A new library pinned in one of these ways gets a row in `PINS` in `tools/ci/check_pins.py`;
+`tools/ci/test_check_pins.py` fails when a pin it names can no longer be found, and shows a
+library behind on purpose being reported.
+
+## Nothing to compare (check by hand now and then)
+
+- The RNNoise model, the fonts in `assets/fonts` and the sky images: plain files with no
+  upstream version.
+- wayland-scanner (its version comes from the installed Wayland), Emscripten and the
+  Vulkan SDK on the build machines, apt packages (they follow the Ubuntu release of the
+  image).
 
 ## What the bot needs on its side
 

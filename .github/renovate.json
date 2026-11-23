@@ -9,9 +9,7 @@
   ],
   "automerge": false,
   "platformAutomerge": false,
-  "dependencyDashboard": {
-    "enabled": true
-  },
+  "dependencyDashboard": true,
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "labels": [
@@ -231,6 +229,17 @@
       ],
       "addLabels": [
         "needs-port"
+      ]
+    },
+    {
+      "description": "CI actions (the workflows under .forgejo and .github): one pull request for the lot, tags kept as plain major versions (v4), no digest pins; docs/RENOVATE.md says why",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "CI actions",
+      "pinDigests": false,
+      "addLabels": [
+        "ci-actions"
       ]
     }
   ]

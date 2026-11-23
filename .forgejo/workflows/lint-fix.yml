@@ -19,8 +19,9 @@ jobs:
     container:
       image: ghcr.io/oxsecurity/megalinter-c_cpp:v10
     env:
-      # Ollama on soucouyant through the relay on kireserver (jobs can't reach their own host)
-      OLLAMA_URL: http://192.168.178.103:11435/v1/chat/completions
+      # Ollama on soucouyant through the relay on kireserver (jobs can't reach their own host).
+      # The address is a Forgejo secret (repository settings, Actions, Secrets): OLLAMA_URL (task 102f).
+      OLLAMA_URL: ${{ secrets.OLLAMA_URL }}
       CI_RAW: ${{ github.server_url }}/khyretos/kompas-ci/raw/branch/main
       DEFAULT_WORKSPACE: ${{ github.workspace }}
       EXTENDS: ${{ github.server_url }}/khyretos/kompas-ci/raw/branch/main/mega-linter.base.yml

@@ -5,14 +5,14 @@
 <p align="center">
   <a href="https://github.com/Khyretos/kk-engine/actions/workflows/ci.yml"><img src="https://github.com/Khyretos/kk-engine/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="MIT licence"></a>
-  <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white" alt="C++17">
+  <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20">
   <img src="https://img.shields.io/badge/Vulkan-1.x-AC162C?logo=vulkan&logoColor=white" alt="Vulkan">
   <a href="https://ko-fi.com/khyretos"><img src="https://img.shields.io/badge/Ko--fi-support%20KKE-FF5E5B?logo=ko-fi&logoColor=white" alt="Support KKE on Ko-fi"></a>
 </p>
 
 # <img src="assets/branding/logo-128.png" alt="" height="40" align="top"> Kreative Kompas Engine (KKE)
 
-A modular, open-source Vulkan game engine in C++17, built from "lego
+A modular, open-source Vulkan game engine in C++20, built from "lego
 pieces": each library does one job, and every gameplay or rendering system
 is a **Module** you plug into an `Application`. A game is a list of
 `addModule<>()` calls.

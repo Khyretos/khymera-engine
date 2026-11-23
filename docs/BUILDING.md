@@ -10,7 +10,7 @@ those specific gaps, not written speculatively.
 
 ## 1. System packages
 
-You need packages for: a C++17 compiler + build tools, Vulkan
+You need packages for: a C++20 compiler + build tools, Vulkan
 development headers, X11/Wayland windowing libraries (SDL3 is built
 from source, so *its* build-time dependencies are yours too), and —
 only if you want the CGAL-based tetrahedralizer tool

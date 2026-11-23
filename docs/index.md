@@ -9,7 +9,7 @@ hide:
 
 # Kreative Kompas Engine
 
-A modular, open-source Vulkan game engine in C++17, built from "lego
+A modular, open-source Vulkan game engine in C++20, built from "lego
 pieces": every gameplay or rendering system is a **module** you plug into an
 application, and gameplay can be written in **Lua** that reloads while the
 game runs. It aims to run on a single-core machine with no GPU and scale up
