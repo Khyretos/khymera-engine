@@ -102,6 +102,7 @@ set(ENGINE_SOURCES
     src/RuleBook.cpp
     src/DepGraph.cpp
     src/Process.cpp
+    src/ProcessRun.cpp
     src/DepScene.cpp
     src/DepLayout.cpp
     src/DungeonRules.cpp

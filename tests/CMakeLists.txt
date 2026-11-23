@@ -131,6 +131,7 @@ add_executable(kke_tests
     test_world_blueprint.cpp
     test_rulebook.cpp
     test_process.cpp
+    test_process_run.cpp
     test_depgraph.cpp
     test_depscene.cpp
     test_deplayout.cpp
