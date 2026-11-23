@@ -374,6 +374,9 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     const float young = m ? m->young : F.young, poisson = m ? m->poisson : F.poisson;
     const float tensile = m ? m->limits.tension : F.tensile, crush = m ? m->crushEnergy : F.crushEnergy;
     if ((m && m->strength >= 1.0e8f) || crush >= 1.0e11f) return 0; // steel doesn't shatter
+    // Laminated glass isn't cut into crumbs where it is hit: its film holds the glass, so it only cracks between the
+    // pieces it has (the bonds break and RigidBreakables::hangLaminated keeps them hanging together).
+    if (m && m->laminated) return 0;
     float r = reach;
     if (!(r > 0.0f)) {
         const float v = std::max(speed, 0.1f);
