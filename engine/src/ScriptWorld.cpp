@@ -135,9 +135,9 @@ void ScriptWorld::release(const std::string& source) {
     m_owner.clear();
 }
 
-void ScriptWorld::update(float dt, ScriptVM& vm, const glm::vec3& cameraPosition) {
+void ScriptWorld::update(float dt, ScriptVM& vm, const glm::vec3& cameraPosition, const glm::vec3& cameraForward) {
     if (!m_active) return;
-    if (m_followCamera) m_streamer.setFocus("camera", cameraPosition);
+    if (m_followCamera) m_streamer.setFocus("camera", cameraPosition, cameraForward);
     m_streamer.update(dt);
     // Stand-ins: shown while the cells are not all in and someone is close enough to see them.
     for (HlodSwap& h : m_hlods) {
@@ -231,7 +231,8 @@ void ScriptWorld::bind(ScriptVM& vm) {
         const json j = ScriptVM::toJson(L, 1);
         StreamConfig cfg;
         bool ok = number(j, "loadRadius", cfg.loadRadius) && number(j, "unloadRadius", cfg.unloadRadius) && number(j, "requiredRadius", cfg.requiredRadius) &&
-                  number(j, "loadTimeout", cfg.loadTimeout) && number(j, "retryDelay", cfg.retryDelay);
+                  number(j, "loadTimeout", cfg.loadTimeout) && number(j, "retryDelay", cfg.retryDelay) &&
+                  number(j, "lookAhead", cfg.lookAhead);
         float maxLoading = static_cast<float>(cfg.maxLoading), maxStarts = static_cast<float>(cfg.maxStartsPerUpdate), retries = static_cast<float>(cfg.maxRetries);
         float maxLoaded = static_cast<float>(cfg.maxLoaded);
         ok = ok && number(j, "maxLoading", maxLoading) && number(j, "maxStarts", maxStarts) && number(j, "maxRetries", retries) && number(j, "maxLoaded", maxLoaded);
@@ -340,10 +341,11 @@ void ScriptWorld::bind(ScriptVM& vm) {
         lua_pushboolean(L, 1);
         return 1;
     });
-    // world.focus(id, pos): who the world streams around (the player, a second player); world.unfocus(id)
+    // world.focus(id, pos [, forward]): who the world streams around (the player, a second player); world.unfocus(id)
     vm.registerFunction("world", "focus", [this](lua_State* L) {
         const std::string id = luaL_checkstring(L, 1);
-        lua_pushboolean(L, m_streamer.setFocus(id, ScriptVM::toVec3(L, 2)));
+        const glm::vec3 forward = lua_isnoneornil(L, 3) ? glm::vec3(0.0f) : ScriptVM::toVec3(L, 3);
+        lua_pushboolean(L, m_streamer.setFocus(id, ScriptVM::toVec3(L, 2), forward));
         return 1;
     });
     vm.registerFunction("world", "unfocus", [this](lua_State* L) {

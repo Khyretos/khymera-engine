@@ -170,6 +170,28 @@ TEST(WorldStreamer, ALoadRemembersHowLongItTook) {
     r.run(8);
     EXPECT_GT(r.streamer.loadSeconds(cellName(0)), r.streamer.loadSeconds(cellName(1)));
     EXPECT_GE(r.streamer.stats().slowestLoadSeconds, r.streamer.loadSeconds(cellName(0)));
+TEST(WorldStreamer, CellsInFrontOfAFocusThatLooksLoadSooner) {
+    // The player stands in cell 4: cells 3 and 5 are both 5 m away. Level, the lower one is first (the order they were added).
+    {
+        Row r;
+        r.streamer.setFocus("player", glm::vec3(45, 0, 5));
+        r.run(3);
+        EXPECT_EQ(r.backend.only("begin:"), (std::vector<std::string>{ cellName(4), cellName(3), cellName(5) }));
+    }
+    // Looking along +x with lookAhead on, cell 5 goes before cell 3; looking back, the other way round.
+    for (const float dir : { 1.0f, -1.0f }) {
+        Row r;
+        r.streamer.config().lookAhead = 10.0f;
+        r.streamer.setFocus("player", glm::vec3(45, 0, 5), glm::vec3(dir, 0.3f, 0));
+        r.run(3);
+        EXPECT_EQ(r.backend.only("begin:"), (std::vector<std::string>{ cellName(4), cellName(dir > 0 ? 5 : 3), cellName(dir > 0 ? 3 : 5) })) << dir;
+    }
+    // A focus with no facing is not changed by the setting.
+    Row r;
+    r.streamer.config().lookAhead = 10.0f;
+    r.streamer.setFocus("player", glm::vec3(45, 0, 5));
+    r.run(3);
+    EXPECT_EQ(r.backend.only("begin:"), (std::vector<std::string>{ cellName(4), cellName(3), cellName(5) }));
 }
 
 TEST(WorldStreamer, StandingOnABorderDoesNotLoadAndUnloadEveryFrame) {

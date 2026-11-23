@@ -266,7 +266,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (43)
+### world (44)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -297,6 +297,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A living town is a schedule, not a brain](world/a-living-town-is-a-schedule.md) | technique | earlier | 3,000 people should look like they live in a town without thinking every frame. |
 | [Drawing a million animated people](world/a-million-animated-people.md) | technique | earlier | A person is 32 bytes on the GPU, not an object. |
 | [Vary buildings with a grammar on the modular kit's grid, from one seed](world/buildings-from-a-grammar-on-the-kit-grid.md) | technique | 156b | Every shops block was the same ring of twelve 5 x 5 m shops, one roofline a block, and there was no suburb. Now each block is cut into lots of their own widths, depths and heights, and the town's south edge is a suburb of detached houses with pitched roofs, gardens, fences and hedges. |
+| [Streamed cells in front of the camera load before the ones behind it](world/cells-in-front-load-first.md) | technique | F78 | Streaming loaded by distance only, so a fast turn showed an empty far cell while a near cell behind the player loaded first. |
 | [Draw a crowd from a few shared poses](world/crowds-from-shared-poses.md) | technique | F73 | 300 walkers drawn from a few shared poses instead of one skeleton each. |
 | [Check the dependency graph before it ships; name the soft lock in plain words](world/dependency-graph-names-the-soft-lock.md) | technique | 211 | Rule books (195) check a generated grid, not the puzzle side: which goals, keys, locks, puzzles, fights and rooms need which. A small key used up on the wrong door, a key behind its own door or a co-op button the goal needs went unnoticed. |
 | [Dress rooms and gardens with WFC on the floor the furniture left free](world/dress-rooms-with-wfc-on-the-free-floor.md) | technique | 156d | The town's rooms had their furniture and nothing else, and the gardens were bare lawn: tidy, but nobody lived there. |

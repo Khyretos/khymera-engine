@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 43
+   "count": 44
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 334,
+ "count": 335,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -833,6 +833,9 @@
   ],
   "F76": [
    "world/terrain-holes-and-control-maps"
+  ],
+  "F78": [
+   "world/cells-in-front-load-first"
   ],
   "F84": [
    "ui/finding-untranslated-words"
@@ -11803,6 +11806,28 @@
    ],
    "path": "world/buildings-need-circulation.md",
    "words": 181
+  },
+  {
+   "id": "world/cells-in-front-load-first",
+   "title": "Streamed cells in front of the camera load before the ones behind it",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F78"
+   ],
+   "tags": [
+    "streaming",
+    "camera"
+   ],
+   "what": "Streaming loaded by distance only, so a fast turn showed an empty far cell while a near cell behind the player loaded first.",
+   "why": "What the player looks at should be in before what they cannot see.",
+   "how": "A focus can carry a facing; with lookAhead set, a cell in front has up to lookAhead metres (at most half its distance) taken off its load order, so the cell you stand in still loads first.",
+   "purpose": "Set lookAhead on world.stream for big worlds; the camera focus faces the camera.",
+   "proof": [],
+   "path": "world/cells-in-front-load-first.md",
+   "words": 63
   },
   {
    "id": "world/citizens-never-overlap",

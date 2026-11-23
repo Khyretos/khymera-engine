@@ -1622,7 +1622,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     // What the player sees (a held or directed camera too, not only the game's own) is what streams in
     // and what the rain falls around.
     const glm::vec3 seen = shownCamera().position;
-    m_world.update(ctx.dt, *m_vm, seen);   // streamed worlds: cells load and unload around the foci
+    m_world.update(ctx.dt, *m_vm, seen, shownCamera().target - seen);   // streamed worlds: cells load and unload around the foci
     m_weather.update(ctx.dt, *m_vm, seen, m_clock->active() ? m_clock->clock().hour : -1.0f); // weather: rain, snow, wind, light, lightning
     m_gen.update(*m_vm);                                    // world generator jobs that finished on the worker
     m_wfc.update(*m_vm);                                    // Wave Function Collapse jobs that finished on the worker

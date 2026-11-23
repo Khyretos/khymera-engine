@@ -453,9 +453,13 @@ asked for, the main thread waiting for the worker if it is behind, so the world 
 same frame in every run (docs/DETERMINISM.md). C++: `kke::prepareScene` (any thread) and
 `kke::finishScene` (main thread), `kke/SceneLoader.h`, on a `kke::BackgroundJobs` pool.
 
-Not done: the collision shapes of new models are still built on the main thread as the scene
-lands, cell priority from the view direction (the player looking at a far cell should load it
-before one behind).
+**View direction.** `lookAhead = 40` in `world.stream{...}` (metres, 0 = off) makes cells in front of a focus
+that looks somewhere load sooner: up to that many metres (never more than half the distance) are taken off
+the distance of a cell straight ahead, none off one beside or behind. The camera focus (`followCamera = true`)
+looks where the camera does; `world.focus(id, pos, forward)` gives another focus a direction.
+C++: `WorldStreamer::setFocus(id, pos, forward)` and `StreamConfig::lookAhead`.
+
+Not done: the collision shapes of new models are still built on the main thread as the scene lands.
 
 Tests: `tests/test_world_stream.cpp`, `tests/test_script_world.cpp`.
 

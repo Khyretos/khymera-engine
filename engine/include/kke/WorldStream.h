@@ -83,6 +83,9 @@ struct StreamConfig {
     float retryDelay = 5.0f;        // seconds before a failed cell is tried again
     int maxRetries = 3;
     int maxLoaded = 0;              // the most cells loaded or loading at once (0: no limit); a forced or persistent cell still loads, the others wait (and ready() does not wait for them)
+    // Cells in front of a focus that has a facing (setFocus with `forward`: the camera) load sooner: up to this
+    // many metres (at most half) are taken off the distance of a cell straight ahead, none off one beside or behind. 0: off.
+    float lookAhead = 0.0f;
 };
 
 // Something that happened to a cell: loaded, unloaded, failed or retrying.
@@ -145,7 +148,8 @@ public:
 
     // ---- who is looking
     // Up to 16 foci by id (a player, the camera). Moving one is just setting it again.
-    bool setFocus(const std::string& id, const glm::vec3& position);
+    // `forward` (optional, only its ground direction counts): where the focus looks; see StreamConfig::lookAhead.
+    bool setFocus(const std::string& id, const glm::vec3& position, const glm::vec3& forward = glm::vec3(0.0f));
     bool removeFocus(const std::string& id);
     size_t focusCount() const { return m_focus.size(); }
     // The foci by id with where each is.
@@ -181,6 +185,7 @@ private:
         std::string failure;
     };
     float distanceTo(const Entry& e) const;
+    float loadOrder(const Entry& e) const; // distance less the look-ahead bonus: what decides which cell loads first
     float loadRadiusOf(const Entry& e) const;
     float unloadRadiusOf(const Entry& e) const;
     bool wanted(const Entry& e) const;     // should be loaded now
@@ -195,6 +200,7 @@ private:
     std::vector<Entry> m_cells;
     std::map<std::string, size_t> m_index;
     std::map<std::string, glm::vec3> m_focus;
+    std::map<std::string, glm::vec2> m_facing; // ground direction (unit), for foci that look somewhere
     std::set<std::string> m_disabledLayers;
     std::vector<StreamEvent> m_events;
     StreamStats m_stats;

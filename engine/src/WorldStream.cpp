@@ -72,14 +72,21 @@ void WorldStreamer::clear() {
     m_stats.loadedNow = m_stats.loadingNow = 0;
 }
 
-bool WorldStreamer::setFocus(const std::string& id, const glm::vec3& position) {
+bool WorldStreamer::setFocus(const std::string& id, const glm::vec3& position, const glm::vec3& forward) {
     if (!std::isfinite(position.x + position.y + position.z)) return false;
     if (!m_focus.count(id) && m_focus.size() >= kMaxFocus) return false;
     m_focus[id] = position;
+    const glm::vec2 ground(forward.x, forward.z);
+    const float len = std::isfinite(forward.x + forward.z) ? glm::length(ground) : 0.0f;
+    if (len > 1e-4f) m_facing[id] = ground / len;
+    else m_facing.erase(id);
     return true;
 }
 
-bool WorldStreamer::removeFocus(const std::string& id) { return m_focus.erase(id) != 0; }
+bool WorldStreamer::removeFocus(const std::string& id) {
+    m_facing.erase(id);
+    return m_focus.erase(id) != 0;
+}
 
 bool WorldStreamer::pin(const std::string& name, bool on) {
     const auto it = m_index.find(name);
@@ -147,6 +154,25 @@ float WorldStreamer::distanceTo(const Entry& e) const {
         const float dx = std::max({ e.cell.min.x - p.x, 0.0f, p.x - e.cell.max.x });
         const float dz = std::max({ e.cell.min.y - p.z, 0.0f, p.z - e.cell.max.y });
         best = std::min(best, std::sqrt(dx * dx + dz * dz));
+    }
+    return best;
+}
+
+float WorldStreamer::loadOrder(const Entry& e) const {
+    if (!(m_config.lookAhead > 0.0f) || m_facing.empty()) return distanceTo(e);
+    // Per focus: its distance to the cell, less the bonus for a cell it looks at (the cell's middle against its facing).
+    float best = 1.0e30f;
+    const glm::vec2 middle = 0.5f * (e.cell.min + e.cell.max);
+    for (const auto& [id, p] : m_focus) {
+        const float dx = std::max({ e.cell.min.x - p.x, 0.0f, p.x - e.cell.max.x });
+        const float dz = std::max({ e.cell.min.y - p.z, 0.0f, p.z - e.cell.max.y });
+        float d = std::sqrt(dx * dx + dz * dz);
+        if (const auto f = m_facing.find(id); f != m_facing.end()) {
+            glm::vec2 to = middle - glm::vec2(p.x, p.z);
+            const float len = glm::length(to);
+            if (len > 1e-4f) d -= std::min(0.5f * d, m_config.lookAhead * std::max(0.0f, glm::dot(f->second, to / len))); // at most half: the cell you stand in stays first
+        }
+        best = std::min(best, d);
     }
     return best;
 }
@@ -265,7 +291,7 @@ void WorldStreamer::update(float dt) {
         for (const Entry& e : m_cells) loading += e.state == CellState::Loading;
         std::vector<std::pair<float, Entry*>> toLoad;
         for (Entry& e : m_cells)
-            if (e.state == CellState::Unloaded && wanted(e)) toLoad.emplace_back(e.cell.persistent ? -1.0e30f : distanceTo(e) - e.cell.bias, &e);
+            if (e.state == CellState::Unloaded && wanted(e)) toLoad.emplace_back(e.cell.persistent ? -1.0e30f : loadOrder(e) - e.cell.bias, &e);
         std::sort(toLoad.begin(), toLoad.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         int started = 0;
         int inWorld = loading;
