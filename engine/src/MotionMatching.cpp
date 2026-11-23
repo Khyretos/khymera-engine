@@ -1,3 +1,4 @@
+// Credit: see kke/MotionMatching.h.
 #include "kke/MotionMatching.h"
 
 #include "kke/AnimRig.h"
