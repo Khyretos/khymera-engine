@@ -51,7 +51,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:192"
+      "engine/src/ScriptVM.cpp:193"
      ],
      "stability": "stable",
      "example": "local up = Vec(0, 1, 0)\nlocal p = Vec(2, 0, -3) + up * 1.5\nprint(p, p:length())\n"
@@ -92,7 +92,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:49"
+      "engine/src/ScriptVM.cpp:50"
      ],
      "stability": "stable",
      "example": "hook.Add(\"Contact\", \"crash.sound\", function(e)\n  if e.speed > 3 then audio.impact(e.pos, e.materialA, e.speed / 10) end\nend)\n",
@@ -144,7 +144,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:75"
+      "engine/src/ScriptVM.cpp:76"
      ],
      "stability": "stable"
     },
@@ -170,7 +170,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:63"
+      "engine/src/ScriptVM.cpp:64"
      ],
      "stability": "stable",
      "examples": [
@@ -208,7 +208,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:87"
+      "engine/src/ScriptVM.cpp:88"
      ],
      "stability": "stable",
      "example": "-- one script asks, another answers\nhook.Add(\"CanOpen\", \"keys\", function(door) if not hasKey then return false end end)\nif hook.Run(\"CanOpen\", door) ~= false then play.open(door) end\n",
@@ -458,7 +458,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:106"
+      "engine/src/ScriptVM.cpp:107"
      ],
      "stability": "stable",
      "example": "timer.Create(\"spawner\", 2, 0, function() play.spawn(\"crate\", Vec(0, 5, 0)) end)",
@@ -515,7 +515,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:112"
+      "engine/src/ScriptVM.cpp:113"
      ],
      "stability": "stable"
     },
@@ -536,7 +536,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:111"
+      "engine/src/ScriptVM.cpp:112"
      ],
      "stability": "stable",
      "examples": [
@@ -576,7 +576,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptVM.cpp:103"
+      "engine/src/ScriptVM.cpp:104"
      ],
      "stability": "stable",
      "example": "timer.Simple(3, function() play.say(\"Go!\") end)",
