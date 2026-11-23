@@ -130,6 +130,7 @@ struct MusicVoiceSpec {
     float gain = 1.0f;
     bool loop = true;
     float fadeIn = 0.0f;
+    double startAt = 0.0; // seconds into the sound it starts from (0: the beginning)
 };
 
 // What the director plays through.
@@ -194,6 +195,10 @@ public:
     bool play(const std::string& segment, std::string* error = nullptr);
     // At once, whatever the rules say.
     bool playNow(const std::string& segment, float fadeIn = 0.0f, std::string* error = nullptr);
+    // At once, part way in: `seconds` into the segment, or from a bar (0-based; the tempo map says where it is).
+    // A loop wraps a number past its end.
+    bool playFrom(const std::string& segment, double seconds, float fadeIn = 0.0f, std::string* error = nullptr);
+    bool playFromBar(const std::string& segment, int bar, float fadeIn = 0.0f, std::string* error = nullptr);
     void stop(float fade = 1.0f);
     // A one-shot on the next beat or bar (by its definition).
     bool stinger(const std::string& name, std::string* error = nullptr);

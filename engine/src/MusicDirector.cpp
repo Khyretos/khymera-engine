@@ -50,6 +50,7 @@ std::vector<uint32_t> MixerMusicBackend::start(const std::vector<MusicVoiceSpec>
         d.category = SoundCategory::Music;
         d.priority = 100.0f;
         d.reverbSend = 0.0f;
+        d.startSeconds = static_cast<float>(voices[i].startAt);
         descs.push_back(d);
         index.push_back(i);
     }
@@ -433,13 +434,22 @@ void MusicDirector::cancelStages() {
     m_stages.clear();
 }
 
-bool MusicDirector::playNow(const std::string& name, float fadeIn, std::string* error) {
+bool MusicDirector::playNow(const std::string& name, float fadeIn, std::string* error) { return playFrom(name, 0.0, fadeIn, error); }
+
+bool MusicDirector::playFromBar(const std::string& name, int bar, float fadeIn, std::string* error) {
+    const auto it = m_tempo.find(name);
+    if (it == m_tempo.end()) return fail(error, "no music segment called '" + name + "'");
+    return playFrom(name, it->second.secondsAtBar(std::max(bar, 0)), fadeIn, error);
+}
+
+bool MusicDirector::playFrom(const std::string& name, double seconds, float fadeIn, std::string* error) {
     if (!m_backend) return fail(error, "no music backend");
     const MusicSegmentDef* s = segment(name);
     if (!s) return fail(error, "no music segment called '" + name + "'");
     cancelStages();
     std::vector<float> gains;
-    const std::vector<MusicVoiceSpec> specs = specsFor(*s, std::max(fadeIn, 0.0f), gains);
+    std::vector<MusicVoiceSpec> specs = specsFor(*s, std::max(fadeIn, 0.0f), gains);
+    for (MusicVoiceSpec& sp : specs) sp.startAt = std::isfinite(seconds) ? std::max(seconds, 0.0) : 0.0;
     const std::vector<uint32_t> ids = m_backend->start(specs, 0, 0.0, m_voices, 0.3f);
     if (ids.empty() || std::find(ids.begin(), ids.end(), 0u) != ids.end()) {
         for (uint32_t id : ids)

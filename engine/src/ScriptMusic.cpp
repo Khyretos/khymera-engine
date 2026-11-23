@@ -120,6 +120,23 @@ void ScriptMusic::bind(ScriptVM& vm) {
         lua_pushboolean(L, 1);
         return 1;
     });
+    // music.playFrom(segment, seconds [, fadeIn]) and playFromBar(segment, bar [, fadeIn]) cut in part way
+    vm.registerFunction("music", "playFrom", [this, &vm, fail](lua_State* L) {
+        std::string error;
+        m_owner = vm.currentSource();
+        const float fade = lua_isnoneornil(L, 3) ? 0.0f : static_cast<float>(luaL_checknumber(L, 3));
+        if (!m_director.playFrom(luaL_checkstring(L, 1), luaL_checknumber(L, 2), fade, &error)) return fail(L, error);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    vm.registerFunction("music", "playFromBar", [this, &vm, fail](lua_State* L) {
+        std::string error;
+        m_owner = vm.currentSource();
+        const float fade = lua_isnoneornil(L, 3) ? 0.0f : static_cast<float>(luaL_checknumber(L, 3));
+        if (!m_director.playFromBar(luaL_checkstring(L, 1), static_cast<int>(luaL_checkinteger(L, 2)), fade, &error)) return fail(L, error);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("music", "stop", [this](lua_State* L) {
         m_director.stop(lua_isnoneornil(L, 1) ? 1.0f : static_cast<float>(luaL_checknumber(L, 1)));
         return 0;

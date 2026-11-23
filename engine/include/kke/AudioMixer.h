@@ -113,6 +113,7 @@ struct VoiceDesc {
     AudioStreamHandle stream;     // set: plays this live stream (at the mixer's rate) instead of `sound`
     float pitch = 1.0f;           // playback speed, kMinPitch..kMaxPitch (0.05..16; 2 = an octave up); streams play at 1
     float fadeIn = 0.0f;          // seconds from silence to `gain` (0: at once)
+    float startSeconds = 0.0f;    // where in the sound it starts (a loop wraps; past the end of a one-shot it ends at once); streams ignore it
     // Set instead of `sound` while the sound is being decoded: the voice is
     // silent (and isPlaying) until it is ready, then plays it from the start.
     // A one-shot that waited longer than maxLoadWait seconds ends unheard (a

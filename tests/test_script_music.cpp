@@ -178,6 +178,21 @@ TEST(ScriptMusic, StingersLandOverTheMusic) {
     EXPECT_NE(globalString(f.vm, "why").find("no stinger called 'nothing'"), std::string::npos);
 }
 
+TEST(ScriptMusic, PlayFromEntersPartWayIn) {
+    Fixture f;
+    ASSERT_TRUE(f.run(std::string(kScore) + R"(
+        ok = music.playFrom("fight", 1.5)
+        a = music.current()
+        ok2 = music.playFromBar("calm", 1, 0.1)
+        b = music.current()
+        pos = music.position()
+    )")) << lastError(f.vm);
+    EXPECT_TRUE(globalBool(f.vm, "ok"));
+    EXPECT_EQ(globalString(f.vm, "a"), "fight");
+    EXPECT_EQ(globalString(f.vm, "b"), "calm");
+    EXPECT_GT(globalNumber(f.vm, "pos"), 0.5) << "it started inside the segment, not at its start";
+}
+
 TEST(ScriptMusic, StopAndPlayNow) {
     Fixture f;
     ASSERT_TRUE(f.run(std::string(kScore) + R"(

@@ -344,6 +344,7 @@ playing cancels it.
 | `music.define{segments, transitions, stingers}` | the score (more calls add to it); true, or false and where it is wrong |
 | `music.load(file)` | the same from a JSON file inside the game's folder |
 | `music.play(segment)`, `music.playNow(segment [, fadeIn])`, `music.stop([fade])` | by the transition rules / at once / fade out |
+| `music.playFrom(segment, seconds [, fadeIn])`, `music.playFromBar(segment, bar [, fadeIn])` | at once, part way in (a saved game or a boss that returns); every layer starts at the same point; a loop wraps a number past its end |
 | `music.stinger(name)` | a one-shot on its beat or bar |
 | `music.intensity([v])`, `music.param(name [, v])` | the numbers the layers follow |
 | `music.current()`, `music.pending()`, `music.playing()`, `music.beat()`, `music.bar()`, `music.position()` | where it is |

@@ -214,6 +214,30 @@ TEST(ScheduledVoices, PositionAndLengthAreReported) {
     EXPECT_EQ(mixer.voiceSeconds(12345), 0.0);
 }
 
+TEST(ScheduledVoices, AVoiceCanStartPartWayIn) {
+    AudioMixer mixer(kRate, 32);
+    VoiceDesc d = voice(makeSound(0.1f, 2.0), true);
+    d.startSeconds = 0.75f;
+    const uint32_t id = mixer.play(d);
+    EXPECT_NEAR(mixer.voiceSeconds(id), 0.75, 1e-4);
+    render(mixer, 4800);
+    EXPECT_NEAR(mixer.voiceSeconds(id), 0.85, 0.002);
+    VoiceDesc wrap = voice(makeSound(0.1f, 2.0), true);
+    wrap.startSeconds = 4.5f; // a loop wraps
+    EXPECT_NEAR(mixer.voiceSeconds(mixer.play(wrap)), 0.5, 1e-4);
+    VoiceDesc past = voice(makeSound(0.1f, 2.0), false);
+    past.startSeconds = 9.0f; // a one-shot past its end ends at once
+    const uint32_t gone = mixer.play(past);
+    render(mixer, 480);
+    EXPECT_FALSE(mixer.isPlaying(gone));
+    AudioMixer::VoiceSchedule when;
+    VoiceDesc scheduled = voice(makeSound(0.1f, 2.0), true);
+    scheduled.startSeconds = 1.0f;
+    const uint32_t sid = mixer.playScheduled({ scheduled }, when)[0];
+    render(mixer, 480);
+    EXPECT_NEAR(mixer.voiceSeconds(sid), 1.01, 0.002);
+}
+
 // ---- the director, with a backend that keeps an exact clock ------------------------
 
 namespace {
@@ -228,7 +252,7 @@ public:
         bool loop = true;
         float fadeIn = 0.0f;
         uint32_t ref = 0;
-        double at = 0.0, scheduled = 0.0, length = 4.0;
+        double at = 0.0, scheduled = 0.0, length = 4.0, startAt = 0.0;
         bool stopped = false;
         std::vector<std::pair<uint32_t, float>> killers; // voices whose start fades this one
     };
@@ -252,6 +276,7 @@ public:
             v.gain = s.gain;
             v.loop = s.loop;
             v.fadeIn = s.fadeIn;
+            v.startAt = s.startAt;
             v.ref = reference;
             v.at = atSeconds;
             v.scheduled = clock;
@@ -658,6 +683,23 @@ TEST(MusicDirector, PlayNowCutsInWhateverTheRules) {
     EXPECT_NEAR(r.backend.startTime(4), r.backend.clock, 1e-9);
     EXPECT_NEAR(r.backend.voices[4].fadeIn, 0.5f, 1e-6f);
     EXPECT_LT(r.backend.endTime(1), r.backend.clock + 0.5) << "the old music goes at once (a short fade)";
+}
+
+TEST(MusicDirector, PlayFromEntersPartWayIn) {
+    Rig r;
+    ASSERT_TRUE(r.director.playFrom("explore", 2.5, 0.25f));
+    EXPECT_EQ(r.director.current(), "explore");
+    EXPECT_NEAR(r.backend.voices[1].startAt, 2.5, 1e-9);
+    EXPECT_NEAR(r.backend.voices[2].startAt, 2.5, 1e-9) << "every layer, so they stay together";
+    ASSERT_TRUE(r.director.playFromBar("combat", 2));
+    const double bar2 = r.director.tempoMap("combat")->secondsAtBar(2);
+    EXPECT_GT(bar2, 0.0);
+    EXPECT_NEAR(r.backend.voices[4].startAt, bar2, 1e-9);
+    ASSERT_TRUE(r.director.playNow("combat"));
+    EXPECT_NEAR(r.backend.voices[7].startAt, 0.0, 1e-12) << "playNow still starts at the beginning";
+    std::string error;
+    EXPECT_FALSE(r.director.playFromBar("nothing", 1, 0.0f, &error));
+    EXPECT_NE(error.find("no music segment called 'nothing'"), std::string::npos);
 }
 
 TEST(MusicDirector, MistakesAreReportedAndLeaveNothingHalfStarted) {

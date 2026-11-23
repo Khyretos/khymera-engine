@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 5
+   "count": 6
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 330,
+ "count": 331,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -802,6 +802,9 @@
   ],
   "F34": [
    "destruction/bonds-on-a-rigid-engine"
+  ],
+  "F39": [
+   "sound/music-can-start-part-way-in"
   ],
   "F54": [
    "network/replays-tape-the-wire"
@@ -10402,6 +10405,28 @@
    ],
    "path": "sound/match-sound-names-by-whole-words.md",
    "words": 228
+  },
+  {
+   "id": "sound/music-can-start-part-way-in",
+   "title": "Music can start part way into a segment, every layer at the same point",
+   "area": "sound",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F39"
+   ],
+   "tags": [
+    "music",
+    "audio"
+   ],
+   "what": "Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again.",
+   "why": "Hearing the intro each time a saved game loads makes the music feel like a loop, not a score.",
+   "how": "VoiceDesc::startSeconds sets where a voice starts (a loop wraps, a one-shot past its end ends); MusicDirector::playFrom and playFromBar give every layer the same offset, and Lua has music.playFrom and music.playFromBar.",
+   "purpose": "Use playFromBar to resume a segment at a bar of its tempo map.",
+   "proof": [],
+   "path": "sound/music-can-start-part-way-in.md",
+   "words": 75
   },
   {
    "id": "sound/ogg-vorbis-decoding",

@@ -108,6 +108,18 @@ float AudioMixer::estimate(const VoiceDesc& d) const {
     return g;
 }
 
+namespace {
+// Where in the sound a voice starts, in the cursor's 1/65536 samples.
+uint64_t startCursor(const VoiceDesc& d) {
+    if (!(d.startSeconds > 0.0f) || !std::isfinite(d.startSeconds) || d.stream || !d.sound || d.sound->sampleRate <= 0) return 0;
+    const double frames = double(d.sound->samples.size());
+    double at = double(d.startSeconds) * double(d.sound->sampleRate);
+    if (d.loop && frames > 0.0) at = std::fmod(at, frames);
+    else at = std::min(at, frames);
+    return uint64_t(at * 65536.0);
+}
+} // namespace
+
 uint32_t AudioMixer::play(const VoiceDesc& desc) {
     if (!desc.stream && !desc.loading && (!desc.sound || desc.sound->samples.empty() || desc.sound->sampleRate <= 0)) return 0;
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -123,6 +135,7 @@ uint32_t AudioMixer::play(const VoiceDesc& desc) {
     v.via = desc.via;
     v.pathLength = std::max(0.0f, desc.viaPathLength);
     v.desc.pitch = std::isfinite(desc.pitch) ? std::clamp(desc.pitch, kMinPitch, kMaxPitch) : 1.0f;
+    v.cursor = startCursor(desc);
     if (desc.fadeIn > 0.0f && std::isfinite(desc.fadeIn)) {
         v.fade = 0.0f;
         v.fadeRate = 1.0f / desc.fadeIn;
@@ -158,6 +171,7 @@ std::vector<uint32_t> AudioMixer::playScheduled(const std::vector<VoiceDesc>& de
         v.estLoudness = estimate(desc);
         v.transmission = std::clamp(desc.transmission, 0.0f, 1.0f);
         v.desc.pitch = std::isfinite(desc.pitch) ? std::clamp(desc.pitch, kMinPitch, kMaxPitch) : 1.0f;
+    v.cursor = startCursor(desc);
         if (desc.fadeIn > 0.0f && std::isfinite(desc.fadeIn)) {
             v.fade = 0.0f;
             v.fadeRate = 1.0f / desc.fadeIn;
