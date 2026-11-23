@@ -1,0 +1,58 @@
+table: sign
+module: ScriptModule
+tip: Signs in the world - a title and a line of text hanging at a point, facing the camera.
+doc: |
+  A sign (kke/WorldSigns.h, docs/MATERIALS.md "Signs") hangs a title and a line of text at a point in the
+  scene. It faces the camera, fades out past 70% of its reach and shows on the players' UI in every build,
+  under the menus; the 24 nearest show at once. A script can place 64; they go when the script reloads.
+page: docs/MATERIALS.md
+functions:
+- name: add
+  tip: Hangs a sign at a point; returns its id.
+  doc: Only the script that placed a sign can change or remove it.
+  params:
+  - name: sign
+    type: table
+    doc: "{pos, title, text, reach}"
+    fields:
+    - {name: pos, type: Vec, doc: "Where it hangs"}
+    - {name: title, type: string, optional: true, doc: "The big line"}
+    - {name: text, type: string, optional: true, doc: "The line under it"}
+    - {name: reach, type: number, optional: true, default: "18", doc: "Metres it can be read from"}
+  returns: [{name: id, type: integer, doc: "For the other sign functions"}]
+  errors: ["this script already has 64 signs"]
+  example: |
+    local m = materials.get("brick")
+    local id = sign.add{ pos = Vec(0, 2.6, -5), title = m.label, text = m.sign }
+- name: text
+  tip: Changes what a sign says.
+  doc: Leave out the text to show the title alone.
+  params:
+  - {name: id, type: integer, doc: "From sign.add"}
+  - {name: title, type: string, doc: "The big line"}
+  - {name: text, type: string, optional: true, doc: "The line under it"}
+  returns: []
+  errors: ["is not a sign this script placed"]
+  example: sign.text(id, "Brick", "Cracked")
+- name: move
+  tip: Moves a sign to another point.
+  doc: It keeps what it says and its reach.
+  params:
+  - {name: id, type: integer, doc: "From sign.add"}
+  - {name: pos, type: Vec, doc: "Where it hangs now"}
+  returns: []
+  errors: ["is not a sign this script placed"]
+  example: sign.move(id, Vec(0, 3, -5))
+- name: remove
+  tip: Takes a sign away.
+  doc: The id is no use after this.
+  params: [{name: id, type: integer, doc: "From sign.add"}]
+  returns: []
+  errors: ["is not a sign this script placed"]
+  example: sign.remove(id)
+- name: count
+  tip: How many signs this script has placed.
+  doc: Signs placed by other scripts are not counted.
+  params: []
+  returns: [{name: n, type: integer, doc: "Signs of this script"}]
+  example: print(sign.count())

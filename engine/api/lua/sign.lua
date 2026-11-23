@@ -3,21 +3,32 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- A sign (kke/WorldSigns.h, docs/MATERIALS.md "Signs") hangs a title and a line of text at a point in the
+--- scene. It faces the camera, fades out past 70% of its reach and shows on the players' UI in every build,
+--- under the menus; the 24 nearest show at once. A script can place 64; they go when the script reloads.
 sign = {}
 
----
-function sign.add() end
+--- Only the script that placed a sign can change or remove it.
+---@param sign {pos: Vec, title?: string, text?: string, reach?: number} {pos, title, text, reach}
+---@return integer id For the other sign functions
+function sign.add(sign) end
 
----
+--- Signs placed by other scripts are not counted.
+---@return integer n Signs of this script
 function sign.count() end
 
----
-function sign.move() end
+--- It keeps what it says and its reach.
+---@param id integer From sign.add
+---@param pos Vec Where it hangs now
+function sign.move(id, pos) end
 
----
-function sign.remove() end
+--- The id is no use after this.
+---@param id integer From sign.add
+function sign.remove(id) end
 
----
-function sign.text() end
+--- Leave out the text to show the title alone.
+---@param id integer From sign.add
+---@param title string The big line
+---@param text? string The line under it
+function sign.text(id, title, text) end
 
