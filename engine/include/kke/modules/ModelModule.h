@@ -57,6 +57,7 @@ class RayScene;
 class SkinWorkers;
 class AnimPlayer;
 class AnimationSet;
+class FootFloor;
 class GpuCuller;
 
 // Loads models and draws any number of placed copies, with skinning, animation, levels of detail and glow.
@@ -183,6 +184,13 @@ public:
     // Every instance that has a player now, by id (one pass, for the editor's lists).
     std::vector<std::pair<InstanceId, AnimPlayer*>> animatedInstances() const;
     void releaseAnimPlayer(InstanceId instance);
+    // No foot through the floor (task 46d-e, kke/FootFloor.h): after its player poses an instance, the hips are raised
+    // just enough that no ankle or ball goes lower than the model's clips ever put it (a blend of a jog and a sprint
+    // bent a leg 2 to 4 cm into the ground). On for every instance; off for one that hangs, swims or does its own foot IK.
+    void setFeetAboveFloor(InstanceId instance, bool on);
+    bool feetAboveFloor(InstanceId instance) const;
+    // How far that raised the instance last update (m, model space; 0 when no foot was under the floor).
+    float floorLift(InstanceId instance) const;
     // The model's clips as TRS poses, shared by every player of the model
     // (made on first use, packed; addAnimations adds its clips to it, so
     // running players can play retargeted or mirrored clips at once).
@@ -471,6 +479,7 @@ private:
         std::vector<std::vector<AnimEvent>> clipEvents; // per clip (addClipEvent), seconds
         std::shared_ptr<AnimationSet> animSet;          // animationSet(): made on first use
         std::unordered_map<std::string, std::string> boneAliases; // setBoneAliases
+        std::shared_ptr<const FootFloor> footFloor;    // the feet's floors (made when an instance first needs them)
         bool lodsBuilt = false; // ensureLods has run (the first time an instance was small enough to want a level)
         bool anyLod = false;    // some part got a level, or there is an impostor
         // A baked impostor (ensureLods looks): its atlas as a set-2 surface (colour, normals), where it sits.
@@ -539,6 +548,8 @@ private:
         uint64_t poseDrawn = ~0ull; // the pass (m_poseStamp) it was drawn instanced in
         // skinned only
         std::vector<glm::mat4> locals;
+        bool feetAboveFloor = true; // setFeetAboveFloor
+        float floorLift = 0.0f;     // how far that raised it last update
         std::vector<glm::mat4> worldOverride;
         PoseModifier modifier;
         std::vector<glm::mat4> modified;   // the modifier's result this frame

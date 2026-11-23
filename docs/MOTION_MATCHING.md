@@ -84,10 +84,11 @@ tenth of a millisecond to search; the sum stops early on frames that are already
 offset back and lets it die out.
 
 **No foot through the floor.** That blend can bend a leg for a moment so the toes go under the ground: from a jog into
-a sprint, the UAL mannequin's toes went 15 cm under it. `mm::keepFeetAboveFloor(model, db, pose)` lifts the hips just
-enough that neither foot's ankle nor ball is lower than the clips ever put it (`Database::ankleFloor`, `ballFloor`, task
-46d-d, the body rule "no clipping"). `anim.match` does this every frame, and `anim.matchInfo(...).lift` says how much
-it lifted (at most about 10 cm, for a frame or two after a jump).
+a sprint, the UAL mannequin's toes went 15 cm under it. Every animated character is kept out of the floor (task 46d-e,
+`kke/FootFloor.h`, the body rule "no clipping"): after its player poses it, the hips are raised just enough that
+neither foot's ankle nor ball is lower than the model's clips ever put it. `anim.matchInfo(...).lift` says how much
+(at most about 10 cm, for a frame or two after a jump); `anim.feetAboveFloor(inst, false)` turns it off for one
+character. A matcher used on its own in C++ has `mm::keepFeetAboveFloor(model, db, pose)` (task 46d-d).
 
 ## In C++
 

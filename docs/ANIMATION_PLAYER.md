@@ -182,6 +182,19 @@ local step = anim.rootMotion(hero)        -- each frame: how far the clips moved
 
 The base layer's states blend their travel by weight, mixers included.
 
+### Feet above the floor
+
+A blend of two clips can do what neither clip does: halfway between a jog and a sprint, or in the tenth of a second
+after an inertialized switch, a bent leg can put the toes 2 to 15 cm under the ground. So after the player poses a
+character, the engine raises the hips just enough that no ankle or ball goes lower than the model's own clips ever put
+it (task 46d-e, `kke/FootFloor.h`, the body rule "no clipping"). It walks only the bones from the root to the feet,
+about ten a character, so a crowd costs next to nothing. A character that hangs from a ledge, swims or places its own
+feet on uneven ground turns it off:
+
+```lua
+anim.feetAboveFloor(climber, false)   -- in C++: models.setFeetAboveFloor(id, false); models.floorLift(id) says how far
+```
+
 ### Asking
 
 `anim.state(hero, "move")` gives `{id, key, time, normalized, length,

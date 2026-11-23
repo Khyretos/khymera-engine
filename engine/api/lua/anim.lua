@@ -22,6 +22,12 @@ function anim.event(inst, state, at, name) end
 ---@param bone? string The root bone
 function anim.extractRootMotion(model, bone) end
 
+--- A blend of two clips (a speed mixer, a crossfade, a motion matching jump) can bend a leg for a moment so a toe or heel goes under the ground, though neither clip does. The engine raises the hips just enough that no ankle or ball goes lower than the model's clips ever put it (task 46d-e). Turn it off for a character that hangs from a ledge, swims or places its own feet.
+---@param inst InstanceId The model
+---@param on? boolean true or false; left out, only asks
+---@return boolean on Whether it is on now
+function anim.feetAboveFloor(inst, on) end
+
 --- 0 for one never set.
 ---@param inst InstanceId The model
 ---@param name string The parameter
@@ -66,7 +72,7 @@ function anim.match(inst, opts) end
 ---@param facing? Vec The way to face, in the world
 function anim.matchGoal(inst, velocity, facing) end
 
---- cost is how far the last search's pick was from what was asked (0 is a perfect fit); lift is how far the body was raised last frame so no foot went under the floor (m).
+--- cost is how far the last search's pick was from what was asked (0 is a perfect fit); lift is how far the body was raised last frame so no foot went under the floor (m, see feetAboveFloor).
 ---@param inst InstanceId The model
 ---@return table|nil info {clip, time, cost, jumps, searches, frames, lift}
 function anim.matchInfo(inst) end

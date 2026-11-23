@@ -1,5 +1,6 @@
 #include "kke/modules/ModelModule.h"
 #include "ModelModuleParts.h"
+#include "kke/FootFloor.h"
 #include "kke/TextureStreaming.h"
 #include "kke/Parse.h"
 #include "kke/AnimCompress.h"
@@ -1268,6 +1269,23 @@ std::vector<std::pair<ModelModule::InstanceId, AnimPlayer*>> ModelModule::animat
     return out;
 }
 
+void ModelModule::setFeetAboveFloor(InstanceId id, bool on) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return;
+    it->second.feetAboveFloor = on;
+    if (!on) it->second.floorLift = 0.0f;
+}
+
+bool ModelModule::feetAboveFloor(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it != m_instances.end() && it->second.feetAboveFloor;
+}
+
+float ModelModule::floorLift(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it != m_instances.end() ? it->second.floorLift : 0.0f;
+}
+
 void ModelModule::releaseAnimPlayer(InstanceId id) {
     auto it = m_instances.find(id);
     if (it == m_instances.end() || !it->second.player) return;
@@ -1288,6 +1306,19 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
             std::shared_ptr<AnimPlayer> player = inst.player;
             player->update(ctx.dt);
             poseToLocals(player->pose(), inst.locals);
+            inst.floorLift = 0.0f;
+            if (inst.feetAboveFloor) { // no toes or heels under the floor from a blend (task 46d-e)
+                LoadedModel& lm = *m_models[inst.model];
+                if (!lm.footFloor) lm.footFloor = std::make_shared<const FootFloor>(lm.data);
+                bool standing = true; // not while a clip that leaves the floor plays (swimming, hanging)
+                for (int l = 0; l < player->layerCount() && standing; ++l) {
+                    const AnimLayer& layer = player->layer(l);
+                    if (layer.weight() <= 0.1f) continue;
+                    for (const AnimState* s : layer.states())
+                        if (s->kind() == AnimState::Kind::Clip && s->weight() > 0.1f && lm.footFloor->offFloor(s->clip())) standing = false;
+                }
+                if (standing) inst.floorLift = lm.footFloor->lift(lm.data, inst.locals);
+            }
             clipMorphs(id, inst);
             for (const AnimPlayer::Fired& f : player->events()) m_playerEvents.push_back({id, f.state, f.key, f.name, f.end});
             continue;

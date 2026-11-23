@@ -1,12 +1,15 @@
 // Motion matching (task 46d): the database's features, the search, the predicted path and the matcher picking clips.
 #include "kke/AnimPlayer.h"
 #include "kke/AnimRig.h"
+#include "kke/FootFloor.h"
 #include "kke/ModelAsset.h"
 #include "kke/MotionMatching.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
@@ -310,4 +313,103 @@ TEST(MotionMatching, OnTheMannequinNoFootGoesUnderTheFloor) {
     EXPECT_GE(worstAnkle, -0.002f);
     EXPECT_GE(worstBall, -0.002f);
     EXPECT_GT(most, 0.01f); // the jog-to-sprint blend did put a foot under the floor: the lift is what kept it out
+}
+
+// Task 46d-e: every animated character keeps its feet above the floor (kke/FootFloor.h), not only a matched one.
+TEST(FootFloor, OnTheMannequinClipsAreLeftAloneAndASunkPoseIsLifted) {
+    const std::string file = "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << file << " is not here (assets are out of git)";
+    ModelData model = loadModel(file);
+    const FootFloor floor(model);
+    ASSERT_TRUE(floor.usable());
+    // Swimming isn't standing: its feet go a metre under where the others' lowest is, so it is left out.
+    for (size_t c = 0; c < model.animations.size(); ++c) {
+        const std::string& name = model.animations[c].name;
+        if (name.find("Swim") != std::string::npos) {
+            EXPECT_TRUE(floor.offFloor(int(c))) << name;
+        } else if (name.find("Walk_Loop") != std::string::npos || name.find("Sprint") != std::string::npos) {
+            EXPECT_FALSE(floor.offFloor(int(c))) << name;
+        }
+    }
+    // The clips themselves are never lifted: the floor is the lowest they go.
+    std::vector<glm::mat4> locals;
+    for (size_t c = 0; c < model.animations.size(); ++c)
+        for (size_t f = 0; f < model.animations[c].frames.size() && !floor.offFloor(int(c)); f += 7) {
+            const ModelAnimation& clip = model.animations[c];
+            locals = clip.frames[f];
+            locals.resize(model.bones.size());
+            EXPECT_FLOAT_EQ(floor.lift(model, locals), 0.0f) << clip.name << " frame " << f;
+        }
+    // The whole rest pose 20 cm into the ground: lifted back out, by about 20 cm.
+    const int hips = [&] {
+        for (size_t b = 0; b < model.bones.size(); ++b)
+            if (canonicalBoneName(model.bones[b].name) == "pelvis") return int(b);
+        return -1;
+    }();
+    ASSERT_GE(hips, 0);
+    locals.assign(model.bones.size(), glm::mat4(1.0f));
+    for (size_t b = 0; b < model.bones.size(); ++b) locals[b] = model.bones[b].localRest;
+    std::vector<glm::mat4> world(model.bones.size());
+    auto hipsY = [&] {
+        for (size_t b = 0; b < model.bones.size(); ++b) {
+            const int p = model.bones[b].parent;
+            world[b] = p >= 0 ? world[size_t(p)] * locals[b] : locals[b];
+        }
+        return world[size_t(hips)][3].y;
+    };
+    const float standing = hipsY();
+    const int parent = model.bones[size_t(hips)].parent;
+    const glm::mat3 toLocal = parent >= 0 ? glm::inverse(glm::mat3(world[size_t(parent)])) : glm::mat3(1.0f);
+    locals[size_t(hips)][3] += glm::vec4(toLocal * glm::vec3(0.0f, -0.2f, 0.0f), 0.0f);
+    EXPECT_NEAR(hipsY(), standing - 0.2f, 1e-3f);
+    const float lift = floor.lift(model, locals);
+    EXPECT_GT(lift, 0.1f);
+    EXPECT_GE(hipsY(), standing - 0.2f + lift - 1e-3f);
+    EXPECT_FLOAT_EQ(floor.lift(model, locals), 0.0f); // out of the floor now: nothing more to do
+}
+
+// A blend halfway between the jog and the sprint (what a speed mixer plays): the legs are bent by both, and the
+// floor check sees the result. Cheap enough for a crowd: a thousand characters well under a millisecond.
+TEST(FootFloor, OnTheMannequinABlendStaysOutOfTheFloorAndCostsLittle) {
+    const std::string file = "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << file << " is not here (assets are out of git)";
+    ModelData model = loadModel(file);
+    AnimationSet set(model);
+    const FootFloor floor(model);
+    const int jog = set.find("Jog_Fwd_Loop"), sprint = set.find("Sprint_Loop");
+    ASSERT_GE(jog, 0);
+    ASSERT_GE(sprint, 0);
+    Pose a, b, mixed;
+    std::vector<glm::mat4> locals, world(model.bones.size());
+    float lifted = 0.0f;
+    std::array<int, 4> bones{ -1, -1, -1, -1 }; // ankle l, ankle r, ball l, ball r: FootFloor::floors()' order
+    const char* names[] = { "foot_l", "foot_r", "ball_l", "ball_r" };
+    for (size_t k = 0; k < 4; ++k)
+        for (size_t i = 0; i < model.bones.size(); ++i)
+            if (bones[k] < 0 && canonicalBoneName(model.bones[i].name) == names[k]) bones[k] = int(i); // the first, as FootFloor
+    for (int bone : bones) ASSERT_GE(bone, 0);
+    int calls = 0;
+    for (float t = 0.0f; t < 2.0f; t += 1.0f / 60.0f) {
+        set.sample(jog, t, true, a);
+        set.sample(sprint, t, true, b);
+        blendPoses(a, b, 0.5f, mixed);
+        poseToLocals(mixed, locals);
+        lifted = std::max(lifted, floor.lift(model, locals));
+        ++calls;
+        // After the lift no ankle or ball is under its floor.
+        for (size_t k = 0; k < model.bones.size(); ++k) {
+            const int p = model.bones[k].parent;
+            world[k] = p >= 0 ? world[size_t(p)] * locals[k] : locals[k];
+        }
+        for (size_t k = 0; k < 4; ++k) EXPECT_GE(world[size_t(bones[k])][3].y, floor.floors()[k] - 1e-3f) << k << " at " << t;
+    }
+    // The cost alone: lift() on one pose, a thousand times.
+    const auto t0 = std::chrono::steady_clock::now();
+    float sum = 0.0f;
+    for (int i = 0; i < 1000; ++i) sum += floor.lift(model, locals);
+    const double perThousand = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    EXPECT_LT(perThousand, 20.0) << "a thousand characters' floor checks"; // 7 ms in the cloud's Debug build; Release is several times faster
+    EXPECT_GE(sum, 0.0f);
+    EXPECT_GE(lifted, 0.0f);
+    EXPECT_GT(calls, 100);
 }
