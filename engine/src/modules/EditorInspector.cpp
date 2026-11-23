@@ -10,6 +10,7 @@
 
 #include "kke/Application.h"
 #include "kke/EditorEdits.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorProps.h"
 #include "kke/EditorUi.h"

@@ -14,6 +14,7 @@
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
 #include "kke/Application.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorLook.h"
 #include "kke/EditorUi.h"

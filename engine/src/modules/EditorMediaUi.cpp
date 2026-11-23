@@ -5,6 +5,7 @@
 
 #include "kke/Application.h"
 #include "kke/Csv.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"

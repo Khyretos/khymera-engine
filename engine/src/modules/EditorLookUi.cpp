@@ -20,6 +20,7 @@
 #include "kke/ColorLut.h"
 #include "kke/DayNight.h"
 #include "kke/DevTools.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorLook.h"
 #include "kke/EditorUi.h"

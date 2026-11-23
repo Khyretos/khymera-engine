@@ -5,6 +5,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/ApiDocs.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"

@@ -7,6 +7,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/DevTools.h"
 #include "kke/EditorUi.h"
