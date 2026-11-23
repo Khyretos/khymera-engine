@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/AutoTile.h"
 #include "kke/Blueprint.h"
 #include "kke/InputEvent.h"
 #include "kke/InputKeys.h"
@@ -959,7 +960,7 @@ private:
     };
     std::vector<WorldHlod> m_worldHlods;
     // The 2D panel (EditorTwoDUi.cpp).
-    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
+    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodRulesOpen = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;
     float m_twodZoom = 16.0f;
     glm::vec2 m_twodView{ 0.0f }, m_twodGrabFrom{ 0.0f };
@@ -967,6 +968,11 @@ private:
     std::string m_twodMarkKind;
     int m_twodMarkId = 0;
     void twodMarkMoved(const std::string& kind, int id, const glm::vec2& from, const glm::vec2& to);
+    std::vector<autotile::Rule> m_twodRules; // the 2D panel's auto-tile rules
+    int m_twodRule = -1;
+    bool twodRulesApply();
+    bool twodRulesSave(std::string* message);
+    bool twodRulesLoad(std::string* message);
     int m_twodObject = -1; // the picked object of a Tiled object layer
     void twodObjectMoved(size_t index, const glm::vec2& from, const glm::vec2& to);
     void twodObjectDelete(size_t index);
