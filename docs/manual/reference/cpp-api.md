@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**479 headers, 10429 public declarations, 10420 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**480 headers, 10475 public declarations, 10466 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -179,7 +179,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `LightProbes.h` | How much of a lamp's light reaches `distance` metres from it (kke::Light::falloffAt, the shaders' lightFalloff, the probes' lamps): (1 - (d… | 40 | 40 |
 | `LightingBlock.h` | The lighting uniform block every lit shader reads (set 0, binding 0; shaders/lighting_ubo.glsl), as bytes: the same on every backend. | 2 | 2 |
 | `ListStep.h` | Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none). | 1 | 1 |
-| `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 44 | 44 |
+| `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 48 | 48 |
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
 | `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 32 |
@@ -210,6 +210,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Morph.h` | Blend shapes at runtime (ENG-F25, docs/FACIAL_ANIMATION.md). | 4 | 4 |
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
 | `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 50 |
+| `MotionMatching.h` | Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame o… | 42 | 42 |
 | `MotionWarp.h` | Motion warping (docs/LOCOMOTION_ALS.md): the body follows the clip's own path, bent so it passes through targets in the world. | 25 | 25 |
 | `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 41 |
 | `MpmWater.h` | The water's settings: the tank box, particle size and the physics. | 42 | 42 |

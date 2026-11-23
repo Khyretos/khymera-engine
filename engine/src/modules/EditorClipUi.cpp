@@ -26,6 +26,7 @@
 #include "kke/EditorView.h"
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
+#include "kke/MotionMatching.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -106,7 +107,7 @@ struct ClipViewState {
         std::string key;
         std::vector<float> a, b;
     } curve;
-    int sideTab = 0; // 0 bones, 1 marks, 2 fixes, 3 check, 4 warp
+    int sideTab = 0; // 0 bones, 1 marks, 2 fixes, 3 check, 4 warp, 5 matching
     int wantTab = -1; // a tab to bring to the front once (KKE_EDITOR_CLIP_TAB, a pick in the scene)
     char markText[128] = {};
     bool markProblem = true;
@@ -349,7 +350,7 @@ void EditorModule::watchForClip(const std::string& spec) {
     if (const char* b = dev::env("KKE_EDITOR_CLIP_BONE"); b && *b) c.wantBone = b;
     if (const char* t = dev::env("KKE_EDITOR_CLIP_TAB"); t && *t) {
         const std::string tab = lower(t);
-        c.wantTab = tab == "notes" || tab == "marks" ? 1 : tab == "fixes" ? 2 : tab == "check" ? 3 : tab == "warp" ? 4 : 0;
+        c.wantTab = tab == "notes" || tab == "marks" ? 1 : tab == "fixes" ? 2 : tab == "check" ? 3 : tab == "warp" ? 4 : tab == "matching" ? 5 : 0;
     }
     c.wantFrames = 0;
     if (c.want.empty()) c.want = "*";
@@ -1395,11 +1396,126 @@ void EditorModule::clipSide() {
         clipWarpTab();
         gui::endTabItem();
     }
+    if (!watch::matchers().empty() &&
+        tab(5, nf::CodSearch, "Matching", "Motion matching (anim.match): the frames it can pick, the path asked for and what it picked.")) {
+        clipMatchTab();
+        gui::endTabItem();
+    }
     gui::endTabBar();
 }
 
 // The Warp tab (task 46b): the game's baked track for this clip, its windows and contacts as frames to type or drag,
 // the moves kept with the clip's edits (editor_animation.json) and played by the game's next vault or mantle.
+// The Matching tab (task 46d): a motion matcher seen from above, its last search and its closest frames. Read only.
+void EditorModule::clipMatchTab() {
+    ClipViewState& c = clipView();
+    const float fs = gui::fontSize();
+    const auto& list = watch::matchers();
+    // The one that poses this character, else the first.
+    const watch::MatcherSource* src = &list.front();
+    for (const watch::MatcherSource& m : list)
+        if (c.has && m.instance == c.src.instance) src = &m;
+    const mm::Matcher& m = *src->matcher;
+    const mm::Database* db = m.database();
+    const AnimationSet* set = m.clips();
+    if (!db || !set || !db->ready()) {
+        gui::textDisabled("%s has no database yet.", src->name.c_str());
+        return;
+    }
+    auto shortName = [&](int clip) {
+        const std::string& n = set->clipName(clip);
+        const size_t bar = n.rfind('|');
+        return bar == std::string::npos ? n : n.substr(bar + 1);
+    };
+    gui::textColored(colourVec(ui::Colour::Orange), "%s", src->name.c_str());
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("%d frames from %d clips; %llu searches, %llu jumps", db->frameCount(), int(db->clips().size()),
+                      static_cast<unsigned long long>(m.searches()), static_cast<unsigned long long>(m.jumps()));
+    gui::popTextWrapPos();
+    gui::text("Playing %s at %.2f s", m.clip() >= 0 ? shortName(m.clip()).c_str() : "-", double(m.time()));
+    const mm::Match& last = m.lastMatch();
+    gui::textColored(colourVec(last.frame >= 0 ? ui::Colour::Good : ui::Colour::Muted), "Last search: %s, cost %.2f",
+                     last.frame >= 0 ? "jumped" : "stayed", double(last.cost));
+    ui::itemTip("%s", "Cost: how far the picked frame is from the pose now plus the path asked for, in normalised units (0 is a perfect fit). "
+                      "It stays when nothing is cheaper by its jump margin.");
+    // The cost split by what is compared.
+    {
+        float most = 1e-3f;
+        for (float g : last.groupCost) most = std::max(most, g);
+        gui::DrawList dl = gui::windowDrawList();
+        const float w = gui::contentRegionAvail().x;
+        for (int g = 0; g < int(mm::Group::Count); ++g) {
+            const glm::vec2 at = gui::cursorScreenPos();
+            const float bar = (w - fs * 7.5f) * last.groupCost[size_t(g)] / most;
+            dl.addRectFilled(at + glm::vec2(fs * 7.5f, fs * 0.25f), at + glm::vec2(fs * 7.5f + std::max(1.0f, bar), fs * 0.95f),
+                             ui::colour(g >= int(mm::Group::TrajPos) ? ui::Colour::Orange : ui::Colour::Teal, 0.8f), 2.0f);
+            gui::textDisabled("%s", mm::groupName(mm::Group(g)));
+        }
+    }
+    // Seen from above: the character near the bottom facing up (a sprint's second ahead fits), one grid square a metre.
+    gui::dummy(glm::vec2(0, fs * 0.3f));
+    const float side = std::min(gui::contentRegionAvail().x, fs * 16.0f);
+    const glm::vec2 lo = gui::cursorScreenPos();
+    gui::invisibleButton("##matchview", glm::vec2(side, side));
+    gui::DrawList dl = gui::windowDrawList();
+    dl.addRectFilled(lo, lo + glm::vec2(side), ui::colour(ui::Colour::Night), 4.0f);
+    const glm::vec2 mid = lo + glm::vec2(side * 0.5f, side * 0.88f);
+    const float px = side / 7.5f; // 7.5 m across
+    for (int i = -4; i <= 4; ++i)
+        dl.addLine(glm::vec2(mid.x + float(i) * px, lo.y), glm::vec2(mid.x + float(i) * px, lo.y + side), ui::colour(ui::Colour::Slate, 0.3f), 1.0f);
+    for (int i = -7; i <= 1; ++i)
+        dl.addLine(glm::vec2(lo.x, mid.y + float(i) * px), glm::vec2(lo.x + side, mid.y + float(i) * px), ui::colour(ui::Colour::Slate, 0.3f), 1.0f);
+    // Character space (x right, z forward) -> the view (right is right, forward is up).
+    auto S = [&](glm::vec2 p) { return mid + glm::vec2(p.x, -p.y) * px; };
+    auto path = [&](const std::array<glm::vec2, 3>& pos, const std::array<glm::vec2, 3>& dir, ui::Colour col) {
+        glm::vec2 prev = S(glm::vec2(0));
+        for (size_t k = 0; k < pos.size(); ++k) {
+            const glm::vec2 at = S(pos[k]);
+            dl.addLine(prev, at, ui::colour(col), 2.0f);
+            dl.addCircleFilled(at, fs * 0.22f, ui::colour(col));
+            dl.addLine(at, at + glm::vec2(dir[k].x, -dir[k].y) * fs * 0.9f, ui::colour(col, 0.8f), 1.5f);
+            prev = at;
+        }
+    };
+    const int here = db->frameOf(m.clip(), m.time());
+    if (here >= 0) {
+        const float* raw = db->rawFeatures(here);
+        std::array<glm::vec2, 3> pos, dir;
+        const int tp = mm::groupStart(mm::Group::TrajPos), td = mm::groupStart(mm::Group::TrajDir), fp = mm::groupStart(mm::Group::FootPos);
+        for (size_t k = 0; k < 3; ++k) {
+            pos[k] = glm::vec2(raw[tp + 2 * int(k)], raw[tp + 2 * int(k) + 1]);
+            dir[k] = glm::vec2(raw[td + 2 * int(k)], raw[td + 2 * int(k) + 1]);
+        }
+        path(pos, dir, ui::Colour::Good);
+        for (int f = 0; f < 2; ++f) dl.addCircle(S(glm::vec2(raw[fp + 3 * f], raw[fp + 3 * f + 2])), fs * 0.3f, ui::colour(ui::Colour::Cyan), 0, 2.0f);
+    }
+    path(m.goal().pos, m.goal().dir, ui::Colour::Orange);
+    dl.addTriangleFilled(mid + glm::vec2(0, -fs * 0.6f), mid + glm::vec2(-fs * 0.4f, fs * 0.4f), mid + glm::vec2(fs * 0.4f, fs * 0.4f), ui::colour(ui::Colour::Mist));
+    dl.addText(lo + glm::vec2(fs * 0.4f, fs * 0.2f), ui::colour(ui::Colour::Orange), "asked for");
+    dl.addText(lo + glm::vec2(fs * 0.4f, fs * 1.2f), ui::colour(ui::Colour::Good), "the clip's path");
+    dl.addText(lo + glm::vec2(fs * 0.4f, fs * 2.2f), ui::colour(ui::Colour::Cyan), "feet");
+    ui::itemTip("%s", "From above, the character near the bottom facing up, a square a metre. Orange: the path the game asks for, a third, two "
+                      "thirds and one second ahead, with the facing at each. Green: the path of the frame playing now. Blue rings: its feet.");
+    // The closest frames of the last search.
+    if (!m.lastBest().empty() && gui::beginTable("##matchbest", 3, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
+        gui::tableSetupColumn("Closest frames", gui::TableColumnFlags::WidthStretch, 0.6f);
+        gui::tableSetupColumn("s", gui::TableColumnFlags::WidthStretch, 0.2f);
+        gui::tableSetupColumn("cost", gui::TableColumnFlags::WidthStretch, 0.2f);
+        gui::tableHeadersRow();
+        for (const mm::Match& b : m.lastBest()) {
+            const mm::Entry& e = db->entry(b.frame);
+            gui::tableNextRow();
+            gui::tableSetColumnIndex(0);
+            gui::textUnformatted(shortName(e.clip).c_str());
+            gui::tableSetColumnIndex(1);
+            gui::text("%.2f", double(e.time));
+            gui::tableSetColumnIndex(2);
+            gui::text("%.2f", double(b.cost));
+        }
+        gui::endTable();
+    }
+}
+
 void EditorModule::clipWarpTab() {
     ClipViewState& c = clipView();
     const std::shared_ptr<const WarpTrack> baked = watch::warp(c.clipName);

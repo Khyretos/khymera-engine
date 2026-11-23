@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 751,
-  "documented": 751,
+  "functions": 754,
+  "documented": 754,
   "draft": 0,
   "missing": 0
  },
@@ -1650,7 +1650,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:380"
+      "engine/src/modules/ScriptAnim.cpp:402"
      ],
      "stability": "stable",
      "example": "anim.event(hero, \"Walk\", 0.25, \"footstep\")",
@@ -1687,7 +1687,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:453"
+      "engine/src/modules/ScriptAnim.cpp:584"
      ],
      "stability": "stable",
      "errors": [
@@ -1724,7 +1724,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:337"
+      "engine/src/modules/ScriptAnim.cpp:359"
      ],
      "stability": "stable"
     },
@@ -1769,7 +1769,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:196"
+      "engine/src/modules/ScriptAnim.cpp:218"
      ],
      "stability": "stable",
      "example": "anim.inertialize(hero, true, 0.1)",
@@ -1857,7 +1857,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:216"
+      "engine/src/modules/ScriptAnim.cpp:238"
      ],
      "stability": "stable",
      "example": "anim.layer(hero, 1, {weight = 1, fade = 0.2, mask = {\"spine_01\"}})",
@@ -1875,6 +1875,148 @@
        "line": 220
       }
      ]
+    },
+    {
+     "id": "lua:anim.match",
+     "name": "match",
+     "qualified": "anim.match",
+     "signature": "anim.match(inst, opts) -> frames",
+     "tip": "Plays the model by motion matching over a set of clips; returns how many frames it can pick from.",
+     "doc": "Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is\ndescribed by where the feet are, how fast feet and hips move and where the character will be\nand face a third, two thirds and one second later. A few times a second the frame nearest to\nthe pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is\ncovered by inertialization. Run anim.extractRootMotion on the model first and move the body by\nanim.rootMotion. weights: how much each part counts (default feet 0.75, the rest 1, facing 1.5).\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A skinned model this script spawned"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "The clips and settings",
+       "fields": [
+        {
+         "name": "clips",
+         "type": "table",
+         "doc": "Clip names (a part is enough): {\"Idle_Loop\", \"Walk_Loop\", ...}"
+        },
+        {
+         "name": "fade",
+         "type": "number",
+         "optional": true,
+         "default": "0.25",
+         "doc": "Seconds to fade in from what played"
+        },
+        {
+         "name": "searchEvery",
+         "type": "number",
+         "optional": true,
+         "default": "0.1",
+         "doc": "Seconds between searches"
+        },
+        {
+         "name": "blend",
+         "type": "number",
+         "optional": true,
+         "default": "0.1",
+         "doc": "Half-life of the jump's inertialization"
+        },
+        {
+         "name": "halfLife",
+         "type": "number",
+         "optional": true,
+         "default": "0.25",
+         "doc": "How quickly the asked-for path follows the goal"
+        },
+        {
+         "name": "weights",
+         "type": "table",
+         "optional": true,
+         "doc": "{feet, footSpeed, hipSpeed, path, facing}"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "frames",
+       "type": "integer",
+       "doc": "Frames in its database"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptAnim.cpp:475"
+     ],
+     "stability": "stable",
+     "example": "anim.extractRootMotion(man)\nanim.match(hero, { clips = { \"Idle_Loop\", \"Walk_Loop\", \"Jog_Fwd_Loop\", \"Sprint_Loop\" } })\n",
+     "errors": [
+      "clips = {...} is missing",
+      "is not a clip of this model (see models.clips)",
+      "the model has no feet and hips to measure"
+     ]
+    },
+    {
+     "id": "lua:anim.matchGoal",
+     "name": "matchGoal",
+     "qualified": "anim.matchGoal",
+     "signature": "anim.matchGoal(inst, velocity, facing?)",
+     "tip": "Tells anim.match where the player wants to go (world velocity) and which way to face.",
+     "doc": "Call it every frame. facing left out = along the velocity once it moves.",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "A model playing anim.match"
+      },
+      {
+       "name": "velocity",
+       "type": "Vec",
+       "doc": "Metres per second, in the world"
+      },
+      {
+       "name": "facing",
+       "type": "Vec",
+       "optional": true,
+       "doc": "The way to face, in the world"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptAnim.cpp:538"
+     ],
+     "stability": "stable",
+     "example": "local x, y = input.axis(\"move\")\nanim.matchGoal(hero, Vec(x, 0, -y) * 3)\n",
+     "errors": [
+      "plays no anim.match"
+     ]
+    },
+    {
+     "id": "lua:anim.matchInfo",
+     "name": "matchInfo",
+     "qualified": "anim.matchInfo",
+     "signature": "anim.matchInfo(inst) -> info",
+     "tip": "What anim.match plays now - clip, time, cost, jumps, searches, frames; nil if none.",
+     "doc": "cost is how far the last search's pick was from what was asked (0 is a perfect fit).",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "The model"
+      }
+     ],
+     "returns": [
+      {
+       "name": "info",
+       "type": "table|nil",
+       "doc": "{clip, time, cost, jumps, searches, frames}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptAnim.cpp:557"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:anim.mixer",
@@ -1935,7 +2077,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:263"
+      "engine/src/modules/ScriptAnim.cpp:285"
      ],
      "stability": "stable",
      "example": "anim.mixer(hero, \"move\", {param = \"speed\", children = {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}})\nanim.play(hero, \"move\", 0.2)\n",
@@ -2039,7 +2181,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:175"
+      "engine/src/modules/ScriptAnim.cpp:197"
      ],
      "stability": "stable",
      "example": "anim.play(hero, \"Jump_Start\", {fade = 0.1, mode = \"fromStart\", loop = false})",
@@ -2083,7 +2225,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:427"
+      "engine/src/modules/ScriptAnim.cpp:449"
      ],
      "stability": "stable"
     },
@@ -2120,7 +2262,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:328"
+      "engine/src/modules/ScriptAnim.cpp:350"
      ],
      "stability": "stable",
      "example": "anim.set(hero, \"speed\", physics.velocity(body):length(), 12)",
@@ -2158,7 +2300,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:372"
+      "engine/src/modules/ScriptAnim.cpp:394"
      ],
      "stability": "stable",
      "errors": [
@@ -2193,7 +2335,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:352"
+      "engine/src/modules/ScriptAnim.cpp:374"
      ],
      "stability": "stable",
      "example": "if anim.state(hero, \"Attack\").finished then anim.play(hero, \"Idle\", 0.2) end"
@@ -2227,7 +2369,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:209"
+      "engine/src/modules/ScriptAnim.cpp:231"
      ],
      "stability": "stable",
      "examples": [
@@ -2276,7 +2418,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:438"
+      "engine/src/modules/ScriptAnim.cpp:460"
      ],
      "stability": "stable",
      "example": "local at = anim.strikeAt(body, \"Sword_Regular_A\", \"hand_r\", \"pelvis\")\nif at then anim.play(body, \"Sword_Regular_A\", { layer = 1, mode = \"fromStart\", loop = false, speed = at / 0.25 }) end\n",
@@ -2323,7 +2465,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:363"
+      "engine/src/modules/ScriptAnim.cpp:385"
      ],
      "stability": "stable",
      "errors": [
@@ -2363,7 +2505,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:399"
+      "engine/src/modules/ScriptAnim.cpp:421"
      ],
      "stability": "stable",
      "examples": [
@@ -2405,7 +2547,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:342"
+      "engine/src/modules/ScriptAnim.cpp:364"
      ],
      "stability": "stable",
      "errors": [
@@ -13380,7 +13522,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:488"
+      "engine/src/modules/ScriptAnim.cpp:619"
      ],
      "stability": "stable",
      "errors": [
@@ -13618,7 +13760,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:475"
+      "engine/src/modules/ScriptAnim.cpp:606"
      ],
      "stability": "stable",
      "errors": [
@@ -13979,7 +14121,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:531"
+      "engine/src/modules/ScriptAnim.cpp:662"
      ],
      "stability": "stable",
      "errors": [

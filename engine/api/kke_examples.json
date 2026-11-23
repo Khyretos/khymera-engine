@@ -2,9 +2,9 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 68,
-  "functions_shown": 239,
-  "functions": 751,
+  "examples": 69,
+  "functions_shown": 245,
+  "functions": 754,
   "tables_shown": 56,
   "tables": 69
  },
@@ -1303,6 +1303,42 @@
    "level": "intermediate"
   },
   {
+   "id": "example:cookbook/recipes/motion_matching",
+   "file": "docs/cookbook/recipes/motion_matching.lua",
+   "title": "Two mannequins follow the same plan, a speed that changes every 2.5 s, each round its own circle",
+   "summary": "left:  a speed mixer (idle, walk, jog, sprint blended by one number), the usual way; right: motion matching (anim.match): a few times a second it picks the frame of those clips that best fits the pose it is in and the path asked for, and jumps there; the body moves by the clip's own pace. docs/MOTION_MATCHING.md explains how; the clip viewer's Matching tab shows what it picks. The mannequin is Quaternius' Universal Animation Library (CC0), shipped with the engine.",
+   "chapter": "Animation and IK",
+   "page": "docs/cookbook/animation.md",
+   "picture": "docs/cookbook/media/motion_matching.jpg",
+   "lines": 62,
+   "functions": [
+    "Vec",
+    "anim.get",
+    "anim.match",
+    "anim.matchGoal",
+    "anim.matchInfo",
+    "anim.mixer",
+    "anim.play",
+    "anim.rootMotion",
+    "anim.set",
+    "hook.Add",
+    "models.front",
+    "models.load",
+    "models.move",
+    "models.spawn"
+   ],
+   "tables": [
+    "Vec",
+    "anim",
+    "hook",
+    "models"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
    "id": "example:cookbook/recipes/collapse",
    "file": "docs/cookbook/recipes/collapse.lua",
    "title": "Buildings that carry their own weight",
@@ -2343,6 +2379,7 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -2373,7 +2410,8 @@
    "example:cookbook/recipes/villagers"
   ],
   "anim": [
-   "example:cookbook/recipes/anim_player"
+   "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching"
   ],
   "audio": [
    "example:cookbook/recipes/explosion",
@@ -2472,6 +2510,7 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -2573,6 +2612,7 @@
   "models": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/stroll",
    "example:cookbook/recipes/talking_head",
    "example:cookbook/recipes/market",
@@ -2798,6 +2838,7 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -2860,17 +2901,35 @@
   "anim.event": [
    "example:cookbook/recipes/anim_player"
   ],
+  "anim.get": [
+   "example:cookbook/recipes/motion_matching"
+  ],
   "anim.layer": [
    "example:cookbook/recipes/anim_player"
   ],
+  "anim.match": [
+   "example:cookbook/recipes/motion_matching"
+  ],
+  "anim.matchGoal": [
+   "example:cookbook/recipes/motion_matching"
+  ],
+  "anim.matchInfo": [
+   "example:cookbook/recipes/motion_matching"
+  ],
   "anim.mixer": [
-   "example:cookbook/recipes/anim_player"
+   "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching"
   ],
   "anim.play": [
-   "example:cookbook/recipes/anim_player"
+   "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching"
+  ],
+  "anim.rootMotion": [
+   "example:cookbook/recipes/motion_matching"
   ],
   "anim.set": [
-   "example:cookbook/recipes/anim_player"
+   "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching"
   ],
   "anim.stop": [
    "example:cookbook/recipes/anim_player"
@@ -3088,6 +3147,7 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/caterpillar",
    "example:cookbook/recipes/ik_arm",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/collapse",
    "example:cookbook/recipes/glass",
    "example:cookbook/recipes/walls",
@@ -3298,9 +3358,13 @@
    "example:cookbook/recipes/sentry",
    "example:cookbook/recipes/villagers"
   ],
+  "models.front": [
+   "example:cookbook/recipes/motion_matching"
+  ],
   "models.load": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/stroll",
    "example:cookbook/recipes/talking_head",
    "example:cookbook/recipes/market",
@@ -3313,6 +3377,7 @@
   ],
   "models.move": [
    "example:cookbook/recipes/rays",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/stroll"
   ],
   "models.play": [
@@ -3325,6 +3390,7 @@
   "models.spawn": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/stroll",
    "example:cookbook/recipes/talking_head",
    "example:cookbook/recipes/market",

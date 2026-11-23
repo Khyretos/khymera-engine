@@ -85,6 +85,9 @@ public:
     // dt (already times its speed) while the state has weight. A whole
     // kke::Animator fits here (Animancer's "controller state").
     using PoseSource = std::function<void(float dt, Pose& out)>;
+    // A custom state's root motion: the travel its last pose update made, in model space (kke/MotionMatching.h's
+    // matcher). Without one a custom state adds none.
+    using TravelSource = std::function<glm::vec3()>;
 
     // The state's number.
     int id() const { return m_id; }
@@ -198,6 +201,7 @@ private:
     AnimFade m_fade;
     std::vector<AnimEvent> m_events;
     PoseSource m_source;
+    TravelSource m_travelSource;
     float m_length = 1.0f;  // Clip and Custom states: seconds one time through
     float m_lastDt = 0.0f;  // Custom states: this update's dt
 
@@ -336,7 +340,8 @@ public:
     // (it leaves its layer). Returns the child's index.
     int addChild(AnimState& mixer, AnimState& child, float thresholdOrWeight = 0.0f, glm::vec2 at = glm::vec2(0.0f));
     // A custom pose source (a whole kke::Animator, procedural motion).
-    AnimState* customState(const std::string& key, AnimState::PoseSource source, float length = 1.0f);
+    AnimState* customState(const std::string& key, AnimState::PoseSource source, float length = 1.0f,
+                           AnimState::TravelSource travel = {});
     // Removes a state (and a mixer's children). Pointers to it die.
     void destroy(AnimState& state);
     size_t stateCount() const;
@@ -391,7 +396,8 @@ public:
     void update(float dt);
     const Pose& pose() const { return m_pose; }
     // Model-space root travel during the last update(), blended from the
-    // base layer's states (AnimationSet::extractRootMotion must have run).
+    // base layer's states: clips once AnimationSet::extractRootMotion has
+    // run, and custom states that report travel (a motion matcher).
     glm::vec3 rootMotion() const { return m_rootDelta; }
     // What the last update() fired, in order (Lua gets these).
     struct Fired { int state; std::string key; std::string name; bool end; };

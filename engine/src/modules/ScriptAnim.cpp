@@ -7,6 +7,7 @@
 
 #include "kke/AnimPlayer.h"
 #include "kke/AnimRig.h"
+#include "kke/MotionMatching.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/ModelModule.h"
@@ -14,6 +15,8 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <map>
+#include <memory>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -140,6 +143,25 @@ void pushState(lua_State* L, const AnimState& s) {
     lua_setfield(L, -2, "finished");
     lua_pushinteger(L, s.layer() ? s.layer()->index() : -1);
     lua_setfield(L, -2, "layer");
+}
+
+// Motion matching from a script (anim.match, task 46d): one per model instance, owned by the custom state that plays it,
+// so it goes with the instance or the next anim.match. The editor's Matching tab sees it through kke/LiveWatch.h.
+struct MatchRun {
+    std::shared_ptr<AnimationSet> set;
+    std::shared_ptr<const mm::Database> db;
+    mm::Matcher matcher;
+    glm::vec3 forward{ 0, 0, 1 }; // the model's front (kke::modelForward): character space's z
+    ~MatchRun() { watch::remove(matcher); }
+};
+std::unordered_map<uint64_t, std::weak_ptr<MatchRun>>& matchRuns() {
+    static std::unordered_map<uint64_t, std::weak_ptr<MatchRun>> runs;
+    return runs;
+}
+// Databases by model and clip list: a crowd of the same character shares one.
+std::map<std::string, std::weak_ptr<const mm::Database>>& matchDatabases() {
+    static std::map<std::string, std::weak_ptr<const mm::Database>> dbs;
+    return dbs;
 }
 
 } // namespace
@@ -445,6 +467,115 @@ void ScriptModule::bindAnim() {
         const float t = clip >= 0 && bone >= 0 ? boneStrikeAt(p.set(), *d, bone, clip, under) : -1.0f;
         if (t < 0.0f) lua_pushnil(L);
         else lua_pushnumber(L, static_cast<lua_Number>(t));
+        return 1;
+    });
+    // anim.match(inst, {clips = {...}, fade, searchEvery, blend, halfLife, weights = {feet, footSpeed, hipSpeed, path,
+    // facing}}) -> frames (task 46d): plays the instance by motion matching over those clips (kke/MotionMatching.h).
+    // anim.matchGoal tells it where to go. The database is built once per model and clip list.
+    vm.registerFunction("anim", "match", [models, player](lua_State* L) {
+        AnimPlayer& p = player(L, 1, "anim.match");
+        const auto inst = ModelModule::InstanceId(lua_tointeger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        const ModelModule::ModelId model = models->instanceModel(inst);
+        const ModelData* d = models->model(model);
+        std::shared_ptr<AnimationSet> set = models->animationSet(model);
+        if (!d || !set) return luaL_error(L, "anim.match: model %d has no skeleton to animate", int(inst));
+        mm::DatabaseOptions opt;
+        std::string key = std::to_string(model) + (set->hasRootMotion() ? ":rm" : ":") ;
+        lua_getfield(L, 2, "clips");
+        if (!lua_istable(L, -1)) return luaL_error(L, "anim.match: clips = {...} is missing (clip names, a part is enough)");
+        for (int i = 1;; ++i) {
+            lua_rawgeti(L, -1, i);
+            if (lua_isnil(L, -1)) {
+                lua_pop(L, 1);
+                break;
+            }
+            const char* name = lua_tostring(L, -1);
+            const int clip = name ? p.findClip(name) : -1;
+            if (clip < 0) return luaL_error(L, "anim.match: '%s' is not a clip of this model (see models.clips)", name ? name : "?");
+            opt.clips.push_back(clip);
+            key += ":" + std::to_string(clip);
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "weights");
+        if (lua_istable(L, -1)) {
+            const char* names[] = { "feet", "footSpeed", "hipSpeed", "path", "facing" };
+            for (int g = 0; g < int(mm::Group::Count); ++g) {
+                if (auto w = optNumber(L, lua_gettop(L), names[g])) opt.weights[size_t(g)] = std::max(0.0f, *w);
+                key += ":" + std::to_string(opt.weights[size_t(g)]);
+            }
+        }
+        lua_pop(L, 1);
+        std::shared_ptr<const mm::Database> db = matchDatabases()[key].lock();
+        if (!db) {
+            auto made = std::make_shared<mm::Database>();
+            std::string error;
+            if (!made->build(*set, *d, opt, error)) return luaL_error(L, "anim.match: %s", error.c_str());
+            db = made;
+            matchDatabases()[key] = db;
+        }
+        auto run = std::make_shared<MatchRun>();
+        run->set = set;
+        run->db = db;
+        run->forward = modelForward(*d);
+        if (auto v = optNumber(L, 2, "searchEvery")) run->matcher.searchEvery = std::clamp(*v, 0.0f, 1.0f);
+        if (auto v = optNumber(L, 2, "blend")) run->matcher.blendHalfLife = std::clamp(*v, 0.01f, 1.0f);
+        if (auto v = optNumber(L, 2, "halfLife")) run->matcher.halfLife = std::clamp(*v, 0.02f, 2.0f);
+        run->matcher.start(*set, *db);
+        watch::add("match #" + std::to_string(inst), run->matcher, uint64_t(inst));
+        matchRuns()[uint64_t(inst)] = run;
+        AnimState* st = p.customState(
+            "match", [run](float dt, Pose& out) { run->matcher.update(dt, out); }, 1.0f, [run] { return run->matcher.travel(); });
+        AnimPlay how;
+        how.fade = optNumber(L, 2, "fade").value_or(0.25f);
+        p.play(*st, how);
+        lua_pushinteger(L, db->frameCount());
+        return 1;
+    });
+    // anim.matchGoal(inst, velocity [, facing]): where the player wants to go, in the world (metres per second), and
+    // which way to face (default: along the velocity once it moves). Read every frame by anim.match's matcher.
+    vm.registerFunction("anim", "matchGoal", [models](lua_State* L) {
+        const auto inst = uint64_t(luaL_checkinteger(L, 1));
+        auto it = matchRuns().find(inst);
+        std::shared_ptr<MatchRun> run = it != matchRuns().end() ? it->second.lock() : nullptr;
+        if (!run) return luaL_error(L, "anim.matchGoal: model %d plays no anim.match", int(inst));
+        // World -> model space (the instance's turn) -> character space (x right, z = the model's front).
+        const glm::mat4 t = models->transform(ModelModule::InstanceId(inst));
+        const glm::mat3 toModel = glm::inverse(glm::mat3(t));
+        const glm::vec3 fwd = run->forward, right = glm::cross(fwd, glm::vec3(0, 1, 0));
+        auto local = [&](glm::vec3 w) {
+            const glm::vec3 m = toModel * w;
+            return glm::vec2(glm::dot(m, right), glm::dot(m, fwd));
+        };
+        const glm::vec2 vel = local(ScriptVM::toVec3(L, 2));
+        glm::vec2 face = lua_isnoneornil(L, 3) ? (glm::length(vel) > 0.1f ? vel : glm::vec2(0.0f)) : local(ScriptVM::toVec3(L, 3));
+        run->matcher.setGoal(vel, face);
+        return 0;
+    });
+    // anim.matchInfo(inst) -> {clip, time, cost, jumps, searches, frames} or nil: what anim.match plays now.
+    vm.registerFunction("anim", "matchInfo", [](lua_State* L) {
+        const auto inst = uint64_t(luaL_checkinteger(L, 1));
+        auto it = matchRuns().find(inst);
+        std::shared_ptr<MatchRun> run = it != matchRuns().end() ? it->second.lock() : nullptr;
+        if (!run) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const mm::Matcher& m = run->matcher;
+        lua_createtable(L, 0, 6);
+        lua_pushstring(L, m.clip() >= 0 ? run->set->clipName(m.clip()).c_str() : "");
+        lua_setfield(L, -2, "clip");
+        lua_pushnumber(L, lua_Number(m.time()));
+        lua_setfield(L, -2, "time");
+        lua_pushnumber(L, lua_Number(m.lastMatch().cost));
+        lua_setfield(L, -2, "cost");
+        lua_pushinteger(L, lua_Integer(m.jumps()));
+        lua_setfield(L, -2, "jumps");
+        lua_pushinteger(L, lua_Integer(m.searches()));
+        lua_setfield(L, -2, "searches");
+        lua_pushinteger(L, run->db->frameCount());
+        lua_setfield(L, -2, "frames");
         return 1;
     });
     // anim.extractRootMotion(model [, bone = the first bone]): the root's

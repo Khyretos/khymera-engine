@@ -209,6 +209,50 @@ functions:
   doc: Zero unless anim.extractRootMotion ran for the model. Move the character's body by it.
   params: [{name: inst, type: InstanceId, doc: "The model"}]
   returns: [{name: moved, type: Vec, doc: "Metres, this frame"}]
+- name: match
+  tip: Plays the model by motion matching over a set of clips; returns how many frames it can pick from.
+  doc: |
+    Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is
+    described by where the feet are, how fast feet and hips move and where the character will be
+    and face a third, two thirds and one second later. A few times a second the frame nearest to
+    the pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is
+    covered by inertialization. Run anim.extractRootMotion on the model first and move the body by
+    anim.rootMotion. weights: how much each part counts (default feet 0.75, the rest 1, facing 1.5).
+  params:
+  - {name: inst, type: InstanceId, doc: "A skinned model this script spawned"}
+  - name: opts
+    type: table
+    doc: "The clips and settings"
+    fields:
+    - {name: clips, type: table, doc: "Clip names (a part is enough): {\"Idle_Loop\", \"Walk_Loop\", ...}"}
+    - {name: fade, type: number, optional: true, default: "0.25", doc: "Seconds to fade in from what played"}
+    - {name: searchEvery, type: number, optional: true, default: "0.1", doc: "Seconds between searches"}
+    - {name: blend, type: number, optional: true, default: "0.1", doc: "Half-life of the jump's inertialization"}
+    - {name: halfLife, type: number, optional: true, default: "0.25", doc: "How quickly the asked-for path follows the goal"}
+    - {name: weights, type: table, optional: true, doc: "{feet, footSpeed, hipSpeed, path, facing}"}
+  returns: [{name: frames, type: integer, doc: "Frames in its database"}]
+  errors: ["clips = {...} is missing", "is not a clip of this model (see models.clips)",
+           "the model has no feet and hips to measure"]
+  example: |
+    anim.extractRootMotion(man)
+    anim.match(hero, { clips = { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop" } })
+- name: matchGoal
+  tip: Tells anim.match where the player wants to go (world velocity) and which way to face.
+  doc: Call it every frame. facing left out = along the velocity once it moves.
+  params:
+  - {name: inst, type: InstanceId, doc: "A model playing anim.match"}
+  - {name: velocity, type: Vec, doc: "Metres per second, in the world"}
+  - {name: facing, type: Vec, optional: true, doc: "The way to face, in the world"}
+  returns: []
+  errors: ["plays no anim.match"]
+  example: |
+    local x, y = input.axis("move")
+    anim.matchGoal(hero, Vec(x, 0, -y) * 3)
+- name: matchInfo
+  tip: What anim.match plays now - clip, time, cost, jumps, searches, frames; nil if none.
+  doc: cost is how far the last search's pick was from what was asked (0 is a perfect fit).
+  params: [{name: inst, type: InstanceId, doc: "The model"}]
+  returns: [{name: info, type: table|nil, doc: "{clip, time, cost, jumps, searches, frames}"}]
 - name: extractRootMotion
   tip: Takes the root's walk out of every clip, so they play in place (see rootMotion).
   doc: The root bone's horizontal travel; bone left out is the model's first bone.

@@ -139,6 +139,7 @@ set(ENGINE_SOURCES
     src/Structure.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
+    src/MotionMatching.cpp
     src/Inertialization.cpp
     src/PosePops.cpp
     src/MotionLimits.cpp
