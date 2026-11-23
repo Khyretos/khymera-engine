@@ -58,14 +58,15 @@ struct EngineSettings {
         bool occlusionCulling = false;
         // Automatic levels of detail for models (kke::ModelModule, docs/LOD.md): simpler meshes for small, far objects.
         // lodBias > 1 keeps detail to greater distances, < 1 drops it sooner. lodFade: seconds an object takes to
-        // cross-fade from one level to the next (0 = switch at once; 0..1).
+        // cross-fade from one level to the next (0..1). 0, the default, switches at once: levels change at about a pixel of
+        // error, so the switch doesn't show, and the cross-fade's screen-door dither (docs/LOD.md) stays an option (TD-19).
         bool autoLod = true;
         float lodBias = 2.0f; // task 194: full detail out to twice the distance by default (was 1.0)
         // Task 194b: in a scene with more model copies than this, the detail distance shrinks with the square root of
         // the count (copies at full detail grow with the distance squared), down to 1.0 at most: a town of 51k
         // copies keeps its frame rate, a dungeon keeps lodBias. 0 = off (always lodBias). kke::busySceneLodBias.
         int lodBusyCopies = 10000;
-        float lodFade = 0.25f;
+        float lodFade = 0.0f;
         // Texture streaming (kke/TextureStreaming.h, docs/ASSETS.md): models' textures load only the mips the
         // screen needs. textureDetail scales the resolution asked for (0.25..1; 0.5 = half as sharp, a quarter
         // of the memory). textureMemoryMb: what streamed textures may hold (0 = what the GPU's budget allows).

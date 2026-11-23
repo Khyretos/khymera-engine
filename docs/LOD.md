@@ -11,7 +11,7 @@ KKE_LOD=0 ./games/my_game          # off, to compare (a developer's switch)
 presets Low 1.0, Medium 1.5, High 2.0, Ultra 3.0),
 `graphics.lodBusyCopies` (10000, Settings > Busy scenes, task 194b: in a scene with more model copies than this the detail distance shrinks by
 sqrt(limit / copies), never below 1.0 or the set value if that is lower; 0 = off),
-`graphics.lodFade` (0.25 seconds of cross-fade; 0 to 1, 0 switches at once) and `graphics.impostors` (true). `KKE_LOD_FADE=0` and `KKE_IMPOSTORS=0`
+`graphics.lodFade` (0: switch at once, the default; up to 1 second of dithered cross-fade) and `graphics.impostors` (true). `KKE_LOD_FADE=0` and `KKE_IMPOSTORS=0`
 turn the last two off for comparisons; `KKE_LOD_BUSY=<copies>` (0 = off) overrides the busy-scene limit and `KKE_LOD_FACETED=0` gives flat-shaded
 parts no levels (task 194's state).
 
@@ -58,12 +58,15 @@ models.lod(instance)      -- the level now (0 = full detail)
 models.lodBias([bias])    -- how far full detail reaches (2.0 by default; 0.25..4)
 models.autoLod([on])      -- switch it, and say whether it is on
 models.lodStats()         -- instances below full detail, triangles saved, impostor cards (last frame)
-models.lodFade([seconds]) -- the cross-fade between levels (0.25; 0 switches at once)
+models.lodFade([seconds]) -- the cross-fade between levels (0 by default: switch at once)
 ```
 
 ## Cross-fades
 
-When an instance changes level it is drawn at both for `graphics.lodFade` seconds (0.25): the new level in a growing share of its
+**By default there is no cross-fade** (`graphics.lodFade` 0, TD-19): a level changes at about one pixel of error, so the switch
+doesn't show, and the picture never carries a dither pattern (lesson `feel/no-dither-by-default`). The fade below is an option.
+
+With `graphics.lodFade` above 0, an instance that changes level is drawn at both for that many seconds: the new level in a growing share of its
 pixels, the old one in the rest, chosen by a 4x4 ordered-dither pattern on the screen (`kke::lodFadeKeep`, `kke::lodDitherThreshold`,
 `model.frag`). No blending: no sorting, and both levels write depth as usual. At every moment each pixel is drawn by exactly one of the two
 (`LodChain.ACrossFadeDrawsEveryPixelExactlyOnce`), so nothing shows through and nothing is drawn twice. With TAA on the pattern averages

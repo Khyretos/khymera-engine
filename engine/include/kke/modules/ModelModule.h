@@ -306,7 +306,7 @@ public:
     // How many extra copies are kept busy for levels of detail.
     int lodBusyCopies() const { return m_lodBusyCopies; }
     // Cross-fades (docs/LOD.md "Cross-fades"): an instance that changes level is drawn at both for this many seconds,
-    // the new level dithered in over the old (graphics.lodFade, 0.25 s; 0 switches at once). The first view only; the
+    // the new level dithered in over the old (graphics.lodFade; 0, the default, switches at once). The first view only; the
     // shadow passes switch at once.
     void setLodFade(float seconds) { m_lodFade = std::max(0.0f, seconds); }
     float lodFade() const { return m_lodFade; }
@@ -751,7 +751,7 @@ private:
     glm::vec3 m_lodEye{ 0.0f };
     float m_lodTanHalf = 0.0f;
     bool m_lodEyeKnown = false;
-    float m_lodFade = 0.25f;
+    float m_lodFade = 0.0f;
     float m_gpuFadeStep = 0.0f;   // GPU culling: this frame's fade step (update), consumed by recordGpuCulling
     uint32_t m_gpuFadePass = ~0u; // GPU culling: the cross-fade pass (view 0's fading copies), ~0u when fades are off
     void lodDumpCheck();             // KKE_LOD_DUMP (developer builds)

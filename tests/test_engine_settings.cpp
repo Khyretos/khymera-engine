@@ -76,7 +76,7 @@ TEST(EngineSettings, LevelOfDetailDefaultsToOnAndTheBiasIsClamped) {
     wild.graphics.lodBias = 0.0f;
     wild.sanitize();
     EXPECT_FLOAT_EQ(wild.graphics.lodBias, 0.25f);
-    EXPECT_FLOAT_EQ(s.graphics.lodFade, 0.25f);
+    EXPECT_FLOAT_EQ(s.graphics.lodFade, 0.0f); // TD-19: no dither by default
     EngineSettings fade = kke::settingsFromJson(R"({"graphics": {"lodFade": 5}})");
     fade.sanitize();
     EXPECT_FLOAT_EQ(fade.graphics.lodFade, 1.0f);
