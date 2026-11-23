@@ -479,6 +479,20 @@ TEST(Profiler, ACaptureRecordsAllocationsPerFrame) {
     for (const auto& e : trace["traceEvents"])
         if (e.value("ph", "") == "C" && e.value("name", "") == "allocations / frame") counter = true;
     EXPECT_TRUE(counter);
+    // The file and the log's summary carry the same numbers: a frame's allocations, and the modules' (task 111).
+    ASSERT_TRUE(trace.contains("kkeAllocations"));
+    EXPECT_GE(trace["kkeAllocations"]["frameMax"].get<uint64_t>(), 50u);
+    EXPECT_GT(trace["kkeAllocations"]["frameAvg"].get<double>(), 0.0);
+    EXPECT_TRUE(trace["kkeAllocations"]["modules"].is_array());
+    EXPECT_NE(p.lastCaptureSummary().find("allocations a frame"), std::string::npos);
+}
+
+TEST(Profiler, ACaptureWithoutCountingHasNoAllocationSection) {
+    Profiler p; // a profiler of its own never switches counting on
+    ASSERT_TRUE(p.startCapture({}));
+    p.endFrame(16.0);
+    ASSERT_TRUE(p.stopCapture());
+    EXPECT_FALSE(parse(p.traceJson()).contains("kkeAllocations"));
 }
 
 TEST(Profiler, CountingCostsLittle) {

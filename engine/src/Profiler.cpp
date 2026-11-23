@@ -479,6 +479,16 @@ bool Profiler::stopCapture(std::string* error) {
                       static_cast<unsigned long long>(z.calls), z.totalMs, z.avgMs, z.p95Ms, z.maxMs);
         text += line;
     }
+    // Heap allocations a frame, and who makes them (counted while a capture runs): the last 120 frames' average.
+    if (const AllocationStat frame = frameAllocations(); frame.avgCount > 0.0) {
+        std::snprintf(line, sizeof(line), "allocations a frame: %.0f average (%.1f KB), worst %llu\n", frame.avgCount, frame.avgBytes / 1024.0,
+                      static_cast<unsigned long long>(frame.maxCount));
+        text += line;
+        for (const AllocationStat& a : moduleAllocations(8)) {
+            std::snprintf(line, sizeof(line), "  %-32.32s %8.0f a frame %9.1f KB\n", a.name.c_str(), a.avgCount, a.avgBytes / 1024.0);
+            text += line;
+        }
+    }
     m_lastSummary = text;
 
     m_lastJson = buildJson(events, endUs);
@@ -614,7 +624,22 @@ std::string Profiler::buildJson(const std::vector<Event>& events, double endUs) 
         out += "\",\"calls\":" + std::to_string(z.calls) + ",\"totalMs\":" + num(z.totalMs) + ",\"avgMs\":" + num(z.avgMs) +
                ",\"p95Ms\":" + num(z.p95Ms) + ",\"maxMs\":" + num(z.maxMs) + "}";
     }
-    out += "\n]}\n";
+    out += "\n]";
+    // Allocations a frame, whole and by module (the last 120 frames), when they were counted.
+    if (const AllocationStat frame = frameAllocations(); frame.avgCount > 0.0) {
+        out += ",\"kkeAllocations\":{\"frameAvg\":" + num(frame.avgCount) + ",\"frameKB\":" + num(frame.avgBytes / 1024.0) + ",\"frameMax\":" +
+               std::to_string(frame.maxCount) + ",\"modules\":[";
+        bool firstModule = true;
+        for (const AllocationStat& a : moduleAllocations(64)) {
+            if (!firstModule) out += ',';
+            firstModule = false;
+            out += "\n{\"module\":\"";
+            appendEscaped(out, a.name);
+            out += "\",\"avg\":" + num(a.avgCount) + ",\"avgKB\":" + num(a.avgBytes / 1024.0) + ",\"max\":" + std::to_string(a.maxCount) + "}";
+        }
+        out += "]}";
+    }
+    out += "}\n";
     return out;
 }
 
