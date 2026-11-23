@@ -369,7 +369,7 @@ add_executable(kke_tests
     test_femfx_scene.cpp
     test_soft_body_lab.cpp
 )
-target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
+target_link_libraries(kke_tests PRIVATE kke_engine kke_render_vulkan GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
 # C++ hot reload (test_hot_module.cpp): two builds of one hot module, "before" and "after an edit".
 if(KKE_HOT_RELOAD)
     kke_hot_host_program(kke_tests)

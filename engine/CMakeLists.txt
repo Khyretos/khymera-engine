@@ -770,8 +770,13 @@ add_dependencies(kke_engine kke_prompt_glyphs)
 target_include_directories(kke_engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-# The Vulkan backend (docs/BACKENDS.md "Render"): the only folder that includes Vulkan, volk or VMA.
-target_include_directories(kke_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/backends/render/vulkan)
+# The Vulkan backend (docs/BACKENDS.md "Render"): the only folder that includes Vulkan, volk or VMA. Games and
+# demos never see it; the backend's own tests and tools link kke_render_vulkan to reach its headers.
+add_library(kke_render_vulkan INTERFACE)
+target_include_directories(kke_render_vulkan INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src/backends/render/vulkan ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(kke_render_vulkan INTERFACE volk GPUOpen::VulkanMemoryAllocator)
+target_compile_definitions(kke_render_vulkan INTERFACE VK_NO_PROTOTYPES) # volk owns all Vulkan function pointers
+target_link_libraries(kke_engine PRIVATE kke_render_vulkan)
 target_include_directories(kke_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h only
 target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
@@ -794,8 +799,6 @@ target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/
 # The tool UI's library stays inside the engine (kke/Gui.h is its API): games and modules cannot include it.
 target_link_libraries(kke_engine PRIVATE imgui kke_imguizmo)
 target_link_libraries(kke_engine PUBLIC
-    volk
-    GPUOpen::VulkanMemoryAllocator
     SDL3::SDL3
     glm::glm
     stb
@@ -821,7 +824,6 @@ if(TARGET kke_fsr3)
 endif()
 
 target_compile_definitions(kke_engine PUBLIC
-    VK_NO_PROTOTYPES              # volk owns all Vulkan function pointers
     GLFW_INCLUDE_NONE
 )
 

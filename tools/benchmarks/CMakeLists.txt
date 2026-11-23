@@ -11,7 +11,7 @@ target_link_libraries(kke_bench PRIVATE kke_engine)
 # On Android (kke_add_game makes it a library) the app runs the demos and
 # calls it with --collect; the suite ships in the APK (build-setup/android/).
 kke_add_game(kke_benchmark kke_benchmark/main.cpp)
-target_link_libraries(kke_benchmark PRIVATE kke_engine)
+target_link_libraries(kke_benchmark PRIVATE kke_engine kke_render_vulkan)
 target_include_directories(kke_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/engine/src) # TestHarness.h is engine-internal
 if(NOT ANDROID)
     set_target_properties(kke_benchmark PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/benchmark)
