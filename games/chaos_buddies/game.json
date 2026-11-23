@@ -1,0 +1,27 @@
+{
+  "id": "local.chaos_buddies",
+  "title": "Chaos Buddies",
+  "description": "A goofy base-destruction party game: fetch parachuted crates, build tools and explosives at your pad, and tear down the other team's base.",
+  "version": "0.1.0",
+  "tags": [
+    "party",
+    "destruction",
+    "physics",
+    "multiplayer"
+  ],
+  "engine_version": "0.3",
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "Stats",
+    "GameShell",
+    "Physics",
+    "PhysicsBridge"
+  ]
+}

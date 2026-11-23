@@ -1,0 +1,174 @@
+#pragma once
+
+#include "kke/CameraRig.h"
+#include "kke/Locomotion.h"
+#include "kke/Module.h"
+#include "kke/RigidWorld.h"
+#include "kke/modules/ModelModule.h"
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+
+namespace kke {
+class DynamicMeshRenderer;
+class InputModule;
+class RigidBodyModule;
+} // namespace kke
+
+namespace starter {
+
+class PlayerBody;
+
+// The player: a character you walk, run, jump, vault and climb with, and
+// a third-person camera that follows it. Movement is kke::Locomotion on
+// Jolt's character controller (docs/MOVEMENT.md), the camera is
+// kke::CameraRig, the controls are InputModule's standard character
+// actions (rebindable, controllers included).
+//
+// It also gives Lua scripts a `player` table (docs/tutorials/), which is
+// how you add your own bindings: player.position(), player.teleport(pos),
+// player.facing().
+//
+// The body is the engine's mannequin, animated (PlayerBody), or a
+// coloured block when assets/animations/ isn't there.
+class PlayerModule : public kke::Module {
+public:
+    PlayerModule();
+    ~PlayerModule() override;
+    const char* name() const override { return "Player"; }
+    bool drawsOnGlTier() const override { return true; } // DynamicMeshRenderer works on both
+    std::vector<kke::ModuleDependency> dependencies() const override;
+    void init(kke::Application& app) override;
+    void update(const kke::UpdateContext& ctx) override;
+    void render(const kke::RenderContext& ctx) override;
+    void renderShadow(const kke::ShadowRenderContext& ctx) override;
+    void onInput(const kke::InputEvent& event) override;
+
+    glm::vec3 spawn{0.0f, 0.1f, 6.0f};
+
+    // Task 179 (local co-op): a second player is another PlayerModule (a subclass, so the two are
+    // different modules) on its own InputModule player, with its own camera for its half of a
+    // split screen (Application::views()). Player 1 (inputPlayer 0) is the usual one: the window's
+    // camera, the mouse, the `player` Lua table. Any other: no Lua table (the game gives it its
+    // own), the mouse only while the window has it captured.
+    int inputPlayer = 0;
+    // True: init() makes nothing; start() makes the character and its body later (a player who
+    // joins during the game).
+    bool deferStart = false;
+    // Task 181b: this body is solid to the other players' bodies that are too
+    // (RigidWorld::CharacterDesc::solidToCharacters): co-op players bump, never pass through.
+    bool solidToCharacters = false;
+    void start(const glm::vec3& at, float yaw = 0.0f);
+    bool started() const { return m_loco != nullptr; }
+    // Where this player's camera looks: the window's for player 1, its own for the others.
+    const kke::Camera& camera() const;
+    void teleport(const glm::vec3& at);
+    // Called after the body has placed the held item this frame (as player.onHeld), for C++
+    // (the second player's torch flame, task 179).
+    std::function<void(const glm::vec3& top, const glm::vec3& head, float raise)> onHeldCpp;
+    // Task 181 (online co-op): a player on another PC, drawn here with this body. `drive` fills
+    // the movement each frame instead of the devices (the network's state: go there at that
+    // speed, jump); no camera, mouse or Lua table of its own. park() takes it out of the world
+    // (a friend left) until start() brings it back.
+    std::function<void(kke::Locomotion::Input& in, float dt)> drive;
+    void park();
+    bool parked() const { return m_parked; }
+    kke::Locomotion* locomotion() { return m_loco.get(); }
+    const kke::Locomotion* locomotion() const { return m_loco.get(); }
+    void setCrouch(bool on) { m_crouchToggle = on; }
+    int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
+    // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.
+    bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f);
+    void endStrike();
+    kke::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
+    kke::ModelModule::InstanceId heldInstance() const;  // what the hand carries (0: nothing)
+    // Where the player stands (the feet) and which way the body faces
+    // (flat, unit length): for C++ that puts things near the player, the
+    // way Lua uses player.position() and player.facing(). After init().
+    glm::vec3 position() const;
+    glm::vec3 facing() const;
+    // Carries `model` up in the right hand (a torch, a lantern; task 133c):
+    // held by its handle `grip` of the way up its height (the model stands
+    // along +Y), the handle `radius` thick. 0 puts it away. False without
+    // the animated body. Lua: player.hold.
+    bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f,
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
+    // Where the held item's top is, nullopt when nothing is held.
+    std::optional<glm::vec3> heldTop() const;
+    // Where the middle of its head is (a basket torch's fire burns there, task 133k), nullopt when
+    // nothing is held.
+    std::optional<glm::vec3> heldHead() const;
+    // Walks him along `dir` (world, horizontal, length up to 1) while no
+    // one touches the move stick, the camera turning to look the way he
+    // goes: a demo's tour, a cutscene's walk (task 133c). nullopt stops.
+    void steer(std::optional<glm::vec3> dir, bool slow = false);
+
+    // Task 122: a character model (a Synty SK_Character_*, any humanoid)
+    // drawn instead of the mannequin, copying its pose every frame
+    // (kke::PoseRetarget). 0 goes back to the mannequin. False without the
+    // animated body or when its bones don't match a person's. Lua: player.skin.
+    bool skin(kke::ModelModule::ModelId model);
+
+private:
+    void registerLua();
+    // The model a hand carries for `model`: a copy without its wall plate or bracket when it has
+    // them (kke::modelHeldTrim), else `model` itself. Made once per model (task 133k).
+    kke::ModelModule::ModelId carriedModel(kke::ModelModule::ModelId model);
+    void registerGesturesLua();
+    void updateSkin();
+    void playSteps(float dt);
+    void setCaptured(bool on);
+
+    kke::Application* m_app = nullptr;
+    kke::RigidBodyModule* m_rigid = nullptr;
+    kke::InputModule* m_input = nullptr;
+    kke::RigidWorld::CharacterId m_player = 0;
+    std::unique_ptr<kke::Locomotion> m_loco;
+    kke::CameraRig m_rig;
+    kke::Camera m_ownCamera; // a player other than player 1 (task 179)
+    std::unique_ptr<PlayerBody> m_mannequin;
+    std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
+    glm::vec3 m_heldTop{0.0f};  // the held model's top, model space (hold())
+    glm::vec3 m_heldHead{0.0f}; // the middle of its head, model space (hold())
+    // Task 133k: a wall piece's carried part (kke::modelHeldTrim), made once per model: held
+    // model -> the model drawn in the hand (itself when nothing was trimmed).
+    std::unordered_map<kke::ModelModule::ModelId, kke::ModelModule::ModelId> m_carried;
+    // player.onHeld(fn): called after the body has placed the held item this frame, so a flame,
+    // light or sound moved there sits on it, not where it was a frame ago (task 133k).
+    int m_onHeldRef = 0;
+    std::string m_onHeldSource;
+    kke::ModelModule::ModelId m_heldModel = 0; // what hold() was last given (0 = nothing)
+    std::optional<glm::mat4> m_grabFrame; // the next hold()'s grip from the editor's grab point (task 202b), model space
+    kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
+    std::optional<glm::vec3> m_steer; // steer()
+    struct Skin;
+    std::unique_ptr<Skin> m_skin;     // skin()
+    struct Steps;
+    std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
+    std::vector<glm::mat4> m_stepBones;
+    bool m_steerSlow = false;
+    bool m_captured = false;
+    bool m_parked = false; // park(): out of the world until start()
+    uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
+    bool m_jumpQueued = false;
+    // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
+    // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.
+    void updatePosture(kke::Locomotion::Input& li, float dt);
+    int m_posture = 0;
+    bool m_crouchToggle = false;
+    float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f;
+    float m_mouseSensitivity = 0.12f; // degrees per pixel
+    // Task 122g: seconds since the player last turned the camera (mouse or
+    // stick). A script's walk (steer) only eases the camera round behind the
+    // body once the player has let go of it for steerCameraWait seconds, and
+    // player.looking() tells a script (the walk demo's autoplay hands its
+    // camera back on the first turn).
+    float m_sinceLook = 1e6f;
+    float m_steerCameraWait = 1.5f;
+    float m_stickSpeed = 200.0f;      // degrees per second at full stick
+};
+
+} // namespace starter

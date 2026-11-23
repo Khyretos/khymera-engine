@@ -1,0 +1,8 @@
+{
+  "// what": "Items the computer makes (docs/SPEC.md section 4, design/05). person = of 100 health, structure = of one wall panel = 100.",
+  "slap":    { "class": "AP",   "cost": 0, "person": [2, 8], "structure": 0,  "throw": "charge", "charge_max_s": 1.2, "recover_s": 0.4, "getup_grace_s": 1.5 },
+  "pickaxe": { "class": "BOTH", "cost": 1, "person": 15, "structure": 35, "throw": "medium", "model": "SM_Wep_Pickaxe_01", "swing_s": 0.9, "reach_m": 2.0 },
+  "pistol":  { "class": "AP",   "cost": 1, "person": 12, "structure": 1,  "throw": "tiny",   "model": "SM_Wep_Pistol_Heavy_01", "rounds": 12 },
+  "grenade": { "class": "AP",   "cost": 1, "person": 45, "structure": 6,  "throw": "medium", "model": "SM_Wep_Grenade_01", "count": 3, "fuse_s": 2.5, "radius_m": 4 },
+  "c4":      { "class": "AS",   "cost": 2, "person": 5,  "structure": 120, "throw": "very_high", "model": "SM_Prop_C4_01", "count": 2, "timer_s": 5, "radius_m": 1.6 }
+}
