@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**494 headers, 10764 public declarations, 10747 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**494 headers, 10764 public declarations, 10755 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -259,7 +259,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ProbeTransfer.h` | Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit in full every frame from what their rays saw on… | 16 | 16 |
 | `ProceduralAnim.h` | Procedural animation: motion worked out every frame instead of played from a clip. | 90 | 90 |
 | `Process.h` | Game Process Model Notation (task 209, docs/plans/gpmn.md): a small, checked diagram of how a game goes from start to finish. | 17 | 17 |
-| `ProcessEdit.h` | Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on the left), rows in each la… | 27 | 19 |
+| `ProcessEdit.h` | Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on the left), rows in each la… | 27 | 27 |
 | `ProcessRun.h` | Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along the edges. | 20 | 20 |
 | `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
 | `Projectiles.h` | Projectiles: bullets that fly, drop, hit, push, go through or bounce off. | 25 | 25 |

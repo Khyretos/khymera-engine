@@ -21,6 +21,7 @@ struct ProcessDrawing {
     float rows = 0.0f;
     bool fromLayout = false;               // the saved places were used
 };
+// Where every node of `scope` ("" = the top) is drawn: its saved place, else layers left to right by the ways between them.
 ProcessDrawing layoutProcess(const Process& p, const std::string& scope = {});
 
 // A node in a few plain words for its box ("timer 30 s", "collect 3 coin", "area door"); its kind when it has no
@@ -43,7 +44,7 @@ public:
     // another name.
     bool sample(const std::string& name);
 
-    const Process& process() const { return m_process; }
+    const Process& process() const { return m_process; } // the diagram as it is now
     // The problems now (cached until the next change), in the words of the validator.
     const std::vector<ProcessProblem>& problems();
     bool finishable();
@@ -63,12 +64,12 @@ public:
     // Writes every node of `scope` its place from the automatic layout.
     void tidy(const std::string& scope = {});
 
-    bool undo();
-    bool redo();
-    bool canUndo() const { return !m_undo.empty(); }
-    bool canRedo() const { return !m_redo.empty(); }
-    bool changed() const { return m_changed; }
-    int revision() const { return m_revision; }
+    bool undo(); // back one change; false when there is none
+    bool redo(); // the change undone last, again; false when there is none
+    bool canUndo() const { return !m_undo.empty(); } // there is a change to undo
+    bool canRedo() const { return !m_redo.empty(); } // there is an undone change to redo
+    bool changed() const { return m_changed; } // changed since it was opened or saved
+    int revision() const { return m_revision; } // goes up by one with every change (views redraw when it moves)
 
 private:
     void remember();
