@@ -40,7 +40,7 @@ SYSTEM = """You are a careful engineer working in the Kreative Kompas Engine rep
 Follow the guide you are given literally, one step at a time. Use the tools to read files before you change them, build and
 test after each step, and never loosen or skip a test. To find where something is, use `find` (text, then a file or folder):
 it answers file:line, then `read` that file with start and count. To see which names a file defines use `symbols` (file, then an
-optional word); do not look for names one at a time. Do not page through a big file to look for something. Write every tool
+optional word); do not look for names one at a time. Do not page through a big file to look for something. To change part of an existing file use `edit` (old text, new text), `insert`, `append` or `replace_lines`: `write` replaces the whole file and is refused when it would lose most of a long one. Checks are not projects: run them with `check` (check layer, check credits), never with `run`. Write every tool
 call completely: each parameter closed by its own closing tag. If you are stuck on the same thing five times, write down what you know and
 stop. When the whole task is done (or you must stop), answer with a plain final report using the guide's final checklist,
 with no tool call."""
@@ -126,9 +126,19 @@ class Guard:
         self.calls = {}
         self.reads = {}
         self.find_run = ("", 0)  # the file the last finds were in, and how many in a row
+        self.refused_in_a_row = 0  # calls turned away one after the other: the model is not listening
 
     def check(self, name, arguments):
         """None to run the call, or the text to answer instead."""
+        said = self._check(name, arguments)
+        self.refused_in_a_row = self.refused_in_a_row + 1 if said else 0
+        return said
+
+    def stuck(self):
+        """True when two calls in a row were turned away: it asked again after being told to stop."""
+        return self.refused_in_a_row >= 2
+
+    def _check(self, name, arguments):
         key = name + json.dumps(arguments, sort_keys=True, default=str)
         entry = self.calls.setdefault(key, {"n": 0, "text": ""})
         entry["n"] += 1
@@ -276,6 +286,10 @@ def _loop(args, chat_fn, cfg, messages, tools, log):
             log.event("tool_call", tool=fn["name"], arguments=arguments)
             log.event("tool_result", tool=fn["name"], error=bad, text=text)
             messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "name": fn["name"], "content": text})
+            if guard.stuck():
+                log.event("stopped", text="the model kept making calls the guard turned away (twice in a row): the run ends here")
+                print(f"stuck: the model ignored the guard; log {log.folder}", file=sys.stderr)
+                return 4
     log.event("stopped", text=f"step cap {args.max_steps} reached")
     print(f"step cap {args.max_steps} reached; log {log.folder}", file=sys.stderr)
     return 3

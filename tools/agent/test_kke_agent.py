@@ -26,6 +26,53 @@ import kke_mcp  # noqa: E402
 ROOT = kke_agent.ROOT
 
 
+class Editing(unittest.TestCase):
+    def setUp(self):
+        self.dir = ROOT / "runs" / "agent_test_edit"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.rel = "runs/agent_test_edit/a.txt"
+        (ROOT / self.rel).write_text("".join(f"line {i} of the file, long enough to count\n" for i in range(1, 80)))
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_write_that_would_lose_most_of_a_long_file_is_refused(self):
+        before = (ROOT / self.rel).read_text()
+        with self.assertRaisesRegex(kke_agent.Fail, "refused.*WHOLE file"):
+            kke_agent.call("write", path=self.rel, text="# short\n")
+        self.assertEqual((ROOT / self.rel).read_text(), before)
+        kke_agent.call("write", path=self.rel, text="# short\n", replace=True)
+        self.assertEqual((ROOT / self.rel).read_text(), "# short\n")
+
+    def test_edit_needs_the_old_text_exactly_once(self):
+        kke_agent.call("edit", path=self.rel, old="line 5 of the file", new="LINE FIVE")
+        self.assertIn("LINE FIVE, long enough", (ROOT / self.rel).read_text())
+        with self.assertRaisesRegex(kke_agent.Fail, "79 times|exactly once"):
+            kke_agent.call("edit", path=self.rel, old="of the file", new="x")
+        with self.assertRaisesRegex(kke_agent.Fail, "0 times"):
+            kke_agent.call("edit", path=self.rel, old="not in it", new="x")
+
+    def test_insert_append_and_replace_lines(self):
+        kke_agent.call("insert", path=self.rel, line=1, text="top")
+        kke_agent.call("append", path=self.rel, text="bottom")
+        kke_agent.call("replace_lines", path=self.rel, start=2, end=3, text="two lines\nbecome two")
+        lines = (ROOT / self.rel).read_text().splitlines()
+        self.assertEqual(lines[0], "top")
+        self.assertEqual(lines[1:3], ["two lines", "become two"])
+        self.assertEqual(lines[-1], "bottom")
+        self.assertEqual(len(lines), 80 + 1)
+        with self.assertRaisesRegex(kke_agent.Fail, "lines"):
+            kke_agent.call("replace_lines", path=self.rel, start=5, end=999, text="")
+
+    def test_a_check_is_found_by_any_of_its_names_and_run_does_not_take_it(self):
+        for n in ("layer", "check_layer", "check-layer.py", "tools/ci/check_layer.py"):
+            self.assertEqual(kke_agent.check_name(n), "layer")
+        self.assertEqual(kke_agent.check_name("credits"), "credits")  # every tools/ci/check_*.py is one
+        with self.assertRaisesRegex(kke_agent.Fail, "is a check, not a project: run  check layer"):
+            kke_agent.find_project("check_layer")
+
+
 class Projects(unittest.TestCase):
     def test_every_demo_and_game_is_a_project_with_its_program(self):
         ps = {p["name"]: p for p in kke_agent.call("projects")["projects"]}

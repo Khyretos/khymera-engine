@@ -202,6 +202,8 @@ def find_project(name):
             if test(p):
                 return p
     names = " ".join(p["name"] for p in ps)
+    if check_name(name):
+        raise Fail(f"'{name}' is a check, not a project: run  check {check_name(name)}")
     raise Fail(f"no project '{name}'. Projects: {names}")
 
 
@@ -493,12 +495,29 @@ CHECKS = {
     "manual": ["tools/docs_site/manual.py", "check"],
     "agent": ["-m", "unittest", "discover", "-s", "tools/agent", "-p", "test_*.py"],
 }
+# Every other tools/ci/check_<name>.py is a check too: `check credits` runs tools/ci/check_credits.py.
+for _f in sorted((ROOT / "tools" / "ci").glob("check_*.py")):
+    if not any(_f.name in cmd for cmd in CHECKS.values()):
+        CHECKS.setdefault(_f.stem[len("check_"):].replace("_", "-"), ["tools/ci/" + _f.name])
+
+
+def check_name(name):
+    """A check's name as it is written in CHECKS, from what a person or a model may write: layer, check_layer, check-layer.py,
+    tools/ci/check_layer.py. None when it is no check."""
+    n = os.path.basename(str(name)).lower()
+    if n.endswith(".py"):
+        n = n[:-3]
+    if n.startswith("check_") or n.startswith("check-"):
+        n = n[6:]
+    n = n.replace("_", "-")
+    return n if n in CHECKS else None
 
 
 def op_check(a):
-    """Run the repository checks (layering, includes, manifests, lessons...) or one of them; with a project name, also run that project and fail on any warning."""
+    """Run the repository checks, which are the scripts tools/ci/check_<name>.py (layer, credits, licences, lessons, includes...), all or one by name (check layer, check credits); with a project name, run that project and fail on any warning. A check is not a project: do not use run for it."""
     names = list(CHECKS) if a.what in (None, "all") else [a.what]
     out = {"ok": True, "checks": []}
+    names = [check_name(n) or n for n in names]
     for n in names:
         if n not in CHECKS:
             # A project name: run it and count its problems.
@@ -628,13 +647,79 @@ def op_read(a):
 
 
 def op_write(a):
-    """Write a text file in the repository (whole file). Use with care: git shows the change."""
+    """Write a text file in the repository: the WHOLE file, replacing what was there. A long file that would shrink a lot is refused
+    unless replace is set; change part of a file with edit, insert, append or replace_lines instead."""
     p = inside_repo(a.path, write=True)
     text = sys.stdin.read() if a.text == "-" else a.text
-    p.parent.mkdir(parents=True, exist_ok=True)
     existed = p.exists()
+    if existed and not a.replace:
+        old = p.read_bytes()
+        if len(old) > 2000 and len(text.encode()) < len(old) * 0.6:
+            raise Fail(f"{a.path}: refused. It has {len(old.splitlines())} lines ({len(old)} bytes) and this write has {len(text.splitlines())} "
+                       f"({len(text.encode())} bytes): write replaces the WHOLE file, so the rest would be lost. Change part of it with "
+                       "edit (old text, new text), insert (before a line), append or replace_lines; only if you mean to replace it all, "
+                       "pass replace=true")
+    p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text, encoding="utf-8", newline="\n")
     return {"path": rel(p), "bytes": len(text.encode()), "created": not existed}
+
+
+def _changed(a, make):
+    """Reads the text file, lets make(lines) return the new lines and the note, writes it."""
+    p = inside_repo(a.path, write=True)
+    if not p.is_file():
+        raise Fail(f"{a.path}: no such file (write makes a new one)")
+    raw = p.read_text(encoding="utf-8", errors="replace")
+    trailing = raw.endswith("\n")
+    lines = raw.split("\n")[:-1] if trailing else raw.split("\n")
+    new, note = make(lines)
+    p.write_text("\n".join(new) + ("\n" if trailing or not new else ""), encoding="utf-8", newline="\n")
+    return {"path": rel(p), "lines_before": len(lines), "lines_after": len(new), "note": note}
+
+
+def op_edit(a):
+    """Change a part of a text file: the exact old text becomes the new text. The old text must be in the file exactly once (say
+    more of the surroundings to make it unique). Use find or read first to see the text."""
+    p = inside_repo(a.path, write=True)
+    if not p.is_file():
+        raise Fail(f"{a.path}: no such file")
+    raw = p.read_text(encoding="utf-8", errors="replace")
+    n = raw.count(a.old)
+    if not a.old:
+        raise Fail("give the old text to replace")
+    if n != 1:
+        raise Fail(f"{a.path}: the old text is there {n} times, it must be exactly once" + ("; read the file to copy it exactly" if n == 0 else
+                                                                                           "; add the lines around it so only one place matches"))
+    p.write_text(raw.replace(a.old, a.new, 1), encoding="utf-8", newline="\n")
+    return {"path": rel(p), "replaced": 1}
+
+
+def op_insert(a):
+    """Put text into a text file before the given line (line 1 = at the top; the number of lines + 1 = at the end)."""
+    def make(lines):
+        if a.line < 1 or a.line > len(lines) + 1:
+            raise Fail(f"{a.path}: it has {len(lines)} lines; give a line from 1 to {len(lines) + 1}")
+        add = a.text.split("\n")
+        return lines[:a.line - 1] + add + lines[a.line - 1:], f"{len(add)} lines inserted before line {a.line}"
+    return _changed(a, make)
+
+
+def op_append(a):
+    """Add text at the end of a text file."""
+    def make(lines):
+        add = a.text.split("\n")
+        return lines + add, f"{len(add)} lines added at the end"
+    return _changed(a, make)
+
+
+def op_replace_lines(a):
+    """Replace the lines start to end (both included) of a text file with new text (empty text removes them). Read them first."""
+    def make(lines):
+        if a.start < 1 or a.end < a.start or a.end > len(lines):
+            raise Fail(f"{a.path}: it has {len(lines)} lines; give start and end with 1 <= start <= end <= {len(lines)}")
+        add = a.text.split("\n") if a.text else []
+        return lines[:a.start - 1] + add + lines[a.end:], f"lines {a.start}-{a.end} replaced by {len(add)} lines"
+    return _changed(a, make)
 
 
 KEY = re.compile(r"([^.\[\]]+)|\[(\d+)\]")
@@ -886,7 +971,20 @@ OPS = {
                              arg("text", nargs="?", help="only definitions whose line holds this word (case does not matter)"),
                              arg("--limit", type=int, default=150, help="at most this many shown")]),
     "write": (op_write, [arg("path", help="a file, relative to the engine folder"),
-                         arg("text", help="the whole new text ('-' reads it from stdin)")]),
+                         arg("text", help="the whole new text ('-' reads it from stdin)"),
+                         arg("--replace", action="store_true", help="yes, replace a long file by a much shorter text (otherwise refused: use edit)")]),
+    "edit": (op_edit, [arg("path", help="a file, relative to the engine folder"),
+                       arg("old", help="the exact text to replace; it must be in the file exactly once"),
+                       arg("new", help="what it becomes")]),
+    "insert": (op_insert, [arg("path", help="a file, relative to the engine folder"),
+                           arg("line", type=int, help="insert before this line (1 = top; lines + 1 = the end)"),
+                           arg("text", help="the lines to insert")]),
+    "append": (op_append, [arg("path", help="a file, relative to the engine folder"),
+                           arg("text", help="the lines to add at the end")]),
+    "replace_lines": (op_replace_lines, [arg("path", help="a file, relative to the engine folder"),
+                                         arg("start", type=int, help="first line to replace"),
+                                         arg("end", type=int, help="last line to replace (included)"),
+                                         arg("text", help="the new lines (empty removes the lines)")]),
     "get": (op_get, [arg("file", help="a JSON file, e.g. games/climb_race/game.json"),
                      arg("key", nargs="?", help="title, modules[0], requirements.minimum.vram_mb ...")]),
     "set": (op_set, [arg("file", help="a JSON file"),

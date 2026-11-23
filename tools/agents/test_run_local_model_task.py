@@ -110,6 +110,14 @@ class RunnerTest(unittest.TestCase):
         res = kke_mcp.call_tool("symbols", {"path": "engine/include/kke/PhysicsBackend.h", "text": "registerPhysicsBackend"})
         self.assertTrue(any("registerPhysicsBackend" in m for m in res["structuredContent"]["found"]))
 
+    def test_two_turned_away_calls_in_a_row_end_the_run(self):
+        call = {"role": "assistant", "content": "", "tool_calls": [{"id": "1", "function": {"name": "projects", "arguments": "{}"}}]}
+        a = Args(max_steps=50)
+        self.assertEqual(r.run(a, chat_fn=lambda *x: dict(call)), 4)
+        run = next(pathlib.Path(a.log_dir).iterdir())
+        n = sum(1 for l in (run / "run.jsonl").read_text().splitlines() if json.loads(l)["kind"] == "tool_call")
+        self.assertEqual(n, 5)  # three that ran, the fourth and fifth refused: then it stops
+
     def test_no_address_is_written_in_the_defaults(self):
         self.assertTrue(r.settings()["url"].startswith("http://localhost"))
 

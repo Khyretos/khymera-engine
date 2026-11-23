@@ -78,7 +78,7 @@ Rules for the folder:
 **How to find a place in a file: use `find`, never page; to see which names a file defines, use `symbols <file> [word]`.** `find <text> [file or folder]` answers `file:line` for every match
 (for example `find KKE_ENABLE_JOLT engine/CMakeLists.txt`: the line numbers come back at once). Then `read` that file with `start`
 (a few lines before the match) and `count` (about 40). A file is long: reading it from the top in blocks wastes your whole
-budget. If a read says CUT, it tells you the line to go on from; if you read the same file a few times, you are paging: stop and `find`.
+budget. To change a few lines of a file use `edit` (the old text, then the new text) or `insert`; `write` replaces the whole file and is refused when it would lose most of a long one. To run a check use `check layer` (never `run`). If a read says CUT, it tells you the line to go on from; if you read the same file a few times, you are paging: stop and `find`.
 
 ### Step 1: read, then list
 
