@@ -1,0 +1,188 @@
+# POLYGON_Construction: every model
+
+Registered as usable by Chaos Buddies (any can be loaded by name: `models.load("NAME")`). Listed from the pack folder on soucouyant, 2026-11-23; 684 models, grouped by name prefix. Where each is used is in ../ASSETS.md.
+
+- **SK_Chr_Builder**: SK_Chr_Builder_Female_01, SK_Chr_Builder_Harness_01, SK_Chr_Builder_HighVis_01, SK_Chr_Builder_Male_01, SK_Chr_Builder_Overalls_01, SK_Chr_Builder_Raincoat_01, SK_Chr_Builder_Singlet_01
+- **SK_Chr_Inspector**: SK_Chr_Inspector_Female_01, SK_Chr_Inspector_Male_01
+- **SK_Veh_Bulldozer**: SK_Veh_Bulldozer_01
+- **SK_Veh_Cherry**: SK_Veh_Cherry_Picker_01
+- **SK_Veh_Crane**: SK_Veh_Crane_01, SK_Veh_Crane_01_WreckingBall_01, SK_Veh_Crane_01_WreckingBall_02
+- **SK_Veh_Excavator**: SK_Veh_Excavator_01, SK_Veh_Excavator_02, SK_Veh_Excavator_02_Auger_01, SK_Veh_Excavator_02_Breaker_01
+- **SK_Veh_Loader**: SK_Veh_Loader_01
+- **SK_Veh_Mini**: SK_Veh_Mini_Loader_01, SK_Veh_Mini_Loader_02
+- **SK_Veh_Pickup**: SK_Veh_Pickup_01, SK_Veh_Pickup_01_Canopy, SK_Veh_Pickup_01_ToolBox
+- **SK_Veh_Roller**: SK_Veh_Roller_01
+- **SK_Veh_Telehandler**: SK_Veh_Telehandler_01
+- **SK_Veh_Trailer**: SK_Veh_Trailer_01, SK_Veh_Trailer_02
+- **SK_Veh_Truck**: SK_Veh_Truck_01, SK_Veh_Truck_01_ConcreteMixer, SK_Veh_Truck_01_DumpTray_01, SK_Veh_Truck_01_DumpTray_02, SK_Veh_Truck_01_DumpsterTray
+- **SM_Bld_ConcreteFrame**: SM_Bld_ConcreteFrame_Pillar_01, SM_Bld_ConcreteFrame_Pillar_02, SM_Bld_ConcreteFrame_Pillar_03, SM_Bld_ConcreteFrame_Pillar_Short_01, SM_Bld_ConcreteFrame_Pillar_Short_02, SM_Bld_ConcreteFrame_Pillar_Short_03, SM_Bld_ConcreteFrame_Wall_01, SM_Bld_ConcreteFrame_Wall_02
+- **SM_Bld_ConcreteRebar**: SM_Bld_ConcreteRebar_Pillar_01, SM_Bld_ConcreteRebar_Pillar_02, SM_Bld_ConcreteRebar_Pillar_03, SM_Bld_ConcreteRebar_Pillar_Short_01, SM_Bld_ConcreteRebar_Pillar_Short_02, SM_Bld_ConcreteRebar_Pillar_Short_03, SM_Bld_ConcreteRebar_Wall_01, SM_Bld_ConcreteRebar_Wall_02, SM_Bld_ConcreteRebar_Wall_03, SM_Bld_ConcreteRebar_Wall_04, SM_Bld_ConcreteRebar_Wall_05
+- **SM_Bld_Concrete**: SM_Bld_Concrete_Floor_01, SM_Bld_Concrete_Floor_02, SM_Bld_Concrete_Floor_03, SM_Bld_Concrete_Floor_04, SM_Bld_Concrete_Pillar_01, SM_Bld_Concrete_Pillar_02, SM_Bld_Concrete_Pillar_03, SM_Bld_Concrete_Pillar_Short_01, SM_Bld_Concrete_Pillar_Short_02, SM_Bld_Concrete_Pillar_Short_03, SM_Bld_Concrete_Slab_04, SM_Bld_Concrete_Wall_01, SM_Bld_Concrete_Wall_02
+- **SM_Bld_Crane**: SM_Bld_Crane_01, SM_Bld_Crane_Hook_01, SM_Bld_Crane_Hook_Beams_01, SM_Bld_Crane_Hook_Container_01, SM_Bld_Crane_Hook_Wire_01, SM_Bld_Crane_Section_01, SM_Bld_Crane_Slide_01, SM_Bld_Crane_Top_01
+- **SM_Bld_House**: SM_Bld_House_Ceiling_01, SM_Bld_House_Ceiling_02, SM_Bld_House_Corner_01, SM_Bld_House_Corner_02, SM_Bld_House_Roof_Beam_01, SM_Bld_House_Truss_01, SM_Bld_House_Truss_02, SM_Bld_House_Wall_01, SM_Bld_House_Wall_02, SM_Bld_House_Wall_03, SM_Bld_House_Wall_04, SM_Bld_House_Wall_Door_01, SM_Bld_House_Wall_Door_02, SM_Bld_House_Wall_Door_03, SM_Bld_House_Wall_Door_04, SM_Bld_House_Wall_Window_01, SM_Bld_House_Wall_Window_02, SM_Bld_House_Wall_Window_03, SM_Bld_House_Wall_Window_04
+- **SM_Bld_Portable**: SM_Bld_Portable_Office_01, SM_Bld_Portable_Office_02, SM_Bld_Portable_Office_Door_01, SM_Bld_Portable_Office_Door_02, SM_Bld_Portable_Office_Glass_01, SM_Bld_Portable_Office_Glass_02
+- **SM_Bld_Retainer**: SM_Bld_Retainer_Wall_01_Short, SM_Bld_Retainer_Wall_01_Short_Angled, SM_Bld_Retainer_Wall_01_Short_Corner, SM_Bld_Retainer_Wall_01_Tall, SM_Bld_Retainer_Wall_01_Tall_Angled, SM_Bld_Retainer_Wall_01_Tall_Corner, SM_Bld_Retainer_Wall_02_Short, SM_Bld_Retainer_Wall_02_Short_Angled, SM_Bld_Retainer_Wall_02_Short_Corner, SM_Bld_Retainer_Wall_02_Tall, SM_Bld_Retainer_Wall_02_Tall_Angled, SM_Bld_Retainer_Wall_02_Tall_Corner, SM_Bld_Retainer_Wall_Stone_01, SM_Bld_Retainer_Wall_Stone_01_End_01, SM_Bld_Retainer_Wall_Stone_01_End_02
+- **SM_Bld_SmokeStack**: SM_Bld_SmokeStack_01
+- **SM_Bld_WaterTank**: SM_Bld_WaterTank_01, SM_Bld_WaterTank_02, SM_Bld_WaterTank_03
+- **SM_Bld_WaterTower**: SM_Bld_WaterTower_01
+- **SM_Chr_Attach**: SM_Chr_Attach_Beard_01, SM_Chr_Attach_Beard_02, SM_Chr_Attach_Beard_03, SM_Chr_Attach_Beard_Grey_01, SM_Chr_Attach_Beard_Grey_02, SM_Chr_Attach_BeltLoop_01, SM_Chr_Attach_BeltLoop_Chisel_01, SM_Chr_Attach_BeltLoop_Hammer_01, SM_Chr_Attach_BeltLoop_Screwdriver_01, SM_Chr_Attach_Cigarette_01, SM_Chr_Attach_Cigarette_02, SM_Chr_Attach_Earmuffs_01, SM_Chr_Attach_FaceShield_Mesh_01, SM_Chr_Attach_FaceShield_Mesh_Screen_01, SM_Chr_Attach_FaceShield_Plastic_01, SM_Chr_Attach_FaceShield_Plastic_Glass_01, SM_Chr_Attach_FilterMask_01, SM_Chr_Attach_Goatee_01, SM_Chr_Attach_Goggles_01, SM_Chr_Attach_Goggles_OnHead_01, SM_Chr_Attach_Hat_01, SM_Chr_Attach_Helmet_01, SM_Chr_Attach_Helmet_02, SM_Chr_Attach_Helmet_Backwards_01, SM_Chr_Attach_Helmet_Earmuffs_01, SM_Chr_Attach_Helmet_Earmuffs_02, SM_Chr_Attach_Helmet_Goggles_01, SM_Chr_Attach_Helmet_Hat_01, SM_Chr_Attach_ID_01, SM_Chr_Attach_Mustache_01, SM_Chr_Attach_Pouch_01, SM_Chr_Attach_Pouch_02, SM_Chr_Attach_SafteyGlasses_01, SM_Chr_Attach_SunGlasses_01, SM_Chr_Attach_WelderMask_01, SM_Chr_Attach_WelderMask_Shield_01
+- **SM_Env_Bone**: SM_Env_Bone_Rib_01, SM_Env_Bone_Ribcage_01, SM_Env_Bone_Vertebrae_01
+- **SM_Env_DirtRoad**: SM_Env_DirtRoad_Corner_01, SM_Env_DirtRoad_Driveway_01, SM_Env_DirtRoad_End_01, SM_Env_DirtRoad_Straight_01
+- **SM_Env_Dirt**: SM_Env_Dirt_Dust_01, SM_Env_Dirt_Edge_Corner_01, SM_Env_Dirt_Edge_Corner_02, SM_Env_Dirt_Edge_Ramp_01, SM_Env_Dirt_Edge_Ramp_Road_01, SM_Env_Dirt_Edge_Straight_01, SM_Env_Dirt_Hole_01, SM_Env_Dirt_Pile_01, SM_Env_Dirt_Pile_02, SM_Env_Dirt_Pile_03, SM_Env_Dirt_Pile_04, SM_Env_Dirt_Rock_01, SM_Env_Dirt_Rock_02, SM_Env_Dirt_Rock_03, SM_Env_Dirt_Rock_04, SM_Env_Dirt_Rocks_01, SM_Env_Dirt_Rocks_02, SM_Env_Dirt_Rocks_03, SM_Env_Dirt_Rocks_04, SM_Env_Dirt_Round_01, SM_Env_Dirt_Round_02, SM_Env_Dirt_Slope_Corner_01, SM_Env_Dirt_Slope_Straight_01, SM_Env_Dirt_Square_01, SM_Env_Dirt_Square_02
+- **SM_Env_Sidewalk**: SM_Env_Sidewalk_Driveway_01, SM_Env_Sidewalk_Driveway_02
+- **SM_Generic_CloudRing**: SM_Generic_CloudRing_01
+- **SM_Generic_Cloud**: SM_Generic_Cloud_01, SM_Generic_Cloud_02, SM_Generic_Cloud_03, SM_Generic_Cloud_04
+- **SM_Generic_Grass**: SM_Generic_Grass_Patch_01, SM_Generic_Grass_Patch_02, SM_Generic_Grass_Patch_03
+- **SM_Generic_Ground**: SM_Generic_Ground_01, SM_Generic_Ground_02, SM_Generic_Ground_03
+- **SM_Generic_Small**: SM_Generic_Small_Rocks_01, SM_Generic_Small_Rocks_02
+- **SM_Generic_TreeDead**: SM_Generic_TreeDead_01
+- **SM_Generic_TreeStump**: SM_Generic_TreeStump_01
+- **SM_Generic_Tree**: SM_Generic_Tree_01, SM_Generic_Tree_02, SM_Generic_Tree_03, SM_Generic_Tree_04
+- **SM_Generic_Water**: SM_Generic_Water_Plane_01, SM_Generic_Water_Plane_02
+- **SM_Item_Alcohol**: SM_Item_Alcohol_01, SM_Item_Alcohol_02, SM_Item_Alcohol_03
+- **SM_Item_Battery**: SM_Item_Battery_01, SM_Item_Battery_02
+- **SM_Item_Chisel**: SM_Item_Chisel_01
+- **SM_Item_Clipboard**: SM_Item_Clipboard_01
+- **SM_Item_Crowbar**: SM_Item_Crowbar_01
+- **SM_Item_Flask**: SM_Item_Flask_Mug_01
+- **SM_Item_Hammer**: SM_Item_Hammer_Claw, SM_Item_Hammer_Mallet, SM_Item_Hammer_Sledge
+- **SM_Item_Handsaw**: SM_Item_Handsaw_01, SM_Item_Handsaw_02
+- **SM_Item_Nail**: SM_Item_Nail_01, SM_Item_Nail_02, SM_Item_Nail_03, SM_Item_Nail_04, SM_Item_Nail_05, SM_Item_Nail_06, SM_Item_Nail_07, SM_Item_Nail_08, SM_Item_Nail_09
+- **SM_Item_Paint**: SM_Item_Paint_Brush_01, SM_Item_Paint_Brush_02, SM_Item_Paint_Roller_01, SM_Item_Paint_Roller_01_Brush, SM_Item_Paint_Roller_02, SM_Item_Paint_Roller_02_Brush
+- **SM_Item_Pencil**: SM_Item_Pencil_01, SM_Item_Pencil_02
+- **SM_Item_Pipe**: SM_Item_Pipe_Wrench_01
+- **SM_Item_Pliers**: SM_Item_Pliers_01, SM_Item_Pliers_01_1
+- **SM_Item_Prybar**: SM_Item_Prybar_01
+- **SM_Item_Radio**: SM_Item_Radio_01
+- **SM_Item_Screw**: SM_Item_Screw_01, SM_Item_Screw_02, SM_Item_Screw_03, SM_Item_Screw_04, SM_Item_Screw_Driver_01
+- **SM_Item_Spirit**: SM_Item_Spirit_Level_01
+- **SM_Item_SprayCan**: SM_Item_SprayCan_01, SM_Item_SprayCan_02
+- **SM_Item_Square**: SM_Item_Square_01
+- **SM_Item_Tape**: SM_Item_Tape_01, SM_Item_Tape_Measure_01, SM_Item_Tape_Measure_01_Tape
+- **SM_Item_ToiletRoll**: SM_Item_ToiletRoll_01
+- **SM_Item_Trowel**: SM_Item_Trowel_01, SM_Item_Trowel_02
+- **SM_Item_WalkieTalkie**: SM_Item_WalkieTalkie_01
+- **SM_Item_Wrench**: SM_Item_Wrench_01, SM_Item_Wrench_02
+- **SM_Prop_Anvil**: SM_Prop_Anvil_01
+- **SM_Prop_BarrelStack**: SM_Prop_BarrelStack_01, SM_Prop_BarrelStack_02, SM_Prop_BarrelStack_03_Tarp
+- **SM_Prop_Barrel**: SM_Prop_Barrel_01, SM_Prop_Barrel_02, SM_Prop_Barrel_03, SM_Prop_Barrel_Coloured_01, SM_Prop_Barrel_Oil_01, SM_Prop_Barrel_Oil_01_Handle, SM_Prop_Barrel_Oil_01_Pump, SM_Prop_Barrel_Trash_01, SM_Prop_Barrel_Water_01
+- **SM_Prop_Barricade**: SM_Prop_Barricade_01, SM_Prop_Barricade_Concrete_01
+- **SM_Prop_Barrier**: SM_Prop_Barrier_01, SM_Prop_Barrier_Long_01, SM_Prop_Barrier_Long_02_Tarp, SM_Prop_Barrier_Plastic_01, SM_Prop_Barrier_Plastic_02
+- **SM_Prop_Battery**: SM_Prop_Battery_Charger_Dual_01, SM_Prop_Battery_Charger_Dual_01_1, SM_Prop_Battery_Charger_Dual_01_2, SM_Prop_Battery_Charger_Single_01, SM_Prop_Battery_Charger_Single_01_Battery
+- **SM_Prop_Beam**: SM_Prop_Beam_01, SM_Prop_Beam_Stack_01
+- **SM_Prop_Brick**: SM_Prop_Brick_01, SM_Prop_Brick_02, SM_Prop_Brick_03, SM_Prop_Brick_Stack_01, SM_Prop_Brick_Stack_02, SM_Prop_Brick_Stack_03, SM_Prop_Brick_Stack_04
+- **SM_Prop_CarBattery**: SM_Prop_CarBattery_01
+- **SM_Prop_CardboardBox**: SM_Prop_CardboardBox_01, SM_Prop_CardboardBox_02, SM_Prop_CardboardBox_03, SM_Prop_CardboardBox_04, SM_Prop_CardboardBox_05, SM_Prop_CardboardBox_06, SM_Prop_CardboardBox_Stack_01, SM_Prop_CardboardBox_Stack_02, SM_Prop_CardboardBox_Stack_03, SM_Prop_CardboardBox_Stack_03_Tarp
+- **SM_Prop_Chair**: SM_Prop_Chair_Folding_01, SM_Prop_Chair_Metal_01, SM_Prop_Chair_Plastic_01
+- **SM_Prop_Cinderblock**: SM_Prop_Cinderblock_01
+- **SM_Prop_Compactor**: SM_Prop_Compactor_01, SM_Prop_Compactor_02
+- **SM_Prop_Compressor**: SM_Prop_Compressor_01
+- **SM_Prop_ConcreteBag**: SM_Prop_ConcreteBag_01, SM_Prop_ConcreteBag_Stack_01, SM_Prop_ConcreteBag_Stack_02, SM_Prop_ConcreteBag_Stack_03
+- **SM_Prop_Concrete**: SM_Prop_Concrete_Mixer_01, SM_Prop_Concrete_Mixer_01_Bowl, SM_Prop_Concrete_Mixer_01_Wheel, SM_Prop_Concrete_Slab_01, SM_Prop_Concrete_Slab_02, SM_Prop_Concrete_Slab_03, SM_Prop_Concrete_Slab_04, SM_Prop_Concrete_Slab_Pile_01, SM_Prop_Concrete_Slab_Pile_02, SM_Prop_Concrete_Slab_Pile_02_Tarp, SM_Prop_Concrete_Slab_Pile_03
+- **SM_Prop_Cone**: SM_Prop_Cone_01, SM_Prop_Cone_02, SM_Prop_Cone_Barrier_01
+- **SM_Prop_Construction**: SM_Prop_Construction_Blocks_01, SM_Prop_Construction_Blocks_02, SM_Prop_Construction_Blocks_03
+- **SM_Prop_Crane**: SM_Prop_Crane_Section_01
+- **SM_Prop_Crate**: SM_Prop_Crate_01, SM_Prop_Crate_02, SM_Prop_Crate_03, SM_Prop_Crate_Large_01, SM_Prop_Crate_Stack_01, SM_Prop_Crate_Stack_02_Tarp
+- **SM_Prop_Drill**: SM_Prop_Drill_Bit_01, SM_Prop_Drill_Bit_02
+- **SM_Prop_Drink**: SM_Prop_Drink_Dispenser_01
+- **SM_Prop_Drop**: SM_Prop_Drop_Saw_01, SM_Prop_Drop_Saw_01_Blade, SM_Prop_Drop_Saw_01_Saw, SM_Prop_Drop_Saw_01_Slide
+- **SM_Prop_Elevator**: SM_Prop_Elevator_01, SM_Prop_Elevator_01_Mesh, SM_Prop_Elevator_02, SM_Prop_Elevator_Door_02, SM_Prop_Elevator_Frame_01, SM_Prop_Elevator_Frame_02
+- **SM_Prop_Fence**: SM_Prop_Fence_Concrete_01, SM_Prop_Fence_Concrete_Pillar_01, SM_Prop_Fence_MetalSheet_01, SM_Prop_Fence_MetalSheet_02, SM_Prop_Fence_MetalSheet_03, SM_Prop_Fence_Wire_01
+- **SM_Prop_Floodlights**: SM_Prop_Floodlights_01
+- **SM_Prop_Fuel**: SM_Prop_Fuel_Tank_01, SM_Prop_Fuel_Tank_01_Base_01
+- **SM_Prop_GasCan**: SM_Prop_GasCan_01
+- **SM_Prop_Generator**: SM_Prop_Generator_01, SM_Prop_Generator_Large_01, SM_Prop_Generator_Small_01
+- **SM_Prop_HandTrolley**: SM_Prop_HandTrolley_01, SM_Prop_HandTrolley_Wheel_01, SM_Prop_HandTrolley_Wheel_02
+- **SM_Prop_I**: SM_Prop_I_Beam_01, SM_Prop_I_Beam_02
+- **SM_Prop_Iron**: SM_Prop_Iron_Sheet_01, SM_Prop_Iron_Sheet_02
+- **SM_Prop_Junk**: SM_Prop_Junk_Stack_01, SM_Prop_Junk_Stack_02, SM_Prop_Junk_Stack_03, SM_Prop_Junk_Stack_04, SM_Prop_Junk_Stack_05, SM_Prop_Junk_Stack_06, SM_Prop_Junk_Stack_07, SM_Prop_Junk_Stack_08
+- **SM_Prop_Ladder**: SM_Prop_Ladder_01, SM_Prop_Ladder_02, SM_Prop_Ladder_03, SM_Prop_Ladder_Extender_01, SM_Prop_Ladder_Extender_Slide_01, SM_Prop_Ladder_Folding_01, SM_Prop_Ladder_Folding_Legs_01, SM_Prop_Ladder_Small_01, SM_Prop_Ladder_Small_02, SM_Prop_Ladder_Small_03, SM_Prop_Ladder_Small_04
+- **SM_Prop_Light**: SM_Prop_Light_Portable_01, SM_Prop_Light_Portable_Lights_01, SM_Prop_Light_Portable_Pole_01
+- **SM_Prop_Paint**: SM_Prop_Paint_Bucket_Closed_01, SM_Prop_Paint_Bucket_Closed_01_Handle, SM_Prop_Paint_Bucket_Open_01, SM_Prop_Paint_Bucket_Open_01_Handle, SM_Prop_Paint_Can_Closed_Alt_01, SM_Prop_Paint_Can_Closed_Alt_01_Handle, SM_Prop_Paint_Can_Closed_Alt_02, SM_Prop_Paint_Can_Closed_Alt_02_Handle, SM_Prop_Paint_Can_Closed_Black_01, SM_Prop_Paint_Can_Closed_Black_01_Handle, SM_Prop_Paint_Can_Closed_White_01, SM_Prop_Paint_Can_Closed_White_01_Handle, SM_Prop_Paint_Can_Open_Alt_01, SM_Prop_Paint_Can_Open_Alt_01_Handle, SM_Prop_Paint_Can_Open_Alt_02, SM_Prop_Paint_Can_Open_Alt_02_Handle, SM_Prop_Paint_Can_Open_Black_01, SM_Prop_Paint_Can_Open_Black_01_Handle, SM_Prop_Paint_Can_Open_White_01, SM_Prop_Paint_Can_Open_White_01_Handle, SM_Prop_Paint_Tray_01, SM_Prop_Paint_Tray_02
+- **SM_Prop_PalletStack**: SM_Prop_PalletStack_01, SM_Prop_PalletStack_02
+- **SM_Prop_Pallet**: SM_Prop_Pallet_01, SM_Prop_Pallet_02, SM_Prop_Pallet_03
+- **SM_Prop_Pipe**: SM_Prop_Pipe_01, SM_Prop_Pipe_Concrete_01, SM_Prop_Pipe_Concrete_02, SM_Prop_Pipe_Concrete_Huge_01, SM_Prop_Pipe_Concrete_Huge_02, SM_Prop_Pipe_Concrete_Huge_03, SM_Prop_Pipe_Concrete_Huge_Corner_01, SM_Prop_Pipe_Concrete_Large_01, SM_Prop_Pipe_Concrete_Large_02, SM_Prop_Pipe_Concrete_Large_03, SM_Prop_Pipe_Concrete_Large_Corner_01, SM_Prop_Pipe_Concrete_Stack_01, SM_Prop_Pipe_Stack_01, SM_Prop_Pipe_Stack_02
+- **SM_Prop_Plank**: SM_Prop_Plank_01, SM_Prop_Plank_02, SM_Prop_Plank_Long_01, SM_Prop_Plank_Long_Stack_01, SM_Prop_Plank_Long_Stack_02, SM_Prop_Plank_Stack_01, SM_Prop_Plank_Stack_02
+- **SM_Prop_Plans**: SM_Prop_Plans_01, SM_Prop_Plans_02, SM_Prop_Plans_03, SM_Prop_Plans_04, SM_Prop_Plans_05, SM_Prop_Plans_06, SM_Prop_Plans_07, SM_Prop_Plans_08, SM_Prop_Plans_09, SM_Prop_Plans_10
+- **SM_Prop_Plant**: SM_Prop_Plant_01, SM_Prop_Plant_02
+- **SM_Prop_Plastic**: SM_Prop_Plastic_Pipe_Spool_01
+- **SM_Prop_Plywood**: SM_Prop_Plywood_01, SM_Prop_Plywood_Stack_01, SM_Prop_Plywood_Stack_02
+- **SM_Prop_Portable**: SM_Prop_Portable_Saw_Stand_01, SM_Prop_Portable_Saw_Stand_01_Roller_1, SM_Prop_Portable_Saw_Stand_01_Roller_2
+- **SM_Prop_Portaloo**: SM_Prop_Portaloo_01, SM_Prop_Portaloo_01_Door, SM_Prop_Portaloo_Temp_01, SM_Prop_Portaloo_Temp_Bucket_01, SM_Prop_Portaloo_Temp_Bucket_Lid_01, SM_Prop_Portaloo_Temp_Door_01
+- **SM_Prop_Poster**: SM_Prop_Poster_01, SM_Prop_Poster_02, SM_Prop_Poster_03, SM_Prop_Poster_04, SM_Prop_Poster_05, SM_Prop_Poster_06, SM_Prop_Poster_07
+- **SM_Prop_PowerBoxes**: SM_Prop_PowerBoxes_01, SM_Prop_PowerBoxes_02, SM_Prop_PowerBoxes_03
+- **SM_Prop_Powercable**: SM_Prop_Powercable_01, SM_Prop_Powercable_02, SM_Prop_Powercable_03, SM_Prop_Powercable_04, SM_Prop_Powercable_05
+- **SM_Prop_Propane**: SM_Prop_Propane_01, SM_Prop_Propane_Tall_02
+- **SM_Prop_Radio**: SM_Prop_Radio_01
+- **SM_Prop_Rebar**: SM_Prop_Rebar_Stack_01, SM_Prop_Rebar_Stack_02
+- **SM_Prop_RoadSign**: SM_Prop_RoadSign_Bag_01
+- **SM_Prop_Roadblock**: SM_Prop_Roadblock_01, SM_Prop_Roadblock_02, SM_Prop_Roadblock_03
+- **SM_Prop_Roller**: SM_Prop_Roller_Stand_01, SM_Prop_Roller_Stand_01_Roller, SM_Prop_Roller_Track_01
+- **SM_Prop_RubbishBin**: SM_Prop_RubbishBin_01, SM_Prop_RubbishBin_01_Lid
+- **SM_Prop_Rubbish**: SM_Prop_Rubbish_Chute_01, SM_Prop_Rubbish_Chute_02, SM_Prop_Rubbish_Papers_01, SM_Prop_Rubbish_Papers_02, SM_Prop_Rubbish_Papers_03
+- **SM_Prop_Rubble**: SM_Prop_Rubble_Concrete_01, SM_Prop_Rubble_Concrete_02, SM_Prop_Rubble_Concrete_03
+- **SM_Prop_Saw**: SM_Prop_Saw_Horse_01
+- **SM_Prop_Sawhorse**: SM_Prop_Sawhorse_01
+- **SM_Prop_Scaffold**: SM_Prop_Scaffold_01, SM_Prop_Scaffold_02, SM_Prop_Scaffold_03, SM_Prop_Scaffold_Base_01, SM_Prop_Scaffold_Ladder_01, SM_Prop_Scaffold_Preset_01, SM_Prop_Scaffold_Preset_02_Tarp, SM_Prop_Scaffold_Ramp_01, SM_Prop_Scaffold_Ramp_02, SM_Prop_Scaffold_Stackable_01, SM_Prop_Scaffold_Stackable_01_Tarp_1, SM_Prop_Scaffold_Stackable_01_Tarp_2
+- **SM_Prop_Shelter**: SM_Prop_Shelter_01
+- **SM_Prop_Shipping**: SM_Prop_Shipping_Container_01, SM_Prop_Shipping_Container_Small_01
+- **SM_Prop_Sign**: SM_Prop_Sign_01, SM_Prop_Sign_02, SM_Prop_Sign_03, SM_Prop_Sign_04, SM_Prop_Sign_05, SM_Prop_Sign_06, SM_Prop_Sign_07, SM_Prop_Sign_08, SM_Prop_Sign_09, SM_Prop_Sign_10, SM_Prop_Sign_11, SM_Prop_Sign_Road_01, SM_Prop_Sign_Road_02
+- **SM_Prop_Skip**: SM_Prop_Skip_01, SM_Prop_Skip_01_Lid, SM_Prop_Skip_Large_01, SM_Prop_Skip_Large_01_Insert_01, SM_Prop_Skip_Large_01_Insert_02, SM_Prop_Skip_Large_02, SM_Prop_Skip_Large_02_Insert_01, SM_Prop_Skip_Large_02_Insert_02, SM_Prop_Skip_Large_02_Tarp, SM_Prop_Skip_Large_03, SM_Prop_Skip_Large_03_Door, SM_Prop_Skip_Large_03_Insert_01
+- **SM_Prop_Slatbox**: SM_Prop_Slatbox_01, SM_Prop_Slatbox_02
+- **SM_Prop_Spade**: SM_Prop_Spade_01
+- **SM_Prop_Spotlight**: SM_Prop_Spotlight_01
+- **SM_Prop_StorageShelf**: SM_Prop_StorageShelf_01, SM_Prop_StorageShelf_Large_01, SM_Prop_StorageShelf_Large_Pipe_01, SM_Prop_StorageShelf_Large_Pipe_02_Tarp, SM_Prop_StorageShelf_Large_Plank_01, SM_Prop_StorageShelf_Pipes_01, SM_Prop_StorageShelf_Plank_01
+- **SM_Prop_SupportBeam**: SM_Prop_SupportBeam_Extender_01, SM_Prop_SupportBeam_Extender_Slide_01
+- **SM_Prop_Survey**: SM_Prop_Survey_Tool_01
+- **SM_Prop_Table**: SM_Prop_Table_01, SM_Prop_Table_02, SM_Prop_Table_Saw_01, SM_Prop_Table_Saw_01_Blade, SM_Prop_Table_Saw_01_Guide
+- **SM_Prop_Tarp**: SM_Prop_Tarp_Generic_01, SM_Prop_Tarp_Generic_02, SM_Prop_Tarp_Generic_03, SM_Prop_Tarp_Generic_04, SM_Prop_Tarp_Generic_05
+- **SM_Prop_Tile**: SM_Prop_Tile_Stack_01, SM_Prop_Tile_Stack_02
+- **SM_Prop_TireStack**: SM_Prop_TireStack_01, SM_Prop_TireStack_02, SM_Prop_TireStack_03
+- **SM_Prop_Tire**: SM_Prop_Tire_01
+- **SM_Prop_Toilet**: SM_Prop_Toilet_Bucket_01, SM_Prop_Toilet_Bucket_Lid_01
+- **SM_Prop_ToolBox**: SM_Prop_ToolBox_01, SM_Prop_ToolBox_Lid_01
+- **SM_Prop_Tool**: SM_Prop_Tool_Bucket_01
+- **SM_Prop_Tractor**: SM_Prop_Tractor_Tire_01
+- **SM_Prop_TrafficLight**: SM_Prop_TrafficLight_Directional_01
+- **SM_Prop_Traffic**: SM_Prop_Traffic_Barrel_01, SM_Prop_Traffic_Barrel_02
+- **SM_Prop_TrashBag**: SM_Prop_TrashBag_01, SM_Prop_TrashBag_02
+- **SM_Prop_Trestle**: SM_Prop_Trestle_Table_01
+- **SM_Prop_Vice**: SM_Prop_Vice_01
+- **SM_Prop_Watertank**: SM_Prop_Watertank_01
+- **SM_Prop_Wheelbarrow**: SM_Prop_Wheelbarrow_01, SM_Prop_Wheelbarrow_Wheel_01
+- **SM_Prop_Wirespool**: SM_Prop_Wirespool_01, SM_Prop_Wirespool_02, SM_Prop_Wirespool_Small_01
+- **SM_Prop_Wood**: SM_Prop_Wood_Frame_01, SM_Prop_Wood_Frame_02, SM_Prop_Wood_Frame_03, SM_Prop_Wood_Walkway_01, SM_Prop_Wood_Walkway_02
+- **SM_Prop_Wooden**: SM_Prop_Wooden_Table_Top_01
+- **SM_Tool_Angle**: SM_Tool_Angle_Grinder_01, SM_Tool_Angle_Grinder_01_Battery, SM_Tool_Angle_Grinder_01_Disk, SM_Tool_Angle_Grinder_01_Trigger
+- **SM_Tool_Battery**: SM_Tool_Battery_01, SM_Tool_Battery_02, SM_Tool_Battery_03
+- **SM_Tool_BoxCutter**: SM_Tool_BoxCutter_01, SM_Tool_BoxCutter_Blade_01
+- **SM_Tool_Buffer**: SM_Tool_Buffer_01, SM_Tool_Buffer_01_Battery, SM_Tool_Buffer_01_Disk, SM_Tool_Buffer_01_Trigger
+- **SM_Tool_Chisel**: SM_Tool_Chisel_01
+- **SM_Tool_Circular**: SM_Tool_Circular_Saw_01, SM_Tool_Circular_Saw_01_Battery, SM_Tool_Circular_Saw_01_Blade, SM_Tool_Circular_Saw_01_Trigger
+- **SM_Tool_Concrete**: SM_Tool_Concrete_Breaker_Hand_01, SM_Tool_Concrete_Breaker_Hand_01_Battery, SM_Tool_Concrete_Breaker_Hand_01_Bit, SM_Tool_Concrete_Breaker_Hand_01_Trigger, SM_Tool_Concrete_Breaker_Jackhammer_01, SM_Tool_Concrete_Breaker_Jackhammer_01_Bit, SM_Tool_Concrete_Saw_01, SM_Tool_Concrete_Saw_01_Blade
+- **SM_Tool_Crowbar**: SM_Tool_Crowbar_01
+- **SM_Tool_Drill**: SM_Tool_Drill_01, SM_Tool_Drill_Battery_01, SM_Tool_Drill_Bit_01, SM_Tool_Drill_Chuck_01, SM_Tool_Drill_Trigger_01
+- **SM_Tool_Hammer**: SM_Tool_Hammer_Claw, SM_Tool_Hammer_Mallet, SM_Tool_Hammer_Sledge
+- **SM_Tool_Handsaw**: SM_Tool_Handsaw_01, SM_Tool_Handsaw_02
+- **SM_Tool_Impact**: SM_Tool_Impact_Driver_01, SM_Tool_Impact_Driver_01_Battery, SM_Tool_Impact_Driver_01_Trigger
+- **SM_Tool_Nailgun**: SM_Tool_Nailgun_Trigger_01
+- **SM_Tool_Orbital**: SM_Tool_Orbital_Sander_01, SM_Tool_Orbital_Sander_01_Battery
+- **SM_Tool_Paint**: SM_Tool_Paint_Brush_01, SM_Tool_Paint_Brush_02, SM_Tool_Paint_Roller_01, SM_Tool_Paint_Roller_01_Brush, SM_Tool_Paint_Roller_02, SM_Tool_Paint_Roller_02_Brush
+- **SM_Tool_Pipe**: SM_Tool_Pipe_Wrench_01
+- **SM_Tool_Pliers**: SM_Tool_Pliers_01, SM_Tool_Pliers_01_1
+- **SM_Tool_Prybar**: SM_Tool_Prybar_01
+- **SM_Tool_Saber**: SM_Tool_Saber_Saw_01, SM_Tool_Saber_Saw_01_Battery, SM_Tool_Saber_Saw_01_Blade, SM_Tool_Saber_Saw_01_Trigger
+- **SM_Tool_Screw**: SM_Tool_Screw_Driver_01
+- **SM_Tool_Spirit**: SM_Tool_Spirit_Level_01
+- **SM_Tool_Square**: SM_Tool_Square_01
+- **SM_Tool_Tape**: SM_Tool_Tape_Measure_01, SM_Tool_Tape_Measure_01_Tape
+- **SM_Tool_Tool**: SM_Tool_Tool_Nailgun_01
+- **SM_Tool_Torch**: SM_Tool_Torch_01, SM_Tool_Torch_01_Battery, SM_Tool_Torch_01_Triger
+- **SM_Tool_Trowel**: SM_Tool_Trowel_01, SM_Tool_Trowel_02
+- **SM_Tool_Wirecutter**: SM_Tool_Wirecutter_01
+- **SM_Tool_Wrench**: SM_Tool_Wrench_01, SM_Tool_Wrench_02
+- **SM_Veh_Bulldozer**: SM_Veh_Bulldozer_01
+- **SM_Veh_Excavator**: SM_Veh_Excavator_01_Bucket_02, SM_Veh_Excavator_02_Bucket_01, SM_Veh_Excavator_02_Bucket_02
+- **SM_Veh_Loader**: SM_Veh_Loader_01_Bucket
+- **SM_Veh_Pickup**: SM_Veh_Pickup_Light_01
+- **SM_Veh_Truck**: SM_Veh_Truck_01_DumpTray_01_Dirt_01, SM_Veh_Truck_01_DumpTray_02_Dirt_01

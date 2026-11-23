@@ -14,12 +14,17 @@ Status words: **MVP** (in the first playable), **later** (a named milestone), **
 | Crate | POLYGON_BattleRoyale | `SM_Prop_EmergencyDrop_Crate_01` (scaled to a 0.9 m cube) | MVP |
 | Parachute | POLYGON_BattleRoyale | `SM_Prop_Parachute_01` | MVP |
 | Build pad | POLYGON_BattleRoyale | `SM_Env_Concrete_Base_01` | MVP |
-| Computer | POLYGON_BattleRoyale (stand-in) | `SM_Prop_Generator_01` until a terminal is picked (Q5) | MVP |
-| Pickaxe | POLYGON_BattleRoyale | `SM_Wep_Pickaxe_01` | MVP |
+| Computer | POLYGON_Office | `SM_Prop_Computer_Setup_01` (monitor, keyboard, tower; Kees 2026-11-23) | MVP |
+| Sledgehammer (wall breaker) | POLYGON_Construction | `SM_Tool_Hammer_Sledge` (Kees 2026-11-23: replaces the pickaxe) | MVP |
+| Pickaxe | POLYGON_BattleRoyale | `SM_Wep_Pickaxe_01` | free |
 | Pistol | POLYGON_BattleRoyale | `SM_Wep_Pistol_Heavy_01` | MVP |
 | Grenade | POLYGON_BattleRoyale | `SM_Wep_Grenade_01` | MVP |
 | C4 | POLYGON_BattleRoyale | `SM_Prop_C4_01` | MVP |
-| Base walls | none: engine breakable structures (steel + brick, task 220 materials) | | MVP |
+| Base walls | engine breakable structures (steel + brick, task 220 materials) | the physics and the breaking are engine boxes | MVP |
+| Base steel frame look | POLYGON_Construction | `SM_Prop_I_Beam_01` drawn over each steel column and beam (Kees 2026-11-23); bricks stay engine pieces so they break | MVP |
+| Silenced SMG, silenced pistol, flashbang | POLYGON_Spy_Kit | `SK_Wep_SMG_01`, `SK_Wep_Pistol_01`, `SK_Wep_Flashbang_Base_01` | M2 |
+| Crate drone (buildable tool, fragile) | POLYGON_Spy_Kit | `SK_Prop_Drone_01` | after the MVP (D13) |
+| City maps | POLYGON_City (`POLYGON_City_SourceFiles`) | streets, apartments, shops, offices, props (register below) | M3 |
 | Bat, SMG, rifle, shotgun, sniper (.50), RPG | POLYGON_BattleRoyale | `SM_Wep_Bat_01`, `SM_Wep_SubMGun_01`, `SM_Wep_Rifle_Assault_01`, `SM_Wep_Shotgun_01`, `SM_Wep_Sniper_Heavy_01`, `SM_Wep_RPG_01` + `SM_Wep_RPG_Rocket_Active_01` | M2 |
 | Big bomb | POLYGON_BattleRoyale | `SM_Prop_BriefcaseBomb_01` | M2 |
 | Goofy guns | POLYGON_WaterGuns | `SK_Wep_Watergun_01`, `SK_Wep_Watergun_02`, `SK_Wep_WaterPistol_01` | free (a fun variant) |
@@ -29,6 +34,8 @@ Status words: **MVP** (in the first playable), **later** (a named milestone), **
 | Sounds | Kees's real sound library (kireserver `Server-Media`, read only) | picks to be listed here for Kees's OK (Q7) | MVP |
 
 ## 2. Register: every model in the packs this game uses
+
+POLYGON_Construction, POLYGON_Office, POLYGON_City and POLYGON_Spy_Kit have one file each in [assets/](assets/) (Construction 684 models, Office 794, City and Spy Kit by family). POLYGON_BattleRoyale and POLYGON_WaterGuns are listed below.
 
 Registered as usable means: the game may load it by name (`models.load("SM_Prop_Crate_01")`), even if no script does yet. Listed from the pack folders on soucouyant, 2026-11-23.
 
@@ -53,4 +60,4 @@ SK_Wep_Watergun_01, SK_Wep_Watergun_02, SK_Wep_WaterPistol_01
 
 ### Packs to look at next (not registered yet)
 
-POLYGON_Prototype (grey-box shapes, team colours), POLYGON_Kids and POLYGON_Plushies (a softer cartoon look for the Hanna-Barbera goal), POLYGON_Icons (computer cards), POLYGON_Particle_FX (explosions), POLYGON_Office or POLYGON_Spy_Kit (a computer terminal), POLYGON_QuadBike (a small vehicle), INTERFACE_SciFi_Soldier_HUD (HUD pieces).
+POLYGON_Prototype (grey-box shapes, team colours), POLYGON_Kids and POLYGON_Plushies (a softer cartoon look for the Hanna-Barbera goal), POLYGON_Icons (computer cards), POLYGON_Particle_FX (explosions), POLYGON_QuadBike (a small vehicle), INTERFACE_SciFi_Soldier_HUD (HUD pieces).
