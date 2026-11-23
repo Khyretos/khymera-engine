@@ -190,6 +190,7 @@ nav:
       - Anti-cheat: ANTI_CHEAT.md
       - Kreative DRM: DRM.md
       - DLC and mods: MODDING.md
+      - Override, replace and plug in: OVERRIDE_AND_PLUG_IN.md
       - Asset folders and naming: ASSETS.md
       - Scenes: SCENES.md
       - Demo coverage: DEMO_COVERAGE.md
