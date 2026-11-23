@@ -49,6 +49,9 @@ public:
         // out on the CPU (as kke::advanceLodFade), 0 when no time passed.
         uint32_t fadePass = ~0u;
         float fadeStep = 0.0f;
+        // PF6, per pass (empty: none): copies whose world bounds' half diagonal is under it are skipped there
+        // (sun cascades: casters too small for its texels; ModelModule::mightBeVisible makes the same test).
+        std::vector<float> minRadius;
     };
     static constexpr uint32_t kLodStateBytes = 16; // gpu_cull.comp's LodState
     // One instance the shader writes: ModelModule::InstanceGpu (matrix, tint, fade range).

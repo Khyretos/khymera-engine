@@ -444,6 +444,20 @@ probes (above) hold a moment. Inside a probe box the probes win. Up to 8
 portals (UBO). Not yet: shadows inside the room (a portal lights all of
 its box), the sun through a portal (the sun has its own shadowed light).
 
+**Small casters skip wide cascades (PF6, 2026-11-23).** In each sun
+cascade a model whose world bounds' half diagonal covers less than one
+shadow texel (`ShadowMap::kMinCasterTexels`, `KKE_SHADOW_MIN_TEXELS=n`, 0 =
+everything casts everywhere) is not drawn there: its shadow would be a speck
+smaller than the filter. Pebbles and cups still cast in the near cascades
+and drop out of the far ones; a 400 m cascade at 2048 texels skips things
+under about 10 cm across. Both the CPU path (`ModelModule::mightBeVisible`)
+and the GPU culler (`gpu_cull.comp`, per pass) make the same test. Hair has
+a stricter rule of its own: a head of hair is drawn into a cascade only when
+it spans 8 texels or more there (`HairRenderer::shadowWorthDrawing`),
+because the head's mesh already casts the blob below that (`KKE_SHADOW_MIN_TEXELS=0`
+turns this off too). Point lights'
+faces are perspective and keep every caster.
+
 **Cached far cascade (PF8, 2026-11-23).** The setting `shadowCacheFrames`
 (1 = off, the default; 2 to 8; `KKE_SHADOW_CACHE=n`; Settings > "Far shadow
 updates") keeps the farthest sun cascade for up to n frames instead of drawing

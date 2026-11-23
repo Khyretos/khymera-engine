@@ -27,6 +27,7 @@ static_assert(sizeof(CullPush) <= 128, "push constants: the guaranteed minimum i
 
 struct GpuView {
     glm::vec4 planes[6];
+    glm::vec4 limits; // x: the least half diagonal that is drawn (PF6), 0 = all
 };
 
 uint32_t grow(uint32_t need, uint32_t have, uint32_t least) {
@@ -195,8 +196,10 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     // This frame slot's last use is done (Renderer::beginFrame's fence): its
     // host-visible buffers can be written.
     std::vector<GpuView> views(passes);
-    for (uint32_t p = 0; p < passes; ++p)
+    for (uint32_t p = 0; p < passes; ++p) {
         for (int i = 0; i < 6; ++i) views[p].planes[i] = planes[p][static_cast<size_t>(i)];
+        views[p].limits = glm::vec4(p < lod.minRadius.size() ? lod.minRadius[p] : 0.0f, 0.0f, 0.0f, 0.0f);
+    }
     f.views->upload(views.data(), views.size() * sizeof(GpuView));
     if (f.layoutVersion != m_layoutVersion) {
         f.groups->upload(m_layout.groups.data(), m_layout.groups.size() * sizeof(glm::uvec2));

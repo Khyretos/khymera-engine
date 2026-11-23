@@ -370,7 +370,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (30)
+### performance (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -383,6 +383,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Levels of detail never collapse across a hard edge](performance/lod-never-collapses-across-hard-edges.md) | fix | 194 | Every Synty asset (worst in the dungeon top view) showed a faceted triangle look, odd shading and shadows and LOD pops. The automatic levels simplified by shape only, so a far triangle got the normal and palette UV of another face. |
 | [Long work mid-game goes behind the load screen; the start logs where its time went](performance/long-work-mid-game-goes-behind-the-load-screen.md) | fix | 217b | Tab between the crowd town and the plane froze the picture for 1-4 s when the island had to be made again (erosion, some 20,000 trees), which looks like a hang. The start took about 3 s to the first picture, with no way to see which step. |
 | [Make what is made on first use while the game loads](performance/make-first-use-things-while-loading.md) | fix | 162f | After 162e the world builder had one hitch left in 60 s on the PC: 53 ms on the first fill, all in 'lua: wfc place' (Scripts.update 51.3). Later fills were smooth. |
+| [Draw a shadow caster only where it covers a texel, and keep the far cascade](performance/shadow-casters-sized-to-the-cascade.md) | fix | PF6, PF8 | Sun shadows cost 7.29 ms in biomes and 5.13 ms in cloth_hair; every caster went into all four cascades every frame. |
 | [Spawn many soft bodies a few parts a frame, and make each shape once](performance/spawn-many-soft-bodies-over-frames.md) | fix | 182c | Setting up 8 lab people (104 FEMFX objects, 43k tets) in one frame stopped it for 81 ms on soucouyant (194 ms in the cloud); then all 43k tets settled awake together (14 ms a step) and fell asleep in the same step (46 ms in the cloud). |
 | [Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share](performance/streamed-work-takes-what-the-frame-has-left.md) | fix | 217b | The town went up behind the menu with a fixed 6 ms a frame. At 21-24 fps that is a small part of each 45 ms frame, so the build took 4-8 s; on a fast frame the same 6 ms leaves time unused. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |

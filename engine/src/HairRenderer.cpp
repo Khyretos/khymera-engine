@@ -2,6 +2,7 @@
 
 #include "kke/Application.h"
 #include "ShaderFile.h"
+#include "kke/Picking.h"
 #include "kke/ShadowMap.h"
 #include "kke/rhi/Device.h"
 
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -275,8 +277,26 @@ bool HairRenderer::ready() const {
     return m_hairBuffer && !m_frameBytes.empty() && vertexCount() > 0 && m_built && m_builtStride == m_stride;
 }
 
+bool HairRenderer::shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t tileResolution, const glm::vec3& centre, float radius) {
+    const glm::vec3 r(radius);
+    if (!Frustum::fromViewProj(lightViewProj).intersectsAabb(centre - r, centre + r)) return false;
+    // KKE_SHADOW_MIN_TEXELS=0 (A/B runs, as ModelModule's): every hair casts in every cascade.
+    static const bool all = [] {
+        const char* v = std::getenv("KKE_SHADOW_MIN_TEXELS");
+        return v && std::atof(v) <= 0.0;
+    }();
+    return all || 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution) >= kMinShadowTexels;
+}
+
 void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight) {
     if (!ready()) return;
+    // PF6: sun cascades only (a point light's faces are perspective); radius + strand length covers the
+    // volume's fan-out at the tips.
+    if (ctx.pointLight < 0 && !shadowWorthDrawing(ctx.lightViewProj, m_app.shadowMap().tileResolution(), m_centre, m_radius + m_strandLength)) {
+        ++m_shadowSkipped;
+        return;
+    }
+    ++m_shadowDrawn;
     prepare(ctx.frameIndex);
     m_shared->shadowPipeline->bind(*ctx.list);
     ctx.list->bindGroups(*m_shared->shadowPipeline, 0, { &m_frames[ctx.frameIndex].set, 1 });

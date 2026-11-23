@@ -60,6 +60,15 @@ public:
     float volume() const { return m_strands.volume(); }
     void draw(const RenderContext& ctx);
     void drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight);
+    static constexpr float kMinShadowTexels = 8.0f; // shadowWorthDrawing's least width in texels
+    // PF6: whether hair inside this sphere is worth drawing into a sun shadow tile (lightViewProj, an
+    // orthographic cascade of tileResolution texels): false when the light can't see it, or when it spans
+    // fewer than kMinShadowTexels texels there (the head's own mesh already casts that blob). drawShadow
+    // uses it per cascade, so far cascades usually skip hair.
+    static bool shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t tileResolution, const glm::vec3& centre, float radius);
+    // Shadow tiles drawShadow() drew and skipped since the last reset (tests, the PF6 sheet).
+    uint32_t shadowTilesDrawn() const { return m_shadowDrawn; }
+    uint32_t shadowTilesSkipped() const { return m_shadowSkipped; }
     size_t hairs() const { return m_strands.hairs(); }
     // Hairs the last draw() drew: fewer than hairs() when the head is small
     // on screen (level of detail, docs/HAIR.md).
@@ -97,6 +106,7 @@ private:
     glm::vec3 m_centre{0.0f};      // the guides' bounds, from update()
     float m_radius = 0.0f;
     float m_strandLength = 0.0f;   // a guide's mean length
+    uint32_t m_shadowDrawn = 0, m_shadowSkipped = 0;
     uint32_t m_stride = 1;         // level of detail: every m_stride-th hair is drawn
     FrameData m_frames[Renderer::kMaxFramesInFlight];
     std::shared_ptr<Shared> m_shared;

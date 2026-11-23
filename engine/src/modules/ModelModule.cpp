@@ -185,6 +185,8 @@ void ModelModule::init(Application& app) {
         const int extra = std::min(app.resourceBudget().workerThreads, hw) - 1;
         if (extra > 0) m_skinWorkers = std::make_unique<SkinWorkers>(std::min(extra, 15));
     }
+    if (const char* minTexels = std::getenv("KKE_SHADOW_MIN_TEXELS")) // PF6, A/B runs: 0 = every caster in every cascade
+        m_shadowMinTexels = std::max(0.0f, static_cast<float>(std::atof(minTexels)));
     {
         // ENG-G08: skinning on the GPU (engine/shaders/skin.comp) unless
         // KKE_CPU_SKINNING=1 (the CPU path, for comparisons).
@@ -2189,6 +2191,12 @@ void ModelModule::skinVisible(const Frustum& f, uint32_t frameIndex) {
     m_skinWorkers->run(m_toSkin.size(), job);
 }
 
+float ModelModule::shadowMinRadius(const glm::mat4& lightViewProj) const {
+    if (m_shadowMinTexels <= 0.0f) return 0.0f;
+    const float perMetre = ShadowMap::texelsPerMetre(lightViewProj, m_app->shadowMap().tileResolution());
+    return perMetre > 0.0f ? m_shadowMinTexels / perMetre : 0.0f;
+}
+
 bool ModelModule::mightBeVisible(const Instance& inst, const Frustum& f) const {
     // Deformed parts (breakables) and ragdolls can be anywhere: always drawn.
     if ((!inst.deformed.empty() && !inst.deformedInModelSpace) || !inst.worldOverride.empty()) return true;
@@ -2203,6 +2211,7 @@ bool ModelModule::mightBeVisible(const Instance& inst, const Frustum& f) const {
     glm::vec3 wmn, wmx;
     transformAabb(mn, mx, inst.transform, wmn, wmx);
     if (!f.intersectsAabb(wmn, wmx)) return false;
+    if (m_shadowMinRadius > 0.0f && glm::length(wmx - wmn) * 0.5f < m_shadowMinRadius) return false; // PF6: a speck in this cascade
     // ENG-F13: hidden behind what was on screen two frames ago (the camera's view only), worked out once per
     // instance and draw: skinning, batching and the single draws all ask.
     if (m_occlusion) {
@@ -2389,6 +2398,13 @@ void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     // Cull against the light's own frustum: things off camera still cast
     // shadows into view, things outside the shadow map can't.
     const Frustum lightFrustum = Frustum::fromViewProj(ctx.lightViewProj);
+    // PF6: in a sun cascade, casters under m_shadowMinTexels texels of radius are skipped (mightBeVisible; the
+    // GPU culler gets the same radius per pass). Point lights' faces are perspective: all cast.
+    m_shadowMinRadius = ctx.pointLight < 0 ? shadowMinRadius(ctx.lightViewProj) : 0.0f;
+    struct ResetMinRadius {
+        float& r;
+        ~ResetMinRadius() { r = 0.0f; }
+    } resetMinRadius{ m_shadowMinRadius };
     if (m_showMeshes) skinVisible(lightFrustum, ctx.frameIndex);
     // GPU culling: this cascade's copies were picked on the GPU; the loop
     // below skips them. Point lights stay on the CPU path.

@@ -225,9 +225,15 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
         for (int i = 0; i < 6; ++i) p[static_cast<size_t>(i)] = f.planes[i];
         planes.push_back(p);
     };
+    std::vector<float> minRadius; // PF6: 0 for the views, the cascade's own for its casters
+    minRadius.reserve(planes.capacity() + 1);
     for (uint32_t v = 0; v < fv.count; ++v) {
         add(fv.viewProj[v]);
-        for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) add(fv.cascades[v][c]);
+        minRadius.push_back(0.0f);
+        for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
+            add(fv.cascades[v][c]);
+            minRadius.push_back(shadowMinRadius(fv.cascades[v][c]));
+        }
     }
     // Cross-fades (first view, as updateLods and buildBatches): one more pass with view 0's planes holds the
     // fading copies at the level they leave.
@@ -244,6 +250,7 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     lod.limits = lodLimits(m_lodSwitch, fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f, m_lodBiasNow);
     lod.fadePass = m_gpuFadePass;
     lod.fadeStep = m_gpuFadeStep;
+    lod.minRadius = std::move(minRadius); // the fade pass (after these) gets 0
     m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
     if constexpr (dev::kEnabled) {
         // Every ten seconds or so, in development builds: how many indirect draws the passes recorded.

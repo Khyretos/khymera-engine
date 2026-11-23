@@ -24,7 +24,7 @@ struct Slot {
 };
 struct Instance { mat4 model; vec4 tint; vec4 keep; }; // ModelModule::InstanceGpu (96 bytes)
 struct Command { uint indexCount; uint instanceCount; uint firstIndex; int vertexOffset; uint firstInstance; };
-struct View { vec4 planes[6]; };
+struct View { vec4 planes[6]; vec4 limits; }; // limits.x: the least half diagonal drawn (PF6)
 
 layout(std430, set = 0, binding = 0) readonly buffer Slots { Slot slots[]; };
 layout(std430, set = 0, binding = 1) readonly buffer Groups { uvec2 groups[]; }; // x base, y levels
@@ -74,7 +74,8 @@ bool inView(uint pass, vec3 lo, vec3 hi) {
         vec3 v = vec3(p.x >= 0.0 ? hi.x : lo.x, p.y >= 0.0 ? hi.y : lo.y, p.z >= 0.0 ? hi.z : lo.z);
         if (dot(p.xyz, v) + p.w < 0.0) return false;
     }
-    return true;
+    // PF6: a caster too small for this sun cascade's texels (ModelModule::mightBeVisible).
+    return length(hi - lo) * 0.5 >= views[pass].limits.x;
 }
 
 bool fresh(uint s) { return (lodState[s].key >> 4) != slots[s].info.z; } // a new owner: level 0, no fade

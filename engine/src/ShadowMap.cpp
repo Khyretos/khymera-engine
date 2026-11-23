@@ -116,6 +116,12 @@ glm::vec4 ShadowMap::cascadeScaleOffset(const glm::mat4& farViewProj, const glm:
     return { scale, scale, -scale * c.x, -scale * c.y };
 }
 
+float ShadowMap::texelsPerMetre(const glm::mat4& lightViewProj, uint32_t tileResolution) {
+    // Orthographic: clip x grows by the length of the matrix's first row per metre, and a tile spans 2 in clip x.
+    const float clipPerMetre = glm::length(glm::vec3(lightViewProj[0][0], lightViewProj[1][0], lightViewProj[2][0]));
+    return clipPerMetre * 0.5f * static_cast<float>(tileResolution);
+}
+
 glm::mat4 ShadowMap::cascadeViewProj(const glm::mat4& farViewProj, const glm::vec4& scaleOffset) {
     glm::mat4 t(1.0f);
     t[0][0] = scaleOffset.x;

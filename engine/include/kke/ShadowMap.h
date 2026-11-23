@@ -94,6 +94,12 @@ public:
     // That cascade's light view-projection: scaleOffset applied after farViewProj.
     static glm::mat4 cascadeViewProj(const glm::mat4& farViewProj, const glm::vec4& scaleOffset);
 
+    // PF6: shadow texels per metre in a sun cascade (orthographic lightViewProj, a tile of tileResolution
+    // texels). Casters whose radius is under kMinCasterTexels of them are skipped in that cascade: their
+    // shadow would be a speck under the filter's own width. KKE_SHADOW_MIN_TEXELS overrides it (0 = all cast).
+    static float texelsPerMetre(const glm::mat4& lightViewProj, uint32_t tileResolution);
+    static constexpr float kMinCasterTexels = 1.0f;
+
     // Point-light shadows: each shadow-casting point light gets a cube of
     // kPointFaces faces around it, each drawn into its own tile of a second
     // map (the point map): tile = slot * kPointFaces + face (Lighting::pointShadowSlots).

@@ -1,6 +1,8 @@
 #include "kke/Cloth.h"
 #include "kke/Hair.h"
+#include "kke/HairRenderer.h"
 #include "kke/HairStrands.h"
+#include "kke/ShadowMap.h"
 #include "kke/RigidWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -877,4 +879,18 @@ TEST(HairLod, DISABLED_PrintsWhatTheLodSaves) {
         std::printf("Hair LOD, 16 long-haired heads 3 m apart: %s: %.3f ms a step average, %.3f worst\n",
                     mode == 0 ? "off" : mode == 1 ? "on (near 4 m, far 30 m, far motion 0.35)" : "on, solid past 36 m", total / frames, worst);
     }
+}
+
+// PF6: hair is drawn into a sun cascade only where it covers enough texels; far cascades skip it.
+TEST(HairShadow, FarCascadesSkipSmallHair) {
+    const glm::vec3 sun = glm::normalize(glm::vec3(0.3f, -1.0f, 0.2f));
+    const glm::vec3 head(0.0f, 1.7f, 0.0f);
+    const float hair = 0.25f; // a head of hair's radius with its strands
+    // Cascades 8 m, 30 m, 100 m and 400 m across, 1024-texel tiles.
+    EXPECT_TRUE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 4.0f), 1024, head, hair));
+    EXPECT_TRUE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 15.0f), 1024, head, hair));
+    EXPECT_FALSE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 50.0f), 1024, head, hair));
+    EXPECT_FALSE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head, 200.0f), 1024, head, hair));
+    // Off the cascade entirely: not drawn, however near.
+    EXPECT_FALSE(kke::HairRenderer::shadowWorthDrawing(kke::ShadowMap::computeLightViewProj(sun, head + glm::vec3(50.0f, 0.0f, 0.0f), 4.0f), 1024, head, hair));
 }

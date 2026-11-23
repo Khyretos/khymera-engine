@@ -851,6 +851,11 @@ private:
     mutable size_t m_occluded = 0;
     bool m_countOccluded = false;
     const struct DepthMap* m_occlusion = nullptr; // set while render() draws the first view (ENG-F13)
+    // PF6: casters smaller than this radius (metres) sit out the sun cascade being drawn; 0 outside the
+    // shadow pass. From m_shadowMinTexels (ShadowMap::kMinCasterTexels, KKE_SHADOW_MIN_TEXELS) and the cascade's texels.
+    float m_shadowMinRadius = 0.0f;
+    float m_shadowMinTexels = ShadowMap::kMinCasterTexels;
+    float shadowMinRadius(const glm::mat4& lightViewProj) const;
     size_t m_instancedCount = 0;
     bool m_instancing = true;
     std::unique_ptr<Pipeline> m_instancedPipeline, m_instancedShadowPipeline;

@@ -247,7 +247,10 @@ Marschner's model, as Scheuermann made them practical. R is the white glint
 off the cuticle, shifted towards the tip. TRT is the coloured one that went
 through the hair and back, shifted towards the root. Roots are darker,
 because light reaches them through the rest of the hair. Hair casts
-shadows (`drawShadow`, the same ribbons facing the sun, a little wider).
+shadows (`drawShadow`, the same ribbons facing the sun, a little wider). A
+sun cascade draws them only where the hair spans 8 texels or more
+(`HairRenderer::shadowWorthDrawing`, PF6): in the wide far cascades the
+head's own mesh casts the same blob, so the hairs are skipped there.
 
 Coils are drawn round that curve. The CPU sends, with the guide points, a
 direction across each guide carried along it from the root (so a coil

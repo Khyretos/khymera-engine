@@ -229,3 +229,12 @@ TEST(PointShadows, FartherFromTheLightIsDeeper) {
         EXPECT_GT(beyond.z / beyond.w, 1.0f) << face;
     }
 }
+
+// PF6: texels per metre of a sun cascade, the measure the small-caster skip uses.
+TEST(ShadowProjection, TexelsPerMetreOfACascade) {
+    const glm::vec3 dir = glm::normalize(glm::vec3(0.4f, -1.0f, 0.3f));
+    // 20 m across in a 1000-texel tile: 50 texels a metre.
+    EXPECT_NEAR(kke::ShadowMap::texelsPerMetre(kke::ShadowMap::computeLightViewProj(dir, glm::vec3(3.0f), 10.0f), 1000), 50.0f, 0.5f);
+    // Four times as wide: a quarter.
+    EXPECT_NEAR(kke::ShadowMap::texelsPerMetre(kke::ShadowMap::computeLightViewProj(dir, glm::vec3(3.0f), 40.0f), 1000), 12.5f, 0.2f);
+}
