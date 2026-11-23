@@ -111,6 +111,7 @@ set(ENGINE_SOURCES
     src/backends/render/vulkan/ThumbnailGpu.cpp
     src/backends/render/vulkan/FluidSurfaceGpu.cpp
     src/backends/render/vulkan/BigCrowdModuleVulkan.cpp
+    src/backends/render/vulkan/ModelModuleVulkan.cpp
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp

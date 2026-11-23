@@ -391,6 +391,7 @@ bool VulkanGpuJob::wait(uint64_t timeoutNs) {
 }
 
 bool VulkanGpuDevice::softwareGpu() const { return m_device.isSoftwareRasterizer(); }
+bool VulkanGpuDevice::multiDrawIndirect() const { return m_device.multiDrawIndirect(); }
 
 std::string VulkanGpuDevice::name() const {
     VkPhysicalDeviceProperties props{};

@@ -201,6 +201,7 @@ public:
     void waitIdle(std::source_location where = std::source_location::current()) override;
     std::unique_ptr<GpuJob> createJob(Queue queue) override;
     bool softwareGpu() const override;
+    bool multiDrawIndirect() const override;
     std::string name() const override;
     double usedMemoryMb() const override;
     void collectUploads() override;

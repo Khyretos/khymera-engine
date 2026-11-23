@@ -52,14 +52,6 @@
   "engine/src/modules/EditorViewport.cpp": {
    "names": 0,
    "includes": 1
-  },
-  "engine/src/modules/ModelModule.cpp": {
-   "names": 0,
-   "includes": 2
-  },
-  "tests/test_upload_queue.cpp": {
-   "names": 0,
-   "includes": 1
   }
  }
 }

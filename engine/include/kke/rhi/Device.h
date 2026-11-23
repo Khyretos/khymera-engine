@@ -187,6 +187,8 @@ public:
     // The GPU samples BC7 (desktop) or ASTC 4x4/6x6 LDR (phones) as they are.
     virtual bool bc7Supported() const { return false; }
     virtual bool astcSupported() const { return false; }
+    // The GPU draws many indirect commands in one call (drawIndexedIndirect with a count above 1).
+    virtual bool multiDrawIndirect() const { return false; }
     // A job on `queue`; null where the backend has no compute or the GPU has no compute queue of its own.
     virtual std::unique_ptr<GpuJob> createJob(Queue /*queue*/) { return nullptr; }
 
