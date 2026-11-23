@@ -7,6 +7,11 @@ function does, how to make a certain kind of game, how to drive the engine from 
 It is written for a person who has never seen the engine and for an AI that has to work in it without asking.
 Plain words, small steps, and a link to the exact file for every claim.
 
+**Where it is.** Every program folder carries this manual as web pages: `runtime/manual/index.html` (open it in any
+browser, no internet needed; the search box searches every page). In the editor, **Help > Manual** (Shift+F1) opens
+it. It is built from `docs/` with each build (`tools/docs_site/offline_manual.py`); the same pages are online at the
+docs site.
+
 ## I want to...
 
 | I want to... | Read |
@@ -18,7 +23,9 @@ Plain words, small steps, and a link to the exact file for every claim.
 | find **a function** (Lua or C++) and what it does | [Lua API](../reference/lua-api.md), [C++ headers](reference/cpp-api.md), [how both indexes are made](../API_INDEX.md) |
 | use the new building blocks: pages, input events, keys, window, virtual pad, overlay, tool panels | [The engine API for games](new-apis.md) |
 | know **which library is behind which part**, and swap one | [Layers and backends](layers.md), [BACKENDS.md](../BACKENDS.md) |
+| **bake** a game for Windows (.exe) or Android (.apk) | [The editor](../EDITOR.md) "Export": File > Export Game, pick **For** |
 | use the **editor** | [The editor](editor.md), [EDITOR.md](../EDITOR.md), [UI rule book](../editor-ui-guidelines.md) |
+| make the game by **talking to your own AI model** in the editor (Ollama, any OpenAI-compatible server, speech) | [The AI assistant](../ASSISTANT.md) |
 | drive the engine from a **script, CLI or AI agent** | [Agents, CLI and MCP](agents.md) |
 | see how **procedural animation** ties together | [Procedural animation map](animation.md) |
 | let the **clip pick itself** (motion matching) | [MOTION_MATCHING.md](../MOTION_MATCHING.md), the clip viewer's Matching tab |

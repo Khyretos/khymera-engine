@@ -395,8 +395,9 @@ void EditorModule::worldBlueprintPanel() {
     gui::sameLine();
     char seedText[32];
     std::snprintf(seedText, sizeof seedText, "%" PRIu64, seedOf(v));
+    ui::fieldLabel("Seed");
     gui::setNextItemWidth(fs * 6.0f);
-    if (gui::inputText("Seed", seedText, sizeof seedText, gui::InputTextFlags::CharsDecimal | gui::InputTextFlags::EnterReturnsTrue)) {
+    if (gui::inputText("##Seed", seedText, sizeof seedText, gui::InputTextFlags::CharsDecimal | gui::InputTextFlags::EnterReturnsTrue)) {
         v.given["seed"] = seedText;
         v.again = true;
     }
@@ -413,8 +414,9 @@ void EditorModule::worldBlueprintPanel() {
     const std::string stageName = g && stage < stages ? g->stages[size_t(stage)].name : std::string("-");
     char stageLabel[96];
     std::snprintf(stageLabel, sizeof stageLabel, "%d of %d: %s", stage + 1, stages, stageName.c_str());
+    ui::fieldLabel("Stage");
     gui::setNextItemWidth(fs * 13.0f);
-    if (gui::sliderInt("Stage", &stage, 0, std::max(0, stages - 1), stageLabel)) {
+    if (gui::sliderInt("##Stage", &stage, 0, std::max(0, stages - 1), stageLabel)) {
         v.stage = stage;
         v.again = true;
         v.playing = -1;

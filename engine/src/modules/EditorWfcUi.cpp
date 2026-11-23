@@ -314,8 +314,9 @@ void EditorModule::wfcPanel() {
 
     // Seed and how it chooses.
     int seed = static_cast<int>(v.recipe.options.seed & 0x7fffffff);
+    ui::fieldLabel("Seed");
     gui::setNextItemWidth(gui::fontSize() * 8.0f);
-    if (gui::inputInt("Seed", &seed)) {
+    if (gui::inputInt("##Seed", &seed)) {
         v.recipe.options.seed = static_cast<uint64_t>(std::max(0, seed));
         v.edited = true;
         rebuild(v);
@@ -331,8 +332,9 @@ void EditorModule::wfcPanel() {
     gui::sameLine();
     static const char* const kPick[] = { "lowest entropy", "fewest left", "scanline" };
     int how = static_cast<int>(v.recipe.options.pick);
+    ui::fieldLabel("Next cell");
     gui::setNextItemWidth(gui::fontSize() * 8.5f);
-    if (gui::combo("Next cell", &how, kPick, 3)) {
+    if (gui::combo("##Next cell", &how, kPick, 3)) {
         v.recipe.options.pick = static_cast<wfc::Pick>(how);
         v.edited = true;
         rebuild(v);
@@ -367,8 +369,9 @@ void EditorModule::wfcPanel() {
     }
     ui::tip("Back to the start: every cell open again, same seed.");
     gui::sameLine();
+    ui::inlineLabel("Choices a frame");
     gui::setNextItemWidth(gui::fontSize() * 9.5f);
-    gui::sliderFloat("choices a frame", &v.stepsPerFrame, 0.25f, 200.0f, "%.2f", gui::SliderFlags::Logarithmic);
+    gui::sliderFloat("##choices a frame", &v.stepsPerFrame, 0.25f, 200.0f, "%.2f", gui::SliderFlags::Logarithmic);
     ui::tip("How fast Play goes: cells decided each frame (under 1: one every few frames).");
     if (v.solver && v.playing) {
         // Whole steps (and a fraction carried by frames), at most ~2 ms of a frame.
@@ -393,8 +396,9 @@ void EditorModule::wfcPanel() {
         gui::textWrapped("%s - %d of %d cells decided, %d choices, %d backtracks, try %d, %.2f ms%s%s", status, decided, v.solver->topology().cellCount(),
                     st.decisions, st.backtracks, st.tries, st.ms, v.solver->failure().empty() ? "" : ": ", v.solver->failure().c_str());
         if (v.solver->topology().depth() > 1) {
+            ui::fieldLabel("Layer");
             gui::setNextItemWidth(gui::fontSize() * 13.5f);
-            gui::sliderInt("Layer", &v.layer, 0, v.solver->topology().depth() - 1);
+            gui::sliderInt("##Layer", &v.layer, 0, v.solver->topology().depth() - 1);
             ui::tip("Which layer of the 3D grid the map shows.");
         }
         drawGrid(v);

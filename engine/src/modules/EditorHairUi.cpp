@@ -465,8 +465,9 @@ void EditorModule::hairPanel() {
     slider("Hold", &t.hold, 0.0f, 1.0f, "%.2f", "Hold", "0 hangs free, 1 keeps the styled shape exactly (gel).");
     slider("Max stretch", &t.maxStretch, 1.0f, 1.5f, "x%.3f", "Max stretch (tethers)", "The farthest a point may get from its root, as a share of its "
            "rest distance: keeps strands from being yanked long or through the head.");
+    ui::fieldLabel("Iterations");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::sliderInt("Iterations", &t.iterations, 1, 16));
+    track(gui::sliderInt("##Iterations", &t.iterations, 1, 16));
     ui::explain("Iterations", "Solver sub-steps a physics step: more is stiffer and steadier, and costs about that much more.");
     gui::separatorText("Where it is");
     slider("Gravity", &t.gravity, 0.0f, 2.0f, "x%.2f", "Gravity", "How much of the world's gravity pulls on it (1: all).");

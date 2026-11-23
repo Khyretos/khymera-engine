@@ -652,7 +652,7 @@ void EditorModule::soundGraphPanel() {
                         gui::endCombo();
                     }
                     gui::sameLine();
-                    if (gui::smallButton("number")) apply(v, [&](json& g) { (*nodeById(g, id))[p.key] = value; });
+                    if (gui::smallButton("Number")) apply(v, [&](json& g) { (*nodeById(g, id))[p.key] = value; });
                     ui::itemTip("%s", "Back to a plain number.");
                 } else {
                     const bool wide = p.max - p.min > 100.0f;
@@ -663,7 +663,7 @@ void EditorModule::soundGraphPanel() {
                     }
                     if (p.signal) {
                         gui::sameLine();
-                        if (gui::smallButton("link")) {
+                        if (gui::smallButton("Link")) {
                             std::string first;
                             for (const json& o : v.graph["nodes"])
                                 if (o.value("id", std::string()) != id && o.value("type", std::string()) != "output") {

@@ -34,6 +34,11 @@ this manual answers. This page lists every way to drive the engine without a mou
 
 The editor is also scriptable from inside the running game: the `editor` Lua table ([editor](editor.md)).
 
+## Inside the editor: the AI assistant
+
+The editor has its own chat with your model (View > AI Assistant, Ctrl+Alt+I): the same tools as below, driven by a
+local model you set up in one YAML file. See [The AI assistant](../ASSISTANT.md).
+
 ## MCP (Model Context Protocol)
 
 An MCP server lets an agent call the engine as tools instead of parsing text. It is built (task 227):

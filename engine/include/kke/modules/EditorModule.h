@@ -325,6 +325,16 @@ public:
     // The Things panel (tasks 99-101): things and their parts, edited from their descriptions.
     void showThings();
     void showDocs(const std::string& name = std::string());
+    // Help > Manual (Shift+F1): the offline manual next to the program (runtime/manual/index.html, built from docs/ by
+    // tools/docs_site/offline_manual.py) in the web browser; without it, the manual's first page in the Code view's
+    // Markdown preview; without that, the docs site. What it opened, for the log and the tests.
+    std::string openManual();
+    // The AI assistant (task 227c, EditorAssistantUi.cpp, docs/ASSISTANT.md): a chat in the right side bar with your own
+    // model, which makes the game with you through the engine's tools (tools/agent/kke_assistant.py, one run per turn).
+    void showAssistant();
+    void assistantPanel();
+    // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
+    void assistantStart(const std::string& said, const std::string& audio);
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
     void docsHelp();
     void showCrowd(const std::string& name = std::string()); // the Crowd panel, picking the first AI world or crowd with `name` in it
@@ -583,6 +593,22 @@ private:
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
+    // Search Everything (158-40i, docs/EDITOR.md "Search everything"): one fuzzy search over the commands, every named
+    // control and section of every panel and setting (EditorSearchIndex.inc), the scene, every file of the game, the
+    // Lua API, the cookbook and the manual's pages and headings. Picking a hit goes there: runs the command, opens the
+    // panel and outlines the control (ui::reveal), picks the node, opens the file, the docs or the manual page.
+    struct SearchHit {
+        std::string group;      // "Commands", "Settings and controls", "Scene", "Files", "Lua API", "Cookbook", "Manual"
+        ui::Icon icon;
+        std::string text, right, tip;
+        ui::Colour tint = ui::Colour::Orange;
+        int score = 0;
+        bool enabled = true;
+        std::function<void()> run;
+    };
+    std::vector<SearchHit> searchEverything(const std::string& query, const std::vector<Item>& items, size_t perGroup);
+    std::vector<std::string> m_searchFiles; // every file of the game's folder, listed when a search starts
+    double m_lastShift = -1.0;              // Shift twice opens Search Everything (IntelliJ's Search Everywhere)
     void pollProblems();
     void keepPrefs();
     void togglePanelArea();
@@ -1065,6 +1091,7 @@ private:
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;
     bool m_showDocs = false; // the Docs panel (EditorDocsUi.cpp)
+    bool m_showAssistant = false; // the AI assistant (EditorAssistantUi.cpp)
     mutable std::shared_ptr<CrowdViewState> m_crowdView;
     bool m_showCrowd = false; // the Crowd panel (EditorCrowdUi.cpp)
     bool m_showHair = false; // the Hair panel (EditorHairUi.cpp)

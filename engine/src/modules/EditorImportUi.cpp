@@ -134,8 +134,9 @@ void EditorModule::importWindow() {
                  ui::colour(p.problem.empty() ? ui::Colour::Good : ui::Colour::Warn));
         gui::sameLine();
         gui::textWrapped("%s  (%s)", r.source.c_str(), assetimport::kindName(p.kind));
+        ui::fieldLabel("Name");
         gui::setNextItemWidth(fs * 14.0f);
-        gui::inputText("Name", r.name, sizeof r.name);
+        gui::inputText("##Name", r.name, sizeof r.name);
         ui::explain("Name", "The file's name in the game, without its extension. Scripts load it by this name: models.load(\"game/<name>\").");
         gui::sameLine();
         gui::checkbox("Replace", &r.overwrite);

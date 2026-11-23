@@ -66,6 +66,53 @@ class ExportGame(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(export_game.main(["--build", str(self.build), "--game", "nope", "--out", self.tmp.name]), 1)
 
+    def test_windows_from_a_cross_build(self):
+        # A MinGW build on Linux: the .exe has no execute bit; the DLLs sit next to it.
+        win = Path(self.tmp.name) / "build-windows"
+        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "games" / "libwinpthread-1.dll")
+        touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
+        out = Path(self.tmp.name) / "dist"
+        buf = io.StringIO()
+        with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+            code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1", "--json"])
+        self.assertEqual(code, 0, buf.getvalue())
+        folder = out / "kke_demo-t1-windows"
+        self.assertIn("kke_demo.exe", (folder / "kke_demo.bat").read_text())
+        self.assertTrue((folder / "games" / "libwinpthread-1.dll").is_file())
+        self.assertTrue((out / "kke_demo-t1-windows.zip").is_file())
+
+    def test_android_packs_one_game_apk(self):
+        droid = Path(self.tmp.name) / "build-android"
+        touch(droid / "bin" / "runtime" / "shaders" / "model.frag.spv")
+        out = Path(self.tmp.name) / "dist"
+        out.mkdir()
+        ran = []
+
+        def fake(cmd, say, what):
+            ran.append(cmd)
+            Path(cmd[cmd.index("--out") + 1]).write_text("apk")
+
+        real, export_game.run_lines = export_game.run_lines, fake
+        try:
+            with redirect_stdout(io.StringIO()):
+                r = export_game.export(droid, "kke_demo", out, "t1", "android", False, lambda m: None)
+        finally:
+            export_game.run_lines = real
+        self.assertTrue(r["ok"])
+        self.assertTrue(r["archive"].endswith("kke_demo-t1-android-arm64.apk"))
+        self.assertIn("build_apk.py", ran[0][1])
+        self.assertEqual(ran[0][ran[0].index("--game") + 1], "kke_demo")
+
+    def test_cross_build_without_docker_says_how(self):
+        real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
+        try:
+            with self.assertRaises(export_game.ExportError) as e:
+                export_game.cross_build("windows", "kke_demo", lambda m: None)
+        finally:
+            export_game.shutil.which = real
+        self.assertIn("Docker", str(e.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

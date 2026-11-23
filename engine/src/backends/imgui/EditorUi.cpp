@@ -9,6 +9,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <array>
 #include <cstdarg>
@@ -532,9 +533,65 @@ void itemTip(const char* fmt, ...) {
 
 void hasTip() { tipaudit::noteTip(); }
 
+namespace {
+// ui::reveal's target: the name, when it was asked for, and when a panel first drew it (0: not yet).
+struct Reveal {
+    std::string name;
+    double asked = 0.0, found = 0.0;
+} g_reveal;
+
+bool sameName(const char* a, const std::string& b) {
+    const char* end = ImGui::FindRenderedTextEnd(a);
+    const size_t n = size_t(end - a);
+    if (n != b.size()) return false;
+    for (size_t i = 0; i < n; ++i)
+        if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i]))) return false;
+    return true;
+}
+
+// Called by the named parts: when `name` is the one asked for, the item (min..max) scrolls into view the first time
+// and is outlined while the reveal lasts. True when it matched (a section then opens).
+bool revealHere(const char* name, ImVec2 min, ImVec2 max) {
+    if (g_reveal.name.empty() || !name) return false;
+    const double now = ImGui::GetTime();
+    if (g_reveal.found == 0.0 && now - g_reveal.asked > 5.0) {
+        g_reveal.name.clear();
+        return false;
+    }
+    if (g_reveal.found != 0.0 && now - g_reveal.found > 3.5) {
+        g_reveal.name.clear();
+        return false;
+    }
+    if (!sameName(name, g_reveal.name)) return false;
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (g_reveal.found == 0.0) {
+        g_reveal.found = now;
+        ImGui::ScrollToRect(w, ImRect(min, max), ImGuiScrollFlags_KeepVisibleCenterY);
+        ImGui::FocusWindow(w->RootWindow);
+    }
+    const float pad = ImGui::GetFontSize() * 0.2f;
+    // Fades out over the last second, so it is noticed and then gets out of the way.
+    const float a = float(std::clamp(3.5 - (now - g_reveal.found), 0.0, 1.0));
+    w->DrawList->AddRect(ImVec2(min.x - pad, min.y - pad), ImVec2(max.x + pad, max.y + pad), colour(Colour::Orange, a), pad * 2.0f,
+                         std::max(2.0f, pad));
+    return true;
+}
+} // namespace
+
+void reveal(const char* name) {
+    g_reveal = Reveal{};
+    if (!name || !*name) return;
+    const char* end = ImGui::FindRenderedTextEnd(name);
+    g_reveal.name.assign(name, end);
+    g_reveal.asked = ImGui::GetCurrentContext() ? ImGui::GetTime() : 0.0;
+}
+
+const char* revealing() { return g_reveal.name.c_str(); }
+
 void explain(const char* what, const char* explanation, const char* shortcut) {
     IM_ASSERT(what && *what && "every editor control says what it does");
     if (what && *what) tipaudit::noteTip();
+    if (what && *what) revealHere(what, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
     ImGui::TextUnformatted(what);
@@ -827,6 +884,10 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
         open = !open;
         store->SetBool(id, open);
     }
+    if (revealHere(title, ImGui::GetItemRectMin(), ImGui::GetItemRectMax()) && !open) { // Search Everything asked for it
+        open = true;
+        store->SetBool(id, open);
+    }
     ImDrawList* dl = w->DrawList;
     const ImVec2 mn = pos, mx(pos.x + width, pos.y + height);
     // A quiet fill a step up from the panel, lighter under the mouse (U-FO: the
@@ -1005,6 +1066,20 @@ void inlineLabel(const char* text) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(text, ImGui::FindRenderedTextEnd(text));
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+}
+
+void fieldLabel(const char* text) {
+    const float fs = ImGui::GetFontSize();
+    const float startX = ImGui::GetCursorPosX();
+    const float column = std::clamp(ImGui::GetContentRegionAvail().x * 0.33f, fs * 6.0f, fs * 12.0f);
+    ImGui::AlignTextToFramePadding();
+    const char* end = ImGui::FindRenderedTextEnd(text);
+    ImGui::TextUnformatted(text, end);
+    revealHere(text, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    // A name longer than the column pushes its value along rather than under it.
+    const float textW = ImGui::CalcTextSize(text, end).x + ImGui::GetStyle().ItemInnerSpacing.x;
+    ImGui::SameLine(startX + std::max(column, textW));
+    ImGui::SetNextItemWidth(-FLT_MIN);
 }
 
 void sameLineIfFits(float nextWidth) {

@@ -18,7 +18,9 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace kke {
@@ -37,12 +39,27 @@ struct ExportState {
     char version[32] = "v0.1";
     char out[512] = {};
     bool rebuild = true;
+    int platform = 0;                 // 0 this PC, 1 Windows, 2 Android (kPlatforms)
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
     std::vector<std::string> lines;   // what it printed
     std::string archive, folder;      // the result, once done
     int exitCode = -1;
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
+};
+
+// What the export is for: this PC's own build, or a Windows or Android build made in its container (Docker).
+struct PlatformChoice {
+    const char* name;
+    const char* arg; // export_game.py --platform
+    const char* what;
+};
+constexpr PlatformChoice kPlatforms[] = {
+    { "This PC", "host", "The build this editor runs from: a folder and an archive for this kind of PC." },
+    { "Windows (.exe)", "windows", "A Windows 10/11 build made on this PC in the Windows build container (Docker, MinGW-w64): a folder, "
+                                   "its .zip and a .bat to double-click." },
+    { "Android (.apk)", "android", "An Android phone app (arm64) of this one game, made in the Android build container (Docker, NDK): "
+                                   "install the .apk and it starts the game." },
 };
 
 ExportState& exportState() {
@@ -59,6 +76,10 @@ void listProjects(ExportState& s) {
     for (projects::Project& p : projects::list(s.repo, s.programs))
         if (!p.library && !p.program.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host
     std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist").string().c_str());
+    // KKE_EDITOR_EXPORT_FOR=windows|android (tests, pictures, agents): the For choice preset.
+    if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to)
+        for (int i = 0; i < int(std::size(kPlatforms)); ++i)
+            if (std::string_view(kPlatforms[i].arg) == to) s.platform = i;
     // The project this editor was opened on, else the one whose program is running (by its name: every game's program
     // sits in the same bin/games folder, so the folder alone picked the last of them, Tennis, on the PC).
     const std::filesystem::path own = currentProjectFolder();
@@ -107,7 +128,9 @@ bool startExport(ExportState& s, std::string* why) {
 #else
     const char* python = "python3";
 #endif
-    std::vector<std::string> args = { python, script, "--build", build, "--game", p.target, "--out", s.out, "--version", s.version, "--json" };
+    const PlatformChoice& to = kPlatforms[s.platform];
+    std::vector<std::string> args = { python, script, "--game", p.target, "--platform", to.arg, "--out", s.out, "--version", s.version, "--json" };
+    if (s.platform == 0) args.insert(args.begin() + 2, { "--build", build }); // the others build in build-docker/<platform>/
     if (s.rebuild) args.push_back("--rebuild");
     platform::ProcessSpec spec;
     spec.args = std::move(args);
@@ -124,7 +147,7 @@ bool startExport(ExportState& s, std::string* why) {
     s.archive.clear();
     s.folder.clear();
     s.exitCode = -1;
-    s.lines.push_back("export " + p.name + " (" + p.target + ")" + (s.rebuild ? ", building it first" : ""));
+    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + to.name + (s.rebuild ? ", building it first" : ""));
     return true;
 }
 
@@ -172,30 +195,39 @@ void EditorModule::exportWindow() {
     }
     const bool running = s.process != nullptr;
     gui::beginDisabled(running);
+    ui::fieldLabel("Game");
     gui::setNextItemWidth(fs * 16.0f);
-    if (gui::beginCombo("Game", s.list[size_t(s.pick)].title.c_str())) {
+    if (gui::beginCombo("##Game", s.list[size_t(s.pick)].title.c_str())) {
         for (size_t i = 0; i < s.list.size(); ++i)
             if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + ")").c_str(), int(i) == s.pick)) s.pick = int(i);
         gui::endCombo();
     }
     ui::explain("Game", "Which project to export: every game and demo that is built. Its program, its files and the libraries go in.");
+    ui::fieldLabel("Version");
     gui::setNextItemWidth(fs * 8.0f);
-    gui::inputText("Version", s.version, sizeof s.version);
+    gui::inputText("##Version", s.version, sizeof s.version);
     ui::explain("Version", "Put in the folder's and the archive's names (letters, digits, '.', '_', '-'): v0.1, 2026-11-22.");
+    ui::fieldLabel("Into");
     gui::setNextItemWidth(-fs * 4.0f);
-    gui::inputText("Into", s.out, sizeof s.out);
+    gui::inputText("##Into", s.out, sizeof s.out);
     ui::explain("Into", "The folder the export goes in: <game>-<version>-<platform>/ and its .tar.gz (.zip on Windows).");
+    ui::fieldLabel("For");
+    gui::setNextItemWidth(fs * 12.0f);
+    if (gui::beginCombo("##For", kPlatforms[s.platform].name)) {
+        for (int i = 0; i < int(std::size(kPlatforms)); ++i) {
+            if (gui::selectable(kPlatforms[i].name, i == s.platform)) {
+                s.platform = i;
+                if (i != 0) s.rebuild = true; // a container build is only there once it is made
+            }
+            ui::itemTip("%s", kPlatforms[i].what);
+        }
+        gui::endCombo();
+    }
+    ui::explain("For", "Where the game will run. Windows and Android are built here in Docker, the same containers tools/bake uses "
+                       "(docs/BAKING.md): the first time makes the container (10-30 minutes), later exports only build this game.");
     gui::checkbox("Build it first", &s.rebuild);
-    ui::explain("Build it first", "Build the game's program before packing it (cmake --build), so the export has your last change.");
-    ui::hintf("For %s: the platform this build is for (a Windows export comes from a Windows build).",
-#ifdef _WIN32
-                        "Windows"
-#elif defined(__APPLE__)
-                        "macOS"
-#else
-                        "Linux"
-#endif
-    );
+    ui::explain("Build it first", "Build the game's program before packing it, so the export has your last change.");
+    ui::hintf("%s", kPlatforms[s.platform].what);
     gui::endDisabled();
     if (running) {
         gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");

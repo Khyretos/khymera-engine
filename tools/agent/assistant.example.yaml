@@ -1,0 +1,77 @@
+# The editor's AI assistant (task 227c): which models it talks to, how you speak to it, which tools it gets.
+# Copy this file to ~/.config/kke/assistant.yaml (every project) or to <project>/assistant.yaml (one project), then
+# fill in your own model. docs/ASSISTANT.md explains every field. The shape follows Continue's config.yaml
+# (continue.dev, Apache-2.0, https://docs.continue.dev/reference): models with a provider, an API base and a key.
+name: My assistant
+
+models:
+  # Ollama on this computer: no key, no address needed (it uses Ollama's own default).
+  - name: Qwen on this PC
+    provider: ollama
+    model: qwen3.5:9b-q8_0
+    roles: [chat]
+    requestBudgetKB: 60        # the most one request may hold; old turns are dropped first (a 16k context is about 60 KB)
+
+  # Any OpenAI-compatible server (llama.cpp, vLLM, LM Studio, LocalAI, Ollama on another machine...).
+  - name: Qwen on my server
+    provider: openai
+    model: qwen3.5:9b-q8_0
+    apiBase: http://your-server/v1   # the server's OpenAI-compatible address, ending in /v1 (or /v3, whatever it serves)
+    apiKeyFile: ~/.config/kke/model.key   # the key, read from this file and never shown (or apiKeyEnv: NAME)
+    roles: [chat]
+    requestBudgetKB: 100
+    temperature: 0.2
+
+  # A big model on a server whose address and key live in a note on this machine (never in the repository):
+  # apiBaseFile takes the first http address in the file, apiKeyFile the key (alone, or after "key:").
+  # - name: Coder on my server
+  #   provider: openai
+  #   model: Coder
+  #   apiBaseFile: ~/.config/kke/model-endpoint.md
+  #   apiKeyFile: ~/.config/kke/model-endpoint.md
+  #   roles: [chat]
+  #   contextTokens: 90000     # the model's context: the request budget follows it (about 3 bytes a token)
+
+  # Claude, with your Anthropic API key (Anthropic's own Messages API; no address needed).
+  # - name: Claude
+  #   provider: anthropic
+  #   model: claude-opus-5-5
+  #   apiKeyFile: ~/.config/kke/anthropic.key
+  #   roles: [chat]
+  #   contextTokens: 200000
+
+  # OpenAI, with your OpenAI API key.
+  # - name: OpenAI
+  #   provider: openai
+  #   model: <a model name from your OpenAI account>
+  #   apiBase: https://api.openai.com/v1
+  #   apiKeyEnv: OPENAI_API_KEY
+  #   roles: [chat]
+
+# Before a big change (replacing a whole file, deleting a key, making a new game) the assistant asks you first:
+# ask (the default), always (before every change), or never.
+confirm: ask
+
+# Speaking instead of typing: any server with OpenAI's /audio/transcriptions (Whisper: faster-whisper-server, speaches,
+# whisper.cpp's server). Hold the microphone button in the Assistant panel; what it heard shows before the answer.
+speech:
+  - name: Whisper on my server
+    provider: openai
+    model: whisper-1
+    apiBase: http://your-server/v1
+    apiKeyFile: ~/.config/kke/speech.key
+    language: en
+
+# More tools: MCP servers, started on demand (command: stdio) or on the network (url or urlFile: streamable HTTP).
+# The engine's own tools are always there and run here, fenced to the project; a server's tools with the same
+# names (the engine's kke MCP served from another machine) are left out.
+mcpServers: []
+#  - name: Blender
+#    command: uvx
+#    args: [blender-mcp]
+#  - name: Engine on my server
+#    urlFile: ~/.config/kke/kke-mcp.md    # a note with the server's http://.../mcp address
+
+# Your own standing instructions, added to every conversation.
+rules:
+  - Keep answers short.

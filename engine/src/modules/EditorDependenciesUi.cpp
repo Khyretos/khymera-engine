@@ -775,32 +775,37 @@ void pickedNode(DepView& v) {
         ui::tip("A side quest: the end doesn't need it.");
     } else {
         int count = n.count;
+        ui::fieldLabel("Count");
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
-        const bool cnt = gui::inputInt("Count", &count);
+        const bool cnt = gui::inputInt("##Count", &count);
         ui::tip("Items and keys: how many copies the game has (a used-up item runs out).");
         edited(cnt);
         if (cnt) v.graph.node(v.selected).count = std::max(1, count);
         float minutes = n.minutes;
+        ui::fieldLabel("Minutes");
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
-        const bool mins = gui::dragFloat("Minutes", &minutes, 0.05f, 0.0f, 120.0f, "%.2f");
+        const bool mins = gui::dragFloat("##Minutes", &minutes, 0.05f, 0.0f, 120.0f, "%.2f");
         ui::tip("How long it takes to do: the time view and the critical path add these up.");
         edited(mins);
         if (mins) v.graph.node(v.selected).minutes = std::max(0.0f, minutes);
         std::snprintf(buf, sizeof buf, "%s", n.room.c_str());
+        ui::fieldLabel("Room");
         gui::setNextItemWidth(gui::fontSize() * 8.0f);
-        const bool room = gui::inputText("Room", buf, sizeof buf);
+        const bool room = gui::inputText("##Room", buf, sizeof buf);
         ui::tip("The room or area it stands in (an area's id): the room swimlanes group by this.");
         edited(room);
         if (room) v.graph.node(v.selected).room = buf;
         std::snprintf(buf, sizeof buf, "%s", n.lane.c_str());
+        ui::fieldLabel("Player");
         gui::setNextItemWidth(gui::fontSize() * 8.0f);
-        const bool lane = gui::inputText("Player", buf, sizeof buf);
+        const bool lane = gui::inputText("##Player", buf, sizeof buf);
         ui::tip("Which player or character does it (free text): the player swimlanes group by this.");
         edited(lane);
         if (lane) v.graph.node(v.selected).lane = buf;
         int players = n.minPlayers;
+        ui::fieldLabel("Players");
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
-        const bool pl = gui::inputInt("Players", &players);
+        const bool pl = gui::inputInt("##Players", &players);
         ui::tip("A co-op step needs this many players. The check proves one player can still finish: co-op is a bonus.");
         edited(pl);
         if (pl) v.graph.node(v.selected).minPlayers = std::clamp(players, 1, 8);
@@ -1056,7 +1061,8 @@ void EditorModule::dependenciesPanel() {
         int kind = static_cast<int>(v.newKind);
         const char* words[] = { edgeWord(dep::EdgeKind::Needs, v.kids), edgeWord(dep::EdgeKind::Uses, v.kids), edgeWord(dep::EdgeKind::Unlocks, v.kids),
                                 edgeWord(dep::EdgeKind::LeadsTo, v.kids) };
-        if (gui::combo("New links", &kind, words, 4)) v.newKind = static_cast<dep::EdgeKind>(kind);
+        ui::fieldLabel("New links");
+        if (gui::combo("##New links", &kind, words, 4)) v.newKind = static_cast<dep::EdgeKind>(kind);
         ui::tip("What a link drawn from node A to node B means: B needs A, B uses A up, key A unlocks lock B, area A leads to area B.");
     }
     gui::spacing();

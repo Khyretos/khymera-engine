@@ -380,7 +380,8 @@ void EditorModule::behaviourPanel() {
         std::snprintf(name, sizeof(name), "%s", sel->name().c_str());
         gui::setNextItemWidth(gui::fontSize() * 14.5f);
         const std::string before = sel->name();
-        if (gui::inputText("name", name, sizeof(name))) sel->setName(name);
+        ui::fieldLabel("Name");
+        if (gui::inputText("##name", name, sizeof(name))) sel->setName(name);
         if (gui::isItemDeactivatedAfterEdit() && before != sel->name()) {
             // The undo step is made when the field is let go.
             const std::vector<int> path = m_btSel;

@@ -167,6 +167,10 @@ jobs:
         run: python3 -W error -m unittest discover -s tools/agent -p 'test_*.py'
       - name: One game exports with its files and never with paid art (task 66)
         run: python3 -W error -m unittest discover -s tools/packaging -p 'test_export_game.py'
+      - name: The offline manual (runtime/manual/, Help > Manual) builds from docs/ with working links
+        run: python3 -W error -m unittest discover -s tools/docs_site -p 'test_offline_manual.py'
+      - name: The editor's Search Everything list of panel controls is up to date (task 158-40i)
+        run: python3 -W error tools/editor/gen_search_index.py --check
 
   # The editor's IntelliSense, tooltips and Examples page read engine/api/ (docs/API_INDEX.md,
   # docs/EXAMPLES.md): every Lua function described, no drafts, tips short enough,

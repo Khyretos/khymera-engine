@@ -1,0 +1,753 @@
+#!/usr/bin/env python3
+"""The editor's AI assistant (task 227c, docs/ASSISTANT.md): a chat with your own model that makes the game with you.
+
+    python3 tools/agent/kke_assistant.py --say "add a jump pad to the level" [--project DIR] [--model NAME] [--live PORT]
+    python3 tools/agent/kke_assistant.py --audio question.wav ...   # speech: transcribed first (the config's speech server)
+    python3 tools/agent/kke_assistant.py --models                    # the models the config lists, as JSON
+    python3 tools/agent/kke_assistant.py --check                     # can it reach the model? one short question
+
+One turn per run: it reads the conversation so far (<project>/.kke/assistant/chat.json), adds what you said, asks the
+model, runs the tools the model asks for (the engine's own commands, the same ones as ./kke and the kke MCP server, and
+any MCP servers the config adds, like Blender's), and writes the conversation back. It prints one JSON object per line
+as it goes, which the editor's Assistant panel shows:
+
+    {"type": "heard", "text": ...}           what the speech server made of --audio
+    {"type": "tool", "name": ..., "args": {...}}  the model asked for a tool
+    {"type": "result", "name": ..., "ok": true, "text": ...}  what it gave back (shortened)
+    {"type": "reply", "text": ...}           the model's answer
+    {"type": "error", "text": ...}           what went wrong, and what to do
+    {"type": "done"}
+
+The config is one YAML (or JSON) file, the way Continue (continue.dev, Apache-2.0; its config.yaml reference at
+https://docs.continue.dev/reference) sets up models: a list of models with a provider, an API base and a key, plus
+MCP servers. This file reads the same shape, with what a game engine needs added (a speech server, a request budget).
+Where it is: KKE_ASSISTANT_CONFIG, else <project>/assistant.yaml, else ~/.config/kke/assistant.yaml, else the example
+in tools/agent/assistant.example.yaml (docs/ASSISTANT.md explains every field).
+
+Small local models (Qwen 9B with a 16k context) work: the tools are described in one line each, old turns are dropped
+first when a request would pass the model's budget (requestBudgetKB, 100 KB by default), and a tool's answer is cut to
+a few KB. Game tools only: it reads and writes inside the project's folder and the docs, runs and pictures the game,
+and drives the editor that started it through the live link; it does not change the engine.
+
+Python 3 standard library, plus PyYAML for a .yaml config (a .json config needs nothing).
+"""
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+sys.dont_write_bytecode = True
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import kke_agent  # noqa: E402
+
+ROOT = kke_agent.ROOT
+EXAMPLE = HERE / "assistant.example.yaml"
+
+# The engine's commands the assistant may use (game tools only), each described in one line for a small model.
+TOOLS = {
+    "projects": "List every game and demo.",
+    "project": "One project's folder, files, docs and settings.",
+    "files": "List a project's or folder's files.",
+    "read": "Read a file (path relative to the engine folder), optionally lines first..last.",
+    "find": "Find text in the engine's files; answers with file and line.",
+    "docs": "Search the manual: how to do something, which function to use.",
+    "lessons": "Fixes and settings that worked before, for how things look, move or sound.",
+    "assets": "Find models, animations, textures and sounds by name pattern.",
+    "write": "Write a whole file in the project (Lua, JSON, UI).",
+    "edit": "Replace one exact piece of text in a project file with another.",
+    "append": "Add text at the end of a project file.",
+    "get": "Read a value from a JSON file.",
+    "set": "Set a value in a JSON file.",
+    "run": "Run the project headless for a few seconds: script errors, warnings and prints.",
+    "shot": "Take a picture of the project running; answers with the picture's path.",
+    "new": "Make a new game from the starter game.",
+    "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, take a picture, read problems.",
+}
+WRITERS = {"write", "edit", "append", "set"}
+RESULT_CAP = 4000  # characters of one tool answer the model sees
+SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \
+talking in short plain sentences. You can act: read and change the game's files, run it, take pictures, and work in \
+the open editor (open panels, pick things, run Lua) with your tools. Look things up with `docs` before guessing; only \
+use engine functions the docs name. Before a big change, say your plan in a few steps; for a small one, just do it and \
+say what you did. After changing a script, `run` the game and fix any error it prints. When something the game needs \
+is missing (a model, an animation, a sound), say so and offer to find one with `assets` or make one. Game work only: \
+never change the engine itself. The project: {project}."""
+
+
+class Fail(Exception):
+    pass
+
+
+def emit(kind, **fields):
+    print(json.dumps({"type": kind, **fields}, ensure_ascii=False), flush=True)
+
+
+# ---------------------------------------------------------------- the config
+
+def config_path(project):
+    for p in (os.environ.get("KKE_ASSISTANT_CONFIG"), project and pathlib.Path(project) / "assistant.yaml",
+              project and pathlib.Path(project) / "assistant.json", pathlib.Path.home() / ".config" / "kke" / "assistant.yaml",
+              pathlib.Path.home() / ".config" / "kke" / "assistant.json", EXAMPLE):
+        if p and pathlib.Path(p).is_file():
+            return pathlib.Path(p)
+    raise Fail("no assistant config: copy tools/agent/assistant.example.yaml to ~/.config/kke/assistant.yaml and fill in your model")
+
+
+def load_config(path):
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".json":
+        cfg = json.loads(text)
+    else:
+        try:
+            import yaml  # noqa: PLC0415  (PyYAML: only needed for a .yaml config)
+        except ImportError as e:
+            raise Fail(f"{path} is YAML and PyYAML is missing: pip install pyyaml, or write the config as assistant.json") from e
+        cfg = yaml.safe_load(text) or {}
+    if not isinstance(cfg, dict) or not cfg.get("models"):
+        raise Fail(f"{path}: no models listed (docs/ASSISTANT.md)")
+    return cfg
+
+
+def read_note(path, what):
+    p = pathlib.Path(os.path.expanduser(str(path)))
+    try:
+        return p.read_text(encoding="utf-8")
+    except OSError as e:
+        raise Fail(f"can't read the {what} file {p}: {e.strerror}") from e
+
+
+def url_in(path, what):
+    """The first http(s) address in a file: a server's address kept in a note on this machine, never in the repo."""
+    m = re.search(r"https?://[^\s`'\"<>)]+", read_note(path, what))
+    if not m:
+        raise Fail(f"no http address in the {what} file {path}")
+    return m.group(0).rstrip(".,;")
+
+
+def secret(model):
+    """The API key: apiKeyFile (read, never printed), else apiKeyEnv, else apiKey, else none (Ollama needs none).
+    A key file holds the key alone, or a note with a line such as "key: ..." (the key is the word after it)."""
+    if model.get("apiKeyFile"):
+        text = read_note(model["apiKeyFile"], "key").strip()
+        if len(text.split()) <= 1:
+            return text.strip("`'\"")
+        m = re.search(r"(?i)\b(?:api[ _-]?)?key\b[^:=\n]*[:=]\s*[`'\"]?([^\s`'\"]+)", text)
+        if not m:
+            raise Fail(f"no key in {model['apiKeyFile']}: put the key alone in the file, or a line 'key: <the key>'")
+        return m.group(1)
+    if model.get("apiKeyEnv"):
+        return os.environ.get(str(model["apiKeyEnv"]), "")
+    return str(model.get("apiKey") or "")
+
+
+def pick_model(cfg, name):
+    chat = [m for m in cfg["models"] if "chat" in (m.get("roles") or ["chat"])]
+    if not chat:
+        raise Fail("no model has the chat role")
+    if name:
+        for m in chat:
+            if m.get("name") == name:
+                return m
+        raise Fail(f"no chat model named '{name}' (have: {', '.join(str(m.get('name')) for m in chat)})")
+    return chat[0]
+
+
+def endpoint(model, path):
+    """An OpenAI-compatible URL: apiBase + path. Ollama's own address gets /v1 (its OpenAI-compatible door)."""
+    base = url_in(model["apiBaseFile"], "address") if model.get("apiBaseFile") else model.get("apiBase")
+    default = {"ollama": "http://localhost:11434", "anthropic": "https://api.anthropic.com/v1"}.get(str(model.get("provider")), "")
+    base = str(base or default).rstrip("/")
+    if not base:
+        raise Fail(f"model '{model.get('name')}' has no apiBase")
+    if model.get("provider") == "ollama" and not re.search(r"/v\d+$", base):
+        base += "/v1"
+    return base + path
+
+
+# ---------------------------------------------------------------- talking to the model
+
+def post(url, body, key, timeout, content_type="application/json", headers=None):
+    data = body if isinstance(body, bytes) else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": content_type, **(headers or {})})
+    if key and not headers:
+        req.add_header("Authorization", f"Bearer {key}")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")[:400]
+        raise Fail(f"the model server said {e.code}: {detail}") from e
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        reason = getattr(e, "reason", e)
+        raise Fail(f"can't reach {url.split('/v')[0]}: {reason}. Is the model server running? (docs/ASSISTANT.md)") from e
+
+
+def tool_specs(extra, live=True):
+    specs = []
+    for name, line in TOOLS.items():
+        if name == "live" and not live:
+            continue  # no editor to drive: started outside one, or the editor has no live link (KKE_LIVE)
+        _, args = kke_agent.OPS[name]
+        props, required = {}, []
+        for names, kw in args:
+            dest = names[0].lstrip("-").replace("-", "_")
+            if dest in ("port",):
+                continue
+            p = {"type": "integer" if kw.get("type") is int else "boolean" if kw.get("action") == "store_true" else "string",
+                 "description": kw.get("help", "")[:120]}
+            if "choices" in kw:
+                p["enum"] = kw["choices"]
+            props[dest] = p
+            if not names[0].startswith("-") and kw.get("nargs") != "?":
+                required.append(dest)
+        specs.append({"type": "function", "function": {"name": name, "description": line,
+                                                       "parameters": {"type": "object", "properties": props, "required": required}}})
+    for t in extra:
+        specs.append({"type": "function", "function": {"name": t["name"], "description": (t.get("description") or "")[:200],
+                                                       "parameters": t.get("inputSchema") or {"type": "object", "properties": {}}}})
+    return specs
+
+
+def request_budget(model):
+    """Bytes one request may hold: requestBudgetKB, and with contextTokens (the model's context) about 3 bytes a token
+    for the request, leaving a quarter of the context for the answer. The smaller wins; 100 KB without either."""
+    sizes = []
+    if model.get("requestBudgetKB"):
+        sizes.append(int(model["requestBudgetKB"]) * 1024)
+    if model.get("contextTokens"):
+        sizes.append(int(model["contextTokens"]) * 3 * 3 // 4)
+    return min(sizes) if sizes else 100 * 1024
+
+
+def fit(messages, budget):
+    """Drops the oldest turns (never the system message or the newest user message) until the request fits."""
+    def size(ms):
+        return len(json.dumps(ms, ensure_ascii=False).encode())
+    msgs = list(messages)
+    while size(msgs) > budget and len(msgs) > 2:
+        # Drop from the second message on, up to the next user message, so a tool call never loses its answer.
+        cut = 2
+        while cut < len(msgs) - 1 and msgs[cut].get("role") != "user":
+            cut += 1
+        if cut >= len(msgs) - 1:
+            break
+        msgs = [msgs[0]] + msgs[cut:]
+    return msgs
+
+
+# ---------------------------------------------------------------- tools
+
+def inside(path, roots):
+    p = (ROOT / path).resolve()
+    return any(p == r or r in p.parents for r in roots)
+
+
+# ---------------------------------------------------------------- skills
+# A skill is one folder with a SKILL.md: a name and a one-line description in its front matter, then the steps, rules
+# and code for one kind of job (the shape agent skills have: Anthropic's Agent Skills, docs/skills). The assistant sees
+# every skill's name and line, and reads the whole of the one that fits before it works. Anyone can add or change them:
+# the project's own skills/ come first, then ~/.config/kke/skills/, then the engine's docs/skills/.
+
+SKILL_CAP = 16000  # characters of one skill the model sees
+
+
+def skill_dirs(project):
+    dirs = [pathlib.Path(project) / "skills"] if project else []
+    return dirs + [pathlib.Path.home() / ".config" / "kke" / "skills", ROOT / "docs" / "skills"]
+
+
+def list_skills(project):
+    found = {}
+    for d in skill_dirs(project):
+        for f in sorted(d.glob("*/SKILL.md")) if d.is_dir() else []:
+            text = f.read_text(encoding="utf-8", errors="replace")
+            head = re.match(r"---\n(.*?)\n---", text, re.S)
+            meta = dict(re.findall(r"^(\w+):\s*(.+)$", head.group(1), re.M)) if head else {}
+            name = meta.get("name", f.parent.name).strip()
+            found.setdefault(name, {"path": f, "description": meta.get("description", "").strip()})  # the first place wins
+    return found
+
+
+def read_skill(project, name):
+    skills = list_skills(project)
+    if name not in skills:
+        raise Fail(f"no skill '{name}'; there are: {', '.join(sorted(skills)) or 'none'}")
+    text = skills[name]["path"].read_text(encoding="utf-8", errors="replace")
+    return {"ok": True, "skill": name, "file": str(skills[name]["path"]), "text": text[:SKILL_CAP]}
+
+
+SKILL_SPEC = {"type": "function", "function": {
+    "name": "skill", "description": "Read a skill: the steps, rules and code for one kind of job. Read the one that fits before you start.",
+    "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "the skill's name, from the list"}}, "required": ["name"]}}}
+
+
+class Guard:
+    """What keeps the assistant inside the game (docs/ASSISTANT.md "What keeps it safe"):
+    - it changes files only inside the open project's folder, never the engine, another project, the project's
+      assistant config or its .kke folder (the conversation and the undo copies);
+    - before it changes a file, the file is copied to <project>/.kke/assistant/undo/<turn>/, so `--undo` puts the whole
+      last turn back;
+    - replacing a whole file that is there already, deleting a key and making a new game wait for your yes
+      (`confirm` in the config: ask, the default; always, for every change; never);
+    - the editor's live link may not close the editor or open another project;
+    - Lua it runs in the game is the game's sandboxed Lua (no files, no programs).
+    It has no shell: only the engine's own tools (TOOLS) and the MCP servers you list."""
+
+    def __init__(self, project, confirm="ask", answer=None, stamp=None):
+        self.project = pathlib.Path(project).resolve() if project else None
+        self.confirm = confirm if confirm in ("ask", "always", "never") else "ask"
+        self.answer = answer  # a function (question) -> bool; None refuses whatever needs a yes
+        self.stamp = stamp or time.strftime("%Y%m%d-%H%M%S")
+        self.saved = set()
+
+    def undo_dir(self):
+        return self.project / ".kke" / "assistant" / "undo" / self.stamp
+
+    def target(self, name, args):
+        rel = args.get("path") or args.get("file") or ""
+        if not self.project:
+            raise Fail(f"{name}: no project is open, so nothing can be changed")
+        p = (ROOT / rel).resolve() if rel else None
+        if not p or not (p == self.project or self.project in p.parents):
+            raise Fail(f"{name}: only files in the open project's folder can be changed (asked: {rel or 'nothing'})")
+        inner = p.relative_to(self.project).parts
+        if inner and (inner[0] == ".kke" or inner[0] in ("assistant.yaml", "assistant.json")):
+            raise Fail(f"{name}: {rel} belongs to the assistant itself and is not changed by it")
+        return p
+
+    def ask(self, question):
+        if self.answer is None:
+            raise Fail(f"needs your yes, and nobody can answer here: {question}")
+        if not self.answer(question):
+            raise Fail(f"you said no: {question}")
+
+    def before(self, name, args):
+        if name == "new":
+            if self.confirm != "never":
+                self.ask(f"Make a new game '{args.get('name')}' in games/?")
+            return
+        if name == "live":
+            if args.get("what") in ("quit", "open"):
+                raise Fail(f"live {args.get('what')}: the assistant does not close the editor or switch projects")
+            if args.get("what") == "shot" and args.get("arg"):
+                self.target("live shot", {"path": args["arg"]})
+            return
+        if name not in WRITERS:
+            return
+        p = self.target(name, args)
+        existed = p.is_file()
+        big = (name == "write" and existed) or (name == "set" and args.get("delete"))
+        if self.confirm == "always" or (self.confirm == "ask" and big):
+            what = "Replace the whole of" if name == "write" else "Delete a key in" if big else f"{name.capitalize()}"
+            self.ask(f"{what} {p.relative_to(self.project).as_posix()}?")
+        if p in self.saved:
+            return
+        self.saved.add(p)
+        d = self.undo_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        rel = p.relative_to(self.project).as_posix()
+        if existed:
+            (d / "files" / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, d / "files" / rel)
+        manifest = d / "manifest.json"
+        items = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else []
+        items.append({"path": rel, "existed": existed})
+        manifest.write_text(json.dumps(items, indent=1), encoding="utf-8")
+
+
+def file_answer(project, wait=600.0):
+    """Asks through the editor's panel: an `ask` event, then the panel writes yes or no to answer-<n> (Allow / Refuse)."""
+    count = [0]
+
+    def answer(question):
+        count[0] += 1
+        f = pathlib.Path(project).resolve() / ".kke" / "assistant" / f"answer-{count[0]}"
+        f.unlink(missing_ok=True)
+        emit("ask", id=count[0], text=question)
+        end = time.monotonic() + wait
+        while time.monotonic() < end:
+            if f.is_file():
+                said = f.read_text(encoding="utf-8").strip().lower()
+                f.unlink(missing_ok=True)
+                return said == "yes"
+            time.sleep(0.2)
+        return False
+    return answer
+
+
+def terminal_answer(question):
+    print(f"{question} [y/N] ", end="", file=sys.stderr, flush=True)
+    return sys.stdin.readline().strip().lower() in ("y", "yes")
+
+
+def undo_last(project):
+    """Puts back every file the last turn that changed something changed; files it made are removed."""
+    base = pathlib.Path(project).resolve() / ".kke" / "assistant" / "undo"
+    turns = sorted(d for d in base.iterdir() if (d / "manifest.json").is_file()) if base.is_dir() else []
+    if not turns:
+        raise Fail("nothing to undo: the assistant has not changed any file of this project")
+    d = turns[-1]
+    done = []
+    for item in json.loads((d / "manifest.json").read_text(encoding="utf-8")):
+        dest = pathlib.Path(project).resolve() / item["path"]
+        if item["existed"]:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(d / "files" / item["path"], dest)
+        elif dest.is_file():
+            dest.unlink()
+        done.append(item["path"])
+    shutil.rmtree(d)
+    return done
+
+
+def run_engine_tool(name, args, project, live_port, guard=None):
+    if name not in TOOLS:
+        raise Fail(f"no tool '{name}'")
+    (guard or Guard(project, "never")).before(name, args)
+    if name == "live" and live_port and not args.get("port"):
+        args = {**args, "port": live_port}
+    return kke_agent.call(name, **args)
+
+
+class McpServer:
+    """A stdio MCP server from the config (Blender's, for one): started on first use, tools listed, tools called."""
+
+    def __init__(self, spec):
+        self.spec, self.proc, self.next_id, self.tools = spec, None, 1, []
+
+    def start(self):
+        env = {**os.environ, **{str(k): str(v) for k, v in (self.spec.get("env") or {}).items()}}
+        cmd = [str(self.spec["command"])] + [str(a) for a in self.spec.get("args") or []]
+        try:
+            self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+        except OSError as e:
+            raise Fail(f"can't start MCP server '{self.spec.get('name')}': {e}") from e
+        self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "kke-assistant", "version": "1"}})
+        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+        self.proc.stdin.flush()
+        self.tools = self.ask("tools/list", {}).get("tools", [])
+
+    def ask(self, method, params):
+        msg_id = self.next_id
+        self.next_id += 1
+        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": msg_id, "method": method, "params": params}) + "\n")
+        self.proc.stdin.flush()
+        while True:
+            line = self.proc.stdout.readline()
+            if not line:
+                raise Fail(f"MCP server '{self.spec.get('name')}' closed")
+            msg = json.loads(line)
+            if msg.get("id") == msg_id:
+                if "error" in msg:
+                    raise Fail(f"MCP server '{self.spec.get('name')}': {msg['error'].get('message')}")
+                return msg.get("result", {})
+
+    def call(self, name, args):
+        r = self.ask("tools/call", {"name": name, "arguments": args})
+        return {"ok": not r.get("isError"), "text": "\n".join(c.get("text", "") for c in r.get("content", []) if c.get("type") == "text")}
+
+    def stop(self):
+        if self.proc:
+            self.proc.terminate()
+
+
+class McpHttpServer:
+    """An MCP server on the network, over streamable HTTP (MCP 2025-06-18, "Streamable HTTP" transport): the engine's own
+    kke MCP served from another machine, for one. Its address is `url`, or the first address in `urlFile`."""
+
+    def __init__(self, spec):
+        self.spec, self.next_id, self.tools, self.session = spec, 1, [], ""
+
+    def start(self):
+        self.url = url_in(self.spec["urlFile"], "MCP address") if self.spec.get("urlFile") else str(self.spec["url"])
+        self.key = secret(self.spec)
+        self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "kke-assistant", "version": "1"}})
+        self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.tools = self.ask("tools/list", {}).get("tools", [])
+
+    def send(self, msg):
+        req = urllib.request.Request(self.url, data=json.dumps(msg).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
+        if self.session:
+            req.add_header("Mcp-Session-Id", self.session)
+        if self.key:
+            req.add_header("Authorization", f"Bearer {self.key}")
+        name = self.spec.get("name")
+        try:
+            r = urllib.request.urlopen(req, timeout=float(self.spec.get("timeout", 600)))
+        except urllib.error.HTTPError as e:
+            raise Fail(f"MCP server '{name}' said {e.code}: {e.read().decode('utf-8', errors='replace')[:300]}") from e
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            raise Fail(f"can't reach MCP server '{name}': {getattr(e, 'reason', e)}") from e
+        self.session = r.headers.get("Mcp-Session-Id") or self.session
+        return r
+
+    def ask(self, method, params):
+        msg_id = self.next_id
+        self.next_id += 1
+        with self.send({"jsonrpc": "2.0", "id": msg_id, "method": method, "params": params}) as r:
+            if "text/event-stream" in (r.headers.get("Content-Type") or ""):
+                msgs = (json.loads(line[5:]) for raw in r for line in [raw.decode("utf-8", errors="replace").strip()] if line.startswith("data:"))
+            else:
+                body = json.loads(r.read().decode("utf-8", errors="replace") or "null")
+                msgs = iter(body if isinstance(body, list) else [body])
+            for msg in msgs:
+                if isinstance(msg, dict) and msg.get("id") == msg_id:
+                    if "error" in msg:
+                        raise Fail(f"MCP server '{self.spec.get('name')}': {msg['error'].get('message')}")
+                    return msg.get("result", {})
+        raise Fail(f"MCP server '{self.spec.get('name')}' gave no answer to {method}")
+
+    call = McpServer.call
+
+    def stop(self):
+        pass
+
+
+# ---------------------------------------------------------------- the conversation
+
+def chat_file(project):
+    base = pathlib.Path(project) if project else ROOT
+    return base / ".kke" / "assistant" / "chat.json"
+
+
+def load_chat(project):
+    try:
+        return json.loads(chat_file(project).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def save_chat(project, messages):
+    f = chat_file(project)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(messages[-200:], ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def transcribe(cfg, audio):
+    speech = (cfg.get("speech") or [None])[0]
+    if not speech:
+        raise Fail("no speech server in the config (speech: in docs/ASSISTANT.md)")
+    boundary = uuid.uuid4().hex
+    data = pathlib.Path(audio).read_bytes()
+    parts = []
+    for k, v in (("model", str(speech.get("model") or "whisper-1")), ("response_format", "json")):
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    if speech.get("language"):
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="language"\r\n\r\n{speech["language"]}\r\n'.encode())
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{pathlib.Path(audio).name}"\r\n'
+                 f"Content-Type: audio/wav\r\n\r\n".encode() + data + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    r = post(endpoint(speech, "/audio/transcriptions"), b"".join(parts), secret(speech), float(speech.get("timeout", 120)),
+             f"multipart/form-data; boundary={boundary}")
+    return str(r.get("text", "")).strip()
+
+
+# ---------------------------------------------------------------- Anthropic's Messages API (provider: anthropic)
+# The chat is kept in OpenAI's shape (chat.json works with any model); these turn it into a Messages API request
+# (https://platform.claude.com/docs/en/api/messages: tool_use / tool_result blocks, x-api-key, anthropic-version) and
+# the answer back. Plain HTTP like the rest of this file, so the assistant needs no SDK.
+
+ANTHROPIC_VERSION = "2026-10-21"
+
+
+def to_anthropic(messages):
+    system, out = "", []
+    for m in messages:
+        role = m.get("role")
+        if role == "system":
+            system += (("\n\n" if system else "") + str(m.get("content") or ""))
+        elif role == "user":
+            out.append({"role": "user", "content": str(m.get("content") or "")})
+        elif role == "assistant":
+            if m.get("_anthropic"):  # Claude's own blocks, thinking included, sent back unchanged
+                out.append({"role": "assistant", "content": m["_anthropic"]})
+                continue
+            blocks = [{"type": "text", "text": m["content"]}] if m.get("content") else []
+            for c in m.get("tool_calls") or []:
+                fn = c.get("function") or {}
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except ValueError:
+                    args = {}
+                blocks.append({"type": "tool_use", "id": c.get("id", ""), "name": fn.get("name", ""), "input": args})
+            out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": "(nothing)"}]})
+        elif role == "tool":
+            block = {"type": "tool_result", "tool_use_id": m.get("tool_call_id", ""), "content": str(m.get("content") or "")}
+            if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list):
+                out[-1]["content"].append(block)  # all results of one step in one message
+            else:
+                out.append({"role": "user", "content": [block]})
+    return system, out
+
+
+def ask_anthropic(model, key, messages, specs):
+    system, msgs = to_anthropic(messages)
+    body = {"model": model.get("model") or "claude-opus-5-5", "max_tokens": int(model.get("maxTokens", 16000)), "messages": msgs}
+    if specs:
+        body["tools"] = [{"name": s["function"]["name"], "description": s["function"]["description"],
+                          "input_schema": s["function"]["parameters"]} for s in specs]
+    if system:
+        body["system"] = system
+    headers = {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
+    if model.get("fallbacks", "default") != "off":
+        # When a safety check declines a request, the API answers it with another model in the same call.
+        body["fallbacks"] = "default"
+        headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
+    r = post(endpoint(model, "/messages"), body, key, float(model.get("timeout", 300)), headers=headers)
+    blocks = r.get("content") or []
+    if r.get("stop_reason") == "refusal":
+        return {"role": "assistant", "content": "The model declined this request; try saying it another way."}
+    text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+    calls = [{"id": b.get("id"), "type": "function", "function": {"name": b.get("name"), "arguments": json.dumps(b.get("input") or {})}}
+             for b in blocks if b.get("type") == "tool_use"]
+    return {"role": "assistant", "content": text, "tool_calls": calls, "_anthropic": blocks}
+
+
+def ask_openai(model, key, messages, specs):
+    clean = [{k: v for k, v in m.items() if not k.startswith("_")} for m in messages]  # no other provider's raw blocks
+    body = {"model": model.get("model") or model.get("name"), "messages": clean, "temperature": float(model.get("temperature", 0.2))}
+    if specs:
+        body["tools"] = specs
+    if model.get("maxTokens"):
+        body["max_tokens"] = int(model["maxTokens"])
+    r = post(endpoint(model, "/chat/completions"), body, key, float(model.get("timeout", 300)))
+    return (r.get("choices") or [{}])[0].get("message") or {}
+
+
+def turn(cfg, model, said, project, live_port, steps=12, answer=None):
+    key = secret(model)
+    budget = request_budget(model)
+    guard = Guard(project, str(cfg.get("confirm", "ask")), answer)
+    servers = [McpServer(s) if s.get("command") else McpHttpServer(s) for s in cfg.get("mcpServers") or [] if s.get("command") or s.get("url") or s.get("urlFile")]
+    extra, owner = [], {}
+    for s in servers:
+        try:
+            s.start()
+        except Fail as e:
+            emit("error", text=str(e))
+            continue
+        for t in s.tools:
+            if t["name"] in TOOLS or t["name"] in owner:
+                continue  # the engine's own tools run here, with the project fence (a remote kke MCP serves the same ones)
+            extra.append(t)
+            owner[t["name"]] = s
+    rules = "\n".join(f"- {r}" for r in cfg.get("rules") or [])
+    system = SYSTEM.format(project=project or "none open") + (f"\nRules:\n{rules}" if rules else "")
+    history = load_chat(project)
+    history.append({"role": "user", "content": said})
+    skills = list_skills(project)
+    if skills:
+        system += "\nSkills (read the one that fits with `skill` before the work):\n" + "\n".join(
+            f"- {n}: {s['description']}" for n, s in sorted(skills.items()))
+    specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else [])
+    try:
+        for _ in range(steps):
+            messages = fit([{"role": "system", "content": system}] + history, budget - len(json.dumps(specs)))
+            msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
+            calls = msg.get("tool_calls") or []
+            history.append({k: v for k, v in {"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls or None,
+                                              "_anthropic": msg.get("_anthropic")}.items() if v is not None})
+            if not calls:
+                emit("reply", text=(msg.get("content") or "").strip())
+                break
+            for c in calls:
+                fn = c.get("function") or {}
+                name = fn.get("name", "")
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except ValueError:
+                    args = {}
+                emit("tool", name=name, args=args)
+                try:
+                    if name == "skill":
+                        result = read_skill(project, str(args.get("name", "")))
+                    else:
+                        result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard)
+                    ok = bool(result.get("ok", True))
+                except (Fail, kke_agent.Fail) as e:
+                    result, ok = {"ok": False, "error": str(e)}, False
+                except Exception as e:  # a tool's own bug: tell the model, keep going
+                    result, ok = {"ok": False, "error": f"{type(e).__name__}: {e}"}, False
+                text = json.dumps(result, ensure_ascii=False)
+                cap = SKILL_CAP + 400 if name == "skill" else RESULT_CAP
+                if len(text) > cap:
+                    text = text[:cap] + f"... ({len(text) - cap} more characters cut)"
+                emit("result", name=name, ok=ok, text=text[:600])
+                history.append({"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text})
+        else:
+            emit("reply", text="I stopped after many steps; tell me how to go on.")
+    finally:
+        save_chat(project, history)
+        for s in servers:
+            s.stop()
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--say", help="what you say")
+    ap.add_argument("--audio", help="a .wav of what you say: transcribed by the config's speech server first")
+    ap.add_argument("--project", default=os.environ.get("KKE_PROJECT_DIR", ""), help="the project's folder (the chat is kept there)")
+    ap.add_argument("--model", default="", help="the model's name in the config (default: the first chat model)")
+    ap.add_argument("--live", type=int, default=0, help="the open editor's live link port, for the live tool")
+    ap.add_argument("--models", action="store_true", help="list the config's models as JSON")
+    ap.add_argument("--check", action="store_true", help="ask the model one short question")
+    ap.add_argument("--undo", action="store_true", help="put back every file the assistant's last turn changed")
+    ap.add_argument("--yes", action="store_true", help="say yes to every question (replacing files, new games)")
+    ap.add_argument("--ask-panel", action="store_true", help="ask through the editor's panel (ask events, answer-<n> files)")
+    ap.add_argument("--forget", action="store_true", help="start a new conversation (the old one is kept as chat-<time>.json)")
+    a = ap.parse_args(argv)
+    try:
+        path = config_path(a.project)
+        cfg = load_config(path)
+        if a.models:
+            print(json.dumps({"config": str(path), "models": [{"name": m.get("name"), "provider": m.get("provider"), "model": m.get("model")}
+                                                               for m in cfg["models"] if "chat" in (m.get("roles") or ["chat"])],
+                              "speech": bool(cfg.get("speech")), "skills": sorted(list_skills(a.project))}))
+            return 0
+        if a.undo:
+            if not a.project:
+                raise Fail("--undo needs --project")
+            emit("undone", files=undo_last(a.project))
+            emit("done")
+            return 0
+        if a.forget:
+            f = chat_file(a.project)
+            if f.is_file():
+                f.rename(f.with_name(f"chat-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+            emit("done")
+            return 0
+        model = pick_model(cfg, a.model)
+        if a.check:
+            ask = ask_anthropic if model.get("provider") == "anthropic" else ask_openai
+            emit("reply", text=ask({**model, "maxTokens": model.get("maxTokens", 64)}, secret(model), [{"role": "user", "content": "Say OK."}], []).get("content", ""))
+            emit("done")
+            return 0
+        said = a.say or ""
+        if a.audio:
+            said = transcribe(cfg, a.audio)
+            emit("heard", text=said)
+        if not said.strip():
+            raise Fail("nothing was said")
+        answer = (lambda q: True) if a.yes else file_answer(a.project) if a.ask_panel and a.project else terminal_answer if sys.stdin.isatty() else None
+        turn(cfg, model, said.strip(), a.project, a.live, answer=answer)
+    except Fail as e:
+        emit("error", text=str(e))
+        emit("done")
+        return 1
+    emit("done")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -259,39 +259,38 @@ void EditorModule::cityPanel() {
     gui::checkbox("Lots", &m_cityLots);
     ui::itemTip("Show the building plots in each block.");
     // Buttons.
-    if (gui::button("Grow")) {
+    if (ui::button(nf::CodPlay, "Grow", "Grows roads from every centre along the direction map where the population is enough. Roads you drew stay; the rest are made again.")) {
         m_city.grow();
         changed = true;
         m_cityLabel = "grow";
     }
-    ui::itemTip("Grows roads from every centre along the direction map where the population is enough. Roads you drew stay; the rest are made again.");
     gui::sameLine();
-    if (gui::button("Clear roads")) {
+    if (ui::button(nf::CodClearAll, "Clear roads", "Removes every road, the ones you drew too. The maps stay.")) {
         m_city.clearRoads();
         changed = true;
         m_cityLabel = "clear roads";
     }
     gui::sameLine();
-    if (gui::button("Clear maps")) {
+    if (ui::button(nf::CodClearAll, "Clear maps", "Wipes the population and direction maps. The roads stay.")) {
         std::fill(m_city.population.begin(), m_city.population.end(), 0.0f);
         std::fill(m_city.directed.begin(), m_city.directed.end(), uint8_t(0));
         changed = true;
         m_cityLabel = "clear maps";
     }
     gui::sameLine();
-    if (gui::button("Undo")) undo();
+    if (ui::button(nf::CodDiscard, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
     gui::sameLine();
-    if (gui::button("Redo")) redo();
+    if (ui::button(nf::CodRedo, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
     gui::sameLine();
-    if (gui::button("Fit")) m_cityFitted = false;
+    if (ui::button(nf::CodScreenFull, "Fit", "Fits the whole map in the view.")) m_cityFitted = false;
     gui::sameLine();
     gui::setNextItemWidth(gui::fontSize() * 7.5f);
     gui::inputText("##cityname", m_cityName, sizeof(m_cityName));
     ui::itemTip("The file name: city/<name>.json in the game's scripts folder.");
     gui::sameLine();
-    if (gui::button("Save")) citySave(&m_cityMsg);
+    if (ui::button(nf::CodSave, "Save", "Writes the changes to disk.")) citySave(&m_cityMsg);
     gui::sameLine();
-    if (gui::button("Load")) cityLoad(&m_cityMsg);
+    if (ui::button(nf::CodFolderOpened, "Load", "Reads the saved file back.")) cityLoad(&m_cityMsg);
     }
     // Rule 2 (docs/editor-ui-guidelines.md): the map fills the left, the settings sit in sections on the right.
     auto settingsColumn = [&] {

@@ -1,0 +1,254 @@
+"""tools/agent/kke_assistant.py: one turn with a model that asks for tools, the request budget, the project fence, speech."""
+import io
+import json
+import pathlib
+import sys
+import tempfile
+import threading
+import unittest
+from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import kke_assistant  # noqa: E402
+
+
+class FakeModel(BaseHTTPRequestHandler):
+    """An OpenAI-compatible server: first answer asks for the `docs` tool, the second one answers in words."""
+    seen = []
+
+    def do_POST(self):  # noqa: N802 (http.server's name)
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        FakeModel.seen.append((self.path, self.headers.get("Authorization"), body))
+        if self.path.endswith("/audio/transcriptions"):
+            reply = {"text": "add a jump pad"}
+        else:
+            msgs = json.loads(body)["messages"]
+            if msgs[-1]["role"] == "user":
+                reply = {"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "c1", "type": "function", "function": {"name": "docs", "arguments": json.dumps({"words": "jump pad"})}}]}}]}
+            else:
+                reply = {"choices": [{"message": {"role": "assistant", "content": "Found it: use a trigger zone."}}]}
+        data = json.dumps(reply).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+class FakeMcp(BaseHTTPRequestHandler):
+    """A streamable-HTTP MCP server: answers initialize as JSON, tools/list and tools/call as an event stream."""
+    seen = []
+
+    def do_POST(self):  # noqa: N802
+        msg = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        FakeMcp.seen.append((msg.get("method"), self.headers.get("Mcp-Session-Id"), self.headers.get("Authorization")))
+        if "id" not in msg:
+            self.send_response(202)
+            self.end_headers()
+            return
+        result = {"initialize": {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}}, "serverInfo": {"name": "kke", "version": "1.0"}},
+                  "tools/list": {"tools": [{"name": "docs", "description": "same as the engine's"},
+                                           {"name": "blend", "description": "make a model", "inputSchema": {"type": "object", "properties": {}}}]},
+                  "tools/call": {"content": [{"type": "text", "text": "made a.glb"}]}}[msg["method"]]
+        reply = json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result})
+        stream = msg["method"] != "initialize"
+        data = (f"event: message\ndata: {reply}\n\n" if stream else reply).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream" if stream else "application/json")
+        self.send_header("Mcp-Session-Id", "s-1")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+class Assistant(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = HTTPServer(("127.0.0.1", 0), FakeModel)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{cls.server.server_address[1]}/v1"
+        cls.tmp = tempfile.TemporaryDirectory()
+        key = pathlib.Path(cls.tmp.name) / "model.key"
+        key.write_text("secret-123\n")
+        cls.config = pathlib.Path(cls.tmp.name) / "assistant.json"
+        cls.config.write_text(json.dumps({
+            "models": [{"name": "fake", "provider": "openai", "model": "qwen", "apiBase": base, "apiKeyFile": str(key), "roles": ["chat"]}],
+            "speech": [{"name": "whisper", "provider": "openai", "apiBase": base, "model": "whisper-1"}],
+            "rules": ["Keep answers short."]}))
+        cls.project = pathlib.Path(cls.tmp.name) / "game"
+        cls.project.mkdir()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.tmp.cleanup()
+
+    def run_main(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = kke_assistant.main(["--project", str(self.project), *args])
+        return code, [json.loads(line) for line in out.getvalue().splitlines() if line.startswith("{")]
+
+    def setUp(self):
+        FakeModel.seen.clear()
+        kke_assistant.os.environ["KKE_ASSISTANT_CONFIG"] = str(self.config)
+
+    def test_a_turn_runs_the_tool_the_model_asks_for_then_answers(self):
+        code, events = self.run_main("--say", "how do I make a jump pad?")
+        self.assertEqual(code, 0, events)
+        kinds = [e["type"] for e in events]
+        self.assertEqual(kinds, ["tool", "result", "reply", "done"])
+        self.assertEqual(events[0]["name"], "docs")
+        self.assertIn("trigger zone", events[2]["text"])
+        self.assertEqual(FakeModel.seen[0][1], "Bearer secret-123")  # the key file, sent as the bearer token
+        first = json.loads(FakeModel.seen[0][2])
+        self.assertIn("Keep answers short.", first["messages"][0]["content"])
+        self.assertIn("docs", [t["function"]["name"] for t in first["tools"]])
+        chat = json.loads((self.project / ".kke" / "assistant" / "chat.json").read_text())
+        self.assertEqual([m["role"] for m in chat[-4:]], ["user", "assistant", "tool", "assistant"])
+
+    def test_speech_is_transcribed_first(self):
+        wav = pathlib.Path(self.tmp.name) / "said.wav"
+        wav.write_bytes(b"RIFF....WAVEfmt ")
+        code, events = self.run_main("--audio", str(wav), "--forget")
+        self.assertEqual(code, 0)
+        code, events = self.run_main("--audio", str(wav))
+        self.assertEqual(events[0], {"type": "heard", "text": "add a jump pad"})
+        self.assertTrue(FakeModel.seen[0][0].endswith("/audio/transcriptions"))
+
+    def test_old_turns_go_first_when_a_request_is_too_big(self):
+        msgs = [{"role": "system", "content": "s"}]
+        for i in range(50):
+            msgs += [{"role": "user", "content": f"q{i} " + "x" * 500}, {"role": "assistant", "content": "a" * 500}]
+        msgs.append({"role": "user", "content": "now"})
+        kept = kke_assistant.fit(msgs, 8000)
+        self.assertLessEqual(len(json.dumps(kept).encode()), 8000)
+        self.assertEqual(kept[0]["role"], "system")
+        self.assertEqual(kept[-1]["content"], "now")
+        self.assertEqual(kept[1]["role"], "user")  # a whole turn dropped, never half of one
+
+    def test_only_the_project_can_be_changed(self):
+        with self.assertRaises(kke_assistant.Fail):
+            kke_assistant.run_engine_tool("write", {"path": "engine/src/Application.cpp", "text": "x"}, str(self.project), 0)
+
+    def test_the_guard(self):
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "games") as tmp:
+            game = pathlib.Path(tmp)
+            rel = game.relative_to(kke_assistant.ROOT).as_posix()
+            (game / "main.lua").write_text("print('old')\n")
+            asked = []
+            guard = kke_assistant.Guard(game, "ask", lambda q: asked.append(q) or True, stamp="t1")
+            for bad in ("games/template/scripts/main.lua", "engine/src/Application.cpp", f"{rel}/.kke/assistant/chat.json", f"{rel}/assistant.yaml"):
+                with self.assertRaises(kke_assistant.Fail, msg=bad):
+                    guard.before("write", {"path": bad, "text": "x"})
+            guard.before("append", {"path": f"{rel}/main.lua", "text": "x"})
+            self.assertEqual(asked, [])  # a small change needs no yes
+            guard.before("write", {"path": f"{rel}/main.lua", "text": "x"})
+            self.assertEqual(len(asked), 1)  # replacing the whole file does
+            guard.before("write", {"path": f"{rel}/new.lua", "text": "x"})
+            (game / "main.lua").write_text("print('new')\n")
+            (game / "new.lua").write_text("x")
+            with self.assertRaises(kke_assistant.Fail):
+                kke_assistant.Guard(game, "ask", None).before("write", {"path": f"{rel}/main.lua", "text": "x"})  # nobody to say yes
+            with self.assertRaises(kke_assistant.Fail):
+                guard.before("live", {"what": "quit"})
+            self.assertEqual(sorted(kke_assistant.undo_last(game)), ["main.lua", "new.lua"])
+            self.assertEqual((game / "main.lua").read_text(), "print('old')\n")
+            self.assertFalse((game / "new.lua").exists())
+
+    def test_claude_through_the_messages_api(self):
+        history = [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"},
+                   {"role": "assistant", "content": "", "tool_calls": [{"id": "t1", "type": "function", "function": {"name": "docs", "arguments": "{\"words\": \"x\"}"}},
+                                                                     {"id": "t2", "type": "function", "function": {"name": "files", "arguments": "{}"}}]},
+                   {"role": "tool", "tool_call_id": "t1", "name": "docs", "content": "a"},
+                   {"role": "tool", "tool_call_id": "t2", "name": "files", "content": "b"}]
+        system, msgs = kke_assistant.to_anthropic(history)
+        self.assertEqual(system, "be brief")
+        self.assertEqual(msgs[1]["content"][0], {"type": "tool_use", "id": "t1", "name": "docs", "input": {"words": "x"}})
+        self.assertEqual([b["tool_use_id"] for b in msgs[2]["content"]], ["t1", "t2"])  # both results in one message
+        seen = {}
+
+        def fake_post(url, body, key, timeout, content_type="application/json", headers=None):
+            seen.update(url=url, body=body, headers=headers)
+            return {"stop_reason": "tool_use", "content": [{"type": "thinking", "thinking": "", "signature": "s"},
+                                                           {"type": "tool_use", "id": "t3", "name": "run", "input": {"name": "g"}}]}
+        old = kke_assistant.post
+        kke_assistant.post = fake_post
+        try:
+            msg = kke_assistant.ask_anthropic({"provider": "anthropic", "model": "claude-opus-5-5"}, "k", history, [])
+        finally:
+            kke_assistant.post = old
+        self.assertEqual(seen["url"], "https://api.anthropic.com/v1/messages")
+        self.assertEqual(seen["headers"]["x-api-key"], "k")
+        self.assertNotIn("temperature", seen["body"])
+        self.assertEqual(msg["tool_calls"][0]["function"]["name"], "run")
+        _, again = kke_assistant.to_anthropic([{"role": "user", "content": "x"}, msg])
+        self.assertEqual(again[1]["content"][0]["type"], "thinking")  # Claude's blocks go back unchanged
+
+    def test_skills_are_listed_and_the_projects_own_come_first(self):
+        own = self.project / "skills" / "lua-scripting"
+        own.mkdir(parents=True, exist_ok=True)
+        (own / "SKILL.md").write_text("---\nname: lua-scripting\ndescription: my own way\n---\n# Mine\n")
+        skills = kke_assistant.list_skills(str(self.project))
+        self.assertIn("make-a-game", skills)  # the engine's
+        self.assertEqual(skills["lua-scripting"]["description"], "my own way")
+        self.assertIn("# Mine", kke_assistant.read_skill(str(self.project), "lua-scripting")["text"])
+        with self.assertRaises(kke_assistant.Fail):
+            kke_assistant.read_skill(str(self.project), "nope")
+
+    def test_models_lists_the_chat_models(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            kke_assistant.main(["--models"])
+        self.assertEqual(json.loads(out.getvalue())["models"][0]["name"], "fake")
+
+    def test_a_network_mcp_server_adds_its_tools(self):
+        server = HTTPServer(("127.0.0.1", 0), FakeMcp)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            note = pathlib.Path(self.tmp.name) / "mcp-note.md"
+            note.write_text(f"The engine MCP: `http://127.0.0.1:{server.server_address[1]}/mcp` (LAN only).\n")
+            s = kke_assistant.McpHttpServer({"name": "kke", "urlFile": str(note), "apiKey": "k"})
+            s.start()
+            self.assertEqual([t["name"] for t in s.tools], ["docs", "blend"])
+            self.assertEqual(s.call("blend", {}), {"ok": True, "text": "made a.glb"})
+            self.assertEqual(FakeMcp.seen[-1], ("tools/call", "s-1", "Bearer k"))  # the session id comes back on every call
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_address_and_key_come_from_a_note(self):
+        note = pathlib.Path(self.tmp.name) / "endpoint.md"
+        note.write_text("# Model\nBase URL: `http://model.lan/v3`\nAPI key: `abc-123`\nmodel Coder\n")
+        m = {"name": "coder", "provider": "openai", "apiBaseFile": str(note), "apiKeyFile": str(note)}
+        self.assertEqual(kke_assistant.endpoint(m, "/chat/completions"), "http://model.lan/v3/chat/completions")
+        self.assertEqual(kke_assistant.secret(m), "abc-123")
+
+    def test_the_budget_follows_the_context(self):
+        self.assertEqual(kke_assistant.request_budget({}), 100 * 1024)
+        self.assertEqual(kke_assistant.request_budget({"contextTokens": 90000}), 202500)
+        self.assertEqual(kke_assistant.request_budget({"contextTokens": 90000, "requestBudgetKB": 60}), 60 * 1024)
+
+    def test_the_example_config_reads(self):
+        try:
+            import yaml  # noqa: F401
+        except ImportError:
+            self.skipTest("PyYAML not installed")
+        cfg = kke_assistant.load_config(kke_assistant.EXAMPLE)
+        self.assertEqual(kke_assistant.pick_model(cfg, "")["provider"], "ollama")
+        self.assertEqual(kke_assistant.endpoint(kke_assistant.pick_model(cfg, ""), "/chat/completions"),
+                         "http://localhost:11434/v1/chat/completions")
+
+
+if __name__ == "__main__":
+    unittest.main()

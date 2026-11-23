@@ -290,9 +290,12 @@ void EditorModule::prefabInspector(const Item& item) {
         char buf[256];
         switch (part.kind) {
         case prefab::PartKind::Light:
-            remade |= gui::colorEdit3("Colour", &edit.color.x, gui::ColorEditFlags::Float);
-            remade |= gui::dragFloat("Intensity", &edit.intensity, 0.05f, 0.0f, 100.0f);
-            remade |= gui::dragFloat("Range", &edit.range, 0.05f, 0.1f, 100.0f, "%.1f m");
+            ui::fieldLabel("Colour");
+            remade |= gui::colorEdit3("##Colour", &edit.color.x, gui::ColorEditFlags::Float);
+            ui::fieldLabel("Intensity");
+            remade |= gui::dragFloat("##Intensity", &edit.intensity, 0.05f, 0.0f, 100.0f);
+            ui::fieldLabel("Range");
+            remade |= gui::dragFloat("##Range", &edit.range, 0.05f, 0.1f, 100.0f, "%.1f m");
             remade |= gui::checkbox("Shadows", &edit.shadows);
             ui::explain("Shadows", "The light casts shadows (costs a shadow map per light; most small lamps look fine without).");
             break;
@@ -309,14 +312,16 @@ void EditorModule::prefabInspector(const Item& item) {
             ui::explain("What", part.kind == prefab::PartKind::Effect ? "The effect's name, as fx.start takes it (fx.names() lists them). Enter applies."
                                 : part.kind == prefab::PartKind::Sound  ? "A sound event of the sound library (assets/sounds/sound_events.yaml). Enter applies."
                                                                          : "A model as models.load takes it: pack/model or a path in the game's folder. Enter applies.");
-            if (part.kind != prefab::PartKind::Sound) remade |= gui::dragFloat("Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
-            else remade |= gui::dragFloat("Volume", &edit.volume, 0.01f, 0.0f, 4.0f);
+            ui::fieldLabel(part.kind != prefab::PartKind::Sound ? "Scale" : "Volume");
+            if (part.kind != prefab::PartKind::Sound) remade |= gui::dragFloat("##Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
+            else remade |= gui::dragFloat("##Volume", &edit.volume, 0.01f, 0.0f, 4.0f);
             break;
         default: break;
         }
         std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
+        ui::fieldLabel("Name");
         gui::setNextItemWidth(-fs * 4.0f);
-        if (gui::inputText("Name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && p->find(buf) < 0) {
+        if (gui::inputText("##Name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && p->find(buf) < 0) {
             edit.name = buf;
             m_prefabPart = edit.name;
             remade = true;

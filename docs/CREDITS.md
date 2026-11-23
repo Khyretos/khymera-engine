@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**162 files cited, 0 still to trace** (the list is in
+**163 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2912,6 +2912,16 @@ ringed green and the tokens pulse. Kids mode: big shapes, few words, and a way t
 is refused with the reason. The diagram is the truth; the places are only a view.
 Ideas from: OMG, "Business Process Model and Notation 2.0" (2011): which shape means event, task or
 gateway; no shape or code from a diagram library.
+include "kke/modules/EditorModule.h"
+```
+
+## `engine/src/modules/EditorSearchUi.cpp`
+
+```text
+Search Everything (task 158-40i, docs/EDITOR.md "Search everything"): one fuzzy search over everything the editor
+knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
+IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
+searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
 include "kke/modules/EditorModule.h"
 ```
 

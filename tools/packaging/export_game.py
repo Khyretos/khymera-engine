@@ -3,6 +3,8 @@
 (task 66, docs/RELEASES.md "One game"; the editor's File > Export Game runs it).
 
     tools/packaging/export_game.py --build build-release --game kke_demo --out dist [--version v0.1] [--rebuild] [--json]
+    tools/packaging/export_game.py --game kke_demo --platform windows --rebuild   # a Windows .zip from Linux
+    tools/packaging/export_game.py --game kke_demo --platform android --rebuild   # an Android .apk
 
 writes dist/<game>-<version>-<platform>/ and next to it a .tar.gz (Linux,
 macOS) or .zip (Windows):
@@ -15,8 +17,14 @@ macOS) or .zip (Windows):
     lib/           the shared libraries (Linux, macOS)
     README.txt     how to run it
 
-It packages what the build folder holds for the platform it was built for
-(a Windows export comes from a Windows build). --rebuild builds the game's
+It packages what the build folder holds for the platform it was built for.
+--platform windows or android builds for that platform from this PC: in the
+build containers of build-setup/docker-compose.yml (Docker, the same ones
+tools/bake uses; the first run makes the container, 10-30 minutes), into
+build-docker/<platform>/, building only this game's target. Windows gives
+the same folder and .zip; Android gives <game>-<version>-android-arm64.apk
+(build-setup/android/build_apk.py with --game, so the phone starts this game
+straight away; its paid-art filter keeps paid art out). --rebuild builds the game's
 target first (cmake --build). Paid art never goes out: the art check
 (tools/packaging/art_guard.sh) runs on the folder first, as package.sh does.
 Each step prints one line; --json prints a JSON line at the end
@@ -36,7 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_NAMES = {"imgui.ini"}
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
-SKIP_RUNTIME = {"save"}  # a developer's saves
+SKIP_RUNTIME = {"save", "manual"}  # a developer's saves; the engine's manual (for the people making the game)
 
 
 class ExportError(Exception):
@@ -55,7 +63,8 @@ def programs(bin_dir):
         d = bin_dir / folder
         if d.is_dir():
             for p in d.iterdir():
-                if p.is_file() and (p.suffix in ("", ".exe")) and os.access(p, os.X_OK):
+                # A cross-built .exe needn't carry the execute bit on Linux.
+                if p.is_file() and (p.suffix == ".exe" or (p.suffix == "" and os.access(p, os.X_OK))):
                     out[p.stem] = p
     return out
 
@@ -146,15 +155,61 @@ def readme(folder, game, plat, version, where):
             shutil.copy2(ROOT / name, folder / (name if name.endswith(".txt") else name + ".txt"))
 
 
+CROSS = ("windows", "android")  # built in a container from any PC
+
+
+def run_lines(cmd, say, what):
+    """Runs cmd, says every line it prints as it comes (a cross build takes minutes), raises with the tail on failure."""
+    try:
+        p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    except OSError as e:
+        raise ExportError(f"can't run {cmd[0]}: {e}") from e
+    tail = []
+    for line in p.stdout:
+        line = line.rstrip()
+        tail = (tail + [line])[-40:]
+        say(line)
+    if p.wait() != 0:
+        raise ExportError(f"{what} failed (exit {p.returncode}):\n" + "\n".join(tail))
+
+
+def cross_build(plat, game, say):
+    """Builds game's target for plat in its container (build-setup/docker-compose.yml); returns the build folder."""
+    if not shutil.which("docker"):
+        raise ExportError(f"a {plat} export builds in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
+    say(f"building {game} for {plat} in its container (the first time makes the container: 10-30 minutes)")
+    run_lines(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm",
+               "-e", f"KKE_TARGET={game}", "-e", "RUN_TESTS=0", plat], say, f"the {plat} build")
+    return ROOT / "build-docker" / plat
+
+
+def export_apk(build, game, out, version, say):
+    apk = out / f"{game}-{version}-android-arm64.apk"
+    say(f"packing {apk.name} (build-setup/android/build_apk.py)")
+    run_lines([sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game,
+               "--version-name", version, "--out", str(apk)], say, "packing the APK")
+    if not apk.is_file():
+        raise ExportError(f"build_apk.py finished but wrote no {apk}")
+    size = apk.stat().st_size
+    say(f"done: {apk} ({size // (1024 * 1024)} MB)")
+    return {"ok": True, "folder": str(out), "archive": str(apk), "files": 1, "bytes": size}
+
+
 def export(build, game, out, version, plat, rebuild, say):
-    bin_dir = build / "bin"
-    if not bin_dir.is_dir():
-        raise ExportError(f"{build} has no bin/ folder: build the game first")
-    if rebuild:
+    if rebuild and plat in CROSS and plat != host_platform():
+        build = cross_build(plat, game, say)
+    elif rebuild:
         say(f"building {game} (cmake --build {build} --target {game})")
         r = subprocess.run(["cmake", "--build", str(build), "--target", game], capture_output=True, text=True)
         if r.returncode != 0:
             raise ExportError("the build failed:\n" + (r.stdout + r.stderr)[-3000:])
+    if plat == "android":
+        if not (build / "bin").is_dir():
+            raise ExportError(f"{build} holds no Android build: export with --rebuild (Build it first)")
+        return export_apk(build, game, out, version, say)
+    bin_dir = build / "bin"
+    if not bin_dir.is_dir():
+        raise ExportError(f"{build} has no bin/ folder: build the game first")
     files = pick_files(bin_dir, game)
     folder = out / f"{game}-{version}-{plat}"
     say(f"copying {len(files)} files into {folder}")
@@ -176,6 +231,8 @@ def main(argv=None):
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where the folder and archive go")
     ap.add_argument("--version", default="dev", help="put in the names: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
+    ap.add_argument("--platform", choices=("host", "windows", "android"), default="host",
+                    help="host: this PC's build (default); windows, android: built in Docker from any PC")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
     a = ap.parse_args(argv)
     say = (lambda m: print(m, flush=True))
@@ -184,7 +241,11 @@ def main(argv=None):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        result = export(Path(a.build), a.game, out, a.version, host_platform(), a.rebuild, say)
+        plat = host_platform() if a.platform == "host" else a.platform
+        build = Path(a.build)
+        if plat != host_platform() and a.build == str(ROOT / "build"):
+            build = ROOT / "build-docker" / plat  # where the container builds it
+        result = export(build, a.game, out, a.version, plat, a.rebuild, say)
     except ExportError as e:
         print(f"export: {e}", file=sys.stderr, flush=True)
         result = {"ok": False, "error": str(e)}

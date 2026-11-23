@@ -217,14 +217,16 @@ void EditorModule::lodPanel() {
                "is left unmarked. Only while this panel is open.");
 
     float bias = models->lodBias();
+    ui::fieldLabel("Bias");
     gui::setNextItemWidth(gui::fontSize() * 14.0f);
-    if (gui::sliderFloat("Bias", &bias, 0.25f, 4.0f, "%.2f", gui::SliderFlags::Logarithmic)) models->setLodBias(bias);
+    if (gui::sliderFloat("##Bias", &bias, 0.25f, 4.0f, "%.2f", gui::SliderFlags::Logarithmic)) models->setLodBias(bias);
     ui::explain("Bias", "Above 1 keeps detail to greater distances (sharper, more triangles); below 1 drops it sooner (faster). 1 is the "
                         "point where a level's change is about a pixel; the engine's default is 2. Settings: graphics.lodBias.");
     gui::sameLine();
     int busy = models->lodBusyCopies();
+    ui::fieldLabel("Busy above");
     gui::setNextItemWidth(gui::fontSize() * 9.0f);
-    if (gui::dragInt("Busy above", &busy, 100.0f, 0, 200000, busy == 0 ? "off" : "%d copies")) models->setLodBusyCopies(std::max(0, busy));
+    if (gui::dragInt("##Busy above", &busy, 100.0f, 0, 200000, busy == 0 ? "off" : "%d copies")) models->setLodBusyCopies(std::max(0, busy));
     ui::explain("Busy above", "In a scene with more model copies than this, the bias in use shrinks (with the square root of the count, down to "
                               "1 at most) so a whole town keeps its frame rate. 0 is off. Settings: graphics.lodBusyCopies.");
     gui::sameLine();
@@ -232,8 +234,9 @@ void EditorModule::lodPanel() {
     ui::tip("The bias levels are picked with this frame: Bias, less in a busy scene (Busy above).");
     gui::sameLine();
     float fade = models->lodFade();
+    ui::fieldLabel("Cross-fade");
     gui::setNextItemWidth(gui::fontSize() * 10.0f);
-    if (gui::sliderFloat("Cross-fade", &fade, 0.0f, 1.0f, "%.2f s")) models->setLodFade(fade);
+    if (gui::sliderFloat("##Cross-fade", &fade, 0.0f, 1.0f, "%.2f s")) models->setLodFade(fade);
     ui::explain("Cross-fade", "How long a model that changes level is drawn at both, the new one dithered in. 0, the default, switches at "
                               "once. Settings: graphics.lodFade.");
     gui::sameLine();

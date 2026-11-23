@@ -267,11 +267,14 @@ void EditorModule::terrainPanel() {
     }
     ui::tip("Raise and Lower move the ground; Smooth evens it out; Flatten levels it to the height where the stroke began; "
             "Paint puts down a ground layer; Cut hole and Fill hole make a gap (a cave mouth) or close it.");
-    gui::sliderFloat("radius (m)", &m_brush.radius, 1.0f, 128.0f, "%.1f");
+    ui::fieldLabel("Radius (m)");
+    gui::sliderFloat("##radius (m)", &m_brush.radius, 1.0f, 128.0f, "%.1f");
     ui::itemTip("How far the brush reaches. It fades to nothing at the rim.");
-    gui::sliderFloat("strength", &m_brush.strength, 0.0f, 1.0f, "%.2f");
+    ui::fieldLabel("Strength");
+    gui::sliderFloat("##strength", &m_brush.strength, 0.0f, 1.0f, "%.2f");
     ui::itemTip("How hard it works. Raise and Lower: strength x the speed below, every second the button is held.");
-    gui::sliderFloat("raise speed (m/s)", &m_brush.metresPerSecond, 0.5f, 30.0f, "%.1f");
+    ui::fieldLabel("Raise speed (m/s)");
+    gui::sliderFloat("##raise speed (m/s)", &m_brush.metresPerSecond, 0.5f, 30.0f, "%.1f");
     ui::itemTip("Metres a second Raise and Lower move the middle of the brush at full strength.");
     if (m_brush.mode == TerrainBrushMode::Paint) {
         for (int i = 0; i < Terrain::kLayers; ++i) {
@@ -282,20 +285,20 @@ void EditorModule::terrainPanel() {
         ui::tip("The ground layer Paint puts down (the terrain's four layers, set by terrain.create{layers = ...}).");
     }
     if (m_brush.mode == TerrainBrushMode::Flatten) {
-        gui::dragFloat("level (m)", &m_brush.flattenHeight, 0.1f);
+        ui::fieldLabel("Level (m)");
+        gui::dragFloat("##level (m)", &m_brush.flattenHeight, 0.1f);
         ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
     }
     gui::separator();
-    if (gui::button("Undo")) undo();
+    if (ui::button(nf::CodDiscard, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
     gui::sameLine();
-    if (gui::button("Redo")) redo();
+    if (ui::button(nf::CodRedo, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
     gui::sameLine();
-    if (gui::button("Save terrain")) {
+    if (ui::button(nf::CodSave, "Save terrain", "Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.")) {
         std::string msg;
         terrainSave(&msg);
         m_terrainMsg = msg;
     }
-    ui::itemTip("Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.");
     if (!m_terrainMsg.empty()) gui::textWrapped("%s", m_terrainMsg.c_str());
     gui::separator();
     gui::textDisabled("%d x %d samples, %.0f m, %.2f m apart%s", t.samples(), t.samples(), double(t.size()), double(t.spacing()),

@@ -1971,7 +1971,7 @@ bool EditorModule::clipInspector() {
                     }
                     note();
                     gui::sameLine();
-                    if (gui::button("here##from", glm::vec2(hereW, 0))) {
+                    if (gui::button("Here##from", glm::vec2(hereW, 0))) {
                         f.from = float(std::min(here, int(f.to)));
                         changed = activated = released = true;
                     }
@@ -1984,7 +1984,7 @@ bool EditorModule::clipInspector() {
                     }
                     note();
                     gui::sameLine();
-                    if (gui::button("here##to", glm::vec2(hereW, 0))) {
+                    if (gui::button("Here##to", glm::vec2(hereW, 0))) {
                         f.to = float(std::max(here, int(f.from)));
                         changed = activated = released = true;
                     }

@@ -151,6 +151,12 @@ void tip(const char* text);
 // A longer tooltip for the last item: what it is (one line, white) and an
 // explanation under it (dimmed, wrapped), plus an optional shortcut.
 void explain(const char* what, const char* explanation, const char* shortcut = nullptr);
+// Search Everything (158-40i): point at one named part of a panel. The next ui::section, ui::explain or ui::fieldLabel
+// drawn with that name (any case, "##id" ignored) opens (a section), scrolls into view and is outlined for a couple of
+// seconds; a name no panel draws within five seconds is dropped. An empty name clears it.
+void reveal(const char* name);
+// The name ui::reveal is waiting for, or "" (tests).
+const char* revealing();
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
 // Shows a tooltip for the last item.
@@ -296,6 +302,9 @@ bool tile(Icon icon, const char* name, const char* what, bool selected, const ch
 // inlineLabel("Grid"); then the widget with a "##" label. sameLineIfFits(width) keeps the next item on this
 // row only when that much room is left, so a long toolbar wraps instead of running off the panel (rule 7).
 void inlineLabel(const char* text);
+// A field's name in a column of its own on the left (a third of the width, 6 to 12 font sizes, as beginProps), then
+// the next widget, given a "##" label, fills the rest of the line (rule 6: names lead, values start on one edge).
+void fieldLabel(const char* text);
 void sameLineIfFits(float nextWidth);
 bool beginTileGrid(const char* id, float minTileFonts = 14.0f, int maxColumns = 4);
 void tileGridNext();

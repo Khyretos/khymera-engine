@@ -127,6 +127,7 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         if (const char* ln = dev::env("KKE_EDITOR_LEVEL"); ln && *ln) showLevel();
         if (const char* wn = dev::env("KKE_EDITOR_WIRES"); wn && *wn) showWires();
         if (const char* zn = dev::env("KKE_EDITOR_ZONES"); zn && *zn) showZones(std::strcmp(zn, "1") == 0 ? std::string() : std::string(zn));
+        if (dev::flag("KKE_EDITOR_ASSISTANT")) showAssistant(); // KKE_EDITOR_ASSISTANT=1: the AI assistant open (pictures, tests)
         // KKE_EDITOR_DOCS=timer.Create (or 1): the Docs panel on that function (KKE_EDITOR_DOCS_STEP: recipes, functions, search:<words>, recipe, source, back).
         if (const char* dc = dev::env("KKE_EDITOR_DOCS"); dc && *dc) showDocs(std::strcmp(dc, "1") == 0 ? std::string() : std::string(dc));
         // KKE_EDITOR_CROWD=wild (or 1): the Crowd panel, picking the first AI world or crowd with that in its name once one exists.
@@ -685,6 +686,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
     const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
     gui::dock::put(kSideBar, left);
     gui::dock::put(kInspector, right);
+    gui::dock::put(kAssistant, right);
     gui::dock::put(kProblems, bottom);
     gui::dock::put(kOutput, bottom);
     gui::dock::put(kAnimation, bottom);
@@ -702,7 +704,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
         if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || (!w.wasActive && !docked) || w.name[0] == '#' ||
             std::strcmp(w.name, "Debug##Default") == 0 || std::strncmp(w.name, "WindowOverViewport", 18) == 0)
             continue;
-        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, "###Inspector") || std::strstr(w.name, "###Problems") ||
+        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
             std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
             std::strstr(w.name, kLook) || std::strstr(w.name, kCloth))
             continue;
@@ -1129,6 +1131,7 @@ void EditorModule::renderUi() {
     mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
     exportWindow(); // File > Export Game (EditorExportUi.cpp)
+    assistantPanel(); // the AI assistant in the right side bar (EditorAssistantUi.cpp)
     {
         KKE_PROFILE_SCOPE("Editor.panels");
         { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }

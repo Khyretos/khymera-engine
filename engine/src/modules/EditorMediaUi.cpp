@@ -102,8 +102,9 @@ void EditorModule::mediaWindows() {
             gui::sameLine();
             if (ui::button(nf::CodDebugStop, "Stop##sound", "Stop it.") && audio && m.voice) audio->mixer().stop(m.voice);
             gui::sameLine();
+            ui::inlineLabel("Speed");
             gui::setNextItemWidth(fs * 6.0f);
-            if (gui::dragFloat("Speed##sound", &m.speed, 0.02f, 0.05f, 10.0f, "%.2fx")) {
+            if (gui::dragFloat("##Speed##sound", &m.speed, 0.02f, 0.05f, 10.0f, "%.2fx")) {
                 m.speed = std::clamp(m.speed, kMinPitch, kMaxPitch);
                 if (playing) previewSound(m.soundPath); // the new speed from the start
             }

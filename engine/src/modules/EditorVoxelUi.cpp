@@ -59,15 +59,19 @@ void EditorModule::voxelsPanel() {
     const bool allOpen = gui::collapsingHeader("All worlds", gui::TreeNodeFlags::DefaultOpen);
     ui::tip("Settings every voxel world shares: uploads a frame, colour wobble, steepness, roughness, collision.");
     if (allOpen) {
-        gui::sliderInt("chunks uploaded a frame", &s.uploadsPerFrame, 1, 64);
+        ui::fieldLabel("Chunks uploaded a frame");
+        gui::sliderInt("##chunks uploaded a frame", &s.uploadsPerFrame, 1, 64);
         ui::itemTip("Finished chunks drawn and given collision each frame. More: a world appears sooner; fewer: no frame takes long.");
-        gui::sliderFloat("colour wobble", &s.tint, 0.0f, 0.3f, "%.2f");
+        ui::fieldLabel("Colour wobble");
+        gui::sliderFloat("##colour wobble", &s.tint, 0.0f, 0.3f, "%.2f");
         ui::tip("How much each spot's colour wanders from its material's, so a big face doesn't look flat. 0: one colour.");
-        gui::sliderFloat("steep below (normal up)", &s.steepSlope, 0.0f, 1.0f, "%.2f");
+        ui::fieldLabel("Steep below (normal up)");
+        gui::sliderFloat("##steep below (normal up)", &s.steepSlope, 0.0f, 1.0f, "%.2f");
         ui::itemTip("Faces whose up-facing part is below this show the material's steep material (grass on a cliff shows its dirt). Applies to chunks meshed from now on.");
-        gui::sliderFloat("roughness", &s.roughness, 0.05f, 1.0f, "%.2f");
+        ui::fieldLabel("Roughness");
+        gui::sliderFloat("##roughness", &s.roughness, 0.05f, 1.0f, "%.2f");
         ui::tip("How rough the voxel surfaces are: low is glossy (wet rock), high is matte (soil).");
-        gui::checkbox("collision", &s.collision);
+        gui::checkbox("Collision", &s.collision);
         ui::itemTip("Each chunk a static Jolt mesh. Off: chunks meshed from now on don't collide.");
     }
     for (const auto& wp : vox->worlds()) {
@@ -85,24 +89,26 @@ void EditorModule::voxelsPanel() {
             gui::text("fill %.1f ms   mesh %.1f ms (worker time)   ready after %.1f ms", st.fillMs, st.meshMs, st.readyMs);
             gui::text("%zu triangles   field %.1f MB   meshes %.1f MB", st.triangles, double(w.field->memoryBytes()) / 1048576.0, double(st.meshBytes) / 1048576.0);
             gui::text("last edit %.2f ms on the main thread, re-meshed in %.1f ms   %zu edits", st.lastEditMs, st.lastRemeshMs, w.field->edits().size());
-            gui::checkbox("shown", &w.visible);
+            gui::checkbox("Shown", &w.visible);
             ui::tip("Draw this world, or hide it (it keeps its collision).");
             // The mesher: applied at once.
             voxel::MeshOptions mo = w.mesh;
             int m = int(mo.mesher);
             const char* names[] = { "smooth (marching cubes)", "sharp (dual contouring)", "nets (surface nets)", "blocks (greedy)" };
-            bool remesh = gui::combo("mesher", &m, names, 4);
+            ui::fieldLabel("Mesher");
+            bool remesh = gui::combo("##mesher", &m, names, 4);
             ui::tip("How the surface is built from the points: smooth hills, sharp cut stone, soft nets or blocks. Applied at once.");
             mo.mesher = voxel::Mesher(m);
             if (mo.mesher == voxel::Mesher::Sharp) {
                 // The bias slider re-meshes when let go, not on every frame of the drag.
-                gui::sliderFloat("pull to the middle", &w.mesh.bias, 0.0f, 1.0f, "%.3f", gui::SliderFlags::Logarithmic);
+                ui::fieldLabel("Pull to the middle");
+                gui::sliderFloat("##pull to the middle", &w.mesh.bias, 0.0f, 1.0f, "%.3f", gui::SliderFlags::Logarithmic);
                 ui::itemTip("Dual contouring's mass-point bias: 0 follows the planes only (sharpest, can overshoot), 1 is surface nets.");
                 if (gui::isItemDeactivatedAfterEdit()) {
                     mo.bias = w.mesh.bias;
                     remesh = true;
                 }
-                remesh |= gui::checkbox("sharp materials drawn flat", &mo.flatSharp);
+                remesh |= gui::checkbox("Sharp materials drawn flat", &mo.flatSharp);
                 ui::tip("Materials marked sharp get flat faces (cut stone), the others stay smooth.");
             }
             if (remesh) vox->remesh(w, mo);
@@ -113,47 +119,62 @@ void EditorModule::voxelsPanel() {
             if (recipeOpen) {
                 bool edited = false;
                 float cell = r.cell;
-                if (gui::sliderFloat("cell (m)", &cell, 0.125f, 2.0f, "%.3f", gui::SliderFlags::Logarithmic)) {
+                ui::fieldLabel("Cell (m)");
+                if (gui::sliderFloat("##cell (m)", &cell, 0.125f, 2.0f, "%.3f", gui::SliderFlags::Logarithmic)) {
                     const glm::dvec3 pts = glm::dvec3(r.size) / double(cell) + 1.0;
                     if (pts.x * pts.y * pts.z <= double(s.maxPoints)) r.cell = cell;
                     edited = true;
                 }
                 ui::itemTip("0.5 m is the default; 0.25 m shows four times the detail for about four times the triangles.");
                 int seed = int(r.seed);
-                if (gui::inputInt("seed", &seed)) {
+                ui::fieldLabel("Seed");
+                if (gui::inputInt("##seed", &seed)) {
                     r.seed = uint64_t(std::max(0, seed));
                     edited = true;
                 }
                 ui::tip("The same seed makes the same world; another seed, another one.");
-                edited |= gui::sliderFloat("caves", &r.caves, 0.0f, 1.5f, "%.2f");
+                ui::fieldLabel("Caves");
+                edited |= gui::sliderFloat("##caves", &r.caves, 0.0f, 1.5f, "%.2f");
                 ui::tip("How many caves wind through the ground. 0: none.");
-                edited |= gui::sliderFloat("cave turns (m)", &r.caveScale, 4.0f, 40.0f, "%.1f");
+                ui::fieldLabel("Cave turns (m)");
+                edited |= gui::sliderFloat("##cave turns (m)", &r.caveScale, 4.0f, 40.0f, "%.1f");
                 ui::tip("How far a cave runs before it bends: small is twisty, large is long and straight.");
-                edited |= gui::sliderFloat("cave half-width (m)", &r.caveRadius, 0.3f, 5.0f, "%.2f");
+                ui::fieldLabel("Cave half-width (m)");
+                edited |= gui::sliderFloat("##cave half-width (m)", &r.caveRadius, 0.3f, 5.0f, "%.2f");
                 ui::tip("Half a cave's width: 1 m and up fits a person.");
-                edited |= gui::sliderFloat("ground over caves (m)", &r.caveDepth, 0.0f, 10.0f, "%.1f");
+                ui::fieldLabel("Ground over caves (m)");
+                edited |= gui::sliderFloat("##ground over caves (m)", &r.caveDepth, 0.0f, 10.0f, "%.1f");
                 ui::tip("How much ground stays above the caves, so they don't break through the surface everywhere.");
-                edited |= gui::sliderFloat("ledges and overhangs", &r.overhang, 0.0f, 1.5f, "%.2f");
+                ui::fieldLabel("Ledges and overhangs");
+                edited |= gui::sliderFloat("##ledges and overhangs", &r.overhang, 0.0f, 1.5f, "%.2f");
                 ui::tip("How much the ground juts out sideways into ledges and overhangs. 0: plain height ground.");
-                edited |= gui::sliderFloat("ledge size (m)", &r.overhangScale, 1.0f, 30.0f, "%.1f");
+                ui::fieldLabel("Ledge size (m)");
+                edited |= gui::sliderFloat("##ledge size (m)", &r.overhangScale, 1.0f, 30.0f, "%.1f");
                 ui::tip("How big the ledges are.");
                 if (!w.groundFromTerrain) {
-                    edited |= gui::sliderFloat("ground height (m)", &r.groundY, 0.0f, r.size.y, "%.1f");
+                    ui::fieldLabel("Ground height (m)");
+                    edited |= gui::sliderFloat("##ground height (m)", &r.groundY, 0.0f, r.size.y, "%.1f");
                     ui::tip("Where the ground's surface is, from the world's bottom.");
-                    edited |= gui::sliderFloat("hills (m)", &r.hills, 0.0f, 12.0f, "%.1f");
+                    ui::fieldLabel("Hills (m)");
+                    edited |= gui::sliderFloat("##hills (m)", &r.hills, 0.0f, 12.0f, "%.1f");
                     ui::tip("How tall the hills rise over the ground height.");
-                    edited |= gui::sliderFloat("hill size (m)", &r.hillScale, 4.0f, 80.0f, "%.1f");
+                    ui::fieldLabel("Hill size (m)");
+                    edited |= gui::sliderFloat("##hill size (m)", &r.hillScale, 4.0f, 80.0f, "%.1f");
                     ui::tip("How wide a hill is: small is bumpy, large is rolling.");
                 }
-                edited |= gui::sliderFloat("edge fade (m)", &r.edge, 0.0f, 12.0f, "%.1f");
+                ui::fieldLabel("Edge fade (m)");
+                edited |= gui::sliderFloat("##edge fade (m)", &r.edge, 0.0f, 12.0f, "%.1f");
                 ui::tip("Over how many metres the world thins out at its sides, so it doesn't end in a wall.");
-                edited |= gui::sliderFloat("sink at the edge (m)", &r.sink, 0.0f, 1.0f, "%.2f");
+                ui::fieldLabel("Sink at the edge (m)");
+                edited |= gui::sliderFloat("##sink at the edge (m)", &r.sink, 0.0f, 1.0f, "%.2f");
                 ui::tip("How far the edge sinks under the terrain around it, so the seam hides.");
-                edited |= gui::sliderFloat("top layer (m)", &r.topDepth, 0.0f, 3.0f, "%.2f");
+                ui::fieldLabel("Top layer (m)");
+                edited |= gui::sliderFloat("##top layer (m)", &r.topDepth, 0.0f, 3.0f, "%.2f");
                 ui::tip("How deep the top material (grass) goes.");
-                edited |= gui::sliderFloat("soil down to (m)", &r.soilDepth, 0.0f, 10.0f, "%.2f");
+                ui::fieldLabel("Soil down to (m)");
+                edited |= gui::sliderFloat("##soil down to (m)", &r.soilDepth, 0.0f, 10.0f, "%.2f");
                 ui::tip("How deep the soil goes before rock.");
-                edited |= gui::checkbox("everywhere deformable", &r.deformAll);
+                edited |= gui::checkbox("Everywhere deformable", &r.deformAll);
                 ui::tip("On: any spot can be dug or blown away. Off: only the materials marked deformable.");
                 (void)edited;
                 if (gui::button("Regenerate")) vox->regenerate(w, r, true);
@@ -174,7 +195,7 @@ void EditorModule::voxelsPanel() {
                     ui::tip("The material's colour (put on the vertices: the world re-meshes when let go).");
                     if (gui::isItemDeactivatedAfterEdit()) vox->regenerate(w, r, true);
                     gui::sameLine();
-                    gui::checkbox("sharp", &mat.sharp);
+                    gui::checkbox("Sharp", &mat.sharp);
                     ui::tip("Sharp: flat cut faces with the sharp mesher (stone). Off: smooth (soil).");
                     gui::sameLine();
                     gui::textDisabled("%s", mat.sound.c_str());

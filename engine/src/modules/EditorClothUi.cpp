@@ -453,8 +453,9 @@ void EditorModule::clothPanel() {
 
     // Protection: live, not part of the saved tune (the game picks it, as a setting).
     int prot = int(world.clothProtection(id));
+    ui::fieldLabel("Protection");
     gui::setNextItemWidth(fs * 8.0f);
-    if (gui::combo("Protection", &prot, kProtection, 3)) world.setClothProtection(id, ClothProtection(prot));
+    if (gui::combo("##Protection", &prot, kProtection, 3)) world.setClothProtection(id, ClothProtection(prot));
     ui::explain("Protection", "The engine's clipping protection on this cloth, live (kke::ClothProtection): Full keeps it off itself and other cloth, "
                               "Basic only keeps its thickness and tethers, Off is raw Jolt. A game sets it; it is not saved with the tune.");
 
@@ -501,8 +502,9 @@ void EditorModule::clothPanel() {
            "keeps from what it lies on and from itself. Bigger hides clipping, but leaves a visible gap; capped at half an edge.", true);
     slider("Max stretch", &t.fabric.maxStretch, 1.0f, 1.5f, "x%.3f", "Max stretch (tethers)", "The farthest a vertex may get from its pin, as a share of "
            "its rest distance: keeps hanging cloth from being yanked long or through a collider.");
+    ui::fieldLabel("Iterations");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::sliderInt("Iterations", &t.fabric.iterations, 1, 16));
+    track(gui::sliderInt("##Iterations", &t.fabric.iterations, 1, 16));
     ui::explain("Iterations", "Solver sub-steps a physics step: more is stiffer and steadier, and costs about that much more.");
     gui::separatorText("Where it is");
     slider("Gravity", &t.gravity, 0.0f, 2.0f, "x%.2f", "Gravity", "How much of the world's gravity pulls on it (1: all).");
@@ -511,17 +513,20 @@ void EditorModule::clothPanel() {
         slider("Back-stop", &t.backStop, 0.0f, 0.1f, "%.3f m", "Back-stop", "Worn cloth: how far behind its skinned place (into the body) a vertex may "
                "go before it is pushed out. Smaller keeps it off the body; 0 can make it jitter.");
     gui::separatorText("How it looks");
+    ui::fieldLabel("Colour");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::colorEdit3("Colour", &t.fabric.color.x));
+    track(gui::colorEdit3("##Colour", &t.fabric.color.x));
     ui::explain("Colour", "Its colour (sRGB, as a picker shows it).");
     slider("Roughness", &t.fabric.roughness, 0.0f, 1.0f, "%.2f", "Roughness", "Matte (1) to glossy (0).");
     slider("Sheen", &t.fabric.sheen, 0.0f, 1.0f, "%.2f", "Sheen", "The soft rim light fibres give: velvet and wool high.");
+    ui::fieldLabel("Sheen colour");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::colorEdit3("Sheen colour", &t.fabric.sheenColor.x));
+    track(gui::colorEdit3("##Sheen colour", &t.fabric.sheenColor.x));
     ui::explain("Sheen colour", "The rim light's colour.");
     const char* weaves[] = { "Plain", "Twill", "Satin", "Knit", "Net", "None" };
+    ui::fieldLabel("Weave");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::combo("Weave", &t.fabric.weave, weaves, 6));
+    track(gui::combo("##Weave", &t.fabric.weave, weaves, 6));
     ui::explain("Weave", "The pattern drawn in it: plain, twill (denim), satin (silk), knit (wool), net, or none (leather, rubber).");
     slider("Weave scale", &t.fabric.weaveScale, 5.0f, 200.0f, "%.0f /m", "Weave scale", "Pattern repeats per metre.", true);
     slider("Fuzz", &t.fabric.fuzz, 0.0f, 1.0f, "%.2f", "Fuzz", "Fibres standing off the surface: wool, fleece.");

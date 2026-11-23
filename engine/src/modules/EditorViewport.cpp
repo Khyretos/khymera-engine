@@ -554,14 +554,17 @@ void EditorModule::sceneToolbar() {
     if (ui::iconButton(nf::CodChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) gui::openPopup("##snapStepsPopup");
     if (gui::beginPopup("##snapStepsPopup")) {
         bool changed = false;
+        ui::fieldLabel("Move step (m)");
         gui::setNextItemWidth(gui::fontSize() * 7.0f);
-        changed |= gui::dragFloat("Move step (m)", &m_prefs.snapMove, 0.01f, 0.01f, 100.0f, "%.2f");
+        changed |= gui::dragFloat("##Move step (m)", &m_prefs.snapMove, 0.01f, 0.01f, 100.0f, "%.2f");
         ui::tip("How far one step of the move handle goes.");
+        ui::fieldLabel("Turn step (deg)");
         gui::setNextItemWidth(gui::fontSize() * 7.0f);
-        changed |= gui::dragFloat("Turn step (deg)", &m_prefs.snapAngle, 0.5f, 1.0f, 90.0f, "%.0f");
+        changed |= gui::dragFloat("##Turn step (deg)", &m_prefs.snapAngle, 0.5f, 1.0f, 90.0f, "%.0f");
         ui::tip("How far one step of the rotate rings turns.");
+        ui::fieldLabel("Scale step");
         gui::setNextItemWidth(gui::fontSize() * 7.0f);
-        changed |= gui::dragFloat("Scale step", &m_prefs.snapScale, 0.005f, 0.01f, 10.0f, "%.2f");
+        changed |= gui::dragFloat("##Scale step", &m_prefs.snapScale, 0.005f, 0.01f, 10.0f, "%.2f");
         ui::tip("How much one step of the scale handle adds (0.1: a tenth bigger).");
         if (changed) editor::savePrefs(m_prefs);
         gui::endPopup();

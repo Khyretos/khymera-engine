@@ -687,16 +687,83 @@ scratch project and takes both pictures.
 **File > Export Game** makes a folder and an archive of one game that a
 player downloads and runs. Pick the **Game** (every built game and demo;
 the one the editor was opened on comes first), the **Version** (in the
-names), **Into** (the repository's `dist/` by default) and **Build it
-first**, then **Export**. The window shows each step as
+names), **Into** (the repository's `dist/` by default), **For** and
+**Build it first**, then **Export**.
+
+**For** is where the game will run:
+
+| For | You get | How it is built |
+|---|---|---|
+| This PC | `<game>-<version>-linux/` and its `.tar.gz` (`.zip` on Windows) | the build the editor runs from |
+| Windows (.exe) | `<game>-<version>-windows/` with `<game>.bat` to double-click, and its `.zip` | on this PC, in the Windows build container (MinGW-w64) |
+| Android (.apk) | `<game>-<version>-android-arm64.apk` that starts the game | on this PC, in the Android build container (NDK) |
+
+Windows and Android need Docker, once (docs/BAKING.md "Once: Docker");
+the first export for each makes its container (10-30 minutes, a few GB
+for Android), later ones build only this game into
+`build-docker/<platform>/`. The game's own files (its project folder's
+scripts, assets and UI, as the build copies them) go in; paid art never
+does. Install the APK with `adb install -r <file>.apk` or copy it to the
+phone and tap it. The window shows each step as
 `tools/packaging/export_game.py` prints it (build, copy, the paid-art
 check, packing) and ends with **Ready: <archive>**; **Show it** opens the
 folder. It keeps running with the window closed. What goes in, and why
 paid art is refused: docs/RELEASES.md "One game". Step for pictures:
 `export.go`, and `KKE_EDITOR_EXPORT_SHOT=file.png` takes the picture of
 the window once the export has finished, then quits
-(`tools/editor/export_shots.sh`). The game picked first is the one the
+(`tools/editor/export_shots.sh`; `FOR=windows` or `FOR=android` in front
+of it presets **For** through `KKE_EDITOR_EXPORT_FOR`). The game picked first is the one the
 editor runs.
+
+## Search everything (158-40i)
+
+One search box finds anything in the editor and the game. Open it with the
+big box at the top (it says "Search <game> and the editor"), **Ctrl+P**, or
+**Shift twice** (outside a text field), and type part of a name; letters
+in order are enough ("tml" finds Timeline). The hits come in groups, the
+group with the best hit first:
+
+| Group | What it finds | Picking one |
+|---|---|---|
+| Commands | every view, panel, tool and menu action | runs it |
+| Settings and controls | every editor setting and every named section, field, button and tool of every panel (`EditorSearchIndex.inc`, about 500) | opens the panel, scrolls to it, opens its section and outlines it in orange for two seconds (`ui::reveal`) |
+| Scene | what the game is made of right now: models, lights, bodies, sounds... | picks it; the inspector shows it |
+| Files | every file of the game's folder, any depth | opens it the way its kind opens (Code view, Node Graph, model) |
+| Lua API | every Lua function, table and hook | the Docs panel on it |
+| Cookbook | every recipe | its script in the Code view |
+| Manual | every manual page and every heading in it | the page in the web browser, at that heading |
+
+Up/Down pick, Enter goes, Esc closes. `>` first searches commands only
+(Ctrl+Shift+P). The **Search** side bar is the same search, with more hits
+per group. A word that is only in a control's tooltip still finds it,
+ranked last.
+
+The controls' list is made from the panels' source:
+`python3 tools/editor/gen_search_index.py` reads every `ui::section`,
+`ui::explain`, `ui::fieldLabel`, `ui::prop`, `ui::tile`, `ui::button` and
+`ui::toggle` name with its tooltip, and the panel's command
+(`--check` fails CI when a panel changed and the list was not remade).
+Ideas: IntelliJ's Search Everywhere (Shift twice, one box for actions,
+settings, files and symbols;
+<https://www.jetbrains.com/help/idea/searching-everywhere.html>) and VS
+Code's settings search, which takes you to the setting
+(<https://code.visualstudio.com/docs/getstarted/settings>). For pictures and
+tests: `KKE_EDITOR_SEARCH=<words>` types into the box when it opens,
+`KKE_EDITOR_SEARCH_PICK=<frames>` presses Enter that many frames later.
+
+## Help: the manual in the editor
+
+**Help > Manual** (Shift+F1, or "Manual" in the command palette) opens the
+whole manual in your web browser from the program's own folder:
+`runtime/manual/index.html`, every page of `docs/` as plain HTML with a
+side list and a search box. It needs no internet and no server: the build
+makes it (`kke_manual`, `tools/docs_site/offline_manual.py`, standard
+library Python) and the play folder carries it. A program without it (a
+build without Python) opens `docs/manual/index.md` in the Code view's
+Markdown preview instead, and failing that the docs site. **Help > Docs on
+This** (F1) opens the Docs panel on the function under the cursor; the
+**Docs** panel lists the Lua API and the cookbook. Exports leave the manual
+out: it is for the people making the game, not for players.
 
 ## Hints: what a thing is missing (158-24)
 

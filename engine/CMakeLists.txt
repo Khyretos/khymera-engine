@@ -474,6 +474,8 @@ set(ENGINE_SOURCES
     src/modules/EditorLookUi.cpp
     src/modules/EditorWeatherUi.cpp
     src/modules/EditorWfcUi.cpp
+    src/modules/EditorSearchUi.cpp
+    src/modules/EditorAssistantUi.cpp
     src/modules/EditorVoxelUi.cpp
     src/modules/EditorTerrainUi.cpp
     src/modules/EditorTimelineUi.cpp

@@ -109,6 +109,14 @@ Game** runs it too (docs/EDITOR.md "Export").
 tools/packaging/export_game.py --build build-release --game climb_race --out dist --version v0.1 --rebuild
 ```
 
+For Windows or Android from this PC, add `--platform windows` or
+`--platform android` (no `--build`): the game's target is built in its
+Docker container (build-setup/docker-compose.yml, `KKE_TARGET` in
+build-setup/docker/build.sh) into `build-docker/<platform>/`. Windows gives
+the same folder with `<game>.bat` and a `.zip`; Android gives
+`dist/climb_race-v0.1-android-arm64.apk`, packed by
+build-setup/android/build_apk.py with `--game`, so it starts the game.
+
 It writes `dist/climb_race-v0.1-linux/` and `climb_race-v0.1-linux.tar.gz`
 (`.zip` from a Windows build): `games/<program>` laid out as in `bin/` (so
 it finds `runtime/` and `lib/` one folder up), `runtime/` without saves,

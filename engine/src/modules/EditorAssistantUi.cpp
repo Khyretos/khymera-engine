@@ -1,0 +1,461 @@
+// The AI assistant (task 227c, docs/ASSISTANT.md): a chat with your own model in the right side bar, which makes the
+// game with you. It reads the manual, changes the game's files, runs the game and drives this editor (opens panels,
+// picks things) through the engine's own tools. The work is tools/agent/kke_assistant.py, one run per turn (the same
+// for people, the editor and agents); this panel types or records what you say, runs it and shows what it does.
+// The set-up is one YAML file listing your models, speech server and MCP servers, the way Continue (continue.dev,
+// Apache-2.0) sets up its models; Copilot Chat's side panel in VS Code is the layout idea.
+#include "kke/modules/EditorModule.h"
+
+#include "../ProjectList.h"
+#include "EditorWindows.h"
+#include "LiveLinkModule.h"
+#include "kke/Application.h"
+#include "kke/AudioBackend.h"
+#include "kke/DevTools.h"
+#include "kke/EditorIconsNerd.h"
+#include "kke/EditorUi.h"
+#include "kke/Gui.h"
+#include "kke/Log.h"
+#include "kke/Platform.h"
+#include "kke/RuntimeFolder.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <mutex>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace kke {
+
+namespace nf = ui::icons::nf;
+namespace fs = std::filesystem;
+
+namespace {
+
+using editor_windows::kAssistant;
+constexpr int kMicRate = 16000; // what speech servers want
+
+// One line of the conversation as the panel shows it.
+struct Line {
+    enum class Kind { You, Heard, Reply, Tool, Result, Error } kind;
+    std::string text, detail;
+    bool ok = true;
+};
+
+// The microphone while the button is held: mono floats from the audio thread.
+struct Recording {
+    std::unique_ptr<AudioInput> input;
+    std::mutex lock;
+    std::vector<float> samples;
+};
+
+struct AssistantState {
+    bool listed = false;
+    fs::path repo, project, config;
+    std::vector<std::string> models;
+    bool speech = false;
+    int model = 0;
+    std::string setupError;           // why it can't run (no Python, no config)
+    char input[2048] = {};
+    std::vector<Line> lines;
+    std::unique_ptr<platform::Process> process;
+    std::string pending;
+    std::unique_ptr<Recording> mic;
+    bool scrollDown = false;
+    bool envSaid = false;
+    int dockFrames = 0;
+    int focusFrames = 0; // after docking: make its tab the one shown
+    int askId = 0;       // the assistant waits for a yes or no (a whole file replaced, a new game)
+    std::string askText;
+};
+
+AssistantState& state() {
+    static AssistantState s;
+    return s;
+}
+
+const char* python() {
+#ifdef _WIN32
+    return "python";
+#else
+    return "python3";
+#endif
+}
+
+std::string script(const AssistantState& s) { return (s.repo / "tools" / "agent" / "kke_assistant.py").string(); }
+
+// Runs the assistant script once and waits for it (the model list: quick, no network).
+std::string runNow(const AssistantState& s, std::vector<std::string> args) {
+    platform::ProcessSpec spec;
+    spec.args = { python(), script(s) };
+    spec.args.insert(spec.args.end(), args.begin(), args.end());
+    spec.workingFolder = s.repo.string();
+    spec.captureOutput = true;
+    std::string error, out;
+    auto p = platform::Process::start(spec, &error);
+    if (!p) return {};
+    char buf[4096];
+    for (int spins = 0; spins < 2000; ++spins) {
+        for (size_t n; (n = p->readOutput(buf, sizeof buf)) > 0;) out.append(buf, n);
+        if (p->finished()) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    for (size_t n; (n = p->readOutput(buf, sizeof buf)) > 0;) out.append(buf, n);
+    return out;
+}
+
+void loadHistory(AssistantState& s) {
+    s.lines.clear();
+    std::ifstream in(s.project / ".kke" / "assistant" / "chat.json");
+    if (!in) return;
+    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+    if (!j.is_array()) return;
+    for (const auto& m : j) {
+        if (!m.is_object()) continue;
+        const std::string role = m.value("role", std::string());
+        const std::string text = m.contains("content") && m["content"].is_string() ? m["content"].get<std::string>() : std::string();
+        if (role == "user") s.lines.push_back({ Line::Kind::You, text, {} });
+        else if (role == "assistant" && !text.empty()) s.lines.push_back({ Line::Kind::Reply, text, {} });
+        else if (role == "tool") s.lines.push_back({ Line::Kind::Tool, m.value("name", std::string("tool")), {} });
+    }
+    s.scrollDown = true;
+}
+
+void setUp(AssistantState& s, Application* app) {
+    s.listed = true;
+    s.repo = projects::findRepo(programsRoot());
+    s.project = currentProjectFolder();
+    if (s.project.empty() && app)
+        if (auto* scripts = app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) s.project = fs::path(scripts->gameFolder()).parent_path();
+    if (s.repo.empty()) {
+        s.setupError = "The engine's tools were not found next to this program (KKE_REPO names the engine folder): the assistant runs "
+                       "tools/agent/kke_assistant.py.";
+        return;
+    }
+    std::vector<std::string> args = { "--models" };
+    if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
+    const std::string out = runNow(s, args);
+    const size_t brace = out.find('{');
+    const nlohmann::json j = brace == std::string::npos ? nlohmann::json() : nlohmann::json::parse(out.substr(brace), nullptr, false);
+    if (j.is_object() && j.contains("models")) {
+        s.config = j.value("config", std::string());
+        s.speech = j.value("speech", false);
+        s.models.clear();
+        for (const auto& m : j["models"])
+            if (m.is_object()) s.models.push_back(m.value("name", std::string("model")));
+        s.setupError.clear();
+    } else if (j.is_object() && j.value("type", "") == "error") {
+        s.setupError = j.value("text", std::string("the assistant's config could not be read"));
+    } else {
+        s.setupError = std::string("Can't run ") + python() + " " + script(s) + (out.empty() ? std::string() : ": " + out.substr(0, 300));
+    }
+    loadHistory(s);
+}
+
+void readEvents(AssistantState& s) {
+    if (!s.process) return;
+    char buf[4096];
+    for (size_t n; (n = s.process->readOutput(buf, sizeof buf)) > 0;) {
+        s.pending.append(buf, n);
+        for (size_t nl; (nl = s.pending.find('\n')) != std::string::npos;) {
+            const std::string line = s.pending.substr(0, nl);
+            s.pending.erase(0, nl + 1);
+            const nlohmann::json j = line.empty() || line.front() != '{' ? nlohmann::json() : nlohmann::json::parse(line, nullptr, false);
+            if (!j.is_object()) continue;
+            const std::string type = j.value("type", std::string());
+            if (type == "heard") s.lines.push_back({ Line::Kind::Heard, j.value("text", std::string()), {} });
+            else if (type == "reply") s.lines.push_back({ Line::Kind::Reply, j.value("text", std::string()), {} });
+            else if (type == "error") s.lines.push_back({ Line::Kind::Error, j.value("text", std::string()), {} });
+            else if (type == "ask") {
+                s.askId = j.value("id", 0);
+                s.askText = j.value("text", std::string());
+            }
+            else if (type == "tool") {
+                std::string args;
+                if (j.contains("args") && j["args"].is_object())
+                    for (const auto& [k, v] : j["args"].items()) args += (args.empty() ? "" : ", ") + k + "=" + (v.is_string() ? v.get<std::string>() : v.dump());
+                if (args.size() > 160) args = args.substr(0, 157) + "...";
+                s.lines.push_back({ Line::Kind::Tool, j.value("name", std::string()), args });
+            } else if (type == "result") {
+                s.lines.push_back({ Line::Kind::Result, j.value("name", std::string()), j.value("text", std::string()), j.value("ok", true) });
+            }
+            s.scrollDown = true;
+        }
+    }
+    int code = 0;
+    if (s.process->finished(&code)) {
+        s.process.reset();
+        s.askId = 0;
+        s.pending.clear();
+        log::get("Editor")->info("assistant turn finished ({})", code);
+    }
+}
+
+bool writeWav(const fs::path& file, const std::vector<float>& mono) {
+    std::ofstream out(file, std::ios::binary);
+    if (!out) return false;
+    auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
+    auto u16 = [&](uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
+    const uint32_t bytes = uint32_t(mono.size() * 2);
+    out.write("RIFF", 4);
+    u32(36 + bytes);
+    out.write("WAVEfmt ", 8);
+    u32(16);
+    u16(1); // PCM
+    u16(1); // mono
+    u32(kMicRate);
+    u32(kMicRate * 2);
+    u16(2);
+    u16(16);
+    out.write("data", 4);
+    u32(bytes);
+    for (float f : mono) u16(uint16_t(int16_t(std::clamp(f, -1.0f, 1.0f) * 32767.0f)));
+    return bool(out);
+}
+
+} // namespace
+
+void EditorModule::assistantStart(const std::string& said, const std::string& audio) {
+    AssistantState& s = state();
+    if (s.process || s.repo.empty()) return;
+    std::vector<std::string> args = { python(), script(s) };
+    if (!audio.empty()) args.insert(args.end(), { "--audio", audio });
+    else args.insert(args.end(), { "--say", said });
+    if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string(), "--ask-panel" });
+    if (s.model >= 0 && s.model < int(s.models.size())) args.insert(args.end(), { "--model", s.models[size_t(s.model)] });
+    if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr; live && live->port() != 0)
+        args.insert(args.end(), { "--live", std::to_string(live->port()) });
+    platform::ProcessSpec spec;
+    spec.args = std::move(args);
+    spec.workingFolder = s.repo.string();
+    spec.captureOutput = true;
+    std::string error;
+    s.process = platform::Process::start(spec, &error);
+    if (!s.process) {
+        s.lines.push_back({ Line::Kind::Error, std::string("can't start ") + python() + ": " + error, {} });
+        return;
+    }
+    if (audio.empty()) s.lines.push_back({ Line::Kind::You, said, {} });
+    s.scrollDown = true;
+}
+
+void EditorModule::showAssistant() {
+    m_showAssistant = true;
+    state().dockFrames = 3; // then its tab is brought to the front
+    focusWindow(kAssistant);
+}
+
+void EditorModule::assistantPanel() {
+    AssistantState& s = state();
+    readEvents(s); // a turn keeps going with the panel closed
+    if (!m_showAssistant) return;
+    if (!s.listed) setUp(s, m_app);
+    const float fs = gui::fontSize();
+    const std::string title = std::string(ui::utf8(nf::CodCopilot).s) + "  Assistant" + kAssistant;
+    // With the inspector, as a tab beside it (the right side bar), the first time it opens.
+    if (s.dockFrames > 0 && --s.dockFrames == 0) {
+        s.focusFrames = 2;
+        gui::dock::Window inspector;
+        if (gui::dock::window(gui::hash(editor_windows::kInspector), inspector) && inspector.dockId != 0 && !gui::dock::hasSettings(gui::hash(kAssistant)))
+            gui::dock::put(title.c_str(), inspector.dockId);
+    }
+    if (s.focusFrames > 0 && --s.focusFrames == 0) focusWindow(kAssistant);
+    if (!gui::begin(title.c_str(), &m_showAssistant)) {
+        gui::end();
+        return;
+    }
+    if (!s.setupError.empty()) {
+        ui::message(ui::Colour::Bad, s.setupError.c_str());
+        if (ui::button(nf::CodRefresh, "Try again", "Read the assistant's config again (docs/ASSISTANT.md says what goes in it).")) setUp(s, m_app);
+        gui::end();
+        return;
+    }
+    // The model, a new conversation, the config.
+    const bool running = s.process != nullptr;
+    gui::beginDisabled(running);
+    ui::fieldLabel("Model");
+    gui::setNextItemWidth(-4.0f * (gui::frameHeight() + gui::style().itemSpacing.x) - 1.0f); // room for the four buttons after it
+    if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
+        for (int i = 0; i < int(s.models.size()); ++i)
+            if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) s.model = i;
+        gui::endCombo();
+    }
+    ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
+                         "OpenAI-compatible server with its address and key file.");
+    gui::sameLine();
+    if (ui::iconButton(nf::CodAdd, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
+        std::vector<std::string> args = { "--forget" };
+        if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
+        runNow(s, args);
+        s.lines.clear();
+    }
+    gui::sameLine();
+    if (ui::iconButton(nf::CodDiscard, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
+                                               "and files it made are removed.")) {
+        std::vector<std::string> args = { "--undo" };
+        if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
+        const std::string out = runNow(s, args);
+        std::string said = "Nothing to undo.";
+        std::istringstream lines(out);
+        for (std::string line; std::getline(lines, line);) {
+            const nlohmann::json j = nlohmann::json::parse(line, nullptr, false);
+            if (!j.is_object()) continue;
+            if (j.value("type", "") == "undone" && j.contains("files")) {
+                said = "Put back as it was:";
+                for (const auto& f : j["files"]) said += " " + f.get<std::string>();
+            } else if (j.value("type", "") == "error") {
+                said = j.value("text", said);
+            }
+        }
+        s.lines.push_back({ Line::Kind::Reply, said, {} });
+        s.scrollDown = true;
+    }
+    gui::sameLine();
+    if (ui::iconButton(nf::CodSettingsGear, "config", "Open the config (models, speech server, MCP servers, your rules) in the Code view."))
+        if (!s.config.empty()) openCode(s.config.string());
+    gui::endDisabled();
+    gui::sameLine();
+    if (ui::iconButton(nf::CodRefresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
+    if (!s.config.empty() && s.config.filename() == "assistant.example.yaml")
+        ui::hint("Using the example config (Ollama on this PC). Copy it to ~/.config/kke/assistant.yaml to set your own models.");
+    // The conversation.
+    const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs;
+    gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
+    if (s.lines.empty() && !running) {
+        ui::emptyState(nf::CodCopilot, "Make the game together",
+                       "Ask anything about your game or the engine, or say what to make. It looks things up in the manual, changes the "
+                       "game's scripts and data, runs the game to check, and opens the editor's panels for you.");
+        static constexpr const char* kTry[] = { "What is my game missing?", "Where is the graph viewer?", "Add a jump pad near the start",
+                                                "Make the player run faster" };
+        for (const char* t : kTry) {
+            if (ui::button(nf::CodComment, t, "Ask this.")) assistantStart(t, {});
+        }
+    }
+    gui::pushTextWrapPos(0.0f);
+    for (size_t i = 0; i < s.lines.size(); ++i) {
+        const Line& l = s.lines[i];
+        gui::pushId(int(i));
+        switch (l.kind) {
+        case Line::Kind::You:
+        case Line::Kind::Heard:
+            gui::dummy(glm::vec2(0.0f, fs * 0.3f));
+            ui::icon(l.kind == Line::Kind::You ? nf::CodAccount : nf::CodMic, ui::colour(ui::Colour::Lilac));
+            gui::sameLine();
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Lilac)), "%s", l.kind == Line::Kind::You ? "You" : "You (spoken)");
+            gui::textUnformatted(l.text.c_str());
+            break;
+        case Line::Kind::Reply:
+            gui::dummy(glm::vec2(0.0f, fs * 0.3f));
+            ui::icon(nf::CodCopilot, ui::colour(ui::Colour::Orange));
+            gui::sameLine();
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "Assistant");
+            gui::textUnformatted(l.text.c_str());
+            break;
+        case Line::Kind::Tool:
+            ui::icon(nf::CodTools, ui::colour(ui::Colour::Muted));
+            gui::sameLine();
+            gui::textDisabled("%s%s%s", l.text.c_str(), l.detail.empty() ? "" : ": ", l.detail.c_str());
+            break;
+        case Line::Kind::Result:
+            ui::icon(l.ok ? nf::CodCheck : nf::CodError, ui::colour(l.ok ? ui::Colour::Good : ui::Colour::Bad));
+            gui::sameLine();
+            gui::textDisabled("%s %s", l.text.c_str(), l.ok ? "done" : "failed");
+            if (!l.detail.empty()) ui::tip(l.detail.c_str());
+            break;
+        case Line::Kind::Error: ui::message(ui::Colour::Bad, l.text.c_str()); break;
+        }
+        gui::popId();
+    }
+    if (running) gui::textDisabled(s.mic ? "Listening..." : "Thinking...");
+    gui::popTextWrapPos();
+    if (s.scrollDown) {
+        gui::setScrollHereY(1.0f);
+        s.scrollDown = false;
+    }
+    gui::endChild();
+    // The assistant asks before a big change; nothing happens until you answer.
+    if (s.askId > 0 && running) {
+        ui::message(ui::Colour::Warn, s.askText.c_str());
+        auto answer = [&](const char* word) {
+            std::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
+            s.lines.push_back({ Line::Kind::Result, s.askText, std::strcmp(word, "yes") == 0 ? "allowed" : "refused", std::strcmp(word, "yes") == 0 });
+            s.askId = 0;
+        };
+        if (ui::button(nf::CodCheck, "Allow", "Let it make this change. Undo puts it back afterwards.")) answer("yes");
+        gui::sameLine();
+        if (ui::button(nf::CodClose, "Refuse", "It does not make this change and is told you said no.")) answer("no");
+    }
+    // What you say: typed (Ctrl+Enter sends) or spoken (the microphone button: press, talk, press again).
+    gui::beginDisabled(running);
+    // Enter sends, Ctrl+Enter starts a new line (as chat boxes do).
+    const bool enter = gui::inputTextMultiline("##say", s.input, sizeof s.input, glm::vec2(-fs * 2.6f, gui::textLineHeightWithSpacing() * 3.0f),
+                                               gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine);
+    ui::explain("Say", "What you want, in your own words. Enter sends; Ctrl+Enter starts a new line.");
+    gui::endDisabled();
+    gui::sameLine();
+    gui::beginGroup();
+    if (running) {
+        if (ui::iconButton(nf::CodDebugStop, "stop", "Stop this answer.")) {
+            s.process.reset();
+            s.lines.push_back({ Line::Kind::Error, "Stopped.", {} });
+        }
+    } else {
+        gui::beginDisabled(!s.input[0]);
+        if (ui::iconButton(nf::CodSend, "send", "Send (Enter).") || (enter && s.input[0])) {
+            assistantStart(s.input, {});
+            s.input[0] = 0;
+        }
+        gui::endDisabled();
+    }
+    gui::beginDisabled(running || !s.speech);
+    if (!s.mic) {
+        if (ui::iconButton(nf::CodMic, "mic", s.speech ? "Talk: press, say it, press again to send." : "Add a speech server to the config to talk (speech: in docs/ASSISTANT.md).")) {
+            auto rec = std::make_unique<Recording>();
+            rec->input = makeAudioInput();
+            std::string why = "no microphone";
+            Recording* r = rec.get();
+            if (rec->input && rec->input->start(kMicRate, [r](const float* mono, int frames) {
+                    std::lock_guard<std::mutex> g(r->lock);
+                    r->samples.insert(r->samples.end(), mono, mono + frames);
+                }, &why))
+                s.mic = std::move(rec);
+            else
+                s.lines.push_back({ Line::Kind::Error, "The microphone did not start: " + why, {} });
+        }
+    } else if (ui::iconButton(nf::CodMicFilled, "micstop", "Listening: press to send what you said.")) {
+        s.mic->input->stop();
+        std::vector<float> samples;
+        {
+            std::lock_guard<std::mutex> g(s.mic->lock);
+            samples.swap(s.mic->samples);
+        }
+        s.mic.reset();
+        const fs::path wav = (s.project.empty() ? s.repo : s.project) / ".kke" / "assistant" / "said.wav";
+        std::error_code ec;
+        fs::create_directories(wav.parent_path(), ec);
+        if (samples.size() < kMicRate / 4) s.lines.push_back({ Line::Kind::Error, "Nothing was heard: hold on a little longer.", {} });
+        else if (!writeWav(wav, samples)) s.lines.push_back({ Line::Kind::Error, "Can't write " + wav.string(), {} });
+        else assistantStart({}, wav.string());
+    }
+    gui::endDisabled();
+    gui::endGroup();
+    gui::end();
+    // KKE_EDITOR_ASSISTANT_SAY=<words> (pictures, tests): said once, when the panel first shows.
+    if (!s.envSaid) {
+        s.envSaid = true;
+        if (const char* say = dev::env("KKE_EDITOR_ASSISTANT_SAY"); say && *say) assistantStart(say, {});
+    }
+}
+
+} // namespace kke

@@ -12,12 +12,18 @@
 #   KKE_VERSION_NAME    version shown in the games and their file names
 #   RUN_TESTS=0         skip the unit tests (linux, windows)
 #   KKE_CMAKE_ARGS      extra configure arguments, split on spaces (mirrors, -DKKE_FETCH_SKIES=OFF)
+#   KKE_TARGET=<game>   build only that game's target, no tests, nothing copied to dist/
+#                       (the editor's Export Game for Windows and Android: tools/packaging/export_game.py)
 set -euo pipefail
 platform="${1:-linux}"
 src=/src
 out="$src/dist/$platform"
 bld="$src/build-docker/$platform"
 jobs="${JOBS:-$(nproc)}"
+only=()
+[ -z "${KKE_TARGET:-}" ] || only=(--target "$KKE_TARGET")
+# One game's target: built, and that's all (export_game.py packs it from the build tree).
+built_one() { [ -z "${KKE_TARGET:-}" ] && return 1; echo "built $KKE_TARGET in $bld"; exit 0; }
 # shellcheck disable=SC2206 # split on spaces on purpose
 extra=(${KKE_CMAKE_ARGS:-})
 # A Release build is what players get: no Vulkan validation layers (they
@@ -33,7 +39,8 @@ linux)
 	cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE="${KKE_BUILD_TYPE:-RelWithDebInfo}" -DKKE_ENABLE_FEMFX=ON -DKKE_ENABLE_VALIDATION="$validation" \
 		"-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" \
 		${KKE_VERSION_NAME:+"-DKKE_VERSION_NAME=$KKE_VERSION_NAME"} "${extra[@]}"
-	cmake --build "$bld" -j "$jobs"
+	cmake --build "$bld" -j "$jobs" "${only[@]}"
+	built_one || true
 	if [ "${RUN_TESTS:-1}" = "1" ]; then (cd "$bld/bin" && ./tests/kke_tests --gtest_brief=1); fi
 	rm -rf "$out" && mkdir -p "$out"
 	cp -r "$bld/bin/." "$out/"
@@ -44,7 +51,8 @@ windows)
 	cmake -S "$src" -B "$bld" -G Ninja -DCMAKE_BUILD_TYPE="${KKE_BUILD_TYPE:-RelWithDebInfo}" -DKKE_ENABLE_FEMFX=ON -DKKE_ENABLE_VALIDATION="$validation" \
 		-DCMAKE_TOOLCHAIN_FILE="$src/build-setup/cmake/toolchains/mingw-w64-x86_64.cmake" \
 		${KKE_VERSION_NAME:+"-DKKE_VERSION_NAME=$KKE_VERSION_NAME"} "${extra[@]}"
-	cmake --build "$bld" -j "$jobs"
+	cmake --build "$bld" -j "$jobs" "${only[@]}"
+	built_one || true
 	wine="$(command -v wine || command -v wine64 || true)"
 	if [ -n "$wine" ] && [ "${RUN_TESTS:-1}" = "1" ]; then
 		(cd "$bld/bin" && WINEDEBUG=-all "$wine" ./tests/kke_tests.exe --gtest_brief=1) || echo "warning: tests under Wine failed (see above)"
@@ -58,7 +66,8 @@ android)
 		-DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
 		-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
 		-DKKE_ENABLE_TESTS=OFF -DKKE_ENABLE_VALIDATION=OFF ${KKE_VERSION_NAME:+"-DKKE_VERSION_NAME=$KKE_VERSION_NAME"} "${extra[@]}"
-	cmake --build "$bld" -j "$jobs"
+	cmake --build "$bld" -j "$jobs" "${only[@]}"
+	built_one || true
 	# KKE_COOKED: cooked art for a PRIVATE with-art build (bake_with_art.sh --android).
 	apk_args=() suffix=""
 	if [ -n "${KKE_COOKED:-}" ]; then

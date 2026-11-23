@@ -1,0 +1,264 @@
+# The AI assistant in the editor (task 227c)
+
+A chat with **your own AI model** in the editor's right side bar, next to
+the Inspector. You say what you want ("add a jump pad near the start",
+"where is the graph viewer?", "what is my game missing?") by typing or by
+speaking. It answers, and it does the work:
+
+- it looks things up in the manual before it guesses;
+- it reads and changes the game's scripts, data and UI files;
+- it runs the game to check for errors and takes pictures;
+- it works in the open editor: opens panels, picks things in the scene,
+  runs Lua in the running game.
+
+It only does game work. It can change files in the project's folder, and
+it never changes the engine.
+
+Open it with **View > AI Assistant** (Ctrl+Alt+I), or type "assistant" in
+the search box (Ctrl+P).
+
+## Set it up once
+
+The assistant talks to any model you run yourself:
+
+- **Ollama** on this PC (no set-up beyond `ollama pull <model>`);
+- any **OpenAI-compatible server**: llama.cpp's server, vLLM, LM Studio,
+  LocalAI, or Ollama on another machine;
+- **Claude** (`provider: anthropic`) or **OpenAI** (`provider: openai`,
+  `apiBase: https://api.openai.com/v1`), with your own API key.
+
+It is set up in **one file**, the way Continue (continue.dev, Apache-2.0)
+sets up its models in its `config.yaml`
+(<https://docs.continue.dev/reference>): a list of models with a provider,
+an address and a key, plus MCP servers. KKE adds two things to that
+shape: a speech server, and a request budget.
+
+1. Copy `tools/agent/assistant.example.yaml` to one of these places:
+   - `~/.config/kke/assistant.yaml`, for every project;
+   - `<project>/assistant.yaml`, for one project.
+2. Fill in your model.
+3. Press the **reload** button in the panel.
+
+Without your own file, the panel uses the example: Ollama on this PC with
+`qwen3.5:9b-q8_0`.
+
+The config is looked up in this order, and the first one found is used:
+
+1. the file named by `KKE_ASSISTANT_CONFIG`;
+2. `<project>/assistant.yaml` (or `.json`);
+3. `~/.config/kke/assistant.yaml` (or `.json`);
+4. the example.
+
+The **gear** button in the panel opens the file in use in the Code view.
+
+```yaml
+models:
+  - name: Qwen on my server         # shown in the panel's Model list
+    provider: openai                # openai (any OpenAI-compatible server) or ollama
+    model: qwen3.5:9b-q8_0          # the model's name on that server
+    apiBase: http://your-server/v1  # the server's OpenAI-compatible address (ollama: leave out for this PC)
+    apiKeyFile: ~/.config/kke/model.key   # the key, read from this file, never shown or saved elsewhere
+    roles: [chat]
+    requestBudgetKB: 100            # the most one request may hold (see "Small models")
+    temperature: 0.2
+speech:
+  - name: Whisper on my server
+    provider: openai
+    model: whisper-1
+    apiBase: http://your-server/v1
+    apiKeyFile: ~/.config/kke/speech.key
+    language: en
+mcpServers:
+  - name: Blender
+    command: uvx
+    args: [blender-mcp]
+rules:
+  - Keep answers short.
+```
+
+| Field | What it does |
+|---|---|
+| `models[]` | The models you can pick in the panel. The first `chat` model is the default. |
+| `provider` | `openai`: any server that speaks OpenAI's `/chat/completions` with tools, OpenAI's own included. `ollama`: Ollama, through its OpenAI-compatible address (`/v1` is added). `anthropic`: Claude, through Anthropic's Messages API (`https://api.anthropic.com/v1` unless `apiBase` says otherwise); when a safety check declines a request, the API answers it with another Claude model (`fallbacks: off` turns that off). |
+| `apiBase` | The server's address, ending where `/chat/completions` follows (`.../v1`, or `.../v3` if your server serves that). |
+| `apiKeyFile`, `apiKeyEnv`, `apiKey` | The key: read from a file (best; the key alone, or a note with a line `key: ...`), from an environment variable, or written in the config. Ollama needs none. The key is sent as `Authorization: Bearer <key>` and never printed. |
+| `apiBaseFile` | Instead of `apiBase`: a note on this machine holding the address (the first `http...` in it is used), so the address never goes in a project or the repository. |
+| `requestBudgetKB` | The most one request may hold, in KB, with the tool list. The oldest turns are dropped first, always whole. The default is 100. |
+| `contextTokens` | The model's context in tokens. The budget follows it (about 3 bytes a token, a quarter left for the answer): 90000 gives about 200 KB. With `requestBudgetKB` too, the smaller wins. |
+| `maxTokens`, `temperature`, `timeout` | Passed to the model; `timeout` is in seconds (300 by default). |
+| `speech[]` | A speech-to-text server with OpenAI's `/audio/transcriptions`: faster-whisper-server, speaches, or whisper.cpp's server. Without one, the microphone button is off. |
+| `mcpServers[]` | More tools. `command` + `args`: a server the assistant starts on demand (stdio), such as Blender's. `url` or `urlFile`: a server on the network (MCP streamable HTTP, with an optional key like a model's). The engine's own tools are always there and run on this machine, fenced to the project, so a remote engine MCP's tools of the same names are left out. |
+| `rules[]` | Your standing instructions, added to every conversation. |
+| `confirm` | When it asks you first: `ask` (the default: before replacing a whole file, deleting a key or making a new game), `always` (before every change), `never`. |
+
+## Using it
+
+- **Typing:** write in the box at the bottom. **Enter** sends, and
+  Ctrl+Enter starts a new line.
+- **Speaking:** press the **microphone**, talk, and press it again. The
+  recording goes to your speech server, and "You (spoken)" shows what it
+  heard before the answer.
+- **While it works:** each tool it uses shows as a grey line, such as
+  `docs: words=jump pad`. A tick or a cross under it says whether the
+  tool worked, and hovering shows the tool's answer. **Stop** ends a turn.
+- **New conversation:** the **+** button starts one. The old conversation
+  is kept next to it (see "The conversation").
+- **Tryouts:** an empty chat offers a few questions to try.
+
+## What keeps it safe
+
+The assistant can do only what these rules allow. They are in its code
+(`Guard` in `tools/agent/kke_assistant.py`), not only in its instructions,
+so a model can't talk its way past them.
+
+| It can | It can't |
+|---|---|
+| read the manual, the lessons, the engine's code and every project | read files outside the engine folder |
+| change files inside the **open project's folder** | change the engine, another project, its own config (`assistant.yaml`) or its `.kke/` folder |
+| run and picture the game, run Lua in the running game (the game's sandboxed Lua: no files, no programs) | run a shell or any program other than the engine's own tools and the MCP servers you list |
+| open panels and pick things in the open editor | close the editor or switch to another project |
+| replace a whole file, delete a key or make a new game **once you say yes** | do those without asking (unless `confirm: never`) |
+
+- **Allow or Refuse:** when it asks, the question shows above the text
+  box with **Allow** and **Refuse**. Nothing happens until you answer;
+  after 10 minutes it counts as no.
+- **Undo:** before it changes a file, the file is copied to
+  `<project>/.kke/assistant/undo/<time>/`. The **undo** button (the
+  curved arrow) puts back every file its last turn changed and removes
+  the files it made. Press it again for the turn before.
+- **Your keys:** read from the key file or environment variable when a
+  request goes out, never written to the project, the conversation or
+  the log.
+
+## Skills
+
+A skill is one folder with a `SKILL.md`: a name and a one-line
+description at the top, then the steps, rules and code for one kind of
+job. The assistant sees every skill's name and line, and reads the whole
+of the one that fits before it starts, so a small model gets only what
+it needs. The shape is that of agent skills (Anthropic's Agent Skills,
+<https://docs.claude.com/en/docs/agents-and-tools/agent-skills>), so the
+same folders work in other agents too.
+
+It looks in three places, and the first skill with a name wins:
+
+1. `<project>/skills/<name>/SKILL.md`: this game's own;
+2. `~/.config/kke/skills/<name>/SKILL.md`: yours, for every game;
+3. `docs/skills/<name>/SKILL.md`: the engine's (make-a-game,
+   lua-scripting, explain-kke, check-and-debug, cpp-module).
+
+To change how the assistant does something, copy the engine's skill to
+your own folder and edit it; to teach it something new, add a folder.
+
+```markdown
+---
+name: boss-fight
+description: Make a boss with phases, a health bar and a win screen.
+---
+
+# Make a boss fight
+1. ...
+```
+
+## What it can use
+
+The tools are the engine's own commands, the same ones as `./kke` and the
+`kke` MCP server (docs/AGENT_TOOLS.md). For a small model, each tool is
+described in one line.
+
+| Tool | What it does |
+|---|---|
+| `skill` | Read a skill (see "Skills"). |
+| `docs`, `lessons`, `find`, `read`, `files`, `assets`, `projects`, `project` | Look things up: the manual, past fixes, the code, the game's files, models and sounds. |
+| `write`, `edit`, `append`, `set`, `get` | Change the game's files. Only inside the open project's folder: anything else is refused (see "What keeps it safe"). |
+| `run`, `shot` | Run the game headless for a few seconds (errors, warnings, prints), and take a picture. |
+| `new` | Make a new game from the starter game. |
+| `live` | Work in the editor that is open: run an editor command (`view.timeline` opens the Timeline), list or pick scene objects, run Lua in the running game, take a picture, read the problems. |
+| your MCP servers' tools | Blender's, for instance: make a model and save it into the project's `assets/`. |
+
+`live` needs the editor's live link. `./kke editor` and the Projects page
+turn it on. An editor started some other way needs `KKE_LIVE=1`; without
+it, the assistant does not offer `live`.
+
+## A model and the engine MCP on your server
+
+When the model runs on a server (an OpenAI-compatible address ending in
+`/v3`, model `Coder`, a context of about 90,000 tokens) and its address
+and key are in a note:
+
+```yaml
+models:
+  - name: Coder on my server
+    provider: openai
+    model: Coder
+    apiBaseFile: ~/.config/kke/model-endpoint.md
+    apiKeyFile: ~/.config/kke/model-endpoint.md
+    contextTokens: 90000
+mcpServers:
+  - name: Engine on my server
+    urlFile: ~/.config/kke/kke-mcp.md
+```
+
+The editor runs the engine's tools itself, so the engine MCP on the
+server adds only the tools the editor lacks. Other chat clients (Open
+WebUI, LibreChat, Zed, Continue) use that MCP address for the engine's
+tools. Keep the notes out of the repository.
+
+## Small models
+
+A 9B model with a 16k context works. Requests are kept small in three
+ways:
+
+- **One line per tool.** The tool list is about 4 KB.
+- **Short tool answers.** One tool's answer is cut to 4,000 characters,
+  with a note saying how much was cut.
+- **A request budget.** When a request would pass `requestBudgetKB`,
+  whole old turns are dropped first. The system message and your newest
+  message always stay.
+
+As a guide, a 16k context fits in about 60 KB. For a server that refuses
+requests over a size, such as about 100 KB, set the budget under that
+size.
+
+## The conversation
+
+Each project keeps its conversation in
+`<project>/.kke/assistant/chat.json`, so it carries on after a restart.
+**+** renames the old one to `chat-<time>.json`.
+
+## From the command line
+
+The panel runs one command per turn. You can run it too:
+
+```bash
+python3 tools/agent/kke_assistant.py --say "what is my game missing?" --project games/my_game
+python3 tools/agent/kke_assistant.py --audio said.wav --project games/my_game
+python3 tools/agent/kke_assistant.py --models      # the config's models
+python3 tools/agent/kke_assistant.py --check       # one short question: is the model reachable?
+python3 tools/agent/kke_assistant.py --undo --project games/my_game   # put back the last turn's changes
+```
+
+The command prints one JSON line per event: `heard`, `tool`, `result`,
+`ask`, `reply`, `error`, `done`. In a terminal it asks its questions
+there; `--yes` says yes to all of them.
+
+- Tests: `tools/agent/test_kke_assistant.py`. They use a stand-in model
+  server that asks for a tool and then answers.
+- Pictures: `KKE_EDITOR_ASSISTANT=1` opens the panel, and
+  `KKE_EDITOR_ASSISTANT_SAY=<words>` sends those words once.
+
+## Credits
+
+- The config's shape: Continue (continue.dev), Apache-2.0, its
+  `config.yaml` reference (<https://docs.continue.dev/reference>). We
+  learned from it and wrote our own reader; no code was copied.
+- The side panel: GitHub Copilot Chat in VS Code
+  (<https://code.visualstudio.com/docs/copilot/chat/copilot-chat>).
+- Tool calls: OpenAI's chat completions function calling, which Ollama,
+  llama.cpp and vLLM serve too.
+- Speech: OpenAI's `/audio/transcriptions`, as Whisper servers serve it.
+- Tools: the Model Context Protocol (<https://modelcontextprotocol.io>),
+  its stdio and streamable HTTP transports.
+- Claude: Anthropic's Messages API with tool use
+  (<https://platform.claude.com/docs/en/api/messages>).
+- Skills: the SKILL.md shape of Anthropic's Agent Skills.

@@ -8,6 +8,7 @@
 
 #include "kke/modules/EditorModule.h"
 #include "kke/ListStep.h"
+#include "kke/Parse.h"
 #include "kke/Platform.h"
 #include "kke/modules/UiModule.h"
 
@@ -23,6 +24,7 @@
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/LogoMesh.h"
 #include "kke/Window.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -50,7 +52,6 @@
 namespace kke {
 
 namespace nf = ui::icons::nf;
-namespace fa = ui::icons::fa;
 using namespace editor_windows;
 using Kind = EditorModule::Item::Kind;
 
@@ -533,8 +534,16 @@ void EditorModule::registerCommands() {
     auto tab = [this](Tab t) { return [this, t] { m_tab = t; }; };
     add("palette.open", "View", "Command Palette", "Ctrl+Shift+P", nf::CodSymbolKeyword, "Find and run any editor command by typing part of its name.",
         [this] { m_paletteOpen = m_paletteJustOpened = true; m_quickOpen = false; m_paletteText[0] = '>'; m_paletteText[1] = 0; m_paletteRow = 0; });
-    add("palette.goto", "Go", "Go to Scene Node", "Ctrl+P", nf::CodGoToFile, "Type part of a node's name to pick it in the scene tree.",
-        [this] { m_paletteOpen = m_paletteJustOpened = true; m_quickOpen = true; m_paletteText[0] = 0; m_paletteRow = 0; });
+    add("palette.goto", "Go", "Search Everything", "Ctrl+P", nf::CodSearch,
+        "One search for everything: commands, settings and every panel's controls, the scene, the game's files, the Lua API, the cookbook "
+        "and the manual. Picking one goes there. Shift twice opens it too.",
+        [this] {
+            m_paletteOpen = m_paletteJustOpened = true;
+            m_quickOpen = true;
+            m_paletteText[0] = 0;
+            m_paletteRow = 0;
+            m_searchFiles.clear(); // listed again, with the files made since
+        });
     add("view.scene", "View", "Show Scene Tree", "Ctrl+Shift+E", nf::CodListTree, "The side bar shows the scene tree: what the game is made of right now.", view(Activity::Scene));
     add("view.files", "View", "Show Files", "", nf::CodFiles, "The side bar shows the game's folder: scripts, scenes, models, moods.", view(Activity::Files));
     add("view.search", "View", "Show Search", "Ctrl+Shift+F", nf::CodSearch, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
@@ -761,6 +770,14 @@ void EditorModule::registerCommands() {
     add("docs.help", "Help", "Docs on This", "F1", nf::CodBook,
         "Opens the Docs panel on the name at the Code view's cursor, or on the function of the picked node in the Node Graph view.",
         [this] { docsHelp(); });
+    add("view.assistant", "View", "AI Assistant", "Ctrl+Alt+I", nf::CodCopilot,
+        "A chat with your own AI model (Ollama, or any OpenAI-compatible server) that makes the game with you: it reads the manual, "
+        "changes the game's scripts and data, runs the game and opens the editor's panels. Set up in one config file (docs/ASSISTANT.md).",
+        [this] { showAssistant(); });
+    add("help.manual", "Help", "Manual", "Shift+F1", nf::CodBook,
+        "The whole manual in the web browser, from the program's own folder (runtime/manual/): no internet needed. Every page of docs/, "
+        "with a search box.",
+        [this] { openManual(); });
     add("view.docs", "View", "Docs", "", nf::CodBook, "The Docs panel: the engine's Lua API with its sources, and the cookbook recipes.",
         [this] { showDocs(); });
     add("view.crowd", "View", "Crowd", "", nf::CodOrganization,
@@ -944,6 +961,16 @@ void EditorModule::shortcuts() {
     if (chord(gui::Mod::Ctrl, kke::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::Z)) redo();
     if (chord(gui::Mod::Ctrl, kke::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
     if (chord(gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::U)) m_tab = Tab::Ui;
+    // Shift twice, quickly, outside a text field: Search Everything (IntelliJ's Search Everywhere).
+    if (gui::isKeyPressed(kke::Key::LeftShift, false) || gui::isKeyPressed(kke::Key::RightShift, false)) {
+        const double now = gui::time();
+        if (m_lastShift >= 0.0 && now - m_lastShift < 0.4 && !gui::wantTextInput()) {
+            runCommand("palette.goto");
+            m_lastShift = -1.0;
+        } else {
+            m_lastShift = now;
+        }
+    }
     struct Key {
         int mods;
         kke::Key key;
@@ -964,6 +991,8 @@ void EditorModule::shortcuts() {
         { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::O, "view.projects" },
         { gui::Mod::Ctrl, kke::Key::G, "scene.gameInput" },
         { 0, kke::Key::F5, "run.play" },
+        { gui::Mod::Shift, kke::Key::F1, "help.manual" },
+        { gui::Mod::Ctrl | gui::Mod::Alt, kke::Key::I, "view.assistant" },
         { gui::Mod::Ctrl, kke::Key::D, "edit.duplicate" },
         { 0, kke::Key::Delete, "edit.delete" },
         { 0, kke::Key::End, "edit.dropToSurface" },
@@ -1403,10 +1432,45 @@ void EditorModule::chrome() {
     activityBar();
 }
 
+namespace {
+
+// The Kreative Kompas logo, flat, from its own outlines (assets/branding/kreative-kompas-logo.svg through
+// kke/LogoMesh.h): in the text colour with the Monochrome icon theme, in the brand's orange and purple with Colourful.
+void kompasLogo(float size) {
+    // Each outline cut into triangles once (logo::triangulate: ear clipping, in the logo's own +Y-up units).
+    struct Shape {
+        std::vector<glm::vec2> points;
+        std::vector<uint32_t> triangles;
+        glm::vec3 colour;
+    };
+    static const std::vector<Shape> shapes = [] {
+        std::vector<Shape> out;
+        for (const logo::Piece& p : logo::buildPieces())
+            for (const logo::Outline& o : p.outlines) out.push_back({ o.points, logo::triangulate(o.points), p.color });
+        return out;
+    }();
+    const glm::vec2 at = gui::cursorScreenPos();
+    gui::dummy(glm::vec2(size, size));
+    // The logo spans x -1..1, y -1..1.49 (+Y up): fit its height, centre it.
+    const float scale = size / 2.55f;
+    const glm::vec2 centre = at + glm::vec2(size * 0.5f, size * 1.52f / 2.55f);
+    const bool colour = ui::iconTheme() == ui::IconTheme::Colourful;
+    const uint32_t mono = gui::colorU32(gui::StyleColor::Text);
+    const gui::DrawList draw = gui::windowDrawList();
+    auto screen = [&](const glm::vec2& q) { return centre + glm::vec2(q.x, -q.y) * scale; };
+    for (const Shape& s : shapes) {
+        const uint32_t c = colour ? gui::toU32(glm::vec4(s.colour, 1.0f)) : mono;
+        for (size_t i = 0; i + 2 < s.triangles.size(); i += 3)
+            draw.addTriangleFilled(screen(s.points[s.triangles[i]]), screen(s.points[s.triangles[i + 1]]), screen(s.points[s.triangles[i + 2]]), c);
+    }
+}
+
+} // namespace
+
 void EditorModule::menuBar() {
     Application& app = *m_app;
     if (!gui::beginMainMenuBar()) return;
-    ui::icon(fa::Compass, ui::colour(ui::Colour::Lilac));
+    kompasLogo(gui::frameHeight() * 0.9f);
     ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
         const editor::Command* c = m_commands.find(id);
@@ -1494,10 +1558,12 @@ void EditorModule::menuBar() {
         gui::endMenu();
     }
     if (ui::beginMenu({}, "Help", "The welcome page, the commands and the docs.")) {
+        item("help.manual");
+        item("docs.help");
+        item("view.docs");
+        gui::separator();
         item("view.welcome");
         item("palette.open");
-        gui::separator();
-        gui::textDisabled("Docs: docs/EDITOR.md");
         gui::endMenu();
     }
     // Undo, redo and save, then the command centre in the middle: a search
@@ -1523,15 +1589,17 @@ void EditorModule::menuBar() {
     playControls();
     gui::dummy(glm::vec2(fs * 0.5f, 0.0f));
     // The command centre.
-    const std::string centre = std::string(ui::utf8(nf::CodSearch).s) + "  " + gameName(app) + "   (Ctrl+Shift+P)";
+    const std::string centre = std::string(ui::utf8(nf::CodSearch).s) + "  Search " + gameName(app) + " and the editor   (Ctrl+P)";
     gui::pushStyleColor(gui::StyleColor::Button, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Violet, 0.6f));
     gui::pushStyleVar(gui::StyleVar::FrameRounding, fs * 0.4f);
-    if (gui::button(centre.c_str(), glm::vec2(boxW, 0.0f))) runCommand("palette.open");
+    if (gui::button(centre.c_str(), glm::vec2(boxW, 0.0f))) runCommand("palette.goto");
     gui::popStyleVar();
     gui::popStyleColor(2);
-    ui::explain("Command centre", "Click (or Ctrl+Shift+P) to find any editor command by typing part of its name. Ctrl+P goes to a scene node instead.",
-                "Ctrl+Shift+P");
+    ui::explain("Search everything", "Click (or Ctrl+P, or Shift twice) and type part of anything: a command, a setting or any panel's control, "
+                "a scene node, a file, a Lua function, a recipe or a manual page. Picking one goes there and outlines it. Ctrl+Shift+P: "
+                "commands only.",
+                "Ctrl+P");
     // Layout toggles on the right, as in VS Code's title bar.
     const float w = side * 3.0f + gui::style().itemSpacing.x * 3.0f;
     gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
@@ -2237,9 +2305,14 @@ void EditorModule::filesView() {
 
 void EditorModule::searchView(const std::vector<Item>& items) {
     gui::setNextItemWidth(-1.0f);
-    if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
-    gui::inputTextWithHint("##search", "Search nodes, files, commands", m_search, sizeof m_search);
-    ui::explain("Search", "Type part of a name. Scene nodes, the game's files and the editor's commands that match are listed below, best first.");
+    if (gui::isWindowAppearing()) {
+        gui::setKeyboardFocusHere();
+        m_searchFiles.clear(); // listed again, with the files made since
+        if (const char* words = dev::env("KKE_EDITOR_SEARCH"); words && *words && !m_search[0]) std::snprintf(m_search, sizeof m_search, "%s", words);
+    }
+    gui::inputTextWithHint("##search", "Search everything", m_search, sizeof m_search);
+    ui::explain("Search", "Type part of anything: a command, a setting or any panel's control, a scene node, a file, a Lua function, a "
+                          "recipe or a manual page. Click a result to go there. The same search as the box at the top (Ctrl+P).");
     gui::separator();
     const std::string q = m_search;
     if (q.empty()) {
@@ -2247,56 +2320,27 @@ void EditorModule::searchView(const std::vector<Item>& items) {
         return;
     }
     gui::beginChild("results");
-    // Scene nodes.
-    std::vector<std::pair<int, const Item*>> hits;
-    for (const Item& it : items)
-        if (const int s = editor::fuzzyScore(q, it.label); s >= 0) hits.emplace_back(s, &it);
-    std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-    ui::heading(nf::CodListTree, "Scene");
-    for (size_t k = 0; k < hits.size() && k < 30; ++k) {
+    const std::vector<SearchHit> hits = searchEverything(q, items, 12);
+    std::function<void()> chosen;
+    for (size_t k = 0; k < hits.size(); ++k) {
+        const SearchHit& h = hits[k];
+        if (k == 0 || hits[k - 1].group != h.group) gui::separatorText(h.group.c_str());
         gui::pushId(int(k));
-        const Tint t(kindHue(hits[k].second->kind));
-        if (ui::selectable(kindIcon(hits[k].second->kind), hits[k].second->label.c_str(), selectable(*hits[k].second), "Pick it, so the inspector shows its values.")) {
-            m_selected = *hits[k].second;
-            m_hasSelection = true;
+        const Tint t(h.tint);
+        gui::beginDisabled(!h.enabled);
+        const float room = gui::contentRegionAvail().x; // the right-hand label only where it clears the name
+        const bool right = !h.right.empty() && gui::calcTextSize(h.text.c_str()).x + gui::calcTextSize(h.right.c_str()).x + 3.0f * gui::fontSize() < room;
+        if (ui::selectable(h.icon, h.text.c_str(), false, h.tip.c_str()) && h.enabled) chosen = h.run;
+        if (right) {
+            gui::sameLine(ui::contentRight() - gui::calcTextSize(h.right.c_str()).x);
+            gui::textDisabled("%s", h.right.c_str());
         }
-        gui::popId();
-    }
-    if (hits.empty()) gui::textDisabled("No nodes match.");
-    // Files (the folders already listed, and the game folder's first two levels).
-    ui::heading(nf::CodFiles, "Files");
-    int files = 0;
-    if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) {
-        std::function<void(const std::string&, int)> walk = [&](const std::string& dir, int depth) {
-            for (const FileRow& f : listFolder(dir)) {
-                if (files >= 30) return;
-                if (f.folder) {
-                    if (depth < 2) walk(f.path, depth + 1);
-                    continue;
-                }
-                if (editor::fuzzyScore(q, f.name) < 0) continue;
-                ++files;
-                gui::pushId(f.path.c_str());
-                const Tint t(fileHue(f));
-                if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, f.path.c_str())) m_fileSelected = f.path;
-                gui::popId();
-            }
-        };
-        walk(scripts->gameFolder(), 0);
-    }
-    if (files == 0) gui::textDisabled("No files match.");
-    ui::heading(nf::CodSymbolKeyword, "Commands");
-    int n = 0;
-    for (const editor::Command* c : m_commands.search(q)) {
-        if (++n > 12) break;
-        gui::pushId(c->id.c_str());
-        const Tint t(c->tint);
-        gui::beginDisabled(!m_commands.isEnabled(*c));
-        if (ui::selectable(c->icon, (c->category + ": " + c->title).c_str(), false, c->tip.c_str())) c->run();
         gui::endDisabled();
         gui::popId();
     }
+    if (hits.empty()) gui::textDisabled("Nothing matches.");
     gui::endChild();
+    if (chosen) chosen();
 }
 
 void EditorModule::systemsView() {
@@ -2713,14 +2757,26 @@ void EditorModule::palette(const std::vector<Item>& items) {
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                                    gui::WindowFlags::AlwaysAutoResize;
     if (gui::begin("##CommandPalette", nullptr, flags)) {
+        // KKE_EDITOR_SEARCH=<words> (pictures, tests): the first time the search opens, those words are typed in;
+        // KKE_EDITOR_SEARCH_PICK=<frames> then presses Enter that many frames later (the top hit is chosen).
+        static int pickIn = -1;
         if (m_paletteJustOpened) {
             gui::setKeyboardFocusHere();
             m_paletteJustOpened = false;
+            static bool typed = false;
+            if (const char* words = dev::env("KKE_EDITOR_SEARCH"); words && *words && !typed && m_quickOpen) {
+                typed = true;
+                std::snprintf(m_paletteText, sizeof m_paletteText, "%s", words);
+                if (const char* pick = dev::env("KKE_EDITOR_SEARCH_PICK"); pick && *pick) pickIn = std::max(1, kke::toInt(pick));
+            }
         }
+        const bool autoPick = pickIn > 0 && --pickIn == 0;
         gui::setNextItemWidth(-1.0f);
-        const bool enter = gui::inputTextWithHint("##q", m_quickOpen ? "Go to a scene node by name (type > for commands)" : "> Type a command",
+        const bool enter = gui::inputTextWithHint("##q", m_quickOpen ? "Search everything: commands, settings, panels, scene, files, Lua API, manual (> commands only)"
+                                                                 : "> Type a command",
                                                     m_paletteText, sizeof m_paletteText, gui::InputTextFlags::EnterReturnsTrue);
-        ui::tip("Type a scene node's name to go to it, or > and a command's name to run it; Up/Down pick, Enter runs, Esc closes.");
+        ui::tip("Type part of anything: a command, a setting or a panel's control, a scene node, a file, a Lua function, a recipe or a manual "
+                "page. > first: commands only. Up/Down pick, Enter goes there, Esc closes.");
         if (gui::isItemEdited()) m_paletteRow = 0;
         const bool commandsMode = m_paletteText[0] == '>';
         std::string q = commandsMode ? std::string(m_paletteText + 1) : std::string(m_paletteText);
@@ -2731,34 +2787,26 @@ void EditorModule::palette(const std::vector<Item>& items) {
             bool enabled = true;
             std::function<void()> run;
             ui::Colour tint = ui::Colour::Orange;
+            std::string group; // a heading above the first row of each group (Search Everything)
         };
         std::vector<Row> rows;
         if (commandsMode) {
             for (const editor::Command* c : m_commands.search(q))
-                rows.push_back({ c->icon, c->category + ": " + c->title, c->shortcut, c->tip, m_commands.isEnabled(*c), c->run, c->tint });
+                rows.push_back({ c->icon, c->category + ": " + c->title, c->shortcut, c->tip, m_commands.isEnabled(*c), c->run, c->tint, {} });
         } else {
-            std::vector<std::pair<int, const Item*>> hits;
-            for (const Item& it : items)
-                if (const int s = editor::fuzzyScore(q, it.label); s >= 0) hits.emplace_back(s, &it);
-            std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-            for (const auto& h : hits) {
-                const Item it = *h.second;
-                rows.push_back({ kindIcon(it.kind), it.label, kindGroup(it.kind), "Pick it in the scene tree; the inspector shows it.", true, [this, it] {
-                                    m_selected = it;
-                                    m_hasSelection = true;
-                                    m_prefs.activity = int(Activity::Scene);
-                                    m_prefs.showSideBar = true;
-                                }, kindHue(it.kind) });
-            }
+            for (SearchHit& h : searchEverything(q, items, 5))
+                rows.push_back({ h.icon, std::move(h.text), std::move(h.right), std::move(h.tip), h.enabled, std::move(h.run), h.tint, std::move(h.group) });
         }
-        const int count = int(std::min<size_t>(rows.size(), 14));
+        const int count = int(std::min<size_t>(rows.size(), commandsMode ? 14 : 40));
         if (gui::isKeyPressed(kke::Key::Down)) m_paletteRow = count ? (m_paletteRow + 1) % count : 0;
         if (gui::isKeyPressed(kke::Key::Up)) m_paletteRow = count ? (m_paletteRow + count - 1) % count : 0;
         m_paletteRow = std::clamp(m_paletteRow, 0, std::max(count - 1, 0));
         bool close = gui::isKeyPressed(kke::Key::Escape);
         std::function<void()> chosen;
+        if (!commandsMode && count > 0) gui::beginChild("hits", glm::vec2(0.0f, std::min(vp->workSize.y * 0.6f, fs * 30.0f)));
         for (int k = 0; k < count; ++k) {
             const Row& r = rows[size_t(k)];
+            if (!r.group.empty() && (k == 0 || rows[size_t(k - 1)].group != r.group)) gui::separatorText(r.group.c_str());
             gui::pushId(k);
             gui::beginDisabled(!r.enabled);
             const Tint t(r.tint);
@@ -2767,11 +2815,13 @@ void EditorModule::palette(const std::vector<Item>& items) {
                 gui::sameLine(ui::contentRight() - gui::calcTextSize(r.right.c_str()).x);
                 gui::textDisabled("%s", r.right.c_str());
             }
+            if (k == m_paletteRow && (gui::isKeyPressed(kke::Key::Down) || gui::isKeyPressed(kke::Key::Up))) gui::setScrollHereY(0.5f);
             gui::endDisabled();
             gui::popId();
         }
-        if (count == 0) gui::textDisabled(commandsMode ? "No command matches." : "No scene node matches.");
-        if (enter && count > 0 && rows[size_t(m_paletteRow)].enabled) chosen = rows[size_t(m_paletteRow)].run;
+        if (!commandsMode && count > 0) gui::endChild();
+        if (count == 0) gui::textDisabled(commandsMode ? "No command matches." : q.empty() ? "Type to search everything." : "Nothing matches.");
+        if ((enter || autoPick) && count > 0 && rows[size_t(m_paletteRow)].enabled) chosen = rows[size_t(m_paletteRow)].run;
         if (chosen) {
             close = true;
             chosen();

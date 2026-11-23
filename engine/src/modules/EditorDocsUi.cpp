@@ -13,6 +13,8 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/Platform.h"
+#include "kke/RuntimeFolder.h"
 
 #include <cstdio>
 #include "kke/Gui.h"
@@ -365,6 +367,35 @@ void EditorModule::docsPanel() {
     gui::endChild();
     ui::endSplit();
     gui::end();
+}
+
+// For Search Everything (EditorSearchUi.cpp): the cookbook's files.
+std::string docsRepoFile(const std::string& rel);
+std::string docsRepoFile(const std::string& rel) { return repoFile(rel); }
+
+std::string EditorModule::openManual() {
+    std::error_code ec;
+    if (const char* base = runtimeBasePath()) {
+        const fs::path page = fs::path(base) / "manual" / "index.html";
+        if (fs::is_regular_file(page, ec)) {
+            const std::string where = fs::absolute(page, ec).generic_string();
+            const std::string url = (where.rfind('/', 0) == 0 ? "file://" : "file:///") + where; // file:///C:/... on Windows
+            std::string error;
+            if (platform::openUrl(url, &error)) {
+                log::get(name())->info("Manual: {}", url);
+                return url;
+            }
+            log::get(name())->warn("Manual: can't open {} ({}): the Markdown pages instead", url, error);
+        }
+    }
+    if (const std::string md = repoFile("docs/manual/index.md"); !md.empty() && openCode(md)) {
+        log::get(name())->info("Manual: {} (no runtime/manual/ next to the program: build kke_manual)", md);
+        return md;
+    }
+    const std::string site = "https://khyretos.github.io/kk-engine/manual/";
+    platform::openUrl(site);
+    log::get(name())->info("Manual: {} (no manual next to the program)", site);
+    return site;
 }
 
 // F1: the Code view's word at the cursor, the Node Graph view's picked node, or just the panel.
