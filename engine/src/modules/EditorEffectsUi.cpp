@@ -45,6 +45,9 @@ struct EffectsView {
     ParticleLibrary* keepLib = nullptr;
     char newName[64] = {};
     int addKind = 0;
+    std::string mergeKey;    // a drag in progress: its edits are one undo step
+    std::string curveDrag;   // the curve key being dragged (field key + index)
+    int dragIndex = -1;
 };
 EffectsView& ev() {
     static EffectsView v;
@@ -95,7 +98,7 @@ void pick(EffectsView& v, const std::string& name) {
 }
 
 // Every change goes through here: checked by the loader, then live everywhere the effect plays.
-bool change(EffectsView& v, const std::function<std::string(json&)>& edit) {
+bool change(EffectsView& v, const std::function<std::string(json&)>& edit, const std::string& merge = std::string()) {
     json next = v.effect;
     if (std::string e = edit(next); !e.empty()) {
         v.error = e;
@@ -106,7 +109,8 @@ bool change(EffectsView& v, const std::function<std::string(json&)>& edit) {
         v.error = error;
         return false;
     }
-    v.undo.push_back(v.effect);
+    if (merge.empty() || v.mergeKey != merge || v.undo.empty()) v.undo.push_back(v.effect); // a drag is one step
+    v.mergeKey = merge;
     v.redo.clear();
     v.effect = std::move(next);
     v.error.clear();
@@ -120,6 +124,104 @@ json rangeOf(const json& j) {
     return json::array({ x, x });
 }
 
+float niceCeil(float x) { // 1, 2 or 5 times a power of ten, so the view does not jump while a key moves
+    if (x <= 0.0f) return 1.0f;
+    const float e = std::pow(10.0f, std::floor(std::log10(x)));
+    const float m = x / e;
+    return (m <= 1.0f ? 1.0f : m <= 2.0f ? 2.0f : m <= 5.0f ? 5.0f : 10.0f) * e;
+}
+
+// A curve you draw: its keys are spread evenly from birth (left) to death (right); drag a key up or down, click the line to add a
+// key there, right-click a key to remove it. Returns the new list when it changed.
+bool curveEditor(EffectsView& v, const EffectField& f, const json& now, float fs, json& out) {
+    json list = now.is_array() && !now.empty() ? now : json::array({ f.fallback });
+    const float w = fs * 15.0f, h = fs * 5.0f;
+    const glm::vec2 o = gui::cursorScreenPos();
+    gui::invisibleButton("##curve", glm::vec2(w, h), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight);
+    const bool hovered = gui::isItemHovered();
+    gui::DrawList dl = gui::windowDrawList();
+    float top = 0.0f;
+    for (const json& x : list) top = std::max(top, x.is_number() ? x.get<float>() : 0.0f);
+    const float lo = f.min, hi = std::min(f.max, niceCeil(std::max(top * 1.15f, f.step * 20.0f + lo)));
+    const float pad = fs * 0.5f;
+    auto pos = [&](size_t i, float value) {
+        const float tx = list.size() == 1 ? 0.5f : float(i) / float(list.size() - 1);
+        return glm::vec2(o.x + pad + tx * (w - 2.0f * pad), o.y + pad + (1.0f - (value - lo) / std::max(1e-6f, hi - lo)) * (h - 2.0f * pad));
+    };
+    dl.addRectFilled(o, glm::vec2(o.x + w, o.y + h), ui::colour(ui::Colour::Night), fs * 0.2f);
+    dl.addLine(pos(0, lo) - glm::vec2(pad, 0), glm::vec2(o.x + w, pos(0, lo).y), ui::colour(ui::Colour::Slate), 1.0f);
+    dl.addLine(glm::vec2(o.x, pos(0, hi).y), glm::vec2(o.x + w, pos(0, hi).y), ui::colour(ui::Colour::Slate, 0.5f), 1.0f);
+    char buf[24];
+    std::snprintf(buf, sizeof buf, "%g", double(hi));
+    dl.addText(glm::vec2(o.x + fs * 0.3f, o.y + fs * 0.1f), ui::colour(ui::Colour::Muted), buf);
+    for (size_t i = 0; i + 1 < list.size(); ++i) dl.addLine(pos(i, list[i].get<float>()), pos(i + 1, list[i + 1].get<float>()), ui::colour(ui::Colour::Lilac), 2.0f);
+    if (list.size() == 1) dl.addLine(glm::vec2(o.x + pad, pos(0, list[0].get<float>()).y), glm::vec2(o.x + w - pad, pos(0, list[0].get<float>()).y), ui::colour(ui::Colour::Lilac), 2.0f);
+    const glm::vec2 mouse = gui::mousePos();
+    int hot = -1;
+    for (size_t i = 0; i < list.size(); ++i) {
+        const glm::vec2 p = pos(i, list[i].get<float>());
+        if ((p.x - mouse.x) * (p.x - mouse.x) + (p.y - mouse.y) * (p.y - mouse.y) < fs * fs * 0.6f) hot = int(i);
+    }
+    for (size_t i = 0; i < list.size(); ++i)
+        dl.addCircleFilled(pos(i, list[i].get<float>()), fs * 0.3f, ui::colour(int(i) == hot || (v.curveDrag == f.key && v.dragIndex == int(i)) ? ui::Colour::Orange : ui::Colour::Mist));
+    bool changed = false;
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+        if (hot >= 0) {
+            v.curveDrag = f.key;
+            v.dragIndex = hot;
+        } else if (list.size() < 16) { // a key where the line was clicked
+            const float t = std::clamp((mouse.x - o.x - pad) / (w - 2.0f * pad), 0.0f, 1.0f);
+            const float at = t * float(list.size() - 1);
+            const size_t i = std::min(list.size() - 1, size_t(at));
+            const float a = list[i].get<float>(), b = list[std::min(list.size() - 1, i + 1)].get<float>(), k = at - float(i);
+            list.insert(list.begin() + long(i) + 1, std::round((a + (b - a) * k) * 1000.0f) / 1000.0f);
+            changed = true;
+        }
+    }
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Right) && hot >= 0 && list.size() > 1) {
+        list.erase(list.begin() + hot);
+        changed = true;
+    }
+    if (!gui::isMouseDown(kke::MouseButton::Left)) {
+        v.curveDrag.clear();
+        v.dragIndex = -1;
+    } else if (v.curveDrag == f.key && v.dragIndex >= 0 && v.dragIndex < int(list.size())) {
+        const float t = 1.0f - (mouse.y - o.y - pad) / (h - 2.0f * pad);
+        float value = lo + std::clamp(t, 0.0f, 1.0f) * (hi - lo);
+        value = std::round(value * 1000.0f) / 1000.0f;
+        if (list[size_t(v.dragIndex)].get<float>() != value) {
+            list[size_t(v.dragIndex)] = value;
+            changed = true;
+        }
+    }
+    if (changed) out = list;
+    return changed;
+}
+
+// The colours over life as a strip, the way a particle will look from birth to death (values above 1 are clamped for the picture).
+void colourStrip(const json& list, float fs) {
+    const float w = fs * 15.0f, h = fs * 1.2f;
+    const glm::vec2 o = gui::cursorScreenPos();
+    gui::dummy(glm::vec2(w, h));
+    gui::DrawList dl = gui::windowDrawList();
+    if (!list.is_array() || list.empty()) return;
+    const int steps = 48;
+    for (int s = 0; s < steps; ++s) {
+        const float t = float(s) / float(steps - 1) * float(list.size() - 1);
+        const size_t i = std::min(list.size() - 1, size_t(t));
+        const size_t j = std::min(list.size() - 1, i + 1);
+        const float k = t - float(i);
+        float c[3];
+        for (int ch = 0; ch < 3; ++ch) {
+            const float a = list[i].is_array() && list[i].size() == 3 ? list[i][size_t(ch)].get<float>() : 1.0f;
+            const float b = list[j].is_array() && list[j].size() == 3 ? list[j][size_t(ch)].get<float>() : 1.0f;
+            c[ch] = std::clamp(a + (b - a) * k, 0.0f, 1.0f);
+        }
+        const uint32_t col = 0xFF000000u | (uint32_t(c[2] * 255.0f) << 16) | (uint32_t(c[1] * 255.0f) << 8) | uint32_t(c[0] * 255.0f);
+        dl.addRectFilled(glm::vec2(o.x + w * float(s) / float(steps), o.y), glm::vec2(o.x + w * float(s + 1) / float(steps), o.y + h), col);
+    }
+}
+
 } // namespace
 
 bool EditorModule::showEffects() {
@@ -129,7 +231,7 @@ bool EditorModule::showEffects() {
     return true;
 }
 
-// KKE_EDITOR_EFFECTS=<effect name> and KKE_EDITOR_EFFECTS_STEP=layer,speed:12,size:0.4,add:spark,copy:name,play,save opens the tool on
+// KKE_EDITOR_EFFECTS=<effect name> and KKE_EDITOR_EFFECTS_STEP=layer:4;set:key=json;add:spark;copy:name;play;save (or with commas when no value has one) opens the tool on
 // that effect and does those edits, one every 10 frames, for the pictures of task 158-37.
 void EditorModule::effectsTick() {
     const char* effect = dev::env("KKE_EDITOR_EFFECTS");
@@ -147,7 +249,9 @@ void EditorModule::effectsTick() {
     }
     if (left.empty() || ++wait < 10) return;
     wait = 0;
-    const size_t comma = left.find(',');
+    // Steps are split on ';' when there is one (a value like [0,1,0.5] has commas), else on ','.
+    const char sep = left.find(';') != std::string::npos ? ';' : ',';
+    const size_t comma = left.find(sep);
     const std::string step = left.substr(0, comma);
     left = comma == std::string::npos ? std::string() : left.substr(comma + 1);
     if (step.rfind("layer:", 0) == 0) {
@@ -364,7 +468,10 @@ void EditorModule::effectsPanel() {
             for (const EffectField& f : editor::effectFields())
                 if (std::string(f.group) == group) any = true;
             if (!any) continue;
-            if (!gui::collapsingHeader(group, std::string(group) == "What" || std::string(group) == "Emit" ? gui::TreeNodeFlags::DefaultOpen : 0)) continue;
+            // KKE_EDITOR_EFFECTS_OPEN=Over life: only that group starts open (for the pictures).
+            const char* only = dev::env("KKE_EDITOR_EFFECTS_OPEN");
+            const bool startOpen = only && *only ? std::string(group) == only : (std::string(group) == "What" || std::string(group) == "Emit");
+            if (!gui::collapsingHeader(group, startOpen ? gui::TreeNodeFlags::DefaultOpen : 0)) continue;
             for (const EffectField& f : editor::effectFields()) {
                 if (std::string(f.group) != group) continue;
                 gui::pushId(f.key);
@@ -405,6 +512,7 @@ void EditorModule::effectsPanel() {
                 case EffectFieldType::ColourList:
                 case EffectFieldType::ColourCurve: {
                     gui::textUnformatted(f.label);
+                    if (f.type == EffectFieldType::ColourCurve) colourStrip(now, fs);
                     json list = now.is_array() ? now : json::array();
                     bool changed = false;
                     for (size_t i = 0; i < list.size(); ++i) {
@@ -435,30 +543,9 @@ void EditorModule::effectsPanel() {
                 }
                 case EffectFieldType::Curve: {
                     gui::textUnformatted(f.label);
-                    json list = now.is_array() ? now : json::array();
-                    bool changed = false;
-                    for (size_t i = 0; i < list.size(); ++i) {
-                        gui::pushId(int(i));
-                        float x = list[i].is_number() ? list[i].get<float>() : 0.0f;
-                        gui::setNextItemWidth(fs * 7.0f);
-                        if (gui::dragFloat("##k", &x, f.step, f.min, f.max, "%.3f")) {
-                            list[i] = x;
-                            changed = true;
-                        }
-                        gui::sameLine();
-                        if (gui::smallButton("x") && list.size() > 1) {
-                            list.erase(list.begin() + long(i));
-                            changed = true;
-                            gui::popId();
-                            break;
-                        }
-                        gui::popId();
-                    }
-                    if (gui::smallButton("+ key")) {
-                        list.push_back(list.empty() ? json(1.0) : list.back());
-                        changed = true;
-                    }
-                    if (changed) set(f.key, list);
+                    json out;
+                    if (curveEditor(v, f, now, fs, out)) change(v, [&](json& e) { return editor::setLayerField(e["layers"][size_t(v.layer)], f.key, out); }, std::string(f.key) + "#" + std::to_string(v.layer));
+                    ui::itemTip("%s", "Drag a key up or down. Click the line to add a key. Right-click a key to remove it.");
                     break;
                 }
                 case EffectFieldType::EffectName: {

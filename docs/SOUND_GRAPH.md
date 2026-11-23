@@ -23,11 +23,14 @@ A sound built from nodes, rendered offline to a mono `SoundBuffer`, played throu
   Kellet's "economy" filter (musicdsp.org, public domain); ADSR, delay-with-feedback and tanh distortion are textbook DSP.
 
 ## In the editor
-Graph or Procedural view, tab **Sound Graph** (palette: "Sound Graph"). Pick a saved sound or press New (name beside it), pick a
-node on the left, change its settings on the right (a slider; `link` lets another node move it; `number` takes the link away),
-Add a node, Remove node, Undo/Redo, **Play** renders and plays it, the wave shows its loudness, **Save** writes the file.
+Graph or Procedural view, tab **Sound Graph** (palette: "Sound Graph"). Pick a saved sound or press New (name beside it).
+The nodes are drawn as boxes on a canvas (a title, an `in` row, one row per setting): drag a box to move it (its place is kept in
+the file as `x` and `y`), right-drag moves the view, click a green output dot then a blue input dot to link them, right-click an
+input dot to take its link away (a setting goes back to a number). A box you click is the picked node: its settings are on the right
+(a slider; `link` lets another node move it; `number` takes the link away), Add a node, Remove node, Undo/Redo, **Play** renders and
+plays it, the wave shows its loudness, **Save** writes the file.
 A wrong edit is refused with the reason in red; nothing changes.
-Picture script: `KKE_EDITOR_SOUND=/tmp/pluck.sound.json KKE_EDITOR_SOUND_STEP=new,add:filter,pick:filter,set:filter.cutoff=1200,set:tone.wave=square,save`.
+Picture script: `KKE_EDITOR_SOUND=/tmp/pluck.sound.json KKE_EDITOR_SOUND_STEP=new,add:filter,pick:filter,set:filter.cutoff=1200,set:tone.wave=square,link:shape>filter.cutoff,move:filter=190,150,save` (quote the value: `>` is a shell redirection).
 
-Not done: a drawn node canvas (nodes are a list with links as drop-downs), a live spectrum, sample-based nodes, a
+Not done: a live spectrum, sample-based nodes, a
 game call that plays a `.sound.json` by name.

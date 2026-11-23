@@ -21,6 +21,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +43,9 @@ struct SoundView {
     std::vector<float> wave; // peaks for the picture
     float seconds = 0;
     int addType = 1;
+    glm::vec2 pan{ 12.0f, 12.0f };  // the canvas's scroll
+    std::string dragNode;           // the node being moved
+    std::string linkFrom;           // a link being drawn from this node's output
     char name[64] = {};
 };
 SoundView& sv() {
@@ -130,6 +135,229 @@ void openSoundDoc(SoundView& v, json g, const std::string& path, bool dirty) {
     v.open = true;
 }
 
+// ---- the drawn canvas: nodes as boxes, links as curves --------------------------------------------------------------
+// A node box: a title row, an "in" row when it takes a sound, one row per setting. Output dot on the right of the title,
+// input dots on the left of the rows that can take a link. Click an output dot, then an input dot, to link; right-click an
+// input dot to take its link away (a setting goes back to a number); drag a box to move it (x and y are kept in the file).
+struct Port {
+    std::string node, key; // key: "in" or a setting
+    glm::vec2 at{ 0, 0 };
+};
+
+struct Box {
+    std::string id;
+    glm::vec2 min{ 0, 0 }, max{ 0, 0 };
+    glm::vec2 out{ 0, 0 };
+};
+
+void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool(const std::function<void(json&)>&)>& edit) {
+    gui::DrawList dl = gui::windowDrawList();
+    const glm::vec2 o = gui::cursorScreenPos();
+    gui::invisibleButton("##soundCanvas", size, gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight);
+    const bool hovered = gui::isItemHovered();
+    dl.pushClipRect(o, glm::vec2(o.x + size.x, o.y + size.y), true);
+    dl.addRectFilled(o, glm::vec2(o.x + size.x, o.y + size.y), ui::colour(ui::Colour::Night));
+    const json& nodes = v.graph["nodes"];
+    const float boxW = fs * 10.5f, rowH = fs * 1.35f, gap = fs * 2.2f;
+
+    // Automatic places for nodes that have none: left to right by how far they are from a source.
+    std::map<std::string, int> depth;
+    std::function<int(const std::string&)> depthOf = [&](const std::string& id) -> int {
+        auto it = depth.find(id);
+        if (it != depth.end()) return it->second;
+        depth[id] = 0;
+        const json* n = nodeById(v.graph, id);
+        int d = 0;
+        if (n) {
+            for (auto k = n->begin(); k != n->end(); ++k) {
+                if (k.value().is_object() && k.value().contains("from")) d = std::max(d, depthOf(k.value()["from"].get<std::string>()) + 1);
+                if (k.key() == "in") {
+                    if (k.value().is_string()) d = std::max(d, depthOf(k.value().get<std::string>()) + 1);
+                    else if (k.value().is_array())
+                        for (const json& x : k.value()) d = std::max(d, depthOf(x.get<std::string>()) + 1);
+                }
+            }
+        }
+        return depth[id] = d;
+    };
+    std::map<int, int> perLayer;
+    std::vector<Box> boxes;
+    std::vector<Port> ports;
+    auto boxOf = [&](const std::string& id) -> const Box* {
+        for (const Box& b : boxes)
+            if (b.id == id) return &b;
+        return nullptr;
+    };
+    for (const json& n : nodes) {
+        const std::string id = n.value("id", std::string()), type = n.value("type", std::string());
+        const sound::NodeType* t = sound::nodeType(type);
+        const int layer = depthOf(id), slot = perLayer[layer]++;
+        float x = n.contains("x") && n["x"].is_number() ? n["x"].get<float>() : float(layer) * (boxW + gap);
+        float y = n.contains("y") && n["y"].is_number() ? n["y"].get<float>() : float(slot) * fs * 9.0f;
+        const size_t rows = 1 + (t && !std::string(t->inputs).empty() ? 1 : 0) + (t ? t->params.size() : 0);
+        Box b;
+        b.id = id;
+        b.min = glm::vec2(o.x + v.pan.x + x, o.y + v.pan.y + y);
+        b.max = glm::vec2(b.min.x + boxW, b.min.y + rowH * float(rows) + fs * 0.4f);
+        b.out = glm::vec2(b.max.x, b.min.y + rowH * 0.5f);
+        boxes.push_back(b);
+    }
+    // ports
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        const json& n = nodes[i];
+        const sound::NodeType* t = sound::nodeType(n.value("type", std::string()));
+        if (!t) continue;
+        float row = 1.0f;
+        if (!std::string(t->inputs).empty()) {
+            ports.push_back({ boxes[i].id, "in", glm::vec2(boxes[i].min.x, boxes[i].min.y + rowH * (row + 0.5f)) });
+            row += 1.0f;
+        }
+        for (const sound::NodeParam& p : t->params) {
+            if (p.signal) ports.push_back({ boxes[i].id, p.key, glm::vec2(boxes[i].min.x, boxes[i].min.y + rowH * (row + 0.5f)) });
+            row += 1.0f;
+        }
+    }
+    const glm::vec2 mouse = gui::mousePos();
+    auto near = [&](glm::vec2 a, glm::vec2 b) { return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) < fs * fs * 0.35f; };
+    auto portAt = [&](glm::vec2 m) -> const Port* {
+        for (const Port& p : ports)
+            if (near(p.at, m)) return &p;
+        return nullptr;
+    };
+    auto outputAt = [&](glm::vec2 m) -> const Box* {
+        for (const Box& b : boxes)
+            if (near(b.out, m)) return &b;
+        return nullptr;
+    };
+
+    // links
+    const uint32_t wire = ui::colour(ui::Colour::Muted), hot = ui::colour(ui::Colour::Orange);
+    auto link = [&](const std::string& from, const Port& to, uint32_t col) {
+        const Box* f = boxOf(from);
+        if (!f) return;
+        const float d = std::max(fs * 2.0f, std::fabs(to.at.x - f->out.x) * 0.5f);
+        dl.addBezierCubic(f->out, glm::vec2(f->out.x + d, f->out.y), glm::vec2(to.at.x - d, to.at.y), to.at, col, 2.0f);
+    };
+    for (const json& n : nodes) {
+        const std::string id = n.value("id", std::string());
+        for (auto k = n.begin(); k != n.end(); ++k) {
+            const Port* to = nullptr;
+            for (const Port& p : ports)
+                if (p.node == id && p.key == k.key()) to = &p;
+            if (!to) continue;
+            const bool sel = v.picked == id;
+            if (k.value().is_object() && k.value().contains("from")) link(k.value()["from"].get<std::string>(), *to, sel ? hot : wire);
+            else if (k.key() == "in" && k.value().is_string()) link(k.value().get<std::string>(), *to, sel ? hot : wire);
+            else if (k.key() == "in" && k.value().is_array())
+                for (const json& x : k.value()) link(x.get<std::string>(), *to, sel ? hot : wire);
+        }
+    }
+    // boxes
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        const json& n = nodes[i];
+        const Box& b = boxes[i];
+        const sound::NodeType* t = sound::nodeType(n.value("type", std::string()));
+        const bool sel = b.id == v.picked;
+        dl.addRectFilled(b.min, b.max, ui::colour(ui::Colour::Panel), fs * 0.3f);
+        dl.addRectFilled(b.min, glm::vec2(b.max.x, b.min.y + rowH), ui::colour(sel ? ui::Colour::Violet : ui::Colour::Plum), fs * 0.3f);
+        dl.addRect(b.min, b.max, ui::colour(sel ? ui::Colour::Orange : ui::Colour::Slate), fs * 0.3f, sel ? 2.0f : 1.0f);
+        const std::string head = b.id + "  " + (t ? t->label : "?");
+        dl.addText(glm::vec2(b.min.x + fs * 0.5f, b.min.y + fs * 0.15f), ui::colour(ui::Colour::Mist), head.c_str());
+        const bool pendingFrom = v.linkFrom == b.id;
+        dl.addCircleFilled(b.out, fs * 0.4f, ui::colour(pendingFrom ? ui::Colour::Orange : ui::Colour::Lime));
+        if (!t) continue;
+        float row = 1.0f;
+        if (!std::string(t->inputs).empty()) {
+            std::string in = n.contains("in") && n["in"].is_string() ? n["in"].get<std::string>() : std::string();
+            if (n.contains("in") && n["in"].is_array()) {
+                for (const json& x : n["in"]) in += (in.empty() ? "" : "+") + x.get<std::string>();
+            }
+            dl.addText(glm::vec2(b.min.x + fs * 0.7f, b.min.y + rowH * row + fs * 0.15f), ui::colour(ui::Colour::Muted), ("in  " + in).c_str());
+            row += 1.0f;
+        }
+        for (const sound::NodeParam& p : t->params) {
+            std::string val;
+            if (n.contains(p.key) && n[p.key].is_object()) val = "< " + n[p.key].value("from", std::string());
+            else {
+                char buf[32];
+                std::snprintf(buf, sizeof buf, "%g", n.contains(p.key) && n[p.key].is_number() ? n[p.key].get<double>() : double(p.fallback));
+                val = buf;
+            }
+            dl.addText(glm::vec2(b.min.x + fs * 0.7f, b.min.y + rowH * row + fs * 0.15f), ui::colour(ui::Colour::Mist), (std::string(p.key) + "  " + val).c_str());
+            row += 1.0f;
+        }
+    }
+    for (const Port& p : ports) {
+        const bool lit = near(p.at, mouse) && v.linkFrom != "";
+        dl.addCircleFilled(p.at, fs * 0.35f, ui::colour(lit ? ui::Colour::Orange : ui::Colour::Cyan));
+    }
+    if (!v.linkFrom.empty())
+        if (const Box* f = boxOf(v.linkFrom)) dl.addBezierCubic(f->out, glm::vec2(f->out.x + fs * 3.0f, f->out.y), glm::vec2(mouse.x - fs * 3.0f, mouse.y), mouse, hot, 2.0f);
+    dl.popClipRect();
+
+    // mouse
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+        if (const Box* out = outputAt(mouse)) {
+            v.linkFrom = out->id;
+        } else if (const Port* in = portAt(mouse); in && !v.linkFrom.empty()) {
+            const std::string from = v.linkFrom, node = in->node, key = in->key;
+            edit([&](json& g) {
+                json* n = nodeById(g, node);
+                if (!n) return;
+                if (key == "in") {
+                    if ((*n)["in"].is_array()) {
+                        bool have = false;
+                        for (const json& x : (*n)["in"]) have = have || x == from;
+                        if (!have) (*n)["in"].push_back(from);
+                    } else {
+                        (*n)["in"] = from;
+                    }
+                } else {
+                    (*n)[key] = json{ { "from", from } };
+                }
+            });
+            v.linkFrom.clear();
+        } else {
+            v.linkFrom.clear();
+            v.dragNode.clear();
+            for (size_t i = boxes.size(); i-- > 0;)
+                if (mouse.x >= boxes[i].min.x && mouse.x <= boxes[i].max.x && mouse.y >= boxes[i].min.y && mouse.y <= boxes[i].max.y) {
+                    v.picked = boxes[i].id;
+                    v.dragNode = boxes[i].id;
+                    break;
+                }
+        }
+    }
+    if (hovered && gui::isMouseClicked(kke::MouseButton::Right)) {
+        if (const Port* in = portAt(mouse)) { // take the link away
+            const std::string node = in->node, key = in->key;
+            edit([&](json& g) {
+                json* n = nodeById(g, node);
+                if (!n) return;
+                if (key == "in") {
+                    if ((*n)["in"].is_array() && !(*n)["in"].empty()) (*n)["in"].erase((*n)["in"].size() - 1);
+                } else if ((*n)[key].is_object()) {
+                    (*n)[key] = 0.0;
+                    for (const sound::NodeParam& p : sound::nodeType((*n)["type"].get<std::string>())->params)
+                        if (key == p.key) (*n)[key] = p.fallback;
+                }
+            });
+        }
+    }
+    if (!gui::isMouseDown(kke::MouseButton::Left)) v.dragNode.clear();
+    if (!v.dragNode.empty() && gui::isMouseDragging(kke::MouseButton::Left, 2.0f)) {
+        const glm::vec2 d = gui::mouseDelta();
+        if (json* n = nodeById(v.graph, v.dragNode)) {
+            const Box* b = boxOf(v.dragNode);
+            (*n)["x"] = b ? b->min.x - o.x - v.pan.x + d.x : d.x;
+            (*n)["y"] = b ? b->min.y - o.y - v.pan.y + d.y : d.y;
+            v.dirty = true;
+        }
+    } else if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Right)) {
+        v.pan += gui::mouseDelta();
+    }
+}
+
 } // namespace
 
 bool EditorModule::showSoundGraph() {
@@ -184,6 +412,24 @@ void EditorModule::soundGraphTick() {
                     const double d = std::strtod(val.c_str(), &end);
                     (*n)[key] = (end && *end == 0) ? json(d) : json(val);
                 }
+            });
+        }
+    } else if (step.rfind("move:", 0) == 0) { // move:node=x,y
+        const std::string rest = step.substr(5);
+        const size_t eq = rest.find('='), c = rest.find(',', eq == std::string::npos ? 0 : eq);
+        if (eq != std::string::npos && c != std::string::npos)
+            if (json* n = nodeById(v.graph, rest.substr(0, eq))) {
+                (*n)["x"] = std::atof(rest.c_str() + eq + 1);
+                (*n)["y"] = std::atof(rest.c_str() + c + 1);
+                v.dirty = true;
+            }
+    } else if (step.rfind("link:", 0) == 0) { // link:from>node.key  (key: in, or a setting)
+        const std::string rest = step.substr(5);
+        const size_t gt = rest.find('>'), dot = rest.find('.', gt == std::string::npos ? 0 : gt);
+        if (gt != std::string::npos && dot != std::string::npos) {
+            const std::string from = rest.substr(0, gt), node = rest.substr(gt + 1, dot - gt - 1), key = rest.substr(dot + 1);
+            apply(v, [&](json& g) {
+                if (json* n = nodeById(g, node)) (*n)[key] = key == "in" ? json(from) : json{ { "from", from } };
             });
         }
     } else if (step == "play") {
@@ -309,14 +555,11 @@ void EditorModule::soundGraphPanel() {
     if (!v.wave.empty()) gui::plotLines("##wave", v.wave.data(), int(v.wave.size()), 0, "loudness", 0.0f, 1.0f, glm::vec2(0.0f, fs * 4.0f));
 
     // ---- left: the nodes; right: the picked node ----
-    if (gui::beginChild("##nodes", glm::vec2(fs * 15.0f, 0.0f), gui::ChildFlags::Borders)) {
-        for (const json& n : v.graph["nodes"]) {
-            const std::string id = n.value("id", std::string()), type = n.value("type", std::string());
-            const sound::NodeType* t = sound::nodeType(type);
-            std::string label = id + "  (" + (t ? t->label : type) + ")";
-            if (gui::selectable(label.c_str(), id == v.picked)) v.picked = id;
-            if (t) ui::itemTip("%s", t->tip);
-        }
+    if (gui::beginChild("##nodes", glm::vec2(std::max(fs * 24.0f, gui::contentRegionAvail().x * 0.58f), 0.0f), gui::ChildFlags::Borders)) {
+        drawCanvas(v, glm::vec2(gui::contentRegionAvail().x, std::max(fs * 8.0f, gui::contentRegionAvail().y - fs * 3.0f)), fs,
+                   [&](const std::function<void(json&)>& e) { return apply(v, e); });
+        ui::tip("Drag a box to move it. Click a green output dot, then a blue input dot, to link. Right-click an input dot to take its link away. "
+                "Right-drag moves the view.");
         gui::separator();
         std::vector<const char*> names;
         for (const sound::NodeType& t : sound::nodeTypes())
