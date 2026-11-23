@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/EditorShell.h.
 
 #include "kke/Application.h"
 #include "kke/Picking.h"

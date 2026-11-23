@@ -1,4 +1,5 @@
 #pragma once
+// Credit: idea only (no code taken): the support graph of NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own licence) and Unreal Chaos geometry collections.
 
 #include "kke/TetMeshAsset.h"
 

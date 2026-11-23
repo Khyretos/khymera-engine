@@ -1,4 +1,8 @@
 #version 450
+// Learned from, written anew (nothing copied):
+// - Kajiya, Kay 1989, "Rendering Fur with Three Dimensional Textures" (SIGGRAPH 1989): the diffuse and tangent highlight.
+// - Marschner, Jensen, Cammarano, Worley, Hanrahan 2003, "Light Scattering from Human Hair Fibers" (SIGGRAPH 2003) and
+//   Scheuermann 2004, "Hair Rendering and Shading" (GDC 2004): the two shifted highlights R and TRT.
 #extension GL_GOOGLE_include_directive : require
 // Hair: each ribbon is shaded as a round fibre (the normal turns across
 // it) with the Kajiya-Kay diffuse and two shifted highlights of

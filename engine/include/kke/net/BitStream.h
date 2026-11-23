@@ -1,4 +1,5 @@
 #pragma once
+// Learned from, written anew (nothing copied): Fiedler, the `serialize` library (https://github.com/mas-bandwidth/serialize, BSD-3-Clause).
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>

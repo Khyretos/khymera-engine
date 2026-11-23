@@ -1,4 +1,5 @@
 #pragma once
+// Learned from, written anew (nothing copied): Fiedler 2004, "Fix Your Timestep!" (https://gafferongames.com/post/fix_your_timestep/).
 
 #include "kke/Application.h"
 

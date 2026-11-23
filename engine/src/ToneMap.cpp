@@ -1,3 +1,4 @@
+// Credit: see shaders/tonemap.glsl.
 #include "kke/ToneMap.h"
 
 #include "kke/Sky.h"

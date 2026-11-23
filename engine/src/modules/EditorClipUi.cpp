@@ -1,4 +1,6 @@
 // Credit: see kke/MotionMatching.h.
+
+// Credit: see kke/EditorShell.h.
 // The editor's clip viewer (phase 3, docs/EDITOR.md "The clip viewer"): a
 // character's clips, the ones the game uses first, played on the character
 // itself where it stands in the game, frame by frame. Scrub, step, play

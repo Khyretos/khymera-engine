@@ -1,3 +1,4 @@
+// Credit: see kke/EditorShell.h.
 #include "kke/modules/EditorModule.h"
 
 #include "EditorCode.h"

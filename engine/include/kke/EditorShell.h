@@ -1,4 +1,5 @@
 #pragma once
+// Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, inspector sections, project list.
 
 #include "kke/EditorUi.h"
 

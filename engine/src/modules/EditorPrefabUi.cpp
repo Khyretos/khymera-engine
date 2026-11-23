@@ -1,3 +1,4 @@
+// Credit: see kke/EditorShell.h.
 // Prefabs in the editor (task 158-5, docs/EDITOR.md "Prefabs").
 //
 // Kees: "an item is a mini scene: the torch has its light, where the fire

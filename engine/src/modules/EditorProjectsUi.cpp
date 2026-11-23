@@ -1,3 +1,4 @@
+// Credit: see kke/EditorShell.h.
 // The Projects page (task 227, was task 53): every demo and game as a
 // project, the way Godot's project manager lists them. Pick one to see what
 // it is made of (its notes, how many scripts, models, animations, sounds);

@@ -1,4 +1,6 @@
 #version 450
+// Learned from, written anew (nothing copied): Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"
+// (SIGGRAPH 2015, Advances in Real-Time Rendering in Games): the energy-conserving integration along a view ray.
 // Volumetric fog, step 2 of 2 (ENG-F03, kke::VolumetricFogPass): each column
 // of cells from the camera outwards, Hillaire's energy-conserving step: the
 // light scattered towards the camera up to each slice's far edge (rgb) and

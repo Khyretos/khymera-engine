@@ -1,4 +1,5 @@
 #version 450
+// Learned from, written anew (nothing copied): Quilez, "More Noise" value noise with derivatives (https://iquilezles.org/articles/morenoise/, MIT as the author states).
 #extension GL_GOOGLE_include_directive : require
 // Stylised-but-physical sea: Fresnel mix of a sky reflection and the
 // water's own deep colour, sun glint, and foam on the highest crests.

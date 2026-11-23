@@ -32,7 +32,7 @@ PAGE = os.path.join(ROOT, "docs", "CREDITS.md")
 
 SCAN = ["engine/src", "engine/include", "engine/shaders"]
 EXT = {".cpp", ".h", ".c", ".glsl", ".frag", ".vert", ".comp", ".lua", ".py"}
-SKIP = ("third_party", "CodeCppApi.cpp", "tools/ci/check_credits.py", "tools/lessons", "/build/")
+SKIP = ("third_party", "CodeCppApi.cpp", "EditorIconsNerd.h", "tools/ci/check_credits.py", "tools/lessons", "/build/")
 
 # Named techniques. A word hit in a comment or a name means the file uses the idea of someone.
 TERMS = [
@@ -53,7 +53,10 @@ TERMS = [
     "gjk", "reed-solomon", "adler", "crc32", "fnv", "murmur", "xxhash", "pcg", "xorshift", "mersenne",
     "lz4", "zstd", "huffman", "deflate", "sha-256", "sha256", "hmac", "chacha", "curve25519", "ed25519",
     "kalman", "pid controller", "gauss-seidel", "cholesky", "newton-raphson",
-    "runge-kutta", "rk4", "symplectic", "baumgarte", "sequential impulse", "gdc", "siggraph", "inspired by",
+    "runge-kutta", "rk4", "symplectic", "baumgarte", "sequential impulse", "fiedler", "karis", "schneider", "hillaire", "quilez", "clavet", "mononen", "ericson", "catto", "jakobsen", "macklin",
+    "müller", "muller", "bridson", "wrensch", "sobotka", "narkowicz", "jimenez", "salvi", "majercik", "mcguire", "holden",
+    "reshetov", "zeux", "wicked engine", "wickedengine", "godot", "terrain3d", "nvidia blast", "rayfire", "kajiya",
+    "gdc", "siggraph", "inspired by",
 ]
 TERM_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(TERMS) + r")(?![A-Za-z0-9_])", re.I)
 
@@ -63,7 +66,7 @@ YEAR = r"(19\d\d|20[01]\d|202[0-4])"
 POINTER = re.compile(r"credit: see (\S+?)[.;,)]?(\s|$)", re.I)
 SOURCE_TOKEN = re.compile(
     r"(https?://\S+|\bdoi[: .]|arxiv|\bet al\b|\b(GDC|SIGGRAPH|GPU Pro|GPU Gems|ShaderX|Eurographics|EGSR|I3D|JCGT|ACM TOG)\b.{0,25}"
-    + YEAR + r"|[\"”],? \(?" + YEAR + r"\b|\bGPU (Pro|Gems) \d|\b[\w.-]+/[\w.-]+ \((MIT|BSD|Apache|zlib|GPL|CC0)|\b[A-ZÀ-Ý][\w\-ÀÿÄÖÜäöüß]+[ ,]{1,2}\(?" + YEAR + r"\b|credit: (original|idea only))", re.I)
+    + YEAR + r"|[\"”],? \(?" + YEAR + r"\b|\bGPU (Pro|Gems) \d|\b[\w.-]+/[\w.-]+ \((MIT|BSD|Apache|zlib|GPL|CC0)|\b[A-ZÀ-Ý][\w\-ÀÿÄÖÜäöüß]+[ ,]{1,2}\(?" + YEAR + r"\b|\((MIT|BSD[-\w]*|zlib|Apache[-\w.]*)[,)]|Real-Time Collision Detection|Fix Your Timestep|credit: (original|idea only))", re.I)
 REPO = re.compile(r"https?://(www\.)?(github|gitlab|codeberg|bitbucket|sr\.ht)[./]", re.I)
 LICENCE = re.compile(r"\b(MIT|BSD|Apache|zlib|GPL|LGPL|MPL|ISC|CC0|CC-BY|Unlicense|public domain|idea only|"
                      r"no code (taken|copied)|nothing copied|written anew)\b", re.I)

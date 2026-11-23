@@ -1,4 +1,5 @@
 #pragma once
+// Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too.
 
 #include "kke/Cloth.h"
 #include "kke/Hair.h"

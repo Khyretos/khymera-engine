@@ -1,3 +1,4 @@
+// Credit: see kke/EditorShell.h.
 // The editor's scene view (phase 2, docs/EDITOR.md "The scene view"): the
 // mouse over the running game picks things, handles (ImGuizmo) move, turn
 // and scale the selection with undo and snapping, and a free camera flies

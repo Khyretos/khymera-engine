@@ -1,3 +1,4 @@
+// Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
 #include "kke/BodyShape.h"
 #include "kke/Steps.h"
 

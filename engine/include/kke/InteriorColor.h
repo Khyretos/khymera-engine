@@ -1,4 +1,5 @@
 #pragma once
+// Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools.
 
 #include <glm/glm.hpp>
 
