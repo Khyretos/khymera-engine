@@ -8,6 +8,11 @@ doc that uses it. Free and open source first.
 | [RESEARCH.md](../RESEARCH.md) | Papers we build on (MPM water, screen-space fluids, volumetric fog, PBR), groups to follow, engines we learn from |
 | [RENDERING_PRINCIPLES.md](../RENDERING_PRINCIPLES.md) | The rendering arguments with their sources |
 | [PROCEDURAL_ANIMATION.md](../PROCEDURAL_ANIMATION.md) | Animation sources: FABRIK (Aristidou and Lasenby 2011), Raibert 1986, Hildebrand and Alexander gait work |
+| [MOTION_MATCHING.md](../MOTION_MATCHING.md) | Motion matching: Clavet (GDC 2016); Holden, Kanoun, Perepichka and Popa, *Learned Motion Matching* (SIGGRAPH 2020) and Holden's articles; Bollo, *Inertialization* (GDC 2018) |
+| [LEVEL.md](../LEVEL.md), `kke/Csg.h` | Cutting brushes (CSG): Thibault and Naylor, BSP set operations (SIGGRAPH 1987); Evan Wallace's csg.js (MIT, ideas only) |
+| [SOUND_GRAPH.md](../SOUND_GRAPH.md) | Filters from Robert Bristow-Johnson's *Audio EQ Cookbook*; pink noise from Paul Kellet's filter (musicdsp.org) |
+| [EDITOR.md](../EDITOR.md) "Auto-tile rules", `kke/AutoTile.h` | Auto-tile rules as LDtk lays them out (Sébastien Bénard, MIT) |
+| [LOD.md](../LOD.md) | Simplification by meshoptimizer (Arseny Kapoulkine, MIT) |
 | [DEPENDENCIES.md](../DEPENDENCIES.md) | Every library, its version and licence |
 | [lessons](../lessons/index.md) | What each fix taught, with the source it came from |
 | the manual page (`showcase/manual.html`) | The PDFs of papers kept with the project (marching cubes, cubical marching squares, Nanite, procedural building and city layout, primal-dual dynamics) and the talks we studied, linked from one list |

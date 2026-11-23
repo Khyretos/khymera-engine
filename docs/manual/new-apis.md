@@ -1,4 +1,4 @@
-# The engine API for games: pages, input, window, pad, overlay
+# The engine API for games: pages, input, window, pad, overlay, tool panels
 
 These are the pieces a game uses *instead of* SDL, RmlUi and ImGui. They were made by the layering work (tasks 221 to 225).
 All of them are in `engine/include/kke/`. A game includes these and nothing from a library.
@@ -98,6 +98,37 @@ functions while the frame's tool UI is built (`Module::ui`). Points are window p
 | `displaySize()`, `mousePos()`, `scale()` | Where things are; multiply sizes by `scale()` so overlays follow the UI scale |
 | `circle`, `circleFilled`, `rectFilled`, `text`, `textSize` | Draw |
 | `mouseOverToolWindow()`, `toolWantsText()` | Is a tool using the mouse or the keyboard now? (`Application::toolsCaptureMouse()` is the same question for the whole app.) |
+
+## `kke::gui` (`kke/Gui.h`): tool panels
+
+The editor and the developer panels (F1) draw through `kke::gui`, never ImGui itself. The calls are ImGui's with
+small first letters (`ImGui::SliderFloat` is `gui::sliderFloat`), so ImGui's documentation still applies; the types are
+the engine's (glm vectors, `kke::Key`, colours packed like `ui::rgba`).
+
+| Call | Meaning |
+|---|---|
+| `gui::begin(title, &open)` ... `gui::end()` | A panel window (call `end` even when `begin` returned false) |
+| `gui::text`, `button`, `checkbox`, `sliderFloat`, `inputText`, `combo`, `treeNode`, `beginTable` | The widgets |
+| `gui::pushId(...)` / `gui::popId()` | Keep widgets with the same label apart (in a loop) |
+| `gui::texture(texture)`, `gui::imageFile(path)` | A `gui::TextureId` for an engine texture or an image file (0: this renderer can't show one in a panel) |
+| `gui::image(id, size, uvMin, uvMax, tint)` | Draw that picture, or a part of it (an atlas cell) |
+| `gui::windowDrawList()` then `addLine`, `addRectFilled`, `addImage` ... | Draw freely on the panel (graphs, maps, the 2D panel's tiles) |
+
+The ImGui backend is `engine/src/backends/imgui/GuiImGui.cpp`; [BACKENDS.md](../BACKENDS.md) "Write a tool UI backend"
+says how to put another library behind it.
+
+## Levels of detail and hair LOD
+
+Nothing to call: far models draw with simpler meshes by themselves ([LOD.md](../LOD.md)). What a game may tune:
+
+| Call | Meaning |
+|---|---|
+| `models.lodBias([bias])` (`graphics.lodBias`) | How far full detail reaches, 0.25..4, default 2 |
+| `models.lodFade([seconds])` (`graphics.lodFade`) | Cross-fade when a model changes level, 0..1 s; **0 by default**, the switch is at once and can't be seen (TD-19) |
+| `models.lod(inst)`, `models.lodStats()` | The level an instance is at now; how many are below full detail and the triangles saved |
+| `world.setHairLod(lod)` + `world.setHairViewer(camera)` (C++, `kke::HairLod`) | Far heads' hair moves less, then not at all (`nearDistance`, `farDistance`, `farMotion`, `solidDistance`); off by default ([HAIR.md](../HAIR.md)) |
+
+The recipe [levels_of_detail.lua](../cookbook/recipes/levels_of_detail.lua) shows the levels a line of mannequins gets.
 
 ## `kke::Application` additions
 

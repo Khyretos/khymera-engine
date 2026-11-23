@@ -392,6 +392,14 @@ TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
     // No joint snaps that the clip itself doesn't have (UAL's jog bends the
     // knee about 30 degrees between some key frames: that one is the clip's).
     EXPECT_EQ(on.added, 0u);
-    // Cheap: well under a tenth of a millisecond against a 16.7 ms frame.
-    EXPECT_LT(on.ms, 0.5);
+    // Cheap: well under a tenth of a millisecond against a 16.7 ms frame in an
+    // optimised build. An unoptimised (Debug) build runs the same code about
+    // ten times slower (1.1 to 1.3 ms in the cloud), so it gets its own limit:
+    // it still catches a slowdown of several times, not the build type.
+#ifdef NDEBUG
+    constexpr double kMaxMs = 0.5;
+#else
+    constexpr double kMaxMs = 4.0;
+#endif
+    EXPECT_LT(on.ms, kMaxMs);
 }

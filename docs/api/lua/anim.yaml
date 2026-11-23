@@ -210,7 +210,7 @@ functions:
   params: [{name: inst, type: InstanceId, doc: "The model"}]
   returns: [{name: moved, type: Vec, doc: "Metres, this frame"}]
 - name: match
-  tip: Plays the model by motion matching over a set of clips; returns how many frames it can pick from.
+  tip: Plays the model by motion matching over some clips; returns the frames it can pick.
   doc: |
     Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is
     described by where the feet are, how fast feet and hips move and where the character will be

@@ -156,6 +156,21 @@ Settings; elsewhere it is simply off ([RENDERING_PRINCIPLES.md](../RENDERING_PRI
 
 [Download shading_rate.lua](recipes/shading_rate.lua){ .md-button }
 
+## Far things drawn simpler
+
+Eight mannequins in a line that runs away from the camera, each farther than the one before. The engine gives the far
+ones simpler meshes by itself (levels of detail, [LOD.md](../LOD.md)); the script only reads which level each one is at
+and what it saved. F turns the cross-fade between levels on (0.3 s) or off (the default: the switch is at once), B
+steps the detail distance through 1, 2 and 4.
+
+![A line of mannequins walking away; the far ones drawn with fewer triangles](media/levels_of_detail.jpg)
+
+```lua title="levels_of_detail.lua"
+--8<-- "docs/cookbook/recipes/levels_of_detail.lua"
+```
+
+[Download levels_of_detail.lua](recipes/levels_of_detail.lua){ .md-button }
+
 ## Mist that moves out of your way
 
 Low mist lies over the ground and reacts. Walk into it and it parts

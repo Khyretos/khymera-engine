@@ -1887,7 +1887,7 @@
      "name": "match",
      "qualified": "anim.match",
      "signature": "anim.match(inst, opts) -> frames",
-     "tip": "Plays the model by motion matching over a set of clips; returns how many frames it can pick from.",
+     "tip": "Plays the model by motion matching over some clips; returns the frames it can pick.",
      "doc": "Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is\ndescribed by where the feet are, how fast feet and hips move and where the character will be\nand face a third, two thirds and one second later. A few times a second the frame nearest to\nthe pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is\ncovered by inertialization. Run anim.extractRootMotion on the model first and move the body by\nanim.rootMotion. weights: how much each part counts (default feet 0.75, the rest 1, facing 1.5).\n",
      "params": [
       {
@@ -2223,6 +2223,10 @@
       {
        "path": "docs/cookbook/recipes/anim_player.lua",
        "line": 19
+      },
+      {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 16
       },
       {
        "path": "docs/cookbook/recipes/motion_matching.lua",
@@ -13603,7 +13607,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:562"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 20
+      }
+     ]
     },
     {
      "id": "lua:models.boneNames",
@@ -13885,6 +13895,10 @@
      ],
      "examples": [
       {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 12
+      },
+      {
        "path": "docs/cookbook/recipes/motion_matching.lua",
        "line": 9
       },
@@ -14074,6 +14088,10 @@
        "line": 8
       },
       {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 11
+      },
+      {
        "path": "docs/cookbook/recipes/market.lua",
        "line": 28
       },
@@ -14084,10 +14102,6 @@
       {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 26
-      },
-      {
-       "path": "docs/cookbook/recipes/sentry.lua",
-       "line": 10
       }
      ]
     },
@@ -14119,6 +14133,12 @@
      "stability": "stable",
      "errors": [
       "not a model spawned by a script"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 27
+      }
      ]
     },
     {
@@ -14147,7 +14167,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:581"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 22
+      }
+     ]
     },
     {
      "id": "lua:models.lodFade",
@@ -14175,7 +14201,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:575"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 30
+      }
+     ]
     },
     {
      "id": "lua:models.lodStats",
@@ -14206,7 +14238,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:568"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 28
+      }
+     ]
     },
     {
      "id": "lua:models.mirror",
@@ -14675,6 +14713,10 @@
        "line": 9
       },
       {
+       "path": "docs/cookbook/recipes/levels_of_detail.lua",
+       "line": 15
+      },
+      {
        "path": "docs/cookbook/recipes/market.lua",
        "line": 34
       },
@@ -14685,10 +14727,6 @@
       {
        "path": "docs/cookbook/recipes/rays.lua",
        "line": 32
-      },
-      {
-       "path": "docs/cookbook/recipes/sentry.lua",
-       "line": 14
       }
      ]
     },

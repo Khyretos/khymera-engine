@@ -31,9 +31,28 @@ The table, the interface headers and "how to write a backend" are in [BACKENDS.m
 | Network | `kke/net/Transport.h` (`ITransport`), `NetModule` | ENet (also WebSocket, loopback, secure) |
 | Physics | `kke/RigidWorld.h`, `RigidBodyModule` | Jolt; Box2D for 2D |
 | UI (players) | `kke/ui/Page.h`, `UiModule`, `.rml`/`.rcss` files | RmlUi |
-| UI (developers) | `kke/ui/Overlay.h`, debug panels | ImGui (the editor and panels only) |
+| UI (developers) | `kke/Gui.h` (`gui::begin`, `gui::button`, `gui::image` ...), `kke/ui/Overlay.h` | ImGui (the editor and panels only) |
+| Soft bodies | `kke/Breakables.h` and the `breakable` Lua table | FEMFX |
 | Render | `Renderer::size()`, `kke/rhi/*` | Vulkan; GL ES planned ([plans/rhi.md](../plans/rhi.md)) |
 | Scripting | the Lua tables ([API](../reference/lua-api.md)) | Lua 5.5 |
+
+## Where the backends live
+
+Every library sits in one folder under `engine/src/backends/`, and only the files there include it:
+
+| Folder | Library | Implements |
+|---|---|---|
+| `sdl/` | SDL3 | the window, input events, pads, touch, clipboard, file drop |
+| `render/vulkan/` | Vulkan (volk, VMA) | the renderer behind `kke/rhi/*`; the only place that knows Vulkan |
+| `imgui/` (and `imgui/vulkan/`) | Dear ImGui | `kke/Gui.h` (`GuiImGui.cpp`) and drawing it |
+| `rmlui/` | RmlUi | `UiModule`, `kke/ui/Page.h` |
+| `jolt/` | Jolt Physics | `RigidWorld` (`PhysicsBackends.cpp` picks the backend by name) |
+| `miniaudio/`, `webaudio/` | miniaudio, the browser's Web Audio | `AudioBackend` (`AudioBackends.cpp` picks one) |
+| `enet/` | ENet | `ITransport` |
+| `femfx/` | AMD FEMFX | soft and breaking bodies |
+| (not moved yet) `engine/src/RigidWorld2D.cpp` | Box2D | `RigidWorld2D`, the 2D physics |
+
+A new backend is a new folder next to these ([BACKEND-MODULE-GUIDE.md](../BACKEND-MODULE-GUIDE.md)).
 
 ## The shape of a good interface
 
@@ -62,6 +81,9 @@ UI (`ui::Page`) and input. Each lists the files to write, where to register them
 
 ## What is not behind the layer yet
 
-`check_layer.py --report` is the truth. Games and demos no longer include a library header (the porting of task 223
-is done); what is left are the engine's own public headers, which still show SDL (9 files) and Vulkan (39 files). Those
-numbers fall as the engine's own layering (task 221) continues, and the allowlist is the list of what is left.
+`check_layer.py --report` is the truth. Games and demos include no library header (task 223), and since the engine
+layer was finished (task 221, 2026-11-23) RmlUi, ImGui, Jolt, miniaudio, ENet and FEMFX are included only in their
+backend folders, and no file outside `render/vulkan/` touches Vulkan (the report's last line says "0 files outside it
+touch Vulkan"). Two engine files still include a library directly, both private to the engine (no public header shows
+it): `engine/src/platform/desktop/PlatformDesktop.cpp` (SDL, for the operating-system services in `kke/Platform.h`)
+and `engine/src/RigidWorld2D.cpp` (Box2D, the 2D physics). Also left: making volk and VMA private to the render backend.

@@ -16,11 +16,18 @@ Plain words, small steps, and a link to the exact file for every claim.
 | understand how a **demo** is put together, file by file | [Anatomy of a demo](demo-anatomy.md) |
 | make **this kind of game** (mini Minecraft, racing, party, strategy, farm, dungeon...) | [Make this kind of game](make/index.md) |
 | find **a function** (Lua or C++) and what it does | [Lua API](../reference/lua-api.md), [C++ headers](reference/cpp-api.md), [how both indexes are made](../API_INDEX.md) |
-| use the new building blocks: pages, input events, keys, window, virtual pad, overlay | [The engine API for games](new-apis.md) |
+| use the new building blocks: pages, input events, keys, window, virtual pad, overlay, tool panels | [The engine API for games](new-apis.md) |
 | know **which library is behind which part**, and swap one | [Layers and backends](layers.md), [BACKENDS.md](../BACKENDS.md) |
 | use the **editor** | [The editor](editor.md), [EDITOR.md](../EDITOR.md) |
 | drive the engine from a **script, CLI or AI agent** | [Agents, CLI and MCP](agents.md) |
 | see how **procedural animation** ties together | [Procedural animation map](animation.md) |
+| let the **clip pick itself** (motion matching) | [MOTION_MATCHING.md](../MOTION_MATCHING.md), the clip viewer's Matching tab |
+| block out a level and **carve** doors and windows, then **bake** it to one mesh | [LEVEL.md](../LEVEL.md), the editor's Level panel |
+| paint a **2D** tilemap, auto-tile it, place objects and physics shapes | [The editor](editor.md) "2D" and "Auto-tile" rows |
+| make a **particle effect** or a **sound** in the editor | [The editor](editor.md) "Effects" and "Sound Graph" rows, [SOUND_GRAPH.md](../SOUND_GRAPH.md) |
+| make far things **cheaper** (levels of detail, cross-fade, hair LOD) | [The engine API for games](new-apis.md) "Levels of detail and hair LOD", [LOD.md](../LOD.md) |
+| write an editor **panel** or a debug tool | [The editor](editor.md) "For tool authors", [The engine API for games](new-apis.md) "`kke::gui`" |
+| see what **reloads** while the game runs | [The editor](editor.md) "Live reload" row |
 | see every **video, screenshot, paper and function** on one page | the manual page, `showcase/manual.html` (made by `showcase-page/build_manual.py`) |
 | find a lesson ("how should this feel and look?") | [Lessons](../lessons/index.md) |
 | find out why something is the way it is | [Questions that are answered here](faq.md) |

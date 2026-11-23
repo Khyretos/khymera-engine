@@ -753,4 +753,5 @@ a string. No engine script or example used any of these.
    (`models.spawn`) and UI a server script opens.
 2. Character bindings (the player's position, teleport, animation).
 3. `breakable.position`: FEMFX objects don't expose their centre yet.
-4. Hot-reloading `.rml` files a script loaded, like `.lua` files.
+4. Hot-reloading `.rml` files a script loaded when they change on disk, like `.lua` files (saving one in the
+   editor's Code view already re-runs the scripts that show it, task 222).
