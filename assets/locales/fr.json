@@ -63,6 +63,24 @@
     "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.": "Fréquence à laquelle les ombres les plus lointaines sont redessinées. Moins souvent est plus rapide ; les ombres lointaines des objets en mouvement ont un léger retard.",
     "Every frame": "Chaque image",
     "Every 2nd frame": "Une image sur 2",
-    "Every 4th frame": "Une image sur 4"
+    "Every 4th frame": "Une image sur 4",
+    "hud.crouching": "Accroupi",
+    "hud.sprinting": "En sprint",
+    "hud.running": "Course",
+    "hud.walking": "Marche",
+    "hud.standing": "À l'arrêt",
+    "hud.air": "En l'air",
+    "hud.vaulting": "Franchissement",
+    "hud.climbing": "Escalade",
+    "hud.shimmying": "Déplacement latéral",
+    "hud.hanging": "Suspendu",
+    "hud.leaping": "Saut",
+    "hud.wallrun": "Course sur le mur",
+    "hud.crashed": "Écrasé",
+    "hud.taxiing": "Roulage",
+    "hud.flying": "En vol",
+    "hud.driving": "Conduite",
+    "hud.menu": "menu",
+    "hud.speed": "{value} m/s"
   }
 }

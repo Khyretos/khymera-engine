@@ -489,10 +489,26 @@ void CrowdDemoModule::clearScene() {
     m_cottageRooms.clear();
 }
 
+// BUG 218-32: the editor wrote city-<seed>-b<unit>.json into the demo's source folder when it was there, so a run
+// changed the checkout. It now writes to the user's folder (or KKE_TOWN_EDITS); the demo's own data/blueprints is only read.
 std::string CrowdDemoModule::townEditsFolder() const {
-    std::error_code ec;
     if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) return v;
+    const std::string user = kke::userDataFolder("crowd_demo");
+    return user.empty() ? std::string("crowd_demo_blueprints") : user + "blueprints";
+}
+
+std::string CrowdDemoModule::townShippedFolder() const {
+    std::error_code ec;
     return (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+}
+
+std::string CrowdDemoModule::townEditsReadFile(int unit) const {
+    std::error_code ec;
+    const std::string name = "city-" + std::to_string(m_layoutSeed) + "-b" + std::to_string(unit) + ".json";
+    const fs::path mine = fs::path(townEditsFolder()) / name;
+    if (fs::is_regular_file(mine, ec)) return mine.string();
+    const fs::path shipped = fs::path(townShippedFolder()) / name;
+    return fs::is_regular_file(shipped, ec) ? shipped.string() : mine.string();
 }
 
 std::string CrowdDemoModule::townEditsFile(int unit) const {
@@ -507,7 +523,7 @@ const kke::blueprint::Edits& CrowdDemoModule::townEditsOf(int unit) const {
     if (it != m_townEdits.end()) return it->second;
     kke::blueprint::Edits edits;
     std::error_code ec;
-    const fs::path file = townEditsFile(unit);
+    const fs::path file = townEditsReadFile(unit);
     if (fs::is_regular_file(file, ec)) {
         std::ifstream in(file, std::ios::binary);
         std::stringstream text;
@@ -539,9 +555,13 @@ bool CrowdDemoModule::setBlueprintEdits(int id, const kke::blueprint::Edits& edi
     const fs::path file = townEditsFile(id);
     std::error_code ec;
     if (edits.empty()) {
-        fs::remove(file, ec);
-        m_townEdits.erase(id);
-        return true;
+        // No edits left: drop the user's file. A shipped file for the building would apply again, so say "none" in a file of the user's.
+        const bool shipped = fs::is_regular_file(townEditsReadFile(id), ec) && fs::path(townEditsReadFile(id)) != file;
+        if (!shipped) {
+            fs::remove(file, ec);
+            m_townEdits.erase(id);
+            return true;
+        }
     }
     fs::create_directories(file.parent_path(), ec);
     std::ofstream out(file, std::ios::binary);
@@ -594,7 +614,7 @@ void CrowdDemoModule::buildTown() {
         if (const fs::path old = fs::path(folder) / ("city-" + std::to_string(seed) + ".json"); fs::is_regular_file(old, ec))
             kke::log::get(name())->warn("town: {} is the first version's edits file (its keys name no building) and is ignored; the editor writes city-{}-b<unit>.json", old.string(), seed);
         o.editsFor = [this](int unit) -> std::shared_ptr<const kke::blueprint::Edits> {
-            const fs::path file = townEditsFile(unit);
+            const fs::path file = townEditsReadFile(unit);
             std::error_code code;
             if (!fs::is_regular_file(file, code)) return nullptr;
             std::ifstream in(file, std::ios::binary);

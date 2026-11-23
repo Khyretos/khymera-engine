@@ -386,3 +386,22 @@ TEST(Localization, ClearForgetsEverything) {
     EXPECT_TRUE(l.missingKeys().empty());
     EXPECT_EQ(l.tr("menu.start"), "menu.start");
 }
+
+// BUG 218-29: the showcase HUD showed "Standing m/s 0.0" in Hebrew: its words were English and the unit sat in a sentence
+// of its own. Every engine language has every HUD word, and the speed is one string with {value}.
+TEST(Localization, EveryLanguageHasTheHudWordsAndTheSpeedTakesAValue) {
+    Localization l;
+    std::string error;
+    ASSERT_GT(l.loadFolder(std::string(KKE_SOURCE_DIR) + "/assets/locales", &error), 5) << error;
+    const char* keys[] = { "hud.crouching", "hud.sprinting", "hud.running", "hud.walking", "hud.standing", "hud.air", "hud.vaulting", "hud.climbing", "hud.shimmying",
+                           "hud.hanging", "hud.leaping", "hud.wallrun", "hud.crashed", "hud.taxiing", "hud.flying", "hud.driving", "hud.menu", "hud.speed" };
+    for (const Localization::Language& lang : l.languages()) {
+        if (lang.code == "pseudo") continue;
+        l.setLanguage(lang.code);
+        for (const char* key : keys) EXPECT_TRUE(l.has(key)) << lang.code << " lacks " << key;
+        EXPECT_NE(l.tr("hud.speed", { { "value", "1.5" } }).find("1.5"), std::string::npos) << lang.code;
+        EXPECT_EQ(l.tr("hud.speed", { { "value", "1.5" } }).find("{"), std::string::npos) << lang.code;
+    }
+    l.setLanguage("he");
+    EXPECT_NE(l.tr("hud.standing"), "Standing"); // translated, not the English word
+}

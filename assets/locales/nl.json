@@ -320,6 +320,24 @@
     "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.": "Hoe vaak de verste schaduwen opnieuw worden getekend. Minder vaak is sneller; verre schaduwen van bewegende dingen lopen iets achter.",
     "Every frame": "Elk beeld",
     "Every 2nd frame": "Elk 2e beeld",
-    "Every 4th frame": "Elk 4e beeld"
+    "Every 4th frame": "Elk 4e beeld",
+    "hud.crouching": "Gehurkt",
+    "hud.sprinting": "Sprinten",
+    "hud.running": "Rennen",
+    "hud.walking": "Lopen",
+    "hud.standing": "Stilstaan",
+    "hud.air": "In de lucht",
+    "hud.vaulting": "Over een obstakel",
+    "hud.climbing": "Klimmen",
+    "hud.shimmying": "Zijwaarts schuifelen",
+    "hud.hanging": "Hangen",
+    "hud.leaping": "Springen",
+    "hud.wallrun": "Langs de muur rennen",
+    "hud.crashed": "Neergestort",
+    "hud.taxiing": "Taxiën",
+    "hud.flying": "Vliegen",
+    "hud.driving": "Rijden",
+    "hud.menu": "menu",
+    "hud.speed": "{value} m/s"
   }
 }

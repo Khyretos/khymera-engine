@@ -163,8 +163,10 @@ private:
     // The town.
     TownLayout m_layout;
     // Hand edits per building (unit), read from the edits files once and kept in step with what the editor writes.
-    std::string townEditsFolder() const;
-    std::string townEditsFile(int unit) const;
+    std::string townEditsFolder() const;      // where the editor writes: KKE_TOWN_EDITS, else the user's folder (never the source tree)
+    std::string townShippedFolder() const;    // edits that come with the demo (data/blueprints), only read
+    std::string townEditsFile(int unit) const;  // the file the editor writes for a building
+    std::string townEditsReadFile(int unit) const; // the file the town reads: the user's, else the shipped one
     const kke::blueprint::Edits& townEditsOf(int unit) const;
     mutable std::map<int, kke::blueprint::Edits> m_townEdits;
     uint64_t m_layoutSeed = 11;

@@ -63,6 +63,24 @@
     "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.": "Wie oft die entferntesten Schatten neu gezeichnet werden. Seltener ist schneller; ferne Schatten bewegter Dinge hinken etwas hinterher.",
     "Every frame": "Jedes Bild",
     "Every 2nd frame": "Jedes 2. Bild",
-    "Every 4th frame": "Jedes 4. Bild"
+    "Every 4th frame": "Jedes 4. Bild",
+    "hud.crouching": "Geduckt",
+    "hud.sprinting": "Sprint",
+    "hud.running": "Laufen",
+    "hud.walking": "Gehen",
+    "hud.standing": "Stehen",
+    "hud.air": "In der Luft",
+    "hud.vaulting": "Überspringen",
+    "hud.climbing": "Klettern",
+    "hud.shimmying": "Seitwärts hangeln",
+    "hud.hanging": "Hängen",
+    "hud.leaping": "Sprung",
+    "hud.wallrun": "Wandlauf",
+    "hud.crashed": "Abgestürzt",
+    "hud.taxiing": "Rollen",
+    "hud.flying": "Fliegen",
+    "hud.driving": "Fahren",
+    "hud.menu": "Menü",
+    "hud.speed": "{value} m/s"
   }
 }

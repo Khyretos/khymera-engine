@@ -267,7 +267,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (44)
+### world (45)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -277,6 +277,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
 | [A terrain tile never ends in cut sides](world/a-terrain-tile-never-ends-in-cut-sides.md) | fix | 165b | The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165). |
+| [An editor never writes into the source tree; shipped data is read, the user's file wins](world/an-editor-writes-where-the-user-keeps-things.md) | fix | 158 | The city plans editor wrote city-<seed>-b<unit>.json into demos/crowd_demo/data/blueprints whenever that folder existed. |
 | [Generated buildings need circulation: hallways, stairs or lifts to every floor](world/buildings-need-circulation.md) | fix | 156i, 156 | The generated buildings had boxes of rooms but no hallways, stairs or lifts to every floor: a kitchen opened only off a bedroom, a corner building had no stair at all, and its top floor could not be reached. |
 | [Two people never stand inside each other](world/citizens-never-overlap.md) | fix | 133i | Two shop clerks stood next to each other, clipping each other. |
 | [A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule](world/clutter-fits-its-cell.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): 'furniture size: SM_Prop_Plant_02 is 0.72 x 0.71 m, its rule says 0.45 x 0.45' (the one of 30 still off). |
@@ -367,10 +368,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [World Blueprint - graph, grid and 3D of one generated world, picked and edited together](editor/world-blueprint-three-panes.md) | technique | 174 | A generated world could be seen only as pieces in the scene or as a printed map; its room graph, its walls and its colliders and navmesh were never seen together, and nothing showed it being built stage by stage. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (6)
+### ui (8)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A node's words under its shape need room in the row pitch](ui/a-circles-words-need-their-own-row-height.md) | fix | 209f | In the Game process window the labels of circles one above the other overlapped (collect 5 coin, area exit). |
+| [A HUD word is a key, and a unit belongs inside its sentence](ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence.md) | fix | rule | The showcase HUD showed Standing m/s 0.0 in Hebrew: English literals, and the unit apart from the number. |
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the KKE Showcase panel sat across the middle of the screen in every kke_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
 | [Every scene has a name in the demo's bottom bar](ui/scene-bar-names.md) | fix | 218 | The destruction demo's bottom bar said "Breach a house" on the concrete slab scene, because the list of scene names had 7 entries for 8 scenes. |

@@ -61,6 +61,24 @@
     "back": "חזרה",
     "Tap a row to choose it": "הקישו על שורה כדי לבחור בה",
     "PRIVACY": "פרטיות",
-    "Send crash reports": "שליחת דוחות קריסה"
+    "Send crash reports": "שליחת דוחות קריסה",
+    "hud.crouching": "מתכופף",
+    "hud.sprinting": "בספרינט",
+    "hud.running": "רץ",
+    "hud.walking": "הולך",
+    "hud.standing": "עומד",
+    "hud.air": "באוויר",
+    "hud.vaulting": "קופץ מעל מכשול",
+    "hud.climbing": "מטפס",
+    "hud.shimmying": "נע הצידה",
+    "hud.hanging": "תלוי",
+    "hud.leaping": "מזנק",
+    "hud.wallrun": "רץ על הקיר",
+    "hud.crashed": "התרסק",
+    "hud.taxiing": "נוסע על המסלול",
+    "hud.flying": "טס",
+    "hud.driving": "נוהג",
+    "hud.menu": "תפריט",
+    "hud.speed": "{value} מ'/ש'"
   }
 }

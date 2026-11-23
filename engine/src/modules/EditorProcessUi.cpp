@@ -191,7 +191,8 @@ void canvas(PView& v, const ProcessRun* run, glm::vec2 size) {
     const float big = v.kids ? 1.5f : 1.0f;
     const float fs = gui::fontSize();
     const float nodeW = fs * 8.0f * big, nodeH = fs * 2.6f * big;
-    const float colW = nodeW * 1.45f, rowH = nodeH * 1.5f;
+    // BUG 218-30: a circle's words stand under it, so a row needs room for them (labels of circles one above the other overlapped).
+    const float colW = nodeW * 1.45f, rowH = nodeH * 1.5f + fs * 1.8f * (v.kids ? 1.3f : 1.0f);
     const float contentW = static_cast<float>(std::max(1, d.layers)) * colW, contentH = std::max(1.0f, d.rows) * rowH;
     if (!v.fit && !v.moved && (std::fabs(size.x - v.fitSize.x) > 2.0f || std::fabs(size.y - v.fitSize.y) > 2.0f)) v.fit = true;
     if (v.fit) {

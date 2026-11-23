@@ -61,6 +61,24 @@
     "back": "رجوع",
     "Tap a row to choose it": "المس صفًا لاختياره",
     "PRIVACY": "الخصوصية",
-    "Send crash reports": "إرسال تقارير الأعطال"
+    "Send crash reports": "إرسال تقارير الأعطال",
+    "hud.crouching": "ينحني",
+    "hud.sprinting": "يعدو بسرعة",
+    "hud.running": "يجري",
+    "hud.walking": "يمشي",
+    "hud.standing": "واقف",
+    "hud.air": "في الهواء",
+    "hud.vaulting": "يقفز فوق عائق",
+    "hud.climbing": "يتسلق",
+    "hud.shimmying": "يتحرك جانبياً",
+    "hud.hanging": "معلّق",
+    "hud.leaping": "يقفز",
+    "hud.wallrun": "يركض على الجدار",
+    "hud.crashed": "تحطمت",
+    "hud.taxiing": "تسير على المدرج",
+    "hud.flying": "تحلّق",
+    "hud.driving": "تقود",
+    "hud.menu": "القائمة",
+    "hud.speed": "{value} م/ث"
   }
 }

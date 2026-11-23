@@ -808,8 +808,9 @@ the editor: the crowd town's houses and flats. Each building's plan is drawn fro
 (cell (0, 0)'s corner at the building's origin, turned by its yaw), so you see the walls where they stand. A white
 line is a wall, orange a doorway, teal an opening, red dashed a wall taken out by hand. Move the mouse over a wall
 and it lights green; **click** takes it out (click again to bring it back), **Shift+click** makes it a doorway.
-Every change is saved for that building at once (`data/blueprints/city-<seed>-b<unit>.json`, or the folder
-`KKE_TOWN_EDITS` names) and is one undo step. **Rebuild town** makes the town again with the edits laid over the
+Every change is saved for that building at once (`city-<seed>-b<unit>.json` in the crowd demo's folder of your user data, or the folder
+`KKE_TOWN_EDITS` names; never in the source tree, BUG 218-32; edits that ship with the demo in `data/blueprints` are read, and the
+ones in your folder win) and is one undo step. **Rebuild town** makes the town again with the edits laid over the
 plans. Wheel zooms, middle or right drag pans, **Fit** frames every building, the **Storey** slider picks the floor.
 
 A module offers its buildings by also being a `kke::BlueprintHost` (`kke/BlueprintHost.h`): the buildings with their

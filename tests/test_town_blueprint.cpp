@@ -175,3 +175,40 @@ TEST(TownBlueprint, AnEditForOneBuildingLeavesTheOthersAlone) {
     EXPECT_EQ(onlyA.at(unitB), 0) << "building B was changed by A's edit: the edits are not kept apart";
     EXPECT_EQ(both.at(unitB), 1);
 }
+
+// 218-31: after taking a wall out, the town log said "5955 -> 5958 pieces" and the PC expected fewer. The piece count is the
+// town's furniture and props (TownLayout::pieces); a wall is a kit piece (TownLayout::kit). Taking a wall out drops the kit
+// by that wall, and the merged room is furnished again as the bigger room it now is, so its props can add up to a few more.
+// What must hold: the kit never grows, and nothing outside the edited building changes.
+TEST(TownBlueprint, TakingAWallOutDropsTheKitAndOnlyRefurnishesItsOwnBuilding) {
+    kke_crowd::TownOptions o;
+    o.blocks = 3;
+    const auto plain = kke_crowd::buildTown(o);
+    int tried = 0;
+    for (const auto& b : plain.buildings) {
+        const kke::blueprint::Edge* wall = nullptr;
+        for (const auto& e : b.doc.edges)
+            if (e.kind == kke::blueprint::EdgeKind::Wall) {
+                wall = &e;
+                break;
+            }
+        if (!wall || tried >= 6) continue;
+        ++tried;
+        auto edits = std::make_shared<Edits>();
+        ASSERT_TRUE(kke::blueprint::edit(b.doc, *edits, wall->key(), Change::Remove));
+        kke_crowd::TownOptions q = o;
+        const int unit = b.unit;
+        q.editsFor = [edits, unit](int u) -> std::shared_ptr<const Edits> { return u == unit ? edits : nullptr; };
+        const auto with = kke_crowd::buildTown(q);
+        EXPECT_LT(with.kit.size(), plain.kit.size()) << "unit " << unit << ": the wall is still there";
+        // Props far from the building (more than 60 m from its origin) are the same list, model for model.
+        auto far = [&](const kke_crowd::TownLayout& t) {
+            std::map<std::string, int> n;
+            for (const auto& p : t.pieces)
+                if (glm::distance(glm::vec2(p.pos.x, p.pos.z), glm::vec2(b.origin.x, b.origin.z)) > 60.0f) ++n[p.model];
+            return n;
+        };
+        EXPECT_EQ(far(with), far(plain)) << "unit " << unit << ": an edit refurnished other buildings";
+    }
+    EXPECT_GT(tried, 0);
+}

@@ -58,6 +58,24 @@
     "back": "back",
     "Tap a row to choose it": "Tap a row to choose it",
     "PRIVACY": "PRIVACY",
-    "Send crash reports": "Send crash reports"
+    "Send crash reports": "Send crash reports",
+    "hud.crouching": "Crouching",
+    "hud.sprinting": "Sprinting",
+    "hud.running": "Running",
+    "hud.walking": "Walking",
+    "hud.standing": "Standing",
+    "hud.air": "In the air",
+    "hud.vaulting": "Vaulting",
+    "hud.climbing": "Climbing",
+    "hud.shimmying": "Shimmying",
+    "hud.hanging": "Hanging",
+    "hud.leaping": "Leaping",
+    "hud.wallrun": "Wall running",
+    "hud.crashed": "Crashed",
+    "hud.taxiing": "Taxiing",
+    "hud.flying": "Flying",
+    "hud.driving": "Driving",
+    "hud.menu": "menu",
+    "hud.speed": "{value} m/s"
   }
 }

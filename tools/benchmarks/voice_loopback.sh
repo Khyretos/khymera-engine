@@ -5,7 +5,8 @@
 # play what arrives. Both print their counts when they quit
 # ("Voice chat: sent S frames, played P, ...; cleaned C").
 #
-#   tools/benchmarks/voice_loopback.sh BIN_DIR [GAME] [SECONDS]
+#   tools/benchmarks/voice_loopback.sh [BIN_DIR] [GAME] [SECONDS]
+#       BIN_DIR: the folder with the games (default build-release/bin/games in the repository)
 #       GAME: an executable in BIN_DIR with voice chat (default kke_demo;
 #             a bare KKE_NET tennis run has no walker of its own sending a
 #             position, so its proximity voice reaches nobody, before PF2d too)
@@ -16,8 +17,8 @@
 # (the tone is on half the time; a slow software GPU still keeps up) and
 # the host sent anything at all.
 set -uo pipefail
-[ $# -ge 1 ] || { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
-BIN=$(cd "$1" && pwd)
+case "${1:-}" in -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
+BIN=$(cd "${1:-$(dirname "$0")/../../build-release/bin/games}" 2>/dev/null && pwd) || { echo "no such folder: ${1:-build-release/bin/games} (pass BIN_DIR)"; exit 2; }
 GAME=${2:-kke_demo}
 SECS=${3:-20}
 PORT=${VOICE_LOOPBACK_PORT:-27991}

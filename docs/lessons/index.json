@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 44
+   "count": 45
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 6
+   "count": 8
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 351,
+ "count": 354,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -535,6 +535,7 @@
    "editor/tree-shows-where-it-is",
    "editor/ui-tab-shows-how-a-page-is-built",
    "editor/zoom-follows-what-you-look-at",
+   "world/an-editor-writes-where-the-user-keeps-things",
    "world/town-hand-edits-survive-regenerate"
   ],
   "159": [
@@ -739,6 +740,9 @@
    "process/a-kids-menu-is-a-state-machine-of-six-inputs",
    "process/a-zone-is-an-area-event-the-rest-is-a-signal",
    "process/edit-a-diagram-through-one-class"
+  ],
+  "209f": [
+   "ui/a-circles-words-need-their-own-row-height"
   ],
   "210": [
    "feel/doors-you-open-on-purpose",
@@ -993,7 +997,8 @@
    "process/modular-lego-bricks",
    "process/move-to-bottom-means-good-enough",
    "testing/speed-videos-show-fps",
-   "testing/visual-work-needs-kees-look"
+   "testing/visual-work-needs-kees-look",
+   "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence"
   ],
   "themes": [
    "editor/name-colours-by-their-job"
@@ -11748,6 +11753,52 @@
    "words": 157
   },
   {
+   "id": "ui/a-circles-words-need-their-own-row-height",
+   "title": "A node's words under its shape need room in the row pitch",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "209f"
+   ],
+   "tags": [
+    "process",
+    "layout",
+    "labels"
+   ],
+   "what": "In the Game process window the labels of circles one above the other overlapped (collect 5 coin, area exit).",
+   "why": "The row pitch was 1.5 node heights, enough for the shapes and not for the line of words under a circle.",
+   "how": "rowH in EditorProcessUi.cpp adds 1.8 text heights (1.3 times that in kids mode). Check the picture, not the numbers: a layout that is right for shapes can still be wrong for their words.",
+   "purpose": "Labels never touch the next shape.",
+   "proof": [],
+   "path": "ui/a-circles-words-need-their-own-row-height.md",
+   "words": 6
+  },
+  {
+   "id": "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",
+   "title": "A HUD word is a key, and a unit belongs inside its sentence",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "localization",
+    "hebrew",
+    "hud"
+   ],
+   "what": "The showcase HUD showed Standing m/s 0.0 in Hebrew: English literals, and the unit apart from the number.",
+   "why": "In a right-to-left line the order of number and unit is the language's to choose, and English words stay English when a C++ HUD never asks Localization.",
+   "how": "hud.* keys in assets/locales for every language, and hud.speed is \"{value} m/s\" (Hebrew writes its own unit). Test Localization.EveryLanguageHasTheHudWordsAndTheSpeedTakesAValue.",
+   "purpose": "A new game HUD reads like the language it is shown in; tools/locale/extract_strings.py finds the keys.",
+   "proof": [],
+   "path": "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence.md",
+   "words": 24
+  },
+  {
    "id": "ui/finding-untranslated-words",
    "title": "A tool lists the words a game shows and the languages that lack them",
    "area": "ui",
@@ -12022,6 +12073,29 @@
    ],
    "path": "world/a-terrain-tile-never-ends-in-cut-sides.md",
    "words": 303
+  },
+  {
+   "id": "world/an-editor-writes-where-the-user-keeps-things",
+   "title": "An editor never writes into the source tree; shipped data is read, the user's file wins",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "158"
+   ],
+   "tags": [
+    "blueprint",
+    "edits",
+    "user-data"
+   ],
+   "what": "The city plans editor wrote city-<seed>-b<unit>.json into demos/crowd_demo/data/blueprints whenever that folder existed.",
+   "why": "A run changed the checkout, and the same edits would not follow the user to an installed game.",
+   "how": "The edits folder is KKE_TOWN_EDITS or userDataFolder(\"crowd_demo\")/blueprints. data/blueprints ships edits that are only read; the user's file wins; taking every edit out writes an empty file so a shipped one does not come back.",
+   "purpose": "Running a demo leaves git status clean.",
+   "proof": [],
+   "path": "world/an-editor-writes-where-the-user-keeps-things.md",
+   "words": 21
   },
   {
    "id": "world/buildings-from-a-grammar-on-the-kit-grid",

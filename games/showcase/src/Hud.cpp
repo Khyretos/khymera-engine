@@ -10,6 +10,7 @@
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
+#include "kke/Localization.h"
 #include "kke/Log.h"
 #include "kke/DevTools.h"
 #include "kke/modules/GameShellModule.h"
@@ -84,10 +85,11 @@ void ShowcaseModule::frameStart(const kke::UpdateContext& ctx) {
 }
 
 namespace {
+// Words come from locales/<code>.json (BUG 218-29): "{value} m/s" is one string so a language sets the unit and the order.
+std::string hudWord(const char* key) { return kke::Localization::get().tr(key); }
 std::string metres(float v) {
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "%.1f m/s", static_cast<double>(v));
-    return buf;
+    const kke::Localization& loc = kke::Localization::get();
+    return loc.tr("hud.speed", { { "value", loc.number(static_cast<double>(v), 1) } });
 }
 bool within(const glm::vec3& p, const glm::vec3& c, float hx, float hz) { return std::abs(p.x - c.x) < hx && std::abs(p.z - c.z) < hz; }
 } // namespace
@@ -100,14 +102,14 @@ void ShowcaseModule::updateHud() {
     std::string move;
     switch (st) {
     case State::Ground:
-        move = m_crouch ? "Crouching" : speed > 4.8f ? "Sprinting" : speed > 2.2f ? "Running" : speed > 0.2f ? "Walking" : "Standing";
+        move = hudWord(m_crouch ? "hud.crouching" : speed > 4.8f ? "hud.sprinting" : speed > 2.2f ? "hud.running" : speed > 0.2f ? "hud.walking" : "hud.standing");
         break;
-    case State::Air: move = "In the air"; break;
-    case State::Vault: move = "Vaulting"; break;
-    case State::Climb: move = "Climbing"; break;
-    case State::Hang: move = m_loco->shimmySpeed() != 0.0f ? "Shimmying" : "Hanging"; break;
-    case State::Leap: move = "Leaping"; break;
-    case State::WallRun: move = "Wall running"; break;
+    case State::Air: move = hudWord("hud.air"); break;
+    case State::Vault: move = hudWord("hud.vaulting"); break;
+    case State::Climb: move = hudWord("hud.climbing"); break;
+    case State::Hang: move = hudWord(m_loco->shimmySpeed() != 0.0f ? "hud.shimmying" : "hud.hanging"); break;
+    case State::Leap: move = hudWord("hud.leaping"); break;
+    case State::WallRun: move = hudWord("hud.wallrun"); break;
     }
     const bool trick = st == State::Vault || st == State::Climb || st == State::Hang || st == State::Leap || st == State::WallRun;
     std::string speedText = st == State::Hang ? "" : metres(speed);
@@ -167,7 +169,7 @@ void ShowcaseModule::updateHud() {
 
     if (m_ride != Ride::None) {
         // Riding: what it is, how to drive or fly it, the numbers.
-        move = m_ride == Ride::Plane ? (m_plane.wreck >= 0.0f ? "Crashed" : m_plane.s.onGround ? "Taxiing" : "Flying") : "Driving";
+        move = hudWord(m_ride == Ride::Plane ? (m_plane.wreck >= 0.0f ? "hud.crashed" : m_plane.s.onGround ? "hud.taxiing" : "hud.flying") : "hud.driving");
         speedText.clear();
         if (m_ride == Ride::Car) {
             station = std::string(m_cars[static_cast<size_t>(m_rideCar)].name);
@@ -190,7 +192,7 @@ void ShowcaseModule::updateHud() {
     set("station_live", live);
     // "Esc menu" on the keyboard, "(Start) menu" on a controller.
     const bool keys = !input || input->promptStyle() == kke::PromptStyle::Keyboard;
-    set("menu_hint", keys ? "<span class=\"keycap\">Esc</span> menu" : input->promptText("{shell.pause} menu"));
+    set("menu_hint", keys ? "<span class=\"keycap\">Esc</span> " + hudWord("hud.menu") : input->promptText("{shell.pause} " + hudWord("hud.menu")));
     // What pickup would do here: with the shared interaction system it is
     // outlined and prompted there (offerInteractions); the HUD keeps the
     // gun's buttons.
