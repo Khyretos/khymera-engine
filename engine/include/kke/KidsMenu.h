@@ -25,10 +25,12 @@ struct GoalParam {
     double min = 0, max = 0, step = 1, value = 0;
     std::string kind;                    // a name list's kind: "zone", "item", "set", "group"
 };
+// One goal a kid can pick ("Race to the end"): its words and the settings it asks for.
 struct Goal {
     std::string id, title, blurb;
     std::vector<GoalParam> params;
 };
+// Every goal the menu offers, in the order it shows them.
 const std::vector<Goal>& goals();
 // Makes the preset's diagram into `into` with these values (number params by key; name params by key as text). False with why.
 bool makeGoal(const std::string& id, const std::map<std::string, std::string>& names, const std::map<std::string, double>& numbers, ProcessEdit& into,
@@ -41,6 +43,7 @@ struct MenuRow {
     bool focus = false;     // the pad is on this row
     bool changes = false;   // left and right change it
 };
+// What the menu shows now: a title, a hint, the rows and where the pad is.
 struct MenuView {
     std::string title, hint, message; // message: a problem or good news, in plain words
     std::vector<MenuRow> rows;
@@ -49,6 +52,7 @@ struct MenuView {
     bool done = false;                // the kid chose to play it
 };
 
+// The kids' goal menu: six pad inputs walk it from a goal to a playable game (kidsmenu.* in Lua).
 class KidsMenu {
 public:
     KidsMenu();
