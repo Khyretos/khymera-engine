@@ -45,6 +45,8 @@ LUA = (".lua",)
 # Where the real clock or system entropy is the job itself.
 INFRASTRUCTURE = {
     "engine/src/Application.cpp": "the frame loop: measures real time and turns it into ticks",
+    "engine/src/backends/render/vulkan/ApplicationVulkan.cpp": "the frame loop's Vulkan half (split out of Application.cpp, task 221)",
+    "engine/src/ApplicationParts.h": "the frame loop's timing helpers (split out of Application.cpp, task 221)",
     "engine/include/kke/Application.h": "the frame loop",
     "engine/src/Random.cpp": "picks the session seed",
     "engine/include/kke/Random.h": "the engine's generator",
