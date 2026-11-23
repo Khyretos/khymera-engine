@@ -6,18 +6,26 @@
 #include "kke/HotModule.h"
 
 #include "kke/Application.h"
+#include "kke/HotPe.h"
 #include "kke/Log.h"
 
 #include <nlohmann/json.hpp>
 
 #include <atomic>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <system_error>
 
 #if defined(_WIN32)
-#define KKE_HOT_SUPPORTED 0
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
 #else
-#define KKE_HOT_SUPPORTED 1
 #include <dlfcn.h>
 #include <unistd.h>
 #endif
@@ -32,20 +40,96 @@ using DestroyFn = void (*)(Module*);
 
 std::atomic<int> g_copies{ 0 };
 
+unsigned long processId() {
+#if defined(_WIN32)
+    return GetCurrentProcessId();
+#else
+    return static_cast<unsigned long>(::getpid());
+#endif
+}
+
+#if defined(_WIN32)
+std::string lastWindowsError() {
+    char text[512] = {};
+    const DWORD code = GetLastError();
+    FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, text, sizeof(text), nullptr);
+    std::string out = text;
+    while (!out.empty() && (out.back() == '\n' || out.back() == '\r' || out.back() == ' ')) out.pop_back();
+    return out + " (error " + std::to_string(code) + ")";
+}
+
+// The copy Windows loads: the program's real name in place of the stand-in import, and the .pdb name pointing at
+// the copied .pdb (kke/HotPe.h). The original .dll and .pdb stay free for the linker.
+bool writeWindowsCopy(const std::filesystem::path& from, const std::filesystem::path& to, std::filesystem::path& pdbCopy, std::string& why) {
+    std::ifstream in(from, std::ios::binary);
+    std::vector<uint8_t> image((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (image.empty()) return why = "can't read " + from.string(), false;
+    wchar_t program[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, program, MAX_PATH);
+    const std::string host = std::filesystem::path(program).filename().string();
+    std::error_code ec;
+    std::string pdbName;
+    const auto pdb = std::filesystem::path(from).replace_extension(".pdb");
+    if (std::filesystem::exists(pdb, ec)) {
+        pdbCopy = std::filesystem::path(to).replace_extension(".pdb");
+        std::filesystem::copy_file(pdb, pdbCopy, std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) pdbCopy.clear();
+        else pdbName = pdbCopy.string();
+    }
+    HotPeFix fix;
+    if (!fixHotModuleCopy(image, host, pdbName, &fix, &why)) {
+        // A long temp path may not fit where the linker wrote a short one: the bare file name is found next to the copy.
+        if (pdbName.empty() || !fixHotModuleCopy(image, host, pdbCopy.filename().string(), &fix, &why)) return false;
+    }
+    if (!fix.hostImport) return why = from.string() + " does not import the engine from the game (build it with kke_add_hot_module)", false;
+    std::ofstream out(to, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(image.data()), std::streamsize(image.size()));
+    if (!out) return why = "can't write " + to.string(), false;
+    return true;
+}
+#endif
+
+void* openLibrary(const std::filesystem::path& file, std::string& why) {
+#if defined(_WIN32)
+    HMODULE lib = LoadLibraryW(file.c_str());
+    if (!lib) why = lastWindowsError();
+    return reinterpret_cast<void*>(lib);
+#else
+    void* lib = dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        const char* text = dlerror();
+        why = text ? text : "unknown";
+    }
+    return lib;
+#endif
+}
+
+void* findSymbol(void* lib, const char* name) {
+#if defined(_WIN32)
+    return reinterpret_cast<void*>(GetProcAddress(reinterpret_cast<HMODULE>(lib), name));
+#else
+    return dlsym(lib, name);
+#endif
+}
+
 } // namespace
 
 // An open copy of the library: closed and its file deleted when the last module made from it is gone.
 struct HotLibrary::Handle {
     void* lib = nullptr;
     std::filesystem::path copy;
+    std::filesystem::path pdbCopy; // Windows: the copied .pdb the copy's debug record names
     CreateFn create = nullptr;
     DestroyFn destroy = nullptr;
     ~Handle() {
-#if KKE_HOT_SUPPORTED
+#if defined(_WIN32)
+        if (lib) FreeLibrary(reinterpret_cast<HMODULE>(lib));
+#else
         if (lib) dlclose(lib);
 #endif
         std::error_code ec;
         if (!copy.empty()) std::filesystem::remove(copy, ec);
+        if (!pdbCopy.empty()) std::filesystem::remove(pdbCopy, ec);
     }
 };
 
@@ -64,11 +148,6 @@ bool HotLibrary::load(std::string* error, const std::function<void(Module&)>& re
         if (error) *error = why;
         return false;
     };
-#if !KKE_HOT_SUPPORTED
-    (void)retire;
-    (void)start;
-    return fail("C++ hot reload is not on Windows yet (docs/HOT_RELOAD.md)");
-#else
     const auto t0 = std::chrono::steady_clock::now();
     std::error_code ec;
     const auto stamp = std::filesystem::last_write_time(m_file, ec);
@@ -76,17 +155,20 @@ bool HotLibrary::load(std::string* error, const std::function<void(Module&)>& re
     // A copy with its own name: the loader then really opens the new code, and the build can write the file again.
     auto handle = std::make_shared<Handle>();
     handle->copy = std::filesystem::temp_directory_path(ec) /
-                   ("kke-hot-" + std::to_string(::getpid()) + "-" + std::to_string(g_copies++) + "-" + m_file.filename().string());
+                   ("kke-hot-" + std::to_string(processId()) + "-" + std::to_string(g_copies++) + "-" + m_file.filename().string());
+#if defined(_WIN32)
+    std::string why;
+    if (!writeWindowsCopy(m_file, handle->copy, handle->pdbCopy, why)) return fail(m_file.string() + " did not load: " + why);
+#else
     std::filesystem::copy_file(m_file, handle->copy, std::filesystem::copy_options::overwrite_existing, ec);
     if (ec) return fail("can't copy " + m_file.string() + ": " + ec.message());
-    handle->lib = dlopen(handle->copy.c_str(), RTLD_NOW | RTLD_LOCAL);
-    if (!handle->lib) {
-        const char* why = dlerror();
-        return fail(m_file.string() + " did not load: " + (why ? why : "unknown") + " (an engine function the game never uses is not there to call)");
-    }
-    const auto api = reinterpret_cast<ApiFn>(dlsym(handle->lib, "kke_hot_api"));
-    handle->create = reinterpret_cast<CreateFn>(dlsym(handle->lib, "kke_hot_create"));
-    handle->destroy = reinterpret_cast<DestroyFn>(dlsym(handle->lib, "kke_hot_destroy"));
+    std::string why;
+#endif
+    handle->lib = openLibrary(handle->copy, why);
+    if (!handle->lib) return fail(m_file.string() + " did not load: " + why + " (an engine function the game never uses is not there to call)");
+    const auto api = reinterpret_cast<ApiFn>(findSymbol(handle->lib, "kke_hot_api"));
+    handle->create = reinterpret_cast<CreateFn>(findSymbol(handle->lib, "kke_hot_create"));
+    handle->destroy = reinterpret_cast<DestroyFn>(findSymbol(handle->lib, "kke_hot_destroy"));
     if (!api || !handle->create || !handle->destroy) return fail(m_file.string() + " is not a hot module (no KKE_HOT_MODULE(...) in it)");
     if (api() != kHotModuleApi) return fail(m_file.string() + " was built for hot module version " + std::to_string(api()) + ", this engine has " + std::to_string(kHotModuleApi));
     Module* next = handle->create();
@@ -111,7 +193,6 @@ bool HotLibrary::load(std::string* error, const std::function<void(Module&)>& re
     ++m_loads;
     m_lastMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return true;
-#endif
 }
 
 bool HotLibrary::changed(std::chrono::milliseconds settle) {

@@ -15,8 +15,9 @@
 // In the game: app.addModule<kke::HotModuleHost>("hot/libspinner.so"), or run it with KKE_HOT_MODULES=hot/libspinner.so
 // (a list split by ';' or ':'), which adds one host per library without touching main.cpp.
 //
-// Linux and macOS for now (the executable exports the engine's names, ENABLE_EXPORTS); on Windows the host says so
-// and does nothing. Only functions the game itself already uses are there for the library to call: a call to an engine
+// Linux and macOS: the executable exports the engine's names (ENABLE_EXPORTS). Windows (MinGW, task 74c): the game
+// exports the engine's own names from a list and the library imports them under a stand-in name that each copy swaps
+// for the game's file name (kke/HotPe.h); the copy also names its own copied .pdb. Only functions the game itself already uses are there for the library to call: a call to an engine
 // function nothing else in the game uses fails to load, and the log names the missing function.
 #include "kke/Module.h"
 

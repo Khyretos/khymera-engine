@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -22,6 +23,17 @@ std::filesystem::path scratch() {
     return dir;
 }
 
+#if defined(_WIN32)
+constexpr const char* kExt = ".dll";
+void setEnv(const char* name, const char* value) { _putenv_s(name, value ? value : ""); }
+#else
+constexpr const char* kExt = ".so";
+void setEnv(const char* name, const char* value) {
+    if (value) ::setenv(name, value, 1);
+    else ::unsetenv(name);
+}
+#endif
+
 // Puts a build where the game looks for it, as the linker does, with a newer time.
 void build(const char* from, const std::filesystem::path& to) {
     std::filesystem::copy_file(from, to, std::filesystem::copy_options::overwrite_existing);
@@ -36,7 +48,7 @@ uint64_t step(Module& m, int frames) {
 } // namespace
 
 TEST(HotModule, ARebuildTakesOverAndKeepsTheCount) {
-    const auto lib = scratch() / "libcounter.so";
+    const auto lib = scratch() / (std::string("libcounter") + kExt);
     build(KKE_HOT_TEST_A, lib);
     HotLibrary hot(lib);
     std::string error;
@@ -62,7 +74,7 @@ TEST(HotModule, ARebuildTakesOverAndKeepsTheCount) {
 }
 
 TEST(HotModule, ABrokenBuildIsRefusedAndTheOldOneKeepsRunning) {
-    const auto lib = scratch() / "libcounter2.so";
+    const auto lib = scratch() / (std::string("libcounter2") + kExt);
     build(KKE_HOT_TEST_A, lib);
     HotLibrary hot(lib);
     std::string error;
@@ -82,9 +94,9 @@ TEST(HotModule, ABrokenBuildIsRefusedAndTheOldOneKeepsRunning) {
 }
 
 TEST(HotModule, TheListComesFromTheEnvironment) {
-    ::setenv("KKE_HOT_MODULES", "hot/liba.so;hot/libb.so", 1);
+    setEnv("KKE_HOT_MODULES", "hot/liba.so;hot/libb.so");
     const auto libs = hotModulesFromEnvironment();
-    ::unsetenv("KKE_HOT_MODULES");
+    setEnv("KKE_HOT_MODULES", nullptr);
     ASSERT_EQ(libs.size(), 2u);
     EXPECT_EQ(libs[1], "hot/libb.so");
     EXPECT_TRUE(hotModulesFromEnvironment().empty());

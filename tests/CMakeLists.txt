@@ -251,6 +251,7 @@ add_executable(kke_tests
     test_level.cpp
     test_csg.cpp
     test_hot_module.cpp
+    test_hot_pe.cpp
     test_parts.cpp
     test_script_parts.cpp
     test_music.cpp
@@ -371,7 +372,7 @@ add_executable(kke_tests
 target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
 # C++ hot reload (test_hot_module.cpp): two builds of one hot module, "before" and "after an edit".
 if(KKE_HOT_RELOAD)
-    set_target_properties(kke_tests PROPERTIES ENABLE_EXPORTS ON)
+    kke_hot_host_program(kke_tests)
     kke_add_hot_module(kke_test_hot_a hot/hot_counter.cpp)
     kke_add_hot_module(kke_test_hot_b hot/hot_counter.cpp)
     target_compile_definitions(kke_test_hot_a PRIVATE KKE_HOT_STEP=1)

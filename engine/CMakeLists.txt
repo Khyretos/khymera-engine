@@ -61,6 +61,7 @@ set(ENGINE_SOURCES
     src/Csv.cpp
     src/Level.cpp
     src/HotModule.cpp
+    src/HotPe.cpp
     src/Csg.cpp
     src/Parts.cpp
     src/PartSync.cpp

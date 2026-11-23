@@ -91,13 +91,18 @@ endif()
 option(KKE_ENABLE_VALIDATION "Enable Vulkan validation layers in debug" ON)
 option(ENGINE_ENABLE_LUA "Lua 5.5 gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md)" ON)
 # C++ hot reload (task 74b, docs/HOT_RELOAD.md): games export the engine's names so a hot module (kke_add_hot_module)
-# can be rebuilt and swapped in while the game runs. Off in Release builds and where it can't work yet.
+# can be rebuilt and swapped in while the game runs. Off in Release builds and where it can't work yet. Windows (MinGW,
+# task 74c) builds it but is off by default until it is checked on a Windows PC: turn it on with -DKKE_HOT_RELOAD=ON.
 if(CMAKE_BUILD_TYPE STREQUAL "Release" OR WIN32 OR ANDROID OR IOS OR EMSCRIPTEN)
     set(_kke_hot_default OFF)
 else()
     set(_kke_hot_default ON)
 endif()
 option(KKE_HOT_RELOAD "C++ hot reload for game code: games export the engine's names for hot modules (docs/HOT_RELOAD.md)" ${_kke_hot_default})
+if(KKE_HOT_RELOAD AND WIN32 AND NOT MINGW)
+    message(STATUS "KKE_HOT_RELOAD: only MinGW builds on Windows for now (docs/HOT_RELOAD.md); turned off")
+    set(KKE_HOT_RELOAD OFF CACHE BOOL "" FORCE)
+endif()
 option(KKE_ENABLE_NET "Networking over ENet (MIT): kke::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
 option(KKE_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 180 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
 # A browser has no UDP: a web build keeps NetModule on the WebSocket
@@ -1301,13 +1306,51 @@ function(kke_add_game TARGET)
         kke_set_program_kind(${TARGET} games)
     endif()
     if(KKE_HOT_RELOAD)
-        set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS ON) # hot modules call the engine in the game (kke/HotModule.h)
+        kke_hot_host_program(${TARGET})
     endif()
+endfunction()
+
+# kke_hot_host_program(<target>): the program exports the engine's names, so the hot modules it loads call the engine
+# inside it (kke/HotModule.h). Windows exports only the engine's own names, from a list: a program can export at most
+# 65535.
+function(kke_hot_host_program TARGET)
+    if(WIN32)
+        kke_hot_host_exports()
+        target_link_options(${TARGET} PRIVATE ${KKE_HOT_HOST_DEF})
+        set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${KKE_HOT_HOST_DEF})
+        add_dependencies(${TARGET} kke_hot_host)
+    else()
+        set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS ON)
+    endif()
+endfunction()
+
+# Windows hot reload (task 74c): the engine's export list (tools/hot/host_exports.py) and an import library for it under
+# the stand-in program name kke::kHotHostStandIn (kke/HotPe.h). Each copy of a hot module gets the running game's
+# name in its place before it loads, so one hot module works with any game.
+set(KKE_HOT_HOST_DEF ${KKE_BIN_DIR}/hot/kke_host.def)
+set(KKE_HOT_HOST_LIB ${KKE_BIN_DIR}/hot/libkke_host.a)
+function(kke_hot_host_exports)
+    if(TARGET kke_hot_host)
+        return()
+    endif()
+    if(NOT Python3_EXECUTABLE)
+        find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    endif()
+    find_program(KKE_DLLTOOL NAMES ${CMAKE_DLLTOOL} x86_64-w64-mingw32-dlltool dlltool REQUIRED)
+    file(STRINGS ${CMAKE_SOURCE_DIR}/engine/include/kke/HotPe.h _kke_stand_in REGEX "kHotHostStandIn = \"")
+    string(REGEX REPLACE ".*kHotHostStandIn = \"([^\"]+)\".*" "\\1" _kke_stand_in "${_kke_stand_in}")
+    add_custom_command(OUTPUT ${KKE_HOT_HOST_DEF} ${KKE_HOT_HOST_LIB}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${KKE_BIN_DIR}/hot
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_NM} $<TARGET_FILE:kke_engine> ${KKE_HOT_HOST_DEF}
+        COMMAND ${KKE_DLLTOOL} --input-def ${KKE_HOT_HOST_DEF} --dllname ${_kke_stand_in} --output-lib ${KKE_HOT_HOST_LIB}
+        DEPENDS kke_engine ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_SOURCE_DIR}/engine/include/kke/HotPe.h
+        COMMENT "Engine names for Windows hot modules (docs/HOT_RELOAD.md)" VERBATIM)
+    add_custom_target(kke_hot_host DEPENDS ${KKE_HOT_HOST_DEF} ${KKE_HOT_HOST_LIB})
 endfunction()
 
 # kke_add_hot_module(<target> <sources...>): game code as a library the running game reloads when it is rebuilt
 # (kke/HotModule.h, docs/HOT_RELOAD.md). It compiles against the engine's headers and calls the engine inside the game,
-# so it links nothing; it lands in bin/hot/lib<target>.so. Load it with KKE_HOT_MODULES=hot/lib<target>.so or
+# so it links nothing (on Windows: the engine's export list); it lands in bin/hot/lib<target>.so (.dll). Load it with KKE_HOT_MODULES=hot/lib<target>.so or
 # app.addModule<kke::HotModuleHost>(...).
 function(kke_add_hot_module TARGET)
     if(NOT KKE_HOT_RELOAD)
@@ -1320,7 +1363,12 @@ function(kke_add_hot_module TARGET)
     # No LTO: the library must keep calling the game's copies of the engine's functions. -fno-gnu-unique: an old build
     # can really be unloaded.
     set_target_properties(${TARGET} PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF LIBRARY_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/hot)
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    if(WIN32)
+        # Windows: the engine's names come from the game through the stand-in import (kke_hot_host_exports).
+        kke_hot_host_exports()
+        add_dependencies(${TARGET} kke_hot_host)
+        target_link_libraries(${TARGET} PRIVATE ${KKE_HOT_HOST_LIB})
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         target_compile_options(${TARGET} PRIVATE -fno-gnu-unique)
     endif()
 endfunction()

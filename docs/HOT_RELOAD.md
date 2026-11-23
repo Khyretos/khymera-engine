@@ -45,7 +45,8 @@ Then edit, run `cmake --build build --target my_game_spinner`, and the log says 
 Every call the engine makes (update, fixedUpdate, render passes, input, UI, shutdown) goes to the module inside the host.
 
 ## Limits
-- **Linux (and macOS) only for now.** On Windows the host logs that and does nothing.
+- **Windows works with MinGW builds and is off by default** until it has been checked on a Windows PC (see
+  [Windows](#windows)). MSVC builds turn it off.
 - Games export the engine's functions (`ENABLE_EXPORTS`) when `KKE_HOT_RELOAD` is on. That is the default except in
   Release builds. The library calls the game's own copy of the engine, so the engine has one state, not two.
 - A library can only call engine functions that the game itself already uses. If it calls one that nothing in the
@@ -55,7 +56,33 @@ Every call the engine makes (update, fixedUpdate, render passes, input, UI, shut
 - Change a class's layout freely; the state goes through JSON. Don't hand pointers to objects inside the library to
   other modules that outlive a reload.
 
+## Windows
+Windows needs three extra steps, all done by the build and the host (task 74c):
+1. **The game exports the engine's own names.** A Windows program can export at most 65535 names, and the engine
+   with its libraries has more. So `tools/hot/host_exports.py` lists only the names in namespace `kke` that the engine
+   library defines (about 9,000) in `bin/hot/kke_host.def`, and every game links with that list.
+   Unlike on Linux, a module can then call any engine function, even one the game itself never uses.
+2. **Hot modules import those names under a stand-in program name.** `kke_add_hot_module` links each module with
+   `bin/hot/libkke_host.a`, an import library made by `dlltool` from the same list, under the long name
+   `kke::kHotHostStandIn`. So one hot module works with any game.
+3. **The host fixes each copy before it loads it** (`kke/HotPe.h`):
+   - It writes the running game's file name in place of the stand-in. Windows then binds the imports to the game
+     that is already running.
+   - If a `.pdb` sits next to the library (clang with `-gcodeview`), it copies it too and points the copy's debug
+     record at the copied `.pdb`. The debugger then reads the right symbols, and the linker can write the original
+     `.pdb` again while the old build is loaded. GCC keeps its debug info inside the `.dll`, so there is no `.pdb`.
+
+Turn it on with `cmake -DKKE_HOT_RELOAD=ON` in an MSYS2 build. The rest works as on Linux: `KKE_HOT_MODULES` (split by
+`;` only, since `C:` has a colon), `bin/hot/lib<target>.dll`, and the same log lines.
+
+Checked so far: the copy fix-up is tested on every platform (`tests/test_hot_pe.cpp`), and was tried on real
+MinGW (GCC) and clang (`.pdb`) libraries. The engine's hot module code cross-compiles with MinGW without warnings.
+Still to check on a Windows PC: a game loading and reloading a module (`kke_tests --gtest_filter=Hot*` and the banner
+proof).
+
 ## Tests and pictures
+- `tests/test_hot_pe.cpp` checks the Windows copy fix-up on a small PE file: both names change, a name that does not fit
+  changes nothing, and other files are left alone.
 - `tests/test_hot_module.cpp` covers three cases:
   - A build that counts by 1 is replaced by one that counts by 10, and the count carries over.
   - A broken file is refused, and the old module keeps counting.
@@ -66,4 +93,6 @@ Every call the engine makes (update, fixedUpdate, render passes, input, UI, shut
   `/mnt/project-files/task74b/proof.sh <build> <out>` does this and takes a picture before and after the swap.
 
 The approach (copy, load, check, swap, hand the state over) is the usual one for live-coding hosts, such as cr.h
-(Danny Angelo Carminati Grein, MIT licence, github.com/fungos/cr) and Live++ (Molecular Matters). The code here is our own.
+(Danny Angelo Carminati Grein, MIT licence, github.com/fungos/cr) and Live++ (Molecular Matters). Pointing the copy's
+debug record at a copied `.pdb` is cr.h's trick for Visual Studio. The PE fields come from Microsoft's PE/COFF
+specification. The code here is our own.
