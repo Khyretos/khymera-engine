@@ -53,8 +53,11 @@ public:
 
 // Makes a library of Type (a kke::Module): the three functions the host looks for.
 #define KKE_HOT_MODULE(Type)                                                       \
+    /* The agreement version the library was built with. */                        \
     KKE_HOT_EXPORT int kke_hot_api() { return ::kke::kHotModuleApi; }              \
+    /* Makes the module. */                                                        \
     KKE_HOT_EXPORT ::kke::Module* kke_hot_create() { return new Type(); }          \
+    /* Destroys it, in the library that made it. */                                \
     KKE_HOT_EXPORT void kke_hot_destroy(::kke::Module* module) { delete module; }
 
 // One hot library and the module it makes. Each load opens a fresh copy of the file (so the build can overwrite it,

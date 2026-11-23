@@ -62,7 +62,8 @@ Every call the engine makes (update, fixedUpdate, render passes, input, UI, shut
   - The `KKE_HOT_MODULES` list is read correctly.
 - `tests/hot/hot_banner.cpp` is a module you can see, built twice (`libkke_hot_banner.so` and `libkke_hot_banner_2.so`).
   Run a game with the first, copy the second over it, and the window's words and colour change while its clock keeps
-  running.
+  running. It draws with the tool UI (`kke/Gui.h`), which shows in the editor (`KKE_EDITOR=1`) or with the F1 panels.
+  `/mnt/project-files/task74b/proof.sh <build> <out>` does this and takes a picture before and after the swap.
 
 The approach (copy, load, check, swap, hand the state over) is the usual one for live-coding hosts, such as cr.h
 (Danny Angelo Carminati Grein, MIT licence, github.com/fungos/cr) and Live++ (Molecular Matters). The code here is our own.
