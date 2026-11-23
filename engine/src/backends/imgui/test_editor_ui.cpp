@@ -334,7 +334,8 @@ TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
     const auto countWith = [&](kke::gui::TextureId id) {
         int n = 0;
         for (const ImDrawCmd& c : dl->CmdBuffer)
-            if (c.ElemCount > 0 && c.GetTexID() == ImTextureID(id)) ++n;
+            // TexRef, not GetTexID(): the font atlas's commands assert there until a backend uploads it (Debug builds).
+            if (c.ElemCount > 0 && c.TexRef._TexData == nullptr && c.TexRef._TexID == ImTextureID(id)) ++n;
         return n;
     };
 
