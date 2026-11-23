@@ -4,9 +4,9 @@
  "counts": {
   "examples": 70,
   "functions_shown": 251,
-  "functions": 756,
+  "functions": 759,
   "tables_shown": 56,
-  "tables": 69
+  "tables": 70
  },
  "chapters": [
   {
@@ -2647,6 +2647,7 @@
   "loc": [
    "example:cookbook/recipes/languages"
   ],
+  "materials": [],
   "mist": [
    "example:cookbook/recipes/mist"
   ],
@@ -4027,6 +4028,7 @@
   "gen",
   "hearing",
   "interact",
+  "materials",
   "prefab",
   "ragdoll",
   "rulebook",

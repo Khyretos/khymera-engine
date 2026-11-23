@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-70 examples call 251 of the engine's 756 Lua functions, from 56 of its 69 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+70 examples call 251 of the engine's 759 Lua functions, from 56 of its 70 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -221,6 +221,7 @@ so the gaps are plain to see.
 | `kke` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [effects.lua](cookbook/recipes/effects.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) ... |
 | `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [compass.lua](cookbook/recipes/compass.lua), [score.lua](cookbook/recipes/score.lua), [stroll.lua](cookbook/recipes/stroll.lua), [orders.lua](cookbook/recipes/orders.lua), [accessibility.lua](cookbook/recipes/accessibility.lua) ... |
 | `loc` | [languages.lua](cookbook/recipes/languages.lua) |
+| `materials` | none yet: see its functions in the Lua API reference |
 | `mist` | [mist.lua](cookbook/recipes/mist.lua) |
 | `models` | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua), [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [stroll.lua](cookbook/recipes/stroll.lua), [talking_head.lua](cookbook/recipes/talking_head.lua), [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) ... |
 | `mood` | [mist.lua](cookbook/recipes/mist.lua), [moods.lua](cookbook/recipes/moods.lua) |

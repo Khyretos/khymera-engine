@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 756,
+  "functions": 759,
   "documented": 756,
   "draft": 0,
-  "missing": 0
+  "missing": 3
  },
  "tables": [
   {
@@ -1650,7 +1650,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:403"
+      "engine/src/modules/ScriptAnim.cpp:404"
      ],
      "stability": "stable",
      "example": "anim.event(hero, \"Walk\", 0.25, \"footstep\")",
@@ -1687,7 +1687,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:585"
+      "engine/src/modules/ScriptAnim.cpp:586"
      ],
      "stability": "stable",
      "errors": [
@@ -1724,7 +1724,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:360"
+      "engine/src/modules/ScriptAnim.cpp:361"
      ],
      "stability": "stable",
      "examples": [
@@ -1775,7 +1775,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:219"
+      "engine/src/modules/ScriptAnim.cpp:220"
      ],
      "stability": "stable",
      "example": "anim.inertialize(hero, true, 0.1)",
@@ -1863,7 +1863,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:239"
+      "engine/src/modules/ScriptAnim.cpp:240"
      ],
      "stability": "stable",
      "example": "anim.layer(hero, 1, {weight = 1, fade = 0.2, mask = {\"spine_01\"}})",
@@ -1951,7 +1951,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:476"
+      "engine/src/modules/ScriptAnim.cpp:477"
      ],
      "stability": "stable",
      "example": "anim.extractRootMotion(man)\nanim.match(hero, { clips = { \"Idle_Loop\", \"Walk_Loop\", \"Jog_Fwd_Loop\", \"Sprint_Loop\" } })\n",
@@ -1995,7 +1995,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:539"
+      "engine/src/modules/ScriptAnim.cpp:540"
      ],
      "stability": "stable",
      "example": "local x, y = input.axis(\"move\")\nanim.matchGoal(hero, Vec(x, 0, -y) * 3)\n",
@@ -2032,7 +2032,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:558"
+      "engine/src/modules/ScriptAnim.cpp:559"
      ],
      "stability": "stable",
      "examples": [
@@ -2101,7 +2101,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:286"
+      "engine/src/modules/ScriptAnim.cpp:287"
      ],
      "stability": "stable",
      "example": "anim.mixer(hero, \"move\", {param = \"speed\", children = {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}})\nanim.play(hero, \"move\", 0.2)\n",
@@ -2209,7 +2209,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:198"
+      "engine/src/modules/ScriptAnim.cpp:199"
      ],
      "stability": "stable",
      "example": "anim.play(hero, \"Jump_Start\", {fade = 0.1, mode = \"fromStart\", loop = false})",
@@ -2261,7 +2261,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:450"
+      "engine/src/modules/ScriptAnim.cpp:451"
      ],
      "stability": "stable",
      "examples": [
@@ -2304,7 +2304,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:351"
+      "engine/src/modules/ScriptAnim.cpp:352"
      ],
      "stability": "stable",
      "example": "anim.set(hero, \"speed\", physics.velocity(body):length(), 12)",
@@ -2346,7 +2346,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:395"
+      "engine/src/modules/ScriptAnim.cpp:396"
      ],
      "stability": "stable",
      "errors": [
@@ -2381,7 +2381,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:375"
+      "engine/src/modules/ScriptAnim.cpp:376"
      ],
      "stability": "stable",
      "example": "if anim.state(hero, \"Attack\").finished then anim.play(hero, \"Idle\", 0.2) end"
@@ -2415,7 +2415,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:232"
+      "engine/src/modules/ScriptAnim.cpp:233"
      ],
      "stability": "stable",
      "examples": [
@@ -2464,7 +2464,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:461"
+      "engine/src/modules/ScriptAnim.cpp:462"
      ],
      "stability": "stable",
      "example": "local at = anim.strikeAt(body, \"Sword_Regular_A\", \"hand_r\", \"pelvis\")\nif at then anim.play(body, \"Sword_Regular_A\", { layer = 1, mode = \"fromStart\", loop = false, speed = at / 0.25 }) end\n",
@@ -2511,7 +2511,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:386"
+      "engine/src/modules/ScriptAnim.cpp:387"
      ],
      "stability": "stable",
      "errors": [
@@ -2551,7 +2551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:422"
+      "engine/src/modules/ScriptAnim.cpp:423"
      ],
      "stability": "stable",
      "examples": [
@@ -2593,7 +2593,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:365"
+      "engine/src/modules/ScriptAnim.cpp:366"
      ],
      "stability": "stable",
      "errors": [
@@ -3818,7 +3818,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:341"
+      "engine/src/ScriptBreakables.cpp:410"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3943,7 +3943,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:201",
+      "engine/src/ScriptBreakables.cpp:270",
       "engine/src/modules/ScriptBindings.cpp:750"
      ],
      "stability": "stable",
@@ -4002,7 +4002,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:251",
+      "engine/src/ScriptBreakables.cpp:320",
       "engine/src/modules/ScriptBindings.cpp:831"
      ],
      "stability": "stable",
@@ -4037,7 +4037,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:259",
+      "engine/src/ScriptBreakables.cpp:328",
       "engine/src/modules/ScriptBindings.cpp:839"
      ],
      "stability": "stable",
@@ -4071,7 +4071,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:255",
+      "engine/src/ScriptBreakables.cpp:324",
       "engine/src/modules/ScriptBindings.cpp:835"
      ],
      "stability": "stable",
@@ -4106,7 +4106,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:247",
+      "engine/src/ScriptBreakables.cpp:316",
       "engine/src/modules/ScriptBindings.cpp:823"
      ],
      "stability": "stable",
@@ -4147,7 +4147,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:335"
+      "engine/src/ScriptBreakables.cpp:404"
      ],
      "stability": "experimental",
      "errors": [
@@ -4237,7 +4237,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:264"
+      "engine/src/ScriptBreakables.cpp:333"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -4279,7 +4279,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:327"
+      "engine/src/ScriptBreakables.cpp:396"
      ],
      "stability": "experimental",
      "errors": [
@@ -13050,6 +13050,63 @@
    ]
   },
   {
+   "id": "lua-table:materials",
+   "name": "materials",
+   "module": "",
+   "tip": "",
+   "doc": "",
+   "functions": [
+    {
+     "id": "lua:materials.define",
+     "name": "define",
+     "qualified": "materials.define",
+     "signature": "materials.define()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:258"
+     ],
+     "stability": "stable",
+     "review": "missing"
+    },
+    {
+     "id": "lua:materials.get",
+     "name": "get",
+     "qualified": "materials.get",
+     "signature": "materials.get()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:237"
+     ],
+     "stability": "stable",
+     "review": "missing"
+    },
+    {
+     "id": "lua:materials.names",
+     "name": "names",
+     "qualified": "materials.names",
+     "signature": "materials.names()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:247"
+     ],
+     "stability": "stable",
+     "review": "missing"
+    }
+   ]
+  },
+  {
    "id": "lua-table:mist",
    "name": "mist",
    "module": "ScriptModule",
@@ -13649,7 +13706,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:620"
+      "engine/src/modules/ScriptAnim.cpp:621"
      ],
      "stability": "stable",
      "errors": [
@@ -13887,7 +13944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:607"
+      "engine/src/modules/ScriptAnim.cpp:608"
      ],
      "stability": "stable",
      "errors": [
@@ -14280,7 +14337,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:663"
+      "engine/src/modules/ScriptAnim.cpp:664"
      ],
      "stability": "stable",
      "errors": [
