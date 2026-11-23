@@ -3822,7 +3822,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:410"
+      "engine/src/ScriptBreakables.cpp:413"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3947,7 +3947,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:270",
+      "engine/src/ScriptBreakables.cpp:273",
       "engine/src/modules/ScriptBindings.cpp:938"
      ],
      "stability": "stable",
@@ -4006,7 +4006,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:320",
+      "engine/src/ScriptBreakables.cpp:323",
       "engine/src/modules/ScriptBindings.cpp:1019"
      ],
      "stability": "stable",
@@ -4041,7 +4041,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:328",
+      "engine/src/ScriptBreakables.cpp:331",
       "engine/src/modules/ScriptBindings.cpp:1027"
      ],
      "stability": "stable",
@@ -4075,7 +4075,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:324",
+      "engine/src/ScriptBreakables.cpp:327",
       "engine/src/modules/ScriptBindings.cpp:1023"
      ],
      "stability": "stable",
@@ -4110,7 +4110,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:316",
+      "engine/src/ScriptBreakables.cpp:319",
       "engine/src/modules/ScriptBindings.cpp:1011"
      ],
      "stability": "stable",
@@ -4151,7 +4151,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:404"
+      "engine/src/ScriptBreakables.cpp:407"
      ],
      "stability": "experimental",
      "errors": [
@@ -4241,7 +4241,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:333"
+      "engine/src/ScriptBreakables.cpp:336"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -4283,7 +4283,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:396"
+      "engine/src/ScriptBreakables.cpp:399"
      ],
      "stability": "experimental",
      "errors": [
@@ -13277,7 +13277,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:258"
+      "engine/src/ScriptBreakables.cpp:261"
      ],
      "stability": "stable"
     },
@@ -13287,7 +13287,7 @@
      "qualified": "materials.get",
      "signature": "materials.get(id) -> material",
      "tip": "Reads one material's numbers and names; nil when there is no such material.",
-     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread,\ncolor, metallic, roughness, sound, particles and indestructible.\n",
+     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,\ngrain, dent, color, metallic, roughness, sound, particles and indestructible.\n",
      "params": [
       {
        "name": "id",
@@ -13304,7 +13304,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:237"
+      "engine/src/ScriptBreakables.cpp:240"
      ],
      "stability": "stable"
     },
@@ -13325,7 +13325,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:247"
+      "engine/src/ScriptBreakables.cpp:250"
      ],
      "stability": "stable"
     }
