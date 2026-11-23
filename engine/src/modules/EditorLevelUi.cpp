@@ -671,8 +671,30 @@ void EditorModule::levelPanel() {
     gui::endChild();
     gui::sameLine();
 
-    // --- the side: the picked brush, then the problems
+    // --- the side: the problems first (the only thing that needs action), then the picked brush
     gui::beginChild("##levelside", glm::vec2(0.0f, 0.0f));
+    // Problems as wrapped messages (docs/editor-ui-guidelines.md rule 7): a long one is never cut at the edge.
+    int errors = 0, warnings = 0;
+    for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
+    char summary[48];
+    std::snprintf(summary, sizeof summary, "%d %s, %d %s", errors, errors == 1 ? "error" : "errors", warnings, warnings == 1 ? "warning" : "warnings");
+    if (ui::section(nf::CodWarning, "Problems", !v.problems.empty(), "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
+                    v.problems.empty() ? "none" : summary)) {
+        if (v.problems.empty()) ui::message(ui::Colour::Good, "None: the level is closed and has a player start.");
+        for (size_t i = 0; i < v.problems.size(); ++i) {
+            const LevelProblem& p = v.problems[i];
+            const ui::Colour col = p.kind == LevelProblem::Kind::Error ? ui::Colour::Bad : p.kind == LevelProblem::Kind::Warning ? ui::Colour::Warn : ui::Colour::Info;
+            gui::pushId(int(i));
+            const bool canGo = p.brush >= 0 || p.entity >= 0;
+            if (ui::message(col, p.text.c_str(), canGo)) {
+                v.sel = p.brush;
+                v.selEntity = p.brush < 0 ? p.entity : -1;
+            }
+            if (canGo) ui::tip("Pick the shape this problem is about.");
+            gui::popId();
+        }
+        ui::endSection();
+    }
     if (v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
         LevelBrush b = level.brushes[size_t(v.sel)];
         bool changed = false;
@@ -737,28 +759,6 @@ void EditorModule::levelPanel() {
         if (ui::button(nf::CodTrash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
     } else {
         ui::hint("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
-    }
-    // Problems as wrapped messages (docs/editor-ui-guidelines.md rule 7): a long one is never cut at the edge.
-    int errors = 0, warnings = 0;
-    for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
-    char summary[48];
-    std::snprintf(summary, sizeof summary, "%d %s, %d %s", errors, errors == 1 ? "error" : "errors", warnings, warnings == 1 ? "warning" : "warnings");
-    if (ui::section(nf::CodWarning, "Problems", true, "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
-                    v.problems.empty() ? "none" : summary)) {
-        if (v.problems.empty()) ui::message(ui::Colour::Good, "None: the level is closed and has a player start.");
-        for (size_t i = 0; i < v.problems.size(); ++i) {
-            const LevelProblem& p = v.problems[i];
-            const ui::Colour col = p.kind == LevelProblem::Kind::Error ? ui::Colour::Bad : p.kind == LevelProblem::Kind::Warning ? ui::Colour::Warn : ui::Colour::Info;
-            gui::pushId(int(i));
-            const bool canGo = p.brush >= 0 || p.entity >= 0;
-            if (ui::message(col, p.text.c_str(), canGo)) {
-                v.sel = p.brush;
-                v.selEntity = p.brush < 0 ? p.entity : -1;
-            }
-            if (canGo) ui::tip("Pick the shape this problem is about.");
-            gui::popId();
-        }
-        ui::endSection();
     }
     gui::endChild();
     gui::end();
