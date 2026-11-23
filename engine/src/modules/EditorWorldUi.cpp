@@ -587,35 +587,32 @@ void EditorModule::worldPanel() {
             }
         }
         // The stream budget: how far and how many cells load, live, and what it costs.
-        if (m_worldBudgetOpen) {
-            gui::setNextItemOpen(true);
-            m_worldBudgetOpen = false;
-        }
-        if (gui::treeNode("##worldbudget", "Stream budget: %d loaded%s, %d loading, %d held back", s.stats().loadedNow, s.config().maxLoaded > 0 ? (" of " + std::to_string(s.config().maxLoaded)).c_str() : "", s.stats().loadingNow, s.stats().heldBack)) {
+        m_worldBudgetOpen = false; // the section is open by default; the streamopen step needs nothing more
+        char budgetSummary[96];
+        std::snprintf(budgetSummary, sizeof budgetSummary, "%d loaded%s, %d loading, %d held back", s.stats().loadedNow, s.config().maxLoaded > 0 ? (" of " + std::to_string(s.config().maxLoaded)).c_str() : "", s.stats().loadingNow, s.stats().heldBack);
+        if (ui::section(nf::CodDatabase, "Stream budget", true, "How far and how many cells load, live, and what it costs.", budgetSummary)) {
             StreamConfig& cfg = s.config();
-            gui::setNextItemWidth(140.0f);
-            gui::sliderFloat("load radius", &cfg.loadRadius, 10.0f, 1000.0f, "%.0f m", gui::SliderFlags::Logarithmic);
-            ui::itemTip("A cell loads when a focus is this close to its edge.");
-            gui::sameLine();
-            gui::setNextItemWidth(140.0f);
-            gui::sliderFloat("unload radius", &cfg.unloadRadius, 10.0f, 1200.0f, "%.0f m", gui::SliderFlags::Logarithmic);
-            ui::itemTip("A loaded cell goes when every focus is farther than this (at least the load radius).");
-            cfg.unloadRadius = std::max(cfg.unloadRadius, cfg.loadRadius);
-            gui::sliderInt("budget", &cfg.maxLoaded, 0, 64, cfg.maxLoaded == 0 ? "no limit" : "%d cells");
-            ui::itemTip("The most cells loaded or loading at once. The nearest ones load first; the others wait (orange frame on the map) until one goes. Forced and persistent cells ignore it.");
-            gui::sameLine();
-            gui::setNextItemWidth(70.0f);
-            gui::sliderInt("loads at once", &cfg.maxLoading, 1, 16);
-            gui::sameLine();
-            gui::setNextItemWidth(70.0f);
-            gui::sliderInt("starts per update", &cfg.maxStartsPerUpdate, 1, 16);
+            if (ui::beginProps("##worldbudgetProps")) {
+                ui::prop("Load radius", "A cell loads when a focus is this close to its edge.");
+                gui::sliderFloat("##loadRadius", &cfg.loadRadius, 10.0f, 1000.0f, "%.0f m", gui::SliderFlags::Logarithmic);
+                ui::prop("Unload radius", "A loaded cell goes when every focus is farther than this (at least the load radius).");
+                gui::sliderFloat("##unloadRadius", &cfg.unloadRadius, 10.0f, 1200.0f, "%.0f m", gui::SliderFlags::Logarithmic);
+                cfg.unloadRadius = std::max(cfg.unloadRadius, cfg.loadRadius);
+                ui::prop("Budget", "The most cells loaded or loading at once. The nearest ones load first; the others wait (orange frame on the map) until one goes. Forced and persistent cells ignore it.");
+                gui::sliderInt("##budget", &cfg.maxLoaded, 0, 64, cfg.maxLoaded == 0 ? "no limit" : "%d cells");
+                ui::prop("Loads at once", "How many cells may be loading at the same moment.");
+                gui::sliderInt("##loadsAtOnce", &cfg.maxLoading, 1, 16);
+                ui::prop("Starts per update", "How many loads may start in one update.");
+                gui::sliderInt("##startsPerUpdate", &cfg.maxStartsPerUpdate, 1, 16);
+                ui::endProps();
+            }
             size_t models = 0;
             for (const std::string& n : s.loaded())
                 if (const auto* items = w->contents(n)) models += items->size();
             const StreamStats& st = s.stats();
             gui::textDisabled("%zu models in the loaded cells; last load %.0f ms, slowest %.0f ms; %llu loads, %llu unloads, %llu failures", models, st.lastLoadSeconds * 1000.0, st.slowestLoadSeconds * 1000.0, static_cast<unsigned long long>(st.loads), static_cast<unsigned long long>(st.unloads), static_cast<unsigned long long>(st.failures));
             gui::textDisabled("Save keeps these settings in world_editor.json; the game's world.stream{...} gives the starting ones.");
-            gui::treePop();
+            ui::endSection();
         }
         if (!m_worldMsg.empty()) gui::textDisabled("%s", m_worldMsg.c_str());
     }
