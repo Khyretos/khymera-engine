@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**476 headers, 10374 public declarations, 10366 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**478 headers, 10385 public declarations, 10377 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -29,6 +29,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `AudioDiffraction.h` | Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound hidden behind a pillar, a car or a corner without a door is heard… | 5 | 5 |
 | `AudioMixer.h` | Mono PCM, float -1..1. | 73 | 73 |
 | `AutoRig.h` | Auto-rigging: gives a humanoid mesh that has no skeleton (an OBJ export, a sculpt, a scan) the bones and skin weights of a reference skelet… | 3 | 3 |
+| `AutoTile.h` | Auto-tile rules, as in LDtk: after a paint, each cell looks at its 3x3 neighbourhood and the first rule that fits gives the tile to show th… | 8 | 8 |
 | `BackgroundJobs.h` | Work that runs beside the game instead of inside a frame (ENG-F64: a scene's files read and parsed while the player keeps moving). | 12 | 12 |
 | `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 35 | 35 |
 | `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 9 |
@@ -126,7 +127,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
-| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 318 | 318 |
+| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 320 | 320 |
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 12 | 12 |
 | `HairEdits.h` | HairEdits: what the editor's Hair panel changes about a game's hair (docs/EDITOR.md "The Hair panel"), kept next to the game's scripts in e… | 11 | 11 |
@@ -177,6 +178,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 5 |
 | `LightProbes.h` | How much of a lamp's light reaches `distance` metres from it (kke::Light::falloffAt, the shaders' lightFalloff, the probes' lamps): (1 - (d… | 40 | 40 |
 | `LightingBlock.h` | The lighting uniform block every lit shader reads (set 0, binding 0; shaders/lighting_ubo.glsl), as bytes: the same on every backend. | 2 | 2 |
+| `ListStep.h` | Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none). | 1 | 1 |
 | `LiveWatch.h` | LiveWatch: the animation players and state machines a game lets tools see by name (the editor's Animation and State Machine panels, docs/ED… | 44 | 44 |
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
