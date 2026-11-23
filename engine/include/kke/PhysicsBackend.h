@@ -283,12 +283,11 @@ public:
     virtual void resetHair([[maybe_unused]] HairId id) {}
     // RigidWorld::setHairMotion: what it does is written there (kke/RigidWorld.h).
     virtual void setHairMotion([[maybe_unused]] HairId id, [[maybe_unused]] float motion) {}
-    // RigidWorld::setHairLod / setHairViewer: what they do is written there (kke/RigidWorld.h).
+    // RigidWorld::setHairLod: what it does is written there (kke/RigidWorld.h).
     virtual void setHairLod([[maybe_unused]] const HairLod& lod) {}
-    virtual const HairLod& hairLod() const {
-        static const HairLod off;
-        return off;
-    }
+    // RigidWorld::hairLod: what it does is written there (kke/RigidWorld.h).
+    virtual const HairLod& hairLod() const { return {}; }
+    // RigidWorld::setHairViewer: what it does is written there (kke/RigidWorld.h).
     virtual void setHairViewer([[maybe_unused]] const glm::vec3& position) {}
     // RigidWorld::setHairOnCloth: what it does is written there (kke/RigidWorld.h).
     virtual void setHairOnCloth([[maybe_unused]] HairId id, [[maybe_unused]] bool on) {}

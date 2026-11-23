@@ -1130,8 +1130,15 @@ drawn the same way and edited:
 - **Add a state** puts it inside the picked state (or at the top level with none picked); **Add a transition** goes from the
   picked state (or from any state) to the state in the list, on the event you type (empty: it fires by itself after 1 second).
 - Pick a state: **Rename** (every arrow and start state that named it follows), **Set clip** (the animation it plays on
-  entering), **Start here**, **Runs its children at once**, **Delete state** (with what is inside it and its arrows). Pick an
-  arrow: change its event, or **Delete transition**.
+  entering), **Start here**, **Runs its children at once**, **Tags** (a name and a text the game reads, such as `ui` = `menu`;
+  the machine itself ignores them), **Delete state** (with what is inside it and its arrows).
+- **Drag from one state onto another** to draw a new arrow between them (158-36b). Its event is the target's name in lower
+  case (`Patrol` gives `patrol`, then `patrol2`), and it is picked so you can rename it at once.
+- Pick an arrow: **Event** (empty: it fires by itself as soon as its condition holds, so it needs one), **Only when**: a
+  **Value** the machine holds (`fsm.set`) that **is true**, **is false** or compares (`== != < <= > >=`) with what you type
+  (`30`, `0.5`, `true`, `[1, 2, 3]` or text), a named **Condition** (`fsm.condition`), **After** some seconds in the state it
+  leaves, and **Internal** (to a state inside it: the outer one is not left). Every part you fill in has to hold. **Set
+  condition** saves them; **Delete transition** removes the arrow.
 - Every change is checked by building the machine; one that would break it (a name twice, an arrow to a state that is gone, the
   last state removed) is refused with the reason in red and changes nothing. **Undo** and **Redo** walk the changes.
 - **Save** writes the file (name first, states and transitions last, readable); **Revert** reads it again. Opening another
@@ -1139,7 +1146,8 @@ drawn the same way and edited:
 
 The core (`kke/MachineDoc.h`) has no ImGui and is tested in `tests/test_machine_doc.cpp`. For pictures:
 `KKE_EDITOR_MACHINE_DOC=/tmp/guard.fsm.json KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save`
-does those edits one every 10 frames.
+does those edits one every 10 frames; 158-36b adds the steps `guard` (health < 30 for 0.5 s on the second arrow), `tag`,
+`drag` (draws an arrow from Rest being dragged onto Defend), `drop` (makes it) and `arrow` (picks the second arrow).
 
 `KKE_EDITOR_ANIM=Player` and `KKE_EDITOR_MACHINE=guard` open the panel
 with the first player or machine whose name has that in it, as soon as
