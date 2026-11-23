@@ -249,8 +249,7 @@ void EditorModule::terrainPanel() {
         return;
     }
     if (!st) {
-        gui::textWrapped("No terrain here: the game's scripts haven't called terrain.create (docs/TERRAIN.md). "
-                           "Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
+        ui::emptyState(nf::CodGlobe, "No terrain here", "The game's scripts haven't called terrain.create (docs/TERRAIN.md). Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
         gui::end();
         return;
     }

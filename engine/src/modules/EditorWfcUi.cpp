@@ -280,8 +280,7 @@ void EditorModule::wfcPanel() {
     }
     WfcViewState& v = wfcView();
     if (kept.empty()) {
-        gui::textWrapped("No Wave Function Collapse here yet: the game's scripts haven't called wfc.solve or wfc.start "
-                           "(docs/WFC.md). The world builder demo (wfc_demo) builds a dungeon and a town block with it.");
+        ui::emptyState(nf::CodSymbolArray, "No Wave Function Collapse here yet", "The game's scripts haven't called wfc.solve or wfc.start (docs/WFC.md). The world builder demo (wfc_demo) builds a dungeon and a town block with it.");
         gui::end();
         return;
     }
@@ -290,7 +289,7 @@ void EditorModule::wfcPanel() {
     for (size_t i = 0; i < kept.size(); ++i)
         if (kept[i].recipe.name == v.pickedName) pick = static_cast<int>(i);
     if (pick < 0) pick = static_cast<int>(kept.size()) - 1;
-    gui::setNextItemWidth(220.0f);
+    gui::setNextItemWidth(gui::fontSize() * 14.5f);
     const bool problemsOpen = gui::beginCombo("Problem", kept[static_cast<size_t>(pick)].recipe.name.c_str());
     ui::tip("Which of the scripts' WFC levels this panel shows (every wfc.run made so far).");
     if (problemsOpen) {
@@ -315,7 +314,7 @@ void EditorModule::wfcPanel() {
 
     // Seed and how it chooses.
     int seed = static_cast<int>(v.recipe.options.seed & 0x7fffffff);
-    gui::setNextItemWidth(120.0f);
+    gui::setNextItemWidth(gui::fontSize() * 8.0f);
     if (gui::inputInt("Seed", &seed)) {
         v.recipe.options.seed = static_cast<uint64_t>(std::max(0, seed));
         v.edited = true;
@@ -332,7 +331,7 @@ void EditorModule::wfcPanel() {
     gui::sameLine();
     static const char* const kPick[] = { "lowest entropy", "fewest left", "scanline" };
     int how = static_cast<int>(v.recipe.options.pick);
-    gui::setNextItemWidth(130.0f);
+    gui::setNextItemWidth(gui::fontSize() * 8.5f);
     if (gui::combo("Next cell", &how, kPick, 3)) {
         v.recipe.options.pick = static_cast<wfc::Pick>(how);
         v.edited = true;
@@ -368,7 +367,7 @@ void EditorModule::wfcPanel() {
     }
     ui::tip("Back to the start: every cell open again, same seed.");
     gui::sameLine();
-    gui::setNextItemWidth(140.0f);
+    gui::setNextItemWidth(gui::fontSize() * 9.5f);
     gui::sliderFloat("choices a frame", &v.stepsPerFrame, 0.25f, 200.0f, "%.2f", gui::SliderFlags::Logarithmic);
     ui::tip("How fast Play goes: cells decided each frame (under 1: one every few frames).");
     if (v.solver && v.playing) {
@@ -394,7 +393,7 @@ void EditorModule::wfcPanel() {
         gui::text("%s - %d of %d cells decided, %d choices, %d backtracks, try %d, %.2f ms%s%s", status, decided, v.solver->topology().cellCount(),
                     st.decisions, st.backtracks, st.tries, st.ms, v.solver->failure().empty() ? "" : ": ", v.solver->failure().c_str());
         if (v.solver->topology().depth() > 1) {
-            gui::setNextItemWidth(200.0f);
+            gui::setNextItemWidth(gui::fontSize() * 13.5f);
             gui::sliderInt("Layer", &v.layer, 0, v.solver->topology().depth() - 1);
             ui::tip("Which layer of the 3D grid the map shows.");
         }

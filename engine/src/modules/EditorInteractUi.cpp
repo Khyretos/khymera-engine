@@ -357,7 +357,7 @@ void EditorModule::interactInspector(const Item& item) {
     gui::sameLine();
     gui::textWrapped("%s", key.c_str());
     if (!table.problem().empty())
-        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "interactions.json: %s", table.problem().c_str());
+        ui::message(ui::Colour::Warn, ("interactions.json: " + table.problem()).c_str());
     const interact::Entry empty;
     const interact::Entry& cur = found ? *found : empty;
     // A prefab copy without its own entry shows its model's (found under the model's key): edits go there too.

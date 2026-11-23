@@ -70,6 +70,19 @@ void setupContext(Window& window, bool targetEncoded) {
         // (pictures of every theme without touching the settings).
         const char* forced = dev::env("KKE_EDITOR_THEME");
         ui::setTheme(ui::themeFromId(forced && *forced ? std::string_view(forced) : std::string_view(editor::loadPrefs().theme)));
+        // The icon theme and the density the same way (KKE_EDITOR_ICONS, KKE_EDITOR_DENSITY). A picture run
+        // (KKE_SHOTS) starts with white icons: every proof picture uses Monochrome (Kees 2026-11-23).
+        const editor::Prefs prefs = editor::loadPrefs();
+        const char* icons = dev::env("KKE_EDITOR_ICONS");
+        const char* shots = dev::env("KKE_SHOTS");
+        ui::setIconTheme(icons && *icons ? ui::iconThemeFromId(icons)
+                         : shots && *shots ? ui::IconTheme::Monochrome
+                                           : ui::iconThemeFromId(prefs.iconTheme));
+        const char* density = dev::env("KKE_EDITOR_DENSITY");
+        ui::setDensity(ui::densityFromId(density && *density ? std::string_view(density) : std::string_view(prefs.density)));
+        // KKE_EDITOR_ZOOM=1.5 for one run (pictures of big text).
+        const char* zoom = dev::env("KKE_EDITOR_ZOOM");
+        ui::setTextZoom(zoom && *zoom ? std::strtof(zoom, nullptr) : prefs.textZoom);
     }
     ui::setup(std::max(scale, 1.0f), !targetEncoded); // converts the style's colours too
 }
@@ -233,8 +246,14 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
         viewport->WorkInsetMax = viewport->BuildWorkInsetMax;
         viewport->UpdateWorkRect();
     }
-    if (m_visible) m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
-                                                             ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
+    if (m_visible) {
+        // The gaps between docked panels show the darkest background, so the
+        // panels read as islands (docs/editor-ui-guidelines.md rule 9).
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
+        m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
+                                                ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
+        ImGui::PopStyleColor();
+    }
 }
 
 uint64_t DebugUi::addTexture(const rhi::TextureRef& texture) { return g_renderer ? g_renderer->addTexture(texture) : 0; }

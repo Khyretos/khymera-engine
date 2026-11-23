@@ -278,6 +278,30 @@ Settings are kept in your settings folder at
   snapping and its steps (metres, degrees, scale), the free camera's
   speed.
 
+### Icons, density and text size
+
+Settings has an **Icons**, a **Density** and a **Text size** row; all change at once
+and are kept in `prefs.json`.
+
+- **Icons**: Colourful (icons tinted by kind and status, the default) or
+  Monochrome (every icon white). `iconTheme` in `prefs.json`,
+  `KKE_EDITOR_ICONS=colour|mono` for one run. A picture run (`KKE_SHOTS`
+  set) starts in Monochrome, so every proof picture uses white icons.
+- **Density**: Normal (room to breathe) or Compact (smaller paddings,
+  spacing, indent and gaps between the panels). `density` in
+  `prefs.json`, `KKE_EDITOR_DENSITY=normal|compact` for one run.
+- **Text size**: 80% to 200%, every text, button and gap together.
+  Ctrl+= bigger, Ctrl+- smaller, Ctrl+0 back to 100% (also View > Zoom
+  In / Zoom Out / Reset Zoom in the command palette). `textZoom` in
+  `prefs.json`, `KKE_EDITOR_ZOOM=1.5` for one run.
+
+The side bar, the middle, the inspector and the bottom panel are islands:
+a gap of the darkest background lies between them (VS Code's modern UI).
+
+How every panel is laid out, and the helpers that do it (sections, label
+and value rows, two-column split, tiles, wrapped messages, empty states):
+[editor-ui-guidelines.md](editor-ui-guidelines.md).
+
 ### Colours
 
 The kk theme is the base. Colour carries meaning, so the same colour

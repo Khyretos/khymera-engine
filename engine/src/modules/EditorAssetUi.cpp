@@ -153,9 +153,10 @@ void EditorModule::assetPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!scripts || !models || !m_hasSelection || m_selected.kind != Kind::Model) {
-        gui::textWrapped("Pick a model: click it in the scene, or in the scene tree, or drag one in from the assets on the left. "
-                           "Double-clicking a model in the Scene view brings you here. Then its axes show in the scene as arrows, "
-                           "and this panel sets which way it points, where a hand holds it and what it is for.");
+        ui::emptyState(nf::CodPackage, "No model picked.",
+                       "Click one in the scene or the scene tree, or drag one in from the assets on the left (double-clicking a model in the "
+                       "Scene view brings you here). Its axes then show as arrows, and this panel sets which way it points, where a hand "
+                       "holds it and what it is for.");
         gui::end();
         return;
     }
@@ -168,31 +169,36 @@ void EditorModule::assetPanel() {
     ownBounds(*models, id, lo, hi);
     const glm::vec3 size = hi - lo;
 
-    // What it is: the file, the size, the definition it reads.
-    ui::heading(nf::CodPackage, m_selected.label.c_str());
-    const std::string file = models->modelPath(models->instanceModel(id));
-    gui::textDisabled("File");
-    gui::sameLine(fs * 6.0f);
-    gui::textWrapped("%s", file.empty() ? "(made in code)" : file.c_str());
-    gui::textDisabled("Size");
-    gui::sameLine(fs * 6.0f);
-    gui::text("%.2f x %.2f x %.2f m (x, y, z in its own axes)", double(size.x), double(size.y), double(size.z));
-    gui::textDisabled("Definition");
-    gui::sameLine(fs * 6.0f);
-    if (key.empty()) gui::textWrapped("none: its file is in neither a pack nor the game's folder, so nothing can be kept for it");
-    else gui::textWrapped("\"%s\" in %s%s", key.c_str(), scripts->interactions().file().filename().string().c_str(), m_interactDirty ? " (not saved)" : "");
-    if (!cur.tags.empty()) {
-        std::string tags;
-        for (const std::string& t : cur.tags) tags += (tags.empty() ? "" : ", ") + t;
-        gui::textDisabled("Tags");
-        gui::sameLine(fs * 6.0f);
-        gui::textWrapped("%s", tags.c_str());
+    // What it is: the file, the size, the definition it reads (docs/editor-ui-guidelines.md: label and value
+    // columns, the whole width, two columns when wide).
+    ui::beginSplit("##assetSplit", 20.0f, 0.45f);
+    if (ui::section(nf::CodPackage, m_selected.label.c_str(), true, "The picked model: its file, its size and the definition it reads.")) {
+        const std::string file = models->modelPath(models->instanceModel(id));
+        if (ui::beginProps("##assetWhat")) {
+            ui::prop("File", "The model file this copy is drawn from.");
+            gui::textWrapped("%s", file.empty() ? "(made in code)" : file.c_str());
+            ui::prop("Size", "Its box in its own axes: x, y, z.");
+            gui::textWrapped("%.2f x %.2f x %.2f m", double(size.x), double(size.y), double(size.z));
+            ui::prop("Definition", "Where what it is for is kept: a key in the interactions file.");
+            if (key.empty()) gui::textWrapped("none: its file is in neither a pack nor the game's folder, so nothing can be kept for it");
+            else gui::textWrapped("\"%s\" in %s%s", key.c_str(), scripts->interactions().file().filename().string().c_str(), m_interactDirty ? " (not saved)" : "");
+            if (!cur.tags.empty()) {
+                std::string tags;
+                for (const std::string& t : cur.tags) tags += (tags.empty() ? "" : ", ") + t;
+                ui::prop("Tags", "What the game's rules know it as.");
+                gui::textWrapped("%s", tags.c_str());
+            }
+            ui::endProps();
+        }
+        hintsBar(m_selected); // "This weapon has no grip" and the like, each with its one-click fix
+        ui::endSection();
     }
-    hintsBar(m_selected); // "This weapon has no grip" and the like, each with its one-click fix
     if (key.empty()) {
+        ui::endSplit();
         gui::end();
         return;
     }
+    ui::splitNext();
     auto change = [this, scripts, key, cur](const interact::Entry& after, const char* what) {
         scripts->interactions().put(key, after);
         m_interactDirty = true;
@@ -208,13 +214,11 @@ void EditorModule::assetPanel() {
     };
 
     // Which way it points, and its top: one click each. The scene draws the arrows with these names.
-    gui::spacing();
-    gui::separatorText("Which way it points");
+    const bool pointsOpen = ui::section(nf::CodArrowRight, "Which way it points", true, "Its forward and its top in its own axes; the scene draws them as arrows.");
+    const bool pointsProps = pointsOpen && ui::beginProps("##assetAxes");
     auto axisRow = [&](const char* label, const glm::vec3& now, bool forward, const char* why) {
-        gui::alignTextToFramePadding();
-        gui::textUnformatted(label);
-        ui::explain(label, why);
-        gui::sameLine(fs * 6.0f);
+        if (!pointsProps) return;
+        ui::prop(label, why);
         for (const Axis& a : kAxes) {
             gui::pushId(a.name);
             bool on = glm::length(now - a.dir) < 1e-3f;
@@ -230,17 +234,18 @@ void EditorModule::assetPanel() {
             gui::sameLine();
         }
         gui::textDisabled("%s", axisName(now));
-        gui::newLine();
     };
     axisRow("Forward", cur.forward, true,
             "The way it points in its own axes: a sword's blade tip, a gun's muzzle, a car's nose. The scene shows the model's X (red), Y (green) "
             "and Z (blue) arrows; pick the one along the blade or barrel. Click it again to clear (code then guesses).");
     axisRow("Up", cur.up, false, "Its top in its own axes: the gun's sights, the sword's edge that faces up when held. Usually +Y.");
+    if (pointsProps) ui::endProps();
+    if (pointsOpen) ui::endSection();
 
     // Grips: where a hand holds it. The first grab point is what a held weapon uses (combat, the player's hold).
-    gui::spacing();
-    gui::separatorText("Where a hand holds it");
+    const bool gripsOpen = ui::section(nf::CodTarget, "Where a hand holds it", true, "Grab points: where a hand holds it. The first is the one a held weapon uses.");
     int grips = 0;
+    if (gripsOpen) {
     for (const interact::Shape& s : cur.shapes) {
         if (s.kind != interact::ShapeKind::Grab) continue;
         ++grips;
@@ -249,7 +254,7 @@ void EditorModule::assetPanel() {
         if (ui::selectable(nf::CodTarget, s.name.c_str(), picked,
                            "Pick it: the gizmo in the scene moves and turns it (the ghost hand shows the hold). The first grip is the one a held weapon uses."))
             pickInteractShape(picked ? std::string() : s.name);
-        gui::sameLine(fs * 9.0f);
+        gui::sameLine();
         gui::textDisabled("at %.2f %.2f %.2f m, turned %.0f %.0f %.0f", double(s.position.x), double(s.position.y), double(s.position.z),
                             double(s.rotationDegrees.x), double(s.rotationDegrees.y), double(s.rotationDegrees.z));
         auto turn = [&](const glm::vec3& axis, float degrees, const char* what) {
@@ -269,7 +274,7 @@ void EditorModule::assetPanel() {
             turn(glm::vec3(0, 1, 0), 90.0f, "turn grip");
         gui::popId();
     }
-    if (grips == 0) gui::textDisabled("No grip yet: a hand would hold it by its middle.");
+    if (grips == 0) ui::hint("No grip added: a hand would hold it by its middle.");
     if (ui::button(nf::CodAdd, "Add grip", "A grab point with a power grip, along the forward axis (or the model's longest one) near its back end; the gizmo picks it to move.")) {
         interact::Entry next = cur;
         const interact::Shape g = newGrip(next, lo, hi);
@@ -284,7 +289,10 @@ void EditorModule::assetPanel() {
     gui::endDisabled();
     gui::sameLine();
     if (ui::button(nf::CodTarget, "Frame", "Fly the camera to it so it fills the view (F).")) frameSelection();
-    gui::textDisabled("Tags, sit areas and use zones: the Interactions section of the Inspector on the right.");
+    ui::hint("Tags, sit areas and use zones: the Interactions section of the Inspector on the right.");
+    ui::endSection();
+    }
+    ui::endSplit();
     gui::end();
 }
 

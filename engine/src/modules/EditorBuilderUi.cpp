@@ -361,8 +361,6 @@ void EditorModule::assetsView() {
         }
     }
     auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
-    gui::textDisabled("%zu of %zu models", m_assetCount, cat.assets.size());
-    gui::sameLine();
     {
         gui::beginDisabled(m_assetPicked.empty());
         if (ui::button(nf::CodAdd, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
@@ -371,18 +369,17 @@ void EditorModule::assetsView() {
         gui::sameLine();
         importButton(); // copy a file from anywhere into the game's assets/ (EditorImportUi.cpp)
     }
-    if (!m_builderNote.empty()) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", m_builderNote.c_str());
-        gui::popTextWrapPos();
-    }
-    gui::separator();
+    if (!m_builderNote.empty()) ui::message(ui::Colour::Warn, m_builderNote.c_str());
+    ui::gap();
     prefabAssets(); // the game's prefabs first (EditorPrefabUi.cpp)
     surfaceAssets(); // textures to drag onto a model (EditorSurfaceUi.cpp)
+    char modelCount[48];
+    std::snprintf(modelCount, sizeof modelCount, "%zu of %zu", m_assetCount, cat.assets.size());
+    if (!ui::section(nf::CodPackage, "Models", true, "The game's models/ folder and the installed asset packs, a pack's name over its models.", modelCount))
+        return;
     if (cat.assets.empty()) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No models found: the game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodPackage, "No models found", "The game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
+        ui::endSection();
         return;
     }
     // A row's click, double-click, drag and tip: the same in the list and in the pictures.
@@ -451,7 +448,7 @@ void EditorModule::assetsView() {
                         const glm::vec2 ts = gui::calcTextSize(what);
                         dl.addText(glm::vec2(at.x + (tile - ts.x) * 0.5f, at.y + (tile - ts.y) * 0.5f), ui::colour(ui::Colour::Muted), what);
                     }
-                    if (a.skinned) dl.addText(glm::vec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::colour(ui::Colour::Cyan), ui::utf8(nf::CodPerson).s);
+                    if (a.skinned) dl.addText(glm::vec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::utf8(nf::CodPerson).s);
                     dl.addRect(at, end, ui::colour(picked ? ui::Colour::Neon : gui::isItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
                                 picked ? 2.0f : 1.0f);
                     // The name under it, cut to the tile's width.
@@ -463,6 +460,7 @@ void EditorModule::assetsView() {
                     gui::popId();
                 }
         gui::endChild();
+        ui::endSection();
         return;
     }
     // One flat list (a pack's name heads its first row), drawn only where it shows: tens of thousands of rows.
@@ -497,6 +495,7 @@ void EditorModule::assetsView() {
             gui::popId();
         }
     gui::endChild();
+    ui::endSection();
 }
 
 // ---- in the scene view: dropping an asset, and where it would land

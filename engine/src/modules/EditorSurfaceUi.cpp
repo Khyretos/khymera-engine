@@ -213,7 +213,7 @@ void EditorModule::surfaceInspector(const Item& item) {
             gui::textColored(gui::toVec4(ui::colour(albedo == override ? ui::Colour::Neon : ui::Colour::Mist)), "%s", fileName(albedo).c_str());
             ui::tip((albedo + (albedo == override ? "\nSwapped in for this model (below)." : "")).c_str());
         } else if (!mat.albedoTextureOriginal.empty()) {
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "albedo not found: %s", fileName(mat.albedoTextureOriginal).c_str());
+            ui::message(ui::Colour::Warn, ("Albedo not found: " + fileName(mat.albedoTextureOriginal)).c_str());
             ui::tip(("The file names " + mat.albedoTextureOriginal + ", which is not on this machine: the colour alone is drawn.").c_str());
         } else {
             gui::textDisabled("no albedo: colour only");
@@ -304,21 +304,20 @@ void EditorModule::surfaceAssets() {
         if (const ModelData* d = models->model(models->instanceModel(m_selected.id)))
             for (const std::string& f : textureFolders(*d))
                 if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
-    ui::icon(nf::CodSymbolColor, ui::colour(ui::Colour::Teal));
-    gui::sameLine();
-    const bool open = gui::treeNodeEx("##textures", gui::TreeNodeFlags::SpanAvailWidth, "Textures");
-    ui::explain("Textures", "Images in the game's textures/ and models/ folders and beside the picked model's own textures (a pack's recoloured "
-                            "atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it.");
-    if (!open) return;
+    // A section like every other group (docs/editor-ui-guidelines.md rule 3), folded at first.
+    if (!ui::section(nf::CodSymbolColor, "Textures", false,
+                     "Images in the game's textures/ and models/ folders and beside the picked model's own textures (a pack's recoloured "
+                     "atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it."))
+        return;
     const std::string filter = lower(m_assetFilter);
     int shown = 0;
     for (const std::string& folder : folders) {
-        gui::textDisabled("  %s", fileName(folder).c_str());
+        gui::textDisabled("%s", fileName(folder).c_str());
         ui::tip(folder.c_str());
         for (const std::string& img : imagesIn(folder)) {
             const std::string n = fileName(img);
             if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
-            gui::selectable(("    " + n).c_str(), false);
+            gui::selectable(("  " + n).c_str(), false);
             if (gui::beginDragDropSource()) {
                 gui::setDragDropPayload(kTexturePayload, img.data(), img.size());
                 gui::text("Texture %s", n.c_str());
@@ -329,9 +328,8 @@ void EditorModule::surfaceAssets() {
             ++shown;
         }
     }
-    if (shown == 0) gui::textDisabled("  None here%s.", filter.empty() ? "" : " match the filter");
-    gui::treePop();
-    gui::separator();
+    if (shown == 0) ui::hint(filter.empty() ? "None here." : "None here match the filter.");
+    ui::endSection();
 }
 
 } // namespace kke

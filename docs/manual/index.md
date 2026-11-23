@@ -18,7 +18,7 @@ Plain words, small steps, and a link to the exact file for every claim.
 | find **a function** (Lua or C++) and what it does | [Lua API](../reference/lua-api.md), [C++ headers](reference/cpp-api.md), [how both indexes are made](../API_INDEX.md) |
 | use the new building blocks: pages, input events, keys, window, virtual pad, overlay, tool panels | [The engine API for games](new-apis.md) |
 | know **which library is behind which part**, and swap one | [Layers and backends](layers.md), [BACKENDS.md](../BACKENDS.md) |
-| use the **editor** | [The editor](editor.md), [EDITOR.md](../EDITOR.md) |
+| use the **editor** | [The editor](editor.md), [EDITOR.md](../EDITOR.md), [UI rule book](../editor-ui-guidelines.md) |
 | drive the engine from a **script, CLI or AI agent** | [Agents, CLI and MCP](agents.md) |
 | see how **procedural animation** ties together | [Procedural animation map](animation.md) |
 | let the **clip pick itself** (motion matching) | [MOTION_MATCHING.md](../MOTION_MATCHING.md), the clip viewer's Matching tab |

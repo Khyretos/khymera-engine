@@ -3,6 +3,7 @@
 // Another tool UI library implements the same header in its own folder (docs/BACKENDS.md).
 
 #include "kke/Gui.h"
+#include "kke/EditorUi.h"
 
 #include "ImGuiTypes.h"
 
@@ -453,8 +454,28 @@ bool treeNodeEx(const void* id, int f, const char* fmt, ...) {
 }
 void treePop() { ImGui::TreePop(); }
 void setNextItemOpen(bool o, int c) { ImGui::SetNextItemOpen(o, c); }
-bool collapsingHeader(const char* l, int f) { return ImGui::CollapsingHeader(l, f); }
-bool collapsingHeader(const char* l, bool* v, int f) { return ImGui::CollapsingHeader(l, v, f); }
+// Every folding header looks like ui::section (docs/editor-ui-guidelines.md rule 3): a quiet fill a step up from
+// the panel, lighter under the mouse, instead of the selected-row violet.
+namespace {
+struct HeaderLook {
+    HeaderLook() {
+        ImGui::PushStyleColor(ImGuiCol_Header, ui::colour(ui::Colour::Panel));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ui::colour(ui::Colour::Violet, 0.45f));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ui::colour(ui::Colour::Violet, 0.7f));
+    }
+    ~HeaderLook() { ImGui::PopStyleColor(3); }
+    HeaderLook(const HeaderLook&) = delete;
+    HeaderLook& operator=(const HeaderLook&) = delete;
+};
+} // namespace
+bool collapsingHeader(const char* l, int f) {
+    const HeaderLook look;
+    return ImGui::CollapsingHeader(l, f);
+}
+bool collapsingHeader(const char* l, bool* v, int f) {
+    const HeaderLook look;
+    return ImGui::CollapsingHeader(l, v, f);
+}
 bool selectable(const char* l, bool s, int f, Vec2 sz) { return ImGui::Selectable(l, s, f, iv(sz)); }
 bool selectable(const char* l, bool* s, int f, Vec2 sz) { return ImGui::Selectable(l, s, f, iv(sz)); }
 

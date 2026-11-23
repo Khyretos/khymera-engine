@@ -179,4 +179,109 @@ void heading(Icon icon, const char* text); // a section title in the heading fon
 // A "name: value" row of the inspector: the name dimmed with its tooltip.
 void field(const char* name, const char* value, const char* tooltip);
 
+// ---------------------------------------------------------------- the rule book's helpers
+// docs/editor-ui-guidelines.md: how every panel is laid out. Use these and
+// the rules hold without thinking about them.
+
+// The icon theme (rule 11): Colourful tints icons by kind and status (the
+// default); Monochrome draws every icon in the text colour (white on the dark
+// themes), the look of every proof picture. Settings keeps the choice
+// (iconTheme in prefs.json); KKE_EDITOR_ICONS=colour|mono overrides it for a run,
+// and a picture run (KKE_SHOTS) starts in Monochrome.
+enum class IconTheme : uint8_t { Colourful, Monochrome, Count };
+void setIconTheme(IconTheme which);
+IconTheme iconTheme();
+const char* iconThemeName(IconTheme which); // "Monochrome"
+const char* iconThemeId(IconTheme which);   // "colour", "mono"
+IconTheme iconThemeFromId(std::string_view id); // an unknown id is Colourful
+// The colour an icon is drawn in: `tint` (0: the brand's icon colour) in
+// Colourful, the text colour in Monochrome. Code that draws an icon itself
+// (a draw list, a canvas) takes its colour from here so the theme reaches it.
+uint32_t iconColour(uint32_t tint = 0);
+
+// How much room the layout leaves (rule 9): Normal breathes, Compact puts
+// more on screen (smaller paddings, spacing, indent and gaps between the big
+// areas; nothing moves). density in prefs.json, KKE_EDITOR_DENSITY=normal|compact.
+enum class Density : uint8_t { Normal, Compact, Count };
+void setDensity(Density which);
+// Text size (Settings > Text size): 1 is normal, 0.8 to 2 allowed. Scales every font and spacing at once, live,
+// so a panel looks the same, only bigger (Kees 2026-11-23: graphs and text that can be made bigger).
+void setTextZoom(float zoom);
+float textZoom();
+float clampTextZoom(float zoom); // 0.8..2, NaN gives 1
+Density density();
+const char* densityName(Density which); // "Compact"
+const char* densityId(Density which);   // "normal", "compact"
+Density densityFromId(std::string_view id); // an unknown id is Normal
+// The gap between the big areas (side bar, middle, inspector, bottom panel):
+// they are islands, not one surface cut by lines (VS Code's modern UI).
+float islandGap();
+
+// The next widget fills the rest of the line, less `reserve` pixels for
+// something after it on the same line (rule 1).
+void fillNext(float reserve = 0.0f);
+// The space between two groups: twice the space inside one (rule 5).
+void gap();
+
+// A foldable section (rule 3): a full-width header with a quiet fill, a
+// chevron, the icon, the name in sentence case and on the right an optional
+// short summary ("4 nodes", "2 errors"). The open state is remembered.
+// True when open: draw the content, then endSection() (which indents and
+// leaves the gap after it).
+bool section(Icon icon, const char* title, bool defaultOpen, const char* tooltip, const char* summary = nullptr);
+void endSection();
+
+// Property rows (rule 1): a label column (a third of the width, 7 to 14
+// font sizes) and a value column that takes the rest. prop() starts a row
+// and makes the next widget fill its cell. False from beginProps: don't
+// call prop() or endProps().
+bool beginProps(const char* id);
+void prop(const char* name, const char* tooltip);
+void endProps();
+
+// Two columns when the panel is wide enough for two of `minColumnFonts`
+// font sizes each, else one column with the second part under the first
+// (rule 2). `firstShare`: the first column's share of the width at the
+// start; the line between them can be dragged. Always pair with endSplit().
+void beginSplit(const char* id, float minColumnFonts = 24.0f, float firstShare = 0.4f);
+void splitNext(); // to the second column (or a gap, when stacked)
+void endSplit();
+bool splitIsWide(); // inside beginSplit: two columns now
+
+// A tile you pick (rule 4): a tool, a view, a mode. A rounded fill at rest,
+// lighter under the mouse, lit with an accent bar on its leading edge when
+// it is the open one; the name and one muted line under it (cut with "..."
+// and whole in the tooltip; the line wraps to two in a narrow panel). True when clicked.
+bool tile(Icon icon, const char* name, const char* what, bool selected, const char* tooltip);
+// Tiles in a grid that fills the width (rule 1): as many columns as fit tiles of at least minTileFonts font
+// sizes, one at a time. tileGridNext() before each tile. Ends with endTileGrid() only when begin returned true.
+// A toolbar field's name before it (rule 6: the label leads, it never trails the value as ImGui's default does):
+// inlineLabel("Grid"); then the widget with a "##" label. sameLineIfFits(width) keeps the next item on this
+// row only when that much room is left, so a long toolbar wraps instead of running off the panel (rule 7).
+void inlineLabel(const char* text);
+void sameLineIfFits(float nextWidth);
+bool beginTileGrid(const char* id, float minTileFonts = 14.0f, int maxColumns = 4);
+void tileGridNext();
+void endTileGrid();
+
+// A message that wraps (rule 7): an icon for its kind, the text wrapped to
+// the panel, a tinted background. `status`: Bad, Warn, Info or Good. True
+// when clicked (a problem that goes to what it is about lights under the mouse
+// when `clickable`).
+bool message(Colour status, const char* text, bool clickable = false);
+// A table row's text that wraps inside its cell instead of being cut, as a
+// selectable row spanning every column; true when clicked (rule 7).
+bool wrappedRow(const char* text);
+// A short explanation in muted text, wrapped to the panel.
+void hint(const char* text);
+// One line of text cut with "..." to `width` (0: the rest of the line),
+// the whole text in the tooltip when it was cut.
+void textEllipsis(const char* text, float width = 0.0f);
+// An empty panel (rule 12): what is missing and why, in one sentence each;
+// one or two ui::button calls follow.
+void emptyState(Icon icon, const char* what, const char* why);
+// A thin bar under a graph or a preview that drags `height` between
+// `minHeight` and `maxHeight` (rule 8: graphs can be made bigger).
+void resizeHandle(const char* id, float* height, float minHeight, float maxHeight);
+
 } // namespace kke::ui

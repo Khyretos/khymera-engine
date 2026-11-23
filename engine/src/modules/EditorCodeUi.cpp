@@ -825,8 +825,7 @@ uint32_t codeBackground() {
 void EditorModule::codeTabs() {
     CodeState& c = code();
     if (c.files.empty()) {
-        gui::alignTextToFramePadding();
-        gui::textDisabled("No file open: double-click one in Files on the left.");
+        ui::emptyState(nf::CodCode, "No file open", "Double-click a script, scene or note in Files on the left; it opens here in a tab.");
         return;
     }
     if (!gui::beginTabBar("##codeTabs", gui::TabBarFlags::AutoSelectNewTabs | gui::TabBarFlags::FittingPolicyScroll | gui::TabBarFlags::Reorderable)) return;
@@ -913,7 +912,7 @@ void EditorModule::codePage() {
                             "cursor (Ctrl+Space takes the first); hovering an engine function shows its docs. Ctrl+S saves. With clangd or "
                             "lua-language-server on PATH they add their own errors and completion.");
         gui::popTextWrapPos();
-        if (!c.status.empty()) gui::textColored(colourVec(ui::Colour::Bad), "%s", c.status.c_str());
+        if (!c.status.empty()) ui::message(ui::Colour::Bad, c.status.c_str());
         gui::endGroup();
         return;
     }
@@ -1025,7 +1024,7 @@ void EditorModule::codePage() {
                 const ui::Icon bulb = nf::CodLightbulb;
                 const glm::vec2 lo(top.x, at.y), hi(top.x + charW * 1.6f, at.y + lineH);
                 const bool over = gui::isMouseHoveringRect(lo, hi) && gui::isWindowHovered(gui::HoveredFlags::ChildWindows);
-                page.addText(ui::fontFor(bulb.set), lineH, glm::vec2(top.x + charW * 0.1f, at.y), ui::colour(over ? ui::Colour::Good : ui::Colour::Warn), ui::utf8(bulb).s);
+                page.addText(ui::fontFor(bulb.set), lineH, glm::vec2(top.x + charW * 0.1f, at.y), ui::iconColour(ui::colour(over ? ui::Colour::Good : ui::Colour::Warn)), ui::utf8(bulb).s);
                 if (over) {
                     fixTip = fx;
                     if (gui::isMouseClicked(kke::MouseButton::Left)) fixLine = l + 1;

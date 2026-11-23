@@ -217,7 +217,7 @@ void EditorModule::exportWindow() {
         if (s.exitCode == 0 && !s.archive.empty())
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "Ready: %s", s.archive.c_str());
         else
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "The export stopped (exit %d): the lines above say why.", s.exitCode);
+            ui::message(ui::Colour::Bad, ("The export stopped (exit " + std::to_string(s.exitCode) + "): the lines above say why.").c_str());
     }
     // Follow the end while it runs, and once more when it ends so the Ready line shows (unless scrolled up to read).
     if (running || gui::scrollY() >= gui::scrollMaxY() - 3.0f * gui::textLineHeightWithSpacing()) gui::setScrollHereY(1.0f);

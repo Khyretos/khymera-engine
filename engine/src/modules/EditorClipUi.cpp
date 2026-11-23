@@ -599,10 +599,9 @@ void EditorModule::clipPanel() {
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
     if (!c.has) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No character shows its clips yet. The starter game's body is \"Player\"; a game's own player shows once it names it with "
-                            "its clips: kke::watch::add(name, player, instance, &set, &rig) (kke/LiveWatch.h).");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodPerson, "No character shows its clips yet",
+                       "The starter game's body is \"Player\"; a game's own player shows once it names it with "
+                       "its clips: kke::watch::add(name, player, instance, &set, &rig) (kke/LiveWatch.h).");
         gui::end();
         return;
     }
@@ -1535,7 +1534,7 @@ void EditorModule::clipWarpTab() {
         if (clipLast > 0 && ui::button(nf::CodAdd, "Add a window by hand", "Bakes the clip's own path and puts one window (\"window\") in its middle half. "
                                                               "Drag its ends on the timeline or here."))
             clipWarpStep("window:" + std::to_string(clipLast / 4) + "-" + std::to_string(clipLast * 3 / 4));
-        if (!c.warpNote.empty()) gui::textColored(colourVec(ui::Colour::Warn), "%s", c.warpNote.c_str());
+        if (!c.warpNote.empty()) ui::message(ui::Colour::Warn, c.warpNote.c_str());
         return;
     }
     const std::shared_ptr<const WarpTrack> shown = editedWarp(baked, &c.edits);

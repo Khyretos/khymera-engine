@@ -449,19 +449,20 @@ void EditorModule::prefabAssets() {
     prefab::Library& lib = scripts->prefabs();
     if (gui::frameCount() % 60 == 0) lib.refresh(); // a file added outside the editor shows within a second
     const std::string filter = lower(m_assetFilter);
-    ui::icon(nf::CodSymbolStructure, ui::colour(ui::Colour::Magenta));
-    gui::sameLine();
-    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Magenta)), "Prefabs");
-    ui::explain("Prefabs", "The game's prefabs (prefabs/*.prefab.json): a model with its lights, effects, sounds and named points. Drag one into "
-                           "the scene view; every copy follows the prefab. Make one from any model's inspector.");
     const std::vector<std::string> names = lib.names();
+    // A section with its count (docs/editor-ui-guidelines.md rule 3), not a coloured word over loose rows.
+    if (!ui::section(nf::CodSymbolStructure, "Prefabs", true,
+                     "The game's prefabs (prefabs/*.prefab.json): a model with its lights, effects, sounds and named points. Drag one into "
+                     "the scene view; every copy follows the prefab. Make one from any model's inspector.",
+                     std::to_string(names.size()).c_str()))
+        return;
     int shown = 0;
     for (const std::string& n : names) {
         if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
         const prefab::Prefab* p = lib.get(n);
         const std::string q = "prefab:" + n;
         char label[200];
-        std::snprintf(label, sizeof label, "  %s  (%zu part%s)", n.c_str(), p ? p->parts.size() : size_t(0), p && p->parts.size() == 1 ? "" : "s");
+        std::snprintf(label, sizeof label, "%s  (%zu part%s)", n.c_str(), p ? p->parts.size() : size_t(0), p && p->parts.size() == 1 ? "" : "s");
         if (gui::selectable(label, m_assetPicked == q)) m_assetPicked = q;
         if (gui::beginDragDropSource()) {
             gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
@@ -473,11 +474,10 @@ void EditorModule::prefabAssets() {
                                        "Lua: prefab.spawn(\"" + n + "\", {pos = ...}).").c_str());
         ++shown;
     }
-    if (names.empty()) gui::textDisabled("  None yet: pick a model, Inspector > Make prefab.");
-    else if (shown == 0) gui::textDisabled("  None match the filter.");
-    for (const auto& [file, why] : lib.problems())
-        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "  %s: %s", file.c_str(), why.c_str());
-    gui::separator();
+    if (names.empty()) ui::hint("None yet: pick a model, then Inspector > Make prefab.");
+    else if (shown == 0) ui::hint("None match the filter.");
+    for (const auto& [file, why] : lib.problems()) ui::message(ui::Colour::Warn, (file + ": " + why).c_str());
+    ui::endSection();
 }
 
 } // namespace kke

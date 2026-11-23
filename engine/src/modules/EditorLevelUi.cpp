@@ -336,32 +336,37 @@ void EditorModule::levelPanel() {
     gui::combo("##tool", &v.tool, kTools, 6);
     ui::tip("What a click in a view places: a shape, the player start or a light.");
     gui::sameLine();
-    gui::checkbox("Cut##new", &v.cut);
+    gui::checkbox("Cut##new", &v.cut); // a checkbox's name sits after its box, as everywhere
     ui::tip("The next shape is a cut: it carves its shape out of the brushes placed before it (a door, a window, a tunnel).");
-    gui::sameLine();
     int gridIx = 4;
     for (int i = 0; i < 5; ++i)
         if (std::abs(level.grid - kGridSizes[i]) < 1e-4f) gridIx = i;
+    ui::sameLineIfFits(fs * 8.5f);
+    ui::inlineLabel("Grid");
     gui::setNextItemWidth(fs * 6.0f);
-    if (gui::combo("Grid##level", &gridIx, kGrids, 5)) level.grid = kGridSizes[gridIx];
+    if (gui::combo("##grid", &gridIx, kGrids, 5)) level.grid = kGridSizes[gridIx];
     ui::tip("Placing and moving snap to this grid.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 17.0f);
+    ui::inlineLabel("Size");
     gui::setNextItemWidth(fs * 14.0f);
-    gui::dragFloat3("Size##new", &v.size.x, 0.25f, 0.25f, 200.0f, "%.2f");
+    gui::dragFloat3("##size", &v.size.x, 0.25f, 0.25f, 200.0f, "%.2f");
     ui::tip("The size of the next shape you place.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 8.0f);
+    ui::inlineLabel("Floor");
     gui::setNextItemWidth(fs * 5.0f);
-    gui::dragFloat("Floor##new", &v.baseY, 0.25f, -100.0f, 100.0f, "%.2f");
+    gui::dragFloat("##floor", &v.baseY, 0.25f, -100.0f, 100.0f, "%.2f");
     ui::tip("In the top view a new shape stands on this height.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 8.0f);
+    ui::inlineLabel("Depth");
     gui::setNextItemWidth(fs * 5.0f);
-    gui::dragFloat("Depth##new", &v.depth, 0.25f, -200.0f, 200.0f, "%.2f");
+    gui::dragFloat("##depth", &v.depth, 0.25f, -200.0f, 200.0f, "%.2f");
     ui::tip("In the front and side views a new shape is put this far along the view.");
 
     char nm[64];
     std::snprintf(nm, sizeof nm, "%s", v.name.c_str());
+    ui::inlineLabel("Name");
     gui::setNextItemWidth(fs * 9.0f);
-    if (gui::inputText("Name##level", nm, sizeof nm)) v.name = nm;
+    if (gui::inputText("##levelName", nm, sizeof nm)) v.name = nm;
     ui::tip("The level's name: it is saved as <game>/levels/<name>.level.json.");
     gui::sameLine();
     if (ui::button(nf::CodNewFile, "New##level", "Starts an empty level (undo brings the old one back).")) {
@@ -720,25 +725,27 @@ void EditorModule::levelPanel() {
         gui::textDisabled("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
         gui::popTextWrapPos();
     }
-    gui::separatorText("Problems");
+    // Problems as wrapped messages (docs/editor-ui-guidelines.md rule 7): a long one is never cut at the edge.
     int errors = 0, warnings = 0;
     for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
-    if (v.problems.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "None: the level is closed and has a player start.");
-    else gui::textDisabled("%d error(s), %d warning(s)", errors, warnings);
-    for (size_t i = 0; i < v.problems.size(); ++i) {
-        const LevelProblem& p = v.problems[i];
-        const ui::Colour col = p.kind == LevelProblem::Kind::Error ? ui::Colour::Bad : p.kind == LevelProblem::Kind::Warning ? ui::Colour::Warn : ui::Colour::Info;
-        gui::pushId(int(i));
-        gui::pushStyleColor(gui::StyleColor::Text, ui::colour(col));
-        gui::pushTextWrapPos(0.0f);
-        const bool go = gui::selectable((std::string(ui::utf8(p.kind == LevelProblem::Kind::Error ? nf::CodError : p.kind == LevelProblem::Kind::Warning ? nf::CodWarning : nf::CodInfo).s) + " " + p.text + "##p").c_str());
-        gui::popTextWrapPos();
-        gui::popStyleColor();
-        if (go) {
-            v.sel = p.brush;
-            v.selEntity = p.brush < 0 ? p.entity : -1;
+    char summary[48];
+    std::snprintf(summary, sizeof summary, "%d error(s), %d warning(s)", errors, warnings);
+    if (ui::section(nf::CodWarning, "Problems", true, "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
+                    v.problems.empty() ? "none" : summary)) {
+        if (v.problems.empty()) ui::message(ui::Colour::Good, "None: the level is closed and has a player start.");
+        for (size_t i = 0; i < v.problems.size(); ++i) {
+            const LevelProblem& p = v.problems[i];
+            const ui::Colour col = p.kind == LevelProblem::Kind::Error ? ui::Colour::Bad : p.kind == LevelProblem::Kind::Warning ? ui::Colour::Warn : ui::Colour::Info;
+            gui::pushId(int(i));
+            const bool canGo = p.brush >= 0 || p.entity >= 0;
+            if (ui::message(col, p.text.c_str(), canGo)) {
+                v.sel = p.brush;
+                v.selEntity = p.brush < 0 ? p.entity : -1;
+            }
+            if (canGo) ui::tip("Pick the shape this problem is about.");
+            gui::popId();
         }
-        gui::popId();
+        ui::endSection();
     }
     gui::endChild();
     gui::end();

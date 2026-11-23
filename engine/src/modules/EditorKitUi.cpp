@@ -110,9 +110,10 @@ void EditorModule::kitPanel() {
     KitView& v = view();
     const std::vector<const kit::Kit*> kits = kit::all();
     if (kits.empty()) {
-        gui::textWrapped("No kit files found (assets/kits/*.kit.json next to the program, or KKE_KITS_DIR). `./kke kit guess --pack NAME "
-                           "--folder assets/synty/NAME --measure` makes one (docs/KITS.md).");
-        if (!kit::lastProblem().empty()) gui::textWrapped("A file failed: %s", kit::lastProblem().c_str());
+        ui::emptyState(nf::CodTag, "No kit files found",
+                       "Kits are assets/kits/*.kit.json next to the program, or in KKE_KITS_DIR. `./kke kit guess --pack NAME "
+                       "--folder assets/synty/NAME --measure` makes one (docs/KITS.md).");
+        if (!kit::lastProblem().empty()) ui::message(ui::Colour::Bad, ("A file failed: " + kit::lastProblem()).c_str());
         gui::end();
         return;
     }

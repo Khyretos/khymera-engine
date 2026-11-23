@@ -507,7 +507,7 @@ void EditorModule::twodPanel() {
     ScriptTwoD* t = scriptTwoD();
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (maps.empty()) {
-        gui::textDisabled("No tilemap yet. A script makes one with twod.tilemap or twod.tiled; it shows here.");
+        ui::emptyState(nf::CodSymbolMisc, "No tilemap yet", "A script makes one with twod.tilemap or twod.tiled; it shows here.");
         gui::end();
         return;
     }
@@ -532,7 +532,7 @@ void EditorModule::twodPanel() {
     };
     if (m_twodControls) {
         // Layer and tools.
-        gui::setNextItemWidth(220.0f);
+        gui::setNextItemWidth(gui::fontSize() * 14.5f);
         char cur[160];
         std::snprintf(cur, sizeof(cur), "Layer %d: %d x %d, %s", info->id, info->width, info->height, info->atlas.empty() ? "no atlas" : info->atlas.c_str());
         if (gui::beginCombo("##twodlayer", cur)) {
@@ -609,7 +609,7 @@ void EditorModule::twodPanel() {
                 gui::sameLine();
                 gui::beginGroup();
                 int out = int(r.out);
-                gui::setNextItemWidth(90.0f);
+                gui::setNextItemWidth(gui::fontSize() * 6.0f);
                 if (gui::inputInt("shows", &out)) r.out = uint16_t(std::clamp(out, 0, 65535));
                 if (gui::smallButton("shows picked")) r.out = uint16_t(m_twodTile);
                 gui::sameLine();

@@ -187,7 +187,7 @@ bool flatButton(ui::Icon icon, const char* label, const char* what, const char* 
     gui::DrawList dl = gui::windowDrawList();
     float at = mn.x + st.framePadding.x;
     if (icon.code) {
-        dl.addText(gui::font(), fs, glm::vec2(at, y), iconTint ? iconTint : gui::colorU32(gui::StyleColor::Text), g.s);
+        dl.addText(gui::font(), fs, glm::vec2(at, y), iconTint ? ui::iconColour(iconTint) : gui::colorU32(gui::StyleColor::Text), g.s);
         at += iconW + gap;
     }
     if (end != label) dl.addText(gui::font(), fs, glm::vec2(at, y), gui::colorU32(gui::StyleColor::Text), label, end);
@@ -218,7 +218,7 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     const float fs = own ? ui::barIconSize() : gui::fontSize();
     const ui::Utf8 g = ui::utf8(icon);
     const glm::vec2 sz = gui::fontTextSize(f, fs, g.s);
-    const uint32_t tint = active ? ui::colour(hue) : hovered ? ui::colour(ui::Colour::Mist) : ui::colour(ui::Colour::Muted);
+    const uint32_t tint = active ? ui::iconColour(ui::colour(hue)) : hovered ? ui::colour(ui::Colour::Mist) : ui::colour(ui::Colour::Muted);
     dl.addText(f, fs, glm::vec2(std::round(at.x + (side - sz.x) * 0.5f), std::round(at.y + (side - sz.y) * 0.5f)), tint, g.s);
     if (badge && *badge) {
         const float bfs = std::round(gui::fontSize() * 0.75f);
@@ -558,6 +558,17 @@ void EditorModule::registerCommands() {
         for (Module* m : m_app->modules())
             if (m != this) m->setUiVisible(!any);
     });
+    // Bigger or smaller text and spacing, VS Code's Ctrl+= / Ctrl+- / Ctrl+0 (Settings > Text size).
+    auto zoomBy = [this](float step) {
+        const float next = step == 0.0f ? 1.0f : ui::clampTextZoom(std::round((ui::textZoom() + step) * 10.0f) / 10.0f);
+        if (next == ui::textZoom()) return;
+        m_prefs.textZoom = next;
+        ui::setTextZoom(next);
+        keepPrefs();
+    };
+    add("view.zoomIn", "View", "Zoom In", "Ctrl+=", nf::CodZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%).", [zoomBy] { zoomBy(0.1f); });
+    add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", nf::CodZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
+    add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", nf::CodScreenNormal, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
     add("view.welcome", "Help", "Welcome", "", nf::CodHome, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", nf::CodSettingsGear, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
@@ -940,6 +951,9 @@ void EditorModule::shortcuts() {
         { 0, kke::Key::End, "edit.dropToSurface" },
         { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::A, "view.assets" },
         { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::Num4, "scene.blueprint" },
+        { gui::Mod::Ctrl, kke::Key::Equals, "view.zoomIn" },
+        { gui::Mod::Ctrl, kke::Key::Minus, "view.zoomOut" },
+        { gui::Mod::Ctrl, kke::Key::Num0, "view.zoomReset" },
     };
     for (const Key& k : keys)
         if (chord(k.mods, k.key)) runCommand(k.command);
@@ -1056,7 +1070,7 @@ void EditorModule::problemsPanel() {
             gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
             const std::string text = d.code.empty() ? d.message : d.message + "  [" + d.code + "]";
-            const bool go = gui::selectable(text.c_str(), false, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap);
+            const bool go = ui::wrappedRow(text.c_str()); // long messages wrap in their cell (docs/editor-ui-guidelines.md rule 7)
             gui::popFont();
             ui::explain(d.message.c_str(), d.tip.empty() ? "Click to open the file on this line." : (d.tip + " Click to open the file on this line.").c_str());
             if (go && openCode(d.file)) codeGoTo(code(), d.file, d.range.line, d.range.col);
@@ -1089,7 +1103,7 @@ void EditorModule::problemsPanel() {
             ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : ui::Colour::Warn));
             gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
-            gui::selectable(p.text.c_str(), false, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap);
+            ui::wrappedRow(p.text.c_str());
             gui::popFont();
             char when[160];
             std::snprintf(when, sizeof when, "%s from %s. First at %.1f s, last at %.1f s after the start, %u time%s.%s", levelName(p.level), p.module.c_str(),
@@ -2138,7 +2152,7 @@ void EditorModule::filesView() {
                 const float fs = gui::fontSize();
                 const ui::Icon ic = fileIcon(f, open);
                 gui::windowDrawList().addText(ui::fontFor(ic.set), fs, glm::vec2(mn.x + fs * 1.6f, mn.y + gui::style().framePadding.y),
-                                                    ui::colour(fileHue(f)), ui::utf8(ic).s);
+                                                    ui::iconColour(ui::colour(fileHue(f))), ui::utf8(ic).s);
                 gui::windowDrawList().addText(glm::vec2(mn.x + fs * 3.0f, mn.y + gui::style().framePadding.y), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
                 ui::explain(f.name.c_str(), tip);
                 if (open) {
@@ -2558,7 +2572,7 @@ void EditorModule::settingsPage() {
                      "grey one like a 1990s desktop. Changes at once.");
         {
             const ui::Theme now = ui::theme(); // what is on screen (KKE_EDITOR_THEME may differ from the saved one)
-            gui::setNextItemWidth(fs * 16.0f);
+            ui::fillNext();
             if (gui::beginCombo("##theme", ui::themeName(now))) {
                 for (int k = 0; k < int(ui::Theme::Count); ++k) {
                     const ui::Theme t = ui::Theme(k);
@@ -2571,6 +2585,61 @@ void EditorModule::settingsPage() {
                 gui::endCombo();
             }
             ui::tip("Pick the editor's look.");
+        }
+        row("Icons", "Colourful: icons tinted by what they are (lights orange, cameras magenta, errors red). Monochrome: every icon white, "
+                     "calmer, and the look of every proof picture. What a thing is still shows in its icon's shape and its name. Changes at once.");
+        {
+            const ui::IconTheme now = ui::iconTheme(); // KKE_EDITOR_ICONS or a picture run may differ from the saved one
+            for (int k = 0; k < int(ui::IconTheme::Count); ++k) {
+                const ui::IconTheme t = ui::IconTheme(k);
+                if (k) gui::sameLine();
+                bool on = t == now;
+                if (ui::toggle(k == 0 ? nf::CodSymbolColor : nf::CodCircleLarge, ui::iconThemeName(t), &on,
+                               k == 0 ? "Icons in colour, by kind and status." : "Every icon white.") &&
+                    t != now) {
+                    m_prefs.iconTheme = ui::iconThemeId(t);
+                    ui::setIconTheme(t);
+                    changed = true;
+                }
+            }
+        }
+        row("Density", "Normal leaves room around everything. Compact puts more on screen: smaller paddings, spacing and gaps between the "
+                       "panels, nothing moves. Changes at once.");
+        {
+            const ui::Density now = ui::density();
+            for (int k = 0; k < int(ui::Density::Count); ++k) {
+                const ui::Density d = ui::Density(k);
+                if (k) gui::sameLine();
+                bool on = d == now;
+                if (ui::toggle(k == 0 ? nf::CodScreenNormal : nf::CodScreenFull, ui::densityName(d), &on,
+                               k == 0 ? "Room to breathe." : "More on screen.") &&
+                    d != now) {
+                    m_prefs.density = ui::densityId(d);
+                    ui::setDensity(d);
+                    changed = true;
+                }
+            }
+        }
+        row("Text size", "Makes every text, button and gap bigger or smaller together, from 80% to 200%. The graphs zoom on "
+                         "their own too (mouse wheel). Applies when the slider is let go.");
+        {
+            static int percent = 0;
+            if (!gui::isAnyItemActive() || percent == 0) percent = int(std::lround(ui::textZoom() * 100.0f));
+            gui::setNextItemWidth(gui::fontSize() * 16.0f);
+            gui::sliderInt("##textZoom", &percent, 80, 200, "%d%%");
+            if (gui::isItemDeactivatedAfterEdit()) {
+                percent = (percent + 5) / 10 * 10;
+                m_prefs.textZoom = ui::clampTextZoom(float(percent) / 100.0f);
+                ui::setTextZoom(m_prefs.textZoom);
+                changed = true;
+            }
+            gui::sameLine();
+            if (ui::iconButton(nf::CodDiscard, "##textZoomReset", "Back to 100%.") && ui::textZoom() != 1.0f) {
+                m_prefs.textZoom = 1.0f;
+                ui::setTextZoom(1.0f);
+                percent = 100;
+                changed = true;
+            }
         }
         row("Strict mode", "Warnings count as errors: they show red, and the status bar turns red while any problem is listed. Zero warnings is the engine's rule.");
         {
@@ -2591,7 +2660,7 @@ void EditorModule::settingsPage() {
         }
         row("Frame budget", "The frame time the status bar compares against. 16.7 ms is 60 frames a second; the engine's default target.");
         float fps = 1000.0f / m_prefs.budgetMs;
-        gui::setNextItemWidth(fs * 12.0f);
+        gui::setNextItemWidth(fs * 16.0f);
         if (gui::sliderFloat("##fps", &fps, 20.0f, 240.0f, "%.0f fps")) {
             m_prefs.budgetMs = 1000.0f / std::max(fps, 1.0f);
             changed = true;

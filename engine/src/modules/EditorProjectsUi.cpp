@@ -133,8 +133,8 @@ void EditorModule::projectsPage() {
             }
         }
         gui::endDisabled();
-        if (!problem.empty() && s.newName[0]) gui::textColored(hue(ui::Colour::Warn), "%s", problem.c_str());
-        if (!s.newProblem.empty()) gui::textColored(hue(ui::Colour::Bad), "%s", s.newProblem.c_str());
+        if (!problem.empty() && s.newName[0]) ui::message(ui::Colour::Warn, problem.c_str());
+        if (!s.newProblem.empty()) ui::message(ui::Colour::Bad, s.newProblem.c_str());
         gui::endPopup();
     }
     if (!s.status.empty()) {

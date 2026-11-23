@@ -297,9 +297,7 @@ void EditorModule::zonesPanel() {
     gui::beginChild("##zonespage", glm::vec2(0.0f, 0.0f));
     const ZoneDesc* cur = set->get(v.picked);
     if (!cur) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No zone yet. A script makes one with zone.add{...}; Box, Sphere or Capsule above makes one here.");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodSymbolRuler, "No zone yet", "A script makes one with zone.add{...}; Box, Sphere or Capsule above makes one here.");
     } else {
         ZoneDesc d = *cur;
         bool changed = false;

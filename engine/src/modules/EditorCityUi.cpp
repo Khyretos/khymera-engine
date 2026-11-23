@@ -250,12 +250,13 @@ void EditorModule::cityPanel() {
     }
     ui::tip("Population: paint where people live (Shift erases). Direction: drag to say which way streets run. Centre: click to drop a place roads grow from (Shift or right-click removes). "
             "Road: drag a node to move it, drag on empty ground to add a road, right-click a road to remove it. Style: click a block and pick what it is for.");
-    gui::sameLine();
-    gui::setNextItemWidth(110.0f);
-    gui::combo("overlay", &m_cityOverlay, "none\0population\0direction\0score\0");
+    ui::sameLineIfFits(gui::fontSize() * 12.0f);
+    ui::inlineLabel("Overlay");
+    gui::setNextItemWidth(gui::fontSize() * 7.5f);
+    gui::combo("##overlay", &m_cityOverlay, "none\0population\0direction\0score\0");
     ui::itemTip("What to colour: the population map, the direction map, or each block's score (red: little within a walk, green: home, shop, work and park all there).");
     gui::sameLine();
-    gui::checkbox("lots", &m_cityLots);
+    gui::checkbox("Lots", &m_cityLots);
     ui::itemTip("Show the building plots in each block.");
     // Buttons.
     if (gui::button("Grow")) {
@@ -284,62 +285,84 @@ void EditorModule::cityPanel() {
     gui::sameLine();
     if (gui::button("Fit")) m_cityFitted = false;
     gui::sameLine();
-    gui::setNextItemWidth(110.0f);
+    gui::setNextItemWidth(gui::fontSize() * 7.5f);
     gui::inputText("##cityname", m_cityName, sizeof(m_cityName));
     ui::itemTip("The file name: city/<name>.json in the game's scripts folder.");
     gui::sameLine();
     if (gui::button("Save")) citySave(&m_cityMsg);
     gui::sameLine();
     if (gui::button("Load")) cityLoad(&m_cityMsg);
-    // Settings.
-    bool lotsChanged = false;
-    gui::setNextItemWidth(90.0f);
-    gui::sliderFloat("spacing", &p.spacing, 24.0f, 160.0f, "%.0f m");
-    ui::itemTip("Metres between side streets when roads grow.");
-    gui::sameLine();
-    gui::setNextItemWidth(90.0f);
-    gui::sliderFloat("min population", &p.minPopulation, 0.02f, 0.9f, "%.2f");
-    ui::itemTip("Roads stop growing where the population is below this.");
-    gui::sameLine();
-    gui::setNextItemWidth(70.0f);
-    int seed = int(p.seed);
-    if (gui::inputInt("seed", &seed)) p.seed = uint32_t(std::max(0, seed));
-    ui::itemTip("The same seed and maps grow the same roads.");
-    gui::setNextItemWidth(80.0f);
-    lotsChanged |= gui::sliderFloat("lot width", &p.lotWidth, 6.0f, 40.0f, "%.0f m");
-    gui::sameLine();
-    gui::setNextItemWidth(80.0f);
-    lotsChanged |= gui::sliderFloat("lot depth", &p.lotDepth, 6.0f, 40.0f, "%.0f m");
-    gui::sameLine();
-    gui::setNextItemWidth(80.0f);
-    lotsChanged |= gui::sliderFloat("walk", &p.walk, 80.0f, 800.0f, "%.0f m");
-    ui::itemTip("How far a walk reaches, for the score.");
-    gui::sameLine();
-    gui::setNextItemWidth(80.0f);
-    lotsChanged |= gui::sliderFloat("road half width", &p.roadHalfWidth, 2.0f, 14.0f, "%.0f m");
-    if (lotsChanged) {
-        m_city.rebuildBlocks();
-        changed = true;
-        m_cityLabel = "lot settings";
     }
-    // The block picked.
-    if (m_citySel >= 0 && size_t(m_citySel) < m_city.blocks.size()) {
-        const city::Block& b = m_city.blocks[size_t(m_citySel)];
-        gui::text("Block %d: %.0f m2, %zu lots, score %.2f, now %s", m_citySel, double(b.area), b.lots.size(), double(b.score), city::styleName(b.resolved));
-        for (Style s : { Style::Auto, Style::Residential, Style::Shops, Style::Mixed, Style::Park, Style::Work }) {
-            gui::sameLine();
-            if (gui::smallButton(city::styleName(s))) {
-                m_city.setStyle(m_citySel, s);
-                changed = true;
-                m_cityLabel = "block style";
+    // Rule 2 (docs/editor-ui-guidelines.md): the map fills the left, the settings sit in sections on the right.
+    auto settingsColumn = [&] {
+        bool lotsChanged = false;
+        auto slider = [](const char* name, const char* tip, float* v, float lo, float hi, const char* fmt) {
+            ui::prop(name, tip);
+            return gui::sliderFloat((std::string("##") + name).c_str(), v, lo, hi, fmt);
+        };
+        if (ui::section(nf::CodGitMerge, "Roads", true, "How roads grow from the centres.")) {
+            if (ui::beginProps("##cityRoads")) {
+                slider("Spacing", "Metres between side streets when roads grow.", &p.spacing, 24.0f, 160.0f, "%.0f m");
+                slider("Min population", "Roads stop growing where the population is below this.", &p.minPopulation, 0.02f, 0.9f, "%.2f");
+                ui::prop("Seed", "The same seed and maps grow the same roads.");
+                int seed = int(p.seed);
+                if (gui::inputInt("##seed", &seed)) p.seed = uint32_t(std::max(0, seed));
+                ui::endProps();
             }
+            ui::endSection();
         }
-    } else {
-        gui::textDisabled("%zu roads, %zu blocks. Style tool: click a block.", m_city.edges.size(), m_city.blocks.size());
-    }
+        if (ui::section(nf::CodSymbolStructure, "Blocks and lots", true, "The building plots inside each block, and the walk score.")) {
+            if (ui::beginProps("##cityLots")) {
+                lotsChanged |= slider("Lot width", "How wide one building plot is.", &p.lotWidth, 6.0f, 40.0f, "%.0f m");
+                lotsChanged |= slider("Lot depth", "How deep one building plot is.", &p.lotDepth, 6.0f, 40.0f, "%.0f m");
+                lotsChanged |= slider("Walk", "How far a walk reaches, for the score.", &p.walk, 80.0f, 800.0f, "%.0f m");
+                lotsChanged |= slider("Road half width", "Half a road's width: the blocks start this far from its middle line.", &p.roadHalfWidth, 2.0f, 14.0f, "%.0f m");
+                ui::endProps();
+            }
+            ui::endSection();
+        }
+        if (lotsChanged) {
+            m_city.rebuildBlocks();
+            changed = true;
+            m_cityLabel = "lot settings";
+        }
+        if (ui::section(nf::CodPaintcan, "Brush", true, "The population and direction brushes.")) {
+            if (ui::beginProps("##cityBrush")) {
+                slider("Size", "The brush's radius.", &m_cityBrush, 5.0f, 120.0f, "%.0f m");
+                slider("Amount", "How hard the population brush paints.", &m_cityAmount, 0.05f, 1.0f, "%.2f");
+                ui::endProps();
+            }
+            ui::endSection();
+        }
+        // The block picked.
+        if (ui::section(nf::CodSymbolField, "Picked block", true, "Click a block on the map with the Style tool.")) {
+            if (m_citySel >= 0 && size_t(m_citySel) < m_city.blocks.size()) {
+                const city::Block& b = m_city.blocks[size_t(m_citySel)];
+                gui::textWrapped("Block %d: %.0f m2, %zu lots, score %.2f, now %s", m_citySel, double(b.area), b.lots.size(), double(b.score), city::styleName(b.resolved));
+                bool first = true;
+                for (Style st : { Style::Auto, Style::Residential, Style::Shops, Style::Mixed, Style::Park, Style::Work }) {
+                    // Wrap the style chips to the next line when the column is full (rule 7).
+                    const float w = gui::calcTextSize(city::styleName(st)).x + gui::style().framePadding.x * 2.0f;
+                    if (!first && gui::contentRegionAvail().x > w + gui::style().itemSpacing.x) gui::sameLine();
+                    first = false;
+                    if (gui::smallButton(city::styleName(st))) {
+                        m_city.setStyle(m_citySel, st);
+                        changed = true;
+                        m_cityLabel = "block style";
+                    }
+                }
+            } else {
+                ui::hint((std::to_string(m_city.edges.size()) + " roads, " + std::to_string(m_city.blocks.size()) + " blocks. Style tool: click a block.").c_str());
+            }
+            ui::endSection();
+        }
+        if (!m_cityMsg.empty()) ui::message(ui::Colour::Info, m_cityMsg.c_str());
+    };
+    if (m_cityControls) {
+        ui::beginSplit("##citySplit", 22.0f, 0.68f);
     }
     // The map.
-    gui::beginChild("##citymap", glm::vec2(0, std::max(120.0f, gui::contentRegionAvail().y - 22.0f)), true, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
+    gui::beginChild("##citymap", glm::vec2(0, std::max(gui::fontSize() * 8.0f, gui::contentRegionAvail().y - (m_cityControls && !ui::splitIsWide() ? gui::fontSize() * 4.0f : 0.0f))), true, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     {
         gui::DrawList dl = gui::windowDrawList();
         const glm::vec2 p0 = gui::cursorScreenPos(), size = gui::contentRegionAvail();
@@ -478,15 +501,10 @@ void EditorModule::cityPanel() {
         }
     }
     gui::endChild();
-    gui::setNextItemWidth(90.0f);
-    gui::sliderFloat("brush", &m_cityBrush, 5.0f, 120.0f, "%.0f m");
-    gui::sameLine();
-    gui::setNextItemWidth(90.0f);
-    gui::sliderFloat("amount", &m_cityAmount, 0.05f, 1.0f, "%.2f");
-    ui::itemTip("How hard the population brush paints.");
-    if (!m_cityMsg.empty()) {
-        gui::sameLine();
-        gui::textDisabled("%s", m_cityMsg.c_str());
+    if (m_cityControls) {
+        ui::splitNext();
+        settingsColumn();
+        ui::endSplit();
     }
     if (changed) {
         m_cityDirty = true;

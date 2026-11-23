@@ -466,7 +466,7 @@ void EditorModule::worldPanel() {
     }
     ScriptWorld* w = scriptWorld();
     if (!w) {
-        gui::textDisabled("No streamed world yet. A script makes one with world.stream{...}; it shows here.");
+        ui::emptyState(nf::CodMap, "No streamed world yet", "A script makes one with world.stream{...}; it shows here.");
         gui::end();
         return;
     }
@@ -502,14 +502,14 @@ void EditorModule::worldPanel() {
         gui::sameLine();
         if (gui::button("Unpin")) worldStep("unpin");
         gui::sameLine();
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         gui::inputText("##worldlayer", m_worldLayerName, sizeof(m_worldLayerName));
         ui::itemTip("A data layer's name.");
         gui::sameLine();
         if (gui::button("Put in layer")) worldStep(std::string("layer:") + m_worldLayerName);
         ui::itemTip("The picked cells join this data layer. A layer switched off keeps its cells unloaded.");
         gui::sameLine();
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         gui::inputText("##worldregion", m_worldRegionName, sizeof(m_worldRegionName));
         gui::sameLine();
         if (gui::button("Make region")) worldStep(std::string("region:") + m_worldRegionName);
@@ -555,10 +555,10 @@ void EditorModule::worldPanel() {
                 if (const auto* items = w->contents(n)) held += items->size();
             gui::textDisabled("HLOD: the picked cells hold %zu models", held);
             gui::sameLine();
-            gui::setNextItemWidth(80.0f);
+            gui::setNextItemWidth(gui::fontSize() * 5.5f);
             gui::inputText("##hlodname", m_worldHlodName, sizeof(m_worldHlodName));
             gui::sameLine();
-            gui::setNextItemWidth(110.0f);
+            gui::setNextItemWidth(gui::fontSize() * 7.5f);
             gui::sliderFloat("keep##hlod", &m_worldHlodRatio, 0.02f, 1.0f, "%.2f", gui::SliderFlags::Logarithmic);
             ui::itemTip("About this share of the triangles stays in the stand-in.");
             gui::sameLine();

@@ -50,9 +50,7 @@ void EditorModule::voxelsPanel() {
         return;
     }
     if (!any) {
-        gui::textWrapped("No voxel worlds here: the game's scripts haven't called voxel.create (docs/VOXELS.md). "
-                           "The voxel demo (voxel_demo) makes a diggable hill with caves, a stone ruin, a block plot "
-                           "and the same hill at 0.5 m and 0.25 m side by side.");
+        ui::emptyState(nf::CodPackage, "No voxel worlds here", "The game's scripts haven't called voxel.create (docs/VOXELS.md). The voxel demo (voxel_demo) makes a diggable hill with caves, a stone ruin, a block plot and the same hill at 0.5 m and 0.25 m side by side.");
         gui::end();
         return;
     }

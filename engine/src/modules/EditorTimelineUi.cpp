@@ -263,8 +263,7 @@ void EditorModule::timelinePanel() {
     }
     const std::vector<int> ids = st ? st->ids() : std::vector<int>{};
     if (ids.empty()) {
-        gui::textWrapped("No timelines here: the game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). "
-                           "The biomes game loads a flyover (scripts/timelines/flyover.json).");
+        ui::emptyState(nf::CodSymbolEvent, "No timelines here", "The game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). The biomes game loads a flyover (scripts/timelines/flyover.json).");
         gui::end();
         return;
     }
@@ -280,7 +279,7 @@ void EditorModule::timelinePanel() {
     {
         const std::string file = st->fileOf(m_tlId);
         const std::string now = "#" + std::to_string(m_tlId) + "  " + (file.empty() ? st->sourceOf(m_tlId) : file);
-        gui::setNextItemWidth(260.0f);
+        gui::setNextItemWidth(gui::fontSize() * 17.5f);
         if (gui::beginCombo("##tlpick", now.c_str())) {
             for (int id : ids) {
                 const std::string f = st->fileOf(id);
@@ -306,7 +305,7 @@ void EditorModule::timelinePanel() {
     ui::itemTip("Back to the start; what the timeline switched on goes off.");
     gui::sameLine();
     float time = tl->time();
-    gui::setNextItemWidth(220.0f);
+    gui::setNextItemWidth(gui::fontSize() * 14.5f);
     if (gui::sliderFloat("##tltime", &time, 0.0f, length, "%.2f s")) {
         st->pause(m_tlId);
         st->seek(m_tlId, time);
@@ -318,15 +317,15 @@ void EditorModule::timelinePanel() {
     // What can be added.
     bool changed = false;
     const char* kinds[] = { "scalar", "vec3", "quat", "color" };
-    gui::setNextItemWidth(90.0f);
+    gui::setNextItemWidth(gui::fontSize() * 6.0f);
     gui::inputText("##tltarget", m_tlTarget, sizeof(m_tlTarget));
     ui::itemTip("A track's target: the name the game's bind() function listens to (camera, door, sun ...).");
     gui::sameLine();
-    gui::setNextItemWidth(90.0f);
+    gui::setNextItemWidth(gui::fontSize() * 6.0f);
     gui::inputText("##tlprop", m_tlProp, sizeof(m_tlProp));
     ui::itemTip("A track's property (position, height, color ...).");
     gui::sameLine();
-    gui::setNextItemWidth(70.0f);
+    gui::setNextItemWidth(gui::fontSize() * 4.5f);
     gui::combo("##tlkind", &m_tlKindIdx, kinds, 4);
     ui::itemTip("What the track holds: a number, a vector, a turn or a colour.");
     gui::sameLine();
@@ -343,7 +342,7 @@ void EditorModule::timelinePanel() {
     }
     ui::itemTip("A new track with one key at the playhead.");
     gui::sameLine();
-    gui::setNextItemWidth(90.0f);
+    gui::setNextItemWidth(gui::fontSize() * 6.0f);
     gui::inputText("##tlname", m_tlName, sizeof(m_tlName));
     ui::itemTip("The name of the event or marker to add.");
     gui::sameLine();
@@ -647,13 +646,13 @@ void EditorModule::timelinePanel() {
         TimelineKey& k = tr.keys[m_tlIndex];
         gui::textDisabled("%s.%s (%s), key %zu", tr.target.c_str(), tr.property.c_str(), valueKindName(tr.kind), m_tlIndex + 1);
         float t = k.time;
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         const bool tEdited = gui::dragFloat("time", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
         if (tEdited && t != k.time) m_tlIndex = tl->moveKey(m_tlTrack, m_tlIndex, t);
         field(tEdited, "key time");
         TimelineKey& kk = tr.keys[std::min(m_tlIndex, tr.keys.size() - 1)];
         gui::sameLine();
-        gui::setNextItemWidth(260.0f);
+        gui::setNextItemWidth(gui::fontSize() * 17.5f);
         bool ve = false;
         if (tr.kind == ValueKind::Scalar) ve = gui::dragFloat("##v", &kk.value.x, 0.01f);
         else if (tr.kind == ValueKind::Vec3) ve = gui::dragFloat3("##v", &kk.value.x, 0.05f);
@@ -663,7 +662,7 @@ void EditorModule::timelinePanel() {
         ui::itemTip("The key's value: a number, a vector (x y z), a rotation (x y z w) or a colour.");
         gui::sameLine();
         int ease = int(kk.ease);
-        gui::setNextItemWidth(110.0f);
+        gui::setNextItemWidth(gui::fontSize() * 7.5f);
         const char* eases[] = { "linear", "step", "smooth", "in", "out", "inout" };
         const bool ee = gui::combo("ease", &ease, eases, 6);
         if (ee) kk.ease = Ease(ease);
@@ -700,18 +699,18 @@ void EditorModule::timelinePanel() {
         char name[64], data[128];
         std::snprintf(name, sizeof(name), "%s", e.name.c_str());
         std::snprintf(data, sizeof(data), "%s", e.data.c_str());
-        gui::setNextItemWidth(140.0f);
+        gui::setNextItemWidth(gui::fontSize() * 9.5f);
         const bool ne = gui::inputText("event", name, sizeof(name));
         if (ne) e.name = name;
         field(ne, "event name");
         gui::sameLine();
-        gui::setNextItemWidth(160.0f);
+        gui::setNextItemWidth(gui::fontSize() * 10.5f);
         const bool de = gui::inputText("data", data, sizeof(data));
         if (de) e.data = data;
         field(de, "event data");
         gui::sameLine();
         float t = e.time;
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         const bool te = gui::dragFloat("at", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
         if (te && t != e.time) m_tlIndex = tl->moveEvent(m_tlIndex, t);
         field(te, "event time");
@@ -726,13 +725,13 @@ void EditorModule::timelinePanel() {
         TimelineMarker& m = *tl->markerAt(m_tlIndex);
         char name[64];
         std::snprintf(name, sizeof(name), "%s", m.name.c_str());
-        gui::setNextItemWidth(140.0f);
+        gui::setNextItemWidth(gui::fontSize() * 9.5f);
         const bool ne = gui::inputText("marker", name, sizeof(name));
         if (ne) m.name = name;
         field(ne, "marker name");
         gui::sameLine();
         float t = m.time;
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         const bool te = gui::dragFloat("at", &t, 0.01f, 0.0f, 3600.0f, "%.2f s");
         if (te && t != m.time) m_tlIndex = tl->moveMarker(m_tlIndex, t);
         field(te, "marker time");
@@ -751,10 +750,10 @@ void EditorModule::timelinePanel() {
     } else if (m_tlSel == SelSpan && tl->spanAt(m_tlIndex)) {
         TimelineSpan& s = *tl->spanAt(m_tlIndex);
         gui::textDisabled("span: %s is on from start to end (end < 0: to the end)", s.target.c_str());
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         field(gui::dragFloat("start", &s.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "span start");
         gui::sameLine();
-        gui::setNextItemWidth(90.0f);
+        gui::setNextItemWidth(gui::fontSize() * 6.0f);
         field(gui::dragFloat("end", &s.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "span end");
         gui::sameLine();
         if (gui::button("Delete span")) {
@@ -766,13 +765,13 @@ void EditorModule::timelinePanel() {
     } else if (m_tlSel == SelClip && tl->clipAt(m_tlIndex)) {
         TimelineClip& c = *tl->clipAt(m_tlIndex);
         gui::textDisabled("clip: %s plays %s", c.target.c_str(), c.clip.c_str());
-        gui::setNextItemWidth(80.0f);
+        gui::setNextItemWidth(gui::fontSize() * 5.5f);
         field(gui::dragFloat("start", &c.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "clip start");
         gui::sameLine();
-        gui::setNextItemWidth(80.0f);
+        gui::setNextItemWidth(gui::fontSize() * 5.5f);
         field(gui::dragFloat("end", &c.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "clip end");
         gui::sameLine();
-        gui::setNextItemWidth(70.0f);
+        gui::setNextItemWidth(gui::fontSize() * 4.5f);
         field(gui::dragFloat("speed", &c.speed, 0.01f, 0.05f, 10.0f), "clip speed");
         gui::sameLine();
         field(gui::checkbox("loop", &c.loop), "clip loop");
@@ -790,7 +789,7 @@ void EditorModule::timelinePanel() {
     // Length and wrap, saving, rendering.
     gui::separator();
     float dur = tl->duration();
-    gui::setNextItemWidth(90.0f);
+    gui::setNextItemWidth(gui::fontSize() * 6.0f);
     const bool de = gui::dragFloat("length", &dur, 0.05f, 0.1f, 3600.0f, "%.2f s");
     if (de) tl->setDuration(dur);
     field(de, "length");
@@ -798,7 +797,7 @@ void EditorModule::timelinePanel() {
     gui::sameLine();
     int wrap = int(tl->wrap);
     const char* wraps[] = { "once", "loop", "pingpong" };
-    gui::setNextItemWidth(100.0f);
+    gui::setNextItemWidth(gui::fontSize() * 6.5f);
     const bool we = gui::combo("wrap", &wrap, wraps, 3);
     if (we) tl->wrap = WrapMode(wrap);
     field(we, "wrap");

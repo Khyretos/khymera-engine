@@ -13,7 +13,10 @@
 
 #include "kke/Gui.h"
 
+#include <algorithm>
+#include <cstdio>
 #include <string>
+#include <string_view>
 
 namespace kke {
 
@@ -151,33 +154,47 @@ void EditorModule::viewPanels() {
 }
 
 void EditorModule::viewTools() {
-    const float fs = gui::fontSize();
-    gui::pushTextWrapPos(0.0f);
-    gui::textDisabled(m_view == Workspace::Graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
-                                              : "The generators: what they made and how. Pick one to fill the middle.");
-    gui::popTextWrapPos();
-    gui::dummy(glm::vec2(0.0f, fs * 0.3f));
+    // Tiles, not headings with a paragraph under each (docs/editor-ui-guidelines.md rules 3, 4 and 8): every tool
+    // is a tile you can see is a button, the open one lit with an accent bar; the long explanation is its tooltip.
     const std::string& middle = m_middle[size_t(m_view)];
-    auto row = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
-        gui::pushId(name);
-        const bool on = middle == id;
-        if (ui::selectable(icon, name, on, tip)) openView(m_view, id);
-        gui::indent(fs * 1.6f);
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("%s", tip);
-        gui::popTextWrapPos();
-        gui::unindent(fs * 1.6f);
-        gui::popId();
+    // The tile's line: the tool's tip up to its first clause end (": ", "; ", ". " or a bracket), so it reads at a
+    // glance; a dot inside a name (wfc.solve) does not end it.
+    auto shortWhat = [](const char* tip) {
+        std::string_view t(tip);
+        size_t cut = t.size();
+        for (const char* end : { ": ", "; ", ". ", " (" })
+            cut = std::min(cut, t.find(end) == std::string_view::npos ? t.size() : t.find(end));
+        if (cut == t.size() && !t.empty() && (t.back() == '.' || t.back() == ':')) cut = t.size() - 1;
+        return std::string(t.substr(0, cut));
     };
-    if (m_view == Workspace::Graph)
-        row(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
+    int count = m_view == Workspace::Graph ? 1 : 0;
     for (const ViewWindow& w : viewWindows())
-        if (w.middle && (w.views & bit(m_view))) row(w.icon, w.name, w.tip, w.id);
-    if (m_view == Workspace::Graph) {
-        gui::separator();
-        if (ui::button(nf::CodNewFile, "New graph", "An empty node graph.")) runCommand("graph.new");
-        if (ui::button(nf::CodBook, "Example: bat", "A play-to-make block as a graph, to look at and learn from.")) runCommand("graph.example.bat");
-        if (ui::button(nf::CodTypeHierarchy, "Broken puzzle sample", "A crypt whose keys don't add up: the dependency check goes red.")) runCommand("dependencies.openBroken");
+        if (w.middle && (w.views & bit(m_view))) ++count;
+    char summary[32];
+    std::snprintf(summary, sizeof summary, "%d", count);
+    const bool graph = m_view == Workspace::Graph;
+    if (ui::section(graph ? nf::CodTypeHierarchy : nf::CodSymbolField, graph ? "Diagrams" : "Generators", true,
+                    graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
+                          : "The generators: what they made and how. Pick one to fill the middle.",
+                    summary)) {
+        auto row = [&](ui::Icon icon, const char* name, const char* tip, const char* id) {
+            gui::pushId(name);
+            if (ui::tile(icon, name, shortWhat(tip).c_str(), middle == id, tip)) openView(m_view, id);
+            gui::popId();
+        };
+        if (graph) row(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
+        for (const ViewWindow& w : viewWindows())
+            if (w.middle && (w.views & bit(m_view))) row(w.icon, w.name, w.tip, w.id);
+        ui::endSection();
+    }
+    if (graph && ui::section(nf::CodNewFile, "Start", true, "A new graph, or an example to look at and learn from.")) {
+        if (ui::tile(nf::CodNewFile, "New graph", "An empty node graph", false, "An empty node graph.")) runCommand("graph.new");
+        if (ui::tile(nf::CodBook, "Example: bat", "A play-to-make block as a graph", false, "A play-to-make block as a graph, to look at and learn from."))
+            runCommand("graph.example.bat");
+        if (ui::tile(nf::CodTypeHierarchy, "Broken puzzle sample", "The dependency check goes red", false,
+                     "A crypt whose keys don't add up: the dependency check goes red."))
+            runCommand("dependencies.openBroken");
+        ui::endSection();
     }
 }
 

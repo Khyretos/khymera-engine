@@ -1,0 +1,45 @@
+#!/bin/bash
+# Pictures of the editor UI overhaul (docs/editor-ui-guidelines.md): one picture per audited panel.
+#
+#   tools/editor/overhaul_shots.sh [OUT_DIR] [GAME_BINARY]
+#
+# OUT_DIR defaults to showcase/editor/ui-overhaul, GAME_BINARY to build/bin/games/kke_demo (the showcase game
+# with KKE_EDITOR=1). KKE_SHOTS turns on the white (monochrome) icons; KKE_EDITOR_ICONS=colour and
+# KKE_EDITOR_DENSITY=compact pick the other looks (names get -colour / -compact). Without a display it runs
+# under xvfb-run at 1920x1080.
+set -u
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+OUT=${1:-$ROOT/showcase/editor/ui-overhaul}
+BIN=$(realpath "${2:-$ROOT/build/bin/games/kke_demo}")
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+SUF=""
+[ "${KKE_EDITOR_ICONS:-}" = colour ] && SUF="$SUF-colour"
+[ "${KKE_EDITOR_DENSITY:-}" = compact ] && SUF="$SUF-compact"
+export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=${KKE_WINDOW:-1920x1080}
+run() { # name frame steps [VAR=value ...]
+    local name=$1$SUF frame=$2 steps=$3
+    shift 3
+    local x=""
+    [ -z "${DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
+    (cd "$(dirname "$BIN")" && { [ $# -eq 0 ] || export "$@"; } && KKE_EDITOR_RUN="$steps" KKE_SHOTS="$frame:$OUT/$name.png" \
+        KKE_QUIT_AT_FRAME=$((frame + 3)) eval timeout -k 5 600 $x "$BIN" > "$OUT/$name.log" 2>&1)
+    echo "$name: $( [ -f "$OUT/$name.png" ] && echo "$OUT/$name.png" || echo "no picture, see $OUT/$name.log")"
+}
+SOUND='new,add:filter,pick:filter,set:filter.cutoff=1200,set:tone.wave=square,link:shape>filter.cutoff,move:filter=190,150'
+run 01-procedural-tools 120 "workspace.procedural"
+run 02-graph-tools      120 "workspace.graph"
+run 03-sound-graph      200 "" "KKE_EDITOR_SOUND=$TMP/pluck.sound.json" "KKE_EDITOR_SOUND_STEP=$SOUND"
+run 04-effects          160 "" "KKE_EDITOR_EFFECTS=explosion" "KKE_EDITOR_EFFECTS_STEP=set:spread=120,add:glow"
+run 05-level-problems   480 "" "KKE_EDITOR_LEVEL=1" "KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,problems"
+run 06-problems         160 "view.problems"
+run 07-settings         120 "view.settings"
+run 08-assets           160 "workspace.assets"
+run 09-inspector        160 "" "KKE_EDITOR_SELECT=Sun"
+run 10-lighting         160 "view.lighting"
+run 11-timeline         160 "view.timeline"
+run 12-machine          160 "view.machine"
+run 13-city             160 "view.city"
+run 14-welcome          120 "view.welcome"

@@ -254,10 +254,7 @@ void EditorModule::crowdPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No crowd here. A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) "
-                            "(a watch::Scope takes it off again). The crowd demo's wild edge does: ./kke demo crowd_demo.");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodOrganization, "No crowd here", "A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) (a watch::Scope takes it off again). The crowd demo's wild edge does: ./kke demo crowd_demo.");
         gui::end();
         return;
     }

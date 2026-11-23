@@ -370,10 +370,7 @@ void EditorModule::machinePanel() {
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
     if (!v.shown) {
         gui::dummy(glm::vec2(0, fs * 0.5f));
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No state machine runs now. A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ "
-                            "machine shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodTypeHierarchySub, "No state machine runs now", "A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ machine shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
         gui::end();
         return;
     }
@@ -582,7 +579,7 @@ void EditorModule::machineCanvas(float) {
             const float textScale = std::min(z, 1.6f);
             gui::Font* font = gui::font();
             const uint32_t iconCol = ui::colour(on ? ui::Colour::Good : leaf ? ui::Colour::Slate : ui::Colour::Lilac);
-            dl.addText(font, fs * textScale, iv(at), iconCol, ui::utf8(icon).s);
+            dl.addText(font, fs * textScale, iv(at), ui::iconColour(iconCol), ui::utf8(icon).s);
             dl.addText(font, fs * textScale, iv(at + glm::vec2(fs * 1.25f * textScale, 0.0f)), ui::colour(on ? ui::Colour::Mist : ui::Colour::Lilac), st.name.c_str());
             // History: H (shallow) or H* (deep) on the band's right.
             if (st.history != fsm::History::None) {

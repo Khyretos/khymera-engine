@@ -497,9 +497,9 @@ void EditorModule::soundGraphPanel() {
         }
     }
     if (!v.open) {
-        gui::textWrapped("A sound is a few nodes joined: a tone, a shape over time (envelope), filters and echoes, then an Output. Press New to start one; "
-                         "it is saved in the game's sounds folder.");
-        if (!v.error.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s", v.error.c_str());
+        ui::emptyState(nf::CodUnmute, "No sound open", "A sound is a few nodes joined: a tone, a shape over time (envelope), filters and echoes, "
+                                                     "then an Output. Press New above to start one; it is saved in the game's sounds folder.");
+        if (!v.error.empty()) ui::message(ui::Colour::Bad, v.error.c_str());
         gui::end();
         return;
     }
@@ -545,27 +545,25 @@ void EditorModule::soundGraphPanel() {
     if (ui::button(nf::CodDebugStop, "Stop", "Stops it.") && audio && v.voice) audio->mixer().stop(v.voice);
     gui::sameLine();
     gui::textDisabled("%s%s, %.2f s", fs::path(v.path).filename().string().c_str(), v.dirty ? " *" : "", static_cast<double>(v.seconds));
-    if (!v.error.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s", v.error.c_str());
+    if (!v.error.empty()) ui::message(ui::Colour::Bad, v.error.c_str());
 
-    float duration = v.graph.value("duration", 1.0f);
-    gui::setNextItemWidth(fs * 10.0f);
-    if (gui::sliderFloat("Length (s)", &duration, 0.05f, 10.0f, "%.2f"))
-        apply(v, [&](json& g) { g["duration"] = std::round(duration * 100.0f) / 100.0f; });
-    ui::tip("How long it is rendered.");
-    if (!v.wave.empty()) gui::plotLines("##wave", v.wave.data(), int(v.wave.size()), 0, "loudness", 0.0f, 1.0f, glm::vec2(0.0f, fs * 4.0f));
-
-    // ---- left: the nodes; right: the picked node ----
-    if (gui::beginChild("##nodes", glm::vec2(std::max(fs * 24.0f, gui::contentRegionAvail().x * 0.58f), 0.0f), gui::ChildFlags::Borders)) {
-        drawCanvas(v, glm::vec2(gui::contentRegionAvail().x, std::max(fs * 8.0f, gui::contentRegionAvail().y - fs * 3.0f)), fs,
+    // ---- left: the canvas; right: the sound and the picked node (one column under the other when narrow) ----
+    // docs/editor-ui-guidelines.md rules 1 and 2: the panel's whole width, two columns when it is wide.
+    const float bodyH = gui::contentRegionAvail().y;
+    ui::beginSplit("##soundSplit", 18.0f, 0.62f);
+    {
+        const float addRow = gui::frameHeight() + gui::style().itemSpacing.y * 2.0f;
+        const float canvasH = ui::splitIsWide() ? std::max(fs * 8.0f, bodyH - addRow - gui::style().itemSpacing.y) : std::max(fs * 14.0f, bodyH * 0.55f);
+        drawCanvas(v, glm::vec2(gui::contentRegionAvail().x, canvasH), fs,
                    [&](const std::function<void(json&)>& e) { return apply(v, e); });
         ui::tip("Drag a box to move it. Click a green output dot, then a blue input dot, to link. Right-click an input dot to take its link away. "
                 "Right-drag moves the view.");
-        gui::separator();
         std::vector<const char*> names;
         for (const sound::NodeType& t : sound::nodeTypes())
             if (std::string(t.type) != "output") names.push_back(t.label);
-        gui::setNextItemWidth(fs * 9.0f);
+        ui::fillNext(gui::calcTextSize("Add").x + fs * 2.5f + gui::style().framePadding.x * 2.0f);
         gui::combo("##addtype", &v.addType, names.data(), int(names.size()));
+        ui::tip("The kind of node Add makes.");
         gui::sameLine();
         if (ui::button(nf::CodAdd, "Add", "Adds a node of that kind.")) {
             const sound::NodeType* t = nullptr;
@@ -595,28 +593,49 @@ void EditorModule::soundGraphPanel() {
         }
         ui::tip("A new node starts with its input on the first node; link it where you want it.");
     }
-    gui::endChild();
-    gui::sameLine();
-    gui::beginGroup();
+    ui::splitNext();
+    char summary[48];
+    std::snprintf(summary, sizeof summary, "%.2f s", static_cast<double>(v.graph.value("duration", 1.0f)));
+    if (ui::section(nf::CodUnmute, "Sound", true, "The whole sound: how long it is rendered and how loud it is over time.", summary)) {
+        if (ui::beginProps("##soundProps")) {
+            float duration = v.graph.value("duration", 1.0f);
+            ui::prop("Length", "How long it is rendered, in seconds.");
+            if (gui::sliderFloat("##length", &duration, 0.05f, 10.0f, "%.2f s"))
+                apply(v, [&](json& g) { g["duration"] = std::round(duration * 100.0f) / 100.0f; });
+            ui::tip("How long it is rendered.");
+            ui::endProps();
+        }
+        static float waveH = 0.0f;
+        if (waveH <= 0.0f) waveH = fs * 4.0f;
+        if (!v.wave.empty()) {
+            gui::plotLines("##wave", v.wave.data(), int(v.wave.size()), 0, "loudness", 0.0f, 1.0f, glm::vec2(-1.0f, waveH));
+            ui::tip("How loud it is over time (the peaks of the rendered sound).");
+            ui::resizeHandle("##waveSize", &waveH, fs * 2.0f, fs * 16.0f);
+        }
+        ui::endSection();
+    }
     const json* picked = nodeById(v.graph, v.picked);
     if (!picked) {
-        gui::textDisabled("Pick a node.");
+        ui::emptyState(nf::CodCircleSmall, "No node picked.", "Click a box on the canvas to edit its settings here.");
     } else {
         const std::string id = v.picked, type = picked->value("type", std::string());
         const sound::NodeType* t = sound::nodeType(type);
-        ui::heading(nf::SetiAudio, (id + "  -  " + (t ? t->label : type)).c_str());
-        if (t) gui::textWrapped("%s", t->tip);
-        if (t) {
+        const std::string head = id + "  -  " + (t ? t->label : type);
+        if (ui::section(nf::SetiAudio, head.c_str(), true, t ? t->tip : "The picked node.", t ? t->label : nullptr)) {
+        if (t) ui::hint(t->tip);
+        if (t && ui::beginProps("##nodeProps")) {
             for (const sound::NodeParam& p : t->params) {
                 gui::pushId(p.key);
                 const json& cur = picked->contains(p.key) ? (*picked)[p.key] : json();
                 const bool linked = cur.is_object() && cur.contains("from");
                 float value = cur.is_number() ? cur.get<float>() : p.fallback;
-                gui::setNextItemWidth(fs * 11.0f);
+                ui::prop(p.key, p.tip);
+                const float smallW = gui::calcTextSize("number").x + gui::style().framePadding.x * 2.0f + gui::style().itemSpacing.x;
+                if (linked || p.signal) ui::fillNext(smallW);
                 if (linked) {
                     // a link: which node moves it
                     std::string from = cur["from"].get<std::string>();
-                    if (gui::beginCombo(p.key, ("from " + from).c_str())) {
+                    if (gui::beginCombo("##v", ("from " + from).c_str())) {
                         for (const json& o : v.graph["nodes"]) {
                             const std::string oid = o.value("id", std::string());
                             if (oid != id && o.value("type", std::string()) != "output" && gui::selectable(oid.c_str(), oid == from))
@@ -629,8 +648,8 @@ void EditorModule::soundGraphPanel() {
                     ui::itemTip("%s", "Back to a plain number.");
                 } else {
                     const bool wide = p.max - p.min > 100.0f;
-                    if (wide ? gui::dragFloat(p.key, &value, std::max(0.5f, (p.max - p.min) * 0.002f), p.min, p.max, "%.2f")
-                             : gui::sliderFloat(p.key, &value, p.min, p.max, "%.3f")) {
+                    if (wide ? gui::dragFloat("##v", &value, std::max(0.5f, (p.max - p.min) * 0.002f), p.min, p.max, "%.2f")
+                             : gui::sliderFloat("##v", &value, p.min, p.max, "%.3f")) {
                         value = std::clamp(value, p.min, p.max);
                         apply(v, [&](json& g) { (*nodeById(g, id))[p.key] = value; });
                     }
@@ -666,8 +685,8 @@ void EditorModule::soundGraphPanel() {
                     pos = comma + 1;
                 }
                 const std::string now = picked->value(key, values.empty() ? std::string() : values[0]);
-                gui::setNextItemWidth(fs * 11.0f);
-                if (gui::beginCombo(key.c_str(), now.c_str())) {
+                ui::prop(key.c_str(), "Which kind it is.");
+                if (gui::beginCombo("##choice", now.c_str())) {
                     for (const std::string& w : values)
                         if (gui::selectable(w.c_str(), w == now)) apply(v, [&](json& g) { (*nodeById(g, id))[key] = w; });
                     gui::endCombo();
@@ -678,8 +697,8 @@ void EditorModule::soundGraphPanel() {
                 const bool list = std::string(t->inputs).find("list") != std::string::npos;
                 if (!list) {
                     const std::string now = picked->value("in", std::string());
-                    gui::setNextItemWidth(fs * 11.0f);
-                    if (gui::beginCombo("in", now.c_str())) {
+                    ui::prop("in", "Which node's sound goes in.");
+                    if (gui::beginCombo("##in", now.c_str())) {
                         for (const json& o : v.graph["nodes"]) {
                             const std::string oid = o.value("id", std::string());
                             if (oid != id && o.value("type", std::string()) != "output" && gui::selectable(oid.c_str(), oid == now))
@@ -689,7 +708,7 @@ void EditorModule::soundGraphPanel() {
                     }
                     ui::itemTip("%s", "Which node's sound goes in.");
                 } else {
-                    gui::textDisabled("in (what is mixed):");
+                    ui::prop("in", "What is mixed: tick each node whose sound goes in.");
                     for (const json& o : v.graph["nodes"]) {
                         const std::string oid = o.value("id", std::string());
                         if (oid == id || o.value("type", std::string()) == "output") continue;
@@ -711,6 +730,7 @@ void EditorModule::soundGraphPanel() {
                     }
                 }
             }
+            ui::endProps();
         }
         if (type != "output" && ui::button(nf::CodTrash, "Remove node", "Removes it; what pointed at it is pointed at its input, or the edit is refused.")) {
             apply(v, [&](json& g) {
@@ -726,8 +746,10 @@ void EditorModule::soundGraphPanel() {
             });
             v.picked.clear();
         }
+        ui::endSection();
+        }
     }
-    gui::endGroup();
+    ui::endSplit();
     gui::end();
 }
 

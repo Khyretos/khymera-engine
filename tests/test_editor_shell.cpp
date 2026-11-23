@@ -144,6 +144,9 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     p.panelLeft = 0.15f;
     p.panelRight = 0.3f;
     p.panelBottom = 0.4f;
+    p.iconTheme = "mono";
+    p.density = "compact";
+    p.textZoom = 1.4f;
     editor::Prefs back;
     ASSERT_TRUE(editor::Prefs::fromJson(p.toJson(), back));
     EXPECT_EQ(back.textFace, editor::Prefs::TextFace::FiraCode);
@@ -162,6 +165,9 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(back.panelLeft, 0.15f);
     EXPECT_FLOAT_EQ(back.panelRight, 0.3f);
     EXPECT_FLOAT_EQ(back.panelBottom, 0.4f);
+    EXPECT_EQ(back.iconTheme, "mono");
+    EXPECT_EQ(back.density, "compact");
+    EXPECT_FLOAT_EQ(back.textZoom, 1.4f);
     // Missing keys keep their defaults, wrong types are ignored, values are clamped.
     editor::Prefs partial;
     ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "theme": 5, "snapAngle": 0, "flySpeed": 1e9})", partial));

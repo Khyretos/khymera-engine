@@ -292,10 +292,7 @@ void EditorModule::clothPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No cloth here. A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, "
-                            "a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo does). Try ./cloth_demo.");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodSymbolMisc, "No cloth here", "A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo does). Try ./cloth_demo.");
         gui::end();
         return;
     }

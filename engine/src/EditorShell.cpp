@@ -71,6 +71,9 @@ std::string Prefs::toJson() const {
     nlohmann::json j;
     j["textFace"] = textFace == TextFace::Inter ? "Inter" : textFace == TextFace::FiraCode ? "FiraCode" : "NotoSans";
     j["theme"] = theme;
+    j["iconTheme"] = iconTheme;
+    j["density"] = density;
+    j["textZoom"] = textZoom;
     j["strict"] = strict;
     j["pauseOnError"] = pauseOnError;
     j["budgetMs"] = budgetMs;
@@ -115,6 +118,9 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
         p.textFace = face == "NotoSans" ? TextFace::NotoSans : face == "FiraCode" ? TextFace::FiraCode : TextFace::Inter;
     }
     if (auto it = j.find("theme"); it != j.end() && it->is_string()) p.theme = it->get<std::string>();
+    if (auto it = j.find("iconTheme"); it != j.end() && it->is_string()) p.iconTheme = it->get<std::string>();
+    if (auto it = j.find("density"); it != j.end() && it->is_string()) p.density = it->get<std::string>();
+    get("textZoom", p.textZoom);
     get("strict", p.strict);
     get("pauseOnError", p.pauseOnError);
     get("budgetMs", p.budgetMs);

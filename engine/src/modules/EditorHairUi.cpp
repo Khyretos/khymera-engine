@@ -301,11 +301,7 @@ void EditorModule::hairPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No hair here. A game shows its hair to the editor through its physics world: the game's own world is listed by itself, "
-                            "a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo's Hair scene does). Try ./cloth_demo "
-                            "with KKE_CLOTH_SCENE=Hair.");
-        gui::popTextWrapPos();
+        ui::emptyState(nf::CodSymbolMisc, "No hair here", "A game shows its hair to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo's Hair scene does). Try ./cloth_demo with KKE_CLOTH_SCENE=Hair.");
         gui::end();
         return;
     }

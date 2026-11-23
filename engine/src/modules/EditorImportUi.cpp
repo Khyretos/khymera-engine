@@ -148,7 +148,7 @@ void EditorModule::importWindow() {
         }
         if (!p.problem.empty()) {
             anyBlocked = true;
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", p.problem.c_str());
+            ui::message(ui::Colour::Warn, p.problem.c_str());
         } else {
             std::error_code ec;
             gui::textDisabled("-> %s%s", fs::relative(p.target, game, ec).generic_string().c_str(),

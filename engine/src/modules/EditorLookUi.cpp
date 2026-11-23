@@ -543,7 +543,7 @@ void EditorModule::lookMoodView() {
             for (char& ch : name)
                 if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
             const bool can = !name.empty() && !gameMoodFolder().empty();
-            if (gameMoodFolder().empty()) gui::textColored(colourVec(ui::Colour::Warn), "This game has no moods folder (it runs no scripts).");
+            if (gameMoodFolder().empty()) ui::message(ui::Colour::Warn, "This game has no moods folder (it runs no scripts).");
             gui::beginDisabled(!can);
             if (ui::button(nf::CodSave, "Save and use it", "Writes it and switches the scene to it.")) {
                 Mood m = mood;
@@ -826,7 +826,7 @@ void EditorModule::lookDome() {
         gui::textUnformatted("The sky from above: north up, east right, straight up in the middle, the horizon on the ring.");
         gui::textDisabled("Here: from %.0f (%s), %.0f up", double(az), compassName(az), double(el));
         if (clock)
-            gui::textColored(colourVec(ui::Colour::Warn), "The clock moves the sun now: set the hour under the dome.");
+            ui::message(ui::Colour::Warn, "The clock moves the sun now: set the hour under the dome.");
         else if (canDrag)
             gui::textDisabled("Drag to move the sun; with Shift only round, at the same height.");
         gui::endTooltip();
@@ -1124,7 +1124,7 @@ void EditorModule::lookSide() {
                     const auto img = skyImageOf(m.sky, scale);
                     if (!img) {
                         rowName("", "Missing", "The photo isn't there.");
-                        gui::textColored(colourVec(ui::Colour::Warn), "Not found: the gradient shows instead");
+                        ui::message(ui::Colour::Warn, "Not found: the gradient shows instead.");
                     }
                     rowName("Brightness", "How bright the photo is drawn", "1 as measured (the engine evens skies out); more for a brighter sky.");
                     slider("##skyint", m.sky.intensity, 0.0f, 4.0f, "%.2f", t);

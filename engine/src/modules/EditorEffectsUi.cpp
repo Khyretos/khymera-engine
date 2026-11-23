@@ -135,7 +135,8 @@ float niceCeil(float x) { // 1, 2 or 5 times a power of ten, so the view does no
 // key there, right-click a key to remove it. Returns the new list when it changed.
 bool curveEditor(EffectsView& v, const EffectField& f, const json& now, float fs, json& out) {
     json list = now.is_array() && !now.empty() ? now : json::array({ f.fallback });
-    const float w = fs * 15.0f, h = fs * 5.0f;
+    // As wide as its cell (less room for "reset"), so it lines up with the fields above and below.
+    const float w = std::max(fs * 8.0f, gui::contentRegionAvail().x - fs * 3.5f), h = fs * 5.0f;
     const glm::vec2 o = gui::cursorScreenPos();
     gui::invisibleButton("##curve", glm::vec2(w, h), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight);
     const bool hovered = gui::isItemHovered();
@@ -200,7 +201,7 @@ bool curveEditor(EffectsView& v, const EffectField& f, const json& now, float fs
 
 // The colours over life as a strip, the way a particle will look from birth to death (values above 1 are clamped for the picture).
 void colourStrip(const json& list, float fs) {
-    const float w = fs * 15.0f, h = fs * 1.2f;
+    const float w = std::max(fs * 8.0f, gui::contentRegionAvail().x), h = fs * 1.2f;
     const glm::vec2 o = gui::cursorScreenPos();
     gui::dummy(glm::vec2(w, h));
     gui::DrawList dl = gui::windowDrawList();
@@ -308,7 +309,7 @@ void EditorModule::effectsPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ParticleLibrary* lib = anyLibrary();
     if (!lib) {
-        gui::textWrapped("No particle effects here: this game has no particle library yet. Start a game or demo that plays effects.");
+        ui::emptyState(nf::CodSparkle, "No particle effects here.", "This game has no particle library yet. Start a game or demo that plays effects.");
         gui::end();
         return;
     }
@@ -350,7 +351,7 @@ void EditorModule::effectsPanel() {
         }
     }
     if (v.name.empty()) {
-        if (!v.error.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s", v.error.c_str());
+        if (!v.error.empty()) ui::message(ui::Colour::Bad, v.error.c_str());
         gui::end();
         return;
     }
@@ -407,21 +408,27 @@ void EditorModule::effectsPanel() {
     ui::tip("Keeps the effect running (its streams go on) while you change it.");
     gui::sameLine();
     gui::textDisabled("%s%s", v.name.c_str(), v.dirty ? " *" : "");
-    if (!v.error.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s", v.error.c_str());
-    else if (!v.note.empty()) gui::textDisabled("%s", v.note.c_str());
+    if (!v.error.empty()) ui::message(ui::Colour::Bad, v.error.c_str());
+    else if (!v.note.empty()) ui::message(ui::Colour::Good, v.note.c_str());
 
     // ---- layers (left) and the picked layer's settings (right) ----
     json& layers = v.effect["layers"];
     v.layer = std::clamp(v.layer, 0, std::max(0, int(layers.size()) - 1));
-    if (gui::beginChild("##layers", glm::vec2(fs * 15.0f, 0.0f), gui::ChildFlags::Borders)) {
+    // docs/editor-ui-guidelines.md rules 1-3: the whole width, the layers beside their settings when there is room,
+    // each group of settings a section with label and value columns.
+    ui::beginSplit("##effectsSplit", 16.0f, 0.3f);
+    char layerCount[32];
+    std::snprintf(layerCount, sizeof layerCount, "%zu", layers.size());
+    if (ui::section(nf::CodLayers, "Layers", true, "The effect's layers: each one a burst or a stream of one kind of particle.", layerCount)) {
         for (int i = 0; i < int(layers.size()); ++i) {
             const std::string label = std::to_string(i + 1) + "  " + editor::layerSummary(layers[size_t(i)]);
             if (gui::selectable(label.c_str(), i == v.layer)) v.layer = i;
         }
-        gui::separator();
+        ui::gap();
         static const char* kinds[] = { "spark", "smoke", "glow", "flake", "ring" };
-        gui::setNextItemWidth(fs * 5.0f);
+        ui::fillNext(gui::calcTextSize("Add").x + fs * 2.5f + gui::style().framePadding.x * 2.0f);
         gui::combo("##kind", &v.addKind, kinds, 5);
+        ui::tip("The kind of layer Add makes.");
         gui::sameLine();
         if (ui::button(nf::CodAdd, "Add", "Adds a stream layer of that kind (a burst has a count instead: set it in the layer)."))
             change(v, [&](json& e) {
@@ -455,12 +462,11 @@ void EditorModule::effectsPanel() {
                     return std::string();
                 });
         }
+        ui::endSection();
     }
-    gui::endChild();
-    gui::sameLine();
-    gui::beginGroup();
+    ui::splitNext();
     if (layers.empty()) {
-        gui::textDisabled("No layers.");
+        ui::emptyState(nf::CodLayers, "No layers added.", "Add a layer on the left: a burst or a stream of sparks, smoke, glow, flakes or rings.");
     } else {
         const json layer = layers[size_t(v.layer)];
         auto set = [&](const std::string& key, const json& value) {
@@ -474,47 +480,52 @@ void EditorModule::effectsPanel() {
             // KKE_EDITOR_EFFECTS_OPEN=Over life: only that group starts open (for the pictures).
             const char* only = dev::env("KKE_EDITOR_EFFECTS_OPEN");
             const bool startOpen = only && *only ? std::string(group) == only : (std::string(group) == "What" || std::string(group) == "Emit");
-            if (!gui::collapsingHeader(group, startOpen ? gui::TreeNodeFlags::DefaultOpen : 0)) continue;
+            if (!ui::section(nf::CodSettings, group, startOpen, "A group of the picked layer's settings.")) continue;
+            if (!ui::beginProps(group)) {
+                ui::endSection();
+                continue;
+            }
+            const float resetW = gui::calcTextSize("reset").x + gui::style().framePadding.x * 2.0f + gui::style().itemSpacing.x;
             for (const EffectField& f : editor::effectFields()) {
                 if (std::string(f.group) != group) continue;
                 gui::pushId(f.key);
                 const json now = editor::layerFieldValue(layer, f);
                 const bool has = layer.contains(f.key);
-                gui::setNextItemWidth(fs * 11.0f);
+                ui::prop(f.label, f.tip);
+                ui::fillNext(has && f.type != EffectFieldType::Choice ? resetW : 0.0f);
                 switch (f.type) {
                 case EffectFieldType::Number: {
                     float x = now.is_number() ? now.get<float>() : f.fallback;
-                    if (gui::dragFloat(f.label, &x, f.step, f.min, f.max, "%.3f")) set(f.key, x);
+                    if (gui::dragFloat("##v", &x, f.step, f.min, f.max, "%.3f")) set(f.key, x);
                     break;
                 }
                 case EffectFieldType::Range: {
                     const json r = rangeOf(now);
                     float a[2] = { r[0].get<float>(), r[1].get<float>() };
-                    if (gui::dragFloat2(f.label, a, f.step, f.min, f.max, "%.3f")) set(f.key, json::array({ std::min(a[0], a[1]), std::max(a[0], a[1]) }));
+                    if (gui::dragFloat2("##v", a, f.step, f.min, f.max, "%.3f")) set(f.key, json::array({ std::min(a[0], a[1]), std::max(a[0], a[1]) }));
                     break;
                 }
                 case EffectFieldType::Bool: {
                     bool b = now.is_boolean() ? now.get<bool>() : false;
-                    if (gui::checkbox(f.label, &b)) set(f.key, b);
+                    if (gui::checkbox("##v", &b)) set(f.key, b);
                     break;
                 }
                 case EffectFieldType::Vec3: {
                     float a[3] = { 0, 0, 0 };
                     if (now.is_array() && now.size() == 3)
                         for (int i = 0; i < 3; ++i) a[i] = now[size_t(i)].get<float>();
-                    if (gui::dragFloat3(f.label, a, f.step, f.min, f.max, "%.2f")) set(f.key, json::array({ a[0], a[1], a[2] }));
+                    if (gui::dragFloat3("##v", a, f.step, f.min, f.max, "%.2f")) set(f.key, json::array({ a[0], a[1], a[2] }));
                     break;
                 }
                 case EffectFieldType::Colour: {
                     float a[3] = { 1, 1, 1 };
                     if (now.is_array() && now.size() == 3)
                         for (int i = 0; i < 3; ++i) a[i] = now[size_t(i)].get<float>();
-                    if (gui::colorEdit3(f.label, a)) set(f.key, json::array({ a[0], a[1], a[2] }));
+                    if (gui::colorEdit3("##v", a)) set(f.key, json::array({ a[0], a[1], a[2] }));
                     break;
                 }
                 case EffectFieldType::ColourList:
                 case EffectFieldType::ColourCurve: {
-                    gui::textUnformatted(f.label);
                     if (f.type == EffectFieldType::ColourCurve) colourStrip(now, fs);
                     json list = now.is_array() ? now : json::array();
                     bool changed = false;
@@ -523,7 +534,7 @@ void EditorModule::effectsPanel() {
                         float a[3] = { 1, 1, 1 };
                         if (list[i].is_array() && list[i].size() == 3)
                             for (int k = 0; k < 3; ++k) a[k] = list[i][size_t(k)].get<float>();
-                        gui::setNextItemWidth(fs * 9.0f);
+                        ui::fillNext(gui::calcTextSize("x").x + gui::style().framePadding.x * 2.0f + gui::style().itemSpacing.x);
                         if (gui::colorEdit3("##c", a)) {
                             list[i] = json::array({ a[0], a[1], a[2] });
                             changed = true;
@@ -545,7 +556,6 @@ void EditorModule::effectsPanel() {
                     break;
                 }
                 case EffectFieldType::Curve: {
-                    gui::textUnformatted(f.label);
                     json out;
                     if (curveEditor(v, f, now, fs, out)) change(v, [&](json& e) { return editor::setLayerField(e["layers"][size_t(v.layer)], f.key, out); }, std::string(f.key) + "#" + std::to_string(v.layer));
                     ui::itemTip("%s", "Drag a key up or down. Click the line to add a key. Right-click a key to remove it.");
@@ -553,7 +563,7 @@ void EditorModule::effectsPanel() {
                 }
                 case EffectFieldType::EffectName: {
                     const std::string cur = now.is_string() ? now.get<std::string>() : std::string();
-                    if (gui::beginCombo(f.label, cur.empty() ? "none" : cur.c_str())) {
+                    if (gui::beginCombo("##v", cur.empty() ? "none" : cur.c_str())) {
                         for (const std::string& n : allEffects())
                             if (n != v.name && gui::selectable(n.c_str(), n == cur)) set(f.key, n);
                         gui::endCombo();
@@ -570,7 +580,7 @@ void EditorModule::effectsPanel() {
                         pos = comma + 1;
                     }
                     const std::string cur = now.is_string() ? now.get<std::string>() : std::string();
-                    if (gui::beginCombo(f.label, cur.c_str())) {
+                    if (gui::beginCombo("##v", cur.c_str())) {
                         for (const std::string& w : values)
                             if (gui::selectable(w.c_str(), w == cur)) set(f.key, w);
                         gui::endCombo();
@@ -586,9 +596,11 @@ void EditorModule::effectsPanel() {
                 }
                 gui::popId();
             }
+            ui::endProps();
+            ui::endSection();
         }
     }
-    gui::endGroup();
+    ui::endSplit();
     gui::end();
 }
 

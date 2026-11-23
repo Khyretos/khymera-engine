@@ -74,6 +74,37 @@ TEST(EditorUi, ThemeIdsRoundTripAndUnknownIsTheDefault) {
     EXPECT_EQ(ui::themeFromId(""), ui::Theme::KreativeKompas);
 }
 
+// The icon theme and the density (docs/editor-ui-guidelines.md rules 9 and 11): ids round-trip, unknown ones
+// are the defaults, and Monochrome draws every icon in the text colour whatever tint it was given.
+TEST(EditorUi, IconThemeAndDensityIdsAndMonochromeIsTheTextColour) {
+    for (int k = 0; k < int(ui::IconTheme::Count); ++k) EXPECT_EQ(ui::iconThemeFromId(ui::iconThemeId(ui::IconTheme(k))), ui::IconTheme(k));
+    for (int k = 0; k < int(ui::Density::Count); ++k) EXPECT_EQ(ui::densityFromId(ui::densityId(ui::Density(k))), ui::Density(k));
+    EXPECT_EQ(ui::iconThemeFromId("rainbow"), ui::IconTheme::Colourful);
+    EXPECT_EQ(ui::densityFromId(""), ui::Density::Normal);
+    EXPECT_STREQ(ui::iconThemeId(ui::IconTheme::Monochrome), "mono");
+    const ui::IconTheme was = ui::iconTheme();
+    ui::setIconTheme(ui::IconTheme::Monochrome);
+    const uint32_t text = ui::colour(ui::Colour::Mist) & 0x00ffffffu;
+    for (ui::Colour c : { ui::Colour::Orange, ui::Colour::Cyan, ui::Colour::Bad, ui::Colour::Lime })
+        EXPECT_EQ(ui::iconColour(ui::colour(c)) & 0x00ffffffu, text);
+    EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Cyan, 0.5f)) >> 24, ui::colour(ui::Colour::Cyan, 0.5f) >> 24); // dimmed stays dimmed
+    ui::setIconTheme(ui::IconTheme::Colourful);
+    EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::colour(ui::Colour::Cyan));
+    ui::setIconTheme(was);
+}
+
+// Text size (Settings > Text size): kept between 80% and 200%, and a broken number is 100%.
+TEST(EditorUi, TextZoomStaysBetween80And200Percent) {
+    EXPECT_FLOAT_EQ(ui::clampTextZoom(1.5f), 1.5f);
+    EXPECT_FLOAT_EQ(ui::clampTextZoom(0.1f), 0.8f);
+    EXPECT_FLOAT_EQ(ui::clampTextZoom(9.0f), 2.0f);
+    EXPECT_FLOAT_EQ(ui::clampTextZoom(std::nanf("")), 1.0f);
+    const float was = ui::textZoom();
+    ui::setTextZoom(5.0f);
+    EXPECT_FLOAT_EQ(ui::textZoom(), 2.0f);
+    ui::setTextZoom(was);
+}
+
 // Every theme keeps the promises the widgets rely on: text reads on every
 // background, and each status and kind colour is its own and shows on a panel.
 TEST(EditorUi, EveryThemeReadsOnItsBackgrounds) {

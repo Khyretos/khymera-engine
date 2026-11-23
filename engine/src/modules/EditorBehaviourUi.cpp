@@ -238,15 +238,14 @@ void EditorModule::behaviourPanel() {
     }
     const std::vector<int> ids = sb ? sb->ids() : std::vector<int>{};
     if (ids.empty()) {
-        gui::textWrapped("No behaviour trees here: the game's scripts haven't called bt.create (docs/AI.md \"Behaviour trees\"). "
-                           "The biomes game runs a small ranger tree.");
+        ui::emptyState(nf::CodTypeHierarchy, "No behaviour trees here", "The game's scripts haven't called bt.create (docs/AI.md \"Behaviour trees\"). The biomes game runs a small ranger tree.");
         gui::end();
         return;
     }
     // Which tree, and the controls.
     {
         const std::string now = "#" + std::to_string(m_btId) + "  " + std::filesystem::path(sb->sourceOf(m_btId)).filename().string();
-        gui::setNextItemWidth(240.0f);
+        gui::setNextItemWidth(gui::fontSize() * 16.0f);
         if (gui::beginCombo("##btpick", now.c_str())) {
             for (int id : ids)
                 if (gui::selectable(("#" + std::to_string(id) + "  " + std::filesystem::path(sb->sourceOf(id)).filename().string()).c_str(), id == m_btId)) {
@@ -379,7 +378,7 @@ void EditorModule::behaviourPanel() {
     {
         char name[96];
         std::snprintf(name, sizeof(name), "%s", sel->name().c_str());
-        gui::setNextItemWidth(220.0f);
+        gui::setNextItemWidth(gui::fontSize() * 14.5f);
         const std::string before = sel->name();
         if (gui::inputText("name", name, sizeof(name))) sel->setName(name);
         if (gui::isItemDeactivatedAfterEdit() && before != sel->name()) {
@@ -405,12 +404,12 @@ void EditorModule::behaviourPanel() {
         const Blackboard::Value* cur = bb.find(key);
         if (!cur) continue;
         gui::pushId(key.c_str());
-        gui::setNextItemWidth(70.0f);
+        gui::setNextItemWidth(gui::fontSize() * 4.5f);
         gui::textUnformatted(key.c_str());
         gui::sameLine(110.0f);
         Blackboard::Value value = *cur;
         bool changed = false;
-        gui::setNextItemWidth(220.0f);
+        gui::setNextItemWidth(gui::fontSize() * 14.5f);
         if (auto* b = std::get_if<bool>(&value)) changed = gui::checkbox("##v", b);
         else if (auto* d = std::get_if<double>(&value)) changed = gui::inputDouble("##v", d, 0.0, 0.0, "%.3f", gui::InputTextFlags::EnterReturnsTrue);
         else if (auto* s = std::get_if<std::string>(&value)) {
@@ -436,10 +435,10 @@ void EditorModule::behaviourPanel() {
         gui::popId();
     }
     if (bb.size() == 0) gui::textDisabled("(empty)");
-    gui::setNextItemWidth(110.0f);
+    gui::setNextItemWidth(gui::fontSize() * 7.5f);
     gui::inputText("##newkey", m_btNewKey, sizeof(m_btNewKey));
     gui::sameLine();
-    gui::setNextItemWidth(110.0f);
+    gui::setNextItemWidth(gui::fontSize() * 7.5f);
     gui::inputText("##newval", m_btNewVal, sizeof(m_btNewVal));
     gui::sameLine();
     if (gui::button("Set") && m_btNewKey[0]) {

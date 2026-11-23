@@ -44,8 +44,7 @@ void EditorModule::ragdollPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ScriptRagdoll* rag = scripts ? &scripts->ragdolls() : nullptr;
     if (!rag || rag->count() == 0) {
-        gui::textWrapped("No ragdolls here: the game's scripts haven't called ragdoll.add (docs/COMBAT.md \"Hit reactions\"). "
-                           "The dungeon demo's sparring partner has one: KKE_OPTION_SPAR=auto ./kke demo dungeon.");
+        ui::emptyState(nf::CodPerson, "No ragdolls here", "The game's scripts haven't called ragdoll.add (docs/COMBAT.md \"Hit reactions\"). The dungeon demo's sparring partner has one: KKE_OPTION_SPAR=auto ./kke demo dungeon.");
         gui::end();
         return;
     }

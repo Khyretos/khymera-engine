@@ -244,7 +244,7 @@ glm::vec2 iv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
 glm::vec2 gv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
 
 void drawIcon(gui::DrawList dl, ui::Icon icon, float size, const glm::vec2& at, uint32_t colour) {
-    dl.addText(ui::fontFor(icon.set), size, iv(at), colour, ui::utf8(icon).s);
+    dl.addText(ui::fontFor(icon.set), size, iv(at), ui::iconColour(colour), ui::utf8(icon).s);
 }
 
 std::string pinShownLabel(const PinLayout& p) {
@@ -719,16 +719,19 @@ void EditorModule::graphPage() {
 
     if (!g.has) {
         // Nothing open yet: what can be.
-        gui::setCursorPos(glm::vec2(fs * 1.5f, gui::cursorPosY() + fs));
-        gui::beginGroup();
-        gui::pushTextWrapPos(fs * 42.0f);
+        // Rule 1 and 4 (docs/editor-ui-guidelines.md): the page fills the width, examples and files are tiles in a grid.
+        gui::dummy(glm::vec2(0, fs * 0.6f));
+        gui::indent(fs * 1.0f);
+        const float textEnd = std::min(gui::contentRegionAvail().x, fs * 52.0f); // a readable line, not the whole width
+        gui::pushTextWrapPos(gui::cursorPosX() + textEnd);
         ui::heading(nf::CodRepoForked, "Node graphs");
         gui::textUnformatted("A node graph is a script drawn as blocks and wires: an event starts a chain, steps run along the white wires, and "
                                "values flow along the coloured ones into the pins that need them. The game runs the Lua it becomes.");
-        gui::dummy(glm::vec2(0, fs * 0.4f));
+        gui::popTextWrapPos();
+        ui::gap();
         if (!g.openError.empty()) {
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s", g.openError.c_str());
-            gui::dummy(glm::vec2(0, fs * 0.3f));
+            ui::message(ui::Colour::Bad, g.openError.c_str());
+            ui::gap();
         }
         if (ui::button(nf::CodNewFile, "New graph", "Start an empty graph. Space (or a right click on the canvas) adds a node.")) openGraph("new");
         gui::sameLine();
@@ -736,24 +739,35 @@ void EditorModule::graphPage() {
                        "A surface's look from nodes: patterns, colours and maths into one Material output. Save bakes it to texture maps "
                        "(materials/<name>/) any model can use."))
             openGraph("new-material");
-        gui::dummy(glm::vec2(0, fs * 0.4f));
-        ui::heading(nf::CodBook, "Examples");
-        for (const editor::GraphSource& s : editor::exampleGraphs()) {
-            gui::pushId(s.block.c_str());
-            const std::string tip = "The play-to-make palette's " + s.graph.name + " block: what it does, as a graph. Open it to see how it is made.";
-            if (ui::selectable(nf::CodSymbolEvent, s.label.c_str(), false, tip.c_str())) openGraph(s.block);
-            gui::popId();
+        ui::gap();
+        if (ui::section(nf::CodBook, "Examples", true, "Graphs of the play-to-make palette's blocks: open one to see how it is made.",
+                        std::to_string(editor::exampleGraphs().size()).c_str())) {
+            if (ui::beginTileGrid("##examples", 13.0f)) {
+                for (const editor::GraphSource& s : editor::exampleGraphs()) {
+                    ui::tileGridNext();
+                    const std::string tip = "The play-to-make palette's " + s.graph.name + " block: what it does, as a graph. Open it to see how it is made.";
+                    if (ui::tile(nf::CodSymbolEvent, s.label.c_str(), "Palette block", false, tip.c_str())) openGraph(s.block);
+                }
+                ui::endTileGrid();
+            }
+            ui::endSection();
         }
-        gui::dummy(glm::vec2(0, fs * 0.4f));
-        ui::heading(nf::CodFiles, "In this game");
-        if (g.files.empty()) gui::textDisabled("No graph files, scenes with graphs or palette blocks in the game's folder.");
-        for (const std::string& f : g.files) {
-            gui::pushId(f.c_str());
-            if (ui::selectable(nf::CodFileCode, std::filesystem::path(f).filename().string().c_str(), false, f.c_str())) openGraph(f);
-            gui::popId();
+        if (ui::section(nf::CodFiles, "In this game", true, "Graph files, scenes with graphs and palette blocks in the game's folder.",
+                        std::to_string(g.files.size()).c_str())) {
+            if (g.files.empty()) {
+                ui::emptyState(nf::CodFiles, "No graphs in this game yet", "New graph above makes one; Save writes it to the game's graphs/ folder.");
+            } else if (ui::beginTileGrid("##files", 13.0f)) {
+                for (const std::string& f : g.files) {
+                    ui::tileGridNext();
+                    const std::filesystem::path path(f);
+                    if (ui::tile(nf::CodFileCode, path.filename().string().c_str(), path.parent_path().filename().string().c_str(), false, f.c_str()))
+                        openGraph(f);
+                }
+                ui::endTileGrid();
+            }
+            ui::endSection();
         }
-        gui::popTextWrapPos();
-        gui::endGroup();
+        gui::unindent(fs * 1.0f);
         return;
     }
 
@@ -1405,7 +1419,7 @@ void EditorModule::graphCanvas() {
             gui::textUnformatted(def ? def->title.c_str() : n->type.c_str());
             gui::textDisabled("%s", kindName(def, *n));
             if (def && !def->doc.empty()) gui::textUnformatted(def->doc.c_str());
-            if (!def) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\". It is kept, but the graph can't run it.", n->type.c_str());
+            if (!def) ui::message(ui::Colour::Bad, ("This build has no node \"" + n->type + "\". It is kept, but the graph can't run it.").c_str());
             if (def && !def->function.empty()) {
                 ui::pushFont(ui::font(ui::Font::Code));
                 gui::textColored(gui::toVec4(ui::colour(ui::Colour::Periwinkle)), "%s()", def->function.c_str());
@@ -1616,7 +1630,7 @@ void EditorModule::graphCanvas() {
         gui::popFont();
         std::string lua;
         const bool valid = g.editText[0] == 0 || valueToLua(type, g.editText, lua);
-        if (!valid) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "Not a %s: %s", type.c_str(), typeExplained(type));
+        if (!valid) ui::message(ui::Colour::Bad, ("Not a " + type + ": " + typeExplained(type)).c_str());
         else gui::textDisabled(g.editText[0] ? "Enter keeps it, Esc leaves it." : "Empty: the pin's default (%s).", pd && !pd->fallback.empty() ? pd->fallback.c_str() : "none");
         if (enter && valid && n) {
             const std::string before = graph.toJson();
@@ -1837,7 +1851,7 @@ bool EditorModule::graphInspector() {
     gui::separator();
     gui::pushTextWrapPos(0.0f);
     if (def && !def->doc.empty()) gui::textUnformatted(def->doc.c_str());
-    if (!def) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "This build has no node \"%s\".", n->type.c_str());
+    if (!def) ui::message(ui::Colour::Bad, ("This build has no node \"" + n->type + "\".").c_str());
     gui::popTextWrapPos();
     if (def && !def->function.empty()) {
         ui::pushFont(ui::font(ui::Font::Code));

@@ -9,6 +9,7 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cstring>
 #include <array>
 #include <cstdarg>
 #include <vector>
@@ -108,12 +109,16 @@ constexpr ImWchar kCodiconRanges[] = { 0xEA60, 0xEC1E, 0 };
 
 TextFace g_face = TextFace::Inter;
 float g_barIconPx = 16.0f;
+float g_zoom = 1.0f; // the text size setting: scales the fonts and every spacing (Settings > Text size)
 std::vector<uint32_t> g_iconTints; // pushIconTint's stack
+
+IconTheme g_iconTheme = IconTheme::Colourful;
+Density g_density = Density::Normal;
 
 // The icon colour now, faded like text inside BeginDisabled().
 uint32_t iconTint() {
     const uint32_t c = g_iconTints.empty() ? colour(Colour::Orange) : g_iconTints.back();
-    return ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(c));
+    return ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(iconColour(c)));
 }
 
 bool exists(const char* file) {
@@ -209,12 +214,16 @@ void applyTheme() {
     const Look& l = look();
     ImGuiStyle& s = ImGui::GetStyle();
     s = ImGuiStyle();
-    s.WindowPadding = ImVec2(10, 8);
-    s.FramePadding = ImVec2(8, 4);
-    s.CellPadding = ImVec2(6, 3);
-    s.ItemSpacing = ImVec2(8, 6);
-    s.ItemInnerSpacing = ImVec2(6, 4);
-    s.IndentSpacing = 18;
+    // Normal and Compact (docs/editor-ui-guidelines.md rule 9): Compact takes
+    // a third off the paddings and spacing, as VS Code's and IntelliJ's
+    // compact modes do; sizes of things (fonts, icons) stay.
+    const bool compact = g_density == Density::Compact;
+    s.WindowPadding = compact ? ImVec2(6, 4) : ImVec2(10, 8);
+    s.FramePadding = compact ? ImVec2(6, 2) : ImVec2(8, 4);
+    s.CellPadding = compact ? ImVec2(4, 2) : ImVec2(6, 3);
+    s.ItemSpacing = compact ? ImVec2(6, 4) : ImVec2(8, 6);
+    s.ItemInnerSpacing = compact ? ImVec2(4, 3) : ImVec2(6, 4);
+    s.IndentSpacing = compact ? 14 : 18;
     s.ScrollbarSize = 12;
     s.ScrollbarPadding = 3; // the thin grab ImGui drew before 1.92.3 made this a setting (its default is 2)
     s.GrabMinSize = 10;
@@ -235,13 +244,17 @@ void applyTheme() {
     // (ImGui 1.91.9 made a selected tab's cross always show; a docked group
     // already has one cross at its right end for the tab in front).
     s.TabCloseButtonMinWidthSelected = 0.0f;
-    s.DockingSeparatorSize = 2;
+    // The big areas are islands with a gap of the window background between
+    // them (VS Code's modern UI); the gap is the docking separator, so it is
+    // also where a panel's edge is dragged.
+    s.DockingSeparatorSize = compact ? 3 : 6;
     s.WindowTitleAlign = ImVec2(0.0f, 0.5f);
     s.SeparatorTextBorderSize = 2;
     if (l.square) s.WindowRounding = s.ChildRounding = s.FrameRounding = s.PopupRounding = s.ScrollbarRounding = s.GrabRounding = s.TabRounding = 0;
     if (l.line) s.FrameBorderSize = 1;
     if (l.bevel) s.TabBorderSize = 1;
-    s.ScaleAllSizes(g_scale);
+    s.ScaleAllSizes(g_scale * g_zoom);
+    s.FontScaleMain = g_zoom; // ImGui 1.92+ fonts are drawn at any size: no atlas rebuild
 
     const uint32_t night = l.hex[0], plum = l.hex[1], panel = l.hex[2], violet = l.hex[3], lilac = l.hex[4], orange = l.hex[6], mist = l.hex[7], muted = l.hex[8];
     ImVec4* c = s.Colors;
@@ -342,7 +355,7 @@ ImVec2 contentSize(Icon ic, const char* label) {
 } // namespace
 
 void setTextFace(TextFace face) { g_face = face; }
-float barIconSize() { return g_barIconPx; }
+float barIconSize() { return std::round(g_barIconPx * g_zoom); }
 TextFace textFace() { return g_face; }
 
 void setTheme(Theme t) {
@@ -486,7 +499,7 @@ void popIconTint() {
 
 void icon(Icon ic, uint32_t tint) {
     pushFont(fontFor(ic.set));
-    ImGui::PushStyleColor(ImGuiCol_Text, tint ? tint : iconTint());
+    ImGui::PushStyleColor(ImGuiCol_Text, tint ? ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(iconColour(tint))) : iconTint());
     ImGui::TextUnformatted(utf8(ic).s);
     ImGui::PopStyleColor();
     ImGui::PopFont();
@@ -676,6 +689,426 @@ void field(const char* name, const char* value, const char* tooltip) {
     pushFont(font(Font::Code));
     ImGui::TextUnformatted(value);
     ImGui::PopFont();
+}
+
+// ---------------------------------------------------------------- the rule book's helpers
+// docs/editor-ui-guidelines.md. Credit: idea only (layout and polish rules, no code taken): Jakub Krehel's
+// skills, https://github.com/jakubkrehel/skills (MIT); "Modernizing the VS Code UI" (Lee Murray, VS Code blog,
+// https://code.visualstudio.com/blogs/2026/10/15/modern-ui): islands, sentence-case headers, Normal and
+// Compact density; JetBrains IntelliJ Platform UI Guidelines (https://plugins.jetbrains.com/docs/intellij/layout.html,
+// empty-state.html): left-aligned labels, two columns at most, empty states; Unity Editor Design System
+// (https://unityeditordesignsystem.unity.com/components/foldout): foldouts and group spacing; Godot's
+// Inspector dock (https://docs.godotengine.org/en/stable/tutorials/editor/inspector_dock.html): label and
+// value columns.
+
+namespace {
+constexpr const char* kIconThemeIds[] = { "colour", "mono" };
+constexpr const char* kIconThemeNames[] = { "Colourful", "Monochrome" };
+constexpr const char* kDensityIds[] = { "normal", "compact" };
+constexpr const char* kDensityNames[] = { "Normal", "Compact" };
+
+// beginSplit's state for each split still open (they can nest a few deep).
+struct SplitState {
+    bool wide = false;
+};
+std::array<SplitState, 8> g_splits{};
+int g_splitDepth = 0;
+
+// The status icon for message(): the codicons VS Code uses for the same.
+Icon statusIcon(Colour c) {
+    switch (c) {
+    case Colour::Bad: return Icon{ IconSet::Nerd, 0xEA87 };  // codicon error
+    case Colour::Warn: return Icon{ IconSet::Nerd, 0xEA6C }; // codicon warning
+    case Colour::Good: return Icon{ IconSet::Nerd, 0xEBA4 }; // codicon pass
+    default: return Icon{ IconSet::Nerd, 0xEA74 };           // codicon info
+    }
+}
+} // namespace
+
+void setIconTheme(IconTheme which) { g_iconTheme = which < IconTheme::Count ? which : IconTheme::Colourful; }
+IconTheme iconTheme() { return g_iconTheme; }
+const char* iconThemeName(IconTheme which) { return kIconThemeNames[size_t(which < IconTheme::Count ? which : IconTheme::Colourful)]; }
+const char* iconThemeId(IconTheme which) { return kIconThemeIds[size_t(which < IconTheme::Count ? which : IconTheme::Colourful)]; }
+IconTheme iconThemeFromId(std::string_view id) {
+    for (size_t k = 0; k < std::size(kIconThemeIds); ++k)
+        if (id == kIconThemeIds[k]) return IconTheme(k);
+    return IconTheme::Colourful;
+}
+uint32_t iconColour(uint32_t tint) {
+    if (g_iconTheme == IconTheme::Monochrome) {
+        // The text colour, keeping the tint's own opacity (a dimmed icon stays dimmed).
+        const uint32_t text = colour(Colour::Mist);
+        const uint32_t alpha = tint ? (tint >> 24) : 255u;
+        return (text & 0x00ffffffu) | (alpha << 24);
+    }
+    return tint ? tint : colour(Colour::Orange);
+}
+
+void setDensity(Density which) {
+    g_density = which < Density::Count ? which : Density::Normal;
+    if (g_scale > 0.0f && ImGui::GetCurrentContext()) applyTheme();
+}
+Density density() { return g_density; }
+void setTextZoom(float zoom) {
+    g_zoom = clampTextZoom(zoom);
+    if (g_scale > 0.0f && ImGui::GetCurrentContext()) applyTheme();
+}
+float textZoom() { return g_zoom; }
+float clampTextZoom(float zoom) { return zoom == zoom ? std::clamp(zoom, 0.8f, 2.0f) : 1.0f; }
+const char* densityName(Density which) { return kDensityNames[size_t(which < Density::Count ? which : Density::Normal)]; }
+const char* densityId(Density which) { return kDensityIds[size_t(which < Density::Count ? which : Density::Normal)]; }
+Density densityFromId(std::string_view id) {
+    for (size_t k = 0; k < std::size(kDensityIds); ++k)
+        if (id == kDensityIds[k]) return Density(k);
+    return Density::Normal;
+}
+float islandGap() { return ImGui::GetStyle().DockingSeparatorSize; }
+
+void fillNext(float reserve) { ImGui::SetNextItemWidth(std::max(1.0f, ImGui::GetContentRegionAvail().x - reserve)); }
+
+void gap() { ImGui::Dummy(ImVec2(0.0f, ImGui::GetStyle().ItemSpacing.y)); }
+
+bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, const char* summary) {
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (w->SkipItems) return false;
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float fs = ImGui::GetFontSize();
+    const ImGuiID id = w->GetID(title);
+    ImGuiStorage* store = ImGui::GetStateStorage();
+    bool open = store->GetBool(id, defaultOpen);
+    // The whole width of the panel, edge to edge inside its padding.
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float width = std::max(ImGui::GetContentRegionAvail().x, fs);
+    const float height = fs + st.FramePadding.y * 2.0f + 2.0f;
+    ImGui::PushID(title);
+    const bool clicked = ImGui::InvisibleButton("##section", ImVec2(width, height));
+    ImGui::PopID();
+    const bool hovered = ImGui::IsItemHovered();
+    if (clicked) {
+        open = !open;
+        store->SetBool(id, open);
+    }
+    ImDrawList* dl = w->DrawList;
+    const ImVec2 mn = pos, mx(pos.x + width, pos.y + height);
+    // A quiet fill a step up from the panel, lighter under the mouse (U-FO: the
+    // background changes only to hint that it can be pressed).
+    dl->AddRectFilled(mn, mx, hovered ? colour(Colour::Violet, 0.45f) : colour(Colour::Panel), st.FrameRounding);
+    float x = mn.x + st.FramePadding.x;
+    const float y = std::round(mn.y + (height - fs) * 0.5f);
+    ImGui::RenderArrow(dl, ImVec2(x, y), ImGui::GetColorU32(ImGuiCol_TextDisabled), open ? ImGuiDir_Down : ImGuiDir_Right, 0.7f);
+    x += fs * 0.9f + st.ItemInnerSpacing.x;
+    if (ic.code) {
+        ImFont* f = gui::imFont(fontFor(ic.set));
+        const Utf8 g = utf8(ic);
+        dl->AddText(f, fs, ImVec2(x, y), iconTint(), g.s);
+        x += f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x + st.ItemInnerSpacing.x * 1.5f;
+    }
+    float right = mx.x - st.FramePadding.x;
+    if (summary && *summary) {
+        const float sw = ImGui::CalcTextSize(summary).x;
+        if (right - sw > x + fs * 4.0f) {
+            dl->AddText(ImVec2(right - sw, y), ImGui::GetColorU32(ImGuiCol_TextDisabled), summary);
+            right -= sw + st.ItemSpacing.x;
+        }
+    }
+    const char* end = ImGui::FindRenderedTextEnd(title);
+    ImGui::RenderTextEllipsis(dl, ImVec2(x, y), ImVec2(right, y + fs), right, title, end, nullptr);
+    // The tooltip of the header row (the last item is the invisible button).
+    tipaudit::noteTip();
+    if (tooltip && *tooltip && hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", tooltip);
+    if (open) ImGui::Indent();
+    else gap();
+    return open;
+}
+
+void endSection() {
+    ImGui::Unindent();
+    gap();
+}
+
+bool beginProps(const char* id) {
+    const float fs = ImGui::GetFontSize();
+    if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_NoSavedSettings)) return false;
+    const float avail = ImGui::GetContentRegionAvail().x;
+    ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, std::clamp(avail * 0.33f, fs * 7.0f, fs * 14.0f));
+    ImGui::TableSetupColumn("value", ImGuiTableColumnFlags_WidthStretch);
+    return true;
+}
+
+void prop(const char* name, const char* tooltip) {
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::AlignTextToFramePadding();
+    textEllipsis(name);
+    tip(tooltip);
+    ImGui::TableNextColumn();
+    ImGui::SetNextItemWidth(-FLT_MIN);
+}
+
+void endProps() {
+    ImGui::EndTable();
+    gap();
+}
+
+void beginSplit(const char* id, float minColumnFonts, float firstShare) {
+    IM_ASSERT(g_splitDepth < int(g_splits.size()) && "beginSplit nested too deep");
+    SplitState& s = g_splits[size_t(std::min(g_splitDepth, int(g_splits.size()) - 1))];
+    ++g_splitDepth;
+    const float fs = ImGui::GetFontSize();
+    s.wide = ImGui::GetContentRegionAvail().x >= minColumnFonts * fs * 2.0f &&
+             ImGui::BeginTable(id, 2, ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerV);
+    if (s.wide) {
+        ImGui::TableSetupColumn("a", ImGuiTableColumnFlags_WidthStretch, std::clamp(firstShare, 0.1f, 0.9f));
+        ImGui::TableSetupColumn("b", ImGuiTableColumnFlags_WidthStretch, 1.0f - std::clamp(firstShare, 0.1f, 0.9f));
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+    }
+}
+
+void splitNext() {
+    if (g_splitDepth <= 0) return;
+    if (g_splits[size_t(std::min(g_splitDepth, int(g_splits.size())) - 1)].wide) ImGui::TableNextColumn();
+    else {
+        gap();
+        ImGui::Separator();
+        gap();
+    }
+}
+
+void endSplit() {
+    if (g_splitDepth <= 0) return;
+    --g_splitDepth;
+    if (g_splits[size_t(std::min(g_splitDepth, int(g_splits.size()) - 1))].wide) ImGui::EndTable();
+}
+
+bool splitIsWide() { return g_splitDepth > 0 && g_splits[size_t(std::min(g_splitDepth, int(g_splits.size())) - 1)].wide; }
+
+bool tile(Icon ic, const char* name, const char* what, bool selected, const char* tooltip) {
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (w->SkipItems) return false;
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float fs = ImGui::GetFontSize();
+    const bool two = what && *what;
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float width = std::max(ImGui::GetContentRegionAvail().x, fs * 4.0f);
+    const float pad = st.FramePadding.y + 2.0f;
+    // Where the text starts and ends: after the icon's slot, before the right padding.
+    const float textX = st.FramePadding.x + fs * 0.35f + (ic.code ? fs * 1.2f + st.ItemInnerSpacing.x * 1.5f : 0.0f);
+    const float textW = std::max(fs, width - textX - st.FramePadding.x);
+    // The description wraps to two lines at most (a narrow side bar still reads it); a longer one ends in "...".
+    ImFont* font = ImGui::GetFont();
+    const char* whatEnd = two ? what + std::strlen(what) : nullptr;
+    const char* split = nullptr;
+    if (two && ImGui::CalcTextSize(what).x > textW) {
+        split = font->CalcWordWrapPosition(fs, what, whatEnd, textW);
+        if (split <= what || split >= whatEnd) split = nullptr;
+    }
+    const int lines = !two ? 0 : split ? 2 : 1;
+    const float lineH = fs * 1.15f;
+    const float height = std::round(fs + lineH * float(lines) + pad * 2.0f + (lines ? fs * 0.1f : 0.0f));
+    ImGui::PushID(name);
+    const bool clicked = ImGui::InvisibleButton("##tile", ImVec2(width, height));
+    ImGui::PopID();
+    const bool hovered = ImGui::IsItemHovered();
+    const bool held = ImGui::IsItemActive();
+    ImDrawList* dl = w->DrawList;
+    const ImVec2 mn = pos, mx(pos.x + width, pos.y + height);
+    const uint32_t fill = selected ? colour(Colour::Violet, held ? 1.0f : 0.8f) : held ? colour(Colour::Violet, 0.7f)
+                                   : hovered ? colour(Colour::Violet, 0.4f) : colour(Colour::Panel);
+    dl->AddRectFilled(mn, mx, fill, st.FrameRounding);
+    // The open one: an accent bar on the leading edge (VS Code's and IntelliJ's selected-row mark).
+    if (selected) dl->AddRectFilled(mn, ImVec2(mn.x + std::max(3.0f, std::round(fs * 0.2f)), mx.y), colour(Colour::Lilac), st.FrameRounding, ImDrawFlags_RoundLeft);
+    const float y = mn.y + pad;
+    if (ic.code) {
+        ImFont* f = gui::imFont(fontFor(ic.set));
+        const Utf8 g = utf8(ic);
+        // The icon sits in a slot of its own, centred on the tile's height, so every name starts on one edge.
+        const float iw = f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x;
+        const float ix = mn.x + st.FramePadding.x + fs * 0.35f;
+        dl->AddText(f, fs, ImVec2(ix + std::round((fs * 1.2f - iw) * 0.5f), std::round(mn.y + (height - fs) * 0.5f)), iconTint(), g.s);
+    }
+    const float x = mn.x + textX;
+    const float right = mx.x - st.FramePadding.x;
+    ImGui::RenderTextEllipsis(dl, ImVec2(x, y), ImVec2(right, y + fs), right, name, ImGui::FindRenderedTextEnd(name), nullptr);
+    bool cut = false;
+    if (two) {
+        float wy = y + fs * 1.2f;
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetColorU32(ImGuiCol_TextDisabled));
+        const char* second = what;
+        if (split) {
+            dl->AddText(font, fs, ImVec2(x, wy), ImGui::GetColorU32(ImGuiCol_TextDisabled), what, split);
+            second = split;
+            while (*second == ' ') ++second;
+            wy += lineH;
+        }
+        cut = x + ImGui::CalcTextSize(second).x > right;
+        ImGui::RenderTextEllipsis(dl, ImVec2(x, wy), ImVec2(right, wy + fs), right, second, nullptr, nullptr);
+        ImGui::PopStyleColor();
+    }
+    tipaudit::noteTip();
+    if (hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
+        ImGui::PushTextWrapPos(fs * 28.0f);
+        ImGui::TextUnformatted(tooltip && *tooltip ? tooltip : name);
+        if (cut && tooltip && std::string_view(tooltip) != what) {
+            ImGui::Separator();
+            ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Muted));
+            ImGui::TextUnformatted(what);
+            ImGui::PopStyleColor();
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
+    ImGui::Dummy(ImVec2(0.0f, 2.0f)); // a hair between tiles, less than between groups
+    return clicked;
+}
+
+void inlineLabel(const char* text) {
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(text, ImGui::FindRenderedTextEnd(text));
+    ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+}
+
+void sameLineIfFits(float nextWidth) {
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float right = ImGui::GetCurrentWindow()->WorkRect.Max.x; // the panel's inner right edge (or the table cell's)
+    const float lastEnd = ImGui::GetItemRectMax().x;
+    if (lastEnd + st.ItemSpacing.x + nextWidth <= right) ImGui::SameLine();
+}
+
+bool beginTileGrid(const char* id, float minTileFonts, int maxColumns) {
+    const float fs = ImGui::GetFontSize();
+    const float avail = ImGui::GetContentRegionAvail().x;
+    const int columns = std::clamp(int(avail / std::max(fs, fs * minTileFonts)), 1, std::max(1, maxColumns));
+    return ImGui::BeginTable(id, columns, ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoSavedSettings | ImGuiTableFlags_NoPadOuterX);
+}
+void tileGridNext() { ImGui::TableNextColumn(); }
+void endTileGrid() { ImGui::EndTable(); }
+
+bool message(Colour status, const char* text, bool clickable) {
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (w->SkipItems || !text) return false;
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float fs = ImGui::GetFontSize();
+    const Icon ic = statusIcon(status);
+    ImFont* iconFont = gui::imFont(fontFor(ic.set));
+    const Utf8 g = utf8(ic);
+    const float iconW = iconFont->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x;
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float width = std::max(ImGui::GetContentRegionAvail().x, fs * 6.0f);
+    const float bar = std::max(2.0f, std::round(fs * 0.15f));
+    const float textX = pos.x + bar + st.FramePadding.x + iconW + st.ItemInnerSpacing.x * 1.5f;
+    const float wrap = std::max(fs * 3.0f, pos.x + width - st.FramePadding.x - textX);
+    const ImVec2 size = ImGui::CalcTextSize(text, nullptr, false, wrap);
+    const float height = std::max(size.y, fs) + st.FramePadding.y * 2.0f;
+    ImDrawList* dl = w->DrawList;
+    ImGui::PushID(text);
+    const bool clicked = ImGui::InvisibleButton("##message", ImVec2(width, height)) && clickable;
+    ImGui::PopID();
+    const bool lit = clickable && ImGui::IsItemHovered();
+    dl->AddRectFilled(pos, ImVec2(pos.x + width, pos.y + height), colour(status, lit ? 0.28f : 0.14f), st.FrameRounding);
+    dl->AddRectFilled(pos, ImVec2(pos.x + bar, pos.y + height), colour(status), st.FrameRounding, ImDrawFlags_RoundLeft);
+    // The status icon keeps its colour in both icon themes: here the colour is the message's kind.
+    dl->AddText(iconFont, fs, ImVec2(pos.x + bar + st.FramePadding.x, pos.y + st.FramePadding.y), colour(status), g.s);
+    dl->AddText(ImGui::GetFont(), fs, ImVec2(textX, pos.y + st.FramePadding.y), ImGui::GetColorU32(ImGuiCol_Text), text, nullptr, wrap);
+    if (lit) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    return clicked;
+}
+
+bool wrappedRow(const char* text) {
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (w->SkipItems || !text) return false;
+    const float wrap = std::max(ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * 3.0f);
+    const ImVec2 size = ImGui::CalcTextSize(text, nullptr, false, wrap);
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    ImGui::PushID(text);
+    const bool clicked = ImGui::Selectable("##wrappedRow", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap,
+                                           ImVec2(0.0f, size.y));
+    ImGui::PopID();
+    w->DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), pos, ImGui::GetColorU32(ImGuiCol_Text), text, nullptr, wrap);
+    return clicked;
+}
+
+void hint(const char* text) {
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetColorU32(ImGuiCol_TextDisabled));
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextUnformatted(text);
+    ImGui::PopTextWrapPos();
+    ImGui::PopStyleColor();
+}
+
+void textEllipsis(const char* text, float width) {
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (w->SkipItems || !text) return;
+    const float avail = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
+    const ImVec2 full = ImGui::CalcTextSize(text);
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    // In a row aligned with AlignTextToFramePadding, the text sits that much lower.
+    const ImVec2 at(pos.x, pos.y + w->DC.CurrLineTextBaseOffset);
+    ImGui::Dummy(ImVec2(std::min(full.x, avail), full.y));
+    ImGui::RenderTextEllipsis(w->DrawList, at, ImVec2(at.x + avail, at.y + full.y), at.x + avail, text, nullptr, &full);
+    if (full.x > avail && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
+}
+
+void emptyState(Icon ic, const char* what, const char* why) {
+    // IntelliJ's empty state: centred in the free area, a big quiet icon, what is missing, then why and what to do,
+    // in a readable column (not one long line across a wide panel).
+    const float fs = ImGui::GetFontSize();
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    const float width = std::clamp(avail.x - fs * 2.0f, fs * 8.0f, fs * 34.0f);
+    ImFont* font = ImGui::GetFont();
+    std::vector<std::pair<const char*, const char*>> lines; // the why, word-wrapped to the column
+    for (const char* t = why ? why : ""; *t;) {
+        const char* end = t + std::strlen(t);
+        const char* nl = std::strchr(t, '\n');
+        const char* stop = nl ? nl : end;
+        const char* cut = font->CalcWordWrapPosition(fs, t, stop, width);
+        if (cut <= t) cut = stop;
+        lines.emplace_back(t, cut);
+        t = cut;
+        while (*t == ' ' || *t == '\n') ++t;
+    }
+    const float iconH = ic.code ? fs * 2.6f : 0.0f;
+    const float lineH = ImGui::GetTextLineHeightWithSpacing();
+    const float blockH = iconH + lineH * (1.4f + float(lines.size()));
+    const float top = avail.y > blockH * 2.0f ? std::round((avail.y - blockH) * 0.35f) : fs * 0.6f;
+    ImGui::Dummy(ImVec2(0.0f, top));
+    const float left = ImGui::GetCursorPosX();
+    auto centred = [&](float w) { ImGui::SetCursorPosX(left + std::max(0.0f, std::round((avail.x - w) * 0.5f))); };
+    if (ic.code) {
+        ImFont* f = gui::imFont(fontFor(ic.set));
+        const Utf8 g = utf8(ic);
+        const float big = fs * 2.0f;
+        const float iw = f->CalcTextSizeA(big, FLT_MAX, 0.0f, g.s).x;
+        centred(iw);
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddText(f, big, at, colour(Colour::Muted), g.s);
+        ImGui::Dummy(ImVec2(iw, iconH));
+    }
+    centred(ImGui::CalcTextSize(what).x);
+    ImGui::TextUnformatted(what);
+    ImGui::Dummy(ImVec2(0.0f, fs * 0.2f));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetColorU32(ImGuiCol_TextDisabled));
+    for (const auto& [from, to] : lines) {
+        centred(font->CalcTextSizeA(fs, FLT_MAX, 0.0f, from, to).x);
+        ImGui::TextUnformatted(from, to);
+    }
+    ImGui::PopStyleColor();
+    gap();
+}
+
+void resizeHandle(const char* id, float* height, float minHeight, float maxHeight) {
+    const float fs = ImGui::GetFontSize();
+    const float w = std::max(ImGui::GetContentRegionAvail().x, fs);
+    const float h = std::max(4.0f, std::round(fs * 0.35f));
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    ImGui::InvisibleButton(id, ImVec2(w, h));
+    const bool hot = ImGui::IsItemHovered() || ImGui::IsItemActive();
+    if (hot) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+    if (ImGui::IsItemActive() && height) *height = std::clamp(*height + ImGui::GetIO().MouseDelta.y, minHeight, maxHeight);
+    const float cy = std::round(pos.y + h * 0.5f);
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(pos.x + w * 0.45f, cy), ImVec2(pos.x + w * 0.55f, cy),
+                                        hot ? colour(Colour::Lilac) : ImGui::GetColorU32(ImGuiCol_Separator), 2.0f);
+    tip("Drag to make it taller or shorter.");
 }
 
 } // namespace kke::ui
