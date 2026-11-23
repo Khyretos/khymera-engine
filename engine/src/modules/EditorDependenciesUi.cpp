@@ -392,10 +392,11 @@ void depGraphView(DepView& v, glm::vec2 size) {
     const float contentW = static_cast<float>(std::max(1, d.layers)) * colW, contentH = std::max(1.0f, d.rows) * rowH;
     const float laneLabel = d.lanes.empty() ? 0.0f : fs * 6.5f;
     if (v.fit) {
-        v.zoom = std::clamp(std::min((size.x - laneLabel - fs * 2.0f) / contentW, (size.y - fs * 2.0f) / contentH), 0.15f, 1.5f);
-        // Kids mode keeps its nodes big: a wide graph starts at the start and pans (right-drag).
-        // The floor is low enough that the whole graph still fits at a normal width (the last node was cut off at 0.45).
-        const bool overflow = v.kids && v.zoom < 0.3f;
+        const float fitX = (size.x - laneLabel - fs * 2.0f) / contentW, fitY = (size.y - fs * 2.0f) / contentH;
+        v.zoom = std::clamp(std::min(fitX, fitY), 0.15f, 1.5f);
+        // Kids mode keeps its nodes big: a graph too wide for the canvas starts at the start and pans (right-drag). Only the width
+        // counts: a short canvas (the taller bottom panel) shrinks the nodes to fit instead, or the middle rows are cut off.
+        const bool overflow = v.kids && fitX < 0.3f && fitX <= fitY;
         if (overflow) v.zoom = 0.3f;
         v.stretch = std::clamp((size.y - fs * 2.0f) / (contentH * v.zoom), 1.0f, 2.2f);
         v.pan = glm::vec2(overflow ? laneLabel + fs : laneLabel + (size.x - laneLabel - contentW * v.zoom) * 0.5f, (size.y - contentH * v.zoom * v.stretch) * 0.5f);
