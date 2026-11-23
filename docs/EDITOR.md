@@ -1741,11 +1741,11 @@ Test steps (nobody has to click): `KKE_EDITOR_WORLD_STEPS=step,step,...` runs on
 
 Stream budget: the *Stream budget* section (title shows loaded, loading and held-back cells) sets the load radius, the unload radius, a **budget** (the most cells loaded or loading at once, `StreamConfig::maxLoaded`; the nearest load first, the rest wait and get an orange frame on the map; forced and persistent cells ignore it, and `ready()` does not wait for held cells), loads at once and starts per update, live. It also shows the models in the loaded cells and how long loads take (last and slowest). Save keeps the settings in `world_editor.json` ("stream"). Steps: `budget:N`, `loadradius:m`, `streamopen`.
 
-Hook steps for it: `hlod:name[:keep]` bakes the picked cells, `hlodshow:name`, `hlodhide:name`, `hlodframe:name` (free camera on it; also on a stand-in the game's `world.hlod` shows, framed on its cells), `hlodsolo:name` (the editor's focus goes, the cells unload, only the stand-in shows, camera on it). A bake is saved to `world_editor.json` at once (with its bounds), and every step reads that file first, so `hlodshow` works in a fresh run. A `world.hlod` model `scripts/...` is found in the scripts folder even when `KKE_SCRIPTS_DIR` points elsewhere.
+The *atlas* checkbox next to *colours* bakes the textures into one atlas picture (`hlod/<name>_atlas.png`, next to the OBJ) instead of colours; it wins over *colours*. Hook steps for it: `hlod:name[:keep[:atlas]]` bakes the picked cells, `hlodshow:name`, `hlodhide:name`, `hlodframe:name` (free camera on it; also on a stand-in the game's `world.hlod` shows, framed on its cells), `hlodsolo:name` (the editor's focus goes, the cells unload, only the stand-in shows, camera on it). A bake is saved to `world_editor.json` at once (with its bounds), and every step reads that file first, so `hlodshow` works in a fresh run. A `world.hlod` model `scripts/...` is found in the scripts folder even when `KKE_SCRIPTS_DIR` points elsewhere.
 
 The *colours* box bakes every texture to its average colour (a stand-in then needs no texture; parts that end up the same colour join). *Copy Lua* copies the `world.hlod { ... }` line that draws the stand-in in the game (docs/SCENES.md "HLOD"): it is shown while the cells are not all loaded and a focus is within `distance` metres of them, and hidden when they are all in. The game logs each show and hide.
 
-Not yet: a baked texture atlas instead of one colour per texture.
+Not yet: atlas cells for alpha cut-out materials (they keep their own parts).
 
 ## The 2D panel (task 67)
 

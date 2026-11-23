@@ -167,10 +167,15 @@ bool EditorModule::worldBake(const std::string& name, float ratio) {
     }
     HlodOptions o;
     o.ratio = std::clamp(ratio, 0.01f, 1.0f);
-    o.flatColours = m_worldHlodFlat;
+    o.flatColours = m_worldHlodFlat && !m_worldHlodAtlas;
+    o.atlas = m_worldHlodAtlas;
     HlodResult r = hlodBake(items, o);
     const std::filesystem::path file = std::filesystem::path(scripts->scriptsDir()) / "hlod" / (name + ".obj");
     std::string err;
+    if (!hlodWriteAtlas(r, std::filesystem::path(scripts->scriptsDir()) / "hlod" / (name + "_atlas.png"), &err)) {
+        m_worldMsg = "HLOD atlas not written: " + err;
+        return false;
+    }
     if (!hlodWriteObj(r.model, file, &err)) {
         m_worldMsg = "HLOD not written: " + err;
         return false;
@@ -365,6 +370,7 @@ void EditorModule::worldStep(const std::string& step) {
         for (const auto& r : m_worldRegions)
             if (r.first == f[1]) worldEdit(cmd == "regionload" ? "load region" : "release region", [&] { for (const std::string& n : r.second) s.force(n, cmd == "regionload"); });
     } else if (cmd == "hlod" && f.size() > 1) {
+        if (f.size() > 3) m_worldHlodAtlas = f[3] == "atlas";
         worldBake(f[1], f.size() > 2 ? num(2) : m_worldHlodRatio);
     } else if (cmd == "budget" && f.size() > 1) {
         s.config().maxLoaded = std::max(0, int(num(1)));
@@ -558,6 +564,9 @@ void EditorModule::worldPanel() {
             gui::sameLine();
             gui::checkbox("colours##hlod", &m_worldHlodFlat);
             ui::itemTip("Bake each texture to its average colour: the stand-in then needs no texture at all.");
+            gui::sameLine();
+            gui::checkbox("atlas##hlod", &m_worldHlodAtlas);
+            ui::itemTip("Bake the textures into one small atlas picture (hlod/<name>_atlas.png) instead of colours: the stand-in keeps the look of its textures and costs one texture. Wins over colours.");
             gui::sameLine();
             gui::beginDisabled(held == 0);
             if (gui::button("Bake HLOD")) worldBake(m_worldHlodName, m_worldHlodRatio);

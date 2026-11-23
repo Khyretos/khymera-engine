@@ -4,7 +4,10 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
+#include <stb_image_write.h>
+
 #include <cmath>
+#include <filesystem>
 #include <utility>
 
 namespace {
@@ -95,6 +98,59 @@ TEST(Hlod, FlatColoursJoinPartsThatEndUpTheSameColour) {
     EXPECT_EQ(r.model.meshes.size(), 1u);
     EXPECT_EQ(r.model.materials.size(), 1u);
     EXPECT_EQ(r.model.triangleCount(), 64u);
+}
+
+TEST(Hlod, AnAtlasGivesEachMaterialACellAndJoinsTheParts) {
+    kke::ModelData a = gridModel(2, "red"), b = gridModel(2, "blue");
+    a.materials[0].baseColor = glm::vec3(1.0f, 0.0f, 0.0f);
+    b.materials[0].baseColor = glm::vec3(0.0f, 0.0f, 1.0f);
+    std::vector<kke::HlodItem> items = { { &a, glm::mat4(1.0f) }, { &b, glm::translate(glm::mat4(1.0f), glm::vec3(10.0f, 0.0f, 0.0f)) } };
+    kke::HlodOptions o;
+    o.ratio = 1.0f;
+    o.atlas = true;
+    o.atlasCell = 8;
+    const kke::HlodResult r = kke::hlodBake(items, o);
+    ASSERT_FALSE(r.atlas.empty());
+    EXPECT_EQ(r.atlas.width, 16);
+    EXPECT_EQ(r.atlas.height, 8);
+    EXPECT_EQ(r.model.meshes.size(), 1u) << "both materials are one part now";
+    EXPECT_EQ(r.model.materials.size(), 1u);
+    EXPECT_EQ(r.model.materials[0].albedoTexture, "@atlas");
+    EXPECT_EQ(r.model.triangleCount(), 16u);
+    const auto px = [&](int x, int y) { return &r.atlas.rgba[(size_t(y) * size_t(r.atlas.width) + size_t(x)) * 4]; };
+    EXPECT_EQ(px(2, 2)[0], 255) << "the first cell is red";
+    EXPECT_EQ(px(2, 2)[2], 0);
+    EXPECT_EQ(px(10, 2)[2], 255) << "the second cell is blue";
+    // every vertex looks into the cell of its own material
+    for (const kke::ModelVertex& v : r.model.meshes[0].vertices) {
+        const bool leftCell = v.position.x < 5.0f;
+        EXPECT_EQ(v.uv.x < 0.5f, leftCell);
+    }
+}
+
+TEST(Hlod, AnAtlasKeepsTheTextureAndScalesItToTheCell) {
+    const std::filesystem::path png = std::filesystem::temp_directory_path() / "kke_hlod_atlas_tex.png";
+    const unsigned char pixels[4 * 4] = { 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255 }; // 2x2: red green / blue white
+    ASSERT_NE(stbi_write_png(png.string().c_str(), 2, 2, 4, pixels, 8), 0);
+    kke::ModelData a = gridModel(1, "tex");
+    a.materials[0].albedoTexture = png.string();
+    std::vector<kke::HlodItem> items = { { &a, glm::mat4(1.0f) } };
+    kke::HlodOptions o;
+    o.ratio = 1.0f;
+    o.atlas = true;
+    o.atlasCell = 8;
+    kke::HlodResult r = kke::hlodBake(items, o);
+    ASSERT_FALSE(r.atlas.empty());
+    const auto px = [&](int x, int y) { return &r.atlas.rgba[(size_t(y) * size_t(r.atlas.width) + size_t(x)) * 4]; };
+    EXPECT_EQ(px(1, 1)[0], 255) << "top left of the cell is the red texel";
+    EXPECT_EQ(px(1, 1)[1], 0);
+    EXPECT_EQ(px(6, 1)[1], 255) << "top right is green";
+    EXPECT_EQ(px(1, 6)[2], 255) << "bottom left is blue";
+    const std::filesystem::path out = std::filesystem::temp_directory_path() / "kke_hlod_atlas_out.png";
+    std::string err;
+    ASSERT_TRUE(kke::hlodWriteAtlas(r, out, &err)) << err;
+    EXPECT_EQ(r.model.materials.back().albedoTexture, out.string());
+    EXPECT_TRUE(std::filesystem::is_regular_file(out));
 }
 
 #ifndef KKE_TEST_NO_LOADMODEL

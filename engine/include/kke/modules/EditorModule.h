@@ -962,6 +962,7 @@ private:
     std::string m_worldMsg;
     char m_worldLayerName[32] = "props", m_worldRegionName[32] = "region", m_worldHlodName[32] = "hlod";
     float m_worldHlodRatio = 0.1f;
+    bool m_worldHlodAtlas = false;
     bool m_worldHlodFlat = true; // bake textures to colours
     // A baked stand-in (HLOD): the cells it stands for, the file it was written to, what it cost, and its preview in the scene (0: hidden).
     struct WorldHlod {

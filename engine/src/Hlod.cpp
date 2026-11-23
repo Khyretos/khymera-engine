@@ -1,6 +1,7 @@
 #include "kke/Hlod.h"
 
 #include <stb_image.h>
+#include <stb_image_write.h>
 
 #include <algorithm>
 #include <cmath>
@@ -16,6 +17,116 @@ namespace {
 
 bool sameMaterial(const ModelMaterial& a, const ModelMaterial& b) {
     return a.name == b.name && a.albedoTexture == b.albedoTexture && a.baseColor == b.baseColor && a.alphaTest == b.alphaTest;
+}
+
+float srgbToLin(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }
+uint8_t linToSrgb8(float c) {
+    c = std::clamp(c, 0.0f, 1.0f);
+    const float s = c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f;
+    return uint8_t(std::clamp(s * 255.0f + 0.5f, 0.0f, 255.0f));
+}
+
+// Gives every opaque material's texture a cell of one atlas and moves those parts into one part. See HlodOptions::atlas.
+void bakeAtlas(ModelData& model, int cellPx, HlodImage& image) {
+    cellPx = std::clamp(cellPx, 8, 512);
+    struct Cell {
+        std::string texture;
+        glm::vec3 colour{1.0f};
+    };
+    std::vector<Cell> cells;
+    std::vector<int> cellOfMaterial(model.materials.size(), -1);
+    for (const ModelMesh& mesh : model.meshes) {
+        if (mesh.material >= model.materials.size() || cellOfMaterial[mesh.material] >= 0) continue;
+        const ModelMaterial& m = model.materials[mesh.material];
+        if (m.alphaTest) continue;
+        int at = -1;
+        for (size_t i = 0; i < cells.size(); ++i)
+            if (cells[i].texture == m.albedoTexture && cells[i].colour == m.baseColor) at = int(i);
+        if (at < 0) {
+            cells.push_back({ m.albedoTexture, m.baseColor });
+            at = int(cells.size()) - 1;
+        }
+        cellOfMaterial[mesh.material] = at;
+    }
+    if (cells.empty()) return;
+    const int cols = int(std::ceil(std::sqrt(double(cells.size())))), rows = (int(cells.size()) + cols - 1) / cols;
+    image.width = cols * cellPx;
+    image.height = rows * cellPx;
+    image.rgba.assign(size_t(image.width) * size_t(image.height) * 4, 255);
+    for (size_t c = 0; c < cells.size(); ++c) {
+        const int ox = int(c) % cols * cellPx, oy = int(c) / cols * cellPx;
+        int w = 0, h = 0, n = 0;
+        stbi_uc* src = cells[c].texture.empty() ? nullptr : stbi_load(cells[c].texture.c_str(), &w, &h, &n, 4);
+        for (int y = 0; y < cellPx; ++y)
+            for (int x = 0; x < cellPx; ++x) {
+                glm::vec3 lin = glm::vec3(1.0f);
+                if (src) { // the average of the source pixels this one covers
+                    const int x0 = x * w / cellPx, x1 = std::max(x0 + 1, (x + 1) * w / cellPx), y0 = y * h / cellPx, y1 = std::max(y0 + 1, (y + 1) * h / cellPx);
+                    glm::vec3 sum(0.0f);
+                    int count = 0;
+                    for (int sy = y0; sy < std::min(y1, h); ++sy)
+                        for (int sx = x0; sx < std::min(x1, w); ++sx) {
+                            const stbi_uc* p = src + (size_t(sy) * size_t(w) + size_t(sx)) * 4;
+                            sum += glm::vec3(srgbToLin(p[0] / 255.0f), srgbToLin(p[1] / 255.0f), srgbToLin(p[2] / 255.0f));
+                            ++count;
+                        }
+                    if (count) lin = sum / float(count);
+                }
+                lin *= cells[c].colour;
+                uint8_t* px = &image.rgba[(size_t(oy + y) * size_t(image.width) + size_t(ox + x)) * 4];
+                px[0] = linToSrgb8(lin.x);
+                px[1] = linToSrgb8(lin.y);
+                px[2] = linToSrgb8(lin.z);
+                px[3] = 255;
+            }
+        if (src) stbi_image_free(src);
+    }
+    // One part for every atlased material, its UVs moved into the cells.
+    ModelMesh atlasPart;
+    atlasPart.name = "hlod_atlas";
+    std::vector<ModelMesh> keep;
+    const float inset = 0.5f; // pixels kept off a cell's edge so neighbours do not bleed in
+    for (ModelMesh& mesh : model.meshes) {
+        const int cell = mesh.material < cellOfMaterial.size() ? cellOfMaterial[mesh.material] : -1;
+        if (cell < 0) {
+            keep.push_back(std::move(mesh));
+            continue;
+        }
+        const float u0 = (float(cell % cols * cellPx) + inset) / float(image.width), v0 = (float(cell / cols * cellPx) + inset) / float(image.height);
+        const float du = (float(cellPx) - 2.0f * inset) / float(image.width), dv = (float(cellPx) - 2.0f * inset) / float(image.height);
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            ModelVertex v[3] = { mesh.vertices[mesh.indices[i]], mesh.vertices[mesh.indices[i + 1]], mesh.vertices[mesh.indices[i + 2]] };
+            const glm::vec2 centroid = (v[0].uv + v[1].uv + v[2].uv) / 3.0f;
+            const glm::vec2 tile = glm::floor(centroid);
+            bool inside = !cells[size_t(cell)].texture.empty();
+            for (const ModelVertex& x : v)
+                if (x.uv.x < tile.x - 0.02f || x.uv.x > tile.x + 1.02f || x.uv.y < tile.y - 0.02f || x.uv.y > tile.y + 1.02f) inside = false;
+            for (ModelVertex& x : v) {
+                const glm::vec2 local = inside ? glm::clamp(x.uv - tile, 0.0f, 1.0f) : glm::vec2(0.5f); // a triangle across tiles gets the cell's middle
+                x.uv = glm::vec2(u0 + local.x * du, v0 + local.y * dv);
+                atlasPart.indices.push_back(uint32_t(atlasPart.vertices.size()));
+                atlasPart.vertices.push_back(x);
+            }
+        }
+    }
+    // The materials left: the ones the kept parts use, then the atlas one.
+    std::vector<ModelMaterial> mats;
+    std::vector<int> remap(model.materials.size(), -1);
+    for (ModelMesh& mesh : keep) {
+        if (remap[mesh.material] < 0) {
+            remap[mesh.material] = int(mats.size());
+            mats.push_back(model.materials[mesh.material]);
+        }
+        mesh.material = uint32_t(remap[mesh.material]);
+    }
+    ModelMaterial am;
+    am.name = "hlod_atlas";
+    am.albedoTexture = "@atlas";
+    atlasPart.material = uint32_t(mats.size());
+    mats.push_back(am);
+    keep.push_back(std::move(atlasPart));
+    model.meshes = std::move(keep);
+    model.materials = std::move(mats);
 }
 
 } // namespace
@@ -153,9 +264,23 @@ HlodResult hlodBake(std::span<const HlodItem> items, const HlodOptions& options)
     s.acrossSeams = options.acrossSeams;
     s.prune = options.prune;
     r.model = merged.meshes.empty() ? std::move(merged) : simplifyModel(merged, options.ratio, s);
+    if (options.atlas && !options.flatColours && !r.model.meshes.empty()) bakeAtlas(r.model, options.atlasCell, r.atlas);
     r.trianglesAfter = r.model.triangleCount();
     r.partsAfter = r.model.meshes.size();
     return r;
+}
+
+bool hlodWriteAtlas(HlodResult& result, const std::filesystem::path& png, std::string* error) {
+    if (result.atlas.empty()) return true; // no atlas was baked
+    std::error_code ec;
+    if (png.has_parent_path()) std::filesystem::create_directories(png.parent_path(), ec);
+    if (stbi_write_png(png.string().c_str(), result.atlas.width, result.atlas.height, 4, result.atlas.rgba.data(), result.atlas.width * 4) == 0) {
+        if (error) *error = "cannot write " + png.string();
+        return false;
+    }
+    for (ModelMaterial& m : result.model.materials)
+        if (m.albedoTexture == "@atlas") m.albedoTexture = png.string();
+    return true;
 }
 
 bool hlodWriteObj(const ModelData& model, const std::filesystem::path& file, std::string* error) {
@@ -173,7 +298,11 @@ bool hlodWriteObj(const ModelData& model, const std::filesystem::path& file, std
     for (size_t i = 0; i < model.materials.size(); ++i) {
         const ModelMaterial& m = model.materials[i];
         mat << "newmtl mat" << i << "\nKd " << m.baseColor.x << " " << m.baseColor.y << " " << m.baseColor.z << "\n";
-        if (!m.albedoTexture.empty()) mat << "map_Kd " << m.albedoTexture << "\n";
+        if (!m.albedoTexture.empty()) {
+            const std::filesystem::path tex(m.albedoTexture);
+            const bool beside = tex.has_parent_path() && std::filesystem::equivalent(tex.parent_path(), file.has_parent_path() ? file.parent_path() : std::filesystem::path("."), ec); // a picture next to the OBJ goes by its name
+            mat << "map_Kd " << (beside ? tex.filename().string() : m.albedoTexture) << "\n";
+        }
     }
     uint32_t base = 1; // OBJ counts from 1
     for (const ModelMesh& mesh : model.meshes) {

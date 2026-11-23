@@ -35,6 +35,19 @@ struct HlodOptions {
     // Bake the textures to colours: each material with an albedo texture gets that image's average colour times its base
     // colour and no texture, so a far stand-in costs no texture memory or sampling; parts that end up the same colour join.
     bool flatColours = false;
+    // Bake the textures into ONE atlas picture (HlodResult::atlas): every opaque material's texture, scaled to atlasCell pixels square and
+    // multiplied by its base colour, gets a cell, and all those parts become one part with one material, so a far stand-in costs one small
+    // texture. A triangle whose picture repeats across it (UVs over several tiles) gets its cell's centre colour. Materials with alpha
+    // cut-outs keep their own parts and textures. Ignored when flatColours is on.
+    bool atlas = false;
+    int atlasCell = 64;
+};
+
+// An RGBA picture (row 0 on top), 8 bits per channel, sRGB.
+struct HlodImage {
+    int width = 0, height = 0;
+    std::vector<uint8_t> rgba;
+    bool empty() const { return rgba.empty(); }
 };
 
 // What a bake made.
@@ -44,6 +57,7 @@ struct HlodResult {
     size_t skipped = 0;                   // models left out: skinned, or no model
     size_t trianglesBefore = 0, trianglesAfter = 0;
     size_t partsBefore = 0, partsAfter = 0;
+    HlodImage atlas;                      // the baked atlas (options.atlas); the model's atlas material has albedoTexture "@atlas" until hlodWriteAtlas
 };
 
 // Every item's meshes in one model: placed by its transform (normals follow), meshes with the same material joined into
@@ -55,6 +69,9 @@ bool averageImageColour(const std::filesystem::path& file, glm::vec3& out);
 
 // Merges and simplifies: the stand-in for a cell.
 HlodResult hlodBake(std::span<const HlodItem> items, const HlodOptions& options = {});
+
+// Writes the atlas as a PNG and points the model's atlas material at it (so hlodWriteObj and a preview use the file). False with `error` set.
+bool hlodWriteAtlas(HlodResult& result, const std::filesystem::path& png, std::string* error = nullptr);
 
 // Writes a model as Wavefront OBJ with a .mtl beside it (colour and albedo texture per material), which loadModel reads
 // back. False with `error` set when it cannot.
