@@ -370,7 +370,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (29)
+### performance (30)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -398,6 +398,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06, 148d | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
 | [Virtual texturing a layered terrain](performance/virtual-texturing-terrain.md) | technique | F09 | A layered terrain drawn through a virtual texture. |
 | [Work out what changed, not everything again](performance/work-out-what-changed.md) | technique | PF2b | The tennis arms asked for all 66 bones after every small IK step. |
+| [A slower ray cast can be the library's, so test it alone](performance/box2d-ray-cast-slower.md) | method | 102b | After the Box2D 3.2 update 1000 ray casts took 18% longer; it was not clear whether our wrapper or the library caused it. |
 | [A capture says who allocates](performance/count-allocations-per-module.md) | method | 111 | Nobody knew how many heap allocations a frame makes or which system makes them. |
 | [Find a frame-time gap with the profiler, not by guessing](performance/find-a-frame-gap-with-the-profiler.md) | method | earlier | Ray-traced shadows ran 25 fps slower, yet the shadow pass took 0.1-0.2 ms. |
 | [Find out what runs before making it faster](performance/find-out-what-runs-first.md) | method | PF4 | Lua was the suspect for a 29% cost; timers showed it was not involved. |

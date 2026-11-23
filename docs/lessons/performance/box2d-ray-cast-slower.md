@@ -7,10 +7,10 @@ status: queued
 date: 2026-11-23
 tasks: [102b]
 tags: [performance, box2d, ray cast, method]
-what: After the Box2D 3.2 update 1000 ray casts took 18% longer; it was not clear whether our wrapper or the library caused it.
-why: Chasing a slowdown in our code that is in the library costs days; a test with nothing of ours in it answers in minutes.
-how: The same 400 static shapes and 1000 rays were cast with the library alone, built against 3.1.1 and 3.2.0: the same answers, 18% slower, with SIMD on, off or native.
-purpose: When an update makes something slower, build a small program that calls the library directly on both versions with identical input.
+what: "After the Box2D 3.2 update 1000 ray casts took 18% longer; it was not clear whether our wrapper or the library caused it."
+why: "Chasing a slowdown in our code that is in the library costs days; a test with nothing of ours in it answers in minutes."
+how: "The same 400 static shapes and 1000 rays were cast with the library alone, built against 3.1.1 and 3.2.0: the same answers, 18% slower, with SIMD on, off or native."
+purpose: "When an update makes something slower, build a small program that calls the library directly on both versions with identical input."
 settings: []
 proof: []
 ---

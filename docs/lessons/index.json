@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 29
+   "count": 30
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 326,
+ "count": 327,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -164,6 +164,9 @@
    "libraries/test-the-translation",
    "libraries/write-tests-on-the-old-version-first",
    "testing/a-test-you-never-saw-fail"
+  ],
+  "102b": [
+   "performance/box2d-ray-cast-slower"
   ],
   "102g": [
    "testing/run-the-other-configuration"
@@ -8078,6 +8081,31 @@
    ],
    "path": "performance/a-start-never-looks-frozen.md",
    "words": 136
+  },
+  {
+   "id": "performance/box2d-ray-cast-slower",
+   "title": "A slower ray cast can be the library's, so test it alone",
+   "area": "performance",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "102b"
+   ],
+   "tags": [
+    "performance",
+    "box2d",
+    "ray cast",
+    "method"
+   ],
+   "what": "After the Box2D 3.2 update 1000 ray casts took 18% longer; it was not clear whether our wrapper or the library caused it.",
+   "why": "Chasing a slowdown in our code that is in the library costs days; a test with nothing of ours in it answers in minutes.",
+   "how": "The same 400 static shapes and 1000 rays were cast with the library alone, built against 3.1.1 and 3.2.0: the same answers, 18% slower, with SIMD on, off or native.",
+   "purpose": "When an update makes something slower, build a small program that calls the library directly on both versions with identical input.",
+   "settings": [],
+   "proof": [],
+   "path": "performance/box2d-ray-cast-slower.md",
+   "words": 121
   },
   {
    "id": "performance/count-allocations-per-module",
