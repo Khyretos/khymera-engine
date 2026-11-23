@@ -11,7 +11,7 @@
 --   playing()   true while they play (player 2 only after joining)
 --   pos(), facing()
 --   pressed(action), held(action)   their own devices only
---   hold(model or nil), speed(x), strike(clips, opts)
+--   hold(model or nil), holdAdjust(16 numbers or nil), speed(x), strike(clips, opts)
 --   carry(size, color) / carry(nil) / carry() -> centre: a crate locked in both arms
 --   eye()       camera position and forward (aiming)
 --   teleport(pos, facing)
@@ -27,6 +27,7 @@ local p1 = {
   pressed = function(a) return input.pressed(a) end,
   held = function(a) return input.held(a) end,
   hold = function(m) if player.hold then player.hold(m) end end,
+  holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
   speed = function(x) if player.speedScale then player.speedScale(x) end end,
   carry = function(...) if player.carry then return player.carry(...) end end,
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
@@ -43,6 +44,7 @@ local q = {
   pressed = function(a) return p2.pressed(a) end,
   held = function(a) return p2.held(a) end,
   hold = function(m) p2.hold(m) end,
+  holdAdjust = function(m) if p2.holdAdjust then p2.holdAdjust(m) end end,
   speed = function(x) p2.speedScale(x) end,
   carry = function(...) if p2.carry then return p2.carry(...) end end,
   strike = function(c, o) p2.strike(c, o) end,

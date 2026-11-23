@@ -48,7 +48,7 @@ local THICK = 0.3      -- wall and column thickness
 local BEAM = 0.25      -- top beam height
 local GATE = 6.0       -- gate gap width (column centre to column centre): a vehicle fits later
 local GATE_AT = -7     -- the gate's middle along the front wall (minus = left, seen from inside)
-local DOOR_W = 1.2     -- the person door in the middle of the gate
+local DOOR_W = 1.6     -- the person door in the middle of the gate (1.2 was too tight for the rival, PC batch 26)
 local DOOR_H = 2.2
 local LEAF = 0.12      -- gate leaf thickness
 local SPACING = 4      -- columns every 4 m on the plain sides

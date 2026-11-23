@@ -49,8 +49,10 @@ Numbers are the design/05 first guesses; they live in `data/items.json`, never i
 | Slap | AP | 2-8 | 0 | charge | free | F tap / hold | none (hands) |
 | Sledgehammer | BOTH | 15 | 35 per hit | medium | 1 crate | Left click swings; a hit on a wall breaks pieces round the point | POLYGON_Construction `SM_Tool_Hammer_Sledge` |
 | Pistol | AP | 12 | 1 | tiny | 1 crate | Left click shoots (12 rounds) | POLYGON_BattleRoyale `SM_Wep_Pistol_Heavy_01` |
-| Grenade | AP | 45 in 4 m | 6 | medium | 1 crate | Left click throws (3), 2.5 s fuse | POLYGON_BattleRoyale `SM_Wep_Grenade_01` |
-| C4 | AS | 5 | 120 placed | very high | 2 crates | Left click sticks it where you aim (2 charges), right click or 5 s timer sets it off | POLYGON_BattleRoyale `SM_Prop_C4_01` |
+| Impact grenade | BOTH | 50 | 60 (half a C4) | medium | 1 crate | Tool. Left click throws (3); it goes off where it first hits (D41) | POLYGON_BattleRoyale `SM_Wep_Grenade_01` |
+| C4 | AS | 5 (but the blast still throws you) | 120 | very high | 1 crate each, carry up to 5 | Tool. Left click sticks it on a wall within 2.4 m, or throws it further and it sticks where it lands; Q sets off all of yours (D39, D40) | POLYGON_BattleRoyale `SM_Prop_C4_01` |
+
+You carry two items, as in the original genre (D38): one **weapon** (sledgehammer, pistol) and one **tool** (impact grenade, C4). A new item goes in its slot and the old one drops at your feet; more C4 adds to the C4 you have. R (d-pad right) swaps hands. The HUD shows both slots, the one in your hand outlined. An item you can take glows when you are close.
 
 Why these four: the design's "first 6" guess (design/07 Q1) was slap, sledgehammer, pistol, grenade, C4, wagon; Kees OK'd it (2026-11-23). The wagon waits for M2.
 
@@ -69,8 +71,11 @@ Right after the MVP: the **crate drone** (Kees 2026-11-23). Built at the compute
 | Camera distance close / mid / far | Mouse wheel (engine `camera.zoom`; C is crouch) | d-pad up |
 | Order item 1 to 4 (computer menu open) | 1 to 4 | d-pad up, right, down, left |
 | Set off your C4 | Q | right bumper |
+| Swap weapon / tool | R | d-pad right |
+| Put your item away / take it out | G | left bumper |
 | Join as player 2 (blue, split screen) | none | A on a second controller |
 | Developer: blow up the blue base | F9 | none |
+| Developer: 4 crates on your pad | F8 | none |
 | Developer panels | F1 | none |
 
 All rebindable (`input.define`, saved in `input.json`).

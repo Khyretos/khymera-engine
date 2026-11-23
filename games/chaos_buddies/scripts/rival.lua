@@ -41,7 +41,8 @@ local RIVAL = {
   repath = 1.0,         -- seconds between new paths to a moving goal
   buy = "c4",           -- what it saves for (items.json key)
   retreat = 9,          -- metres it walks away from its own C4
-  steal_every = 25,     -- seconds between crates taken from your pad (loose crates first)
+  steal_every = 25,
+  throw_m = 7,          -- throws its C4 from this close, when the way is clear     -- seconds between crates taken from your pad (loose crates first)
 }
 local crateData = cb.data("crates") or {}
 RIVAL.carry = (crateData.carry_speed or {})[2] or RIVAL.carry
@@ -314,18 +315,34 @@ local function decide()
 
   elseif state == "plant" then
     if not target or not target.col then return setState("fetch", "Fetching crates") end
-    if near(target.stand, 1.2) then
+    -- Throws it like you do (D39): from up to throw_m away, when nothing
+    -- is in the way; otherwise it walks on toward the column.
+    local aim = target.col + target.out * 0.2 + Vec(0, 1.0, 0)
+    local hand = pos + Vec(0, 1.5, 0)
+    local to = aim - hand
+    local flat = Vec(to.x, 0, to.z):length()
+    local clear = false
+    if flat < RIVAL.throw_m then
+      local hit = physics.raycast(hand, to:normalized(), to:length() + 0.5)
+      clear = hit ~= nil and (hit.pos - aim):length() < 0.7
+    end
+    if clear or near(target.stand, 1.2) then
       local it = items[RIVAL.buy]
-      shared.cb.plant(target.col + target.out * 0.2 + Vec(0, 1.0, 0), target.out, it, "rival")
-      waitUntil = now + (it.timer_s or 5) + 0.5
+      local speed = it.throw_speed or 11
+      local t = math.max(0.2, flat / speed)
+      local v = Vec(to.x / t, (to.y + 0.5 * 9.81 * t * t) / t, to.z / t)
+      yaw = math.deg(math.atan(to.x, to.z))
+      play("throw")
+      shared.cb.throwC4(hand + Vec(to.x, 0, to.z):normalized() * 0.4, v, it, "rival")
+      waitUntil = now + 3.5 -- far enough away: it sets it off
       local away = Vec(pos.x - enemy.house.x, 0, pos.z - enemy.house.z):normalized()
-      setState("wait", "C4 planted, run!")
+      setState("wait", "C4 thrown, run!")
       return goTo(nav.nearest(pos + away * RIVAL.retreat) or home.pad.centre)
     end
 
   elseif state == "wait" then
-    -- items.lua sets the C4 off when its timer runs out
     if now >= waitUntil then
+      shared.cb.detonate("rival")
       target = nil
       setState("fetch", "Fetching crates")
     end

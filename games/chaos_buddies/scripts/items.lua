@@ -39,6 +39,11 @@ local function model(name)
   return loaded[name] or nil
 end
 
+-- What each person has (the slots, D38, below) and the pickups on the ground.
+local bag = {}  -- person id -> {weapon = rec, tool = rec, active = "weapon" | "tool", stowed}
+local held = {} -- person id -> the record in hand: {key, left, next, slot}
+local placePickupAt -- an item lying on the ground (pickups, below)
+
 -- ---------------------------------------------------------------- spots
 -- A place you press E at: a computer, an item on a pad. Player 1 gets an
 -- engine button (its prompt shows); player 2's E is checked here.
@@ -127,36 +132,66 @@ end
 
 for i = 1, #ORDER do input.define("cb_order" .. i, "Computer: order item " .. i, tostring(i), PAD_KEYS[i]) end
 
--- ---------------------------------------------------------------- pickups on the pad
--- The item where its last crate broke: the model on a small stand (or a
--- yellow stand-in box), spinning slowly so you see it. Anyone can take it.
-local pickups = {} -- team -> list
-local function placePickup(team, key, where)
-  local it = items[key]
-  local at = Vec((where or bases[team].pad.centre).x, 0.11, (where or bases[team].pad.centre).z)
-  local p = { key = key, team = team, at = at, spin = 0 }
-  local m = model(it.model)
+-- ---------------------------------------------------------------- pickups
+-- The item where its last crate broke, lying on whatever is under that spot
+-- (the crates left in the stack, or the pad), its bottom on the surface and
+-- turning slowly so you see it (Kees 2026-11-23: it floated inside the crate
+-- below). When you are close enough to take it, it glows (a pulsing tint:
+-- the engine has no outline yet). Dropped items (a full slot) lie the same
+-- way, for anyone.
+local pickups = {} -- team (or "loose") -> list
+local function restOn(at, m, scale)
+  local top = Vec(at.x, at.y + 4, at.z)
+  local hit = physics.raycast(top, Vec(0, -1, 0), 8)
+  local y = hit and hit.pos.y or at.y
+  local lift = 0
   if m then
-    p.inst = models.spawn(m, { pos = at + Vec(0, 0.6, 0), scale = it.show_scale or 1 })
-  else
-    p.body = physics.box { pos = at + Vec(0, 0.3, 0), size = Vec(0.5, 0.25, 0.5), color = Vec(0.95, 0.8, 0.2), static = true }
+    local lo = models.bounds(m)
+    lift = -lo.y * (scale or 1)
   end
-  p.spot = addSpot { pos = at + Vec(0, 0.6, 0), label = "Take " .. it.label, reach = 1.8, use = function(person)
-    shared.cb.equip(person, key)
-    if p.body then physics.remove(p.body) end
-    if p.inst then models.remove(p.inst) end
-    removeSpot(p.spot)
-    for i, x in ipairs(pickups[team]) do if x == p then table.remove(pickups[team], i) break end end
+  return Vec(at.x, y + lift + 0.01, at.z), y
+end
+
+local function takeAway(p)
+  if p.body then physics.remove(p.body) end
+  if p.inst then models.remove(p.inst) end
+  removeSpot(p.spot)
+  local list = pickups[p.team]
+  for i, x in ipairs(list) do if x == p then table.remove(list, i) break end end
+end
+
+local function placePickup(team, key, where, left)
+  local it = items[key]
+  local m = model(it.model)
+  local scale = it.show_scale or 1
+  local at, floor = restOn(where or bases[team].pad.centre, m, scale)
+  local p = { key = key, team = team, at = at, spin = 0, left = left }
+  if m then
+    p.inst = models.spawn(m, { pos = at, scale = scale })
+  else
+    p.body = physics.box { pos = Vec(at.x, floor + 0.13, at.z), size = Vec(0.5, 0.25, 0.5), color = Vec(0.95, 0.8, 0.2), static = true }
+  end
+  p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8, use = function(person)
+    takeAway(p)
+    shared.cb.equip(person, key, p.left)
   end }
   pickups[team] = pickups[team] or {}
   table.insert(pickups[team], p)
 end
+placePickupAt = function(key, pos, left) placePickup("loose", key, pos, left) end
+
+local GLOW = 1.8 -- how bright an item you can take pulses
 hook.Add("Think", "cb.items.spin", function(dt)
+  local now = kke.time()
   for _, list in pairs(pickups) do
     for _, p in ipairs(list) do
       if p.inst then
-        p.spin = (p.spin + 90 * dt) % 360
-        models.move(p.inst, p.at + Vec(0, 0.6 + math.sin(kke.time() * 2) * 0.08, 0), p.spin)
+        p.spin = (p.spin + 60 * dt) % 360
+        models.move(p.inst, p.at, p.spin)
+        local close = false
+        shared.cb.each(function(person) if (person.pos() - p.at):length() < 1.8 then close = true end end)
+        local k = close and (1 + (GLOW - 1) * (0.5 + 0.5 * math.sin(now * 6))) or 1
+        models.tint(p.inst, Vec(k, k, k * 0.85 + 0.15 * (close and 1 or 0)))
       end
     end
   end
@@ -166,10 +201,7 @@ shared.cb.pickupOn = function(team) return pickups[team] and pickups[team][1] en
 shared.cb.takePickup = function(team)
   local p = pickups[team] and pickups[team][1]
   if not p then return nil end
-  if p.body then physics.remove(p.body) end
-  if p.inst then models.remove(p.inst) end
-  removeSpot(p.spot)
-  table.remove(pickups[team], 1)
+  takeAway(p)
   return p.key
 end
 
@@ -217,31 +249,101 @@ timer.Create("cb.items.menu.redraw", 0.5, 0, function()
 end)
 
 -- ---------------------------------------------------------------- holding and using
-local held = {} -- person id -> {key, left, next}
-shared.cb.held = function(pid) return held[pid or "p1"] end
+-- Two slots, as in the original genre (Kees 2026-11-23, D38): one WEAPON
+-- (sledgehammer, pistol) and one TOOL (grenade, C4), "slot" in items.json.
+-- Taking an item puts it in its slot and in your hand; the one it replaces
+-- is dropped at your feet for anyone to take. R (pad d-pad right) swaps
+-- hands between the two.
+shared.cb.held = function(pid)
+  local h = held[pid or "p1"]
+  if h then h.stowed = (bag[pid or "p1"] or {}).stowed end
+  return h
+end
+shared.cb.slots = function(pid) return bag[pid or "p1"] end
 
-shared.cb.equip = function(person, key)
-  local it = items[key]
-  held[person.id] = { key = key, left = it.rounds or it.count or nil, next = 0 }
+-- A turn of the item in the hand, in its own space (items.json "hold_turn":
+-- degrees about x, y, z): a sledgehammer upright, a C4 flat and face up.
+local function turnMatrix(deg)
+  local rx, ry, rz = math.rad(deg[1] or 0), math.rad(deg[2] or 0), math.rad(deg[3] or 0)
+  local cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+  -- R = Ry * Rx * Rz, column major for player.holdAdjust
+  local m = {
+    cy * cz + sy * sx * sz, cx * sz, -sy * cz + cy * sx * sz, 0,
+    -cy * sz + sy * sx * cz, cx * cz, sy * sz + cy * sx * cz, 0,
+    sy * cx, -sx, cy * cx, 0,
+    0, 0, 0, 1,
+  }
+  return m
+end
+
+local function showHand(person)
+  local h, b = held[person.id], bag[person.id]
+  if not h or (b and b.stowed) then
+    person.hold(nil)
+    return
+  end
+  local it = items[h.key]
   person.hold(model(it.model))
+  person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
+end
+
+shared.cb.equip = function(person, key, left)
+  local it = items[key]
+  local slot = it.slot or "weapon"
+  local b = bag[person.id] or {}
+  bag[person.id] = b
+  local old = b[slot]
+  local count = left or it.rounds or it.count or nil
+  if old and old.key == key and it.max_count then
+    -- more of the same (C4: one a crate, up to max_count, D40)
+    old.left = math.min(it.max_count, (old.left or 0) + (count or 1))
+    b.active, b.stowed = slot, false
+    held[person.id] = old
+    showHand(person)
+    shared.cb.dropCarried(person.id)
+    return
+  end
+  if old and placePickupAt then placePickupAt(old.key, person.pos() + person.facing() * -0.6, old.left) end
+  b[slot] = { key = key, left = count, next = 0, slot = slot }
+  b.active, b.stowed = slot, false
+  held[person.id] = b[slot]
+  showHand(person)
   shared.cb.dropCarried(person.id) -- hands full
-  print(person.id .. " holds " .. it.label)
+  print(person.id .. " holds " .. it.label .. " (" .. slot .. ")")
 end
 
 local function unequip(person)
+  local b, h = bag[person.id], held[person.id]
+  if b and h then b[h.slot] = nil end
   held[person.id] = nil
-  person.hold(nil)
+  -- the other slot comes into the hand, if there is one
+  if b then
+    local other = b.weapon or b.tool
+    if other then b.active = other.slot; held[person.id] = other end
+  end
+  showHand(person)
 end
+
+local function swap(person)
+  local b = bag[person.id]
+  if not b then return end
+  local want = b.active == "weapon" and "tool" or "weapon"
+  if not b[want] then return end
+  b.active = want
+  held[person.id] = b[want]
+  showHand(person)
+end
+input.define("cb_swap", "Swap weapon / tool", "R", "dpad_right")
 
 -- Stowing (Kees 2026-11-23, D31): picking up a crate puts your item away and
 -- letting go of the crate brings it back; G (pad left bumper) puts it away
 -- or takes it out by hand. A stowed item is hidden for now; on the back or
 -- hip once the engine has stow sockets (asked for).
 shared.cb.stow = function(pid, on)
-  local h, person = held[pid], shared.cb.people[pid]
-  if not h or not person or (h.stowed or false) == on then return end
-  h.stowed = on
-  person.hold(not on and model(items[h.key].model) or nil)
+  local b, person = bag[pid], shared.cb.people[pid]
+  if not b or not held[pid] or not person or (b.stowed or false) == on then return end
+  b.stowed = on
+  showHand(person)
 end
 input.define("cb_stow", "Put your item away / take it out", "G", "lb")
 
@@ -257,7 +359,6 @@ local function boom(pos, it, who)
 end
 shared.cb.boom = boom -- the rival sets off its C4 with it
 
-local thrown = {}  -- grenades in the air: {id, at, it, who}
 local charges = {} -- placed C4: {pos, at, mark, inst, it, who}
 
 local use = {}
@@ -282,25 +383,73 @@ use.pistol = function(person, it)
   end
   if shared.cb.attack then shared.cb.attack(person.id) end
 end
+-- The impact grenade (Kees 2026-11-23, D41): it goes off where it first
+-- hits, half as strong as a C4 on walls and half as strong on people.
 use.grenade = function(person, it)
   local _, dir = person.eye()
   local at = person.pos() + Vec(0, 1.5, 0) + person.facing() * 0.6
-  local id = physics.sphere { pos = at, radius = 0.08, density = 900, color = Vec(0.2, 0.3, 0.15), bounce = 0.3,
-    velocity = (dir + Vec(0, 0.35, 0)):normalized() * it.throw_speed }
+  shared.cb.throwC4(at, (dir + Vec(0, 0.25, 0)):normalized() * it.throw_speed, it, person.id, true)
+end
+-- C4 as in the destruction demo (task 132, Kees 2026-11-23, D39): aimed at
+-- a wall within reach it is stuck on by hand; further away it is thrown and
+-- sticks where it first lands (a wall, the floor, a crate). Q (pad RB) sets
+-- off all of yours (timer_s > 0 in items.json: also by itself after that long).
+local flying = {} -- thrown C4: {pos, vel, it, who, inst, mark, spin}
+local GRAVITY = 9.81
+-- impact = true: it goes off where it hits (the impact grenade) instead of sticking.
+shared.cb.throwC4 = function(from, velocity, it, who, impact)
   local m = model(it.model)
-  thrown[#thrown + 1] = { id = id, at = kke.time() + it.fuse_s, it = it, who = person.id,
-    inst = m and models.spawn(m, { pos = at }) or nil }
+  local f = { pos = from, vel = velocity, it = it, who = who, spin = 0, impact = impact,
+    inst = m and models.spawn(m, { pos = from }) or nil }
+  if not f.inst then
+    f.mark = physics.box { pos = from, size = Vec(0.25, 0.1, 0.18), color = Vec(0.85, 0.75, 0.45), static = true }
+  end
+  flying[#flying + 1] = f
 end
 use.c4 = function(person, it)
-  local from, dir = person.eye()
-  local hit = physics.raycast(from, dir, it.place_m + 4)
-  if not hit or (hit.pos - person.pos()):length() > it.place_m + 1 then
-    print("C4: aim at a wall within " .. it.place_m .. " m")
-    return false
+  local _, dir = person.eye()
+  local chest = person.pos() + Vec(0, 1.2, 0)
+  -- start the ray a little out of the body, so it can't find its own capsule
+  local start = chest + dir * 0.45
+  local hit = physics.raycast(start, dir, it.place_m or 2.4)
+  if hit then
+    shared.cb.plant(hit.pos, hit.normal, it, person.id)
+  else
+    shared.cb.throwC4(chest + person.facing() * 0.5, (dir + Vec(0, 0.15, 0)):normalized() * (it.throw_speed or 11), it, person.id)
   end
-  shared.cb.plant(hit.pos, hit.normal, it, person.id)
+  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2 }) end
   return true
 end
+hook.Add("Tick", "cb.items.c4fly", function(dt)
+  for i = #flying, 1, -1 do
+    local f = flying[i]
+    f.vel = f.vel + Vec(0, -GRAVITY * dt, 0)
+    local step = f.vel * dt
+    local len = step:length()
+    if f.mark then physics.remove(f.mark); f.mark = nil end
+    local hit = len > 1e-5 and physics.raycast(f.pos, step / len, len + 0.06) or nil
+    if hit then
+      table.remove(flying, i)
+      if f.inst then models.remove(f.inst) end
+      if f.impact then
+        boom(hit.pos + hit.normal * 0.1, f.it, f.who)
+      else
+        shared.cb.plant(hit.pos, hit.normal, f.it, f.who)
+      end
+    elseif f.pos.y < -5 then
+      table.remove(flying, i)
+      if f.inst then models.remove(f.inst) end
+    else
+      f.pos = f.pos + step
+      f.spin = (f.spin + 540 * dt) % 360
+      if f.inst then
+        models.move(f.inst, f.pos, f.spin)
+      else
+        f.mark = physics.box { pos = f.pos, size = Vec(0.25, 0.1, 0.18), color = Vec(0.85, 0.75, 0.45), static = true }
+      end
+    end
+  end
+end)
 -- A C4 stuck on a wall: the Synty model facing out of it (a small box
 -- stands in without the pack). Also used by the rival.
 shared.cb.plant = function(pos, normal, it, who)
@@ -312,7 +461,8 @@ shared.cb.plant = function(pos, normal, it, who)
   else
     mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
   end
-  charges[#charges + 1] = { pos = pos, at = kke.time() + it.timer_s, mark = mark, inst = inst, it = it, who = who }
+  local t = it.timer_s or 0
+  charges[#charges + 1] = { pos = pos, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, it = it, who = who }
 end
 
 local function detonate(i)
@@ -322,14 +472,23 @@ local function detonate(i)
   boom(c.pos, c.it, c.who)
 end
 
+-- Sets off every C4 `who` has stuck on (a person id or "rival").
+shared.cb.detonate = function(who)
+  for i = #charges, 1, -1 do
+    if charges[i].who == who then detonate(i) end
+  end
+end
 input.define("cb_detonate", "Set off your C4", "Q", "rb")
 hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
     if open[person.id] then return end
-    local h = held[person.id]
-    if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not h.stowed) end
-    if h and not h.stowed and person.pressed("fire") and kke.time() >= h.next then
+    local h, b = held[person.id], bag[person.id]
+    local stowed = b and b.stowed
+    if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end
+    if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
+    h = held[person.id]
+    if h and not stowed and person.pressed("fire") and kke.time() >= h.next then
       local it = items[h.key]
       h.next = kke.time() + (it.swing_s or it.every_s or 0.5)
       local spent = use[h.key](person, it)
@@ -338,29 +497,12 @@ hook.Add("Think", "cb.items.use", function()
         if h.left <= 0 then unequip(person) end
       end
     end
-    if person.pressed("cb_detonate") then
-      for i = #charges, 1, -1 do
-        if charges[i].who == person.id then detonate(i) end
-      end
-    end
+    if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
   end)
 end)
 
 hook.Add("Tick", "cb.items.fuses", function()
   local now = kke.time()
-  for _, g in ipairs(thrown) do
-    if g.inst then models.move(g.inst, physics.position(g.id), (now * 400) % 360) end -- the grenade model rides its ball
-  end
-  for i = #thrown, 1, -1 do
-    local g = thrown[i]
-    if now >= g.at then
-      local pos = physics.position(g.id)
-      physics.remove(g.id)
-      if g.inst then models.remove(g.inst) end
-      table.remove(thrown, i)
-      boom(pos, g.it, g.who)
-    end
-  end
   for i = #charges, 1, -1 do
     if now >= charges[i].at then detonate(i) end
   end

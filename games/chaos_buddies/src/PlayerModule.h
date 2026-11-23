@@ -104,6 +104,8 @@ public:
     // held by its handle `grip` of the way up its height (the model stands
     // along +Y), the handle `radius` thick. 0 puts it away. False without
     // the animated body. Lua: player.hold.
+    // A turn of the held item about its handle, in its own space (player.holdAdjust); identity = none.
+    void holdAdjust(const glm::mat4& itemSpace);
     bool hold(kke::ModelModule::ModelId model, float grip = 0.25f, float radius = 0.02f,
               const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
     // Where the held item's top is, nullopt when nothing is held.

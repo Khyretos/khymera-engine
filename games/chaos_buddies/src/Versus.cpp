@@ -170,6 +170,22 @@ void VersusModule::registerLua() {
         lua_pushboolean(L, m_p2->hold(model));
         return 1;
     });
+    // p2.holdAdjust(16 numbers | nil): as player.holdAdjust
+    vm.registerFunction("p2", "holdAdjust", [this](lua_State* L) {
+        if (!in()) return 0;
+        glm::mat4 m(1.0f);
+        if (lua_istable(L, 1)) {
+            for (int i = 0; i < 16; ++i) {
+                lua_rawgeti(L, 1, i + 1);
+                const lua_Number v = lua_tonumber(L, -1);
+                lua_pop(L, 1);
+                if (!std::isfinite(v)) return luaL_error(L, "p2.holdAdjust: 16 numbers");
+                m[i / 4][i % 4] = static_cast<float>(v);
+            }
+        }
+        m_p2->holdAdjust(m);
+        return 0;
+    });
     // p2.carry(size [, color]) / p2.carry(nil) / p2.carry() -> centre: as player.carry
     vm.registerFunction("p2", "carry", [this](lua_State* L) {
         if (!in()) return 0;

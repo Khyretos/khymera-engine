@@ -332,7 +332,7 @@ void PlayerModule::registerLua() {
                 m[i / 4][i % 4] = static_cast<float>(v);
             }
         }
-        if (m_mannequin) m_mannequin->setHeldAdjust(m);
+        holdAdjust(m);
         return 0;
     });
     vm.registerFunction("player", "heldItem", [this](lua_State* L) {
@@ -434,6 +434,10 @@ void PlayerModule::steer(std::optional<glm::vec3> dir, bool slow) {
 }
 
 glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().characterPosition(m_player) : spawn; }
+
+void PlayerModule::holdAdjust(const glm::mat4& itemSpace) {
+    if (m_mannequin) m_mannequin->setHeldAdjust(itemSpace);
+}
 
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
 

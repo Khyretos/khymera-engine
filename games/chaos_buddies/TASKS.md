@@ -37,6 +37,11 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [x] 1.19 Upright crates with SM_Prop_Crate_01, parachute on top (D32).
 - [x] 1.20 Tuning from the PC match (D33). Check on the PC: a C4 on the house, carry speed.
 - [x] 1.23 Kees 16:18 + PC batch 26: base layout from Kees's drawing (wall round house, pad, computer; steel gate with a person door, D35); pack-qualified model names and the carried crate at belly/chest height (D36); rival steals at most every 25 s, pad snap zone, walls as nav obstacles, proof switches (D37).
+- [x] 1.25 Kees 16:42 + 16:45, PC batch 26: two slots + HUD, per-item hold_turn, pickups rest on the surface and glow, C4 stuck by hand or thrown and sticking, Q sets them off, rival throws, C4 1 crate / max 5, impact grenade (D38-D41). Person door widened to 1.6 m (the rival stuck in it on the PC).
+- [ ] 1.26 The gate's person door opens and closes (E at the door, your team only). A closed door keeps enemies out: to reach a house they need an open door or a hole blown in the outer wall. The rival opens its own door, closes it behind it, and breaches yours with C4 when it is shut (Kees 16:45). Next up.
+- [ ] 1.27 Tune each item's hold_turn from PC pictures (sledgehammer upright, C4 flat and face up, or turned 90 degrees to the side).
+- [ ] 1.28 A stuck C4 rides the wall piece it is on when that piece falls (the destruction demo keeps it on the piece); a green "it sticks here" ghost while aiming within reach.
+- [ ] 1.29 Engine asks: an outline for the item you can take (now a pulsing tint); the held arm kept steady (held-arm rule, engine thread); C4 blasts as active-ragdoll launches once the engine has them (now a knockback push and the crate dropped).
 - [ ] 1.24 Gate leaves slide open (for vehicles) and can be broken: with the vehicle milestone.
 - [ ] 1.21 Two-handed sledgehammer grip and horizontal swing, item on the back when stowed: from the shared template once Kees OKs Kreative Destruction's look (its M3: `player.hold{twoHands, support}`, `player.swing`, `player.stow` / `player.stowed`). Then items.lua uses those names instead of hiding the item.
 - [ ] 1.22 Allies at the computer (Kees mentioned "an ally"): design/03 recruits, after the MVP.
