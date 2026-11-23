@@ -8,11 +8,18 @@ without AVX2. This keeps the promise: it disassembles every object file under BU
 (objdump) and fails when one holds an instruction a baseline x86-64 CPU does not have:
 VEX/EVEX instructions (vaddps, vfmadd..., vcvtph2ps: any mnemonic that starts with "v" on
 xmm/ymm/zmm), the SSE4.1/4.2 ones (pmulld, roundps, pblendw, ptest, crc32, ...), popcnt,
-lzcnt, tzcnt and the BMI set.
+lzcnt and the BMI set. (Not tzcnt: GCC writes `rep bsf` for a count of trailing zeros, which objdump
+prints as tzcnt, and which every x86-64 CPU runs as bsf.)
 
 Objects whose path matches --allow are skipped: code that picks its own path at run time
-after asking the CPU (Opus, RNNoise). The default is "opus|rnnoise". Every other object
-counts, third-party ones included.
+after asking the CPU. The default list, each one read in its source (task 107b, found by the
+first real low-end build):
+  opus, rnnoise              the AVX2 files are chosen by CPU detection
+  miniaudio                  ma_has_avx2() before its AVX2 paths
+  contact_solver_w8 (Box2D)  b2HasAVX2() in simd.c picks the 8-wide solver
+  SDL_blit_                  SDL_HasAVX2() before the AVX2 blitters
+  meshoptimizer              SIMD_TARGET functions behind a cpuid check, scalar fallback
+Every other object counts, third-party ones included.
 
 Exit 0 when clean, 1 when an instruction is found (the objects and the first lines are
 printed), 2 on a usage error. test_check_no_avx.py plants an AVX2 instruction to prove it fails.
@@ -24,13 +31,15 @@ import re
 import subprocess
 import sys
 
+DEFAULT_ALLOW = "opus|rnnoise|miniaudio|contact_solver_w8|SDL_blit_|meshoptimizer"
+
 SSE4 = {
     "pmulld", "pmuldq", "pblendw", "pblendvb", "blendps", "blendpd", "blendvps", "blendvpd", "dpps", "dppd", "roundps",
     "roundpd", "roundss", "roundsd", "ptest", "pminsb", "pminsd", "pminuw", "pminud", "pmaxsb", "pmaxsd", "pmaxuw", "pmaxud",
     "pmovsxbw", "pmovsxbd", "pmovsxbq", "pmovsxwd", "pmovsxwq", "pmovsxdq", "pmovzxbw", "pmovzxbd", "pmovzxbq", "pmovzxwd",
     "pmovzxwq", "pmovzxdq", "pextrb", "pextrd", "pextrq", "pinsrb", "pinsrd", "pinsrq", "extractps", "insertps", "pcmpeqq",
     "pcmpgtq", "pcmpestri", "pcmpestrm", "pcmpistri", "pcmpistrm", "packusdw", "phminposuw", "mpsadbw", "movntdqa", "crc32",
-    "crc32b", "crc32w", "crc32l", "crc32q", "popcnt", "lzcnt", "tzcnt", "andn", "bextr", "blsi", "blsr", "blsmsk", "bzhi",
+    "crc32b", "crc32w", "crc32l", "crc32q", "popcnt", "lzcnt", "andn", "bextr", "blsi", "blsr", "blsmsk", "bzhi",
     "pdep", "pext", "rorx", "sarx", "shlx", "shrx", "mulx",
 }
 VEX_SYSTEM = re.compile(r"^v(err|erw|mcall|mlaunch|mresume|mread|mwrite|mptrld|mptrst|mclear|mxon|mxoff|mfunc)", re.I)
@@ -72,7 +81,7 @@ def objects(root, allow):
 
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
-    allow, jobs = "opus|rnnoise", os.cpu_count() or 1
+    allow, jobs = DEFAULT_ALLOW, os.cpu_count() or 1
     for i, a in enumerate(argv):
         if a == "--allow" and i + 1 < len(argv):
             allow = argv[i + 1]
