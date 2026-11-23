@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**496 headers, 10788 public declarations, 10779 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**496 headers, 10789 public declarations, 10780 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -203,7 +203,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `MarketplaceIndex.h` | Scans directories of "game folders" and maintains a deduplicated, ordered list of GameManifests, keyed by each manifest's own `id` field —… | 7 | 7 |
 | `Material.h` | Credit: see pbr_common.glsl. | 1 | 1 |
 | `MaterialGraph.h` | Material graph (task 220b, docs/MATERIAL_GRAPH.md): a surface's look built from nodes on the editor's node graph, in the way of Substance D… | 13 | 13 |
-| `MaterialLibrary.h` | What things are made of, for every game (task 220, docs/MATERIALS.md): steel, brick, glass, wood, Kevlar, adamantium and the rest, each wit… | 17 | 17 |
+| `MaterialLibrary.h` | What things are made of, for every game (task 220, docs/MATERIALS.md): steel, brick, glass, wood, Kevlar, adamantium and the rest, each wit… | 18 | 18 |
 | `MaterialList.h` | Synty's MaterialList_*.txt (at the root of a POLYGON / NatureBiomes pack): which material slot each mesh part uses in the pack's Unity proj… | 6 | 6 |
 | `MeltPieces.h` | MeltPieces: what breaks off a melting block falls as a real body. | 14 | 14 |
 | `MeltVolume.h` | A solid that can melt: a voxel grid of density (1 = solid, 0 = empty) and temperature, drawn as a smooth surface. | 41 | 41 |
