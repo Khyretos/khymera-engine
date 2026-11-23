@@ -90,7 +90,12 @@ public:
         std::string kind, source; // "light", "sprite", "occluder"
         glm::vec2 position{0.0f};
         float radius = 0.0f;      // a light's reach; a sprite's half size
+        glm::vec2 home{0.0f};     // where the script put it
+        bool movable = false;     // a light, or a sprite that follows no body: the editor may drag it
     };
+    // Moves a light or a sprite of that kind ("light", "sprite") by id; false when it is unknown, follows a body, or is already there. Save keeps it (tilemap_edits.json "marks"),
+    // the script's next run puts it there; a script that moves it every frame wins over the editor.
+    bool moveMark(const std::string& kind, int id, const glm::vec2& position);
     // Every light, sprite and occluder with where it is.
     std::vector<Mark> marks() const;
     // The objects of Tiled object layers (twod.tiled), for the 2D editor: move, delete and add them. The game gets the edited list on its next run
@@ -159,11 +164,15 @@ private:
         SpriteAnim anim;
         float animTime = 0.0f;
         bool animating = false;
+        glm::vec2 home{0.0f};
+        bool edited = false;
     };
     struct Light {
         int id = 0;
         std::string source;
         Light2D light;
+        glm::vec2 home{0.0f};
+        bool edited = false; // the editor moved it (a light the script moves itself is not saved)
     };
     struct Occluder {
         int id = 0;
@@ -187,6 +196,8 @@ private:
     std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
     std::vector<Occluder> m_occluders;
     std::vector<ObjectMark> m_objects;
+    // A saved position for the Nth light or sprite a script made (tilemap_edits.json "marks"), or none.
+    bool savedMarkPosition(const std::string& kind, const std::string& source, size_t index, glm::vec2& out) const;
     // The tiles' shadow edges, kept until a colliding map changes.
     mutable std::vector<glm::vec2> m_tileEdges;
     mutable std::vector<std::pair<const Tilemap*, uint32_t>> m_tileEdgeVersions;
