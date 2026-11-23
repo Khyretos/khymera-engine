@@ -1,7 +1,7 @@
-// The starter game: copy this folder with tools/new_game to begin your own
+// Chaos Buddies (task 225, docs/SPEC.md), made from the starter game template
 // (docs/tutorials/getting-started.md). A game is a list of modules; the
 // engine's modules do the heavy lifting, PlayerModule is yours, and the
-// level and rules live in Lua (scripts/game.lua), which reloads while the
+// level and rules live in Lua (scripts/arena.lua, rules.lua, hud.lua ...), which reload while the
 // game runs.
 #include "kke/Application.h"
 #include "kke/modules/AudioModule.h"
@@ -18,6 +18,7 @@
 #include "kke/modules/PhysicsModule.h"
 #endif
 
+#include "ChaosData.h"
 #include "PlayerModule.h"
 
 #include <filesystem>
@@ -37,7 +38,7 @@ int main() {
         app.addModule<kke::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<kke::UiModule>();                       // HUD and menus (ui.* in Lua)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<kke::GameShellModule>("Starter Game", "Your game starts here");
+        app.addModule<kke::GameShellModule>("Chaos Buddies", "Fetch crates, build, tear their base down");
         app.addModule<kke::AudioModule>().setUiVisible(false);
 #if KKE_ENABLE_FEMFX
         // Things that really break (breakable.* in Lua), with the
@@ -50,6 +51,7 @@ int main() {
         std::error_code ec;
         const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
+        app.addModule<chaos::ChaosDataModule>(); // cb.data("items"): data/*.json for the scripts
         app.addModule<starter::PlayerModule>();
         app.addModule<kke::StatsModule>();
         app.run();

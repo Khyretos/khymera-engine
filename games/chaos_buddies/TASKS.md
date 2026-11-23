@@ -10,20 +10,20 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [x] 0.2 Design docs 00-09 in `docs/design/`; spec `docs/SPEC.md`; decisions `docs/DECISIONS.md`; assets `docs/ASSETS.md`.
 - [x] 0.3 Data files `data/match.json`, `data/items.json`, `data/crates.json`.
 - [x] 0.4 Kees answered Q1-Q7 (2026-11-23 13:46), see SPEC.md section 8.
-- [ ] 0.5 Engine request: `breakable.standing(id)` for the demolition meter (sent to the engine thread 2026-11-23).
+- [x] 0.5 Engine request `breakable.standing(id)`: done by the engine thread 2026-11-23 (in its next bundle); rules.lua uses it when present.
 
 ## M1 MVP (grey-box slice)
 - [ ] 1.1 `src/ChaosData`: `cb.data("items")` returns data/items.json as a Lua table. Check: `print(cb.data("items").c4.cost)` prints 2.
 - [ ] 1.2 `scripts/arena.lua`: field, two bases (steel + brick from match.json), pads, computers, spawns. Check: picture of both bases.
 - [ ] 1.3 `scripts/rules.lua`: demolition meter (stand-in probes, D6), win at win_demolish_pct, restart. Check: blow a base down with a debug key, win screen shows.
 - [ ] 1.4 `scripts/crates.lua`: parachute drops per crates.json preset, pick up, carry slow, drop, throw, pad count. Check: video of a crate carried to the pad, count goes up.
-- [ ] 1.5 `scripts/items.lua` + `ui/computer.rml`: the computer menu, crates consumed, item on the pad, pick it up. Check: picture of the menu with a grey unaffordable card.
+- [ ] 1.5 `scripts/items.lua` (menu RmlUi inline): the computer menu, crates consumed, item on the pad, pick it up. Check: picture of the menu with a grey unaffordable card.
 - [ ] 1.6 Items: sledgehammer, pistol, grenade, C4 with numbers from items.json. Check: video of each against a wall.
 - [ ] 1.7 `scripts/slap.lua`: tap shove and charged slap; a carrier drops the crate. Check: video.
 - [ ] 1.8 Spawn protection (10 s, ends on attack) + HUD countdown. Check: picture.
-- [ ] 1.9 PlayerModule: camera close / mid / far (C), aim zoom (right mouse), `player.moveScale`. Check: three pictures.
-- [ ] 1.10 `ui/hud.rml`: crates carried, item, both gauges, timer. Check: picture.
-- [ ] 1.11 Rival AI (`scripts/rival.lua`): fetches crates, orders items, attacks.
+- [ ] 1.9 Camera close / mid / far (engine `camera.zoom`, mouse wheel, D18), aim zoom (right mouse), `player.speedScale` (done). Check: three pictures.
+- [ ] 1.10 HUD (`scripts/hud.lua`, RmlUi inline): crates carried, item, both gauges, timer. Check: picture.
+- [ ] 1.11 Rival AI (`scripts/rival.lua`, D22): fetches crates (also from your pad), saves for C4, plants it on a red column, slaps you when you carry. Written, needs a test run.
 - [ ] 1.11b 2-player split screen (right after the rival).
 - [ ] 1.12 MVP proof: a full match to a demolition win, video with the fps counter, 60+ fps on soucouyant. (Kees) look-OK.
 

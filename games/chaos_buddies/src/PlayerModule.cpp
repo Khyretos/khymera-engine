@@ -357,6 +357,13 @@ void PlayerModule::registerLua() {
         m_crouchToggle = lua_toboolean(L, 1);
         return 0;
     });
+    // player.speedScale([x]) -> x: how fast the player moves, 0.1 .. 1 of normal (Chaos Buddies: a
+    // carried crate makes you slower). No argument: just returns it.
+    vm.registerFunction("player", "speedScale", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_speedScale = std::clamp(float(luaL_checknumber(L, 1)), 0.1f, 1.0f);
+        lua_pushnumber(L, lua_Number(m_speedScale));
+        return 1;
+    });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
         kke::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
@@ -557,6 +564,12 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const bool down = m_mannequin->stairsDown();
         const float pace = li.fast ? (down ? kStairSprintDown : kStairSprint) : li.slow ? (down ? kStairWalkDown : kStairWalk) : (down ? kStairRunDown : kStairRun);
         if (base > pace) li.move *= pace / base;
+    }
+    // Chaos Buddies: carrying crates slows the player (player.speedScale, data/crates.json carry_speed);
+    // no sprinting with a crate.
+    if (m_speedScale < 0.999f) {
+        li.move *= m_speedScale;
+        li.fast = false;
     }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;

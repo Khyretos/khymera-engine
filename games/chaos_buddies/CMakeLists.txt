@@ -3,7 +3,7 @@
 # start.
 set(GAME_NAME chaos_buddies)
 
-kke_add_game(${GAME_NAME} src/main.cpp src/PlayerModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
+kke_add_game(${GAME_NAME} src/main.cpp src/ChaosData.cpp src/PlayerModule.cpp animation/PlayerBody.cpp animation/PlayerGestures.cpp animation/PlayerFingers.cpp animation/PlayerCrawl.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE kke_engine)
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
@@ -22,7 +22,7 @@ endforeach()
 # subfolders): models.load, scene.load and mood.set find them by name, and
 # the F4 scene editor and the live editor (F2) save into them here while
 # you develop. Copied next to the executable like the scripts.
-file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/*)
+file(GLOB_RECURSE GAME_DATA_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/* ${CMAKE_CURRENT_SOURCE_DIR}/models/* ${CMAKE_CURRENT_SOURCE_DIR}/scenes/* ${CMAKE_CURRENT_SOURCE_DIR}/moods/*)
 foreach(f ${GAME_DATA_FILES})
     file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR} ${f})
     engine_copy_runtime_file(${GAME_NAME} ${f} games/${GAME_NAME}/${rel})

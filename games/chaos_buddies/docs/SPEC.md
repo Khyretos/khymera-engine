@@ -34,7 +34,7 @@ The MVP is milestone **M1 "grey-box slice"** from design/07, cut to what proves 
 | 9 | Items (4) | Sledgehammer, pistol, grenade, C4 (see 4. Items) | Lua; damage numbers from `data/items.json` |
 | 10 | Slap | Tap F (pad X) to shove, hold to charge a harder slap; a slapped carrier drops the crate; crates fly | Lua ray in front + impulse; rival bodies get `ragdoll.hit`. The player's own body is only pushed (no active ragdoll yet: engine work, D14) |
 | 11 | Spawn protection | 10 s after every spawn, a countdown on the HUD; you can't be slapped or thrown; ends early when you attack | Lua rules; `match.json` `spawn_protect_s` |
-| 12 | Camera | Close, mid and far third-person distances (C cycles), aim (right mouse) zooms over the shoulder | Our PlayerModule's `kke::CameraRig` (game C++) |
+| 12 | Camera | Close, mid and far third-person distances (mouse wheel, the engine's camera.zoom action), aim (right mouse) zooms over the shoulder | Our PlayerModule's `kke::CameraRig` (game C++) |
 | 13 | Body and driver kept apart | The code treats "a body" and "who drives it" (player, AI, later network) as two things | Lua `bodies.lua` + PlayerModule; needed for buddies and switching later |
 | 14 | HUD | Crates carried, item held, both demolition gauges, protection countdown, match time | RmlUi page `ui/hud.rml` |
 
@@ -66,7 +66,7 @@ Right after the MVP: the **crate drone** (Kees 2026-11-23). Built at the compute
 | Slap (tap), charged slap (hold) | F | X |
 | Use item | left mouse | right trigger |
 | Aim (over the shoulder) | right mouse | left trigger |
-| Camera distance close / mid / far | C | d-pad up |
+| Camera distance close / mid / far | Mouse wheel (engine `camera.zoom`; C is crouch) | d-pad up |
 | Developer panels | F1 | none |
 
 All rebindable (`input.define`, saved in `input.json`).
@@ -74,7 +74,7 @@ All rebindable (`input.define`, saved in `input.json`).
 ## 6. How it is built
 
 - **Lua first.** The level, rules, crates, pad, computer, items and HUD are Lua in `scripts/`. They reload while the game runs.
-- **C++ only where Lua can't:** `src/PlayerModule` (from the template: movement, camera) gets the three camera distances, aim zoom and `player.moveScale`; `src/ChaosData` reads `data/*.json` and hands it to Lua as `cb.data("items")`.
+- **C++ only where Lua can't:** `src/PlayerModule` (from the template: movement, camera) gets the three camera distances, aim zoom and `player.speedScale`; `src/ChaosData` reads `data/*.json` and hands it to Lua as `cb.data("items")`.
 - **Engine API only.** No library headers; `tools/ci/check_layer.py` must pass. Missing engine calls go to the engine thread as requests (D6).
 - **Data, not code:** `data/match.json` (match settings), `data/items.json` (items and their numbers), `data/crates.json` (drop zones, rates, tiers).
 

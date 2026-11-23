@@ -1,0 +1,340 @@
+-- rival.lua: the blue rival, a simple AI opponent for the MVP (docs/SPEC.md
+-- section 3 row 13, TASKS 1.11, DECISIONS D15 and D22).
+--
+-- What it does, as a loop of plain states:
+--   fetch    walk to the nearest loose crate (the red pad's too: it steals)
+--   carry    bring it to the blue pad at carry speed and put it down
+--   buy      when the blue pad pays for C4, order it at the blue computer
+--   plant    walk to the red base, stick the C4 on a column, walk away
+--   wait     set it off, then back to fetch
+--   stunned  a slap, a blast or a shot knocks it back and it drops its crate
+-- It slaps you when you walk past it carrying a crate (you drop it).
+--
+-- Its body is the mannequin tinted blue, walked along the navmesh by this
+-- script (nav.path + nav.move), not by crowd.*, so the mesh can be rebuilt
+-- when walls fall without losing the rival.
+-- Numbers: the RIVAL table below (speeds, reach, how long things take).
+
+local items = assert(cb.data("items"))
+shared.cb = shared.cb or {}
+local bases = shared.cb.bases
+if not bases then
+  print("rival.lua: no bases yet (arena.lua failed?)")
+  return
+end
+
+local RIVAL = {
+  speed = 3.4,          -- m/s, a jog
+  carry = 0.75,         -- speed share while carrying (data/crates.json carry_speed[2])
+  reach = 1.1,          -- picks up / puts down within this
+  slap_reach = 1.5,     -- slaps a player carrying a crate this close
+  slap_every = 3.0,     -- seconds between its slaps
+  think = 0.25,         -- seconds between decisions
+  stun = 1.4,           -- seconds it is knocked out of its plan by a big hit
+  repath = 1.0,         -- seconds between new paths to a moving goal
+  buy = "c4",           -- what it saves for (items.json key)
+  retreat = 9,          -- metres it walks away from its own C4
+}
+local crateData = cb.data("crates") or {}
+RIVAL.carry = (crateData.carry_speed or {})[2] or RIVAL.carry
+
+local ME, FOE = "blue", "red"
+local home, enemy = bases[ME], bases[FOE]
+
+-- ---------------------------------------------------------------- navmesh
+local navOk, navInfo = nav.build { radius = 0.4, height = 1.8 }
+if not navOk then
+  print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")
+  return
+end
+-- Rebuild when walls have fallen (the standing parts are static bodies the
+-- mesh is made from), at most every 8 s.
+local lastBuild, builtAt = { red = 0, blue = 0 }, kke.time()
+timer.Create("cb.rival.nav", 2, 0, function()
+  local d = shared.cb.demolished or {}
+  if kke.time() - builtAt < 8 then return end
+  if math.abs((d.red or 0) - lastBuild.red) + math.abs((d.blue or 0) - lastBuild.blue) < 0.04 then return end
+  lastBuild.red, lastBuild.blue, builtAt = d.red or 0, d.blue or 0, kke.time()
+  nav.build { radius = 0.4, height = 1.8 }
+end)
+
+-- ---------------------------------------------------------------- body
+local model = models.load("assets/animations/UAL1_Standard.fbx")
+local clips = {}
+if model then
+  for _, full in ipairs(models.clips(model)) do clips[full:match("[^|]+$")] = full end
+end
+local pos = nav.nearest(home.spawn) or home.spawn
+local yaw = home.gate.out.x > 0 and 90 or -90
+local inst = model and models.spawn(model, { pos = pos, yaw = yaw, tint = Vec(0.35, 0.5, 1.0) }) or nil
+local playing
+local function play(name, speed)
+  if not inst or playing == name then return end
+  local clip = clips[name] or clips.Idle_Loop
+  if clip then models.play(inst, clip, true, speed or 1) end
+  playing = name
+end
+play("Idle_Loop")
+
+-- ---------------------------------------------------------------- walking
+local path, corner, goal, pathAt = nil, 2, nil, 0
+local function goTo(p)
+  goal = p
+  pathAt = kke.time()
+  path = nav.path(pos, p)
+  corner = 2
+end
+local function stop() path, goal = nil, nil end
+local function near(p, r) local o = p - pos; return Vec(o.x, 0, o.z):length() < (r or RIVAL.reach) end
+
+local carrying = nil -- crate id
+local state, until_ = "fetch", 0
+local target = nil     -- crate id, or a point
+local charge = nil     -- {pos, at, mark}
+local knock = Vec(0, 0, 0)
+local nextSlap = 0
+local hint = nil       -- a sign over its head saying what it is doing
+
+local function walk(dt)
+  -- knock-back first: it slides along the mesh like a walk
+  if knock:length() > 0.05 then
+    pos = nav.move(pos, pos + knock * dt) or pos
+    knock = knock * math.max(0, 1 - 4 * dt)
+  end
+  if state == "stunned" then return play("Idle_Loop") end
+  if goal and kke.time() - pathAt > RIVAL.repath then goTo(goal) end
+  local c = path and path[corner]
+  if not c then return play("Idle_Loop") end
+  local to = Vec(c.x - pos.x, 0, c.z - pos.z)
+  if to:length() < 0.25 then corner = corner + 1; return end
+  local dir = to:normalized()
+  local speed = RIVAL.speed * (carrying and RIVAL.carry or 1)
+  pos = nav.move(pos, pos + dir * math.min(speed * dt, to:length())) or pos
+  local want = math.deg(math.atan(dir.x, dir.z))
+  local turn = ((want - yaw + 540) % 360) - 180
+  yaw = yaw + turn * math.min(1, 10 * dt)
+  play(carrying and "Walk_Loop" or "Jog_Fwd_Loop", 1)
+end
+
+local function facing()
+  local r = math.rad(yaw)
+  return Vec(math.sin(r), 0, math.cos(r))
+end
+
+-- ---------------------------------------------------------------- crates
+local function dropCrate(push)
+  if not carrying then return end
+  local c = shared.cb.crates[carrying]
+  if c then
+    c.carrier = nil
+    physics.setVelocity(carrying, push or Vec(0, 0, 0))
+  end
+  carrying = nil
+end
+
+local function onPad(team, p)
+  local b = bases[team].pad
+  return p.x >= b.min.x and p.x <= b.max.x and p.z >= b.min.z and p.z <= b.max.z
+end
+
+local function pickCrate()
+  local best, bestD = nil, math.huge
+  for id, c in pairs(shared.cb.crates or {}) do
+    if not c.carrier and not c.falling then
+      local p = physics.position(id)
+      if not onPad(ME, p) then
+        local d = (p - pos):length()
+        if d < bestD then best, bestD = id, d end
+      end
+    end
+  end
+  return best
+end
+
+hook.Add("Tick", "cb.rival.hold", function()
+  if not carrying then return end
+  if not shared.cb.crates[carrying] then carrying = nil; return end
+  local want = pos + facing() * 0.8 + Vec(0, 1.05, 0)
+  local off = want - physics.position(carrying)
+  if off:length() > 2.5 then return dropCrate() end
+  physics.setVelocity(carrying, off * 14)
+end)
+
+-- ---------------------------------------------------------------- the plan
+local function say(text)
+  if not sign then return end
+  if not hint then
+    hint = sign.add { pos = pos + Vec(0, 2.3, 0), title = "Blue rival", text = text, reach = 25 }
+  else
+    sign.text(hint, "Blue rival", text)
+  end
+end
+
+local function setState(s, text)
+  if state ~= s then
+    state = s
+    say(text)
+  end
+end
+
+local function columnToBlow()
+  -- the red column nearest to the rival, approached from outside the base
+  local best, bestD
+  for _, part in ipairs(enemy.parts) do
+    if part.kind == "column" then
+      local p = enemy.centre + part.pos
+      local d = (p - pos):length()
+      if not bestD or d < bestD then best, bestD = p, d end
+    end
+  end
+  if not best then return nil end
+  local out = Vec(best.x - enemy.centre.x, 0, best.z - enemy.centre.z):normalized()
+  return best, nav.nearest(best + out * 1.0) or (best + out * 1.0), out
+end
+
+local function setOff()
+  if not charge then return end
+  physics.remove(charge.mark)
+  if shared.cb.boom then shared.cb.boom(charge.pos, items[RIVAL.buy], "rival") end
+  charge = nil
+end
+
+local function decide()
+  local now = kke.time()
+  if shared.cb.over then return stop() end
+  if state == "stunned" then
+    if now < until_ then return end
+    setState("fetch", "Fetching crates")
+  end
+
+  if state == "fetch" then
+    if #shared.cb.padCrates(ME) >= items[RIVAL.buy].cost then
+      setState("buy", "Ordering " .. items[RIVAL.buy].label)
+      return goTo(nav.nearest(home.computer) or home.computer)
+    end
+    if not (target and shared.cb.crates[target] and not shared.cb.crates[target].carrier) then
+      target = pickCrate()
+    end
+    if not target then return stop() end
+    local p = physics.position(target)
+    if near(p) then
+      shared.cb.crates[target].carrier = "rival"
+      shared.cb.crates[target].zone = nil
+      carrying, target = target, nil
+      setState("carry", "Bringing a crate home")
+      return goTo(nav.nearest(home.pad.centre) or home.pad.centre)
+    end
+    if not goal or (goal - p):length() > 1 then goTo(nav.nearest(p) or p) end
+
+  elseif state == "carry" then
+    if not carrying then return setState("fetch", "Fetching crates") end
+    if near(home.pad.centre, 0.9) then
+      dropCrate()
+      setState("fetch", "Fetching crates")
+    end
+
+  elseif state == "buy" then
+    if near(home.computer, 2.0) then
+      if shared.cb.takeCrates(ME, items[RIVAL.buy].cost) then
+        local col, stand = columnToBlow()
+        target = { col = col, stand = stand }
+        setState("plant", "Going to blow up your base!")
+        if shared.cb.unprotect then shared.cb.unprotect("rival") end
+        return goTo(stand)
+      end
+      setState("fetch", "Fetching crates")
+    end
+
+  elseif state == "plant" then
+    if not target or not target.col then return setState("fetch", "Fetching crates") end
+    if near(target.stand, 1.2) then
+      local at = target.col + Vec(0, 1.0, 0)
+      charge = { pos = at, at = now + items[RIVAL.buy].timer_s,
+        mark = physics.box { pos = at, size = Vec(0.25, 0.18, 0.25), color = Vec(0.3, 0.5, 1.0), static = true } }
+      local away = Vec(pos.x - enemy.centre.x, 0, pos.z - enemy.centre.z):normalized()
+      setState("wait", "C4 planted, run!")
+      return goTo(nav.nearest(pos + away * RIVAL.retreat) or home.pad.centre)
+    end
+
+  elseif state == "wait" then
+    if charge and now >= charge.at then setOff() end
+    if not charge then
+      target = nil
+      setState("fetch", "Fetching crates")
+    end
+  end
+end
+timer.Create("cb.rival.think", RIVAL.think, 0, decide)
+say("Fetching crates")
+
+-- ---------------------------------------------------------------- hits
+local function protected() return shared.cb.protectedFor and shared.cb.protectedFor("rival") > 0 end
+
+local function hit(push, from, big)
+  if protected() then return end
+  local dir = Vec(pos.x - from.x, 0, pos.z - from.z)
+  dir = dir:length() > 0.01 and dir:normalized() or facing() * -1
+  dropCrate(dir * push * 0.6 + Vec(0, 2, 0))
+  knock = dir * push
+  if big then
+    state, until_ = "stunned", kke.time() + RIVAL.stun
+    say("Ow!")
+    stop()
+    target = nil
+    if inst then play(clips.Hit_Chest and "Hit_Chest" or "Idle_Loop") end
+  end
+end
+
+hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who)
+  if who ~= "player" then return end
+  local off = pos + Vec(0, 1.1, 0) - from
+  local flat = Vec(off.x, 0, off.z)
+  if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
+    hit(push, from, push >= 7)
+  end
+end)
+hook.Add("CbMelee", "cb.rival", function(from, dir, reach, _, push)
+  local off = pos + Vec(0, 1.1, 0) - from
+  local flat = Vec(off.x, 0, off.z)
+  if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
+    hit(push + 3, from, true)
+  end
+end)
+hook.Add("CbBlast", "cb.rival", function(at, radius, push)
+  local d = (pos + Vec(0, 1, 0) - at):length()
+  if d < radius then hit(push * (1 - d / radius), at, true) end
+end)
+hook.Add("CbShot", "cb.rival", function(at, dir)
+  -- the shot's ray ended at `at`; the rival is hit if it stood on the ray before that
+  local chest = pos + Vec(0, 1.2, 0)
+  local t = (chest - at):dot(dir)
+  if t > 0 then return end
+  local closest = at + dir * t
+  if (chest - closest):length() < 0.45 then hit(3, at - dir * 2, false) end
+end)
+
+-- ---------------------------------------------------------------- it slaps you
+hook.Add("Think", "cb.rival.slap", function()
+  if shared.cb.over or state == "stunned" or not shared.cb.carried then return end
+  if kke.time() < nextSlap then return end
+  local me = player.position()
+  if (me - pos):length() > RIVAL.slap_reach then return end
+  if shared.cb.protectedFor and shared.cb.protectedFor("player") > 0 then return end
+  nextSlap = kke.time() + RIVAL.slap_every
+  local dir = Vec(me.x - pos.x, 0, me.z - pos.z):normalized()
+  hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival")
+  if shared.cb.unprotect then shared.cb.unprotect("rival") end
+  say("Mine now!")
+end)
+
+-- ---------------------------------------------------------------- every frame
+hook.Add("Think", "cb.rival.walk", function(dt)
+  walk(dt)
+  if inst then models.move(inst, pos, yaw) end
+  if hint then sign.move(hint, pos + Vec(0, 2.3, 0)) end
+end)
+
+shared.cb.rival = function() return { pos = pos, state = state, carrying = carrying } end
+
+print(string.format("rival: navmesh %d polygons in %.0f ms, body %s, saving for %s",
+  navInfo.polygons or 0, navInfo.ms or 0, inst and "mannequin" or "none (no model)", RIVAL.buy))

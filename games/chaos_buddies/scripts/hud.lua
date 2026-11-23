@@ -1,0 +1,109 @@
+-- hud.lua: the HUD and the win screen (docs/SPEC.md section 3, rows 4 and 14).
+-- Top: both bases' demolition gauges and the match time.
+-- Bottom left: what you carry (a crate, or the item and its rounds left),
+-- the slap charge and the spawn protection countdown (MVP 1.8 and 1.10).
+-- The win screen opens on the MatchOver hook (rules.lua); "Play again" or
+-- Enter / A starts a new match (cb.restart).
+
+local match = assert(cb.data("match"))
+local WIN = match.win_demolish_pct or 90
+
+local hud = ui.open([[
+<rml>
+<head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
+  div { display: block; }
+  #top { position: absolute; top: 14dp; left: 50%; margin-left: -260dp; width: 520dp; }
+  .team { width: 240dp; float: left; margin: 0 10dp; font-size: 18dp; }
+  .bar { height: 14dp; background-color: #00000080; border-radius: 7dp; margin-top: 4dp; }
+  .fill { height: 14dp; border-radius: 7dp; width: 0%; }
+  #redfill { background-color: #e0463c; }
+  #bluefill { background-color: #3f6fe0; }
+  #clock { clear: both; text-align: center; font-size: 16dp; color: #d8d4cc; padding-top: 6dp; }
+  #win { display: none; position: absolute; top: 30%; left: 50%; margin-left: -260dp; width: 520dp; padding: 26dp;
+         background-color: #141a24ee; border-radius: 16dp; text-align: center; }
+  #wintitle { font-size: 40dp; font-weight: bold; }
+  #winline { font-size: 20dp; color: #c9cbd2; margin: 10dp 0 20dp 0; }
+  #again { display: inline-block; padding: 10dp 26dp; background-color: #ffcc44; color: #1a1a1a; border-radius: 10dp; font-size: 22dp; }
+  #again:hover { background-color: #ffe08a; }
+  #me { position: absolute; left: 28dp; bottom: 28dp; width: 320dp; font-size: 18dp; }
+  #hand { padding: 8dp 12dp; background-color: #10141ec0; border-radius: 9dp; }
+  #protect { display: none; margin-top: 8dp; padding: 6dp 12dp; background-color: #2d6a3cd0; border-radius: 9dp; }
+  #slapbar { height: 8dp; margin-top: 8dp; background-color: #00000080; border-radius: 4dp; }
+  #slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
+</style></head>
+<body>
+  <div id="top">
+    <div class="team"><div id="redtext">Red base 0%</div><div class="bar"><div class="fill" id="redfill"></div></div></div>
+    <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
+    <div id="clock"></div>
+  </div>
+  <div id="me"><div id="hand">Hands free</div><div id="slapbar"><div id="slapfill"></div></div><div id="protect"></div></div>
+  <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">Play again</div></div>
+</body>
+</rml>]])
+
+local function pct(v) return math.floor(v * 100 + 0.5) end
+
+local shown = { red = -1, blue = -1 }
+hook.Add("Think", "cb.hud", function()
+  local d = shared.cb and shared.cb.demolished
+  if not d then return end
+  for _, team in ipairs({ "red", "blue" }) do
+    local p = pct(d[team] or 0)
+    if p ~= shown[team] then
+      shown[team] = p
+      ui.text(hud, team .. "text", string.format("%s base %d%% demolished", team == "red" and "Red" or "Blue", p))
+      ui.property(hud, team .. "fill", "width", string.format("%d%%", math.min(100, math.floor(p * 100 / WIN))))
+    end
+  end
+  local left = shared.cb.timeLeft and shared.cb.timeLeft()
+  ui.text(hud, "clock", left and string.format("%d:%02d left, %d%% wins", math.floor(left / 60), math.floor(left % 60), WIN)
+    or string.format("No time limit: first base to %d%% demolished loses", WIN))
+end)
+
+-- Bottom left, only redrawn when its text changes.
+local last = {}
+local function set(id, text)
+  if last[id] ~= text then last[id] = text; ui.text(hud, id, text) end
+end
+local function prop(id, name, value)
+  local k = id .. "." .. name
+  if last[k] ~= value then last[k] = value; ui.property(hud, id, name, value) end
+end
+local items = cb.data("items") or {}
+hook.Add("Think", "cb.hud.me", function()
+  local cbs = shared.cb
+  if not cbs then return end
+  local held = cbs.held and cbs.held()
+  if cbs.carried then
+    set("hand", "Carrying a crate (E puts it down, hold E throws)")
+  elseif held then
+    local it = items[held.key] or {}
+    local left = held.left and string.format(", %d left", held.left) or ""
+    set("hand", string.format("%s%s (left mouse uses it)", it.label or held.key, left))
+  else
+    set("hand", "Hands free (F slaps)")
+  end
+  prop("slapfill", "width", string.format("%d%%", math.floor((cbs.slapCharge or 0) * 100)))
+  local p = cbs.protectedFor and cbs.protectedFor("player") or 0
+  if p > 0 then
+    prop("protect", "display", "block")
+    set("protect", string.format("Spawn protection %d s (attacking ends it)", math.ceil(p)))
+  else
+    prop("protect", "display", "none")
+  end
+end)
+
+input.define("cb_again", "Play again (win screen)", "Return", "a")
+local over = false
+hook.Add("MatchOver", "cb.hud.win", function(winner, loser)
+  over = true
+  ui.text(hud, "wintitle", (winner == "red" and "Red" or "Blue") .. " wins!")
+  ui.text(hud, "winline", string.format("The %s base is %d%% demolished.", loser, pct(shared.cb.demolished[loser])))
+  ui.property(hud, "win", "display", "block")
+end)
+ui.onClick(hud, "again", function() cb.restart() end)
+hook.Add("Think", "cb.hud.again", function()
+  if over and input.pressed("cb_again") then cb.restart() end
+end)

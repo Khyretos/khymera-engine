@@ -123,6 +123,7 @@ private:
     void setCaptured(bool on);
 
     kke::Application* m_app = nullptr;
+    float m_speedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates)
     kke::RigidBodyModule* m_rigid = nullptr;
     kke::InputModule* m_input = nullptr;
     kke::RigidWorld::CharacterId m_player = 0;
