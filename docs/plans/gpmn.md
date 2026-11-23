@@ -1,6 +1,6 @@
 # GPMN: Game Process Model Notation (task 209, design)
 
-Status: design, 2026-11-23. Nothing is built yet; the build steps are at the end.
+Status: design, 2026-11-23. Built so far: 209a (model and file) and 209b (validator) in `kke/Process.h`, `engine/src/Process.cpp`, tests in `tests/test_process.cpp`. The build steps are at the end.
 
 Kees's idea (2026-11-15): a node language for making small games, learning from BPMN but tuned for
 games, so that "little kids like my daughter" can make a game that is easy, intuitive and can always

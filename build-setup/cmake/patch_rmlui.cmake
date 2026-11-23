@@ -60,3 +60,24 @@ if(already EQUAL -1)
     file(WRITE "${file}" "${contents}")
     message(STATUS "Patched RmlUi: flat_map::operator[] builds its key before emplacing it")
 endif()
+
+# Fix: RmlUi read the "C" of a Windows path like "C:/game/ui/menu.rml" as a URL protocol
+# and logged "Malformed protocol identifier found in URL C:/...; expected C://, found C:/."
+# for every document, style sheet and image it resolved (25 times in one run on Windows),
+# and the URL was rejected. A single letter followed by a colon and a slash is a drive
+# letter: the URL is then a plain path. Guarded by tests/test_rml_url.cpp.
+set(file "${RMLUI_SOURCE_DIR}/Source/Core/URL.cpp")
+file(READ "${file}" contents)
+set(before "\tconst char* host_begin = strchr(_url.c_str(), ':');\n\tif (nullptr != host_begin)\n\t{\n\t\tprotocol = String(_url.c_str(), host_begin);")
+set(after  "\tconst char* host_begin = strchr(_url.c_str(), ':');\n\t// A Windows drive letter (\"C:/game/ui/menu.rml\") is a path, not a protocol.\n\tif (host_begin == _url.c_str() + 1 && ((_url[0] >= 'A' && _url[0] <= 'Z') || (_url[0] >= 'a' && _url[0] <= 'z')) && (host_begin[1] == '/' || host_begin[1] == '\\\\'))\n\t\thost_begin = nullptr;\n\tif (nullptr != host_begin)\n\t{\n\t\tprotocol = String(_url.c_str(), host_begin);")
+string(FIND "${contents}" "A Windows drive letter" already)
+if(already EQUAL -1)
+    string(FIND "${contents}" "${before}" found)
+    if(found EQUAL -1)
+        message(FATAL_ERROR "patch_rmlui.cmake: URL::SetURL protocol search not found in ${file}; "
+                            "RmlUi changed, re-check whether the drive-letter fix is still needed")
+    endif()
+    string(REPLACE "${before}" "${after}" contents "${contents}")
+    file(WRITE "${file}" "${contents}")
+    message(STATUS "Patched RmlUi: a Windows drive letter is not a URL protocol")
+endif()

@@ -130,6 +130,7 @@ add_executable(kke_tests
     test_blueprint.cpp
     test_world_blueprint.cpp
     test_rulebook.cpp
+    test_process.cpp
     test_depgraph.cpp
     test_depscene.cpp
     test_deplayout.cpp
@@ -353,6 +354,7 @@ add_executable(kke_tests
     test_jiggle.cpp
     test_auto_rig.cpp
     test_rml_data_binding.cpp
+    test_rml_url.cpp
     test_menu_closed.cpp
     test_menu_fit.cpp
     test_ui_element.cpp

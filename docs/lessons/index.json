@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 19
+   "count": 21
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 14
+   "count": 15
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 335,
+ "count": 338,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -717,6 +717,9 @@
   "208": [
    "controls/one-interaction-system"
   ],
+  "209": [
+   "process/a-game-that-cannot-be-finished-is-a-state-search"
+  ],
   "210": [
    "feel/doors-you-open-on-purpose",
    "world/dungeon-rule-book-layers",
@@ -953,6 +956,8 @@
    "feel/new-technique-is-a-mode",
    "feel/no-clipping",
    "feel/performance-first-60-fps",
+   "platforms/a-destructor-must-not-throw-while-unwinding",
+   "platforms/windows-drive-letters-are-not-protocols",
    "process/borrowed-ideas-name-their-source",
    "process/docs-for-everyone",
    "process/every-demo-shows-everything",
@@ -9618,6 +9623,29 @@
    "words": 208
   },
   {
+   "id": "platforms/a-destructor-must-not-throw-while-unwinding",
+   "title": "A destructor that can fail must not throw while an error unwinds",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "windows",
+    "exceptions",
+    "startup"
+   ],
+   "what": "Where the window could not present (Windows session 0), the game crashed in ~LogoIntro instead of leaving with the error.",
+   "why": "A destructor that throws while another exception unwinds ends the program, and the real error is lost.",
+   "how": "~LogoIntro catches and logs what its release throws, and playIntro logs the cause, waits for the device and rethrows to the normal error exit.",
+   "purpose": "When a start-up step owns GPU objects, make its destructor safe on a lost device.",
+   "proof": [],
+   "path": "platforms/a-destructor-must-not-throw-while-unwinding.md",
+   "words": 85
+  },
+  {
    "id": "platforms/a-probe-process-still-writes-to-the-terminal",
    "title": "A program started only to probe still writes to the terminal",
    "area": "platforms",
@@ -10037,6 +10065,29 @@
    "words": 392
   },
   {
+   "id": "platforms/windows-drive-letters-are-not-protocols",
+   "title": "A Windows drive letter is a path to RmlUi, not a URL protocol",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "windows",
+    "rmlui",
+    "urls"
+   ],
+   "what": "RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run.",
+   "why": "A URL parser that splits at the first colon takes the drive letter for a protocol, and the path is then refused.",
+   "how": "patch_rmlui.cmake makes URL::SetURL treat one letter, a colon and a slash as a drive letter; tests/test_rml_url.cpp pins it, and two letters before the colon still count as a malformed protocol.",
+   "purpose": "Check Windows logs for URL errors after a third-party update; the patch fails loudly when the RmlUi source changes.",
+   "proof": [],
+   "path": "platforms/windows-drive-letters-are-not-protocols.md",
+   "words": 67
+  },
+  {
    "id": "process/a-callback-that-keeps-a-reference",
    "title": "A callback that keeps a reference outlives what it points at",
    "area": "process",
@@ -10059,6 +10110,29 @@
    "source": "thread lesson file perf/pf6b/lesson.md",
    "path": "process/a-callback-that-keeps-a-reference.md",
    "words": 594
+  },
+  {
+   "id": "process/a-game-that-cannot-be-finished-is-a-state-search",
+   "title": "\"Can this game be finished\" is a bounded search of token states",
+   "area": "process",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "209"
+   ],
+   "tags": [
+    "gpmn",
+    "validation",
+    "soft-lock"
+   ],
+   "what": "The process validator proves a diagram can always reach an end by exploring every marking of tokens, not by walking the drawing.",
+   "why": "A drawing can look fine and still deadlock: an exclusive split into a parallel join waits for ever.",
+   "how": "kke::Process::validate turns edges into slots, nodes into transitions (a parallel join takes all its inputs, a Recover edge is another way out of a step), explores the markings up to a cap, and reports any reachable state from which the empty marking cannot be reached, naming where the tokens wait.",
+   "purpose": "Use it on every GPMN diagram when it is saved; a diagram too big to search fails instead of passing.",
+   "proof": [],
+   "path": "process/a-game-that-cannot-be-finished-is-a-state-search.md",
+   "words": 82
   },
   {
    "id": "process/an-override-says-whose-choice-it-replaces",

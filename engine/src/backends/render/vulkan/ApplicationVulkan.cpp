@@ -1017,6 +1017,7 @@ void Application::playIntro() {
     m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
     auto last = std::chrono::high_resolution_clock::now();
     bool playing = true, skipped = false;
+    try {
     while (playing) {
         if (!m_window.pollEvents([&](const SDL_Event& e) {
                 m_intro.note(e);
@@ -1040,6 +1041,16 @@ void Application::playIntro() {
         }
         if (m_frameRateLimit > 0.0f)
             std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
+    }
+    } catch (const std::exception& e) {
+        // The window cannot show pictures (a session without a desktop, a lost device): say so, let the logo go
+        // quietly and leave through the normal error exit. The logo's destructor must not throw on the way out.
+        log::get("Intro")->error("the window cannot show pictures, stopping: {}", e.what());
+        try {
+            waitDeviceIdle(device().device());
+        } catch (...) {
+        }
+        throw;
     }
     waitDeviceIdle(device().device());
     intro->skip();

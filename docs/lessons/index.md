@@ -427,14 +427,16 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Count what the player hears and sees, not internal events](physics/count-what-the-player-notices.md) | method | 132d | A test wanted the rubble heap to fall asleep exactly twice; GCC 16 put it to sleep three times before the second blast. |
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 
-### platforms (19)
+### platforms (21)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A dialog tool's exit code says which button, not whether it showed](platforms/a-closed-dialog-was-still-shown.md) | fix | 107d | Closing the old-CPU zenity box with the window X or Esc showed the same message a second time, from kdialog. |
+| [A destructor that can fail must not throw while an error unwinds](platforms/a-destructor-must-not-throw-while-unwinding.md) | fix | rule | Where the window could not present (Windows session 0), the game crashed in ~LogoIntro instead of leaving with the error. |
 | [The package's art guard lets tag files through by rule, not by loosening it](platforms/let-tag-files-through-the-art-guard.md) | fix | 171 | After task 171, package.sh refused every package. Its paid-art guard matches any path with "polygon" or "/SourceFiles/" in it, and the new kit tag files are named after their packs (runtime/assets/kits/POLYGON_Dungeon.kit.json, POLYGON_City_SourceFiles.kit.json). The play folder stayed on an old build. |
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
+| [A Windows drive letter is a path to RmlUi, not a URL protocol](platforms/windows-drive-letters-are-not-protocols.md) | fix | rule | RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run. |
 | [2D lights, shadows, and reading level and sprite editors' files](platforms/2d-lights-shadows-and-editor-formats.md) | technique | F19 | Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats. |
 | [Screen readers on Android, RTL text in the tree, flowing water](platforms/android-talkback-rtl-flow.md) | technique | F85 | TalkBack for a game that draws everything itself, right-to-left text, and flowing water. |
 | [Crash dumps, world text and screen readers](platforms/crash-dumps-world-text-screen-readers.md) | technique | F85 | Testing Windows crash handlers without Windows, and screen readers for world text. |
@@ -521,7 +523,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (14)
+### process (15)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -531,6 +533,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The engine is Lego bricks: modules a game picks](process/modular-lego-bricks.md) | direction | rule | The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules. |
 | ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
+| ["Can this game be finished" is a bounded search of token states](process/a-game-that-cannot-be-finished-is-a-state-search.md) | technique | 209 | The process validator proves a diagram can always reach an end by exploring every marking of tokens, not by walking the drawing. |
 | [A borrowed idea names its source where it is used](process/borrowed-ideas-name-their-source.md) | technique | rule | Ideas learned from papers, talks and repositories were credited in some files and not in others, with no way to see which. |
 | [Crash reports are grouped by reason and the first game frames, not by address](process/grouping-crash-reports.md) | technique | F68 | Players' crash reports arrived one by one, so ten reports of one bug looked like ten bugs. |
 | [An override switch should say whose choice it replaces](process/an-override-says-whose-choice-it-replaces.md) | method | 138b | KKE_MOOD swallowed the person's own picks in the editor and left undo steps that did nothing. |

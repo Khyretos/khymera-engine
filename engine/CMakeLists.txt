@@ -100,6 +100,7 @@ set(ENGINE_SOURCES
     src/GenDungeon.cpp
     src/RuleBook.cpp
     src/DepGraph.cpp
+    src/Process.cpp
     src/DepScene.cpp
     src/DepLayout.cpp
     src/DungeonRules.cpp

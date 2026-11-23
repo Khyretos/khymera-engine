@@ -126,7 +126,14 @@ LogoIntro::LogoIntro(Application& app) : m_app(app) {
 }
 
 LogoIntro::~LogoIntro() {
-    if (m_titleSet) m_app.gpu().releaseBindGroup(m_titleSet);
+    // This can run while an exception unwinds (the window could not present): on a lost device
+    // releasing may throw too, and a throw from a destructor there ends the program in a crash.
+    try {
+        if (m_titleSet) m_app.gpu().releaseBindGroup(m_titleSet);
+    } catch (const std::exception& e) {
+        log::get("Intro")->warn("could not release the logo's picture: {}", e.what());
+    } catch (...) {
+    }
 }
 
 // "KREATIVE KOMPAS" over a letter-spaced "ENGINE", rasterized once with
