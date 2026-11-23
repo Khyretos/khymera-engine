@@ -184,6 +184,23 @@ inline int hairStrandVertices(const HairStyle& s) { return (s.segments < 1 ? 1 :
 // Rest pose of every guide, strand after strand (world, bind pose).
 std::vector<glm::vec3> hairRestPose(const HairDesc& desc);
 
+// Hair far from the viewer needs less physics (PF12b): a game or the editor sets
+// this on the world (RigidWorld::setHairLod) and tells it where the viewer is
+// (setHairViewer); every hair's motion (setHairMotion's scale: fewer solver
+// iterations, down to none) then follows its head's distance. A game's own
+// setHairMotion is the most a hair moves; the distance only takes from it.
+// Off by default: hair is then as it always was.
+struct HairLod {
+    bool enabled = false;
+    float nearDistance = 4.0f;  // m: full motion up to here
+    float farDistance = 25.0f;  // m: from here on, farMotion
+    float farMotion = 0.35f;    // 0..1: the motion of far hair (0.34 is the fewest iterations setHairMotion gives)
+    float solidDistance = 0.0f; // m: beyond this the hair is solid, not simulated at all (0 = never)
+};
+// The motion (0..1) a hair `distance` metres from the viewer gets: 1 up to nearDistance,
+// then straight down to farMotion at farDistance, 0 past solidDistance. 1 when the LOD is off.
+float hairLodMotion(const HairLod& lod, float distance);
+
 // Counts of the hair: guides and points.
 struct HairStats {
     uint32_t guides = 0, vertices = 0;

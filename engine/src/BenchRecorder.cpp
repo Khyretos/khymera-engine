@@ -1,4 +1,5 @@
 #include "kke/BenchRecorder.h"
+#include "kke/Text.h"
 #include "kke/Platform.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/FrameStats.h"
@@ -455,7 +456,7 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     // "game": measure_s and warmup_s are seconds of the game (a fixed time step, KKE_FIXED_DT); "wall": real seconds.
     j["config"]["clock"] = m_gameClock ? "game" : "wall";
     j["config"]["uncapped"] = m_options.uncapped;
-    j["config"]["hitch_rule"] = "frame > " + std::to_string(m_options.hitchFactor).substr(0, 4) + " x median of the last 61 frames and > median + " +
+    j["config"]["hitch_rule"] = "frame > " + kke::floatText(m_options.hitchFactor).substr(0, 4) + " x median of the last 61 frames and > median + " +
                                 std::to_string(static_cast<int>(m_options.hitchMinMs)) + " ms";
     j["broken_modules"] = brokenModules;
     j["load_s"] = m_loadSeconds >= 0.0 ? json(round3(m_loadSeconds)) : json(nullptr);

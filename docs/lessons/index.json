@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 27
+   "count": 30
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 324,
+ "count": 327,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -165,6 +165,9 @@
    "libraries/write-tests-on-the-old-version-first",
    "testing/a-test-you-never-saw-fail"
   ],
+  "102b": [
+   "performance/box2d-ray-cast-slower"
+  ],
   "102g": [
    "testing/run-the-other-configuration"
   ],
@@ -186,6 +189,9 @@
   ],
   "109": [
    "performance/lua-generational-collector"
+  ],
+  "111": [
+   "performance/count-allocations-per-module"
   ],
   "117": [
    "libraries/a-newer-compiler-is-a-free-review",
@@ -880,6 +886,9 @@
   "PF10": [
    "feel/new-technique-is-a-mode",
    "feel/no-dither-by-default"
+  ],
+  "PF12b": [
+   "performance/hair-lod"
   ],
   "earlier": [
    "animation/porting-a-locomotion-system",
@@ -8074,6 +8083,62 @@
    "words": 136
   },
   {
+   "id": "performance/box2d-ray-cast-slower",
+   "title": "A slower ray cast can be the library's, so test it alone",
+   "area": "performance",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "102b"
+   ],
+   "tags": [
+    "performance",
+    "box2d",
+    "ray cast",
+    "method"
+   ],
+   "what": "After the Box2D 3.2 update 1000 ray casts took 18% longer; it was not clear whether our wrapper or the library caused it.",
+   "why": "Chasing a slowdown in our code that is in the library costs days; a test with nothing of ours in it answers in minutes.",
+   "how": "The same 400 static shapes and 1000 rays were cast with the library alone, built against 3.1.1 and 3.2.0: the same answers, 18% slower, with SIMD on, off or native.",
+   "purpose": "When an update makes something slower, build a small program that calls the library directly on both versions with identical input.",
+   "settings": [],
+   "proof": [],
+   "path": "performance/box2d-ray-cast-slower.md",
+   "words": 121
+  },
+  {
+   "id": "performance/count-allocations-per-module",
+   "title": "A capture says who allocates",
+   "area": "performance",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "111"
+   ],
+   "tags": [
+    "performance",
+    "allocations",
+    "profiler"
+   ],
+   "what": "Nobody knew how many heap allocations a frame makes or which system makes them.",
+   "why": "Allocations decide whether an arena or a pool is worth building; guessing wastes weeks.",
+   "how": "A capture with KKE_ALLOC_STATS=1 writes the allocations a frame and each module's share into the trace file and the log.",
+   "purpose": "Before optimising memory, count it per system and compare with the frame time.",
+   "settings": [
+    {
+     "name": "KKE_ALLOC_STATS",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "Counts heap allocations during the run (the capture reports them)."
+    }
+   ],
+   "proof": [],
+   "path": "performance/count-allocations-per-module.md",
+   "words": 95
+  },
+  {
    "id": "performance/cull-once-per-light-not-per-face",
    "title": "A point light's shadow faces cull a short list gathered once per light",
    "area": "performance",
@@ -8315,6 +8380,62 @@
    ],
    "path": "performance/free-gpu-things-after-the-frames-that-use-them.md",
    "words": 189
+  },
+  {
+   "id": "performance/hair-lod",
+   "title": "Far heads simulate their hair less",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "PF12b"
+   ],
+   "tags": [
+    "performance",
+    "hair",
+    "lod",
+    "crowds"
+   ],
+   "what": "Every head's hair cost the same physics whether it was 2 m or 40 m from the camera (16 heads: 5.6 ms a step in the cloud).",
+   "why": "A crowd with hair can not fit a 16.7 ms frame if every strand is solved at full quality.",
+   "how": "HairLod makes a head's motion (solver iterations, down to none) follow its distance to the viewer, with near, far, far motion and solid distance as settings; off by default.",
+   "purpose": "Turn it on for crowds and give the camera position each frame; tune the distances to where hair stops being looked at.",
+   "settings": [
+    {
+     "name": "HairLod.enabled",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "Switches the distance rule on; off leaves every hair as it always was."
+    },
+    {
+     "name": "HairLod.nearDistance",
+     "default": "4",
+     "range": "metres",
+     "does": "Full hair motion up to this distance."
+    },
+    {
+     "name": "HairLod.farDistance",
+     "default": "25",
+     "range": "metres",
+     "does": "From here on a head gets farMotion."
+    },
+    {
+     "name": "HairLod.farMotion",
+     "default": "0.35",
+     "range": "0 to 1",
+     "does": "The motion of far hair; fewer solver iterations, down to about a third."
+    },
+    {
+     "name": "HairLod.solidDistance",
+     "default": "0",
+     "range": "metres, 0 = never",
+     "does": "Past this the hair is solid (not simulated, no physics cost)."
+    }
+   ],
+   "proof": [],
+   "path": "performance/hair-lod.md",
+   "words": 152
   },
   {
    "id": "performance/input-lookup-string-view",

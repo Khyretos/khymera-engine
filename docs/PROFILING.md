@@ -34,6 +34,10 @@ It ends in one `.json` file in Chrome's trace format. Open it at
 a slow frame, see which module and which thread, and read the counters above
 the tracks. The same file holds a table of every zone (calls, total, average,
 95th percentile, worst) under `kkeSummary`, and the log prints its top ten.
+With `KKE_ALLOC_STATS=1` (or the Performance panel open) a capture also counts
+heap allocations: the file's `kkeAllocations` has the average and worst a frame
+(count and KB, over the last 120 frames) and, per module call, who makes them,
+and the log prints the same under the table.
 
 Start one from:
 

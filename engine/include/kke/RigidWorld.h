@@ -516,6 +516,12 @@ public:
     // head as styled (no physics cost). For slower devices, crowds, far
     // away heads.
     void setHairMotion(HairId id, float motion);
+    // Hair LOD (kke/Hair.h HairLod): with it on, each hair's motion follows how far
+    // its head is from the viewer (set it every frame, the camera's position), so a
+    // crowd's far heads cost a fraction. setHairMotion stays the most a hair moves.
+    void setHairLod(const HairLod& lod);
+    const HairLod& hairLod() const;
+    void setHairViewer(const glm::vec3& position);
     // HairDesc::onCloth at run time: the strands kept out of Full cloth, or not.
     void setHairOnCloth(HairId id, bool on);
     // HairStyle::volume and cohesion at run time (0..1 each, 0 = off).

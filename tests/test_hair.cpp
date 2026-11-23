@@ -742,19 +742,112 @@ TEST(Hair, DISABLED_PrintsTheTimeOfAnUpdate) {
                 for (glm::vec3& r : d.roots) r += glm::vec3(0.5f * float(i), 0.0f, 0.0f);
                 hairs.push_back(first.world.addHair(d));
             }
-            double total = 0.0, worst = 0.0, hairMs = 0.0;
+            // A step's cost is Jolt's soft-body solve (the strands themselves, with the rigid bodies) plus the cloth pass
+            // (lastClothMs: air, protection, hair volume and cohesion); lastClothParts().solve is the first, lastClothMs() the second.
+            double total = 0.0, worst = 0.0, passMs = 0.0, solveMs = 0.0;
             int frames = 0;
             for (int i = 0; i < 360; ++i) {
                 first.move(float(i) / 60.0f, 1.0f / 60.0f);
                 first.world.step(1.0f / 60.0f);
                 if (i < 60) continue; // settle
-                total += first.world.lastClothMs();
-                worst = std::max(worst, first.world.lastClothMs());
-                hairMs += first.world.lastClothParts().hair;
+                const double solve = first.world.lastClothParts().solve, pass = first.world.lastClothMs();
+                total += solve + pass;
+                worst = std::max(worst, solve + pass);
+                solveMs += solve;
+                passMs += pass;
                 ++frames;
             }
-            std::printf("Hair update: style %s, %d head(s) x 160 guides: %.3f ms average, %.3f worst, of which hair as a whole %.3f\n", style, heads, total / frames, worst,
-                        hairMs / frames);
+            std::printf("Hair update: style %s, %d head(s) x 160 guides: %.3f ms average, %.3f worst; Jolt's solve of the strands %.3f, the cloth pass %.3f\n", style, heads,
+                        total / frames, worst, solveMs / frames, passMs / frames);
         }
+    }
+}
+
+TEST(HairLod, MotionFallsWithDistanceAndIsOneWhenOff) {
+    kke::HairLod lod;
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 100.0f), 1.0f) << "off: as it always was";
+    lod.enabled = true;
+    lod.nearDistance = 4.0f;
+    lod.farDistance = 24.0f;
+    lod.farMotion = 0.4f;
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 4.0f), 1.0f);
+    EXPECT_NEAR(kke::hairLodMotion(lod, 14.0f), 0.7f, 1e-5f);
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 24.0f), 0.4f);
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 500.0f), 0.4f);
+    lod.solidDistance = 60.0f;
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 59.0f), 0.4f);
+    EXPECT_FLOAT_EQ(kke::hairLodMotion(lod, 60.0f), 0.0f) << "past solidDistance the hair is not simulated";
+}
+
+TEST(HairLod, AFarHeadGetsLessMotionAndTheGamesOwnSettingIsTheMost) {
+    Head h("long", 160);
+    kke::HairLod lod;
+    lod.enabled = true;
+    lod.nearDistance = 3.0f;
+    lod.farDistance = 13.0f;
+    lod.farMotion = 0.4f;
+    h.world.setHairLod(lod);
+    h.world.setHairViewer(h.centre + glm::vec3(0.0f, 0.0f, 2.0f));
+    h.move(0.0f, 1.0f / 60.0f);
+    EXPECT_FLOAT_EQ(h.world.hairMotion(h.hair), 1.0f) << "close: natural";
+    h.world.setHairViewer(h.centre + glm::vec3(0.0f, 0.0f, 30.0f));
+    h.move(0.1f, 1.0f / 60.0f);
+    EXPECT_NEAR(h.world.hairMotion(h.hair), 0.4f, 1e-5f) << "far: the far motion";
+    h.world.setHairMotion(h.hair, 0.5f);
+    EXPECT_NEAR(h.world.hairMotion(h.hair), 0.2f, 1e-5f) << "the game's 0.5 is the most; the distance takes from it";
+    h.world.setHairViewer(h.centre + glm::vec3(0.0f, 0.0f, 2.0f));
+    h.move(0.2f, 1.0f / 60.0f);
+    EXPECT_NEAR(h.world.hairMotion(h.hair), 0.5f, 1e-5f) << "back close: what the game asked for";
+    lod.enabled = false;
+    h.world.setHairLod(lod);
+    h.world.setHairViewer(h.centre + glm::vec3(0.0f, 0.0f, 30.0f));
+    h.move(0.3f, 1.0f / 60.0f);
+    EXPECT_NEAR(h.world.hairMotion(h.hair), 0.5f, 1e-5f) << "off: distance does nothing";
+}
+
+// Not run by default: 16 heads standing in a row, 3 m apart, the viewer at the first one, with and without the hair LOD (PF12b).
+//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=HairLod.DISABLED_PrintsWhatTheLodSaves
+TEST(HairLod, DISABLED_PrintsWhatTheLodSaves) {
+    for (int mode = 0; mode < 3; ++mode) {
+        Head first("long", 160);
+        std::vector<kke::RigidWorld::HairId> hairs{ first.hair };
+        std::vector<glm::vec3> offsets{ glm::vec3(0.0f) };
+        for (int i = 1; i < 16; ++i) {
+            const glm::vec3 offset(3.0f * float(i), 0.0f, 0.0f);
+            kke::RigidWorld::BodyDesc b;
+            b.shape = kke::RigidWorld::Shape::Sphere;
+            b.motion = kke::RigidWorld::Motion::Kinematic;
+            b.clothOnly = true;
+            b.radius = Head::kRadius;
+            b.position = first.centre + offset;
+            first.world.add(b);
+            kke::HairDesc d = first.desc;
+            for (glm::vec3& r : d.roots) r += offset;
+            hairs.push_back(first.world.addHair(d));
+            offsets.push_back(offset);
+        }
+        kke::HairLod lod;
+        lod.enabled = mode > 0;
+        lod.nearDistance = 4.0f;
+        lod.farDistance = 30.0f;
+        lod.farMotion = 0.35f;
+        lod.solidDistance = mode == 2 ? 36.0f : 0.0f;
+        first.world.setHairLod(lod);
+        first.world.setHairViewer(first.centre);
+        double total = 0.0, worst = 0.0;
+        int frames = 0;
+        for (int i = 0; i < 360; ++i) {
+            const glm::mat4 m = first.move(float(i) / 60.0f, 1.0f / 60.0f);
+            for (size_t k = 1; k < hairs.size(); ++k) first.world.setHairJoint(hairs[k], glm::translate(glm::mat4(1.0f), offsets[k]) * m);
+            first.world.step(1.0f / 60.0f);
+            if (i < 60) continue;
+            const double ms = first.world.lastClothParts().solve + first.world.lastClothMs();
+            total += ms;
+            worst = std::max(worst, ms);
+            ++frames;
+        }
+        std::printf("Hair LOD, 16 long-haired heads 3 m apart: %s: %.3f ms a step average, %.3f worst\n",
+                    mode == 0 ? "off" : mode == 1 ? "on (near 4 m, far 30 m, far motion 0.35)" : "on, solid past 36 m", total / frames, worst);
     }
 }

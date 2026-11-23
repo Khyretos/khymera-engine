@@ -67,6 +67,8 @@ public:
     bool hairPositions(uint32_t id, std::vector<glm::vec3>& out) const;
     void setHairJoint(uint32_t id, const glm::mat4& head);
     void setHairMotion(uint32_t id, float motion); // RigidWorld::setHairMotion
+    void setHairLod(const HairLod& lod);           // RigidWorld::setHairLod
+    void setHairViewer(const glm::vec3& position) { m_hairViewer = position; }
     void setHairOnCloth(uint32_t id, bool on);     // RigidWorld::setHairOnCloth
     void setHairVolume(uint32_t id, float volume, float cohesion); // RigidWorld::setHairVolume
     void setFocus(bool on) { m_focus = on; }       // RigidWorld::setClothSubstepFocus
@@ -352,6 +354,12 @@ private:
     uint32_t m_next = 1;
     std::unordered_map<uint32_t, std::vector<uint32_t>> m_hairs; // hair id -> its parts (ids in m_cloths)
     std::unordered_map<uint32_t, std::shared_ptr<const HairDesc>> m_hairDescs; // hair id -> as added (retuneHair makes it anew from this)
+    // Hair LOD (kke/Hair.h): a hair's motion is what the game asked for (m_hairWanted, 1 by default)
+    // times what its head's distance to the viewer allows (m_hairFar, 1 when near), in steps of a tenth.
+    HairLod m_hairLod;
+    glm::vec3 m_hairViewer{0.0f};
+    std::unordered_map<uint32_t, float> m_hairWanted, m_hairFar;
+    void applyHairMotion(uint32_t id);
     glm::vec3 m_wind{0.0f};
     float m_dt = 1.0f / 60.0f; // this collision step (OnStep), for friction
     bool m_onlyCrossings = false; // protect(): this pass only undoes crossings (checking the last one's pushes)

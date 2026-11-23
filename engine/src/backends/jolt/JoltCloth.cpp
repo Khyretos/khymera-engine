@@ -838,6 +838,13 @@ bool ClothSystem::hairPositions(uint32_t id, std::vector<glm::vec3>& out) const 
 void ClothSystem::setHairJoint(uint32_t id, const glm::mat4& head) {
     auto it = m_hairs.find(id);
     if (it == m_hairs.end()) return;
+    if (m_hairLod.enabled) {
+        const float far = std::round(hairLodMotion(m_hairLod, glm::distance(glm::vec3(head[3]), m_hairViewer)) * 10.0f) / 10.0f;
+        if (auto f = m_hairFar.find(id); f == m_hairFar.end() || f->second != far) {
+            m_hairFar[id] = far;
+            applyHairMotion(id);
+        }
+    }
     for (uint32_t p : it->second) {
         auto c = m_cloths.find(p);
         // Solid: not simulated, every vertex put where the style has it.
@@ -847,12 +854,28 @@ void ClothSystem::setHairJoint(uint32_t id, const glm::mat4& head) {
 }
 
 void ClothSystem::setHairMotion(uint32_t id, float motion) {
+    if (!m_hairs.contains(id)) return;
+    m_hairWanted[id] = std::clamp(motion, 0.0f, 1.0f);
+    applyHairMotion(id);
+}
+
+// The motion a hair has now: what the game asked for, less what its distance takes.
+void ClothSystem::applyHairMotion(uint32_t id) {
     auto it = m_hairs.find(id);
     if (it == m_hairs.end()) return;
+    const auto w = m_hairWanted.find(id);
+    const auto f = m_hairFar.find(id);
+    const float motion = (w == m_hairWanted.end() ? 1.0f : w->second) * (m_hairLod.enabled && f != m_hairFar.end() ? f->second : 1.0f);
     for (uint32_t p : it->second) {
         auto ci = m_cloths.find(p);
-        if (ci != m_cloths.end()) setHairMotionOf(ci->second, motion);
+        if (ci != m_cloths.end() && ci->second.hairMotion != std::clamp(motion, 0.0f, 1.0f)) setHairMotionOf(ci->second, motion);
     }
+}
+
+void ClothSystem::setHairLod(const HairLod& lod) {
+    m_hairLod = lod;
+    if (!lod.enabled) m_hairFar.clear();
+    for (const auto& [id, parts] : m_hairs) applyHairMotion(id); // off: back to what the game asked for; on: the next setHairJoint finds the distance
 }
 
 void ClothSystem::setHairMotionOf(Cloth& c, float motion) {
@@ -912,6 +935,8 @@ void ClothSystem::removeHair(uint32_t id) {
     for (uint32_t p : it->second) remove(p);
     m_hairs.erase(it);
     m_hairDescs.erase(id);
+    m_hairWanted.erase(id);
+    m_hairFar.erase(id);
 }
 
 HairStats ClothSystem::hairStats(uint32_t id) const {

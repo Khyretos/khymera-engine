@@ -2,6 +2,7 @@
 // the species file, the ring round the town, and a day of the animals on
 // kke::ai with no renderer (pure CPU, deterministic).
 #include "Wildlife.h"
+#include "kke/Text.h"
 #include "kke/Steps.h"
 
 #include <gtest/gtest.h>
@@ -352,11 +353,11 @@ TEST(Wildlife, AClipFileWithNoMeshLoadsItsTake) {
     setEnv("KKE_MODEL_CACHE", (dir / "cache").string());
     auto node = [](const char* name, const char* type, double y) {
         return std::string("\tModel: \"Model::") + name + "\", \"" + type + "\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n" +
-               "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + std::to_string(y) + ",0\n\t\t}\n\t}\n";
+               "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + kke::floatText(y) + ",0\n\t\t}\n\t}\n";
     };
     const int64_t second = 46186158000LL; // FBX time units per second
     std::string keys;
-    for (int f = 0; f <= 30; ++f) keys += (f ? "," : "") + std::to_string(f * second / 30) + "," + std::to_string(f * 0.1) + ",L";
+    for (int f = 0; f <= 30; ++f) keys += (f ? "," : "") + std::to_string(f * second / 30) + "," + kke::floatText(f * 0.1) + ",L";
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
     fbx += node("CG", "Null", 0) + node("Hips", "Null", 1) + node("Spine", "Null", 0.2) + node("Head", "Null", 0.3);
     fbx += "}\nConnections:  {\n\tConnect: \"OO\", \"Model::CG\", \"Model::Scene\"\n\tConnect: \"OO\", \"Model::Hips\", \"Model::CG\"\n"

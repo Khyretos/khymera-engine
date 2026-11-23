@@ -1,4 +1,5 @@
 #include "kke/ScriptVM.h"
+#include "kke/Text.h"
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/Random.h"
@@ -731,7 +732,7 @@ ScriptVM::Listing ScriptVM::listing() {
                     h.event = event;
                     lua_getfield(L, -1, "name");
                     if (lua_type(L, -1) == LUA_TSTRING) h.name = lua_tostring(L, -1);
-                    else if (lua_type(L, -1) == LUA_TNUMBER) h.name = std::to_string(lua_tonumber(L, -1));
+                    else if (lua_type(L, -1) == LUA_TNUMBER) h.name = kke::floatText(lua_tonumber(L, -1));
                     else h.name = std::string("(") + luaL_typename(L, -1) + ")";
                     lua_pop(L, 1);
                     lua_getfield(L, -1, "source");

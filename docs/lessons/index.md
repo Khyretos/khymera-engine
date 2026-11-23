@@ -370,7 +370,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (27)
+### performance (30)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -387,6 +387,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share](performance/streamed-work-takes-what-the-frame-has-left.md) | fix | 217b | The town went up behind the menu with a fixed 6 ms a frame. At 21-24 fps that is a small part of each 45 ms frame, so the build took 4-8 s; on a fast frame the same 6 ms leaves time unused. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Uploads never wait for the GPU queue: a fence per upload, staging kept until done](performance/uploads-never-wait-for-the-gpu-queue.md) | fix | 217b | The crowd town streamed in behind the menu in 4-8 s where it builds in 0.3 s at once, and the menu ran at 21-24 fps meanwhile: every new device-local buffer (each mesh part, each level of detail) waited twice for the whole graphics queue (Buffer::createDeviceLocal, 522 waits in one start). In a running frame each wait costs what the GPU still has to draw. |
+| [Far heads simulate their hair less](performance/hair-lod.md) | technique | PF12b | Every head's hair cost the same physics whether it was 2 m or 40 m from the camera (16 heads: 5.6 ms a step in the cloud). |
 | [Looking up an action by name builds no string](performance/input-lookup-string-view.md) | technique | 120 | Every held("jump") built a std::string from the literal just to look it up. |
 | [Lua's generational collector can be switched on](performance/lua-generational-collector.md) | technique | 109 | Scripts that make a small table every frame spent their time in Lua's incremental collector. |
 | [Soft bodies cost almost nothing until hit, and only the part that is hit wakes](performance/soft-bodies-wake-only-where-hit.md) | technique | 182 | One FEM muscle cage per body part (11 per person, inner nodes pinned on the bone), each its own FEMFX object. A part sleeps when everything in it has moved slower than 4 cm/s for 0.4 s; a hit wakes only the part it touches. FEMFX never sleeps a pinned object hanging in the air by itself, so the lab puts it to sleep (FmCreateSleepingIsland). |
@@ -397,6 +398,8 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Variable-rate shading with a shading-rate image](performance/variable-rate-shading.md) | technique | F06, 148d | VK_KHR_fragment_shading_rate runs the fragment shader once per 2x2 or 4x4 pixels in chosen tiles. |
 | [Virtual texturing a layered terrain](performance/virtual-texturing-terrain.md) | technique | F09 | A layered terrain drawn through a virtual texture. |
 | [Work out what changed, not everything again](performance/work-out-what-changed.md) | technique | PF2b | The tennis arms asked for all 66 bones after every small IK step. |
+| [A slower ray cast can be the library's, so test it alone](performance/box2d-ray-cast-slower.md) | method | 102b | After the Box2D 3.2 update 1000 ray casts took 18% longer; it was not clear whether our wrapper or the library caused it. |
+| [A capture says who allocates](performance/count-allocations-per-module.md) | method | 111 | Nobody knew how many heap allocations a frame makes or which system makes them. |
 | [Find a frame-time gap with the profiler, not by guessing](performance/find-a-frame-gap-with-the-profiler.md) | method | earlier | Ray-traced shadows ran 25 fps slower, yet the shadow pass took 0.1-0.2 ms. |
 | [Find out what runs before making it faster](performance/find-out-what-runs-first.md) | method | PF4 | Lua was the suspect for a 29% cost; timers showed it was not involved. |
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |

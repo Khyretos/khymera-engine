@@ -3,6 +3,7 @@
 #include "DebugUi.h"
 #include "QueueWaits.h"
 #include "kke/Gui.h"
+#include "kke/Text.h"
 #include "kke/InputEvent.h"
 // The Vulkan backend: Application still drives its frame (docs/BACKENDS.md, render).
 #include "kke/TextureStreaming.h"
@@ -798,7 +799,7 @@ void Application::writeBenchmarkReport() {
     if (m_renderer) {
         const glm::uvec2 extent = renderer().renderSize();
         config.emplace_back("render_resolution", std::to_string(extent.x) + "x" + std::to_string(extent.y));
-        config.emplace_back("render_scale", std::to_string(m_budget.renderScale).substr(0, 4));
+        config.emplace_back("render_scale", kke::floatText(m_budget.renderScale).substr(0, 4));
         config.emplace_back("msaa", std::to_string(renderer().msaaSamples()));
         config.emplace_back("vsync", renderer().vsync() ? "on" : "off");
     } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size

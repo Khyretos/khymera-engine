@@ -28,6 +28,7 @@
 //       Results go to --out, default RUN_DIR's parent folder.
 
 #include "kke/BenchmarkReport.h"
+#include "kke/Text.h"
 #include "kke/Parse.h"
 #include "kke/CpuCheck.h"
 #include "kke/RuntimeFolder.h"
@@ -412,8 +413,8 @@ RunResult runDemo(const Demo& d, const fs::path& filesDir, const fs::path& repor
     }
     SDL_Environment* env = SDL_CreateEnvironment(true);
     auto set = [env](const std::string& k, const std::string& v) { SDL_SetEnvironmentVariable(env, k.c_str(), v.c_str(), true); };
-    set("KKE_BENCHMARK", std::to_string(d.seconds));
-    set("KKE_BENCH_WARMUP", std::to_string(d.warmup));
+    set("KKE_BENCHMARK", kke::floatText(d.seconds));
+    set("KKE_BENCH_WARMUP", kke::floatText(d.warmup));
     set("KKE_BENCH_DIR", utf8(reportDir));
     set("KKE_BENCH_NAME", d.id);
     set("KKE_BENCH_ITEM", d.id);

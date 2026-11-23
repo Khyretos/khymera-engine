@@ -5,6 +5,7 @@
 // their skins to the same skeleton. Both files are small ASCII FBX 6.1
 // files written here, loaded through the real loader (ufbx).
 #include "UnityStore.h"
+#include "kke/Text.h"
 
 #include "kke/AnimRig.h"
 #include "kke/ModelAsset.h"
@@ -55,7 +56,7 @@ struct Scratch {
     }
 };
 
-std::string num(double v) { return std::to_string(v); }
+std::string num(double v) { return kke::floatText(v); }
 
 std::string node(const std::string& name, const char* type, glm::dvec3 t, double rotZ = 0.0) {
     return "\tModel: \"Model::" + name + "\", \"" + type + "\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n" +

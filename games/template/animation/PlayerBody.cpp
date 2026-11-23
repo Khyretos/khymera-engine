@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "kke/Text.h"
 #include "kke/Parse.h"
 #include "PlayerFingers.h"
 
@@ -1264,7 +1265,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     if (!m_drawn.empty()) {
         const kke::AnimState* cur = m_player->layer(0).current();
         m_twitch.note(std::string(cur ? cur->key() : std::string("-")) + " / state " + std::to_string(static_cast<int>(st)) + " / " +
-                      std::to_string(m_statsClockAll) + " s");
+                      kke::floatText(m_statsClockAll) + " s");
         const glm::mat4 toWorld = m_models->transform(m_instance);
         // Crawling, the drawn body is the crawl's, not the clip's plus a little: the twitch
         // meter (motion past the clip's own) would count the whole crawl. While the crawl

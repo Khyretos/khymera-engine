@@ -8,6 +8,7 @@
 // then puts the player's settings back.
 
 #include "ShowcaseModule.h"
+#include "kke/Text.h"
 #include "kke/Application.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/Log.h"
@@ -194,7 +195,7 @@ void ShowcaseModule::finishStressTest() {
         { "phases_s", "warmup 2 (not recorded), walk 10, crates 12, impacts 12" },
         { "resolution", std::to_string(e.x) + "x" + std::to_string(e.y) },
         { "render_resolution", std::to_string(re.x) + "x" + std::to_string(re.y) },
-        { "render_scale", std::to_string(m_stressSavedBudget.renderScale) },
+        { "render_scale", kke::floatText(m_stressSavedBudget.renderScale) },
         { "vsync_and_frame_cap", "off during the test (measures the machine, not the cap)" },
         { "worker_threads", std::to_string(m_stressSavedBudget.workerThreads) },
         { "usable_cores", std::to_string(kke::usableCpuCount()) },

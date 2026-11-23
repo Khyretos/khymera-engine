@@ -105,6 +105,17 @@ Each one is off for a reason, also written at the top of `.clang-tidy`. A new ch
 | `bugprone-macro-parentheses` | the GL function table is an X-macro whose arguments are pieces of a declaration (a return type, a parameter list), which cannot be wrapped in parentheses. |
 | `misc-misplaced-const` | `const VkBuffer` is const on the handle, which is a pointer typedef; it is right as written. |
 
+## Text from numbers (C++26 safe)
+
+C++26 changes `std::to_string(float)` to the shortest text ("2" for `2.0f`,
+"1e-05" for tiny values), and keys, labels, scripts and CSS values depend on
+the old six-decimal text. Use `kke::floatText(x)` (kke/Text.h) for a float or
+double. `python3 tools/ci/check_float_to_string.py build` compiles every file
+that mentions `to_string` with a header that refuses a floating argument and
+lists the calls left (task 119). It needs a configured build
+(compile_commands.json); it reports the first call of each type in a file, so
+run it again after fixing.
+
 ## Newer clang-tidy
 
 CI uses clang-tidy 18. The editor's clangd (and the PC run) use clang-tidy 23, which has newer checks (`inefficient-vector-operation` on more shapes, `use-std-move`, `faster-string-find`, `unchecked-optional-access` in more places). Both read the same `.clang-tidy`. The goal is that VS Code shows zero hints, so the 23 run counts too: CI's nightly `static-analysis` job runs both (tidy 18 from the image, tidy 23 from a pip wheel). To run 23 yourself: `/tmp/ctvenv`-style `pip install clang-tidy` wheel, then the `run-clang-tidy` line above with `-clang-tidy-binary` pointing at it.
