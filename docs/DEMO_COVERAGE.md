@@ -85,7 +85,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 ## How far each demo is
 
-40 demos, 40 systems. "Has" counts yes; stand-ins and n/a are listed apart.
+41 demos, 40 systems. "Has" counts yes; stand-ins and n/a are listed apart.
 
 | Demo | Has | Stand-in | n/a | Missing | Modules in game.json |
 |---|---|---|---|---|---|
@@ -107,6 +107,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
+| kreative_destruction | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
@@ -134,46 +135,46 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 | System | Demos that have it | What counts |
 |---|---|---|
-| Animated characters (`anim`) | 25 of 40 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
-| Volumetric clouds (`clouds`) | 8 of 40 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
-| Destruction (`destruction`) | 11 of 40 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
-| Sound (`sound`) | 32 of 40 | the Audio module: physics impacts, the mood's background sound, 3D sound |
-| Music (`music`) | 5 of 40 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
-| Weather (`weather`) | 9 of 40 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
-| Sky and mood (`sky`) | 38 of 40 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
-| Day and night (`clock`) | 4 of 40 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
-| Cloth (`cloth`) | 1 of 40 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
-| Hair (`hair`) | 2 of 40 | strand hair (HairRenderer, HairStrands, HumanHair) |
-| Water (`water`) | 8 of 40 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
-| Particle effects (`particles`) | 15 of 40 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
-| Rigid bodies (`rigid`) | 24 of 40 | Jolt rigid bodies and collision (the RigidBodies module) |
-| Soft bodies (`soft`) | 11 of 40 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
-| NPCs and AI (`npcs`) | 8 of 40 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
-| Crowds (`crowd`) | 2 of 40 | hundreds of people at once (the BigCrowd module, LifeSim) |
-| Movement set (`movement`) | 14 of 40 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
-| IK and procedural animation (`ik`) | 20 of 40 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
-| Ragdolls (`ragdoll`) | 7 of 40 | bodies that fall as physics (kke::Ragdoll) |
-| People and faces (`people`) | 4 of 40 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
-| Terrain (`terrain`) | 5 of 40 | hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table) |
-| Fog and ground mist (`fog`) | 7 of 40 | volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table) |
-| Wind on plants (`wind`) | 9 of 40 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
-| Lamps (`lights`) | 10 of 40 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
-| Bounce light (`gi`) | 4 of 40 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
-| Decals and dents (`decals`) | 7 of 40 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
-| Vehicles (`vehicles`) | 3 of 40 | cars with tyres, engines and gears (kke::Vehicle) |
-| Combat (`combat`) | 5 of 40 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
-| Items in hand (`items`) | 17 of 40 | things a character holds or carries (Equipment, Inventory) |
-| Rooms, steps and engines (`acoustics`) | 17 of 40 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |
-| Voice chat (`voice`) | 4 of 40 | players talking to each other (the Voice module) |
-| UI (`ui`) | 37 of 40 | RmlUi screens and HUD (the UI module) |
-| Menus (`menus`) | 32 of 40 | the start, pause and settings menus every game shares (the GameShell module) |
-| Saved settings (`settings`) | 24 of 40 | settings.json: graphics, sound and controls kept between runs (the Settings module) |
-| Controller (`input`) | 37 of 40 | keyboard, mouse and controller through the action map (the Input module) |
-| Rumble (`haptics`) | 5 of 40 | controller rumble (Haptics, rumble calls) |
-| Save game (`saves`) | 9 of 40 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
-| Lua scripts (`lua`) | 14 of 40 | game rules in Lua that reload while it runs (the Scripts module) |
-| Split screen and lobby (`local`) | 10 of 40 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
-| Online play (`online`) | 11 of 40 | play over the network (the Network module, rollback netcode) |
+| Animated characters (`anim`) | 26 of 41 | characters that play real animation clips (kke::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
+| Volumetric clouds (`clouds`) | 8 of 41 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
+| Destruction (`destruction`) | 11 of 41 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
+| Sound (`sound`) | 33 of 41 | the Audio module: physics impacts, the mood's background sound, 3D sound |
+| Music (`music`) | 5 of 41 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
+| Weather (`weather`) | 9 of 41 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
+| Sky and mood (`sky`) | 39 of 41 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
+| Day and night (`clock`) | 4 of 41 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
+| Cloth (`cloth`) | 1 of 41 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
+| Hair (`hair`) | 2 of 41 | strand hair (HairRenderer, HairStrands, HumanHair) |
+| Water (`water`) | 8 of 41 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
+| Particle effects (`particles`) | 15 of 41 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
+| Rigid bodies (`rigid`) | 25 of 41 | Jolt rigid bodies and collision (the RigidBodies module) |
+| Soft bodies (`soft`) | 12 of 41 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
+| NPCs and AI (`npcs`) | 8 of 41 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
+| Crowds (`crowd`) | 2 of 41 | hundreds of people at once (the BigCrowd module, LifeSim) |
+| Movement set (`movement`) | 15 of 41 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
+| IK and procedural animation (`ik`) | 21 of 41 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
+| Ragdolls (`ragdoll`) | 7 of 41 | bodies that fall as physics (kke::Ragdoll) |
+| People and faces (`people`) | 4 of 41 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
+| Terrain (`terrain`) | 5 of 41 | hills, valleys and ground you can shape (kke::Terrain, the Lua terrain table) |
+| Fog and ground mist (`fog`) | 7 of 41 | volumetric fog and the ground mist (setVolumetricFog, enableGroundMist, the Lua mist table) |
+| Wind on plants (`wind`) | 9 of 41 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
+| Lamps (`lights`) | 10 of 41 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
+| Bounce light (`gi`) | 4 of 41 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
+| Decals and dents (`decals`) | 7 of 41 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
+| Vehicles (`vehicles`) | 3 of 41 | cars with tyres, engines and gears (kke::Vehicle) |
+| Combat (`combat`) | 5 of 41 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
+| Items in hand (`items`) | 18 of 41 | things a character holds or carries (Equipment, Inventory) |
+| Rooms, steps and engines (`acoustics`) | 18 of 41 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |
+| Voice chat (`voice`) | 4 of 41 | players talking to each other (the Voice module) |
+| UI (`ui`) | 38 of 41 | RmlUi screens and HUD (the UI module) |
+| Menus (`menus`) | 33 of 41 | the start, pause and settings menus every game shares (the GameShell module) |
+| Saved settings (`settings`) | 25 of 41 | settings.json: graphics, sound and controls kept between runs (the Settings module) |
+| Controller (`input`) | 38 of 41 | keyboard, mouse and controller through the action map (the Input module) |
+| Rumble (`haptics`) | 5 of 41 | controller rumble (Haptics, rumble calls) |
+| Save game (`saves`) | 9 of 41 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
+| Lua scripts (`lua`) | 15 of 41 | game rules in Lua that reload while it runs (the Scripts module) |
+| Split screen and lobby (`local`) | 10 of 41 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
+| Online play (`online`) | 11 of 41 | play over the network (the Network module, rollback netcode) |
 
 ## Table: Characters
 
@@ -198,6 +199,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | yes | no | no | no | yes | yes | no |
 | imgui_demo | no | no | no | no | no | no | no |
 | jiggle_demo | yes | no | yes | no | no | no | no |
+| kreative_destruction | yes | no | no | yes | yes | no | no |
 | melt_demo | no | no | no | no | no | no | no |
 | particles_demo | no | no | no | no | no | no | no |
 | party | yes | no | no | no | no | no | no |
@@ -244,6 +246,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | no | no | yes | no | no | no | no | no |
 | imgui_demo | no | no | yes | no | no | no | no | no |
 | jiggle_demo | no | no | yes | no | no | no | no | no |
+| kreative_destruction | no | no | yes | no | no | no | no | no |
 | melt_demo | no | no | yes | no | yes | no | no | no |
 | particles_demo | no | no | yes | no | no | no | no | no |
 | party | no | no | yes | no | no | no | no | no |
@@ -290,6 +293,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | no | yes | yes | no | no | no |
 | imgui_demo | no | no | no | no | no | no |
 | jiggle_demo | no | no | no | yes | no | no |
+| kreative_destruction | no | no | yes | yes | no | no |
 | melt_demo | yes | no | no | no | no | no |
 | particles_demo | no | yes | no | no | no | no |
 | party | no | no | yes | no | no | no |
@@ -336,6 +340,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | no | no |
 | imgui_demo | no | no |
 | jiggle_demo | no | no |
+| kreative_destruction | no | no |
 | melt_demo | no | no |
 | particles_demo | no | no |
 | party | no | no |
@@ -382,6 +387,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | yes | no | no | no |
 | imgui_demo | no | no | no | no |
 | jiggle_demo | no | no | no | no |
+| kreative_destruction | yes | no | yes | no |
 | melt_demo | yes | no | no | no |
 | particles_demo | yes | no | no | no |
 | party | yes | no | yes | yes |
@@ -428,6 +434,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | yes | no | yes | no |
 | imgui_demo | no | no | no | no |
 | jiggle_demo | no | no | no | no |
+| kreative_destruction | no | no | no | yes |
 | melt_demo | no | no | no | no |
 | particles_demo | no | no | no | no |
 | party | no | no | no | no |
@@ -474,6 +481,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | yes | yes | yes | yes | no | no | no | yes | yes |
 | imgui_demo | no | no | no | no | no | no | no | no | no |
 | jiggle_demo | yes | yes | no | yes | no | no | no | no | no |
+| kreative_destruction | yes | yes | yes | yes | no | no | yes | no | no |
 | melt_demo | yes | yes | no | yes | no | no | no | no | no |
 | particles_demo | yes | no | no | yes | no | no | no | no | no |
 | party | yes | yes | yes | yes | no | no | no | yes | yes |
@@ -575,6 +583,10 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 ### jiggle_demo
 
 - Missing: Volumetric clouds, Destruction, Sound, Music, Weather, Day and night, Cloth, Water, Particle effects, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+
+### kreative_destruction
+
+- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### melt_demo
 
