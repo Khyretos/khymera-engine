@@ -384,6 +384,11 @@ Two live settings trade looks for speed, per head:
   (0.05 to 1), each wider by the square root so the hair looks as full.
   Distance lowers it further by itself (below). The demo's "Hair detail".
 
+  To see it in cloth_demo: `KKE_CLOTH_SCENE=hair KKE_HAIR_LOD=1 KKE_HAIR_STYLES=long,long,long,long,long,long,long,long ./cloth_demo`.
+  The viewer is a point just left of the row, so the heads go from near (left, full motion) to far (right, `farMotion`)
+  in one picture, for a side-by-side look. `KKE_HAIR_LOD_NEAR`, `_FAR`, `_FAR_MOTION` and `_SOLID` set the fields in
+  metres (the row is about 6 m long, so the defaults here are 1 m and 4 m); `KKE_HAIR_LOD_VIEWER=camera` measures from the camera.
+
 The test `Hair.MotionGoesFromNaturalToSolid` checks that solid hair does
 not move from its style, half moves less than natural, and that solid
 steps at under a third of natural's cost.

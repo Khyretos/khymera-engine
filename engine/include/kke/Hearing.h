@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/ai/Perception.h.
 
 // Hearing for enemies (task 210, docs/DUNGEON_RULES.md "Noise and stealth"): who hears a noise, how
 // loud, and from where it seems to come. Kees, 2026-11-15: "stealth mechanics or listening mechanics

@@ -1,3 +1,4 @@
+// Credit: see kke/LightProbes.h.
 // The Lighting panel's Lights and Bounce light views (phase 3, docs/EDITOR.md
 // "The Lights view" and "The Bounce light view").
 //

@@ -1,4 +1,9 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Majercik, Guertin, Nowrouzezahrai, McGuire 2019, "Dynamic Diffuse Global Illumination with Ray-Traced Irradiance
+//   Fields" (JCGT 8(2)): probes that keep how far their rays went, the visibility weighting of the eight nearest probes.
+// - Ramamoorthi, Hanrahan 2001, "An Efficient Representation for Irradiance Environment Maps" (SIGGRAPH 2001):
+//   irradiance as low-order spherical harmonics.
 
 #include <glm/glm.hpp>
 

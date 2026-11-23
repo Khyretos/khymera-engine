@@ -1,4 +1,8 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by distance constraints.
+// - Mueller, Heidelberger, Teschner, Gross 2005, "Meshless Deformations Based on Shape Matching" (SIGGRAPH 2005):
+//   JellyBody's shape matching.
 
 #include "kke/Animator.h"
 #include "kke/ModelAsset.h"

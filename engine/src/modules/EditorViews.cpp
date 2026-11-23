@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 // The editor's views (docs/manual/editor.md "Views: one place per job"): the left icon bar picks one, and the
 // view decides what the side bar lists, what the strip over the middle holds, what the middle shows and which
 // windows sit in the bottom panel. A window belongs to views through kWindows below: a tool that fills the

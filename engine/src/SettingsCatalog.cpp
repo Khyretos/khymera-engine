@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "kke/SettingsCatalog.h"
 #include "kke/Parse.h"
 

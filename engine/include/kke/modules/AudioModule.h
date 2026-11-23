@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/SteamAudioSpatializer.h.
 
 #include "kke/AudioBackend.h"
 #include "kke/InputEvent.h"

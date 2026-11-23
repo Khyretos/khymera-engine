@@ -1,4 +1,8 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Leonard 2003, "Building an AI Sensory System: Examining the Design of Thief: The Dark Project" (GDC 2003): awareness
+//   as a stimulus strength that rises and falls, not a trigger.
+// - Not traced yet: the Metal Gear, Splinter Cell and The Last of Us talks this model is also said to follow.
 
 #include <glm/glm.hpp>
 

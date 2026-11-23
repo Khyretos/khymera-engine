@@ -1,4 +1,5 @@
 #pragma once
+// Credit: idea only (a product feature, no code taken): the Physics Asset capsules of Unreal Engine (Epic Games).
 
 #include "kke/AnimRig.h"
 #include "kke/Animator.h"

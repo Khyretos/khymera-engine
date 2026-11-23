@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/VoronoiFracture.h.
 
 #include "kke/FracturePattern.h"
 #include "kke/Material.h"

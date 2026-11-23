@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "kke/EngineSettings.h"
 
 #include "kke/DataFile.h"

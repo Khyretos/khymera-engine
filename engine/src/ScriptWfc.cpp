@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 // wfc.*: Wave Function Collapse for Lua (kke/ScriptWfc.h, docs/WFC.md, task 162).
 #include "kke/ScriptWfc.h"
 

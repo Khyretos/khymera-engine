@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "kke/Smaa.h"
 
 #include "kke/Index.h"

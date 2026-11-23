@@ -1,4 +1,7 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design, Academic Press): the
+//   Catmull-Rom spline for camera paths and hair curves.
 
 #include "kke/Application.h"
 

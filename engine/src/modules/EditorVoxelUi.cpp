@@ -1,3 +1,4 @@
+// Credit: see kke/Isosurface.h.
 // The editor's Voxels view (task 164, docs/VOXELS.md "In the editor"): every
 // voxel world the game's scripts made with voxel.create, what it costs
 // (fill and mesh time, memory, triangles, the last dig) and every setting

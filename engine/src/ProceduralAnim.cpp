@@ -1,3 +1,6 @@
+// Learned from, written anew (nothing copied):
+// - Aristidou, Lasenby 2011, "FABRIK: A fast, iterative solver for the Inverse Kinematics problem"
+//   (Graphical Models 73(5)).
 #include "kke/ProceduralAnim.h"
 
 #include <glm/gtc/constants.hpp>

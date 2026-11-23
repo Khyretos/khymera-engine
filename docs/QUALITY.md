@@ -150,3 +150,26 @@ Rules for shaders that came out of it (task 124):
 - Autocomplete, hover and signature help: `engine/api/kke_lua_api.json`, and clangd for C++.
 - The Examples page: `engine/api/kke_examples.json`.
 - The coverage view: `build-cov/coverage/files.csv` (lines, functions and branches per file).
+
+## Credits: every borrowed idea names its source
+
+A release blocker (Kees, 2026-11-22): we learn from papers, talks, videos and
+repositories and write the code anew, and we say whose idea it was.
+
+- Where: a comment at the top of the file that uses the idea. Start it with
+  "Learned from, written anew (nothing copied):" and list each source as author
+  and year (`Karis 2014, "High Quality Temporal Supersampling"`), a talk (`GDC 2016`), a DOI,
+  arXiv number or link. A link to a code repository also names its licence
+  (MIT, BSD, zlib, Apache, ...) or says "idea only". An idea that is ours says
+  `Credit: original`. A file that only uses an idea credited elsewhere says
+  `Credit: see kke/Taa.h.`
+- Page: `docs/CREDITS.md` is made from those comments
+  (`python3 tools/ci/check_credits.py --update`); never edit it by hand.
+- Check: `python3 tools/ci/check_credits.py` (CI) fails when a file in engine/
+  names a technique from its list (XPBD, Voronoi, GGX, motion matching, ...)
+  without a credit, when a repository link has no licence, or when the page is
+  out of date. A new technique name goes into `TERMS` in the script.
+  `--release` also needs `tools/ci/credits_pending.json` empty.
+- Libraries are not credited here: they are in docs/DEPENDENCIES.md.
+- The check finds techniques by name, so ideas it has no word for still need a
+  person's eye: when you borrow, write the credit first.

@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 // The editor's Wave Function Collapse view (task 162, docs/WFC.md "In the
 // editor"): every problem the game's scripts solved with wfc.solve or
 // wfc.start, run again here one choice at a time so you watch the grid

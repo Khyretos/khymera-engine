@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""check_credits.py knows a source from a date, and a repository link needs a licence."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_credits  # noqa: E402
+
+
+def is_source(text):
+    return bool(check_credits.SOURCE_TOKEN.search(text) or check_credits.POINTER.search(text))
+
+
+class CheckCredits(unittest.TestCase):
+    def test_a_paper_a_talk_and_a_link_are_sources(self):
+        self.assertTrue(is_source('Karis 2014, "High Quality Temporal Supersampling"'))
+        self.assertTrue(is_source("Dijkstra 1959"))
+        self.assertTrue(is_source("Macklin et al., XPBD"))
+        self.assertTrue(is_source("a talk at GDC 2016"))
+        self.assertTrue(is_source("https://example.org/paper"))
+        self.assertTrue(is_source("Credit: see kke/Smaa.h."))
+        self.assertTrue(is_source("Credit: original (law of cosines)"))
+
+    def test_our_own_dates_are_not_sources(self):
+        self.assertFalse(is_source("Added on 21 Nov 2026 (task 144)"))
+        self.assertFalse(is_source("Kees, 2026-11-22: faster"))
+        self.assertFalse(is_source("a Voronoi diagram, exact"))
+
+    def test_a_technique_is_found_by_whole_word(self):
+        self.assertIn("voronoi", check_credits.terms_used(["cut along a Voronoi diagram"]))
+        self.assertEqual(check_credits.terms_used(["mapbd is not a technique", "gdcount"]), set())
+
+    def test_a_repository_link_needs_its_licence(self):
+        bad = check_credits.block_problems("a.cpp", [(3, "Learned from https://github.com/x/y")])
+        self.assertEqual(len(bad), 1)
+        ok = check_credits.block_problems("a.cpp", [(3, "Learned from https://github.com/x/y (MIT)")])
+        self.assertEqual(ok, [])
+
+    def test_the_tree_is_clean(self):
+        self.assertEqual(check_credits.main([]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

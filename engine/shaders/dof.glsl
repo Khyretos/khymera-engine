@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 // Depth of field (ENG-F10 part 3, kke::DofPass; the CPU copy and the tests'
 // reference is engine/src/DepthOfField.cpp). Four steps, one #define each:
 // DOF_FOCUS finds the focus at the middle of the screen and follows it,

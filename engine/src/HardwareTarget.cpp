@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "kke/HardwareTarget.h"
 
 #include "kke/DataFile.h"

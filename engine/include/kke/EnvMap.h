@@ -1,4 +1,8 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Karis 2013, "Real Shading in Unreal Engine 4" (SIGGRAPH 2013, Physically Based Shading course): GGX importance
+//   sampling of the half vector, prefiltered environment levels per roughness.
+// - Walter, Marschner, Li, Torrance 2007, "Microfacet Models for Refraction through Rough Surfaces" (EGSR 2007): GGX.
 
 // The sky prefiltered for reflections (ENG-G06). kke::SkyResolver builds one per
 // sky (SkyEnvironment::reflections); kke::SkyRenderer uploads it as one RGBA16F

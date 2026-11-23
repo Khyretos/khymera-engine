@@ -1,3 +1,4 @@
+// Credit: see kke/SteamAudioSpatializer.h.
 #include "kke/SteamAudioSpatializer.h"
 
 #include <phonon.h>

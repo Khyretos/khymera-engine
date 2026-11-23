@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 // The editor's shell, phase 1 (docs/EDITOR.md "The shell"): the VS Code
 // layout around the running game. The menu bar, the activity bar on the
 // left, the side bar (the scene tree in the Godot look, the game's files,

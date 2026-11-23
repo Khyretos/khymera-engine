@@ -1,3 +1,4 @@
+// Credit: see kke/CloudNoise.h.
 #include "kke/CloudNoise.h"
 #include "kke/Platform.h"
 

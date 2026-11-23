@@ -1,4 +1,10 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Karis 2014, "High Quality Temporal Supersampling" (SIGGRAPH 2014, Advances in Real-Time Rendering in Games):
+//   jittered projection, reprojection through the depth, history clipped to the neighbourhood in YCoCg.
+// - Salvi 2016, "An Excursion in Temporal Supersampling" (GDC 2016): the variance clip (mean +- spread * deviation).
+// - Halton 1960, "On the efficiency of certain quasi-random sequences of points in evaluating multi-dimensional integrals"
+//   (Numerische Mathematik 2): the jitter sequence.
 
 #include <glm/glm.hpp>
 

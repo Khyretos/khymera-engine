@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "BloomPass.h"
 #include "QueueWait.h"
 

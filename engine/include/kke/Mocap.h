@@ -1,4 +1,5 @@
 #pragma once
+// Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 
 #include "kke/AnimRig.h"
 #include "kke/Animator.h"

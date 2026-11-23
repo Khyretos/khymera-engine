@@ -1,3 +1,4 @@
+// Credit: see kke/VoronoiFracture.h.
 #include "kke/FracturePattern.h"
 #include "kke/VoxelTets.h"
 

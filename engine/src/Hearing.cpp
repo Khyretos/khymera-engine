@@ -1,3 +1,5 @@
+// Learned from (textbook): Dijkstra 1959, "A note on two problems in connexion with graphs" (Numerische Mathematik 1):
+// the way through open portals that loses least. Idea only, no code taken.
 // Hearing for enemies (task 210): kke/Hearing.h.
 
 #include "kke/Hearing.h"

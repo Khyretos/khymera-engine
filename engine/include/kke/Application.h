@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/LightProbes.h.
 
 #include "kke/RawEvent.h"
 #include "kke/Window.h"

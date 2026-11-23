@@ -210,6 +210,8 @@ private:
     float m_subtitleSize = 1.0f, m_subtitleBackground = 0.6f;
     float m_navHeld[4] = {}, m_navRepeat[4] = {};
     float m_dpRatio = 1.0f;
+    uint64_t m_allocPrompts = 0, m_allocHooks = 0, m_allocUpdate = 0; // KKE_ALLOC_STATS: where renderUi allocates
+    uint32_t m_allocFrames = 0;
     std::vector<std::pair<int, std::function<void()>>> m_beforeLayout; // addBeforeLayout
     int m_nextBeforeLayout = 1;
     float m_pixelsPerPoint = 1.0f; // see Window::pixelsPerPoint()

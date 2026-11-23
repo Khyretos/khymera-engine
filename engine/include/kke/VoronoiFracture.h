@@ -1,4 +1,10 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Voronoi 1908, "Nouvelles applications des parametres continus a la theorie des formes quadratiques"
+//   (Journal fuer die reine und angewandte Mathematik 133): the diagram itself.
+// - The shatter tools of RayFire, Unreal Chaos geometry collections and NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast,
+//   MIT) show that cutting along a Voronoi diagram looks natural; idea only, no code taken. For the convex-cell cut
+//   see kke/ImpactFracture.h (Mueller, Chentanez, Kim 2013).
 
 #include "kke/FracturePattern.h"
 #include "kke/TetMeshAsset.h"

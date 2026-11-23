@@ -1,3 +1,4 @@
+// Credit: see kke/VoronoiFracture.h.
 #include "kke/ScriptBreakables.h"
 #include "kke/LuaAux.h"
 

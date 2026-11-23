@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 #include "kke/modules/ScriptModule.h"
 #include "kke/InputDevices.h"
 #include "kke/InputKeys.h"

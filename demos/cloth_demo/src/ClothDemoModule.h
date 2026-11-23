@@ -122,6 +122,7 @@ private:
     void buildCape();
     void buildStress();
     void buildHair();
+    void applyHairLodEnv(); // KKE_HAIR_LOD and its settings
     void buildTailor();
     void stepTailor(float dt);
     void finishSewing();
@@ -148,6 +149,9 @@ private:
     float m_costLogSeconds = 0.0f; // the Cost numbers go to the log every 5 s
     int m_hairShow = 0;                          // the catalog's page (kHairPages)
     float m_headMotion = 1.0f;
+    bool m_hairLodOn = false;                    // KKE_HAIR_LOD=1: far heads simulate less
+    bool m_hairLodCamera = false;                // the viewer is the camera, not a point left of the row
+    float m_hairLodX = -1.0f;                    // that point's x, set when the heads are made
     float m_hairMotion = 1.0f;                   // RigidWorld::setHairMotion: 1 natural .. 0 solid
     float m_hairDetail = 1.0f;                   // HairRenderer::setDetail: the share of hairs drawn
     float m_hairVolume = 0.0f, m_hairCohesion = 0.0f; // RigidWorld::setHairVolume (0 = off, as the styles ship)

@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/VoronoiFracture.h.
 // ScriptBreakables: Lua's breakable.* on Jolt, for builds without FEMFX (ENG-F34).
 #include "kke/Mesh.h"
 #include "kke/RigidBreakables.h"
