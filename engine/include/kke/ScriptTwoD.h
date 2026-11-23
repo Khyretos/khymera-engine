@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -123,6 +124,20 @@ public:
     bool deleteObject(size_t index, bool deleted);
     // A new point object on the layer of the same map file; its index, or -1 when there is no object layer.
     int addObject(const std::string& file, const std::string& name, const std::string& type, const glm::vec2& position);
+    // Static physics shapes drawn in the editor (box, circle, polygon), made again with the script's tilemaps on every run (tilemap_edits.json "shapes").
+    // They are real static bodies of the 2D physics world; `points` are relative to `position`.
+    struct ShapeMark {
+        int id = 0;
+        std::string source, type; // the script whose tilemaps carry it; "box", "circle", "polygon"
+        glm::vec2 position{0.0f}, size{1.0f};
+        float radius = 0.5f;
+        std::vector<glm::vec2> points;
+        bool deleted = false;
+    };
+    const std::vector<ShapeMark>& shapes() const;
+    int addShape(const ShapeMark& shape); // its index, or -1 (a polygon needs 3 to 8 points that are not in a line)
+    bool moveShape(size_t index, const glm::vec2& position);
+    bool deleteShape(size_t index, bool deleted);
     // Where the tile edits are written, beside the scripts: tilemap_edits.json.
     std::filesystem::path mapEditsFile() const;
     // Writes every layer's tiles to mapEditsFile(); a layer made again (same script, same order) gets them back. False with `error` set when it cannot.
@@ -205,6 +220,15 @@ private:
     std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
     std::vector<Occluder> m_occluders;
     std::vector<ObjectMark> m_objects;
+    struct EditorShape {
+        ShapeMark mark;
+        int rigid = 0; // the static body, 0 when deleted
+    };
+    std::vector<EditorShape> m_editorShapes;
+    mutable std::vector<ShapeMark> m_shapeView;
+    std::set<std::string> m_shapesLoaded; // scripts whose saved shapes were made
+    bool makeShapeBody(EditorShape& e);
+    void loadSavedShapes(const std::string& source);
     // A saved position for the Nth light or sprite a script made (tilemap_edits.json "marks"), or none.
     bool savedMarkPosition(const std::string& kind, const std::string& source, size_t index, glm::vec2& out) const;
     // The tiles' shadow edges, kept until a colliding map changes.

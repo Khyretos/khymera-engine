@@ -964,7 +964,7 @@ private:
     };
     std::vector<WorldHlod> m_worldHlods;
     // The 2D panel (EditorTwoDUi.cpp).
-    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodRulesOpen = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
+    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodRulesOpen = false, m_twodShapeDrag = false, m_twodShapeGrab = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;
     float m_twodZoom = 16.0f;
     glm::vec2 m_twodView{ 0.0f }, m_twodGrabFrom{ 0.0f };
@@ -977,6 +977,12 @@ private:
     bool twodRulesApply();
     bool twodRulesSave(std::string* message);
     bool twodRulesLoad(std::string* message);
+    int m_twodShapeMode = 0, m_twodShape = -1; // 0 box, 1 circle, 2 polygon; the picked shape
+    glm::vec2 m_twodShapeFrom{ 0.0f }; // world: where a box or circle drag began, or where a shape grab began
+    std::vector<glm::vec2> m_twodPoly; // world: the polygon being drawn
+    bool twodShapeAdd(const std::string& type, const glm::vec2& position, const glm::vec2& size, float radius, const std::vector<glm::vec2>& points);
+    void twodShapeDelete(size_t index);
+    void twodShapeMoved(size_t index, const glm::vec2& from, const glm::vec2& to);
     int m_twodObject = -1; // the picked object of a Tiled object layer
     void twodObjectMoved(size_t index, const glm::vec2& from, const glm::vec2& to);
     void twodObjectDelete(size_t index);

@@ -1,6 +1,6 @@
 // The editor's 2D panel (task 67, docs/EDITOR.md "The 2D panel"): the tilemaps a game's scripts made with twod.tilemap
 // and twod.tiled, edited on a flat map. Tools: Paint (left button; right button erases), Erase, Fill (flood the same
-// tile), Rect (drag a box), Pick (take the tile under the mouse), Move (drag the objects of a Tiled object layer, lights and sprites; right button deletes an object) and Add (a point object). The palette is the atlas the layer draws with; Solid
+// tile), Rect (drag a box), Pick (take the tile under the mouse), Move (drag the objects of a Tiled object layer, lights and sprites; right button deletes an object) Add (a point object) and Shape (draw a static physics shape: box, circle or polygon). The palette is the atlas the layer draws with; Solid
 // says whether a tile stops bodies. Lights, sprites and occluders the scripts made show as marks on the map. Every
 // stroke, fill and rectangle is one undo step. Save writes tilemap_edits.json in the game's scripts folder, and the
 // same layer (same script, same order) gets its tiles back the next run.
@@ -8,7 +8,7 @@
 // Test steps (nobody has to click): KKE_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
-// lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, ruleadd:p.p.p.p.p.p.p.p.p:out, ruleclear, rulesopen (opens the rules list), rulesapply, rulessave, rulesload, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
+// lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, shapebox:x1:y1:x2:y2, shapecircle:x:y:r, shapepoly:x_y:x_y:x_y, shapedel:N, ruleadd:p.p.p.p.p.p.p.p.p:out, ruleclear, rulesopen (opens the rules list), rulesapply, rulessave, rulesload, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
 #include "kke/modules/EditorModule.h"
 #include "kke/Index.h"
 #include "kke/Parse.h"
@@ -42,8 +42,9 @@ namespace nf = ui::icons::nf;
 
 namespace {
 
-enum Tool { ToolPaint, ToolErase, ToolFill, ToolRect, ToolPick, ToolMove, ToolAdd, ToolCount };
-const char* const kToolNames[ToolCount] = { "paint", "erase", "fill", "rect", "pick", "move", "add" };
+enum Tool { ToolPaint, ToolErase, ToolFill, ToolRect, ToolPick, ToolMove, ToolAdd, ToolShape, ToolCount };
+const char* const kToolNames[ToolCount] = { "paint", "erase", "fill", "rect", "pick", "move", "add", "shape" };
+const char* const kShapeNames[3] = { "box", "circle", "polygon" };
 
 // A colour for a tile id: the same id is always the same colour, neighbours differ.
 uint32_t tileColour(int tile, int alpha = 255) {
@@ -219,6 +220,58 @@ void EditorModule::twodMarkMoved(const std::string& kind, int id, const glm::vec
     m_twodMsg = "Moved a " + kind + "; Save writes it, the script's next run puts it there";
 }
 
+// Static physics shapes drawn in the panel (ScriptTwoD::addShape): each is one undo step.
+bool EditorModule::twodShapeAdd(const std::string& type, const glm::vec2& position, const glm::vec2& size, float radius, const std::vector<glm::vec2>& points) {
+    ScriptTwoD* t = scriptTwoD();
+    std::string source;
+    for (const auto& m : t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{})
+        if (m.id == m_twodMap) source = m.source;
+    if (!t || source.empty()) return false;
+    ScriptTwoD::ShapeMark m;
+    m.source = source;
+    m.type = type;
+    m.position = position;
+    m.size = size;
+    m.radius = radius;
+    m.points = points;
+    const int index = t->addShape(m);
+    if (index < 0) {
+        m_twodMsg = "That shape can't be made (a polygon needs 3 to 8 points that are not in a line)";
+        return false;
+    }
+    m_twodShape = index;
+    const auto set = [this, index](bool gone) {
+        return [this, index, gone] {
+            if (ScriptTwoD* tw = scriptTwoD()) tw->deleteShape(size_t(index), gone);
+        };
+    };
+    m_undo.push({ "2D: draw " + type, set(true), set(false) });
+    m_twodMsg = "Added a static " + type + "; Save writes it, every run of the game has it";
+    return true;
+}
+
+void EditorModule::twodShapeDelete(size_t index) {
+    ScriptTwoD* t = scriptTwoD();
+    if (!t || !t->deleteShape(index, true)) return;
+    const auto set = [this, index](bool gone) {
+        return [this, index, gone] {
+            if (ScriptTwoD* tw = scriptTwoD()) tw->deleteShape(index, gone);
+        };
+    };
+    m_undo.push({ "2D: delete shape", set(false), set(true) });
+    if (m_twodShape == int(index)) m_twodShape = -1;
+    m_twodMsg = "Deleted a shape; Save writes it";
+}
+
+void EditorModule::twodShapeMoved(size_t index, const glm::vec2& from, const glm::vec2& to) {
+    const auto at = [this, index](glm::vec2 p) {
+        return [this, index, p] {
+            if (ScriptTwoD* t = scriptTwoD()) t->moveShape(index, p);
+        };
+    };
+    m_undo.push({ "2D: move shape", at(from), at(to) });
+}
+
 void EditorModule::twodObjectDelete(size_t index) {
     ScriptTwoD* t = scriptTwoD();
     if (!t || !t->deleteObject(index, true)) return;
@@ -300,6 +353,36 @@ void EditorModule::twodStep(const std::string& step) {
                 };
                 m_undo.push({ "2D: solid tile", flag(was), flag(now) });
             }
+        }
+    } else if ((cmd == "shapebox" || cmd == "shapecircle" || cmd == "shapepoly" || cmd == "shapedel") && t) {
+        // shapebox:x1:y1:x2:y2, shapecircle:x:y:r (cells), shapepoly:x_y:x_y:x_y..., shapedel:N (the Nth shape, from 0).
+        float ts = 1.0f;
+        glm::vec2 origin(0.0f);
+        for (const auto& m : maps)
+            if (m.id == m_twodMap) {
+                ts = m.tileSize > 0.0f ? m.tileSize : 1.0f;
+                origin = m.origin;
+            }
+        const auto numf = [&](size_t i) { return i < f.size() ? kke::toFloat(f[i].c_str()) : 0.0f; };
+        const auto world = [&](float x, float y) { return origin + glm::vec2(x, y) * ts; };
+        if (cmd == "shapebox") {
+            const glm::vec2 a = world(numf(1), numf(2)), b = world(numf(3), numf(4));
+            twodShapeAdd("box", (a + b) * 0.5f, glm::abs(b - a), 0.5f, {});
+        } else if (cmd == "shapecircle") {
+            twodShapeAdd("circle", world(numf(1), numf(2)), glm::vec2(1.0f), numf(3) * ts, {});
+        } else if (cmd == "shapepoly") {
+            std::vector<glm::vec2> pts;
+            for (size_t i = 1; i < f.size(); ++i) {
+                const size_t u = f[i].find('_');
+                if (u != std::string::npos) pts.push_back(world(kke::toFloat(f[i].substr(0, u).c_str()), kke::toFloat(f[i].substr(u + 1).c_str())));
+            }
+            glm::vec2 c(0.0f);
+            for (const glm::vec2& p : pts) c += p;
+            if (!pts.empty()) c /= float(pts.size());
+            for (glm::vec2& p : pts) p -= c;
+            twodShapeAdd("polygon", c, glm::vec2(1.0f), 0.5f, pts);
+        } else {
+            twodShapeDelete(size_t(std::max(0, num(1))));
         }
     } else if (cmd == "ruleadd" && f.size() > 2) {
         // ruleadd:p.p.p.p.p.p.p.p.p:out - nine pattern numbers (tile id, -1 any, 0 empty, -2 not empty), the row above first; out is the tile to show.
@@ -545,6 +628,15 @@ void EditorModule::twodPanel() {
             if (gui::button("Load rules")) twodRulesLoad(&m_twodMsg);
             gui::treePop();
         }
+        if (m_twodTool == ToolShape) {
+            gui::textDisabled("shape:");
+            for (int i = 0; i < 3; ++i) {
+                gui::sameLine();
+                if (gui::radioButton(kShapeNames[i], m_twodShapeMode == i)) m_twodShapeMode = i;
+            }
+            gui::sameLine();
+            gui::textDisabled(m_twodShapeMode == 2 ? "left button adds a point, right button closes it (3 to 8 points)" : m_twodShapeMode == 1 ? "drag from the centre out" : "drag a corner to the opposite corner");
+        }
         if (!m_twodMsg.empty()) gui::textDisabled("%s", m_twodMsg.c_str());
     }
     // The map.
@@ -683,6 +775,100 @@ void EditorModule::twodPanel() {
                 }
             }
             if (hovered && m_twodTool == ToolAdd && gui::isMouseClicked(kke::MouseButton::Left)) twodObjectAdd("marker " + std::to_string(objs.size() + 1), info->origin + at * ts);
+        }
+        // Static physics shapes (green): drawn with the shape tool, dragged with move (right button deletes).
+        {
+            const float ts = std::max(info->tileSize, 0.0001f);
+            const auto toS = [&](const glm::vec2& wp) { return toScreen((wp - info->origin) / ts); };
+            const auto snap = [&](const glm::vec2& cellPos) { return info->origin + glm::round(cellPos * 4.0f) / 4.0f * ts; }; // a quarter cell
+            const std::vector<ScriptTwoD::ShapeMark>& shapes = t->shapes();
+            for (size_t i = 0; i < shapes.size(); ++i) {
+                const ScriptTwoD::ShapeMark& sh = shapes[i];
+                if (sh.deleted) continue;
+                const uint32_t col = int(i) == m_twodShape ? kke::ui::rgba(255, 255, 255, 255) : kke::ui::rgba(110, 235, 130, 255);
+                const glm::vec2 c = toS(sh.position);
+                if (sh.type == "circle") {
+                    dl.addCircle(c, sh.radius / ts * m_twodZoom, col, 40, 2.0f);
+                } else if (sh.type == "polygon") {
+                    for (size_t k = 0; k < sh.points.size(); ++k) dl.addLine(toS(sh.position + sh.points[k]), toS(sh.position + sh.points[(k + 1) % sh.points.size()]), col, 2.0f);
+                } else {
+                    const glm::vec2 half = sh.size / ts * m_twodZoom * 0.5f;
+                    dl.addRect(glm::vec2(c.x - half.x, c.y - half.y), glm::vec2(c.x + half.x, c.y + half.y), col, 0.0f, 2.0f);
+                }
+                dl.addCircleFilled(c, 3.0f, col);
+            }
+            if (m_twodTool == ToolShape) {
+                const glm::vec2 here = snap(at);
+                if (m_twodShapeMode == 2) {
+                    for (size_t k = 0; k < m_twodPoly.size(); ++k) {
+                        dl.addCircleFilled(toS(m_twodPoly[k]), 4.0f, kke::ui::rgba(255, 230, 140, 255));
+                        if (k) dl.addLine(toS(m_twodPoly[k - 1]), toS(m_twodPoly[k]), kke::ui::rgba(255, 230, 140, 255), 2.0f);
+                    }
+                    if (!m_twodPoly.empty()) dl.addLine(toS(m_twodPoly.back()), toS(here), kke::ui::rgba(255, 230, 140, 120), 1.5f);
+                    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) m_twodPoly.push_back(here);
+                    if (hovered && gui::isMouseClicked(kke::MouseButton::Right)) { // close it (3 to 8 points), or drop what was drawn
+                        if (m_twodPoly.size() >= 3 && m_twodPoly.size() <= 8) {
+                            glm::vec2 c(0.0f);
+                            for (const glm::vec2& p : m_twodPoly) c += p;
+                            c /= float(m_twodPoly.size());
+                            std::vector<glm::vec2> rel;
+                            for (const glm::vec2& p : m_twodPoly) rel.push_back(p - c);
+                            twodShapeAdd("polygon", c, glm::vec2(1.0f), 0.5f, rel);
+                        }
+                        m_twodPoly.clear();
+                    }
+                } else {
+                    if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+                        m_twodShapeDrag = true;
+                        m_twodShapeFrom = here;
+                    }
+                    if (m_twodShapeDrag) {
+                        if (m_twodShapeMode == 1) dl.addCircle(toS(m_twodShapeFrom), glm::length(here - m_twodShapeFrom) / ts * m_twodZoom, kke::ui::rgba(255, 230, 140, 255), 40, 2.0f);
+                        else dl.addRect(glm::min(toS(m_twodShapeFrom), toS(here)), glm::max(toS(m_twodShapeFrom), toS(here)), kke::ui::rgba(255, 230, 140, 255), 0.0f, 2.0f);
+                        if (!gui::isMouseDown(kke::MouseButton::Left)) {
+                            m_twodShapeDrag = false;
+                            if (m_twodShapeMode == 1) {
+                                if (const float r = glm::length(here - m_twodShapeFrom); r > 0.0f) twodShapeAdd("circle", m_twodShapeFrom, glm::vec2(1.0f), r, {});
+                            } else if (const glm::vec2 size = glm::abs(here - m_twodShapeFrom); size.x > 0.0f && size.y > 0.0f) {
+                                twodShapeAdd("box", (here + m_twodShapeFrom) * 0.5f, size, 0.5f, {});
+                            }
+                        }
+                    }
+                }
+            } else {
+                m_twodShapeDrag = false;
+                m_twodPoly.clear();
+            }
+            // Move: grab a shape by its centre when no object, light or sprite is under the mouse; right button deletes the picked shape.
+            if (m_twodTool == ToolMove) {
+                if (hovered && gui::isMouseClicked(kke::MouseButton::Left) && m_twodObject < 0 && !m_twodMarkGrab) {
+                    int best = -1;
+                    float bestD = 14.0f;
+                    for (size_t i = 0; i < shapes.size(); ++i) {
+                        if (shapes[i].deleted) continue;
+                        const float d = glm::length(toS(shapes[i].position) - gui::mousePos());
+                        if (d < bestD) {
+                            bestD = d;
+                            best = int(i);
+                        }
+                    }
+                    m_twodShape = best;
+                    m_twodShapeGrab = best >= 0;
+                    if (best >= 0) m_twodShapeFrom = shapes[size_t(best)].position;
+                } else if (hovered && gui::isMouseClicked(kke::MouseButton::Left)) {
+                    m_twodShape = -1;
+                }
+                if (m_twodShapeGrab && m_twodShape >= 0) {
+                    if (gui::isMouseDown(kke::MouseButton::Left)) {
+                        t->moveShape(size_t(m_twodShape), snap(at));
+                    } else {
+                        m_twodShapeGrab = false;
+                        const glm::vec2 to = t->shapes()[size_t(m_twodShape)].position;
+                        if (to != m_twodShapeFrom) twodShapeMoved(size_t(m_twodShape), m_twodShapeFrom, to);
+                    }
+                }
+                if (hovered && gui::isMouseClicked(kke::MouseButton::Right) && m_twodShape >= 0 && m_twodObject < 0) twodShapeDelete(size_t(m_twodShape));
+            }
         }
         // The cell under the mouse and the rectangle being dragged.
         const bool inMap = cell.x >= 0 && cell.y >= 0 && cell.x < info->width && cell.y < info->height;
