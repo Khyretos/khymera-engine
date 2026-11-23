@@ -4557,7 +4557,7 @@ constexpr ApiEntry kEntries[] = {
     { "hairLocks", "ModelMesh hairLocks(const std::vector<glm::vec3>& guides, size_t perGuide, const glm::vec3& headCentre, float width)", "Anime hair (docs/HUMANS.md \"Anime style\"): every simulated guide drawn as one lock, a tapered, flattened four-sided spike `width` metres across at the root (...", "kke/HumanHair.h" },
     { "hairLod", "const HairLod& hairLod() const", "", "kke/RigidWorld.h" },
     { "HairLod", "struct kke::HairLod", "Hair far from the viewer needs less physics (PF12b): a game or the editor sets this on the world (RigidWorld::setHairLod) and tells it where the viewer is (s...", "kke/Hair.h" },
-    { "hairLod", "virtual const HairLod& hairLod() const { return {}; }", "RigidWorld::hairLod: what it does is written there (kke/RigidWorld.h).", "kke/PhysicsBackend.h" },
+    { "hairLod", "virtual const HairLod& hairLod() const", "RigidWorld::hairLod: what it does is written there (kke/RigidWorld.h).", "kke/PhysicsBackend.h" },
     { "hairLodMotion", "float hairLodMotion(const HairLod& lod, float distance)", "The motion (0..1) a hair `distance` metres from the viewer gets: 1 up to nearDistance, then straight down to farMotion at farDistance, 0 past solidDistance.", "kke/Hair.h" },
     { "hairMotion", "float hairMotion(HairId id) const", "", "kke/RigidWorld.h" },
     { "hairMotion", "virtual float hairMotion([[maybe_unused]] HairId id) const { return {}; }", "RigidWorld::hairMotion: what it does is written there (kke/RigidWorld.h).", "kke/PhysicsBackend.h" },

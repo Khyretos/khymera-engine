@@ -177,7 +177,16 @@ public:
         decl = "    virtual %s %s(%s)%s" % (m["ret"], m["name"], ps, " const" if m["const"] else "")
         o.append("    // RigidWorld::%s: what it does is written there (kke/RigidWorld.h).\n" % m["name"])
         if optional:
-            o.append(decl + (" {}\n" if m["ret"] == "void" else " { return {}; }\n"))
+            ret = m["ret"].strip()
+            if ret == "void":
+                body = " {}\n"
+            elif ret.endswith("&"):  # a reference: to a default that outlives the call, not to a temporary
+                base = ret[:-1].strip()
+                base = base[len("const "):] if base.startswith("const ") else base
+                body = " {\n        static const %s none{};\n        return none;\n    }\n" % base
+            else:
+                body = " { return {}; }\n"
+            o.append(decl + body)
         else:
             o.append(decl + " = 0;\n")
     o.append("};\n\n")

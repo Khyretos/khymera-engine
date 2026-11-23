@@ -286,7 +286,10 @@ public:
     // RigidWorld::setHairLod: what it does is written there (kke/RigidWorld.h).
     virtual void setHairLod([[maybe_unused]] const HairLod& lod) {}
     // RigidWorld::hairLod: what it does is written there (kke/RigidWorld.h).
-    virtual const HairLod& hairLod() const { return {}; }
+    virtual const HairLod& hairLod() const {
+        static const HairLod none{};
+        return none;
+    }
     // RigidWorld::setHairViewer: what it does is written there (kke/RigidWorld.h).
     virtual void setHairViewer([[maybe_unused]] const glm::vec3& position) {}
     // RigidWorld::setHairOnCloth: what it does is written there (kke/RigidWorld.h).
