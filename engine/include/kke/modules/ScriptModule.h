@@ -282,6 +282,10 @@ public:
     ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
     // The same lookup as loadAsset (a pack's asset, then a path in the game's folder or the runtime folder), but the model's data stays in memory instead of going to the GPU (HLOD baking). False with `why` when not found.
     bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr);
+    // The files a relative asset path can mean, in the order loadAsset tries them, each once and only those that
+    // exist: a pack's copy, the game's folder, the scripts folder (KKE_SCRIPTS_DIR), "scripts/..." under the
+    // scripts folder, the runtime folder. Empty for a name that is not a safe relative path.
+    std::vector<std::filesystem::path> assetFiles(const std::string& name) const;
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now

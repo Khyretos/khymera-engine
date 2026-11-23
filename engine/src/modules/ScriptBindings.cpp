@@ -217,6 +217,12 @@ const AssetCatalog& ScriptModule::catalog() {
         if (!std::filesystem::is_directory(own, ec)) own = (std::filesystem::path(game) / "assets").string();
         if (const size_t n = game.empty() ? 0 : m_catalog.addOwnModels(own))
             log("", "the game's own models: " + std::to_string(n) + " in " + own);
+        // A scripts folder somewhere else (KKE_SCRIPTS_DIR, a proof folder) with its own models/ (BUG-098).
+        const std::filesystem::path scriptsModels = std::filesystem::path(m_dir) / "models";
+        if (std::filesystem::is_directory(scriptsModels, ec) &&
+            std::filesystem::absolute(scriptsModels, ec).lexically_normal() != std::filesystem::absolute(own, ec).lexically_normal())
+            if (const size_t n = m_catalog.addOwnModels(scriptsModels.string()))
+                log("", "the scripts folder's own models: " + std::to_string(n) + " in " + scriptsModels.string());
     }
     return m_catalog;
 }
@@ -288,24 +294,15 @@ void ScriptModule::bindModels() {
             lua_pushinteger(L, lua_Integer(id));
             return 1;
         }
+        // The same lookup as the engine's own loadAsset (BUG-098): a pack's asset, then the file in the
+        // game's folder, the scripts folder (KKE_SCRIPTS_DIR) or the runtime folder.
         const CatalogAsset* a = catalog().findQualified(name, &why);
-        if (!a && !why.empty()) {
-            lua_pushnil(L);
-            lua_pushstring(L, why.c_str());
-            return 2;
-        }
-        if (a) {
-            id = models->load(a->path, packLoadOptions(catalog(), *a));
-        } else if (safeRelativePath(name)) {
-            const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name); // a pack's model first
-            std::error_code ec;
-            if (std::filesystem::is_regular_file(file, ec)) id = models->load(file.string());
-        } else {
+        if (!a && why.empty() && !safeRelativePath(name))
             return luaL_error(L, "models.load: '%s' must be an asset name or a relative path inside the game's folder", name.c_str());
-        }
+        id = loadAsset(name, &why);
         if (!id) {
             lua_pushnil(L);
-            lua_pushfstring(L, "'%s' not found (not in any installed pack or the game's folder)", name.c_str());
+            lua_pushstring(L, why.c_str());
             return 2;
         }
         lua_pushinteger(L, lua_Integer(id));
@@ -3023,6 +3020,25 @@ int ScriptModule::lightSlot(const std::string& key) const {
     return -1;
 }
 
+std::vector<std::filesystem::path> ScriptModule::assetFiles(const std::string& name) const {
+    std::vector<std::filesystem::path> out;
+    if (!safeRelativePath(name)) return out;
+    std::error_code ec;
+    auto add = [&](const std::filesystem::path& file) {
+        if (!std::filesystem::is_regular_file(file, ec)) return;
+        const std::filesystem::path norm = std::filesystem::absolute(file, ec).lexically_normal();
+        for (const std::filesystem::path& o : out)
+            if (o == norm) return;
+        out.push_back(norm);
+    };
+    if (std::filesystem::path p = m_mods.packFile(name); !p.empty()) add(p); // a pack's copy wins (ENG-G14)
+    if (const std::string game = gameFolder(); !game.empty()) add(std::filesystem::path(game) / name); // "models/torch.obj"
+    add(std::filesystem::path(m_dir) / name); // the scripts folder's own ("models/x.glb" next to KKE_SCRIPTS_DIR's scripts)
+    if (name.rfind("scripts/", 0) == 0) add(std::filesystem::path(m_dir) / name.substr(8)); // "scripts/hlod/x.obj" when the scripts folder is elsewhere
+    add(std::filesystem::path(baseDir()) / name); // the runtime folder
+    return out;
+}
+
 ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::string* why) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) {
@@ -3035,20 +3051,8 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
         if (why) *why = err;
         return 0;
     }
-    if (safeRelativePath(name)) {
-        // A path in the game's own folder ("models/torch.obj", what assetOf gives back), then the runtime folder.
-        std::error_code ec;
-        if (const std::string game = gameFolder(); !game.empty())
-            if (const std::filesystem::path own = std::filesystem::path(game) / name; std::filesystem::is_regular_file(own, ec))
-                if (const ModelModule::ModelId id = models->load(own.string())) return id;
-        const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
-        if (std::filesystem::is_regular_file(file, ec))
-            if (const ModelModule::ModelId id = models->load(file.string())) return id;
-        // "scripts/hlod/x.obj" when the scripts folder is somewhere else (KKE_SCRIPTS_DIR): relative to that folder.
-        if (name.rfind("scripts/", 0) == 0)
-            if (const std::filesystem::path own = std::filesystem::path(m_dir) / name.substr(8); std::filesystem::is_regular_file(own, ec))
-                if (const ModelModule::ModelId id = models->load(own.string())) return id;
-    }
+    for (const std::filesystem::path& file : assetFiles(name))
+        if (const ModelModule::ModelId id = models->load(file.string())) return id;
     if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
     return 0;
 }
@@ -3063,21 +3067,9 @@ bool ScriptModule::loadAssetData(const std::string& name, ModelData& out, std::s
         if (why) *why = err;
         return false;
     }
-    if (safeRelativePath(name)) {
-        std::error_code ec;
-        std::vector<std::filesystem::path> tries;
-        if (const std::string game = gameFolder(); !game.empty()) tries.push_back(std::filesystem::path(game) / name);
-        tries.push_back(gameFile(name, std::filesystem::path(baseDir()) / name));
-        for (const std::filesystem::path& file : tries)
-            if (std::filesystem::is_regular_file(file, ec)) {
-                out = loadModel(file.string());
-                if (!out.meshes.empty()) return true;
-            }
-        if (name.rfind("scripts/", 0) == 0)
-            if (const std::filesystem::path own = std::filesystem::path(m_dir) / name.substr(8); std::filesystem::is_regular_file(own, ec)) {
-                out = loadModel(own.string());
-                if (!out.meshes.empty()) return true;
-            }
+    for (const std::filesystem::path& file : assetFiles(name)) {
+        out = loadModel(file.string());
+        if (!out.meshes.empty()) return true;
     }
     if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
     return false;

@@ -91,3 +91,27 @@ TEST(Mods, PacksReplaceTheGamesFilesInThePlayersOrder) {
     EXPECT_EQ(scripts.uiFile((dir / "scripts/hud.rml").string()), (dir / "scripts/hud.rml").string());
     fs::remove_all(dir);
 }
+
+// BUG-098: models.load and the engine's loadAsset find a model the same way, including in a scripts folder
+// that is somewhere else (KKE_SCRIPTS_DIR) and through a "scripts/..." path.
+TEST(Mods, AssetPathsResolveInTheScriptsFolderToo) {
+    const fs::path dir = fs::temp_directory_path() / "kke_test_asset_files";
+    fs::remove_all(dir);
+    write(dir / "proof/models/head.glb", "x");    // the scripts folder's own models/
+    write(dir / "models/crate.glb", "x");         // the game's folder (the one holding the scripts folder)
+    write(dir / "proof/hlod/city.obj", "x");
+    kke::ScriptModule scripts((dir / "proof").string());
+
+    const auto head = scripts.assetFiles("models/head.glb");
+    ASSERT_EQ(head.size(), 1u);
+    EXPECT_EQ(head[0], (dir / "proof/models/head.glb").lexically_normal());
+    const auto crate = scripts.assetFiles("models/crate.glb");
+    ASSERT_FALSE(crate.empty());
+    EXPECT_EQ(crate[0], (dir / "models/crate.glb").lexically_normal());
+    const auto city = scripts.assetFiles("scripts/hlod/city.obj");
+    ASSERT_EQ(city.size(), 1u);
+    EXPECT_EQ(city[0], (dir / "proof/hlod/city.obj").lexically_normal());
+    EXPECT_TRUE(scripts.assetFiles("models/none.glb").empty());
+    EXPECT_TRUE(scripts.assetFiles("../outside.glb").empty());
+    fs::remove_all(dir);
+}

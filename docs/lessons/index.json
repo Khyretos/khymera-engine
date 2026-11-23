@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 10
+   "count": 11
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 338,
+ "count": 339,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -949,6 +949,7 @@
    "world/wild-animals-that-read-as-alive"
   ],
   "rule": [
+   "assets/one-lookup-for-asset-paths",
    "cloth/cloth-comes-to-rest",
    "destruction/feels-detailed-not-is-detailed",
    "feel/every-effect-is-tunable",
@@ -3068,6 +3069,29 @@
    ],
    "path": "assets/modular-walls-continue-their-pattern.md",
    "words": 61
+  },
+  {
+   "id": "assets/one-lookup-for-asset-paths",
+   "title": "Lua and C++ find a model through one list of places",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "models",
+    "scripts-dir",
+    "lookup"
+   ],
+   "what": "models.load in Lua missed a model in a scripts folder kept somewhere else and refused scripts/... paths, while the engine's loadAsset found both.",
+   "why": "The lookup was written twice and the copies grew apart, so a proof folder run with KKE_SCRIPTS_DIR loaded nothing from Lua.",
+   "how": "ScriptModule::assetFiles lists the places in order (a pack's copy, the game's folder, the scripts folder, scripts/... under it, the runtime folder); models.load, loadAsset and loadAssetData all walk it, and the scripts folder's models/ joins the asset catalog.",
+   "purpose": "When two entry points resolve the same kind of name, make them share one function, not two copies.",
+   "proof": [],
+   "path": "assets/one-lookup-for-asset-paths.md",
+   "words": 79
   },
   {
    "id": "assets/probe-before-guessing-asset-conventions",
