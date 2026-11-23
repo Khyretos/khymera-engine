@@ -61,14 +61,21 @@ end
 -- gate leaf is a nav obstacle. A ray across the part's middle every 2 s:
 -- when nothing is there any more, its obstacle goes and paths run through
 -- the hole (cloud check 2026-11-23: paths ran straight through the walls).
-local blockers = {}
+-- The engine takes only a few new obstacles a frame ("too many obstacles
+-- waiting"), so they queue and go in a few at a time until each is taken
+-- (PC batch 26: most were refused and the rival walked through walls).
+local blockers, waiting = {}, {}
 local function block(base, parts)
   for _, part in ipairs(parts) do
     local tall = part.kind == "panel" or part.kind == "column" or (part.kind == "gate" and part.size.y > 1.5)
     if tall then
-      local at = base.centre + part.pos
-      local id = nav.obstacle { pos = at, size = part.size }
-      if id then blockers[#blockers + 1] = { id = id, pos = at, size = part.size } end
+      -- at least 0.6 m thick: a thinner box (a 0.12 m gate leaf) falls between the mesh cells
+      -- and down to the ground: a column starts on its 0.3 m footing, and a
+      -- box that doesn't reach the floor doesn't cut the mesh (a gap per column)
+      local sz, at = part.size, base.centre + part.pos
+      local top = at.y + sz.y / 2
+      local nav_size = Vec(math.max(sz.x, 0.6), top, math.max(sz.z, 0.6))
+      waiting[#waiting + 1] = { pos = Vec(at.x, top / 2, at.z), size = nav_size, part = sz, at = at }
     end
   end
 end
@@ -76,12 +83,43 @@ for _, team in ipairs({ ME, FOE }) do
   block(bases[team], bases[team].wall.parts)
   block(bases[team], bases[team].parts)
 end
+local wanted = #waiting
+hook.Add("Think", "cb.rival.blockers", function()
+  for _ = 1, 4 do
+    local b = waiting[1]
+    if not b then return end
+    local id = nav.obstacle { pos = b.pos, size = b.size }
+    if not id then return end -- full this frame: the rest next frame
+    b.id = id
+    blockers[#blockers + 1] = table.remove(waiting, 1)
+    if #waiting == 0 then print(string.format("rival: %d walls in the navmesh", #blockers)) end
+  end
+end)
+shared.cb.navWalls = function() return #blockers, wanted end
+-- Your door (D42): a wall in its navmesh while it is shut, so it can only
+-- come in through an open door or a hole it blew. Its own door it opens as
+-- it reaches it and shuts behind itself.
+local foeDoor
+timer.Create("cb.rival.doors", 0.3, 0, function()
+  local door = shared.cb.door
+  if not door then return end
+  local shut = not door.isOpen(FOE)
+  if shut and not foeDoor then
+    local d = bases[FOE].door
+    foeDoor = nav.obstacle { pos = d.pos, size = Vec(math.max(d.size.x, 0.8), d.size.y, math.max(d.size.z, 0.8)) }
+  elseif not shut and foeDoor then
+    nav.remove(foeDoor)
+    foeDoor = nil
+  end
+end)
+
 timer.Create("cb.rival.nav", 2, 0, function()
   for i = #blockers, 1, -1 do
     local b = blockers[i]
     -- across the thin side, at waist height
-    local across = b.size.x < b.size.z and Vec(1, 0, 0) or Vec(0, 0, 1)
-    local half = (b.size.x < b.size.z and b.size.x or b.size.z) * 0.5 + 0.3
+    local sz = b.part or b.size
+    local across = sz.x < sz.z and Vec(1, 0, 0) or Vec(0, 0, 1)
+    local half = (sz.x < sz.z and sz.x or sz.z) * 0.5 + 0.3
     local from = Vec(b.pos.x, 1.0, b.pos.z) - across * half
     if not physics.raycast(from, across, half * 2) then
       nav.remove(b.id)
@@ -196,7 +234,7 @@ local function pickCrate()
     end
   end
   if best then return best end
-  if steal and kke.time() >= nextSteal then return steal end
+  if steal and kke.time() >= nextSteal and reachable(steal.pos) then return steal end
   return nil
 end
 
@@ -229,6 +267,32 @@ local function setState(s, text)
     state = s
     say(text)
   end
+end
+
+-- Can it walk there now (doors and walls as they are)?
+local function reachable(p)
+  local a, b = nav.nearest(pos), nav.nearest(p)
+  if not a or not b then return false end
+  local pts, partial = nav.path(a, b)
+  return pts ~= nil and not partial
+end
+
+-- When your house can't be reached (door shut, wall whole): the outer wall
+-- panel nearest to it, to blow a way in (Kees 2026-11-23, D42).
+local function wallToBreach()
+  local best, bestD, bestPart
+  for _, part in ipairs(enemy.wall.parts) do
+    if part.kind == "panel" then
+      local p = enemy.centre + part.pos
+      local d = (p - pos):length()
+      if not bestD or d < bestD then best, bestD, bestPart = p, d, part end
+    end
+  end
+  if not best then return nil end
+  local thinX = bestPart.size.x < bestPart.size.z
+  local out = thinX and Vec(best.x > enemy.centre.x and 1 or -1, 0, 0) or Vec(0, 0, best.z > enemy.centre.z and 1 or -1)
+  local stand = best + out * 3.0
+  return Vec(best.x, 0, best.z) + out * 0.15, nav.nearest(stand) or stand, out
 end
 
 local function columnToBlow()
@@ -299,8 +363,13 @@ local function decide()
       local key = shared.cb.takePickup(ME)
       if key ~= RIVAL.buy then return setState("fetch", "Fetching crates") end
       local col, stand, out = columnToBlow()
+      if col and not reachable(stand) then
+        col, stand, out = wallToBreach()
+        setState("plant", "Blowing a hole in your wall!")
+      else
+        setState("plant", "Going to blow up your base!")
+      end
       target = { col = col, stand = stand, out = out }
-      setState("plant", "Going to blow up your base!")
       if shared.cb.attack then shared.cb.attack("rival") end
       return goTo(stand)
     end
@@ -310,7 +379,7 @@ local function decide()
       local dir = Vec(home.pad.centre.x - pos.x, 0, home.pad.centre.z - pos.z):normalized()
       yaw = math.deg(math.atan(dir.x, dir.z))
       if inst then play("Punch_Jab") end
-      shared.cb.hitCrates(pos + Vec(0, 1.0, 0), dir, 2.0, 3)
+      shared.cb.hitCrates(pos + Vec(0, 1.0, 0), dir, 3.0, 3) -- it stands at the pad's open side, 2.6 m from the middle
     end
 
   elseif state == "plant" then
@@ -428,8 +497,21 @@ hook.Add("CbPlayerJoined", "cb.rival.retire", function()
 end)
 
 -- ---------------------------------------------------------------- every frame
+local openedOwn = false
 hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
+  local door = shared.cb.door
+  if door then
+    local d = (door.pos(ME) - pos)
+    local dist = Vec(d.x, 0, d.z):length()
+    if dist < 2.2 and not door.isOpen(ME) then
+      door.set(ME, true)
+      openedOwn = true
+    elseif openedOwn and dist > 3.5 and door.isOpen(ME) then
+      door.set(ME, false)
+      openedOwn = false
+    end
+  end
   walk(dt)
   if inst then models.move(inst, pos, yaw) end
   if hint then sign.move(hint, pos + Vec(0, 2.3, 0)) end

@@ -90,6 +90,8 @@ local function turn(p, gateDir)
   return Vec(-p.z, p.y, p.x)
 end
 
+local function turnSize(sz) return Vec(sz.z, sz.y, sz.x) end
+
 -- A rectangle of steel columns, brick panels and a top beam, gap in the +z
 -- side, in its own frame (x across, z toward the gap), then turned so +z
 -- points along gateDir. o: width, depth, height, gap, gapAt, spacing,
@@ -248,6 +250,10 @@ for _, team in ipairs(TEAMS) do
     computer = compPos,
     spawn = at(HOUSE_AT + Vec(-1.5, 0.1, -1.5)), -- inside the house
     gate = { pos = at(Vec(GATE_AT, 0, DEPTH / 2)), out = out },
+    -- the person door in the gate (door.lua opens and closes it): its middle
+    -- when shut, its size in the world, and which way it slides open
+    door = { pos = at(Vec(GATE_AT, DOOR_H / 2, DEPTH / 2)), size = turnSize(Vec(DOOR_W - 0.04, DOOR_H, LEAF)),
+             slide = turn(Vec(1, 0, 0), team.gateDir), width = DOOR_W },
   }
   if sign then
     signs[#signs + 1] = sign.add { pos = at(HOUSE_AT) + Vec(0, HOUSE_HEIGHT + 1.6, 0), title = team.id == "red" and "Red base" or "Blue base",

@@ -283,7 +283,9 @@ local function showHand(person)
     return
   end
   local it = items[h.key]
-  person.hold(model(it.model))
+  local m = model(it.model)
+  local ok, why = person.hold(m)
+  if m and not ok then print(string.format("items: %s can't hold %s (%s)", person.id, it.label, tostring(why))) end
   person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
 end
 
@@ -406,17 +408,46 @@ shared.cb.throwC4 = function(from, velocity, it, who, impact)
   end
   flying[#flying + 1] = f
 end
+-- Where the crosshair points: the camera's ray, started past the person so
+-- it can't find their own body.
+local function aimPoint(person, range)
+  local eye, dir = person.eye()
+  local skip = math.max(0, (person.pos() + Vec(0, 1.2, 0) - eye):dot(dir)) + 0.5
+  local hit = physics.raycast(eye + dir * skip, dir, range)
+  return hit and hit.pos or nil, dir
+end
+
+-- The velocity that lands a throw from `from` on `to` with this flat speed.
+local function lob(from, to, speed)
+  local d = to - from
+  local flat = Vec(d.x, 0, d.z)
+  local t = math.max(0.15, flat:length() / speed)
+  return Vec(d.x / t, (d.y + 0.5 * GRAVITY * t * t) / t, d.z / t)
+end
+
 use.c4 = function(person, it)
-  local _, dir = person.eye()
   local chest = person.pos() + Vec(0, 1.2, 0)
-  -- start the ray a little out of the body, so it can't find its own capsule
-  local start = chest + dir * 0.45
-  local hit = physics.raycast(start, dir, it.place_m or 2.4)
-  if hit then
-    shared.cb.plant(hit.pos, hit.normal, it, person.id)
-  else
-    shared.cb.throwC4(chest + person.facing() * 0.5, (dir + Vec(0, 0.15, 0)):normalized() * (it.throw_speed or 11), it, person.id)
+  local target, dir = aimPoint(person, 40)
+  -- a wall within reach: stuck on by hand
+  if target and (target - chest):length() <= (it.place_m or 2.4) + 0.3 then
+    local n = physics.raycast(chest, (target - chest):normalized(), (it.place_m or 2.4) + 0.6)
+    if n then
+      print(string.format("C4: %s sticks one on by hand at %.1f %.1f %.1f", person.id, n.pos.x, n.pos.y, n.pos.z))
+      shared.cb.plant(n.pos, n.normal, it, person.id)
+      return true
+    end
   end
+  -- further: thrown so it lands where the crosshair is (or a flat lob ahead)
+  local from = chest + person.facing() * 0.5
+  local v
+  if target then
+    v = lob(from, target, it.throw_speed or 11)
+  else
+    v = (Vec(dir.x, 0, dir.z):normalized() + Vec(0, 0.35, 0)):normalized() * (it.throw_speed or 11)
+  end
+  print(string.format("C4: %s throws one from %.1f %.1f %.1f at %s", person.id, from.x, from.y, from.z,
+    target and string.format("%.1f %.1f %.1f", target.x, target.y, target.z) or "nothing (lob)"))
+  shared.cb.throwC4(from, v, it, person.id)
   if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2 }) end
   return true
 end
@@ -434,6 +465,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
       if f.impact then
         boom(hit.pos + hit.normal * 0.1, f.it, f.who)
       else
+        print(string.format("C4: %s's thrown one stuck at %.1f %.1f %.1f", f.who, hit.pos.x, hit.pos.y, hit.pos.z))
         shared.cb.plant(hit.pos, hit.normal, f.it, f.who)
       end
     elseif f.pos.y < -5 then
@@ -474,11 +506,28 @@ end
 
 -- Sets off every C4 `who` has stuck on (a person id or "rival").
 shared.cb.detonate = function(who)
+  local n = 0
+  for _, c in ipairs(charges) do if c.who == who then n = n + 1 end end
+  print(string.format("C4: %s sets off %d", who, n))
   for i = #charges, 1, -1 do
     if charges[i].who == who then detonate(i) end
   end
 end
 input.define("cb_detonate", "Set off your C4", "Q", "rb")
+-- Uses the item in a person's hand once (left mouse / right trigger; tests call it too).
+shared.cb.useHeld = function(pid)
+  local person, h = shared.cb.people[pid], held[pid]
+  if not person or not h or kke.time() < h.next then return false end
+  local it = items[h.key]
+  h.next = kke.time() + (it.swing_s or it.every_s or 0.5)
+  local spent = use[h.key](person, it)
+  if h.left and spent ~= false then
+    h.left = h.left - 1
+    if h.left <= 0 then unequip(person) end
+  end
+  return spent ~= false
+end
+
 hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
@@ -487,16 +536,7 @@ hook.Add("Think", "cb.items.use", function()
     local stowed = b and b.stowed
     if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
-    h = held[person.id]
-    if h and not stowed and person.pressed("fire") and kke.time() >= h.next then
-      local it = items[h.key]
-      h.next = kke.time() + (it.swing_s or it.every_s or 0.5)
-      local spent = use[h.key](person, it)
-      if h.left and spent ~= false then
-        h.left = h.left - 1
-        if h.left <= 0 then unequip(person) end
-      end
-    end
+    if not stowed and person.pressed("fire") then shared.cb.useHeld(person.id) end
     if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
   end)
 end)

@@ -76,6 +76,7 @@ Right after the MVP: the **crate drone** (Kees 2026-11-23). Built at the compute
 | Join as player 2 (blue, split screen) | none | A on a second controller |
 | Developer: blow up the blue base | F9 | none |
 | Developer: 4 crates on your pad | F8 | none |
+| Open / close your gate's door | E at the door | Y at the door |
 | Developer panels | F1 | none |
 
 All rebindable (`input.define`, saved in `input.json`).

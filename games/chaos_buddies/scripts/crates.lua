@@ -375,6 +375,7 @@ end
 -- pad): next to one, E is the button's. Player 2's spots are in items.lua.
 local function nearButton(person)
   if person.id == "p1" then return button and button.near() end
+  if shared.cb.door and (person.pos() - shared.cb.door.pos(person.team)):length() < 2.6 then return true end
   return shared.cb.nearSpot and shared.cb.nearSpot(person)
 end
 
