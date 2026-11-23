@@ -13,10 +13,6 @@
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/StatsModule.h"
 #include "kke/modules/UiModule.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsBridgeModule.h"
-#include "kke/modules/PhysicsModule.h"
-#endif
 
 #include "ChaosData.h"
 #include "PlayerModule.h"
@@ -40,12 +36,8 @@ int main() {
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Chaos Buddies", "Fetch crates, build, tear their base down");
         app.addModule<kke::AudioModule>().setUiVisible(false);
-#if KKE_ENABLE_FEMFX
-        // Things that really break (breakable.* in Lua), with the
-        // "everything" build preset.
-        app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0).setDrawGround(false);
-        app.addModule<kke::PhysicsBridgeModule>();
-#endif
+        // No FEMFX PhysicsModule here: with it, breakable.* is FEMFX's, which has no breakable.structure
+        // (the bases) or breakable.standing (the meter). Jolt's rigid pieces are what this game breaks.
         // scripts/*.lua, hot-reloaded: from this game's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;

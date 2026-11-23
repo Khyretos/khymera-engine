@@ -21,8 +21,6 @@
     "Player",
     "Stats",
     "GameShell",
-    "Physics",
-    "PhysicsBridge",
     "ChaosData"
   ]
 }
