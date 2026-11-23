@@ -969,6 +969,7 @@ void EditorModule::renderUi() {
         pollProblems();
     }
     playHint();
+    if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
     if (!m_open) return;
     shortcuts();
     syncView(); // the view follows a page opened from elsewhere; the game panels follow the view (EditorViews.cpp)

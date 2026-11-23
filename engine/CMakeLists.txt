@@ -467,6 +467,7 @@ set(ENGINE_SOURCES
     src/modules/LiveLinkModule.cpp
     src/live/LiveServer.cpp
     src/ProjectList.cpp
+    src/Installer.cpp
     src/modules/EditorShellUi.cpp
     src/modules/EditorInspector.cpp
     src/modules/EditorViewport.cpp
@@ -479,6 +480,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWfcUi.cpp
     src/modules/EditorSearchUi.cpp
     src/modules/EditorAssistantUi.cpp
+    src/modules/EditorInstallerUi.cpp
     src/modules/EditorVoxelUi.cpp
     src/modules/EditorTerrainUi.cpp
     src/modules/EditorTimelineUi.cpp

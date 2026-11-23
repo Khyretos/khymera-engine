@@ -44,3 +44,9 @@ inline constexpr const char* kWires = "###Wires"; // EditorWiresUi.cpp (task 77)
 inline constexpr const char* kZones = "###Zones"; // EditorZonesUi.cpp (task 98)
 inline constexpr const char* kDocs = "###Docs"; // EditorDocsUi.cpp (task 62)
 } // namespace kke::editor_windows
+
+namespace kke::editor {
+// The Kreative Kompas logo, drawn flat at the cursor in a `size` square (EditorShellUi.cpp). colours: -1 follows the
+// icon theme (Monochrome: the text colour; Colourful: the brand's orange and purple), 0 always mono, 1 always brand.
+void kompasLogo(float size, int colours);
+} // namespace kke::editor

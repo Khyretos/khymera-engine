@@ -333,6 +333,9 @@ public:
     // model, which makes the game with you through the engine's tools (tools/agent/kke_assistant.py, one run per turn).
     void showAssistant();
     void assistantPanel();
+    // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
+    bool installerActive();
+    bool installerScreen();
     // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
     void assistantStart(const std::string& said, const std::string& audio);
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.

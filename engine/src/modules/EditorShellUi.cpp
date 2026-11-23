@@ -1426,17 +1426,17 @@ void EditorModule::playControls() {
 }
 
 void EditorModule::chrome() {
-    if (!m_open || !m_app) return;
+    if (!m_open || !m_app || installerActive()) return;
     menuBar();
     statusBar();
     activityBar();
 }
 
-namespace {
+namespace editor {
 
 // The Kreative Kompas logo, flat, from its own outlines (assets/branding/kreative-kompas-logo.svg through
 // kke/LogoMesh.h): in the text colour with the Monochrome icon theme, in the brand's orange and purple with Colourful.
-void kompasLogo(float size) {
+void kompasLogo(float size, int colours) {
     // Each outline cut into triangles once (logo::triangulate: ear clipping, in the logo's own +Y-up units).
     struct Shape {
         std::vector<glm::vec2> points;
@@ -1454,7 +1454,7 @@ void kompasLogo(float size) {
     // The logo spans x -1..1, y -1..1.49 (+Y up): fit its height, centre it.
     const float scale = size / 2.55f;
     const glm::vec2 centre = at + glm::vec2(size * 0.5f, size * 1.52f / 2.55f);
-    const bool colour = ui::iconTheme() == ui::IconTheme::Colourful;
+    const bool colour = colours > 0 || (colours < 0 && ui::iconTheme() == ui::IconTheme::Colourful);
     const uint32_t mono = gui::colorU32(gui::StyleColor::Text);
     const gui::DrawList draw = gui::windowDrawList();
     auto screen = [&](const glm::vec2& q) { return centre + glm::vec2(q.x, -q.y) * scale; };
@@ -1465,12 +1465,12 @@ void kompasLogo(float size) {
     }
 }
 
-} // namespace
+} // namespace editor
 
 void EditorModule::menuBar() {
     Application& app = *m_app;
     if (!gui::beginMainMenuBar()) return;
-    kompasLogo(gui::frameHeight() * 0.9f);
+    editor::kompasLogo(gui::frameHeight() * 0.9f, -1);
     ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
         const editor::Command* c = m_commands.find(id);

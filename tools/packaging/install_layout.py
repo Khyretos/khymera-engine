@@ -3,6 +3,7 @@
 everything the editor's AI assistant, the agent tools and a person need, laid out so that each part is easy to find.
 
     python3 tools/packaging/install_layout.py BIN OUT [--no-manual] [--no-demos]
+    python3 tools/packaging/install_layout.py --payload BIN BIN/install     # the installer's payload, next to the programs
 
 BIN is a built bin/ folder (build/bin, or a download's folder); OUT the install folder. Run again over an existing
 install to update it: the programs, docs and tools are replaced, while games/, skills/ and config/ keep what the person
@@ -130,18 +131,22 @@ def write(path, text, mode=None, keep_existing=False):
         path.chmod(path.stat().st_mode | mode)
 
 
-def layout(bin_dir, out, manual=True, demos=True, log=print):
-    bin_dir, out = pathlib.Path(bin_dir).resolve(), pathlib.Path(out).resolve()
-    if not (bin_dir / "editor").is_dir() or not (bin_dir / "runtime").is_dir():
-        raise SystemExit(f"install_layout: {bin_dir} is not a built bin/ folder (no editor/ or runtime/)")
+def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False):
+    """payload: write everything but bin/ (the installer's bin/install/ folder: the editor's installer screen copies
+    the programs from its own folder and the rest from there, engine/src/Installer.cpp)."""
+    out = pathlib.Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    log("programs -> bin/")
-    if (out / "bin").exists():
-        shutil.rmtree(out / "bin")  # the programs are replaced as a whole on update
-    skip = set(BIN_LEFT_OUT) | (set() if demos else {"demos"})
-    copy_tree(bin_dir, out / "bin", skip=skip)
-    if not manual and (out / "bin" / "runtime" / "manual").exists():
-        shutil.rmtree(out / "bin" / "runtime" / "manual")
+    if not payload:
+        bin_dir = pathlib.Path(bin_dir).resolve()
+        if not (bin_dir / "editor").is_dir() or not (bin_dir / "runtime").is_dir():
+            raise SystemExit(f"install_layout: {bin_dir} is not a built bin/ folder (no editor/ or runtime/)")
+        log("programs -> bin/")
+        if (out / "bin").exists():
+            shutil.rmtree(out / "bin")  # the programs are replaced as a whole on update
+        skip = set(BIN_LEFT_OUT) | {"install"} | (set() if demos else {"demos"})
+        copy_tree(bin_dir, out / "bin", skip=skip)
+        if not manual and (out / "bin" / "runtime" / "manual").exists():
+            shutil.rmtree(out / "bin" / "runtime" / "manual")
     log("games -> games/ (yours are kept)")
     copy_tree(ROOT / "games", out / "games", keep_existing=True)
     if demos:
@@ -186,8 +191,9 @@ def main(argv=None):
     ap.add_argument("out", help="the install folder")
     ap.add_argument("--no-manual", action="store_true", help="leave the offline manual out (the Markdown pages stay)")
     ap.add_argument("--no-demos", action="store_true", help="leave the feature demos out")
+    ap.add_argument("--payload", action="store_true", help="write everything but bin/: the installer's payload (BIN/install)")
     a = ap.parse_args(argv)
-    layout(a.bin, a.out, manual=not a.no_manual, demos=not a.no_demos)
+    layout(a.bin, a.out, manual=not a.no_manual, demos=not a.no_demos, payload=a.payload)
     return 0
 
 
