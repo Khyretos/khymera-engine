@@ -155,3 +155,68 @@ TEST(ParticleLibrary, TheBuiltInTorchFollows) {
     ASSERT_FALSE(torch->layers.empty());
     EXPECT_GE(torch->layers[0].follow, 0.8f);
 }
+
+// toJson writes a whole effect the way a file holds it: read back, it is the same effect, for every built-in one.
+TEST(ParticleLibrary, EveryEffectWritesBackTheSame) {
+    kke::ParticleSim sim(1000);
+    kke::ParticleLibrary lib(sim);
+    for (const std::string& name : lib.names()) {
+        const nlohmann::json once = kke::ParticleLibrary::toJson(*lib.effect(name));
+        kke::ParticleSim sim2(1000);
+        kke::ParticleLibrary again(sim2);
+        std::string error;
+        ASSERT_TRUE(again.add(nlohmann::json{ { "copy", once } }, &error)) << name << ": " << error;
+        EXPECT_EQ(kke::ParticleLibrary::toJson(*again.effect("copy")), once) << name;
+        EXPECT_EQ(again.effect("copy")->layers.size(), lib.effect(name)->layers.size()) << name;
+    }
+}
+
+// The editor's saved edits can hold whole effects: a new one is added to every library, an existing one replaced, and a
+// broken one is skipped.
+TEST(ParticleLibrary, SavedWholeEffectsAddAndReplace) {
+    kke::ParticleSim sim(1000);
+    kke::ParticleLibrary before(sim);
+    kke::ParticleLibrary::Effect mine = *before.effect("campfire");
+    mine.description = "my own fire";
+    mine.layers[0].rate = 77.0f;
+    mine.layers[0].sizeOverLife = { 1.0f, 2.0f, 0.5f };
+    auto edits = std::make_shared<nlohmann::json>();
+    (*edits)["my_fire"]["effect"] = kke::ParticleLibrary::toJson(mine);
+    (*edits)["dust"]["effect"] = kke::ParticleLibrary::toJson(mine);
+    (*edits)["broken"]["effect"] = nlohmann::json::parse(R"({"layers": []})");
+    kke::ParticleLibrary::setEdits(edits);
+
+    for (kke::ParticleLibrary* lib : { &before }) {
+        ASSERT_TRUE(lib->has("my_fire"));
+        EXPECT_EQ(lib->description("my_fire"), "my own fire");
+        EXPECT_FLOAT_EQ(lib->effect("my_fire")->layers[0].rate, 77.0f);
+        EXPECT_NE(lib->effect("my_fire")->layers[0].curve, 0); // its curve made in the sim
+        EXPECT_EQ(lib->description("dust"), "my own fire");    // replaced
+        EXPECT_FALSE(lib->has("broken"));
+    }
+    kke::ParticleLibrary after(sim);
+    EXPECT_TRUE(after.has("my_fire"));
+    // A game loading "dust" again still gets the editor's version.
+    ASSERT_TRUE(after.add(nlohmann::json::parse(R"({"dust": {"layers": [{"kind": "smoke", "rate": 5}]}})")));
+    EXPECT_FLOAT_EQ(after.effect("dust")->layers[0].rate, 77.0f);
+    EXPECT_TRUE(after.play("my_fire", {}));
+    kke::ParticleLibrary::setEdits(nullptr);
+}
+
+// The Effects panel's call: a wrong effect is refused with the loader's words and changes nothing; a right one plays
+// everywhere at once and can be dropped again.
+TEST(ParticleLibrary, SetEffectChecksFirst) {
+    kke::ParticleSim sim(1000);
+    kke::ParticleLibrary lib(sim);
+    std::string error;
+    EXPECT_FALSE(kke::ParticleLibrary::setEffect("bad", nlohmann::json::parse(R"({"layers": [{"kind": "smoke"}]})"), &error));
+    EXPECT_NE(error.find("count"), std::string::npos) << error;
+    EXPECT_FALSE(lib.has("bad"));
+    EXPECT_EQ(kke::ParticleLibrary::edits(), nullptr);
+    ASSERT_TRUE(kke::ParticleLibrary::setEffect("puff", nlohmann::json::parse(R"({"layers": [{"kind": "smoke", "count": 9}]})"), &error)) << error;
+    EXPECT_TRUE(lib.has("puff"));
+    EXPECT_FLOAT_EQ(lib.effect("puff")->layers[0].count, 9.0f);
+    kke::ParticleLibrary::dropEdit("puff");
+    EXPECT_FALSE(kke::ParticleLibrary::edits()->contains("puff"));
+    kke::ParticleLibrary::setEdits(nullptr);
+}
