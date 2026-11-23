@@ -33,7 +33,7 @@ std::string inside(const std::string& root, const std::filesystem::path& file) {
     if (root.empty()) return {};
     std::error_code ec;
     const std::filesystem::path rel = std::filesystem::weakly_canonical(file, ec).lexically_relative(std::filesystem::weakly_canonical(root, ec));
-    if (ec || rel.empty() || rel.native().rfind("..", 0) == 0 || rel.is_absolute()) return {};
+    if (ec || rel.empty() || *rel.begin() == ".." || rel.is_absolute()) return {};
     return rel.generic_string();
 }
 } // namespace
