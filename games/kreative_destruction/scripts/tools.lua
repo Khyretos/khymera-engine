@@ -1,3 +1,4 @@
+-- luacheck: read globals carry (the game's own table, src/CarryModule.cpp)
 -- tools.lua: the tool in your hands and how it swings (docs/SPEC.md M3, docs/DECISIONS.md D-39..D-42).
 --
 -- Left click (R2) swings. The swing plays on the arms (player.strike); when the head lands

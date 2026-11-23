@@ -1,3 +1,4 @@
+-- luacheck: read globals carry (the game's own table, src/CarryModule.cpp)
 -- carry.lua: picking up broken pieces and carrying them (docs/SPEC.md M4, D-44, D-48).
 --
 -- Look at a loose piece and press Use (E, pad Y): if it is under your carry limit (15 kg + 4 kg per
