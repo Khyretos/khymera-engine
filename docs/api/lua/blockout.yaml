@@ -25,12 +25,12 @@ functions:
   errors: ["the file is missing or not a level"]
 - name: boxes
   tip: The level as boxes for physics.box, with the cuts taken out (doors stay open).
-  doc: Each added brush becomes the box it fills; a cut placed after it takes the box that holds the cut's shape out, when neither is turned (the boxes around the hole are left). A turned brush or cut stays whole. Each entry is {pos, size, brush, material}, brush counting from 1.
+  doc: Each added brush becomes the box it fills, turned as the brush is; a cut placed after it takes the box that holds the cut's shape out (the boxes around the hole are left) when the two are square to each other, the same turn or a quarter turn apart. A cut at another angle leaves that brush whole. Each entry is {pos, size, yaw, brush, material}, brush counting from 1.
   params: [{name: name, type: string, doc: "The level's name or path"}]
-  returns: [{name: boxes, type: table, doc: "A list of {pos, size, brush, material}"}]
+  returns: [{name: boxes, type: table, doc: "A list of {pos, size, yaw, brush, material}"}]
   errors: ["the file is missing or not a level"]
   example: |
-    for _, b in ipairs(blockout.boxes("arena")) do physics.box{pos = b.pos, size = b.size, static = true} end
+    for _, b in ipairs(blockout.boxes("arena")) do physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end
 - name: bake
   tip: Writes the level, joined and carved, as an .obj model; returns the file and triangles.
   doc: The same bake as the Level panel's Bake mesh (kke::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.

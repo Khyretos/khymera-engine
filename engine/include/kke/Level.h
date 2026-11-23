@@ -86,7 +86,8 @@ csg::Solid brushSolid(const LevelBrush& brush, int tag = 0);
 
 // The level's brushes as one model (158-39): added brushes are joined, so faces hidden inside walls are gone, and each
 // cut carves its shape out of the brushes before it. One mesh per material (a cut face gets the cut's material), flat
-// normals, texture coordinates one per metre seen from the face's main axis. hlodWriteObj saves it as .obj. `report`
+// normals, texture coordinates one per metre seen from the face's main axis. Welded (csg::weld): faces share their
+// corners exactly, so there are no hairline cracks where a cut split a face, and a flat face's triangles share vertices. hlodWriteObj saves it as .obj. `report`
 // says how many brushes, cuts and triangles.
 ModelData bakeLevel(const Level& level, std::string* report = nullptr);
 
@@ -94,11 +95,13 @@ ModelData bakeLevel(const Level& level, std::string* report = nullptr);
 struct LevelBox {
     glm::vec3 position{ 0.0f };
     glm::vec3 size{ 1.0f };
-    int brush = -1; // the brush it came from
+    float yaw = 0.0f; // degrees about up, the brush's own
+    int brush = -1;   // the brush it came from
 };
-// Boxes for physics (physics.box takes no turn): each added brush as the box it fills, with the cuts placed after it
-// taken out when both are unturned (a door cut in a wall leaves the boxes around the hole, so bodies walk through).
-// A turned brush, or a cut with a turn, stays whole. A cut takes out the box that holds its shape.
+// Boxes for physics.box: each added brush as the box it fills (turned as the brush is), with the cuts placed after it
+// taken out (a door cut in a wall leaves the boxes around the hole, so bodies walk through). A cut carves a brush when
+// their turns are the same or a quarter turn apart (a door in a turned wall); a cut at another angle leaves that brush
+// whole. A cut takes out the box that holds its shape.
 std::vector<LevelBox> levelCollisionBoxes(const Level& level);
 
 // What is wrong with the level: a zero-sized brush, two brushes in the same place, a brush off the grid (Info), no player

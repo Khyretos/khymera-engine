@@ -3,8 +3,11 @@
 // and turn a solid inside out.
 #include "kke/Csg.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <memory>
+#include <unordered_map>
 #include <utility>
 
 namespace kke::csg {
@@ -194,6 +197,70 @@ Solid intersect(const Solid& as, const Solid& bs) {
     a->build(all(*b));
     a->invert();
     return all(*a);
+}
+
+void weld(Solid& solid, float tol) {
+    // Every corner, made one point when closer than `tol`, in a grid of 1 m cells to find them by place.
+    constexpr float kCell = 1.0f;
+    std::vector<glm::vec3> points;
+    std::unordered_map<uint64_t, std::vector<uint32_t>> grid;
+    auto cellOf = [](const glm::vec3& p) { return glm::ivec3(glm::floor(p / kCell)); };
+    auto key = [](const glm::ivec3& c) { return (uint64_t(uint32_t(c.x) & 0x1FFFFF) << 42) | (uint64_t(uint32_t(c.y) & 0x1FFFFF) << 21) | uint64_t(uint32_t(c.z) & 0x1FFFFF); };
+    auto canonical = [&](const glm::vec3& p) {
+        const glm::ivec3 c = cellOf(p);
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dz = -1; dz <= 1; ++dz) {
+                    const auto it = grid.find(key(c + glm::ivec3(dx, dy, dz)));
+                    if (it == grid.end()) continue;
+                    for (const uint32_t i : it->second)
+                        if (glm::length(points[i] - p) <= tol) return points[i];
+                }
+        grid[key(c)].push_back(uint32_t(points.size()));
+        points.push_back(p);
+        return p;
+    };
+    for (Polygon& poly : solid) {
+        std::vector<glm::vec3> clean;
+        for (const glm::vec3& q : poly.points) {
+            const glm::vec3 c = canonical(q);
+            if (clean.empty() || clean.back() != c) clean.push_back(c);
+        }
+        while (clean.size() > 1 && clean.front() == clean.back()) clean.pop_back();
+        poly.points = std::move(clean);
+    }
+    // Each edge takes the corners lying on it, in order along it.
+    std::vector<std::pair<float, glm::vec3>> on;
+    for (Polygon& poly : solid) {
+        if (poly.points.size() < 3) continue;
+        std::vector<glm::vec3> out;
+        const size_t n = poly.points.size();
+        for (size_t i = 0; i < n; ++i) {
+            const glm::vec3 a = poly.points[i], b = poly.points[(i + 1) % n], d = b - a;
+            out.push_back(a);
+            const float len2 = glm::dot(d, d);
+            if (len2 <= tol * tol) continue;
+            on.clear();
+            const glm::ivec3 lo = cellOf(glm::min(a, b) - glm::vec3(tol)), hi = cellOf(glm::max(a, b) + glm::vec3(tol));
+            for (int x = lo.x; x <= hi.x; ++x)
+                for (int y = lo.y; y <= hi.y; ++y)
+                    for (int z = lo.z; z <= hi.z; ++z) {
+                        const auto it = grid.find(key({ x, y, z }));
+                        if (it == grid.end()) continue;
+                        for (const uint32_t k : it->second) {
+                            const glm::vec3 p = points[k];
+                            const float t = glm::dot(p - a, d) / len2;
+                            if (t <= 0.0f || t >= 1.0f) continue;
+                            if (glm::length(p - a) <= tol || glm::length(p - b) <= tol) continue;
+                            if (glm::length(a + d * t - p) <= tol) on.emplace_back(t, p);
+                        }
+                    }
+            std::sort(on.begin(), on.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+            for (const auto& [t, p] : on) out.push_back(p);
+        }
+        poly.points = std::move(out);
+    }
+    std::erase_if(solid, [](const Polygon& p) { return p.points.size() < 3; });
 }
 
 double volume(const Solid& s) {

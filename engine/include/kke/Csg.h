@@ -33,6 +33,12 @@ Solid subtract(const Solid& a, const Solid& b);
 // What is in both.
 Solid intersect(const Solid& a, const Solid& b);
 
+// Closes the hairline cracks a cut leaves (158-39b). Where one face's corner lies on the middle of another face's edge
+// (a T-junction: the wall face split round a door meets the unsplit face beside it), that corner is added to the edge,
+// so neighbouring faces share their corners exactly and no pixel can show through. Corners closer than `tolerance`
+// metres become one point, and repeated corners in a face go.
+void weld(Solid& solid, float tolerance = 1e-3f);
+
 // The space a closed solid holds (cubic metres), from its faces; 0 for an empty one. Handy for checking a cut.
 double volume(const Solid& solid);
 // The area of all faces together.

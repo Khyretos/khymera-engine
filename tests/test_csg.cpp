@@ -10,6 +10,8 @@
 
 #include <chrono>
 #include <cmath>
+#include <map>
+#include <tuple>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -56,6 +58,24 @@ bool rayHits(const ModelData& m, glm::vec3 from, glm::vec3 dir) {
             if (u >= 0.0f && v >= 0.0f && u + v <= 1.0f && d > 0.0f) return true;
         }
     return false;
+}
+
+// How many triangles use each edge (by place, across all meshes, either direction): 2 for every edge of a closed,
+// crack-free mesh. Returns the number of edges that are not shared by exactly two.
+int openEdges(const ModelData& m) {
+    using P = std::tuple<int, int, int>;
+    auto key = [](const glm::vec3& v) { return P{ int(std::lround(v.x * 1000.0f)), int(std::lround(v.y * 1000.0f)), int(std::lround(v.z * 1000.0f)) }; };
+    std::map<std::pair<P, P>, int> uses;
+    for (const ModelMesh& mesh : m.meshes)
+        for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
+            for (int e = 0; e < 3; ++e) {
+                P a = key(mesh.vertices[mesh.indices[i + size_t(e)]].position), b = key(mesh.vertices[mesh.indices[i + size_t((e + 1) % 3)]].position);
+                if (b < a) std::swap(a, b);
+                if (a != b) ++uses[{ a, b }];
+            }
+    int open = 0;
+    for (const auto& [edge, n] : uses) open += n != 2;
+    return open;
 }
 
 } // namespace
@@ -204,6 +224,73 @@ TEST(Csg, PhysicsBoxesLeaveTheDoorOpen) {
         EXPECT_EQ(b.brush, 0);
     }
     EXPECT_NEAR(v, 6.0 - 1.0, 1e-4);
-    level.brushes[0].yaw = 30.0f; // a turned wall stays whole
+    level.brushes[0].yaw = 30.0f; // a wall turned under an unturned door stays whole
+    EXPECT_EQ(levelCollisionBoxes(level).size(), 1u);
+}
+
+TEST(Csg, AWeldedBakeHasNoCracks) {
+    // A wall with a door and a window, a floor it stands on and a round post: before the weld the faces beside the
+    // cuts end in the middle of their neighbours' edges (T-junctions) and pixels show through there.
+    Level level;
+    level.brushes.push_back(brush(LevelShape::Box, { 0, -0.25f, 0 }, { 7, 0.5f, 7 }, false, "concrete"));
+    level.brushes.push_back(brush(LevelShape::Box, { 0, 1.5f, 3.25f }, { 7, 4, 0.5f }, false, "brick"));
+    level.brushes.push_back(brush(LevelShape::Box, { -1, 1, 3.25f }, { 1, 2, 1 }, true, "wood"));
+    level.brushes.push_back(brush(LevelShape::Box, { 1.5f, 2, 3.25f }, { 1.5f, 1, 1 }, true, "wood"));
+    level.brushes.push_back(brush(LevelShape::Cylinder, { 1.5f, 1.5f, -1 }, { 0.8f, 3, 0.8f }));
+    level.brushes.push_back(brush(LevelShape::Stairs, { -2, 1, -1 }, { 1.5f, 2, 3 }));
+    const ModelData m = bakeLevel(level);
+    EXPECT_EQ(openEdges(m), 0) << "every edge belongs to exactly two triangles";
+    double v = 0.0;
+    for (const LevelBrush& b : level.brushes) v += (b.subtract ? -1.0 : 1.0) * csg::volume(brushSolid(b));
+    EXPECT_NEAR(modelVolume(m), v, 1e-3) << "the weld adds corners, never moves the surface";
+    // Corners are shared: a flat face's triangles reuse its vertices.
+    size_t corners = 0, used = 0;
+    for (const ModelMesh& mesh : m.meshes) {
+        corners += mesh.vertices.size();
+        used += mesh.indices.size();
+    }
+    EXPECT_LT(corners * 2, used);
+}
+
+TEST(Csg, WeldPutsCornersOnTheEdgesTheyTouch) {
+    // A big square face and two small ones along its top edge: the big face takes their shared corner.
+    csg::Solid s;
+    s.push_back(csg::polygon({ { 0, 0, 0 }, { 2, 0, 0 }, { 2, 2, 0 }, { 0, 2, 0 } }));
+    s.push_back(csg::polygon({ { 0, 2, 0 }, { 1, 2, 0 }, { 1, 3, 0 }, { 0, 3, 0 } }));
+    s.push_back(csg::polygon({ { 1, 2, 0 }, { 2, 2, 0 }, { 2, 3, 0 }, { 1, 3, 0 } }));
+    s[0].points[2] += glm::vec3(0.0002f, 0, 0); // a corner a hair off, as a cut leaves it
+    csg::weld(s);
+    ASSERT_EQ(s[0].points.size(), 5u) << "(1, 2, 0) added to the top edge";
+    EXPECT_EQ(s[0].points[3], glm::vec3(1, 2, 0));
+    EXPECT_EQ(s[0].points[2], s[2].points[1]) << "corners closer than the tolerance are one point";
+}
+
+TEST(Csg, PhysicsBoxesCarveTurnedWalls) {
+    // A wall turned 30 degrees with a door cut at the same turn, and one a quarter turn on: both leave the doorway open.
+    for (const float doorYaw : { 30.0f, 120.0f }) {
+        Level level;
+        level.brushes.push_back(brush(LevelShape::Box, { 2, 1.5f, 1 }, { 4.0f, 3.0f, 0.5f }));
+        level.brushes[0].yaw = 30.0f;
+        LevelBrush door = brush(LevelShape::Box, { 2, 1.0f, 1 }, doorYaw == 30.0f ? glm::vec3(1.0f, 2.0f, 2.0f) : glm::vec3(2.0f, 2.0f, 1.0f), true);
+        door.yaw = doorYaw;
+        level.brushes.push_back(door);
+        const std::vector<LevelBox> boxes = levelCollisionBoxes(level);
+        ASSERT_EQ(boxes.size(), 3u) << doorYaw;
+        double v = 0.0;
+        for (const LevelBox& b : boxes) {
+            v += double(b.size.x) * b.size.y * b.size.z;
+            EXPECT_FLOAT_EQ(b.yaw, 30.0f);
+            LevelBrush asBrush = brush(LevelShape::Box, b.position, b.size);
+            asBrush.yaw = b.yaw;
+            EXPECT_FALSE(brushContains(asBrush, { 2, 1.0f, 1 })) << "nothing in the doorway";
+            EXPECT_TRUE(levelSolidAt(level, b.position)) << "each box is inside the wall";
+        }
+        EXPECT_NEAR(v, 6.0 - 1.0, 1e-4) << doorYaw;
+    }
+    // A door at another angle leaves the wall whole.
+    Level level;
+    level.brushes.push_back(brush(LevelShape::Box, { 0, 1.5f, 0 }, { 4.0f, 3.0f, 0.5f }));
+    level.brushes.push_back(brush(LevelShape::Box, { 0, 1.0f, 0 }, { 1.0f, 2.0f, 2.0f }, true));
+    level.brushes[1].yaw = 20.0f;
     EXPECT_EQ(levelCollisionBoxes(level).size(), 1u);
 }

@@ -39,7 +39,7 @@ mesh, and a script builds it with `physics.box`. Code: `kke/Level.h`, `kke/Csg.h
 local lv = blockout.read("arena")                  -- brushes and entities
 for _, p in ipairs(blockout.problems("arena")) do print(p.kind, p.text) end
 for _, b in ipairs(blockout.boxes("arena")) do      -- boxes for physics, with the cuts left open
-  physics.box{pos = b.pos, size = b.size, static = true}
+  physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true}
 end
 local file, tris = blockout.bake("arena")           -- writes levels/arena.obj: the carved mesh
 blockout.importMap("maps/arena.map", "arena")      -- a TrenchBroom map becomes levels/arena.level.json
@@ -50,10 +50,12 @@ blockout.importMap("maps/arena.map", "arena")      -- a TrenchBroom map becomes 
 Each brush becomes a closed solid of flat faces (a cylinder has 16 sides, stairs 8 steps). Solids are joined and cut with
 BSP trees: Thibault and Naylor, "Set operations on polyhedra using binary space partitioning trees" (SIGGRAPH 1987), in
 the compact form of Evan Wallace's csg.js (MIT licence, github.com/evanw/csg.js); `engine/src/Csg.cpp` is our own C++ of
-it. Brushes whose boxes never touch are kept apart (islands), so a level of many rooms bakes in about the time of its
+it. After the cuts every island is welded (`csg::weld`): where a face's corner lies on another face's edge (the
+T-junction a cut leaves beside a door) the corner is added to that edge, so faces share corners exactly and the mesh has
+no hairline cracks; every edge of a baked room belongs to exactly two triangles. Brushes whose boxes never touch are kept apart (islands), so a level of many rooms bakes in about the time of its
 rooms: the 84-brush street in `tests/test_csg.cpp` bakes in milliseconds.
 
 ## Not yet
-`blockout.boxes` (physics) only carves unturned boxes out of unturned brushes; a turned brush stays whole, and wedges,
-cylinders and stairs collide as the box that holds them. The baked mesh has the real shapes but can have tiny cracks
-where a cut splits a face (T-junctions); there is no weld pass yet. Sloped `.map` brushes come in as the box that holds them.
+`blockout.boxes` (physics) carves a cut out of a brush only when the two are square to each other (the same turn or a
+quarter turn apart); wedges, cylinders and stairs collide as the box that holds them. For exact collision, load the
+baked mesh. Sloped `.map` brushes come in as the box that holds them.

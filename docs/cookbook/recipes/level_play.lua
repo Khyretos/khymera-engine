@@ -25,7 +25,7 @@ else
 end
 
 for _, b in ipairs(lv.brushes) do
-  physics.box { pos = b.pos, size = b.size, static = true, color = Vec(0.6, 0.62, 0.68) }
+  physics.box { pos = b.pos, size = b.size, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68) }
 end
 
 for _, e in ipairs(lv.entities) do

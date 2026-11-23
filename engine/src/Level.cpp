@@ -15,6 +15,7 @@
 #include <set>
 #include <sstream>
 #include <system_error>
+#include <unordered_map>
 
 namespace kke {
 
@@ -301,23 +302,36 @@ bool overlaps(const glm::vec3& alo, const glm::vec3& ahi, const glm::vec3& blo, 
 } // namespace
 
 std::vector<LevelBox> levelCollisionBoxes(const Level& level) {
-    struct Piece { glm::vec3 lo, hi; int brush; bool cuttable; };
+    // Each piece is a box in its brush's own frame (turned by the brush's yaw about its centre).
+    struct Piece { glm::vec3 lo, hi; int brush; };
     std::vector<Piece> pieces;
+    auto turn = [](float yaw, const glm::vec3& v) { // brush frame -> world, as brushContains undoes it
+        const float rad = yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+        return glm::vec3(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs);
+    };
     for (size_t i = 0; i < level.brushes.size(); ++i) {
         const LevelBrush& b = level.brushes[i];
         if (b.size.x <= 0.001f || b.size.y <= 0.001f || b.size.z <= 0.001f) continue;
-        const glm::vec3 lo = b.position - b.size * 0.5f, hi = b.position + b.size * 0.5f;
         if (!b.subtract) {
-            pieces.push_back({ lo, hi, int(i), std::abs(std::fmod(b.yaw, 360.0f)) < 1e-3f });
+            pieces.push_back({ -b.size * 0.5f, b.size * 0.5f, int(i) });
             continue;
         }
-        if (std::abs(std::fmod(b.yaw, 90.0f)) > 1e-3f) continue; // a turned cut: the boxes stay whole
-        const glm::vec3 clo = std::abs(std::fmod(b.yaw, 180.0f)) < 1e-3f ? lo : b.position - glm::vec3(b.size.z, b.size.y, b.size.x) * 0.5f;
-        const glm::vec3 chi = clo + (b.position - clo) * 2.0f;
         std::vector<Piece> next;
         for (Piece p : pieces) {
+            const LevelBrush& owner = level.brushes[size_t(p.brush)];
+            // The cut in the owner's frame: only when it sits square to it (the same turn or a quarter turn apart).
+            const float rel = std::fmod(std::fmod(b.yaw - owner.yaw, 360.0f) + 360.0f, 360.0f);
+            const float quarter = std::round(rel / 90.0f);
+            if (std::abs(rel - quarter * 90.0f) > 1e-3f) {
+                next.push_back(p);
+                continue;
+            }
+            const bool swapped = int(quarter) % 2 == 1;
+            const glm::vec3 half = (swapped ? glm::vec3(b.size.z, b.size.y, b.size.x) : b.size) * 0.5f;
+            const glm::vec3 centre = turn(-owner.yaw, b.position - owner.position);
+            const glm::vec3 clo = centre - half, chi = centre + half;
             const bool meets = p.lo.x < chi.x && clo.x < p.hi.x && p.lo.y < chi.y && clo.y < p.hi.y && p.lo.z < chi.z && clo.z < p.hi.z;
-            if (!p.cuttable || !meets) {
+            if (!meets) {
                 next.push_back(p);
                 continue;
             }
@@ -341,7 +355,10 @@ std::vector<LevelBox> levelCollisionBoxes(const Level& level) {
     }
     std::vector<LevelBox> out;
     for (const Piece& p : pieces)
-        if (glm::all(glm::greaterThan(p.hi - p.lo, glm::vec3(1e-4f)))) out.push_back({ (p.lo + p.hi) * 0.5f, p.hi - p.lo, p.brush });
+        if (glm::all(glm::greaterThan(p.hi - p.lo, glm::vec3(1e-4f)))) {
+            const LevelBrush& owner = level.brushes[size_t(p.brush)];
+            out.push_back({ owner.position + turn(owner.yaw, (p.lo + p.hi) * 0.5f), p.hi - p.lo, owner.yaw, p.brush });
+        }
     return out;
 }
 
@@ -398,28 +415,67 @@ ModelData bakeLevel(const Level& level, std::string* report) {
         mesh.material = uint32_t(m);
         model.meshes.push_back(std::move(mesh));
     }
+    // Shared corners: a vertex per place, normal and texture spot in each mesh (a flat face's corners are shared by its
+    // triangles; faces meeting at an angle keep their own normals).
+    struct VertexKey {
+        glm::ivec3 p, n;
+        bool operator==(const VertexKey&) const = default;
+    };
+    struct VertexHash {
+        size_t operator()(const VertexKey& k) const {
+            size_t h = 1469598103934665603ull;
+            for (int v : { k.p.x, k.p.y, k.p.z, k.n.x, k.n.y, k.n.z }) h = (h ^ size_t(uint32_t(v))) * 1099511628211ull;
+            return h;
+        }
+    };
+    std::vector<std::unordered_map<VertexKey, uint32_t, VertexHash>> shared(model.meshes.size());
     size_t triangles = 0;
-    for (const Island& is : islands)
+    for (Island& is : islands) {
+        csg::weld(is.solid);
         for (const csg::Polygon& p : is.solid) {
             if (p.points.size() < 3 || p.tag < 0 || size_t(p.tag) >= model.meshes.size()) continue;
             ModelMesh& mesh = model.meshes[size_t(p.tag)];
             const glm::vec3 a = glm::abs(p.normal);
             const int axis = a.x >= a.y && a.x >= a.z ? 0 : a.y >= a.z ? 1 : 2; // the face is mapped as seen along this axis
-            const uint32_t first = uint32_t(mesh.vertices.size());
-            for (const glm::vec3& q : p.points) {
-                ModelVertex v;
-                v.position = q;
-                v.normal = p.normal;
-                v.uv = axis == 0 ? glm::vec2(q.z, q.y) : axis == 1 ? glm::vec2(q.x, q.z) : glm::vec2(q.x, q.y);
-                mesh.vertices.push_back(v);
-                model.boundsMin = glm::min(model.boundsMin, q);
-                model.boundsMax = glm::max(model.boundsMax, q);
+            auto vertex = [&](const glm::vec3& q) {
+                const VertexKey k{ glm::ivec3(glm::round(q * 10000.0f)), glm::ivec3(glm::round(p.normal * 1000.0f)) };
+                auto [it, added] = shared[size_t(p.tag)].try_emplace(k, uint32_t(mesh.vertices.size()));
+                if (added) {
+                    ModelVertex v;
+                    v.position = q;
+                    v.normal = p.normal;
+                    v.uv = axis == 0 ? glm::vec2(q.z, q.y) : axis == 1 ? glm::vec2(q.x, q.z) : glm::vec2(q.x, q.y);
+                    mesh.vertices.push_back(v);
+                    model.boundsMin = glm::min(model.boundsMin, q);
+                    model.boundsMax = glm::max(model.boundsMax, q);
+                }
+                return it->second;
+            };
+            // A face that took corners on its edges (weld) has corners in a line: a fan from one corner would make
+            // flat triangles and leave the long edge in place, so it fans from its middle instead.
+            const size_t n = p.points.size();
+            bool straight = false;
+            for (size_t i = 0; i < n && !straight; ++i) {
+                const glm::vec3 e0 = p.points[i] - p.points[(i + n - 1) % n], e1 = p.points[(i + 1) % n] - p.points[i];
+                straight = glm::length(glm::cross(e0, e1)) <= 1e-6f * glm::length(e0) * glm::length(e1) + 1e-12f;
             }
-            for (uint32_t i = 1; i + 1 < uint32_t(p.points.size()); ++i) {
-                mesh.indices.insert(mesh.indices.end(), { first, first + i, first + i + 1 });
-                ++triangles;
+            if (!straight) {
+                const uint32_t first = vertex(p.points[0]);
+                for (size_t i = 1; i + 1 < n; ++i) {
+                    mesh.indices.insert(mesh.indices.end(), { first, vertex(p.points[i]), vertex(p.points[i + 1]) });
+                    ++triangles;
+                }
+            } else {
+                glm::vec3 mid(0.0f);
+                for (const glm::vec3& q : p.points) mid += q;
+                const uint32_t centre = vertex(mid / float(n));
+                for (size_t i = 0; i < n; ++i) {
+                    mesh.indices.insert(mesh.indices.end(), { centre, vertex(p.points[i]), vertex(p.points[(i + 1) % n]) });
+                    ++triangles;
+                }
             }
         }
+    }
     std::erase_if(model.meshes, [](const ModelMesh& m) { return m.indices.empty(); });
     if (model.meshes.empty()) model.boundsMin = model.boundsMax = glm::vec3(0.0f);
     if (report) *report = "Baked " + std::to_string(adds) + " brushes and " + std::to_string(cuts) + " cuts into " + std::to_string(triangles) + " triangles";

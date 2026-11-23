@@ -106,7 +106,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
         }
         return 1;
     });
-    // blockout.boxes(name) -> {{pos, size, brush}, ...}: boxes for physics.box, with the cuts taken out
+    // blockout.boxes(name) -> {{pos, size, yaw, brush, material}, ...}: boxes for physics.box, with the cuts taken out
     vm.registerFunction("blockout", "boxes", [gameFolder](lua_State* L) {
         const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
         Level level;
@@ -115,9 +115,11 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
         const std::vector<LevelBox> boxes = levelCollisionBoxes(level);
         lua_createtable(L, int(boxes.size()), 0);
         for (size_t i = 0; i < boxes.size(); ++i) {
-            lua_createtable(L, 0, 4);
+            lua_createtable(L, 0, 5);
             pushVec(L, boxes[i].position, "pos");
             pushVec(L, boxes[i].size, "size");
+            lua_pushnumber(L, double(boxes[i].yaw));
+            lua_setfield(L, -2, "yaw");
             lua_pushinteger(L, boxes[i].brush + 1);
             lua_setfield(L, -2, "brush");
             lua_pushstring(L, level.brushes[size_t(boxes[i].brush)].material.c_str());

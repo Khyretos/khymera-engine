@@ -363,6 +363,10 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     KKE_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->look, script_net::BodySpawn::Glass);
     EXPECT_EQ(b->cloudy, 0.25f);
+    body.yaw = 30.0f; // a turned wall (blockout.boxes)
+    b = script_net::decodeBody(script_net::encode(body));
+    KKE_ASSERT_HAS_VALUE(b);
+    EXPECT_EQ(b->yaw, 30.0f);
     body.cloudy = 7.0f; // past 1: damaged
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
     body.cloudy = 0.0f;
