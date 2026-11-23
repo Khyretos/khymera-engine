@@ -2,20 +2,21 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (29)
+## Copied here (30)
 
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
 - `animations/mixamo/Hanging Idle.fbx` (666.4 KB)
-- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Pistol.FBX` (118.6 KB)
 - `synty/POLYGON_Casino/FBX/Environment/SM_Env_Concrete_Base_01.fbx` (28.4 KB)
 - `synty/POLYGON_Prototype/OBJ/SM_Prop_C4_01.obj` (38.4 KB)
-- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Setup_01.obj` (58.5 KB)
-- `synty/POLYGON_Construction/FBX/SM_Prop_Crate_01.fbx` (copied by hand: the bare name also matches 14 other packs, docs/ASSETS.md)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Parachute_01.fbx` (54.9 KB)
-- `synty/POLYGON_Construction/FBX/SM_Tool_Hammer_Sledge.fbx` (33.3 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Grenade_01.fbx` (34.3 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Pistol_Heavy_01.fbx` (60.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Crate_01.fbx` (by hand: gather_assets does not resolve "POLYGON_Construction/SM_Prop_Crate_01")
+- `synty/POLYGON_Construction/FBX/SM_Tool_Hammer_Sledge.fbx` (33.3 KB)
+- `synty/POLYGON_Office/OBJ/SM_Prop_Computer_Setup_01.obj` (58.5 KB)
+- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Pistol.FBX` (118.6 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_Crate_01.fbx` (by hand: gather_assets does not resolve "POLYGON_Construction/SM_Prop_Crate_01")
 - `animations/UAL1_Standard.fbx` (23197.9 KB)
 - `animations/UAL2.fbx` (68737.8 KB)
 - `animations/UAL2_RM.fbx` (68806.8 KB)
