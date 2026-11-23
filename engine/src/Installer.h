@@ -33,6 +33,7 @@ struct Part {
 // Linux ~/.local/share/kreative-kompas, Windows %LOCALAPPDATA%\Programs\Kreative Kompas.
 std::filesystem::path defaultFolder();
 // The programs' folder (bin/) of the running program, and its payload (bin/install/); empty when there is none.
+// KKE_INSTALL_PROGRAMS and KKE_INSTALL_PAYLOAD name others (tests, proofs).
 std::filesystem::path programsFolder();
 std::filesystem::path payloadFolder();
 // True when this program can install: it has a payload next to it.

@@ -38,6 +38,7 @@ struct InstallerState {
     std::string pickedFolder;
     bool hasPick = false;
     std::string openError;
+    int frames = 0;
 };
 
 InstallerState& state() {
@@ -70,6 +71,14 @@ bool EditorModule::installerActive() {
         const char* want = std::getenv("KKE_INSTALLER");
         s.active = want && *want && std::string(want) != "0" && installer::canInstall();
         s.folder = installer::defaultFolder().string();
+        // Proof pictures (tools/editor/installer_shots.sh): KKE_INSTALLER_TO picks the folder, KKE_INSTALLER_GO=1
+        // presses Install.
+        if (const char* to = std::getenv("KKE_INSTALLER_TO"); to && *to) s.folder = to;
+        if (const char* go = std::getenv("KKE_INSTALLER_GO"); s.active && go && std::string(go) == "1") {
+            s.options.to = s.folder;
+            s.options.shortcut = false;
+            s.run = std::make_unique<installer::Run>(s.options);
+        }
     }
     return s.active;
 }
@@ -89,9 +98,15 @@ bool EditorModule::installerScreen() {
     gui::setNextWindowPos(vp->pos);
     gui::setNextWindowSize(vp->size);
     gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Night));
+    // In front of everything (a game's own panels draw too: the program behind the screen is the editor's). Only at
+    // the start: nothing can be clicked past a window that covers the whole screen, and focusing every frame would
+    // take the keyboard from the folder field.
+    if (s.frames < 10) {
+        ++s.frames;
+        gui::setNextWindowFocus();
+    }
     gui::begin("Install Kreative Kompas###Installer", nullptr,
-               gui::WindowFlags::NoDecoration | gui::WindowFlags::NoMove | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking |
-                   gui::WindowFlags::NoBringToFrontOnFocus);
+               gui::WindowFlags::NoDecoration | gui::WindowFlags::NoMove | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking);
     gui::popStyleColor();
     // One centred column, as wide as reads well.
     const float width = std::min(vp->size.x - 4.0f * fs, 46.0f * fs);
@@ -115,7 +130,7 @@ bool EditorModule::installerScreen() {
     if (!run) {
         // Where it goes.
         ui::heading(tb::Folder, "Where it goes");
-        gui::setNextItemWidth(-(gui::calcTextSize("Browse").x + gui::calcTextSize("Default").x + 6.0f * fs));
+        gui::setNextItemWidth(-(gui::calcTextSize("Browse").x + gui::calcTextSize("Default").x + 9.0f * fs));
         gui::inputText("##folder", s.folder);
         ui::itemTip("The folder Kreative Kompas is installed in. Your games go in its games/ folder.");
         gui::sameLine();

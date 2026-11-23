@@ -73,6 +73,7 @@ fs::path defaultFolder() {
 }
 
 fs::path programsFolder() {
+    if (const char* given = std::getenv("KKE_INSTALL_PROGRAMS"); given && *given) return given; // tests, proofs
     // The runtime folder sits in the programs' folder (bin/runtime); the program itself one folder down (bin/editor/).
     const char* runtime = runtimeBasePath();
     if (runtime && *runtime) {

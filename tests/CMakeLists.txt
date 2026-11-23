@@ -4,6 +4,7 @@
 # headlessly instead.
 add_executable(kke_tests
     test_rml_text_safety.cpp
+    test_installer.cpp # the installer (task 158-40j, engine/src/Installer.h)
     test_code_syntax.cpp
     test_engine_helpers.cpp
     test_transport_registry.cpp
