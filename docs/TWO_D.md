@@ -354,7 +354,7 @@ scene. Without it the 2D layer draws over the 3D view. Drawing order is
 
 ## Editing in the editor
 
-The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod.tilemap` and `twod.tiled` made and keeps the result in `tilemap_edits.json` beside the scripts; `kke::ScriptTwoD::mapInfos`, `editableMap`, `marks` and `saveMapEdits` are what it uses.
+The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod.tilemap` and `twod.tiled` made and keeps the result in `tilemap_edits.json` beside the scripts; `kke::ScriptTwoD::mapInfos`, `editableMap`, `marks`, `objects` (`moveObject`, `deleteObject`, `addObject`) and `saveMapEdits` are what it uses. Objects of a Tiled object layer that the editor moved, deleted or added come back that way in `twod.tiled(...).objects` on the next run.
 
 ## Not yet
 

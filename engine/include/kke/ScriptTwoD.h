@@ -93,6 +93,19 @@ public:
     };
     // Every light, sprite and occluder with where it is.
     std::vector<Mark> marks() const;
+    // The objects of Tiled object layers (twod.tiled), for the 2D editor: move, delete and add them. The game gets the edited list on its next run
+    // (`objects` of the twod.tiled result); the running game keeps what it already made from them.
+    struct ObjectMark {
+        int id = 0;                  // the Tiled object id; objects added in the editor count up from 100000
+        std::string name, type, layer, file, source; // file: the map's file name; source: the script that loaded it
+        glm::vec2 position{0.0f}, home{0.0f}, size{0.0f}; // world centre now, where the map put it, its box
+        bool point = false, ellipse = false, deleted = false, added = false;
+    };
+    const std::vector<ObjectMark>& objects() const { return m_objects; }
+    bool moveObject(size_t index, const glm::vec2& position);
+    bool deleteObject(size_t index, bool deleted);
+    // A new point object on the layer of the same map file; its index, or -1 when there is no object layer.
+    int addObject(const std::string& file, const std::string& name, const std::string& type, const glm::vec2& position);
     // Where the tile edits are written, beside the scripts: tilemap_edits.json.
     std::filesystem::path mapEditsFile() const;
     // Writes every layer's tiles to mapEditsFile(); a layer made again (same script, same order) gets them back. False with `error` set when it cannot.
@@ -170,6 +183,7 @@ private:
     std::vector<JointRef> m_joints;
     std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
     std::vector<Occluder> m_occluders;
+    std::vector<ObjectMark> m_objects;
     // The tiles' shadow edges, kept until a colliding map changes.
     mutable std::vector<glm::vec2> m_tileEdges;
     mutable std::vector<std::pair<const Tilemap*, uint32_t>> m_tileEdgeVersions;

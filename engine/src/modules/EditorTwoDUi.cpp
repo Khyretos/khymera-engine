@@ -1,6 +1,6 @@
 // The editor's 2D panel (task 67, docs/EDITOR.md "The 2D panel"): the tilemaps a game's scripts made with twod.tilemap
 // and twod.tiled, edited on a flat map. Tools: Paint (left button; right button erases), Erase, Fill (flood the same
-// tile), Rect (drag a box), Pick (take the tile under the mouse). The palette is the atlas the layer draws with; Solid
+// tile), Rect (drag a box), Pick (take the tile under the mouse), Move (drag the objects of a Tiled object layer; right button deletes one) and Add (a point object). The palette is the atlas the layer draws with; Solid
 // says whether a tile stops bodies. Lights, sprites and occluders the scripts made show as marks on the map. Every
 // stroke, fill and rectangle is one undo step. Save writes tilemap_edits.json in the game's scripts folder, and the
 // same layer (same script, same order) gets its tiles back the next run.
@@ -8,7 +8,7 @@
 // Test steps (nobody has to click): KKE_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
-// controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
+// objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
 #include "kke/modules/EditorModule.h"
 #include "kke/Index.h"
 #include "kke/Parse.h"
@@ -38,8 +38,8 @@ namespace nf = ui::icons::nf;
 
 namespace {
 
-enum Tool { ToolPaint, ToolErase, ToolFill, ToolRect, ToolPick, ToolCount };
-const char* const kToolNames[ToolCount] = { "paint", "erase", "fill", "rect", "pick" };
+enum Tool { ToolPaint, ToolErase, ToolFill, ToolRect, ToolPick, ToolMove, ToolAdd, ToolCount };
+const char* const kToolNames[ToolCount] = { "paint", "erase", "fill", "rect", "pick", "move", "add" };
 
 // A colour for a tile id: the same id is always the same colour, neighbours differ.
 uint32_t tileColour(int tile, int alpha = 255) {
@@ -143,6 +143,49 @@ bool EditorModule::twodSave(std::string* message) {
     return true;
 }
 
+// Object edits (Tiled object layers): each is one undo step.
+void EditorModule::twodObjectMoved(size_t index, const glm::vec2& from, const glm::vec2& to) {
+    const auto at = [this, index](glm::vec2 p) {
+        return [this, index, p] {
+            if (ScriptTwoD* t = scriptTwoD()) t->moveObject(index, p);
+        };
+    };
+    m_undo.push({ "2D: move object", at(from), at(to) });
+    m_twodMsg = "Moved an object; Save writes it, the game gets it on its next run";
+}
+
+void EditorModule::twodObjectDelete(size_t index) {
+    ScriptTwoD* t = scriptTwoD();
+    if (!t || !t->deleteObject(index, true)) return;
+    const auto set = [this, index](bool gone) {
+        return [this, index, gone] {
+            if (ScriptTwoD* tw = scriptTwoD()) tw->deleteObject(index, gone);
+        };
+    };
+    m_undo.push({ "2D: delete object", set(false), set(true) });
+    if (m_twodObject == int(index)) m_twodObject = -1;
+    m_twodMsg = "Deleted an object; Save writes it";
+}
+
+void EditorModule::twodObjectAdd(const std::string& name, const glm::vec2& world) {
+    ScriptTwoD* t = scriptTwoD();
+    if (!t || t->objects().empty()) {
+        m_twodMsg = "No object layer in this map to add to";
+        return;
+    }
+    const std::string file = t->objects().front().file;
+    const int index = t->addObject(file, name, "marker", world);
+    if (index < 0) return;
+    m_twodObject = index;
+    const auto set = [this, index](bool gone) {
+        return [this, index, gone] {
+            if (ScriptTwoD* tw = scriptTwoD()) tw->deleteObject(size_t(index), gone);
+        };
+    };
+    m_undo.push({ "2D: add object", set(true), set(false) });
+    m_twodMsg = "Added '" + name + "'; Save writes it";
+}
+
 void EditorModule::twodStep(const std::string& step) {
     std::vector<std::string> f;
     {
@@ -191,6 +234,34 @@ void EditorModule::twodStep(const std::string& step) {
                     };
                 };
                 m_undo.push({ "2D: solid tile", flag(was), flag(now) });
+            }
+        }
+    } else if ((cmd == "objsel" || cmd == "objmove" || cmd == "objdel" || cmd == "objadd") && t && f.size() > 1) {
+        float ts = 1.0f;
+        glm::vec2 origin(0.0f);
+        for (const auto& m : maps)
+            if (m.id == m_twodMap) {
+                ts = m.tileSize > 0.0f ? m.tileSize : 1.0f;
+                origin = m.origin;
+            }
+        const auto numf = [&](size_t i) { return i < f.size() ? kke::toFloat(f[i].c_str()) : 0.0f; };
+        const glm::vec2 world = origin + glm::vec2(numf(2), numf(3)) * ts;
+        if (cmd == "objadd") {
+            twodObjectAdd(f[1], world);
+        } else {
+            size_t found = SIZE_MAX;
+            for (size_t i = 0; i < t->objects().size(); ++i)
+                if (!t->objects()[i].deleted && t->objects()[i].name == f[1]) found = i;
+            if (found == SIZE_MAX) {
+                m_twodMsg = "No object named " + f[1];
+            } else if (cmd == "objsel") {
+                m_twodObject = int(found);
+            } else if (cmd == "objdel") {
+                twodObjectDelete(found);
+            } else {
+                m_twodObject = int(found);
+                const glm::vec2 from = t->objects()[found].position;
+                if (t->moveObject(found, world)) twodObjectMoved(found, from, world);
             }
         }
     } else if (cmd == "marks") {
@@ -381,6 +452,57 @@ void EditorModule::twodPanel() {
                     dl.addCircleFilled(c, 4.0f, kke::ui::rgba(255, 120, 200, 255));
                 }
             }
+        }
+        // Objects of Tiled object layers: points, boxes, ellipses (orange; the picked one white).
+        if (m_twodMarks) {
+            const float ts = std::max(info->tileSize, 0.0001f);
+            const std::vector<ScriptTwoD::ObjectMark>& objs = t->objects();
+            for (size_t i = 0; i < objs.size(); ++i) {
+                const ScriptTwoD::ObjectMark& o = objs[i];
+                if (o.deleted) continue;
+                const glm::vec2 c = toScreen((o.position - info->origin) / ts);
+                const uint32_t col = int(i) == m_twodObject ? kke::ui::rgba(255, 255, 255, 255) : kke::ui::rgba(255, 150, 40, 255);
+                if (o.point || (o.size.x <= 0.0f && o.size.y <= 0.0f)) {
+                    dl.addCircleFilled(c, 5.0f, col);
+                    dl.addCircle(c, 8.0f, col, 16, 1.5f);
+                } else {
+                    const glm::vec2 half = o.size / ts * m_twodZoom * 0.5f;
+                    if (o.ellipse) dl.addCircle(c, std::max(half.x, half.y), col, 32, 2.0f);
+                    else dl.addRect(glm::vec2(c.x - half.x, c.y - half.y), glm::vec2(c.x + half.x, c.y + half.y), col, 0.0f, 2.0f);
+                }
+                if (m_twodZoom >= 8.0f && !o.name.empty()) dl.addText(glm::vec2(c.x + 9.0f, c.y - 6.0f), col, o.name.c_str());
+            }
+            // Move: grab the nearest object under the mouse; right button deletes it. Add: a click puts a point object there.
+            const bool moving = m_twodTool == ToolMove;
+            if (hovered && moving && gui::isMouseClicked(kke::MouseButton::Left)) {
+                int best = -1;
+                float bestD = 14.0f;
+                const glm::vec2 m = gui::mousePos();
+                for (size_t i = 0; i < objs.size(); ++i) {
+                    if (objs[i].deleted) continue;
+                    const glm::vec2 c = toScreen((objs[i].position - info->origin) / ts);
+                    float d = glm::length(c - m);
+                    const glm::vec2 half = objs[i].size / ts * m_twodZoom * 0.5f;
+                    if (!objs[i].point && std::abs(m.x - c.x) <= half.x && std::abs(m.y - c.y) <= half.y) d = 0.0f; // inside its box
+                    if (d < bestD) {
+                        bestD = d;
+                        best = int(i);
+                    }
+                }
+                m_twodObject = best;
+                m_twodGrab = best >= 0;
+                if (best >= 0) m_twodGrabFrom = objs[size_t(best)].position;
+            }
+            if (hovered && moving && gui::isMouseClicked(kke::MouseButton::Right) && m_twodObject >= 0) twodObjectDelete(size_t(m_twodObject));
+            if (m_twodGrab) {
+                if (gui::isMouseDown(kke::MouseButton::Left)) {
+                    if (m_twodObject >= 0) t->moveObject(size_t(m_twodObject), info->origin + at * ts);
+                } else {
+                    m_twodGrab = false;
+                    if (m_twodObject >= 0 && t->objects()[size_t(m_twodObject)].position != m_twodGrabFrom) twodObjectMoved(size_t(m_twodObject), m_twodGrabFrom, t->objects()[size_t(m_twodObject)].position);
+                }
+            }
+            if (hovered && m_twodTool == ToolAdd && gui::isMouseClicked(kke::MouseButton::Left)) twodObjectAdd("marker " + std::to_string(objs.size() + 1), info->origin + at * ts);
         }
         // The cell under the mouse and the rectangle being dragged.
         const bool inMap = cell.x >= 0 && cell.y >= 0 && cell.x < info->width && cell.y < info->height;
