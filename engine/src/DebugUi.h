@@ -3,28 +3,33 @@
 #include "kke/FpsCounter.h"
 
 #include "kke/UiProfile.h"
-#include "NativeHandles.h"
+#include "kke/rhi/CommandList.h"
+#include "kke/rhi/Device.h"
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <utility>
 
 namespace kke {
 
 class Window;
-class VulkanDevice;
 struct InputEvent;
 
-// Runs Dear ImGui on the engine's window and input (kke::Window, kke::InputEvent) and draws it with its Vulkan or GL
-// renderer (engine/src/backends/imgui/DebugUi.cpp). It never sees the window library itself. Panels draw
+// Runs Dear ImGui on the engine's window and input (kke::Window, kke::InputEvent) and draws it with a renderer for the
+// GPU in use (engine/src/backends/imgui/DebugUi.cpp; the GL one there, the Vulkan one in backends/imgui/vulkan/). It
+// never sees the window library or the graphics API itself: Application makes it with makeDebugUi
+// (backends/imgui/vulkan/DebugUiVulkan.h) or the Gl constructor. Panels draw
 // through kke/Gui.h; nothing outside the backend folder touches an ImGui header — same rule as Window.h hiding SDL3, so ImGui
 // stays swappable/removable as its own lego piece.
 class DebugUi {
 public:
-    // targetEncoded: the swapchain is UNORM (10-bit), so ImGui's sRGB colours
-    // are written as they are instead of converted to linear first.
-    DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded = false);
+    // How the panels reach the GPU (backends/imgui/ImGuiRenderer.h). `make` runs once ImGui is set up.
+    // targetEncoded: the target is UNORM (10-bit) or the GL back buffer, so ImGui's sRGB colours are written as they are
+    // instead of converted to linear first.
+    struct Renderer;
+    DebugUi(Window& window, bool targetEncoded, const std::function<std::unique_ptr<Renderer>()>& make);
     // The GL tier (kke/GlFrame.h): ImGui's GL3 backend, drawn over the
     // window's back buffer (its colours written as they are).
     struct Gl {
@@ -46,10 +51,9 @@ public:
     // event from Window::pollEvents(), so main.cpp never touches an ImGui header itself.
     void processEvent(const InputEvent& event);
 
-    // Records ImGui's draw data into cmd. Must be called while a render
-    // pass compatible with the one passed to the constructor is active,
-    // and before vkCmdEndRenderPass.
-    void render(VkCommandBuffer cmd);
+    // Records the panels into `list`. Must be called inside the pass the renderer was made for (the overlay pass), before
+    // it ends.
+    void render(rhi::CommandList& list);
     // The GL tier: draws into the bound framebuffer (the window's).
     void renderGl();
 
@@ -58,9 +62,9 @@ public:
     // block clicks meant for the game or RmlUi.
     void setVisible(bool visible);
 
-    // A picture on the GPU (in the shader-read layout) as a texture the tool UI draws (gui::image): the id to draw it by.
-    // Give it back with removeTexture before the view goes.
-    static uint64_t addTexture(VkImageView view);
+    // A picture on the GPU (in the shader-read layout) as a texture the tool UI draws (gui::image): the id to draw it by
+    // (0 when the renderer can't). Give it back with removeTexture before the texture goes.
+    static uint64_t addTexture(const rhi::TextureRef& texture);
     static void removeTexture(uint64_t texture);
 
     // Draws a main menu bar each frame before the dock space (the live
@@ -98,15 +102,14 @@ public:
 
 private:
     void drawFps();
-    void renderForegroundOnly(VkCommandBuffer cmd);
+    void draw(rhi::CommandList* list); // the GL tier: no list
     void newPlatformFrame(); // the window's size, the clock, the mouse leaving, the pointer's look, text input
     Window* m_window = nullptr;
-    VulkanDevice* m_device = nullptr; // null on the GL tier
     double m_lastTime = 0.0;          // seconds on a steady clock at the last frame (0: none yet)
     int m_buttonsDown = 0;            // ImGui mouse buttons held (bit per button)
     bool m_mouseWasOver = false;
     bool m_textInputOn = false;       // this UI started the window's text input (a field is being typed in)
-    VkDescriptorPool m_descriptorPool{};
+    std::unique_ptr<Renderer> m_renderer;
     bool m_visible = true;
     bool m_linear = true;     // ImGui colours converted to linear (see DebugUi.cpp)
     FpsCounter m_fps;
