@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 24
+   "count": 25
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 321,
+ "count": 322,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -864,6 +864,9 @@
   "PF4": [
    "performance/find-out-what-runs-first",
    "testing/measure-before-guessing"
+  ],
+  "PF4b": [
+   "performance/stress-solver-fused-passes"
   ],
   "PF6b": [
    "process/a-callback-that-keeps-a-reference"
@@ -8603,6 +8606,31 @@
    ],
    "path": "performance/streamed-work-takes-what-the-frame-has-left.md",
    "words": 45
+  },
+  {
+   "id": "performance/stress-solver-fused-passes",
+   "title": "The weight solver does one pass where it did three",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "PF4b"
+   ],
+   "tags": [
+    "performance",
+    "destruction",
+    "lava",
+    "weight"
+   ],
+   "what": "The solver that works out how weight flows through a structure (lava station, collapsing buildings) took 1.35-1.58 ms an iteration on a 40,000 bond block in the cloud.",
+   "why": "It was a third of the lava station's step; a collapse that is solved every frame must fit a frame.",
+   "how": "Dot products are summed in the pass that makes the vectors, the step and the residual are one pass, and the residual's square roots are worked out once per solve. The sums keep their order, so every force is identical.",
+   "purpose": "When a solver loops over the same arrays several times, merge the loops that do not need each other's finished result, and keep the order of every sum so the answer does not change.",
+   "settings": [],
+   "proof": [],
+   "path": "performance/stress-solver-fused-passes.md",
+   "words": 181
   },
   {
    "id": "performance/take-a-level-down-in-one-call",

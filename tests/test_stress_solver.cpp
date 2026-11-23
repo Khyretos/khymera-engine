@@ -3,8 +3,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <vector>
 
 namespace {
@@ -187,4 +191,58 @@ TEST(StressSolver, AStiffJointCarriesMoreThanASliver) {
     EXPECT_NEAR(s.bonds[1].force.y, 0.1f * w, 0.02f * w);
     // So both are pressed equally hard (same Pa), neither gives first.
     EXPECT_NEAR(s.load(0).compression, s.load(1).compression, 0.05f * s.load(0).compression);
+}
+
+// Not run by default (it times, it asserts nothing about speed): the PC perf sheet runs it with
+//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=StressSolver.DISABLED_PrintsTheTimeOfABigSolve
+// It prints the time of an iteration on a 24x24x24 block and a hash of every force and torque, so a speed-up
+// can be shown to leave the answer as it was.
+TEST(StressSolver, DISABLED_PrintsTheTimeOfABigSolve) {
+    constexpr int kSide = 24;
+    kke::StressSolver s;
+    auto id = [&](int x, int y, int z) { return static_cast<uint32_t>((z * kSide + y) * kSide + x); };
+    for (int z = 0; z < kSide; ++z)
+        for (int y = 0; y < kSide; ++y)
+            for (int x = 0; x < kSide; ++x) {
+                kke::StressSolver::Node n;
+                n.position = { static_cast<float>(x) * 0.1f, static_cast<float>(y) * 0.1f + 0.05f, static_cast<float>(z) * 0.1f };
+                n.mass = 2.0f + static_cast<float>((x * 7 + y * 3 + z) % 5);
+                n.size = 0.1f;
+                n.anchor = y == 0;
+                s.nodes.push_back(n);
+            }
+    const int steps[3][3] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+    for (int z = 0; z < kSide; ++z)
+        for (int y = 0; y < kSide; ++y)
+            for (int x = 0; x < kSide; ++x)
+                for (const auto& e : steps) {
+                    if (x + e[0] >= kSide || y + e[1] >= kSide || z + e[2] >= kSide) continue;
+                    kke::StressSolver::Bond b;
+                    b.a = id(x, y, z);
+                    b.b = id(x + e[0], y + e[1], z + e[2]);
+                    b.centre = (s.nodes[b.a].position + s.nodes[b.b].position) * 0.5f;
+                    b.normal = { static_cast<float>(e[0]), static_cast<float>(e[1]), static_cast<float>(e[2]) };
+                    b.area = 0.01f * (1.0f + 0.1f * static_cast<float>((x + y + z) % 3));
+                    s.bonds.push_back(b);
+                }
+    s.prepare();
+    double best = 1e30;
+    int iterations = 0;
+    for (int rep = 0; rep < 7; ++rep) {
+        s.resetForces();
+        iterations = 0;
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 6; ++i) iterations += s.solve(50).iterations;
+        best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
+    uint64_t hash = 1469598103934665603ull; // FNV-1a over the bits of every force and torque
+    for (const auto& b : s.bonds)
+        for (const glm::vec3& v : { b.force, b.torque })
+            for (float f : { v.x, v.y, v.z }) {
+                uint32_t bits = 0;
+                std::memcpy(&bits, &f, sizeof bits);
+                hash = (hash ^ bits) * 1099511628211ull;
+            }
+    std::printf("StressSolver big solve: %zu bonds, %d iterations, best of 7 %.2f ms = %.3f ms an iteration, forces hash %llx\n", s.bonds.size(), iterations, best,
+                best / iterations, static_cast<unsigned long long>(hash));
 }
