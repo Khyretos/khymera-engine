@@ -96,7 +96,7 @@ TEST(BenchRecorder, AnEventsHitchNamesThePartOfThePump) {
     double t = feed(r, 100, 10.0, 0.0);
     auto slow = [&](BenchRecorder::EventsParts parts) {
         r.beginFrame(t, 1.7e12);
-        r.addStage(BenchRecorder::Events, parts.padsMs + parts.systemMs + parts.handlingMs);
+        r.addStage(BenchRecorder::Events, parts.padsMs + parts.systemMs + parts.handlingMs + parts.padLockMs);
         r.setEventsParts(std::move(parts));
         r.addStage(BenchRecorder::Update, 2.5);
         r.addStage(BenchRecorder::Record, 5.0);
@@ -110,16 +110,19 @@ TEST(BenchRecorder, AnEventsHitchNamesThePartOfThePump) {
     slow({ 0.2, 14.5, 0.3, "", 0.0 });
     slow({ 0.2, 0.3, 14.5, "joystick event 0x602", 14.0 });
     slow({ 5.0, 5.0, 5.0, "", 0.0 }); // no part took most of it
-    ASSERT_EQ(r.hitchCount(), 4);
+    slow({ 0.2, 0.3, 0.3, "", 0.0, 14.5 }); // waiting for the pad thread's lock (PF6d)
+    ASSERT_EQ(r.hitchCount(), 5);
     EXPECT_NE(r.hitches()[0].cause.find("events took 15.0 ms"), std::string::npos) << r.hitches()[0].cause;
     EXPECT_NE(r.hitches()[0].cause.find("mostly pads"), std::string::npos) << r.hitches()[0].cause;
     EXPECT_NE(r.hitches()[1].cause.find("mostly system"), std::string::npos) << r.hitches()[1].cause;
     EXPECT_NE(r.hitches()[2].cause.find("slowest: joystick event 0x602 14.0 ms"), std::string::npos) << r.hitches()[2].cause;
     EXPECT_EQ(r.hitches()[3].cause.find("mostly"), std::string::npos) << r.hitches()[3].cause;
+    EXPECT_NE(r.hitches()[4].cause.find("mostly waiting for the pad thread"), std::string::npos) << r.hitches()[4].cause;
     const nlohmann::json j = r.toJson({}, {}, {});
     std::vector<std::string> names;
     for (const auto& s : j["sections"]) names.push_back(s["name"]);
     EXPECT_NE(std::find(names.begin(), names.end(), "events: pads"), names.end());
+    EXPECT_NE(std::find(names.begin(), names.end(), "events: pad lock"), names.end());
     EXPECT_NE(std::find(names.begin(), names.end(), "events: system"), names.end());
     EXPECT_NE(std::find(names.begin(), names.end(), "events: handling"), names.end());
 }

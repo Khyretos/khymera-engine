@@ -173,7 +173,7 @@ jobs:
         run: python3 -W error tools/api_index/lua_index.py --strict --check
       - name: The examples catalogue is up to date (engine/api/kke_examples.json)
         run: python3 -W error tools/api_index/examples_index.py --check
-      - name: The manual is complete and up to date (task 226: every public C++ declaration documented, every demo has a recipe, generated pages remade with `python3 tools/docs_site/manual.py make`)
+      - name: "The manual is complete and up to date (task 226: every public C++ declaration documented, every demo has a recipe, generated pages remade with `python3 tools/docs_site/manual.py make`)"
         run: python3 -W error tools/docs_site/manual.py check
 
   # Every std:: name must come from a header the file includes. CI's GCC 13
@@ -505,6 +505,38 @@ jobs:
 
       - name: Unit tests (Release)
         run: ./build/bin/tests/kke_tests --gtest_brief=1
+
+  # The promise in docs/PLATFORMS.md ("CPUs without AVX2"): the low-end-pc preset builds, and
+  # no engine or third-party object holds an AVX, FMA, F16C, BMI or SSE4 instruction (Opus and
+  # RNNoise pick their path at run time and are skipped). Task 107b. The test plants an AVX2
+  # instruction and checks the script fails on it.
+  low-end-build:
+    runs-on: ubuntu-latest
+    env:
+      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+    container:
+      image: git.kreative-kompas.com/khyretos/kke-ci:2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The checker fails on a planted AVX2 instruction
+        run: python3 -W error tools/ci/test_check_no_avx.py
+
+      - name: Configure (low-end-pc)
+        run: |
+          set -o pipefail
+          cmake --preset low-end-pc -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
+
+      - name: Build (the engine and what it links)
+        run: |
+          set -o pipefail
+          cmake --build build-low-end-pc -j "$KKE_JOBS" --target kke_engine kke_demo 2>&1 | tee build.log
+
+      - name: No warnings anywhere
+        run: tools/ci/check_warnings.sh configure.log build.log
+
+      - name: No AVX, FMA, F16C, BMI or SSE4 instruction in any object
+        run: python3 -W error tools/ci/check_no_avx.py build-low-end-pc
 
   # Every game built for Android (arm64, clang from the NDK: stricter than
   # GCC in places) and packed into the demos APK, with zero warnings. The

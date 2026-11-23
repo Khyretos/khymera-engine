@@ -28,6 +28,8 @@ std::string eventsPartCause(const BenchRecorder::EventsParts& p, double stageMs)
     char buf[160];
     if (p.padsMs > 0.5 * stageMs) {
         std::snprintf(buf, sizeof(buf), ", mostly pads (SDL reading the joysticks and gamepads) %.1f ms", p.padsMs);
+    } else if (p.padLockMs > 0.5 * stageMs) {
+        std::snprintf(buf, sizeof(buf), ", mostly waiting for the pad thread's joystick lock %.1f ms", p.padLockMs);
     } else if (p.systemMs > 0.5 * stageMs) {
         std::snprintf(buf, sizeof(buf), ", mostly system (SDL_PumpEvents: window system, D-Bus, udev) %.1f ms", p.systemMs);
     } else if (p.handlingMs > 0.5 * stageMs) {
@@ -162,6 +164,7 @@ void BenchRecorder::beginFrame(double tSeconds, double epochMs, double gameSecon
 
 void BenchRecorder::setEventsParts(EventsParts parts) {
     addSection("events: pads", parts.padsMs);
+    addSection("events: pad lock", parts.padLockMs);
     addSection("events: system", parts.systemMs);
     addSection("events: handling", parts.handlingMs);
     m_frame.eventsParts = std::move(parts);

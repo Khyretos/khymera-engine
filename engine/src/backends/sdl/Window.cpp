@@ -258,12 +258,22 @@ bool Window::pollEvents(const EventCallback& onEvent) {
     auto ms = [](Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     m_pumpTimes = {};
     const Clock::time_point t0 = Clock::now();
+    // The pad thread holds SDL's joystick lock while it reads the pads, and the pump takes it for
+    // hotplug: take it here first, timed, so that wait is not counted as the window system (PF6d).
+    double lockMs = 0.0;
+    if (SDL_WasInit(SDL_INIT_JOYSTICK) && PadReader::get().threaded()) {
+        SDL_LockJoysticks();
+        SDL_UnlockJoysticks();
+        lockMs = ms(t0, Clock::now());
+    }
+    const Clock::time_point tPump = Clock::now();
     // The pad thread updates SDL's joysticks itself while it runs (kke/PadReader.h).
     if (SDL_WasInit(SDL_INIT_JOYSTICK) && !PadReader::get().threaded()) SDL_UpdateJoysticks();
     const Clock::time_point t1 = Clock::now();
     SDL_PumpEvents();
     const Clock::time_point t2 = Clock::now();
-    m_pumpTimes.padsMs = ms(t0, t1);
+    m_pumpTimes.padsMs = ms(tPump, t1);
+    m_pumpTimes.padLockMs = lockMs;
     m_pumpTimes.systemMs = ms(t1, t2);
     // Only what is queued now: an event a handler pushes waits for the next
     // frame, as with SDL_PollEvent.

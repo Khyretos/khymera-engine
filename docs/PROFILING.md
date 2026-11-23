@@ -143,9 +143,11 @@ and the numbers put side by side. The benchmark report
   report (it times them itself): `engine: begin frame (GPU and swapchain wait)` (the wait for
   this frame slot's GPU work and the next swapchain image: a long GPU frame, or a slow
   present, shows up here on the CPU side) and `engine: end frame (submit and present)`;
-- `events: pads`, `events: system`, `events: handling`: the frame's
-  "events" stage in its three parts (Window::pollEvents, `PumpTimes`):
-  SDL reading every joystick and gamepad and looking for new ones
+- `events: pads`, `events: pad lock`, `events: system`, `events: handling`: the frame's
+  "events" stage in its parts; `pad lock` is the wait for SDL's joystick lock that the pad
+  thread holds while it reads (taken and let go before the pump, so `system` is the window
+  system alone, PF6d). The rest (Window::pollEvents, `PumpTimes`):
+  `pads` is SDL reading every joystick and gamepad and looking for new ones
   (`SDL_UpdateJoysticks`; the engine turns SDL's own call inside the
   pump off with `SDL_HINT_AUTO_UPDATE_JOYSTICKS` so it is timed apart),
   the window system with D-Bus and udev (`SDL_PumpEvents`), and handing

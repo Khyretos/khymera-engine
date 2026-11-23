@@ -121,6 +121,10 @@ public:
         double slowestEventMs = 0.0;
         uint32_t slowestEventType = 0; // an SDL_EventType
         int events = 0;
+        // Waiting for SDL's joystick lock before the pump: the pad thread holds it while it reads
+        // the pads, and the pump takes it for hotplug. A part of its own, so a slow "system" is
+        // known not to be that wait (PF6d). 0 without the pad thread.
+        double padLockMs = 0.0;
     };
     // How long the last event pump took.
     const PumpTimes& pumpTimes() const { return m_pumpTimes; }

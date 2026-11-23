@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 31
+   "count": 32
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 348,
+ "count": 349,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -920,6 +920,9 @@
   ],
   "PF6b": [
    "process/a-callback-that-keeps-a-reference"
+  ],
+  "PF6d": [
+   "performance/a-wait-for-a-lock-is-not-the-window-system"
   ],
   "PF8": [
    "performance/shadow-casters-sized-to-the-cascade"
@@ -8241,6 +8244,30 @@
    ],
    "path": "performance/a-start-never-looks-frozen.md",
    "words": 136
+  },
+  {
+   "id": "performance/a-wait-for-a-lock-is-not-the-window-system",
+   "title": "Time the wait for SDL's joystick lock apart, so a slow pump is named right",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "PF6d"
+   ],
+   "tags": [
+    "events",
+    "sdl",
+    "profiling",
+    "pad-thread"
+   ],
+   "what": "Window::pollEvents takes and lets go of SDL_LockJoysticks before SDL_PumpEvents (only with the pad thread) and reports the wait as 'events: pad lock'.",
+   "why": "SDL_PumpEvents reached 5.4 ms in 9 demos. Its udev hotplug part takes the joystick lock, which the pad thread holds while reading pads, so some of that \"system\" time may be a wait, not the window system.",
+   "how": "The lock is taken (recursive, so the pump still gets it at once) and timed; padsMs and systemMs start after it. The hitch text says \"mostly waiting for the pad thread's joystick lock\".",
+   "purpose": "One profile run on the PC says whether the 5.4 ms is the lock (then: read pads in shorter slices) or the compositor (then: nothing cheap to cut, write that down).",
+   "proof": [],
+   "path": "performance/a-wait-for-a-lock-is-not-the-window-system.md",
+   "words": 29
   },
   {
    "id": "performance/box2d-ray-cast-slower",

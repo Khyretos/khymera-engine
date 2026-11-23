@@ -124,6 +124,7 @@ public:
         double padsMs = 0.0, systemMs = 0.0, handlingMs = 0.0;
         std::string slowestEvent;
         double slowestEventMs = 0.0;
+        double padLockMs = 0.0; // waiting for SDL's joystick lock held by the pad thread (PF6d)
     };
     // Sets which parts of the events file to write.
     void setEventsParts(EventsParts parts);

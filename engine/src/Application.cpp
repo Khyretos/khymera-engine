@@ -1266,7 +1266,7 @@ void Application::run() {
                 m_bench->addStage(BenchRecorder::Events, msSince(benchIdleEnd, benchNow));
                 const Window::PumpTimes& pump = m_window.pumpTimes();
                 m_bench->setEventsParts({ pump.padsMs, pump.systemMs, pump.handlingMs,
-                                          pump.events ? rawEventKind(pump.slowestEventType) : std::string(), pump.slowestEventMs });
+                                          pump.events ? rawEventKind(pump.slowestEventType) : std::string(), pump.slowestEventMs, pump.padLockMs });
                 double rss = 0.0;
                 if (msSince(benchLastRss, benchNow) >= 250.0) {
                     rss = platform::residentMemoryMb();

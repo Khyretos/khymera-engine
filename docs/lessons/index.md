@@ -378,7 +378,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A tool lists the words a game shows and the languages that lack them](ui/finding-untranslated-words.md) | technique | F84 | Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (31)
+### performance (32)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -396,6 +396,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Work streamed a little each frame takes what a 60 fps frame has left, not a fixed share](performance/streamed-work-takes-what-the-frame-has-left.md) | fix | 217b | The town went up behind the menu with a fixed 6 ms a frame. At 21-24 fps that is a small part of each 45 ms frame, so the build took 4-8 s; on a fast frame the same 6 ms leaves time unused. |
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Uploads never wait for the GPU queue: a fence per upload, staging kept until done](performance/uploads-never-wait-for-the-gpu-queue.md) | fix | 217b | The crowd town streamed in behind the menu in 4-8 s where it builds in 0.3 s at once, and the menu ran at 21-24 fps meanwhile: every new device-local buffer (each mesh part, each level of detail) waited twice for the whole graphics queue (Buffer::createDeviceLocal, 522 waits in one start). In a running frame each wait costs what the GPU still has to draw. |
+| [Time the wait for SDL's joystick lock apart, so a slow pump is named right](performance/a-wait-for-a-lock-is-not-the-window-system.md) | technique | PF6d | Window::pollEvents takes and lets go of SDL_LockJoysticks before SDL_PumpEvents (only with the pad thread) and reports the wait as 'events: pad lock'. |
 | [Far heads simulate their hair less](performance/hair-lod.md) | technique | PF12b | Every head's hair cost the same physics whether it was 2 m or 40 m from the camera (16 heads: 5.6 ms a step in the cloud). |
 | [Looking up an action by name builds no string](performance/input-lookup-string-view.md) | technique | 120 | Every held("jump") built a std::string from the literal just to look it up. |
 | [Lua's generational collector can be switched on](performance/lua-generational-collector.md) | technique | 109 | Scripts that make a small table every frame spent their time in Lua's incremental collector. |
