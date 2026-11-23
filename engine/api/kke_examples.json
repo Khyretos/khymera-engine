@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 69,
-  "functions_shown": 246,
+  "examples": 70,
+  "functions_shown": 251,
   "functions": 756,
   "tables_shown": 56,
   "tables": 69
@@ -677,6 +677,42 @@
    ],
    "hooks": [],
    "level": "first steps"
+  },
+  {
+   "id": "example:cookbook/recipes/levels_of_detail",
+   "file": "docs/cookbook/recipes/levels_of_detail.lua",
+   "title": "A line of mannequins walking away from the camera, each farther than the one before",
+   "summary": "The engine draws the far ones with simpler meshes by itself (docs/LOD.md); this prints which level each one gets and what that saved. Nothing has to be authored: levels are made the first time an instance is small enough to want one. F: cross-fade between levels on or off (graphics.lodFade, off by default: the switch is at once) B: detail distance 1 / 2 / 4 (models.lodBias: higher keeps full detail farther away) The mannequin is Quaternius' Universal Animation Library (CC0), shipped with the engine.",
+   "chapter": "Gameplay",
+   "page": "docs/cookbook/gameplay.md",
+   "picture": "docs/cookbook/media/levels_of_detail.jpg",
+   "lines": 44,
+   "functions": [
+    "Vec",
+    "anim.play",
+    "hook.Add",
+    "input.define",
+    "input.pressed",
+    "models.autoLod",
+    "models.front",
+    "models.load",
+    "models.lod",
+    "models.lodBias",
+    "models.lodFade",
+    "models.lodStats",
+    "models.spawn"
+   ],
+   "tables": [
+    "Vec",
+    "anim",
+    "hook",
+    "input",
+    "models"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
   },
   {
    "id": "example:cookbook/recipes/living_sky",
@@ -2361,6 +2397,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/level_play",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
@@ -2411,6 +2448,7 @@
    "example:cookbook/recipes/villagers"
   ],
   "anim": [
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching"
   ],
@@ -2496,6 +2534,7 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
@@ -2554,6 +2593,7 @@
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/maze",
@@ -2611,6 +2651,7 @@
    "example:cookbook/recipes/mist"
   ],
   "models": [
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching",
@@ -2820,6 +2861,7 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
    "example:cookbook/recipes/level_play",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
@@ -2922,6 +2964,7 @@
    "example:cookbook/recipes/motion_matching"
   ],
   "anim.play": [
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching"
   ],
@@ -3136,6 +3179,7 @@
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/natural_light",
@@ -3201,6 +3245,7 @@
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/maze",
    "example:cookbook/recipes/terrain",
@@ -3244,6 +3289,7 @@
    "example:cookbook/recipes/effects",
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/lamps",
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/mist",
    "example:cookbook/recipes/shooter",
    "example:cookbook/recipes/maze",
@@ -3355,6 +3401,9 @@
   "mist.wind": [
    "example:cookbook/recipes/mist"
   ],
+  "models.autoLod": [
+   "example:cookbook/recipes/levels_of_detail"
+  ],
   "models.clips": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/stroll",
@@ -3363,9 +3412,11 @@
    "example:cookbook/recipes/villagers"
   ],
   "models.front": [
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/motion_matching"
   ],
   "models.load": [
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching",
@@ -3375,6 +3426,18 @@
    "example:cookbook/recipes/sentry",
    "example:cookbook/recipes/villagers",
    "example:cookbook/recipes/editing"
+  ],
+  "models.lod": [
+   "example:cookbook/recipes/levels_of_detail"
+  ],
+  "models.lodBias": [
+   "example:cookbook/recipes/levels_of_detail"
+  ],
+  "models.lodFade": [
+   "example:cookbook/recipes/levels_of_detail"
+  ],
+  "models.lodStats": [
+   "example:cookbook/recipes/levels_of_detail"
   ],
   "models.mirror": [
    "example:cookbook/recipes/anim_player"
@@ -3392,6 +3455,7 @@
    "example:cookbook/recipes/villagers"
   ],
   "models.spawn": [
+   "example:cookbook/recipes/levels_of_detail",
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching",

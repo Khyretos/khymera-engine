@@ -42,7 +42,9 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Dependencies** | The dependency graph of a generated place | "Dependencies" |
 | **Node graph and events graph** | Logic as boxes, the same bindings Lua uses | "The node graph view" |
 | **Animation and State Machine** | Live clips, layers, blend, states and transitions | "The Animation and State Machine panels" |
+| **Saved state machines** | Edit `animation/*.fsm.json` as boxes: add states and arrows, drag from one state to another to link them (the event is named after the target), an arrow's **Only when** condition (a value is true or false, or compared with `==`, `<`, `>=` ...), tags per state; undo and Save | "Saved machines: edit and save (158-36)" |
 | **Clip viewer** | Bones drawn, notes on frames, bone fixes and joint limits | "The clip viewer" |
+| **Matching tab** | For a character played by motion matching (`anim.match`): what each part of the cost adds, the path asked for against the picked frame's from above, the closest frames; read only | "The Matching tab (46d)", [MOTION_MATCHING.md](../MOTION_MATCHING.md) |
 | **Terrain panel** | Raise, lower, smooth, flatten, paint a ground layer or cut a hole with a brush; one stroke is one undo step; Save writes `terrain_editor.kkterrain`; try it with `./kke game biomes` | "The Terrain panel" |
 | **Cloth** | Every cloth live: state, clipping, fabric sliders with undo, saved per cloth | "The Cloth panel" |
 | **Hair** | Every hair live: stiffness, damping, wind and volume with a wind test, saved per hair | "The Hair panel" |
@@ -50,10 +52,17 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 | **Zones** | Every trigger area live: drawn in the scene view, size and place edited while the game runs, saved by name in `zones.json` | "The Zones panel" |
 | **Things** | Every thing and its parts (model, light, trigger area, body, state, your own kinds), edited from the parts' descriptions; add and remove parts while the game runs; find things by their parts; saved in `things.json` | "The Things panel" |
 | **Level** | Block out a level in a top, front, side and 3D view with grid snapping; a problems list finds leaks and missing things; imports a TrenchBroom `.map`; saved as `levels/<name>.level.json` | "The Level panel" |
+| **Level: cuts and bake (CSG)** | **Cut** makes a shape carve itself out of the brushes before it (doors, windows, tunnels); **Solid** shows the carved level in 3D; **Bake mesh** writes it as one model, `levels/<name>.obj`, hidden faces gone (`kke/Csg.h`, `blockout.bake` in Lua) | "The Level panel", [LEVEL.md](../LEVEL.md) "How the bake works" |
+| **2D** | Paint the tilemaps scripts made (`twod.tilemap`, `twod.tiled`): paint, erase, fill, box, pick, with the atlas picture on each tile; solid and one-way tiles; lights and sprites moved; Tiled objects moved, added, deleted; static physics shapes (box, circle, polygon); saved in `tilemap_edits.json` and put back on the next run | "The 2D panel (task 67)" |
+| **Auto-tile** | Rules as in LDtk: a 3x3 pattern around a cell (any, empty, not empty, a tile) gives the tile to show; Apply to layer paints the result; saved in `autotile_rules.json` (`kke/AutoTile.h`) | "The 2D panel", "Auto-tile rules" |
 | **Wires** | Join one thing's output to another's input (a button to a door) with a delay, test-fire it, see the Lua it means; drawn as lines in the scene view, saved in the scene file | "The Wires panel" |
 | **Docs** | F1 on a name in the Code view or a block in the Node Graph view opens the API docs: signature, parameters, example, the engine source and the cookbook recipes that use it; a Recipes list by chapter | "The Docs panel" |
 | **Lighting** | Moods, sky, sun, clock, weather, lights, bounce light | "The Lighting panel" |
+| **Effects** | A particle effect as data: layers (streams) on the left, every setting on the right in groups, colours and curves, the effect a particle spawns when it dies; each edit goes through the engine's loader, so a bad value is refused with its reason; Play, Keep going, undo; Save writes `editor_effects.json` | "The Effects panel (task 158-37)" |
+| **Sound Graph** | A sound made of nodes (tones, noise, envelopes, filters, delay, distortion), heard as you change it, saved as `sounds/<name>.sound.json`; the same graph always gives the same sound | [SOUND_GRAPH.md](../SOUND_GRAPH.md) |
+| **Levels of detail** | Which level each model draws at now, triangles saved, impostors; switches for levels, impostors, detail distance, busy scenes and the cross-fade | "Levels of detail (task 125)", [LOD.md](../LOD.md) |
 | **Effects, sounds, scripts** | Edit them in place | "Effects, sounds, scripts and events" |
+| **Live reload** | Lua scripts reload when saved; an `.rcss` saved in the Code view restyles the open pages and an `.rml` re-runs the scripts that show it; `editor_placed.json` and `things.json` reload when they change on disk. C++ does not reload yet (task 74b): rebuild and restart | "Sounds, tables and live data files", [SCRIPTING.md](../SCRIPTING.md) |
 | **UI tab** | Edit RML screens | "The UI tab" |
 | **Code tab** | Opens and highlights JSON, Lua, RML, RCSS, C++, YAML and Markdown; autocomplete and hover from the API index (with clangd and lua-language-server when installed: problems as you type, hover docs, C++ names); errors in Problems; Markdown preview for task lists and game ideas | "Code" (task 222) |
 | **Problems and Output** | Every error and warning of the running game, with file and line; strict mode, pause on error | "Problems and Output" |
@@ -66,8 +75,13 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
   whether it is a **middle tool** (drawn full size in the middle, listed in that view's side bar and its strip, like
   the graphs) or a **bottom tab**, its icon, name and one-line tip, its draw function and its open flag
   (`&E::terrainPanel, &E::m_showTerrain`). Don't call the panel from `renderUi()` yourself: the view draws it.
-- The panel calls `ImGui::Begin(title + kTerrain, &m_showTerrain)` as before. A middle tool is docked into the
-  middle just before it is drawn, without a tab bar, so it fills the middle as one surface.
+- The panel calls `gui::begin(title + kTerrain, &m_showTerrain)` (`kke/Gui.h`; a panel never includes ImGui itself,
+  `check_layer.py` fails if it does). A middle tool is docked into the middle just before it is drawn, without a tab
+  bar, so it fills the middle as one surface.
+- To show a picture in a panel: `gui::texture(texture)` gives a `gui::TextureId` for an engine `Texture` (or
+  `gui::imageFile("path.png")` for an image file), then `gui::image(id, size, uvMin, uvMax)` draws it, or
+  `DrawList::addImage` puts it anywhere on the panel (the 2D panel draws each tile's atlas cell this way). The id is 0
+  where the renderer cannot show textures in panels; draw a plain colour then.
 - Open it from context with `openView(Workspace::Graph, editor_windows::kTerrain)`: the view switches and shows it.
 
 ## From Lua
