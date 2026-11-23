@@ -151,6 +151,7 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   `Wrap::Clamp`). Particle effects (fx.*) draw there as the CPU's: no
   GPU-born particles, GPU stepping or sort on GL (their records are storage
   buffers); `tierShader` maps a vertex shader with a `.gl` variant too.
+  The grid module draws on GL too (one RHI pipeline, no storage buffers; checked on llvmpipe in imgui_demo).
   R3, the web export, is its own thread.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `kke_export web <game>`

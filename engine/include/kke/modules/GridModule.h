@@ -15,6 +15,7 @@ namespace kke {
 class GridModule : public Module {
 public:
     const char* name() const override { return "Grid"; }
+    bool drawsOnGlTier() const override { return true; } // one pipeline through the RHI, no storage buffers
 
     void init(Application& app) override;
     void render(const RenderContext& ctx) override;
