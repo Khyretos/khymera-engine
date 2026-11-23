@@ -151,6 +151,7 @@ set(ENGINE_SOURCES
     src/StressSolver.cpp
     src/Dents.cpp
     src/Structure.cpp
+    src/FractureModes.cpp
     src/MaterialLibrary.cpp
     src/WorldSigns.cpp
     src/AnimEvents.cpp

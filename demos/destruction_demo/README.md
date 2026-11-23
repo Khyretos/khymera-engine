@@ -68,6 +68,9 @@ crumbles moves onto what was behind it. Loose pieces that land
 hard (7 m/s, a panel slider) break up again, down to 5 cm. Steel plates dent where they're hit
 (`kke::Dents`). The ball throws dust and chips where it lands.
 
+## Fracture modes (task 220c)
+Two stone pillars with a thin waist low down. Throw the ball at each column high up: the left one breaks where the ball lands; the right one knows its natural ways of breaking (fracture modes, `kke/FractureModes.h`, Sellán et al. 2023, [docs/BREAKABLES.md](../../docs/BREAKABLES.md)) and gives at its waist, so its column falls in one piece.
+
 ## Material range (task 220)
 The last scene stands a sample of every material the engine knows (`kke/MaterialLibrary.h`, [docs/MATERIALS.md](../../docs/MATERIALS.md)) in a row, each with a sign saying what it is, what it weighs and how it breaks. Each breaks its own way: tempered glass bursts all at once, plain glass breaks where it is hit, wood splits along its grain into long pieces, car glass cracks but hangs in its steel frame on its film, and steel, aluminium and Kevlar are plates on a post that dent where they are hit (aluminium deepest). The panel (F3) says what the middle of the screen is made of in every scene.
 

@@ -3,6 +3,7 @@
 #include "PlayerModule.h"
 
 #include "kke/Application.h"
+#include "kke/FractureModes.h"
 #include "kke/MaterialLibrary.h"
 #include "kke/Mesh.h"
 #include "kke/ParticleEffects.h"
@@ -209,7 +210,7 @@ void DestructionDemoModule::defineInput() {
     c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
     // One name for every scene, in the enum's order: a scene without a name showed the last one's ("Breach a house" on the slab).
-    const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab", "Material range" };
+    const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab", "Material range", "Fracture modes" };
     static_assert(std::size(sceneNames) == kSceneCount, "every scene needs a name in the bottom bar");
     c.scenes(std::vector<std::string>(std::begin(sceneNames), std::end(sceneNames)), [this] { return m_scene; }, [this](int s) { loadScene(s); });
     auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
@@ -394,6 +395,47 @@ void DestructionDemoModule::buildMaterialRange() {
     }
 }
 
+void DestructionDemoModule::addPillar(const glm::vec3& centre, bool modes) {
+    std::vector<kke::RigidFracture::Material> mats(1);
+    kke::structureMaterial("stone", mats[0]);
+    // A hard stone (twenty times stone's hit strength): the ball only chips a block, so what gives is where the
+    // object as a whole is weak, if it knows (modes), and nothing much if it doesn't.
+    mats[0].strength *= 20.0f;
+    std::vector<kke::StructurePart> parts(3);
+    parts[0].centre = glm::vec3(0.0f, 0.2f, 0.0f); // the foot
+    parts[0].size = glm::vec3(1.0f, 0.4f, 1.0f);
+    parts[1].centre = glm::vec3(0.0f, 0.65f, 0.0f); // the waist, low down
+    parts[1].size = glm::vec3(0.3f, 0.5f, 0.3f);
+    parts[2].centre = glm::vec3(0.0f, 1.6f, 0.0f); // the column on it
+    parts[2].size = glm::vec3(0.8f, 1.4f, 0.8f);
+    for (size_t i = 0; i < parts.size(); ++i) {
+        parts[i].chunk = 0.16f;
+        parts[i].seed = uint32_t(7 + i); // both pillars cut the same
+    }
+    kke::RigidBreakables::Options o;
+    o.structural = true;
+    o.breakThrough = 0.5f;
+    o.armAfterSeconds = 0.5f;
+    o.anchorBottom = 0.05f;
+    kke::StructureOptions so;
+    so.maxPiecesPerPart = 160;
+    fractureOptions(o, so);
+    so.exact = true;
+    o.fracture.enabled = false; // both break along the pieces they have: the difference is only which bonds a hit wears
+    kke::RigidFracture f = kke::makeStructure(parts, mats, so);
+    if (modes) {
+        kke::Stopwatch sw;
+        kke::computeFractureModes(f);
+        std::printf("[destruct] fracture modes: %zu for %zu pieces in %.0f ms\n", f.modes.size(), f.chunks.size(), sw.ms());
+    }
+    std::vector<glm::vec3> colors;
+    colors.reserve(f.chunks.size());
+    for (const auto& c : f.chunks) colors.push_back(colorOf(f.materials[c.material].name));
+    if (const uint32_t id = m_breakables->makeStructure(std::move(f), centre, o, std::move(colors), "demo")) m_objects.push_back(id);
+    m_signs.add({ centre + glm::vec3(0.0f, 2.75f, 0.0f), modes ? "Fracture modes" : "Breaks where hit",
+                  modes ? "Knows how it breaks (Sellan et al. 2023): gives at its waist." : "Breaks where the ball lands.", 16.0f });
+}
+
 void DestructionDemoModule::frameEnd() {
     if (auto* ui = m_app ? m_app->getModule<kke::UiModule>() : nullptr) m_signs.show(*ui, m_app->camera());
 }
@@ -515,6 +557,10 @@ void DestructionDemoModule::loadScene(int scene) {
         addWall(glm::vec3(0.0f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f, true);
         addPane(glm::vec3(3.8f, 1.2f, -6.0f), glm::vec3(2.4f, 2.4f, 0.08f), 2, 0.3f);
         addPane(glm::vec3(7.5f, 1.2f, -6.0f), glm::vec3(2.0f, 2.0f, 0.02f), 1, 0.4f);
+        if (m_tool != kBall) m_tool = kBall;
+    } else if (m_scene == kModes) {
+        addPillar(glm::vec3(-1.6f, 0.0f, -5.0f), false);
+        addPillar(glm::vec3(1.6f, 0.0f, -5.0f), true);
         if (m_tool != kBall) m_tool = kBall;
     } else if (m_scene == kMaterials) {
         buildMaterialRange();
@@ -918,8 +964,9 @@ void DestructionDemoModule::buildPanel() {
     // Task 220: what the thing in the middle of the screen is made of, from the engine's shared materials.
     s.text([this] { return lookingAt(); });
     s.text("Material range: a sample of every material the engine knows, each with its sign. Throw the ball, shoot or blow them up: each breaks its own way.").showIf([this] { return m_scene == kMaterials; });
+    s.text("Fracture modes: two stone pillars with a thin waist low down. Hit the column of each high up: the left one breaks where it is hit, the right one knows its natural ways of breaking (Sellan et al. 2023) and gives at its waist.").showIf([this] { return m_scene == kModes; });
     if (std::getenv("KKE_DESTRUCT_PANEL")) panel->setState(kke::DemoPanelModule::State::Open); // pictures with the panel open
-    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks", "Material range: every material" }, [this] { loadScene(m_scene); });
+    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks", "Material range: every material", "Fracture modes: where a thing gives" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
     s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });

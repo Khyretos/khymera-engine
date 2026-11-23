@@ -87,6 +87,11 @@ struct RigidFracture {
     // Damage is spread over at least this much area (m^2): a quarter of
     // the median bond, so pieces touching by a sliver aren't paper thin.
     float minBondArea = 0.0f;
+    // Fracture modes (kke/FractureModes.h, Sellán et al. 2023): the object's natural ways of coming apart, one value
+    // per piece and mode (computeFractureModes). When set and the pieces are still the ones they were made for,
+    // damage() wears down the bonds along the faults a hit's projection opens, wherever they are, instead of the
+    // bonds round the hit: a pillar hit at its top breaks at its thin waist.
+    std::vector<std::vector<float>> modes;
 
     // How many bonds have broken.
     size_t brokenCount() const;

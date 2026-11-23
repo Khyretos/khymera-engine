@@ -395,6 +395,33 @@ Same hit, same pieces (seeded). Stats: `fracturesLastStep()`,
 tests/test_impact_fracture.cpp (a ball into a wall five ways: volume
 kept, no clipping across bonds, the wall stands, worst step).
 
+## Fracture modes: where a thing gives (task 220c, kke/FractureModes.h)
+A thing does not always break where it is hit. A pillar with a thin waist, hit high on its column, snaps at the waist;
+a bone breaks mid-shaft. `kke::computeFractureModes(fracture)` works out, once, the ways an object most readily comes
+apart along its own pieces (its fracture modes: Sellán et al. 2023, "Breaking Good: Fracture Modes for Realtime
+Destruction", arXiv 2111.05249) and stores them in `RigidFracture::modes`. After that every hit
+(`RigidFracture::damage`: contacts, strikes, blasts) is smeared over the object, projected onto the modes, and wears
+down the bonds across the faults it opens, wherever they are, as well as the bonds round the hit.
+
+```cpp
+kke::RigidFracture f = kke::makeStructure(parts, materials, so); // so.exact = true: flat pieces
+kke::computeFractureModes(f);           // 12 modes; about 1 s for 270 pieces (do it when the level loads)
+breakables.makeStructure(std::move(f), at, options, colors, "level");
+```
+
+- What breaks first is what costs least: a cut through a small area that frees a big part (the waist), not a chip
+  off a corner and not a split through a thick block (each mode is weighted by its cut area against the size of the
+  part it frees).
+- Only the pieces the object was made with: real fracture (`Options::fracture`) cuts new pieces, and the modes no
+  longer fit them, so those hits go back to the usual damage round the hit. Turn real fracture off for objects with
+  modes.
+- The runtime cost is one pass over the pieces per mode on a hit (12 x 270 multiply-adds); the cost is when it is
+  made.
+- `kke::fractureModeJumps(f, point, radius)` gives each bond's share of a hit (0..1) to show or test the faults.
+
+The destruction demo's last scene, **Fracture modes**, has two such pillars: the left one without modes breaks where
+the ball lands, the right one with modes gives at its waist and its column falls in one piece.
+
 ## Bullets, holes and dents (kke::Projectiles, kke::Dents)
 
 A bullet is too small and fast for the physics step, so `kke::Projectiles`

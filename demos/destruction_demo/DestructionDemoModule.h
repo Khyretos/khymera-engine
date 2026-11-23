@@ -66,7 +66,7 @@ public:
     void shutdown() override;
     void frameEnd() override; // the material range's signs follow the camera
 
-    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kMaterials = 8, kSceneCount };
+    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kMaterials = 8, kModes = 9, kSceneCount };
     enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kToolCount };
 
     void loadScene(int scene);
@@ -133,6 +133,9 @@ private:
     void addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed = false);
     void addPane(const glm::vec3& centre, const glm::vec3& size, uint8_t look, float chunk);
     void addPlate(const glm::vec3& centre, const glm::vec3& size, const char* material = "steel", float backing = 0.0f);
+    // A stone pillar (a wide foot, a thin waist low down, a thick column on it) in exact pieces; with fracture modes
+    // (kke/FractureModes.h) a hit high on the column breaks it at the waist.
+    void addPillar(const glm::vec3& centre, bool modes);
     void addCrates(const glm::vec3& at, int count);
     void updateMarks();
     // A concrete frame building: floors of columns and slabs, brick walls
