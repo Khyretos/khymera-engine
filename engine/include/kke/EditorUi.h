@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 
 namespace kke::ui {
@@ -183,21 +185,40 @@ void field(const char* name, const char* value, const char* tooltip);
 // docs/editor-ui-guidelines.md: how every panel is laid out. Use these and
 // the rules hold without thinking about them.
 
-// The icon theme (rule 11): Colourful tints icons by kind and status (the
-// default); Monochrome draws every icon in the text colour (white on the dark
-// themes), the look of every proof picture. Settings keeps the choice
-// (iconTheme in prefs.json); KKE_EDITOR_ICONS=colour|mono overrides it for a run,
-// and a picture run (KKE_SHOTS) starts in Monochrome.
-enum class IconTheme : uint8_t { Colourful, Monochrome, Count };
+// The icon theme (rule 11), next to the colour themes: Monochrome (the
+// default, Kees 2026-11-23) draws every icon in the text colour (white on the
+// dark themes), the look of every proof picture; Colourful tints icons by kind
+// and status. Settings keeps the choice (iconTheme in prefs.json);
+// KKE_EDITOR_ICONS=colour|mono overrides it for a run, and a picture run
+// (KKE_SHOTS) is always Monochrome. prefs.json can recolour icons too, see
+// setIconOverrides below.
+enum class IconTheme : uint8_t { Monochrome, Colourful, Count };
 void setIconTheme(IconTheme which);
 IconTheme iconTheme();
 const char* iconThemeName(IconTheme which); // "Monochrome"
 const char* iconThemeId(IconTheme which);   // "colour", "mono"
-IconTheme iconThemeFromId(std::string_view id); // an unknown id is Colourful
+IconTheme iconThemeFromId(std::string_view id); // an unknown id is Monochrome
 // The colour an icon is drawn in: `tint` (0: the brand's icon colour) in
 // Colourful, the text colour in Monochrome. Code that draws an icon itself
 // (a draw list, a canvas) takes its colour from here so the theme reaches it.
 uint32_t iconColour(uint32_t tint = 0);
+// A theme colour's name as data uses it ("Orange", "Cyan"); false for an unknown name.
+const char* colourName(Colour c);
+bool colourFromName(std::string_view name, Colour* out);
+// Icon colours from data (prefs.json "iconColours", docs/EDITOR.md): `mono` is
+// Monochrome's one colour (0: the text colour); `tints` recolours, in
+// Colourful, every icon drawn in that theme colour (Orange: the brand's icon
+// colour). Both keep the icon's own opacity. Empty: the theme's own.
+struct IconOverrides {
+    uint32_t mono = 0;
+    std::vector<std::pair<Colour, uint32_t>> tints;
+};
+// Sets the icon colours from data (the editor applies prefs.json at start); {} goes back to the theme's own.
+void setIconOverrides(IconOverrides overrides);
+// The icon colours from data in use now.
+const IconOverrides& iconOverrides();
+// "#RRGGBB" or "#RRGGBBAA" as a packed colour (sRGB as written, like rgba()); false when it isn't one.
+bool parseHexColour(std::string_view text, uint32_t* out);
 
 // How much room the layout leaves (rule 9): Normal breathes, Compact puts
 // more on screen (smaller paddings, spacing, indent and gaps between the big

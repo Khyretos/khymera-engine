@@ -54,3 +54,8 @@ run 21-files            160 "view.files"
 run 22-inspector-model  200 "" "KKE_EDITOR_SELECT=UAL1"
 run 23-zoom-140         160 "workspace.procedural" "KKE_EDITOR_ZOOM=1.4"
 run 24-palette          120 "palette.open"
+# The N-Z panels next to the others, for the consistency pass (same icons, density and size).
+run 25-docs             200 "" "KKE_EDITOR_DOCS=timer.Create"
+run 26-zones            300 "" "KKE_EDITOR_ZONES=1" "KKE_EDITOR_ZONES_STEP=add,sphere"
+run 27-wires            400 "" "KKE_EDITOR_WIRES=1" "KKE_EDITOR_WIRES_STEP=zones,wire"
+run 28-things           300 "" "KKE_EDITOR_THINGS=1" "KKE_EDITOR_THINGS_STEP=demo"

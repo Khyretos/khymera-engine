@@ -283,10 +283,23 @@ Settings are kept in your settings folder at
 Settings has an **Icons**, a **Density** and a **Text size** row; all change at once
 and are kept in `prefs.json`.
 
-- **Icons**: Colourful (icons tinted by kind and status, the default) or
-  Monochrome (every icon white). `iconTheme` in `prefs.json`,
-  `KKE_EDITOR_ICONS=colour|mono` for one run. A picture run (`KKE_SHOTS`
-  set) starts in Monochrome, so every proof picture uses white icons.
+- **Icons**: Monochrome (every icon white, the default) or Colourful
+  (icons tinted by kind and status). It sits beside the colour themes:
+  any theme with either icon set. `iconTheme` in `prefs.json` (`mono` or
+  `colour`), `KKE_EDITOR_ICONS=colour|mono` for one run. A picture run
+  (`KKE_SHOTS` set) is always Monochrome with the theme's own white, so
+  every proof picture looks the same.
+- **Your own icon colours**: `iconColours` in `prefs.json`. `mono` is
+  Monochrome's one colour; a theme colour's name recolours, in
+  Colourful, every icon drawn in it (`Orange` is the brand's icon
+  colour; the names are `ui::Colour` in `kke/EditorUi.h`: Orange, Cyan,
+  Magenta, Lime, Teal, Periwinkle, Good, Bad, Warn, Info...). Values are
+  `#RRGGBB` or `#RRGGBBAA`; a wrong entry is skipped and named in the log.
+
+  ```json
+  "iconTheme": "colour",
+  "iconColours": { "mono": "#E8E0FF", "Orange": "#FFB000", "Cyan": "#5BD7FF" }
+  ```
 - **Density**: Normal (room to breathe) or Compact (smaller paddings,
   spacing, indent and gaps between the panels). `density` in
   `prefs.json`, `KKE_EDITOR_DENSITY=normal|compact` for one run.

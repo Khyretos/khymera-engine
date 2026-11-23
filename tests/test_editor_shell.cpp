@@ -144,7 +144,8 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     p.panelLeft = 0.15f;
     p.panelRight = 0.3f;
     p.panelBottom = 0.4f;
-    p.iconTheme = "mono";
+    p.iconTheme = "colour";
+    p.iconColours = { { "mono", "#E8E0FF" }, { "Orange", "#FFB000" }, { "Nope", "#123456" }, { "Cyan", "teal" } };
     p.density = "compact";
     p.textZoom = 1.4f;
     editor::Prefs back;
@@ -165,7 +166,15 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(back.panelLeft, 0.15f);
     EXPECT_FLOAT_EQ(back.panelRight, 0.3f);
     EXPECT_FLOAT_EQ(back.panelBottom, 0.4f);
-    EXPECT_EQ(back.iconTheme, "mono");
+    EXPECT_EQ(back.iconTheme, "colour");
+    EXPECT_EQ(back.iconColours, p.iconColours);
+    std::vector<std::string> problems;
+    const ui::IconOverrides o = editor::iconOverridesFrom(back, &problems);
+    EXPECT_EQ(o.mono, ui::rgba(0xE8, 0xE0, 0xFF));
+    ASSERT_EQ(o.tints.size(), 1u);
+    EXPECT_EQ(o.tints[0].first, ui::Colour::Orange);
+    EXPECT_EQ(problems.size(), 2u); // "Nope" is no theme colour, "teal" no #RRGGBB
+    EXPECT_EQ(editor::Prefs().iconTheme, "mono"); // white icons by default (Kees 2026-11-23)
     EXPECT_EQ(back.density, "compact");
     EXPECT_FLOAT_EQ(back.textZoom, 1.4f);
     // Missing keys keep their defaults, wrong types are ignored, values are clamped.

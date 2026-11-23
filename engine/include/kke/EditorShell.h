@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -27,7 +28,10 @@ struct Prefs {
     enum class TextFace : uint8_t { Inter, FiraCode, NotoSans };
     TextFace textFace = TextFace::Inter; // the panels' text font (applies at the next start); code is always Fira Code
     std::string theme = "kk"; // the look: a ui::themeId (kke/EditorUi.h); an unknown one shows as Kreative Kompas
-    std::string iconTheme = "colour"; // ui::iconThemeId: "colour" or "mono" (every icon white)
+    std::string iconTheme = "mono"; // ui::iconThemeId: "mono" (every icon white, the default) or "colour"
+    // Icon colours of your own, "#RRGGBB": "mono" is Monochrome's colour, a theme colour's name ("Orange", "Cyan",
+    // ui::colourName) recolours those icons in Colourful. {"mono": "#E8E0FF", "Orange": "#FFB000"}
+    std::map<std::string, std::string> iconColours;
     float textZoom = 1.0f;            // ui::setTextZoom: text and spacing size, 0.8 to 2
     std::string density = "normal";   // ui::densityId: "normal" or "compact" (docs/editor-ui-guidelines.md rule 9)
     bool strict = false;        // warnings count as errors: the status bar goes red on any problem
@@ -90,6 +94,9 @@ std::filesystem::path prefsPath();
 // Reads prefs.json; defaults when it is missing or broken (a broken file is logged).
 Prefs loadPrefs();
 bool savePrefs(const Prefs& prefs);
+// Prefs::iconColours as icon overrides; each entry that isn't a theme colour's name or a "#RRGGBB" colour is
+// skipped and named in `problems`.
+ui::IconOverrides iconOverridesFrom(const Prefs& prefs, std::vector<std::string>* problems = nullptr);
 
 // One thing the editor can do, for the command palette (Ctrl+Shift+P), the
 // menus and the shortcuts. Every command says what it does (tip).

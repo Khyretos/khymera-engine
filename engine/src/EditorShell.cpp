@@ -72,6 +72,7 @@ std::string Prefs::toJson() const {
     j["textFace"] = textFace == TextFace::Inter ? "Inter" : textFace == TextFace::FiraCode ? "FiraCode" : "NotoSans";
     j["theme"] = theme;
     j["iconTheme"] = iconTheme;
+    if (!iconColours.empty()) j["iconColours"] = iconColours;
     j["density"] = density;
     j["textZoom"] = textZoom;
     j["strict"] = strict;
@@ -94,6 +95,22 @@ std::string Prefs::toJson() const {
     j["panelRight"] = panelRight;
     j["panelBottom"] = panelBottom;
     return j.dump(2) + "\n";
+}
+
+ui::IconOverrides iconOverridesFrom(const Prefs& prefs, std::vector<std::string>* problems) {
+    ui::IconOverrides out;
+    for (const auto& [name, value] : prefs.iconColours) {
+        uint32_t c = 0;
+        if (!ui::parseHexColour(value, &c)) {
+            if (problems) problems->push_back("iconColours." + name + ": \"" + value + "\" is not a #RRGGBB colour");
+            continue;
+        }
+        ui::Colour which{};
+        if (name == "mono") out.mono = c;
+        else if (ui::colourFromName(name, &which)) out.tints.emplace_back(which, c);
+        else if (problems) problems->push_back("iconColours." + name + ": not \"mono\" or a theme colour (Orange, Cyan, Lime...)");
+    }
+    return out;
 }
 
 bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
@@ -119,6 +136,9 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     }
     if (auto it = j.find("theme"); it != j.end() && it->is_string()) p.theme = it->get<std::string>();
     if (auto it = j.find("iconTheme"); it != j.end() && it->is_string()) p.iconTheme = it->get<std::string>();
+    if (auto it = j.find("iconColours"); it != j.end() && it->is_object())
+        for (const auto& [name, value] : it->items())
+            if (value.is_string()) p.iconColours[name] = value.get<std::string>();
     if (auto it = j.find("density"); it != j.end() && it->is_string()) p.density = it->get<std::string>();
     get("textZoom", p.textZoom);
     get("strict", p.strict);

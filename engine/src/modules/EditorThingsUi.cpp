@@ -19,6 +19,7 @@
 #include "kke/Gui.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cstdio>
 #include <memory>
 #include <sstream>
@@ -84,12 +85,17 @@ namespace {
 
 // One field drawn from its description. Returns true when the value changed this frame.
 bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
+    // Rule 6: the name leads in a column of its own (a third of the width, as ui::beginProps), the value fills the rest.
     const float fs = gui::fontSize();
-    const std::string label = f.name + "##" + id;
+    const float labelW = std::clamp(gui::contentRegionAvail().x * 0.33f, fs * 6.0f, fs * 12.0f);
+    gui::alignTextToFramePadding();
+    gui::textUnformatted(f.name.c_str());
+    gui::sameLine(labelW);
+    const std::string label = "##" + id;
     const std::string fmtUnit = f.unit.empty() ? "%.3f" : "%.3f " + f.unit;
     bool changed = false;
     const bool ranged = f.max > f.min;
-    gui::setNextItemWidth(fs * 12.0f);
+    gui::setNextItemWidth(-FLT_MIN);
     switch (f.type) {
     case FieldType::Bool: {
         bool b = std::get<bool>(v);
@@ -127,7 +133,6 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Vec3: {
         glm::vec3 g = std::get<glm::vec3>(v);
-        gui::setNextItemWidth(fs * 18.0f);
         if (gui::dragFloat3(label.c_str(), &g.x, ranged ? float((f.max - f.min) / 400.0) : 0.05f, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, "%.2f")) {
             v = g;
             changed = true;
@@ -309,11 +314,8 @@ void EditorModule::thingsPanel() {
             const parts::KindDesc* k = store.kind(part.kind);
             if (!k) continue;
             gui::pushId(part.kind.c_str());
-            const bool open = gui::collapsingHeader((part.kind + "##part").c_str(), gui::TreeNodeFlags::DefaultOpen);
-            ui::tip(k->tip.c_str());
-            gui::sameLine(gui::contentRegionAvail().x - fs * 1.2f);
-            if (ui::iconButton(nf::CodTrash, "##removepart", "Take this part off the thing (undo puts it back).")) removeKind = part.kind;
-            if (open) {
+            const std::string fields = std::to_string(part.values.size()) + (part.values.size() == 1 ? " field" : " fields");
+            if (ui::section(nf::CodSymbolField, part.kind.c_str(), true, k->tip.c_str(), fields.c_str())) {
                 for (const FieldDesc& f : k->fields) {
                     Value value = part.values.at(f.name);
                     const std::string fid = part.kind + "." + f.name;
@@ -357,6 +359,8 @@ void EditorModule::thingsPanel() {
                         v.dirty = true;
                     }
                 }
+                if (ui::button(nf::CodTrash, ("Remove " + part.kind + "##removepart").c_str(), "Take this part off the thing (undo puts it back).")) removeKind = part.kind;
+                ui::endSection();
             }
             gui::popId();
         }

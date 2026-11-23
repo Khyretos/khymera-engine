@@ -2579,16 +2579,18 @@ void EditorModule::settingsPage() {
             }
             ui::tip("Pick the editor's look.");
         }
-        row("Icons", "Colourful: icons tinted by what they are (lights orange, cameras magenta, errors red). Monochrome: every icon white, "
-                     "calmer, and the look of every proof picture. What a thing is still shows in its icon's shape and its name. Changes at once.");
+        row("Icons", "Monochrome (the default): every icon white, calmer, and the look of every proof picture; what a thing is still shows in "
+                     "its icon's shape and its name. Colourful: icons tinted by what they are (lights orange, cameras magenta, errors red). "
+                     "Your own icon colours go in prefs.json as iconColours (docs/EDITOR.md). Changes at once.");
         {
             const ui::IconTheme now = ui::iconTheme(); // KKE_EDITOR_ICONS or a picture run may differ from the saved one
             for (int k = 0; k < int(ui::IconTheme::Count); ++k) {
                 const ui::IconTheme t = ui::IconTheme(k);
                 if (k) gui::sameLine();
                 bool on = t == now;
-                if (ui::toggle(k == 0 ? nf::CodSymbolColor : nf::CodCircleLarge, ui::iconThemeName(t), &on,
-                               k == 0 ? "Icons in colour, by kind and status." : "Every icon white.") &&
+                const bool mono = t == ui::IconTheme::Monochrome;
+                if (ui::toggle(mono ? nf::CodCircleLarge : nf::CodSymbolColor, ui::iconThemeName(t), &on,
+                               mono ? "Every icon white (the default)." : "Icons in colour, by kind and status.") &&
                     t != now) {
                     m_prefs.iconTheme = ui::iconThemeId(t);
                     ui::setIconTheme(t);

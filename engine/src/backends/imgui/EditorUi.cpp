@@ -113,7 +113,8 @@ float g_barIconPx = 16.0f;
 float g_zoom = 1.0f; // the text size setting: scales the fonts and every spacing (Settings > Text size)
 std::vector<uint32_t> g_iconTints; // pushIconTint's stack
 
-IconTheme g_iconTheme = IconTheme::Colourful;
+IconTheme g_iconTheme = IconTheme::Monochrome;
+IconOverrides g_iconOverrides;
 Density g_density = Density::Normal;
 
 // The icon colour now, faded like text inside BeginDisabled().
@@ -703,8 +704,11 @@ void field(const char* name, const char* value, const char* tooltip) {
 // value columns.
 
 namespace {
-constexpr const char* kIconThemeIds[] = { "colour", "mono" };
-constexpr const char* kIconThemeNames[] = { "Colourful", "Monochrome" };
+constexpr const char* kIconThemeIds[] = { "mono", "colour" };
+constexpr const char* kIconThemeNames[] = { "Monochrome", "Colourful" };
+constexpr const char* kColourNames[] = { "Night", "Plum",  "Panel", "Violet", "Lilac",   "Neon", "Orange",     "Mist",  "Muted", "Good",
+                                         "Bad",   "Warn",  "Info",  "Cyan",   "Magenta", "Teal", "Lime", "Periwinkle", "Slate" };
+static_assert(std::size(kColourNames) == size_t(Colour::Count), "a name for every theme colour");
 constexpr const char* kDensityIds[] = { "normal", "compact" };
 constexpr const char* kDensityNames[] = { "Normal", "Compact" };
 
@@ -726,23 +730,54 @@ Icon statusIcon(Colour c) {
 }
 } // namespace
 
-void setIconTheme(IconTheme which) { g_iconTheme = which < IconTheme::Count ? which : IconTheme::Colourful; }
+void setIconTheme(IconTheme which) { g_iconTheme = which < IconTheme::Count ? which : IconTheme::Monochrome; }
 IconTheme iconTheme() { return g_iconTheme; }
-const char* iconThemeName(IconTheme which) { return kIconThemeNames[size_t(which < IconTheme::Count ? which : IconTheme::Colourful)]; }
-const char* iconThemeId(IconTheme which) { return kIconThemeIds[size_t(which < IconTheme::Count ? which : IconTheme::Colourful)]; }
+const char* iconThemeName(IconTheme which) { return kIconThemeNames[size_t(which < IconTheme::Count ? which : IconTheme::Monochrome)]; }
+const char* iconThemeId(IconTheme which) { return kIconThemeIds[size_t(which < IconTheme::Count ? which : IconTheme::Monochrome)]; }
 IconTheme iconThemeFromId(std::string_view id) {
     for (size_t k = 0; k < std::size(kIconThemeIds); ++k)
         if (id == kIconThemeIds[k]) return IconTheme(k);
-    return IconTheme::Colourful;
+    return IconTheme::Monochrome;
+}
+const char* colourName(Colour c) { return c < Colour::Count ? kColourNames[size_t(c)] : ""; }
+bool colourFromName(std::string_view name, Colour* out) {
+    for (size_t k = 0; k < std::size(kColourNames); ++k)
+        if (name == kColourNames[k]) {
+            if (out) *out = Colour(k);
+            return true;
+        }
+    return false;
+}
+void setIconOverrides(IconOverrides overrides) { g_iconOverrides = std::move(overrides); }
+const IconOverrides& iconOverrides() { return g_iconOverrides; }
+bool parseHexColour(std::string_view text, uint32_t* out) {
+    if (text.size() != 7 && text.size() != 9) return false;
+    if (text[0] != '#') return false;
+    uint32_t v[4] = { 0, 0, 0, 255 };
+    for (size_t k = 0; k * 2 + 1 < text.size(); ++k) {
+        uint32_t byte = 0;
+        for (size_t d = 0; d < 2; ++d) {
+            const char ch = text[1 + k * 2 + d];
+            const int n = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 : -1;
+            if (n < 0) return false;
+            byte = byte * 16 + uint32_t(n);
+        }
+        v[k] = byte;
+    }
+    if (out) *out = rgba(v[0], v[1], v[2], v[3]);
+    return true;
 }
 uint32_t iconColour(uint32_t tint) {
+    const uint32_t alpha = tint ? (tint >> 24) : 255u;
     if (g_iconTheme == IconTheme::Monochrome) {
-        // The text colour, keeping the tint's own opacity (a dimmed icon stays dimmed).
-        const uint32_t text = colour(Colour::Mist);
-        const uint32_t alpha = tint ? (tint >> 24) : 255u;
+        // The text colour (or the one data gave), keeping the tint's own opacity (a dimmed icon stays dimmed).
+        const uint32_t text = g_iconOverrides.mono ? g_iconOverrides.mono : colour(Colour::Mist);
         return (text & 0x00ffffffu) | (alpha << 24);
     }
-    return tint ? tint : colour(Colour::Orange);
+    const uint32_t c = tint ? tint : colour(Colour::Orange);
+    for (const auto& [which, to] : g_iconOverrides.tints)
+        if ((colour(which) & 0x00ffffffu) == (c & 0x00ffffffu)) return (to & 0x00ffffffu) | (alpha << 24);
+    return c;
 }
 
 void setDensity(Density which) {

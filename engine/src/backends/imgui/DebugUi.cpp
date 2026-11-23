@@ -4,6 +4,7 @@
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/Log.h"
 #include "kke/Window.h"
 #include "kke/Gui.h"
 #include "kke/Texture.h"
@@ -78,6 +79,12 @@ void setupContext(Window& window, bool targetEncoded) {
         ui::setIconTheme(icons && *icons ? ui::iconThemeFromId(icons)
                          : shots && *shots ? ui::IconTheme::Monochrome
                                            : ui::iconThemeFromId(prefs.iconTheme));
+        // Icon colours of the user's own (prefs.json iconColours); a picture run keeps the theme's own.
+        if (!(shots && *shots)) {
+            std::vector<std::string> problems;
+            ui::setIconOverrides(editor::iconOverridesFrom(prefs, &problems));
+            for (const std::string& p : problems) log::get("Editor")->warn("prefs.json {}", p);
+        }
         const char* density = dev::env("KKE_EDITOR_DENSITY");
         ui::setDensity(ui::densityFromId(density && *density ? std::string_view(density) : std::string_view(prefs.density)));
         // KKE_EDITOR_ZOOM=1.5 for one run (pictures of big text).

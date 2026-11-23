@@ -79,7 +79,7 @@ TEST(EditorUi, ThemeIdsRoundTripAndUnknownIsTheDefault) {
 TEST(EditorUi, IconThemeAndDensityIdsAndMonochromeIsTheTextColour) {
     for (int k = 0; k < int(ui::IconTheme::Count); ++k) EXPECT_EQ(ui::iconThemeFromId(ui::iconThemeId(ui::IconTheme(k))), ui::IconTheme(k));
     for (int k = 0; k < int(ui::Density::Count); ++k) EXPECT_EQ(ui::densityFromId(ui::densityId(ui::Density(k))), ui::Density(k));
-    EXPECT_EQ(ui::iconThemeFromId("rainbow"), ui::IconTheme::Colourful);
+    EXPECT_EQ(ui::iconThemeFromId("rainbow"), ui::IconTheme::Monochrome); // the default (Kees 2026-11-23)
     EXPECT_EQ(ui::densityFromId(""), ui::Density::Normal);
     EXPECT_STREQ(ui::iconThemeId(ui::IconTheme::Monochrome), "mono");
     const ui::IconTheme was = ui::iconTheme();
@@ -90,6 +90,38 @@ TEST(EditorUi, IconThemeAndDensityIdsAndMonochromeIsTheTextColour) {
     EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Cyan, 0.5f)) >> 24, ui::colour(ui::Colour::Cyan, 0.5f) >> 24); // dimmed stays dimmed
     ui::setIconTheme(ui::IconTheme::Colourful);
     EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::colour(ui::Colour::Cyan));
+    ui::setIconTheme(was);
+}
+
+// Icon colours from data (prefs.json iconColours): Monochrome's one colour, and a theme colour recoloured in
+// Colourful; both keep the icon's opacity, and a colour not named stays the theme's own.
+TEST(EditorUi, IconOverridesRecolourMonochromeAndTints) {
+    uint32_t c = 0;
+    ASSERT_TRUE(ui::parseHexColour("#FF8000", &c));
+    EXPECT_EQ(c, ui::rgba(255, 128, 0));
+    EXPECT_TRUE(ui::parseHexColour("#10203040", &c));
+    EXPECT_EQ(c, ui::rgba(16, 32, 48, 64));
+    EXPECT_FALSE(ui::parseHexColour("FF8000", &c));
+    EXPECT_FALSE(ui::parseHexColour("#GG8000", &c));
+    ui::Colour which{};
+    EXPECT_TRUE(ui::colourFromName("Cyan", &which));
+    EXPECT_EQ(which, ui::Colour::Cyan);
+    EXPECT_STREQ(ui::colourName(ui::Colour::Orange), "Orange");
+    EXPECT_FALSE(ui::colourFromName("Chartreuse", &which));
+
+    const ui::IconTheme was = ui::iconTheme();
+    const ui::IconOverrides before = ui::iconOverrides();
+    ui::IconOverrides o;
+    o.mono = ui::rgba(200, 180, 255);
+    o.tints.emplace_back(ui::Colour::Cyan, ui::rgba(1, 2, 3));
+    ui::setIconOverrides(o);
+    ui::setIconTheme(ui::IconTheme::Monochrome);
+    EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Lime)), ui::rgba(200, 180, 255));
+    ui::setIconTheme(ui::IconTheme::Colourful);
+    EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::rgba(1, 2, 3));
+    EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Cyan, 0.5f)) >> 24, ui::colour(ui::Colour::Cyan, 0.5f) >> 24);
+    EXPECT_EQ(ui::iconColour(ui::colour(ui::Colour::Lime)), ui::colour(ui::Colour::Lime));
+    ui::setIconOverrides(before);
     ui::setIconTheme(was);
 }
 
