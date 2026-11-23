@@ -23,6 +23,7 @@ functions:
     fields:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 2, 0)", doc: "Where its centre starts"}
     - {name: size, type: Vec, optional: true, default: "Vec(0.5, 0.5, 0.5)", doc: "Width, height, depth in metres"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees (a turned wall)"}
     - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Starting speed, m/s"}
     - {name: density, type: number, optional: true, default: "500", doc: "kg per cubic metre (at least 1); water is 1000"}
     - {name: friction, type: number, optional: true, default: "0.6", doc: "0 ice to 1 rubber"}

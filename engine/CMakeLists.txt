@@ -58,6 +58,7 @@ set(ENGINE_SOURCES
     src/Wires.cpp
     src/Csv.cpp
     src/Level.cpp
+    src/Csg.cpp
     src/Parts.cpp
     src/PartSync.cpp
     src/EditorClip.cpp

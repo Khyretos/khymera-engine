@@ -1,4 +1,5 @@
 #include "kke/Level.h"
+#include "kke/ModelAsset.h"
 #include "kke/Text.h"
 #include "kke/Parse.h"
 
@@ -15,6 +16,7 @@
 #include <set>
 #include <sstream>
 #include <system_error>
+#include <unordered_map>
 
 namespace kke {
 
@@ -80,6 +82,7 @@ std::string Level::toJson() const {
         o["size"] = vec(b.size);
         if (b.yaw != 0.0f) o["yaw"] = b.yaw;
         if (!b.material.empty()) o["material"] = b.material;
+        if (b.subtract) o["op"] = "subtract";
         j["brushes"].push_back(o);
     }
     j["entities"] = json::array();
@@ -113,6 +116,9 @@ bool Level::fromJson(const std::string& text, std::string* error) {
             if (!readVec(o, "pos", b.position) || !readVec(o, "size", b.size)) return fail("brush pos and size are [x, y, z]");
             b.yaw = o.value("yaw", 0.0f);
             b.material = o.value("material", std::string());
+            const std::string op = o.value("op", std::string("add"));
+            if (op != "add" && op != "subtract") return fail("brush op must be add or subtract");
+            b.subtract = op == "subtract";
             read.brushes.push_back(std::move(b));
         }
     }
@@ -186,6 +192,297 @@ bool brushContains(const LevelBrush& b, const glm::vec3& point) {
     }
 }
 
+bool levelSolidAt(const Level& level, const glm::vec3& p) {
+    bool solid = false;
+    for (const LevelBrush& b : level.brushes)
+        if (b.subtract == solid && brushContains(b, p)) solid = !b.subtract;
+    return solid;
+}
+
+csg::Solid brushSolid(const LevelBrush& b, int tag) {
+    const float rad = b.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+    const glm::vec3 h = b.size * 0.5f;
+    auto world = [&](const glm::vec3& l) { return b.position + glm::vec3(l.x * cs + l.z * sn, l.y, -l.x * sn + l.z * cs); };
+    csg::Solid out;
+    // A face from corners in the brush's own space; `outward` (own space too) says which way it must face.
+    auto face = [&](std::vector<glm::vec3> pts, const glm::vec3& outward) {
+        glm::vec3 n(0.0f);
+        for (size_t i = 0; i < pts.size(); ++i) n += glm::cross(pts[i], pts[(i + 1) % pts.size()]);
+        if (glm::dot(n, outward) < 0.0f) std::reverse(pts.begin(), pts.end());
+        for (glm::vec3& q : pts) q = world(q);
+        csg::Polygon poly = csg::polygon(std::move(pts), tag);
+        if (!poly.points.empty()) out.push_back(std::move(poly));
+    };
+    // An upright box from y0 to y1 and z0 to z1 across the whole width; `faces` picks its sides (bits: -x +x -y +y -z +z).
+    auto slab = [&](float y0, float y1, float z0, float z1, int faces) {
+        const float x0 = -h.x, x1 = h.x;
+        if (faces & 1) face({ { x0, y0, z0 }, { x0, y0, z1 }, { x0, y1, z1 }, { x0, y1, z0 } }, { -1, 0, 0 });
+        if (faces & 2) face({ { x1, y0, z0 }, { x1, y1, z0 }, { x1, y1, z1 }, { x1, y0, z1 } }, { 1, 0, 0 });
+        if (faces & 4) face({ { x0, y0, z0 }, { x1, y0, z0 }, { x1, y0, z1 }, { x0, y0, z1 } }, { 0, -1, 0 });
+        if (faces & 8) face({ { x0, y1, z0 }, { x0, y1, z1 }, { x1, y1, z1 }, { x1, y1, z0 } }, { 0, 1, 0 });
+        if (faces & 16) face({ { x0, y0, z0 }, { x0, y1, z0 }, { x1, y1, z0 }, { x1, y0, z0 } }, { 0, 0, -1 });
+        if (faces & 32) face({ { x0, y0, z1 }, { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 } }, { 0, 0, 1 });
+    };
+    switch (b.shape) {
+    case LevelShape::Wedge: // full height at +z, down to nothing at -z
+        face({ { -h.x, -h.y, -h.z }, { h.x, -h.y, -h.z }, { h.x, -h.y, h.z }, { -h.x, -h.y, h.z } }, { 0, -1, 0 });
+        face({ { -h.x, -h.y, h.z }, { h.x, -h.y, h.z }, { h.x, h.y, h.z }, { -h.x, h.y, h.z } }, { 0, 0, 1 });
+        face({ { -h.x, -h.y, -h.z }, { -h.x, h.y, h.z }, { h.x, h.y, h.z }, { h.x, -h.y, -h.z } }, { 0, h.z, -h.y });
+        face({ { -h.x, -h.y, -h.z }, { -h.x, -h.y, h.z }, { -h.x, h.y, h.z } }, { -1, 0, 0 });
+        face({ { h.x, -h.y, -h.z }, { h.x, h.y, h.z }, { h.x, -h.y, h.z } }, { 1, 0, 0 });
+        break;
+    case LevelShape::Cylinder: { // 16 sides round the up axis
+        constexpr int kSides = 16;
+        std::vector<glm::vec3> top, bottom;
+        for (int i = 0; i < kSides; ++i) {
+            const float a = float(i) / float(kSides) * 6.2831853f;
+            top.push_back({ std::cos(a) * h.x, h.y, std::sin(a) * h.z });
+            bottom.push_back({ std::cos(a) * h.x, -h.y, std::sin(a) * h.z });
+        }
+        for (int i = 0; i < kSides; ++i) {
+            const int j = (i + 1) % kSides;
+            const glm::vec3 mid = (bottom[size_t(i)] + bottom[size_t(j)]) * 0.5f;
+            face({ bottom[size_t(i)], bottom[size_t(j)], top[size_t(j)], top[size_t(i)] }, { mid.x, 0, mid.z });
+        }
+        face(top, { 0, 1, 0 });
+        face(bottom, { 0, -1, 0 });
+        break;
+    }
+    case LevelShape::Stairs: { // eight steps rising toward +z, as brushContains has them; each step a column to the floor
+        constexpr int kSteps = 8;
+        const float dz = b.size.z / float(kSteps);
+        face({ { -h.x, -h.y, -h.z }, { h.x, -h.y, -h.z }, { h.x, -h.y, h.z }, { -h.x, -h.y, h.z } }, { 0, -1, 0 });
+        for (int k = 0; k < kSteps; ++k) {
+            const float z0 = -h.z + dz * float(k), z1 = z0 + dz;
+            const float top = -h.y + b.size.y * float(k + 1) / float(kSteps), below = k == 0 ? -h.y : -h.y + b.size.y * float(k) / float(kSteps);
+            slab(-h.y, top, z0, z1, 1 | 2 | 8);                                                         // sides and tread
+            face({ { -h.x, below, z0 }, { -h.x, top, z0 }, { h.x, top, z0 }, { h.x, below, z0 } }, { 0, 0, -1 }); // riser
+        }
+        face({ { -h.x, -h.y, h.z }, { h.x, -h.y, h.z }, { h.x, h.y, h.z }, { -h.x, h.y, h.z } }, { 0, 0, 1 });
+        break;
+    }
+    default: slab(-h.y, h.y, -h.z, h.z, 63); break;
+    }
+    return out;
+}
+
+namespace {
+
+// A blockout colour for a material name: the usual ones look like what they are, the rest a light grey.
+glm::vec3 blockoutColour(const std::string& material) {
+    std::string m = material;
+    for (char& c : m) c = char(std::tolower(static_cast<unsigned char>(c)));
+    struct Known { const char* word; glm::vec3 colour; };
+    static const Known kKnown[] = { { "brick", { 0.62f, 0.30f, 0.24f } }, { "steel", { 0.55f, 0.58f, 0.62f } }, { "metal", { 0.55f, 0.58f, 0.62f } }, { "wood", { 0.55f, 0.40f, 0.25f } },
+                                    { "stone", { 0.50f, 0.50f, 0.47f } }, { "concrete", { 0.62f, 0.62f, 0.60f } }, { "grass", { 0.30f, 0.52f, 0.25f } }, { "glass", { 0.60f, 0.78f, 0.85f } } };
+    for (const Known& k : kKnown)
+        if (m.find(k.word) != std::string::npos) return k.colour;
+    return glm::vec3(0.72f);
+}
+
+struct Island {
+    csg::Solid solid;
+    glm::vec3 lo{ 1e30f }, hi{ -1e30f };
+};
+
+void boundsOf(const csg::Solid& s, glm::vec3& lo, glm::vec3& hi) {
+    lo = glm::vec3(1e30f);
+    hi = glm::vec3(-1e30f);
+    for (const csg::Polygon& p : s)
+        for (const glm::vec3& q : p.points) {
+            lo = glm::min(lo, q);
+            hi = glm::max(hi, q);
+        }
+}
+
+bool overlaps(const glm::vec3& alo, const glm::vec3& ahi, const glm::vec3& blo, const glm::vec3& bhi) {
+    constexpr float e = 1e-3f; // touching counts: two walls that meet lose the faces between them
+    return alo.x <= bhi.x + e && blo.x <= ahi.x + e && alo.y <= bhi.y + e && blo.y <= ahi.y + e && alo.z <= bhi.z + e && blo.z <= ahi.z + e;
+}
+
+} // namespace
+
+std::vector<LevelBox> levelCollisionBoxes(const Level& level) {
+    // Each piece is a box in its brush's own frame (turned by the brush's yaw about its centre).
+    struct Piece { glm::vec3 lo, hi; int brush; };
+    std::vector<Piece> pieces;
+    auto turn = [](float yaw, const glm::vec3& v) { // brush frame -> world, as brushContains undoes it
+        const float rad = yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+        return glm::vec3(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs);
+    };
+    for (size_t i = 0; i < level.brushes.size(); ++i) {
+        const LevelBrush& b = level.brushes[i];
+        if (b.size.x <= 0.001f || b.size.y <= 0.001f || b.size.z <= 0.001f) continue;
+        if (!b.subtract) {
+            pieces.push_back({ -b.size * 0.5f, b.size * 0.5f, int(i) });
+            continue;
+        }
+        std::vector<Piece> next;
+        for (Piece p : pieces) {
+            const LevelBrush& owner = level.brushes[size_t(p.brush)];
+            // The cut in the owner's frame: only when it sits square to it (the same turn or a quarter turn apart).
+            const float rel = std::fmod(std::fmod(b.yaw - owner.yaw, 360.0f) + 360.0f, 360.0f);
+            const float quarter = std::round(rel / 90.0f);
+            if (std::abs(rel - quarter * 90.0f) > 1e-3f) {
+                next.push_back(p);
+                continue;
+            }
+            const bool swapped = int(quarter) % 2 == 1;
+            const glm::vec3 half = (swapped ? glm::vec3(b.size.z, b.size.y, b.size.x) : b.size) * 0.5f;
+            const glm::vec3 centre = turn(-owner.yaw, b.position - owner.position);
+            const glm::vec3 clo = centre - half, chi = centre + half;
+            const bool meets = p.lo.x < chi.x && clo.x < p.hi.x && p.lo.y < chi.y && clo.y < p.hi.y && p.lo.z < chi.z && clo.z < p.hi.z;
+            if (!meets) {
+                next.push_back(p);
+                continue;
+            }
+            // Up to six boxes around the hole: the slabs beside it on x, then on y, then on z.
+            for (int axis = 0; axis < 3; ++axis) {
+                if (p.lo[axis] < clo[axis]) {
+                    Piece s = p;
+                    s.hi[axis] = clo[axis];
+                    next.push_back(s);
+                    p.lo[axis] = clo[axis];
+                }
+                if (p.hi[axis] > chi[axis]) {
+                    Piece s = p;
+                    s.lo[axis] = chi[axis];
+                    next.push_back(s);
+                    p.hi[axis] = chi[axis];
+                }
+            }
+        }
+        pieces = std::move(next);
+    }
+    std::vector<LevelBox> out;
+    for (const Piece& p : pieces)
+        if (glm::all(glm::greaterThan(p.hi - p.lo, glm::vec3(1e-4f)))) {
+            const LevelBrush& owner = level.brushes[size_t(p.brush)];
+            out.push_back({ owner.position + turn(owner.yaw, (p.lo + p.hi) * 0.5f), p.hi - p.lo, owner.yaw, p.brush });
+        }
+    return out;
+}
+
+ModelData bakeLevel(const Level& level, std::string* report) {
+    // Brushes far apart never meet, so the level is kept as islands of joined brushes: a new brush only joins (or cuts)
+    // the islands its box touches. A big level then costs about the sum of its rooms, not its whole size squared.
+    std::vector<std::string> materials;
+    auto tagOf = [&](const std::string& m) {
+        for (size_t i = 0; i < materials.size(); ++i)
+            if (materials[i] == m) return int(i);
+        materials.push_back(m);
+        return int(materials.size()) - 1;
+    };
+    std::vector<Island> islands;
+    int adds = 0, cuts = 0;
+    for (const LevelBrush& b : level.brushes) {
+        if (b.size.x <= 0.001f || b.size.y <= 0.001f || b.size.z <= 0.001f) continue;
+        Island brush;
+        brush.solid = brushSolid(b, tagOf(b.material));
+        boundsOf(brush.solid, brush.lo, brush.hi);
+        if (!b.subtract) {
+            ++adds;
+            std::vector<Island> keep;
+            for (Island& is : islands) {
+                if (overlaps(is.lo, is.hi, brush.lo, brush.hi)) {
+                    brush.solid = csg::unite(is.solid, brush.solid);
+                    brush.lo = glm::min(brush.lo, is.lo);
+                    brush.hi = glm::max(brush.hi, is.hi);
+                } else {
+                    keep.push_back(std::move(is));
+                }
+            }
+            keep.push_back(std::move(brush));
+            islands = std::move(keep);
+        } else {
+            ++cuts;
+            for (Island& is : islands)
+                if (overlaps(is.lo, is.hi, brush.lo, brush.hi)) is.solid = csg::subtract(is.solid, brush.solid);
+        }
+    }
+    ModelData model;
+    model.sourcePath = "baked level";
+    model.boundsMin = glm::vec3(1e30f);
+    model.boundsMax = glm::vec3(-1e30f);
+    for (size_t m = 0; m < materials.size(); ++m) {
+        ModelMaterial mat;
+        mat.name = materials[m].empty() ? "blockout" : materials[m];
+        mat.baseColor = blockoutColour(materials[m]);
+        mat.roughness = 0.9f;
+        mat.opaque = true;
+        model.materials.push_back(mat);
+        ModelMesh mesh;
+        mesh.name = mat.name;
+        mesh.material = uint32_t(m);
+        model.meshes.push_back(std::move(mesh));
+    }
+    // Shared corners: a vertex per place, normal and texture spot in each mesh (a flat face's corners are shared by its
+    // triangles; faces meeting at an angle keep their own normals).
+    struct VertexKey {
+        glm::ivec3 p, n;
+        bool operator==(const VertexKey&) const = default;
+    };
+    struct VertexHash {
+        size_t operator()(const VertexKey& k) const {
+            size_t h = 1469598103934665603ull;
+            for (int v : { k.p.x, k.p.y, k.p.z, k.n.x, k.n.y, k.n.z }) h = (h ^ size_t(uint32_t(v))) * 1099511628211ull;
+            return h;
+        }
+    };
+    std::vector<std::unordered_map<VertexKey, uint32_t, VertexHash>> shared(model.meshes.size());
+    size_t triangles = 0;
+    for (Island& is : islands) {
+        csg::weld(is.solid);
+        for (const csg::Polygon& p : is.solid) {
+            if (p.points.size() < 3 || p.tag < 0 || size_t(p.tag) >= model.meshes.size()) continue;
+            ModelMesh& mesh = model.meshes[size_t(p.tag)];
+            const glm::vec3 a = glm::abs(p.normal);
+            const int axis = a.x >= a.y && a.x >= a.z ? 0 : a.y >= a.z ? 1 : 2; // the face is mapped as seen along this axis
+            auto vertex = [&](const glm::vec3& q) {
+                const VertexKey k{ glm::ivec3(glm::round(q * 10000.0f)), glm::ivec3(glm::round(p.normal * 1000.0f)) };
+                auto [it, added] = shared[size_t(p.tag)].try_emplace(k, uint32_t(mesh.vertices.size()));
+                if (added) {
+                    ModelVertex v;
+                    v.position = q;
+                    v.normal = p.normal;
+                    v.uv = axis == 0 ? glm::vec2(q.z, q.y) : axis == 1 ? glm::vec2(q.x, q.z) : glm::vec2(q.x, q.y);
+                    mesh.vertices.push_back(v);
+                    model.boundsMin = glm::min(model.boundsMin, q);
+                    model.boundsMax = glm::max(model.boundsMax, q);
+                }
+                return it->second;
+            };
+            // A face that took corners on its edges (weld) has corners in a line: a fan from one corner would make
+            // flat triangles and leave the long edge in place, so it fans from its middle instead.
+            const size_t n = p.points.size();
+            bool straight = false;
+            for (size_t i = 0; i < n && !straight; ++i) {
+                const glm::vec3 e0 = p.points[i] - p.points[(i + n - 1) % n], e1 = p.points[(i + 1) % n] - p.points[i];
+                straight = glm::length(glm::cross(e0, e1)) <= 1e-6f * glm::length(e0) * glm::length(e1) + 1e-12f;
+            }
+            if (!straight) {
+                const uint32_t first = vertex(p.points[0]);
+                for (size_t i = 1; i + 1 < n; ++i) {
+                    mesh.indices.insert(mesh.indices.end(), { first, vertex(p.points[i]), vertex(p.points[i + 1]) });
+                    ++triangles;
+                }
+            } else {
+                glm::vec3 mid(0.0f);
+                for (const glm::vec3& q : p.points) mid += q;
+                const uint32_t centre = vertex(mid / float(n));
+                for (size_t i = 0; i < n; ++i) {
+                    mesh.indices.insert(mesh.indices.end(), { centre, vertex(p.points[i]), vertex(p.points[(i + 1) % n]) });
+                    ++triangles;
+                }
+            }
+        }
+    }
+    std::erase_if(model.meshes, [](const ModelMesh& m) { return m.indices.empty(); });
+    if (model.meshes.empty()) model.boundsMin = model.boundsMax = glm::vec3(0.0f);
+    if (report) *report = "Baked " + std::to_string(adds) + " brushes and " + std::to_string(cuts) + " cuts into " + std::to_string(triangles) + " triangles";
+    return model;
+}
+
 std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
     using K = LevelProblem::Kind;
     std::vector<LevelProblem> out;
@@ -196,8 +493,20 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
         if (b.size.x <= 0.001f || b.size.y <= 0.001f || b.size.z <= 0.001f) add(K::Error, nameOf(i) + " has no size (a side is 0): it is not a solid.", int(i));
         for (size_t k = 0; k < i; ++k) {
             const LevelBrush& o = level.brushes[k];
-            if (o.shape == b.shape && glm::distance(o.position, b.position) < 0.001f && glm::distance(o.size, b.size) < 0.001f && std::abs(o.yaw - b.yaw) < 0.01f)
+            if (o.shape == b.shape && o.subtract == b.subtract && glm::distance(o.position, b.position) < 0.001f && glm::distance(o.size, b.size) < 0.001f && std::abs(o.yaw - b.yaw) < 0.01f)
                 add(K::Warning, nameOf(i) + " sits exactly on " + nameOf(k) + ": a duplicate.", int(i));
+        }
+        if (b.subtract) { // a cut must reach a brush placed before it, or it does nothing
+            glm::vec3 lo, hi;
+            boundsOf(brushSolid(b), lo, hi);
+            bool reaches = false;
+            for (size_t k = 0; k < i && !reaches; ++k) {
+                if (level.brushes[k].subtract) continue;
+                glm::vec3 olo, ohi;
+                boundsOf(brushSolid(level.brushes[k]), olo, ohi);
+                reaches = overlaps(lo, hi, olo, ohi);
+            }
+            if (!reaches) add(K::Warning, nameOf(i) + " is a cut that touches no brush before it: it cuts nothing (cuts only carve brushes above them in the list).", int(i));
         }
         if (level.grid > 0.0f) {
             const glm::vec3 lo = b.position - b.size * 0.5f, s = snapToGrid(lo, level.grid);
@@ -211,9 +520,9 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
             break;
         }
     if (start < 0) add(K::Error, "No player start: add an entity called info_player_start.");
-    if (start >= 0)
+    if (start >= 0 && levelSolidAt(level, level.entities[size_t(start)].position + glm::vec3(0, 0.1f, 0)))
         for (size_t i = 0; i < level.brushes.size(); ++i)
-            if (brushContains(level.brushes[i], level.entities[size_t(start)].position + glm::vec3(0, 0.1f, 0)))
+            if (!level.brushes[i].subtract && brushContains(level.brushes[i], level.entities[size_t(start)].position + glm::vec3(0, 0.1f, 0)))
                 add(K::Error, "The player start is inside " + nameOf(i) + ".", int(i), start);
     // Leak: flood the empty space from the start; if it reaches the edge of the level's box it is open to the outside.
     if (start >= 0 && !level.brushes.empty()) {
@@ -231,12 +540,7 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
             add(K::Info, "The level is too big to check for leaks on a " + kke::floatText(cell).substr(0, 4) + " m grid.");
         } else {
             auto centre = [&](const glm::ivec3& c) { return lo + (glm::vec3(c) + 0.5f) * cell; };
-            auto solid = [&](const glm::ivec3& c) {
-                const glm::vec3 p = centre(c);
-                for (const LevelBrush& b : level.brushes)
-                    if (brushContains(b, p)) return true;
-                return false;
-            };
+            auto solid = [&](const glm::ivec3& c) { return levelSolidAt(level, centre(c)); };
             std::vector<char> seen(size_t(n.x) * size_t(n.y) * size_t(n.z), 0);
             auto idx = [&](const glm::ivec3& c) { return (size_t(c.z) * size_t(n.y) + size_t(c.y)) * size_t(n.x) + size_t(c.x); };
             glm::ivec3 s0 = glm::clamp(glm::ivec3(glm::floor((sp - lo) / cell)), glm::ivec3(0), n - 1);

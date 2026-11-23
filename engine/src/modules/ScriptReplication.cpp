@@ -198,6 +198,7 @@ void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint
         d.friction = b->friction;
         d.restitution = b->restitution;
         d.material = b->material;
+        d.rotation = glm::angleAxis(glm::radians(b->yaw), glm::vec3(0, 1, 0));
         if (b->isStatic) d.motion = RigidWorld::Motion::Static;
         const RigidWorld::BodyId body = rbm->world().add(d);
         if (body == RigidWorld::kNoBody) {

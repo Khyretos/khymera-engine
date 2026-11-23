@@ -1220,6 +1220,8 @@ void ScriptModule::bindAll() {
             d.restitution = ScriptVM::fieldNumber(L, 1, "bounce", 0.1f);
             d.material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
             if (ScriptVM::fieldBool(L, 1, "static", false)) d.motion = RigidWorld::Motion::Static;
+            const float yaw = std::clamp(ScriptVM::fieldNumber(L, 1, "yaw", 0.0f), -3600.0f, 3600.0f); // a turned wall
+            d.rotation = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
             const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.8f));
             // How it looks; it collides the same (docs/SCRIPTING.md "Invisible and glass bodies").
             const uint8_t look = !ScriptVM::fieldBool(L, 1, "visible", true) ? script_net::BodySpawn::Hidden
@@ -1234,7 +1236,7 @@ void ScriptModule::bindAll() {
             // Kept for multiplayer: an sv_ script's body is built on every client (ScriptReplication.cpp).
             m_bodies.back().netDesc = script_net::encode(script_net::BodySpawn{sphere, d.motion == RigidWorld::Motion::Static, d.position, d.velocity,
                                                                                d.halfExtents, d.radius, d.density, d.friction, d.restitution,
-                                                                               d.material, color, look, cloudy});
+                                                                               d.material, color, look, cloudy, yaw});
             // A group (a court): only players who see that group are sent it (docs/NETWORKING.md "Groups").
             m_bodies.back().group = uint16_t(std::clamp(ScriptVM::fieldNumber(L, 1, "group", 0.0f), 0.0f, 65535.0f));
             replicate(m_bodies.back());

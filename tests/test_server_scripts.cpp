@@ -185,6 +185,34 @@ TEST(ServerScripts, SpawnsReachPlayersAndMoveInSnapshots) {
     EXPECT_EQ(g.server->scripts()->bodyCount(), 1u);
 }
 
+// physics.box{yaw = ...}: a turned wall (blockout.boxes gives one per turned brush) collides turned, and players get
+// the turn in its description.
+TEST(ServerScripts, ATurnedBoxCollidesTurned) {
+    const std::string dir = tempDir("turned");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_wall.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true }
+        physics.box{ pos = Vec(0, 1, 0), size = Vec(6, 2, 0.5), yaw = 45, static = true }
+        crate = physics.box{ pos = Vec(1.5, 4, -1.5), size = Vec(0.5, 0.5, 0.5) }
+    )lua");
+    Game g(c);
+    g.join("Kees");
+    g.run(3.0);
+    uint16_t crate = 0;
+    int turned = 0;
+    for (const auto& [id, m] : g.spawns) {
+        const auto b = kke::script_net::decodeBody(m.desc);
+        KKE_ASSERT_HAS_VALUE(b);
+        if (!b->isStatic) crate = id;
+        turned += b->yaw == 45.0f;
+    }
+    EXPECT_EQ(turned, 1);
+    ASSERT_NE(crate, 0);
+    NetBodyState s;
+    ASSERT_TRUE(g.client->body(crate, g.now, s));
+    EXPECT_NEAR(s.position.y, 2.25f, 0.1f) << "it lands on the wall running along (1, 0, -1), not on the floor beside an unturned one";
+}
+
 // G13: breakable.box on the server; a player's copy breaks along its bonds.
 TEST(ServerScripts, BreakablesBreakOnTheServerAndPlayersFollow) {
     const std::string dir = tempDir("breakables");

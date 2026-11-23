@@ -45,6 +45,7 @@ struct BodySpawn {
     glm::vec3 color{0.8f};
     uint8_t look = Solid;
     float cloudy = 0.0f; // glass: 0 clear .. 1 milky
+    float yaw = 0.0f;    // degrees about up (a turned wall)
 };
 
 // A box that breaks, from a server script.

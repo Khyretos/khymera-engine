@@ -183,8 +183,20 @@ public:
     // that name in every library, now and as libraries are made or load
     // effects. ScriptModule sets them from the scripts folder; null takes
     // them off (effects already changed keep their values until reloaded).
+    // An entry {"effect": {...}} (toJson's form) is the whole effect instead: it replaces the effect of that name, or
+    // adds it when there is none (the editor's Effects panel saves effects this way, new ones too).
     static void setEdits(std::shared_ptr<const nlohmann::json> edits);
     static std::shared_ptr<const nlohmann::json> edits();
+    // The editor's Effects panel: `effect` (toJson's form) becomes the whole effect `name` in the saved edits and on
+    // every library at once (a new name adds it). Checked first: false with `error` (the same text load() gives) and
+    // nothing changed when it is wrong. Write edits() to editsFileIn(scriptsDir) to keep it.
+    static bool setEffect(const std::string& name, const nlohmann::json& effect, std::string* error = nullptr);
+    // Takes an effect out of the saved edits (whole or per layer): libraries keep what they have until the game
+    // loads it again; a later run has the game's own.
+    static void dropEdit(const std::string& name);
+    // A whole effect in the form load() and add() read (JSON; kke::datafile writes it as YAML too), leaving out values
+    // that are the defaults: add({name: toJson(e)}) makes the same effect.
+    static nlohmann::json toJson(const Effect& effect);
     // One effect's editable values, in that file's form.
     static nlohmann::json editsOf(const Effect& effect);
     // Lays `patch` (editsOf's form) over `effect`, layer by layer.
@@ -230,7 +242,8 @@ private:
     // With `file` and `text` (what was read), errors start "file:line: ".
     static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error,
                              const std::filesystem::path& file = {}, const std::string& text = {});
-    void commit(std::map<std::string, Effect>& parsed); // adds what parseEffects read
+    void commit(std::map<std::string, Effect>& parsed);  // adds what parseEffects read, then the editor's saved changes
+    void install(std::map<std::string, Effect>& parsed); // adds them as they are
     // `ribbon`: the stream id its particles join into (0: none).
     // `carrier`: the emitter whose move()s carry the layer's particles (0: none; Layer::follow).
     void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0, uint32_t carrier = 0);

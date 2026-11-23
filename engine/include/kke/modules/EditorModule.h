@@ -518,6 +518,8 @@ private:
     bool levelDirty() const;
     bool saveLevel(std::string* message = nullptr);
     bool importLevelMap(const std::string& path);
+    // The Level panel's Bake mesh: the level joined and cut (kke::bakeLevel) written to <game>/levels/<name>.obj.
+    bool bakeLevelMesh(std::string* message = nullptr);
     void thingsPanel();
     void thingsStep(ThingsViewState& v, ScriptModule& scripts); // KKE_EDITOR_THINGS_STEP (EditorThingsUi.cpp)
     ThingsViewState& thingsView() const;

@@ -1,6 +1,7 @@
 // The editor's Level panel (task 78, docs/EDITOR.md "The Level panel", docs/LEVEL.md): a blockout level (kke/Level.h)
 // in four views (top, front, side and a 3D one), with grid snapping, shapes to place, a problems list that finds leaks
-// and missing things, .map import and save to <game>/levels/<name>.level.json.
+// and missing things, .map import and save to <game>/levels/<name>.level.json. Cuts (158-39) carve a brush's shape out
+// of the ones before it; the 3D view shows the baked solid and Bake mesh writes it as <game>/levels/<name>.obj.
 #include "kke/modules/EditorModule.h"
 #include "kke/Steps.h"
 
@@ -10,8 +11,10 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
+#include "kke/Hlod.h"
 #include "kke/Level.h"
 #include "kke/Log.h"
+#include "kke/ModelAsset.h"
 #include "kke/ScriptLevel.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -21,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -36,6 +40,12 @@ struct LevelViewState {
     Level level;
     std::string name = "blockout";
     int tool = 0;            // 0 box, 1 wedge, 2 cylinder, 3 stairs, 4 player start, 5 light
+    bool cut = false;        // the next shape placed is a cut (subtract)
+    bool solid = true;       // the 3D view shows the baked solid, not only edges
+    bool big = false;        // picture step "big": the panel floats over most of the window
+    ModelData baked;         // the level baked (joins and cuts), redone when it changes
+    bool bakedStale = true;
+    std::string bakeReport;
     glm::vec3 size{ 2.0f, 2.0f, 2.0f };
     float baseY = 0.0f;      // where a brush placed in the top view stands
     float depth = 0.0f;      // where a brush placed in the front or side view sits along the view
@@ -92,7 +102,8 @@ LevelBrush defaultBrush(const LevelViewState& v, const glm::vec3& at) {
     b.shape = LevelShape(std::min(v.tool, 3));
     b.size = v.size;
     b.position = at;
-    b.name = std::string(levelShapeName(b.shape)) + " " + std::to_string(v.level.brushes.size() + 1);
+    b.subtract = v.cut;
+    b.name = std::string(v.cut ? "cut " : "") + levelShapeName(b.shape) + " " + std::to_string(v.level.brushes.size() + 1);
     return b;
 }
 
@@ -161,7 +172,23 @@ bool EditorModule::saveLevel(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_LEVEL_STEP=room,leak,post,fix,problems,save,import:<file>: one every 90 frames once the game's scripts are up.
+bool EditorModule::bakeLevelMesh(std::string* message) {
+    LevelViewState& v = levelView();
+    std::string report, why;
+    const ModelData model = bakeLevel(v.level, &report);
+    std::filesystem::path file = levelFile(gameFolderOf(*this, m_app), v.name);
+    file.replace_extension(); // .level.json -> .level
+    file.replace_extension(".obj");
+    const bool ok = !model.meshes.empty() && hlodWriteObj(model, file, &why);
+    const std::string msg = ok ? report + ", saved to " + file.string() : model.meshes.empty() ? "Nothing to bake: the level has no solid brushes" : "Mesh not saved: " + why;
+    v.note = msg;
+    log::get(name())->info("{}", msg);
+    if (message) *message = msg;
+    return ok;
+}
+
+// KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,import:<file>: one every 60
+// frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
         v.stepsRead = true;
@@ -200,6 +227,22 @@ void EditorModule::levelStep(LevelViewState& v) {
         brush("post", { 1.5f, 1.5f, -1.0f }, { 0.8f, 3, 0.5f });
         v.level.brushes.back().shape = LevelShape::Cylinder;
         v.dirty = v.problemsStale = true;
+    } else if (s == "door" || s == "window") { // cuts in the +z wall, the one the 3D view looks at
+        if (s == "door") brush("door", { -1.0f, 1.0f, 3.25f }, { 1.0f, 2.0f, 1.0f });
+        else brush("window", { 1.5f, 2.0f, 3.25f }, { 1.5f, 1.0f, 1.0f });
+        v.level.brushes.back().subtract = true;
+        v.level.brushes.back().material = "wood";
+        v.dirty = v.problemsStale = v.bakedStale = true;
+    } else if (s == "bake") {
+        bakeLevelMesh();
+    } else if (s == "edges") {
+        v.solid = false;
+    } else if (s == "big") {
+        v.big = true;
+        v.fit = true;
+    } else if (s == "open") { // the roof off, so the 3D view looks into the room
+        std::erase_if(v.level.brushes, [](const LevelBrush& b) { return b.name == "roof"; });
+        v.dirty = v.problemsStale = true;
     } else if (s == "fix") {
         brush("roof", { 0, 3.75f, 0 }, { 7, 0.5f, 7 });
         v.dirty = v.problemsStale = true;
@@ -208,7 +251,7 @@ void EditorModule::levelStep(LevelViewState& v) {
     } else if (s.rfind("import:", 0) == 0) {
         importLevelMap(s.substr(7));
     } else if (s != "problems") {
-        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, fix, problems, save, import:<file>)", s);
+        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>)", s);
     }
 }
 
@@ -256,6 +299,13 @@ void EditorModule::levelPanel() {
     }
     levelStep(v);
     const std::string title = std::string(ui::utf8(nf::CodLayout).s) + "  Level" + kLevel;
+    if (v.big) {
+        const gui::Viewport* vp = gui::mainViewport();
+        gui::setNextWindowDockId(0);
+        gui::setNextWindowPos(vp->workPos + vp->workSize * 0.03f);
+        gui::setNextWindowSize(vp->workSize * 0.94f);
+        gui::setNextWindowFocus();
+    }
     v.visible = gui::begin(title.c_str(), &m_showLevel);
     if (!v.visible) {
         gui::end();
@@ -266,6 +316,11 @@ void EditorModule::levelPanel() {
     if (v.problemsStale) {
         v.problems = levelProblems(level);
         v.problemsStale = false;
+        v.bakedStale = true;
+    }
+    if (v.bakedStale && v.solid) { // a blockout bakes in a few milliseconds, so the 3D view keeps up with every edit
+        v.baked = bakeLevel(level, &v.bakeReport);
+        v.bakedStale = false;
     }
     // Every edit goes through here: the whole level before and after is one undo step (a level is small).
     auto edit = [&](const char* label, auto&& change) {
@@ -280,6 +335,9 @@ void EditorModule::levelPanel() {
     gui::setNextItemWidth(fs * 9.0f);
     gui::combo("##tool", &v.tool, kTools, 6);
     ui::tip("What a click in a view places: a shape, the player start or a light.");
+    gui::sameLine();
+    gui::checkbox("Cut##new", &v.cut);
+    ui::tip("The next shape is a cut: it carves its shape out of the brushes placed before it (a door, a window, a tunnel).");
     gui::sameLine();
     int gridIx = 4;
     for (int i = 0; i < 5; ++i)
@@ -330,6 +388,11 @@ void EditorModule::levelPanel() {
     gui::endDisabled();
     gui::sameLine();
     if (ui::button(nf::CodLayout, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
+    gui::sameLine();
+    if (gui::checkbox("Solid##level", &v.solid)) v.bakedStale = true;
+    ui::tip("The 3D view shows the level baked: brushes joined and cuts carved out. Off shows only the edges.");
+    gui::sameLine();
+    if (ui::button(nf::CodPackage, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
     gui::sameLine();
     gui::setNextItemWidth(fs * 16.0f);
     gui::inputTextWithHint("##map", "a TrenchBroom .map file", v.mapPath, sizeof v.mapPath);
@@ -395,6 +458,7 @@ void EditorModule::levelPanel() {
         } else {
             c.centre = { 0.0f, 0.0f };
             c.ppm = v.cam[0].ppm * 0.6f;
+            if (v.big) c.ppm = v.cam[0].ppm * 0.7f;
             if (!level.brushes.empty()) { // the corner view looks at the middle of the level
                 glm::vec3 lo(1e9f), hi(-1e9f);
                 for (const LevelBrush& b : level.brushes) {
@@ -431,11 +495,32 @@ void EditorModule::levelPanel() {
                 dl.addLine(sa, sb, std::abs(y) < 1e-4f ? ui::colour(ui::Colour::Muted, 0.7f) : line);
             }
         }
-        // brushes: their 12 edges (a round post in the top view is a circle)
+        // the 3D view: the baked solid, far faces first, shaded by a light from above
+        if (vi == 3 && v.solid) {
+            struct Tri { glm::vec2 a, b, c; float depth; uint32_t colour; };
+            std::vector<Tri> tris;
+            const glm::vec3 eye = glm::normalize(glm::vec3(1.0f)), sun = glm::normalize(glm::vec3(0.35f, 1.0f, 0.6f));
+            for (const ModelMesh& mesh : v.baked.meshes) {
+                const glm::vec3 base = mesh.material < v.baked.materials.size() ? v.baked.materials[mesh.material].baseColor : glm::vec3(0.72f);
+                for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+                    const ModelVertex& a = mesh.vertices[mesh.indices[t]];
+                    if (glm::dot(a.normal, eye) <= 0.0f) continue; // facing away
+                    const ModelVertex& b = mesh.vertices[mesh.indices[t + 1]];
+                    const ModelVertex& cc = mesh.vertices[mesh.indices[t + 2]];
+                    const glm::vec3 lit = base * (0.42f + 0.58f * std::max(glm::dot(a.normal, sun), 0.0f));
+                    const uint32_t col = 0xFF000000u | (uint32_t(std::clamp(lit.z, 0.0f, 1.0f) * 255.0f) << 16) | (uint32_t(std::clamp(lit.y, 0.0f, 1.0f) * 255.0f) << 8) | uint32_t(std::clamp(lit.x, 0.0f, 1.0f) * 255.0f);
+                    tris.push_back({ c.toScreen(a.position), c.toScreen(b.position), c.toScreen(cc.position), glm::dot(a.position + b.position + cc.position, eye), col });
+                }
+            }
+            std::sort(tris.begin(), tris.end(), [](const Tri& x, const Tri& y) { return x.depth < y.depth; });
+            for (const Tri& t : tris) dl.addTriangleFilled(t.a, t.b, t.c, t.colour);
+        }
+        // brushes: their 12 edges (a round post in the top view is a circle); cuts in their own colour
+        const uint32_t cutColour = ui::colour(ui::Colour::Cyan);
         for (size_t i = 0; i < level.brushes.size(); ++i) {
             const LevelBrush& b = level.brushes[i];
-            const uint32_t col = bad[i] ? busy : int(i) == v.sel ? picked : solid;
-            const float w = int(i) == v.sel ? 2.5f : 1.5f;
+            const uint32_t col = bad[i] ? busy : int(i) == v.sel ? picked : b.subtract ? cutColour : solid;
+            const float w = int(i) == v.sel ? 2.5f : vi == 3 && v.solid ? 1.0f : 1.5f;
             if (vi == 0 && b.shape == LevelShape::Cylinder) {
                 const glm::vec2 ctr = c.toScreen(b.position);
                 const glm::vec2 rad(b.size.x * 0.5f * c.ppm, b.size.z * 0.5f * c.ppm);
@@ -598,6 +683,8 @@ void EditorModule::levelPanel() {
             b.shape = LevelShape(shape);
             changed = true;
         }
+        changed |= gui::checkbox("Cut##b", &b.subtract);
+        ui::tip("A cut carves its shape out of the brushes above it in the list (placed before it) instead of adding.");
         changed |= gui::dragFloat3("Position##b", &b.position.x, 0.05f);
         changed |= gui::dragFloat3("Size##b", &b.size.x, 0.05f, 0.0f, 500.0f);
         changed |= gui::dragFloat("Turn##b", &b.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");

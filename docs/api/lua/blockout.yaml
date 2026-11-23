@@ -1,15 +1,16 @@
 table: blockout
 module: ScriptModule
-tip: Blockout levels - read a level file, list what is wrong with it, import a TrenchBroom .map.
+tip: Blockout levels - read a level file, list what is wrong with it, bake it to a mesh, import a TrenchBroom .map.
 doc: |
   Blockout levels (kke/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the
   player start, saved by the editor's Level panel as <game>/levels/<name>.level.json. A script reads one and builds it with
-  physics.box (docs/cookbook/recipes/level_play.lua); a TrenchBroom .map becomes a level with blockout.importMap.
+  physics.box (docs/cookbook/recipes/level_play.lua); cut brushes carve holes (blockout.boxes leaves them open, blockout.bake
+  writes the carved mesh); a TrenchBroom .map becomes a level with blockout.importMap.
 page: docs/LEVEL.md
 functions:
 - name: read
   tip: Reads a level file into a table of brushes and entities.
-  doc: "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material}; entities a list of {class, pos, yaw, props}."
+  doc: "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}."
   params: [{name: name, type: string, doc: "The level's name or path"}]
   returns: [{name: level, type: table, doc: "grid, brushes and entities"}]
   errors: ["the file is missing or not a level"]
@@ -22,6 +23,25 @@ functions:
   params: [{name: name, type: string, doc: "The level's name or path"}]
   returns: [{name: problems, type: table, doc: "A list of {kind, text, brush}"}]
   errors: ["the file is missing or not a level"]
+- name: boxes
+  tip: The level as boxes for physics.box, with the cuts taken out (doors stay open).
+  doc: Each added brush becomes the box it fills, turned as the brush is; a cut placed after it takes the box that holds the cut's shape out (the boxes around the hole are left) when the two are square to each other, the same turn or a quarter turn apart. A cut at another angle leaves that brush whole. Each entry is {pos, size, yaw, brush, material}, brush counting from 1.
+  params: [{name: name, type: string, doc: "The level's name or path"}]
+  returns: [{name: boxes, type: table, doc: "A list of {pos, size, yaw, brush, material}"}]
+  errors: ["the file is missing or not a level"]
+  example: |
+    for _, b in ipairs(blockout.boxes("arena")) do physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end
+- name: bake
+  tip: Writes the level, joined and carved, as an .obj model; returns the file and triangles.
+  doc: The same bake as the Level panel's Bake mesh (kke::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.
+  params: [{name: name, type: string, doc: "The level's name or path"}]
+  returns:
+  - {name: file, type: string, doc: "The .obj written"}
+  - {name: triangles, type: integer, doc: "How many triangles it has"}
+  errors: ["the file is missing or not a level", "the level has no solid brushes", "the .obj can't be written"]
+  example: |
+    local file = blockout.bake("arena")
+    models.spawn(models.load(file))
 - name: importMap
   tip: Turns a TrenchBroom .map into a level file; returns brush and entity counts and notes.
   doc: Each brush becomes the box that holds it (a slope is kept as its bounding box and the notes say so); Quake units are scaled (1/32 m by default) and turned from Z up to Y up. Writes the level file and returns how many brushes and entities it made.

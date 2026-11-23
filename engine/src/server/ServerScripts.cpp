@@ -646,6 +646,7 @@ void ServerScripts::bindPhysics() {
                  : ScriptVM::fieldBool(L, 1, "glass", false) ? script_net::BodySpawn::Glass
                                                              : script_net::BodySpawn::Solid;
         d.cloudy = std::clamp(ScriptVM::fieldNumber(L, 1, "cloudy", 0.0f), 0.0f, 1.0f);
+        d.yaw = std::clamp(ScriptVM::fieldNumber(L, 1, "yaw", 0.0f), -3600.0f, 3600.0f);
         const uint32_t id = spawnBody(d, group, src, nextKey(src));
         if (!id) return luaL_error(L, "physics: body limit reached");
         lua_pushinteger(L, lua_Integer(id));
@@ -912,6 +913,7 @@ uint32_t ServerScripts::spawnBody(const script_net::BodySpawn& d, uint16_t group
     bd.friction = d.friction;
     bd.restitution = d.restitution;
     bd.material = d.material;
+    bd.rotation = glm::angleAxis(glm::radians(d.yaw), glm::vec3(0, 1, 0));
     if (d.isStatic) bd.motion = RigidWorld::Motion::Static;
     const RigidWorld::BodyId id = w->add(bd);
     if (id == RigidWorld::kNoBody) return 0;

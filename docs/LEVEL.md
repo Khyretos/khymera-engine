@@ -1,12 +1,14 @@
 # Blockout levels
 
 A level is **brushes** (boxes, wedges, cylinders, stairs) on a grid plus **entities** (a player start, lights), saved by the
-editor's **Level** panel as `<game>/levels/<name>.level.json`. You block a room out in minutes, check it for mistakes,
-and a script builds it with `physics.box`. Code: `kke/Level.h`.
+editor's **Level** panel as `<game>/levels/<name>.level.json`. A brush can also be a **cut**: it carves its shape out of
+the brushes before it (a door, a window, a tunnel). You block a room out in minutes, check it for mistakes, bake it to one
+mesh, and a script builds it with `physics.box`. Code: `kke/Level.h`, `kke/Csg.h`.
 
 ```json
 { "grid": 0.5,
-  "brushes":  [ { "name": "floor", "shape": "box", "pos": [0, -0.25, 0], "size": [7, 0.5, 7], "material": "steel" } ],
+  "brushes":  [ { "name": "floor", "shape": "box", "pos": [0, -0.25, 0], "size": [7, 0.5, 7], "material": "steel" },
+                { "name": "door", "shape": "box", "pos": [0, 1, 3.25], "size": [1, 2, 1], "op": "subtract" } ],
   "entities": [ { "class": "info_player_start", "pos": [0, 0, 0], "yaw": 90 } ] }
 ```
 
@@ -16,10 +18,17 @@ and a script builds it with `physics.box`. Code: `kke/Level.h`.
   pick it, drag to move it, pull one of the small squares on its sides to resize it (the opposite side stays, sizes snap to the grid; a whole drag is one undo step), right-click to delete. Mouse wheel zooms, middle drag pans.
 - **Size**, **Floor** (the height a shape placed in the top view stands on) and **Depth** (how far along the view a
   shape placed in the front or side view sits) decide what the next click makes. The side panel edits the picked shape
-  (name, shape, position, size, turn, material), duplicates and deletes it.
+  (name, shape, position, size, turn, material, cut), duplicates and deletes it.
+- **Cut** (toolbar: the next shape; side panel: the picked one) makes a brush carve instead of add. Cuts draw cyan.
+  Order matters: a cut carves only the brushes placed before it, so a pillar placed after a cut stands in the hole.
+- **Solid** (on by default) shows the baked level in the 3D view: brushes joined, faces inside walls gone, cuts carved
+  out, coloured by material (brick, steel, wood, stone, concrete, grass, glass; others grey). It rebakes on every edit.
+- **Bake mesh** writes `levels/<name>.obj` (and `.mtl`), one part per material, flat normals, texture coordinates one
+  per metre. A cut face gets the cut's material (a door's sides are wood when the door cut is wood).
 - **Problems** is the list below: red brushes in the views are the ones with an error.
   - **LEAK**: the space around the player start is open to the outside, so the level is not a closed room.
-  - No player start; a start inside a wall; a brush with a side of 0; two brushes in the same place; a brush off the grid (info).
+  - No player start; a start inside a wall; a brush with a side of 0; two brushes in the same place; a brush off the grid (info); a cut that touches no brush before it (it cuts nothing).
+  - Leaks and "inside a wall" count cuts: a door cut in a closed room's wall is a leak.
 - **Import .map** reads a TrenchBroom map (Quake or Valve 220 format): every brush becomes the box that holds it (a
   slope is kept as its bounding box, and the note says how many), map units are 1/32 m, Z up turns into Y up, entities keep
   their class, origin and angle.
@@ -29,10 +38,24 @@ and a script builds it with `physics.box`. Code: `kke/Level.h`.
 ```lua
 local lv = blockout.read("arena")                  -- brushes and entities
 for _, p in ipairs(blockout.problems("arena")) do print(p.kind, p.text) end
+for _, b in ipairs(blockout.boxes("arena")) do      -- boxes for physics, with the cuts left open
+  physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true}
+end
+local file, tris = blockout.bake("arena")           -- writes levels/arena.obj: the carved mesh
 blockout.importMap("maps/arena.map", "arena")      -- a TrenchBroom map becomes levels/arena.level.json
 ```
 `docs/cookbook/recipes/level_play.lua` builds a level with `physics.box` and puts the player on its start.
 
+## How the bake works
+Each brush becomes a closed solid of flat faces (a cylinder has 16 sides, stairs 8 steps). Solids are joined and cut with
+BSP trees: Thibault and Naylor, "Set operations on polyhedra using binary space partitioning trees" (SIGGRAPH 1987), in
+the compact form of Evan Wallace's csg.js (MIT licence, github.com/evanw/csg.js); `engine/src/Csg.cpp` is our own C++ of
+it. After the cuts every island is welded (`csg::weld`): where a face's corner lies on another face's edge (the
+T-junction a cut leaves beside a door) the corner is added to that edge, so faces share corners exactly and the mesh has
+no hairline cracks; every edge of a baked room belongs to exactly two triangles. Brushes whose boxes never touch are kept apart (islands), so a level of many rooms bakes in about the time of its
+rooms: the 84-brush street in `tests/test_csg.cpp` bakes in milliseconds.
+
 ## Not yet
-Wedges, cylinders and stairs are placed, drawn as boxes in the views and checked for leaks with their real shape, but
-`level_play.lua` builds every brush as a box. Sloped `.map` brushes come in as the box that holds them.
+`blockout.boxes` (physics) carves a cut out of a brush only when the two are square to each other (the same turn or a
+quarter turn apart); wedges, cylinders and stairs collide as the box that holds them. For exact collision, load the
+baked mesh. Sloped `.map` brushes come in as the box that holds them.
