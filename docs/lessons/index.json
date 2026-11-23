@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 13
+   "count": 14
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 329,
+ "count": 330,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -814,6 +814,9 @@
   ],
   "F61": [
    "performance/texture-streaming-with-shader-feedback"
+  ],
+  "F68": [
+   "process/grouping-crash-reports"
   ],
   "F73": [
    "world/crowds-from-shared-poses"
@@ -10172,6 +10175,28 @@
    ],
    "path": "process/every-demo-shows-everything.md",
    "words": 34
+  },
+  {
+   "id": "process/grouping-crash-reports",
+   "title": "Crash reports are grouped by reason and the first game frames, not by address",
+   "area": "process",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F68"
+   ],
+   "tags": [
+    "crashes",
+    "tools"
+   ],
+   "what": "Players' crash reports arrived one by one, so ten reports of one bug looked like ten bugs.",
+   "why": "Addresses in a backtrace move with every run, and the first frames are always the crash handler and the C library.",
+   "how": "tools/crashes/group_crashes.py takes the reason with its numbers removed plus the first four game frames as module+offset, hashes that, and writes groups.json and a static index.html.",
+   "purpose": "Run it on the server's crash inbox to see which crash hit the most players.",
+   "proof": [],
+   "path": "process/grouping-crash-reports.md",
+   "words": 69
   },
   {
    "id": "process/learn-reimplement-cite",

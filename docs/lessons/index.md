@@ -516,7 +516,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (13)
+### process (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -527,6 +527,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
 | [A borrowed idea names its source where it is used](process/borrowed-ideas-name-their-source.md) | technique | rule | Ideas learned from papers, talks and repositories were credited in some files and not in others, with no way to see which. |
+| [Crash reports are grouped by reason and the first game frames, not by address](process/grouping-crash-reports.md) | technique | F68 | Players' crash reports arrived one by one, so ten reports of one bug looked like ten bugs. |
 | [An override switch should say whose choice it replaces](process/an-override-says-whose-choice-it-replaces.md) | method | 138b | KKE_MOOD swallowed the person's own picks in the editor and left undo steps that did nothing. |
 | [Before changing a setting's value, check how every reader parses it](process/check-every-reader-of-a-setting.md) | method | 104 | Making relative KKE_* paths absolute also turned KKE_NET_REPLAY=0 into a path, which reads as 'on'. |
 | [Check what the engine already does before writing code](process/check-what-exists-before-building.md) | method | earlier | Getting tennis playable on the phone mostly needed what already existed. |

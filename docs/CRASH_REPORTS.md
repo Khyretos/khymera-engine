@@ -95,7 +95,13 @@ kept; one the server refused (or whose minidump it refused) stays pending.
 - The game's id must match (`--game`), and a `password` is asked as for
   players. Developers can point a non-shipping build at a server with
   `KKE_CRASH_SERVER=host:port` (and `KKE_CRASH_GAME=id`, default `kke`).
-- Not done: grouping similar crashes, a web page to browse them.
+- Grouping: `python3 tools/crashes/group_crashes.py INBOX_DIR [--out DIR]` reads every `crash-*.txt`
+  under a crash folder (the server's inbox, or one machine's `crashes/`) and writes `groups.json` and a
+  static `index.html`: one row per crash, most reports first, with players, builds, graphics cards, first
+  and last time and a link to one report. Two reports are one crash when the reason (numbers taken out)
+  and the first four game frames (module+offset; the crash handler and the C library skipped) match.
+  Nothing is sent anywhere. Read a report before you share it: log lines can hold file paths.
+- Not done: symbol names in the groups (run addr2line on the sample report).
 
 ## Fitting it in
 
