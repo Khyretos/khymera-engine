@@ -395,6 +395,10 @@ private:
     void machinePanel();
     void machineCanvas(float width);
     void machineSide();
+    void machineDocStep(MachineViewState& v); // KKE_EDITOR_MACHINE_STEP
+    void machineDocTick(); // once a frame: runs KKE_EDITOR_MACHINE_STEP
+    void machineDocSide();    // a saved machine open for editing (158-36): Save, Revert, Undo, add a state or a transition
+    void machineDocInspect(); // the picked state or transition of it: rename, animation, start state, delete
     bool machineInspector(); // the picked state or transition of the State Machine panel
     MachineViewState& machineView() const;
     void clipPanel();

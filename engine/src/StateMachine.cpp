@@ -587,9 +587,9 @@ json Definition::toJson() const {
         if (s.kind == Kind::Compound && s.initial != s.children.front()) j["initial"] = m_states[size_t(s.initial)].name;
         if (!s.anim.empty()) {
             j["anim"] = s.anim;
-            j["fade"] = s.fade;
+            j["fade"] = double(std::lround(double(s.fade) * 1000.0)) / 1000.0; // 0.2, not 0.20000000298
             if (!s.loop) j["loop"] = false;
-            if (s.speed != 1.0f) j["speed"] = s.speed;
+            if (s.speed != 1.0f) j["speed"] = double(std::lround(double(s.speed) * 1000.0)) / 1000.0;
         }
         if (!s.tags.empty()) j["tags"] = s.tags;
         if (!s.children.empty()) {

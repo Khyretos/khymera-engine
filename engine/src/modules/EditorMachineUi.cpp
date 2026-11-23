@@ -15,7 +15,9 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorMachine.h"
 #include "kke/EditorUi.h"
+#include "kke/DevTools.h"
 #include "kke/LiveWatch.h"
+#include "kke/MachineDoc.h"
 #include "kke/Log.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -45,6 +47,7 @@ struct MachineSource {
     fsm::StateMachine* own = nullptr; // a game's: driven straight
     int scriptId = 0;                 // a script's: driven through ScriptStateMachine (its Lua runs)
     std::string source;               // the script that made it
+    bool doc = false;                 // a saved machine being edited (MachineDoc), not a running one
 };
 
 struct MachineViewState {
@@ -67,6 +70,16 @@ struct MachineViewState {
     glm::vec2 pressAt{ 0.0f };
     std::string want; // watchFor: a name to show once it exists
     int wantFrames = 0;
+    // A saved machine (animation/<name>.fsm.json) open for editing (task 158-36).
+    std::unique_ptr<editor::MachineDoc> doc;
+    std::string docPath, docError;
+    std::unique_ptr<fsm::StateMachine> docMachine; // the doc built and not started: what the canvas draws
+    uint64_t docRevision = ~uint64_t(0);
+    char addState[48]{}, addEvent[48]{}, rename[48]{}, anim[64]{};
+    int toState = 0;
+    StateId renameFor = fsm::kNoState; // the state the rename and animation boxes were filled for
+    int eventFor = -2;                 // the transition the event box was filled for
+    uint64_t fillRevision = 0;         // the doc revision the boxes were filled at
 };
 
 namespace {
@@ -136,6 +149,40 @@ static std::vector<MachineSource> machineSources(Application* app) {
     return out;
 }
 
+// The folder saved machines live in: <game>/animation, or "" when no game is open.
+static std::filesystem::path machineFolder(Application* app) {
+    auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
+    const std::string game = scripts ? scripts->gameFolder() : std::string();
+    return game.empty() ? std::filesystem::path() : std::filesystem::path(game) / "animation";
+}
+
+static std::vector<std::filesystem::path> savedMachines(Application* app) {
+    std::vector<std::filesystem::path> out;
+    const std::filesystem::path dir = machineFolder(app);
+    std::error_code ec;
+    if (dir.empty() || !std::filesystem::is_directory(dir, ec)) return out;
+    for (const auto& e : std::filesystem::directory_iterator(dir, ec))
+        if (e.is_regular_file() && e.path().filename().string().size() > 9 && e.path().filename().string().ends_with(".fsm.json")) out.push_back(e.path());
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
+// Makes the doc's machine (what the canvas draws) whenever the doc changed.
+static void refreshDoc(MachineViewState& v) {
+    if (!v.doc) {
+        v.docMachine.reset();
+        return;
+    }
+    if (v.docMachine && v.docRevision == v.doc->revision()) return;
+    std::string error;
+    if (auto def = v.doc->build(error)) {
+        v.docMachine = std::make_unique<fsm::StateMachine>(def);
+        v.docRevision = v.doc->revision();
+    } else {
+        v.docError = error;
+    }
+}
+
 void EditorModule::watchFor(bool animation, const std::string& name) {
     if (animation) {
         watchForAnimation(name);
@@ -183,6 +230,11 @@ void EditorModule::machinePanel() {
         }
     }
     v.sources = machineSources(m_app);
+    refreshDoc(v);
+    if (v.doc && v.docMachine) {
+        const std::string file = std::filesystem::path(v.docPath).filename().string();
+        v.sources.push_back(MachineSource{ "f:" + v.docPath, file + (v.doc->dirty() ? " *" : ""), v.docMachine.get(), nullptr, 0, v.docPath, true });
+    }
     v.shown = nullptr;
     for (const MachineSource& s : v.sources)
         if (s.key == v.picked) v.shown = &s;
@@ -224,6 +276,57 @@ void EditorModule::machinePanel() {
                 v.fitPending = true;
             }
             ui::itemTip("%s", s.scriptId ? ("Made by " + s.source + " (fsm.create).").c_str() : "Named by the game (kke/LiveWatch.h).");
+        }
+        // Saved machines: open one to edit it, or start a new one (task 158-36).
+        const std::filesystem::path folder = machineFolder(m_app);
+        if (!folder.empty()) {
+            gui::separator();
+            gui::textDisabled("Saved machines (animation/*.fsm.json)");
+            for (const std::filesystem::path& f : savedMachines(m_app)) {
+                const std::string label = f.filename().string();
+                if (v.doc && v.docPath == f.string()) continue; // already in the list above
+                if (gui::selectable(label.c_str(), false)) {
+                    if (v.doc && v.doc->dirty()) {
+                        v.docError = "Save or revert " + std::filesystem::path(v.docPath).filename().string() + " before opening another.";
+                    } else {
+                        auto d = std::make_unique<editor::MachineDoc>();
+                        std::string error;
+                        if (editor::MachineDoc::load(f.string(), *d, error)) {
+                            v.doc = std::move(d);
+                            v.docPath = f.string();
+                            v.docMachine.reset();
+                            v.docError.clear();
+                            v.picked = "f:" + v.docPath;
+                            v.state = fsm::kNoState;
+                            v.transition = -1;
+                            v.fitPending = true;
+                        } else {
+                            v.docError = label + ": " + error;
+                            log::get(name())->warn("State machine {}", v.docError);
+                        }
+                    }
+                }
+                ui::itemTip("%s", "Opens this saved machine for editing.");
+            }
+            if (gui::selectable("New machine", false)) {
+                if (v.doc && v.doc->dirty()) {
+                    v.docError = "Save or revert " + std::filesystem::path(v.docPath).filename().string() + " before starting another.";
+                } else {
+                    std::filesystem::path path = folder / "machine.fsm.json";
+                    for (int n = 2; std::filesystem::exists(path) && n < 1000; ++n) path = folder / ("machine" + std::to_string(n) + ".fsm.json");
+                    const std::string stem = path.filename().string().substr(0, path.filename().string().size() - 9);
+                    v.doc = std::make_unique<editor::MachineDoc>(editor::MachineDoc::blank(stem));
+                    v.doc->setName(stem); // counts as a change: it is not on disk yet
+                    v.docPath = path.string();
+                    v.docMachine.reset();
+                    v.docError.clear();
+                    v.picked = "f:" + v.docPath;
+                    v.state = fsm::kNoState;
+                    v.transition = -1;
+                    v.fitPending = true;
+                }
+            }
+            ui::itemTip("%s", "Starts a new machine with one state, saved in the game's animation folder when you press Save.");
         }
         if (v.sources.empty()) gui::textDisabled("No state machines run now.");
         gui::endCombo();
@@ -576,6 +679,10 @@ void EditorModule::machineSide() {
     MachineViewState& v = machineView();
     const fsm::StateMachine& sm = *v.shown->machine;
     const fsm::Definition& def = sm.definition();
+    if (v.shown->doc && v.doc) {
+        machineDocSide();
+        return;
+    }
     ui::heading(nf::CodSend, "Send an event");
     if (def.eventCount() == 0) gui::textDisabled("It listens to no events.");
     // One button per event; the ones an active state listens to are lit.
@@ -618,6 +725,220 @@ void EditorModule::machineSide() {
             if (const auto* val = sm.blackboard().find(k)) gui::textColored(colourVec(ui::Colour::Lime), "%s", ai::Blackboard::text(*val).c_str());
         }
         gui::endTable();
+    }
+}
+
+
+
+// ---- Editing a saved machine (task 158-36) -------------------------------------------------------------------------
+
+// KKE_EDITOR_MACHINE_DOC=<file.fsm.json> and KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save: opens the
+// State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
+void EditorModule::machineDocStep(MachineViewState& v) {
+    const char* file = dev::env("KKE_EDITOR_MACHINE_DOC");
+    const char* steps = dev::env("KKE_EDITOR_MACHINE_STEP");
+    if (!file || !*file || !steps || m_openFrames < 3) return;
+    static std::string left;
+    static bool started = false;
+    static int wait = 0;
+    if (!started) {
+        started = true;
+        left = steps;
+        showStateMachine();
+    }
+    if (left.empty() || ++wait < 10) return;
+    wait = 0;
+    const size_t comma = left.find(',');
+    const std::string step = left.substr(0, comma);
+    left = comma == std::string::npos ? std::string() : left.substr(comma + 1);
+    if (step == "new") {
+        const std::string stem = std::filesystem::path(file).filename().string().substr(0, std::filesystem::path(file).filename().string().size() - 9);
+        v.doc = std::make_unique<editor::MachineDoc>(editor::MachineDoc::blank(stem));
+        v.doc->setName(stem);
+        v.docPath = file;
+        v.docMachine.reset();
+        v.picked = "f:" + v.docPath;
+        v.fitPending = true;
+        return;
+    }
+    if (!v.doc) return;
+    std::string error;
+    if (step == "add") error = v.doc->addState("", "Patrol") + v.doc->addState("", "Combat");
+    else if (step == "kid") error = v.doc->addState("Combat", "Attack") + v.doc->addState("Combat", "Defend");
+    else if (step == "transition") error = v.doc->addTransition("Idle", "seePlayer", "Patrol") + v.doc->addTransition("Patrol", "attack", "Combat") + v.doc->addTransition("*", "reset", "Idle");
+    else if (step == "rename") error = v.doc->renameState("Idle", "Rest");
+    else if (step == "anim") error = v.doc->setAnim("Patrol", "Walk");
+    else if (step == "pick" && v.docMachine) {
+        focusWindow(kMachine);
+        v.state = v.docMachine->definition().find("Patrol");
+        v.transition = -1;
+        m_inspectorFor = InspectorFor::Machine;
+        m_inspectorSceneLabel = selectedLabel();
+    } else if (step == "save") {
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::path(v.docPath).parent_path(), ec);
+        v.doc->save(v.docPath, error);
+    }
+    if (!error.empty()) log::get(name())->warn("State machine step {}: {}", step, error);
+    v.fitPending = true;
+}
+
+void EditorModule::machineDocTick() { machineDocStep(machineView()); }
+
+void EditorModule::machineDocSide() {
+    MachineViewState& v = machineView();
+    editor::MachineDoc& doc = *v.doc;
+    const fsm::Definition& def = v.docMachine->definition();
+    const std::string file = std::filesystem::path(v.docPath).filename().string();
+    ui::heading(nf::CodEdit, ("Editing " + file).c_str());
+    gui::textDisabled("A saved machine: it does not run here. Save it, then a game or script loads it with fsm.create.");
+    auto report = [&](const std::string& error) {
+        v.docError = error;
+        if (!error.empty()) log::get(name())->warn("State machine {}: {}", file, error);
+    };
+    if (ui::button(nf::CodSave, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder).")) {
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::path(v.docPath).parent_path(), ec);
+        std::string error;
+        if (doc.save(v.docPath, error)) {
+            v.docError.clear();
+            log::get(name())->info("State machine saved: {}", v.docPath);
+        } else {
+            report(error);
+        }
+    }
+    gui::sameLine();
+    if (ui::button(nf::CodDiscard, "Revert", "Throws the changes away and reads the file again.")) {
+        auto d = std::make_unique<editor::MachineDoc>();
+        std::string error;
+        if (editor::MachineDoc::load(v.docPath, *d, error)) {
+            v.doc = std::move(d);
+            v.docMachine.reset();
+            v.docError.clear();
+            v.state = fsm::kNoState;
+            v.transition = -1;
+            v.fitPending = true;
+        } else {
+            report("Nothing saved to go back to: " + error);
+        }
+        return;
+    }
+    gui::beginDisabled(!doc.canUndo());
+    if (ui::button(nf::CodReply, "Undo", "Takes back the last change.")) doc.undo();
+    gui::endDisabled();
+    gui::sameLine();
+    gui::beginDisabled(!doc.canRedo());
+    if (ui::button(nf::CodRedo, "Redo", "Does the change you took back again.")) doc.redo();
+    gui::endDisabled();
+    if (!v.docError.empty()) {
+        gui::pushTextWrapPos(0.0f);
+        gui::textColored(colourVec(ui::Colour::Bad), "%s", v.docError.c_str());
+        gui::popTextWrapPos();
+    }
+    gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
+
+    // Add a state: inside the picked state, or at the top level when none is picked.
+    const bool pickedState = v.state > fsm::kRoot && size_t(v.state) < def.stateCount();
+    ui::heading(nf::CodAdd, "Add a state");
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.55f);
+    gui::inputText("##addstate", v.addState, sizeof v.addState);
+    gui::sameLine();
+    if (ui::button(nf::CodAdd, "Add", pickedState ? "Adds this state inside the picked one." : "Adds this state at the top level (pick a state first to put it inside).") && *v.addState) {
+        report(doc.addState(pickedState ? def.state(v.state).name : std::string(), v.addState));
+        if (v.docError.empty()) {
+            v.addState[0] = 0;
+            v.fitPending = true;
+        }
+    }
+    gui::textDisabled("%s", pickedState ? ("inside " + def.state(v.state).name).c_str() : "at the top level");
+
+    // Add a transition from the picked state (or from anywhere) to another.
+    gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
+    ui::heading(nf::CodArrowRight, "Add a transition");
+    std::vector<std::string> names;
+    for (size_t i = 1; i < def.stateCount(); ++i) names.push_back(def.state(StateId(i)).name);
+    if (v.toState >= int(names.size())) v.toState = 0;
+    gui::textDisabled("from %s", pickedState ? def.state(v.state).name.c_str() : "any state (pick a state to start from it)");
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.5f);
+    gui::inputText("##addevent", v.addEvent, sizeof v.addEvent);
+    ui::itemTip("%s", "The event that makes it fire (a name your game or script sends). Empty: it fires on its own after 1 second.");
+    gui::sameLine();
+    gui::setNextItemWidth(gui::contentRegionAvail().x);
+    if (gui::beginCombo("##addto", names.empty() ? "" : names[size_t(v.toState)].c_str())) {
+        for (size_t i = 0; i < names.size(); ++i)
+            if (gui::selectable(names[i].c_str(), int(i) == v.toState)) v.toState = int(i);
+        gui::endCombo();
+    }
+    ui::itemTip("%s", "The state it goes to.");
+    if (ui::button(nf::CodAdd, "Add transition", "Adds the arrow.") && !names.empty()) {
+        report(doc.addTransition(pickedState ? def.state(v.state).name : std::string("*"), v.addEvent, names[size_t(v.toState)], *v.addEvent ? 0.0f : 1.0f));
+        if (v.docError.empty()) v.addEvent[0] = 0;
+    }
+}
+
+void EditorModule::machineDocInspect() {
+    MachineViewState& v = machineView();
+    editor::MachineDoc& doc = *v.doc;
+    const fsm::Definition& def = v.docMachine->definition();
+    auto report = [&](const std::string& error) {
+        v.docError = error;
+        if (!error.empty()) log::get(name())->warn("State machine {}: {}", std::filesystem::path(v.docPath).filename().string(), error);
+    };
+    gui::separator();
+    if (v.transition >= 0 && size_t(v.transition) < def.transitions().size()) {
+        const size_t i = size_t(v.transition);
+        const fsm::Transition& t = def.transitions()[i];
+        if (t.event >= 0) {
+            if (v.eventFor != v.transition || v.fillRevision != doc.revision()) {
+                v.eventFor = v.transition;
+                v.fillRevision = doc.revision();
+                v.renameFor = fsm::kNoState;
+                std::snprintf(v.rename, sizeof v.rename, "%s", def.eventName(t.event).c_str());
+            }
+            gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
+            gui::inputText("##evname", v.rename, sizeof v.rename);
+            gui::sameLine();
+            if (ui::button(nf::CodCheck, "Set event", "Renames the event this arrow waits for.") && *v.rename) report(doc.setTransitionEvent(i, v.rename));
+        }
+        if (ui::button(nf::CodTrash, "Delete transition", "Removes this arrow.")) {
+            report(doc.removeTransition(i));
+            v.transition = -1;
+        }
+        return;
+    }
+    if (v.state <= fsm::kRoot || size_t(v.state) >= def.stateCount()) return;
+    const fsm::State& st = def.state(v.state);
+    if (v.renameFor != v.state || v.eventFor != -2 || v.fillRevision != doc.revision()) {
+        v.renameFor = v.state;
+        v.eventFor = -2;
+        v.fillRevision = doc.revision();
+        std::snprintf(v.rename, sizeof v.rename, "%s", st.name.c_str());
+        std::snprintf(v.anim, sizeof v.anim, "%s", st.anim.c_str());
+    }
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
+    gui::inputText("##rename", v.rename, sizeof v.rename);
+    gui::sameLine();
+    if (ui::button(nf::CodCheck, "Rename", "Renames the state everywhere it is named.") && *v.rename && st.name != v.rename) {
+        const std::string was = st.name;
+        report(doc.renameState(was, v.rename));
+    }
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
+    gui::inputText("##anim", v.anim, sizeof v.anim);
+    ui::itemTip("%s", "The clip it plays on entering (an Animator state or a model's clip name). Empty: none.");
+    gui::sameLine();
+    if (ui::button(nf::CodCheck, "Set clip", "Sets the animation this state plays.")) report(doc.setAnim(st.name, v.anim, st.fade, st.speed, st.loop));
+    if (st.parent > fsm::kRoot || st.parent == fsm::kRoot) {
+        const fsm::State& parent = def.state(st.parent);
+        if (parent.kind == fsm::Kind::Compound && parent.initial != v.state) {
+            if (ui::button(nf::CodDebugStart, "Start here", "Makes this the state its parent enters first.")) report(doc.setInitial(st.parent == fsm::kRoot ? std::string() : parent.name, st.name));
+        }
+    }
+    bool parallel = st.kind == fsm::Kind::Parallel;
+    if (gui::checkbox("Runs its children at once", &parallel)) report(doc.setParallel(st.name, parallel));
+    if (ui::button(nf::CodTrash, "Delete state", "Removes this state, what is inside it and every arrow that touches them.")) {
+        report(doc.removeState(st.name));
+        v.state = fsm::kNoState;
+        v.renameFor = fsm::kNoState;
     }
 }
 
@@ -669,6 +990,7 @@ bool EditorModule::machineInspector() {
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("%s", arrowWhy(t));
         gui::popTextWrapPos();
+        if (v.shown->doc && v.doc) machineDocInspect();
         return true;
     }
     if (v.state <= fsm::kRoot || size_t(v.state) >= def.stateCount()) return false;
@@ -723,6 +1045,10 @@ bool EditorModule::machineInspector() {
     }
     if (!any) gui::textDisabled("None of its own (its parents' still apply).");
     gui::dummy(glm::vec2(0, fs * 0.3f));
+    if (v.shown->doc && v.doc) {
+        machineDocInspect();
+        return true;
+    }
     if (ui::button(nf::CodDebugStepInto, "Go to this state", "Puts the machine in this state now (fsm.go): its enter and exit functions run.")) {
         std::string error;
         if (v.shown->scriptId) {
