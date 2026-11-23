@@ -360,16 +360,17 @@ void EditorModule::worldBlueprintPanel() {
         }
     }
 
-    // Opened from the palette or a script: big, over the scene view, so all three panes read.
+    // Opened from the palette or a script: big, over the scene view, so all three panes read. Only the first time:
+    // after that the window keeps the size and place you gave it (this run and, through imgui.ini, the next; task 174b).
     // Without a scene view to cover (another tab is showing, or it is still being laid out) it takes most of the
     // window instead of ImGui's ~300 px default, which left the three panes unreadable (task 174's PC pictures).
     if (m_sceneRect.w > 100.0f && m_sceneRect.h > 100.0f) {
-        gui::setNextWindowPos(glm::vec2(m_sceneRect.x + 8.0f, m_sceneRect.y + 8.0f), gui::Cond::Appearing);
-        gui::setNextWindowSize(glm::vec2(m_sceneRect.w - 16.0f, m_sceneRect.h - 16.0f), gui::Cond::Appearing);
+        gui::setNextWindowPos(glm::vec2(m_sceneRect.x + 8.0f, m_sceneRect.y + 8.0f), gui::Cond::FirstUseEver);
+        gui::setNextWindowSize(glm::vec2(m_sceneRect.w - 16.0f, m_sceneRect.h - 16.0f), gui::Cond::FirstUseEver);
     } else {
         const gui::Viewport* vp = gui::mainViewport();
-        gui::setNextWindowPos(glm::vec2(vp->pos.x + vp->size.x * 0.1f, vp->pos.y + vp->size.y * 0.1f), gui::Cond::Appearing);
-        gui::setNextWindowSize(glm::vec2(vp->size.x * 0.8f, vp->size.y * 0.8f), gui::Cond::Appearing);
+        gui::setNextWindowPos(glm::vec2(vp->pos.x + vp->size.x * 0.1f, vp->pos.y + vp->size.y * 0.1f), gui::Cond::FirstUseEver);
+        gui::setNextWindowSize(glm::vec2(vp->size.x * 0.8f, vp->size.y * 0.8f), gui::Cond::FirstUseEver);
     }
     gui::setNextWindowSizeConstraints(glm::vec2(fs * 40.0f, fs * 24.0f), glm::vec2(FLT_MAX, FLT_MAX));
     const std::string title = std::string(ui::utf8(nf::CodMap).s) + "  World Blueprint" + editor_windows::kWorldBlueprint;

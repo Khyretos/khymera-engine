@@ -807,6 +807,9 @@ View > **World Blueprint** (palette: World Blueprint) shows one generated
 world three ways side by side, all from the same layout and its blueprint
 (see "One building model"):
 
+The window opens big over the scene view the first time; after that it keeps
+the size and place you gave it (this run, and the next through imgui.ini).
+
 | Pane | What it shows |
 |---|---|
 | Graph | The rooms by depth from the entrance (left to right) and the links between them: orange needs a key, dim is a second way round, yellow dashed was opened by a hand edit. A yellow ring and "n hand edits" mark rooms you changed. |
