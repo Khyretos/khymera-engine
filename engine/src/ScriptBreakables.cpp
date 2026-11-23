@@ -368,6 +368,12 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             if (part.chunk > 0.0f) part.chunk = std::max(part.chunk, 0.1f);
             part.anchor = ScriptVM::fieldBool(L, t, "anchor", false);
             part.seed = uint32_t(ScriptVM::fieldNumber(L, t, "seed", float(i)));
+            // grain = "x", "y" or "z": the way a wooden part's grain runs (a plank's length); it splits along it.
+            const std::string grain = ScriptVM::fieldString(L, t, "grain", "y");
+            if (grain == "x") part.grainAxis = 0;
+            else if (grain == "y") part.grainAxis = 1;
+            else if (grain == "z") part.grainAxis = 2;
+            else return luaL_error(L, "breakable.structure: part %d grain must be \"x\", \"y\" or \"z\"", int(i));
             parts.push_back(part);
             lua_pop(L, 1);
         }
@@ -376,8 +382,12 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         StructureOptions so;
         so.cell = std::clamp(ScriptVM::fieldNumber(L, 1, "cell", 0.1f), 0.03f, 0.5f);
         so.maxPiecesPerPart = 64;
+        // exact: pieces cut along the Voronoi planes themselves (task 144), and wood's pieces come out long along its grain.
+        so.exact = ScriptVM::fieldBool(L, 1, "exact", false);
         RigidBreakables::Options ro;
         ro.structural = true;
+        // fracture: a hard hit or blast cuts the pieces round it by the material (splinters in wood, shards in glass).
+        ro.fracture.enabled = ScriptVM::fieldBool(L, 1, "fracture", false);
         ro.anchorBottom = ScriptVM::fieldBool(L, 1, "ground", true) ? 0.05f : -1.0f;
         ro.armAfterSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 1.0f), 0.0f, 600.0f);
         ro.strengthScale = std::clamp(ScriptVM::fieldNumber(L, 1, "sturdiness", 1.0f), 1e-3f, 1e3f);

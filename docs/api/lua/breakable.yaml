@@ -101,16 +101,18 @@ functions:
     doc: "The structure"
     fields:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its parts' positions start from"}
-    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed}. material: stone, concrete, brick, wood, steel or glass; chunk: piece size in metres (0 = one piece); anchor: held by the world"}
+    - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it)"}
     - {name: ground, type: boolean, optional: true, default: "true", doc: "The pieces at its foot stand on the ground (held)"}
     - {name: arm, type: number, optional: true, default: "1", doc: "Seconds before it can break"}
     - {name: sturdiness, type: number, optional: true, default: "1", doc: "x every material's weight limits"}
     - {name: grip, type: number, optional: true, default: "1.5", doc: "x the strength where two materials meet (stone on steel)"}
     - {name: cell, type: number, optional: true, default: "0.1", doc: "Voxel size the boxes are cut at, metres (0.03..0.5)"}
+    - {name: exact, type: boolean, optional: true, default: "false", doc: "Pieces cut along the Voronoi planes (flat crack faces); wood's pieces come out long along its grain"}
+    - {name: fracture, type: boolean, optional: true, default: "false", doc: "Hard hits and blasts cut the pieces round them by the material (splinters in wood, shards in glass), docs/BREAKABLES.md \"Real fracture\""}
   returns:
   - {name: id, type: Handle|nil, doc: "The breakable's id"}
   - {name: reason, type: string|nil, doc: "When the physics world is full"}
-  errors: ["no parts, or more than 256", "an unknown material", "this script already has 64 breakables"]
+  errors: ["no parts, or more than 256", "an unknown material", "a grain other than x, y or z", "this script already has 64 breakables"]
   example: |
     hall = breakable.structure{parts = {
       {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},

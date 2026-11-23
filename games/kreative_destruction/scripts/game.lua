@@ -80,16 +80,21 @@ local function place(name, pos, yaw, opts)
   return nil, s
 end
 
--- The ground: a street, the pavement, the packed earth of the plot, grass round it.
-block(Vec(0, -0.25, 0), Vec(120, 0.5, 120), Vec(0.36, 0.45, 0.30), M.Grass or M.Stone)              -- grass
-block(Vec(0, -0.24, 16), Vec(120, 0.5, 8), Vec(0.22, 0.22, 0.24), M.Stone)                           -- street
-block(Vec(0, -0.10, 11), Vec(120, 0.3, 3), Vec(0.62, 0.61, 0.58), M.Stone)                           -- pavement
-block(Vec(0, -0.02, 12.6), Vec(120, 0.32, 0.2), Vec(0.70, 0.70, 0.68), M.Stone)                      -- kerb
+-- The ground: a street, the pavement, the packed earth of the plot, grass round it. All level
+-- (Kees 2026-11-23: no step between pavement and grass unless a kerb is meant; a 5 cm step showed
+-- foot IK bug 218-34): each surface sits 4 mm over the one under it, only so they don't flicker.
+local function ground(centre, size, top, color, material)
+  block(Vec(centre.x, top - 0.25, centre.z), Vec(size.x, 0.5, size.z), color, material)
+end
+ground(Vec(0, 0, 0), Vec(120, 0, 120), 0.000, Vec(0.36, 0.45, 0.30), M.Grass or M.Stone)            -- grass
+ground(Vec(0, 0, 16.5), Vec(120, 0, 7), 0.004, Vec(0.22, 0.22, 0.24), M.Stone)                       -- street
+ground(Vec(0, 0, 11), Vec(120, 0, 3), 0.004, Vec(0.62, 0.61, 0.58), M.Stone)                         -- pavement
+ground(Vec(0, 0, 12.75), Vec(120, 0, 0.5), 0.004, Vec(0.72, 0.72, 0.70), M.Stone)                    -- kerb stones, flush
 local p = SITE.plot
-block(Vec((p.min.x + p.max.x) / 2, -0.23, (p.min.z + p.max.z) / 2), Vec(p.max.x - p.min.x, 0.5, p.max.z - p.min.z),
+ground(Vec((p.min.x + p.max.x) / 2, 0, (p.min.z + p.max.z) / 2), Vec(p.max.x - p.min.x, 0, p.max.z - p.min.z), 0.004,
   Vec(0.45, 0.38, 0.30), M.Dirt or M.Stone)                                                          -- the plot's earth
--- the slab the hut stands on (M2 builds the hut on it)
-block(Vec(SITE.hut.x, 0.05, SITE.hut.z), Vec(SITE.hutSize.x + 0.6, 0.1, SITE.hutSize.z + 0.6),
+-- the concrete slab the hut stands on, flush with the ground too (M2 builds the hut on it)
+ground(Vec(SITE.hut.x, 0, SITE.hut.z), Vec(SITE.hutSize.x + 0.6, 0, SITE.hutSize.z + 0.6), 0.008,
   Vec(0.58, 0.57, 0.55), M.Concrete or M.Stone)
 
 -- The wire fence round the plot, open at the front for the gate. Panels are placed every

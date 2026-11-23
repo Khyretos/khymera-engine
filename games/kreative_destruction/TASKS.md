@@ -19,7 +19,7 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 ## 1. MVP: the foreman's first day (docs/SPEC.md section 2)
 
 - [x] M1 Site (cloud 2026-11-23; look check on the PC): `scripts/game.lua`: ground, the plot with the wire fence, the kerb and street; from the start point the hut plot ahead, the base on the left, the container on the right (D-21); ute, foreman spot and props from `shared.assets`. Look: picture of the site from the start point.
-- [ ] M2 Hut: `scripts/hut.lua`: a 4 x 3 m wooden hut as `breakable.structure` (plank walls, door and window holes, roof beams and planks). Check: it stands; a `breakable.blast` at a wall corner drops that wall and the roof sags.
+- [x] M2 Hut (cloud 2026-11-23, splinters seen in the cloud test; look check on the PC): `scripts/hut.lua`: a 4 x 3 m wooden hut as `breakable.structure` (plank walls, door and window holes, roof beams and planks). Check: it stands; a `breakable.blast` at a wall corner drops that wall and the roof sags.
 - [ ] M2b Furniture inside the hut (POLYGON Office / Town props): breakable or carried, pays by material (D-24).
 - [ ] M3a Tool in hand: `scripts/tools.lua`: the claw hammer held with `player.hold` (grip from the asset viewer). Look: picture, hand round the handle.
 - [ ] M3b Swing: left click plays the swing (`player.strike`), the hit at the contact frame does `breakable.blast(pos, radius, impulse)` from the tool's power x strength. Check: 5 swings knock a plank loose.
