@@ -85,6 +85,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kWfc, bit(V::Procedural), true, nf::CodSymbolArray, "Wave Function Collapse",
           "The grids the game's scripts filled (wfc.solve), run again choice by choice.", &E::wfcPanel, &E::m_showWfc },
         { kVoxels, bit(V::Procedural), true, nf::CodPackage, "Voxels", "The voxel worlds the scripts made and every setting.", &E::voxelsPanel, &E::m_showVoxels },
+        { kSound, bit(V::Procedural), true, nf::SetiAudio, "Sound Graph", "A sound built from nodes (tone, envelope, filter, echo): change it, press Play, save it as sounds/<name>.sound.json.", &E::soundGraphPanel, &E::m_showSound },
         { kKit, bit(V::Procedural), true, nf::CodTag, "Kit", "A pack's pieces as the generators see them: roles, tags, cells, sockets, grips.", &E::kitPanel, &E::m_showKit },
     };
     return kWindows;

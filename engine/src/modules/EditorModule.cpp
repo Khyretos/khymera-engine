@@ -1011,6 +1011,7 @@ void EditorModule::renderUi() {
             ++i;
         }
     machineDocTick();
+    soundGraphTick();
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
@@ -1081,7 +1082,7 @@ void EditorModule::renderUi() {
                 std::strstr(w.name, kClips) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
-                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit)) // the middle's tools (EditorViews.cpp)
+                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound)) // the middle's tools (EditorViews.cpp)
                 continue;
             if (problems != 0) gui::dock::put(w.name, problems);
         }
