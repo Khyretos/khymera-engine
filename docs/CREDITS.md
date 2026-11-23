@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**158 files cited, 0 still to trace** (the list is in
+**160 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -624,6 +624,19 @@ microseconds a head. 0 = off (each guide on its own, as before).
 
 ```text
 weighted by how near their roots are (Chai et al. 2016), so no gaps open between clumps
+```
+
+## `engine/include/kke/HiZ.h`
+
+```text
+PF7: the depth pyramid GPU occlusion tests boxes against (engine/shaders/hiz_build.comp and the occluded() test
+in gpu_cull.comp), on the CPU, step for step: for tests, and for tools that want the same answer. Depth is
+Vulkan's (0 near, 1 far, LESS_OR_EQUAL), row 0 at the top (clip y -1).
+
+Level 0 is the depth as it is; each level after it holds the farthest depth of the 2x2 texels under it (3 on
+a last row or column when the level above is odd). A box counts as hidden only when its nearest point is
+behind the farthest depth of every pyramid texel its rectangle (one pixel wider each way) touches.
+Hierarchical Z: Greene, Kass and Miller, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993).
 ```
 
 ## `engine/include/kke/Hitboxes.h`
@@ -2007,6 +2020,20 @@ Marschner's model as Scheuermann made them practical: R, the white
 glint off the cuticle, shifted towards the tip, and TRT, the coloured
 one that went through the hair and back, shifted towards the root.
 Roots are darker (light reaches them through the rest of the hair).
+```
+
+## `engine/shaders/hiz_build.comp`
+
+```text
+version 450
+PF7 (GPU occlusion, kke::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
+the occluders' depth as it is; each level after it holds the farthest depth of the 2x2 texels under it
+(3 when the level above has an odd width or height, on its last row or column), so a box whose nearest
+point is behind a texel's value is behind everything that texel covers.
+
+Hierarchical Z: Greene, Kass and Miller, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993); the
+two-phase use for GPU culling as described by Haar and Aaltonen, "GPU-Driven Rendering Pipelines"
+(SIGGRAPH 2015 Advances in Real-Time Rendering). Learned from, written anew.
 ```
 
 ## `engine/shaders/lighting_ubo.glsl`

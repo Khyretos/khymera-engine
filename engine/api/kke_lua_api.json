@@ -29250,6 +29250,10 @@
        "line": 655
       },
       {
+       "path": "games/kreative_destruction/scripts/guide.lua",
+       "line": 41
+      },
+      {
        "path": "games/template/scripts/guide.lua",
        "line": 41
       }
@@ -29581,7 +29585,7 @@
        "line": 200
       },
       {
-       "path": "games/template/scripts/guide.lua",
+       "path": "games/kreative_destruction/scripts/guide.lua",
        "line": 42
       }
      ]
