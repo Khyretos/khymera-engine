@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**499 headers, 10809 public declarations, 10800 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**499 headers, 10810 public declarations, 10801 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -213,7 +213,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Mesh.h` | One vertex: position, colour, normal and texture coordinates. | 12 | 12 |
 | `MeshLod.h` | Cheaper copies of a model for crowds and distance (meshoptimizer, MIT). | 6 | 6 |
 | `Mocap.h` | Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed). | 14 | 14 |
-| `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 26 | 26 |
+| `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 27 | 27 |
 | `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what kke::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 13 |
 | `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 9 | 9 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
