@@ -70,11 +70,13 @@ for team, base in pairs(bases) do
   for i = 1, #list do probes[team].standing[i] = true end
 end
 
-local REACH = 0.8 -- the ray starts this far in front of the wall face
+-- The ray starts this close to the wall face: a crate or a body leaning on
+-- the wall can't get in between, so it never reads as a missing wall.
+local REACH = 0.06
 local function standingAt(pr)
   local from = pr.pos - pr.normal * (REACH + pr.depth / 2)
   local hit = physics.raycast(from, pr.normal, REACH + pr.depth)
-  return hit ~= nil and math.abs(hit.distance - REACH) < 0.15
+  return hit ~= nil and math.abs(hit.distance - REACH) < 0.05
 end
 
 -- Probes a slice each tick, so a full pass takes about half a second.
