@@ -44,11 +44,12 @@ struct ProcessEvent {
     std::string text;     // Failed: why; Ended: "win" or "lose"
 };
 
+// Plays a game process diagram (docs/plans/gpmn.md): tokens move from the Start along the edges as steps finish.
 class ProcessRun {
 public:
     // The diagram must outlive the run, and should have passed Process::validate().
     explicit ProcessRun(const Process& process, ProcessHost* host = nullptr);
-    void setHost(ProcessHost* host) { m_host = host; }
+    void setHost(ProcessHost* host) { m_host = host; } // who carries out the steps (null: nobody, for tests)
 
     // Puts the first token on the Start. False when the diagram has none, or it is running already.
     bool start();
@@ -68,7 +69,7 @@ public:
     Facts& facts() { return m_facts; }
     const Facts& facts() const { return m_facts; }
 
-    bool running() const { return m_started && m_outcome.empty(); }
+    bool running() const { return m_started && m_outcome.empty(); } // started and not yet won or lost
     // "" while it runs, then "win" or "lose".
     const std::string& outcome() const { return m_outcome; }
     // Where the tokens are, as node ids (the live view).

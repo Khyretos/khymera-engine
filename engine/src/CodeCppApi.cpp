@@ -8198,7 +8198,7 @@ constexpr ApiEntry kEntries[] = {
     { "ProcessKind", "enum class kke::ProcessKind", "Game Process Model Notation (task 209, docs/plans/gpmn.md): a small, checked diagram of how a game goes from start to finish.", "kke/Process.h" },
     { "ProcessNode", "struct kke::ProcessNode", "One box of the diagram: its id, its kind and its settings.", "kke/Process.h" },
     { "ProcessProblem", "struct kke::ProcessProblem", "One thing the validator found: a stable code, where, and what to do.", "kke/Process.h" },
-    { "ProcessRun", "class kke::ProcessRun", "", "kke/ProcessRun.h" },
+    { "ProcessRun", "class kke::ProcessRun", "Plays a game process diagram (docs/plans/gpmn.md): tokens move from the Start along the edges as steps finish.", "kke/ProcessRun.h" },
     { "ProcessRun", "explicit ProcessRun(const Process& process, ProcessHost* host = nullptr)", "The diagram must outlive the run, and should have passed Process::validate().", "kke/ProcessRun.h" },
     { "ProcessSeverity", "enum class kke::ProcessSeverity", "How bad a problem is.", "kke/Process.h" },
     { "ProcessSpec", "struct kke::platform::ProcessSpec", "A program the engine starts (the editor opens a project, the exporter runs its script).", "kke/Platform.h" },
