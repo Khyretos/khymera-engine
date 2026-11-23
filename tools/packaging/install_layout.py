@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Writes the folder an installed Kreative Kompas lives in (task 158-40j, docs/INSTALL.md): the built programs plus
+everything the editor's AI assistant, the agent tools and a person need, laid out so that each part is easy to find.
+
+    python3 tools/packaging/install_layout.py BIN OUT [--no-manual] [--no-demos]
+
+BIN is a built bin/ folder (build/bin, or a download's folder); OUT the install folder. Run again over an existing
+install to update it: the programs, docs and tools are replaced, while games/, skills/ and config/ keep what the person
+changed (a file already there is never overwritten).
+
+    OUT/
+      kke, kke.cmd           the launcher: ./kke editor (KKE_REPO and KKE_BIN point at this folder)
+      bin/                   the programs: editor/, games/, demos/, tools/, runtime/ (with the offline manual), lib/
+      games/                 the games as projects: yours, the starter template and the example games
+      demos/                 the feature demos as projects (--no-demos leaves them out)
+      docs/                  the manual's pages (Markdown) and index.html, which opens the offline manual
+      skills/                agent skills, yours to change: the assistant reads the one that fits
+      config/assistant.yaml  which AI models the assistant talks to (copied once from the example)
+      tools/                 the agent tools the assistant and ./kke use (agent/, lessons/, check_game, new games)
+      AGENT-RULES.md         what the assistant and other agents may and may not do here
+      README.md              this map
+
+Standard library only.
+"""
+import argparse
+import os
+import pathlib
+import shutil
+import stat
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+# Docs that are for the engine's own development, not for someone making games.
+DOCS_LEFT_OUT = {"website", "qwen-log", "qwen-situations"}
+# The tools an install needs: the agent tools and what they call.
+TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/kke.sh"]
+BIN_LEFT_OUT = {"tests"}
+
+LAUNCHER = """#!/usr/bin/env bash
+# Kreative Kompas, installed (docs/INSTALL.md): ./kke editor opens the editor on its project list; ./kke shows the rest.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export KKE_REPO="$here" KKE_BIN="$here/bin" KKE_INSTALL=1
+exec "$here/bin/kke" "$@"
+"""
+
+LAUNCHER_CMD = """@echo off
+rem Kreative Kompas, installed (docs/INSTALL.md): kke editor opens the editor on its project list.
+set "KKE_REPO=%~dp0"
+set "KKE_BIN=%~dp0bin"
+set "KKE_INSTALL=1"
+if "%1"=="editor" ( start "" "%~dp0bin\\editor\\kke_editor.exe" ) else ( python "%~dp0tools\\agent\\kke_agent.py" %* )
+"""
+
+RULES = """# What agents may and may not do here
+
+These rules hold for the editor's AI assistant (View > AI Assistant) whatever model it talks to. They are in the
+assistant's own code (`Guard` in tools/agent/kke_assistant.py), not only in what it is told, so a model can't talk
+its way past them. docs/ASSISTANT.md says more.
+
+| It may | It may not |
+|---|---|
+| read the manual, the lessons, the skills, the engine's tools and every project | read files outside this folder |
+| change files inside the project that is open in the editor | change another project, the programs in bin/, its own config (config/, a project's assistant.yaml) or a project's .kke/ folder |
+| run and picture the game, run Lua in the running game (the game's sandboxed Lua: no files, no programs) | run a shell or any program other than the engine's own tools and the MCP servers in config/assistant.yaml |
+| open panels and pick things in the open editor | close the editor or switch to another project |
+| replace a whole file, delete a key or make a new game once you press Allow | do those without asking (unless config/assistant.yaml says `confirm: never`) |
+
+- Before it changes a file, the file is copied to `<project>/.kke/assistant/undo/`; the Undo button in the panel puts
+  the last turn back.
+- Keys for online models are read from the file or environment variable the config names, when a request goes out,
+  and are never written anywhere.
+- skills/ is yours: change a skill to change how the assistant works, add a folder to teach it something new.
+"""
+
+README = """# Kreative Kompas
+
+Start the editor: `./kke editor` (Linux) or `kke editor` / the Start menu entry (Windows). It opens on your projects:
+double-click one to open it.
+
+| Folder or file | What is in it |
+|---|---|
+| `bin/` | The programs: the editor, the example games, the demos, helper tools, and `runtime/` (shaders, fonts, the offline manual). Replaced when you update. |
+| `games/` | Your games, each a folder (scripts/, assets/, game.json), with the starter template and the example games. |
+| `demos/` | One project per engine feature, to learn from and copy. |
+| `docs/` | The manual. `docs/index.html` opens it in your browser, offline; the editor opens it with Help > Manual (Shift+F1). |
+| `skills/` | What the AI assistant knows how to do, one folder per job (`SKILL.md`). Yours to change and add to. |
+| `config/assistant.yaml` | Which AI models the assistant talks to: Ollama, any OpenAI-compatible server, OpenAI or Claude with your key. |
+| `tools/` | The agent tools the assistant and `./kke` use. |
+| `AGENT-RULES.md` | What the assistant may and may not do. |
+
+Updating keeps games/, skills/ and config/ as you left them.
+"""
+
+DOCS_INDEX = """<!doctype html><meta charset="utf-8"><title>Kreative Kompas manual</title>
+<meta http-equiv="refresh" content="0; url=../bin/runtime/manual/index.html">
+<p><a href="../bin/runtime/manual/index.html">Open the manual</a></p>
+"""
+
+
+def copy_tree(src, dst, skip=(), keep_existing=False):
+    """Copies src into dst. keep_existing: files already in dst stay as they are (the person's own)."""
+    for path in sorted(src.rglob("*")):
+        rel = path.relative_to(src)
+        if rel.parts and rel.parts[0] in skip or "__pycache__" in rel.parts or rel.name.startswith(".kke"):
+            continue
+        out = dst / rel
+        if path.is_symlink() and path.resolve().is_relative_to(src.resolve()):
+            if out.is_symlink() or out.exists():
+                if keep_existing:
+                    continue
+                out.unlink()
+            out.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(os.readlink(path), out)
+        elif path.is_dir():
+            out.mkdir(parents=True, exist_ok=True)
+        elif path.is_file():
+            if keep_existing and out.exists():
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, out)
+
+
+def write(path, text, mode=None, keep_existing=False):
+    if keep_existing and path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n" if mode else None)
+    if mode:
+        path.chmod(path.stat().st_mode | mode)
+
+
+def layout(bin_dir, out, manual=True, demos=True, log=print):
+    bin_dir, out = pathlib.Path(bin_dir).resolve(), pathlib.Path(out).resolve()
+    if not (bin_dir / "editor").is_dir() or not (bin_dir / "runtime").is_dir():
+        raise SystemExit(f"install_layout: {bin_dir} is not a built bin/ folder (no editor/ or runtime/)")
+    out.mkdir(parents=True, exist_ok=True)
+    log("programs -> bin/")
+    if (out / "bin").exists():
+        shutil.rmtree(out / "bin")  # the programs are replaced as a whole on update
+    skip = set(BIN_LEFT_OUT) | (set() if demos else {"demos"})
+    copy_tree(bin_dir, out / "bin", skip=skip)
+    if not manual and (out / "bin" / "runtime" / "manual").exists():
+        shutil.rmtree(out / "bin" / "runtime" / "manual")
+    log("games -> games/ (yours are kept)")
+    copy_tree(ROOT / "games", out / "games", keep_existing=True)
+    if demos:
+        log("demos -> demos/")
+        copy_tree(ROOT / "demos", out / "demos", keep_existing=True)
+    log("manual -> docs/")
+    if (out / "docs").exists():
+        shutil.rmtree(out / "docs")
+    copy_tree(ROOT / "docs", out / "docs", skip=DOCS_LEFT_OUT)
+    if manual:
+        write(out / "docs" / "index.html", DOCS_INDEX)
+    log("skills -> skills/ (yours are kept)")
+    copy_tree(ROOT / "docs" / "skills", out / "skills", keep_existing=True)
+    log("assistant config -> config/assistant.yaml (yours is kept)")
+    write(out / "config" / "assistant.yaml", (ROOT / "tools" / "agent" / "assistant.example.yaml").read_text(encoding="utf-8"),
+          keep_existing=True)
+    log("agent tools -> tools/")
+    for t in TOOLS:
+        src = ROOT / "tools" / t
+        dst = out / "tools" / t
+        if src.is_dir():
+            if dst.exists():
+                shutil.rmtree(dst)
+            copy_tree(src, dst)
+        else:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+    for name in ("AGENTS.md", "LICENSE"):
+        if (ROOT / name).exists():
+            shutil.copy2(ROOT / name, out / name)
+    write(out / "AGENT-RULES.md", RULES)
+    write(out / "README.md", README)
+    write(out / "kke", LAUNCHER, mode=stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    write(out / "kke.cmd", LAUNCHER_CMD)
+    log(f"installed in {out}")
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("bin", help="a built bin/ folder")
+    ap.add_argument("out", help="the install folder")
+    ap.add_argument("--no-manual", action="store_true", help="leave the offline manual out (the Markdown pages stay)")
+    ap.add_argument("--no-demos", action="store_true", help="leave the feature demos out")
+    a = ap.parse_args(argv)
+    layout(a.bin, a.out, manual=not a.no_manual, demos=not a.no_demos)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

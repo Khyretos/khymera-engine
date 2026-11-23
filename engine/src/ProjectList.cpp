@@ -193,11 +193,56 @@ std::string nameProblem(const std::filesystem::path& repo, const std::string& na
     return {};
 }
 
+namespace {
+// "my_game" -> "My Game".
+std::string titleOf(const std::string& name) {
+    std::string out;
+    bool up = true;
+    for (const char c : name) {
+        if (c == '_') {
+            out += ' ';
+            up = true;
+        } else {
+            out += up ? char(std::toupper(static_cast<unsigned char>(c))) : c;
+            up = false;
+        }
+    }
+    return out;
+}
+
+// An installed editor has no compiler: a new game is the template's Lua, art and docs, run by the starter game's
+// program (game.json "host"), like two_d_demo (docs/INSTALL.md).
+bool makeLuaOnly(const std::filesystem::path& repo, const std::string& name, std::string* error) {
+    namespace fs = std::filesystem;
+    const fs::path from = repo / "games" / "template", to = repo / "games" / name;
+    std::error_code ec;
+    fs::create_directories(to, ec);
+    for (fs::directory_iterator d(from, ec), end; !ec && d != end; d.increment(ec)) {
+        const std::string leaf = d->path().filename().string();
+        if (leaf == "src" || leaf == "CMakeLists.txt") continue; // the C++ half needs a compiler
+        fs::copy(d->path(), to / leaf, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+        if (ec) break;
+    }
+    nlohmann::json j = nlohmann::json::parse(readText(to / "game.json"), nullptr, false);
+    if (ec || !j.is_object()) {
+        if (error) *error = "couldn't copy games/template" + (ec ? ": " + ec.message() : std::string());
+        return false;
+    }
+    j["id"] = "local." + name;
+    j["title"] = titleOf(name);
+    j["host"] = "starter_game";
+    std::ofstream(to / "game.json") << j.dump(2) << "\n";
+    return true;
+}
+} // namespace
+
 bool make(const std::filesystem::path& repo, const std::string& name, std::string* error) {
     if (const std::string why = nameProblem(repo, name); !why.empty()) {
         if (error) *error = why;
         return false;
     }
+    std::error_code exists;
+    if (!std::filesystem::exists(repo / "engine" / "CMakeLists.txt", exists)) return makeLuaOnly(repo, name, error);
     const std::string define = "-DNAME=" + name, script = (repo / "tools" / "new_game.cmake").string();
     platform::ProcessSpec spec;
     spec.args = { "cmake", define, "-P", script };

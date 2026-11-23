@@ -303,8 +303,26 @@ def op_project(a):
                 refs_known=refs.exists(), hint=f"./kke refs {p['name']} lists the models, animations, textures and sounds it loads")
 
 
+def new_lua_only(name):
+    """An install has no compiler (docs/INSTALL.md): the new game is the template's Lua, art and docs, run by the
+    starter game's program (game.json "host"), as the editor's Projects page makes it too."""
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+        raise Fail(f"'{name}': use lower-case letters, digits and _ (starting with a letter), e.g. my_game")
+    dest = ROOT / "games" / name
+    if dest.exists() or (ROOT / "demos" / name).exists():
+        raise Fail(f"a project named {name} is already there")
+    shutil.copytree(ROOT / "games" / "template", dest, ignore=shutil.ignore_patterns("src", "CMakeLists.txt"))
+    manifest = dest / "game.json"
+    j = json.loads(manifest.read_text(encoding="utf-8"))
+    j.update({"id": "local." + name, "title": " ".join(w.capitalize() for w in name.split("_")), "host": "starter_game"})
+    manifest.write_text(json.dumps(j, indent=2) + "\n", encoding="utf-8")
+    return {"created": f"games/{name}", "next": [f"./kke open {name}", f"./kke run {name}"], "output": "Lua-only game (no compiler here)"}
+
+
 def op_new(a):
     """Make a new game from games/template (lower-case name, e.g. my_game). Build it next: ./kke build NAME."""
+    if not (ROOT / "engine" / "CMakeLists.txt").exists():
+        return new_lua_only(a.name)
     code, out = sh(["cmake", "-DNAME=" + a.name, "-P", str(ROOT / "tools" / "new_game.cmake")])
     if code:
         raise Fail(tail(out, 5) or "new_game.cmake failed")

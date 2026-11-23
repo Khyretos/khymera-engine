@@ -97,7 +97,8 @@ def emit(kind, **fields):
 def config_path(project):
     for p in (os.environ.get("KKE_ASSISTANT_CONFIG"), project and pathlib.Path(project) / "assistant.yaml",
               project and pathlib.Path(project) / "assistant.json", pathlib.Path.home() / ".config" / "kke" / "assistant.yaml",
-              pathlib.Path.home() / ".config" / "kke" / "assistant.json", EXAMPLE):
+              pathlib.Path.home() / ".config" / "kke" / "assistant.json", ROOT / "config" / "assistant.yaml",
+              ROOT / "config" / "assistant.json", EXAMPLE):
         if p and pathlib.Path(p).is_file():
             return pathlib.Path(p)
     raise Fail("no assistant config: copy tools/agent/assistant.example.yaml to ~/.config/kke/assistant.yaml and fill in your model")
@@ -256,14 +257,15 @@ def inside(path, roots):
 # A skill is one folder with a SKILL.md: a name and a one-line description in its front matter, then the steps, rules
 # and code for one kind of job (the shape agent skills have: Anthropic's Agent Skills, docs/skills). The assistant sees
 # every skill's name and line, and reads the whole of the one that fits before it works. Anyone can add or change them:
-# the project's own skills/ come first, then ~/.config/kke/skills/, then the engine's docs/skills/.
+# the project's own skills/ come first, then ~/.config/kke/skills/, then an install's skills/ folder, then the engine's
+# docs/skills/.
 
 SKILL_CAP = 16000  # characters of one skill the model sees
 
 
 def skill_dirs(project):
     dirs = [pathlib.Path(project) / "skills"] if project else []
-    return dirs + [pathlib.Path.home() / ".config" / "kke" / "skills", ROOT / "docs" / "skills"]
+    return dirs + [pathlib.Path.home() / ".config" / "kke" / "skills", ROOT / "skills", ROOT / "docs" / "skills"]
 
 
 def list_skills(project):
