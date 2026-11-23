@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**479 headers, 10429 public declarations, 10420 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**480 headers, 10444 public declarations, 10435 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -68,6 +68,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `CookedFile.h` | Cooked art (docs/COOKED_ART.md): how a game made with KKE ships art it may use but not redistribute as source files, such as Synty packs. | 7 | 7 |
 | `CpuCheck.h` | The start-up CPU check (task 107, docs/PLATFORMS.md "CPUs without AVX2"). | 7 | 7 |
 | `CrashReporter.h` | Crash reports (docs/CRASH_REPORTS.md). | 15 | 15 |
+| `Csg.h` | Solid modelling with polygons (task 158-39): join, cut and overlap closed shapes, the way a blockout carves a door out of a wall. | 7 | 7 |
 | `Csv.h` | CSV tables (the editor's table view of a .csv, docs/EDITOR.md "Tables"): rows of text cells, comma or semicolon separated, "quoted, with a… | 4 | 4 |
 | `DataFile.h` | Data files that can be JSON or YAML, interchangeably: pack.json or pack.yml, mods.json or mods.yaml, game.json or game.yml. | 29 | 29 |
 | `DayNight.h` | A day/night clock (ENG-F82, docs/MOODS.md "Time of day"): the sun rises in the east, crosses the south and sets in the west; the sky, the s… | 12 | 12 |
@@ -172,7 +173,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 8 |
 | `LateFiles.h` | Files that arrive after the game started. | 1 | 1 |
 | `LdtkMap.h` | Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT): a .ldtk project with its levels inside it or in .ldtkl files beside… | 11 | 11 |
-| `Level.h` | Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities (a player start, a light),… | 18 | 18 |
+| `Level.h` | Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities (a player start, a light),… | 23 | 23 |
 | `License.h` | Kreative DRM (docs/DRM.md): optional licences for developers who want them. | 14 | 14 |
 | `LifeSim.h` | A living town (docs/LIVING_TOWN.md): everyone in a kke::CrowdTown gets a home, most of them a job with a shift, and a plan for each day (sl… | 41 | 41 |
 | `LightPortals.h` | Light portals (ENG-F17, docs/RENDERING_PRINCIPLES.md "Light portals"): windows and doorways that let the sky into a room. | 5 | 5 |
@@ -228,7 +229,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `PartSync.h` | PartSync (task 100, docs/PARTS.md "Online"): the field descriptions of kke/Parts.h also say what is sent over the network and in how many b… | 7 | 7 |
 | `ParticleEffects.h` | Smoke, sparks, fire, flakes and rings: tyre smoke from a burnout, a cloud from a wrecked engine, dust, sparks off metal scraping a wall, fl… | 18 | 18 |
 | `ParticleFluid.h` | The fluid's settings: particle size, density, gravity and the solver. | 29 | 29 |
-| `ParticleLibrary.h` | Ready-made particle effects by name: "explosion", "campfire", "dust", "wood_chips", "glass_shatter", "confetti", "snow", "rain", "magic", "… | 34 | 34 |
+| `ParticleLibrary.h` | Ready-made particle effects by name: "explosion", "campfire", "dust", "wood_chips", "glass_shatter", "confetti", "snow", "rain", "magic", "… | 37 | 37 |
 | `ParticleMotion.h` | Where a particle is `t` seconds after its birth, in closed form (ENG-G18 part 4): the motion kke::ParticleSim steps frame by frame, solved… | 2 | 2 |
 | `ParticleSim.h` | The CPU half of kke::ParticleEffects (ENG-G18): every particle's motion, life and death, with no GPU in sight, so it is tested on its own (… | 29 | 29 |
 | `ParticleStep.h` | GPU particles that need a step each frame (ENG-F11). | 5 | 5 |

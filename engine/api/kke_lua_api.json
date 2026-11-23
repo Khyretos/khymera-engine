@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 751,
-  "documented": 751,
+  "functions": 753,
+  "documented": 753,
   "draft": 0,
   "missing": 0
  },
@@ -3314,10 +3314,85 @@
    "id": "lua-table:blockout",
    "name": "blockout",
    "module": "ScriptModule",
-   "tip": "Blockout levels - read a level file, list what is wrong with it, import a TrenchBroom .map.",
-   "doc": "Blockout levels (kke/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the\nplayer start, saved by the editor's Level panel as <game>/levels/<name>.level.json. A script reads one and builds it with\nphysics.box (docs/cookbook/recipes/level_play.lua); a TrenchBroom .map becomes a level with blockout.importMap.\n",
+   "tip": "Blockout levels - read a level file, list what is wrong with it, bake it to a mesh, import a TrenchBroom .map.",
+   "doc": "Blockout levels (kke/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the\nplayer start, saved by the editor's Level panel as <game>/levels/<name>.level.json. A script reads one and builds it with\nphysics.box (docs/cookbook/recipes/level_play.lua); cut brushes carve holes (blockout.boxes leaves them open, blockout.bake\nwrites the carved mesh); a TrenchBroom .map becomes a level with blockout.importMap.\n",
    "page": "docs/LEVEL.md",
    "functions": [
+    {
+     "id": "lua:blockout.bake",
+     "name": "bake",
+     "qualified": "blockout.bake",
+     "signature": "blockout.bake(name) -> file, triangles",
+     "tip": "Writes the level, joined and carved, as an .obj model; returns the file and triangles.",
+     "doc": "The same bake as the Level panel's Bake mesh (kke::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The level's name or path"
+      }
+     ],
+     "returns": [
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "The .obj written"
+      },
+      {
+       "name": "triangles",
+       "type": "integer",
+       "doc": "How many triangles it has"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptLevel.cpp:130"
+     ],
+     "stability": "stable",
+     "example": "local file = blockout.bake(\"arena\")\nmodels.spawn(models.load(file))\n",
+     "errors": [
+      "the file is missing or not a level",
+      "the level has no solid brushes",
+      "the .obj can't be written"
+     ]
+    },
+    {
+     "id": "lua:blockout.boxes",
+     "name": "boxes",
+     "qualified": "blockout.boxes",
+     "signature": "blockout.boxes(name) -> boxes",
+     "tip": "The level as boxes for physics.box, with the cuts taken out (doors stay open).",
+     "doc": "Each added brush becomes the box it fills; a cut placed after it takes the box that holds the cut's shape out, when neither is turned (the boxes around the hole are left). A turned brush or cut stays whole. Each entry is {pos, size, brush, material}, brush counting from 1.",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The level's name or path"
+      }
+     ],
+     "returns": [
+      {
+       "name": "boxes",
+       "type": "table",
+       "doc": "A list of {pos, size, brush, material}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptLevel.cpp:110"
+     ],
+     "stability": "stable",
+     "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
+     "errors": [
+      "the file is missing or not a level"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/level_play.lua",
+       "line": 10
+      }
+     ]
+    },
     {
      "id": "lua:blockout.importMap",
      "name": "importMap",
@@ -3363,7 +3438,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:106"
+      "engine/src/ScriptLevel.cpp:148"
      ],
      "stability": "stable",
      "errors": [
@@ -3393,7 +3468,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:83"
+      "engine/src/ScriptLevel.cpp:87"
      ],
      "stability": "stable",
      "errors": [
@@ -3402,7 +3477,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/level_play.lua",
-       "line": 9
+       "line": 11
       }
      ]
     },
@@ -3412,7 +3487,7 @@
      "qualified": "blockout.read",
      "signature": "blockout.read(name) -> level",
      "tip": "Reads a level file into a table of brushes and entities.",
-     "doc": "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material}; entities a list of {class, pos, yaw, props}.",
+     "doc": "A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}.",
      "params": [
       {
        "name": "name",
@@ -3429,7 +3504,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:37"
+      "engine/src/ScriptLevel.cpp:39"
      ],
      "stability": "stable",
      "example": "local lv = blockout.read(\"arena\")\nfor _, b in ipairs(lv.brushes) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
