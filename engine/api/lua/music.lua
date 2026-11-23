@@ -56,11 +56,21 @@ function music.pending() end
 ---@return string|nil reason Why not
 function music.play(segment) end
 
----
-function music.playFrom() end
+--- Every layer starts at the same point; a looping segment wraps a time past its end. For a saved game or a boss that returns.
+---@param segment string A segment's name
+---@param seconds number Where in the segment to start
+---@param fadeIn? number Seconds (default 0)
+---@return boolean ok It started
+---@return string|nil reason Why not
+function music.playFrom(segment, seconds, fadeIn) end
 
----
-function music.playFromBar() end
+--- The bar is read from the segment's tempo map, so a change of tempo or metre inside it is counted right.
+---@param segment string A segment's name
+---@param bar integer The bar to start at (0 is the first)
+---@param fadeIn? number Seconds (default 0)
+---@return boolean ok It started
+---@return string|nil reason Why not
+function music.playFromBar(segment, bar, fadeIn) end
 
 --- Ignores the transition rules (a cut scene, a game over).
 ---@param segment string A segment's name

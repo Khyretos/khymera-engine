@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <system_error>
 #include <cmath>
 #include <cstdio>
 #include <fstream>

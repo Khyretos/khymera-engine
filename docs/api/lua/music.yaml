@@ -48,6 +48,28 @@ functions:
   returns:
   - {name: ok, type: boolean, doc: "It started"}
   - {name: reason, type: string|nil, doc: "Why not"}
+- name: playFrom
+  tip: Cuts to a segment at once, part way in (seconds from its start), with an optional fade in.
+  doc: Every layer starts at the same point; a looping segment wraps a time past its end. For a saved game or a boss that returns.
+  params:
+  - {name: segment, type: string, doc: "A segment's name"}
+  - {name: seconds, type: number, doc: "Where in the segment to start"}
+  - {name: fadeIn, type: number, optional: true, doc: "Seconds (default 0)"}
+  returns:
+  - {name: ok, type: boolean, doc: "It started"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+  example: music.playFrom("combat", 12.5, 0.5)
+- name: playFromBar
+  tip: Cuts to a segment at once, at the start of a bar (0 is the first), with a fade in.
+  doc: The bar is read from the segment's tempo map, so a change of tempo or metre inside it is counted right.
+  params:
+  - {name: segment, type: string, doc: "A segment's name"}
+  - {name: bar, type: integer, doc: "The bar to start at (0 is the first)"}
+  - {name: fadeIn, type: number, optional: true, doc: "Seconds (default 0)"}
+  returns:
+  - {name: ok, type: boolean, doc: "It started"}
+  - {name: reason, type: string|nil, doc: "Why not"}
+  example: music.playFromBar("combat", 8)
 - name: stop
   tip: Fades the music out (1 second by default).
   doc: music.play starts it again.

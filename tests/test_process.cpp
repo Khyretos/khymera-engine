@@ -94,8 +94,11 @@ TEST(Process, ADeadEndIsNamed) {
     EXPECT_FALSE(has(make({ "s:start", "t:timer", "w:win" }, { "s>t", "t>w" }).validate(), "path-ends"));
     const auto bad = make({ "s:start", "e:either", "u:timer", "w:win" }, { "s>e", "e>u", "e>w" }).validate();
     ASSERT_TRUE(has(bad, "path-ends"));
-    for (const ProcessProblem& p : bad)
-        if (p.code == "path-ends") EXPECT_EQ(p.node, "u");
+    for (const ProcessProblem& p : bad) {
+        if (p.code == "path-ends") {
+            EXPECT_EQ(p.node, "u");
+        }
+    }
 }
 
 TEST(Process, AnUnreachableNodeIsAWarning) {
@@ -108,8 +111,11 @@ TEST(Process, AJoinThatWaitsForAPathThatNeverArrivesIsASoftLock) {
     const Process stuck = make({ "s:start", "e:either", "a:timer", "b:timer", "j:all", "w:win" }, { "s>e", "e>a", "e>b", "a>j", "b>j", "j>w" });
     const auto v = stuck.validate();
     ASSERT_TRUE(has(v, "sound"));
-    for (const ProcessProblem& p : v)
-        if (p.code == "sound") EXPECT_NE(p.message.find("'j'"), std::string::npos) << p.message;
+    for (const ProcessProblem& p : v) {
+        if (p.code == "sound") {
+            EXPECT_NE(p.message.find("'j'"), std::string::npos) << p.message;
+        }
+    }
     // A parallel split matches a parallel join.
     EXPECT_TRUE(make({ "s:start", "f:all", "a:timer", "b:timer", "j:all", "w:win" }, { "s>f", "f>a", "f>b", "a>j", "b>j", "j>w" }).validate().empty());
     // An exclusive split with an exclusive join is fine too.

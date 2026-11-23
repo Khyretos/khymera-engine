@@ -3,6 +3,8 @@
 #include <RmlUi/Core/URL.h>
 #include <gtest/gtest.h>
 
+#include <string>
+
 TEST(RmlUrl, AWindowsDriveLetterIsAPathNotAProtocol) {
     Rml::URL url;
     ASSERT_TRUE(url.SetURL("C:/game/ui/menu.rml"));

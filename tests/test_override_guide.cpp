@@ -1,9 +1,9 @@
 // docs/OVERRIDE_AND_PLUG_IN.md: every claim about overriding and plugging in that the guide makes about Lua is run here.
 
+#include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <string>

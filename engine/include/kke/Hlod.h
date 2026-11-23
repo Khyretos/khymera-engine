@@ -47,7 +47,7 @@ struct HlodOptions {
 struct HlodImage {
     int width = 0, height = 0;
     std::vector<uint8_t> rgba;
-    bool empty() const { return rgba.empty(); }
+    bool empty() const { return rgba.empty(); } // no picture (nothing was baked)
 };
 
 // What a bake made.

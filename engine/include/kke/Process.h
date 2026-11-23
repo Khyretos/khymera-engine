@@ -37,7 +37,9 @@ enum class ProcessKind : uint8_t {
     Act, Needs, Loop,
 };
 
+// The kind's name as the file writes it ("start", "timer", "either", ...).
 const char* kindName(ProcessKind k);
+// The kind a name in the file stands for; false for a name that is none.
 bool kindFromName(const std::string& name, ProcessKind& out);
 bool isEnd(ProcessKind k);      // Win, Lose
 bool isEvent(ProcessKind k);    // waits for something to happen (Start excluded: it only begins)
@@ -45,6 +47,7 @@ bool isGateway(ProcessKind k);  // Either, All, Any, First
 // The settings a node of this kind must have ("seconds", "what", ...).
 std::vector<std::string> requiredSettings(ProcessKind k);
 
+// One box of the diagram: its id, its kind and its settings.
 struct ProcessNode {
     std::string id;
     ProcessKind kind = ProcessKind::Do;
@@ -71,13 +74,14 @@ struct ProcessProblem {
     std::string message;  // plain words
 };
 
+// A whole diagram (docs/plans/gpmn.md): its nodes, the ways between them and where each is drawn.
 struct Process {
     std::string name;
     std::vector<ProcessNode> nodes;
     std::vector<ProcessEdge> edges;
     std::map<std::string, glm::vec2> layout; // node id -> where it is drawn (a view only)
 
-    const ProcessNode* find(const std::string& id) const;
+    const ProcessNode* find(const std::string& id) const; // the node with that id, or null
     // Reads the JSON of docs/plans/gpmn.md section 6. False with `error` for something that is not a diagram.
     static bool fromJson(const nlohmann::json& j, Process& out, std::string* error = nullptr);
     nlohmann::json toJson() const;

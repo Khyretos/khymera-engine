@@ -170,6 +170,8 @@ TEST(WorldStreamer, ALoadRemembersHowLongItTook) {
     r.run(8);
     EXPECT_GT(r.streamer.loadSeconds(cellName(0)), r.streamer.loadSeconds(cellName(1)));
     EXPECT_GE(r.streamer.stats().slowestLoadSeconds, r.streamer.loadSeconds(cellName(0)));
+}
+
 TEST(WorldStreamer, CellsInFrontOfAFocusThatLooksLoadSooner) {
     // The player stands in cell 4: cells 3 and 5 are both 5 m away. Level, the lower one is first (the order they were added).
     {
