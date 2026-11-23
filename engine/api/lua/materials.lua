@@ -3,15 +3,26 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
----
+--- One table of materials for every script and the engine (kke/MaterialLibrary.h, docs/MATERIALS.md):
+--- how heavy and strong each is, how it breaks, its colour and look, its sound and particles. Twelve
+--- are built in; a game adds its own or changes them with materials.define.
 materials = {}
 
----
-function materials.define() end
+--- Each key is a material id and its value the fields to set (those of materials.get); `like = "brick"`
+--- starts from another material's numbers. A material that exists is changed in place.
+---@param materials table { id = { label = ..., density = ..., breaks = ..., like = "brick" }, ... }
+---@return boolean ok true when every material was taken
+---@return string why What is wrong, when one was refused
+function materials.define(materials) end
 
----
-function materials.get() end
+--- The fields: id, label, about, sign (the short text the destruction demo shows), density,
+--- compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread,
+--- color, metallic, roughness, sound, particles and indestructible.
+---@param id string The material, such as "brick"
+---@return table material Its fields, or nil
+function materials.get(id) end
 
----
+--- The list is new each call; change it freely.
+---@return string[] names {"stone", "concrete", ...}
 function materials.names() end
 

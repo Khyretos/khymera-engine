@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 759,
-  "documented": 756,
+  "documented": 759,
   "draft": 0,
-  "missing": 3
+  "missing": 0
  },
  "tables": [
   {
@@ -13052,57 +13052,90 @@
   {
    "id": "lua-table:materials",
    "name": "materials",
-   "module": "",
-   "tip": "",
-   "doc": "",
+   "module": "ScriptBreakables",
+   "tip": "The shared materials (stone, brick, wood, steel ...) that structures, breakables and sounds read.",
+   "doc": "One table of materials for every script and the engine (kke/MaterialLibrary.h, docs/MATERIALS.md):\nhow heavy and strong each is, how it breaks, its colour and look, its sound and particles. Twelve\nare built in; a game adds its own or changes them with materials.define.\n",
+   "page": "docs/MATERIALS.md",
    "functions": [
     {
      "id": "lua:materials.define",
      "name": "define",
      "qualified": "materials.define",
-     "signature": "materials.define()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "materials.define(materials) -> ok, why",
+     "tip": "Adds materials or changes them, for every script and the engine.",
+     "doc": "Each key is a material id and its value the fields to set (those of materials.get); `like = \"brick\"`\nstarts from another material's numbers. A material that exists is changed in place.\n",
+     "params": [
+      {
+       "name": "materials",
+       "type": "table",
+       "doc": "{ id = { label = ..., density = ..., breaks = ..., like = \"brick\" }, ... }"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true when every material was taken"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "What is wrong, when one was refused"
+      }
+     ],
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:258"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:materials.get",
      "name": "get",
      "qualified": "materials.get",
-     "signature": "materials.get()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "materials.get(id) -> material",
+     "tip": "Reads one material's numbers and names; nil when there is no such material.",
+     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread,\ncolor, metallic, roughness, sound, particles and indestructible.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "The material, such as \"brick\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "material",
+       "type": "table",
+       "doc": "Its fields, or nil"
+      }
+     ],
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:237"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:materials.names",
      "name": "names",
      "qualified": "materials.names",
-     "signature": "materials.names()",
-     "tip": "",
-     "doc": "",
+     "signature": "materials.names() -> names",
+     "tip": "Every material's id, the built-in ones first.",
+     "doc": "The list is new each call; change it freely.",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "names",
+       "type": "string[]",
+       "doc": "{\"stone\", \"concrete\", ...}"
+      }
+     ],
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:247"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     }
    ]
   },

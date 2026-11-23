@@ -1,0 +1,35 @@
+table: materials
+module: ScriptBreakables
+tip: The shared materials (stone, brick, wood, steel ...) that structures, breakables and sounds read.
+doc: |
+  One table of materials for every script and the engine (kke/MaterialLibrary.h, docs/MATERIALS.md):
+  how heavy and strong each is, how it breaks, its colour and look, its sound and particles. Twelve
+  are built in; a game adds its own or changes them with materials.define.
+page: docs/MATERIALS.md
+functions:
+- name: get
+  tip: Reads one material's numbers and names; nil when there is no such material.
+  doc: |
+    The fields: id, label, about, sign (the short text the destruction demo shows), density,
+    compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread,
+    color, metallic, roughness, sound, particles and indestructible.
+  params:
+  - {name: id, type: string, doc: "The material, such as \"brick\""}
+  returns:
+  - {name: material, type: table, doc: "Its fields, or nil"}
+- name: names
+  tip: Every material's id, the built-in ones first.
+  doc: The list is new each call; change it freely.
+  params: []
+  returns:
+  - {name: names, type: "string[]", doc: "{\"stone\", \"concrete\", ...}"}
+- name: define
+  tip: Adds materials or changes them, for every script and the engine.
+  doc: |
+    Each key is a material id and its value the fields to set (those of materials.get); `like = "brick"`
+    starts from another material's numbers. A material that exists is changed in place.
+  params:
+  - {name: materials, type: table, doc: "{ id = { label = ..., density = ..., breaks = ..., like = \"brick\" }, ... }"}
+  returns:
+  - {name: ok, type: boolean, doc: "true when every material was taken"}
+  - {name: why, type: string, doc: "What is wrong, when one was refused"}
