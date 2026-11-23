@@ -570,8 +570,44 @@ def op_find(a):
     out = {"ok": True, "text": a.text, "matches": len(matches) + more, "files": files, "found": matches}
     if more:
         out["note"] = f"{more} more matches not shown; give a folder or file, or a longer text, to narrow it"
-    if not matches:
+    if not matches and root.is_file():
+        # Nothing in that file: say where the text is in the same folder (a name is often in the next header, not this one).
+        elsewhere = op_find(argparse.Namespace(text=a.text, path=rel(root.parent), regex=a.regex, case=a.case, limit=8))
+        out["note"] = f"0 matches in {rel(root)}. " + (f"{elsewhere['matches']} in other files of {rel(root.parent)}: see found_elsewhere. "
+                                                         if elsewhere["matches"] else "None in its folder either. ")
+        out["note"] += "Use the file that holds it, or `symbols <file>` to list what a file defines."
+        out["found_elsewhere"] = elsewhere["found"]
+    elif not matches:
         out["note"] = "no match; try a shorter word, --regex, or look in another folder"
+    return out
+
+
+SYMBOL = re.compile(r"^(?:typedef\b|struct\b|enum\b|union\b|class\b|namespace\b|#\s*define\b|def\b|function\b|local function\b|"
+                    r"[A-Za-z_][\w:<>,\*&\s]*\b[A-Za-z_]\w*\s*\()")
+
+
+def op_symbols(a):
+    """List what a source file defines: functions, types, macros, with line numbers (the top level only), optionally only those
+    whose line holds a word. Use it to see which names a header has before you look for them one by one."""
+    p = inside_repo(a.path)
+    if not p.is_file():
+        raise Fail(f"{a.path}: no such file")
+    raw = p.read_bytes()
+    if b"\0" in raw[:4096]:
+        raise Fail(f"{a.path}: not a text file")
+    word = (a.text or "").lower()
+    found, total = [], 0
+    for n, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
+        flat = line.lstrip(" ")
+        if not flat or len(line) - len(flat) > 4 or line[0] == "\t" or flat[0] in "/*}":
+            continue
+        if SYMBOL.match(flat) and (not word or word in line.lower()):
+            total += 1
+            if len(found) < max(1, a.limit or 150):
+                found.append(f"{n}: {flat.strip()[:140]}")
+    out = {"ok": True, "path": rel(p), "symbols": total, "found": found}
+    if total > len(found):
+        out["note"] = f"{total - len(found)} more not shown; give a word to narrow it"
     return out
 
 
@@ -846,6 +882,9 @@ OPS = {
                        arg("--regex", action="store_true", help="the text is a regular expression"),
                        arg("--case", action="store_true", help="match upper and lower case exactly"),
                        arg("--limit", type=int, default=40, help="at most this many matches shown")]),
+    "symbols": (op_symbols, [arg("path", help="a source file, relative to the engine folder"),
+                             arg("text", nargs="?", help="only definitions whose line holds this word (case does not matter)"),
+                             arg("--limit", type=int, default=150, help="at most this many shown")]),
     "write": (op_write, [arg("path", help="a file, relative to the engine folder"),
                          arg("text", help="the whole new text ('-' reads it from stdin)")]),
     "get": (op_get, [arg("file", help="a JSON file, e.g. games/climb_race/game.json"),

@@ -75,7 +75,7 @@ Rules for the folder:
 
 ## 4. Step by step
 
-**How to find a place in a file: use `find`, never page.** `find <text> [file or folder]` answers `file:line` for every match
+**How to find a place in a file: use `find`, never page; to see which names a file defines, use `symbols <file> [word]`.** `find <text> [file or folder]` answers `file:line` for every match
 (for example `find KKE_ENABLE_JOLT engine/CMakeLists.txt`: the line numbers come back at once). Then `read` that file with `start`
 (a few lines before the match) and `count` (about 40). A file is long: reading it from the top in blocks wastes your whole
 budget. If a read says CUT, it tells you the line to go on from; if you read the same file a few times, you are paging: stop and `find`.
@@ -102,7 +102,9 @@ Do **not** implement cloth, vehicles, hair and so on until the core passes its t
 option `KKE_ENABLE_BOX3D` (default OFF); its licence is `third_party/LICENSES/Box3D-MIT.txt`. Do 3 and 4. The library's own files
 (read them, they are the library's documentation) are in the build folder after the first configure with the option on:
 `<build>/_deps/box3d-src/include/box3d/box3d.h` and the other headers beside it (a C API, every name starts with `b3`;
-`<build>` is the folder with `CMakeCache.txt`).
+`<build>` is the folder with `CMakeCache.txt`). **Nearly every function is in `box3d.h`**; `types.h` only holds the structs, enums and
+ids it uses. Do not look for functions one by one in `types.h`: run `symbols <path of box3d.h>` once (add a word such as `Body`, `Shape`
+or `World` to narrow it), and `find <name> <the box3d include folder>` for the rest.
 
 For any other library:
 

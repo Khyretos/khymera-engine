@@ -39,10 +39,15 @@ TASKS = {"bowling": ROOT / "docs" / "tasks" / "228-bowling-box3d.md"}
 SYSTEM = """You are a careful engineer working in the Kreative Kompas Engine repository through the tools you are given.
 Follow the guide you are given literally, one step at a time. Use the tools to read files before you change them, build and
 test after each step, and never loosen or skip a test. To find where something is, use `find` (text, then a file or folder):
-it answers file:line, then `read` that file with start and count. Do not page through a big file to look for something. If you are stuck on the same thing five times, write down what you know and
+it answers file:line, then `read` that file with start and count. To see which names a file defines use `symbols` (file, then an
+optional word); do not look for names one at a time. Do not page through a big file to look for something. Write every tool
+call completely: each parameter closed by its own closing tag. If you are stuck on the same thing five times, write down what you know and
 stop. When the whole task is done (or you must stop), answer with a plain final report using the guide's final checklist,
 with no tool call."""
 MAX_RESULT = 6000
+RETRIES = 3
+RETRY_NOTE = ("Your last tool call could not be read by the server (it was malformed). Send it again, complete: the function name, then "
+              "each parameter in its own tag closed by its own closing tag, and nothing else in the call.")
 
 
 def settings():
@@ -61,8 +66,8 @@ def settings():
 
 def trim(messages, ctx):
     """Keeps the prompt inside the context: old tool results shrink to a stub, oldest first (about 3 characters a token,
-    a quarter of the window kept for the answer). The guide and task (message 1) are never cut."""
-    budget = int((ctx or 16384) * 3 * 0.75)
+    two fifths of the window kept for the answer; qwen's tool-call parser went wrong near 48k of 64k). The guide and task (message 1) are never cut."""
+    budget = int((ctx or 16384) * 3 * 0.6)
     size = lambda: sum(len(str(m.get("content") or "")) + len(json.dumps(m.get("tool_calls") or [])) for m in messages)
     for m in messages[2:-4]:
         if size() <= budget:
@@ -115,10 +120,12 @@ class Guard:
 
     REPEAT = 3
     SAME_FILE = 8
+    FINDS_IN_A_ROW = 4
 
     def __init__(self):
         self.calls = {}
         self.reads = {}
+        self.find_run = ("", 0)  # the file the last finds were in, and how many in a row
 
     def check(self, name, arguments):
         """None to run the call, or the text to answer instead."""
@@ -132,6 +139,15 @@ class Guard:
                 return (f"STOP: you have read {path} {self.reads[path] - 1} times. Do not page through it. Use find with the exact text you look "
                         f"for, for example find <text> {path}, then read only the lines it names. If you cannot say what to look for, "
                         "write down what you know and what is missing, then change step or stop.")
+        if name == "find" and isinstance(arguments, dict) and arguments.get("path"):
+            path = str(arguments["path"])
+            self.find_run = (path, self.find_run[1] + 1 if self.find_run[0] == path else 1)
+            if self.find_run[1] > self.FINDS_IN_A_ROW and self.find_run[1] % self.FINDS_IN_A_ROW == 1:
+                return (f"STOP: {self.find_run[1] - 1} finds in a row in {path}. Looking for names one at a time is slow. Call symbols with "
+                        f"{path} (add a word to narrow it) to list everything the file defines, or find without a path to search the whole "
+                        "repository: the name may be in another file.")
+        elif name != "find":
+            self.find_run = ("", 0)
         if entry["n"] > self.REPEAT:
             return (f"STOP: you made this exact call {entry['n'] - 1} times already. You already have this:\n{entry['text'][:1500]}\n"
                     "Use that, or call something different (for example find, or read another range).")
@@ -210,10 +226,29 @@ def _loop(args, chat_fn, cfg, messages, tools, log):
     log.event("start", text=f"model {cfg['model']}, step cap {args.max_steps}, tools {len(tools)}")
     log.event("user", text=messages[1]["content"][:2000] + "\n... (full guide and task as sent)")
     guard = Guard()
+    retries = 0
     for step in range(1, args.max_steps + 1):
         log.step = step
         try:
             msg = chat_fn(cfg, messages, tools, args.timeout)
+            retries = 0
+        except urllib.error.HTTPError as e:
+            # A 500 from the server is usually the model's own malformed tool call (its XML did not parse): ask again.
+            if e.code >= 500 and retries < RETRIES:
+                retries += 1
+                detail = ""
+                try:
+                    detail = e.read().decode("utf-8", "replace")[:300]
+                except (OSError, ValueError):
+                    pass
+                log.event("retry", text=f"endpoint answered {e.code} (try {retries} of {RETRIES}): {detail}")
+                if messages[-1].get("role") == "user" and messages[-1].get("content", "").startswith(RETRY_NOTE[:30]):
+                    messages.pop()
+                messages.append({"role": "user", "content": RETRY_NOTE})
+                continue
+            log.event("error", text=f"endpoint failed: {e}")
+            print(f"endpoint failed: {e}; log {log.folder}", file=sys.stderr)
+            return 2
         except (urllib.error.URLError, TimeoutError, OSError, KeyError, ValueError) as e:
             log.event("error", text=f"endpoint failed: {e}")
             print(f"endpoint failed: {e}; log {log.folder}", file=sys.stderr)

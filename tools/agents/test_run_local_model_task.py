@@ -68,6 +68,48 @@ class RunnerTest(unittest.TestCase):
         self.assertFalse(res["isError"])
         self.assertTrue(any(m.startswith("engine/CMakeLists.txt:") for m in res["structuredContent"]["found"]))
 
+    def test_a_500_from_the_server_is_asked_again_and_then_the_run_goes_on(self):
+        import io, urllib.error
+        calls = {"n": 0}
+
+        def chat(cfg, messages, tools, timeout):
+            calls["n"] += 1
+            if calls["n"] <= 2:
+                raise urllib.error.HTTPError("http://x", 500, "bad", {}, io.BytesIO(b'{"error": "XML syntax error"}'))
+            self.assertTrue(messages[-1]["content"].startswith("Your last tool call could not be read"))
+            self.assertEqual(sum(1 for m in messages if m.get("content") == r.RETRY_NOTE), 1)
+            return {"role": "assistant", "content": "done"}
+        self.assertEqual(r.run(Args(), chat_fn=chat), 0)
+        self.assertEqual(calls["n"], 3)
+
+    def test_a_500_that_keeps_coming_stops_the_run(self):
+        import io, urllib.error
+
+        def chat(*x):
+            raise urllib.error.HTTPError("http://x", 500, "bad", {}, io.BytesIO(b"{}"))
+        self.assertEqual(r.run(Args(max_steps=20), chat_fn=chat), 2)
+
+    def test_finds_one_after_the_other_in_one_file_are_told_to_list_the_symbols(self):
+        g = r.Guard()
+        said = [g.check("find", {"text": f"b3Name{i}", "path": "box3d/types.h"}) for i in range(6)]
+        self.assertIsNone(said[3])
+        self.assertIn("symbols", said[4])
+        self.assertIsNone(g.check("read", {"path": "a.h"}))
+        self.assertIsNone(g.check("find", {"text": "x", "path": "box3d/types.h"}))
+
+    def test_find_in_the_wrong_file_says_where_the_text_is_in_the_folder(self):
+        import kke_mcp
+        res = kke_mcp.call_tool("find", {"text": "registerPhysicsBackend", "path": "engine/include/kke/Window.h"})
+        st = res["structuredContent"]
+        self.assertEqual(st["matches"], 0)
+        self.assertIn("other files of engine/include/kke", st["note"])
+        self.assertTrue(any("PhysicsBackend.h" in m for m in st["found_elsewhere"]))
+
+    def test_symbols_lists_what_a_header_defines(self):
+        import kke_mcp
+        res = kke_mcp.call_tool("symbols", {"path": "engine/include/kke/PhysicsBackend.h", "text": "registerPhysicsBackend"})
+        self.assertTrue(any("registerPhysicsBackend" in m for m in res["structuredContent"]["found"]))
+
     def test_no_address_is_written_in_the_defaults(self):
         self.assertTrue(r.settings()["url"].startswith("http://localhost"))
 
