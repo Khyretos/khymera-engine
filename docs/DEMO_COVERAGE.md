@@ -108,7 +108,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
-| kreative_destruction | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell |
+| kreative_destruction | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Carry |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
