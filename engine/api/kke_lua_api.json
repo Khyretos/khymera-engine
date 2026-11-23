@@ -7927,7 +7927,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:286"
+      "engine/src/modules/EditorModule.cpp:287"
      ],
      "stability": "stable",
      "examples": [
@@ -7979,7 +7979,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:386"
+      "engine/src/modules/EditorModule.cpp:387"
      ],
      "stability": "stable"
     },
@@ -8006,7 +8006,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:444"
+      "engine/src/modules/EditorModule.cpp:445"
      ],
      "stability": "stable",
      "errors": [
@@ -8030,7 +8030,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:456"
+      "engine/src/modules/EditorModule.cpp:457"
      ],
      "stability": "stable",
      "examples": [
@@ -8063,7 +8063,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:449"
+      "engine/src/modules/EditorModule.cpp:450"
      ],
      "stability": "stable",
      "errors": [
@@ -8098,7 +8098,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:434"
+      "engine/src/modules/EditorModule.cpp:435"
      ],
      "stability": "stable",
      "errors": [
@@ -8122,7 +8122,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:323"
+      "engine/src/modules/EditorModule.cpp:324"
      ],
      "stability": "stable",
      "examples": [
@@ -8154,7 +8154,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:277"
+      "engine/src/modules/EditorModule.cpp:278"
      ],
      "stability": "stable",
      "errors": [
@@ -8215,7 +8215,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:259"
+      "engine/src/modules/EditorModule.cpp:260"
      ],
      "stability": "stable",
      "errors": [
@@ -8283,7 +8283,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:239"
+      "engine/src/modules/EditorModule.cpp:240"
      ],
      "stability": "stable",
      "errors": [
@@ -8318,7 +8318,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:352"
+      "engine/src/modules/EditorModule.cpp:353"
      ],
      "stability": "stable"
     },
@@ -8353,7 +8353,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:411"
+      "engine/src/modules/EditorModule.cpp:412"
      ],
      "stability": "stable"
     },
@@ -8397,7 +8397,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:371"
+      "engine/src/modules/EditorModule.cpp:372"
      ],
      "stability": "stable",
      "errors": [
@@ -8428,7 +8428,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:209"
+      "engine/src/modules/EditorModule.cpp:210"
      ],
      "stability": "stable"
     },
@@ -8455,7 +8455,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:299"
+      "engine/src/modules/EditorModule.cpp:300"
      ],
      "stability": "stable",
      "examples": [
@@ -8525,7 +8525,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:215"
+      "engine/src/modules/EditorModule.cpp:216"
      ],
      "stability": "stable",
      "errors": [
@@ -8568,7 +8568,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:418"
+      "engine/src/modules/EditorModule.cpp:419"
      ],
      "stability": "stable"
     },
@@ -8589,7 +8589,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:455"
+      "engine/src/modules/EditorModule.cpp:456"
      ],
      "stability": "stable",
      "examples": [
@@ -8622,7 +8622,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:309"
+      "engine/src/modules/EditorModule.cpp:310"
      ],
      "stability": "stable",
      "examples": [
@@ -8666,7 +8666,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:458"
+      "engine/src/modules/EditorModule.cpp:459"
      ],
      "stability": "stable",
      "examples": [
@@ -8693,7 +8693,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:430"
+      "engine/src/modules/EditorModule.cpp:431"
      ],
      "stability": "stable",
      "errors": [
@@ -8735,7 +8735,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:380"
+      "engine/src/modules/EditorModule.cpp:381"
      ],
      "stability": "stable"
     },
@@ -8762,7 +8762,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:328"
+      "engine/src/modules/EditorModule.cpp:329"
      ],
      "stability": "stable",
      "examples": [
@@ -8807,7 +8807,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:399"
+      "engine/src/modules/EditorModule.cpp:400"
      ],
      "stability": "stable"
     },
@@ -8855,7 +8855,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:334"
+      "engine/src/modules/EditorModule.cpp:335"
      ],
      "stability": "stable",
      "examples": [
@@ -8900,7 +8900,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:314"
+      "engine/src/modules/EditorModule.cpp:315"
      ],
      "stability": "stable",
      "examples": [
@@ -8927,7 +8927,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:454"
+      "engine/src/modules/EditorModule.cpp:455"
      ],
      "stability": "stable",
      "examples": [
