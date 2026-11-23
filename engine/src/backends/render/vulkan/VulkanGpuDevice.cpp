@@ -1,4 +1,5 @@
 #include "VulkanGpuDevice.h"
+#include "PipelineCache.h"
 #include "QueueWait.h"
 #include "UploadQueue.h"
 
@@ -390,6 +391,33 @@ bool VulkanGpuJob::wait(uint64_t timeoutNs) {
 }
 
 bool VulkanGpuDevice::softwareGpu() const { return m_device.isSoftwareRasterizer(); }
+bool VulkanGpuDevice::multiDrawIndirect() const { return m_device.multiDrawIndirect(); }
+
+std::string VulkanGpuDevice::name() const {
+    VkPhysicalDeviceProperties props{};
+    vkGetPhysicalDeviceProperties(m_device.physicalDevice(), &props);
+    return props.deviceName;
+}
+
+double VulkanGpuDevice::usedMemoryMb() const {
+    VkPhysicalDeviceMemoryProperties props{};
+    vkGetPhysicalDeviceMemoryProperties(m_device.physicalDevice(), &props);
+    std::vector<VmaBudget> budgets(props.memoryHeapCount);
+    vmaGetHeapBudgets(m_device.allocator(), budgets.data());
+    double local = 0.0;
+    for (uint32_t i = 0; i < props.memoryHeapCount; ++i)
+        if (props.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) local += static_cast<double>(budgets[i].statistics.allocationBytes);
+    return local / (1024.0 * 1024.0);
+}
+
+void VulkanGpuDevice::collectUploads() { m_device.uploads().collect(); }
+
+void VulkanGpuDevice::savePipelineCache() { pipelinecache::save(); }
+
+Device::PipelineStats VulkanGpuDevice::pipelineStats() const {
+    const pipelinecache::Stats s = pipelinecache::stats();
+    return { s.built, s.buildMs, s.loadedBytes };
+}
 
 std::unique_ptr<GpuJob> VulkanGpuDevice::createJob(Queue queue) {
     if (queue == Queue::Compute) {

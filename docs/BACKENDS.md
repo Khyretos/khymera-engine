@@ -240,6 +240,16 @@ To check a backend: `kke_tests` (the `Rhi*` suites are the conformance tests for
 frames), then the demos the TEST file of each render bundle lists (water, particles, split-screen racing, physics, bodies lab,
 jiggle, cloth, crowd) with pixel diffs and frame times against Vulkan.
 
-Still in the Vulkan folder's reach and moving in the next steps: textures (`kke::Texture` still takes the Vulkan device), the
-GPU water, cloth and crowd simulations, the particle effects' step and sort, the thumbnail renderer's own pass, and the
-frame loop in `Application.cpp`. `check_layer.py --report` shows the current list.
+4. The device's housekeeping on `rhi::Device`: `name()` (the GPU's name), `usedMemoryMb()`, `collectUploads()` once a frame,
+   `savePipelineCache()` and `pipelineStats()`. The defaults do nothing, so a new backend can start without them.
+
+**Application's two halves.** `src/Application.cpp` is the game loop: modules, input, settings, the benchmark, the replay. It
+reaches the renderer only through `kke::Renderer` (`renderer()`) and `rhi::Device` (`gpu()`). The Vulkan half,
+`src/backends/render/vulkan/ApplicationVulkan.cpp`, starts the device (`startVulkan`, `startVulkanResources`), draws the frame
+(`drawVulkanFrame`: views, shadows, lighting and every module's draws) and owns the passes. Application's backend objects are
+`BackendPtr<T>` members: they are deleted in that file, so the header and the game loop need only the type's name. A second
+render backend writes its own `Application<Backend>.cpp` with the same functions.
+
+Still in the Vulkan folder's reach: `kke::Texture` and the sky (they take the Vulkan device), the model module's texture
+upload, the RmlUi and ImGui renderers (moving into their `vulkan/` folders) and the editor modules that include `DebugUi.h`.
+`check_layer.py --report` shows the current list.

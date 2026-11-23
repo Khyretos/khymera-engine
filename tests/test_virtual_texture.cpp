@@ -1,8 +1,8 @@
-// Virtual texturing's bookkeeping (ENG-F09, kke/VirtualTexture.h): the page
+// Virtual texturing's bookkeeping (ENG-F09, kke/VirtualTexturePages.h): the page
 // pyramid's shape, which page a pixel wants, the page table's stand-ins and the
 // page cache's choice of what to give up. The GPU side runs in the engine
 // (docs/TERRAIN.md "Virtual texture").
-#include "VirtualTexture.h"
+#include "kke/VirtualTexturePages.h"
 
 #include <gtest/gtest.h>
 

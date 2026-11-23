@@ -29,6 +29,7 @@ set(ENGINE_SOURCES
     src/backends/render/vulkan/VulkanRenderer.cpp
     src/backends/render/vulkan/VulkanRendererHeadset.cpp
     src/backends/render/vulkan/VulkanRendererFrameGen.cpp
+    src/backends/render/vulkan/ApplicationVulkan.cpp
     src/backends/imgui/DebugUi.cpp
     src/backends/imgui/vulkan/DebugUiVulkan.cpp
     src/backends/imgui/GuiImGui.cpp
@@ -112,6 +113,7 @@ set(ENGINE_SOURCES
     src/backends/render/vulkan/ThumbnailGpu.cpp
     src/backends/render/vulkan/FluidSurfaceGpu.cpp
     src/backends/render/vulkan/BigCrowdModuleVulkan.cpp
+    src/backends/render/vulkan/ModelModuleVulkan.cpp
     src/DrawOrder.cpp
     src/PlayBlocks.cpp
     src/PlayScript.cpp

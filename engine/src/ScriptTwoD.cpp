@@ -169,8 +169,8 @@ struct ScriptTwoD::Gpu {
         }
         nearest = app.gpu().createSampler({ .nearest = true, .wrap = rhi::Wrap::Clamp }); // the full-size image: pixel art stays crisp
         linear = app.gpu().createSampler({ .nearest = false, .wrap = rhi::Wrap::Clamp });
-        white = std::make_unique<Texture>(app.device(), px, 1, 1);
-        flatNormal = std::make_unique<Texture>(app.device(), flat, 1, 1, Texture::LinearData{});
+        white = std::make_unique<Texture>(app.gpu(), px, 1, 1);
+        flatNormal = std::make_unique<Texture>(app.gpu(), flat, 1, 1, Texture::LinearData{});
         whiteGroup = group(*white, nullptr, *nearest);
     }
     ~Gpu() {
@@ -990,13 +990,13 @@ void ScriptTwoD::render(const RenderContext& ctx) {
                 a.group = g.group(a.glTexture->ref(), (a.glNormal ? *a.glNormal : *g.glFlatNormal).ref());
                 continue;
             }
-            if (at.pixels && sized && at.pixels->size() == size_t(pw) * size_t(ph) * 4) a.texture = std::make_unique<Texture>(m_app->device(), at.pixels->data(), pw, ph);
-            else a.texture = std::make_unique<Texture>(m_app->device(), at.path);
+            if (at.pixels && sized && at.pixels->size() == size_t(pw) * size_t(ph) * 4) a.texture = std::make_unique<Texture>(m_app->gpu(), at.pixels->data(), pw, ph);
+            else a.texture = std::make_unique<Texture>(m_app->gpu(), at.path);
             if (at.normalPixels && sized && at.normalPixels->size() == size_t(pw) * size_t(ph) * 4) {
-                a.normal = std::make_unique<Texture>(m_app->device(), at.normalPixels->data(), pw, ph, Texture::LinearData{});
+                a.normal = std::make_unique<Texture>(m_app->gpu(), at.normalPixels->data(), pw, ph, Texture::LinearData{});
             } else if (!at.normal.empty()) {
                 try {
-                    a.normal = std::make_unique<Texture>(m_app->device(), at.normal, Texture::LinearData{});
+                    a.normal = std::make_unique<Texture>(m_app->gpu(), at.normal, Texture::LinearData{});
                 } catch (const std::exception& e) {
                     log::get("TwoD")->warn("twod: atlas '{}' normal map ({}) can't be loaded, drawn flat: {}", m_atlases[i].name, m_atlases[i].normal, e.what());
                 }

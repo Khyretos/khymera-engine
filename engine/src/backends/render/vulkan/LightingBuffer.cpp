@@ -47,7 +47,7 @@ LightingBuffer::LightingBuffer(VulkanDevice& device) : m_device(device) {
     m_layout = m_gpu.createBindGroupLayout(bindings);
 
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
-    m_placeholder = std::make_unique<Texture>(device, black.data(), 1, 1, Texture::HalfFloatSky{});
+    m_placeholder = std::make_unique<Texture>(m_gpu, black.data(), 1, 1, Texture::HalfFloatSky{});
     // Bound at bindings 9-11 while there are no many lights (never read then).
     m_placeholderBuffer = std::make_unique<Buffer>(device, 64, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VMA_MEMORY_USAGE_CPU_TO_GPU);
     createVolumePlaceholder();

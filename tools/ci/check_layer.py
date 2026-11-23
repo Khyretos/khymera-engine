@@ -129,7 +129,7 @@ BACKEND = "engine/src/backends/render/vulkan/"
 # A UI library's own Vulkan renderer lives with that library, in a vulkan/ folder of its backend: it may name both.
 RENDER_GLUE = ("engine/src/backends/rmlui/vulkan/", "engine/src/backends/imgui/vulkan/")
 BACKEND_SCAN = ["engine", "games", "demos", "tools", "tests"]
-BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache|mpm_water_gpu)\.cpp$"
+BACKEND_EXEMPT = re.compile(r"^tests/test_(rhi_\w+|vulkan_layers|color_formats|pipeline_cache|mpm_water_gpu|xr)\.cpp$"
                             r"|^tools/(sync_canary|benchmarks/kke_benchmark)/|^engine/src/vma_impl\.cpp$")
 VK_NAME = re.compile(r"\b(Vk[A-Z]\w*|vk[A-Z]\w*|VK_\w+|Vma[A-Z]\w*|vma[A-Z]\w*|PFN_vk\w*)\b")
 

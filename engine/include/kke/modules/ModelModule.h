@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/BackendPtr.h"
 #include "kke/DrawGroups.h"
 #include "kke/AnimEvents.h"
 #include "kke/Capabilities.h"
@@ -655,7 +656,9 @@ private:
     uint32_t m_gpuDrawsRecorded = 0, m_gpuDrawsSkipped = 0; // last frame, every pass
     bool m_gpuDrawSkip = true; // KKE_GPU_DRAW_SKIP=0 turns it off
     uint32_t m_gpuLogTick = 0;
-    std::unique_ptr<GpuCuller> m_gpuCuller;
+    BackendPtr<GpuCuller> m_gpuCuller;
+    void startGpuCuller(Application& app); // ModelModuleVulkan.cpp: when the device draws indirect with a first instance
+    void stopGpuCuller();
     GpuCullSlots m_gpuSlots;
     std::vector<GpuDrawRef> m_gpuDraws; // the culler's draws, in its order
     int m_gpuCullMode = -1;

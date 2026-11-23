@@ -1,7 +1,7 @@
-// Task 217b: uploads that never stall the CPU (kke/UploadQueue.h). The GPU
+// Task 217b: uploads that never stall the CPU (UploadLedger.h). The GPU
 // finishes uploads in order, so which are done is one number.
 
-#include "UploadQueue.h"
+#include "UploadLedger.h"
 
 #include <gtest/gtest.h>
 

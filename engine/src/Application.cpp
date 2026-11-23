@@ -1,37 +1,21 @@
 #include "kke/Application.h"
+#include "ApplicationParts.h"
+#include "DebugUi.h"
+#include "QueueWaits.h"
 #include "kke/Gui.h"
 #include "kke/InputEvent.h"
-#include "VulkanViews.h"
 // The Vulkan backend: Application still drives its frame (docs/BACKENDS.md, render).
-#include "VulkanRenderer.h"
-#include "VulkanShadowMap.h"
-#include "LightingBuffer.h"
-#include "DebugUi.h"
-#include "backends/imgui/vulkan/DebugUiVulkan.h"
-#include "VulkanGpuDevice.h"
-#include "VulkanCommandList.h"
-#include "VulkanDevice.h"
 #include "kke/TextureStreaming.h"
-#include "VirtualTexture.h"
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/GlFrame.h"
 #include "kke/Timers.h"
 #include "kke/rhi/GlDevice.h"
-#include "Xr.h"
 #include "kke/modules/XrModule.h"
 #include "kke/InputDevices.h"
 #include "backends/sdl/TestHarness.h"
 #include "kke/Random.h"
 #include "SkyRenderer.h"
-#include "BehindPass.h"
-#include "ClusterLightPass.h"
-#include "DecalTextures.h"
-#include "ShadowRayPass.h"
-#include "ContactShadowPass.h"
-#include "LightProbeTextures.h"
-#include "CloudNoiseTextures.h"
-#include "CloudPass.h"
 #include "kke/modules/EditorModule.h"
 #include "modules/LiveLinkModule.h"
 #include "kke/modules/DroneCameraModule.h"
@@ -39,10 +23,6 @@
 #include "kke/modules/ThumbnailModule.h"
 #include "kke/EditorWatch.h"
 #include "kke/modules/RigidBodyModule.h"
-#include "VolumetricFogPass.h"
-#include "RefractionRays.h"
-#include "ReflectionPass.h"
-#include "ScreenGiPass.h"
 #include "kke/Capabilities.h"
 #include "kke/Accessibility.h"
 #include "kke/CrashReporter.h"
@@ -51,9 +31,6 @@
 #include "kke/Localization.h"
 #include "kke/Printf.h"
 #include "kke/Profiler.h"
-#include "QueueWait.h"
-#include "UploadQueue.h"
-#include "RayScene.h"
 #include "kke/SphereImpostors.h"
 #include "kke/Mood.h"
 #include "kke/ProbeMeshScene.h"
@@ -66,12 +43,10 @@
 #include "kke/BenchRecorder.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/Picking.h"
-#include "PipelineCache.h"
 #include "kke/Platform.h"
 
 #include <cstdlib>
 #include "kke/Log.h"
-#include "VulkanCheck.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -157,95 +132,6 @@ std::string enterRuntimeDirectoryThen(const std::string& title) {
 
 } // namespace
 
-// Defined before the constructor, which makes one: C++23 make_unique is
-// constexpr, so it needs the whole type where it is called (task 117).
-struct Application::ReplayRun {
-    Replay recording;
-    bool record = true;
-    Replay playback;
-    bool playing = false;
-    // Verifying (KKE_REPLAY_VERIFY=verdict.json): play as fast as possible,
-    // stop at the end or the first difference, write the verdict.
-    bool verifying = false;
-    std::string playbackPath, verdictPath;
-    bool reachedEnd = false, quitPushed = false;
-    ReplayCheck check; // playback: the recording's state checks and claims, compared
-
-    bool claim(const std::string& key, const std::string& value) {
-        if (!Replay::validClaimKey(key) || value.size() > Replay::kMaxClaimValue || value.find_first_of("\r\n") != std::string::npos) return false;
-        if (record) {
-            if (recording.claims.size() >= Replay::kMaxClaims) return false;
-            recording.claims.push_back({ frame, key, value });
-        }
-        if (playing) check.claim(frame, key, value);
-        return true;
-    }
-    uint64_t frame = 0;
-    double time = 0.0; // seconds of recorded time steps so far (replay playback's clock)
-    size_t nextCut = 0; // playback: the next recorded cut
-    std::optional<ReplayDivergence> divergence;
-
-    // Whether to drop the rest of this frame's catch-up after `tick`. Live,
-    // the real clock decides (`slow`) and the choice is recorded; a replay
-    // takes the recorded choice instead.
-    bool cutAfter(uint64_t tick, bool slow) {
-        bool cut = slow;
-        if (playing) {
-            const std::vector<uint64_t>& cuts = playback.cutTicks;
-            while (nextCut < cuts.size() && cuts[nextCut] < tick) ++nextCut;
-            cut = nextCut < cuts.size() && cuts[nextCut] == tick;
-        }
-        if (cut && record) recording.cutTicks.push_back(tick);
-        return cut;
-    }
-
-    // Every Replay::kStateCheckTicks ticks: record each module's state hash,
-    // and on playback compare it with the recording's.
-    void checkState(uint64_t tick, const std::vector<Module*>& modules) {
-        if (tick % Replay::kStateCheckTicks != 0 || (!record && !playing)) return;
-        for (Module* m : modules) {
-            const uint64_t h = m->stateHash();
-            if (h == 0) continue;
-            if (record) recording.checks.push_back({ tick, m->name(), h });
-            if (!playing) continue;
-            if (const ReplayCheck::Divergence* d = check.state(tick, m->name(), h)) {
-                divergence = ReplayDivergence{ d->tick, d->module, d->recorded, d->replayed };
-                log::get("Replay")->error("the replay differs from the recording at tick {} in {} (recorded {:016x}, now {:016x}): "
-                                          "something read a clock, a random number or data the recording didn't have (docs/DETERMINISM.md)",
-                                          d->tick, d->module, d->recorded, d->replayed);
-            }
-        }
-    }
-
-    // Data lines of the replay being played, per stream (indices into
-    // playback.data), and how far each stream has been taken.
-    std::map<std::string, std::vector<size_t>, std::less<>> dataIndex;
-    std::map<std::string, size_t, std::less<>> dataNext;
-    void indexData() {
-        dataIndex.clear();
-        dataNext.clear();
-        for (size_t i = 0; i < playback.data.size(); ++i) dataIndex[playback.data[i].stream].push_back(i);
-    }
-    const Replay::DataLine* dueData(const std::string& stream) const {
-        if (!playing) return nullptr;
-        const auto it = dataIndex.find(stream);
-        if (it == dataIndex.end()) return nullptr;
-        const auto next = dataNext.find(stream);
-        const size_t at = next == dataNext.end() ? 0 : next->second;
-        if (at >= it->second.size()) return nullptr;
-        const Replay::DataLine& d = playback.data[it->second[at]];
-        return d.frame <= frame ? &d : nullptr;
-    }
-    void recordData(const std::string& stream, const std::string& line) {
-        if (!record || !Replay::validClaimKey(stream) || line.find_first_of("\r\n") != std::string::npos) return;
-        recording.data.push_back({ frame, stream, line });
-    }
-
-    void pushDue(Window& window) {
-        if (!playing) return;
-        harness::pushTapeEvents(playback.tape.due(frame), window);
-    }
-};
 
 namespace {
 
@@ -262,6 +148,8 @@ std::vector<StartMark> g_startMarks;
 bool g_firstPictureLogged = false;
 
 double msSinceProgramStart() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_programStart).count(); }
+} // namespace
+
 void markStart(const char* what) {
     if (!g_firstPictureLogged) g_startMarks.push_back({ what, msSinceProgramStart() });
 }
@@ -279,8 +167,6 @@ void noteFirstPicture() {
     steps += (steps.empty() ? "" : ", ") + std::string("first picture ") + std::to_string(std::lround(at - before)) + " ms";
     log::get("Application")->info("window shows its first picture {:.0f} ms after the program started ({})", at, steps);
 }
-
-} // namespace
 
 Application::Application(const std::string& title, uint32_t width, uint32_t height, float fixedUpdateHz)
     // The working directory is fixed before the window (the first member)
@@ -353,57 +239,11 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         if (const char* all = dev::env("KKE_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
         setResourceBudget(computeBudget(defaults, usableCpuCount()));
     }
-    // A VR headset (ENG-F20, kke/Xr.h): its runtime says what the Vulkan
-    // device needs, so it starts before the device is made.
-    std::unique_ptr<XrSession> headset;
-    if (xr::wanted()) {
-        std::string error;
-        headset = XrSession::start(title, &error);
-        if (!headset) log::get("XR")->warn("no headset: {}; the game runs flat", error);
-    }
-    if (!startGpu()) return; // the GL tier
-    markStart("GPU device and renderer");
-    m_gpu = std::make_unique<rhi::VulkanGpuDevice>(m_renderer->device());
-    m_device = m_gpu.get();
-    m_commandList = std::make_unique<rhi::VulkanCommandList>();
-    if (headset) addModule<XrModule>(std::move(headset));
-    {
-        // A CPU-only Vulkan device draws every pixel and triangle on the CPU:
-        // the automatic target moves to software-gpu (kke/HardwareTarget.h),
-        // and the budget with it.
-        VkPhysicalDeviceProperties props{};
-        vkGetPhysicalDeviceProperties(m_renderer->device().physicalDevice(), &props);
-        const TargetChoice refined = refineForSoftwareGpu(m_target, m_renderer->device().isSoftwareRasterizer(), props.deviceName);
-        if (refined.target != m_target.target) {
-            m_target = refined;
-            log::get("Application")->info("Hardware target: {} ({})", m_target.target->name, m_target.reason);
-            EngineSettings defaults = targetDefaultSettings();
-            if (const char* all = dev::env("KKE_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
-            setResourceBudget(computeBudget(defaults, usableCpuCount()));
-        }
-    }
-    m_renderer->setRenderScale(m_budget.renderScale);
-    {
-        // MSAA is baked into every scene pipeline, so it's chosen here,
-        // before any module creates one: the saved setting (settings.json
-        // next to the executable, as SettingsModule writes it), off on a
-        // software rasteriser (min-spec), KKE_MSAA=n overrides both.
-        EngineSettings saved = loadSettingsFile("settings.json", nullptr, targetDefaultSettings());
-        saved.sanitize();
-        int msaa = m_renderer->device().isSoftwareRasterizer() ? 1 : saved.graphics.msaa;
-        if (const char* env = dev::env("KKE_MSAA"); env && *env) msaa = std::max(1, kke::toInt(env));
-        m_renderer->setMsaaSamples(static_cast<uint32_t>(msaa));
-        log::get("Application")->info("MSAA {}x{}", m_renderer->msaaSamples(),
-                                      m_renderer->device().isSoftwareRasterizer() ? " (software rasteriser)" : "");
-    }
+    if (!startVulkan(title)) return; // the GL tier
     if (const char* env = dev::env("KKE_TONEMAP"); env && *env) {
         m_toneMapperOverride = parseToneMapper(env);
         if (!m_toneMapperOverride) log::get("Application")->warn("KKE_TONEMAP={} is not agx, aces, reinhard or none; ignored", env);
     }
-    m_lightingBuffer = std::make_unique<LightingBuffer>(m_renderer->device());
-    m_textureStreamer = std::make_unique<TextureStreamer>(*this);
-    m_lightingBuffer->setTextureFeedback(m_textureStreamer->feedback());
-    addFrameCompute(m_textureStreamer.get(), [this](const ComputeContext& ctx) { m_textureStreamer->frame(*ctx.list); });
     // KKE_REFLECTIONS=off|screen|kke|classic: that, whatever the settings say.
     if (const char* env = dev::env("KKE_REFLECTIONS"); env && *env) {
         m_reflectionsEnv = reflectionsFromName(env, Reflections::Off);
@@ -422,8 +262,6 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         if (const std::optional<ClusterGrid> g = parseClusterGrid(env)) m_clusterGrid = *g;
         else log::get("Application")->warn("KKE_CLUSTER_GRID={}: not like 24x14x32 or 24x14x32@4; the default cells stay", env);
     }
-    // Software rays (ENG-F86) where there's no ray query, or KKE_SOFTWARE_RAYS=1.
-    m_raysSoftware = m_renderer->device().softwareRays();
     // KKE_SHADOW_RAYS=off|kke|classic|kke_software|classic_software: that, whatever the settings say.
     if (const char* env = dev::env("KKE_SHADOW_RAYS"); env && *env) {
         m_shadowRaysEnv = shadowRaysFromName(env, ShadowRays::Off);
@@ -489,71 +327,10 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_screenGiEnv = true;
         setScreenGi(true);
     }
-    // KKE_RAY_SELFTEST=1: trace a few rays through a small scene on the GPU and
-    // check them (ENG-F02), so a driver's ray tracing is known good or not.
-    if (const char* env = dev::env("KKE_RAY_SELFTEST"); env && env[0] == '1') {
-        std::string report;
-        // No ray query (MoltenVK, older GPUs) is not a failure: there is nothing to test.
-        if (!m_renderer->device().rayQuery()) log::get("Application")->info("ray query self-test skipped: no ray query on this device");
-        else if (rayQuerySelfTest(m_renderer->device(), &report)) log::get("Application")->info("ray query self-test passed: {}", report);
-        else log::get("Application")->error("ray query self-test failed: {}", report);
-        // Software ray tracing (ENG-F86) too, with or without ray query.
-        if (m_renderer->device().bufferAddresses()) {
-            if (softwareRaySelfTest(m_renderer->device(), &report)) log::get("Application")->info("software ray self-test passed: {}", report);
-            else log::get("Application")->error("software ray self-test failed: {}", report);
-        }
-    }
     m_mood = std::make_unique<Mood>();
     if (const char* env = dev::env("KKE_MOOD"); env && *env) m_moodOverride = env;
 
-    // Real shadow mapping — see kke::ShadowMap's own class comment for
-    // the full scope. 2048 is ShadowMap's own default resolution,
-    // passed explicitly here anyway so the choice is visible at the
-    // call site, not buried in a default argument.
-    m_shadowMap = std::make_unique<VulkanShadowMap>(m_renderer->device(), 2048);
-    m_pointShadowMap = std::make_unique<VulkanShadowMap>(m_renderer->device(), ShadowMap::kPointTileResolution);
-
-    // The shadow map sampler's own descriptor set layout/pool/set (set
-    // 1 in cube.frag) -- separate from ShadowMap's own render
-    // pass/framebuffer (see Application.h's own comment on why this
-    // lives here). One combined-image-sampler binding, fragment-stage
-    // only (the vertex stage only needs the light-space matrix, which
-    // already travels through LightingBuffer's own UBO, not this).
-    {
-        // Made by the RHI device (R1g); compute reads them too: volumetric fog's shafts.
-        const rhi::BindingLayout bindings[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment | rhi::kCompute },
-                                                 { 1, rhi::BindingType::Texture, rhi::kFragment | rhi::kCompute } };
-        m_shadowMapLayout = m_gpu->createBindGroupLayout(bindings);
-        m_shadowMapGroup = m_gpu->createBindGroup(*m_shadowMapLayout);
-
-        writeShadowMapDescriptor();
-    }
-
-    // The material albedo texture's own descriptor infrastructure (set
-    // 2 in cube.frag) -- same pattern as the shadow map's own set just
-    // above. A 1x1 opaque white pixel as the default: sampling it and
-    // multiplying into a fragment's albedo (see cube.frag) is an exact
-    // no-op, so every object drawn through this shader keeps rendering
-    // exactly as it did before this feature existed, unless it's given
-    // a real texture of its own (see kke::Texture, CubeModule).
-    {
-        const uint8_t whitePixel[4] = { 255, 255, 255, 255 };
-        m_defaultWhiteTexture = std::make_unique<Texture>(m_renderer->device(), whitePixel, 1, 1);
-
-        // Set 2 (cube.frag): one texture, made by the RHI device (R1d).
-        const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
-        m_materialTextureLayout = m_gpu->createBindGroupLayout({ &binding, 1 });
-        const rhi::BindGroup group = m_gpu->createBindGroup(*m_materialTextureLayout);
-        const rhi::BindingWrite write{ .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*m_defaultWhiteTexture) };
-        m_gpu->writeBindGroup(group, *m_materialTextureLayout, { &write, 1 });
-        m_defaultTextureGroup = group;
-    }
-
-    m_debugUi = makeDebugUi(m_window, m_renderer->device(), m_renderer->overlayRenderPass(), m_renderer->swapChainImageCount(),
-                            !m_renderer->outputEncodesSrgb());
-    gui::setImageProvider([this](const std::string& path) { return guiImage(path); });
-    // Shipping builds start (and stay) with the developer panels hidden.
-    m_debugUi->setVisible(dev::kEnabled);
+    startVulkanResources();
     markStart("engine set-up");
 }
 
@@ -567,8 +344,6 @@ namespace {
 // name() too), so the watchdog can read them while the main thread
 // destroys things.
 constexpr int kQuitGraceSeconds = 8;
-// saveScreenshot()'s capture tags (the benchmark's are small numbers, the harness's have bit 62).
-constexpr uint64_t kScreenshotTag = 1ull << 61;
 std::atomic<const char*> g_quitStep{ nullptr };
 std::atomic<const char*> g_quitModule{ nullptr };
 
@@ -614,7 +389,7 @@ Application::~Application() {
     // never actually crashed, only mildly corrupted GPU-side state
     // that happened not to matter for a process about to exit anyway).
     if (m_renderer) {
-        waitDeviceIdle(m_renderer->device().device());
+        gpu().waitIdle();
     }
 
     // Shut down in reverse dependency order: a module that depends on
@@ -630,7 +405,7 @@ Application::~Application() {
     quitStep("freeing the engine's descriptor pools");
     // What modules retired to the renderer goes now: its own destructor runs
     // after m_gpu is gone (declared later), and a retired object may use it.
-    if (m_renderer) m_renderer->releaseRetired();
+    if (m_renderer) renderer().releaseRetired();
 
     // The shadow map descriptor infrastructure created in the
     // constructor above -- destroyed here, after every module's own
@@ -652,8 +427,8 @@ Application::~Application() {
     // All of the run, loading and later: an effect or weapon first seen
     // mid-game builds its pipeline then, the stutter the cache removes.
     {
-        pipelinecache::save();
-        const pipelinecache::Stats ps = pipelinecache::stats();
+        if (m_device) gpu().savePipelineCache();
+        const rhi::Device::PipelineStats ps = m_device ? gpu().pipelineStats() : rhi::Device::PipelineStats{};
         log::get("PipelineCache")->info("{} pipelines built this run in {:.0f} ms", ps.built, ps.buildMs);
     }
     quitStep("flushing the log");
@@ -703,37 +478,8 @@ bool isGpuStage(const char* stage) {
 
 // The most GPU passes a frame hands to the benchmark report (the renderer times at most 384 zones).
 constexpr size_t kMaxBenchGpuPasses = 64;
-
-// Times an engine part of the frame that isn't a module call (the sky, the
-// light probes, the ray scene, ...), the way safeInvoke times a module
-// call: the Performance panel's table, a capture's zone and the benchmark
-// report's `sections` (docs/PROFILING.md "Ranking"). Two clock reads.
-// Use it only round work with no module calls inside, so no time is
-// counted twice.
-class EngineSection {
-public:
-    EngineSection(uint32_t zone, const char* name, BenchRecorder* bench)
-        : m_zone(zone), m_name(name), m_bench(bench), m_start(std::chrono::steady_clock::now()) {}
-    ~EngineSection() {
-        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_start).count();
-        Profiler::get().addModuleTime(m_zone, ms);
-        if (m_bench) m_bench->addSection(m_name, ms);
-    }
-    EngineSection(const EngineSection&) = delete;
-    EngineSection& operator=(const EngineSection&) = delete;
-
-private:
-    uint32_t m_zone;
-    const char* m_name;
-    BenchRecorder* m_bench;
-    std::chrono::steady_clock::time_point m_start;
-};
 } // namespace
 
-// `name` is a string literal, interned once; shown as "engine: <name>".
-#define KKE_ENGINE_SECTION(name)                                                                                                            \
-    static const uint32_t KKE_PROFILE_CONCAT(kkeSectionId_, __LINE__) = ::kke::Profiler::get().intern("engine: " name);                \
-    const EngineSection KKE_PROFILE_CONCAT(kkeSection_, __LINE__)(KKE_PROFILE_CONCAT(kkeSectionId_, __LINE__), name, m_bench.get())
 
 void Application::safeInvoke(Module* m, const char* stage, const std::function<void()>& fn) {
     if (m_faultedModules.count(m)) return;
@@ -751,7 +497,7 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
     if (m_renderer && isGpuStage(stage)) {
         auto [it, added] = m_gpuZoneIds.try_emplace(zoneId, 0u);
         if (added) it->second = profiler.intern("gpu: " + profiler.name(zoneId));
-        gpuZone = m_renderer->beginGpuZone(it->second);
+        gpuZone = renderer().beginGpuZone(it->second);
     }
     const bool countAllocs = alloc::tracking();
     const alloc::Counts allocsBefore = countAllocs ? alloc::thisThread() : alloc::Counts{};
@@ -799,7 +545,7 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
         log::get(m->name())->error("disabled for the rest of this session after throwing a non-standard exception during {}()", stage);
     }
     if constexpr (Profiler::kTracy) profiler.tracyEnd(tracyZone);
-    if (gpuZone >= 0) m_renderer->endGpuZone(gpuZone);
+    if (gpuZone >= 0) renderer().endGpuZone(gpuZone);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
     profiler.addModuleTime(zoneId, ms);
     if (countAllocs) {
@@ -811,15 +557,6 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
         if (m_brokenModuleInfos.size() > brokenBefore)
             m_bench->addEvent(std::string("module ") + m->name() + " disabled in " + std::string(stage) + "(): " + m_brokenModuleInfos.back().friendlyMessage);
     }
-}
-
-void Application::writeShadowMapDescriptor() {
-    const auto tex = [](VkImageView view, VkSampler sampler) {
-        return rhi::TextureRef{ rhi::VulkanCommandList::toHandle(view), rhi::VulkanCommandList::toHandle(sampler) };
-    };
-    const rhi::BindingWrite writes[2] = { { .binding = 0, .texture = tex(m_shadowMap->imageView(), m_shadowMap->sampler()) },
-                                          { .binding = 1, .texture = tex(m_pointShadowMap->imageView(), m_pointShadowMap->sampler()) } };
-    m_gpu->writeBindGroup(m_shadowMapGroup, *m_shadowMapLayout, writes);
 }
 
 void Application::resolveInitOrder() {
@@ -905,163 +642,10 @@ void Application::resolveInitOrder() {
     }
 }
 
-void Application::playIntro() {
-    if (dev::flag("KKE_SKIP_INTRO")) return;
-    std::unique_ptr<LogoIntro> intro;
-    try {
-        intro = std::make_unique<LogoIntro>(*this);
-        markStart("logo made");
-    } catch (const std::exception& e) {
-        // A missing shader or a driver quirk must never stop the game itself.
-        log::get("Intro")->error("intro skipped: {}", e.what());
-        return;
-    }
-    // KKE_INTRO_AT=<seconds>: freeze the intro at that moment (screenshots).
-    float freezeAt = -1.0f;
-    if (const char* at = dev::env("KKE_INTRO_AT"); at && *at) freezeAt = static_cast<float>(kke::toDouble(at));
-
-    // The intro's colours are final display colours: shown as they are.
-    m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
-    auto last = std::chrono::high_resolution_clock::now();
-    bool playing = true, skipped = false;
-    while (playing) {
-        if (!m_window.pollEvents([&](const SDL_Event& e) {
-                m_intro.note(e);
-                if (PressTracker::beginsPress(e)) skipped = true;
-            }))
-            break; // closed during the intro: run() sees the same close and ends
-        auto now = std::chrono::high_resolution_clock::now();
-        const float dt = std::chrono::duration<float>(now - last).count();
-        last = now;
-        if (skipped) intro->skip();
-        if (freezeAt >= 0.0f) intro->setTime(std::min(freezeAt, LogoIntro::kDuration));
-        else playing = intro->update(dt);
-        // Drawn even on the last pass, so the finished logo stays on
-        // screen while the modules below load.
-        if (m_renderer->beginFrame()) {
-            m_renderer->beginRenderPass();
-            m_commandList->reset(m_renderer->currentCommandBuffer());
-            intro->render(*m_commandList);
-            m_renderer->endFrame();
-            noteFirstPicture();
-        }
-        if (m_frameRateLimit > 0.0f)
-            std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
-    }
-    waitDeviceIdle(device().device());
-    intro->skip();
-    m_loadIntro = std::move(intro); // its last frame stays up as the load screen (startLoadScreen)
-}
-
-// The load screen (task 217): the finished logo and a bar, redrawn between
-// the modules' init() and from reportLoading(), so a long start never
-// looks like a frozen window (Kees cancelled starts that only needed time).
-void Application::startLoadScreen() {
-    const char* env = dev::env("KKE_LOAD_SCREEN");
-    const bool off = (env && std::string(env) == "0") || m_bench || m_glFrame;
-    if (off) {
-        if (m_loadIntro) {
-            waitDeviceIdle(device().device());
-            m_loadIntro.reset();
-        }
-        return;
-    }
-    if (!m_loadIntro) {
-        try {
-            m_loadIntro = std::make_unique<LogoIntro>(*this);
-            m_loadIntro->skip(); // straight to the finished logo
-        } catch (const std::exception& e) {
-            log::get("Loading")->warn("no load screen: {}", e.what());
-            return;
-        }
-        m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
-    }
-    m_loadIntro->update(0.0f);
-    std::vector<std::string> names;
-    names.reserve(m_initOrder.size());
-    for (Module* m : m_initOrder) names.emplace_back(m->name());
-    // How long each module took last time: the bar moves at an even pace.
-    std::string title = m_window.title().empty() ? "game" : m_window.title();
-    for (char& c : title)
-        if (!std::isalnum(static_cast<unsigned char>(c))) c = '_';
-    if (const std::string dir = platform::userCacheDir(); !dir.empty())
-        m_loadTimesPath = (std::filesystem::path(dir) / "kk-engine" / "load-times" / (title + ".txt")).string();
-    std::map<std::string, double> last;
-    if (!m_loadTimesPath.empty())
-        if (std::ifstream f(m_loadTimesPath); f) last = LoadProgress::load(std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));
-    m_loadProgress.begin(names, last);
-    m_loadLastDraw = std::chrono::steady_clock::now();
-    drawLoadFrame(true);
-}
-
-void Application::drawLoadFrame(bool force) {
-    if (!m_loadIntro) return;
-    const auto now = std::chrono::steady_clock::now();
-    const float dt = std::chrono::duration<float>(now - m_loadLastDraw).count();
-    if (!force && dt < 1.0f / 60.0f) return;
-    m_loadLastDraw = now;
-    m_loadClock += std::min(dt, 0.1f);
-    // The window answers (moving it, closing it: a close is kept and ends the game once loaded).
-    m_window.pollEvents([this](const SDL_Event& e) { m_intro.note(e); });
-    m_loadIntro->setLoadBar(m_loadProgress.shown(dt), m_loadClock);
-    if (m_renderer->beginFrame()) {
-        m_renderer->beginRenderPass();
-        m_commandList->reset(m_renderer->currentCommandBuffer());
-        m_loadIntro->render(*m_commandList);
-        m_renderer->endFrame();
-        noteFirstPicture();
-    }
-}
-
 void Application::reportLoading(float fraction, const std::string& what) {
     if (!m_loadIntro) return;
     m_loadProgress.sub(fraction, what);
     drawLoadFrame(false);
-}
-
-void Application::endLoadScreen() {
-    if (!m_loadIntro) return;
-    m_loadProgress.step(m_loadProgress.steps() ? m_loadProgress.steps() - 1 : 0);
-    m_loadProgress.sub(1.0f);
-    drawLoadFrame(true);
-    if (!m_loadTimesPath.empty()) {
-        std::error_code ec;
-        std::filesystem::create_directories(std::filesystem::path(m_loadTimesPath).parent_path(), ec);
-        if (std::ofstream f(m_loadTimesPath); f) f << LoadProgress::save(m_loadProgress.measured());
-    }
-    waitDeviceIdle(device().device());
-    m_loadIntro.reset();
-}
-
-void Application::showLoadScreen(const std::string& what) {
-    if (m_loadIntro) return;
-    const char* env = dev::env("KKE_LOAD_SCREEN");
-    if ((env && std::string(env) == "0") || m_bench || m_glFrame || !m_renderer) return;
-    try {
-        m_loadIntro = std::make_unique<LogoIntro>(*this);
-        m_loadIntro->skip();
-    } catch (const std::exception& e) {
-        log::get("Loading")->warn("no load screen: {}", e.what());
-        return;
-    }
-    m_loadMidGame = true;
-    // The logo's colours are final (the next game frame puts the game's tone map back).
-    m_renderer->setPostParams(makePostParams(ToneMapper::None, 1.0f, ColorGrade{}));
-    m_loadIntro->update(0.0f);
-    m_loadProgress.begin({ what }, {});
-    m_loadProgress.step(0);
-    m_loadProgress.sub(0.0f, what);
-    m_loadLastDraw = std::chrono::steady_clock::now();
-    drawLoadFrame(true);
-}
-
-void Application::hideLoadScreen() {
-    if (!m_loadIntro || !m_loadMidGame) return;
-    m_loadProgress.sub(1.0f);
-    drawLoadFrame(true);
-    // The intro's buffers may still be read by the frames in flight: free them after those.
-    m_renderer->retire(std::move(m_loadIntro));
-    m_loadMidGame = false;
 }
 
 bool Application::setMood(const std::string& nameOrPath, std::string* error) {
@@ -1093,114 +677,8 @@ void Application::setMoodValues(const Mood& mood) {
     m_mood->applyTo(m_lighting);
 }
 
-struct Application::BenchShots {
-    std::vector<BenchRecorder::ShotRequest> requests; // index = capture tag
-    // The newest picture of each kind, in the order kinds first appeared.
-    std::vector<std::pair<BenchRecorder::ShotRequest, Renderer::FrameCapture>> latest;
-    void keep(uint64_t tag, Renderer::FrameCapture&& capture) {
-        if (tag >= requests.size()) return;
-        const BenchRecorder::ShotRequest& r = requests[tag];
-        for (auto& [req, cap] : latest) {
-            if (req.kind == r.kind) {
-                // Captures arrive in request order, so this one is newer.
-                req = r;
-                cap = std::move(capture);
-                return;
-            }
-        }
-        latest.emplace_back(r, std::move(capture));
-    }
-};
 
-struct Application::CloudNoiseJob {
-    std::chrono::steady_clock::time_point asked;
-    double madeMs = 0.0; // written by the worker before the future is ready
-    std::future<CloudNoiseData> data;
-};
 
-struct Application::Harness {
-    static constexpr uint64_t kTag = 1ull << 62; // capture tags that are ours, not the benchmark's
-    std::optional<float> fixedDt;
-    std::string recordPath;
-    harness::InputTape tape;     // being recorded
-    harness::InputTape playback; // being played
-    bool recording = false, playing = false;
-    std::vector<harness::ShotPlan> shots;
-    size_t nextShot = 0;
-    size_t handedShots = 0; // pictures given to the writer (the quit waits for these, not for the files: the same frame count every run)
-    std::unique_ptr<harness::ShotWriter> writer; // KKE_SHOTS: packs the PNG files (KKE_SHOT_THREADS)
-    // What the frame-rate readout shows in a recording, summed from frame kSettleFrames on for the closing log line.
-    static constexpr uint64_t kSettleFrames = 120;
-    double pendingSaving = 0.0; // spent on pictures since the loop last read its clock
-    double loopSeconds = 0.0, savingSeconds = 0.0;
-    uint64_t loopFrames = 0;
-    uint64_t quitAt = 0;
-    uint64_t frame = 0; // frames run so far (the one running now)
-
-    static std::unique_ptr<Harness> fromEnvironment() {
-        auto logger = log::get("TestHarness");
-        auto h = std::make_unique<Harness>();
-        bool any = false;
-        if (const char* v = dev::env("KKE_FIXED_DT"); v && *v) {
-            h->fixedDt = harness::parseFixedDt(v);
-            if (const std::optional<float> dt = h->fixedDt) logger->info("fixed frame time {:.6f} s", *dt);
-            else logger->error("KKE_FIXED_DT='{}': expected frames a second (60) or seconds (0.0166)", v);
-            any = true;
-        }
-        if (const char* v = dev::env("KKE_INPUT_RECORD"); v && *v) {
-            h->recordPath = v;
-            h->recording = any = true;
-            logger->info("recording input to {}", v);
-        }
-        if (const char* v = dev::env("KKE_INPUT_PLAYBACK"); v && *v) {
-            std::string error;
-            if (h->playback.load(v, &error)) {
-                h->playing = true;
-                logger->info("playing input from {}: {} event(s) up to frame {}", v, h->playback.events().size(), h->playback.lastFrame());
-            } else {
-                logger->error("KKE_INPUT_PLAYBACK: {}", error);
-            }
-            any = true;
-        }
-        if (const char* v = dev::env("KKE_SHOTS"); v && *v) {
-            std::string error;
-            const std::optional<std::string> spec = harness::shotSpecFrom(v, &error); // "@file": the list in a file (task 122e)
-            if (auto plan = spec ? harness::parseShotPlan(*spec, &error) : std::nullopt) h->shots = std::move(*plan);
-            else logger->error("KKE_SHOTS: {}", error);
-            int threads = harness::ShotWriter::defaultThreads(std::thread::hardware_concurrency());
-            if (const char* t = dev::env("KKE_SHOT_THREADS"); t && *t) threads = kke::toInt(t);
-            h->writer = std::make_unique<harness::ShotWriter>(threads);
-            any = true;
-        }
-        if (const char* v = dev::env("KKE_QUIT_AT_FRAME"); v && *v) {
-            h->quitAt = std::strtoull(v, nullptr, 10);
-            any = true;
-        }
-        return any ? std::move(h) : nullptr;
-    }
-
-    // Hands this frame's recorded events to the window's queue: the next poll reads them.
-    void pushDue(Window& window) {
-        if (!playing) return;
-        harness::pushTapeEvents(playback.due(frame), window, true);
-    }
-
-    void save(Renderer::FrameCapture&& c) {
-        const size_t index = static_cast<size_t>(c.tag & ~kTag);
-        if (index >= shots.size() || !writer) return;
-        writer->write({ shots[index].frame, shots[index].path, c.width, c.height, std::move(c.rgba), std::move(c.rgb16) });
-        ++handedShots;
-    }
-
-    // One frame of the loop took `seconds`, `saving` of them for the recording's pictures.
-    void count(double seconds) {
-        const double saving = std::exchange(pendingSaving, 0.0);
-        if (shots.empty() || frame < kSettleFrames) return;
-        loopSeconds += seconds;
-        savingSeconds += std::min(saving, seconds);
-        ++loopFrames;
-    }
-};
 
 bool Application::claimReplay(const std::string& key, const std::string& value) { return m_replay->claim(key, value); }
 
@@ -1292,7 +770,7 @@ void Application::startBenchmark(const BenchOptions& options) {
     m_bench = std::make_unique<BenchRecorder>(options);
     if (options.screenshots && m_renderer) {
         m_benchShots = std::make_unique<BenchShots>();
-        m_renderer->enableCapture();
+        renderer().enableCapture();
     } else if (options.screenshots) {
         log::get("Benchmark")->warn("benchmark: no screenshots on the GL tier (frame times only)");
     }
@@ -1318,11 +796,11 @@ void Application::writeBenchmarkReport() {
     config.emplace_back("game", m_title);
     if (const char* item = dev::env("KKE_BENCH_ITEM"); item && *item) config.emplace_back("suite_item", item);
     if (m_renderer) {
-        const VkExtent2D extent = m_renderer->renderExtent();
-        config.emplace_back("render_resolution", std::to_string(extent.width) + "x" + std::to_string(extent.height));
+        const glm::uvec2 extent = renderer().renderSize();
+        config.emplace_back("render_resolution", std::to_string(extent.x) + "x" + std::to_string(extent.y));
         config.emplace_back("render_scale", std::to_string(m_budget.renderScale).substr(0, 4));
-        config.emplace_back("msaa", std::to_string(m_renderer->msaaSamples()));
-        config.emplace_back("vsync", m_renderer->vsync() ? "on" : "off");
+        config.emplace_back("msaa", std::to_string(renderer().msaaSamples()));
+        config.emplace_back("vsync", renderer().vsync() ? "on" : "off");
     } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size
         int w = 0, h = 0;
         m_window.getFramebufferSize(w, h);
@@ -1342,7 +820,7 @@ void Application::writeBenchmarkReport() {
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     if (m_benchShots && m_renderer) writeBenchmarkShots(dir, name);
-    const nlohmann::json report = m_bench->toJson(collectSystemInfo(m_renderer ? device().physicalDevice() : nullptr), config, broken);
+    const nlohmann::json report = m_bench->toJson(systemInfo(), config, broken);
 
     const std::filesystem::path file = dir / (name + ".json");
     std::ofstream out(file, std::ios::binary);
@@ -1370,7 +848,7 @@ void Application::writeBenchmarkShots(const std::filesystem::path& dir, const st
         const std::string file(f.begin(), f.end());
         if (file.rfind(prefix, 0) == 0 && e.path().extension() == ".jpg") std::filesystem::remove(e.path(), ec);
     }
-    if (!m_renderer->canCapture()) {
+    if (!renderer().canCapture()) {
         logger->info("benchmark: no screenshots, this display's images can't be read back");
         return;
     }
@@ -1422,9 +900,7 @@ void Application::run() {
         if (m_glFrame) {
             crash::setContext("gpu", m_glFrame->device().caps().renderer + " (" + m_glFrame->device().caps().version + ")");
         } else {
-            VkPhysicalDeviceProperties gpu{};
-            vkGetPhysicalDeviceProperties(device().physicalDevice(), &gpu);
-            crash::setContext("gpu", gpu.deviceName);
+            crash::setContext("gpu", gpu().name());
         }
         crash::setContext("hardware tier", m_target.target->name);
         crash::setContext("backend", platform::backendName());
@@ -1433,17 +909,10 @@ void Application::run() {
         crash::setContext("modules", names);
     }
     if (!m_glFrame) Profiler::get().setCounterSource([this](Profiler& p) {
-        const uint32_t gpu = p.intern("GPU frame ms"), rss = p.intern("Process memory MB"), vram = p.intern("GPU memory MB");
-        if (const float g = m_renderer->lastGpuFrameTimeMs(); g >= 0.0f) p.counter(gpu, static_cast<double>(g));
+        const uint32_t gpuMs = p.intern("GPU frame ms"), rss = p.intern("Process memory MB"), vram = p.intern("GPU memory MB");
+        if (const float g = renderer().lastGpuFrameTimeMs(); g >= 0.0f) p.counter(gpuMs, static_cast<double>(g));
         if (const double r = platform::residentMemoryMb(); r > 0.0) p.counter(rss, r);
-        VkPhysicalDeviceMemoryProperties props{};
-        vkGetPhysicalDeviceMemoryProperties(device().physicalDevice(), &props);
-        std::vector<VmaBudget> budgets(props.memoryHeapCount);
-        vmaGetHeapBudgets(device().allocator(), budgets.data());
-        double local = 0.0;
-        for (uint32_t i = 0; i < props.memoryHeapCount; ++i)
-            if (props.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) local += static_cast<double>(budgets[i].statistics.allocationBytes);
-        p.counter(vram, local / (1024.0 * 1024.0));
+        p.counter(vram, gpu().usedMemoryMb());
     });
     // Accessibility (docs/ACCESSIBILITY.md): the colour-blind correction goes
     // to the tone-map pass, and "reduce motion" turns motion blur off.
@@ -1459,7 +928,7 @@ void Application::run() {
         const auto rows = Accessibility::colorMatrixRows(mode, strength);
         m_colorRows = { rows[0], rows[1], rows[2] };
         if (!m_renderer) return; // the GL tier: read by its tone map, no motion blur
-        m_renderer->setColorRows(m_colorRows);
+        renderer().setColorRows(m_colorRows);
         setMotionBlur(m_motionBlurRequested);
     };
     const char* crashTest = dev::env("KKE_TEST_CRASH");
@@ -1537,13 +1006,13 @@ void Application::run() {
         b.frameRateLimit = 0.0f;
         b.backgroundFrameRate = 0.0f;
         setResourceBudget(b);
-        if (m_renderer) m_renderer->setVSync(false);
+        if (m_renderer) renderer().setVSync(false);
         log::get("Replay")->info("verifying {}: {} frame(s), verdict to {}", m_replay->playbackPath, m_replay->playback.dts.size(), m_replay->verdictPath);
     }
     // What loading built, kept for the next start (docs/OPTIMIZATION.md #57).
     {
-        pipelinecache::save();
-        const pipelinecache::Stats ps = pipelinecache::stats();
+        if (m_device) gpu().savePipelineCache();
+        const rhi::Device::PipelineStats ps = m_device ? gpu().pipelineStats() : rhi::Device::PipelineStats{};
         log::get("PipelineCache")->info("{} pipelines built in {:.0f} ms ({} KB cached from the last run)", ps.built, ps.buildMs,
                                         ps.loadedBytes / 1024);
         if (m_bench) {
@@ -1565,7 +1034,7 @@ void Application::run() {
             b.frameRateLimit = 0.0f;
             b.backgroundFrameRate = 0.0f;
             setResourceBudget(b);
-            if (m_renderer) m_renderer->setVSync(false);
+            if (m_renderer) renderer().setVSync(false);
         }
     }
     // After init(): a game that picks its mood while starting up is overridden.
@@ -1580,11 +1049,11 @@ void Application::run() {
     if (m_harness) {
         if (!m_harness->shots.empty()) {
             if (m_renderer) {
-                m_renderer->enableCapture();
+                renderer().enableCapture();
                 // .ppm shots keep a 10-bit swapchain's ten bits (task 133e: night videos without 8-bit steps).
                 if (std::any_of(m_harness->shots.begin(), m_harness->shots.end(),
                                 [](const harness::ShotPlan& p) { return harness::ShotWriter::deepPath(p.path); }))
-                    m_renderer->enableDeepCapture();
+                    renderer().enableDeepCapture();
             } else {
                 m_glFrame->setSkyAsync(false); // the reflections in the first picture
             }
@@ -1595,7 +1064,7 @@ void Application::run() {
             b.frameRateLimit = 0.0f;
             b.backgroundFrameRate = 0.0f;
             setResourceBudget(b);
-            if (m_renderer) m_renderer->setVSync(false);
+            if (m_renderer) renderer().setVSync(false);
             log::get("TestHarness")->info("recording: no vsync and no frame cap, so the readout shows the game's own frame rate");
         }
         m_harness->pushDue(m_window);
@@ -1671,7 +1140,7 @@ void Application::run() {
         for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
         foldQueueWaits();
         // The staging buffers of the uploads the GPU has done (kke/UploadQueue.h, task 217b).
-        if (!m_glFrame) device().uploads().collect();
+        if (!m_glFrame) gpu().collectUploads();
 
         // In the background the governor's cap wins (a paused game in
         // another window shouldn't keep a core and the GPU busy).
@@ -1791,7 +1260,7 @@ void Application::run() {
                 m_bench->endFrame(msSince(benchFrameStart, benchNow), rss);
                 if (m_benchShots && m_renderer) {
                     for (BenchRecorder::ShotRequest& r : m_bench->takeShotRequests()) {
-                        m_renderer->requestCapture(m_benchShots->requests.size());
+                        renderer().requestCapture(m_benchShots->requests.size());
                         m_benchShots->requests.push_back(std::move(r));
                         benchCopyThisFrame = true;
                     }
@@ -1821,17 +1290,17 @@ void Application::run() {
             if (m_glFrame) { // read back at the end of this frame
                 for (; h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame; ++h.nextShot) m_glShots.push_back(Harness::kTag | h.nextShot);
             } else {
-                if (h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame && !m_renderer->canCapture())
+                if (h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame && !renderer().canCapture())
                     log::get("TestHarness")->warn("this swapchain can't be read back: no screenshots");
                 for (; h.nextShot < h.shots.size() && h.shots[h.nextShot].frame <= h.frame; ++h.nextShot)
-                    if (m_renderer->canCapture()) m_renderer->requestCapture(Harness::kTag | h.nextShot);
+                    if (renderer().canCapture()) renderer().requestCapture(Harness::kTag | h.nextShot);
             }
         }
         // saveScreenshot() (the live link): this frame is the picture.
         // The swapchain turns readable at the next rebuild (enableCapture): the request waits for it, a few frames at most.
         for (size_t i = 0; i < m_screenshotsWanted.size();) {
             ScreenshotRequest& r = m_screenshotsWanted[i];
-            if (!m_glFrame && !m_renderer->canCapture()) {
+            if (!m_glFrame && !renderer().canCapture()) {
                 if (++r.waited < 30) {
                     ++i;
                     continue;
@@ -1839,7 +1308,7 @@ void Application::run() {
                 if (r.done) r.done(false, "this screen can't be read back (the surface doesn't allow copies)");
             } else {
                 if (m_glFrame) m_glShots.push_back(r.tag);
-                else m_renderer->requestCapture(r.tag);
+                else renderer().requestCapture(r.tag);
                 m_screenshotsTaken.push_back(std::move(r));
             }
             m_screenshotsWanted.erase(m_screenshotsWanted.begin() + static_cast<std::ptrdiff_t>(i));
@@ -1946,706 +1415,8 @@ void Application::run() {
             continue;
         }
 
-        // The views drawn this frame: split screen / picture-in-picture
-        // (views()), or camera() over the whole window.
-        struct DrawView {
-            Camera camera;
-            ViewRect rect;
-            glm::mat4 view, proj;
-            float aspect;
-            LightingBuffer* lighting;
-        };
-        std::array<DrawView, kMaxViews> drawViews;
-        uint32_t viewCount = 0;
-        // The editor's scene view (setGameArea), as the last UI frame left it.
-        if (m_gameArea && m_gameArea->w >= 1.0f && m_gameArea->h >= 1.0f) {
-            const ScreenRect& a = *m_gameArea;
-            const int32_t x = static_cast<int32_t>(std::lround(a.x)), y = static_cast<int32_t>(std::lround(a.y));
-            m_renderer->setDisplayRect(PixelRect{ std::max(0, x), std::max(0, y), static_cast<uint32_t>(std::lround(a.w)), static_cast<uint32_t>(std::lround(a.h)) });
-        } else {
-            m_renderer->setDisplayRect(std::nullopt);
-        }
-        const VkExtent2D sceneExtent = m_renderer->renderExtent();
-        auto addView = [&](const Camera& c, const ViewRect& r) {
-            DrawView& d = drawViews[viewCount];
-            d.camera = c;
-            d.rect = r;
-            d.aspect = viewAspect(r, sceneExtent);
-            d.view = glm::lookAt(c.position, c.target, c.up);
-            d.proj = engineProjection(c.fovDegrees, d.aspect, c.nearPlane, c.farPlane); // Vulkan's flipped Y, tall screens
-            if (viewCount == 0) {
-                d.lighting = m_lightingBuffer.get();
-            } else {
-                while (m_viewLighting.size() < viewCount) {
-                    m_viewLighting.push_back(std::make_unique<LightingBuffer>(m_renderer->device()));
-                    m_viewLighting.back()->setTextureFeedback(m_textureStreamer->feedback());
-                }
-                d.lighting = m_viewLighting[viewCount - 1].get();
-            }
-            ++viewCount;
-        };
-        std::array<EyeView, kMaxViews> eyes;
-        const uint32_t eyeCount = m_eyeViews ? std::min(m_eyeViews(m_camera, eyes.data(), kMaxViews), kMaxViews) : 0;
-        for (uint32_t i = 0; i < eyeCount; ++i) {
-            addView(eyes[i].camera, eyes[i].rect);
-            drawViews[i].view = eyes[i].view;
-            drawViews[i].proj = eyes[i].proj;
-        }
-        if (eyeCount == 0 && m_views.empty()) addView(m_camera, ViewRect{});
-        for (const View& v : m_views)
-            if (eyeCount == 0 && viewCount < kMaxViews) addView(v.camera, v.rect);
-        // FSR 2 (ENG-F14): one view, jittered in FSR 2's own pattern; it replaces TAA.
-        const bool fsr2On = m_renderer->fsr2Wanted() && viewCount == 1;
-        if (fsr2On) {
-            Renderer::Fsr2Camera c;
-            c.viewProj = drawViews[0].proj * drawViews[0].view;
-            c.jitterPixels = m_renderer->fsr2Jitter(m_taaFrame++);
-            drawViews[0].proj = taaJitteredProjection(drawViews[0].proj, c.jitterPixels,
-                                                      glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)));
-            c.jitteredViewProj = drawViews[0].proj * drawViews[0].view;
-            c.nearPlane = drawViews[0].camera.nearPlane;
-            c.farPlane = drawViews[0].camera.farPlane;
-            c.fovYRadians = glm::radians(drawViews[0].camera.fovDegrees);
-            c.frameMs = dt * 1000.0f;
-            m_renderer->setFsr2Camera(c);
-        }
-        // TAA (ENG-F05 part 2): one view drawn with a sub-pixel offset that changes every frame.
-        const bool taaOn = m_taaOn && viewCount == 1 && !fsr2On;
-        if (taaOn)
-            drawViews[0].proj = taaJitteredProjection(drawViews[0].proj, taaJitter(m_taaFrame++, m_taaSettings),
-                                                      glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)));
-        m_renderer->setTaa(taaOn);
-        const glm::mat4& view = drawViews[0].view;
-        const glm::mat4& proj = drawViews[0].proj;
-        m_renderer->setTaaCamera(proj * view);
-        m_renderer->setDofCamera(proj, dt);
-        m_renderer->setOcclusionSingleView(viewCount == 1); // its depth map is the first view's
-
-        // Cascaded shadow maps (kke::ShadowMap) from the key light (lights[0])
-        // only. Each view's frustum, out to kShadowDistance, is cut into
-        // ShadowMap::kCascades slices, nearest first, each drawn into its own
-        // tile of the map, so near shadows are sharp and far ones still exist.
-        // lightViewProjs[i] is view i's far cascade; the nearer ones are it
-        // scaled and shifted (ShadowMap::cascadeScaleOffset), which is how the
-        // shaders pick one. Every cascade is snapped to its own texels so
-        // edges don't shimmer as the camera moves. Split screen: each view has
-        // its own cascades, framed on its own camera.
-        constexpr float kShadowDistance = 80.0f;
-        if (m_shadowMap->setTiles(viewCount * ShadowMap::kCascades)) writeShadowMapDescriptor();
-        std::array<glm::mat4, kMaxViews> lightViewProjs;
-        std::array<std::array<glm::mat4, ShadowMap::kCascades>, kMaxViews> cascadeViewProjs;
-        std::array<std::array<glm::vec4, ShadowMap::kCascades>, kMaxViews> cascadeScaleOffsets, cascadeTiles;
-        const glm::vec3 lightDir = m_lighting.lights[0].direction;
-        const uint32_t tileRes = m_shadowMap->tileResolution();
-        for (uint32_t i = 0; i < viewCount; ++i) {
-            const DrawView& d = drawViews[i];
-            glm::vec3 forward = d.camera.target - d.camera.position;
-            if (glm::dot(forward, forward) < 1e-12f) forward = glm::vec3(0.0f, 0.0f, -1.0f);
-            const float tanHalfFovY = 1.0f / std::abs(d.proj[1][1]);
-            const float aspect = std::abs(d.proj[1][1] / d.proj[0][0]);
-            // The lens from the projection (it already handles tall screens).
-            // A near plane at 0 would put every logarithmic split at 0.
-            const float nearPlane = std::max(0.01f, d.camera.nearPlane);
-            const auto spheres = ShadowMap::cascadeSpheres(d.camera.position, forward, tanHalfFovY, aspect, nearPlane,
-                                                           std::min(d.camera.farPlane, kShadowDistance));
-            const glm::vec4& far = spheres[ShadowMap::kCascades - 1];
-            lightViewProjs[i] = ShadowMap::computeLightViewProj(lightDir, glm::vec3(far), far.w, tileRes);
-            for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
-                cascadeScaleOffsets[i][c] = c + 1 == ShadowMap::kCascades
-                    ? glm::vec4(1.0f, 1.0f, 0.0f, 0.0f)
-                    : ShadowMap::cascadeScaleOffset(lightViewProjs[i], lightDir, far.w, glm::vec3(spheres[c]), spheres[c].w, tileRes);
-                cascadeViewProjs[i][c] = ShadowMap::cascadeViewProj(lightViewProjs[i], cascadeScaleOffsets[i][c]);
-                cascadeTiles[i][c] = m_shadowMap->tileRect(i * ShadowMap::kCascades + c);
-            }
-        }
-        const glm::mat4& lightViewProj = lightViewProjs[0];
-        m_frameViews.count = viewCount;
-        for (uint32_t i = 0; i < viewCount; ++i) {
-            m_frameViews.viewProj[i] = drawViews[i].proj * drawViews[i].view;
-            m_frameViews.proj[i] = drawViews[i].proj;
-            m_frameViews.eye[i] = drawViews[i].camera.position;
-            m_frameViews.cascades[i] = cascadeViewProjs[i];
-        }
-
-        // Point-light shadows: the first ShadowMap::kMaxPointShadows point lights that cast shadows
-        // (Lighting::pointShadowSlots) get six faces each, in their slot's tiles of the point map:
-        // tile = slot * ShadowMap::kPointFaces + face. The map shrinks to one tile when none casts.
-        const std::array<int, Lighting::kMaxLights> pointSlots = m_lighting.pointShadowSlots();
-        bool anyPointShadow = false;
-        for (int s : pointSlots) anyPointShadow = anyPointShadow || s >= 0;
-        if (m_pointShadowMap->setTiles(anyPointShadow ? ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces : 1)) writeShadowMapDescriptor();
-        std::array<glm::mat4, size_t{ ShadowMap::kMaxPointShadows } * ShadowMap::kPointFaces> pointViewProjs{};
-        std::array<glm::vec4, size_t{ ShadowMap::kMaxPointShadows } * ShadowMap::kPointFaces> pointTiles{};
-        for (uint32_t t = 0; t < ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces; ++t) pointTiles[t] = m_pointShadowMap->tileRect(t);
-        for (int l = 0; l < Lighting::kMaxLights; ++l) {
-            if (pointSlots[static_cast<size_t>(l)] < 0) continue;
-            const Light& light = m_lighting.lights[static_cast<size_t>(l)];
-            for (uint32_t f = 0; f < ShadowMap::kPointFaces; ++f)
-                pointViewProjs[static_cast<uint32_t>(pointSlots[static_cast<size_t>(l)]) * ShadowMap::kPointFaces + f] =
-                    ShadowMap::pointFaceViewProj(light.position, f, light.shadowRange, m_pointShadowMap->tileResolution());
-        }
-
-        RenderContext renderCtx{};
-        renderCtx.pass = scenePass();
-        renderCtx.shadowMapGroup = m_shadowMapGroup;
-        renderCtx.defaultMaterialGroup = m_defaultTextureGroup;
-        renderCtx.viewCount = viewCount;
-
-        // The lighting buffers are written once per frame, after
-        // beginFrame() below and before any module's render() binds them:
-        // every lit module shares one buffer and descriptor set per view
-        // and frame in flight (see LightingBuffer.h).
-        if (m_toneMapperOverride) m_lighting.toneMapper = *m_toneMapperOverride;
-        m_renderer->setPostParams(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade));
-        m_renderer->setColorLut(m_lighting.lut);
-        const SkyEnvironment* skyEnv = nullptr;
-        if (m_lighting.sky.kind != Sky::Kind::None && !m_skyRenderer) {
-            m_skyRenderer = std::make_unique<SkyRenderer>(*this);
-            // Screenshot tests compare exact pictures: no frame may show the previous sky's reflections.
-            if (m_harness && !m_harness->shots.empty()) m_skyRenderer->setAsyncReflections(false);
-        }
-        if (m_skyRenderer) {
-            KKE_ENGINE_SECTION("sky prepare");
-            skyEnv = &m_skyRenderer->prepare(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
-        }
-        m_bakeSky = skyEnv ? skyEnv->ambient : SkySH::constant(m_lighting.ambientColor);
-        {
-            KKE_ENGINE_SECTION("light probes");
-            autoBakeLightProbes(dt);
-            stepLightProbeBake();
-            stepLiveLightProbes(dt);
-        }
-        // Ground mist: after the modules pushed it this frame, before the lit shaders read it. It drifts with
-        // the weather's wind unless the game set its own (setGroundMistWind).
-        if (m_groundMist) {
-            KKE_ENGINE_SECTION("ground mist");
-            const auto mistStart = std::chrono::steady_clock::now();
-            m_groundMist->setWind(m_groundMistWindSet ? m_groundMistWind : m_lighting.weather.wind);
-            m_groundMist->follow(m_groundMistFocusSet ? m_groundMistFocus : m_camera.position);
-            m_groundMist->update(dt);
-            m_groundMistMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - mistStart).count();
-        } else {
-            m_groundMistMs = 0.0f;
-        }
-
-        // ImGui's NewFrame() (inside beginFrame()) must only be called
-        // for a frame that will also reach Render() — calling it here,
-        // unconditionally, before knowing whether m_renderer->beginFrame()
-        // will even succeed, was a real bug: when the swapchain is out
-        // of date (e.g. mid-resize) and beginFrame() returns false, this
-        // whole block gets skipped, so Render() never runs for that
-        // frame — and the *next* frame's NewFrame() call then fires
-        // without a matching Render() in between, which is exactly
-        // ImGui's own "Forgot to call Render() or EndFrame()" assertion.
-        // Found by actually reproducing it (resizing the window under
-        // Xvfb crashed a real running session), not by inspection alone.
-        // Fixed by moving both calls inside the success branch below,
-        // so they only ever run for a frame guaranteed to complete.
-        const auto benchBeforeBegin = BenchClock::now();
-        // Verifying draws one frame a second's worth of frames apart: the
-        // check only needs the simulation, and a picture now and then shows it's alive.
-        constexpr uint64_t kVerifyDrawEvery = 60;
-        const bool drawThisFrame = !m_replay->verifying || m_replay->frame % kVerifyDrawEvery == 0;
-        // Timed (task 162e): the wait for this frame slot's GPU work and the swapchain image is
-        // where a long GPU frame or a slow present shows up on the CPU side.
-        const bool frameBegun = drawThisFrame && [this] {
-            // Not a benchmark section: the report times this wait itself (benchAfterBegin).
-            static const uint32_t zone = Profiler::get().intern("engine: begin frame (GPU and swapchain wait)");
-            const EngineSection timed(zone, "begin frame", nullptr);
-            return m_renderer->beginFrame();
-        }();
-        if (m_benchShots || m_harness || !m_screenshotsTaken.empty()) {
-            // beginFrame() read back an earlier frame's screenshot: this
-            // frame paid for the copy, so it isn't measured either.
-            const auto handOver = BenchClock::now();
-            std::vector<Renderer::FrameCapture> captures = m_renderer->takeCaptures();
-            if (m_bench && !captures.empty()) m_bench->excludeFrame();
-            for (Renderer::FrameCapture& c : captures) {
-                if (c.tag & kScreenshotTag) finishScreenshot(std::move(c));
-                else if (m_harness && (c.tag & Harness::kTag)) m_harness->save(std::move(c));
-                else if (m_benchShots) m_benchShots->keep(c.tag, std::move(c));
-            }
-            // The frame-rate readout leaves the copy and the hand-over out (kke/FpsCounter.h): a
-            // recorded video shows the game's frame rate, not the recording's.
-            if (!captures.empty()) {
-                const double saving = m_renderer->takeCaptureSeconds() + std::chrono::duration<double>(BenchClock::now() - handOver).count();
-                m_debugUi->addFrameSaving(saving);
-                if (m_harness) m_harness->pendingSaving += saving;
-            }
-        }
-        const auto benchAfterBegin = BenchClock::now();
-        auto benchBeforeEnd = benchAfterBegin, benchAfterEnd = benchAfterBegin;
-        if (frameBegun) {
-            // The passes' setup and the lighting buffers, up to the UI (ended below).
-            static const uint32_t passSetupZone = Profiler::get().intern("engine: pass setup");
-            std::optional<EngineSection> passSetup(std::in_place, passSetupZone, "pass setup", m_bench.get());
-            // A new sky reflection map (the day/night clock's), uploaded with this frame's commands.
-            if (m_skyRenderer) {
-                m_commandList->reset(m_renderer->currentCommandBuffer());
-                m_skyRenderer->recordUploads(*m_commandList);
-            }
-            // After beginFrame's fence wait: this frame slot's buffers are
-            // free, while the other slot may still be drawing on the GPU.
-            // Screen-space GI: last frame's result for the first view's shading
-            // (one view only), its images sized for this frame first.
-            const bool giOn = m_screenGiOn && viewCount == 1;
-            if (giOn) {
-                if (!m_screenGi) m_screenGi = std::make_unique<ScreenGiPass>(m_renderer->device());
-                m_screenGi->prepare(sceneExtent);
-            }
-            const bool giReady = giOn && m_screenGi->ready();
-            // Reflections the same way (ENG-F02).
-            const bool reflOn = m_reflections != Reflections::Off && viewCount == 1;
-            if (reflOn) {
-                if (!m_reflectionPass) m_reflectionPass = std::make_unique<ReflectionPass>(m_renderer->device());
-                m_reflectionPass->prepare(sceneExtent);
-            }
-            const bool reflReady = reflOn && m_reflectionPass->ready();
-            // Refraction: this frame's scene before the see-through surfaces, copied mid-pass (ENG-F02 part 4).
-            const bool refractOn = reflOn && !m_refractionsOff && !m_sceneCovered;
-            // Task 203: the same copy for the heat haze over flames, without refraction (wantSceneBehind).
-            const bool behindOn = refractOn || (!m_behindWanted.empty() && viewCount == 1 && !m_sceneCovered && !glTier() &&
-                                                m_renderer->sceneDepthReadable());
-            // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
-            // The ground mist is drawn per pixel (lighting_ubo.glsl groundMistAlong), not in the grid, but the
-            // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too
-            // (setGroundMistFogGrid(false) or KKE_MIST_FOG_GRID=0: the plain fog above it instead, cheaper).
-            const bool mistOn = m_groundMist && m_groundMistAmount > 0.0f;
-            const bool fogVolumeOn = (m_volumetricFogOn || (mistOn && m_groundMistFogGrid)) && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
-            bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
-            if (fogVolumeOn && !m_volumetricFog)
-                m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
-                                                                      rhi::VulkanBindGroupLayout::vk(*m_shadowMapLayout));
-            if (fogVolumeOn) m_volumetricFog->prepare(m_volumetricFogSettings);
-            if (behindOn) {
-                if (!m_behindPass) m_behindPass = std::make_unique<BehindPass>(m_renderer->device());
-                m_behindPass->prepare(sceneExtent);
-            }
-            // Meshes record themselves for rays while they draw (recordRayDraw).
-            m_rayDraws.clear();
-            // Ray-traced sun shadows (ENG-F07): last frame's rays for this frame's shading, cast again after it.
-            // Through ray query, or the compute BVH tracer where there's none (ENG-F86).
-            const bool hardwareRays = m_renderer->device().rayQuery() && !m_raysSoftware;
-            const bool shadowRaysOn = m_shadowRays != ShadowRays::Off && viewCount == 1 && (hardwareRays || m_raysSoftware) && !m_sceneCovered;
-            if (shadowRaysOn) {
-                if (!m_shadowRayPass) m_shadowRayPass = std::make_unique<ShadowRayPass>(m_renderer->device(), m_raysSoftware);
-                m_shadowRayPass->prepare(sceneExtent);
-            }
-            const bool shadowRaysReady = shadowRaysOn && m_shadowRayPass->ready();
-            // Contact shadows (ENG-F16): last frame's march for this frame's shading, marched again after it.
-            const Light& contactSun = m_lighting.lights[0];
-            const bool contactOn = m_contactShadowsOn && viewCount == 1 && !m_sceneCovered && contactSun.enabled && contactSun.isDirectional &&
-                                   contactSun.intensity > 0.0f;
-            if (contactOn) {
-                if (!m_contactShadowPass) m_contactShadowPass = std::make_unique<ContactShadowPass>(m_renderer->device());
-                m_contactShadowPass->prepare(sceneExtent);
-            }
-            const bool contactReady = contactOn && m_contactShadowPass->ready();
-            // Many lights (ENG-F08): this frame's, listed per cell after the shadow pass (one view; split screen walks them all).
-            // With one view the ones out of it are left out first (task 133e): the cells' pass then
-            // tests only the lamps in front of the camera, not the whole town's.
-            std::vector<ClusterLightPass::GpuLight> manyLights;
-            const bool cullMany = viewCount == 1 && !m_clustersOff;
-            for (const Light& l : m_lighting.manyLights)
-                if (l.enabled && !l.isDirectional && l.intensity > 0.0f) {
-                    // A light kept to its room (Light::clipHalf, task 133i) reaches no farther than the room's far corner.
-                    const float reach = l.clipped() ? std::min(l.range > 0.0f ? l.range : Lighting::kDefaultManyRange, l.clippedReach())
-                                                    : (l.range > 0.0f ? l.range : Lighting::kDefaultManyRange);
-                    if (cullMany && !clusterLightInView(m_clusterGrid, view, proj, l.position, reach)) continue;
-                    // A lamp that fades with the square of the distance (Light::inverseSquare) goes up with its
-                    // intensity negative (pbr_common.glsl's many-light loop; task 133f). The fade keeps its own
-                    // range (the window), the reach only says which cells list it.
-                    ClusterLightPass::GpuLight g;
-                    g.positionRange = glm::vec4(l.position, reach);
-                    g.colorIntensity = glm::vec4(l.color, l.inverseSquare ? -l.intensity : l.intensity);
-                    g.clipCentreRange = glm::vec4(l.clipCentre, l.range > 0.0f ? l.range : Lighting::kDefaultManyRange);
-                    if (l.clipped()) g.clipHalfYaw = glm::vec4(l.clipHalf, l.clipYaw);
-                    manyLights.push_back(g);
-                }
-            if (!manyLights.empty()) {
-                if (!m_clusterLights) m_clusterLights = std::make_unique<ClusterLightPass>(m_renderer->device(), m_clusterGrid);
-                m_clusterLights->upload(m_renderer->currentFrameIndex(), manyLights);
-            }
-            const bool manyOn = !manyLights.empty();
-            // Decals (ENG-F12): this frame's records, and their bounding spheres listed per cell like the many lights.
-            m_decals.update(m_now);
-            const uint32_t frameSlot = m_renderer->currentFrameIndex();
-            bool decalsOn = false;
-            if (m_decalTextures && m_decals.count() > 0) {
-                m_decals.build(m_now, m_decalRecords, m_decalSpheres);
-                decalsOn = !m_decalRecords.empty();
-            }
-            if (decalsOn) {
-                if (!m_decalCells) m_decalCells = std::make_unique<ClusterLightPass>(m_renderer->device(), m_clusterGrid);
-                std::unique_ptr<Buffer>& records = m_decalBuffers[frameSlot];
-                if (!records)
-                    records = std::make_unique<Buffer>(m_renderer->device(), DecalSet::kMax * sizeof(GpuDecal), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                                       VMA_MEMORY_USAGE_CPU_TO_GPU);
-                records->upload(m_decalRecords.data(), m_decalRecords.size() * sizeof(GpuDecal));
-                std::vector<ClusterLightPass::GpuLight> spheres;
-                spheres.reserve(m_decalSpheres.size());
-                for (const glm::vec4& s : m_decalSpheres) spheres.push_back({ s, glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f) });
-                m_decalCells->upload(frameSlot, spheres);
-            }
-            m_recordRays = shadowRaysOn || (reflOn && (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) &&
-                                            hardwareRays);
-            for (uint32_t i = 0; i < viewCount; ++i) {
-                if (i == 0 && giReady)
-                    drawViews[i].lighting->setScreenGi(m_screenGi->light(), m_screenGi->depth(), m_screenGi->sampler(), m_screenGi->viewProj(),
-                                                       m_screenGi->size());
-                else
-                    drawViews[i].lighting->setScreenGi(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f));
-                if (i == 0 && fogVolumeOn) drawViews[i].lighting->setFogVolume(m_volumetricFog->volume(), m_volumetricFog->sampler(), m_volumetricFog->settings());
-                else drawViews[i].lighting->setFogVolume(VK_NULL_HANDLE, VK_NULL_HANDLE, m_volumetricFogSettings);
-                drawViews[i].lighting->setGroundMist(mistOn ? m_groundMist.get() : nullptr, m_groundMistAmount);
-                if (manyOn) {
-                    const uint32_t f = m_renderer->currentFrameIndex();
-                    drawViews[i].lighting->setManyLights(m_clusterLights->lights(f), m_clusterLights->counts(f), m_clusterLights->indices(f),
-                                                         m_clusterLights->count(f), m_clusterLights->grid(),
-                                                         glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
-                                                         viewCount > 1 || m_clustersOff);
-                } else {
-                    drawViews[i].lighting->setManyLights(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, m_clusterGrid, glm::vec2(1.0f), false);
-                }
-                // Decals in the first view only for now: their cells are made for its camera.
-                if (i == 0 && decalsOn && viewCount == 1)
-                    drawViews[i].lighting->setDecals(m_decalBuffers[frameSlot]->handle(), m_decalCells->counts(frameSlot), m_decalCells->indices(frameSlot),
-                                                     static_cast<uint32_t>(m_decalRecords.size()), m_decalCells->grid(),
-                                                     glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
-                                                     m_decalTextures->view(), m_decalTextures->sampler());
-                else
-                    drawViews[i].lighting->setDecals(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, m_clusterGrid, glm::vec2(1.0f), VK_NULL_HANDLE,
-                                                     VK_NULL_HANDLE);
-                if (i == 0 && shadowRaysReady)
-                    drawViews[i].lighting->setShadowRays(m_shadowRayPass->image(), m_shadowRayPass->sampler(), m_shadowRayPass->viewProj(),
-                                                         m_shadowRayPass->size(), m_shadowRaySettings.reprojectSlack);
-                else
-                    drawViews[i].lighting->setShadowRays(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f), m_shadowRaySettings.reprojectSlack);
-                if (i == 0 && contactReady)
-                    drawViews[i].lighting->setContactShadows(m_contactShadowPass->image(), m_contactShadowPass->sampler(), m_contactShadowPass->viewProj(),
-                                                             m_contactShadowPass->size(), m_contactShadowSettings.reprojectSlack);
-                else
-                    drawViews[i].lighting->setContactShadows(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
-                                                             m_contactShadowSettings.reprojectSlack);
-                // Volumetric clouds (the living sky): their noise is made on a worker thread
-                // (prepareVolumetricClouds) and uploaded when ready; the flat layer until then.
-                if (i == 0 && !m_cloudNoise && m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f) {
-                    prepareVolumetricClouds();
-                    const bool repeatable = m_harness && m_harness->fixedDt.has_value();
-                    if (repeatable || m_cloudNoiseJob->data.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
-                        const auto waited = std::chrono::steady_clock::now();
-                        const CloudNoiseData data = m_cloudNoiseJob->data.get();
-                        const auto uploaded = std::chrono::steady_clock::now();
-                        m_cloudNoise = std::make_unique<CloudNoiseTextures>(m_renderer->device(), data);
-                        const auto ms = [](auto a, auto b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
-                        log::get("Application")->info("volumetric clouds: noise made in {:.1f} ms on a worker ({:.1f} ms after it was asked for), "
-                                                      "this frame waited {:.1f} ms for it, upload {:.1f} ms",
-                                                      m_cloudNoiseJob->madeMs, ms(m_cloudNoiseJob->asked, uploaded), ms(waited, uploaded),
-                                                      ms(uploaded, std::chrono::steady_clock::now()));
-                        m_cloudNoiseJob.reset();
-                    }
-                }
-                if (m_cloudNoise) drawViews[i].lighting->setCloudNoise(m_cloudNoise->shape(), m_cloudNoise->detail(), m_cloudNoise->sampler());
-                else drawViews[i].lighting->setCloudNoise(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
-                // The cloud pass (one view): half the rays a side, blended over frames, for the sky to read.
-                if (i == 0) {
-                    cloudPassOn = viewCount == 1 && m_cloudNoise && !m_cloudsFullRes && !m_sceneCovered && m_lighting.sky.kind == Sky::Kind::Gradient &&
-                                  m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f;
-                    if (cloudPassOn) {
-                        if (!m_cloudPass) m_cloudPass = std::make_unique<CloudPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout());
-                        m_cloudPass->beginFrame(glm::uvec2(sceneExtent.width, sceneExtent.height));
-                    }
-                }
-                if (i == 0 && cloudPassOn)
-                    drawViews[i].lighting->setCloudImage(m_cloudPass->image(), m_cloudPass->sampler(),
-                                                         glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
-                                                         m_cloudPass->history());
-                else
-                    drawViews[i].lighting->setCloudImage(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::vec2(1.0f), 0.0f);
-                if (m_lightProbeTextures && m_lightProbesOn)
-                    drawViews[i].lighting->setLightProbes({ m_lightProbeTextures->view(0), m_lightProbeTextures->view(1), m_lightProbeTextures->view(2), m_lightProbeTextures->view(3) },
-                                                          m_lightProbeTextures->sampler(), m_lightProbeGrid.min(), m_lightProbeGrid.cell(),
-                                                          m_lightProbeGrid.dims(), m_probeVisibility ? m_lightProbeTextures->depthView() : VK_NULL_HANDLE);
-                else
-                    drawViews[i].lighting->setLightProbes({}, VK_NULL_HANDLE, glm::vec3(0.0f), glm::vec3(1.0f), glm::ivec3(1));
-                if (i == 0 && behindOn) drawViews[i].lighting->setBehind(m_behindPass->image(), m_behindPass->sampler(), m_behindPass->size(), refractOn);
-                else drawViews[i].lighting->setBehind(VK_NULL_HANDLE, VK_NULL_HANDLE, glm::vec2(0.0f));
-                if (i == 0 && reflReady)
-                    drawViews[i].lighting->setReflections(m_reflectionPass->light(), m_reflectionPass->depth(), m_reflectionPass->sampler(),
-                                                          m_reflectionPass->viewProj(), m_reflectionPass->size(), m_reflectionSettings.maxRoughness);
-                else
-                    drawViews[i].lighting->setReflections(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, glm::mat4(1.0f), glm::vec2(0.0f),
-                                                          m_reflectionSettings.maxRoughness);
-                drawViews[i].lighting->setFrame(m_renderer->currentFrameIndex());
-                // The living sky: twinkle and meteors run on the frame clock (fixed under KKE_FIXED_DT and in
-                // replays), wrapped every hour so the shader's sines stay precise.
-                drawViews[i].lighting->setSky(drawnSkyLife(m_lighting.life, m_skyQuality), std::fmod(m_now, 3600.0f));
-                drawViews[i].lighting->setEnvironmentMap(m_skyRenderer ? m_skyRenderer->reflections() : nullptr,
-                                                         m_skyRenderer ? m_skyRenderer->reflectionLevels() : 0);
-                drawViews[i].lighting->update(m_lighting, drawViews[i].camera.position, lightViewProjs[i],
-                                              drawViews[i].proj * drawViews[i].view, skyEnv,
-                                              cascadeTiles[i].data(), cascadeScaleOffsets[i].data(),
-                                              anyPointShadow ? pointViewProjs.data() : nullptr, pointTiles.data());
-            }
-            passSetup.reset();
-            {
-                KKE_ENGINE_SECTION("developer UI");
-                const VkExtent2D extent = m_renderer->extent();
-                m_debugUi->beginFrame(windowSafeRect(), static_cast<float>(extent.width), static_cast<float>(extent.height)); // the panels use the whole window
-            }
-            // Developer panels: compiled out of shipping builds (kke/DevTools.h).
-            // The players' UI (UiModule's RmlUi menus and HUDs) runs here too
-            // and stays in them: without it a shipping build had no menus at all.
-            for (Module* m : m_initOrder) {
-                if ((dev::kEnabled || m->playerUi()) && m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
-                if constexpr (dev::kEnabled) safeInvoke(m, "renderUiOverlay", [&] { m->renderUiOverlay(); });
-            }
-
-            VkCommandBuffer cmd = m_renderer->currentCommandBuffer();
-            m_commandList->reset(cmd);
-            const ComputeContext computeCtx{ m_commandList.get() };
-
-            // compute() is gated by the same advancingThisFrame flag as
-            // fixedUpdate/update: a compute-driven simulation (e.g.
-            // ParticleModule) that ran unconditionally here would keep
-            // visibly moving every frame even while "paused," defeating
-            // the entire point of holding a frame steady for inspection.
-            if (advancingThisFrame) {
-                for (Module* m : m_initOrder) {
-                    safeInvoke(m, "compute", [&] { m->onCompute(computeCtx); });
-                }
-            }
-            // computeEveryFrame() runs paused or not, unless a menu covers the
-            // scene (nothing is drawn then): see Module.h.
-            if (!m_sceneCovered) {
-                for (Module* m : m_initOrder) {
-                    safeInvoke(m, "computeEveryFrame", [&] { m->computeEveryFrame(computeCtx); });
-                }
-            }
-            // The ground mist's drawn grid for this frame (kke::LightingBuffer::recordGroundMist), before
-            // anything that shades with the lighting set.
-            bool mistToWork = false;
-            for (uint32_t i = 0; i < viewCount; ++i) mistToWork = mistToWork || drawViews[i].lighting->groundMistPending();
-            if (mistToWork) {
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("ground mist"));
-                for (uint32_t i = 0; i < viewCount; ++i) drawViews[i].lighting->recordGroundMist(cmd);
-            }
-            // Engine parts that step on the GPU before the 3D pass (addFrameCompute).
-            {
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("frame compute"));
-                for (const auto& step : m_frameCompute) step.second(computeCtx);
-            }
-
-            // The shadow pass — a real, separate render pass, entirely
-            // before the main color pass begins (see ShadowMap.h's own
-            // comment on why: its render pass ends with the depth
-            // image transitioned to SHADER_READ_ONLY, which the main
-            // pass's fragment shader then samples directly). Most
-            // modules' renderShadow() is the Module base class's own
-            // no-op default; only real shadow casters (see CubeModule)
-            // do anything here.
-            ShadowRenderContext shadowCtx{};
-            shadowCtx.list = m_commandList.get();
-            shadowCtx.pass = shadowPass();
-            shadowCtx.lightViewProj = lightViewProj;
-            shadowCtx.frameIndex = m_renderer->currentFrameIndex();
-            // A full-screen opaque menu hides the 3D view (setSceneCovered):
-            // the shadow pass and render() are skipped. The scene pass
-            // still begins, so its clear and the overlay are unchanged;
-            // prepass() still runs (thumbnails for that very menu are made
-            // there) and scene-only prepass work checks sceneCovered.
-            const bool drawScene = !m_sceneCovered;
-            if (drawScene) {
-                const int sunShadows = m_renderer->beginGpuZone(gpuZoneId("sun shadows"));
-                m_shadowMap->beginRenderPass(cmd);
-                for (uint32_t i = 0; i < viewCount; ++i) {
-                    for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
-                        const uint32_t tile = i * ShadowMap::kCascades + c;
-                        m_shadowMap->beginTile(cmd, tile);
-                        shadowCtx.lightViewProj = cascadeViewProjs[i][c];
-                        shadowCtx.viewIndex = i;
-                        shadowCtx.cascade = c;
-                        shadowCtx.tile = tile;
-                        for (Module* m : m_initOrder) {
-                            safeInvoke(m, "renderShadow", [&] { m->renderShadow(shadowCtx); });
-                        }
-                    }
-                }
-                m_shadowMap->endRenderPass(cmd);
-                m_renderer->endGpuZone(sunShadows);
-                // The point map's pass runs every frame, even when no point light casts:
-                // it clears the map and leaves it readable for the shaders.
-                const int pointShadows = m_renderer->beginGpuZone(gpuZoneId("point shadows"));
-                m_pointShadowMap->beginRenderPass(cmd);
-                if (anyPointShadow) {
-                    shadowCtx.pass = { rhi::VulkanCommandList::toHandle(m_pointShadowMap->renderPass()) };
-                    for (int l = 0; l < Lighting::kMaxLights; ++l) {
-                        if (pointSlots[static_cast<size_t>(l)] < 0) continue;
-                        for (uint32_t f = 0; f < ShadowMap::kPointFaces; ++f) {
-                            const uint32_t t = static_cast<uint32_t>(pointSlots[static_cast<size_t>(l)]) * ShadowMap::kPointFaces + f;
-                            m_pointShadowMap->beginTile(cmd, t);
-                            shadowCtx.lightViewProj = pointViewProjs[t];
-                            shadowCtx.viewIndex = 0;
-                            shadowCtx.cascade = 0;
-                            shadowCtx.pointLight = static_cast<int>(l);
-                            shadowCtx.tile = kMaxViews * ShadowMap::kCascades + t;
-                            for (Module* m : m_initOrder) {
-                                safeInvoke(m, "renderShadow", [&] { m->renderShadow(shadowCtx); });
-                            }
-                        }
-                    }
-                }
-                m_pointShadowMap->endRenderPass(cmd);
-                m_renderer->endGpuZone(pointShadows);
-            }
-
-            if (manyOn && viewCount == 1 && !m_clustersOff) {
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("light clusters"));
-                m_clusterLights->record(cmd, m_renderer->currentFrameIndex(), view, proj);
-            }
-            if (decalsOn && viewCount == 1) {
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("decal cells"));
-                m_decalCells->record(cmd, m_renderer->currentFrameIndex(), view, proj);
-            }
-            if (cloudPassOn) {
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric clouds"));
-                const glm::mat4 viewProj = proj * view;
-                m_cloudPass->record(cmd, drawViews[0].lighting->descriptorSet(), glm::inverse(viewProj), m_cloudPrevViewProj);
-                m_cloudPrevViewProj = viewProj;
-            }
-            if (fogVolumeOn) {
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("volumetric fog"));
-                m_volumetricFog->record(cmd, drawViews[0].lighting->descriptorSet(), rhi::VulkanGpuDevice::set(m_shadowMapGroup), glm::inverse(proj * view));
-            }
-            PrepassContext prepassCtx{ m_commandList.get(), view, proj, drawViews[0].camera.position, { sceneExtent.width, sceneExtent.height }, m_lightingBuffer->group(),
-                                       m_renderer->currentFrameIndex(), m_sceneCovered };
-            for (Module* m : m_initOrder) {
-                safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
-            }
-
-            ReflectionRays frameRays; // the frame's ray scene, once (buildRayScene), for refraction and reflections
-            // Contact shadows march the solid scene's depth, taken before the
-            // see-through draws: clear water writes its depth too, and its
-            // ragged edge on a wall cast dark speckles there (task 147).
-            const bool contactNow = contactOn && drawScene;
-            m_renderer->beginRenderPass(refractOn || contactNow);
-            renderCtx.list = m_commandList.get();
-            renderCtx.frameIndex = m_renderer->currentFrameIndex();
-            for (uint32_t i = 0; drawScene && i < viewCount; ++i) {
-                const DrawView& d = drawViews[i];
-                renderCtx.view = d.view;
-                renderCtx.proj = d.proj;
-                renderCtx.cameraPos = d.camera.position;
-                renderCtx.aspectRatio = d.aspect;
-                renderCtx.lightingGroup = d.lighting->group();
-                renderCtx.viewIndex = i;
-                // The first view's part was cleared with the pass; later
-                // ones may sit over it (picture-in-picture).
-                if (viewCount > 1) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
-                if (m_skyRenderer && !m_renderer->seeThrough()) // passthrough: the real sky
-                    m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, renderCtx.lightingGroup);
-                for (Module* m : m_initOrder) {
-                    safeInvoke(m, "render", [&] { m->render(renderCtx); });
-                }
-                if (behindOn || contactNow) {
-                    // What's drawn so far, readable by the see-through surfaces drawn next.
-                    m_renderer->pauseScenePass();
-                    if (behindOn) {
-                        const Renderer::GpuZone z(*m_renderer, gpuZoneId("refraction copy"));
-                        m_behindPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.proj);
-                    }
-                    if (contactNow) {
-                        // One view only (contactOn): d is the frame's camera.
-                        const Renderer::GpuZone z(*m_renderer, gpuZoneId("contact shadows"));
-                        m_contactShadowPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), d.view, d.proj,
-                                                    -contactSun.direction, m_contactShadowSettings);
-                    }
-                    if (refractOn && m_recordRays && hardwareRays) {
-                        // Rays for refraction: the ray scene from the opaque draws, built now (outside the pass).
-                        buildRayScene(*m_commandList, d.view, skyEnv, frameRays);
-                        if (!m_refractionRays) m_refractionRays = std::make_unique<RefractionRays>(m_renderer->device());
-                        renderCtx.refractionRays = rhi::VulkanCommandList::group(m_refractionRays->update(m_renderer->currentFrameIndex(), *m_rayScene, m_rayMaterials,
-                                                                            frameRays.viewToWorld, frameRays.sunDirection, frameRays.sunColor,
-                                                                            frameRays.ambient, frameRays.classic));
-                    }
-                    m_renderer->resumeScenePass();
-                }
-                renderCtx.refraction = refractOn;
-                for (Module* m : m_initOrder) {
-                    safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
-                }
-                renderCtx.refraction = false;
-                renderCtx.refractionRays = {};
-            }
-            // GI from this frame's scene, for the next frame's shading.
-            if (giOn && drawScene) {
-                m_renderer->endScenePass();
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("screen GI"));
-                m_screenGi->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_screenGiSettings);
-            } else if (m_screenGi) {
-                m_screenGi->invalidate();
-            }
-            if (reflOn && drawScene) {
-                m_renderer->endScenePass();
-                // KKE ray tracing: this frame's stand-ins from every module that has them (built already when refraction traced).
-                const bool traced = (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) && hardwareRays;
-                if (traced && !frameRays.built) buildRayScene(*m_commandList, view, skyEnv, frameRays);
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("reflections"));
-                m_reflectionPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, m_reflectionSettings,
-                                         traced ? &frameRays : nullptr);
-            } else if (m_reflectionPass) {
-                m_reflectionPass->invalidate();
-            }
-            if (shadowRaysOn && drawScene) {
-                m_renderer->endScenePass();
-                if (!frameRays.built) buildRayScene(*m_commandList, view, skyEnv, frameRays);
-                ReflectionRays shadowRays = frameRays;
-                shadowRays.classic = m_shadowRays == ShadowRays::Classic; // every pixel, or only past the shadow map
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("shadow rays"));
-                // The torch's rays (Light::rayShadows, task 133c): towards the first ray-shadowed point light.
-                glm::vec4 point(0.0f);
-                float pointNear = 0.3f;
-                if (const int rl = m_lighting.rayShadowLight(); rl >= 0) {
-                    const Light& l = m_lighting.lights[static_cast<size_t>(rl)];
-                    point = glm::vec4(l.position, l.range > 0.0f ? l.range : l.shadowRange);
-                    pointNear = std::max(0.0f, l.rayShadowNear);
-                }
-                m_shadowRayPass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, shadowRays, m_shadowRaySettings,
-                                        point, pointNear);
-            } else if (m_shadowRayPass) {
-                m_shadowRayPass->invalidate();
-            }
-            if (!contactNow && m_contactShadowPass) m_contactShadowPass->invalidate(); // marched above, before the see-through draws
-            // The overlay covers the whole window with the first camera.
-            renderCtx.view = view;
-            renderCtx.proj = proj;
-            renderCtx.cameraPos = drawViews[0].camera.position;
-            renderCtx.aspectRatio = m_renderer->aspectRatio();
-            renderCtx.lightingGroup = m_lightingBuffer->group();
-            renderCtx.viewIndex = 0;
-            {
-                // The tone map / upscale to the screen and what is drawn over it.
-                const Renderer::GpuZone z(*m_renderer, gpuZoneId("post and overlay"));
-                m_renderer->beginOverlayPass();
-                for (Module* m : m_initOrder) {
-                    safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
-                }
-                const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
-                KKE_ENGINE_SECTION("developer UI");
-                rhi::VulkanCommandList uiList(cmd);
-                m_debugUi->render(uiList);
-            }
-
-            benchBeforeEnd = BenchClock::now();
-            {
-                static const uint32_t zone = Profiler::get().intern("engine: end frame (submit and present)");
-                const EngineSection timed(zone, "end frame", nullptr); // the report times it itself (benchAfterEnd)
-                m_renderer->endFrame();
-            }
-            benchAfterEnd = BenchClock::now();
-        }
-
-        finishFrame({ now, stepCap, benchAfterUpdate, benchBeforeBegin, benchAfterBegin, benchBeforeEnd, benchAfterEnd, m_renderer->lastGpuFrameTimeMs() });
+        const VulkanFrameTimes drawn = drawVulkanFrame(dt, advancingThisFrame);
+        finishFrame({ now, stepCap, benchAfterUpdate, drawn.beforeBegin, drawn.afterBegin, drawn.beforeEnd, drawn.afterEnd, drawn.gpuMs });
     }
     Accessibility::get().removeOnChange(accessibilityListener);
     {
@@ -2712,171 +1483,7 @@ void Application::run() {
     startQuitWatchdog();
 }
 
-void Application::setScreenGi(bool on) {
-    m_screenGiOn = on || m_screenGiEnv;
-    // The scene's depth is kept only while something reads it.
-    updateSceneDepthReadable();
-    if (!m_screenGiOn && m_screenGi) m_screenGi->invalidate();
-}
 
-void Application::forgetRayDraws(DynamicMeshRenderer* mesh) {
-    m_rayDraws.erase(std::remove_if(m_rayDraws.begin(), m_rayDraws.end(), [mesh](const RayDraw& d) { return d.mesh == mesh; }), m_rayDraws.end());
-    auto drop = [&](std::unordered_map<const DynamicMeshRenderer*, MeshRay>& map) {
-        if (auto it = map.find(mesh); it != map.end()) {
-            if (m_rayScene) m_rayScene->remove(it->second.geometry);
-            map.erase(it);
-        }
-    };
-    for (auto& slot : m_meshTriangles) drop(slot);
-}
-
-namespace {
-constexpr uint32_t kKkeMeshTriangles = 20000; // KKE ray tracing: meshes up to this many triangles are traced as they are
-} // namespace
-
-void Application::addMeshesToRayScene(bool classic, rhi::CommandList& list, uint32_t frame) {
-    VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
-    RayScene& scene = *m_rayScene;
-    for (const RayDraw& d : m_rayDraws) {
-        const DynamicMeshRenderer::RayView v = d.mesh->rayView(frame);
-        if (v.indexCount < 3) continue;
-        // KKE takes small meshes as they are (a floor, a prop, a tentacle: a box round
-        // those would cover the floor it stands on) and stands a box in for big ones.
-        if (!classic && v.indexCount / 3 > kKkeMeshTriangles) {
-            // A box round the vertices in their average colour: one unit box, scaled (nothing to rebuild when they change).
-            if (!m_meshBox) m_meshBox = scene.addBox(glm::vec3(1.0f));
-            RayMaterial m;
-            m.color = glm::vec4(v.color, 1.0f);
-            m_rayMaterials.push_back(m);
-            const glm::mat4 box = glm::translate(glm::mat4(1.0f), (v.hi + v.lo) * 0.5f) * glm::scale(glm::mat4(1.0f), glm::max((v.hi - v.lo) * 0.5f, glm::vec3(0.01f)));
-            scene.add(*m_meshBox, d.model * box, static_cast<uint32_t>(m_rayMaterials.size() - 1));
-            continue;
-        }
-        // Their triangles: this frame slot's buffers, all of them (the empty triangles past the mesh's end
-        // included), refitted when the vertices or their number change, rebuilt only when a buffer is remade:
-        // a rebuild waits for the GPU, a refit is recorded into the frame.
-        if (!v.vertices) continue;
-        MeshRay& r = m_meshTriangles[frame % 2][d.mesh];
-        if (r.vertices != v.vertexBuffer || r.indices != v.indexBuffer) {
-            if (r.vertices) scene.remove(r.geometry);
-            if (scene.software() && v.cpuVertices && v.cpuIndices) {
-                // The same buffers' contents on the CPU (the unused rest zero): software rays build from them, nothing waits.
-                std::vector<glm::vec3> positions(v.vertexCapacity, glm::vec3(0.0f));
-                for (size_t i = 0; i < v.cpuVertices->size() && i < positions.size(); ++i) positions[i] = (*v.cpuVertices)[i].position;
-                std::vector<uint32_t> indices(v.indexCapacity, 0u);
-                std::copy_n(v.cpuIndices->begin(), std::min(v.cpuIndices->size(), indices.size()), indices.begin());
-                r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity, &positions, &indices);
-            } else {
-                r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity);
-            }
-            scene.setBounds(r.geometry, v.lo, v.hi);
-            r.vertices = v.vertexBuffer;
-            r.indices = v.indexBuffer;
-            r.version = v.version;
-        } else if (r.version != v.version) {
-            scene.refit(cmd, r.geometry, v.vertices);
-            scene.setBounds(r.geometry, v.lo, v.hi);
-            r.version = v.version;
-        }
-        RayMaterial m;
-        m.color = glm::vec4(1.0f); // the vertex colours carry it
-        m.vertices = v.vertices;
-        m.indices = v.indices;
-        m.stride = sizeof(Vertex);
-        m.normalOffset = offsetof(Vertex, normal);
-        m.colorOffset = offsetof(Vertex, color);
-        m_rayMaterials.push_back(m);
-        scene.add(r.geometry, d.model, static_cast<uint32_t>(m_rayMaterials.size() - 1));
-    }
-    m_rayDraws.clear();
-}
-
-void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays) {
-    VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
-    KKE_ENGINE_SECTION("ray scene build"); // also the capture's zone
-    const Renderer::GpuZone gpu(*m_renderer, gpuZoneId("ray scene build"));
-    if (!m_rayScene) m_rayScene = std::make_unique<RayScene>(m_renderer->device(), m_raysSoftware ? RayScene::Mode::Software : RayScene::Mode::Hardware);
-    m_rayScene->clear();
-    m_rayMaterials.clear();
-    // Full meshes when either ray user is classic; stand-ins otherwise.
-    // A ray-shadowed point light (Light::rayShadows) needs the real shapes too: its shadows are close up.
-    const bool pointRays = m_shadowRays != ShadowRays::Off && !m_raysSoftware && m_lighting.rayShadowLight() >= 0; // ray query only
-    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays, &list,
-                             m_renderer->currentFrameIndex() };
-    {
-        KKE_PROFILE_SCOPE("ray scene: contributors");
-        for (IRayContributor* c : findCapability<IRayContributor>()) c->addToRayScene(*m_rayScene, m_rayMaterials, context);
-    }
-    {
-        KKE_PROFILE_SCOPE("ray scene: meshes");
-        addMeshesToRayScene(context.classic, list, context.frame);
-    }
-    rays.viewToWorld = glm::inverse(view);
-    const Light& sun = m_lighting.lights[0];
-    if (sun.enabled && sun.isDirectional) {
-        rays.sunDirection = -sun.direction;
-        rays.sunColor = sun.color * sun.intensity;
-    }
-    // Software rays (ENG-F86): this frame's instances sorted by where they stand seen from the sun, round the camera.
-    m_rayScene->setSunGrid(rays.sunDirection, glm::vec3(rays.viewToWorld[3]), m_shadowRaySettings.maxDistance);
-    {
-        KKE_PROFILE_SCOPE("ray scene: top level");
-        m_rayScene->build(cmd, context.frame);
-    }
-    rays.scene = m_rayScene.get();
-    rays.materials = &m_rayMaterials;
-    rays.ambient = sky ? sky->ambientAverage : m_lighting.ambientColor;
-    rays.classic = context.classic;
-    rays.budget = context.classic ? ~0u : m_reflectionSettings.rayBudget; // classic: every smooth pixel
-    rays.built = true;
-}
-
-const rhi::BindGroupLayout& Application::refractionRayLayout() {
-    if (!m_refractionRays) m_refractionRays = std::make_unique<RefractionRays>(m_renderer->device());
-    if (!m_refractionRayLayout) m_refractionRayLayout = rhi::VulkanBindGroupLayout::borrowed(m_refractionRays->setLayout());
-    return *m_refractionRayLayout;
-}
-
-void Application::setSmaa(bool on) { m_renderer->setSmaa(m_smaaEnv ? *m_smaaEnv : on); }
-
-void Application::setShadowRays(ShadowRays mode, bool software) {
-    m_shadowRays = m_shadowRaysEnv ? *m_shadowRaysEnv : mode;
-    const VulkanDevice& device = m_renderer->device();
-    const bool wanted = device.softwareRays() || ((m_shadowRaysSoftwareEnv ? *m_shadowRaysSoftwareEnv : software) && device.bufferAddresses());
-    if (wanted != m_raysSoftware) {
-        m_raysSoftware = wanted;
-        resetRayScene();
-    }
-    updateSceneDepthReadable();
-    if (m_shadowRays == ShadowRays::Off && m_shadowRayPass) m_shadowRayPass->invalidate();
-}
-
-void Application::resetRayScene() {
-    // Ray query and software build different scenes: the next frame that traces makes the other kind.
-    if (!m_rayScene && !m_shadowRayPass) return;
-    waitDeviceIdle(m_renderer->device().device());
-    m_shadowRayPass.reset();
-    m_rayScene.reset();
-    m_meshBox.reset();
-    for (auto& slot : m_meshTriangles) slot.clear();
-}
-
-float Application::shadowRayMs() const { return m_shadowRayPass ? m_shadowRayPass->lastMs() : 0.0f; }
-
-void Application::setContactShadows(bool on) {
-    m_contactShadowsOn = m_contactShadowsEnv ? *m_contactShadowsEnv : on;
-    updateSceneDepthReadable();
-    if (!m_contactShadowsOn && m_contactShadowPass) m_contactShadowPass->invalidate();
-}
-
-struct Application::LightProbeBake {
-    ProbeBakeSettings settings;
-    ProbeScene scene;
-    LightProbeGrid previous, current;
-    int bounce = 0;
-    size_t next = 0;
-    size_t total = 0; // probes x bounces
-};
 
 bool Application::staticSceneBounds(glm::vec3& min, glm::vec3& max) const {
     auto* bodies = const_cast<Application*>(this)->getModule<RigidBodyModule>();
@@ -3089,36 +1696,6 @@ void Application::stepLightProbeBake() {
     setLightProbes(std::move(done));
 }
 
-struct Application::LiveLightProbes {
-    ProbeBakeSettings settings;
-    float keep = 0.85f, budgetMs = 2.0f;
-    // Instant bounce: `transfer` relights the grid every frame; `pending` is built over frames
-    // (first for the grid, then again once the level has moved), the old one used meanwhile.
-    bool instant = false;
-    std::unique_ptr<ProbeTransfer> transfer, pending;
-    float instantMs = 0.0f;
-    ProbeScene scene;
-    uint64_t geometry = 0, seenGeometry = 0; // probeSceneSignature(false) at the last gather / the last look
-    float lookIn = 0.0f, stillFor = 0.0f;
-    size_t next = 0;
-    uint64_t sweeps = 0;
-    bool upload = false; // relit probes not on the GPU yet
-    // Off the main thread (players' frames): a copy of the grid relit on a worker from a copy of the
-    // scene, swapped in when done. Joined before the next frame's physics, which the rays read.
-    struct Slice {
-        LightProbeGrid grid;
-        ProbeScene scene;
-        size_t next = 0, done = 0;
-        uint64_t sweeps = 0;
-        std::atomic<bool> stop{false}; // the frame wants the world back: drop the probe being traced and go
-        size_t fixed = 0; // under the harness: exactly this many probes, waited for in full (the same every run)
-        float slowestProbeMs = 0.0f;
-    };
-    float slowestProbeMs = 0.0f; // the last slice's slowest probe (probes.info().probeMs)
-    float joinWaitMs = 0.0f;     // how long the frame last waited for the worker to stop (probes.info().waitMs)
-    std::unique_ptr<Slice> slice;
-    std::future<void> job; // last: destroyed (waited for) before what it uses
-};
 
 void Application::joinLiveLightProbes() {
     if (!m_liveProbes || !m_liveProbes->job.valid()) return;
@@ -3165,35 +1742,6 @@ bool Application::lightProbesInstant() const {
 float Application::instantProbeMs() const { return lightProbesInstant() ? m_liveProbes->instantMs : 0.0f; }
 size_t Application::instantProbePatches() const { return m_liveProbes && m_liveProbes->transfer ? m_liveProbes->transfer->patches() : 0; }
 float Application::instantProbeBuild() const { return m_liveProbes && m_liveProbes->pending ? m_liveProbes->pending->buildProgress() : 1.0f; }
-
-void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings, float keep, float budgetMs, bool instant) {
-    if (!on) {
-        if (m_liveProbes) removeFrameCompute(m_liveProbes.get());
-        m_liveProbes.reset();
-        return;
-    }
-    if (!m_liveProbes) m_liveProbes = std::make_unique<LiveLightProbes>();
-    LiveLightProbes& live = *m_liveProbes;
-    live.settings = settings;
-    live.settings.visibility = m_probeVisibility;
-    live.keep = std::clamp(keep, 0.0f, 0.99f);
-    live.budgetMs = std::clamp(budgetMs, 0.1f, 16.0f);
-    joinLiveLightProbes(); // a slice out on the worker: in before the mode changes
-    live.instant = instant;
-    if (!instant) {
-        live.transfer.reset();
-        live.pending.reset();
-    }
-    probeGeometry(live.scene, nullptr, true); // the bake's models, just gathered
-    live.geometry = live.seenGeometry = probeSceneSignature(false);
-    // The relit light goes to the GPU inside the frame, before anything samples it.
-    addFrameCompute(&live, [this](const ComputeContext& ctx) {
-        if (!m_liveProbes || !m_liveProbes->upload || !m_lightProbeTextures) return;
-        VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*ctx.list);
-        m_lightProbeTextures->record(cmd, m_lightProbeGrid, m_renderer->currentFrameIndex());
-        m_liveProbes->upload = false;
-    });
-}
 
 uint64_t Application::liveProbeSweeps() const { return m_liveProbes ? m_liveProbes->sweeps : 0; }
 float Application::liveProbeSlowestMs() const { return m_liveProbes ? m_liveProbes->slowestProbeMs : 0.0f; }
@@ -3299,70 +1847,6 @@ void Application::setGlowLight(float gameScale, float playerScale) {
     m_glowLightPlayer = std::isfinite(playerScale) ? std::clamp(playerScale, 0.0f, 1.0f) : 1.0f;
 }
 
-void Application::setLightProbes(LightProbeGrid grid) {
-    joinLiveLightProbes();
-    if (m_lightProbeTextures) m_renderer->retire(std::move(m_lightProbeTextures)); // frames in flight may still read them
-    m_lightProbeGrid = std::move(grid);
-    m_lightProbeGrid.setUseVisibility(m_probeVisibility);
-    if (!m_lightProbeGrid.empty()) m_lightProbeTextures = std::make_unique<LightProbeTextures>(m_renderer->device(), m_lightProbeGrid);
-}
-
-void Application::setUpscaler(const std::string& name, float sharpness) {
-    const std::string& use = m_upscalerEnv.empty() ? name : m_upscalerEnv;
-    const Renderer::Upscaler u = use == "bilinear" ? Renderer::Upscaler::Bilinear
-                                 : use == "fsr1"   ? Renderer::Upscaler::Fsr1
-                                 : use == "fsr2"   ? Renderer::Upscaler::Fsr2
-                                 : use == "fsr3"   ? Renderer::Upscaler::Fsr3
-                                                   : Renderer::Upscaler::Auto;
-    m_renderer->setUpscaler(u, std::clamp(sharpness, 0.0f, 2.0f));
-    updateSceneDepthReadable(); // FSR 2 reads the depth
-}
-
-void Application::setFrameGeneration(bool on) { m_renderer->setFrameGeneration(m_frameGenEnv ? *m_frameGenEnv : on); }
-
-void Application::setBloom(bool on) { m_renderer->setBloom(m_bloomEnv ? *m_bloomEnv : on); }
-
-void Application::setTaa(bool on) {
-    m_taaOn = m_taaEnv ? *m_taaEnv : on;
-    m_renderer->setTaa(m_taaOn);
-    updateSceneDepthReadable();
-}
-
-void Application::setDepthOfField(bool on) {
-    m_dofOn = m_dofEnv ? *m_dofEnv : on;
-    m_renderer->setDepthOfField(m_dofOn);
-    updateSceneDepthReadable();
-}
-
-DofSettings& Application::depthOfFieldSettings() { return m_renderer->depthOfFieldSettings(); }
-
-void Application::setMotionBlur(bool on) {
-    m_motionBlurRequested = on;
-    // "Reduce motion" (docs/ACCESSIBILITY.md) wins over the setting, not over a developer's KKE_MOTION_BLUR.
-    m_motionBlurOn = m_motionBlurEnv ? *m_motionBlurEnv : (on && !Accessibility::get().reduceMotion());
-    m_renderer->setMotionBlur(m_motionBlurOn);
-    updateSceneDepthReadable();
-}
-
-MotionBlurSettings& Application::motionBlurSettings() { return m_renderer->motionBlurSettings(); }
-
-void Application::setOcclusionCulling(bool on) {
-    m_occlusionOn = m_occlusionEnv ? *m_occlusionEnv : on;
-    m_renderer->setOcclusionCulling(m_occlusionOn);
-    updateSceneDepthReadable();
-}
-
-void Application::prepareDecals() {
-    if (!m_decalTextures) m_decalTextures = std::make_unique<DecalTextures>(m_renderer->device());
-}
-
-DecalId Application::placeDecal(const Decal& decal) {
-    prepareDecals();
-    const int layer = m_decalTextures->layerOf(decal.texture);
-    if (layer < 0) return 0;
-    return m_decals.place(decal, m_now, static_cast<uint16_t>(layer));
-}
-
 bool Application::removeDecal(DecalId id) { return m_decals.remove(id); }
 
 void Application::clearDecals() { m_decals.clear(); }
@@ -3391,125 +1875,12 @@ void Application::wantSceneBehind(const void* owner, bool want) {
     wantSceneDepth(&m_behindWanted, !m_behindWanted.empty());
 }
 
-void Application::updateSceneDepthReadable() {
-    m_renderer->setSceneDepthReadable(m_screenGiOn || m_reflections != Reflections::Off || m_taaOn || m_shadowRays != ShadowRays::Off || m_contactShadowsOn || m_renderer->fsr2Wanted() || m_dofOn ||
-                                      m_motionBlurOn || m_occlusionOn || !m_depthWanted.empty());
-}
-
-void Application::setReflections(Reflections mode) {
-    m_reflections = m_reflectionsEnv ? *m_reflectionsEnv : mode;
-    // Kke and classic trace rays only where the device can; screen space works everywhere.
-    updateSceneDepthReadable();
-    if (m_reflections == Reflections::Off && m_reflectionPass) m_reflectionPass->invalidate();
-}
-
 Reflections reflectionsFromName(const std::string& name, Reflections fallback) {
     if (name == "off") return Reflections::Off;
     if (name == "screen") return Reflections::Screen;
     if (name == "kke") return Reflections::Kke;
     if (name == "classic") return Reflections::Classic;
     return fallback;
-}
-
-void Application::setResourceBudget(const ResourceBudget& budget) {
-    m_budget = budget;
-    // KKE_FULL_SPEED_IN_BACKGROUND=1 (developer builds; tools/check_game and
-    // kkrun set it): no background cap. Tests and demos run in windows that
-    // don't have the focus (on soucouyant Kees is using the desktop), and
-    // at 15 fps they measured the cap, not the game. Players keep the cap.
-    if (dev::flag("KKE_FULL_SPEED_IN_BACKGROUND")) m_budget.backgroundFrameRate = 0.0f;
-    m_frameRateLimit = budget.frameRateLimit;
-    if (m_renderer) m_renderer->setRenderScale(budget.renderScale);
-    log::get("Governor")->info("budget: {} worker thread(s), frame cap {}, background cap {}, render scale {:.2f}{}", budget.workerThreads,
-                               budget.frameRateLimit, m_budget.backgroundFrameRate, budget.renderScale,
-                               budget.useEverything ? " (use everything)" : "");
-}
-
-rhi::RenderPassRef Application::scenePass() const {
-    if (m_glFrame) return {}; // GL has no passes
-    return { rhi::VulkanCommandList::toHandle(m_renderer->renderPass()) };
-}
-rhi::RenderPassRef Application::overlayPass() const {
-    if (m_glFrame) return {};
-    return { rhi::VulkanCommandList::toHandle(m_renderer->overlayRenderPass()) };
-}
-
-rhi::RenderPassRef Application::shadowPass() const {
-    if (m_glFrame) return {};
-    return { rhi::VulkanCommandList::toHandle(m_shadowMap->renderPass()) };
-}
-
-rhi::TextureRef Application::materialTexture(const std::string& path, bool linearData) {
-    if (!m_glFrame) {
-        const Texture* t = cachedTexture(path, linearData);
-        return t ? rhi::VulkanGpuDevice::texture(*t) : rhi::TextureRef{};
-    }
-    const std::string key = (linearData ? "linear:" : "") + path;
-    auto it = m_glTextures.find(key);
-    if (it == m_glTextures.end()) {
-        it = m_glTextures.emplace(key, loadDeviceTexture(*m_device, path, !linearData)).first;
-        if (!it->second) log::get("Textures")->warn("texture '{}' failed to load; drawn without it", path);
-    }
-    return it->second ? it->second->ref() : rhi::TextureRef{};
-}
-
-rhi::TextureRef Application::whiteTexture() {
-    return m_glFrame ? m_glWhite->ref() : rhi::VulkanGpuDevice::texture(*m_defaultWhiteTexture);
-}
-
-uint32_t Application::frameSlot() const { return m_renderer ? m_renderer->currentFrameIndex() : 0; }
-
-void Application::retire(std::shared_ptr<void> resource) {
-    if (m_renderer) m_renderer->retire(std::move(resource));
-    // GL: the driver keeps what a queued draw still reads, so it goes now.
-}
-
-const rhi::BindGroupLayout& Application::lightingLayout() const {
-    return m_glFrame ? m_glFrame->lightingLayout() : m_lightingBuffer->bindGroupLayout();
-}
-
-rhi::BindGroup Application::textureSet(const std::string& path) {
-    if (path.empty()) return {};
-    if (auto it = m_textureCache.find(path); it != m_textureCache.end()) return it->second.set;
-    CachedTexture entry;
-    try {
-        entry.texture = std::make_unique<Texture>(m_renderer->device(), path);
-        const rhi::BindGroup group = m_gpu->createBindGroup(*m_materialTextureLayout);
-        if (!group.handle) {
-            log::get("Textures")->warn("no room for another texture's set; '{}' drawn untextured", path);
-            entry = {};
-        } else {
-            const rhi::BindingWrite write{ .binding = 0, .texture = rhi::VulkanGpuDevice::texture(*entry.texture) };
-            m_gpu->writeBindGroup(group, *m_materialTextureLayout, { &write, 1 });
-            entry.set = group;
-        }
-    } catch (const std::exception& e) {
-        log::get("Textures")->warn("texture '{}' failed to load ({}); drawn untextured", path, e.what());
-        entry = {};
-    }
-    const rhi::BindGroup set = entry.set;
-    m_textureCache[path] = std::move(entry);
-    return set;
-}
-
-const Texture* Application::cachedTexture(const std::string& path, bool linearData) {
-    if (!linearData) {
-        if (!textureSet(path)) return nullptr;
-        return m_textureCache[path].texture.get();
-    }
-    // Data maps share the cache under their own key and need no set.
-    const std::string key = "linear:" + path;
-    auto it = m_textureCache.find(key);
-    if (it != m_textureCache.end()) return it->second.texture.get();
-    CachedTexture entry;
-    try {
-        entry.texture = std::make_unique<Texture>(m_renderer->device(), path, Texture::LinearData{});
-    } catch (const std::exception& e) {
-        log::get("Textures")->warn("texture '{}' failed to load ({}); drawn without it", path, e.what());
-    }
-    const Texture* texture = entry.texture.get();
-    m_textureCache[key] = std::move(entry);
-    return texture;
 }
 
 int Application::addEventClaim(EventClaim claim) {
@@ -3521,32 +1892,8 @@ void Application::feedInputDevices(InputDevices& devices) {
     if (m_dispatching) devices.handleEvent(*m_dispatching);
 }
 
-void Application::feedTools() {
-    if (m_dispatchingIn && m_debugUi) m_debugUi->processEvent(*m_dispatchingIn);
-}
-
 void Application::removeEventClaim(int id) {
     std::erase_if(m_eventClaims, [id](const auto& c) { return c.first == id; });
-}
-
-uint64_t Application::guiImage(const std::string& path) {
-    if (!m_renderer || !m_debugUi) return 0; // the GL tier shows no textures in panels
-    if (const auto it = m_guiImages.find(path); it != m_guiImages.end()) return it->second.id;
-    GuiImage image;
-    try {
-        image.texture = std::make_unique<Texture>(m_renderer->device(), path);
-    } catch (const std::exception& e) {
-        log::get("Application")->warn("image {} for a panel: {}", path, e.what());
-    }
-    if (image.texture) image.id = DebugUi::addTexture(image.texture->ref());
-    return m_guiImages.emplace(path, std::move(image)).first->second.id; // a failed one is kept as 0: it is not read again every frame
-}
-
-glm::uvec2 Application::frameSize() const {
-    if (m_renderer) return { m_renderer->extent().width, m_renderer->extent().height };
-    int w = 0, h = 0;
-    m_window.getFramebufferSize(w, h);
-    return { static_cast<uint32_t>(std::max(w, 0)), static_cast<uint32_t>(std::max(h, 0)) };
 }
 
 ScreenRect Application::uiSafeRect() const {
@@ -3576,66 +1923,6 @@ ScreenRect Application::windowSafeRect() const {
     }
     const float margin = std::round(uiMarginFraction(m_uiProfile) * std::min(width, height));
     return safeScreenRect(width, height, system, margin);
-}
-
-// The GL tier (KKE_RENDERER=gl or gles, docs/plans/rhi.md R2): a GL context
-// and kke/GlFrame instead of the Vulkan Renderer. What the constructor makes
-// for Vulkan after this point (the lighting buffers, shadow maps, texture
-// streaming, the developer UI) is not made; the layouts every lit pipeline
-// names are.
-// Vulkan or the GL tier, whichever the window was made for (docs/plans/rhi.md
-// R4, kke/Window.h backend()). A device that won't start passes to the next
-// API in the start order, unless KKE_RENDERER forced it. Automatic, a
-// CPU-only Vulkan (lavapipe) weighs GL: on the GPU it draws far faster;
-// on the CPU too, Vulkan stays (it has every feature). True: Vulkan.
-bool Application::startGpu() {
-    auto logger = log::get("Application");
-    bool weighingGl = false; // a CPU-only Vulkan was put down to try GL
-    for (;;) {
-        const GpuBackend backend = m_window.backend();
-        std::string error;
-        try {
-            if (backend == GpuBackend::Vulkan) {
-                m_renderer = std::make_unique<VulkanRenderer>(m_window);
-                if (m_window.backendAuto() && !weighingGl && m_renderer->device().isSoftwareRasterizer()) {
-                    m_renderer.reset();
-                    weighingGl = true;
-                    if (m_window.openNextBackend()) continue;
-                    m_window.reopen(GpuBackend::Vulkan);
-                    m_renderer = std::make_unique<VulkanRenderer>(m_window);
-                }
-            } else {
-                startGlTier(backend == GpuBackend::Gles);
-                if (weighingGl && isSoftwareGlRenderer(m_glFrame->device().caps().renderer)) {
-                    m_window.noteBackend(std::string(gpuBackendName(backend)) + " draws on the CPU too (" + m_glFrame->device().caps().renderer +
-                                         "): Vulkan has every feature");
-                    stopGlTier();
-                    if (!m_window.reopen(GpuBackend::Vulkan)) throw std::runtime_error("the Vulkan window would not open again");
-                    m_renderer = std::make_unique<VulkanRenderer>(m_window);
-                } else if (weighingGl) {
-                    m_window.noteBackend("Vulkan draws on the CPU only; OpenGL on the GPU is faster");
-                }
-            }
-            break;
-        } catch (const std::exception& e) {
-            error = e.what();
-        }
-        m_renderer.reset();
-        stopGlTier();
-        m_window.noteBackend(std::string(gpuBackendName(backend)) + " can't start: " + error);
-        if (!m_window.backendForced() && m_window.openNextBackend()) continue;
-        if (weighingGl && backend != GpuBackend::Vulkan) {
-            // GL was only weighed against the CPU-only Vulkan, which did start: back to it.
-            if (!m_window.reopen(GpuBackend::Vulkan)) throw std::runtime_error("the Vulkan window would not open again");
-            m_renderer = std::make_unique<VulkanRenderer>(m_window);
-            break;
-        }
-        throw std::runtime_error(std::string(gpuBackendName(backend)) + " can't start: " + error);
-    }
-    for (const std::string& note : m_window.backendNotes()) logger->warn("Renderer: {}", note);
-    logger->info("Renderer: {} ({})", gpuBackendName(m_window.backend()),
-                 m_window.backendSource() == "default" ? std::string("automatic") : m_window.backendSource());
-    return !m_glFrame;
 }
 
 void Application::stopGlTier() {
@@ -3783,12 +2070,9 @@ void Application::drawGlFrame(float time) {
     m_glFrame->swap(nullptr);
 }
 
-bool Application::toolsCaptureMouse() const { return m_debugUi && m_debugUi->wantsMouse(); }
-bool Application::toolsWantText() const { return m_debugUi && m_debugUi->wantsText(); }
-
 bool Application::saveScreenshot(const std::string& path, std::function<void(bool ok, const std::string& error)> done) {
     if (!m_glFrame && !m_renderer) return false;
-    if (!m_glFrame) m_renderer->enableCapture(); // readable from the next swapchain rebuild on
+    if (!m_glFrame) renderer().enableCapture(); // readable from the next swapchain rebuild on
     m_screenshotsWanted.push_back({ kScreenshotTag | ++m_screenshotSerial, path, std::move(done) });
     return true;
 }
@@ -3809,15 +2093,5 @@ void Application::finishScreenshot(Renderer::FrameCapture&& capture) {
     else log::get("Screenshot")->error("{}", error);
     if (r.done) r.done(error.empty(), error);
 }
-
-bool Application::panelsVisible() const { return m_debugUi->visible(); }
-void Application::setPanelsVisible(bool visible) { m_debugUi->setVisible(visible); }
-void Application::setFpsCounter(int mode) { m_debugUi->setFpsCounter(mode); }
-std::vector<BenchmarkReport::KeyValue> Application::systemInfo() { return collectSystemInfo(m_renderer ? device().physicalDevice() : nullptr); }
-bool Application::rayQuery() { return m_renderer && device().rayQuery(); }
-
-VulkanDevice& Application::device() { return m_renderer->device(); }
-Renderer& Application::renderer() { return *m_renderer; }
-ShadowMap& Application::shadowMap() { return *m_shadowMap; }
 
 } // namespace kke

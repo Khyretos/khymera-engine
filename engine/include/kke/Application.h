@@ -40,6 +40,8 @@
 #include <cmath>
 #include <array>
 #include <chrono>
+
+#include "kke/BackendPtr.h"
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -322,6 +324,8 @@ struct BrokenModuleInfo {
 //                            each other if both present, fine alone if
 //                            not" case (see kke/Capabilities.h).
 //
+
+
 // See docs/HISTORY.md's "Cross-module communication" section for the worked
 // networking/destruction example.
 class Application {
@@ -1011,6 +1015,15 @@ private:
     void startGlTier(bool es); // the constructor's GL branch (kke/GlFrame.h)
     void stopGlTier();         // undoes it, for the next API when GL won't start
     void drawGlFrame(float time);
+    // The Vulkan renderer's frame (backends/render/vulkan/ApplicationVulkan.cpp):
+    // the views, shadows, lighting and every module's draws; the times the benchmark reads.
+    struct VulkanFrameTimes {
+        std::chrono::steady_clock::time_point beforeBegin, afterBegin, beforeEnd, afterEnd;
+        float gpuMs = 0.0f;
+    };
+    VulkanFrameTimes drawVulkanFrame(float dt, bool advancingThisFrame);
+    bool startVulkan(const std::string& title); // the constructor's Vulkan half; false on the GL tier
+    void startVulkanResources();               // shadow maps, default material, developer UI
     // Points the shadow map's descriptor set at its image (again after
     // ShadowMap::setTiles recreated it).
     void writeShadowMapDescriptor();
@@ -1034,7 +1047,7 @@ private:
     uint32_t gpuZoneId(const char* pass);
 
     Window m_window;
-    std::unique_ptr<VulkanRenderer> m_renderer; // created after window, needs it for the surface
+    BackendPtr<VulkanRenderer> m_renderer; // created after window, needs it for the surface
     std::unique_ptr<GlFrame> m_glFrame;   // instead of m_renderer on the GL tier
     rhi::Device* m_device = nullptr;      // gpu(): m_gpu, or m_glFrame's device
     struct ScreenshotRequest {
@@ -1062,17 +1075,17 @@ private:
     bool m_cameraDirected = false;
     Lighting m_lighting;
     std::optional<ToneMapper> m_toneMapperOverride; // KKE_TONEMAP
-    std::unique_ptr<LightingBuffer> m_lightingBuffer;
-    std::unique_ptr<ScreenGiPass> m_screenGi; // made the first time GI is on
+    BackendPtr<LightingBuffer> m_lightingBuffer;
+    BackendPtr<ScreenGiPass> m_screenGi; // made the first time GI is on
     bool m_screenGiOn = false, m_screenGiEnv = false; // KKE_GI=1 keeps it on whatever the settings say
     ScreenGiSettings m_screenGiSettings;
-    std::unique_ptr<ReflectionPass> m_reflectionPass; // made the first time reflections are on
+    BackendPtr<ReflectionPass> m_reflectionPass; // made the first time reflections are on
     Reflections m_reflections = Reflections::Off;
     std::optional<Reflections> m_reflectionsEnv; // KKE_REFLECTIONS
     // Refraction (ENG-F02 part 4): on with reflections (one view), unless
     // KKE_REFRACTIONS=0. The scene before the see-through surfaces.
-    std::unique_ptr<BehindPass> m_behindPass;
-    std::unique_ptr<VolumetricFogPass> m_volumetricFog; // made the first time volumetric fog is on
+    BackendPtr<BehindPass> m_behindPass;
+    BackendPtr<VolumetricFogPass> m_volumetricFog; // made the first time volumetric fog is on
     VolumetricFogSettings m_volumetricFogSettings;
     bool m_volumetricFogOn = false, m_volumetricFogEnv = false; // KKE_VOLUMETRIC_FOG=1 keeps it on
     std::unique_ptr<GroundMist> m_groundMist; // made by enableGroundMist
@@ -1099,15 +1112,15 @@ private:
     float m_heatHaze = 1.0f;
     std::optional<bool> m_bloomEnv;                             // KKE_BLOOM
     std::optional<bool> m_frameGenEnv; // KKE_FRAME_GENERATION
-    std::unique_ptr<ShadowRayPass> m_shadowRayPass; // made the first time shadow rays are on
-    std::unique_ptr<ContactShadowPass> m_contactShadowPass; // made the first frame contact shadows are on
+    BackendPtr<ShadowRayPass> m_shadowRayPass; // made the first time shadow rays are on
+    BackendPtr<ContactShadowPass> m_contactShadowPass; // made the first frame contact shadows are on
     void stepLightProbeBake();
     LightProbeGrid m_lightProbeGrid;
-    std::unique_ptr<LightProbeTextures> m_lightProbeTextures;
-    std::unique_ptr<CloudNoiseTextures> m_cloudNoise; // uploaded once its noise is made (prepareVolumetricClouds)
+    BackendPtr<LightProbeTextures> m_lightProbeTextures;
+    BackendPtr<CloudNoiseTextures> m_cloudNoise; // uploaded once its noise is made (prepareVolumetricClouds)
     struct CloudNoiseJob;
     std::unique_ptr<CloudNoiseJob> m_cloudNoiseJob;
-    std::unique_ptr<CloudPass> m_cloudPass; // volumetric clouds at half resolution, blended over frames
+    BackendPtr<CloudPass> m_cloudPass; // volumetric clouds at half resolution, blended over frames
     glm::mat4 m_cloudPrevViewProj{ 1.0f };
     bool m_cloudsFullRes = false; // KKE_CLOUDS_FULL_RES=1: the sky marches them per pixel
     struct LightProbeBake;
@@ -1142,17 +1155,17 @@ private:
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
     std::string m_upscalerEnv;               // KKE_UPSCALER
     ContactShadowSettings m_contactShadowSettings;
-    std::unique_ptr<ClusterLightPass> m_clusterLights; // made the first time there are many lights (ENG-F08)
+    BackendPtr<ClusterLightPass> m_clusterLights; // made the first time there are many lights (ENG-F08)
     // Decals (ENG-F12): every one placed, their textures, their per-cell lists and per frame their records.
     DecalSet m_decals;
-    std::unique_ptr<DecalTextures> m_decalTextures; // made by the first placeDecal (or prepareDecals)
-    std::unique_ptr<ClusterLightPass> m_decalCells;
-    std::unique_ptr<Buffer> m_decalBuffers[Renderer::kMaxFramesInFlight];
+    BackendPtr<DecalTextures> m_decalTextures; // made by the first placeDecal (or prepareDecals)
+    BackendPtr<ClusterLightPass> m_decalCells;
+    BackendPtr<Buffer> m_decalBuffers[Renderer::kMaxFramesInFlight];
     std::vector<GpuDecal> m_decalRecords;
     std::vector<glm::vec4> m_decalSpheres;
     float m_now = 0.0f; // seconds since the start, this frame (decals fade by it)
-    std::unique_ptr<rhi::VulkanCommandList> m_commandList; // the frame's command buffer as the RHI sees it (RenderContext::list)
-    std::unique_ptr<rhi::VulkanGpuDevice> m_gpu; // gpu(), made with the renderer
+    BackendPtr<rhi::VulkanCommandList> m_commandList; // the frame's command buffer as the RHI sees it (RenderContext::list)
+    BackendPtr<rhi::VulkanGpuDevice> m_gpu; // gpu(), made with the renderer
     bool m_clustersOff = false;                         // KKE_CLUSTERS=0
     ClusterGrid m_clusterGrid;                          // KKE_CLUSTER_GRID (many lights and decals share it)
     ShadowRays m_shadowRays = ShadowRays::Off;
@@ -1166,12 +1179,12 @@ private:
     uint32_t m_taaFrame = 0; // which sub-pixel offset this frame draws with
     void updateSceneDepthReadable(); // kept when GI, reflections or TAA read it
     std::unique_ptr<rhi::BindGroupLayout> m_refractionRayLayout; // m_refractionRays' layout, borrowed
-    std::unique_ptr<RefractionRays> m_refractionRays; // made the first time refraction traces rays
+    BackendPtr<RefractionRays> m_refractionRays; // made the first time refraction traces rays
     // This frame's kke::RayScene from what is drawn (KKE and classic ray tracing), into rays; once a frame.
     void buildRayScene(rhi::CommandList& list, const glm::mat4& view, const SkyEnvironment* sky, ReflectionRays& rays);
     bool m_refractionsOff = false;
     ReflectionSettings m_reflectionSettings;
-    std::unique_ptr<RayScene> m_rayScene;    // KKE ray tracing's stand-ins, made the first time they're traced
+    BackendPtr<RayScene> m_rayScene;    // KKE ray tracing's stand-ins, made the first time they're traced
     std::vector<RayMaterial> m_rayMaterials; // how each instance looks to a ray, this frame
     bool m_recordRays = false;
     struct RayDraw { DynamicMeshRenderer* mesh; glm::mat4 model; };
@@ -1186,7 +1199,7 @@ private:
     EyeViewsFn m_eyeViews;
     // Views after the first: each its own lighting block (camera position
     // and view-projection differ per view).
-    std::vector<std::unique_ptr<LightingBuffer>> m_viewLighting;
+    std::vector<BackendPtr<LightingBuffer>> m_viewLighting;
     // Draws m_lighting.sky; made the first time a sky is switched on.
     std::unique_ptr<SkyRenderer> m_skyRenderer;
     std::unique_ptr<Mood> m_mood;
@@ -1203,9 +1216,9 @@ private:
     // cube.frag (CubeModule, PhysicsModule, DestructionModule) needs
     // this same layout at pipeline-creation time, before any of them
     // necessarily has a live ShadowMap reference yet.
-    std::unique_ptr<VulkanShadowMap> m_shadowMap;
+    BackendPtr<VulkanShadowMap> m_shadowMap;
     // Point-light shadows: six faces per shadow-casting point light (ShadowMap::pointFaceViewProj).
-    std::unique_ptr<VulkanShadowMap> m_pointShadowMap;
+    BackendPtr<VulkanShadowMap> m_pointShadowMap;
     std::unique_ptr<rhi::BindGroupLayout> m_shadowMapLayout; // set 1, made by m_gpu (R1g)
     rhi::BindGroup m_shadowMapGroup{};
 

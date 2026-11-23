@@ -56,10 +56,10 @@ uint32_t requestedResolution(uint32_t mask);
 // The bit model.frag writes for a pixel whose UV moves by dx and dy to the next
 // pixel: the resolution that maps one texel onto it (2 .. 32768).
 uint32_t feedbackBit(const glm::vec2& dx, const glm::vec2& dy);
-// Bytes of the levels from `top` down of a texture of this format and size.
-size_t residentBytes(uint32_t vkFormat, uint32_t width, uint32_t height, uint32_t levels, uint32_t top);
+// Bytes of the levels from `top` down of a texture of this format (its KTX2 file's pixel format) and size.
+size_t residentBytes(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels, uint32_t top);
 // The smallest top level kept: the first whose levels down fit kTailBytes.
-uint32_t tailTop(uint32_t vkFormat, uint32_t width, uint32_t height, uint32_t levels);
+uint32_t tailTop(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels);
 
 // One decision for one texture. `requested`: requestedResolution of what the
 // screen wanted since the last one (0: not seen). Streaming in jumps to the level
@@ -139,7 +139,7 @@ private:
     struct Entry {
         std::string path, source;
         bool srgb = true;
-        uint32_t vkFormat = 0, width = 0, height = 0, levels = 0;
+        uint32_t pixelFormat = 0, width = 0, height = 0, levels = 0;
         uint32_t tail = 0, top = 0, unloadDelay = 0;
         uint32_t mask = 0;     // feedback since the last decision
         uint32_t pins = 0;

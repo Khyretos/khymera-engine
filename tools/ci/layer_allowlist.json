@@ -12,46 +12,5 @@
    "openxr"
   ]
  },
- "render_backend": {
-  "engine/include/kke/TextureStreaming.h": {
-   "names": 3,
-   "includes": 0
-  },
-  "engine/src/Application.cpp": {
-   "names": 48,
-   "includes": 26
-  },
-  "engine/src/SkyRenderer.cpp": {
-   "names": 0,
-   "includes": 5
-  },
-  "engine/src/Texture.cpp": {
-   "names": 0,
-   "includes": 3
-  },
-  "engine/src/modules/ModelModule.cpp": {
-   "names": 0,
-   "includes": 2
-  },
-  "tests/test_gl_device.cpp": {
-   "names": 0,
-   "includes": 1
-  },
-  "tests/test_queue_wait.cpp": {
-   "names": 0,
-   "includes": 1
-  },
-  "tests/test_upload_queue.cpp": {
-   "names": 0,
-   "includes": 1
-  },
-  "tests/test_virtual_texture.cpp": {
-   "names": 0,
-   "includes": 1
-  },
-  "tests/test_xr.cpp": {
-   "names": 0,
-   "includes": 2
-  }
- }
+ "render_backend": {}
 }

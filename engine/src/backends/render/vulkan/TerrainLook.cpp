@@ -143,8 +143,8 @@ TerrainLook::Made TerrainLook::make(const uint8_t* rgba, uint32_t width, uint32_
         out.ref = t->ref();
         out.keep = std::move(t);
     } else {
-        std::shared_ptr<Texture> t = linearData ? std::make_shared<Texture>(m_app.device(), rgba, width, height, Texture::LinearData{})
-                                                : std::make_shared<Texture>(m_app.device(), rgba, width, height);
+        std::shared_ptr<Texture> t = linearData ? std::make_shared<Texture>(m_app.gpu(), rgba, width, height, Texture::LinearData{})
+                                                : std::make_shared<Texture>(m_app.gpu(), rgba, width, height);
         out.ref = t->ref();
         out.keep = std::move(t);
     }
