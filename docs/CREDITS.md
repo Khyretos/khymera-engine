@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**155 files cited, 0 still to trace** (the list is in
+**157 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1158,6 +1158,16 @@ Ideas from (our own shapes and code, nothing copied): OMG, "Business Process Mod
 Petri nets to workflow management" (1998): soundness, every started process can complete;
 Murata, "Petri nets: properties, analysis and applications" (1989): reachability in a state
 space; Harel, "Statecharts: a visual formalism for complex systems" (1987): nested scopes.
+```
+
+## `engine/include/kke/ProcessEdit.h`
+
+```text
+Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on
+the left), rows in each layer ordered so crossings are few. A level is the top diagram (scope "") or the inside
+of one Act (scope = the Act's id). When every node of the level has a saved place (Process::layout), that is used
+instead. Our own simple layered layout; the ordering by neighbours' average row is the textbook sweep of
+Sugiyama, Tagawa and Toda, "Methods for visual understanding of hierarchical system structures" (1981).
 ```
 
 ## `engine/include/kke/ProcessRun.h`
@@ -2820,6 +2830,21 @@ text being composed shows in the focused text field, underlined, and the
 IME's candidate window opens at the caret (SystemInterface::ActivateKeyboard
 sets SDL's text input area). Set with Rml::SetTextInputHandler() before
 Rml::Initialise(). Adapted from RmlUi's SDL backend (MIT).
+```
+
+## `engine/src/modules/EditorProcessUi.cpp`
+
+```text
+The editor's Process window (task 209f, docs/PROCESS.md "The editor"): a game's process diagram
+(kke/Process.h) drawn in our own shapes (circles for events, rounded boxes for steps, diamonds for
+gateways, a frame for an act), laid out by itself (kke/ProcessEdit.h), checked at every change (the
+bar is green when the game can be finished and red when it cannot, with the problem in plain words),
+and edited by adding, linking and removing nodes. While a game plays, the path travelled is
+ringed green and the tokens pulse. Kids mode: big shapes, few words, and a way that makes no sense
+is refused with the reason. The diagram is the truth; the places are only a view.
+Ideas from: OMG, "Business Process Model and Notation 2.0" (2011): which shape means event, task or
+gateway; no shape or code from a diagram library.
+include "kke/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/ScriptBindings.cpp`

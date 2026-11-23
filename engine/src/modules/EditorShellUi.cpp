@@ -658,6 +658,18 @@ void EditorModule::registerCommands() {
         "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
         "and what a dungeon or a city still lacks. Read-only: fix pieces in assets/kits.",
         [this] { showKit(); });
+    add("view.process", "View", "Game process", "", nf::CodSymbolEvent,
+        "The Game process window: a game as a diagram of what happens (events as circles, steps as boxes, gateways as diamonds, an act as a frame), "
+        "checked live (green: it can be finished), edited by adding and joining nodes, and showing the path while a game plays. Has a kids mode.",
+        [this] { showProcess(); });
+    add("process.sampleGood", "View", "Game process: Open the Good Sample", "", nf::CodSymbolEvent, "A game that can be finished: coins, an exit and a timer.", [this] { processAction("sampleGood"); });
+    add("process.sampleBroken", "View", "Game process: Open the Broken Sample", "", nf::CodSymbolEvent, "A join that waits for a way that is never taken, so the check is red.", [this] { processAction("sampleBroken"); });
+    add("process.new", "View", "Game process: New", "", nf::CodNewFile, "Starts over with a small game: start, then win.", [this] { processAction("new"); });
+    add("process.open", "View", "Game process: Open", "", nf::CodFolderOpened, "Opens the file in the Game process window's path box.", [this] { processAction("open"); });
+    add("process.save", "View", "Game process: Save", "", nf::CodSave, "Saves the diagram to the file in the path box.", [this] { processAction("save"); });
+    add("process.undo", "View", "Game process: Undo", "", nf::CodDiscard, "Takes the last change in the Game process window back.", [this] { processAction("undo"); });
+    add("process.tidy", "View", "Game process: Tidy", "", nf::CodLayout, "Puts the nodes where the automatic layout wants them and keeps them there.", [this] { processAction("tidy"); });
+    add("process.kids", "View", "Game process: Kids Mode", "", nf::CodSmiley, "Big shapes, few words; a way that makes no sense is refused with the reason.", [this] { processAction("kids"); });
     add("view.dependencies", "View", "Dependencies", "", nf::CodTypeHierarchy,
         "The Dependencies window: a game's dependency graph (what must be done, got and reached before the end) laid out by itself, with "
         "swimlanes, a matrix and a time view, checked live (green: it can be finished) with one-click fixes, and a kids mode.",

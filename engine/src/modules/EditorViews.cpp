@@ -82,6 +82,8 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
           "What runs each hook event, which scripts listen and how often. Double-click a listener to open its script.", &E::eventsPanel, &E::m_showEvents },
         { kDependencies, bit(V::Graph), true, nf::CodTypeHierarchy, "Dependencies",
           "A game's puzzle dependency chart: what must be done, got and reached before the end, checked live.", &E::dependenciesPanel, &E::m_showDependencies },
+        { kProcess, bit(V::Graph), true, nf::CodSymbolEvent, "Game process",
+          "A game as a diagram of what happens: events, steps and gateways in our own shapes, checked live, the path shown while it plays.", &E::processPanel, &E::m_showProcess },
         { kWorldBlueprint, bit(V::Graph), true, nf::CodMap, "World Blueprint",
           "One generated world three ways: its room graph, its grid plan and its 3D world.", &E::worldBlueprintPanel, &E::m_showWorldBlueprint },
         { kBehaviour, bit(V::Graph), true, nf::CodTypeHierarchy, "Behaviour",

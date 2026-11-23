@@ -25,6 +25,7 @@ inline constexpr const char* kSound = "###SoundGraph"; // EditorSoundUi.cpp (tas
 inline constexpr const char* kKit = "###Kit"; // EditorKitUi.cpp (task 171)
 inline constexpr const char* kWorldBlueprint = "###WorldBlueprint"; // EditorWorldBlueprintUi.cpp
 inline constexpr const char* kDependencies = "###Dependencies"; // EditorDependenciesUi.cpp (task 214)
+inline constexpr const char* kProcess = "###GameProcess"; // EditorProcessUi.cpp (task 209f)
 inline constexpr const char* kWorldCells = "###WorldCells"; // EditorWorldUi.cpp (task 72)
 inline constexpr const char* kTwoD = "###TwoD"; // EditorTwoDUi.cpp (task 67)
 inline constexpr const char* kTerrain = "###Terrain"; // EditorTerrainUi.cpp (task 63)

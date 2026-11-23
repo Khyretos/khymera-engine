@@ -1,0 +1,84 @@
+#pragma once
+
+#include "kke/Process.h"
+
+#include <glm/glm.hpp>
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+// Where the nodes of one level of a diagram are drawn, by themselves: layers left to right (what comes first is on
+// the left), rows in each layer ordered so crossings are few. A level is the top diagram (scope "") or the inside
+// of one Act (scope = the Act's id). When every node of the level has a saved place (Process::layout), that is used
+// instead. Our own simple layered layout; the ordering by neighbours' average row is the textbook sweep of
+// Sugiyama, Tagawa and Toda, "Methods for visual understanding of hierarchical system structures" (1981).
+struct ProcessDrawing {
+    std::map<std::string, glm::vec2> pos; // node id -> (layer, row), in units of one node cell
+    int layers = 0;
+    float rows = 0.0f;
+    bool fromLayout = false;               // the saved places were used
+};
+ProcessDrawing layoutProcess(const Process& p, const std::string& scope = {});
+
+// A node in a few plain words for its box ("timer 30 s", "collect 3 coin", "area door"); its kind when it has no
+// settings to say. `kids`: even plainer ("wait 30 seconds", "get 3 coin").
+std::string describeNode(const ProcessNode& n, bool kids = false);
+
+// What the editor does to a diagram, each change checked and undoable (the Process window and the kids' build menu
+// use only this, so both write the same file). A refused change leaves the diagram as it was and says why in plain
+// words.
+class ProcessEdit {
+public:
+    ProcessEdit();
+    // Starts over with a small valid game (start, then win), or with a diagram (checked: false and why when it is none).
+    void reset(const std::string& name = "My game");
+    bool open(const std::string& file, std::string* error = nullptr);
+    bool save(const std::string& file, std::string* error = nullptr);
+    bool load(const nlohmann::json& j, std::string* error = nullptr);
+    // A sample to learn from: "good" (collect coins and reach the exit before a timer runs out) or "broken" (an
+    // exclusive choice into a join that waits for both ways: the check says why it can never finish). False for
+    // another name.
+    bool sample(const std::string& name);
+
+    const Process& process() const { return m_process; }
+    // The problems now (cached until the next change), in the words of the validator.
+    const std::vector<ProcessProblem>& problems();
+    bool finishable();
+    // The first error in plain words ("" when the game can be finished).
+    std::string firstError();
+
+    // A new node in `scope` ("" = the top), with default settings; its id, or "" and why.
+    std::string addNode(ProcessKind kind, const std::string& scope = {}, std::string* why = nullptr);
+    // A way from one node to another; "" when made, else why not ("A game cannot go into Start.").
+    std::string link(const std::string& from, const std::string& to, bool recover = false, const std::string& on = {}, const std::string& when = {});
+    bool unlink(size_t edge);
+    // The node and every way into or out of it (and an Act's inside).
+    bool removeNode(const std::string& id);
+    bool setSetting(const std::string& id, const std::string& key, const nlohmann::json& value);
+    bool setWhen(size_t edge, const std::string& when);
+    bool move(const std::string& id, glm::vec2 at); // saves a place for it (a view only)
+    // Writes every node of `scope` its place from the automatic layout.
+    void tidy(const std::string& scope = {});
+
+    bool undo();
+    bool redo();
+    bool canUndo() const { return !m_undo.empty(); }
+    bool canRedo() const { return !m_redo.empty(); }
+    bool changed() const { return m_changed; }
+    int revision() const { return m_revision; }
+
+private:
+    void remember();
+    void touched();
+
+    Process m_process;
+    std::vector<nlohmann::json> m_undo, m_redo;
+    std::vector<ProcessProblem> m_problems;
+    bool m_checked = false, m_changed = false;
+    int m_revision = 0;
+};
+
+} // namespace kke

@@ -142,6 +142,18 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
                 dependenciesAction(one == "scene" ? "fromScene" : one.c_str());
             }
         }
+        // KKE_EDITOR_PROCESS=sampleBroken,kids (or 1): the Game process window, then those actions
+        // (new, open, save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken); KKE_PROCESS_FILE opens a file.
+        if (const char* pn = dev::env("KKE_EDITOR_PROCESS"); pn && *pn) {
+            showProcess();
+            std::string rest = pn;
+            while (!rest.empty()) {
+                const size_t comma = rest.find(',');
+                const std::string one = rest.substr(0, comma);
+                rest = comma == std::string::npos ? std::string() : rest.substr(comma + 1);
+                if (one != "1") processAction(one.c_str());
+            }
+        }
         if (const char* h = dev::env("KKE_EDITOR_HAIR"); h && *h) showHair(std::strcmp(h, "1") == 0 ? std::string() : std::string(h));
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
@@ -1097,7 +1109,7 @@ void EditorModule::renderUi() {
                 std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
                 std::strstr(w.name, kClips) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
-                std::strstr(w.name, kDependencies) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
+                std::strstr(w.name, kDependencies) || std::strstr(w.name, kProcess) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
                 std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound)) // the middle's tools (EditorViews.cpp)
                 continue;
             if (problems != 0) gui::dock::put(w.name, problems);

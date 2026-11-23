@@ -300,6 +300,8 @@ public:
     bool showLod();    // the levels of detail panel: switches, savings, copies per level (EditorLodUi.cpp, task 125)
     bool showRagdolls(); // EditorRagdollUi.cpp
     bool showKit();    // the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
+    bool showProcess(); // the Game process window: a game as a diagram in our own shapes, checked live, watched while it plays (EditorProcessUi.cpp, task 209f)
+    bool processAction(const char* action); // "new", "open", "save", "undo", "redo", "tidy", "kids", "up", "fit"
     bool showDependencies(); // the Dependencies window: a kke::dep graph laid out, checked live, fixed in a click (EditorDependenciesUi.cpp, task 214)
     bool dependenciesAction(const char* action); // its palette commands ("openBroken", "fixFirst", "kids", ...)
     // The Cloth panel (phase 3, docs/EDITOR.md "The Cloth panel"): every cloth of the
@@ -499,6 +501,7 @@ private:
     std::string m_lodNote;    // what the last bake said
     void kitPanel(); // EditorKitUi.cpp
     void dependenciesPanel(); // EditorDependenciesUi.cpp
+    void processPanel();      // EditorProcessUi.cpp
     void lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
     void pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect); // "Path traced  n / N samples" while the reference view is on
     void ragdollPanel(); // EditorRagdollUi.cpp
@@ -925,6 +928,7 @@ private:
     mutable std::shared_ptr<WfcViewState> m_wfcView;
     bool m_showWfc = false, m_wfcSeen = false;
     bool m_showKit = false; // the Kit panel (EditorKitUi.cpp)
+    bool m_showProcess = false, m_processPlace = false; // the Game process window, and placing it big the next frame
     bool m_showDependencies = false, m_dependenciesPlace = false; // the Dependencies window, and placing it big the next frame
     bool m_showVoxels = false, m_voxelsSeen = false, m_showSound = false, m_showEffects = false;
     // The terrain brush (EditorTerrainUi.cpp).

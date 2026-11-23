@@ -46,3 +46,26 @@ facts back (false and why when the text does not fit the diagram).
 `restore`, `destroy`, `exists`. The hooks are `ProcessEnter {process, node}` and `ProcessEnd {process, outcome}`; they
 arrive after the call that caused them has returned. In C++: `kke/ProcessRun.h` (the interpreter, testable without a
 window) and `kke/ScriptProcess.h`.
+
+## The editor
+
+**View > Game process** (the Graph view's tab) draws a diagram in our own shapes: circles for events (the start, the ends, an area, a
+collect, a timer), rounded boxes for steps (do, generate, camera, rule, table), diamonds for gateways (either, all, any, first) and a
+frame for an act (double-click it to look inside; **Out of act** goes back). The nodes lay themselves out, what comes first on the left;
+**Tidy** keeps that layout in the file, and the layout is only a view: the meaning is the nodes and ways.
+
+* **The bar** under the toolbar is green when the game can be finished and red with the first problem in plain words when it cannot. It
+  checks at every change; the list on the right has all of them, and a click on one picks its node.
+* **Add and join**: pick a kind and press Add (with a node picked, the new one is joined after it), or drag from one node to another.
+  A way that makes no sense ("A game cannot go back into Start", "A way cannot cross the edge of an act") is refused and says why.
+  **Next way is a Recover way** draws the dashed red way a step takes when it fails.
+* **Picked node**: its settings (numbers by stepper, text by field) and its ways, each with a button to take it away; a way out of an
+  either, an any or a loop can carry its condition.
+* **Undo and redo** (Ctrl+Z, Ctrl+Y), **Save** (Ctrl+S) to the path box, **Samples** (a good game and a broken one to learn from).
+* **Kids mode**: big shapes, plain words ("Get 3 coin", "Wait 30 seconds"), only the kinds a child needs, and no text fields.
+* **Watch a running game**: when a script has loaded a process (`process.load`), **Watch** shows its diagram with the path travelled ringed
+  green and the tokens pulsing; a won or lost game says so.
+
+Picture runs: `KKE_EDITOR=1 KKE_EDITOR_PROCESS=sampleBroken,kids KKE_SHOTS=60:process.png ./kke editor` (the actions are new, open,
+save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken); `KKE_PROCESS_FILE` opens a file. In C++ the same edits are
+`kke/ProcessEdit.h` (`ProcessEdit`, `layoutProcess`), testable without a window.

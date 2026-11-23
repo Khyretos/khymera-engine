@@ -132,6 +132,7 @@ add_executable(kke_tests
     test_rulebook.cpp
     test_process.cpp
     test_process_run.cpp
+    test_process_edit.cpp
     test_script_process.cpp
     test_depgraph.cpp
     test_depscene.cpp

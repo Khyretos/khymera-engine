@@ -103,6 +103,7 @@ set(ENGINE_SOURCES
     src/DepGraph.cpp
     src/Process.cpp
     src/ProcessRun.cpp
+    src/ProcessEdit.cpp
     src/ScriptProcess.cpp
     src/DepScene.cpp
     src/DepLayout.cpp
@@ -494,6 +495,7 @@ set(ENGINE_SOURCES
     src/modules/EditorSoundUi.cpp
     src/modules/EditorEffectsUi.cpp
     src/modules/EditorDependenciesUi.cpp
+    src/modules/EditorProcessUi.cpp
     src/backends/sdl/InputKeys.cpp
     src/backends/sdl/InputEvent.cpp
     src/backends/sdl/RawEvent.cpp
