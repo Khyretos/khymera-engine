@@ -31394,7 +31394,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:349"
+      "engine/src/ScriptWorld.cpp:351"
      ],
      "stability": "stable",
      "examples": [
@@ -31427,7 +31427,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:331"
+      "engine/src/ScriptWorld.cpp:333"
      ],
      "stability": "stable"
     },
@@ -31454,7 +31454,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:412"
+      "engine/src/ScriptWorld.cpp:414"
      ],
      "stability": "stable"
     },
@@ -31487,7 +31487,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:419"
+      "engine/src/ScriptWorld.cpp:421"
      ],
      "stability": "stable"
     },
@@ -31519,7 +31519,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:290"
+      "engine/src/ScriptWorld.cpp:292"
      ],
      "stability": "stable",
      "example": "world.focus(\"player\", models.position(hero))",
@@ -31559,7 +31559,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:344"
+      "engine/src/ScriptWorld.cpp:346"
      ],
      "stability": "stable"
     },
@@ -31615,7 +31615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:376"
+      "engine/src/ScriptWorld.cpp:378"
      ],
      "stability": "stable",
      "examples": [
@@ -31654,7 +31654,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:405"
+      "engine/src/ScriptWorld.cpp:407"
      ],
      "stability": "stable"
     },
@@ -31675,7 +31675,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:315"
+      "engine/src/ScriptWorld.cpp:317"
      ],
      "stability": "stable",
      "examples": [
@@ -31702,7 +31702,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:319"
+      "engine/src/ScriptWorld.cpp:321"
      ],
      "stability": "stable",
      "examples": [
@@ -31741,7 +31741,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:340"
+      "engine/src/ScriptWorld.cpp:342"
      ],
      "stability": "stable"
     },
@@ -31762,7 +31762,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:327"
+      "engine/src/ScriptWorld.cpp:329"
      ],
      "stability": "stable"
     },
@@ -31783,7 +31783,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:323"
+      "engine/src/ScriptWorld.cpp:325"
      ],
      "stability": "stable",
      "example": "if world.ready() then ui.show(loadingScreen, false) end",
@@ -31817,7 +31817,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:299"
+      "engine/src/ScriptWorld.cpp:301"
      ],
      "stability": "stable"
     },
@@ -31832,7 +31832,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:427"
+      "engine/src/ScriptWorld.cpp:429"
      ],
      "stability": "stable"
     },
@@ -31893,6 +31893,13 @@
          "optional": true,
          "default": "40",
          "doc": "Cells this close are what ready() waits for"
+        },
+        {
+         "name": "maxLoaded",
+         "type": "integer",
+         "optional": true,
+         "default": "0",
+         "doc": "The most cells loaded or loading at once (0: no limit); the nearest load first, the rest wait. Forced and persistent cells ignore it"
         },
         {
          "name": "maxLoading",
@@ -31991,7 +31998,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWorld.cpp:295"
+      "engine/src/ScriptWorld.cpp:297"
      ],
      "stability": "stable"
     }

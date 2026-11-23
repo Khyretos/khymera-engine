@@ -30,6 +30,7 @@ functions:
     - {name: loadRadius, type: number, optional: true, default: "100", doc: "Metres from a focus to a cell's edge"}
     - {name: unloadRadius, type: number, optional: true, default: "130", doc: "Beyond this from every focus a cell goes"}
     - {name: requiredRadius, type: number, optional: true, default: "40", doc: "Cells this close are what ready() waits for"}
+    - {name: maxLoaded, type: integer, optional: true, default: "0", doc: "The most cells loaded or loading at once (0: no limit); the nearest load first, the rest wait. Forced and persistent cells ignore it"}
     - {name: maxLoading, type: integer, optional: true, default: "2", doc: "Loads in flight at once"}
     - {name: maxStarts, type: integer, optional: true, default: "1", doc: "Loads begun per frame"}
     - {name: loadTimeout, type: number, optional: true, default: "30", doc: "Seconds before a pending load is given up"}

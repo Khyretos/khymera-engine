@@ -98,7 +98,7 @@ function world.stop() end
 --- refused with a reason and the old world carries on. load(cell) gets cell.name, cell.data,
 --- cell.minX..cell.maxZ and the middle cell.x, cell.z; it returns true (in), "pending" (call
 --- world.done later), or false and why. unload(cell) gets the same.
----@param opts {grid?: table, cells?: table[], load?: function, unload?: function, loadRadius?: number, unloadRadius?: number, requiredRadius?: number, maxLoading?: integer, maxStarts?: integer, loadTimeout?: number, retryDelay?: number, maxRetries?: integer, followCamera?: boolean} The world
+---@param opts {grid?: table, cells?: table[], load?: function, unload?: function, loadRadius?: number, unloadRadius?: number, requiredRadius?: number, maxLoaded?: integer, maxLoading?: integer, maxStarts?: integer, loadTimeout?: number, retryDelay?: number, maxRetries?: integer, followCamera?: boolean} The world
 ---@return boolean ok It was taken
 ---@return string|nil reason What is wrong with it
 function world.stream(opts) end

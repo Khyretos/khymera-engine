@@ -131,6 +131,16 @@ bool WorldStreamer::forced(const std::string& name) const {
     return it != m_index.end() && m_cells[it->second].forced;
 }
 
+bool WorldStreamer::heldBack(const std::string& name) const {
+    const auto it = m_index.find(name);
+    return it != m_index.end() && m_cells[it->second].held;
+}
+
+double WorldStreamer::loadSeconds(const std::string& name) const {
+    const auto it = m_index.find(name);
+    return it == m_index.end() ? 0.0 : m_cells[it->second].loadedIn;
+}
+
 float WorldStreamer::distanceTo(const Entry& e) const {
     float best = 1.0e30f;
     for (const auto& [id, p] : m_focus) {
@@ -150,7 +160,7 @@ float WorldStreamer::unloadRadiusOf(const Entry& e) const {
 bool WorldStreamer::wanted(const Entry& e) const { return layerEnabled(e.cell.layer) && (e.cell.persistent || e.forced || distanceTo(e) <= loadRadiusOf(e)); }
 bool WorldStreamer::keep(const Entry& e) const { return layerEnabled(e.cell.layer) && (e.cell.persistent || e.pinned || e.forced || distanceTo(e) <= unloadRadiusOf(e)); }
 bool WorldStreamer::required(const Entry& e) const {
-    if (!layerEnabled(e.cell.layer)) return false;
+    if (!layerEnabled(e.cell.layer) || e.held) return false; // a cell the budget holds back cannot be waited for
     return e.cell.persistent || e.forced || distanceTo(e) <= std::min(m_config.requiredRadius, loadRadiusOf(e));
 }
 
@@ -189,6 +199,9 @@ void WorldStreamer::update(float dt) {
             m_backend->activate(e.cell);
             e.state = CellState::Loaded;
             e.failures = 0;
+            e.loadedIn = m_time - e.startedAt;
+            m_stats.lastLoadSeconds = e.loadedIn;
+            m_stats.slowestLoadSeconds = std::max(m_stats.slowestLoadSeconds, e.loadedIn);
             ++m_stats.loads;
             push(StreamEvent::Kind::Loaded, e.cell.name);
             break;
@@ -227,6 +240,18 @@ void WorldStreamer::update(float dt) {
         std::vector<std::pair<float, Entry*>> toUnload;
         for (Entry& e : m_cells)
             if (e.state == CellState::Loaded && !keep(e)) toUnload.emplace_back(distanceTo(e), &e);
+        if (m_config.maxLoaded > 0) { // a budget smaller than what is loaded: the farthest cells that are not pinned, forced or persistent go too
+            int loadedNow = 0;
+            for (const Entry& e : m_cells) loadedNow += e.state == CellState::Loaded || e.state == CellState::Loading;
+            int excess = loadedNow - static_cast<int>(toUnload.size()) - m_config.maxLoaded;
+            if (excess > 0) {
+                std::vector<std::pair<float, Entry*>> more;
+                for (Entry& e : m_cells)
+                    if (e.state == CellState::Loaded && keep(e) && !e.pinned && !e.forced && !e.cell.persistent) more.emplace_back(distanceTo(e), &e);
+                std::sort(more.begin(), more.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+                for (size_t i = 0; i < more.size() && excess > 0; ++i, --excess) toUnload.push_back(more[i]);
+            }
+        }
         std::sort(toUnload.begin(), toUnload.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
         int n = 0;
         for (auto& [d, e] : toUnload) {
@@ -243,8 +268,16 @@ void WorldStreamer::update(float dt) {
             if (e.state == CellState::Unloaded && wanted(e)) toLoad.emplace_back(e.cell.persistent ? -1.0e30f : distanceTo(e) - e.cell.bias, &e);
         std::sort(toLoad.begin(), toLoad.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
         int started = 0;
+        int inWorld = loading;
+        for (const Entry& e : m_cells) inWorld += e.state == CellState::Loaded;
+        for (Entry& e : m_cells) e.held = false;
         for (auto& [d, e] : toLoad) {
             if (loading >= m_config.maxLoading || started >= m_config.maxStartsPerUpdate) break;
+            if (m_config.maxLoaded > 0 && inWorld >= m_config.maxLoaded && !(e->cell.persistent || e->forced)) { // the budget is spent: this one waits
+                e->held = true;
+                continue;
+            }
+            ++inWorld;
             std::string error;
             if (!m_backend->begin(e->cell, &error)) {
                 fail(*e, error.empty() ? "the load could not start" : error);
@@ -258,6 +291,8 @@ void WorldStreamer::update(float dt) {
             if (e->state != CellState::Loading) --loading;
         }
     }
+    m_stats.heldBack = 0;
+    for (const Entry& e : m_cells) m_stats.heldBack += e.held;
     m_stats.loadedNow = 0;
     m_stats.loadingNow = 0;
     for (const Entry& e : m_cells) {

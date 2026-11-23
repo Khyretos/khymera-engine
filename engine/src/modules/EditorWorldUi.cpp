@@ -11,7 +11,7 @@
 //
 // Test steps (nobody has to click): KKE_EDITOR_WORLD_STEPS=step,step,... runs one step every 10 frames through the
 // same calls the mouse uses: focus:x:z, unfocus, pick:x0:z0:x1:z1 (metres: every cell the box touches), none, force,
-// release, pin, unpin, layer:name (the picked cells join it), layeroff:name, layeron:name, region:name (the picked cells
+// release, pin, unpin, budget:N (the most cells loaded at once), loadradius:m, streamopen (opens the Stream budget list), layer:name (the picked cells join it), layeroff:name, layeron:name, region:name (the picked cells
 // become a region), regionload:name, regionrelease:name, save, load, undo, redo, controls:on|off, fit.
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
@@ -240,6 +240,10 @@ bool EditorModule::worldSave(std::string* message) {
     for (const WorldHlod& h : m_worldHlods) hlods.push_back({ { "name", h.name }, { "file", h.file }, { "cells", h.cells }, { "ratio", h.ratio }, { "items", h.items }, { "before", h.before }, { "after", h.after },
                                    { "lo", { h.lo.x, h.lo.y, h.lo.z } }, { "hi", { h.hi.x, h.hi.y, h.hi.z } } });
     j["hlod"] = hlods;
+    {
+        const StreamConfig& c = w->streamer().config();
+        j["stream"] = { { "loadRadius", c.loadRadius }, { "unloadRadius", c.unloadRadius }, { "requiredRadius", c.requiredRadius }, { "maxLoaded", c.maxLoaded }, { "maxLoading", c.maxLoading }, { "maxStartsPerUpdate", c.maxStartsPerUpdate } };
+    }
     const std::filesystem::path file = editsPath(scripts);
     std::ofstream out(file);
     if (!out) {
@@ -273,6 +277,16 @@ bool EditorModule::worldLoad(std::string* message) {
         }
         for (const std::string& l : s.layers()) s.setLayerEnabled(l, true);
         for (const auto& l : j.value("layersOff", nlohmann::json::array())) s.setLayerEnabled(l.get<std::string>(), false);
+        if (j.contains("stream")) {
+            StreamConfig& c = s.config();
+            const nlohmann::json& g = j["stream"];
+            c.loadRadius = g.value("loadRadius", c.loadRadius);
+            c.unloadRadius = std::max(g.value("unloadRadius", c.unloadRadius), c.loadRadius);
+            c.requiredRadius = g.value("requiredRadius", c.requiredRadius);
+            c.maxLoaded = g.value("maxLoaded", c.maxLoaded);
+            c.maxLoading = g.value("maxLoading", c.maxLoading);
+            c.maxStartsPerUpdate = g.value("maxStartsPerUpdate", c.maxStartsPerUpdate);
+        }
         m_worldRegions.clear();
         for (const auto& r : j.value("regions", nlohmann::json::array())) m_worldRegions.emplace_back(r.value("name", ""), r.value("cells", std::vector<std::string>{}));
         m_worldHlods.clear();
@@ -352,6 +366,13 @@ void EditorModule::worldStep(const std::string& step) {
             if (r.first == f[1]) worldEdit(cmd == "regionload" ? "load region" : "release region", [&] { for (const std::string& n : r.second) s.force(n, cmd == "regionload"); });
     } else if (cmd == "hlod" && f.size() > 1) {
         worldBake(f[1], f.size() > 2 ? num(2) : m_worldHlodRatio);
+    } else if (cmd == "budget" && f.size() > 1) {
+        s.config().maxLoaded = std::max(0, int(num(1)));
+    } else if (cmd == "loadradius" && f.size() > 1) {
+        s.config().loadRadius = std::max(1.0f, num(1));
+        s.config().unloadRadius = std::max(s.config().unloadRadius, s.config().loadRadius);
+    } else if (cmd == "streamopen") {
+        m_worldBudgetOpen = true;
     } else if (cmd == "hlodsolo" && f.size() > 1) {
         // Only the stand-in: the editor's focus goes, so the cells unload and the game's own swap (or the saved bake) is what shows.
         s.removeFocus("editor");
@@ -556,6 +577,37 @@ void EditorModule::worldPanel() {
                 gui::popId();
             }
         }
+        // The stream budget: how far and how many cells load, live, and what it costs.
+        if (m_worldBudgetOpen) {
+            gui::setNextItemOpen(true);
+            m_worldBudgetOpen = false;
+        }
+        if (gui::treeNode("##worldbudget", "Stream budget: %d loaded%s, %d loading, %d held back", s.stats().loadedNow, s.config().maxLoaded > 0 ? (" of " + std::to_string(s.config().maxLoaded)).c_str() : "", s.stats().loadingNow, s.stats().heldBack)) {
+            StreamConfig& cfg = s.config();
+            gui::setNextItemWidth(140.0f);
+            gui::sliderFloat("load radius", &cfg.loadRadius, 10.0f, 1000.0f, "%.0f m", gui::SliderFlags::Logarithmic);
+            ui::itemTip("A cell loads when a focus is this close to its edge.");
+            gui::sameLine();
+            gui::setNextItemWidth(140.0f);
+            gui::sliderFloat("unload radius", &cfg.unloadRadius, 10.0f, 1200.0f, "%.0f m", gui::SliderFlags::Logarithmic);
+            ui::itemTip("A loaded cell goes when every focus is farther than this (at least the load radius).");
+            cfg.unloadRadius = std::max(cfg.unloadRadius, cfg.loadRadius);
+            gui::sliderInt("budget", &cfg.maxLoaded, 0, 64, cfg.maxLoaded == 0 ? "no limit" : "%d cells");
+            ui::itemTip("The most cells loaded or loading at once. The nearest ones load first; the others wait (orange frame on the map) until one goes. Forced and persistent cells ignore it.");
+            gui::sameLine();
+            gui::setNextItemWidth(70.0f);
+            gui::sliderInt("loads at once", &cfg.maxLoading, 1, 16);
+            gui::sameLine();
+            gui::setNextItemWidth(70.0f);
+            gui::sliderInt("starts per update", &cfg.maxStartsPerUpdate, 1, 16);
+            size_t models = 0;
+            for (const std::string& n : s.loaded())
+                if (const auto* items = w->contents(n)) models += items->size();
+            const StreamStats& st = s.stats();
+            gui::textDisabled("%zu models in the loaded cells; last load %.0f ms, slowest %.0f ms; %llu loads, %llu unloads, %llu failures", models, st.lastLoadSeconds * 1000.0, st.slowestLoadSeconds * 1000.0, static_cast<unsigned long long>(st.loads), static_cast<unsigned long long>(st.unloads), static_cast<unsigned long long>(st.failures));
+            gui::textDisabled("Save keeps these settings in world_editor.json; the game's world.stream{...} gives the starting ones.");
+            gui::treePop();
+        }
         if (!m_worldMsg.empty()) gui::textDisabled("%s", m_worldMsg.c_str());
     }
     // The map.
@@ -597,6 +649,7 @@ void EditorModule::worldPanel() {
                 dl.addLine(a, b, kke::ui::rgba(255, 255, 255, 90), 1.0f);
             }
             dl.addRect(a, b, kke::ui::rgba(255, 255, 255, 40));
+            if (s.heldBack(c->name)) dl.addRect(glm::vec2(a.x + 1, a.y + 1), glm::vec2(b.x - 1, b.y - 1), kke::ui::rgba(255, 140, 40, 255), 0.0f, 2.0f);
             if (s.forced(c->name)) dl.addRect(glm::vec2(a.x + 2, a.y + 2), glm::vec2(b.x - 2, b.y - 2), kke::ui::rgba(120, 200, 255, 255), 0.0f, 2.0f);
             if (s.pinned(c->name)) dl.addCircleFilled(glm::vec2(a.x + 8, a.y + 8), 4.0f, kke::ui::rgba(255, 255, 255, 255));
             if (c->persistent) dl.addRectFilled(glm::vec2(b.x - 10, a.y + 3), glm::vec2(b.x - 3, a.y + 10), kke::ui::rgba(255, 230, 140, 255));

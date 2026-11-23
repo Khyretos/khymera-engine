@@ -385,7 +385,7 @@ built on the spot, anything, in the background or at once.
 |---|---|
 | **Load** | a cell loads when a *focus* (the player, the camera, a second player) comes within its `loadRadius` of the cell's edge |
 | **Unload** | only when *every* focus is beyond its `unloadRadius` (at least the load radius). The gap between them is the hysteresis: standing on a border does not load and unload every frame |
-| **Order and budget** | nearest first (a cell's `bias` takes metres off its distance: a cell that matters more); at most `maxStarts` loads begun per frame and `maxLoading` in flight; unloads farthest first |
+| **Order and budget** | `maxLoaded` caps the cells loaded or loading at once (0: no limit; the nearest load first, the rest wait; forced and persistent cells ignore it); nearest first (a cell's `bias` takes metres off its distance: a cell that matters more); at most `maxStarts` loads begun per frame and `maxLoading` in flight; unloads farthest first |
 | **Failure** | a load that fails, or takes longer than `loadTimeout`, is retried after `retryDelay`, up to `maxRetries` times, then given up on (and not waited for by `ready()`) |
 | **Loading screens** | cells within `requiredRadius` of a focus are the ones to wait for: `progress()` is 0 to 1, `ready()` is true when they are all in |
 | **Data layers** | a cell can be in a named `layer` (`cells = {{layer = "props"}}` or `grid = {layer = ...}`); `world.layer(name, false)` keeps every cell of it unloaded, whatever the distance, pin or force, until it is on again |

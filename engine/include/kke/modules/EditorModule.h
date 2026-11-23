@@ -973,6 +973,7 @@ private:
         glm::vec3 lo{0.0f}, hi{0.0f}; // its bounds, for Frame
     };
     std::vector<WorldHlod> m_worldHlods;
+    bool m_worldBudgetOpen = false;
     // The 2D panel (EditorTwoDUi.cpp).
     bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodRulesOpen = false, m_twodShapeDrag = false, m_twodShapeGrab = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;

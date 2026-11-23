@@ -82,6 +82,7 @@ struct StreamConfig {
     float loadTimeout = 30.0f;      // seconds before a load that is still pending is given up
     float retryDelay = 5.0f;        // seconds before a failed cell is tried again
     int maxRetries = 3;
+    int maxLoaded = 0;              // the most cells loaded or loading at once (0: no limit); a forced or persistent cell still loads, the others wait (and ready() does not wait for them)
 };
 
 // Something that happened to a cell: loaded, unloaded, failed or retrying.
@@ -96,6 +97,8 @@ struct StreamEvent {
 struct StreamStats {
     uint64_t loads = 0, unloads = 0, failures = 0, retries = 0, timeouts = 0, cancelled = 0;
     int loadedNow = 0, loadingNow = 0;
+    int heldBack = 0;                    // cells that want to load but wait for the maxLoaded budget
+    double lastLoadSeconds = 0.0, slowestLoadSeconds = 0.0; // how long a cell took from begin() to loaded (seconds of streamer time)
 };
 
 // Loads and unloads the cells around the focus points as they move.
@@ -130,6 +133,10 @@ public:
     bool pinned(const std::string& name) const;
     // Whether a cell is forced.
     bool forced(const std::string& name) const;
+    // Whether the cell wants to load but waits for the maxLoaded budget.
+    bool heldBack(const std::string& name) const;
+    // Seconds its last load took (begin() to loaded); 0 when it has not loaded yet.
+    double loadSeconds(const std::string& name) const;
     bool hasCell(const std::string& name) const { return m_index.count(name) != 0; }
     const StreamCell* cell(const std::string& name) const;
     size_t cellCount() const { return m_cells.size(); }
@@ -169,7 +176,8 @@ private:
         CellState state = CellState::Unloaded;
         double startedAt = 0.0, retryAt = 0.0;
         int failures = 0;
-        bool pinned = false, forced = false;
+        bool pinned = false, forced = false, held = false;
+        double loadedIn = 0.0;
         std::string failure;
     };
     float distanceTo(const Entry& e) const;

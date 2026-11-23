@@ -201,7 +201,7 @@ void ScriptWorld::bind(ScriptVM& vm) {
         return 2;
     };
     // world.stream{cells = {{name, min, max, ...}} and/or grid = {prefix, size, x = {a, b}, z = {a, b}},
-    //              loadRadius, unloadRadius, requiredRadius, maxLoading, maxStarts, loadTimeout, retryDelay,
+    //              loadRadius, unloadRadius, requiredRadius, maxLoaded, maxLoading, maxStarts, loadTimeout, retryDelay,
     //              maxRetries, followCamera, load = fn(cell), unload = fn(cell)} -> true, or false and why
     vm.registerFunction("world", "stream", [this, &vm, fail](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -210,8 +210,10 @@ void ScriptWorld::bind(ScriptVM& vm) {
         bool ok = number(j, "loadRadius", cfg.loadRadius) && number(j, "unloadRadius", cfg.unloadRadius) && number(j, "requiredRadius", cfg.requiredRadius) &&
                   number(j, "loadTimeout", cfg.loadTimeout) && number(j, "retryDelay", cfg.retryDelay);
         float maxLoading = static_cast<float>(cfg.maxLoading), maxStarts = static_cast<float>(cfg.maxStartsPerUpdate), retries = static_cast<float>(cfg.maxRetries);
-        ok = ok && number(j, "maxLoading", maxLoading) && number(j, "maxStarts", maxStarts) && number(j, "maxRetries", retries);
+        float maxLoaded = static_cast<float>(cfg.maxLoaded);
+        ok = ok && number(j, "maxLoading", maxLoading) && number(j, "maxStarts", maxStarts) && number(j, "maxRetries", retries) && number(j, "maxLoaded", maxLoaded);
         if (!ok) return fail(L, "radii, counts and times are numbers");
+        cfg.maxLoaded = std::max(0, static_cast<int>(maxLoaded));
         cfg.maxLoading = std::max(1, static_cast<int>(maxLoading));
         cfg.maxStartsPerUpdate = std::max(1, static_cast<int>(maxStarts));
         cfg.maxRetries = std::max(0, static_cast<int>(retries));

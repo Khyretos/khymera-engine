@@ -138,6 +138,40 @@ TEST(WorldStreamer, TheNearestCellsLoadFirstAFewAtATime) {
     EXPECT_LT(first, act);
 }
 
+TEST(WorldStreamer, TheLoadedBudgetHoldsTheFarCellsBackAndFreesThemWhenRoomComes) {
+    Row r;
+    r.streamer.config().maxLoaded = 2;
+    r.streamer.setFocus("player", glm::vec3(5, 0, 5));
+    r.run(10);
+    EXPECT_EQ(r.streamer.loaded().size(), 2u) << "never more than the budget";
+    EXPECT_EQ(r.streamer.stats().heldBack, 2) << "cells 2 and 3 want to load and wait";
+    EXPECT_TRUE(r.streamer.heldBack(cellName(2)));
+    EXPECT_FALSE(r.streamer.heldBack(cellName(0)));
+    // a forced cell ignores the budget
+    r.streamer.force(cellName(3), true);
+    r.run(5);
+    EXPECT_EQ(r.streamer.state(cellName(3)), CellState::Loaded);
+    // a smaller budget sends the farthest loaded cells away
+    r.streamer.force(cellName(3), false);
+    r.streamer.config().maxLoaded = 1;
+    r.run(5);
+    EXPECT_EQ(r.streamer.loaded(), (std::vector<std::string>{ cellName(0) })) << "the nearest stays";
+    // a bigger budget lets the rest in
+    r.streamer.config().maxLoaded = 0;
+    r.run(5);
+    EXPECT_EQ(r.streamer.loaded().size(), 4u);
+    EXPECT_EQ(r.streamer.stats().heldBack, 0);
+}
+
+TEST(WorldStreamer, ALoadRemembersHowLongItTook) {
+    Row r;
+    r.backend.pendingPolls[cellName(0)] = 3; // three polls before it is ready
+    r.streamer.setFocus("player", glm::vec3(5, 0, 5));
+    r.run(8);
+    EXPECT_GT(r.streamer.loadSeconds(cellName(0)), r.streamer.loadSeconds(cellName(1)));
+    EXPECT_GE(r.streamer.stats().slowestLoadSeconds, r.streamer.loadSeconds(cellName(0)));
+}
+
 TEST(WorldStreamer, StandingOnABorderDoesNotLoadAndUnloadEveryFrame) {
     Row r;
     r.streamer.setFocus("p", glm::vec3(5, 0, 5));
