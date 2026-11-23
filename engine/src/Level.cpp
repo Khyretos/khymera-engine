@@ -1,4 +1,5 @@
 #include "kke/Level.h"
+#include "kke/Text.h"
 #include "kke/Parse.h"
 
 #include <cctype>
@@ -200,7 +201,7 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
         }
         if (level.grid > 0.0f) {
             const glm::vec3 lo = b.position - b.size * 0.5f, s = snapToGrid(lo, level.grid);
-            if (b.yaw == 0.0f && glm::distance(lo, s) > 0.001f) add(K::Info, nameOf(i) + " is off the " + std::to_string(level.grid).substr(0, 4) + " m grid (gaps and overlaps can follow).", int(i));
+            if (b.yaw == 0.0f && glm::distance(lo, s) > 0.001f) add(K::Info, nameOf(i) + " is off the " + kke::floatText(level.grid).substr(0, 4) + " m grid (gaps and overlaps can follow).", int(i));
         }
     }
     int start = -1;
@@ -227,7 +228,7 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell) {
         hi = glm::max(hi, sp) + glm::vec3(cell * 2.0f);
         const glm::ivec3 n = glm::max(glm::ivec3(glm::ceil((hi - lo) / cell)), glm::ivec3(3));
         if (double(n.x) * n.y * n.z > 4.0e6) {
-            add(K::Info, "The level is too big to check for leaks on a " + std::to_string(cell).substr(0, 4) + " m grid.");
+            add(K::Info, "The level is too big to check for leaks on a " + kke::floatText(cell).substr(0, 4) + " m grid.");
         } else {
             auto centre = [&](const glm::ivec3& c) { return lo + (glm::vec3(c) + 0.5f) * cell; };
             auto solid = [&](const glm::ivec3& c) {

@@ -2,6 +2,8 @@
 
 // Small string helpers games ask for.
 
+#include <cstdio>
+#include <string>
 #include <string_view>
 
 namespace kke {
@@ -15,6 +17,15 @@ constexpr bool equalsNoCase(std::string_view a, std::string_view b) {
         if (x != y) return false;
     }
     return true;
+}
+
+// A number as text with six decimals ("2.000000"): what std::to_string(double) wrote up to C++23. C++26 changes
+// std::to_string(float) to the shortest text ("2"), so anything that depends on the text (a key, a label, a script,
+// a CSS value) writes it with this instead.
+inline std::string floatText(double value) {
+    char text[512];
+    const int n = std::snprintf(text, sizeof text, "%f", value);
+    return n <= 0 ? std::string() : std::string(text, static_cast<size_t>(n) < sizeof text ? static_cast<size_t>(n) : sizeof text - 1);
 }
 
 } // namespace kke

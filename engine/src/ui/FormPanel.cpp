@@ -1,4 +1,5 @@
 #include "kke/ui/FormPanel.h"
+#include "kke/Text.h"
 #include "kke/modules/UiModule.h"
 
 #include "kke/Log.h"
@@ -484,7 +485,7 @@ void FormPanel::refresh() {
         }
         for (int c = 0; c < 3; ++c) {
             if (!r.fillEl[c] || std::abs(r.shownFill[c] - r.fill[c]) < 1e-4f) continue;
-            r.fillEl[c].setProperty("width", std::to_string(r.fill[c] * 100.0f) + "%");
+            r.fillEl[c].setProperty("width", kke::floatText(r.fill[c] * 100.0f) + "%");
             r.shownFill[c] = r.fill[c];
         }
         if (!r.stateEl) continue;

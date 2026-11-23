@@ -1,6 +1,7 @@
 // terrain.* from Lua with a physics world: collision bodies, saving, erosion,
 // rivers, biomes, water and streaming (ScriptTerrain.cpp; docs/TERRAIN.md).
 #include "kke/RigidWorld.h"
+#include "kke/Text.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVM.h"
 #include "kke/Terrain.h"
@@ -243,7 +244,7 @@ TEST(ScriptTerrain, GrazedGrassGrowsBack) {
     const size_t bitten = st.grazedCount();
     EXPECT_GT(bitten, 5u);
     // From Lua too.
-    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + std::to_string(x - 10.0f) + ", " + std::to_string(z - 10.0f) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + kke::floatText(x - 10.0f) + ", " + kke::floatText(z - 10.0f) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
     // Half the regrowth time: half back; all of it: whole again and forgotten.
     st.grassRegrowth = 0.1f;
     st.update(4.25f, glm::vec3(0.0f));

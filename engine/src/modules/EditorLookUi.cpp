@@ -9,6 +9,7 @@
 // it shows what the screen shows. What a mood holds is saved to the game's
 // own copy of it (Ctrl+S); the sums are in kke/EditorLook.h (tested).
 #include "kke/modules/EditorModule.h"
+#include "kke/Text.h"
 #include "kke/Index.h"
 #include "kke/Steps.h"
 
@@ -964,8 +965,8 @@ void EditorModule::lookDay() {
     gui::endDisabled();
 
     // The day as a strip: the sky's colour hour by hour, the sun's height as a line, the hour now.
-    const std::string key = std::to_string(d.noonElevation) + "|" + std::to_string(d.sunrise) + "|" + std::to_string(d.sunset) + "|" +
-                            std::to_string(d.moonPhase) + "|" + std::to_string(int(m_app->lighting().toneMapper));
+    const std::string key = kke::floatText(d.noonElevation) + "|" + kke::floatText(d.sunrise) + "|" + kke::floatText(d.sunset) + "|" +
+                            kke::floatText(d.moonPhase) + "|" + std::to_string(int(m_app->lighting().toneMapper));
     if (key != c.dayKey) {
         c.dayKey = key;
         c.day = editor::dayHours(d, kDaySamples);

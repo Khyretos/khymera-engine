@@ -1,4 +1,5 @@
 #include "kke/modules/SoundVisualizerModule.h"
+#include "kke/Text.h"
 
 #include "kke/Application.h"
 #include "kke/Concat.h"
@@ -142,7 +143,7 @@ std::string rgba(const glm::vec3& c, float alpha) {
     return "rgba(" + b(c.r) + "," + b(c.g) + "," + b(c.b) + "," + b(alpha) + ")";
 }
 
-std::string pxValue(float v) { return std::to_string(v) + "px"; }
+std::string pxValue(float v) { return kke::floatText(v) + "px"; }
 
 } // namespace
 
@@ -305,7 +306,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
             e.setProperty("height", pxValue(w));
             e.setProperty("background-color", color);
             e.setProperty("border-color", shadow);
-            e.setProperty("transform", "rotate(" + std::to_string(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
+            e.setProperty("transform", "rotate(" + kke::floatText(glm::degrees(std::atan2(p1.y - p0.y, p1.x - p0.x))) + "deg)");
         }
         if (settings.captions) {
             // The default material says nothing about the sound, so it is

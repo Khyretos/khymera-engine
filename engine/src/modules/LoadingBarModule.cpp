@@ -1,4 +1,5 @@
 #include "kke/modules/LoadingBarModule.h"
+#include "kke/Text.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -75,7 +76,7 @@ void LoadingBarModule::frameStart(const UpdateContext& ctx) {
         if (m_alpha <= 0.0f) m_doc.hide();
         else {
             if (!m_doc.visible()) m_doc.show();
-            m_box.setProperty("opacity", std::to_string(m_alpha));
+            m_box.setProperty("opacity", kke::floatText(m_alpha));
         }
     }
     if (m_alpha > 0.0f) m_doc.toFront(); // over the menus
