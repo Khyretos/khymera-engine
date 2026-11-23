@@ -1,3 +1,4 @@
+#include "kke/Profiler.h"
 #include "kke/modules/UiModule.h"
 #include "kke/Text.h"
 #include "RmlAccess.h"
@@ -704,11 +705,29 @@ void UiModule::renderUi() {
         m_dpRatio = ratio;
         m_state->context->SetDensityIndependentPixelRatio(ratio);
     }
+    // Where the frame's allocations go (KKE_ALLOC_STATS=1; docs/PROFILING.md "Allocations"): the classes and
+    // prompts, the games' before-layout hooks, and RmlUi's own Update (style, layout, text), logged every 300 frames.
+    const bool counting = alloc::tracking();
+    const uint64_t a0 = counting ? alloc::thisThread().count : 0;
     if (m_prompts) m_prompts->refresh(m_app->getModule<InputModule>());
     if (m_touchOverlay) m_touchOverlay->update(m_origin.x, m_origin.y);
+    const uint64_t a1 = counting ? alloc::thisThread().count : 0;
     for (size_t i = 0; i < m_beforeLayout.size(); ++i) // by index: a callback may add another
         if (m_beforeLayout[i].second) m_beforeLayout[i].second();
+    const uint64_t a2 = counting ? alloc::thisThread().count : 0;
     m_state->context->Update();
+    if (counting) {
+        const uint64_t a3 = alloc::thisThread().count;
+        m_allocPrompts += a1 - a0;
+        m_allocHooks += a2 - a1;
+        m_allocUpdate += a3 - a2;
+        if (++m_allocFrames >= 300) {
+            log::get(name())->info("UI allocations a frame: prompts and touch {}, before-layout hooks {}, RmlUi Update {} (over {} frames)",
+                                   m_allocPrompts / m_allocFrames, m_allocHooks / m_allocFrames, m_allocUpdate / m_allocFrames, m_allocFrames);
+            m_allocPrompts = m_allocHooks = m_allocUpdate = 0;
+            m_allocFrames = 0;
+        }
+    }
     m_app->setUiCapturesMouse(m_state->context->IsMouseInteracting() || m_state->draggingSlider || m_state->draggingPanel);
 }
 
