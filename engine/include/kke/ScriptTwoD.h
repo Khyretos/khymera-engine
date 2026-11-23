@@ -134,6 +134,7 @@ public:
         std::vector<glm::vec2> points;
         bool deleted = false;
     };
+    // Every shape drawn in the editor, deleted ones included (their `deleted` flag set).
     const std::vector<ShapeMark>& shapes() const;
     int addShape(const ShapeMark& shape); // its index, or -1 (a polygon needs 3 to 8 points that are not in a line)
     bool moveShape(size_t index, const glm::vec2& position);

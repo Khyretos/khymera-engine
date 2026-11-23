@@ -10241,7 +10241,7 @@ constexpr ApiEntry kEntries[] = {
     { "ShapeHit", "struct kke::ShapeHit", "A capsule (a blade from hilt to tip, a club) moving from a0..b0 to a1..b1 over one step, turning as it goes: where it first touches a body.", "kke/RigidWorld.h" },
     { "ShapeKind", "enum class interact::ShapeKind", "What a shape is for: a place to grab, to sit or to use something.", "kke/Interactions.h" },
     { "ShapeMark", "struct kke::ShapeMark", "Static physics shapes drawn in the editor (box, circle, polygon), made again with the script's tilemaps on every run (tilemap_edits.json \"shapes\").", "kke/ScriptTwoD.h" },
-    { "shapes", "const std::vector<ShapeMark>& shapes() const", "", "kke/ScriptTwoD.h" },
+    { "shapes", "const std::vector<ShapeMark>& shapes() const", "Every shape drawn in the editor, deleted ones included (their `deleted` flag set).", "kke/ScriptTwoD.h" },
     { "shapeWorld", "inline glm::mat4 shapeWorld(const glm::mat4& instance, const Shape& shape) { return instance * shape.local(); }", "Where a shape is in the world, from the thing's matrix.", "kke/Interactions.h" },
     { "shaping", "float shaping(const HumanModifier& mod) const", "", "kke/Human.h" },
     { "Shard", "kke::Shape::Shard", "", "kke/ParticleSim.h" },
