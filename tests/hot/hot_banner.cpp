@@ -19,7 +19,7 @@ public:
         const char* words = "Build 2: reloaded while the game ran";
         const kke::gui::Vec4 colour(0.4f, 1.0f, 0.6f, 1.0f);
 #endif
-        kke::gui::setNextWindowPos(kke::gui::Vec2(40.0f, 60.0f));
+        kke::gui::setNextWindowPos(kke::gui::mainViewport()->center(), 0, kke::gui::Vec2(0.5f, 0.5f)); // the middle of the window
         kke::gui::begin("Hot module", nullptr, kke::gui::WindowFlags::AlwaysAutoResize);
         kke::gui::textColored(colour, "%s", words);
         kke::gui::text("Running for %.1f s (kept across reloads)", double(m_seconds));
