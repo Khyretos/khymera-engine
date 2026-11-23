@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**163 files cited, 0 still to trace** (the list is in
+**166 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2337,15 +2337,6 @@ include "kke/BodyShape.h"
 include "kke/Steps.h"
 ```
 
-## `engine/src/CharacterIk.cpp`
-
-```text
-Learned from, written anew (nothing copied):
-- Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
-  the critically damped spring in its half-life form.
-include "kke/CharacterIk.h"
-```
-
 ## `engine/src/ColorLut.cpp`
 
 ```text
@@ -2718,6 +2709,62 @@ include "kke/Zones.h"
 
 ```text
 The least squared distance between the segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection 5.1.9).
+```
+
+## `engine/src/animation/procedural/Balance.cpp`
+
+```text
+Balance rules for the feet (bug 218-34). See Balance.h and README.md here.
+
+Kees's rules (2026-11-23): the centre of mass stays over the support; never both feet
+forward of the hips; no step stretched to the leg's limit without a reason. The body's
+centre of mass is taken as the pelvis: in a standing adult it sits in the pelvis, just in front
+of the sacrum (D. A. Winter, "Biomechanics and Motor Control of Human Movement", Wiley).
+
+Learned from: J. Perry & J. M. Burnfield, "Gait Analysis: Normal and Pathological Function",
+2nd ed., SLACK 2010 (the standing knee's 15-20 degrees at loading response, 5 at mid-stance);
+D. A. Winter, "Biomechanics and Motor Control of Human Movement", Wiley, 4th ed. 2009 (the
+centre of mass over the base of support). The rules themselves are Kees's (bug 218-34).
+include "Balance.h"
+```
+
+## `engine/src/animation/procedural/CharacterIk.cpp`
+
+```text
+Learned from, written anew (nothing copied):
+- Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
+  the critically damped spring in its half-life form.
+include "kke/CharacterIk.h"
+```
+
+## `engine/src/animation/procedural/FootPlacer.cpp`
+
+```text
+Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
+FootPlacer (kke/AnimRig.h): the feet on the ground under them, the hips as low as a standing foot needs, footstep
+planning onto one tread. Part of the procedural body layers: see README.md in this folder.
+include "kke/AnimRig.h"
+```
+
+## `engine/src/animation/procedural/HeldArm.cpp`
+
+```text
+Held items (bug 218-34). Kees (2026-11-23): "you don't sway the arm that is holding that
+[a lantern, a hammer, a crate] ... like a gimbal", "a two-handed sword ... I shift my weight".
+
+ - steadyArms: a hand that holds something (CharacterIk::holdSteady) keeps the clip's hand
+   only on average, from the chest (its place, the model's turn). Two passes of exponential smoothing take the walk's
+   swing (about one a second) out; a heavier item is smoothed longer (Settings::Steady). The
+   hand's turn is smoothed the same way, so the item stays level like on a gimbal. A light item
+   keeps a little of the swing (lightKeep), a heavy one none.
+ - steadyShift: the pelvis moves against the held weight so the body's centre of mass stays
+   over the feet: the items' mass times how far the hands are from the pelvis, over the body's
+   and the items' mass (the lever rule), at most shiftMax, eased.
+
+Credit: original (two-pass exponential smoothing, the lever rule for the weight shift).
+
+Settings and their defaults: CharacterIk::Settings::Steady (kke/CharacterIk.h), and README.md here.
+include "kke/CharacterIk.h"
 ```
 
 ## `engine/src/backends/imgui/EditorUi.cpp`
