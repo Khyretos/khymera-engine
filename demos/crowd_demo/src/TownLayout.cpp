@@ -55,7 +55,7 @@ struct Builder {
     bool dressRooms = true; // TownOptions::dress
 
     explicit Builder(const TownOptions& o)
-        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors), edits(o.edits.get()), townSeed(o.seed) {
+        : T(o.tile), rng(o.seed), furnishFlats(o.furnishFlats), lampBudget(static_cast<size_t>(std::max(0, o.rules.city.lampBudget))), interiors(&o.rules.interiors), editsFor(o.editsFor), townSeed(o.seed) {
         dressRooms = o.dress;
     }
 
@@ -72,7 +72,7 @@ struct Builder {
             if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("building of town unit " + std::to_string(firstUnit) + ": " + describe(p));
         }
     }
-    const kke::blueprint::Edits* edits = nullptr; // task 158-9b: hand edits laid over each building's plans
+    std::function<std::shared_ptr<const kke::blueprint::Edits>(int)> editsFor; // task 158-9b: hand edits laid over each building's plans
     uint64_t townSeed = 0;
     // planUnit until its plans pass validatePlan (the same seed's next draws), at most `tries` times.
     std::vector<StoreyPlan> checkedPlans(const KitPlan& plan, size_t u, const ShopLot* lot, kke::Rng& planRng, int townUnit) {
@@ -85,7 +85,15 @@ struct Builder {
             const std::vector<TownProblem> way = validateCirculation(plan, u, plans);
             if (bad.empty() && way.empty()) {
                 if (t > 0) ++out.check.plansRetried;
-                if (edits) applyBlueprintEdits(plans, townSeed, kKitModule, *edits); // after the checks: a hand edit is not the generator's fault
+                // After the checks: a hand edit is not the generator's fault. Each building has its own edits (its cells start at 0, 0).
+                TownBuilding b;
+                b.unit = townUnit;
+                b.origin = plan.origin;
+                b.yaw = plan.yaw;
+                b.doc = buildingBlueprint(plans, townSeed, kKitModule);
+                if (editsFor)
+                    if (const auto edits = editsFor(townUnit)) b.handEdits = applyBlueprintEdits(plans, townSeed, kKitModule, *edits);
+                out.buildings.push_back(std::move(b));
                 countCirculation(plan.units[u], plans);
                 return plans;
             }

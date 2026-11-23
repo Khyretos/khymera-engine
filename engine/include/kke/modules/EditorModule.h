@@ -854,6 +854,8 @@ private:
     char m_outputFilter[64] = {};
     char m_search[96] = {};
     std::string m_fileSelected;
+    int m_fileScrollDir = 0;    // Up (-1) or Down (+1) moved the selection: scroll it into view, 0 when it is
+    int m_fileScrollTries = 0;
     bool m_runsDone = false;              // KKE_EDITOR_RUN ran
     std::string m_tipAuditPath;           // KKE_EDITOR_TIP_AUDIT: where the tooltip audit's report goes (158-11)
     int m_tipAuditStep = -1, m_tipAuditFrames = 0;

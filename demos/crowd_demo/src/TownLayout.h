@@ -25,6 +25,7 @@
 
 #include "kke/Blueprint.h"
 
+#include <functional>
 #include <memory>
 
 #include <glm/glm.hpp>
@@ -123,7 +124,19 @@ struct TownLamp {
     float on = 0.0f, off = 0.0f; // Flat: hours the household has it on (off < on: past midnight)
 };
 
+// One building's inside walls as the editor sees them (task 158-9b, TownBlueprint.h): its plans as a blueprint document,
+// as the generator made it (the hand edits are not in it), and the frame its cells are in. Every building has its own
+// cells starting at (0, 0), so its edits are kept apart (city-<seed>-b<unit>.json).
+struct TownBuilding {
+    int unit = 0;          // the building's first kit unit: its number, the same for the same seed
+    glm::vec3 origin{ 0.0f }; // the plan's frame: cell (0, 0)'s corner in the town
+    float yaw = 0.0f;         // degrees about that corner
+    kke::blueprint::Document doc;
+    int handEdits = 0; // wall places the hand edits changed in this building (0: none, or none that fit)
+};
+
 struct TownLayout {
+    std::vector<TownBuilding> buildings; // the buildings with plans, in the order they were made
     std::vector<TownPiece> pieces;
     kke::CrowdWalkMap map;
     std::vector<kke::CrowdSpot> spots;
@@ -163,10 +176,10 @@ struct TownOptions {
     // Task 156d (RoomClutter.h): each room's small things by WFC, what stands on the furniture, the
     // pictures, and the back gardens' things (KKE_TOWN_DRESS=0: the furniture only, as 156e).
     bool dress = true;
-    // Task 158-9b (TownBlueprint.h): hand edits to the inside walls (kke/Blueprint.h), laid over every
-    // building's floor plans as they are made, so a wall taken out stays out when the town is made again
-    // from the same seed. Empty: none.
-    std::shared_ptr<const kke::blueprint::Edits> edits;
+    // Task 158-9b (TownBlueprint.h): hand edits to a building's inside walls (kke/Blueprint.h), laid over its floor
+    // plans as they are made, so a wall taken out stays out when the town is made again from the same seed. Asked
+    // once for each building's unit number; null: none for that building. Empty function: none at all.
+    std::function<std::shared_ptr<const kke::blueprint::Edits>(int unit)> editsFor;
 };
 
 TownLayout buildTown(const TownOptions& options);

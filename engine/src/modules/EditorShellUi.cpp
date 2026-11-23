@@ -6,6 +6,7 @@
 // status bar, and the command palette.
 
 #include "kke/modules/EditorModule.h"
+#include "kke/ListStep.h"
 #include "kke/Platform.h"
 #include "kke/modules/UiModule.h"
 
@@ -2098,6 +2099,20 @@ void EditorModule::filesView() {
         // folder of thousands of files draws only the rows in view (task 113).
         size_t firstFile = 0;
         while (firstFile < rows.size() && rows[firstFile].folder) ++firstFile;
+        // Up and Down move the selection through this folder's files, and the list follows it (task 113b).
+        int selectedAt = -1;
+        for (size_t i = firstFile; i < rows.size(); ++i)
+            if (rows[i].path == m_fileSelected) selectedAt = int(i - firstFile);
+        if (selectedAt >= 0 && gui::isWindowFocused() && !gui::wantTextInput()) {
+            const int dir = gui::isKeyPressed(kke::Key::Down) ? 1 : gui::isKeyPressed(kke::Key::Up) ? -1 : 0;
+            if (dir != 0) {
+                const int to = kke::stepListIndex(int(rows.size() - firstFile), selectedAt, dir);
+                if (to != selectedAt) {
+                    m_fileSelected = rows[firstFile + size_t(to)].path;
+                    m_fileScrollDir = dir;
+                }
+            }
+        }
         auto row = [&](const FileRow& f) {
             gui::pushId(f.path.c_str());
             char tip[512];
@@ -2124,6 +2139,11 @@ void EditorModule::filesView() {
                 gui::indent(gui::fontSize() * 1.1f);
                 const Tint t(fileHue(f));
                 if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, tip)) m_fileSelected = f.path;
+                if (m_fileScrollDir != 0 && m_fileSelected == f.path) { // drawn: bring it fully into view, then stop
+                    const glm::vec2 top = gui::windowPos();
+                    if (gui::itemRectMin().y < top.y || gui::itemRectMax().y > top.y + gui::windowHeight()) gui::setScrollHereY(m_fileScrollDir > 0 ? 1.0f : 0.0f);
+                    m_fileScrollDir = 0;
+                }
                 if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
                     openByKind(f.path);
                 }
@@ -2144,6 +2164,11 @@ void EditorModule::filesView() {
         while (clip.step())
             for (int i = clip.displayStart; i < clip.displayEnd; ++i) row(rows[firstFile + size_t(i)]);
     };
+    // A moved selection not drawn (the clipper left its row out, it is off screen): scroll a row toward it until it is.
+    if (m_fileScrollDir != 0) {
+        gui::setScrollY(std::max(0.0f, gui::scrollY() + float(m_fileScrollDir) * gui::frameHeightWithSpacing()));
+        if (++m_fileScrollTries > 4000) m_fileScrollDir = 0; // never loop on a row that is not in the list
+    } else m_fileScrollTries = 0;
     folder(root, 0);
     gui::endChild();
 }

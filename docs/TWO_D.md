@@ -61,6 +61,22 @@ ground beside a ramp doesn't hold a body up, and a ramp's high side is a
 wall. Rays hit the line. `twod.state(id)` says `slope = true` and gives
 the ground's `normal` (for tilting a sprite or sliding down).
 
+### Auto-tile rules
+
+`kke/AutoTile.h` picks the tile to show from the neighbours, as LDtk's auto-layers do: a map keeps the tiles you painted, and a list of
+rules decides what is drawn. A rule is a 3x3 pattern and an output tile; the first rule that fits a cell wins, and a cell no rule fits
+keeps its own tile. The pattern is nine numbers, the row above the cell first, each row left to right (so number 5 is the cell itself):
+a tile id asks for exactly that tile, `kAny` (-1) for anything, `kEmpty` (0) for no tile or outside the map, `kNotEmpty` (-2) for any tile.
+
+```cpp
+std::vector<kke::autotile::Rule> rules; // from rulesFromJson, or built by hand
+kke::autotile::applyAll(painted, shown, rules);                         // the whole map
+kke::autotile::apply(painted, shown, rules, {x, y, w, h});              // after a stroke: that area and one cell round it
+```
+
+Rules read the painted map and write the other one, so the order cells are visited in never matters. JSON:
+`{"rules": [{"pattern": [0,-1,0, 0,1,1, 0,-1,0], "out": 2}]}` (`rulesFromJson`, `rulesToJson`).
+
 ### Animated tiles
 
 `twod.tileAnim(map, tile, {frames = {5, 6, 7}, fps = 8})` makes every
