@@ -1,4 +1,6 @@
 #include "kke/Process.h"
+#include "kke/DepGraph.h"
+#include "kke/RuleBook.h"
 
 #include <algorithm>
 #include <array>
@@ -39,7 +41,7 @@ const std::vector<KindInfo>& kinds() {
         { ProcessKind::Any, "any", {} },
         { ProcessKind::First, "first", {} },
         { ProcessKind::Act, "act", {} },
-        { ProcessKind::Needs, "needs", {} },
+        { ProcessKind::Needs, "needs", { "graph" } },
         { ProcessKind::Loop, "loop", { "until" } },
     };
     return k;
@@ -217,6 +219,27 @@ std::vector<ProcessProblem> Process::validate(size_t maxStates) const {
         }
         for (const std::string& need : requiredSettings(n.kind))
             if (!n.settings.contains(need)) err("settings-missing", n.id, "'" + n.id + "' (" + kindName(n.kind) + ") needs \"" + need + "\"");
+        if (n.kind == ProcessKind::Needs && n.settings.contains("graph")) {
+            // A case-style group: its own dependency graph (docs/DEPENDENCY_GRAPHS.md), checked as it is.
+            dep::Graph g;
+            std::string why;
+            if (!dep::fromJson(n.settings["graph"], g, &why)) {
+                err("needs-ok", n.id, "'" + n.id + "': the needs group is not a dependency graph: " + why);
+            } else {
+                for (const dep::Problem& p : dep::check(g).problems)
+                    if (p.severity == dep::Severity::Error) err("needs-ok", n.id, "'" + n.id + "' (needs): " + p.message + (p.fix.empty() ? "" : " " + p.fix));
+            }
+        }
+        if (n.kind == ProcessKind::Generate) {
+            // A generated place must keep a rule book, and a book that can fail needs another try.
+            if (n.settings.contains("book") && n.settings["book"].is_string()) {
+                const std::string book = n.settings["book"].get<std::string>();
+                if (!rulebook::findBook(book)) err("generated-ok", n.id, "'" + n.id + "': there is no rule book called '" + book + "'");
+                else if (book == "none") err("generated-ok", n.id, "'" + n.id + "' uses the book 'none', which checks nothing: pick a rule book so the place can always be finished");
+            }
+            if (n.settings.contains("tries") && !(n.settings["tries"].is_number() && n.settings["tries"].get<double>() >= 1.0))
+                err("generated-ok", n.id, "'" + n.id + "': tries must be at least 1, or a place that breaks its book is never made again");
+        }
         if (n.kind == ProcessKind::Timer && n.settings.contains("seconds") && !(n.settings["seconds"].is_number() && n.settings["seconds"].get<double>() > 0.0))
             err("settings-bad", n.id, "'" + n.id + "': a timer needs seconds above 0");
     }

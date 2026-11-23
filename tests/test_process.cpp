@@ -190,3 +190,40 @@ TEST(Process, ADiagramTooBigToSearchFailsInsteadOfPassing) {
     EXPECT_TRUE(p.ok());
     EXPECT_TRUE(has(p.validate(10), "too-big"));
 }
+
+TEST(Process, ANeedsGroupIsCheckedAsADependencyGraph) {
+    Process good;
+    std::string error;
+    const json needs = json::parse(R"({"nodes": [ {"id": "start", "kind": "start"}, {"id": "key", "kind": "key"}, {"id": "door", "kind": "lock"}, {"id": "end", "kind": "goal"} ],
+      "edges": [ {"from": "start", "to": "key", "kind": "needs"}, {"from": "key", "to": "door", "kind": "unlocks"}, {"from": "door", "to": "end", "kind": "needs"} ]})");
+    auto withNeeds = [&](json graph) {
+        Process p = make({ "s:start", "w:win" }, {});
+        ProcessNode n;
+        n.id = "n";
+        n.kind = ProcessKind::Needs;
+        n.settings["graph"] = std::move(graph);
+        p.nodes.insert(p.nodes.begin() + 1, n);
+        p.edges.push_back({ "s", "n", false, "", "" });
+        p.edges.push_back({ "n", "w", false, "", "" });
+        return p;
+    };
+    EXPECT_TRUE(withNeeds(needs).validate().empty()) << (withNeeds(needs).validate().empty() ? "" : withNeeds(needs).validate().front().message);
+    // a cycle: A needs B and B needs A
+    const json cycle = json::parse(R"({"nodes": [ {"id": "start", "kind": "start"}, {"id": "a", "kind": "task"}, {"id": "b", "kind": "task"}, {"id": "end", "kind": "goal"} ],
+      "edges": [ {"from": "a", "to": "b", "kind": "needs"}, {"from": "b", "to": "a", "kind": "needs"}, {"from": "b", "to": "end", "kind": "needs"} ]})");
+    EXPECT_TRUE(has(withNeeds(cycle).validate(), "needs-ok"));
+    EXPECT_TRUE(has(withNeeds(json::parse("[1]")).validate(), "needs-ok")) << "not a graph at all";
+}
+
+TEST(Process, AGenerateStepNeedsARealRuleBookAndAnotherTry) {
+    auto generate = [&](json settings) {
+        Process p = make({ "s:start", "g:generate", "w:win" }, { "s>g", "g>w" });
+        for (auto it = settings.begin(); it != settings.end(); ++it) p.nodes[1].settings[it.key()] = *it;
+        return p;
+    };
+    EXPECT_TRUE(generate({ { "what", "dungeon" }, { "book", "static" } }).validate().empty());
+    EXPECT_TRUE(has(generate({ { "what", "dungeon" }, { "book", "no_such_book" } }).validate(), "generated-ok"));
+    EXPECT_TRUE(has(generate({ { "what", "dungeon" }, { "book", "none" } }).validate(), "generated-ok")) << "'none' checks nothing";
+    EXPECT_TRUE(has(generate({ { "what", "dungeon" }, { "book", "static" }, { "tries", 0 } }).validate(), "generated-ok"));
+    EXPECT_TRUE(generate({ { "what", "dungeon" }, { "book", "static" }, { "tries", 5 } }).validate().empty());
+}
