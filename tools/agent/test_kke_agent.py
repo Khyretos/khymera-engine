@@ -208,6 +208,44 @@ class Mcp(unittest.TestCase):
         self.assertEqual(json.loads(p.stdout), {"jsonrpc": "2.0", "id": 7, "result": {}})
 
 
+class BuildFolder(unittest.TestCase):
+    """build/ may be a link to another disk: its files are still readable, never writable."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.disk = pathlib.Path(self.tmp.name).resolve()
+        hdr = self.disk / "_deps" / "box3d-src" / "include" / "box3d"
+        hdr.mkdir(parents=True)
+        (hdr / "box3d.h").write_text("void b3CreateWorld(void);\n")
+        self.old = kke_agent.os.environ.get("KKE_BUILD")
+        kke_agent.os.environ["KKE_BUILD"] = str(self.disk)
+
+    def tearDown(self):
+        if self.old is None:
+            kke_agent.os.environ.pop("KKE_BUILD", None)
+        else:
+            kke_agent.os.environ["KKE_BUILD"] = self.old
+        self.tmp.cleanup()
+
+    def test_read_find_symbols_under_build(self):
+        h = self.disk / "_deps" / "box3d-src" / "include" / "box3d" / "box3d.h"
+        self.assertEqual(kke_agent.inside_repo(str(h)), h)
+        a = kke_agent.argparse.Namespace(text="b3CreateWorld", path=str(self.disk / "_deps"), regex=False, case=False, limit=5)
+        self.assertEqual(kke_agent.op_find(a)["matches"], 1)
+
+    def test_write_under_build_refused(self):
+        with self.assertRaises(kke_agent.Fail):
+            kke_agent.inside_repo(str(self.disk / "x.h"), write=True)
+
+    def test_refusal_says_what_to_do(self):
+        with self.assertRaises(kke_agent.Fail) as c:
+            kke_agent.inside_repo("/etc/passwd")
+        msg = str(c.exception)
+        self.assertIn(str(self.disk), msg)
+        self.assertIn("_deps", msg)
+        self.assertIn("find", msg)
+
+
 class Live(unittest.TestCase):
     def test_a_request_is_one_line_each_way(self):
         srv = socket.socket()

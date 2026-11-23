@@ -76,14 +76,39 @@ def rel(p):
         return str(p)
 
 
+def build_roots():
+    """The folders outside the repository that the agent tools may read: the build folder (KKE_BUILD, or build/ even when it is a
+    link to another disk) and every build-* link. Library sources fetched at configure time live there (_deps/<name>-src)."""
+    roots = []
+    for d in [build_dir(), ROOT / "build", ROOT / "build-release", *sorted(ROOT.glob("build-*"))]:
+        try:
+            r = d.resolve()
+        except OSError:
+            continue
+        if r.exists() and r not in roots:
+            roots.append(r)
+    return roots
+
+
 def inside_repo(path, write=False):
-    """`path` (relative to the repository or absolute) when it is inside the repository.
-    Writing is refused in .git and the build folders."""
-    p = (ROOT / path).resolve() if not os.path.isabs(path) else pathlib.Path(path).resolve()
+    """`path` (relative to the repository or absolute) when it is inside the repository, or, to read, inside the build folder even
+    if that is a link to another disk. Writing is refused in .git and the build folders."""
+    raw = pathlib.Path(path) if os.path.isabs(path) else ROOT / path
+    lexical = pathlib.Path(os.path.normpath(raw))
+    p = lexical.resolve()
     try:
         r = p.relative_to(ROOT)
     except ValueError:
-        raise Fail(f"{path}: outside the engine folder ({ROOT}); only files in it can be used")
+        r = None
+    if r is None:
+        here = [b for b in build_roots() if p == b or b in p.parents]
+        if write or not here:
+            where = build_dir()
+            raise Fail(f"{path}: outside the engine folder ({ROOT}); only files in it can be read or written. Things you may be looking for: "
+                       f"the build folder ({where}) can be read with read/find/symbols, by a path under build/ or absolute, e.g. library "
+                       f"headers fetched at configure time are in {where}/_deps/<name>-src/include (use  find <text> {where}/_deps  to "
+                       "locate one); for a file elsewhere on this machine you have no tool, say so in your report")
+        return p
     if write and r.parts and (r.parts[0] == ".git" or r.parts[0].startswith("build")):
         raise Fail(f"{path}: .git and build folders are not written by hand")
     return p
@@ -566,8 +591,12 @@ def op_find(a):
     matches, files, more = [], 0, 0
     todo = [root] if root.is_file() else sorted(q for q in root.rglob("*") if q.is_file())
     for q in todo:
-        r = q.relative_to(ROOT)
-        if any(part in FIND_SKIP or part.startswith("build") for part in r.parts[:-1]):
+        try:
+            r = q.relative_to(ROOT)
+        except ValueError:
+            r = q
+        inner = q.relative_to(root).parts[:-1] if root.is_dir() else ()
+        if any(part in FIND_SKIP or part.startswith("build") for part in inner):
             continue
         try:
             if q.stat().st_size > TEXT_LIMIT:

@@ -102,7 +102,7 @@ Do **not** implement cloth, vehicles, hair and so on until the core passes its t
 option `KKE_ENABLE_BOX3D` (default OFF); its licence is `third_party/LICENSES/Box3D-MIT.txt`. Do 3 and 4. The library's own files
 (read them, they are the library's documentation) are in the build folder after the first configure with the option on:
 `<build>/_deps/box3d-src/include/box3d/box3d.h` and the other headers beside it (a C API, every name starts with `b3`;
-`<build>` is the folder with `CMakeCache.txt`). **Nearly every function is in `box3d.h`**; `types.h` only holds the structs, enums and
+`<build>` is the folder with `CMakeCache.txt`). Files in the build folder can be read with `read`, `find` and `symbols` even when `build/` is a link to another disk (use the path as the tools print it); they cannot be written. **Nearly every function is in `box3d.h`**; `types.h` only holds the structs, enums and
 ids it uses. Do not look for functions one by one in `types.h`: run `symbols <path of box3d.h>` once (add a word such as `Body`, `Shape`
 or `World` to narrow it), and `find <name> <the box3d include folder>` for the rest.
 
