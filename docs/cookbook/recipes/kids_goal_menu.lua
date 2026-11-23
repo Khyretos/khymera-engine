@@ -20,7 +20,7 @@ kidsmenu.open()
 local menu = ui.open([[
 <rml>
 <head><style>
-  body { font-family: Noto Sans; font-size: 26dp; color: #f2f4f8; }
+  body { width: 100%; height: 100%; font-family: Noto Sans; font-size: 26dp; color: #f2f4f8; }
   div { display: block; }
   #panel { position: absolute; left: 10%; top: 10%; width: 80%; padding: 20dp 28dp; background-color: #10141ee6; border-radius: 14dp; }
   #hint { font-size: 18dp; color: #9aa3b8; margin-top: 14dp; }
@@ -37,7 +37,7 @@ local function draw()
   ui.text(menu, "title", v.title)
   local rows = {}
   for _, r in ipairs(v.rows) do
-    local value = r.value ~= "" and ('<span class="value">%s%s%s</span>'):format(r.changes and "< " or "", r.value, r.changes and " >" or "") or ""
+    local value = r.value ~= "" and ('<span class="value">%s%s%s</span>'):format(r.changes and "&lt; " or "", r.value, r.changes and " &gt;" or "") or "" -- markup: a bare < would start a tag
     rows[#rows + 1] = ('<div class="row%s">%s %s</div>'):format(r.focus and " focus" or "", r.text, value)
   end
   ui.rml(menu, "rows", table.concat(rows))
