@@ -14,6 +14,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -1053,4 +1054,67 @@ TEST(ScriptProfile, LuaZonesAreTimedAndListedByTheLastFrame) {
         assert(not fine and tostring(why):find("avg"), tostring(why))
     )", "zones_read.lua");
     EXPECT_TRUE(ok) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+}
+
+namespace {
+// Many short-lived tables: a vector made each time round, as scripts do every frame.
+const char* kGarbageScript = R"(
+    local keep = {}
+    for i = 1, 200 do keep[i] = { i, i * 2, name = "n" .. i } end
+    local sum = 0
+    for n = 1, 200000 do
+        local v = { x = n, y = n + 1, z = n + 2 }
+        sum = sum + v.x + v.y + v.z + keep[(n % 200) + 1][1]
+    end
+    result = sum
+)";
+} // namespace
+
+TEST(ScriptVMCollector, IncrementalByDefaultAndGenerationalWhenAsked) {
+    kke::ScriptVM plain;
+    EXPECT_EQ(plain.collector(), "incremental");
+    kke::ScriptVM::Limits limits;
+    limits.generationalGc = true;
+    kke::ScriptVM gen(limits);
+    EXPECT_EQ(gen.collector(), "generational");
+    EXPECT_EQ(gen.collector(), "generational") << "reading the mode leaves it as it was";
+}
+
+TEST(ScriptVMCollector, TheSwitchInTheEnvironmentWinsAndBothGiveTheSameAnswer) {
+    double answer[2] = { 0.0, 0.0 };
+    for (int mode = 0; mode < 2; ++mode) {
+        kke::ScriptVM::Limits limits;
+        limits.generationalGc = mode == 1;
+        kke::ScriptVM vm(limits);
+        ASSERT_TRUE(vm.runString(kGarbageScript, "garbage")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+        answer[mode] = globalNumber(vm, "result", "garbage");
+    }
+    EXPECT_GT(answer[0], 0.0);
+    EXPECT_EQ(answer[0], answer[1]);
+    ASSERT_EQ(setenv("KKE_LUA_GC", "generational", 1), 0);
+    kke::ScriptVM forced;
+    EXPECT_EQ(forced.collector(), "generational");
+    ASSERT_EQ(setenv("KKE_LUA_GC", "incremental", 1), 0);
+    kke::ScriptVM::Limits wantsGen;
+    wantsGen.generationalGc = true;
+    kke::ScriptVM refused(wantsGen);
+    EXPECT_EQ(refused.collector(), "incremental");
+    unsetenv("KKE_LUA_GC");
+}
+
+// Not run by default: the garbage-heavy script in both modes (task 109). The PC perf sheet runs
+//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=ScriptVMCollector.DISABLED_PrintsTheTimeInBothModes
+TEST(ScriptVMCollector, DISABLED_PrintsTheTimeInBothModes) {
+    for (int mode = 0; mode < 2; ++mode) {
+        double best = 1e30;
+        for (int rep = 0; rep < 5; ++rep) {
+            kke::ScriptVM::Limits limits;
+            limits.generationalGc = mode == 1;
+            kke::ScriptVM vm(limits);
+            const auto start = std::chrono::steady_clock::now();
+            vm.runString(kGarbageScript, "garbage");
+            best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        }
+        std::printf("Lua garbage script, %s collector: best of 5 %.1f ms\n", mode ? "generational" : "incremental", best);
+    }
 }

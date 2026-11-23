@@ -370,7 +370,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The tap that skips the intro does not reach the game](ui/tap-that-skips-the-intro.md) | fix | 218, 218i | On the phone, tapping to skip the intro of a demo left its menu useless. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (26)
+### performance (27)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -388,6 +388,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Take a level down in one call, build it up over frames](performance/take-a-level-down-in-one-call.md) | fix | 162d | Every new layout in the world builder cost one frame of 28 to 150 ms on the PC (Scripts.update), shown as 0 to 2 fps. |
 | [Uploads never wait for the GPU queue: a fence per upload, staging kept until done](performance/uploads-never-wait-for-the-gpu-queue.md) | fix | 217b | The crowd town streamed in behind the menu in 4-8 s where it builds in 0.3 s at once, and the menu ran at 21-24 fps meanwhile: every new device-local buffer (each mesh part, each level of detail) waited twice for the whole graphics queue (Buffer::createDeviceLocal, 522 waits in one start). In a running frame each wait costs what the GPU still has to draw. |
 | [Looking up an action by name builds no string](performance/input-lookup-string-view.md) | technique | 120 | Every held("jump") built a std::string from the literal just to look it up. |
+| [Lua's generational collector can be switched on](performance/lua-generational-collector.md) | technique | 109 | Scripts that make a small table every frame spent their time in Lua's incremental collector. |
 | [Soft bodies cost almost nothing until hit, and only the part that is hit wakes](performance/soft-bodies-wake-only-where-hit.md) | technique | 182 | One FEM muscle cage per body part (11 per person, inner nodes pinned on the bone), each its own FEMFX object. A part sleeps when everything in it has moved slower than 4 cm/s for 0.4 s; a hit wakes only the part it touches. FEMFX never sleeps a pinned object hanging in the air by itself, so the lab puts it to sleep (FmCreateSleepingIsland). |
 | [The weight solver does one pass where it did three](performance/stress-solver-fused-passes.md) | technique | PF4b | The solver that works out how weight flows through a structure (lava station, collapsing buildings) took 1.35-1.58 ms an iteration on a 40,000 bond block in the cloud. |
 | [Texture streaming driven by shader feedback](performance/texture-streaming-with-shader-feedback.md) | technique | F61 | Textures stream by what the shaders actually sample. |

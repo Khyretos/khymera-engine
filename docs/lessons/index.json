@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 26
+   "count": 27
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 323,
+ "count": 324,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -183,6 +183,9 @@
   ],
   "107d": [
    "platforms/a-closed-dialog-was-still-shown"
+  ],
+  "109": [
+   "performance/lua-generational-collector"
   ],
   "117": [
    "libraries/a-newer-compiler-is-a-free-review",
@@ -8428,6 +8431,38 @@
    ],
    "path": "performance/long-work-mid-game-goes-behind-the-load-screen.md",
    "words": 39
+  },
+  {
+   "id": "performance/lua-generational-collector",
+   "title": "Lua's generational collector can be switched on",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "109"
+   ],
+   "tags": [
+    "performance",
+    "lua",
+    "garbage",
+    "scripting"
+   ],
+   "what": "Scripts that make a small table every frame spent their time in Lua's incremental collector.",
+   "why": "A vector or table per frame is the usual script pattern; a faster collector gives frame time back to the game.",
+   "how": "ScriptVM can run Lua's generational collector (Limits::generationalGc, or KKE_LUA_GC=generational for any game); off by default until the PC's frame times say it is better.",
+   "purpose": "If a script makes many short-lived tables, try KKE_LUA_GC=generational and compare the frame time.",
+   "settings": [
+    {
+     "name": "KKE_LUA_GC",
+     "default": "incremental",
+     "range": "incremental or generational",
+     "does": "Picks Lua's garbage collector for the run (developer builds); wins over the C++ setting."
+    }
+   ],
+   "proof": [],
+   "path": "performance/lua-generational-collector.md",
+   "words": 109
   },
   {
    "id": "performance/make-first-use-things-while-loading",
