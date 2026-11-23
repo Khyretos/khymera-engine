@@ -578,3 +578,26 @@ TEST(AssetCatalog, PackSlashNamePicksOnePacksAssetWhenSeveralShareIt) {
     EXPECT_EQ(c.findQualified("POLYGON_NatureBiomes_AridDesert/FBX/SM_Env_Rock_01"), nullptr);
     fs::remove_all(root);
 }
+
+// 218-28: a build folder on another disk finds the assets through KKE_ASSET_ROOT.
+TEST(AssetCatalog, AssetRootFindsAssetsFromABuildOnAnotherDisk) {
+    const fs::path base = fs::temp_directory_path() / "kke_test_asset_root";
+    fs::remove_all(base);
+    fs::create_directories(base / "repo/assets/kke_test_root_pack");
+    fs::create_directories(base / "elsewhere/build/bin");
+    const std::string exe = (base / "elsewhere/build/bin").string();
+    setEnv("KKE_ASSET_ROOT", "");
+    EXPECT_EQ(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe), "") << "nothing to walk up to without the root";
+    setEnv("KKE_ASSET_ROOT", (base / "repo").string());
+    EXPECT_EQ(fs::path(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe)), fs::weakly_canonical(base / "repo/assets/kke_test_root_pack"));
+    setEnv("KKE_ASSET_ROOT", (base / "repo/assets").string()); // assets/ itself works too
+    EXPECT_EQ(fs::path(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe)), fs::weakly_canonical(base / "repo/assets/kke_test_root_pack"));
+    setEnv("KKE_ASSET_ROOT", (base / "not-there").string());
+    std::vector<std::string> searched;
+    EXPECT_EQ(kke::findAssetFolder("assets/kke_test_root_pack", {}, exe, &searched), "");
+    bool said = false;
+    for (const std::string& s : searched) said = said || s.find("KKE_ASSET_ROOT: not a folder") != std::string::npos;
+    EXPECT_TRUE(said) << "the places searched say the root is not a folder";
+    setEnv("KKE_ASSET_ROOT", "");
+    fs::remove_all(base);
+}

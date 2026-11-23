@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 11
+   "count": 12
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 343,
+ "count": 344,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -953,6 +953,7 @@
   ],
   "rule": [
    "assets/one-lookup-for-asset-paths",
+   "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
    "destruction/feels-detailed-not-is-detailed",
    "feel/every-effect-is-tunable",
@@ -3095,6 +3096,29 @@
    "proof": [],
    "path": "assets/one-lookup-for-asset-paths.md",
    "words": 79
+  },
+  {
+   "id": "assets/one-variable-names-the-asset-root",
+   "title": "One variable names the asset root for a build on another disk",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "assets",
+    "build-folder",
+    "env"
+   ],
+   "what": "KKE_ASSET_ROOT names the folder that holds assets/, so a program built on another disk finds every asset kind without a symlink.",
+   "why": "The search walked five folders up from the working directory and the executable, which never reaches a repository on another disk, and each asset kind had its own variable.",
+   "how": "findAssetFolder(s) and findAssetFile look at KKE_ASSET_ROOT after the per-kind variables: root/<relative>, or the root's own folder when it is assets/ itself; a root that is not a folder is logged once and listed among the places searched.",
+   "purpose": "When a search has a fixed walk, give it one explicit override for the whole family, and make a wrong override say so instead of falling through quietly.",
+   "proof": [],
+   "path": "assets/one-variable-names-the-asset-root.md",
+   "words": 43
   },
   {
    "id": "assets/probe-before-guessing-asset-conventions",

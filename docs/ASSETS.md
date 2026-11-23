@@ -43,6 +43,16 @@ KKE_SPRITES_DIR=~/SyntyUI ./demos/rmlui_demo     # 2D packs
 KKE_ANIMATIONS_DIR=~/anims ./games/duel          # UAL1_Standard.fbx and UAL2.fbx
 ```
 
+If the build folders are on another disk than the repository, the program cannot find `assets/` by walking up from itself. Give it the
+folder that holds `assets/` (the repository, or `assets/` itself) once, for every asset kind:
+
+```bash
+KKE_ASSET_ROOT=/data/kk-engine ./kke editor     # finds /data/kk-engine/assets/synty, .../samples, .../scenes ...
+```
+
+A root that is not a folder is said so in the log (`KKE_ASSET_ROOT is '...', which is not a folder`) and shows in the list of places a
+demo reports it looked. The per-kind variables above still come first.
+
 Without these the games look for `assets/synty` (and `assets/sprites`,
 `assets/animations`) in the runtime folder (`bin/runtime/`; the folder you
 start them from only when it has the compiled shaders) and up to five

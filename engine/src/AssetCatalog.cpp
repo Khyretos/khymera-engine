@@ -524,6 +524,27 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
     for (const std::string& var : envVars) {
         if (const char* v = std::getenv(var.c_str()); v && *v && consider(v) && !found(v)) return;
     }
+    // KKE_ASSET_ROOT: the folder that holds assets/ (and samples/, scenes/ ...), for a build folder on another disk
+    // that cannot walk up to it (218-28). A root that is not a folder is said so, once.
+    if (const char* root = std::getenv("KKE_ASSET_ROOT"); root && *root) {
+        std::error_code rootError;
+        if (!fs::is_directory(root, rootError)) {
+            static bool said = false;
+            if (!said) {
+                said = true;
+                log::get("Assets")->error("KKE_ASSET_ROOT is '{}', which is not a folder: set it to the folder that holds assets/ (docs/ASSETS.md)", root);
+            }
+            if (searched) searched->push_back(std::string(root) + " (KKE_ASSET_ROOT: not a folder)");
+        } else {
+            // The folder that holds assets/, or assets/ itself (then "assets/synty" is just "synty" under it).
+            const fs::path rooted = fs::path(root) / relative;
+            if (consider(rooted) && !found(rooted)) return;
+            if (relative.rfind("assets/", 0) == 0) {
+                const fs::path inside = fs::path(root) / relative.substr(7);
+                if (consider(inside) && !found(inside)) return;
+            }
+        }
+    }
     for (fs::path base : { cwd, fs::path(executableDir) }) {
         if (base.empty()) continue;
         // "bin/runtime/" and "bin/runtime" are the same folder: without
