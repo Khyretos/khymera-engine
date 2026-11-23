@@ -40,7 +40,9 @@ struct NodeType {
     const char* inputs; // names of its signal inputs ("in", "in,gain", "mix: a list")
     const char* choice; // a word setting: "wave: sine,square,saw,triangle" ("" none)
 };
+// Every node a sound graph can hold.
 std::span<const NodeType> nodeTypes();
+// The node called `type`, or null.
 const NodeType* nodeType(const std::string& type);
 
 // "" when the graph is sound to render, else the first problem ("node 'tone': no node 'pitch'", "the links make a loop through

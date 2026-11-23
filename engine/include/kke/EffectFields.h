@@ -11,6 +11,7 @@
 
 namespace kke::editor {
 
+// What kind of value an effect setting holds (how the Effects panel edits it).
 enum class EffectFieldType {
     Number,      // one number
     Range,       // [min, max] (a single number is read as both)
@@ -24,6 +25,7 @@ enum class EffectFieldType {
     Choice,      // one of `choices` (a word)
 };
 
+// One setting of a particle effect layer, as the Effects panel shows it.
 struct EffectField {
     const char* key;
     EffectFieldType type;
