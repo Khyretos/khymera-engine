@@ -218,6 +218,14 @@ void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadO
         mat.albedoTexture = options.textureForMaterial(mat.name);
         if (!mat.albedoTexture.empty()) mat.baseColor = glm::vec3(1.0f);
     }
+    // A pack's untextured glass (a Synty vehicle's windows: "Glass", no image) would get the pack atlas and land on
+    // whatever colour patch its UVs point at (the pickup's red). Glass instead: dark blue-grey and smooth.
+    if (mat.albedoTexture.empty() && !namesTexture && options.atlasForUntextured && toLower(mat.name).find("glass") != std::string::npos) {
+        mat.baseColor = glm::vec3(0.16f, 0.2f, 0.25f);
+        mat.roughness = 0.08f;
+        mat.metallic = 0.0f;
+        return;
+    }
     const bool neutral = std::max({ mat.baseColor.r, mat.baseColor.g, mat.baseColor.b }) -
                          std::min({ mat.baseColor.r, mat.baseColor.g, mat.baseColor.b }) < 0.1f;
     if (mat.albedoTexture.empty() && !options.fallbackTexture.empty() && (namesTexture || (options.atlasForUntextured && neutral))) {
@@ -774,8 +782,30 @@ void applyPartOptions(ModelData& model, const ModelLoadOptions& options) {
 
 void textureMeshes(ModelData& model, const ModelLoadOptions& options) {
     std::unordered_map<std::string, uint32_t> byTexture; // "<material>|<image>" -> material
+    // The materials each mesh name's parts use that the file left untextured (MeshTexture::slots).
+    std::unordered_map<std::string, std::unordered_set<uint32_t>> untextured;
+    for (const ModelMesh& m : model.meshes)
+        if (m.material < model.materials.size() && model.materials[m.material].albedoTextureOriginal.empty()) untextured[m.name].insert(m.material);
     for (ModelMesh& m : model.meshes) {
-        const MeshTexture look = options.textureForMesh(m.name, m.foliage);
+        MeshTexture look = options.textureForMesh(m.name, m.foliage);
+        if (look.image.empty() && !look.slots.empty()) {
+            // Several images for one part, split by material: a material with its own texture keeps it; the one the
+            // file left untextured (a fence's wire, "lambert2") gets the one image of the list that isn't the pack's
+            // atlas. Anything less clear stays as it was (the atlas).
+            std::unordered_set<std::string> own;
+            for (const MeshTexture::Slot& sl : look.slots)
+                if (!sl.atlas && !sl.image.empty()) own.insert(sl.image);
+            const auto u = untextured.find(m.name);
+            const bool mine = u != untextured.end() && u->second.size() == 1 && u->second.count(m.material);
+            const bool glass = m.material < model.materials.size() && model.materials[m.material].baseColor != glm::vec3(1.0f) &&
+                               toLower(model.materials[m.material].name).find("glass") != std::string::npos;
+            if (own.size() != 1 || !mine || glass) continue;
+            look.image = *own.begin();
+            // A cut-out image (Synty names them so: Fence_Alpha.tga) is drawn from both sides with its holes; any
+            // other (a wall's brick) as an ordinary surface.
+            const std::string stem = toLower(fs::path(look.image).stem().string());
+            look.twoSided = stem.find("alpha") != std::string::npos || stem.find("cutout") != std::string::npos;
+        }
         const std::string& image = look.image;
         if (image.empty()) continue;
         if (look.twoSided && !m.skinned && m.morphs.empty()) makeTwoSided(m);

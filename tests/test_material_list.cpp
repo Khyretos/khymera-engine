@@ -363,3 +363,82 @@ TEST(AssetCatalog, KeptPackOptionsOutliveTheirCatalog) {
     EXPECT_EQ(textures, (std::vector<std::string>{ "Branches_01.tga", "Nature_Texture_01.png", "leafPatch_04.tga" }));
     fs::remove_all(root);
 }
+
+// Task 224 import gap (Kreative Destruction: the wire fence drawn with the pack atlas, the pickup's windows red): a
+// mesh the list draws with two images, split by material in the file. The material the file left untextured gets the
+// image that isn't the atlas (a cut-out, from both sides); untextured glass looks like glass, not an atlas patch; a
+// skinned vehicle (SK_) finds its static name's (SM_) entry.
+TEST(AssetCatalog, AFenceWiresUntexturedMaterialGetsItsCutOutImage) {
+    const fs::path root = tempDir("kke_catalog_fence");
+    const fs::path pack = root / "POLYGON_Construction_Test";
+    fs::create_directories(pack / "FBX");
+    fs::create_directories(pack / "Textures");
+    std::ofstream(pack / "MaterialList_PolygonConstruction.txt", std::ios::binary)
+        << "Prefab Name: SM_Prop_Fence_Wire_01\r\n"
+           "    Mesh Name: SM_Prop_Fence_Wire_01\r\n"
+           "        Slot: PolygonConstruction_Mat_01_A\r\n"
+           "            Albedo: PolygonConstruction_Texture_01_A.png (_Albedo_Map)\r\n"
+           "        Slot: Fence_Alpha_Mat\r\n"
+           "            Albedo: Fence_Alpha.tga (_Albedo_Map)\r\n"
+           "\r\n"
+           "Prefab Name: SM_Veh_Pickup_01\r\n"
+           "    Mesh Name: SM_Veh_Pickup_01\r\n"
+           "        Slot: PolygonConstruction_Mat_01_A\r\n"
+           "            Albedo: PolygonConstruction_Texture_01_A.png (_Albedo_Map)\r\n";
+    for (const char* f : { "Textures/PolygonConstruction_Texture_01_A.png", "Textures/Fence_Alpha.tga" }) std::ofstream(pack / f) << "x";
+    // The fence: posts with the atlas (a material naming it), the wire untextured ("lambert2").
+    std::ofstream(pack / "FBX" / "SM_Prop_Fence_Wire_01.mtl") << "newmtl PolygonConstruction_Mat_01_A\nKd 1 1 1\nmap_Kd PolygonConstruction_Texture_01_A.png\n"
+                                                                  "newmtl lambert2\nKd 0.5 0.5 0.5\n";
+    std::ofstream(pack / "FBX" / "SM_Prop_Fence_Wire_01.obj") << "mtllib SM_Prop_Fence_Wire_01.mtl\n"
+                                                                  "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 0 1 1\nvt 0 0\nvt 1 0\nvt 0 1\n"
+                                                                  "o SM_Prop_Fence_Wire_01\nusemtl PolygonConstruction_Mat_01_A\nf 1/1 2/2 3/3\n"
+                                                                  "usemtl lambert2\nf 4/1 5/2 6/3\n";
+    // The pickup, skinned by name: its body with the atlas, its windows untextured "Glass".
+    std::ofstream(pack / "FBX" / "SK_Veh_Pickup_01.mtl") << "newmtl PolygonConstruction_Mat_01_A\nKd 1 1 1\nmap_Kd PolygonConstruction_Texture_01_A.png\n"
+                                                             "newmtl Glass\nKd 0.8 0.8 0.8\n";
+    std::ofstream(pack / "FBX" / "SK_Veh_Pickup_01.obj") << "mtllib SK_Veh_Pickup_01.mtl\n"
+                                                             "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 0 1 1\nvt 0 0\nvt 1 0\nvt 0 1\n"
+                                                             "o SK_Veh_Pickup_01\nusemtl PolygonConstruction_Mat_01_A\nf 1/1 2/2 3/3\n"
+                                                             "usemtl Glass\nf 4/1 5/2 6/3\n";
+    const kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    auto name = [](const std::string& s) { return fs::path(s).filename().string(); };
+
+    const kke::CatalogAsset* fence = c.find("SM_Prop_Fence_Wire_01");
+    ASSERT_NE(fence, nullptr);
+    const kke::MeshTexture slots = c.meshTexture(*fence, "SM_Prop_Fence_Wire_01", kke::FoliagePart::Unknown);
+    EXPECT_EQ(slots.image, "");
+    ASSERT_EQ(slots.slots.size(), 2u);
+    EXPECT_TRUE(slots.slots[0].atlas);
+    EXPECT_FALSE(slots.slots[1].atlas);
+    const kke::ModelData f = kke::loadModel(fence->path, kke::packLoadOptions(c, *fence));
+    ASSERT_EQ(f.meshes.size(), 2u);
+    int wire = 0, posts = 0;
+    for (const kke::ModelMesh& mesh : f.meshes) {
+        const kke::ModelMaterial& mat = f.materials[mesh.material];
+        if (name(mat.albedoTexture) == "Fence_Alpha.tga") {
+            ++wire;
+            EXPECT_TRUE(mat.alphaTest);
+            EXPECT_EQ(mesh.indices.size(), 6u); // both sides
+        } else if (name(mat.albedoTexture) == "PolygonConstruction_Texture_01_A.png") {
+            ++posts;
+            EXPECT_FALSE(mat.alphaTest);
+        }
+    }
+    EXPECT_EQ(wire, 1);
+    EXPECT_EQ(posts, 1);
+
+    const kke::CatalogAsset* pickup = c.find("SK_Veh_Pickup_01");
+    ASSERT_NE(pickup, nullptr);
+    ASSERT_NE(kke::findMaterialListMesh(*c.pack(pickup->pack)->materialList, "SK_Veh_Pickup_01"), nullptr) << "SK_ finds the SM_ entry";
+    const kke::ModelData v = kke::loadModel(pickup->path, kke::packLoadOptions(c, *pickup));
+    bool glass = false;
+    for (const kke::ModelMaterial& mat : v.materials)
+        if (mat.name == "Glass") {
+            glass = true;
+            EXPECT_EQ(mat.albedoTexture, "") << "not the atlas";
+            EXPECT_LT(mat.baseColor.r, 0.3f);
+            EXPECT_LT(mat.roughness, 0.2f);
+        }
+    EXPECT_TRUE(glass);
+    fs::remove_all(root);
+}

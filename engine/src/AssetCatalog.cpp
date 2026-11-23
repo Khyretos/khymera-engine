@@ -681,10 +681,23 @@ MeshTexture AssetCatalog::meshTexture(const CatalogAsset& asset, const std::stri
     // the one brick image, task 156e; drawn from the atlas it came out dark
     // with colour bands, its UVs being the brick's).
     if (!slots || slots->empty()) return {};
+    auto atlas = [p](const std::string& img) {
+        return img == p->defaultTexture || std::find(p->textureVariants.begin(), p->textureVariants.end(), img) != p->textureVariants.end();
+    };
     const std::string image = materialListImage(*p, slots->front(), part);
-    if (image.empty()) return {};
+    bool same = !image.empty();
     for (const MaterialListSlot& s : *slots)
-        if (materialListImage(*p, s, part) != image) return {};
+        if (materialListImage(*p, s, part) != image) same = false;
+    if (!same) {
+        // Several images: which material gets which is textureMeshes' to work out (MeshTexture::slots).
+        MeshTexture out;
+        if (slots->size() < 2) return out;
+        for (const MaterialListSlot& s : *slots) {
+            const std::string img = materialListImage(*p, s, part);
+            out.slots.push_back({ img, !img.empty() && atlas(img) });
+        }
+        return out;
+    }
     MeshTexture out;
     out.image = image;
     out.twoSided = out.image != p->defaultTexture &&

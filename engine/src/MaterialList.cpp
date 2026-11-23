@@ -115,6 +115,9 @@ std::string materialListTexture(const MaterialListSlot& slot, FoliagePart part) 
 const std::vector<MaterialListSlot>* findMaterialListMesh(const MaterialList& list, const std::string& meshName) {
     const std::string key = lower(meshName);
     if (auto it = list.meshes.find(key); it != list.meshes.end()) return &it->second;
+    // A skinned vehicle or prop (SK_Veh_Pickup_01) is listed under its static name (SM_Veh_Pickup_01).
+    if (key.rfind("sk_", 0) == 0)
+        if (auto it = list.meshes.find("sm_" + key.substr(3)); it != list.meshes.end()) return &it->second;
     int level = -1;
     const std::string base = authoredLodBase(key, &level);
     if (level < 0) return nullptr;

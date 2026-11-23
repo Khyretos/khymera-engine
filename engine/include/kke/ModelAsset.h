@@ -95,6 +95,16 @@ enum class FoliagePart : uint8_t { Unknown, Leaves, Trunk };
 struct MeshTexture {
     std::string image; // "" = keep the file's material
     bool twoSided = false;
+    // A part the list draws with several images (a wire fence: the posts from the pack atlas, the wire from a cut-out
+    // image), split by material in the file in an order the list doesn't give: every slot's image (path, "" when the
+    // pack lacks it) and whether it is the pack's atlas. textureMeshes gives the one material the file left
+    // untextured the one image that isn't the atlas; one named as a cut-out ("Fence_Alpha") is drawn from both
+    // sides with its holes (task 224 import gap).
+    struct Slot {
+        std::string image;
+        bool atlas = false;
+    };
+    std::vector<Slot> slots;
 };
 
 // One mesh of a model: its vertices, indices and material.
