@@ -37,7 +37,10 @@ void setEnv(const char* name, const char* value) {
 // Puts a build where the game looks for it, as the linker does, with a newer time.
 void build(const char* from, const std::filesystem::path& to) {
     std::filesystem::copy_file(from, to, std::filesystem::copy_options::overwrite_existing);
-    std::filesystem::last_write_time(to, std::filesystem::file_time_type::clock::now());
+    // Each build a second later than the last: MinGW's libstdc++ sets file times in whole seconds, so two builds made
+    // within one second got the same time and the "rebuild" was never seen (Windows PC, b19).
+    static int builds = 0;
+    std::filesystem::last_write_time(to, std::filesystem::file_time_type::clock::now() + std::chrono::seconds(++builds));
 }
 
 uint64_t step(Module& m, int frames) {
