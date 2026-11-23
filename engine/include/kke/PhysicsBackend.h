@@ -283,6 +283,13 @@ public:
     virtual void resetHair([[maybe_unused]] HairId id) {}
     // RigidWorld::setHairMotion: what it does is written there (kke/RigidWorld.h).
     virtual void setHairMotion([[maybe_unused]] HairId id, [[maybe_unused]] float motion) {}
+    // RigidWorld::setHairLod / setHairViewer: what they do is written there (kke/RigidWorld.h).
+    virtual void setHairLod([[maybe_unused]] const HairLod& lod) {}
+    virtual const HairLod& hairLod() const {
+        static const HairLod off;
+        return off;
+    }
+    virtual void setHairViewer([[maybe_unused]] const glm::vec3& position) {}
     // RigidWorld::setHairOnCloth: what it does is written there (kke/RigidWorld.h).
     virtual void setHairOnCloth([[maybe_unused]] HairId id, [[maybe_unused]] bool on) {}
     // RigidWorld::setHairVolume: what it does is written there (kke/RigidWorld.h).
@@ -462,6 +469,9 @@ inline auto RigidWorld::hairPositions(HairId id, std::vector<glm::vec3>& out) co
 inline auto RigidWorld::setHairJoint(HairId id, const glm::mat4& head) -> void { return m->setHairJoint(id, head); }
 inline auto RigidWorld::resetHair(HairId id) -> void { return m->resetHair(id); }
 inline auto RigidWorld::setHairMotion(HairId id, float motion) -> void { return m->setHairMotion(id, motion); }
+inline auto RigidWorld::setHairLod(const HairLod& lod) -> void { return m->setHairLod(lod); }
+inline auto RigidWorld::hairLod() const -> const HairLod& { return m->hairLod(); }
+inline auto RigidWorld::setHairViewer(const glm::vec3& position) -> void { return m->setHairViewer(position); }
 inline auto RigidWorld::setHairOnCloth(HairId id, bool on) -> void { return m->setHairOnCloth(id, on); }
 inline auto RigidWorld::setHairVolume(HairId id, float volume, float cohesion) -> void { return m->setHairVolume(id, volume, cohesion); }
 inline auto RigidWorld::setClothSubstepFocus(bool on) -> void { return m->setClothSubstepFocus(on); }
