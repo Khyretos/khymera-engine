@@ -257,7 +257,7 @@ No review waits between steps. Each step ends with tests, docs and a lesson.
 | 209d | **Interpreter**: `ProcessRun`, events and steps, deterministic, saves its tokens (**done**: `kke/ProcessRun.h`, `tests/test_process_run.cpp`) | a diagram plays in a headless test, replay-identical |
 | 209e | **Engine mapping**: Area, Collect, Defeat, Destroy, Timer events; Do, Camera, Rule steps; the `process.*` hooks | the POC runs headless |
 | 209f | **Editor, process mode**: shapes, side panel from schemas, live token view, validator messages | an editor audit and screenshots |
-| 209g | **Kids' build menu and presets**, gamepad first | a preset game made and finished with a pad only |
+| 209g | **Kids' build menu and presets**, gamepad first (**done**: `kke/KidsMenu.h`, `kidsmenu.*`, recipe `kids_goal_menu.lua`; a visual hand check on a pad is left to the PC) | a preset game made and finished with a pad only |
 | 209h | **POC game "Break the city"** and the **launcher list** | the proof in section 10 |
 
 ## 12. Open questions

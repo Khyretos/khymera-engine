@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 72,
-  "functions_shown": 253,
-  "functions": 783,
-  "tables_shown": 57,
-  "tables": 73
+  "examples": 73,
+  "functions_shown": 262,
+  "functions": 789,
+  "tables_shown": 59,
+  "tables": 74
  },
  "chapters": [
   {
@@ -2103,6 +2103,45 @@
    "level": "intermediate"
   },
   {
+   "id": "example:cookbook/recipes/kids_goal_menu",
+   "file": "docs/cookbook/recipes/kids_goal_menu.lua",
+   "title": "A goal menu a child can drive with a gamepad alone",
+   "summary": "Pick what the game is about (race, collect, break things...), change a number with left and right, press A on \"Make it\": the game's process diagram is made and saved, and the rules run it. D-pad and A and B; the keyboard's arrows, Enter and Escape do the same.",
+   "chapter": "Game systems",
+   "page": "docs/cookbook/systems.md",
+   "picture": "",
+   "lines": 60,
+   "functions": [
+    "hook.Add",
+    "hook.Remove",
+    "input.define",
+    "input.pressed",
+    "kidsmenu.done",
+    "kidsmenu.input",
+    "kidsmenu.names",
+    "kidsmenu.open",
+    "kidsmenu.save",
+    "kidsmenu.view",
+    "process.load",
+    "process.start",
+    "ui.open",
+    "ui.rml",
+    "ui.show",
+    "ui.text"
+   ],
+   "tables": [
+    "hook",
+    "input",
+    "kidsmenu",
+    "process",
+    "ui"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
    "id": "example:cookbook/recipes/replay",
    "file": "docs/cookbook/recipes/replay.lua",
    "title": "A run the game can prove",
@@ -2622,6 +2661,7 @@
    "example:cookbook/recipes/villagers",
    "example:cookbook/recipes/accessibility",
    "example:cookbook/recipes/editing",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
@@ -2666,12 +2706,16 @@
    "example:cookbook/recipes/sentry",
    "example:cookbook/recipes/villagers",
    "example:cookbook/recipes/editing",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/saves",
    "example:cookbook/recipes/window",
    "example:cookbook/recipes/tower",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "interact": [],
+  "kidsmenu": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
   "kke": [
    "example:cookbook/recipes/settings_menu",
    "example:cookbook/recipes/cutscene",
@@ -2796,7 +2840,9 @@
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/natural_light"
   ],
-  "process": [],
+  "process": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
   "profile": [
    "example:cookbook/recipes/shading_rate"
   ],
@@ -2876,6 +2922,7 @@
    "example:cookbook/recipes/prompts",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "voxel": [],
@@ -3278,6 +3325,7 @@
    "example:cookbook/recipes/villagers",
    "example:cookbook/recipes/accessibility",
    "example:cookbook/recipes/editing",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
@@ -3290,6 +3338,7 @@
    "example:cookbook/recipes/play/ouch"
   ],
   "hook.Remove": [
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/replay"
   ],
   "hook.Run": [
@@ -3328,6 +3377,7 @@
    "example:cookbook/recipes/sentry",
    "example:cookbook/recipes/villagers",
    "example:cookbook/recipes/editing",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/saves",
    "example:cookbook/recipes/window",
    "example:cookbook/recipes/tower",
@@ -3373,6 +3423,7 @@
    "example:cookbook/recipes/sentry",
    "example:cookbook/recipes/villagers",
    "example:cookbook/recipes/editing",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/saves",
    "example:cookbook/recipes/window",
    "example:cookbook/recipes/tower",
@@ -3383,6 +3434,24 @@
   ],
   "input.style": [
    "example:cookbook/recipes/prompts"
+  ],
+  "kidsmenu.done": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.input": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.names": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.open": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.save": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "kidsmenu.view": [
+   "example:cookbook/recipes/kids_goal_menu"
   ],
   "kke.log": [
    "example:cookbook/recipes/settings_menu",
@@ -3780,6 +3849,12 @@
   "probes.show": [
    "example:cookbook/recipes/natural_light"
   ],
+  "process.load": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "process.start": [
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
   "profile.gpu": [
    "example:cookbook/recipes/shading_rate"
   ],
@@ -4028,15 +4103,21 @@
    "example:cookbook/recipes/prompts",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "ui.rml": [
-   "example:cookbook/recipes/prompts"
+   "example:cookbook/recipes/prompts",
+   "example:cookbook/recipes/kids_goal_menu"
+  ],
+  "ui.show": [
+   "example:cookbook/recipes/kids_goal_menu"
   ],
   "ui.text": [
    "example:cookbook/recipes/prompts",
    "example:cookbook/recipes/round",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "water.depth": [
@@ -4102,7 +4183,6 @@
   "interact",
   "materials",
   "prefab",
-  "process",
   "ragdoll",
   "rulebook",
   "sign",

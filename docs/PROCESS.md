@@ -70,3 +70,21 @@ Picture runs: `KKE_EDITOR=1 KKE_EDITOR_PROCESS=sampleBroken,kids KKE_SHOTS=60:pr
 save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch; `KKE_EDITOR_RUN="120:process.watch"` watches the
 first process a script loaded, once it has); `KKE_PROCESS_FILE` opens a file. In C++ the same edits are
 `kke/ProcessEdit.h` (`ProcessEdit`, `layoutProcess`), testable without a window.
+
+## The kids' menu
+
+`kidsmenu.*` (C++: `kke/KidsMenu.h`) is a goal menu a child can drive with a gamepad alone. Six inputs: up, down, left, right, accept, back.
+No text entry: numbers step with left and right (and stop at their limits), names come from lists your game gives with
+`kidsmenu.names("zone", {"castle", "tower"})`. Goals: *Reach the end*, *Race against the clock*, *Collect things*, *Break things*,
+*Break the city*, *Beat all the enemies*, *Just play*; each is an ordinary diagram (a kid can open it in the Game process window and
+change it). On the last screen *Play it* is only possible when the game can be finished, and it checks again, so a game changed in the
+node view meanwhile is not played broken.
+
+```lua
+kidsmenu.names("zone", { "castle", "tower" })
+kidsmenu.open()
+-- every frame: for each pad press, kidsmenu.input("up"|"down"|"left"|"right"|"accept"|"back"), then draw kidsmenu.view()
+if kidsmenu.done() then kidsmenu.save("process.gpmn.json"); local p = process.load("process.gpmn.json"); process.start(p) end
+```
+
+The recipe `docs/cookbook/recipes/kids_goal_menu.lua` draws it as a page with `ui.open`.

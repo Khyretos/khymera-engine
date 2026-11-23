@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 18
+   "count": 19
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 344,
+ "count": 345,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -720,6 +720,7 @@
   "209": [
    "process/a-diagram-runs-as-tokens-on-a-fixed-tick",
    "process/a-game-that-cannot-be-finished-is-a-state-search",
+   "process/a-kids-menu-is-a-state-machine-of-six-inputs",
    "process/a-zone-is-an-area-event-the-rest-is-a-signal",
    "process/edit-a-diagram-through-one-class"
   ],
@@ -10208,6 +10209,30 @@
    "proof": [],
    "path": "process/a-game-that-cannot-be-finished-is-a-state-search.md",
    "words": 82
+  },
+  {
+   "id": "process/a-kids-menu-is-a-state-machine-of-six-inputs",
+   "title": "A kids' menu is a small state machine fed six inputs, so a test can play it",
+   "area": "process",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "209"
+   ],
+   "tags": [
+    "gpmn",
+    "kids",
+    "gamepad",
+    "menu"
+   ],
+   "what": "kke::KidsMenu decides what the goal menu shows and what up, down, left, right, accept and back do; a game draws its view() table and feeds it presses.",
+   "why": "A menu that lives in its drawing code cannot be tested without a window, and one that needs text entry cannot be driven with a pad.",
+   "how": "Screens are Goals, Params, Made and Played; numbers are steppers that stop at their limits, names come from lists the game gives and wrap round, accept on a row steps it on, and Play it re-checks that the diagram can be finished.",
+   "purpose": "Test a whole game being made with a pad (tests/test_kids_menu.cpp presses the inputs and then runs the diagram); build every other front end on the same class.",
+   "proof": [],
+   "path": "process/a-kids-menu-is-a-state-machine-of-six-inputs.md",
+   "words": 79
   },
   {
    "id": "process/a-zone-is-an-area-event-the-rest-is-a-signal",

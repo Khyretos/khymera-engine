@@ -1,0 +1,66 @@
+table: kidsmenu
+module: ScriptProcess
+tip: The kids' goal menu - pick a goal with a gamepad, get a game process.
+doc: 'The kids'' build menu (kke/KidsMenu.h, docs/PROCESS.md): pick a goal (race, collect, break things, break the city, beat
+  the enemies, just play), change a few numbers and names with left and right, and the game''s process diagram is made. A
+  gamepad''s six inputs in, a table to draw out; no text entry. The diagram it makes is a normal one: process.load it, or
+  open it in the Game process window.'
+page: docs/PROCESS.md
+functions:
+- name: names
+  tip: 'Sets the names a kid can pick from for a kind: zone, item, set or group.'
+  doc: Kinds with no list offer the goal's default name (goal, coin, things, enemies).
+  params:
+  - name: kind
+    type: string
+    doc: '"zone", "item", "set" or "group"'
+  - name: names
+    type: string[]
+    doc: The names, in the order to show
+  returns: []
+- name: open
+  tip: Starts the menu again from the goals.
+  doc: Starts the menu again from the goals.
+  params: []
+  returns: []
+- name: input
+  tip: 'One press of the pad: up, down, left, right, accept or back; true when the screen changed.'
+  doc: Accept on a row steps it on, so one button is enough; back goes one screen back.
+  params:
+  - name: name
+    type: string
+    doc: '"up", "down", "left", "right", "accept" or "back"'
+  returns:
+  - name: changed
+    type: boolean
+    doc: The screen changed
+- name: view
+  tip: 'What to draw now: title, hint, message, focus, rows, finishable, done.'
+  doc: 'What to draw now: title, hint, message, focus, rows (text, value, focus, changes), finishable, done.'
+  params: []
+  returns:
+  - name: view
+    type: table
+    doc: The screen
+- name: done
+  tip: True once the kid chose to play a game that can be finished.
+  doc: True once the kid chose to play a game that can be finished.
+  params: []
+  returns:
+  - name: done
+    type: boolean
+    doc: Chosen
+- name: save
+  tip: Writes the game the kid made into the game's folder; true, or nil and why.
+  doc: Then process.load it.
+  params:
+  - name: file
+    type: string
+    doc: '"process.gpmn.json"'
+  returns:
+  - name: ok
+    type: boolean|nil
+    doc: Written
+  - name: reason
+    type: string|nil
+    doc: Why not

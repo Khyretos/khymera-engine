@@ -147,3 +147,16 @@ modules and backends).
 ```
 
 [Download wrap_engine_function.lua](recipes/wrap_engine_function.lua){ .md-button }
+
+## A goal menu for a gamepad
+
+A child picks what the game is about, and the game's rules are made: race, collect things, break things, break the city, beat the
+enemies, or just play. Six inputs only (the d-pad, A and B; arrows, Enter and Escape on a keyboard), no typing: numbers step with left
+and right, names come from a list the game gives. `kidsmenu.view()` is the table to draw, `kidsmenu.input("accept")` is one press,
+and `kidsmenu.save` writes the game it made for `process.load` (see [Game processes](../PROCESS.md)).
+
+```lua title="kids_goal_menu.lua"
+--8<-- "docs/cookbook/recipes/kids_goal_menu.lua"
+```
+
+[Download kids_goal_menu.lua](recipes/kids_goal_menu.lua){ .md-button }

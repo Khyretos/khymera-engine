@@ -133,6 +133,7 @@ add_executable(kke_tests
     test_process.cpp
     test_process_run.cpp
     test_process_edit.cpp
+    test_kids_menu.cpp
     test_script_process.cpp
     test_depgraph.cpp
     test_depscene.cpp

@@ -1,5 +1,6 @@
 #pragma once
 // ScriptProcess: the process.* Lua API over kke::ProcessRun (docs/PROCESS.md, docs/plans/gpmn.md section 9).
+#include "kke/KidsMenu.h"
 #include "kke/Process.h"
 #include "kke/ProcessRun.h"
 #include "kke/ScriptZones.h"
@@ -59,6 +60,7 @@ private:
     std::string m_folder;
     std::map<int, std::unique_ptr<Entry>> m_processes;
     std::vector<Item> m_pending;
+    KidsMenu m_menu;      // kidsmenu.* (kke/KidsMenu.h)
     int m_nextId = 1;
     ScriptVM* m_vm = nullptr;
 };

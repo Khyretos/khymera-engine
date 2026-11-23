@@ -104,6 +104,7 @@ set(ENGINE_SOURCES
     src/Process.cpp
     src/ProcessRun.cpp
     src/ProcessEdit.cpp
+    src/KidsMenu.cpp
     src/ScriptProcess.cpp
     src/DepScene.cpp
     src/DepLayout.cpp

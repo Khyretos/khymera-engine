@@ -338,6 +338,87 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
         m_processes.erase(id);
         return 0;
     });
+    // ---- kidsmenu.*: the kids' build menu (kke/KidsMenu.h), a pad's six inputs in, a table to draw out.
+    // kidsmenu.names(kind, {"castle", "tower"}): the names a kid can pick from ("zone", "item", "set", "group").
+    vm.registerFunction("kidsmenu", "names", [this](lua_State* L) {
+        const std::string kind = luaL_checkstring(L, 1);
+        luaL_checktype(L, 2, LUA_TTABLE);
+        std::vector<std::string> list;
+        const int n = static_cast<int>(lua_rawlen(L, 2));
+        for (int i = 1; i <= n && i <= 200; ++i) {
+            lua_rawgeti(L, 2, i);
+            if (lua_isstring(L, -1)) list.emplace_back(lua_tostring(L, -1));
+            lua_pop(L, 1);
+        }
+        m_menu.setNames(kind, std::move(list));
+        return 0;
+    });
+    vm.registerFunction("kidsmenu", "open", [this](lua_State*) {
+        m_menu.open();
+        return 0;
+    });
+    // kidsmenu.input("up" | "down" | "left" | "right" | "accept" | "back") -> true when the screen changed
+    vm.registerFunction("kidsmenu", "input", [this](lua_State* L) {
+        MenuInput in;
+        const std::string name = luaL_checkstring(L, 1);
+        if (!menuInputFromName(name, in)) kke::luaError(L, "kidsmenu.input: '%s' is not up, down, left, right, accept or back", name.c_str());
+        lua_pushboolean(L, m_menu.input(in));
+        return 1;
+    });
+    // kidsmenu.view() -> {title, hint, message, focus (1-based), finishable, done, rows = {{text, value, focus, changes}}}
+    vm.registerFunction("kidsmenu", "view", [this](lua_State* L) {
+        const MenuView v = m_menu.view();
+        lua_createtable(L, 0, 7);
+        lua_pushstring(L, v.title.c_str());
+        lua_setfield(L, -2, "title");
+        lua_pushstring(L, v.hint.c_str());
+        lua_setfield(L, -2, "hint");
+        lua_pushstring(L, v.message.c_str());
+        lua_setfield(L, -2, "message");
+        lua_pushinteger(L, v.focus + 1);
+        lua_setfield(L, -2, "focus");
+        lua_pushboolean(L, v.finishable);
+        lua_setfield(L, -2, "finishable");
+        lua_pushboolean(L, v.done);
+        lua_setfield(L, -2, "done");
+        lua_createtable(L, static_cast<int>(v.rows.size()), 0);
+        for (size_t i = 0; i < v.rows.size(); ++i) {
+            lua_createtable(L, 0, 4);
+            lua_pushstring(L, v.rows[i].text.c_str());
+            lua_setfield(L, -2, "text");
+            lua_pushstring(L, v.rows[i].value.c_str());
+            lua_setfield(L, -2, "value");
+            lua_pushboolean(L, v.rows[i].focus);
+            lua_setfield(L, -2, "focus");
+            lua_pushboolean(L, v.rows[i].changes);
+            lua_setfield(L, -2, "changes");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "rows");
+        return 1;
+    });
+    vm.registerFunction("kidsmenu", "done", [this](lua_State* L) {
+        lua_pushboolean(L, m_menu.done());
+        return 1;
+    });
+    // kidsmenu.save("process.gpmn.json") -> true, or nil and why: writes the game the kid made into the game's folder,
+    // for process.load.
+    vm.registerFunction("kidsmenu", "save", [this](lua_State* L) {
+        const std::string path = inside(m_folder, luaL_checkstring(L, 1));
+        if (path.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "the file must be inside the game's folder");
+            return 2;
+        }
+        std::string error;
+        if (!m_menu.edit().save(path, &error)) {
+            lua_pushnil(L);
+            lua_pushstring(L, error.c_str());
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("process", "exists", [this](lua_State* L) {
         lua_pushboolean(L, m_processes.count(static_cast<int>(luaL_checkinteger(L, 1))) != 0);
         return 1;
