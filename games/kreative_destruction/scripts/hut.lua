@@ -106,19 +106,12 @@ if not hutId then
   return
 end
 shared.hut = { id = hutId, parts = #parts, size = Vec(W, H, D) }
+-- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the
+-- engine doesn't say yet which material a breakable's piece is: request E4 in TASKS.md).
+shared.structures = shared.structures or {}
+shared.structures.hut = { id = hutId, origin = site.hut, parts = parts }
 print(("hut.lua: the wooden hut stands (%d parts, %d pieces)"):format(#parts, breakable.pieces(hutId)))
 
 hook.Add("Break", "hut.broke", function(id)
   if id == hutId then hook.Run("HutBroke", breakable.pieces(id)) end
-end)
-
--- A test key until the tools are in (M3): F9 hits the front wall next to the door the way a
--- sledgehammer would. Off in play (debug toggle, docs/DECISIONS.md D-35).
-input.define("hut.testhit", "Test: hit the hut (debug)", "F9")
-hook.Add("Think", "hut.testkey", function()
-  if input.pressed("hut.testhit") then
-    local p = site.hut + Vec(-0.8, y0 + 1.1, hz)
-    local n = breakable.blast(p, 0.5, 3e4, 6) -- about a sledgehammer blow (cloud test 2026-11-23: 135 bonds, long splinters)
-    print(("hut.lua: test hit at the front wall broke %d bonds, the hut is in %d pieces"):format(n, breakable.pieces(hutId)))
-  end
 end)

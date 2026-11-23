@@ -21,9 +21,12 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [x] M1 Site (cloud 2026-11-23; look check on the PC): `scripts/game.lua`: ground, the plot with the wire fence, the kerb and street; from the start point the hut plot ahead, the base on the left, the container on the right (D-21); ute, foreman spot and props from `shared.assets`. Look: picture of the site from the start point.
 - [x] M2 Hut (cloud 2026-11-23, splinters seen in the cloud test; look check on the PC): `scripts/hut.lua`: a 4 x 3 m wooden hut as `breakable.structure` (plank walls, door and window holes, roof beams and planks). Check: it stands; a `breakable.blast` at a wall corner drops that wall and the roof sags.
 - [ ] M2b Furniture inside the hut (POLYGON Office / Town props): breakable or carried, pays by material (D-24).
-- [ ] M3a Tool in hand: `scripts/tools.lua`: the claw hammer held with `player.hold` (grip from the asset viewer). Look: picture, hand round the handle.
-- [ ] M3b Swing: left click plays the swing (`player.strike`), the hit at the contact frame does `breakable.blast(pos, radius, impulse)` from the tool's power x strength. Check: 5 swings knock a plank loose.
-- [ ] M3c Sounds and dust on a hit (sound library wood/brick hit, `fx.play` dust in the material's colour).
+- [x] M3a Tool in hand (cloud 2026-11-23; the hand on the handle is a PC look check, the cloud has no Synty): `scripts/tools.lua`: the claw hammer held with `player.hold` (grab point from the asset viewer, else `grip` in 00_balance.lua). 1 / 2 or Q / Z pick a tool you own.
+- [x] M3b Swing (cloud 2026-11-23): left click (R2) plays `Sword_Attack` (`player.strike`); at the tool's hitAt the head lands where the crosshair points, within reach of the chest, and `breakable.blast` breaks round it (power x strength). Swings cost stamina. Cloud: 5 claw swings = a hole beside the door; a sledge swing ~55 pieces.
+- [x] M3c Sounds and chips (cloud 2026-11-23; heard only on the PC): `impact.wood`/`impact.metal`/`impact.stone` from the sound library, `weapon.swing`, `wood_chips`/`sparks`/`stone_chips`, dust on big hits, a small shake for the sledge. Hammers ring off steel (D-41).
+- [x] M3d The sledgehammer in two hands (cloud 2026-11-23, Kees's notes): right hand higher on the handle, left at its end, carried slanted up by the right shoulder; a level swing posed in code (`animation/TwoHandSwing.h`): wound up behind the right shoulder, round level at chest height into the target, through to the left, the shoulders and hips turning with it. `player.hold(m, {twoHands = true, support = 0.06})`, `player.swing{seconds, hitAt}`. D-43. Look check of the swing on the PC (the cloud renders too slowly to see it move).
+- [x] M3e Stow (cloud 2026-11-23): `player.stow(true)` puts the held tool across the back (head over the right shoulder), the hands free; a swing or picking a tool takes it back. M4's pick-up calls it. D-44.
+- [ ] M3f The claw hammer's swing: still the mannequin's `Sword_Attack` (one hand, D-40); a hammer clip (Mesh2Motion or Mixamo) or a posed one like the sledge's.
 - [ ] M4a C++ `src/CarryModule.cpp`: `carry.aim()` returns the loose piece under the crosshair `{mass, material, size}` or nil. Unit test in the game's test file.
 - [ ] M4b `carry.pickUp()` / `carry.drop()` / `carry.throw(speed)`: the piece follows the hands (a held body pulled to a point in front of the chest), heavier than the carry limit says "Too heavy (needs strength N)".
 - [ ] M4c Carrying slows you by load / limit; a long piece goes on the shoulder.
@@ -50,3 +53,4 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - E1: Lua access to a breakable's loose pieces (aim, carry, take). The game's CarryModule does it until then.
 - E2: breakables drawn as a model (the Synty house walls), the same as bug 218-20.
 - E3: cut along a line (saws, grinder).
+- E4: which material a breakable's piece is, from a ray hit (`physics.raycast` gives 0 for breakable pieces). tools.lua looks it up from where the part stood until then (D-41).

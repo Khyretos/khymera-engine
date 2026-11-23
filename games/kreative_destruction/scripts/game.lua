@@ -60,6 +60,20 @@ local function place(name, pos, yaw, opts)
     elseif quarter == 3 then mx, mz = -mid.z, mid.x end
     local at = Vec(pos.x, pos.y - lo.y, pos.z) -- stand it on the ground
     local inst = models.spawn(model, { pos = at, yaw = yaw, group = opts.group or "site" })
+    -- Parts Unity's prefab puts on but the model file leaves out (the wheelbarrow's wheel): each
+    -- {name, offset} at that offset in the model's own space, turned with it.
+    for _, extra in ipairs(opts.extras or {}) do
+      local epath = A.path(extra[1], opts.pack)
+      local em = epath and models.load(epath)
+      if em then
+        local o = extra[2]
+        local ox, oz = o.x, o.z
+        if quarter == 1 then ox, oz = o.z, -o.x
+        elseif quarter == 2 then ox, oz = -o.x, -o.z
+        elseif quarter == 3 then ox, oz = -o.z, o.x end
+        models.spawn(em, { pos = Vec(at.x + ox, at.y + o.y, at.z + oz), yaw = yaw, group = opts.group or "site" })
+      end
+    end
     if opts.solid ~= false then
       local sx, sz = size.x, size.z
       if quarter % 2 == 1 then sx, sz = sz, sx end
@@ -142,7 +156,9 @@ place("SM_Prop_Pallet_01", Vec(-6.5, 0, -7), 0, { stand = Vec(1.2, 0.15, 1.0), c
 place("SM_Prop_Plank_Stack_01", Vec(-6.5, 0, -9.5), 0, { stand = Vec(3, 0.5, 1), color = Vec(0.7, 0.55, 0.35), material = M.Wood })
 place("SM_Prop_Floodlights_01", Vec(-13, 0, -11), 0, { stand = Vec(0.8, 3, 0.8), color = Vec(0.3, 0.3, 0.3) })
 place("SM_Prop_Floodlights_01", Vec(13, 0, -11), 0, { stand = Vec(0.8, 3, 0.8), color = Vec(0.3, 0.3, 0.3) })
-place("SM_Prop_Wheelbarrow_01", Vec(6, 0, 2.5), 270, { stand = Vec(0.7, 0.8, 1.5), color = Vec(0.2, 0.5, 0.25), material = M.Metal })
+-- The wheel is its own model in the pack (SM_Prop_Wheelbarrow_Wheel_01, Kees 2026-11-23: "no wheel").
+place("SM_Prop_Wheelbarrow_01", Vec(6, 0, 2.5), 270, { stand = Vec(0.7, 0.8, 1.5), color = Vec(0.2, 0.5, 0.25), material = M.Metal,
+  extras = { { "SM_Prop_Wheelbarrow_Wheel_01", Vec(0, 0.19, -0.03) } } })
 place("SM_Prop_Portaloo_01", Vec(12.5, 0, -10.5), 270, { stand = Vec(1.2, 2.4, 1.2), color = Vec(0.2, 0.45, 0.8) })
 
 -- The foreman's spot (step M8 puts him there); a clipboard-sized marker until then.

@@ -106,15 +106,16 @@ sledgehammer comes after about half the hut.
 |---|---|
 | `scripts/game.lua` | The site: ground, street, fence, base, ute, container, props; the layout is the SITE table at the top (`shared.site`) |
 | `scripts/hut.lua` | The wooden hut as a `breakable.structure` (parts list: walls, beams, roof) |
-| `scripts/tools.lua` | Tools: which model, how it swings, its power |
+| `scripts/tools.lua` | Tools: the one in your hands, the swing, where it lands, what breaks, the sound and chips (`shared.tools`: equip, swing, materialAt; hooks ToolHit, ToolMissed, ToolTired, ToolChanged) |
+| `scripts/01_state.lua` | The player's progress (`shared.state`): money, xp, level, stats, owned tools, the tool in hand, stamina now |
 | `scripts/economy.lua` | Money, XP, levels, stats; payout for a delivered piece |
 | `scripts/foreman.lua` | The tutorial steps |
-| `scripts/00_balance.lua` | Every number from section 3 |
+| `scripts/00_balance.lua` | Every number from section 3 (`shared.balance`): the tools table, strength and speed bonus, start stats, stamina |
 | `scripts/00_assets.lua` | Every Synty Construction model and its part, as `shared.assets` (made by `tools/make_asset_list.py`) |
 | `ui/*.rml, *.rcss` | HUD, shop, level-up panel, job done |
 | `src/main.cpp` | The modules the game uses |
 | `src/CarryModule.cpp` | **New C++** (Lua can't reach breakable pieces): `carry.*` Lua table: `aim()` (the loose piece under the crosshair: mass, material, size), `pickUp()`, `drop()`, `throw(speed)`, `inside(boxMin, boxMax)` (pieces in the skip) and `take(piece)` (out of the world, for the payout). It uses only engine headers (`kke/RigidBreakables.h`, `kke/ScriptBreakables.h`, `kke/RigidWorld.h`) |
-| `animation/` | The template's body (walk, run, climb, hands on held things) |
+| `animation/` | The template's body (walk, run, climb, hands on held things); `TwoHandSwing.h` + PlayerBody::poseTwoHands: the sledgehammer in two hands and its swing; stow on the back (D-43, D-44) |
 
 **Engine requests** (go to the engine thread through the coordinator, not patched here):
 - E1: a Lua way to reach a breakable's loose pieces (what `src/CarryModule.cpp` does by hand), so

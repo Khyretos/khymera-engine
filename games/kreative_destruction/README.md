@@ -1,9 +1,9 @@
 # Kreative Destruction
 
 An incremental demolition game (task 224): break houses, carry the pieces to the skip, get paid,
-buy better tools, get stronger. **Status (2026-11-23): MVP step M1 done in the cloud**: the job site (street, fenced plot, the hut's
-slab ahead, the base on the left, the container on the right). The hut, the tools, carrying and the
-payout are the next steps in [TASKS.md](TASKS.md). Kees's answers to the design questions are in
+buy better tools, get stronger. **Status (2026-11-23): MVP steps M1-M3 done in the cloud**: the job site (street, fenced plot, the base on the
+left, the container on the right), the wooden hut that splinters, and the claw hammer and sledgehammer
+that swing at it (left click). Carrying and the payout are the next steps in [TASKS.md](TASKS.md). Kees's answers to the design questions are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Run

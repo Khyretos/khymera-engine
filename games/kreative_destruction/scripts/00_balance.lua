@@ -1,0 +1,36 @@
+-- 00_balance.lua: every number that decides how the game plays (docs/SPEC.md "Progression",
+-- docs/DECISIONS.md D-39..D-42). Change one and save: the game reloads with it.
+-- Loaded first (scripts load in name order), so the other scripts read shared.balance.
+
+local B = {}
+
+-- The tools. power is what the shop shows (1 = the claw hammer). A swing breaks the bonds
+-- within `radius` metres of where the head lands with `impulse` newton-seconds, times your
+-- strength's bonus (B.strengthBonus); `push` throws the loose pieces off (m/s). `every` is the
+-- seconds between swings, `hitAt` when in the swing the head lands, `reach` how far from your
+-- chest it lands at most. `steel`: false = it bounces off steel (sparks, nothing breaks).
+-- One-handed tools swing with `clip` and are held at `grip` (of the handle's length, from its
+-- end). `twoHands` tools (D-43) are held at `grip` by the right hand and at `support` by the
+-- left (the end of the handle) and swing level (player.swing), the hips turning into it.
+-- The base numbers are a third under the measured hits of D-37, because the starting strength
+-- of 10 adds half (x1.5): a new player's claw hammer hits as D-37's 3,000 / 0.3 m.
+B.tools = {
+  { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
+    impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
+    steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0 },
+  { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4,
+    impulse = 20000, radius = 0.5, push = 6, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
+    steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15 },
+}
+
+-- Strength makes every swing harder: power x (1 + strength / 20) (docs/SPEC.md).
+B.strengthBonus = function(strength) return 1 + strength / 20 end
+-- Speed makes swings come quicker: the wait x 1 / (1 + speed / 150).
+B.speedBonus = function(speed) return 1 + speed / 150 end
+
+-- The stats a new player starts with, and the stamina bar (50 + 5 per point).
+B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
+B.staminaMax = function(stamina) return 50 + 5 * stamina end
+B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
+
+shared.balance = B

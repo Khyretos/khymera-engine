@@ -14,6 +14,7 @@
 
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
+#include "TwoHandSwing.h"
 
 #include <cstdint>
 #include <memory>
@@ -86,6 +87,20 @@ public:
     // places it: combat's strike-surface aim (the edge leads the swing) and its keep-out (the blade
     // stays out of the body it hits). Identity = as the hand holds it. Lua: player.holdAdjust.
     void setHeldAdjust(const glm::mat4& itemSpace) { m_heldAdjust = itemSpace; }
+    // Kreative Destruction D-43: a long tool in both hands (a sledgehammer). After hold():
+    // `support` is the lower hand's grip frame in the model (the end of the handle), the
+    // held hand's grip is the upper one; `face` (model space, across the handle) the way
+    // the head's striking face looks. Carried across the body, swung with swingTwoHands().
+    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face);
+    bool twoHands() const;
+    // A level two-handed swing (TwoHandSwing): `seconds` the whole of it, the head meets the
+    // target `hitAt` seconds in. False when nothing is held in two hands.
+    bool swingTwoHands(float seconds, float hitAt);
+    bool swinging() const { return m_twoHand.active(); }
+    // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
+    // carry; false takes it back into the hands.
+    void stow(bool on);
+    bool stowed() const;
     // Where the right hand bone goes (world) to hold an item standing at
     // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
     // task 122b, the pick-up takes the handle instead of the middle.
@@ -413,6 +428,9 @@ private:
     float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist
     int m_handBone[2] = { -1, -1 };
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
+    TwoHandSwing m_twoHand;                     // D-43: the two-handed carry and swing
+    void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
+    void twistSpine(kke::Pose& pose, float degrees);
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;

@@ -1,0 +1,168 @@
+-- tools.lua: the tool in your hands and how it swings (docs/SPEC.md M3, docs/DECISIONS.md D-39..D-42).
+--
+-- Left click (R2) swings. The swing plays on the arms (player.strike); when the head lands
+-- (the tool's hitAt) the game looks where you aim: first what the crosshair points at, then
+-- whether that is within the tool's reach from your chest. There it breaks the bonds round the
+-- hit (breakable.blast), as hard as the tool times your strength, and plays the material's
+-- hit sound and chips. Steel only rings: hammers bounce off it (sparks, nothing breaks).
+-- 1 / 2 or Q / Z (d-pad right / left) pick a tool you own. Every number is in 00_balance.lua.
+
+local B, S = shared.balance, shared.state
+local A = shared.assets
+local matName = {}
+for name, id in pairs(audio and audio.materials() or {}) do matName[id] = name end
+
+local byId = {}
+for i, t in ipairs(B.tools) do
+  t.index = i
+  byId[t.id] = t
+end
+
+input.define("tool.next", "Next tool", "Q", "dpad_right")
+input.define("tool.prev", "Previous tool", "Z", "dpad_left")
+for i = 1, #B.tools do input.define("tool." .. i, "Tool " .. i, tostring(i)) end
+
+-- The tool's model, loaded once. Without the Synty pack (the cloud) nothing is held, the swing still works.
+local loaded = {}
+local function modelOf(t)
+  if loaded[t.id] == nil then
+    local path = A.path(t.model)
+    loaded[t.id] = (path and models.load(path)) or false
+  end
+  return loaded[t.id] or nil
+end
+
+local function equip(id)
+  local t = byId[id]
+  if not t or not S.tools[id] then return false end
+  S.tool = id
+  local m = modelOf(t)
+  if player.hold then
+    if player.stowed and player.stowed() then player.stow(false) end
+    if m then
+      player.hold(m, { grip = t.grip, grab = not t.twoHands, twoHands = t.twoHands, support = t.support })
+    else
+      player.hold(nil)
+    end
+  end
+  hook.Run("ToolChanged", t)
+  return true
+end
+shared.tools = { list = B.tools, byId = byId, equip = equip, current = function() return byId[S.tool] end }
+
+local function cycle(step)
+  local i = byId[S.tool] and byId[S.tool].index or 1
+  for _ = 1, #B.tools do
+    i = (i - 1 + step) % #B.tools + 1
+    if S.tools[B.tools[i].id] then return equip(B.tools[i].id) end
+  end
+end
+
+-- Where the swing lands: what the crosshair points at, if it is within reach of the chest;
+-- else straight ahead of the chest along the view. Returns the hit (physics.raycast's table) or nil.
+local function aim(t)
+  local chest = player.position() + Vec(0, 1.2, 0)
+  local fwd = camera.forward()
+  local far = physics.raycast(camera.position(), fwd, 40)
+  local dir = fwd
+  if far then
+    local to = far.pos - chest
+    if to:length() > 0.05 then dir = to:normalized() end
+  end
+  local hit = physics.raycast(chest, dir, t.reach)
+  if hit then return hit end
+  return nil
+end
+
+-- What the hit touched: a part of a structure we built (by where the part stood, good until it
+-- has fallen far: request E4 asks the engine for the piece's own material), else the ground's
+-- sound material. Returns a material id of the shared library: "wood", "steel", "stone"...
+local SOUND_TO_MAT = { Wood = "wood", Metal = "steel", Glass = "glass", Stone = "stone", Concrete = "concrete" }
+local function materialAt(hit)
+  for _, st in pairs(shared.structures or {}) do
+    local o = st.origin
+    for _, p in ipairs(st.parts) do
+      local d = hit.pos - (o + p.pos)
+      local h = p.size * 0.5
+      if math.abs(d.x) <= h.x + 0.06 and math.abs(d.y) <= h.y + 0.06 and math.abs(d.z) <= h.z + 0.06 then
+        return p.material
+      end
+    end
+  end
+  return SOUND_TO_MAT[matName[hit.material] or ""] or "stone"
+end
+shared.tools.materialAt = materialAt
+
+-- The sound event and the chips each material gives when it is hit.
+local HIT = {
+  wood = { sound = "impact.wood", chips = "wood_chips" },
+  steel = { sound = "impact.metal", chips = "sparks" },
+  glass = { sound = "impact.glass", chips = "glass_shatter" },
+}
+local HIT_DEFAULT = { sound = "impact.stone", chips = "stone_chips" }
+
+local function land(t)
+  local hit = aim(t)
+  if not hit then
+    hook.Run("ToolMissed", t)
+    return
+  end
+  local mat = materialAt(hit)
+  local how = HIT[mat] or HIT_DEFAULT
+  local loud = math.min(1, 0.4 + 0.15 * t.power)
+  audio.event(how.sound, { pos = hit.pos, intensity = loud })
+  fx.play(how.chips, hit.pos, { normal = hit.normal, scale = 0.6 + 0.2 * t.power })
+  if mat == "steel" and not t.steel then
+    hook.Run("ToolHit", t, hit, 0, mat) -- a hammer rings off steel: nothing breaks (D-41)
+    return
+  end
+  local power = t.impulse * B.strengthBonus(S.strength)
+  -- On the surface, a centimetre in: the bonds are inside the wall (D-37).
+  local broken = breakable.blast(hit.pos - hit.normal * 0.01, t.radius, power, t.push)
+  if broken > 40 then fx.play("dust", hit.pos, { normal = hit.normal, scale = 0.5 + 0.1 * t.power }) end
+  if t.shake > 0 and camera.shake then camera.shake(t.shake, 0.2) end
+  hook.Run("ToolHit", t, hit, broken, mat)
+end
+
+local ready = 0      -- seconds until the next swing may start
+local sinceSwing = 9 -- for the stamina refill
+
+local function swing()
+  local t = byId[S.tool]
+  if not t or ready > 0 then return false end
+  if S.energy < t.stamina then
+    hook.Run("ToolTired", t)
+    return false
+  end
+  S.energy = S.energy - t.stamina
+  ready = t.every / B.speedBonus(S.speed)
+  sinceSwing = 0
+  if player.stowed and player.stowed() then player.stow(false) end -- the tool comes back into the hands
+  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt } then
+    -- a level two-handed swing, the hips into it (D-43)
+  elseif player.strike and t.clip then
+    player.strike(t.clip, { hitAt = t.hitAt })
+  end
+  audio.event("weapon.swing", { pos = player.position() + Vec(0, 1.3, 0), intensity = math.min(1, 0.3 + 0.15 * t.power) })
+  timer.Simple(t.hitAt, function() land(t) end)
+  return true
+end
+shared.tools.swing = swing
+
+hook.Add("Init", "tools.start", function()
+  equip(S.tools[S.tool] and S.tool or "claw")
+end)
+
+hook.Add("Think", "tools.input", function(dt)
+  ready = math.max(0, ready - dt)
+  sinceSwing = sinceSwing + dt
+  if sinceSwing > 1 then
+    S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
+  end
+  if input.pressed("fire") then swing() end
+  if input.pressed("tool.next") then cycle(1) end
+  if input.pressed("tool.prev") then cycle(-1) end
+  for i, t in ipairs(B.tools) do
+    if input.pressed("tool." .. i) then equip(t.id) end
+  end
+end)

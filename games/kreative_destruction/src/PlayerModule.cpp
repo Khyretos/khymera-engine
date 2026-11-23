@@ -66,6 +66,40 @@ void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& 
     }
 }
 
+// The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
+// that height, from the model's own vertices (kke/ModelShape.h): a torch's box middle can be off its
+// stick (task 133h, a flame beside the torch), and a piece lying on its side in its file is held by
+// its long side, head up (task 133j: TorchStick_01 showed nothing in the hand).
+glm::mat4 gripOf(const kke::ModelData& d, float grip) { return kke::modelHeldShape(d, grip).grip; }
+
+// Kreative Destruction D-43: the way a hammer head's striking face looks (model space, across
+// the handle): the head is longest that way. The vertices of the top sixth along the handle,
+// spread along the grip frame's x and z: the longer spread is the head's axis.
+glm::vec3 headFace(const kke::ModelData& d, const glm::mat4& grip) {
+    const glm::vec3 o(grip[3]);
+    const glm::vec3 y = glm::normalize(glm::vec3(grip[1])), x = glm::normalize(glm::vec3(grip[0])), z = glm::normalize(glm::vec3(grip[2]));
+    float lo = 1e9f, hi = -1e9f;
+    for (const kke::ModelMesh& m : d.meshes)
+        for (const kke::ModelVertex& v : m.vertices) {
+            const float h = glm::dot(v.position - o, y);
+            lo = std::min(lo, h);
+            hi = std::max(hi, h);
+        }
+    if (hi <= lo) return z;
+    const float top = hi - (hi - lo) / 6.0f;
+    float xl = 1e9f, xh = -1e9f, zl = 1e9f, zh = -1e9f;
+    for (const kke::ModelMesh& m : d.meshes)
+        for (const kke::ModelVertex& v : m.vertices) {
+            const glm::vec3 p = v.position - o;
+            if (glm::dot(p, y) < top) continue;
+            xl = std::min(xl, glm::dot(p, x));
+            xh = std::max(xh, glm::dot(p, x));
+            zl = std::min(zl, glm::dot(p, z));
+            zh = std::max(zh, glm::dot(p, z));
+        }
+    if (xh < xl) return z;
+    return (xh - xl) > (zh - zl) ? x : z;
+}
 } // namespace
 
 // A character drawn instead of the mannequin, copying its pose (skin()).
@@ -268,10 +302,44 @@ void PlayerModule::registerLua() {
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
         m_grabFrame = grabFrame;
         const bool ok = hold(model, grip, radius, std::nullopt, low);
+        // twoHands = true (Kreative Destruction D-43): both hands on the handle, the held hand at
+        // grip (the upper one), the other at `support` of the length (the end of the handle).
+        if (ok && lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "twoHands", false) && m_mannequin) {
+            const float support = kke::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
+            if (!std::isfinite(support)) return luaL_error(L, "player.hold: support must be a number");
+            auto* mm = m_app->getModule<kke::ModelModule>();
+            if (const kke::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
+                const glm::mat4 sg = kke::bladeFacedGrip(*d, gripOf(*d, std::clamp(support, 0.0f, 1.0f)));
+                m_mannequin->holdTwoHands(sg, radius, headFace(*d, sg));
+            }
+        }
         lua_pushboolean(L, ok);
         if (ok) return 1;
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
         return 2;
+    });
+    // player.swing{seconds = 1.2, hitAt = 0.6} -> true: a level swing of what both hands hold
+    // (Kreative Destruction D-43); false when nothing is held in two hands.
+    vm.registerFunction("player", "swing", [this](lua_State* L) {
+        float seconds = 1.2f, hitAt = 0.6f;
+        if (lua_istable(L, 1)) {
+            seconds = kke::ScriptVM::fieldNumber(L, 1, "seconds", seconds);
+            hitAt = kke::ScriptVM::fieldNumber(L, 1, "hitAt", hitAt);
+        }
+        if (!std::isfinite(seconds) || !std::isfinite(hitAt) || seconds <= 0.0f || hitAt <= 0.0f)
+            return luaL_error(L, "player.swing: seconds and hitAt must be above 0");
+        lua_pushboolean(L, m_mannequin && m_mannequin->swingTwoHands(seconds, hitAt) ? 1 : 0);
+        return 1;
+    });
+    // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
+    // takes it back into the hands. player.stowed() -> true while it is on the back. D-44.
+    vm.registerFunction("player", "stow", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->stow(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    vm.registerFunction("player", "stowed", [this](lua_State* L) {
+        lua_pushboolean(L, m_mannequin && m_mannequin->stowed() ? 1 : 0);
+        return 1;
     });
     // player.body() -> the mannequin's model instance (models.*, combat.body: its hurt boxes), or nil.
     // player.heldItem() -> the held item's model instance (combat.wield {placed = true}: its blade), or nil. Task 175b.
@@ -378,13 +446,6 @@ glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().char
 
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
 
-namespace {
-// The grip hold() gives a model: at `grip` of its length (0 bottom .. 1 top), where the handle is at
-// that height, from the model's own vertices (kke/ModelShape.h): a torch's box middle can be off its
-// stick (task 133h, a flame beside the torch), and a piece lying on its side in its file is held by
-// its long side, head up (task 133j: TorchStick_01 showed nothing in the hand).
-glm::mat4 gripOf(const kke::ModelData& d, float grip) { return kke::modelHeldShape(d, grip).grip; }
-} // namespace
 
 kke::ModelModule::ModelId PlayerModule::carriedModel(kke::ModelModule::ModelId model) {
     // Task 133k: a wall piece is carried without its wall plate and bracket (kke::modelHeldTrim):
