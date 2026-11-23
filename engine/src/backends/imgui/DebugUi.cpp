@@ -5,6 +5,8 @@
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Window.h"
+#include "kke/Gui.h"
+#include "kke/Texture.h"
 #include "kke/InputEvent.h"
 #include "kke/Platform.h"
 #include "ImGuiTypes.h"
@@ -15,6 +17,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include <unordered_map>
+#include <vector>
 #include <backends/imgui_impl_opengl3.h>
 
 #include <array>
@@ -133,12 +137,33 @@ namespace {
 
 DebugUi::Renderer* g_renderer = nullptr; // the one DebugUi's (addTexture is static)
 
+// gui::texture's: engine textures (by their view) as the renderer's ids, and the ids forgotten but maybe still in a
+// frame in flight, freed a few frames later.
+std::unordered_map<uint64_t, gui::TextureId> g_textures;
+struct Retired {
+    gui::TextureId id;
+    uint64_t frame;
+};
+std::vector<Retired> g_retired;
+uint64_t g_frame = 0;
+constexpr uint64_t kRetireFrames = 4; // more than the frames in flight
+
+void freeRetired(bool all) {
+    std::erase_if(g_retired, [&](const Retired& r) {
+        if (!all && g_frame < r.frame + kRetireFrames) return false;
+        if (g_renderer) g_renderer->removeTexture(r.id);
+        return true;
+    });
+}
+
 // ImGui's GL3 backend, over the window's back buffer.
 struct GlRenderer final : DebugUi::Renderer {
     explicit GlRenderer(bool es) { ImGui_ImplOpenGL3_Init(es ? "#version 300 es" : "#version 330 core"); }
     ~GlRenderer() override { ImGui_ImplOpenGL3_Shutdown(); }
     void newFrame() override { ImGui_ImplOpenGL3_NewFrame(); }
     void draw(ImDrawData* data, rhi::CommandList*) override { ImGui_ImplOpenGL3_RenderDrawData(data); }
+    // ImGui's GL3 backend draws a GL texture name: the GL device's view is one (rhi/GlDevice.cpp).
+    uint64_t addTexture(const rhi::TextureRef& texture) override { return texture.view; }
 };
 
 } // namespace
@@ -158,7 +183,12 @@ DebugUi::DebugUi(Window& window, bool targetEncoded, const std::function<std::un
 }
 
 DebugUi::~DebugUi() {
-    if (g_renderer == m_renderer.get()) g_renderer = nullptr;
+    if (g_renderer == m_renderer.get()) {
+        freeRetired(true);
+        for (const auto& [view, id] : g_textures) g_renderer->removeTexture(id);
+        g_textures.clear();
+        g_renderer = nullptr;
+    }
     m_renderer.reset();
     if (m_textInputOn && m_window) m_window->setTextInput(false);
     if (m_window) m_window->setCursorShape(CursorShape::Arrow);
@@ -170,6 +200,8 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
         ImGui::LoadIniSettingsFromMemory(m_pendingLayout.data(), m_pendingLayout.size());
         m_pendingLayout.clear();
     }
+    ++g_frame;
+    freeRetired(false);
     m_renderer->newFrame();
     newPlatformFrame(); // reads the clock: io.DeltaTime is the time since the last call
     m_savingFrame = static_cast<float>(std::exchange(m_savingPending, 0.0));
@@ -375,5 +407,29 @@ void DebugUi::setVisible(bool visible) {
 
 bool DebugUi::wantsMouse() const { return ImGui::GetIO().WantCaptureMouse; }
 bool DebugUi::wantsText() const { return ImGui::GetIO().WantTextInput; }
+
+namespace gui {
+
+TextureId texture(const rhi::Texture& texture) {
+    if (!g_renderer) return 0;
+    const rhi::TextureRef ref = texture.ref();
+    if (auto it = g_textures.find(ref.view); it != g_textures.end()) return it->second;
+    const TextureId id = g_renderer->addTexture(ref);
+    if (id) g_textures.emplace(ref.view, id);
+    return id;
+}
+
+TextureId texture(const Texture& texture) { return gui::texture(texture.gpu()); }
+
+void forgetTexture(const rhi::Texture& texture) {
+    auto it = g_textures.find(texture.ref().view);
+    if (it == g_textures.end()) return;
+    g_retired.push_back({ it->second, g_frame }); // the last frames may still draw it
+    g_textures.erase(it);
+}
+
+void forgetTexture(const Texture& texture) { forgetTexture(texture.gpu()); }
+
+} // namespace gui
 
 } // namespace kke

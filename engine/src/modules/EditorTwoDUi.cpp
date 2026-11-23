@@ -268,6 +268,10 @@ void EditorModule::twodPanel() {
         if (tile >= 1 && size_t(tile) <= atlasColours.size() && atlasColours[size_t(tile - 1)]) return (atlasColours[size_t(tile - 1)] & 0x00FFFFFFu) | (uint32_t(alpha) << 24);
         return tileColour(tile, alpha);
     };
+    // The atlas picture itself once the game has drawn the layer (gui::texture of its atlas): the cell's part of it.
+    const auto picture = [&](int tile) -> ScriptTwoD::TilePicture {
+        return m_twodPicture && tile >= 1 ? t->tilePicture(info->id, tile - 1) : ScriptTwoD::TilePicture{};
+    };
     if (m_twodControls) {
         // Layer and tools.
         gui::setNextItemWidth(220.0f);
@@ -313,6 +317,8 @@ void EditorModule::twodPanel() {
             gui::pushId(tile);
             const glm::vec4 col = gui::toVec4(look(tile, 255));
             if (gui::colorButton("##tile", col, gui::ColorEditFlags::NoTooltip | gui::ColorEditFlags::NoAlpha, glm::vec2(20, 20))) m_twodTile = tile;
+            if (const ScriptTwoD::TilePicture pic = picture(tile); pic.texture)
+                gui::windowDrawList().addImage(pic.texture, gui::itemRectMin(), gui::itemRectMax(), glm::vec2(pic.uv.x, pic.uv.y), glm::vec2(pic.uv.z, pic.uv.w));
             if (m_twodTile == tile) gui::windowDrawList().addRect(gui::itemRectMin(), gui::itemRectMax(), kke::ui::rgba(255, 255, 255, 255), 0.0f, 2.0f);
             if (gui::isItemHovered()) gui::setTooltip("Tile %d (atlas cell %d)%s", tile, tile - 1, map->solid(uint16_t(tile)) ? ", solid" : "");
             gui::popId();
@@ -355,7 +361,10 @@ void EditorModule::twodPanel() {
                 const uint16_t tile = map->at(x, y);
                 const glm::vec2 a = toScreen({ float(x), float(y + 1) }), b = toScreen({ float(x + 1), float(y) });
                 if (tile) {
-                    dl.addRectFilled(a, b, look(tile, map->solid(tile) ? 255 : 150));
+                    if (const ScriptTwoD::TilePicture pic = picture(tile); pic.texture) // the cell's picture; not solid: faded
+                        dl.addImage(pic.texture, a, b, glm::vec2(pic.uv.x, pic.uv.y), glm::vec2(pic.uv.z, pic.uv.w),
+                                    map->solid(tile) ? 0xFFFFFFFFu : 0x96FFFFFFu);
+                    else dl.addRectFilled(a, b, look(tile, map->solid(tile) ? 255 : 150));
                     if (map->oneWay(tile)) dl.addLine(a, glm::vec2(b.x, a.y), kke::ui::rgba(255, 255, 255, 255), 2.0f);
                     if (m_twodZoom >= 14.0f) {
                         char n[8];

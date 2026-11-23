@@ -84,6 +84,14 @@ public:
     // The average colour of every cell of a layer's atlas picture, one packed RGBA (red lowest byte) per cell, cell 0 first (the editor paints tiles with them);
     // empty when the layer has no atlas or the picture cannot be read. Read once per atlas, then remembered.
     const std::vector<uint32_t>& tileColours(int mapId) const;
+    // Cell `cell` of a layer's atlas as the editor's panels draw it: `texture` is a gui::TextureId (kke/Gui.h; draw with
+    // gui::image or DrawList::addImage), 0 until the game has drawn the layer once or with no atlas; `uv` is the cell
+    // in it (u0, v0, u1, v1).
+    struct TilePicture {
+        uint64_t texture = 0;
+        glm::vec4 uv{ 0.0f, 0.0f, 1.0f, 1.0f };
+    };
+    TilePicture tilePicture(int mapId, int cell) const;
     // A light, a sprite or an occluder, for the 2D editor's overlay.
     struct Mark {
         int id = 0;

@@ -271,6 +271,13 @@ bool checkbox(const char* l, bool* v) { return ImGui::Checkbox(l, v); }
 bool radioButton(const char* l, bool a) { return ImGui::RadioButton(l, a); }
 bool radioButton(const char* l, int* v, int b) { return ImGui::RadioButton(l, v, b); }
 void progressBar(float f, Vec2 s, const char* o) { ImGui::ProgressBar(f, iv(s), o); }
+void image(TextureId t, Vec2 s, Vec2 ua, Vec2 ub, uint32_t tint) {
+    if (t == 0) {
+        ImGui::Dummy(iv(s));
+        return;
+    }
+    ImGui::ImageWithBg(ImTextureRef(ImTextureID(t)), iv(s), iv(ua), iv(ub), ImVec4(0, 0, 0, 0), ImGui::ColorConvertU32ToFloat4(tint));
+}
 bool beginCombo(const char* l, const char* p, int f) { return ImGui::BeginCombo(l, p, f); }
 void endCombo() { ImGui::EndCombo(); }
 bool combo(const char* l, int* c, const char* const items[], int n, int h) { return ImGui::Combo(l, c, items, n, h); }
