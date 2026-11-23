@@ -52,7 +52,8 @@ struct Frame {
 // One clip time, measured: feet, hips and facing in model space.
 struct Sample {
     glm::vec3 foot[2], hips, facing;
-    glm::vec3 contact[2]; // the lower of the ankle and the ball of the foot: where the foot touches the ground
+    glm::vec3 ball[2];    // the ball of the foot (the ankle again when the rig has none)
+    glm::vec3 contact[2]; // the lower of the ankle and the ball: where the foot touches the ground
 };
 
 // Unit right vector for a forward one (the character's right, Y up).
@@ -79,6 +80,8 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
     m_feet = { findCanonical(model, "foot_l"), findCanonical(model, "foot_r") };
     m_hips = findCanonical(model, "pelvis");
     const std::array<int, 2> balls{ findCanonical(model, "ball_l"), findCanonical(model, "ball_r") };
+    m_balls = balls;
+    m_floor = { 1e9f, 1e9f };
     if (m_feet[0] < 0 || m_feet[1] < 0 || m_hips < 0) {
         error = "the model has no feet and hips to measure (foot_l, foot_r, pelvis or names that mean them)";
         return false;
@@ -98,11 +101,11 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
         modelSpace(model, pose, locals, world);
         Sample s;
         for (int f = 0; f < 2; ++f) {
-            s.foot[f] = s.contact[f] = glm::vec3(world[size_t(m_feet[size_t(f)])][3]);
-            if (balls[size_t(f)] >= 0) {
-                const glm::vec3 ball(world[size_t(balls[size_t(f)])][3]);
-                if (ball.y < s.contact[f].y) s.contact[f] = ball;
-            }
+            s.foot[f] = s.ball[f] = glm::vec3(world[size_t(m_feet[size_t(f)])][3]);
+            if (balls[size_t(f)] >= 0) s.ball[f] = glm::vec3(world[size_t(balls[size_t(f)])][3]);
+            s.contact[f] = s.ball[f].y < s.foot[f].y ? s.ball[f] : s.foot[f];
+            m_floor[0] = std::min(m_floor[0], s.foot[f].y);
+            m_floor[1] = std::min(m_floor[1], s.ball[f].y);
         }
         s.hips = glm::vec3(world[size_t(m_hips)][3]);
         const glm::quat turn = glm::quat_cast(world[size_t(m_hips)]) * glm::inverse(restHips);
@@ -139,7 +142,10 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
                 const int low = lower(frames[k]);
                 if (lower(frames[k - 1]) != low || frames[k].contact[low].y > lowest + kPlanted || frames[k - 1].contact[low].y > lowest + kPlanted)
                     continue;
-                slide -= flat(frames[k].contact[low] - frames[k - 1].contact[low]) / h;
+                // One bone across the two frames (the one touching now): stepping from the heel to the ball is not a slide.
+                const bool ball = frames[k].ball[low].y < frames[k].foot[low].y;
+                const glm::vec3 now = ball ? frames[k].ball[low] : frames[k].foot[low], before = ball ? frames[k - 1].ball[low] : frames[k - 1].foot[low];
+                slide -= flat(now - before) / h;
                 ++steps;
             }
             if (steps > 0 && glm::length(slide) / float(steps) > 0.2f) pace = slide / float(steps);
@@ -230,6 +236,8 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
     }
     m_features.resize(m_raw.size());
     for (size_t f = 0; f < n; ++f) normalise(&m_raw[f * kFeatures], &m_features[f * kFeatures]);
+    for (float& f : m_floor)
+        if (f > 1e8f) f = 0.0f; // nothing measured
     return true;
 }
 
@@ -367,6 +375,25 @@ void Matcher::search() {
         m_lastMatch = stay;
         m_lastMatch.frame = -1;
     }
+}
+
+float keepFeetAboveFloor(const ModelData& model, const Database& db, Pose& pose) {
+    const int hips = db.hips();
+    if (!db.ready() || hips < 0 || size_t(hips) >= pose.size() || size_t(hips) >= model.bones.size()) return 0.0f;
+    thread_local std::vector<glm::mat4> locals, world;
+    modelSpace(model, pose, locals, world);
+    float lift = 0.0f;
+    const std::array<int, 2> ankles{ db.leftFoot(), db.rightFoot() }, balls{ db.leftBall(), db.rightBall() };
+    for (int f = 0; f < 2; ++f) {
+        if (ankles[size_t(f)] >= 0 && size_t(ankles[size_t(f)]) < world.size()) lift = std::max(lift, db.ankleFloor() - world[size_t(ankles[size_t(f)])][3].y);
+        if (balls[size_t(f)] >= 0 && size_t(balls[size_t(f)]) < world.size()) lift = std::max(lift, db.ballFloor() - world[size_t(balls[size_t(f)])][3].y);
+    }
+    if (lift <= 1e-4f) return 0.0f;
+    // Up in model space, said in the hips' parent's space (an FBX armature is often scaled and turned).
+    const int parent = model.bones[size_t(hips)].parent;
+    const glm::mat3 up = parent >= 0 && size_t(parent) < world.size() ? glm::inverse(glm::mat3(world[size_t(parent)])) : glm::mat3(1.0f);
+    pose[size_t(hips)].t += up * glm::vec3(0.0f, lift, 0.0f);
+    return lift;
 }
 
 void Matcher::update(float dt, Pose& out) {

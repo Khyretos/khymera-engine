@@ -66,9 +66,9 @@ function anim.match(inst, opts) end
 ---@param facing? Vec The way to face, in the world
 function anim.matchGoal(inst, velocity, facing) end
 
---- cost is how far the last search's pick was from what was asked (0 is a perfect fit).
+--- cost is how far the last search's pick was from what was asked (0 is a perfect fit); lift is how far the body was raised last frame so no foot went under the floor (m).
 ---@param inst InstanceId The model
----@return table|nil info {clip, time, cost, jumps, searches, frames}
+---@return table|nil info {clip, time, cost, jumps, searches, frames, lift}
 function anim.matchInfo(inst) end
 
 --- kind: linear (one parameter, children {{"Idle", 0}, {"Walk", 1.4}, {"Run", 4}}), 2d or

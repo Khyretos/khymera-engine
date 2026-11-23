@@ -154,6 +154,8 @@ struct MatchRun {
     std::shared_ptr<const mm::Database> db;
     mm::Matcher matcher;
     glm::vec3 forward{ 0, 0, 1 }; // the model's front (kke::modelForward): character space's z
+    const ModelData* model = nullptr; // for keeping the feet above the floor (lives as long as the instance)
+    float lift = 0.0f;                // how far that lifted the body last frame (m)
     ~MatchRun() { watch::remove(matcher); }
 };
 std::unordered_map<uint64_t, std::weak_ptr<MatchRun>>& matchRuns() {
@@ -521,6 +523,7 @@ void ScriptModule::bindAnim() {
         run->set = set;
         run->db = db;
         run->forward = modelForward(*d);
+        run->model = d;
         if (auto v = optNumber(L, 2, "searchEvery")) run->matcher.searchEvery = std::clamp(*v, 0.0f, 1.0f);
         if (auto v = optNumber(L, 2, "blend")) run->matcher.blendHalfLife = std::clamp(*v, 0.01f, 1.0f);
         if (auto v = optNumber(L, 2, "halfLife")) run->matcher.halfLife = std::clamp(*v, 0.02f, 2.0f);
@@ -528,7 +531,11 @@ void ScriptModule::bindAnim() {
         watch::add("match #" + std::to_string(inst), run->matcher, uint64_t(inst));
         matchRuns()[uint64_t(inst)] = run;
         AnimState* st = p.customState(
-            "match", [run](float dt, Pose& out) { run->matcher.update(dt, out); }, 1.0f, [run] { return run->matcher.travel(); });
+            "match",
+            [run](float dt, Pose& out) {
+                run->matcher.update(dt, out);
+                run->lift = run->model ? mm::keepFeetAboveFloor(*run->model, *run->db, out) : 0.0f; // no toes through the floor (46d-d)
+            }, 1.0f, [run] { return run->matcher.travel(); });
         AnimPlay how;
         how.fade = optNumber(L, 2, "fade").value_or(0.25f);
         p.play(*st, how);
@@ -555,7 +562,8 @@ void ScriptModule::bindAnim() {
         run->matcher.setGoal(vel, face);
         return 0;
     });
-    // anim.matchInfo(inst) -> {clip, time, cost, jumps, searches, frames} or nil: what anim.match plays now.
+    // anim.matchInfo(inst) -> {clip, time, cost, jumps, searches, frames, lift} or nil: what anim.match plays now; lift is
+    // how far the body was raised last frame so no foot went under the floor (m).
     vm.registerFunction("anim", "matchInfo", [](lua_State* L) {
         const auto inst = uint64_t(luaL_checkinteger(L, 1));
         auto it = matchRuns().find(inst);
@@ -565,7 +573,7 @@ void ScriptModule::bindAnim() {
             return 1;
         }
         const mm::Matcher& m = run->matcher;
-        lua_createtable(L, 0, 6);
+        lua_createtable(L, 0, 7);
         lua_pushstring(L, m.clip() >= 0 ? run->set->clipName(m.clip()).c_str() : "");
         lua_setfield(L, -2, "clip");
         lua_pushnumber(L, lua_Number(m.time()));
@@ -578,6 +586,8 @@ void ScriptModule::bindAnim() {
         lua_setfield(L, -2, "searches");
         lua_pushinteger(L, run->db->frameCount());
         lua_setfield(L, -2, "frames");
+        lua_pushnumber(L, lua_Number(run->lift));
+        lua_setfield(L, -2, "lift");
         return 1;
     });
     // anim.extractRootMotion(model [, bone = the first bone]): the root's

@@ -264,3 +264,50 @@ TEST(MotionMatching, OnTheMannequinSlowingDownIsAsQuickAsSpeedingUp) {
     EXPECT_LT(up, 0.6f);
     EXPECT_LT(down, 0.6f);
 }
+
+// Task 46d-d: the body rule "no clipping". A jump from the jog into the sprint blends the old pose into the new one, and
+// that blend bent a leg so the toes went 15 cm under the floor in the recipe. keepFeetAboveFloor lifts the body just
+// enough: after it, no ankle or ball is lower than the clips ever put it.
+TEST(MotionMatching, OnTheMannequinNoFootGoesUnderTheFloor) {
+    const std::string file = "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << file << " is not here (assets are out of git)";
+    ModelData model = loadModel(file);
+    AnimationSet set(model);
+    mm::DatabaseOptions opt;
+    for (const char* name : { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop" }) opt.clips.push_back(set.find(name));
+    mm::Database db;
+    std::string error;
+    ASSERT_TRUE(db.build(set, model, opt, error)) << error;
+    ASSERT_GE(db.leftBall(), 0);
+    EXPECT_GT(db.ankleFloor(), db.ballFloor()); // the ankle sits above the sole, the ball nearly on it
+    mm::Matcher m;
+    m.start(set, db);
+    Pose pose;
+    std::vector<glm::mat4> locals, world;
+    auto lowest = [&](float* ankle, float* ball) {
+        poseToLocals(pose, locals);
+        world.resize(model.bones.size());
+        for (size_t b = 0; b < model.bones.size() && b < locals.size(); ++b) {
+            const int p = model.bones[b].parent;
+            world[b] = p >= 0 && size_t(p) < b ? world[size_t(p)] * locals[b] : locals[b];
+        }
+        *ankle = std::min(world[size_t(db.leftFoot())][3].y, world[size_t(db.rightFoot())][3].y);
+        *ball = std::min(world[size_t(db.leftBall())][3].y, world[size_t(db.rightBall())][3].y);
+    };
+    float most = 0.0f, worstAnkle = 1e9f, worstBall = 1e9f;
+    const float jog = glm::length(db.pace(set.find("Jog_Fwd_Loop"))), sprint = glm::length(db.pace(set.find("Sprint_Loop")));
+    for (float speed : { 0.0f, 0.9f, jog, sprint, jog, 0.0f }) {
+        m.setGoal(glm::vec2(0.0f, speed), glm::vec2(0.0f, 1.0f));
+        for (int i = 0; i < 150; ++i) {
+            m.update(1.0f / 60.0f, pose);
+            most = std::max(most, mm::keepFeetAboveFloor(model, db, pose));
+            float ankle = 0.0f, ball = 0.0f;
+            lowest(&ankle, &ball);
+            worstAnkle = std::min(worstAnkle, ankle - db.ankleFloor());
+            worstBall = std::min(worstBall, ball - db.ballFloor());
+        }
+    }
+    EXPECT_GE(worstAnkle, -0.002f);
+    EXPECT_GE(worstBall, -0.002f);
+    EXPECT_GT(most, 0.01f); // the jog-to-sprint blend did put a foot under the floor: the lift is what kept it out
+}

@@ -60,6 +60,13 @@ the lower foot while its contact point (the lower of the ankle and the ball, so 
 5.9 and sprint 8.9 m/s (task 46d-c: an average over every frame, feet in the air included, gave 2.7 and 3.9, and the
 planted feet slid at the difference).
 
+Those paces are faster than a person: a jog is about 2.5 to 3.5 m/s, a sprint about 7. They are still the right
+numbers to play these clips at (task 46d-d checked them). The mannequin is human-sized (hips 0.83 to 0.95 m over the
+floor), and the clips' timing is right (a jog step of 0.47 s, a sprint step of 0.33 s). The UAL jog is a bouncy, stylised
+run: its planted ball of the foot sweeps 0.79 m back in 0.13 s, and then it flies for a third of a second. Played at
+3 m/s, that foot would skate at about 3 m/s. A slower, believable jog needs a clip that is animated slower, not a
+different number.
+
 **The query.** The pose part is the features of the frame playing now; the path part is predicted from what the game
 asks for: the velocity closes half the gap to the goal every `halfLife` seconds (0.25 by default) and the facing turns
 the same way. That is the orange path in the Matching tab. The velocity never runs past the fastest any clip travels:
@@ -76,6 +83,12 @@ tenth of a millisecond to search; the sum stops early on frames that are already
 **The jump.** The clip and time change at once; a `PoseInertializer` with half-life `blend` (0.1 s) adds the old pose's
 offset back and lets it die out.
 
+**No foot through the floor.** That blend can bend a leg for a moment so the toes go under the ground: from a jog into
+a sprint, the UAL mannequin's toes went 15 cm under it. `mm::keepFeetAboveFloor(model, db, pose)` lifts the hips just
+enough that neither foot's ankle nor ball is lower than the clips ever put it (`Database::ankleFloor`, `ballFloor`, task
+46d-d, the body rule "no clipping"). `anim.match` does this every frame, and `anim.matchInfo(...).lift` says how much
+it lifted (at most about 10 cm, for a frame or two after a jump).
+
 ## In C++
 
 ```cpp
@@ -87,6 +100,7 @@ matcher.start(set, db);
 // every frame
 matcher.setGoal(velocityInCharacterSpace, facingInCharacterSpace);
 matcher.update(dt, pose);         // the pose to show; matcher.travel() is how far to move
+kke::mm::keepFeetAboveFloor(model, db, pose); // no toes under the floor after a jump
 ```
 
 `AnimPlayer::customState(key, source, length, travel)` plays it on a player, with its travel as the player's root

@@ -108,19 +108,33 @@ public:
     bool ready() const { return !m_entries.empty(); }
     // The fastest any frame travels over the path ahead (m/s): the matcher's own velocity never runs past it (task 46d-b).
     float topSpeed() const { return m_topSpeed; }
+    // How low the clips ever put each foot's ankle and ball (model space y, m): the floor they stand on (task 46d-d).
+    float ankleFloor() const { return m_floor[0]; }
+    float ballFloor() const { return m_floor[1]; }
+    // The balls of the feet (model bone indexes; -1 when the rig has none).
+    int leftBall() const { return m_balls[0]; }
+    int rightBall() const { return m_balls[1]; }
 
 private:
     std::vector<Entry> m_entries;
     std::vector<float> m_raw, m_features;
     std::array<float, kFeatures> m_mean{}, m_scale{};
     std::vector<int> m_clips;
-    std::array<int, 2> m_feet{ -1, -1 };
+    std::array<int, 2> m_feet{ -1, -1 }, m_balls{ -1, -1 };
+    std::array<float, 2> m_floor{ 0.0f, 0.0f }; // ankle, ball
     int m_hips = -1;
     float m_sampleRate = 30.0f;
     float m_topSpeed = 0.0f;
     std::vector<std::array<int, 2>> m_span;
     std::vector<glm::vec3> m_pace; // per clip: first frame and how many (-1: not in the database)
 };
+
+// No foot through the floor (task 46d-d, the body rule "no clipping"): a jump between frames blends the old pose into
+// the new one for a moment, and that blend can bend a leg so its toes go under the ground (15 cm on the UAL mannequin
+// from a jog into a sprint). This lifts the whole body (the hips) just enough that neither foot's ankle nor ball is lower
+// than the clips ever put it (Database::ankleFloor, ballFloor). Call it on the matcher's pose, with the model the
+// database was built from. Returns the lift (m, model space up; 0 when the feet were above the floor).
+float keepFeetAboveFloor(const ModelData& model, const Database& db, Pose& pose);
 
 // The path the player asks for, in the character's own space (x right, z forward along its facing, metres):
 // where it will be and which way it will face at kTrajTimes. Made by predict().

@@ -249,10 +249,10 @@ functions:
     local x, y = input.axis("move")
     anim.matchGoal(hero, Vec(x, 0, -y) * 3)
 - name: matchInfo
-  tip: What anim.match plays now - clip, time, cost, jumps, searches, frames; nil if none.
-  doc: cost is how far the last search's pick was from what was asked (0 is a perfect fit).
+  tip: What anim.match plays now - clip, time, cost, jumps, searches, frames, lift; nil if none.
+  doc: cost is how far the last search's pick was from what was asked (0 is a perfect fit); lift is how far the body was raised last frame so no foot went under the floor (m).
   params: [{name: inst, type: InstanceId, doc: "The model"}]
-  returns: [{name: info, type: table|nil, doc: "{clip, time, cost, jumps, searches, frames}"}]
+  returns: [{name: info, type: table|nil, doc: "{clip, time, cost, jumps, searches, frames, lift}"}]
 - name: extractRootMotion
   tip: Takes the root's walk out of every clip, so they play in place (see rootMotion).
   doc: The root bone's horizontal travel; bone left out is the model's first bone.
