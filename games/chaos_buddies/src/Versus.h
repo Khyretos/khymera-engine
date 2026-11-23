@@ -1,0 +1,77 @@
+#pragma once
+
+// Chaos Buddies MVP 1.11b: two players on one screen, red against blue
+// (docs/SPEC.md, TASKS 1.11b, DECISIONS D24). Learned from the dungeon demo's
+// local co-op (demos/dungeon_demo/src/Coop.*, task 179): the same lobby join
+// and split screen, but player 2 is an opponent on the blue team.
+//
+// Player 1 is the usual player (keyboard and mouse, or the first controller).
+// A second controller pressing A joins as player 2 (blue); the rival AI then
+// steps aside (scripts/rival.lua). So does Enter when player 1 took a pad.
+//
+// Lua gets a `p2` table, the same shape as `player` where the scripts need it:
+//   p2.joined()                 -> true once player 2 is in
+//   p2.position(), p2.facing()  -> their feet and flat facing (nil before)
+//   p2.teleport(pos [, facing])
+//   p2.pressed(action), p2.held(action) -> their own controller only
+//   p2.hold(model) / p2.hold(nil)        -> an item in their hands
+//   p2.speedScale([x])          -> 0.1..1, how fast they walk (carrying)
+//   p2.strike({clips...})       -> a swing on their arms
+//   p2.camera()                 -> their camera's position and forward
+//   hook "PlayerJoined" (2)     when player 2 comes in
+//
+// Developer switch: KKE_OPTION_COOP=2 brings player 2 in at the start (on the
+// first free controller, or standing still: screenshots). KKE_OPTION_SPLIT=
+// stacked puts the views one above the other.
+#include "PlayerModule.h"
+
+#include "kke/Module.h"
+
+namespace kke {
+class InputModule;
+class LobbyModule;
+} // namespace kke
+
+namespace chaos {
+
+// Player 2: the same player module as a type of its own (one module per type).
+class BlueModule : public starter::PlayerModule {
+public:
+    BlueModule() {
+        inputPlayer = 1;
+        deferStart = true;
+        solidToCharacters = true; // the two bump into each other
+    }
+    const char* name() const override { return "Player2"; }
+};
+
+class VersusModule : public kke::Module {
+public:
+    const char* name() const override { return "Versus"; }
+    bool drawsOnGlTier() const override { return true; } // draws nothing
+    std::vector<kke::ModuleDependency> dependencies() const override;
+    void init(kke::Application& app) override;
+    void update(const kke::UpdateContext& ctx) override;
+    void onInput(const kke::InputEvent& event) override;
+    void shutdown() override;
+
+private:
+    void registerLua();
+    void bringIn();
+    void updateViews();
+    bool in() const { return m_p2 && m_p2->started(); }
+
+    kke::Application* m_app = nullptr;
+    kke::InputModule* m_input = nullptr;
+    kke::LobbyModule* m_lobby = nullptr;
+    starter::PlayerModule* m_p1 = nullptr;
+    BlueModule* m_p2 = nullptr;
+    bool m_firstFrame = true;
+    bool m_joinPending = false;
+    bool m_stacked = false;
+    int m_forcedJoinIn = 0;
+    bool m_tinted1 = false;
+    bool m_tinted2 = false;
+};
+
+} // namespace chaos

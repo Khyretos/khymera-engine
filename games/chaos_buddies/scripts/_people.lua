@@ -1,0 +1,61 @@
+-- _people.lua: the players, one shape for each (loads first: "_" sorts
+-- before the letters). Every other script talks to a person through this,
+-- never to `player` or `p2` directly, so player 2 plays the same game and a
+-- 3rd or 4th player is one more entry (DECISIONS D24).
+--
+-- A person:
+--   id          "p1", "p2"
+--   team        "red", "blue"
+--   n           1, 2 (which half of a split screen)
+--   playing()   true while they play (player 2 only after joining)
+--   pos(), facing()
+--   pressed(action), held(action)   their own devices only
+--   hold(model or nil), speed(x), strike(clips, opts)
+--   eye()       camera position and forward (aiming)
+--   teleport(pos, facing)
+-- shared.cb.people[id], and shared.cb.each(fn) calls fn(person) for everyone in.
+
+shared.cb = shared.cb or {}
+
+local p1 = {
+  id = "p1", team = "red", n = 1,
+  playing = function() return player ~= nil end,
+  pos = function() return player.position() end,
+  facing = function() return player.facing() end,
+  pressed = function(a) return input.pressed(a) end,
+  held = function(a) return input.held(a) end,
+  hold = function(m) if player.hold then player.hold(m) end end,
+  speed = function(x) if player.speedScale then player.speedScale(x) end end,
+  strike = function(c, o) if player.strike then player.strike(c, o) end end,
+  eye = function() return camera.position(), camera.forward() end,
+  teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
+}
+
+local has2 = p2 ~= nil
+local q = {
+  id = "p2", team = "blue", n = 2,
+  playing = function() return has2 and p2.joined() end,
+  pos = function() return p2.position() end,
+  facing = function() return p2.facing() end,
+  pressed = function(a) return p2.pressed(a) end,
+  held = function(a) return p2.held(a) end,
+  hold = function(m) p2.hold(m) end,
+  speed = function(x) p2.speedScale(x) end,
+  strike = function(c, o) p2.strike(c, o) end,
+  eye = function() return p2.camera() end,
+  teleport = function(at, face) p2.teleport(at, face) end,
+}
+
+shared.cb.people = { p1 = p1, p2 = q }
+local order = { p1, q }
+shared.cb.each = function(fn)
+  for _, person in ipairs(order) do
+    if person.playing() then fn(person) end
+  end
+end
+-- How many play now: 1, or 2 in split screen.
+shared.cb.count = function()
+  local n = 0
+  shared.cb.each(function() n = n + 1 end)
+  return n
+end

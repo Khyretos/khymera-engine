@@ -67,6 +67,10 @@ Right after the MVP: the **crate drone** (Kees 2026-11-23). Built at the compute
 | Use item | left mouse | right trigger |
 | Aim (over the shoulder) | right mouse | left trigger |
 | Camera distance close / mid / far | Mouse wheel (engine `camera.zoom`; C is crouch) | d-pad up |
+| Order item 1 to 4 (computer menu open) | 1 to 4 | d-pad up, right, down, left |
+| Set off your C4 | Q | right bumper |
+| Join as player 2 (blue, split screen) | none | A on a second controller |
+| Developer: blow up the blue base | F9 | none |
 | Developer panels | F1 | none |
 
 All rebindable (`input.define`, saved in `input.json`).
@@ -74,19 +78,20 @@ All rebindable (`input.define`, saved in `input.json`).
 ## 6. How it is built
 
 - **Lua first.** The level, rules, crates, pad, computer, items and HUD are Lua in `scripts/`. They reload while the game runs.
-- **C++ only where Lua can't:** `src/PlayerModule` (from the template: movement, camera) gets the three camera distances, aim zoom and `player.speedScale`; `src/ChaosData` reads `data/*.json` and hands it to Lua as `cb.data("items")`.
+- **C++ only where Lua can't:** `src/PlayerModule` (from the template: movement, camera) gets the three camera distances, aim zoom and `player.speedScale`; `src/ChaosData` reads `data/*.json` and hands it to Lua as `cb.data("items")`; `src/Versus` brings player 2 in (second controller, split screen) and gives Lua the `p2` table.
 - **Engine API only.** No library headers; `tools/ci/check_layer.py` must pass. Missing engine calls go to the engine thread as requests (D6).
 - **Data, not code:** `data/match.json` (match settings), `data/items.json` (items and their numbers), `data/crates.json` (drop zones, rates, tiers).
 
 | File | Holds |
 |---|---|
+| `scripts/_people.lua` | The players (p1, p2) in one shape: every other script uses this, never `player` directly (D24) |
+| `scripts/data.lua` | Reads and checks the data files at start |
 | `scripts/arena.lua` | The field, the two bases (walls as breakable structures), pads, computers, spawn points |
 | `scripts/crates.lua` | Drops, parachutes, carrying, throwing, pad counting |
 | `scripts/items.lua` | The computer menu, item pickups, using each item |
-| `scripts/slap.lua` | Slap and charged slap |
+| `scripts/slap.lua` | Slap and charged slap; how a slap or blast hits a player |
 | `scripts/rules.lua` | Spawn protection, demolition meter, win, restart |
 | `scripts/hud.lua` | The HUD and the win screen |
-| `scripts/bodies.lua` | Bodies and drivers (player 1, rival AI) |
 | `scripts/rival.lua` | The rival AI: fetch crates, order items, attack the other base |
 
 ## 7. Milestones after the MVP (from design/07, unchanged)

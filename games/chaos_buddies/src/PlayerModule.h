@@ -66,6 +66,8 @@ public:
     // Where this player's camera looks: the window's for player 1, its own for the others.
     const kke::Camera& camera() const;
     void teleport(const glm::vec3& at);
+    // Turns the body to `dir` (flat) and puts the camera behind it, level (as player.teleport's facing).
+    void face(const glm::vec3& dir);
     // Called after the body has placed the held item this frame (as player.onHeld), for C++
     // (the second player's torch flame, task 179).
     std::function<void(const glm::vec3& top, const glm::vec3& head, float raise)> onHeldCpp;
@@ -88,6 +90,9 @@ public:
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().
+    // Chaos Buddies: carrying slows you (player.speedScale, and p2.speedScale for player 2).
+    void setSpeedScale(float s) { m_speedScale = s < 0.1f ? 0.1f : (s > 1.0f ? 1.0f : s); }
+    float speedScale() const { return m_speedScale; }
     glm::vec3 position() const;
     glm::vec3 facing() const;
     // Carries `model` up in the right hand (a torch, a lantern; task 133c):

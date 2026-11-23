@@ -26,11 +26,13 @@ local hud = ui.open([[
   #winline { font-size: 20dp; color: #c9cbd2; margin: 10dp 0 20dp 0; }
   #again { display: inline-block; padding: 10dp 26dp; background-color: #ffcc44; color: #1a1a1a; border-radius: 10dp; font-size: 22dp; }
   #again:hover { background-color: #ffe08a; }
-  #me { position: absolute; left: 28dp; bottom: 28dp; width: 320dp; font-size: 18dp; }
-  #hand { padding: 8dp 12dp; background-color: #10141ec0; border-radius: 9dp; }
-  #protect { display: none; margin-top: 8dp; padding: 6dp 12dp; background-color: #2d6a3cd0; border-radius: 9dp; }
-  #slapbar { height: 8dp; margin-top: 8dp; background-color: #00000080; border-radius: 4dp; }
-  #slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
+  .me { position: absolute; bottom: 28dp; width: 320dp; font-size: 18dp; }
+  #me1 { left: 28dp; }
+  #me2 { left: 51%; display: none; }
+  .hand { padding: 8dp 12dp; background-color: #10141ec0; border-radius: 9dp; }
+  .protect { display: none; margin-top: 8dp; padding: 6dp 12dp; background-color: #2d6a3cd0; border-radius: 9dp; }
+  .slapbar { height: 8dp; margin-top: 8dp; background-color: #00000080; border-radius: 4dp; }
+  .slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
 </style></head>
 <body>
   <div id="top">
@@ -38,7 +40,8 @@ local hud = ui.open([[
     <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
     <div id="clock"></div>
   </div>
-  <div id="me"><div id="hand">Hands free</div><div id="slapbar"><div id="slapfill"></div></div><div id="protect"></div></div>
+  <div class="me" id="me1"><div class="hand" id="hand1">Hands free</div><div class="slapbar"><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
+  <div class="me" id="me2"><div class="hand" id="hand2">Hands free</div><div class="slapbar"><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
   <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">Play again</div></div>
 </body>
 </rml>]])
@@ -72,27 +75,35 @@ local function prop(id, name, value)
   if last[k] ~= value then last[k] = value; ui.property(hud, id, name, value) end
 end
 local items = cb.data("items") or {}
+local KEYS = {
+  p1 = { put = "E puts it down, hold E throws", use = "left mouse uses it", slap = "F slaps" },
+  p2 = { put = "Y puts it down, hold Y throws", use = "right trigger uses it", slap = "X slaps" },
+}
 hook.Add("Think", "cb.hud.me", function()
   local cbs = shared.cb
-  if not cbs then return end
-  local held = cbs.held and cbs.held()
-  if cbs.carried then
-    set("hand", "Carrying a crate (E puts it down, hold E throws)")
-  elseif held then
-    local it = items[held.key] or {}
-    local left = held.left and string.format(", %d left", held.left) or ""
-    set("hand", string.format("%s%s (left mouse uses it)", it.label or held.key, left))
-  else
-    set("hand", "Hands free (F slaps)")
-  end
-  prop("slapfill", "width", string.format("%d%%", math.floor((cbs.slapCharge or 0) * 100)))
-  local p = cbs.protectedFor and cbs.protectedFor("player") or 0
-  if p > 0 then
-    prop("protect", "display", "block")
-    set("protect", string.format("Spawn protection %d s (attacking ends it)", math.ceil(p)))
-  else
-    prop("protect", "display", "none")
-  end
+  if not (cbs and cbs.each) then return end
+  prop("me2", "display", cbs.count() > 1 and "block" or "none")
+  cbs.each(function(person)
+    local n, keys = person.n, KEYS[person.id] or KEYS.p1
+    local held = cbs.held and cbs.held(person.id)
+    if cbs.carriedBy(person.id) then
+      set("hand" .. n, "Carrying a crate (" .. keys.put .. ")")
+    elseif held then
+      local it = items[held.key] or {}
+      local left = held.left and string.format(", %d left", held.left) or ""
+      set("hand" .. n, string.format("%s%s (%s)", it.label or held.key, left, keys.use))
+    else
+      set("hand" .. n, "Hands free (" .. keys.slap .. ")")
+    end
+    prop("slapfill" .. n, "width", string.format("%d%%", math.floor((cbs.slapCharge and cbs.slapCharge(person.id) or 0) * 100)))
+    local p = cbs.protectedFor and cbs.protectedFor(person.id) or 0
+    if p > 0 then
+      prop("protect" .. n, "display", "block")
+      set("protect" .. n, string.format("Spawn protection %d s (attacking ends it)", math.ceil(p)))
+    else
+      prop("protect" .. n, "display", "none")
+    end
+  end)
 end)
 
 input.define("cb_again", "Play again (win screen)", "Return", "a")

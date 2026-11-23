@@ -239,7 +239,7 @@ local function decide()
         local col, stand = columnToBlow()
         target = { col = col, stand = stand }
         setState("plant", "Going to blow up your base!")
-        if shared.cb.unprotect then shared.cb.unprotect("rival") end
+        if shared.cb.attack then shared.cb.attack("rival") end
         return goTo(stand)
       end
       setState("fetch", "Fetching crates")
@@ -286,7 +286,7 @@ local function hit(push, from, big)
 end
 
 hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who)
-  if who ~= "player" then return end
+  if who == "rival" then return end
   local off = pos + Vec(0, 1.1, 0) - from
   local flat = Vec(off.x, 0, off.z)
   if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
@@ -314,21 +314,38 @@ hook.Add("CbShot", "cb.rival", function(at, dir)
 end)
 
 -- ---------------------------------------------------------------- it slaps you
+local retired = false
 hook.Add("Think", "cb.rival.slap", function()
-  if shared.cb.over or state == "stunned" or not shared.cb.carried then return end
-  if kke.time() < nextSlap then return end
-  local me = player.position()
-  if (me - pos):length() > RIVAL.slap_reach then return end
-  if shared.cb.protectedFor and shared.cb.protectedFor("player") > 0 then return end
-  nextSlap = kke.time() + RIVAL.slap_every
-  local dir = Vec(me.x - pos.x, 0, me.z - pos.z):normalized()
-  hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival")
-  if shared.cb.unprotect then shared.cb.unprotect("rival") end
-  say("Mine now!")
+  if retired or shared.cb.over or state == "stunned" or kke.time() < nextSlap then return end
+  shared.cb.each(function(person)
+    if kke.time() < nextSlap or not shared.cb.carriedBy(person.id) then return end
+    local me = person.pos()
+    if (me - pos):length() > RIVAL.slap_reach then return end
+    if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
+    nextSlap = kke.time() + RIVAL.slap_every
+    local dir = Vec(me.x - pos.x, 0, me.z - pos.z):normalized()
+    hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival")
+    if shared.cb.attack then shared.cb.attack("rival") end
+    say("Mine now!")
+  end)
+end)
+
+-- Player 2 joins the blue team: the rival steps aside (D24).
+hook.Add("PlayerJoined", "cb.rival.retire", function()
+  if retired then return end
+  retired = true
+  dropCrate()
+  stop()
+  timer.Remove("cb.rival.think")
+  if inst then models.remove(inst); inst = nil end
+  if hint then sign.remove(hint); hint = nil end
+  pos = Vec(0, -100, 0) -- out of every hit test
+  print("rival: player 2 took the blue team, the rival steps aside")
 end)
 
 -- ---------------------------------------------------------------- every frame
 hook.Add("Think", "cb.rival.walk", function(dt)
+  if retired then return end
   walk(dt)
   if inst then models.move(inst, pos, yaw) end
   if hint then sign.move(hint, pos + Vec(0, 2.3, 0)) end

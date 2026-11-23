@@ -7,6 +7,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
+#include "kke/modules/LobbyModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 #include "kke/modules/ScriptModule.h"
@@ -16,6 +17,7 @@
 
 #include "ChaosData.h"
 #include "PlayerModule.h"
+#include "Versus.h"
 
 #include <filesystem>
 #include <iostream>
@@ -45,6 +47,10 @@ int main() {
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<chaos::ChaosDataModule>(); // cb.data("items"): data/*.json for the scripts
         app.addModule<starter::PlayerModule>();
+        // Player 2 (blue) and split screen: a second controller presses A to join (Versus.h).
+        app.addModule<kke::LobbyModule>("chaos_lobby.json");
+        app.addModule<chaos::BlueModule>();
+        app.addModule<chaos::VersusModule>();
         app.addModule<kke::StatsModule>();
         app.run();
     } catch (const std::exception& e) {

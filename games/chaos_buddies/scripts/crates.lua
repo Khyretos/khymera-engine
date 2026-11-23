@@ -6,15 +6,15 @@
 -- zone outside a gate, while the zone has fewer than its cap.
 -- Carry: E (pad Y) picks up the crate in front of you; it rides in front of
 -- your chest and you move at carry_speed[2] (75%). E again puts it down,
--- holding E for 0.35 s throws it.
+-- holding E for 0.35 s throws it. Every player can (scripts/_people.lua).
 -- Pad: crates whose centre is inside a team's pad box count for that team.
 --
 -- For the other scripts, in shared.cb:
---   crates            id -> {zone, falling, carrier}
+--   crates            id -> {zone, falling, carrier = "p1", "p2" or "rival"}
 --   padCrates(team)   -> list of crate ids on that pad now
 --   takeCrates(team, n) removes n crates from the pad (an order paid for); true if there were n
---   carried           the crate id the player carries, or nil
---   dropCarried()     the player lets go (a slap does this)
+--   carriedBy(pid)    the crate id that player ("p1", "p2") carries, or nil
+--   dropCarried(pid [, push])  they let go (a slap does this)
 
 local data = assert(cb.data("crates"))
 local match = assert(cb.data("match"))
@@ -87,38 +87,50 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
   end
 end)
 
--- Carrying (player 1). The crate is pulled to a point in front of the
--- chest every tick: it still collides, so it bumps walls and other crates.
--- "interact" is the engine's own action (E, pad Y), so it is rebindable with the rest.
-local carried, held, holdStart = nil, false, 0
+-- Carrying, for each player (scripts/_people.lua). The crate is pulled to a
+-- point in front of the chest every tick: it still collides, so it bumps
+-- walls and other crates. "interact" is the engine's own action (E, pad Y),
+-- so it is rebindable with the rest.
 local THROW_HOLD = 0.35
-if player and player.speedScale then player.speedScale(1) end
+local speeds = data.carry_speed or { 1, 0.75, 0.5 }
+local carry = {} -- person id -> {crate, held, start}
 
-local function holdPoint()
-  return player.position() + player.facing() * 0.85 + Vec(0, 1.05, 0)
+local function stateOf(person)
+  carry[person.id] = carry[person.id] or {}
+  return carry[person.id]
 end
 
-local function setCarried(id)
-  if carried and crates[carried] then crates[carried].carrier = nil end
-  carried = id
-  shared.cb.carried = id
+local function holdPoint(person)
+  return person.pos() + person.facing() * 0.85 + Vec(0, 1.05, 0)
+end
+
+local function setCarried(person, id)
+  local st = stateOf(person)
+  if st.crate and crates[st.crate] then crates[st.crate].carrier = nil end
+  st.crate = id
   if id then
-    crates[id].carrier = "player"
+    crates[id].carrier = person.id
     crates[id].zone = nil -- it no longer fills a drop zone
   end
-  local speeds = data.carry_speed or { 1, 0.75, 0.5 }
-  if player.speedScale then player.speedScale(id and speeds[2] or speeds[1]) end
+  person.speed(id and speeds[2] or speeds[1])
 end
 
-shared.cb.dropCarried = function(push)
-  if not carried then return end
-  local id = carried
-  setCarried(nil)
+shared.cb.carriedBy = function(pid)
+  local st = carry[pid]
+  return st and st.crate or nil
+end
+
+shared.cb.dropCarried = function(pid, push)
+  local st, person = carry[pid], shared.cb.people[pid]
+  if not st or not st.crate or not person then return end
+  local id = st.crate
+  setCarried(person, nil)
+  st.held = false
   if push then physics.setVelocity(id, physics.velocity(id) + push) end
 end
 
-local function nearestCrate()
-  local here, ahead = player.position(), player.facing()
+local function nearestCrate(person)
+  local here, ahead = person.pos(), person.facing()
   local best, bestD = nil, 1.8
   for id, c in pairs(crates) do
     if not c.carrier and not c.falling then
@@ -131,40 +143,45 @@ local function nearestCrate()
   return best
 end
 
+-- Player 1's E also presses world buttons (the computer, an item on the
+-- pad): next to one, E is the button's. Player 2's spots are in items.lua.
+local function nearButton(person)
+  if person.id == "p1" then return button and button.near() end
+  return shared.cb.nearSpot and shared.cb.nearSpot(person)
+end
+
 hook.Add("Think", "cb.crates.carry", function()
-  if not player or shared.cb.over then return end
-  if input.pressed("interact") then
-    held, holdStart = true, kke.time()
-    -- next to a world button (the computer, an item on the pad) E is that button's
-    if not carried and not (button and button.near()) then
-      local id = nearestCrate()
-      if id then setCarried(id); held = false end -- this press picked it up
+  if shared.cb.over then return end
+  shared.cb.each(function(person)
+    local st = stateOf(person)
+    if person.pressed("interact") then
+      st.held, st.start = true, kke.time()
+      if not st.crate and not nearButton(person) then
+        local id = nearestCrate(person)
+        if id then setCarried(person, id); st.held = false end -- this press picked it up
+      end
     end
-  end
-  if held and carried and not input.held("interact") then
-    held = false
-    local id = carried
-    local throw = kke.time() - holdStart >= THROW_HOLD
-    setCarried(nil)
-    if throw then
-      physics.setVelocity(id, player.facing() * 7 + Vec(0, 3.5, 0))
-    else
-      physics.setVelocity(id, Vec(0, 0, 0))
+    if st.held and st.crate and not person.held("interact") then
+      st.held = false
+      local id = st.crate
+      local throw = kke.time() - st.start >= THROW_HOLD
+      setCarried(person, nil)
+      physics.setVelocity(id, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or Vec(0, 0, 0))
     end
-  end
+  end)
 end)
 
 hook.Add("Tick", "cb.crates.hold", function()
-  if not carried or not crates[carried] then return end
-  local p = physics.position(carried)
-  local want = holdPoint()
-  local off = want - p
-  if off:length() > 2.5 then
-    shared.cb.dropCarried() -- caught on something: let go
-    return
-  end
-  physics.setVelocity(carried, off * 14)
+  shared.cb.each(function(person)
+    local st = stateOf(person)
+    if not st.crate then return end
+    if not crates[st.crate] then st.crate = nil; person.speed(speeds[1]); return end
+    local off = holdPoint(person) - physics.position(st.crate)
+    if off:length() > 2.5 then return shared.cb.dropCarried(person.id) end -- caught on something: let go
+    physics.setVelocity(st.crate, off * 14)
+  end)
 end)
+shared.cb.each(function(person) person.speed(speeds[1]) end)
 
 -- The pad count.
 local function onPad(team, p)
@@ -210,7 +227,9 @@ end)
 timer.Create("cb.crates.cleanup", 2, 0, function()
   for id, c in pairs(crates) do
     if physics.position(id).y < -10 then
-      if carried == id then setCarried(nil) end
+      for pid, st in pairs(carry) do
+        if st.crate == id then setCarried(shared.cb.people[pid], nil) end
+      end
       if c.chute then models.remove(c.chute) end
       physics.remove(id)
       crates[id] = nil

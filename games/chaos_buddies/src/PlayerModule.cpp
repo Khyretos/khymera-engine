@@ -203,6 +203,13 @@ kke::ModelModule::InstanceId PlayerModule::heldInstance() const { return m_manne
 
 const kke::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
 
+void PlayerModule::face(const glm::vec3& dir) {
+    if (!m_loco || !std::isfinite(dir.x) || !std::isfinite(dir.z) || dir.x * dir.x + dir.z * dir.z <= 1e-6f) return;
+    m_loco->setFacing(dir);
+    m_rig.yaw = glm::degrees(std::atan2(dir.x, -dir.z));
+    m_rig.pitch = -12.0f;
+}
+
 void PlayerModule::teleport(const glm::vec3& at) {
     if (m_loco) m_loco->teleport(at);
 }
@@ -222,12 +229,7 @@ void PlayerModule::registerLua() {
     // looked from at the vases, 47 m away, and swung back to the camp through a dune).
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
-        const glm::vec3 face = kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
-        if (std::isfinite(face.x) && std::isfinite(face.z) && face.x * face.x + face.z * face.z > 1e-6f) {
-            m_loco->setFacing(face);
-            m_rig.yaw = glm::degrees(std::atan2(face.x, -face.z));
-            m_rig.pitch = -12.0f;
-        }
+        this->face(kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
         return 0;
     });
     // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}]) -> true, or false + reason;

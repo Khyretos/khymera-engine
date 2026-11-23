@@ -1,0 +1,210 @@
+// Chaos Buddies MVP 1.11b: two players on one screen (Versus.h).
+#include "Versus.h"
+
+#include "kke/Application.h"
+#include "kke/DevTools.h"
+#include "kke/Lobby.h"
+#include "kke/Log.h"
+#include "kke/LuaAux.h"
+#include "kke/Parse.h"
+#include "kke/Viewports.h"
+#include "kke/modules/InputModule.h"
+#include "kke/modules/LobbyModule.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <string_view>
+#include <typeindex>
+#include <vector>
+
+namespace chaos {
+
+std::vector<kke::ModuleDependency> VersusModule::dependencies() const {
+    return { { std::type_index(typeid(kke::InputModule)), true, "one input player per player" },
+             { std::type_index(typeid(kke::LobbyModule)), true, "press A to join" },
+             { std::type_index(typeid(starter::PlayerModule)), true, "player 1" },
+             { std::type_index(typeid(BlueModule)), true, "player 2" },
+             { std::type_index(typeid(kke::ScriptModule)), false, "the p2.* Lua calls" } };
+}
+
+void VersusModule::init(kke::Application& app) {
+    m_app = &app;
+    m_input = app.getModule<kke::InputModule>();
+    m_lobby = app.getModule<kke::LobbyModule>();
+    m_p1 = app.getModule<starter::PlayerModule>();
+    m_p2 = app.getModule<BlueModule>();
+    if (const char* s = kke::dev::env("KKE_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
+    kke::Lobby& l = m_lobby->lobby();
+    l.setMaxCpus(0);
+    l.onJoin = [this](int) { m_joinPending = true; };
+    registerLua();
+}
+
+// Player 1 keeps the device they touch first, so the other one can join.
+void VersusModule::onInput(const kke::InputEvent& e) {
+    if (!m_lobby) return;
+    kke::Lobby& l = m_lobby->lobby();
+    if (l.seat(0).device != kke::Lobby::Device::Any) return;
+    if (e.type == kke::EventType::KeyDown || e.type == kke::EventType::MouseDown) {
+        l.setSeatDevice(0, kke::Lobby::Device::KeyboardMouse);
+    } else if (e.type == kke::EventType::PadButtonDown) {
+        for (const kke::InputDevices::Device& d : m_input->devices().devices())
+            if (d.connected && d.sdlId == e.device) {
+                l.setSeatDevice(0, kke::Lobby::Device::Pad, d.ref);
+                break;
+            }
+    }
+}
+
+void VersusModule::update(const kke::UpdateContext&) {
+    if (m_firstFrame) {
+        m_firstFrame = false;
+        m_lobby->close(); // no lobby menu: it only takes joins and shows its toasts
+        if (const char* c = kke::dev::env("KKE_OPTION_COOP"); c && kke::toInt(c) >= 2) m_forcedJoinIn = 30;
+    }
+    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
+    if (m_joinPending && !in()) {
+        m_joinPending = false;
+        bringIn();
+    }
+    // Team colours on the mannequins (DECISIONS D15): player 1 red, player 2 blue.
+    if (auto* models = m_app->getModule<kke::ModelModule>()) {
+        if (!m_tinted1 && m_p1->bodyInstance()) {
+            models->setTint(m_p1->bodyInstance(), glm::vec3(1.0f, 0.45f, 0.4f));
+            m_tinted1 = true;
+        }
+        if (!m_tinted2 && in() && m_p2->bodyInstance()) {
+            models->setTint(m_p2->bodyInstance(), glm::vec3(0.4f, 0.6f, 1.0f));
+            m_tinted2 = true;
+        }
+    }
+    updateViews();
+}
+
+void VersusModule::bringIn() {
+    kke::Lobby& l = m_lobby->lobby();
+    const std::vector<int> seats = l.joinedSeats();
+    if (seats.size() >= 2) {
+        m_lobby->applyInput();
+        m_p2->inputPlayer = std::max(1, m_lobby->playerOf(seats[1]));
+    } else {
+        // KKE_OPTION_COOP=2 with no second controller: a player 2 that stands still (pictures).
+        m_input->setPlayers(2);
+        m_input->assignDevices(1, { kke::Lobby::kNoDevice });
+        m_p2->inputPlayer = 1;
+    }
+    // Next to player 1 for one frame: the scripts put them at the blue spawn
+    // (hook "PlayerJoined", scripts/arena.lua).
+    m_p2->start(m_p1->position() + glm::vec3(0.0f, 0.1f, 1.5f), 0.0f);
+    kke::log::get(name())->info("versus: player 2 joined (input player {}): split screen, blue team", m_p2->inputPlayer);
+    if (auto* s = m_app->getModule<kke::ScriptModule>()) s->vm().callHook("PlayerJoined", 2);
+}
+
+void VersusModule::updateViews() {
+    std::vector<kke::Application::View>& views = m_app->views();
+    if (!in()) {
+        if (!views.empty()) views.clear();
+        return;
+    }
+    const std::vector<kke::ViewRect> rects = kke::splitScreen(2, !m_stacked);
+    views.resize(2);
+    views[0].camera = m_p1->camera();
+    views[0].rect = rects[0];
+    views[1].camera = m_p2->camera();
+    views[1].rect = rects[1];
+}
+
+void VersusModule::registerLua() {
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    if (!scripts) return;
+    kke::ScriptVM& vm = scripts->vm();
+    vm.registerFunction("p2", "joined", [this](lua_State* L) {
+        lua_pushboolean(L, in());
+        return 1;
+    });
+    vm.registerFunction("p2", "position", [this](lua_State* L) {
+        if (!in()) return 0;
+        kke::ScriptVM::pushVec3(L, m_p2->position());
+        return 1;
+    });
+    vm.registerFunction("p2", "facing", [this](lua_State* L) {
+        if (!in()) return 0;
+        kke::ScriptVM::pushVec3(L, m_p2->facing());
+        return 1;
+    });
+    // p2.teleport(pos [, facing])
+    vm.registerFunction("p2", "teleport", [this](lua_State* L) {
+        if (!in()) return 0;
+        m_p2->teleport(kke::ScriptVM::toVec3(L, 1, m_p2->position()));
+        m_p2->face(kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
+        return 0;
+    });
+    auto map = [this]() -> const kke::InputMap* {
+        const int p = m_p2->inputPlayer;
+        if (!in() || p >= m_input->players()) return nullptr;
+        return &m_input->map(p);
+    };
+    vm.registerFunction("p2", "pressed", [map](lua_State* L) {
+        const char* action = luaL_checkstring(L, 1);
+        const kke::InputMap* m = map();
+        lua_pushboolean(L, m && m->pressed(action));
+        return 1;
+    });
+    vm.registerFunction("p2", "held", [map](lua_State* L) {
+        const char* action = luaL_checkstring(L, 1);
+        const kke::InputMap* m = map();
+        lua_pushboolean(L, m && m->held(action));
+        return 1;
+    });
+    // p2.hold(model) / p2.hold(nil)
+    vm.registerFunction("p2", "hold", [this](lua_State* L) {
+        if (!in()) {
+            lua_pushboolean(L, false);
+            return 1;
+        }
+        const auto model = lua_isnoneornil(L, 1) ? kke::ModelModule::ModelId(0)
+                                                 : static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
+        lua_pushboolean(L, m_p2->hold(model));
+        return 1;
+    });
+    vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
+        lua_pushnumber(L, lua_Number(m_p2->speedScale()));
+        return 1;
+    });
+    // p2.strike({clips...} [, {rate}]) -> true when a clip played
+    vm.registerFunction("p2", "strike", [this](lua_State* L) {
+        std::vector<std::string> clips;
+        if (lua_istable(L, 1)) {
+            for (lua_Integer i = 1; i <= 16; ++i) {
+                lua_rawgeti(L, 1, i);
+                if (lua_type(L, -1) == LUA_TSTRING) clips.emplace_back(lua_tostring(L, -1));
+                lua_pop(L, 1);
+            }
+        } else if (lua_type(L, 1) == LUA_TSTRING) {
+            clips.emplace_back(lua_tostring(L, 1));
+        }
+        const float rate = lua_istable(L, 2) ? kke::ScriptVM::fieldNumber(L, 2, "rate", 1.0f) : 1.0f;
+        lua_pushboolean(L, in() && m_p2->strike(clips, rate));
+        return 1;
+    });
+    // p2.camera() -> position, forward
+    vm.registerFunction("p2", "camera", [this](lua_State* L) {
+        if (!in()) return 0;
+        const kke::Camera& c = m_p2->camera();
+        kke::ScriptVM::pushVec3(L, c.position);
+        const glm::vec3 d = c.target - c.position;
+        const float len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+        kke::ScriptVM::pushVec3(L, len > 1e-5f ? d / len : glm::vec3(0.0f, 0.0f, -1.0f));
+        return 2;
+    });
+}
+
+void VersusModule::shutdown() {
+    if (m_app) m_app->views().clear();
+}
+
+} // namespace chaos

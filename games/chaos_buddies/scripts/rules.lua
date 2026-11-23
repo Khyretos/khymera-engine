@@ -155,22 +155,24 @@ end
 
 -- Spawn protection (design/02): spawn_protect_s seconds after each spawn
 -- nothing can slap, shoot or throw you; it ends early when you attack
--- (items.lua and slap.lua set shared.cb.attacked). Bodies still push.
+-- (items.lua and slap.lua call shared.cb.attack(who)). Bodies still push.
+-- who: "p1", "p2" (scripts/_people.lua) or "rival".
 local PROTECT = match.spawn_protect_s or 10
-local protectedUntil = { player = kke.time() + PROTECT, rival = kke.time() + PROTECT }
-shared.cb.attacked = false
+local protectedUntil = { p1 = kke.time() + PROTECT, p2 = kke.time() + PROTECT, rival = kke.time() + PROTECT }
 shared.cb.protect = function(who) protectedUntil[who] = kke.time() + PROTECT end
-shared.cb.unprotect = function(who) protectedUntil[who] = 0 end
+shared.cb.attack = function(who) if who then protectedUntil[who] = 0 end end
 shared.cb.protectedFor = function(who)
   local t = protectedUntil[who]
   if not t then return 0 end
   return math.max(0, t - kke.time())
 end
-hook.Add("Think", "cb.rules.protect", function()
-  if shared.cb.attacked then
-    protectedUntil.player = 0
-    shared.cb.attacked = false
-  end
+-- Player 2 joins (split screen): blue spawn, facing their gate, protected.
+hook.Add("PlayerJoined", "cb.rules.join", function()
+  local p = shared.cb.people and shared.cb.people.p2
+  if not p then return end
+  p.teleport(bases.blue.spawn, bases.blue.gate.out)
+  shared.cb.protect("p2")
+  print("rules: player 2 joined the blue team")
 end)
 
 -- Developer key (F9): blasts the blue base's walls all round, to test the
