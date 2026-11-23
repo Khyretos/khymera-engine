@@ -221,6 +221,7 @@ end
 -- steal_every seconds, the top crate of your pad (PC match 2026-11-23: it
 -- stripped the red pad within seconds).
 local nextSteal = 0
+local reachable -- defined further down (the nav check); declared here so pickCrate sees the local, not a nil global
 local function pickCrate()
   local best, bestD, steal, stealD = nil, math.huge, nil, math.huge
   for c in pairs(shared.cb.crates or {}) do
@@ -270,7 +271,7 @@ local function setState(s, text)
 end
 
 -- Can it walk there now (doors and walls as they are)?
-local function reachable(p)
+function reachable(p) -- the local declared above pickCrate
   local a, b = nav.nearest(pos), nav.nearest(p)
   if not a or not b then return false end
   local pts, partial = nav.path(a, b)
