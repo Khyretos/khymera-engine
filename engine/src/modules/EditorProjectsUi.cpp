@@ -86,7 +86,7 @@ void EditorModule::projectsPage() {
                            "Start the editor from the engine folder (./kke editor), or set KKE_REPO to it.");
         return;
     }
-    gui::textDisabled("Every demo and game in %s. Double-click one to open it in the editor.", s.repo.string().c_str());
+    ui::hintf("Every demo and game in %s. Double-click one to open it in the editor.", s.repo.string().c_str());
     gui::setNextItemWidth(fs * 18.0f);
     gui::inputTextWithHint("##projectFilter", "Find a project (name, tag, idea)", s.filter, sizeof s.filter);
     ui::explain("Find", "Shows the projects whose name, title, tags or description hold these letters.");
@@ -108,7 +108,7 @@ void EditorModule::projectsPage() {
     gui::setNextWindowPos(glm::vec2(gui::itemRectMin().x, gui::itemRectMax().y + fs * 0.2f), gui::Cond::Appearing); // under the button
     if (gui::beginPopup("New game")) {
         gui::textUnformatted("A new game from the starter template");
-        gui::textDisabled("It gets its own folder, games/<name>, with scripts/, assets/, docs/ and a task list.");
+        ui::hintf("It gets its own folder, games/<name>, with scripts/, assets/, docs/ and a task list.");
         gui::setNextItemWidth(fs * 16.0f);
         if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
         const bool enter = gui::inputTextWithHint("##newName", "my_game", s.newName, sizeof s.newName, gui::InputTextFlags::EnterReturnsTrue);
@@ -207,7 +207,7 @@ void EditorModule::projectsPage() {
             if (p.library) ui::hint("A library: other projects build it in.");
             else ui::message(ui::Colour::Warn, ("Not built yet: ./kke build " + (p.target.empty() ? p.name : p.target)).c_str());
         }
-        if (!p.scripts.empty()) gui::textDisabled("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
+        if (!p.scripts.empty()) ui::hintf("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
         ui::gap();
         // What it holds, by kind (counted once, the first time it is picked): name / count rows in a section.
         auto& counts = s.counts[size_t(s.selected)];

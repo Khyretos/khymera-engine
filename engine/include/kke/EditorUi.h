@@ -311,6 +311,12 @@ bool message(Colour status, const char* text, bool clickable = false);
 bool wrappedRow(const char* text);
 // A short explanation in muted text, wrapped to the panel.
 void hint(const char* text);
+// hint() with printf formatting (rule 7: a long line of numbers wraps too).
+void hintf(const char* fmt, ...)
+#if defined(__GNUC__)
+    __attribute__((format(printf, 1, 2)))
+#endif
+    ;
 // One line of text cut with "..." to `width` (0: the rest of the line),
 // the whole text in the tooltip when it was cut.
 void textEllipsis(const char* text, float width = 0.0f);

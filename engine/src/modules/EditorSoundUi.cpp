@@ -7,6 +7,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/EditorGraph.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
@@ -43,7 +44,7 @@ struct SoundView {
     std::vector<float> wave; // peaks for the picture
     float seconds = 0;
     int addType = 1;
-    glm::vec2 pan{ 12.0f, 12.0f };  // the canvas's scroll
+    editor::GraphCanvas canvas{ glm::vec2(12.0f, 12.0f), 1.0f }; // scroll and zoom (the wheel), as the Graph tab's
     std::string dragNode;           // the node being moved
     std::string linkFrom;           // a link being drawn from this node's output
     char name[64] = {};
@@ -158,7 +159,11 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
     dl.pushClipRect(o, glm::vec2(o.x + size.x, o.y + size.y), true);
     dl.addRectFilled(o, glm::vec2(o.x + size.x, o.y + size.y), ui::colour(ui::Colour::Night));
     const json& nodes = v.graph["nodes"];
-    const float boxW = fs * 10.5f, rowH = fs * 1.35f, gap = fs * 2.2f;
+    // Canvas units are points at zoom 1; everything drawn is scaled by the zoom, text too (`zs`).
+    const float z = v.canvas.zoom, zs = fs * z;
+    const float boxW = zs * 10.5f, rowH = zs * 1.35f, gap = fs * 2.2f;
+    gui::Font* font = gui::font();
+    auto text = [&](glm::vec2 at, uint32_t col, const std::string& t) { dl.addText(font, zs, at, col, t.c_str()); };
 
     // Automatic places for nodes that have none: left to right by how far they are from a source.
     std::map<std::string, int> depth;
@@ -192,13 +197,13 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
         const std::string id = n.value("id", std::string()), type = n.value("type", std::string());
         const sound::NodeType* t = sound::nodeType(type);
         const int layer = depthOf(id), slot = perLayer[layer]++;
-        float x = n.contains("x") && n["x"].is_number() ? n["x"].get<float>() : float(layer) * (boxW + gap);
+        float x = n.contains("x") && n["x"].is_number() ? n["x"].get<float>() : float(layer) * (fs * 10.5f + gap);
         float y = n.contains("y") && n["y"].is_number() ? n["y"].get<float>() : float(slot) * fs * 9.0f;
         const size_t rows = 1 + (t && !std::string(t->inputs).empty() ? 1 : 0) + (t ? t->params.size() : 0);
         Box b;
         b.id = id;
-        b.min = glm::vec2(o.x + v.pan.x + x, o.y + v.pan.y + y);
-        b.max = glm::vec2(b.min.x + boxW, b.min.y + rowH * float(rows) + fs * 0.4f);
+        b.min = v.canvas.toScreen(glm::vec2(x, y), o);
+        b.max = glm::vec2(b.min.x + boxW, b.min.y + rowH * float(rows) + zs * 0.4f);
         b.out = glm::vec2(b.max.x, b.min.y + rowH * 0.5f);
         boxes.push_back(b);
     }
@@ -218,7 +223,7 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
         }
     }
     const glm::vec2 mouse = gui::mousePos();
-    auto near = [&](glm::vec2 a, glm::vec2 b) { return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) < fs * fs * 0.35f; };
+    auto near = [&](glm::vec2 a, glm::vec2 b) { return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) < zs * zs * 0.35f; };
     auto portAt = [&](glm::vec2 m) -> const Port* {
         for (const Port& p : ports)
             if (near(p.at, m)) return &p;
@@ -235,7 +240,7 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
     auto link = [&](const std::string& from, const Port& to, uint32_t col) {
         const Box* f = boxOf(from);
         if (!f) return;
-        const float d = std::max(fs * 2.0f, std::fabs(to.at.x - f->out.x) * 0.5f);
+        const float d = std::max(zs * 2.0f, std::fabs(to.at.x - f->out.x) * 0.5f);
         dl.addBezierCubic(f->out, glm::vec2(f->out.x + d, f->out.y), glm::vec2(to.at.x - d, to.at.y), to.at, col, 2.0f);
     };
     for (const json& n : nodes) {
@@ -258,13 +263,13 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
         const Box& b = boxes[i];
         const sound::NodeType* t = sound::nodeType(n.value("type", std::string()));
         const bool sel = b.id == v.picked;
-        dl.addRectFilled(b.min, b.max, ui::colour(ui::Colour::Panel), fs * 0.3f);
-        dl.addRectFilled(b.min, glm::vec2(b.max.x, b.min.y + rowH), ui::colour(sel ? ui::Colour::Violet : ui::Colour::Plum), fs * 0.3f);
-        dl.addRect(b.min, b.max, ui::colour(sel ? ui::Colour::Orange : ui::Colour::Slate), fs * 0.3f, sel ? 2.0f : 1.0f);
+        dl.addRectFilled(b.min, b.max, ui::colour(ui::Colour::Panel), zs * 0.3f);
+        dl.addRectFilled(b.min, glm::vec2(b.max.x, b.min.y + rowH), ui::colour(sel ? ui::Colour::Violet : ui::Colour::Plum), zs * 0.3f);
+        dl.addRect(b.min, b.max, ui::colour(sel ? ui::Colour::Orange : ui::Colour::Slate), zs * 0.3f, sel ? 2.0f : 1.0f);
         const std::string head = b.id + "  " + (t ? t->label : "?");
-        dl.addText(glm::vec2(b.min.x + fs * 0.5f, b.min.y + fs * 0.15f), ui::colour(ui::Colour::Mist), head.c_str());
+        text(glm::vec2(b.min.x + zs * 0.5f, b.min.y + zs * 0.15f), ui::colour(ui::Colour::Mist), head);
         const bool pendingFrom = v.linkFrom == b.id;
-        dl.addCircleFilled(b.out, fs * 0.4f, ui::colour(pendingFrom ? ui::Colour::Orange : ui::Colour::Lime));
+        dl.addCircleFilled(b.out, zs * 0.4f, ui::colour(pendingFrom ? ui::Colour::Orange : ui::Colour::Lime));
         if (!t) continue;
         float row = 1.0f;
         if (!std::string(t->inputs).empty()) {
@@ -272,7 +277,7 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
             if (n.contains("in") && n["in"].is_array()) {
                 for (const json& x : n["in"]) in += (in.empty() ? "" : "+") + x.get<std::string>();
             }
-            dl.addText(glm::vec2(b.min.x + fs * 0.7f, b.min.y + rowH * row + fs * 0.15f), ui::colour(ui::Colour::Muted), ("in  " + in).c_str());
+            text(glm::vec2(b.min.x + zs * 0.7f, b.min.y + rowH * row + zs * 0.15f), ui::colour(ui::Colour::Muted), "in  " + in);
             row += 1.0f;
         }
         for (const sound::NodeParam& p : t->params) {
@@ -283,16 +288,16 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
                 std::snprintf(buf, sizeof buf, "%g", n.contains(p.key) && n[p.key].is_number() ? n[p.key].get<double>() : double(p.fallback));
                 val = buf;
             }
-            dl.addText(glm::vec2(b.min.x + fs * 0.7f, b.min.y + rowH * row + fs * 0.15f), ui::colour(ui::Colour::Mist), (std::string(p.key) + "  " + val).c_str());
+            text(glm::vec2(b.min.x + zs * 0.7f, b.min.y + rowH * row + zs * 0.15f), ui::colour(ui::Colour::Mist), std::string(p.key) + "  " + val);
             row += 1.0f;
         }
     }
     for (const Port& p : ports) {
         const bool lit = near(p.at, mouse) && v.linkFrom != "";
-        dl.addCircleFilled(p.at, fs * 0.35f, ui::colour(lit ? ui::Colour::Orange : ui::Colour::Cyan));
+        dl.addCircleFilled(p.at, zs * 0.35f, ui::colour(lit ? ui::Colour::Orange : ui::Colour::Cyan));
     }
     if (!v.linkFrom.empty())
-        if (const Box* f = boxOf(v.linkFrom)) dl.addBezierCubic(f->out, glm::vec2(f->out.x + fs * 3.0f, f->out.y), glm::vec2(mouse.x - fs * 3.0f, mouse.y), mouse, hot, 2.0f);
+        if (const Box* f = boxOf(v.linkFrom)) dl.addBezierCubic(f->out, glm::vec2(f->out.x + zs * 3.0f, f->out.y), glm::vec2(mouse.x - zs * 3.0f, mouse.y), mouse, hot, 2.0f);
     dl.popClipRect();
 
     // mouse
@@ -349,13 +354,16 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
         const glm::vec2 d = gui::mouseDelta();
         if (json* n = nodeById(v.graph, v.dragNode)) {
             const Box* b = boxOf(v.dragNode);
-            (*n)["x"] = b ? b->min.x - o.x - v.pan.x + d.x : d.x;
-            (*n)["y"] = b ? b->min.y - o.y - v.pan.y + d.y : d.y;
+            const glm::vec2 at = b ? v.canvas.toCanvas(b->min + d, o) : d / z;
+            (*n)["x"] = at.x;
+            (*n)["y"] = at.y;
             v.dirty = true;
         }
     } else if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Right)) {
-        v.pan += gui::mouseDelta();
+        v.canvas.pan += gui::mouseDelta() / z;
     }
+    // The wheel zooms around the mouse (25% to 250%), as on the Graph tab; the text grows with the boxes.
+    if (hovered && gui::mouseWheel() != 0.0f) v.canvas.zoomAround(gui::mouseWheel(), mouse, o);
 }
 
 } // namespace
@@ -557,7 +565,7 @@ void EditorModule::soundGraphPanel() {
         drawCanvas(v, glm::vec2(gui::contentRegionAvail().x, canvasH), fs,
                    [&](const std::function<void(json&)>& e) { return apply(v, e); });
         ui::tip("Drag a box to move it. Click a green output dot, then a blue input dot, to link. Right-click an input dot to take its link away. "
-                "Right-drag moves the view.");
+                "Right-drag moves the view; the wheel zooms (25% to 250%) around the mouse, text with it.");
         std::vector<const char*> names;
         for (const sound::NodeType& t : sound::nodeTypes())
             if (std::string(t.type) != "output") names.push_back(t.label);

@@ -784,7 +784,7 @@ void EditorModule::animSide() {
             }
             gui::endTable();
         }
-        if (a.log.entries().empty()) gui::textDisabled("No events yet: they come from states' events (anim.event) and their ends.");
+        if (a.log.entries().empty()) ui::hintf("No events yet: they come from states' events (anim.event) and their ends.");
         gui::endTabItem();
     }
     const std::string clipLabel = std::string(ui::utf8(nf::CodPlayCircle).s) + " Clips###clips";

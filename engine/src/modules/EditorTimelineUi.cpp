@@ -749,7 +749,7 @@ void EditorModule::timelinePanel() {
         }
     } else if (m_tlSel == SelSpan && tl->spanAt(m_tlIndex)) {
         TimelineSpan& s = *tl->spanAt(m_tlIndex);
-        gui::textDisabled("span: %s is on from start to end (end < 0: to the end)", s.target.c_str());
+        ui::hintf("span: %s is on from start to end (end < 0: to the end)", s.target.c_str());
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
         field(gui::dragFloat("start", &s.start, 0.01f, 0.0f, 3600.0f, "%.2f s"), "span start");
         gui::sameLine();
@@ -783,7 +783,7 @@ void EditorModule::timelinePanel() {
             m_tlLabel = "delete clip";
         }
     } else {
-        gui::textDisabled("Click a key, event, marker, span or clip. Drag to move (Alt: no frame snap). Double-click a track row: new key. Wheel zooms, middle drag scrolls, Delete removes.");
+        ui::hintf("Click a key, event, marker, span or clip. Drag to move (Alt: no frame snap). Double-click a track row: new key. Wheel zooms, middle drag scrolls, Delete removes.");
     }
 
     // Length and wrap, saving, rendering.

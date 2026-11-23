@@ -390,7 +390,7 @@ void EditorModule::wfcPanel() {
         const char* status = v.solver->status() == wfc::Status::Done ? "done" : (v.solver->status() == wfc::Status::Failed ? "failed" : "running");
         int decided = 0;
         for (int c = 0; c < v.solver->topology().cellCount(); ++c) decided += v.solver->decided(c) >= 0;
-        gui::text("%s - %d of %d cells decided, %d choices, %d backtracks, try %d, %.2f ms%s%s", status, decided, v.solver->topology().cellCount(),
+        gui::textWrapped("%s - %d of %d cells decided, %d choices, %d backtracks, try %d, %.2f ms%s%s", status, decided, v.solver->topology().cellCount(),
                     st.decisions, st.backtracks, st.tries, st.ms, v.solver->failure().empty() ? "" : ": ", v.solver->failure().c_str());
         if (v.solver->topology().depth() > 1) {
             gui::setNextItemWidth(gui::fontSize() * 13.5f);

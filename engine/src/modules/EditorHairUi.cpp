@@ -385,7 +385,7 @@ void EditorModule::hairPanel() {
         ui::explain("No name", "This hair has no HairDesc::name, so its changes work live but can't be saved: the saved edits find a hair by its "
                                "name. Give it one where the game makes it.");
     }
-    gui::textDisabled("%zu guides, %u points, %d segments a strand, style %s", picked->guides, picked->stats.vertices, d->style.segments, d->style.name.c_str());
+    ui::hintf("%zu guides, %u points, %d segments a strand, style %s", picked->guides, picked->stats.vertices, d->style.segments, d->style.name.c_str());
 
     // Buttons: reset, revert, save, copy.
     if (ui::button(nf::CodDebugRestart, "Settle", "Back to its rest pose, at rest (its tune stays): watch it fall and settle with the new numbers."))

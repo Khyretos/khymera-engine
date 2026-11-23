@@ -258,7 +258,7 @@ void EditorModule::terrainPanel() {
     ui::itemTip("While it is on, the left mouse button in the scene view works the land and does not pick. Off: the scene view picks again.");
     gui::sameLine();
     ui::tip("Hold the left button over the land. Ctrl swaps Raise and Lower. [ and ] make the brush smaller and bigger.");
-    gui::textDisabled("Hold the left button over the land. Ctrl: Raise <-> Lower. [ ]: radius.");
+    ui::hintf("Hold the left button over the land. Ctrl: Raise <-> Lower. [ ]: radius.");
     const TerrainBrushMode modes[] = { TerrainBrushMode::Raise,  TerrainBrushMode::Lower,   TerrainBrushMode::Smooth, TerrainBrushMode::Flatten,
                                        TerrainBrushMode::Paint, TerrainBrushMode::CutHole, TerrainBrushMode::FillHole };
     for (size_t i = 0; i < std::size(modes); ++i) {

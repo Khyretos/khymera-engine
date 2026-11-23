@@ -73,6 +73,7 @@ std::string Prefs::toJson() const {
     j["theme"] = theme;
     j["iconTheme"] = iconTheme;
     if (!iconColours.empty()) j["iconColours"] = iconColours;
+    if (!panels.empty()) j["panels"] = panels;
     j["density"] = density;
     j["textZoom"] = textZoom;
     j["strict"] = strict;
@@ -139,6 +140,9 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     if (auto it = j.find("iconColours"); it != j.end() && it->is_object())
         for (const auto& [name, value] : it->items())
             if (value.is_string()) p.iconColours[name] = value.get<std::string>();
+    if (auto it = j.find("panels"); it != j.end() && it->is_object())
+        for (const auto& [name, value] : it->items())
+            if (value.is_boolean()) p.panels[name] = value.get<bool>();
     if (auto it = j.find("density"); it != j.end() && it->is_string()) p.density = it->get<std::string>();
     get("textZoom", p.textZoom);
     get("strict", p.strict);

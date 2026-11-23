@@ -888,7 +888,7 @@ void EditorModule::machineDocSide() {
     const fsm::Definition& def = v.docMachine->definition();
     const std::string file = std::filesystem::path(v.docPath).filename().string();
     ui::heading(nf::CodEdit, ("Editing " + file).c_str());
-    gui::textDisabled("A saved machine: it does not run here. Save it, then a game or script loads it with fsm.create.");
+    ui::hintf("A saved machine: it does not run here. Save it, then a game or script loads it with fsm.create.");
     auto report = [&](const std::string& error) {
         v.docError = error;
         if (!error.empty()) log::get(name())->warn("State machine {}: {}", file, error);

@@ -243,7 +243,7 @@ void EditorModule::watchForWeather(const std::string& spec) {
 void EditorModule::weatherPanel() {
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     if (!scripts) {
-        gui::textDisabled("This game runs no scripts, so it has no weather (weather.* lives in Lua).");
+        ui::hintf("This game runs no scripts, so it has no weather (weather.* lives in Lua).");
         return;
     }
     WeatherViewState& c = weatherView();
@@ -257,7 +257,7 @@ void EditorModule::weatherPanel() {
     ui::icon(weatherIcon(w.current(), now), ui::colour(sw.active() ? weatherTint(now) : ui::Colour::Muted));
     gui::sameLine();
     if (!sw.active()) {
-        gui::textDisabled("No weather: the game runs none (weather.set or weather.start in its scripts).");
+        ui::hintf("No weather: the game runs none (weather.set or weather.start in its scripts).");
         gui::sameLine();
         if (ui::button(nf::CodPlay, "Start it here", "Runs the weather in this session from here, starting clear: pick a type on the left. "
                                                      "Live only; Stop gives the light back.")) sw.start(kEditorOwner);

@@ -506,14 +506,32 @@ bool beginPopupContextWindow(const char* id, int f) { return ImGui::BeginPopupCo
 void endPopup() { ImGui::EndPopup(); }
 void closeCurrentPopup() { ImGui::CloseCurrentPopup(); }
 bool isPopupOpen(const char* id, int f) { return ImGui::IsPopupOpen(id, f); }
-bool beginTooltip() { return ImGui::BeginTooltip(); }
-bool beginItemTooltip() { return ImGui::BeginItemTooltip(); }
-void endTooltip() { ImGui::EndTooltip(); }
+// Every tooltip wraps its text at a reading width (32 font sizes, VS Code's hover width), so a long one never
+// runs off the screen (docs/editor-ui-guidelines.md rule 7).
+static float tooltipWrap() { return ImGui::GetFontSize() * 32.0f; }
+bool beginTooltip() {
+    if (!ImGui::BeginTooltip()) return false;
+    ImGui::PushTextWrapPos(tooltipWrap());
+    return true;
+}
+bool beginItemTooltip() {
+    if (!ImGui::BeginItemTooltip()) return false;
+    ImGui::PushTextWrapPos(tooltipWrap());
+    return true;
+}
+void endTooltip() {
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
 void setTooltip(const char* fmt, ...) {
+    if (!ImGui::BeginTooltipEx(ImGuiTooltipFlags_OverridePrevious, ImGuiWindowFlags_None)) return;
+    ImGui::PushTextWrapPos(tooltipWrap());
     va_list a;
     va_start(a, fmt);
-    ImGui::SetTooltipV(fmt, a);
+    ImGui::TextV(fmt, a);
     va_end(a);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
 }
 void setItemTooltip(const char* fmt, ...) {
     va_list a;

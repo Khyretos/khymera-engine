@@ -245,7 +245,7 @@ void EditorModule::lodPanel() {
         models->setLodFade(d.lodFade);
         models->setImpostors(d.impostors);
     }
-    gui::textDisabled("Live only: not saved. The game's settings (graphics.autoLod, lodBias, lodBusyCopies, lodFade, impostors) set them again when they change.");
+    ui::hintf("Live only: not saved. The game's settings (graphics.autoLod, lodBias, lodBusyCopies, lodFade, impostors) set them again when they change.");
 
     // What it did last frame.
     gui::spacing();
@@ -319,7 +319,7 @@ void EditorModule::lodPanel() {
     gui::spacing();
     ui::heading(nf::CodSymbolClass, "Picked model");
     if (!m_hasSelection || m_selected.kind != Kind::Model) {
-        gui::textDisabled("Pick a model (click it in the scene, or a row in the scene tree) to see its level.");
+        ui::hintf("Pick a model (click it in the scene, or a row in the scene tree) to see its level.");
     } else {
         const auto id = static_cast<ModelModule::InstanceId>(m_selected.id);
         const int l = models->lodOf(id);

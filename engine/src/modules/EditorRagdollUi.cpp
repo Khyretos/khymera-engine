@@ -88,7 +88,7 @@ void EditorModule::ragdollPanel() {
             const RagdollDesc desc = rag->joints(id);
             const RagdollTuning now = ragdollTuningOf(desc, s);
             if (gui::treeNodeEx("Joints", gui::TreeNodeFlags::DefaultOpen) && !desc.joints.empty()) {
-                gui::textDisabled("Degrees. Hinges: rest bend, and the range from straight (min below 0 = past straight).");
+                ui::hintf("Degrees. Hinges: rest bend, and the range from straight (min below 0 = past straight).");
                 const int tf = gui::TableFlags::RowBg | gui::TableFlags::BordersInnerV | gui::TableFlags::SizingStretchProp;
                 if (gui::beginTable("joints", 6, tf)) {
                     gui::tableSetupColumn("joint", gui::TableColumnFlags::WidthFixed, 90.0f);

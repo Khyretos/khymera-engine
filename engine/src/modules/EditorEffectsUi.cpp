@@ -40,6 +40,7 @@ struct EffectsView {
     std::vector<json> undo, redo;
     int layer = 0;
     bool dirty = false; // changed since the last Save
+    float curveH = 0.0f; // the curves' height in pixels, dragged with the bar under them (0: five lines)
     std::string error, note;
     ParticleLibrary::EmitterId keep = 0;
     ParticleLibrary* keepLib = nullptr;
@@ -136,7 +137,7 @@ float niceCeil(float x) { // 1, 2 or 5 times a power of ten, so the view does no
 bool curveEditor(EffectsView& v, const EffectField& f, const json& now, float fs, json& out) {
     json list = now.is_array() && !now.empty() ? now : json::array({ f.fallback });
     // As wide as its cell (less room for "reset"), so it lines up with the fields above and below.
-    const float w = std::max(fs * 8.0f, gui::contentRegionAvail().x - fs * 3.5f), h = fs * 5.0f;
+    const float w = std::max(fs * 8.0f, gui::contentRegionAvail().x - fs * 3.5f), h = v.curveH > 0.0f ? v.curveH : fs * 5.0f;
     const glm::vec2 o = gui::cursorScreenPos();
     gui::invisibleButton("##curve", glm::vec2(w, h), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight);
     const bool hovered = gui::isItemHovered();
@@ -559,6 +560,9 @@ void EditorModule::effectsPanel() {
                     json out;
                     if (curveEditor(v, f, now, fs, out)) change(v, [&](json& e) { return editor::setLayerField(e["layers"][size_t(v.layer)], f.key, out); }, std::string(f.key) + "#" + std::to_string(v.layer));
                     ui::itemTip("%s", "Drag a key up or down. Click the line to add a key. Right-click a key to remove it.");
+                    // Rule 8: a graph can be made bigger. One height for every curve, so they stay in line.
+                    if (v.curveH <= 0.0f) v.curveH = fs * 5.0f;
+                    ui::resizeHandle(("##curveSize" + std::string(f.key)).c_str(), &v.curveH, fs * 3.0f, fs * 20.0f);
                     break;
                 }
                 case EffectFieldType::EffectName: {

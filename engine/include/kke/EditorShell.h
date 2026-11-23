@@ -32,6 +32,9 @@ struct Prefs {
     // Icon colours of your own, "#RRGGBB": "mono" is Monochrome's colour, a theme colour's name ("Orange", "Cyan",
     // ui::colourName) recolours those icons in Colourful. {"mono": "#E8E0FF", "Orange": "#FFB000"}
     std::map<std::string, std::string> iconColours;
+    // Which panels were open when the editor last closed (their window id, "###Lighting": open or not), so the
+    // workspace comes back as it was left. A panel not listed opens as it does by default.
+    std::map<std::string, bool> panels;
     float textZoom = 1.0f;            // ui::setTextZoom: text and spacing size, 0.8 to 2
     std::string density = "normal";   // ui::densityId: "normal" or "compact" (docs/editor-ui-guidelines.md rule 9)
     bool strict = false;        // warnings count as errors: the status bar goes red on any problem

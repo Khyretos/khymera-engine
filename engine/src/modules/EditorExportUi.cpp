@@ -187,7 +187,7 @@ void EditorModule::exportWindow() {
     ui::explain("Into", "The folder the export goes in: <game>-<version>-<platform>/ and its .tar.gz (.zip on Windows).");
     gui::checkbox("Build it first", &s.rebuild);
     ui::explain("Build it first", "Build the game's program before packing it (cmake --build), so the export has your last change.");
-    gui::textDisabled("For %s: the platform this build is for (a Windows export comes from a Windows build).",
+    ui::hintf("For %s: the platform this build is for (a Windows export comes from a Windows build).",
 #ifdef _WIN32
                         "Windows"
 #elif defined(__APPLE__)

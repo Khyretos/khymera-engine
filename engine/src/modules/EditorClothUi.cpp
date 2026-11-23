@@ -401,7 +401,7 @@ void EditorModule::clothPanel() {
         ui::explain("No name", "This cloth has no ClothDesc::name, so its changes work live but can't be saved: the saved edits find a cloth by its "
                                "name. Give it one where the game makes it.");
     }
-    gui::textDisabled("%u vertices, %u triangles, %zu pinned, %zu seams%s", picked->stats.vertices, picked->stats.triangles, picked->pins,
+    ui::hintf("%u vertices, %u triangles, %zu pinned, %zu seams%s", picked->stats.vertices, picked->stats.triangles, picked->pins,
                         picked->seams, picked->skinned ? ", worn" : "");
 
     // Buttons: reset, revert, save, copy.

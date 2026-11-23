@@ -352,7 +352,7 @@ void EditorModule::interactInspector(const Item& item) {
                                 "object: a square torch can be held like a box.");
     if (!sec) return;
     if (key.empty()) {
-        gui::textDisabled("This model's file is in neither a pack nor the game's folder: its interactions could not be kept.");
+        ui::hintf("This model's file is in neither a pack nor the game's folder: its interactions could not be kept.");
         return;
     }
     gui::textDisabled("For every copy of");

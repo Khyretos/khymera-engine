@@ -373,7 +373,7 @@ void EditorModule::behaviourPanel() {
     gui::sameLine();
     gui::text("%s%s%s", sel->type().c_str(), sel->detail().empty() ? "" : "  ", sel->detail().c_str());
     gui::sameLine();
-    gui::textDisabled("last answer: %s, ticks: %llu, children: %zu", sel->visited() ? ai::btStatusName(sel->lastStatus()) : "not run",
+    ui::hintf("last answer: %s, ticks: %llu, children: %zu", sel->visited() ? ai::btStatusName(sel->lastStatus()) : "not run",
                         static_cast<unsigned long long>(sel->ticks()), sel->children().size());
     {
         char name[96];

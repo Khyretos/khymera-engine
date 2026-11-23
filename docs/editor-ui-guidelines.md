@@ -271,4 +271,8 @@ polish):
 | Welcome, Systems | stale "Phase 2" line and "Next phases" / "Coming in later phases" lists of editors that exist now; shortcuts glued to names (2, 4) | round 4: lists removed, Start is a table with a shortcut column |
 | Look, Interactions popups | names after their fields (6) | round 4: `ui::inlineLabel` first |
 | Docs, Zones, Prefabs panel, Wires, Level, Things, Sound Graph, Effects | ui-audit/AUDIT-my-panels.md | the N-Z thread |
+| Things | fields named after their value; parts as tree headers with a trash icon (6, 3) | 158-40e: name column first, parts as `ui::section`, Remove inside |
+| Start-up | Lighting opened in the bottom panel on every start (calm workspace) | round 5: opens when asked; open panels kept in prefs.json `panels` |
+| Sound Graph, Effects curves | canvas fixed at 100%, curves 5 lines high (8) | round 5: wheel zoom 25-250% with its text; curves drag taller |
+| 25 panels, every tooltip | long lines and tooltips ran off the panel or the screen (7) | round 5: `ui::hintf` / `textWrapped`; `gui::beginTooltip`, `setTooltip`, `ui::tip` wrap at 32 font sizes |
 | Code tab, Problems, Path-trace, Clip Matching, Material look | Code: empty page as a heading and a 44-font paragraph (1, 12), "changed on disk" one line (7); Problems: fixed-width filter and module list, empty text hidden under the table (1, 12); Path-trace: loose sliders and ALL CAPS overlay (3, 10); Matching: bars, list and view stacked with fixed widths (2) | panel migration after round 2: emptyState, ui::message, wrapping toolbar with a filling filter, sections and property rows, split view |

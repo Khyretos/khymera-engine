@@ -590,7 +590,7 @@ void EditorModule::twodPanel() {
             m_twodRulesOpen = false;
         }
         if (gui::treeNode("##twodrules", "Auto-tile rules (%zu)", m_twodRules.size())) {
-            gui::textDisabled("Each rule looks at the 3x3 around a cell; the first that fits gives the tile. Click a square: any, empty, not empty, the picked tile.");
+            ui::hintf("Each rule looks at the 3x3 around a cell; the first that fits gives the tile. Click a square: any, empty, not empty, the picked tile.");
             int remove = -1;
             for (size_t i = 0; i < m_twodRules.size(); ++i) {
                 autotile::Rule& r = m_twodRules[i];

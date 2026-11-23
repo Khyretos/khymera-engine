@@ -81,7 +81,7 @@ void EditorModule::voxelsPanel() {
         if (worldOpen) {
             const glm::ivec3 c = w.field->chunks();
             const ScriptVoxels::Stats& st = w.stats;
-            gui::text("%d x %d x %d chunks of 32^3 points, %zu with the surface, %zu holding samples", c.x, c.y, c.z, st.surfaceChunks, w.field->mixedChunks());
+            gui::textWrapped("%d x %d x %d chunks of 32^3 points, %zu with the surface, %zu holding samples", c.x, c.y, c.z, st.surfaceChunks, w.field->mixedChunks());
             gui::text("fill %.1f ms   mesh %.1f ms (worker time)   ready after %.1f ms", st.fillMs, st.meshMs, st.readyMs);
             gui::text("%zu triangles   field %.1f MB   meshes %.1f MB", st.triangles, double(w.field->memoryBytes()) / 1048576.0, double(st.meshBytes) / 1048576.0);
             gui::text("last edit %.2f ms on the main thread, re-meshed in %.1f ms   %zu edits", st.lastEditMs, st.lastRemeshMs, w.field->edits().size());

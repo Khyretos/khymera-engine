@@ -78,6 +78,10 @@ void EditorModule::init(Application& app) {
 
 void EditorModule::shutdown() {
     if (!m_app) return;
+    if (m_menuHooked) {
+        rememberPanels();
+        keepPrefs();
+    }
     if (m_eventClaim) m_app->removeEventClaim(m_eventClaim);
     m_eventClaim = 0;
     stopFlying();
@@ -939,6 +943,7 @@ void EditorModule::renderUi() {
     if (!m_menuHooked) {
         m_prefs = editor::loadPrefs();
         m_showInspector = m_prefs.showInspector;
+        restorePanels();
         registerCommands();
         // The menu bar, the activity bar and the status bar go before the dock space.
         m_app->debugUi().setMenuBar([this] { chrome(); });

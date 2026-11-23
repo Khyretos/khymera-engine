@@ -639,6 +639,8 @@ private:
     std::vector<Module*> m_viewHidden;    // module panels the view hid, shown again in a view that has them
     struct ViewWindow;                    // EditorViews.cpp: which window belongs to which view
     static std::span<const ViewWindow> viewWindows();
+    void rememberPanels();     // which view windows are open, into m_prefs.panels (kept in prefs.json)
+    void restorePanels();      // and back, at the first frame
     void syncView();                      // once a frame, before the panels
     void viewPanels();                    // the bottom windows of the view
     void viewTools();                     // the side bar of Graph and Procedural: their tools
@@ -1033,7 +1035,8 @@ private:
     bool m_selectGaveUp = false; // ... and said it found nothing
     std::string m_dumpPath; // KKE_EDITOR_DUMP=file[:frame]: dumpScene() written there at that frame (120 by default)
     int m_dumpAt = -1, m_dumpFrames = 0;
-    bool m_showAnimation = true, m_showMachine = true, m_showClips = true, m_showLook = true;
+    bool m_showAnimation = true, m_showMachine = true, m_showClips = true;
+    bool m_showLook = false; // Lighting: opened from View or the toolbar, not on every start (a calm workspace, Kees 2026-11-23)
     bool m_showCloth = false; // the Cloth panel (EditorClothUi.cpp)
     bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
     bool m_demoDocked = false; // docked with the inspector once, the first time it shows

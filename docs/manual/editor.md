@@ -7,6 +7,24 @@ The full reference is [EDITOR.md](../EDITOR.md); this page is the map.
 Start it: `cd build/bin && ./kke editor` (or press **F2** in any developer build, or `KKE_EDITOR=1`). It opens on the
 **Projects** page: every demo and game; double-click one to open it ([EDITOR.md](../EDITOR.md) "The Projects page").
 
+## What it looks like
+
+Pictures from `tools/editor/overhaul_shots.sh` (1920x1080, white Monochrome icons, the showcase game). Only the
+panels you open are on screen; the layout and the open panels come back as you left them.
+
+| | |
+|---|---|
+| ![The scene view with a model picked: scene tree left, inspector right, every block a folding section](media/editor/scene-inspector.jpg) | ![The Graph view: its tools as tiles, the graph canvas in the middle](media/editor/graph-view.jpg) |
+| Scene view, a model picked: the inspector's sections fold, Prefab and Interactions too | Graph view: tools as tiles, the canvas pans and zooms |
+| ![The Sound Graph: node boxes on a canvas that zooms with the wheel, the sound and the picked node on the right](media/editor/sound-graph.jpg) | ![The Lighting panel: moods, sky dome, sun](media/editor/lighting.jpg) |
+| Sound Graph: wheel zooms the canvas and its text; the wave strip drags taller | Lighting (View > Lighting): moods, the sky dome, the sun |
+| ![The Effects panel: layers on the left, a layer's fields in sections on the right](media/editor/effects.jpg) | ![The Zones panel: the zone list beside the picked zone's name / value rows](media/editor/zones.jpg) |
+| Effects: curves drag taller with the bar under them | Zones: list and detail side by side, names before values |
+| ![The Projects page: every demo and game, what the picked one is made of, its notes](media/editor/projects.jpg) | ![Settings: font, theme, icons (Monochrome or Colourful), density, text size](media/editor/settings.jpg) |
+| Projects: double-click to open | Settings: Monochrome or Colourful icons, Normal or Compact, text 80% to 200% |
+
+How every panel is laid out (sections, name / value rows, wrapping, empty states): [editor-ui-guidelines.md](../editor-ui-guidelines.md).
+
 ## Views: one place per job
 
 The editor is split into **views**, like Godot's 2D / 3D / Script or VS Code's activity bar. The icons down the

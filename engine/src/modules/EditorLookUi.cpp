@@ -472,7 +472,7 @@ void EditorModule::lookMoodView() {
         gui::textDisabled("%s%s", mood.name.c_str(), m_moodEdited ? "  (changed)" : "");
         if (gui::isItemHovered(gui::HoveredFlags::ForTooltip)) gui::setTooltip("%s", mood.file.generic_string().c_str());
     } else {
-        gui::textDisabled("No mood: the game sets its light in code. Pick a mood on the left to start from one.");
+        ui::hintf("No mood: the game sets its light in code. Pick a mood on the left to start from one.");
     }
     if (hasMood) {
         gui::sameLine();

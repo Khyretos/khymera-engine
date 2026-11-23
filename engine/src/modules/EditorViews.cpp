@@ -8,6 +8,7 @@
 
 #include "EditorWindows.h"
 #include "kke/EditorIconsNerd.h"
+#include "kke/DevTools.h"
 #include "kke/EditorUi.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -95,6 +96,26 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kKit, bit(V::Procedural), true, nf::CodTag, "Kit", "A pack's pieces as the generators see them: roles, tags, cells, sockets, grips.", &E::kitPanel, &E::m_showKit },
     };
     return kWindows;
+}
+
+// The workspace comes back as it was left (Kees 2026-11-23: panels appear only when opened, the layout kept):
+// each view window's open flag in prefs.json. A picture or test run (KKE_SHOTS, KKE_EDITOR_* hooks open panels)
+// neither reads nor writes it, so the person's own workspace is never changed by one.
+namespace {
+bool scriptedRun() {
+    return dev::env("KKE_SHOTS") || dev::env("KKE_EDITOR_RUN") || dev::env("KKE_QUIT_AT_FRAME");
+}
+} // namespace
+
+void EditorModule::rememberPanels() {
+    if (scriptedRun()) return;
+    for (const ViewWindow& w : viewWindows()) m_prefs.panels[w.id] = this->*w.shown;
+}
+
+void EditorModule::restorePanels() {
+    if (scriptedRun()) return;
+    for (const ViewWindow& w : viewWindows())
+        if (auto it = m_prefs.panels.find(w.id); it != m_prefs.panels.end()) this->*w.shown = it->second;
 }
 
 void EditorModule::openView(Workspace v, const char* tool) {

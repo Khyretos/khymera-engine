@@ -2448,7 +2448,7 @@ void EditorModule::welcomePage() {
     ui::pushFont(ui::font(ui::Font::Heading));
     gui::textUnformatted("Kreative Kompas Editor");
     gui::popFont();
-    gui::textDisabled("Opening a project is playing it; the editor sits around the running game.");
+    ui::hintf("Opening a project is playing it; the editor sits around the running game.");
     ui::gap();
     if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame)) {
         gui::tableNextColumn();

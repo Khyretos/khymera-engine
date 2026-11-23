@@ -610,8 +610,8 @@ void EditorModule::worldPanel() {
             for (const std::string& n : s.loaded())
                 if (const auto* items = w->contents(n)) models += items->size();
             const StreamStats& st = s.stats();
-            gui::textDisabled("%zu models in the loaded cells; last load %.0f ms, slowest %.0f ms; %llu loads, %llu unloads, %llu failures", models, st.lastLoadSeconds * 1000.0, st.slowestLoadSeconds * 1000.0, static_cast<unsigned long long>(st.loads), static_cast<unsigned long long>(st.unloads), static_cast<unsigned long long>(st.failures));
-            gui::textDisabled("Save keeps these settings in world_editor.json; the game's world.stream{...} gives the starting ones.");
+            ui::hintf("%zu models in the loaded cells; last load %.0f ms, slowest %.0f ms; %llu loads, %llu unloads, %llu failures", models, st.lastLoadSeconds * 1000.0, st.slowestLoadSeconds * 1000.0, static_cast<unsigned long long>(st.loads), static_cast<unsigned long long>(st.unloads), static_cast<unsigned long long>(st.failures));
+            ui::hintf("Save keeps these settings in world_editor.json; the game's world.stream{...} gives the starting ones.");
             ui::endSection();
         }
         if (!m_worldMsg.empty()) gui::textDisabled("%s", m_worldMsg.c_str());

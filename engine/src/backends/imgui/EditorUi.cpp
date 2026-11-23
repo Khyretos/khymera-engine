@@ -12,6 +12,7 @@
 #include <cstring>
 #include <array>
 #include <cstdarg>
+#include <cstdio>
 #include <vector>
 #include <cfloat>
 #include <cmath>
@@ -515,16 +516,18 @@ void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
     if (text && *text) tipaudit::noteTip();
     if (g_quietTips > 0) return;
-    if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
+    if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", text); // wraps (rule 7)
 }
 
 void itemTip(const char* fmt, ...) {
     tipaudit::noteTip();
     if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+    char buf[2048];
     va_list args;
     va_start(args, fmt);
-    ImGui::SetTooltipV(fmt, args);
+    std::vsnprintf(buf, sizeof buf, fmt, args);
     va_end(args);
+    gui::setTooltip("%s", buf);
 }
 
 void hasTip() { tipaudit::noteTip(); }
@@ -851,7 +854,7 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     ImGui::RenderTextEllipsis(dl, ImVec2(x, y), ImVec2(right, y + fs), right, title, end, nullptr);
     // The tooltip of the header row (the last item is the invisible button).
     tipaudit::noteTip();
-    if (tooltip && *tooltip && hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", tooltip);
+    if (tooltip && *tooltip && hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", tooltip);
     if (open) ImGui::Indent();
     else gap();
     return open;
@@ -1072,6 +1075,15 @@ void hint(const char* text) {
     ImGui::PopStyleColor();
 }
 
+void hintf(const char* fmt, ...) {
+    char buf[1024];
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(buf, sizeof buf, fmt, args);
+    va_end(args);
+    hint(buf);
+}
+
 void textEllipsis(const char* text, float width) {
     ImGuiWindow* w = ImGui::GetCurrentWindow();
     if (w->SkipItems || !text) return;
@@ -1082,7 +1094,7 @@ void textEllipsis(const char* text, float width) {
     const ImVec2 at(pos.x, pos.y + w->DC.CurrLineTextBaseOffset);
     ImGui::Dummy(ImVec2(std::min(full.x, avail), full.y));
     ImGui::RenderTextEllipsis(w->DrawList, at, ImVec2(at.x + avail, at.y + full.y), at.x + avail, text, nullptr, &full);
-    if (full.x > avail && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", text);
+    if (full.x > avail && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", text);
 }
 
 void emptyState(Icon ic, const char* what, const char* why) {
