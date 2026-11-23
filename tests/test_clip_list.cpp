@@ -3,6 +3,7 @@
 // The test file is a small ASCII FBX 6.1 written here: the same old format
 // as the CMU mocap library in the Unity store packs.
 #include "kke/ModelAsset.h"
+#include "kke/Text.h"
 
 #include <gtest/gtest.h>
 
@@ -53,7 +54,7 @@ void writeText(const fs::path& p, const std::string& text) {
 
 std::string model(const char* name, const char* type, double y) {
     return std::string("\tModel: \"Model::") + name + "\", \"" + type + "\" {\n\t\tVersion: 232\n\t\tProperties60:  {\n" +
-           "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + std::to_string(y) + ",0\n" +
+           "\t\t\tProperty: \"Lcl Translation\", \"Lcl Translation\", \"A+\",0," + kke::floatText(y) + ",0\n" +
            "\t\t\tProperty: \"Lcl Rotation\", \"Lcl Rotation\", \"A+\",0,0,0\n" +
            "\t\t\tProperty: \"Lcl Scaling\", \"Lcl Scaling\", \"A+\",1,1,1\n\t\t}\n\t}\n";
 }
@@ -65,7 +66,7 @@ fs::path writeAnimOnlyFbx(const fs::path& dir, const char* limb = "Limb", bool t
     std::string keys;
     for (int f = 0; f <= 60; ++f) {
         if (f) keys += ',';
-        keys += std::to_string(f * second / 30) + "," + std::to_string(f * 0.1) + ",L";
+        keys += std::to_string(f * second / 30) + "," + kke::floatText(f * 0.1) + ",L";
     }
     std::string fbx = "; FBX 6.1.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 6100\n}\nObjects:  {\n";
     fbx += model("Rig", "Null", 0) + model("hip", limb, 1) + model("spine", limb, 0.2) + model("head", limb, 0.3);

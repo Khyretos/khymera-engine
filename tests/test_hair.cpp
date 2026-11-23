@@ -742,7 +742,7 @@ TEST(Hair, DISABLED_PrintsTheTimeOfAnUpdate) {
                 for (glm::vec3& r : d.roots) r += glm::vec3(0.5f * float(i), 0.0f, 0.0f);
                 hairs.push_back(first.world.addHair(d));
             }
-            double total = 0.0, worst = 0.0, hairMs = 0.0;
+            double total = 0.0, worst = 0.0, hairMs = 0.0, solveMs = 0.0;
             int frames = 0;
             for (int i = 0; i < 360; ++i) {
                 first.move(float(i) / 60.0f, 1.0f / 60.0f);
@@ -750,11 +750,13 @@ TEST(Hair, DISABLED_PrintsTheTimeOfAnUpdate) {
                 if (i < 60) continue; // settle
                 total += first.world.lastClothMs();
                 worst = std::max(worst, first.world.lastClothMs());
+                // "hair" is only the strands' volume, cohesion and head; the strands themselves are Jolt's soft-body solve.
                 hairMs += first.world.lastClothParts().hair;
+                solveMs += first.world.lastClothParts().solve;
                 ++frames;
             }
-            std::printf("Hair update: style %s, %d head(s) x 160 guides: %.3f ms average, %.3f worst, of which hair as a whole %.3f\n", style, heads, total / frames, worst,
-                        hairMs / frames);
+            std::printf("Hair update: style %s, %d head(s) x 160 guides: %.3f ms average, %.3f worst, of which the strands' solve %.3f and their volume, cohesion and head %.4f\n", style, heads,
+                        total / frames, worst, solveMs / frames, hairMs / frames);
         }
     }
 }

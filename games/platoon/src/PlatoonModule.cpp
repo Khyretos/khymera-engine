@@ -1,4 +1,5 @@
 #include "PlatoonModule.h"
+#include "kke/Text.h"
 #include "kke/Steps.h"
 #include "kke/Parse.h"
 
@@ -1131,7 +1132,7 @@ void PlatoonModule::runDemo(float dt) {
             for (uint32_t a : mine)
                 for (uint32_t b : mine)
                     if (a < b) spread = std::min(spread, glm::length(soldier(a)->pos - soldier(b)->pos));
-            next("arrived in formation, closest two " + std::to_string(spread).substr(0, 4) + " m apart");
+            next("arrived in formation, closest two " + kke::floatText(spread).substr(0, 4) + " m apart");
             selectAll();
             takeCover();
             next("everyone: take cover");

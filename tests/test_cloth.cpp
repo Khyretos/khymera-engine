@@ -1,4 +1,5 @@
 #include "kke/Cloth.h"
+#include "kke/Text.h"
 #include "kke/RigidWorld.h"
 
 #include <gtest/gtest.h>
@@ -406,7 +407,7 @@ enum class RestBy { Settings, Setter, Environment };
 RestRun landOnLayers(int rest, int second = 0, RestBy by = RestBy::Settings, const char* fabric = "wool", float height = 0.4f) {
     // (One thread and no clock in it: a run asked for again is the same run.)
     static std::map<std::string, RestRun> done;
-    const std::string key = std::to_string(rest) + ' ' + std::to_string(second) + ' ' + std::to_string(int(by)) + ' ' + fabric + ' ' + std::to_string(height);
+    const std::string key = std::to_string(rest) + ' ' + std::to_string(second) + ' ' + std::to_string(int(by)) + ' ' + fabric + ' ' + kke::floatText(height);
     if (const auto it = done.find(key); it != done.end()) return it->second;
     // The variable is read when the world gets its first cloth and wins
     // over the setting: one set by whoever runs the tests would make every

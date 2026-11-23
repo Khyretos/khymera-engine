@@ -3,6 +3,7 @@
 // so a new kind of part, even one a script registers, has an inspector with no editor code. Also: find things by their
 // parts, add and remove parts while the game runs, save to things.json, and see how big the thing is on the network.
 #include "kke/modules/EditorModule.h"
+#include "kke/Text.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -154,7 +155,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
         break;
     }
     }
-    ui::tip(f.tip.empty() ? f.name.c_str() : (f.tip + (ranged ? " (" + std::to_string(f.min).substr(0, std::to_string(f.min).find('.') + 3) + " to " + std::to_string(f.max).substr(0, std::to_string(f.max).find('.') + 3) + ")" : "")).c_str());
+    ui::tip(f.tip.empty() ? f.name.c_str() : (f.tip + (ranged ? " (" + kke::floatText(f.min).substr(0, kke::floatText(f.min).find('.') + 3) + " to " + kke::floatText(f.max).substr(0, kke::floatText(f.max).find('.') + 3) + ")" : "")).c_str());
     return changed;
 }
 

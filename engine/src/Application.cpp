@@ -1,5 +1,6 @@
 #include "kke/Application.h"
 #include "kke/Gui.h"
+#include "kke/Text.h"
 #include "kke/InputEvent.h"
 #include "VulkanViews.h"
 // The Vulkan backend: Application still drives its frame (docs/BACKENDS.md, render).
@@ -1319,7 +1320,7 @@ void Application::writeBenchmarkReport() {
     if (m_renderer) {
         const VkExtent2D extent = m_renderer->renderExtent();
         config.emplace_back("render_resolution", std::to_string(extent.width) + "x" + std::to_string(extent.height));
-        config.emplace_back("render_scale", std::to_string(m_budget.renderScale).substr(0, 4));
+        config.emplace_back("render_scale", kke::floatText(m_budget.renderScale).substr(0, 4));
         config.emplace_back("msaa", std::to_string(m_renderer->msaaSamples()));
         config.emplace_back("vsync", m_renderer->vsync() ? "on" : "off");
     } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size

@@ -1,4 +1,5 @@
 #include "kke/modules/LightingControlsModule.h"
+#include "kke/Text.h"
 #include "kke/Application.h"
 #include "kke/modules/UiModule.h"
 #include "kke/Log.h"
@@ -82,7 +83,7 @@ float readSliderValue(ui::Element element, float fallback) {
 // UiModule applies specifically to input.range.
 void applyPreset(Application& app, ui::Document doc, const std::string& id) {
     Lighting& lighting = app.lighting();
-    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(std::to_string(value)); };
+    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(kke::floatText(value)); };
 
     if (id == "preset-warm") {
         lighting.ambientColor = glm::vec3(0.15f, 0.15f, 0.15f);
@@ -154,8 +155,8 @@ void LightingControlsModule::init(Application& app) {
     // API; converted to a percentage of the 1600x900 reference design
     // size here, the one point they're actually applied.
     if (ui::Element panel = m_document.find("lighting-controls-panel")) {
-        panel.setProperty("left", std::to_string(m_left / 1600.0f * 100.0f) + "%");
-        panel.setProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
+        panel.setProperty("left", kke::floatText(m_left / 1600.0f * 100.0f) + "%");
+        panel.setProperty("top", kke::floatText(m_top / 900.0f * 100.0f) + "%");
     }
 
     for (const char* buttonId : { "preset-warm", "preset-dramatic", "preset-flat", "preset-reset" }) {

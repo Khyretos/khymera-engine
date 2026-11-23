@@ -1,4 +1,5 @@
 #include "kke/modules/UiModule.h"
+#include "kke/Text.h"
 #include "RmlAccess.h"
 #include "kke/Parse.h"
 #include "kke/InputKeys.h"
@@ -274,7 +275,7 @@ void setRangeSliderValueFromMouseX(Rml::Element* rangeInput, float mouseX) {
         rawValue = minValue + std::round((rawValue - minValue) / step) * step;
     }
     if (auto* control = dynamic_cast<Rml::ElementFormControl*>(rangeInput)) {
-        control->SetValue(std::to_string(rawValue));
+        control->SetValue(kke::floatText(rawValue));
     }
 }
 
@@ -925,8 +926,8 @@ void UiModule::onInput(const InputEvent& event) {
                 float newLeftPx = m_dragPanelStartOffset.x + dx;
                 float newTopPx = m_dragPanelStartOffset.y + dy;
                 if (ctxSize.x > 0 && ctxSize.y > 0) {
-                    m_state->draggingPanel->SetProperty("left", std::to_string(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
-                    m_state->draggingPanel->SetProperty("top", std::to_string(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("left", kke::floatText(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("top", kke::floatText(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
                 }
             }
             break;

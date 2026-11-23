@@ -1,4 +1,5 @@
 #include "Humanoid.h"
+#include "kke/Text.h"
 #include "kke/RuntimeFolder.h"
 
 #include "Scenery.h"
@@ -85,7 +86,7 @@ void Humanoid::act(const std::string& clip, bool loop, float speed, float fade, 
         return;
     }
     if (clip == m_action && !restart) return;
-    const std::string key = clip + (loop ? "@loop" : "@once") + std::to_string(speed);
+    const std::string key = clip + (loop ? "@loop" : "@once") + kke::floatText(speed);
     auto it = m_states.find(key);
     if (it == m_states.end()) {
         const int c = m_kit.set().find(clip);

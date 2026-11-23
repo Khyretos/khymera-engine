@@ -1,5 +1,6 @@
 // Adaptive music (kke/MusicDirector.h, AudioMixer::playScheduled, ENG-F39).
 #include "kke/Index.h"
+#include "kke/Text.h"
 #include "kke/Steps.h"
 #include "kke/MusicDirector.h"
 
@@ -263,16 +264,16 @@ public:
         }
         std::string line = "start";
         for (uint32_t id : ids) line += ":" + std::to_string(id);
-        log.push_back(line + " ref=" + std::to_string(reference) + " at=" + std::to_string(atSeconds));
+        log.push_back(line + " ref=" + std::to_string(reference) + " at=" + kke::floatText(atSeconds));
         return ids;
     }
     void setGain(uint32_t voice, float gain, float seconds) override {
         voices[voice].gain = gain;
-        log.push_back("gain:" + std::to_string(voice) + ":" + std::to_string(gain) + ":" + std::to_string(seconds));
+        log.push_back("gain:" + std::to_string(voice) + ":" + kke::floatText(gain) + ":" + kke::floatText(seconds));
     }
     void stop(uint32_t voice, float fade) override {
         if (voices.count(voice)) voices[voice].stopped = true;
-        log.push_back("stop:" + std::to_string(voice) + ":" + std::to_string(fade));
+        log.push_back("stop:" + std::to_string(voice) + ":" + kke::floatText(fade));
     }
     double startTime(uint32_t id) const {
         const V& v = voices.at(id);
