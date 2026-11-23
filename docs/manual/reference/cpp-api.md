@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**478 headers, 10391 public declarations, 10382 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**478 headers, 10392 public declarations, 10383 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -293,7 +293,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 15 | 15 |
 | `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 31 | 31 |
-| `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 63 | 63 |
+| `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 64 | 64 |
 | `ScriptVoxels.h` | ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164). | 21 | 21 |
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 22 |
 | `ScriptWeather.h` | ScriptWeather: the weather.* Lua API over kke::Weather (docs/MOODS.md "Weather"). | 21 | 21 |
