@@ -57,6 +57,7 @@ set(ENGINE_SOURCES
     src/Wires.cpp
     src/Csv.cpp
     src/Level.cpp
+    src/HotModule.cpp
     src/Csg.cpp
     src/Parts.cpp
     src/PartSync.cpp
@@ -766,6 +767,7 @@ target_include_directories(kke_engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(kke_engine PRIVATE yaml-cpp::yaml-cpp) # kke/DataFile.h only
 target_link_libraries(kke_engine PRIVATE meshoptimizer) # kke/MeshLod.h only
 target_link_libraries(kke_engine PRIVATE kke_rmlui_harfbuzz) # the UI's font engine: shaped text in every script (ENG-F84)
+target_link_libraries(kke_engine PRIVATE ${CMAKE_DL_LIBS}) # kke/HotModule.h: dlopen for hot modules
 target_link_libraries(kke_engine PRIVATE kke_spirv_cross) # the GL backend's shaders (kke/rhi/GlDevice.h)
 target_link_libraries(kke_engine PRIVATE kke_rmlui_gl3) # the game UI on the GL tier (UiModule)
 target_link_libraries(kke_engine PRIVATE box2d) # kke/RigidWorld2D.h only (2D rigid bodies)

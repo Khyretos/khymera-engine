@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/HotModule.h"
 #include "kke/Gui.h"
 #include "kke/InputEvent.h"
 #include "VulkanViews.h"
@@ -823,6 +824,9 @@ void Application::writeShadowMapDescriptor() {
 }
 
 void Application::resolveInitOrder() {
+    // KKE_HOT_MODULES=a.so;b.so: game code to rebuild while the game runs (kke/HotModule.h, docs/HOT_RELOAD.md).
+    if (std::none_of(m_modules.begin(), m_modules.end(), [](const auto& m) { const auto* h = dynamic_cast<const HotModuleHost*>(m.get()); return h && h->fromEnvironment(); }))
+        for (const std::string& lib : hotModulesFromEnvironment()) m_modules.push_back(std::make_unique<HotModuleHost>(lib, true));
     if (m_glFrame) {
         // The GL tier runs the modules that draw there, and those whose
         // required modules all stay; the rest are kept (the game may hold
