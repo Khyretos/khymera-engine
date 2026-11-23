@@ -13,8 +13,8 @@ Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on
 | When | Models |
 |---|---|
 | MVP: the first playable version | 103 |
-| P2: more tools, buffs, house parts and furniture | 155 |
-| P3: recycling, saws, trailer, skip truck | 25 |
+| P2: more tools, buffs, house parts and furniture | 154 |
+| P3: recycling, saws, trailer, skip truck | 26 |
 | P4: concrete, breakers, first vehicle | 48 |
 | P5: big machines, wrecking ball, C4 | 27 |
 | P6: profiles, co-op looks | 37 |
@@ -68,7 +68,7 @@ Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on
 | Construction | `SM_Prop_Sign_11` | Site signs ('Hard hat area') | `FBX/SM_Prop_Sign_11.fbx` |
 | Construction | `SM_Prop_Sign_Road_01` | Site signs ('Hard hat area') | `FBX/SM_Prop_Sign_Road_01.fbx` |
 | Construction | `SM_Prop_Sign_Road_02` | Site signs ('Hard hat area') | `FBX/SM_Prop_Sign_Road_02.fbx` |
-| Construction | `SM_Prop_Skip_01` | The skip: drop pieces in to get paid | `FBX/SM_Prop_Skip_01.fbx` |
+| Construction | `SM_Prop_Skip_Large_01` | The skip (the container): drop pieces in to get paid (the PC: SM_Prop_Skip_01 is a small wheelie bin) | `FBX/SM_Prop_Skip_Large_01.fbx` |
 | Construction | `SM_Prop_Table_01` | Table in the base under the computer | `FBX/SM_Prop_Table_01.fbx` |
 | Construction | `SM_Prop_Wheelbarrow_01` | Wheelbarrow: standing there in the MVP, a cart you push in P2 | `FBX/SM_Prop_Wheelbarrow_01.fbx` |
 | Construction | `SM_Prop_Wheelbarrow_Wheel_01` | Wheelbarrow: standing there in the MVP, a cart you push in P2 | `FBX/SM_Prop_Wheelbarrow_Wheel_01.fbx` |
@@ -168,7 +168,6 @@ Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on
 | Construction | `SM_Item_Radio_01` | Radio in the base: the game's music comes from it | `FBX/SM_Item_Radio_01.fbx` |
 | Construction | `SM_Prop_Drink_Dispenser_01` | Water cooler in the base (rest: stamina back faster) | `FBX/SM_Prop_Drink_Dispenser_01.fbx` |
 | Construction | `SM_Prop_Radio_01` | Site radio (music, the foreman's jokes) | `FBX/SM_Prop_Radio_01.fbx` |
-| Construction | `SM_Prop_Skip_Large_01` | The big skip (an upgrade: holds more before it must be emptied) | `FBX/SM_Prop_Skip_Large_01.fbx` |
 | Construction | `SM_Tool_Crowbar_01` | Tool: crowbar, prise planks and boards off whole (pay more) | `FBX/SM_Tool_Crowbar_01.fbx` |
 | Construction | `SM_Tool_Hammer_Mallet` | Tool: mallet ($60, power 2, fast swings) | `FBX/SM_Tool_Hammer_Mallet.fbx` |
 | Construction | `SM_Tool_Prybar_01` | Tool: pry bar, as the crowbar, smaller | `FBX/SM_Tool_Prybar_01.fbx` |
@@ -301,6 +300,7 @@ Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on
 | Construction | `SM_Prop_HandTrolley_01` | Hand trolley: carry two heavy pieces at once | `FBX/SM_Prop_HandTrolley_01.fbx` |
 | Construction | `SM_Prop_HandTrolley_Wheel_01` | Hand trolley: carry two heavy pieces at once | `FBX/SM_Prop_HandTrolley_Wheel_01.fbx` |
 | Construction | `SM_Prop_HandTrolley_Wheel_02` | Hand trolley: carry two heavy pieces at once | `FBX/SM_Prop_HandTrolley_Wheel_02.fbx` |
+| Construction | `SM_Prop_Skip_01` | A small wheelie bin (junk sorting, P3 recycling) | `FBX/SM_Prop_Skip_01.fbx` |
 | Construction | `SM_Tool_Angle_Grinder_01` | Tool: angle grinder, cuts steel and rebar (sparks) | `FBX/SM_Tool_Angle_Grinder_01.fbx` |
 | Construction | `SM_Tool_Angle_Grinder_01_Battery` | Tool: angle grinder, cuts steel and rebar (sparks) | `FBX/SM_Tool_Angle_Grinder_01_Battery.fbx` |
 | Construction | `SM_Tool_Angle_Grinder_01_Disk` | Tool: angle grinder, cuts steel and rebar (sparks) | `FBX/SM_Tool_Angle_Grinder_01_Disk.fbx` |

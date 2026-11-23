@@ -13,10 +13,6 @@
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/StatsModule.h"
 #include "kke/modules/UiModule.h"
-#if KKE_ENABLE_FEMFX
-#include "kke/modules/PhysicsBridgeModule.h"
-#include "kke/modules/PhysicsModule.h"
-#endif
 
 #include "PlayerModule.h"
 
@@ -39,12 +35,9 @@ int main() {
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Starter Game", "Your game starts here");
         app.addModule<kke::AudioModule>().setUiVisible(false);
-#if KKE_ENABLE_FEMFX
-        // Things that really break (breakable.* in Lua), with the
-        // "everything" build preset.
-        app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0).setDrawGround(false);
-        app.addModule<kke::PhysicsBridgeModule>();
-#endif
+        // Things that break (breakable.* in Lua) are Jolt's rigid pieces: boxes, structures that
+        // carry their weight (docs/BREAKABLES.md). No FEMFX PhysicsModule here: with it,
+        // breakable.* becomes FEMFX's, which has no breakable.structure (task 224, batch 25).
         // scripts/*.lua, hot-reloaded: from this game's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;

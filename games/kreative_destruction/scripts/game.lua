@@ -23,7 +23,7 @@ local SITE = {
   hut = Vec(0, 0, -5),           -- the middle of the hut's floor (scripts/hut.lua builds there)
   hutSize = Vec(4, 0, 3),        -- its footprint, for the slab it stands on
   base = Vec(-10, 0, -2),        -- the portable office
-  ute = Vec(-10, 0, 3.5),        -- the ute beside it, nose to the street
+  ute = Vec(-13, 0, 2.6),        -- the ute beside it, nose to the street (6.4 m long: clear of the fence)
   skip = Vec(9, 0, -1),          -- the container
   foreman = Vec(-2.5, 0, 1.5),   -- where the foreman waits
 }
@@ -142,10 +142,12 @@ fenceLine(Vec(p.min.x, y, p.max.z), Vec(p.max.x, y, p.max.z), Vec(0, y, p.max.z)
 
 -- The base on the left, its door toward the hut; the ute beside it.
 place("SM_Bld_Portable_Office_01", SITE.base, 90, { stand = Vec(6, 2.8, 2.6), color = Vec(0.85, 0.85, 0.8) })
-place("SK_Veh_Pickup_01", SITE.ute, 180, { stand = Vec(2, 1.8, 5.2), color = Vec(0.8, 0.2, 0.15), material = M.Metal })
+-- The pickup's length runs along its +x (the PC, batch 25): 270 turns its nose to the street (+z).
+place("SK_Veh_Pickup_01", SITE.ute, 270, { stand = Vec(5.2, 1.8, 2), color = Vec(0.8, 0.2, 0.15), material = M.Metal })
 
 -- The container on the right.
-place("SM_Prop_Skip_01", SITE.skip, 90, { stand = Vec(3.6, 1.4, 1.8), color = Vec(0.95, 0.65, 0.1), material = M.Metal })
+-- SM_Prop_Skip_01 is a small wheelie bin (the PC, batch 25); the big one is the skip.
+place("SM_Prop_Skip_Large_01", SITE.skip, 90, { stand = Vec(3.6, 1.4, 1.8), color = Vec(0.95, 0.65, 0.1), material = M.Metal })
 
 -- Site dressing: cones at the gate, a sign, pallets and planks by the base, floodlights, the
 -- wheelbarrow (a cart you push from P2), the portaloo in the far corner.

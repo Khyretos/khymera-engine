@@ -96,7 +96,7 @@ the modules in this order:
 | `ModelModule` | 3D models (`models.*` in Lua) |
 | `UiModule` | RmlUi HUDs and menus (`ui.*` in Lua) |
 | `AudioModule` (panel hidden) | sound; impact sounds for bodies with a material |
-| `PhysicsModule` and `PhysicsBridgeModule` | only with `KKE_ENABLE_FEMFX` (the `everything` preset): things that really break (`breakable.*` in Lua) |
+| (no FEMFX `PhysicsModule`) | things that break (`breakable.*` in Lua) are Jolt's rigid pieces; with FEMFX's module `breakable.*` would be FEMFX's, without `breakable.structure` (task 224). A game that wants FEMFX's soft breakables adds `PhysicsModule` and `PhysicsBridgeModule` itself |
 | `ScriptModule(folder)` | runs `scripts/*.lua` and reloads them when saved |
 | `starter::PlayerModule` | your module: the character and the camera |
 | `StatsModule` | frame stats in the F1 panels |
@@ -287,7 +287,7 @@ Walking, running, jumping and vaulting speeds are Locomotion's settings
 | Lua scripts, hot reload, your own bindings | `ScriptModule`, `kke::ScriptVM` | [SCRIPTING.md](../../docs/SCRIPTING.md) |
 | Moods | `Application::setMood` | [MOODS.md](../../docs/MOODS.md) |
 | Impact sounds | `AudioModule` | [AUDIO.md](../../docs/AUDIO.md) |
-| Breakables (optional) | `PhysicsModule`, `PhysicsBridgeModule` | [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
+| Breakables | `RigidBodyModule` (rigid pieces); FEMFX's `PhysicsModule`, `PhysicsBridgeModule` if a game adds them | [BREAKABLES.md](../../docs/BREAKABLES.md), [PHYSICS_BRIDGE.md](../../docs/PHYSICS_BRIDGE.md) |
 
 ## Assets
 
