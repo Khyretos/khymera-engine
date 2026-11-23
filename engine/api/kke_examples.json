@@ -2227,6 +2227,24 @@
    "level": "first steps"
   },
   {
+   "id": "example:cookbook/recipes/wrap_engine_function",
+   "file": "docs/cookbook/recipes/wrap_engine_function.lua",
+   "title": "Change what an engine function does for YOUR script only",
+   "summary": "Engine tables (physics, audio...) are read-only to scripts, so `physics.box = ...` is an error. Keep the original in a local and call it from your own function.",
+   "chapter": "Game systems",
+   "page": "docs/cookbook/systems.md",
+   "picture": "",
+   "lines": 18,
+   "functions": [
+    "Vec"
+   ],
+   "tables": [
+    "Vec"
+   ],
+   "hooks": [],
+   "level": "first steps"
+  },
+  {
    "id": "example:cookbook/recipes/tower",
    "file": "docs/cookbook/recipes/tower.lua",
    "title": "A 2D game, drawn over everything else",
@@ -2406,24 +2424,6 @@
    ],
    "set": "play",
    "level": "intermediate"
-  },
-  {
-   "id": "example:cookbook/recipes/wrap_engine_function",
-   "file": "docs/cookbook/recipes/wrap_engine_function.lua",
-   "title": "Change what an engine function does for YOUR script only",
-   "summary": "Engine tables (physics, audio...) are read-only to scripts, so `physics.box = ...` is an error. Keep the original in a local and call it from your own function.",
-   "chapter": "",
-   "page": "",
-   "picture": "",
-   "lines": 18,
-   "functions": [
-    "Vec"
-   ],
-   "tables": [
-    "Vec"
-   ],
-   "hooks": [],
-   "level": "first steps"
   }
  ],
  "byTable": {
@@ -2489,8 +2489,8 @@
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
-   "example:cookbook/recipes/tower",
-   "example:cookbook/recipes/wrap_engine_function"
+   "example:cookbook/recipes/wrap_engine_function",
+   "example:cookbook/recipes/tower"
   ],
   "accessibility": [
    "example:cookbook/recipes/accessibility"
@@ -2963,8 +2963,8 @@
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
-   "example:cookbook/recipes/tower",
-   "example:cookbook/recipes/wrap_engine_function"
+   "example:cookbook/recipes/wrap_engine_function",
+   "example:cookbook/recipes/tower"
   ],
   "accessibility.announce": [
    "example:cookbook/recipes/accessibility"

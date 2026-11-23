@@ -158,6 +158,7 @@ Taught in [Game systems](cookbook/systems.md).
 | [rules.lua](cookbook/recipes/rules.lua) | Rules the game keeps, written as rules | intermediate | `Vec`, `hook.Add`, `physics.box`, `rules.add`, `rules.broken`, `rules.check` ... |
 | [saves.lua](cookbook/recipes/saves.lua) | Save the game and load it back | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `saves.list`, `saves.migrate` ... |
 | [window.lua](cookbook/recipes/window.lua) | The game's window | first steps | `hook.Add`, `input.define`, `input.pressed`, `window.display`, `window.displays`, `window.fullscreen` |
+| [wrap_engine_function.lua](cookbook/recipes/wrap_engine_function.lua) | Change what an engine function does for YOUR script only | first steps | `Vec` |
 
 ## 2D games
 
@@ -185,14 +186,6 @@ Taught in [Play to make](cookbook/play-to-make.md).
 |---|---|---|---|
 | [bat.lua](cookbook/recipes/play/bat.lua) | What the bat's node graph says, written as Lua (with the other `play` scripts) | first steps | `hook.Add`, `play.ragdoll`, `play.sound` |
 | [ouch.lua](cookbook/recipes/play/ouch.lua) | The Lua level of play-to-make, on the same blocks as the pictures and the node graph (with the other `play` scripts) | intermediate | `hook.Add`, `play.addScore`, `play.isDown`, `play.ragdoll`, `play.say`, `play.sound` ... |
-
-## Other
-
-
-
-| Example | What it shows | Level | Uses |
-|---|---|---|---|
-| [wrap_engine_function.lua](cookbook/recipes/wrap_engine_function.lua) | Change what an engine function does for YOUR script only | first steps | `Vec` |
 
 ## By table
 

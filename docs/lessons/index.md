@@ -524,7 +524,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (15)
+### process (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -534,6 +534,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The engine is Lego bricks: modules a game picks](process/modular-lego-bricks.md) | direction | rule | The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules. |
 | ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
+| [A game diagram runs as tokens that move only on the fixed tick](process/a-diagram-runs-as-tokens-on-a-fixed-tick.md) | technique | 209 | kke::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON. |
 | ["Can this game be finished" is a bounded search of token states](process/a-game-that-cannot-be-finished-is-a-state-search.md) | technique | 209 | The process validator proves a diagram can always reach an end by exploring every marking of tokens, not by walking the drawing. |
 | [A borrowed idea names its source where it is used](process/borrowed-ideas-name-their-source.md) | technique | rule | Ideas learned from papers, talks and repositories were credited in some files and not in others, with no way to see which. |
 | [Crash reports are grouped by reason and the first game frames, not by address](process/grouping-crash-reports.md) | technique | F68 | Players' crash reports arrived one by one, so ten reports of one bug looked like ten bugs. |

@@ -202,7 +202,7 @@ TEST(ProcessRun, SavesAndLoadsHalfWayThrough) {
 }
 
 TEST(ProcessRun, ReportsWhatHappenedInOrder) {
-    const Process p = build({ { { "id", "s" }, { "kind", "start" } }, { { "id", "w" }, { "kind", "win" } } }, { E("s", "w") });
+    const Process p = build({ { { "id", "s" }, { "kind", "start" } }, { { "id", "w" }, { "kind", "win" } } }, json::array({ E("s", "w") }));
     ProcessRun run(p);
     run.start();
     const std::vector<ProcessEvent> events = run.takeEvents();

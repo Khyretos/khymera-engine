@@ -134,3 +134,16 @@ next to the scripts. The next start finds the same model and puts it where
 you left it: the saved edit wins over the script's numbers. Developer
 builds only (the editor isn't in a shipped game). See
 [Editor](../EDITOR.md).
+
+## Wrapping an engine function
+
+Engine tables are read-only to your script, so `physics.box = ...` is an error. Keep the original in a local and call it
+from your own function: the change is yours alone. `recipes/wrap_engine_function.lua` shows it, and
+[Override and plug in](../OVERRIDE_AND_PLUG_IN.md) lists every other way (hooks, shared code, replacing a C++ function,
+modules and backends).
+
+```lua title="wrap_engine_function.lua"
+--8<-- "docs/cookbook/recipes/wrap_engine_function.lua"
+```
+
+[Download wrap_engine_function.lua](recipes/wrap_engine_function.lua){ .md-button }

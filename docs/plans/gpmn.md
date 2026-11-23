@@ -254,7 +254,7 @@ No review waits between steps. Each step ends with tests, docs and a lesson.
 | 209a | **Model and file**: `kke/Process.h`, load and save the JSON, node kinds and settings schemas, layout apart from process | round-trip tests, unknown-kind errors |
 | 209b | **Validator**: has-start, has-end, path-ends, reachable, gateway-balance, sound (bounded state search), finite | table-driven tests of good and broken diagrams |
 | 209c | **Needs, generate, recover checks**: `DepGraph` and `RuleBook` plugged in, recoverable | a needs group with a cycle fails; a Generate step without a book fails |
-| 209d | **Interpreter**: `ProcessRun`, events and steps, deterministic, saves its tokens | a diagram plays in a headless test, replay-identical |
+| 209d | **Interpreter**: `ProcessRun`, events and steps, deterministic, saves its tokens (**done**: `kke/ProcessRun.h`, `tests/test_process_run.cpp`) | a diagram plays in a headless test, replay-identical |
 | 209e | **Engine mapping**: Area, Collect, Defeat, Destroy, Timer events; Do, Camera, Rule steps; the `process.*` hooks | the POC runs headless |
 | 209f | **Editor, process mode**: shapes, side panel from schemas, live token view, validator messages | an editor audit and screenshots |
 | 209g | **Kids' build menu and presets**, gamepad first | a preset game made and finished with a pad only |

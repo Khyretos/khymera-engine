@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**154 files cited, 0 still to trace** (the list is in
+**155 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1158,6 +1158,22 @@ Ideas from (our own shapes and code, nothing copied): OMG, "Business Process Mod
 Petri nets to workflow management" (1998): soundness, every started process can complete;
 Murata, "Petri nets: properties, analysis and applications" (1989): reachability in a state
 space; Harel, "Statecharts: a visual formalism for complex systems" (1987): nested scopes.
+```
+
+## `engine/include/kke/ProcessRun.h`
+
+```text
+Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along
+the edges. Events wait for something to happen, steps do something and move on, gateways split and
+join, an Act runs its own small diagram, and a failure sends tokens down a Recover edge.
+
+It is deterministic: it advances only when the game calls update(dt) (the fixed tick) and signal(),
+and its state saves and loads (saveState / loadState), so a replay or a saved game continues the
+same way. The first Win or Lose that a token reaches ends the whole run.
+
+Ideas from: OMG, "Business Process Model and Notation 2.0" (2011), token semantics for gateways,
+events and boundary events; Flowable (flowable.com, Apache-2.0): the idea of an engine that runs a
+checked definition; ideas only, no code.
 ```
 
 ## `engine/include/kke/Random.h`

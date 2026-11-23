@@ -93,7 +93,7 @@ private:
     };
     void enter(int node, int act, int from, int group);
     void leave(const Token& token, int node);
-    void settle(Token token);
+    void settle(Token token, bool ready = false); // ready: a Loop that has waited its update and now asks
     bool conditionHolds(const std::string& text) const;
     void finish(const std::string& outcome);
     void note(ProcessEvent::Kind kind, const std::string& node, const std::string& text = {});

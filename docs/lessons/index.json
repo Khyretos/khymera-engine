@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 15
+   "count": 16
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 339,
+ "count": 341,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -718,6 +718,7 @@
    "controls/one-interaction-system"
   ],
   "209": [
+   "process/a-diagram-runs-as-tokens-on-a-fixed-tick",
    "process/a-game-that-cannot-be-finished-is-a-state-search"
   ],
   "210": [
@@ -10134,6 +10135,30 @@
    "source": "thread lesson file perf/pf6b/lesson.md",
    "path": "process/a-callback-that-keeps-a-reference.md",
    "words": 594
+  },
+  {
+   "id": "process/a-diagram-runs-as-tokens-on-a-fixed-tick",
+   "title": "A game diagram runs as tokens that move only on the fixed tick",
+   "area": "process",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "209"
+   ],
+   "tags": [
+    "gpmn",
+    "interpreter",
+    "determinism",
+    "save-load"
+   ],
+   "what": "kke::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON.",
+   "why": "A run that advances only on update(dt) and signal() replays the same way and can be saved mid-game; a loop that asks inside one tick would spin.",
+   "how": "A token enters a node and settles: steps call the host and move on, events wait for update or signal, All joins wait for every incoming edge, First cancels its siblings by sharing a group id, an Act runs the diagram of its children, a failure takes a Recover edge or loses the game, and a Loop waits one update before it asks again.",
+   "purpose": "Drive every game's goals from one diagram the editor can draw; test it headless with a fake host.",
+   "proof": [],
+   "path": "process/a-diagram-runs-as-tokens-on-a-fixed-tick.md",
+   "words": 85
   },
   {
    "id": "process/a-game-that-cannot-be-finished-is-a-state-search",

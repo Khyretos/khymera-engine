@@ -112,7 +112,7 @@ void ProcessRun::failToken(const Token& t, const std::string& on, const std::str
     finish("lose"); // nothing recovers: the game is lost
 }
 
-void ProcessRun::settle(Token t) {
+void ProcessRun::settle(Token t, bool ready) {
     const ProcessNode& n = m_process.nodes[static_cast<size_t>(t.node)];
     const std::vector<int> outs = outsOf(t.node, false);
     switch (n.kind) {
@@ -150,6 +150,10 @@ void ProcessRun::settle(Token t) {
         return;
     }
     case ProcessKind::Either: case ProcessKind::Loop: {
+        if (n.kind == ProcessKind::Loop && !ready) { // a loop waits one update before it asks (so it never spins inside one tick)
+            m_tokens.push_back(t);
+            return;
+        }
         // The first way whose condition holds, else the way with none. A Loop reads `until`: "done" way when it holds, else "again".
         int chosen = -1;
         if (n.kind == ProcessKind::Loop) {
@@ -168,10 +172,6 @@ void ProcessRun::settle(Token t) {
         if (chosen < 0 && !outs.empty() && n.kind == ProcessKind::Either) chosen = outs.front(); // nothing says which: the first
         if (chosen < 0) {
             failToken(t, "error", "'" + n.id + "' has no way to go");
-            return;
-        }
-        if (n.kind == ProcessKind::Loop) { // a loop waits one update before it asks again
-            m_tokens.push_back(t);
             return;
         }
         leave(t, chosen);
@@ -248,7 +248,7 @@ void ProcessRun::update(double dt) {
         } else if (n.kind == ProcessKind::Loop) {
             const Token again = *it;
             m_tokens.erase(it);
-            settle(again);
+            settle(again, true);
         }
     }
 }
