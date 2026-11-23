@@ -6,6 +6,7 @@
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptVM.h"
 
+#include <cmath>
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
