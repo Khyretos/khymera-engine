@@ -349,6 +349,9 @@ bool EditorModule::runCommand(const std::string& id) {
     // "code.type=phys": a Code tab step with an argument (tests and screenshots, EditorCode.h).
     if (const size_t eq = id.find('='); id.rfind("code.", 0) == 0 && eq != std::string::npos)
         return codeRun(code(), id.substr(5, eq - 5), id.substr(eq + 1), [this](const std::string& path) { return openCode(path); });
+    // "process.watch", "process.sampleGood", ...: the Game process window's actions (EditorProcessUi.cpp), at a frame of
+    // the run list ("120:process.watch" once the game's script has loaded its process).
+    if (id.rfind("process.", 0) == 0) return processAction(id.substr(8).c_str());
     // "asset.forward=+y", "asset.up=+z", "asset.addGrip": the Assets view's buttons on the picked model (EditorAssetUi.cpp).
     if (id.rfind("asset.", 0) == 0) {
         const size_t eq = id.find('=');

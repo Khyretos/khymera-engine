@@ -67,5 +67,6 @@ frame for an act (double-click it to look inside; **Out of act** goes back). The
   green and the tokens pulsing; a won or lost game says so.
 
 Picture runs: `KKE_EDITOR=1 KKE_EDITOR_PROCESS=sampleBroken,kids KKE_SHOTS=60:process.png ./kke editor` (the actions are new, open,
-save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken); `KKE_PROCESS_FILE` opens a file. In C++ the same edits are
+save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch; `KKE_EDITOR_RUN="120:process.watch"` watches the
+first process a script loaded, once it has); `KKE_PROCESS_FILE` opens a file. In C++ the same edits are
 `kke/ProcessEdit.h` (`ProcessEdit`, `layoutProcess`), testable without a window.

@@ -143,7 +143,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
             }
         }
         // KKE_EDITOR_PROCESS=sampleBroken,kids (or 1): the Game process window, then those actions
-        // (new, open, save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken); KKE_PROCESS_FILE opens a file.
+        // (new, open, save, undo, redo, tidy, kids, up, fit, sampleGood, sampleBroken, watch); KKE_PROCESS_FILE opens a file.
+        // Later in the run: KKE_EDITOR_RUN="120:process.watch" (the first process a script loaded).
         if (const char* pn = dev::env("KKE_EDITOR_PROCESS"); pn && *pn) {
             showProcess();
             std::string rest = pn;

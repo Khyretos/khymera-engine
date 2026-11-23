@@ -517,6 +517,17 @@ bool EditorModule::processAction(const char* action) {
     if (a == "kids") { v.kids = !v.kids; v.fit = true; return true; }
     if (a == "up") { v.scope.clear(); v.selected.clear(); v.fit = true; return true; }
     if (a == "fit") { v.fit = true; return true; }
+    // "watch": the first process a script loaded, as the Watch list picks it (pictures and tests; it may not be loaded yet).
+    if (a == "watch") {
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!scripts || scripts->processes().ids().empty()) return false;
+        v.live = scripts->processes().ids().front();
+        if (const Process* shown = scripts->processes().process(v.live)) v.edit.load(shown->toJson());
+        v.scope.clear();
+        v.selected.clear();
+        v.fit = true;
+        return true;
+    }
     return false;
 }
 
