@@ -12,6 +12,7 @@ doc that uses it. Free and open source first.
 | [LEVEL.md](../LEVEL.md), `kke/Csg.h` | Cutting brushes (CSG): Thibault and Naylor, BSP set operations (SIGGRAPH 1987); Evan Wallace's csg.js (MIT, ideas only) |
 | [SOUND_GRAPH.md](../SOUND_GRAPH.md) | Filters from Robert Bristow-Johnson's *Audio EQ Cookbook*; pink noise from Paul Kellet's filter (musicdsp.org) |
 | [EDITOR.md](../EDITOR.md) "Auto-tile rules", `kke/AutoTile.h` | Auto-tile rules as LDtk lays them out (Sébastien Bénard, MIT) |
+| [PATH_TRACE.md](../PATH_TRACE.md) | The reference view: Kajiya, *The Rendering Equation* (1986); Pharr, Jakob and Humphreys, *Physically Based Rendering* 4th ed.; Jarzynski and Olano, GPU hash functions (JCGT 2020) |
 | [LOD.md](../LOD.md) | Simplification by meshoptimizer (Arseny Kapoulkine, MIT) |
 | [DEPENDENCIES.md](../DEPENDENCIES.md) | Every library, its version and licence |
 | [lessons](../lessons/index.md) | What each fix taught, with the source it came from |

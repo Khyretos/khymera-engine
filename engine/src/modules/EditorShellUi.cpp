@@ -625,6 +625,12 @@ void EditorModule::registerCommands() {
     add("view.lod", "View", "Levels of Detail", "", nf::CodLayers,
         "The levels of detail panel: the switches (on, bias, cross-fade, impostors) live, what they saved last frame, how many models sit at each level, each one's level in the scene.",
         [this] { showLod(); });
+    add("view.pathTrace", "View", "Path Traced", "", nf::CodSparkle,
+        "The Path traced panel: the path-traced reference view (ground truth for look checks) on and off, how many samples the picture has, bounces and samples.",
+        [this] { showPathTrace(); });
+    add("pathTrace.toggle", "View", "Path Traced: Reference View On/Off", "", nf::CodSparkle,
+        "Turns the path-traced reference view on or off: the scene view shows the same scene path-traced, built up while the camera holds still. Off again compares it with the real-time picture.",
+        [this] { togglePathTrace(); });
     add("lod.dropSooner", "View", "Levels of Detail: Drop Detail Sooner", "", nf::CodLayers,
         "Sets the bias to 0.25 (simpler levels four times closer) and writes each model's level in the scene, to see what the levels look like. Defaults in the panel puts it back.",
         [this] { lodDropSooner(); });

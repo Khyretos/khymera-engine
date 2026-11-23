@@ -681,7 +681,9 @@ void VulkanRenderer::ensureSceneTarget(uint32_t frame) {
         VK_CHECK(vkCreateImageView(m_device->device(), &vi, nullptr, &view));
     };
     const VkSampleCountFlagBits samples = static_cast<VkSampleCountFlagBits>(m_msaa);
-    makeImage(m_scenePassFormats[0], VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+    // Storage too: the path-traced reference view (task 68b, PathTracePass) writes its picture into it before
+    // the tone map (RGBA16F supports storage on every Vulkan device).
+    makeImage(m_scenePassFormats[0], VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT,
               VK_IMAGE_ASPECT_COLOR_BIT, VK_SAMPLE_COUNT_1_BIT, t.color, t.colorAlloc, t.colorView);
     makeImage(m_scenePassFormats[1], VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | (m_depthReadable ? VK_IMAGE_USAGE_SAMPLED_BIT : 0),
               VK_IMAGE_ASPECT_DEPTH_BIT | (m_swapChain->hasStencil() ? VK_IMAGE_ASPECT_STENCIL_BIT : 0), samples, t.depth,
@@ -816,7 +818,7 @@ void VulkanRenderer::beginRenderPass(bool split) {
 
 VulkanRenderer::SceneImages VulkanRenderer::sceneImages() const {
     const SceneTarget& t = m_sceneTargets[m_currentFrame];
-    return SceneImages{ t.colorView, t.depthSampleView, t.extent, m_scenePassSamples };
+    return SceneImages{ t.colorView, t.depthSampleView, t.extent, m_scenePassSamples, t.color };
 }
 
 Renderer::SceneDepth VulkanRenderer::lastFrameDepth() const {

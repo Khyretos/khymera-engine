@@ -1,0 +1,136 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+// The path-traced reference view (task 68b, kke/PathTrace.h, docs/PATH_TRACE.md): one path per pixel per frame through
+// the frame's ray scene (classic: the full meshes), added to the running sum in `accum`; the average is written over the
+// scene's light before the tone map. Lambert surfaces only, lit the way the real-time shaders light them
+// (albedo x sky + albedo / pi x sun x cos, engine/shaders/pbr_common.glsl), so the two pictures compare one to one.
+//
+// Ideas (no code copied): Kajiya, "The Rendering Equation" (1986); Pharr, Jakob, Humphreys, "Physically Based
+// Rendering" 4th ed.: cosine-weighted hemisphere sampling (Malley's method), next-event estimation of the sun, Russian
+// roulette; Jarzynski and Olano, "Hash Functions for GPU Rendering" (JCGT 2020): the PCG hash.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0, rgba32f) uniform image2D accum;     // rgb = sum of samples, a = how many
+layout(set = 0, binding = 1, rgba16f) uniform image2D sceneLight; // read: the real-time picture (the sky where a camera ray misses); written: the average
+
+#define RAY_SET 0
+#define RAY_TLAS 4
+#define RAY_MATERIALS 5
+#define RAY_PARAMS 7
+#include "ray_trace.glsl"
+
+layout(push_constant) uniform Push {
+    mat4 clipToWorld; // inverse(proj * view)
+    vec4 camera;      // xyz = camera position, w = this frame's sample number (0: start again; below 0: only show the sum)
+    vec4 params;      // x = bounces, y = sun scale, z = sky scale, w = a seed for this frame
+} pc;
+
+uint pcg(uint v) {
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+uint g_rng;
+float rnd() {
+    g_rng = pcg(g_rng);
+    return float(g_rng) * (1.0 / 4294967296.0);
+}
+
+// A direction round n, more of them near n (pdf = cos / pi): a point on the disc lifted onto the hemisphere.
+vec3 cosineAround(vec3 n) {
+    float r = sqrt(rnd()), phi = 6.28318530718 * rnd();
+    vec3 t = normalize(abs(n.y) < 0.99 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0)));
+    vec3 b = cross(n, t);
+    return normalize(t * (r * cos(phi)) + b * (r * sin(phi)) + n * sqrt(max(0.0, 1.0 - r * r)));
+}
+
+// The first thing along a ray: where, its normal (facing the ray) and its colour. False for nothing.
+bool hit(vec3 o, vec3 d, out vec3 p, out vec3 n, out vec3 albedo) {
+    rayQueryEXT q;
+    rayQueryInitializeEXT(q, standIns, gl_RayFlagsOpaqueEXT, 0xFF, o, 0.002, d, 1000.0);
+    while (rayQueryProceedEXT(q)) {
+    }
+    if (rayQueryGetIntersectionTypeEXT(q, true) != gl_RayQueryCommittedIntersectionTriangleEXT) return false;
+    RayMaterial m = materials[rayQueryGetIntersectionInstanceCustomIndexEXT(q, true)];
+    albedo = m.color.rgb;
+    float t = rayQueryGetIntersectionTEXT(q, true);
+    if (m.vertices == uvec2(0u)) {
+        n = -d; // a stand-in without vertex data: lit as if it faced the ray
+    } else {
+        Uints idx = Uints(m.indices);
+        uint tri = uint(rayQueryGetIntersectionPrimitiveIndexEXT(q, true)) * 3u;
+        uint i0 = idx.u[tri], i1 = idx.u[tri + 1u], i2 = idx.u[tri + 2u];
+        vec2 b = rayQueryGetIntersectionBarycentricsEXT(q, true);
+        vec3 w = vec3(1.0 - b.x - b.y, b.x, b.y);
+        n = vec3At(m.vertices, i0 * m.stride + m.normalOffset) * w.x + vec3At(m.vertices, i1 * m.stride + m.normalOffset) * w.y
+          + vec3At(m.vertices, i2 * m.stride + m.normalOffset) * w.z;
+        if (m.colorOffset != 0xffffffffu) {
+            vec3 c = vec3At(m.vertices, i0 * m.stride + m.colorOffset) * w.x + vec3At(m.vertices, i1 * m.stride + m.colorOffset) * w.y
+                   + vec3At(m.vertices, i2 * m.stride + m.colorOffset) * w.z;
+            albedo *= pow(max(c, vec3(0.0)), vec3(2.2)); // sRGB vertex colour
+        }
+        mat4x3 toWorld = rayQueryGetIntersectionObjectToWorldEXT(q, true);
+        n = mat3(toWorld) * n;
+        float len = length(n);
+        n = len > 1e-6 ? n / len : -d;
+        if (dot(n, d) > 0.0) n = -n;
+    }
+    p = o + d * t + n * 0.005;
+    return true;
+}
+
+void main() {
+    ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(sceneLight);
+    if (px.x >= size.x || px.y >= size.y) return;
+    vec4 before = imageLoad(sceneLight, px);
+    if (pc.camera.w < 0.0) { // done adding: show the picture as it is
+        vec4 done = imageLoad(accum, px);
+        imageStore(sceneLight, px, vec4(done.rgb / max(done.a, 1.0), before.a));
+        return;
+    }
+    uint sampleIndex = uint(pc.camera.w);
+    g_rng = pcg(uint(px.x) + pcg(uint(px.y) + pcg(floatBitsToUint(pc.params.w))));
+
+    // The camera ray through a random point of the pixel (the average over frames is its anti-aliasing).
+    vec2 ndc = (vec2(px) + vec2(rnd(), rnd())) / vec2(size) * 2.0 - 1.0;
+    vec4 far = pc.clipToWorld * vec4(ndc, 1.0, 1.0);
+    vec3 origin = pc.camera.xyz;
+    vec3 dir = normalize(far.xyz / far.w - origin);
+
+    vec3 sunDir = normalize(rays.sunDirection.xyz);
+    vec3 sun = rays.sunColor.rgb * pc.params.y, sky = rays.ambient.rgb * pc.params.z;
+    int bounces = int(pc.params.x);
+
+    vec3 radiance = vec3(0.0), throughput = vec3(1.0);
+    vec3 p, n, albedo;
+    if (!hit(origin, dir, p, n, albedo)) {
+        radiance = before.rgb; // the sky as the real-time picture drew it
+    } else {
+        for (int bounce = 0;; ++bounce) {
+            throughput *= albedo;
+            // The sun, straight: Lambert as the lit shaders have it (albedo / pi x sun x cos, pbr_common.glsl), its shadow traced.
+            float c = dot(n, sunDir);
+            if (c > 0.0 && !sunBlocked(p)) radiance += throughput * sun * (c * 0.31830988618);
+            if (bounce >= bounces) break;
+            // On: a cosine-picked direction carries albedo x incoming light (the pi and the cosine cancel).
+            if (bounce >= 2) {
+                float keep = clamp(max(throughput.r, max(throughput.g, throughput.b)), 0.05, 0.95);
+                if (rnd() > keep) break;
+                throughput /= keep; // Russian roulette, unbiased
+            }
+            vec3 d = cosineAround(n);
+            if (!hit(p, d, p, n, albedo)) {
+                radiance += throughput * sky; // left the scene: the sky's average light
+                break;
+            }
+        }
+    }
+    if (any(isnan(radiance)) || any(isinf(radiance))) radiance = vec3(0.0);
+
+    vec4 sum = sampleIndex == 0u ? vec4(0.0) : imageLoad(accum, px);
+    sum += vec4(radiance, 1.0);
+    imageStore(accum, px, sum);
+    imageStore(sceneLight, px, vec4(sum.rgb / sum.a, before.a));
+}

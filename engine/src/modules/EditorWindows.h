@@ -18,6 +18,7 @@ inline constexpr const char* kWfc = "###Wfc"; // EditorWfcUi.cpp
 inline constexpr const char* kVoxels = "###Voxels"; // EditorVoxelUi.cpp
 inline constexpr const char* kEvents = "###EventsGraph"; // EditorEventsUi.cpp
 inline constexpr const char* kLod = "###LevelsOfDetail"; // EditorLodUi.cpp
+inline constexpr const char* kPathTrace = "###PathTraced"; // EditorPathTraceUi.cpp (task 68b)
 inline constexpr const char* kRagdoll = "###Ragdolls"; // EditorRagdollUi.cpp
 inline constexpr const char* kEffects = "###Effects"; // EditorEffectsUi.cpp (task 158-37)
 inline constexpr const char* kSound = "###SoundGraph"; // EditorSoundUi.cpp (task 158-38)

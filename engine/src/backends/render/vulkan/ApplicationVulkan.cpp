@@ -32,6 +32,8 @@
 #include "ClusterLightPass.h"
 #include "DecalTextures.h"
 #include "ShadowRayPass.h"
+#include "PathTracePass.h"
+#include "kke/PathTrace.h"
 #include "ContactShadowPass.h"
 #include "LightProbeTextures.h"
 #include "CloudNoiseTextures.h"
@@ -115,6 +117,7 @@ template struct BackendDelete<ReflectionPass>;
 template struct BackendDelete<BehindPass>;
 template struct BackendDelete<VolumetricFogPass>;
 template struct BackendDelete<ShadowRayPass>;
+template struct BackendDelete<PathTracePass>;
 template struct BackendDelete<ContactShadowPass>;
 template struct BackendDelete<LightProbeTextures>;
 template struct BackendDelete<CloudNoiseTextures>;
@@ -569,6 +572,15 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_shadowRayPass->prepare(sceneExtent);
         }
         const bool shadowRaysReady = shadowRaysOn && m_shadowRayPass->ready();
+        // The path-traced reference view (task 68b, kke/PathTrace.h): one camera, ray query only (it says why when not).
+        const bool pathTraceOn = pathtrace::on() && viewCount == 1 && !m_sceneCovered;
+        if (pathTraceOn && !hardwareRays) {
+            pathtrace::Stats why;
+            why.available = false;
+            why.reason = m_raysSoftware ? "off with software rays (KKE_SOFTWARE_RAYS): the path tracer needs ray query"
+                                        : "needs inline ray tracing (VK_KHR_ray_query), which this device does not have";
+            pathtrace::report(why);
+        }
         // Contact shadows (ENG-F16): last frame's march for this frame's shading, marched again after it.
         const Light& contactSun = m_lighting.lights[0];
         const bool contactOn = m_contactShadowsOn && viewCount == 1 && !m_sceneCovered && contactSun.enabled && contactSun.isDirectional &&
@@ -625,7 +637,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_decalCells->upload(frameSlot, spheres);
         }
         m_recordRays = shadowRaysOn || (reflOn && (m_reflections == Reflections::Kke || m_reflections == Reflections::Classic) &&
-                                        hardwareRays);
+                                        hardwareRays) || (pathTraceOn && hardwareRays);
         for (uint32_t i = 0; i < viewCount; ++i) {
             if (i == 0 && giReady)
                 drawViews[i].lighting->setScreenGi(m_screenGi->light(), m_screenGi->depth(), m_screenGi->sampler(), m_screenGi->viewProj(),
@@ -957,6 +969,14 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         } else if (m_shadowRayPass) {
             m_shadowRayPass->invalidate();
         }
+        if (pathTraceOn && hardwareRays && drawScene) {
+            // Last, so it replaces the finished scene light (the reflections and shadow rays above feed the next frame).
+            m_renderer->endScenePass();
+            if (!frameRays.built || !frameRays.classic) buildRayScene(*m_commandList, view, skyEnv, frameRays);
+            if (!m_pathTracePass) m_pathTracePass = std::make_unique<PathTracePass>(m_renderer->device());
+            const Renderer::GpuZone z(*m_renderer, gpuZoneId("path trace"));
+            m_pathTracePass->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, frameRays);
+        }
         if (!contactNow && m_contactShadowPass) m_contactShadowPass->invalidate(); // marched above, before the see-through draws
         // The overlay covers the whole window with the first camera.
         renderCtx.view = view;
@@ -1247,7 +1267,9 @@ void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, c
     // Full meshes when either ray user is classic; stand-ins otherwise.
     // A ray-shadowed point light (Light::rayShadows) needs the real shapes too: its shadows are close up.
     const bool pointRays = m_shadowRays != ShadowRays::Off && !m_raysSoftware && m_lighting.rayShadowLight() >= 0; // ray query only
-    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays, &list,
+    // The path-traced reference view (task 68b) traces the real shapes too.
+    const bool reference = pathtrace::on() && !m_raysSoftware;
+    RaySceneContext context{ m_reflections == Reflections::Classic || m_shadowRays == ShadowRays::Classic || pointRays || reference, &list,
                              m_renderer->currentFrameIndex() };
     {
         KKE_PROFILE_SCOPE("ray scene: contributors");

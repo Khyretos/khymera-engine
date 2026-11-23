@@ -74,6 +74,7 @@ namespace rhi { class VulkanGpuDevice; class VulkanCommandList; }
 class GlFrame;
 class ScreenGiPass;
 class ReflectionPass;
+class PathTracePass;
 class BehindPass;
 class ClusterLightPass;
 class DecalTextures;
@@ -1087,6 +1088,7 @@ private:
     bool m_screenGiOn = false, m_screenGiEnv = false; // KKE_GI=1 keeps it on whatever the settings say
     ScreenGiSettings m_screenGiSettings;
     BackendPtr<ReflectionPass> m_reflectionPass; // made the first time reflections are on
+    BackendPtr<PathTracePass> m_pathTracePass;   // the path-traced reference view (task 68b), made the first time it is on
     Reflections m_reflections = Reflections::Off;
     std::optional<Reflections> m_reflectionsEnv; // KKE_REFLECTIONS
     // Refraction (ENG-F02 part 4): on with reflections (one view), unless

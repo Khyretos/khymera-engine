@@ -1184,7 +1184,7 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour", "view.city",
-                                              "view.wfc", "view.events", "view.lod", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
+                                              "view.wfc", "view.events", "view.lod", "view.pathTrace", "view.worldBlueprint", "view.assets", "view.welcome", "view.settings", "view.code", "view.graph",
                                               "view.ui", "view.sceneTab", "view.dependencies", "dependencies.openBroken", "dependencies.matrix",
                                               "dependencies.time", "dependencies.kids", "dependencies.kids", "palette.open" };
     static constexpr int kFramesPerView = 12;

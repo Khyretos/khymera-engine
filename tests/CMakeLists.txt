@@ -213,6 +213,7 @@ add_executable(kke_tests
     test_editor_machine.cpp
     test_machine_doc.cpp
     test_motion_matching.cpp
+    test_path_trace.cpp
     test_effect_fields.cpp
     test_sound_graph.cpp
     test_motion_matching.cpp

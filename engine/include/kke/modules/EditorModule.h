@@ -488,6 +488,9 @@ private:
     void behaviourBlackboardStep(const std::string& key, const std::optional<ai::Blackboard::Value>& before, const std::optional<ai::Blackboard::Value>& after);
     void eventsPanel(); // EditorEventsUi.cpp
     void lodPanel(); // EditorLodUi.cpp
+    void pathTracePanel(); // EditorPathTraceUi.cpp (task 68b): the path-traced reference view
+    bool showPathTrace();  // opens the Path traced panel
+    bool togglePathTrace(); // the reference view on or off; true when it is on now
     // code.waitServer (pictures, task 52): the timed KKE_EDITOR_RUN steps wait (their frames stop counting) until the
     // open file's language server has loaded, at most two minutes. Steady-clock milliseconds when it began, -1 none.
     int64_t m_stepWaitSince = -1;
@@ -497,6 +500,7 @@ private:
     void kitPanel(); // EditorKitUi.cpp
     void dependenciesPanel(); // EditorDependenciesUi.cpp
     void lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
+    void pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect); // "PATH TRACED n samples" while the reference view is on
     void ragdollPanel(); // EditorRagdollUi.cpp
     WfcViewState& wfcView() const;
     void weatherSide();
@@ -1015,6 +1019,7 @@ private:
     char m_cityName[48] = "city";
     char m_tlTarget[48] = "camera", m_tlProp[48] = "position", m_tlName[48] = "cue";
     bool m_showEvents = false;
+    bool m_showPathTrace = false; // the Path traced panel (task 68b)
     bool m_showLod = false, m_lodLabels = true; // the LOD panel, and its levels written in the scene view
     bool m_showRagdolls = false;
     std::string m_ragdollNote;

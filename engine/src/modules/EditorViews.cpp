@@ -50,6 +50,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kLook, bit(V::Scene), false, nf::WeatherDaySunny, "Lighting", "Moods, sky, sun, fog and the colour look.", &E::lookPanel, &E::m_showLook },
         { kEffects, bit(V::Scene), false, nf::CodSparkle, "Effects", "A particle effect edited as data: layers, rates, colours, curves, forces; played live, saved to editor_effects.json.", &E::effectsPanel, &E::m_showEffects },
         { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
+        { kPathTrace, bit(V::Scene), false, nf::CodSparkle, "Path traced", "The path-traced reference view: on and off, how far the picture is, the trace's settings.", &E::pathTracePanel, &E::m_showPathTrace },
         { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
         { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
         { kThings, bit(V::Scene), false, nf::CodSymbolMisc, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },

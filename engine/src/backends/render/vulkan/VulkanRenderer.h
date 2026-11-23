@@ -132,6 +132,7 @@ public:
         VkImageView depth = VK_NULL_HANDLE; // depth aspect only; null unless sceneDepthReadable()
         VkExtent2D extent{};
         uint32_t depthSamples = 1;          // multisampled with MSAA: read sample 0 (sampler2DMS)
+        VkImage colorImage = VK_NULL_HANDLE; // the image `color` views (also a storage image: PathTracePass writes it)
     };
     // This frame's scene images (between beginFrame and endFrame).
     SceneImages sceneImages() const;
