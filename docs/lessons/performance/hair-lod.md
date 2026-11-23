@@ -7,7 +7,7 @@ status: queued
 date: 2026-11-23
 tasks: [PF12b]
 tags: [performance, hair, lod, crowds]
-what: Every head's hair cost the same physics whether it was 2 m or 40 m from the camera (16 heads: 5.6 ms a step in the cloud).
+what: "Every head's hair cost the same physics whether it was 2 m or 40 m from the camera (16 heads: 5.6 ms a step in the cloud)."
 why: A crowd with hair can not fit a 16.7 ms frame if every strand is solved at full quality.
 how: HairLod makes a head's motion (solver iterations, down to none) follow its distance to the viewer, with near, far, far motion and solid distance as settings; off by default.
 purpose: Turn it on for crowds and give the camera position each frame; tune the distances to where hair stops being looked at.
