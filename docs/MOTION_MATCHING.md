@@ -54,12 +54,16 @@ facing}`).
 
 **Where the path comes from.** A clip's travel is its root motion (`anim.extractRootMotion`), or the hips' drift, or,
 for a clip played in place (most UAL and Mixamo loops), the pace its planted foot slides back at, taken as a steady
-velocity. The body moves by the same travel while the clip plays, so feet that are planted stay planted.
+velocity. The body moves by the same travel while the clip plays, so feet that are planted stay planted. "Planted" is
+the lower foot while its contact point (the lower of the ankle and the ball, so a sprint's toe strike counts) is within
+5 cm of the lowest it gets; the pace is that point's mean velocity then. For the UAL mannequin that is walk 0.9, jog
+5.9 and sprint 8.9 m/s (task 46d-c: an average over every frame, feet in the air included, gave 2.7 and 3.9, and the
+planted feet slid at the difference).
 
 **The query.** The pose part is the features of the frame playing now; the path part is predicted from what the game
 asks for: the velocity closes half the gap to the goal every `halfLife` seconds (0.25 by default) and the facing turns
 the same way. That is the orange path in the Matching tab. The velocity never runs past the fastest any clip travels:
-asked for 6 m/s with a sprint that goes 3.9, it stays at 3.9, so when the ask drops to a jog it falls from the sprint's
+asked for 10 m/s with a sprint that goes 8.9, it stays at 8.9, so when the ask drops to a jog it falls from the sprint's
 own speed and the jog takes over within about 0.4 s, as quickly as speeding up picks the sprint (task 46d-b; before,
 it fell from 6 and the sprint kept the whole jog step). The path counts twice as much as the pose for the same reason:
 a gait change has to beat the jump in foot speeds.

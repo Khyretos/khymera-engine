@@ -77,9 +77,10 @@ The same four clips two ways, on the same plan (a speed that changes every
 2.5 s along a wide circle): the left mannequin on a speed mixer, the right
 one by motion matching. It picks the frame that fits the pose it is in and
 the path asked for, a few times a second, and moves by the picked clip's own
-pace ([MOTION_MATCHING.md](../MOTION_MATCHING.md)). The panel at the top left
-says how fast each one's foot slides while it is on the ground (read with `models.bonePosition`):
-the matched one slides less, because each clip plays at its own pace.
+pace ([MOTION_MATCHING.md](../MOTION_MATCHING.md)). The panel at the top right
+says how fast each one's foot slides while it is on the ground (read with `models.bonePosition`; a
+foot is on the ground when its ankle or ball is under 6 cm and not moving up or down): the matched
+one slides less, because each clip plays at its own pace.
 
 ![Two mannequins on a circle: left on a speed mixer, right matched](media/motion_matching.jpg)
 

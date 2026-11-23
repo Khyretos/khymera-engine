@@ -52,6 +52,7 @@ struct Frame {
 // One clip time, measured: feet, hips and facing in model space.
 struct Sample {
     glm::vec3 foot[2], hips, facing;
+    glm::vec3 contact[2]; // the lower of the ankle and the ball of the foot: where the foot touches the ground
 };
 
 // Unit right vector for a forward one (the character's right, Y up).
@@ -77,6 +78,7 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
     *this = Database();
     m_feet = { findCanonical(model, "foot_l"), findCanonical(model, "foot_r") };
     m_hips = findCanonical(model, "pelvis");
+    const std::array<int, 2> balls{ findCanonical(model, "ball_l"), findCanonical(model, "ball_r") };
     if (m_feet[0] < 0 || m_feet[1] < 0 || m_hips < 0) {
         error = "the model has no feet and hips to measure (foot_l, foot_r, pelvis or names that mean them)";
         return false;
@@ -95,7 +97,13 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
         set.sample(clip, t, loop, pose);
         modelSpace(model, pose, locals, world);
         Sample s;
-        for (int f = 0; f < 2; ++f) s.foot[f] = glm::vec3(world[size_t(m_feet[size_t(f)])][3]);
+        for (int f = 0; f < 2; ++f) {
+            s.foot[f] = s.contact[f] = glm::vec3(world[size_t(m_feet[size_t(f)])][3]);
+            if (balls[size_t(f)] >= 0) {
+                const glm::vec3 ball(world[size_t(balls[size_t(f)])][3]);
+                if (ball.y < s.contact[f].y) s.contact[f] = ball;
+            }
+        }
         s.hips = glm::vec3(world[size_t(m_hips)][3]);
         const glm::quat turn = glm::quat_cast(world[size_t(m_hips)]) * glm::inverse(restHips);
         s.facing = flatDir(turn * restForward, restForward);
@@ -109,25 +117,32 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
         if (duration < 2.0f * h) continue;
         const bool loop = i < options.loops.size() ? bool(options.loops[i]) : set.clipName(clip).find("Loop") != std::string::npos;
         // How the clip travels: its root motion; else the hips' drift; else, played in place (most Mixamo and UAL loops),
-        // the pace its planted foot slides back at (the lower foot each frame), as a steady velocity.
+        // the speed its planted foot slides back at. "Planted" is the lower foot while its contact point (the lower of
+        // the ankle and the ball of the foot, so a sprint's toe strike counts) is within 5 cm of the lowest it gets;
+        // the pace is that point's mean velocity then, reversed. Feet in the air and the heel rising don't count, so the
+        // world-space foot stands still while it carries the weight (46d-c: averaging every frame gave a jog 2.7 m/s
+        // and a sprint 3.9 m/s whose planted feet slid at 5.9 and 8.9).
         glm::vec3 pace(0.0f);
         const bool rooted = set.hasRootMotion() && glm::length(flat(set.rootTravel(clip, 0.0f, duration, false))) > 0.05f;
         const Sample start = measure(clip, 0.0f, false), end = measure(clip, duration, false);
         const bool drifts = !rooted && glm::length(flat(end.hips - start.hips)) > 0.2f * duration;
         if (!rooted && !drifts) {
+            std::vector<Sample> frames;
+            for (float t = 0.0f; t <= duration; t += h) frames.push_back(measure(clip, t, false));
+            auto lower = [](const Sample& f) { return f.contact[0].y < f.contact[1].y ? 0 : 1; };
+            float lowest = 1e9f;
+            for (const Sample& f : frames) lowest = std::min(lowest, f.contact[lower(f)].y);
+            constexpr float kPlanted = 0.05f;
             glm::vec3 slide(0.0f);
-            float speed = 0.0f;
             int steps = 0;
-            Sample prev = start;
-            for (float t = h; t <= duration; t += h, ++steps) {
-                const Sample now = measure(clip, t, false);
-                const int low = now.foot[0].y < now.foot[1].y ? 0 : 1;
-                const glm::vec3 d = flat(now.foot[low] - prev.foot[low]);
-                slide -= d;
-                speed += glm::length(d) / h;
-                prev = now;
+            for (size_t k = 1; k < frames.size(); ++k) {
+                const int low = lower(frames[k]);
+                if (lower(frames[k - 1]) != low || frames[k].contact[low].y > lowest + kPlanted || frames[k - 1].contact[low].y > lowest + kPlanted)
+                    continue;
+                slide -= flat(frames[k].contact[low] - frames[k - 1].contact[low]) / h;
+                ++steps;
             }
-            if (steps > 0 && speed / float(steps) > 0.2f && glm::length(slide) > 1e-4f) pace = glm::normalize(slide) * (speed / float(steps));
+            if (steps > 0 && glm::length(slide) / float(steps) > 0.2f) pace = slide / float(steps);
         }
         m_pace.resize(std::max(m_pace.size(), size_t(clip) + 1), glm::vec3(0.0f));
         m_pace[size_t(clip)] = pace;

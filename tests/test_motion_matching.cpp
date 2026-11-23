@@ -245,15 +245,22 @@ TEST(MotionMatching, OnTheMannequinSlowingDownIsAsQuickAsSpeedingUp) {
         }
         return 99.0f;
     };
-    // The recipe asks 6 m/s of a sprint that goes about 3.9: the matcher's velocity stops at the fastest clip.
-    EXPECT_NEAR(db.topSpeed(), glm::length(db.pace(set.find("Sprint_Loop"))), 0.3f);
-    secondsTo(3.0f, "Jog_Fwd_Loop");
+    // In place, paced by the planted foot (46d-c): walk, jog and sprint get faster in turn, the sprint about 8.9 m/s
+    // (its toe strikes and slides back that fast; averaging every frame gave 3.9 and a foot that slid).
+    const float walk = glm::length(db.pace(set.find("Walk_Loop"))), jog = glm::length(db.pace(set.find("Jog_Fwd_Loop"))),
+                sprint = glm::length(db.pace(set.find("Sprint_Loop")));
+    EXPECT_GT(walk, 0.5f);
+    EXPECT_GT(jog, walk + 2.0f);
+    EXPECT_GT(sprint, jog + 2.0f);
+    // Asked more than the sprint goes, the matcher's velocity stops at the fastest clip.
+    EXPECT_NEAR(db.topSpeed(), sprint, 0.3f);
+    secondsTo(jog, "Jog_Fwd_Loop");
     for (int i = 0; i < 150; ++i) m.update(1.0f / 60.0f, pose); // settled in the jog
-    const float up = secondsTo(6.0f, "Sprint_Loop");
+    const float up = secondsTo(sprint + 1.0f, "Sprint_Loop");
     const uint64_t before = m.jumps();
     for (int i = 0; i < 150; ++i) m.update(1.0f / 60.0f, pose);
     EXPECT_LE(m.jumps() - before, 3u); // settled in the sprint: it doesn't twitch between frames
-    const float down = secondsTo(3.0f, "Jog_Fwd_Loop");
+    const float down = secondsTo(jog, "Jog_Fwd_Loop");
     EXPECT_LT(up, 0.6f);
     EXPECT_LT(down, 0.6f);
 }
