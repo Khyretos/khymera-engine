@@ -233,7 +233,7 @@ void EditorModule::lodPanel() {
     float fade = models->lodFade();
     gui::setNextItemWidth(gui::fontSize() * 10.0f);
     if (gui::sliderFloat("Cross-fade", &fade, 0.0f, 1.0f, "%.2f s")) models->setLodFade(fade);
-    ui::explain("Cross-fade", "How long a model that changes level is drawn at both, the new one dithered in, so nothing pops. 0 switches at "
+    ui::explain("Cross-fade", "How long a model that changes level is drawn at both, the new one dithered in. 0, the default, switches at "
                               "once. Settings: graphics.lodFade.");
     gui::sameLine();
     if (ui::button(nf::CodDiscard, "Defaults", "Puts the switches back to the engine's defaults: on, bias 2, busy above 10000 copies, cross-fade 0.25 s, impostors on.")) {

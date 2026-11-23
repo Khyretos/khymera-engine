@@ -62,7 +62,7 @@ void EngineSettings::sanitize() {
     graphics.textureMemoryMb = std::clamp(graphics.textureMemoryMb, 0, 65536);
     graphics.lodBusyCopies = std::clamp(graphics.lodBusyCopies, 0, 10000000);
     graphics.virtualTextureMb = std::clamp(graphics.virtualTextureMb, 16, 512);
-    graphics.lodFade = std::isfinite(graphics.lodFade) ? std::clamp(graphics.lodFade, 0.0f, 1.0f) : 0.25f;
+    graphics.lodFade = std::isfinite(graphics.lodFade) ? std::clamp(graphics.lodFade, 0.0f, 1.0f) : 0.0f;
     graphics.msaa = graphics.msaa >= 8 ? 8 : graphics.msaa >= 4 ? 4 : graphics.msaa >= 2 ? 2 : 1;
     graphics.shadowResolution = graphics.shadowResolution >= 2048 ? 2048 : 1024;
     audio.master = std::clamp(audio.master, 0, 100);
