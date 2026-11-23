@@ -102,6 +102,8 @@ private:
     void updateTools(float dt);             // aiming, pending throws and detonations, casings, flashes
     bool cosmetic(kke::RigidWorld::BodyId b) const; // a chip or spent case (only for show)
     std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)> solidOnly() const;
+    // What the middle of the screen is made of: "Aiming at Brick: 1900 kg/m3. Crumbles ..." (task 220).
+    std::string lookingAt() const;
     glm::vec3 aimPoint() const;             // what the crosshair is on (or 400 m out)
     glm::vec3 handPoint(int side) const;    // a palm, world (the camera when there's no body)
     glm::vec3 throwVelocity(const glm::vec3& from) const;

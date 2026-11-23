@@ -144,6 +144,7 @@ set(ENGINE_SOURCES
     src/StressSolver.cpp
     src/Dents.cpp
     src/Structure.cpp
+    src/MaterialLibrary.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
     src/MotionMatching.cpp

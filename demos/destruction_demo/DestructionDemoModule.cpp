@@ -3,6 +3,7 @@
 #include "PlayerModule.h"
 
 #include "kke/Application.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/Mesh.h"
 #include "kke/ParticleEffects.h"
 #include "kke/ParticleLibrary.h"
@@ -76,10 +77,8 @@ void appendSphere(std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx, float
 
 // What a wall's pieces look like, by material (sRGB).
 glm::vec3 colorOf(const std::string& name) {
-    if (name == "concrete") return { 0.62f, 0.61f, 0.58f };
-    if (name == "brick") return { 0.58f, 0.3f, 0.22f };
-    if (name == "wood") return { 0.55f, 0.38f, 0.22f };
-    if (name == "steel") return { 0.3f, 0.33f, 0.38f };
+    // The shared materials' colours (kke/MaterialLibrary.h); the ground layers are this demo's own.
+    if (const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(name)) return m->color;
     if (name == "asphalt") return { 0.17f, 0.17f, 0.18f };
     if (name == "gravel") return { 0.5f, 0.47f, 0.42f };
     if (name == "soil") return { 0.38f, 0.28f, 0.19f };
@@ -852,6 +851,8 @@ void DestructionDemoModule::buildPanel() {
     if (!panel) return;
     auto& s = panel->section("Destruction");
     s.note("The bar at the bottom says what every button does with the tool in your hands.");
+    // Task 220: what the thing in the middle of the screen is made of, from the engine's shared materials.
+    s.text([this] { return lookingAt(); });
     s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });

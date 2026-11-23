@@ -1,0 +1,119 @@
+#pragma once
+
+#include <nlohmann/json_fwd.hpp>
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+// What things are made of, for every game (task 220, docs/MATERIALS.md): steel, brick, glass, wood, Kevlar,
+// adamantium and the rest, each with its weight, its strength and how it breaks. The engine has them built in
+// (builtInYaml(), written out in docs/MATERIALS.md), so a game names "steel" and gets steel without defining it.
+// A game or a mod adds its own or changes one with load() (JSON or YAML, kke::datafile): a match setting that
+// makes a base out of wood or adamantium is just another material.
+//
+//   const kke::MaterialInfo* steel = kke::MaterialLibrary::shared().find("steel");
+//   steel->density;                 // 7850 kg/m^3
+//   steel->breaks;                  // kke::BreakStyle::Bend
+//   kke::MaterialLibrary::shared().load("my_game/materials.yml");
+//
+// Structures (breakable.structure, kke::makeStructure) take their numbers from here (kke::structureMaterial), and
+// so does the colour of their pieces. In Lua: materials.get("brick"), materials.names(), materials.load(file).
+//
+// The numbers are real ones where they can be (density, stiffness, strength under pressing, pulling and sliding),
+// bent for games where a game needs them to be (how much a hit takes, how big a crater it leaves), and made up for
+// what is not real (adamantium).
+
+// How a material gives way.
+enum class BreakStyle : uint8_t {
+    Shatter, // breaks into sharp pieces from where it was hit: plain glass, ice
+    Burst,   // all at once into small cubes: tempered glass
+    Crack,   // cracks into a web and stays in one sheet: laminated (car) glass
+    Splinter,// along the grain, long shards and fibres: wood
+    Crumble, // into chunks and dust: brick, concrete, stone
+    Bend,    // dents and bends, tears only under a big force: steel
+    Tear,    // dents easily and tears: aluminium; frays after many hits: Kevlar
+    None,    // never breaks: adamantium
+};
+constexpr int kBreakStyleCount = 8;
+/// The style's name in data files: "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none".
+const char* breakStyleName(BreakStyle style);
+/// A style by that name; false for anything else.
+bool breakStyleFromName(const std::string& name, BreakStyle& out);
+
+/// One material: what it is, what it weighs, what it takes and how it breaks.
+struct MaterialInfo {
+    std::string id;     ///< "steel": what games and data name it by
+    std::string label;  ///< "Steel": what a sign or a panel shows
+    std::string about;  ///< one line for the sign: "bends and dents; tears only under a big force"
+    float density = 1000.0f;   ///< kg/m^3
+    // What it carries before it gives (MPa): pressed together, pulled apart, slid along itself.
+    float compression = 20.0f; ///< MPa
+    float tension = 1.0f;      ///< MPa
+    float shear = 2.0f;        ///< MPa
+    float hitStrength = 1500.0f; ///< N s per m^2 of bond: the impulse a square metre of it takes from a hit
+    float young = 50.0f;       ///< GPa: how stiff it is (Young's modulus)
+    float poisson = 0.25f;     ///< how much it bulges sideways when pressed (Poisson's ratio)
+    float crushEnergy = 0.8f;  ///< MJ to break up a cubic metre: how big the crater a hit leaves is
+    BreakStyle breaks = BreakStyle::Crumble;
+    /// Per-cell strength: each fracture cell is up to this share stronger or weaker than the rest (0..0.9), so a
+    /// wall gives at its weak spots first instead of all at once.
+    float cellSpread = 0.0f;
+    glm::vec3 color{ 0.55f, 0.53f, 0.5f }; ///< sRGB
+    float metallic = 0.0f;
+    float roughness = 0.7f;
+    std::string sound;     ///< what a hit sounds like: a kke::AudioMaterialTable name ("metal", "stone", ...), "" = guess
+    std::string particles; ///< what flies off a hit: a kke::ParticleLibrary effect ("dust", "wood_chips", ...), "" = none
+
+    /// True for a material nothing breaks (BreakStyle::None).
+    bool indestructible() const { return breaks == BreakStyle::None; }
+    /// The sign text: "Steel: 7850 kg/m3. Bends and dents; tears only under a big force."
+    std::string sign() const;
+};
+
+/// Every material the game knows: the built-in ones and what load() or add() put in.
+class MaterialLibrary {
+public:
+    /// With the built-in materials.
+    MaterialLibrary();
+
+    /// The one every part of the engine reads (structures, Lua, the editor). A game's load() goes here.
+    static MaterialLibrary& shared();
+
+    /// Adds the materials in a data file (a map of id -> material, JSON or YAML), replacing any with the same id.
+    /// Fields left out keep the built-in material's value when it replaces one, else the defaults; "like: brick"
+    /// starts from another material. False with `error` when the file can't be read or a material in it is wrong
+    /// (then none are added).
+    bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    /// The same from data already read.
+    bool add(const nlohmann::json& materials, std::string* error = nullptr);
+    /// Checks a map of materials without adding them: false with `error` naming the material and what's wrong.
+    bool validate(const nlohmann::json& materials, std::string* error = nullptr) const;
+    /// The built-in materials, as YAML: the format load() reads.
+    static const char* builtInYaml();
+
+    /// The material with this id, or null.
+    const MaterialInfo* find(const std::string& id) const;
+    /// True when a material with this id exists.
+    bool has(const std::string& id) const { return find(id) != nullptr; }
+    /// Every id, in the order they were added (the built-in ones first).
+    std::vector<std::string> names() const;
+    /// The material as data (the format load() reads).
+    static nlohmann::json toJson(const MaterialInfo& m);
+    /// Back to the built-in materials only.
+    void reset();
+
+private:
+    bool parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
+                  std::string* error) const;
+    std::map<std::string, MaterialInfo> m_materials;
+    std::vector<std::string> m_order;
+};
+
+} // namespace kke

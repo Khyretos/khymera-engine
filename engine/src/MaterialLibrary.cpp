@@ -1,0 +1,402 @@
+// What things are made of (kke/MaterialLibrary.h, task 220). The numbers: densities, Young's moduli, Poisson's ratios
+// and strengths are textbook values (rounded), e.g. Ashby & Jones, "Engineering Materials 1" (5th ed., 2019), and the
+// manufacturers' data for Kevlar 49 (DuPont). Hit strength and crush energy are bent for games (task 144). Adamantium
+// is made up. Our own code.
+#include "kke/MaterialLibrary.h"
+
+#include "kke/DataFile.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace kke {
+
+namespace {
+
+// The first six are the structure materials as they were before task 220 (kke/RigidFracture.h): same numbers.
+constexpr const char* kBuiltIn = R"(# Built-in materials (kke/MaterialLibrary.h, docs/MATERIALS.md). Units: density kg/m3; compression, tension and
+# shear MPa; hit_strength N s per m2 of bond; young GPa; crush_energy MJ/m3; colour sRGB.
+stone:
+  label: Stone
+  about: breaks into sharp chunks
+  density: 2500
+  compression: 20
+  tension: 1
+  shear: 2
+  hit_strength: 1500
+  young: 50
+  poisson: 0.25
+  crush_energy: 0.8
+  breaks: crumble
+  cell_spread: 0.2
+  color: [0.55, 0.53, 0.5]
+  roughness: 0.85
+  sound: stone
+  particles: stone_chips
+concrete:
+  label: Concrete
+  about: crumbles into chunks and dust; weak when pulled
+  density: 2400
+  compression: 25
+  tension: 1.2
+  shear: 2.5
+  hit_strength: 1200
+  young: 30
+  poisson: 0.2
+  crush_energy: 0.6
+  breaks: crumble
+  cell_spread: 0.25
+  color: [0.62, 0.61, 0.58]
+  roughness: 0.9
+  sound: stone
+  particles: dust
+brick:
+  label: Brick
+  about: crumbles brick by brick; the mortar gives first
+  density: 1900
+  compression: 10
+  tension: 0.4
+  shear: 0.8
+  hit_strength: 900
+  young: 15
+  poisson: 0.2
+  crush_energy: 0.3
+  breaks: crumble
+  cell_spread: 0.3
+  color: [0.58, 0.3, 0.22]
+  roughness: 0.9
+  sound: stone
+  particles: dust
+wood:
+  label: Wood
+  about: splinters along the grain
+  density: 600
+  compression: 10
+  tension: 20
+  shear: 1.5
+  hit_strength: 400
+  young: 11
+  poisson: 0.35
+  crush_energy: 0.25
+  breaks: splinter
+  cell_spread: 0.3
+  color: [0.55, 0.38, 0.22]
+  roughness: 0.75
+  sound: wood
+  particles: wood_chips
+steel:
+  label: Steel
+  about: bends and dents; tears only under a big force
+  density: 7850
+  compression: 250
+  tension: 250
+  shear: 150
+  hit_strength: 1.0e9
+  young: 200
+  poisson: 0.3
+  crush_energy: 1.0e6
+  breaks: bend
+  color: [0.3, 0.33, 0.38]
+  metallic: 1
+  roughness: 0.45
+  sound: metal
+  particles: sparks
+glass:
+  label: Glass
+  about: shatters into sharp shards from where it is hit
+  density: 2500
+  compression: 50
+  tension: 3
+  shear: 3
+  hit_strength: 120
+  young: 70
+  poisson: 0.22
+  crush_energy: 0.05
+  breaks: shatter
+  color: [0.75, 0.9, 0.95]
+  roughness: 0.05
+  sound: glass
+  particles: glass_shatter
+aluminium:
+  label: Aluminium
+  about: dents easily and tears sooner than steel
+  density: 2700
+  compression: 100
+  tension: 110
+  shear: 65
+  hit_strength: 6000
+  young: 69
+  poisson: 0.33
+  crush_energy: 5
+  breaks: tear
+  color: [0.7, 0.72, 0.75]
+  metallic: 1
+  roughness: 0.35
+  sound: metal
+  particles: sparks
+car_glass:
+  label: Car glass (laminated)
+  about: cracks into a spider web and stays in one sheet
+  density: 2500
+  compression: 50
+  tension: 6
+  shear: 5
+  hit_strength: 400
+  young: 70
+  poisson: 0.22
+  crush_energy: 0.1
+  breaks: crack
+  color: [0.7, 0.85, 0.9]
+  roughness: 0.05
+  sound: glass
+tempered_glass:
+  label: Tempered glass
+  about: bursts into small cubes all at once
+  density: 2500
+  compression: 50
+  tension: 12
+  shear: 8
+  hit_strength: 250
+  young: 70
+  poisson: 0.22
+  crush_energy: 0.03
+  breaks: burst
+  color: [0.72, 0.88, 0.92]
+  roughness: 0.05
+  sound: glass
+  particles: glass_shatter
+ice:
+  label: Ice
+  about: shatters like glass, but softer
+  density: 920
+  compression: 5
+  tension: 1
+  shear: 1
+  hit_strength: 200
+  young: 9
+  poisson: 0.33
+  crush_energy: 0.1
+  breaks: shatter
+  color: [0.8, 0.92, 1.0]
+  roughness: 0.1
+  sound: glass
+kevlar:
+  label: Kevlar
+  about: soaks up bullets; frays and tears only after many hits
+  density: 1440
+  compression: 400
+  tension: 3000
+  shear: 50
+  hit_strength: 20000
+  young: 112
+  poisson: 0.36
+  crush_energy: 50
+  breaks: tear
+  cell_spread: 0.1
+  color: [0.78, 0.66, 0.3]
+  roughness: 0.8
+  sound: plastic
+adamantium:
+  label: Adamantium
+  about: 'never breaks (made up: the "not destructible" reference)'
+  density: 9000
+  compression: 1.0e6
+  tension: 1.0e6
+  shear: 1.0e6
+  hit_strength: 1.0e12
+  young: 1000
+  poisson: 0.3
+  crush_energy: 1.0e9
+  breaks: none
+  color: [0.42, 0.45, 0.5]
+  metallic: 1
+  roughness: 0.25
+  sound: metal
+  particles: sparks
+)";
+
+constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
+
+const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
+                          "breaks", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
+
+std::string sentence(std::string s) {
+    if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
+    if (!s.empty() && s.back() != '.' && s.back() != ')') s += '.';
+    else if (!s.empty() && s.back() == ')') s += '.';
+    return s;
+}
+
+} // namespace
+
+const char* breakStyleName(BreakStyle style) {
+    const int i = int(style);
+    return i >= 0 && i < kBreakStyleCount ? kStyleNames[i] : "none";
+}
+
+bool breakStyleFromName(const std::string& name, BreakStyle& out) {
+    for (int i = 0; i < kBreakStyleCount; ++i)
+        if (name == kStyleNames[i]) {
+            out = BreakStyle(i);
+            return true;
+        }
+    return false;
+}
+
+std::string MaterialInfo::sign() const {
+    char weight[64];
+    std::snprintf(weight, sizeof(weight), "%.0f kg/m3", double(density));
+    std::string out = (label.empty() ? id : label) + ": " + weight + ".";
+    if (!about.empty()) out += " " + sentence(about);
+    return out;
+}
+
+MaterialLibrary::MaterialLibrary() { reset(); }
+
+MaterialLibrary& MaterialLibrary::shared() {
+    static MaterialLibrary library;
+    return library;
+}
+
+void MaterialLibrary::reset() {
+    m_materials.clear();
+    m_order.clear();
+    nlohmann::json builtIn;
+    std::string error;
+    if (!datafile::parse(kBuiltIn, datafile::Format::Yaml, builtIn, &error) || !add(builtIn, &error))
+        std::fprintf(stderr, "MaterialLibrary: the built-in materials are wrong: %s\n", error.c_str());
+}
+
+const char* MaterialLibrary::builtInYaml() { return kBuiltIn; }
+
+bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
+                               std::string* error) const {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = "material '" + id + "': " + why;
+        return false;
+    };
+    if (id.empty() || id.size() > 64) return fail("the id must be 1 to 64 letters");
+    for (char c : id)
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return fail("use a-z, 0-9 and _ in ids");
+    if (!v.is_object()) return fail("must be a map of fields");
+    for (auto it = v.begin(); it != v.end(); ++it)
+        if (std::find_if(std::begin(kFields), std::end(kFields), [&](const char* f) { return it.key() == f; }) == std::end(kFields))
+            return fail("unknown field '" + it.key() + "'");
+    // Start from what it replaces, or from the material it is "like".
+    if (auto like = v.find("like"); like != v.end()) {
+        if (!like->is_string()) return fail("like must name a material");
+        auto base = known.find(like->get<std::string>());
+        if (base == known.end()) return fail("like: no material '" + like->get<std::string>() + "'");
+        out = base->second;
+    } else if (auto same = known.find(id); same != known.end()) {
+        out = same->second;
+    } else {
+        out = MaterialInfo{};
+    }
+    out.id = id;
+    auto text = [&](const char* key, std::string& field) {
+        auto f = v.find(key);
+        if (f == v.end()) return true;
+        if (!f->is_string()) return false;
+        field = f->get<std::string>();
+        return true;
+    };
+    auto number = [&](const char* key, float& field, float lo, float hi) {
+        auto f = v.find(key);
+        if (f == v.end()) return true;
+        if (!f->is_number()) return false;
+        const double x = f->get<double>();
+        if (!std::isfinite(x) || x < lo || x > hi) return false;
+        field = float(x);
+        return true;
+    };
+    if (!text("label", out.label)) return fail("label must be text");
+    if (!text("about", out.about)) return fail("about must be text");
+    if (!text("sound", out.sound)) return fail("sound must be text");
+    if (!text("particles", out.particles)) return fail("particles must be text");
+    if (!number("density", out.density, 1.0f, 1.0e5f)) return fail("density must be 1 to 100000 kg/m3");
+    if (!number("compression", out.compression, 1.0e-3f, 1.0e7f)) return fail("compression must be 0.001 to 1e7 MPa");
+    if (!number("tension", out.tension, 1.0e-3f, 1.0e7f)) return fail("tension must be 0.001 to 1e7 MPa");
+    if (!number("shear", out.shear, 1.0e-3f, 1.0e7f)) return fail("shear must be 0.001 to 1e7 MPa");
+    if (!number("hit_strength", out.hitStrength, 1.0f, 1.0e13f)) return fail("hit_strength must be 1 to 1e13");
+    if (!number("young", out.young, 1.0e-4f, 1.0e5f)) return fail("young must be 0.0001 to 100000 GPa");
+    if (!number("poisson", out.poisson, -0.99f, 0.5f)) return fail("poisson must be -0.99 to 0.5");
+    if (!number("crush_energy", out.crushEnergy, 1.0e-4f, 1.0e10f)) return fail("crush_energy must be 0.0001 to 1e10 MJ/m3");
+    if (!number("cell_spread", out.cellSpread, 0.0f, 0.9f)) return fail("cell_spread must be 0 to 0.9");
+    if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
+    if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
+    if (auto f = v.find("breaks"); f != v.end())
+        if (!f->is_string() || !breakStyleFromName(f->get<std::string>(), out.breaks))
+            return fail("breaks must be one of shatter, burst, crack, splinter, crumble, bend, tear, none");
+    if (auto f = v.find("color"); f != v.end()) {
+        if (!f->is_array() || f->size() != 3) return fail("color must be [r, g, b]");
+        for (int i = 0; i < 3; ++i) {
+            if (!(*f)[size_t(i)].is_number()) return fail("color must be [r, g, b]");
+            out.color[i] = std::clamp((*f)[size_t(i)].get<float>(), 0.0f, 1.0f);
+        }
+    }
+    if (out.label.empty()) out.label = id;
+    return true;
+}
+
+bool MaterialLibrary::validate(const nlohmann::json& materials, std::string* error) const {
+    if (!materials.is_object()) {
+        if (error) *error = "materials must be a map of id -> material";
+        return false;
+    }
+    std::map<std::string, MaterialInfo> known = m_materials;
+    for (auto it = materials.begin(); it != materials.end(); ++it) {
+        MaterialInfo m;
+        if (!parseOne(it.key(), it.value(), known, m, error)) return false;
+        known[m.id] = m;
+    }
+    return true;
+}
+
+bool MaterialLibrary::add(const nlohmann::json& materials, std::string* error) {
+    if (!validate(materials, error)) return false;
+    for (auto it = materials.begin(); it != materials.end(); ++it) {
+        MaterialInfo m;
+        parseOne(it.key(), it.value(), m_materials, m, nullptr);
+        if (!m_materials.count(m.id)) m_order.push_back(m.id);
+        m_materials[m.id] = std::move(m);
+    }
+    return true;
+}
+
+bool MaterialLibrary::load(const std::filesystem::path& file, std::string* error) {
+    nlohmann::json data;
+    std::string why;
+    if (!datafile::loadFile(file, data, &why)) {
+        if (error) *error = file.string() + ": " + why;
+        return false;
+    }
+    if (!add(data, &why)) {
+        if (error) *error = file.string() + ": " + why;
+        return false;
+    }
+    return true;
+}
+
+const MaterialInfo* MaterialLibrary::find(const std::string& id) const {
+    auto it = m_materials.find(id);
+    return it == m_materials.end() ? nullptr : &it->second;
+}
+
+std::vector<std::string> MaterialLibrary::names() const { return m_order; }
+
+nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
+    return {
+        { "label", m.label },       { "about", m.about },           { "density", m.density },
+        { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
+        { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
+        { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "cell_spread", m.cellSpread },
+        { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
+        { "sound", m.sound },       { "particles", m.particles },
+    };
+}
+
+} // namespace kke

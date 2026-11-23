@@ -14,6 +14,8 @@
 // flying out, a streak along the bullet's path (kke::ShotTrails), its head
 // a glowing dot; slow motion (the panel) shows the bullet itself.
 #include "DestructionDemoModule.h"
+
+#include "kke/MaterialLibrary.h"
 #include "kke/Steps.h"
 #include "kke/Parse.h"
 #include "PlayerBody.h"
@@ -558,6 +560,15 @@ bool DestructionDemoModule::cosmetic(kke::RigidWorld::BodyId b) const {
 // only for show: aiming at one, or a bullet stopping in one, is wrong).
 std::function<bool(kke::RigidWorld::BodyId, kke::RigidWorld::Motion)> DestructionDemoModule::solidOnly() const {
     return [this](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion) { return !cosmetic(b); };
+}
+
+std::string DestructionDemoModule::lookingAt() const {
+    const kke::Camera& cam = m_app->camera();
+    const glm::vec3 dir = glm::normalize(cam.target - cam.position);
+    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, 60.0f, solidOnly());
+    if (!h.hit) return "Aim at something to see what it is made of.";
+    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(stuffAt(h.body, h.point, nullptr, nullptr).name);
+    return m ? "Aiming at " + m->sign() : "Aiming at the ground.";
 }
 
 glm::vec3 DestructionDemoModule::aimPoint() const {

@@ -2,6 +2,7 @@
 // Structures made of boxes (kke::makeStructure, kke/RigidFracture.h).
 #include "kke/RigidFracture.h"
 #include "kke/ImpactFracture.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
 
@@ -17,42 +18,28 @@
 
 namespace kke {
 
+bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
+    out.name = m.id;
+    out.density = m.density;
+    out.strength = m.hitStrength;
+    out.limits.compression = m.compression * 1e6f;
+    out.limits.tension = m.tension * 1e6f;
+    out.limits.shear = m.shear * 1e6f;
+    // How a hit cuts it: splinters along the grain, a web round the hit (glass that holds together), else shards.
+    out.pattern = m.breaks == BreakStyle::Splinter                                  ? ImpactPatternKind::Splinters
+                  : m.breaks == BreakStyle::Crack || m.breaks == BreakStyle::Shatter ? ImpactPatternKind::Web
+                                                                                    : ImpactPatternKind::Shards;
+    out.young = m.young * 1e9f;
+    out.poisson = m.poisson;
+    out.crushEnergy = m.crushEnergy * 1e6f;
+    out.cellSpread = m.cellSpread;
+    return true;
+}
+
 bool structureMaterial(const std::string& name, RigidFracture::Material& out) {
-    // name, density kg/m^3, hit strength N s/m^2, pressed / pulled / slid MPa.
-    struct Row {
-        const char* name;
-        float density, strength, compression, tension, shear;
-        ImpactPatternKind pattern;
-        float young, poisson, crush; // GPa, -, MJ/m^3
-    };
-    // Stone, concrete and brick are weak pulled (no rebar): a balcony or a
-    // slab that loses a support snaps by bending. Brick joints (mortar)
-    // are weaker still. Steel takes everything; wood bends well. Stiffness
-    // (Young's modulus, Poisson's ratio) as measured; crush energy bent for
-    // games: how big a crater a hit leaves (task 144).
-    static constexpr Row kRows[] = {
-        { "stone", 2500.0f, 1500.0f, 20.0f, 1.0f, 2.0f, ImpactPatternKind::Shards, 50.0f, 0.25f, 0.8f },
-        { "concrete", 2400.0f, 1200.0f, 25.0f, 1.2f, 2.5f, ImpactPatternKind::Shards, 30.0f, 0.2f, 0.6f },
-        { "brick", 1900.0f, 900.0f, 10.0f, 0.4f, 0.8f, ImpactPatternKind::Shards, 15.0f, 0.2f, 0.3f },
-        { "wood", 600.0f, 400.0f, 10.0f, 20.0f, 1.5f, ImpactPatternKind::Splinters, 11.0f, 0.35f, 0.25f },
-        { "steel", 7850.0f, 1.0e9f, 250.0f, 250.0f, 150.0f, ImpactPatternKind::Shards, 200.0f, 0.3f, 1.0e6f },
-        { "glass", 2500.0f, 120.0f, 50.0f, 3.0f, 3.0f, ImpactPatternKind::Web, 70.0f, 0.22f, 0.05f },
-    };
-    for (const Row& r : kRows)
-        if (name == r.name) {
-            out.name = r.name;
-            out.density = r.density;
-            out.strength = r.strength;
-            out.limits.compression = r.compression * 1e6f;
-            out.limits.tension = r.tension * 1e6f;
-            out.limits.shear = r.shear * 1e6f;
-            out.pattern = r.pattern;
-            out.young = r.young * 1e9f;
-            out.poisson = r.poisson;
-            out.crushEnergy = r.crush * 1e6f;
-            return true;
-        }
-    return false;
+    // The shared materials (kke/MaterialLibrary.h, task 220): stone, concrete, brick, wood, steel, glass and the rest.
+    const MaterialInfo* m = MaterialLibrary::shared().find(name);
+    return m && structureMaterial(*m, out);
 }
 
 namespace {
@@ -452,9 +439,22 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
     if (options.mergeFaces && !options.exact)
         for (RigidFracture::Chunk& c : out.chunks) mergeFlatFaces(c.outerFaces);
     out.materials = std::move(materials);
-    // A hit breaks a bond as easily as its weaker side.
-    for (RigidFracture::Bond& b : out.bonds)
-        b.health = std::min(out.materials[out.chunks[b.a].material].strength, out.materials[out.chunks[b.b].material].strength);
+    // A hit breaks a bond as easily as its weaker side. Per-cell strength (MaterialInfo::cellSpread): each bond is a
+    // little stronger or weaker, the same every time for the same building, so a wall gives at its weak spots first.
+    for (RigidFracture::Bond& b : out.bonds) {
+        const RigidFracture::Material& ma = out.materials[out.chunks[b.a].material];
+        const RigidFracture::Material& mb = out.materials[out.chunks[b.b].material];
+        b.health = std::min(ma.strength, mb.strength);
+        const float spread = std::max(ma.cellSpread, mb.cellSpread);
+        if (spread > 0.0f) {
+            uint32_t h = b.a * 0x9e3779b1u ^ (b.b + 0x7f4a7c15u) * 0x85ebca6bu;
+            h ^= h >> 15;
+            h *= 0x2c1b3c6du;
+            h ^= h >> 12;
+            const float unit = float(h & 0xffffu) / 65535.0f * 2.0f - 1.0f; // -1..1
+            b.health *= 1.0f + spread * unit;
+        }
+    }
     return out;
 }
 

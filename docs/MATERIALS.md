@@ -1,0 +1,84 @@
+# Materials: what things are made of
+
+Every game names what its things are made of, and the engine knows what that means: how heavy it is, what it
+carries, what a hit does to it and how it breaks. Steel bends, brick crumbles, wood splinters, tempered glass bursts
+into cubes, adamantium never breaks. The materials live in the engine as data (`kke/MaterialLibrary.h`, task 220),
+so a game says `"steel"` and gets steel without defining it, and a game or mod can change one or add its own.
+
+## The built-in materials
+
+| id | Label | kg/m3 | Pressed / pulled / slid (MPa) | Hit strength (N s/m2) | Breaks | Sign text |
+|---|---|---|---|---|---|---|
+| `stone` | Stone | 2500 | 20 / 1 / 2 | 1500 | crumble | breaks into sharp chunks |
+| `concrete` | Concrete | 2400 | 25 / 1.2 / 2.5 | 1200 | crumble | crumbles into chunks and dust; weak when pulled |
+| `brick` | Brick | 1900 | 10 / 0.4 / 0.8 | 900 | crumble | crumbles brick by brick; the mortar gives first |
+| `wood` | Wood | 600 | 10 / 20 / 1.5 | 400 | splinter | splinters along the grain |
+| `steel` | Steel | 7850 | 250 / 250 / 150 | 1e+09 | bend | bends and dents; tears only under a big force |
+| `glass` | Glass | 2500 | 50 / 3 / 3 | 120 | shatter | shatters into sharp shards from where it is hit |
+| `aluminium` | Aluminium | 2700 | 100 / 110 / 65 | 6000 | tear | dents easily and tears sooner than steel |
+| `car_glass` | Car glass (laminated) | 2500 | 50 / 6 / 5 | 400 | crack | cracks into a spider web and stays in one sheet |
+| `tempered_glass` | Tempered glass | 2500 | 50 / 12 / 8 | 250 | burst | bursts into small cubes all at once |
+| `ice` | Ice | 920 | 5 / 1 / 1 | 200 | shatter | shatters like glass, but softer |
+| `kevlar` | Kevlar | 1440 | 400 / 3000 / 50 | 20000 | tear | soaks up bullets; frays and tears only after many hits |
+| `adamantium` | Adamantium | 9000 | 1e+06 / 1e+06 / 1e+06 | 1e+12 | none | never breaks (made up: the "not destructible" reference) |
+
+The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/MaterialLibrary.cpp`.
+
+## The fields
+| Field | What it is |
+|---|---|
+| `label`, `about` | What a sign or a panel shows: `sign()` makes "Brick: 1900 kg/m3. Crumbles brick by brick; the mortar gives first." |
+| `density` | kg/m3: how heavy a piece of it is |
+| `compression`, `tension`, `shear` | MPa it carries pressed together, pulled apart and slid along itself: why a stone balcony snaps when it loses a support |
+| `hit_strength` | N s per m2 of bond: the impulse a square metre takes from a hit before it gives |
+| `young`, `poisson` | GPa, and the sideways bulge: how stiff it is (how long a hit lasts) |
+| `crush_energy` | MJ to break up a cubic metre: how big the crater a hit leaves is |
+| `breaks` | how it gives: `shatter`, `burst`, `crack`, `splinter`, `crumble`, `bend`, `tear` or `none` |
+| `cell_spread` | per-cell strength, 0 to 0.9: each bond between pieces is up to this share stronger or weaker, so a wall gives at its weak spots first. The same building is the same every time. |
+| `color`, `metallic`, `roughness` | what its pieces look like (sRGB) |
+| `sound` | what a hit sounds like: `stone`, `wood`, `metal`, `glass`, `rubber`, `dirt`, `plastic` |
+| `particles` | what flies off a hit: a particle effect name (`dust`, `wood_chips`, `sparks`, ...) |
+| `like` | start from another material, then change what you list |
+
+Density, stiffness and strength are textbook values, rounded (for example Ashby and Jones, "Engineering Materials 1",
+5th edition, 2019; DuPont's data for Kevlar 49). Hit strength and crush energy are bent for games (task 144).
+Adamantium is made up: the reference for "not destructible".
+
+## Use them
+In Lua (docs/SCRIPTING.md `materials`):
+```lua
+local steel = materials.get("steel")        -- steel.density == 7850, steel.breaks == "bend", steel.sign
+for _, id in ipairs(materials.names()) do print(materials.get(id).sign) end
+breakable.structure{ parts = {
+  { pos = Vec(0, 1.5, 0), size = Vec(3, 3, 0.2), material = "brick", chunk = 0.3 },
+  { pos = Vec(0, 3.1, 0), size = Vec(3.4, 0.2, 0.2), material = "steel" } } }
+-- A match setting: bases of tougher wood.
+materials.define{ base_wood = { like = "wood", label = "Base wood", hit_strength = 800 } }
+```
+In C++:
+```cpp
+#include "kke/MaterialLibrary.h"
+const kke::MaterialInfo* brick = kke::MaterialLibrary::shared().find("brick");
+kke::MaterialLibrary::shared().load("my_game/materials.yml");   // adds or replaces, JSON or YAML
+kke::RigidFracture::Material m;
+kke::structureMaterial("brick", m);                             // the numbers a structure is built from
+```
+A data file is a map of id to fields, like the built-in YAML:
+```yaml
+base_wood:
+  like: wood
+  label: Base wood
+  hit_strength: 800
+```
+A file with anything wrong in it (an unknown field, a number out of range, an unknown `breaks`) is refused whole,
+and the error names the material and the field.
+
+## Where they are used
+- Structures (`breakable.structure`, `kke::makeStructure`): every part's `material` is a library id, and the pieces
+  take its colour (`kke::structureMaterial`).
+- The destruction demo: the panel (F3) says what the middle of the screen is made of ("Aiming at Steel: 7850 kg/m3.
+  Bends and dents; tears only under a big force."), and its walls and steel frames take the library's numbers and
+  colours.
+
+Still to come (task 220): signs in the world by every material, the full labelled range in the destruction demo with
+each material breaking its own way, the tool wheel, and an editor view of what any object is made of.

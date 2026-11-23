@@ -69,6 +69,8 @@ struct RigidFracture {
         float young = 50.0e9f;
         float poisson = 0.25f;
         float crushEnergy = 0.8e6f;
+        // Per-cell strength (kke/MaterialLibrary.h): each bond is up to this share stronger or weaker (0 = all alike).
+        float cellSpread = 0.0f;
     };
     std::vector<Material> materials;
     std::vector<Chunk> chunks;
@@ -109,11 +111,14 @@ struct RigidFracture {
 // `strength` (see setStrength).
 RigidFracture makeRigidFracture(const TetMeshData& mesh, const std::vector<uint32_t>& chunkOfTet, float strength, float shrink = 0.005f);
 
-// The materials structures are built from: "stone", "concrete", "brick",
-// "wood", "steel", "glass". Values are real ones bent for games: stone
-// holds ~20 MPa pressed but only ~1 MPa pulled, steel holds 250 MPa every
-// way and a hit never breaks it. False for a name it doesn't know.
+struct MaterialInfo;
+// The materials structures are built from: any material in the shared library (kke/MaterialLibrary.h, task 220):
+// "stone", "concrete", "brick", "wood", "steel", "glass", "aluminium", "kevlar", "adamantium" and the rest, plus what
+// the game loads. Values are real ones bent for games: stone holds ~20 MPa pressed but only ~1 MPa pulled, steel holds
+// 250 MPa every way and a hit never breaks it. False for a name it doesn't know.
 bool structureMaterial(const std::string& name, RigidFracture::Material& out);
+// The same from a material already found.
+bool structureMaterial(const MaterialInfo& material, RigidFracture::Material& out);
 
 // A building made of boxes (docs/BREAKABLES.md "Weight and supports"):
 // columns, slabs, beams, walls, a steel frame. Boxes are axis-aligned in

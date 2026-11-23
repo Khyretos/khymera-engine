@@ -5,6 +5,7 @@
 #include "kke/DevTools.h"
 #include "kke/EditorWatch.h"
 #include "kke/FracturePattern.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptVM.h"
@@ -12,6 +13,8 @@
 #include "kke/VoxelTets.h"
 
 #include <lua.h>
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <climits>
@@ -48,14 +51,45 @@ constexpr Look kLooks[] = {
     { "iron", 7800.0f, 1e12f, FracturePattern::Solid, 1.0f, { 0.35f, 0.35f, 0.37f }, false },
 };
 
-// What a structure's pieces look like, by material (sRGB).
+// What a structure's pieces look like, by material (sRGB): the shared material's colour (kke/MaterialLibrary.h).
 glm::vec3 structureColor(const std::string& name) {
-    if (name == "concrete") return { 0.62f, 0.61f, 0.58f };
-    if (name == "brick") return { 0.58f, 0.3f, 0.22f };
-    if (name == "wood") return { 0.55f, 0.38f, 0.22f };
-    if (name == "steel") return { 0.3f, 0.33f, 0.38f };
-    if (name == "glass") return { 0.75f, 0.9f, 0.95f };
-    return { 0.55f, 0.53f, 0.5f };
+    const MaterialInfo* m = MaterialLibrary::shared().find(name);
+    return m ? m->color : glm::vec3(0.55f, 0.53f, 0.5f);
+}
+
+// materials.get's table: every field of the material, with the data files' names.
+void pushMaterial(lua_State* L, const MaterialInfo& m) {
+    lua_createtable(L, 0, 22);
+    auto text = [&](const char* k, const std::string& v) {
+        lua_pushlstring(L, v.data(), v.size());
+        lua_setfield(L, -2, k);
+    };
+    auto number = [&](const char* k, float v) {
+        lua_pushnumber(L, lua_Number(v));
+        lua_setfield(L, -2, k);
+    };
+    text("id", m.id);
+    text("label", m.label);
+    text("about", m.about);
+    text("sign", m.sign());
+    number("density", m.density);
+    number("compression", m.compression);
+    number("tension", m.tension);
+    number("shear", m.shear);
+    number("hit_strength", m.hitStrength);
+    number("young", m.young);
+    number("poisson", m.poisson);
+    number("crush_energy", m.crushEnergy);
+    text("breaks", breakStyleName(m.breaks));
+    number("cell_spread", m.cellSpread);
+    ScriptVM::pushVec3(L, m.color);
+    lua_setfield(L, -2, "color");
+    number("metallic", m.metallic);
+    number("roughness", m.roughness);
+    text("sound", m.sound);
+    text("particles", m.particles);
+    lua_pushboolean(L, m.indestructible());
+    lua_setfield(L, -2, "indestructible");
 }
 
 const Look& lookArg(lua_State* L, int table, const char* what) {
@@ -197,6 +231,41 @@ ScriptBreakables::~ScriptBreakables() {
 }
 
 void ScriptBreakables::bind(ScriptVM& vm) {
+    // The shared materials (kke/MaterialLibrary.h, task 220, docs/MATERIALS.md).
+    // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
+    // crush_energy, breaks, cell_spread, color, metallic, roughness, sound, particles, indestructible} or nil
+    vm.registerFunction("materials", "get", [](lua_State* L) {
+        const MaterialInfo* m = MaterialLibrary::shared().find(luaL_checkstring(L, 1));
+        if (!m) {
+            lua_pushnil(L);
+            return 1;
+        }
+        pushMaterial(L, *m);
+        return 1;
+    });
+    // materials.names() -> {"stone", "concrete", ...}: every material, the built-in ones first
+    vm.registerFunction("materials", "names", [](lua_State* L) {
+        const std::vector<std::string> names = MaterialLibrary::shared().names();
+        lua_createtable(L, int(names.size()), 0);
+        for (size_t i = 0; i < names.size(); ++i) {
+            lua_pushlstring(L, names[i].data(), names[i].size());
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 1;
+    });
+    // materials.define{ id = {label, density, breaks, like = "brick", ...} }: adds materials or changes them, for
+    // every script and the engine (the fields of docs/MATERIALS.md). Returns true, or nil and what is wrong.
+    vm.registerFunction("materials", "define", [](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        std::string error;
+        if (!MaterialLibrary::shared().add(ScriptVM::toJson(L, 1), &error)) {
+            lua_pushnil(L);
+            lua_pushlstring(L, error.data(), error.size());
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     // breakable.box{pos, size, material = "stone", pattern, chunk, arm = 3, velocity, strength} -> id
     vm.registerFunction("breakable", "box", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -288,7 +357,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             if (m == materials.size()) {
                 RigidFracture::Material mat;
                 if (!structureMaterial(name, mat))
-                    return luaL_error(L, "breakable.structure: unknown material '%s' (stone, concrete, brick, wood, steel, glass)", name.c_str());
+                    return luaL_error(L, "breakable.structure: unknown material '%s' (materials.names() lists them)", name.c_str());
                 materials.push_back(mat);
             }
             part.material = uint8_t(m);
