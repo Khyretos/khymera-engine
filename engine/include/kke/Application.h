@@ -1220,6 +1220,10 @@ private:
     rhi::BindGroup m_defaultTextureGroup{};
     struct CachedTexture { std::unique_ptr<Texture> texture; rhi::BindGroup set{}; };
     std::unordered_map<std::string, CachedTexture> m_textureCache;
+    // Image files shown in editor panels (gui::imageFile): the texture and its id in the panels' backend, by path.
+    struct GuiImage { std::unique_ptr<Texture> texture; uint64_t id = 0; };
+    std::unordered_map<std::string, GuiImage> m_guiImages;
+    uint64_t guiImage(const std::string& path); // 0: not readable, or no panel textures on this tier
     std::unique_ptr<TextureStreamer> m_textureStreamer;
     float m_fixedDt;
     uint32_t m_maxFixedStepsPerFrame = 2;

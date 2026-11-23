@@ -608,6 +608,13 @@ void DrawList::addBezierCubic(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t col, floa
 void DrawList::addBezierQuadratic(Vec2 a, Vec2 b, Vec2 c, uint32_t col, float t, int s) const {
     dlOf(*this)->AddBezierQuadratic(iv(a), iv(b), iv(c), col, t, s);
 }
+namespace {
+std::function<TextureId(const std::string&)> g_imageProvider;
+} // namespace
+
+TextureId imageFile(const std::string& path) { return g_imageProvider ? g_imageProvider(path) : TextureId(0); }
+void setImageProvider(std::function<TextureId(const std::string&)> provider) { g_imageProvider = std::move(provider); }
+
 void DrawList::addImage(TextureId tex, Vec2 a, Vec2 b, Vec2 ua, Vec2 ub, uint32_t c) const {
     dlOf(*this)->AddImage(ImTextureRef(ImTextureID(tex)), iv(a), iv(b), iv(ua), iv(ub), c);
 }
