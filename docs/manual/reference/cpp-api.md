@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**498 headers, 10804 public declarations, 10795 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**499 headers, 10809 public declarations, 10800 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -117,6 +117,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `FootFloor.h` | No foot through the floor (task 46d-e, the body rule "no clipping"). | 5 | 5 |
 | `Footsteps.h` | A foot touching down (docs/AUDIO.md "Footsteps"). | 11 | 11 |
 | `FpsCounter.h` | The frame-rate readout (Kees, 2026-11-07: "a setting for the FPS on the top left in clear numbers"): one big number, frames a second, at th… | 14 | 14 |
+| `FractureModes.h` | Learned from Sellán, Luong, Mattos Da Silva, Ramakrishnan, Yang and Jacobson, "Breaking Good: Fracture Modes for Realtime Destruction" (ACM… | 4 | 4 |
 | `FracturePattern.h` | Credit: see kke/VoronoiFracture.h. | 7 | 7 |
 | `FramePacing.h` | Frame pacing under vsync (task 148d). | 2 | 2 |
 | `FrameRetireQueue.h` | Holds GPU resources (vertex buffers of a removed object, say) until no command buffer can still be using them. | 5 | 5 |
@@ -277,7 +278,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Renderer.h` | Credit: see kke/Smaa.h. | 86 | 83 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 51 | 51 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 52 | 52 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 18 | 18 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 157 | 157 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
