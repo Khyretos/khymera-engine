@@ -181,6 +181,35 @@ public:
         float stairStandReach = 0.985f;
         float stairMaxRaise = 0.15f;
         float stairPelvisHalfLife = 0.08f; // s: the hips' height smoothed on stairs (no jolt a step)    // s: and back up
+        // Balance (bug 218-34, Kees: "never both feet forward of the hips", "no leg extending to the
+        // max forward without a reason"). Hard rules on the feet, not a tuning: see
+        // engine/src/animation/procedural/Balance.cpp and its README.
+        //  - While one foot stands more than `aheadMax` m ahead of the pelvis (along the way the
+        //    body goes), the other, swinging foot goes no further ahead than `aheadMax`: the body
+        //    has to come over the standing foot first (the centre of mass over its support).
+        //  - A foot letting go of its hold goes from the held spot to where the clip has it,
+        //    never further ahead than both (the hold's gap added to a clip foot already swinging
+        //    forward kicked the leg straight out at hip height on a run start).
+        struct Balance {
+            bool on = true;
+            float aheadMax = 0.10f; // m
+        } balance;
+        // Held items (bug 218-34, Kees: "you don't sway the arm that is holding that ... like a
+        // gimbal", "shift my weight"): a hand holdSteady() names this frame keeps the clip's
+        // hand only on average, in the chest's frame: the walk's swing is filtered out (a heavier
+        // item longer), the hand's turn too. The pelvis shifts against the items' mass so the
+        // body's centre of mass stays over the feet. See engine/src/animation/procedural/HeldArm.cpp.
+        struct Steady {
+            bool on = true;
+            float halfLife = 0.25f;      // s: a light item's hand follows the clip's average this slowly
+            float heavyHalfLife = 0.6f;  // s: and a heavy one's
+            float heavyKg = 8.0f;        // kg: heavy from here on (a sledgehammer, a full crate)
+            float lightKeep = 0.25f;     // share of the walk's swing a weightless item keeps (0 at heavyKg)
+            float bodyKg = 75.0f;        // kg the character weighs, for the weight shift
+            float shiftMax = 0.06f;      // m the pelvis moves against the items at most
+            float shiftHalfLife = 0.2f;  // s: the shift eases this fast
+            float blendIn = 6.0f;        // 1/s: a hand starting or stopping to hold eases this fast
+        } steady;
         // Measure foot slide (footSlide()): costs one pass over the bones a frame.
         bool measure = false;
     };
@@ -214,6 +243,11 @@ public:
     void hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward = std::nullopt,
               const std::optional<glm::quat>& rotation = std::nullopt);
     void foot(Side side, const glm::vec3& point, const glm::vec3& normal);
+    // This frame, the hand holds something of `itemKg` kg (Settings::Steady): the arm stops
+    // swinging with the walk, the hand held steady like a gimbal, the body leaning against the
+    // weight. Two-handed: call it for both hands with each hand's share. A hand() contact for the
+    // same hand wins (the carry code that puts the hand itself).
+    void holdSteady(Side side, float itemKg);
     // This frame, the hand stays out of a box (task 122b: the hand went
     // into the lantern it picked up): `boxToWorld` the box's frame (its
     // centre and axes, world), `halfSize` its half extents. The hand's
@@ -313,7 +347,9 @@ private:
     void placeHands(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
     void twistUp(const ModelData& rig, Pose& pose);
     void settleDown(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
-    void standTall(const ModelData& rig, Pose& pose, float clipPelvisY, float dt);
+    void standTall(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float clipPelvisY, float dt);
+    void steadyShift(const ModelData& rig, Pose& pose, float dt); // HeldArm.cpp: the pelvis against the held weight
+    void steadyArms(const ModelData& rig, Pose& pose, float dt);  // HeldArm.cpp: the holding arms steady
     void warpStride(const ModelData& rig, Pose& pose);
     void stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
@@ -376,6 +412,7 @@ private:
         float outTime = 0.0f;     // s the letting go takes
         float stepDur = 0.0f;     // s the step going on takes
         float settle = 0.0f;      // m (world, up): how far the hold has settled onto the ground under it (groundSettle)
+        glm::vec3 balanced{0.0f}; // world: how far Settings::Balance moved the swinging foot last frame (a hold takes it from there)
     };
     Lock m_lock[2];
     float m_landFloor[2] = { 0.0f, 0.0f }; // world floor under each foot when it last took hold (leadFloor)
@@ -389,6 +426,21 @@ private:
     float m_dip = 0.0f, m_dipVel = 0.0f;
     // Stand tall: the raise drawn last frame, how much each foot stands, the legs' lengths.
     float m_tall = 0.0f;
+    // Held items (Settings::Steady, HeldArm.cpp), per hand: this frame's weight (-1: not
+    // holding), how much it holds, and the hand filtered in the chest's frame (two passes).
+    struct SteadyHand {
+        float kg = -1.0f;
+        float heldKg = 0.0f; // the last weight held (fading out)
+        float w = 0.0f;
+        bool have = false;
+        glm::vec3 pos[2]{};
+        glm::quat rot[2]{};
+    };
+    SteadyHand m_steady[2];
+    glm::vec3 m_steadyShift{0.0f}; // model m: the pelvis's shift against the held weight
+    float m_tallSupport = 0.0f; // model m: the supporting foot's floor over the origin (bug 218-34)
+    bool m_tallFloorOk = false; // last frame's supporting floor (world y) and origin height, for the rise to follow the origin
+    float m_tallFloorY = 0.0f, m_tallOriginY = 0.0f;
     bool m_haveTall = false;
     // Where the character stood at the last apply(): a jump of more than a
     // stride in one frame is a teleport, and what the IK held in the world

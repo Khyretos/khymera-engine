@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
 #include "kke/Equipment.h"
@@ -79,6 +81,9 @@ public:
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
     void holdHand(int side);
+    // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
+    // against it (CharacterIk::holdSteady). Default 1.5 kg.
+    void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
     int heldHand() const { return m_holdSide; }
     // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
     kke::ModelModule::InstanceId heldInstance() const;
@@ -323,6 +328,7 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;

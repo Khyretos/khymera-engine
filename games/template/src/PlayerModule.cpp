@@ -230,7 +230,7 @@ void PlayerModule::registerLua() {
         }
         return 0;
     });
-    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}]) -> true, or false + reason;
+    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false, kg = 1.5}]) -> true, or false + reason;
     // player.hold(nil) puts it away. hand = "left" (task 175b): carried in the left hand (a left-handed fighter's sword).
     // Without grip, the model's first grab point in interactions.json (task 158-6) is where the hand holds it (its
     // place and turn, task 202b) and its radius; grab = true prefers that grab point to a given grip.
@@ -259,6 +259,7 @@ void PlayerModule::registerLua() {
                 radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
             }
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            if (m_mannequin) m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34: the body leans against it
             const std::string hand = kke::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
             if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
@@ -795,6 +796,7 @@ void PlayerModule::registerGesturesLua() {
         std::optional<glm::mat4> grabFrame;
         if (lua_istable(L, 2)) {
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34
             instance = static_cast<kke::ModelModule::InstanceId>(kke::ScriptVM::fieldNumber(L, 2, "instance", 0.0f));
             model = static_cast<kke::ModelModule::ModelId>(kke::ScriptVM::fieldNumber(L, 2, "model", 0.0f));
             lua_getfield(L, 2, "grip");
