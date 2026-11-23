@@ -42,6 +42,7 @@ set(ENGINE_SOURCES
     src/EditorAnim.cpp
     src/EditorGraph.cpp
     src/EditorMachine.cpp
+    src/MachineDoc.cpp
     src/LiveWatch.cpp
     src/UiPages.cpp
     src/Prefab.cpp
