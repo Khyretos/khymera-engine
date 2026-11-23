@@ -170,6 +170,8 @@ repositories and write the code anew, and we say whose idea it was.
   without a credit, when a repository link has no licence, or when the page is
   out of date. A new technique name goes into `TERMS` in the script.
   `--release` also needs `tools/ci/credits_pending.json` empty.
-- Libraries are not credited here: they are in docs/DEPENDENCIES.md.
+- Libraries are not credited here: they are in docs/DEPENDENCIES.md, and
+  `python3 tools/ci/check_licences.py` checks that every row names its licence and that every
+  folder in `third_party/` holds its licence file.
 - The check finds techniques by name, so ideas it has no word for still need a
   person's eye: when you borrow, write the credit first.
