@@ -1781,12 +1781,15 @@ Every edit is an undo step. **Save** (Ctrl+S too) writes `things.json`. `KKE_EDI
 A bottom tab of the **Scene** view: a blockout level (docs/LEVEL.md) in four views. **Top, Front, Side** are flat views with
 a grid; click to place the shape chosen in the toolbar (Box, Wedge, Cylinder, Stairs, Player start, Light) snapped to the
 **Grid**, click a shape to pick it, drag to move it, right-click to delete, wheel to zoom, middle drag to pan. **3D** shows the
-same level from a corner. **Size**, **Floor** and **Depth** decide what the next click makes. The side panel edits the
+same level from a corner, as the baked solid when **Solid** is on. **Cut** makes the next shape (or, in the side panel, the
+picked one) carve its shape out of the brushes before it: a door, a window, a tunnel; cuts draw cyan. **Bake mesh** writes
+the joined and carved level as `levels/<name>.obj` (158-39, docs/LEVEL.md). **Size**, **Floor** and **Depth** decide what the next click makes. The side panel edits the
 picked shape and lists the **Problems**: a LEAK (the space around the player start is open to the outside), no player
-start, a start inside a wall, an empty or duplicate brush, a brush off the grid; shapes with an error are red.
+start, a start inside a wall, an empty or duplicate brush, a brush off the grid, a cut that cuts nothing; shapes with an error are red.
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KKE_EDITOR_LEVEL=1` and
-`KKE_EDITOR_LEVEL_STEP=leak,post,problems,fix,save,import:<file>` (post: a round post) are the picture hooks.
+`KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,problems,fix,save,bake,edges,import:<file>` (post: a round post; door,
+window: cuts in the front wall; bake: Bake mesh; edges: Solid off) are the picture hooks.
 
 ## The Wires panel (task 77)
 
