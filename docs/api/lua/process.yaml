@@ -1,0 +1,188 @@
+table: process
+module: ScriptProcess
+tip: Game process diagrams - the story of a game as tokens on a checked diagram.
+doc: 'Game processes (kke/ProcessRun.h, docs/PROCESS.md): the story of one game as a diagram (start, walk into the goal, collect
+  two coins, win). It is checked before it runs, and its tokens move only on the game''s ticks, so a save or a replay continues
+  the same way. A zone the player enters is an Area event by itself; the rest is told with process.signal. The hooks ProcessEnter
+  and ProcessEnd follow it. A script''s processes go when it is unloaded; 64 at most.'
+page: docs/PROCESS.md
+functions:
+- name: load
+  tip: Loads a process diagram from a JSON file in the game's folder; id, or nil and why.
+  doc: A diagram with an error (no way to the end, a step missing a setting) is refused with its first message. 64 at most.
+    See docs/PROCESS.md.
+  params:
+  - name: file
+    type: string
+    doc: '"process.gpmn.json"'
+  returns:
+  - name: p
+    type: integer|nil
+    doc: The process
+  - name: reason
+    type: string|nil
+    doc: Can't open it, not JSON, or what is wrong with the diagram
+- name: start
+  tip: Puts the first token on the diagram's Start; false when it has none or runs already.
+  doc: Puts the first token on the diagram's Start; false when it has none or runs already.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns:
+  - name: ok
+    type: boolean
+    doc: Started
+- name: signal
+  tip: 'Tells a diagram something happened: collect, defeat, destroy or message.'
+  doc: Area and Timer events need no call. For a Destroy goal in percent, pass the size of the set as total.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  - name: kind
+    type: string
+    doc: '"collect", "defeat", "destroy" or "message"'
+  - name: key
+    type: string
+    doc: The item, group, set or message name
+  - name: amount
+    type: number
+    doc: How many (default 1)
+    optional: true
+  - name: total
+    type: number
+    doc: Size of the set, for a percent goal
+    optional: true
+  returns: []
+- name: fail
+  tip: 'The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.'
+  doc: 'The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.'
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  - name: 'on'
+    type: string
+    doc: '"die", "timeout" or "error"'
+  returns: []
+- name: needsDone
+  tip: Tells a diagram that a Needs group's goal was reached.
+  doc: Tells a diagram that a Needs group's goal was reached.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  - name: node
+    type: string
+    doc: The Needs node's id
+  returns: []
+- name: fact
+  tip: Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.
+  doc: Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  - name: name
+    type: string
+    doc: The fact
+  - name: value
+    type: number
+    doc: New value; leave out to read
+    optional: true
+  returns:
+  - name: value
+    type: number|nil
+    doc: The fact, when reading
+- name: onStep
+  tip: Sets what Do, Generate, Camera, Rule and Table steps do in this game.
+  doc: The function gets (kind, settings) and returns true to go on, or false and why to fail the step.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  - name: fn
+    type: function
+    doc: function(kind, settings) return true end
+  returns: []
+- name: running
+  tip: True while a diagram runs (started, not yet won or lost).
+  doc: True while a diagram runs (started, not yet won or lost).
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns:
+  - name: running
+    type: boolean
+    doc: Running
+- name: outcome
+  tip: '"" while a diagram runs, then "win" or "lose".'
+  doc: '"" while a diagram runs, then "win" or "lose".'
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns:
+  - name: outcome
+    type: string
+    doc: The result
+- name: tokens
+  tip: The ids of the nodes the tokens wait on.
+  doc: The ids of the nodes the tokens wait on.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns:
+  - name: nodes
+    type: string[]
+    doc: Node ids
+- name: save
+  tip: The diagram's state as text, to keep in a save slot.
+  doc: The diagram's state as text, to keep in a save slot.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns:
+  - name: text
+    type: string
+    doc: The state
+- name: restore
+  tip: Puts a saved state back; false and why when it doesn't fit the diagram.
+  doc: Puts a saved state back; false and why when it doesn't fit the diagram.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  - name: text
+    type: string
+    doc: What process.save gave
+  returns:
+  - name: ok
+    type: boolean
+    doc: Restored
+  - name: reason
+    type: string|nil
+    doc: Why not
+- name: destroy
+  tip: Frees a diagram. A script's diagrams go when it is unloaded.
+  doc: Frees a diagram. A script's diagrams go when it is unloaded.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns: []
+- name: exists
+  tip: True when a process id is loaded.
+  doc: True when a process id is loaded.
+  params:
+  - name: p
+    type: integer
+    doc: The process
+  returns:
+  - name: exists
+    type: boolean
+    doc: Loaded

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 769,
-  "documented": 769,
+  "functions": 783,
+  "documented": 783,
   "draft": 0,
   "missing": 0
  },
@@ -249,7 +249,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:698",
+      "engine/src/modules/ScriptModule.cpp:701",
       "engine/src/server/ServerScripts.cpp:439"
      ],
      "stability": "stable",
@@ -278,7 +278,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:687",
+      "engine/src/modules/ScriptModule.cpp:690",
       "engine/src/server/ServerScripts.cpp:426"
      ],
      "stability": "stable",
@@ -333,7 +333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:669"
+      "engine/src/modules/ScriptModule.cpp:672"
      ],
      "stability": "stable",
      "example": "local n = tonumber(kke.option(\"crowd_size\")) or 200",
@@ -358,7 +358,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:704"
+      "engine/src/modules/ScriptModule.cpp:707"
      ],
      "stability": "stable",
      "example": "if kke.option(\"tour\") then kke.quit() end",
@@ -386,7 +386,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:697",
+      "engine/src/modules/ScriptModule.cpp:700",
       "engine/src/server/ServerScripts.cpp:438"
      ],
      "stability": "stable",
@@ -2888,7 +2888,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1235"
+      "engine/src/modules/ScriptModule.cpp:1238"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -2924,7 +2924,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1248"
+      "engine/src/modules/ScriptModule.cpp:1251"
      ],
      "stability": "stable",
      "examples": [
@@ -4729,7 +4729,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:852"
+      "engine/src/modules/ScriptModule.cpp:855"
      ],
      "stability": "stable",
      "example": "local start = button.add{pos = Vec(3, 0, 4), label = \"Start target practice\", press = function(id) button.label(id, \"Stop target practice\") end}",
@@ -4764,7 +4764,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:897"
+      "engine/src/modules/ScriptModule.cpp:900"
      ],
      "stability": "stable"
     },
@@ -4797,7 +4797,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:875"
+      "engine/src/modules/ScriptModule.cpp:878"
      ],
      "stability": "stable",
      "errors": [
@@ -4826,7 +4826,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:871"
+      "engine/src/modules/ScriptModule.cpp:874"
      ],
      "stability": "stable",
      "errors": [
@@ -4861,7 +4861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:881"
+      "engine/src/modules/ScriptModule.cpp:884"
      ],
      "stability": "stable",
      "errors": [
@@ -4885,7 +4885,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:892"
+      "engine/src/modules/ScriptModule.cpp:895"
      ],
      "stability": "stable"
     },
@@ -4906,7 +4906,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:885"
+      "engine/src/modules/ScriptModule.cpp:888"
      ],
      "stability": "stable",
      "errors": [
@@ -7154,7 +7154,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:950"
+      "engine/src/modules/ScriptModule.cpp:953"
      ],
      "stability": "stable"
     },
@@ -7175,7 +7175,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:954"
+      "engine/src/modules/ScriptModule.cpp:957"
      ],
      "stability": "stable"
     },
@@ -7283,7 +7283,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:903"
+      "engine/src/modules/ScriptModule.cpp:906"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -7333,7 +7333,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:929"
+      "engine/src/modules/ScriptModule.cpp:932"
      ],
      "stability": "stable",
      "example": "decal.prepare(\"scorch\", \"crack\")",
@@ -7367,7 +7367,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:946"
+      "engine/src/modules/ScriptModule.cpp:949"
      ],
      "stability": "stable"
     },
@@ -7388,7 +7388,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:958"
+      "engine/src/modules/ScriptModule.cpp:961"
      ],
      "stability": "stable",
      "examples": [
@@ -9890,7 +9890,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1014"
+      "engine/src/modules/ScriptModule.cpp:1017"
      ],
      "stability": "stable"
     },
@@ -9927,7 +9927,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1036"
+      "engine/src/modules/ScriptModule.cpp:1039"
      ],
      "stability": "stable",
      "examples": [
@@ -9960,7 +9960,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1056"
+      "engine/src/modules/ScriptModule.cpp:1059"
      ],
      "stability": "stable"
     },
@@ -9992,7 +9992,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1003"
+      "engine/src/modules/ScriptModule.cpp:1006"
      ],
      "stability": "stable",
      "errors": [
@@ -10030,7 +10030,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1027"
+      "engine/src/modules/ScriptModule.cpp:1030"
      ],
      "stability": "stable"
     },
@@ -10103,7 +10103,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:984"
+      "engine/src/modules/ScriptModule.cpp:987"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -10157,7 +10157,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1020"
+      "engine/src/modules/ScriptModule.cpp:1023"
      ],
      "stability": "stable",
      "example": "fx.prepare(\"torch\", \"campfire\")",
@@ -10207,7 +10207,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:990"
+      "engine/src/modules/ScriptModule.cpp:993"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -10255,7 +10255,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1008"
+      "engine/src/modules/ScriptModule.cpp:1011"
      ],
      "stability": "stable",
      "errors": [
@@ -10289,7 +10289,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1050"
+      "engine/src/modules/ScriptModule.cpp:1053"
      ],
      "stability": "stable",
      "examples": [
@@ -11306,7 +11306,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1111"
+      "engine/src/modules/ScriptModule.cpp:1114"
      ],
      "stability": "stable",
      "example": "local x, y = input.axis(\"move\")\nif input.held(\"interact\") and y > 0.3 then print(\"pushing\") end\n",
@@ -11352,7 +11352,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1081"
+      "engine/src/modules/ScriptModule.cpp:1084"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -11409,7 +11409,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1154"
+      "engine/src/modules/ScriptModule.cpp:1157"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -11434,7 +11434,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1162"
+      "engine/src/modules/ScriptModule.cpp:1165"
      ],
      "stability": "stable"
     },
@@ -11472,7 +11472,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1200"
+      "engine/src/modules/ScriptModule.cpp:1203"
      ],
      "stability": "stable",
      "errors": [
@@ -11514,7 +11514,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1177"
+      "engine/src/modules/ScriptModule.cpp:1180"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -11550,7 +11550,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1181"
+      "engine/src/modules/ScriptModule.cpp:1184"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -11581,7 +11581,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1107"
+      "engine/src/modules/ScriptModule.cpp:1110"
      ],
      "stability": "stable",
      "examples": [
@@ -11634,7 +11634,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1106"
+      "engine/src/modules/ScriptModule.cpp:1109"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -11700,7 +11700,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1221"
+      "engine/src/modules/ScriptModule.cpp:1224"
      ],
      "stability": "stable"
     },
@@ -11733,7 +11733,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1227"
+      "engine/src/modules/ScriptModule.cpp:1230"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -11779,7 +11779,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1125"
+      "engine/src/modules/ScriptModule.cpp:1128"
      ],
      "stability": "stable",
      "examples": [
@@ -11844,7 +11844,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1134"
+      "engine/src/modules/ScriptModule.cpp:1137"
      ],
      "stability": "stable"
     },
@@ -11866,7 +11866,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1186"
+      "engine/src/modules/ScriptModule.cpp:1189"
      ],
      "stability": "stable"
     },
@@ -11894,7 +11894,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1196"
+      "engine/src/modules/ScriptModule.cpp:1199"
      ],
      "stability": "stable",
      "errors": [
@@ -11930,7 +11930,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1108"
+      "engine/src/modules/ScriptModule.cpp:1111"
      ],
      "stability": "stable"
     },
@@ -11964,7 +11964,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1190"
+      "engine/src/modules/ScriptModule.cpp:1193"
      ],
      "stability": "stable"
     }
@@ -12360,7 +12360,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:795"
+      "engine/src/modules/ScriptModule.cpp:798"
      ],
      "stability": "stable"
     },
@@ -12386,7 +12386,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:773"
+      "engine/src/modules/ScriptModule.cpp:776"
      ],
      "stability": "stable",
      "errors": [
@@ -12498,7 +12498,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:738"
+      "engine/src/modules/ScriptModule.cpp:741"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -12546,7 +12546,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:789"
+      "engine/src/modules/ScriptModule.cpp:792"
      ],
      "stability": "stable",
      "errors": [
@@ -12629,7 +12629,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:777"
+      "engine/src/modules/ScriptModule.cpp:780"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -15173,7 +15173,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:726"
+      "engine/src/modules/ScriptModule.cpp:729"
      ],
      "stability": "stable",
      "examples": [
@@ -15200,7 +15200,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:727"
+      "engine/src/modules/ScriptModule.cpp:730"
      ],
      "stability": "stable",
      "examples": [
@@ -15238,7 +15238,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:716"
+      "engine/src/modules/ScriptModule.cpp:719"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -17502,7 +17502,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1311",
+      "engine/src/modules/ScriptModule.cpp:1314",
       "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
@@ -17555,7 +17555,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1407",
+      "engine/src/modules/ScriptModule.cpp:1410",
       "engine/src/server/ServerScripts.cpp:701"
      ],
      "stability": "stable",
@@ -17643,7 +17643,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1316"
+      "engine/src/modules/ScriptModule.cpp:1319"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -17690,7 +17690,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1386",
+      "engine/src/modules/ScriptModule.cpp:1389",
       "engine/src/server/ServerScripts.cpp:677"
      ],
      "stability": "stable",
@@ -17805,7 +17805,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1411"
+      "engine/src/modules/ScriptModule.cpp:1414"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -17845,7 +17845,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1491"
+      "engine/src/modules/ScriptModule.cpp:1494"
      ],
      "stability": "stable",
      "errors": [
@@ -17886,7 +17886,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1480"
+      "engine/src/modules/ScriptModule.cpp:1483"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -17919,7 +17919,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1383",
+      "engine/src/modules/ScriptModule.cpp:1386",
       "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
@@ -17984,7 +17984,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1391",
+      "engine/src/modules/ScriptModule.cpp:1394",
       "engine/src/server/ServerScripts.cpp:682"
      ],
      "stability": "stable",
@@ -18029,7 +18029,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1352",
+      "engine/src/modules/ScriptModule.cpp:1355",
       "engine/src/server/ServerScripts.cpp:664"
      ],
      "stability": "stable",
@@ -18081,7 +18081,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1495"
+      "engine/src/modules/ScriptModule.cpp:1498"
      ],
      "stability": "stable"
     },
@@ -18107,7 +18107,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1385",
+      "engine/src/modules/ScriptModule.cpp:1388",
       "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
@@ -18165,7 +18165,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1347"
+      "engine/src/modules/ScriptModule.cpp:1350"
      ],
      "stability": "stable",
      "examples": [
@@ -18291,7 +18291,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1312",
+      "engine/src/modules/ScriptModule.cpp:1315",
       "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
@@ -18350,7 +18350,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1384",
+      "engine/src/modules/ScriptModule.cpp:1387",
       "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
@@ -19991,6 +19991,427 @@
        "line": 672
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:process",
+   "name": "process",
+   "module": "ScriptProcess",
+   "tip": "Game process diagrams - the story of a game as tokens on a checked diagram.",
+   "doc": "Game processes (kke/ProcessRun.h, docs/PROCESS.md): the story of one game as a diagram (start, walk into the goal, collect two coins, win). It is checked before it runs, and its tokens move only on the game's ticks, so a save or a replay continues the same way. A zone the player enters is an Area event by itself; the rest is told with process.signal. The hooks ProcessEnter and ProcessEnd follow it. A script's processes go when it is unloaded; 64 at most.",
+   "page": "docs/PROCESS.md",
+   "functions": [
+    {
+     "id": "lua:process.destroy",
+     "name": "destroy",
+     "qualified": "process.destroy",
+     "signature": "process.destroy(p)",
+     "tip": "Frees a diagram. A script's diagrams go when it is unloaded.",
+     "doc": "Frees a diagram. A script's diagrams go when it is unloaded.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:335"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.exists",
+     "name": "exists",
+     "qualified": "process.exists",
+     "signature": "process.exists(p) -> exists",
+     "tip": "True when a process id is loaded.",
+     "doc": "True when a process id is loaded.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [
+      {
+       "name": "exists",
+       "type": "boolean",
+       "doc": "Loaded"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:341"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.fact",
+     "name": "fact",
+     "qualified": "process.fact",
+     "signature": "process.fact(p, name, value?) -> value",
+     "tip": "Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.",
+     "doc": "Sets (or, with no value, reads) a number that Either, Any and Loop conditions read.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The fact"
+      },
+      {
+       "name": "value",
+       "type": "number",
+       "doc": "New value; leave out to read",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "value",
+       "type": "number|nil",
+       "doc": "The fact, when reading"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:275"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.fail",
+     "name": "fail",
+     "qualified": "process.fail",
+     "signature": "process.fail(p, on)",
+     "tip": "The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.",
+     "doc": "The player failed (die, timeout, error): a Recover edge is taken, else the game is lost.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      },
+      {
+       "name": "on",
+       "type": "string",
+       "doc": "\"die\", \"timeout\" or \"error\""
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:261"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.load",
+     "name": "load",
+     "qualified": "process.load",
+     "signature": "process.load(file) -> p, reason",
+     "tip": "Loads a process diagram from a JSON file in the game's folder; id, or nil and why.",
+     "doc": "A diagram with an error (no way to the end, a step missing a setting) is refused with its first message. 64 at most. See docs/PROCESS.md.",
+     "params": [
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "\"process.gpmn.json\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "p",
+       "type": "integer|nil",
+       "doc": "The process"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Can't open it, not JSON, or what is wrong with the diagram"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:211"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.needsDone",
+     "name": "needsDone",
+     "qualified": "process.needsDone",
+     "signature": "process.needsDone(p, node)",
+     "tip": "Tells a diagram that a Needs group's goal was reached.",
+     "doc": "Tells a diagram that a Needs group's goal was reached.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      },
+      {
+       "name": "node",
+       "type": "string",
+       "doc": "The Needs node's id"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:268"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.onStep",
+     "name": "onStep",
+     "qualified": "process.onStep",
+     "signature": "process.onStep(p, fn)",
+     "tip": "Sets what Do, Generate, Camera, Rule and Table steps do in this game.",
+     "doc": "The function gets (kind, settings) and returns true to go on, or false and why to fail the step.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      },
+      {
+       "name": "fn",
+       "type": "function",
+       "doc": "function(kind, settings) return true end"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:290"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.outcome",
+     "name": "outcome",
+     "qualified": "process.outcome",
+     "signature": "process.outcome(p) -> outcome",
+     "tip": "\"\" while a diagram runs, then \"win\" or \"lose\".",
+     "doc": "\"\" while a diagram runs, then \"win\" or \"lose\".",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [
+      {
+       "name": "outcome",
+       "type": "string",
+       "doc": "The result"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:302"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.restore",
+     "name": "restore",
+     "qualified": "process.restore",
+     "signature": "process.restore(p, text) -> ok, reason",
+     "tip": "Puts a saved state back; false and why when it doesn't fit the diagram.",
+     "doc": "Puts a saved state back; false and why when it doesn't fit the diagram.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "doc": "What process.save gave"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Restored"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:322"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.running",
+     "name": "running",
+     "qualified": "process.running",
+     "signature": "process.running(p) -> running",
+     "tip": "True while a diagram runs (started, not yet won or lost).",
+     "doc": "True while a diagram runs (started, not yet won or lost).",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [
+      {
+       "name": "running",
+       "type": "boolean",
+       "doc": "Running"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:297"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.save",
+     "name": "save",
+     "qualified": "process.save",
+     "signature": "process.save(p) -> text",
+     "tip": "The diagram's state as text, to keep in a save slot.",
+     "doc": "The diagram's state as text, to keep in a save slot.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [
+      {
+       "name": "text",
+       "type": "string",
+       "doc": "The state"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:317"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.signal",
+     "name": "signal",
+     "qualified": "process.signal",
+     "signature": "process.signal(p, kind, key, amount?, total?)",
+     "tip": "Tells a diagram something happened: collect, defeat, destroy or message.",
+     "doc": "Area and Timer events need no call. For a Destroy goal in percent, pass the size of the set as total.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      },
+      {
+       "name": "kind",
+       "type": "string",
+       "doc": "\"collect\", \"defeat\", \"destroy\" or \"message\""
+      },
+      {
+       "name": "key",
+       "type": "string",
+       "doc": "The item, group, set or message name"
+      },
+      {
+       "name": "amount",
+       "type": "number",
+       "doc": "How many (default 1)",
+       "optional": true
+      },
+      {
+       "name": "total",
+       "type": "number",
+       "doc": "Size of the set, for a percent goal",
+       "optional": true
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:251"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.start",
+     "name": "start",
+     "qualified": "process.start",
+     "signature": "process.start(p) -> ok",
+     "tip": "Puts the first token on the diagram's Start; false when it has none or runs already.",
+     "doc": "Puts the first token on the diagram's Start; false when it has none or runs already.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Started"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:242"
+     ],
+     "stability": "stable"
+    },
+    {
+     "id": "lua:process.tokens",
+     "name": "tokens",
+     "qualified": "process.tokens",
+     "signature": "process.tokens(p) -> nodes",
+     "tip": "The ids of the nodes the tokens wait on.",
+     "doc": "The ids of the nodes the tokens wait on.",
+     "params": [
+      {
+       "name": "p",
+       "type": "integer",
+       "doc": "The process"
+      }
+     ],
+     "returns": [
+      {
+       "name": "nodes",
+       "type": "string[]",
+       "doc": "Node ids"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptProcess.cpp:307"
+     ],
+     "stability": "stable"
     }
    ]
   },
@@ -22580,7 +23001,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:802"
+      "engine/src/modules/ScriptModule.cpp:805"
      ],
      "stability": "stable",
      "example": "local m = materials.get(\"brick\")\nlocal id = sign.add{ pos = Vec(0, 2.6, -5), title = m.label, text = m.sign }\n",
@@ -22605,7 +23026,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:842"
+      "engine/src/modules/ScriptModule.cpp:845"
      ],
      "stability": "stable",
      "example": "print(sign.count())"
@@ -22632,7 +23053,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:830"
+      "engine/src/modules/ScriptModule.cpp:833"
      ],
      "stability": "stable",
      "example": "sign.move(id, Vec(0, 3, -5))",
@@ -22657,7 +23078,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:835"
+      "engine/src/modules/ScriptModule.cpp:838"
      ],
      "stability": "stable",
      "example": "sign.remove(id)",
@@ -22693,7 +23114,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:824"
+      "engine/src/modules/ScriptModule.cpp:827"
      ],
      "stability": "stable",
      "example": "sign.text(id, \"Brick\", \"Cracked\")",
@@ -34117,6 +34538,44 @@
      "name": "arg",
      "type": "string",
      "doc": "The wire's argument, or what the output was fired with"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:ProcessEnter",
+   "name": "ProcessEnter",
+   "side": "client",
+   "tip": "A token of a game process reached a node; e has process and node.",
+   "doc": "A token of a diagram loaded with process.load came to a node (the Start, an event, a step, the end).",
+   "fields": [
+    {
+     "name": "process",
+     "type": "Handle",
+     "doc": "The process"
+    },
+    {
+     "name": "node",
+     "type": "string",
+     "doc": "The node's id"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:ProcessEnd",
+   "name": "ProcessEnd",
+   "side": "client",
+   "tip": "A game process was won or lost; e.outcome is \"win\" or \"lose\".",
+   "doc": "The first end a token reached in a diagram, so the whole run is over.",
+   "fields": [
+    {
+     "name": "process",
+     "type": "Handle",
+     "doc": "The process"
+    },
+    {
+     "name": "outcome",
+     "type": "string",
+     "doc": "\"win\" or \"lose\""
     }
    ]
   }

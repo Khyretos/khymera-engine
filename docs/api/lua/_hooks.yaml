@@ -452,3 +452,17 @@
     - {name: to, type: string, doc: "The thing the wire goes to"}
     - {name: input, type: string, doc: "The input it sends"}
     - {name: arg, type: string, doc: "The wire's argument, or what the output was fired with"}
+- name: ProcessEnter
+  side: client
+  tip: A token of a game process reached a node; e has process and node.
+  doc: A token of a diagram loaded with process.load came to a node (the Start, an event, a step, the end).
+  fields:
+    - {name: process, type: Handle, doc: "The process"}
+    - {name: node, type: string, doc: "The node's id"}
+- name: ProcessEnd
+  side: client
+  tip: A game process was won or lost; e.outcome is "win" or "lose".
+  doc: The first end a token reached in a diagram, so the whole run is over.
+  fields:
+    - {name: process, type: Handle, doc: "The process"}
+    - {name: outcome, type: string, doc: "\"win\" or \"lose\""}

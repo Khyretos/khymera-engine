@@ -130,4 +130,6 @@ function Vec(x, y, z) end
 ---| "ZoneEnter" # Something went into a trigger area (zone.add); e has zone, name, kind and id.
 ---| "ZoneLeave" # Something left a trigger area, or went away inside it; e has zone, name, kind and id.
 ---| "Wire" # A wire sent an input that no thing handles; e has from, output, to, input and arg.
+---| "ProcessEnter" # A token of a game process reached a node; e has process and node.
+---| "ProcessEnd" # A game process was won or lost; e.outcome is "win" or "lose".
 

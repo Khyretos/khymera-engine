@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-72 examples call 253 of the engine's 769 Lua functions, from 57 of its 72 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+72 examples call 253 of the engine's 783 Lua functions, from 57 of its 73 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -237,6 +237,7 @@ so the gaps are plain to see.
 | `portal` | [window_light.lua](cookbook/recipes/window_light.lua) |
 | `prefab` | none yet: see its functions in the Lua API reference |
 | `probes` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
+| `process` | none yet: see its functions in the Lua API reference |
 | `profile` | [shading_rate.lua](cookbook/recipes/shading_rate.lua) |
 | `ragdoll` | none yet: see its functions in the Lua API reference |
 | `rays` | [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua) |

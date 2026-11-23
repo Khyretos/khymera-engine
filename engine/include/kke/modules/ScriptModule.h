@@ -22,6 +22,7 @@
 #include "kke/ScriptMusic.h"
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
+#include "kke/ScriptProcess.h"
 #include "kke/ScriptTimeline.h"
 #include "kke/ScriptParts.h"
 #include "kke/ScriptWires.h"
@@ -374,6 +375,7 @@ public:
     ScriptTwoD* twod() { return m_twod.get(); }
     // The timelines the scripts made (timeline.create / load), for the editor's Timeline panel.
     ScriptTimeline* timelines() { return &m_timeline; }
+    ScriptProcess& processes() { return m_process; }
     // The trigger areas (zone.* and the editor's Zones panel).
     ScriptZones& zones() { return m_zones; }
     ScriptWires& wires() { return m_wires; }
@@ -668,6 +670,7 @@ private:
     ScriptParts m_things;                     // thing.*: things made of parts
     ScriptWires m_wires;                      // wire.* (kke/ScriptWires.h, docs/WIRES.md)
     ScriptZones m_zones;                      // zone.* (kke/ScriptZones.h, docs/ZONES.md)
+    ScriptProcess m_process;                  // process.* (kke/ScriptProcess.h, docs/PROCESS.md)
     ScriptTimeline m_timeline;                // timeline.* (kke/ScriptTimeline.h)
     ScriptMusic m_music;                      // music.* (kke/ScriptMusic.h)
     ScriptWorld m_world;                      // world.* (kke/ScriptWorld.h)

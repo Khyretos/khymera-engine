@@ -273,6 +273,7 @@ void ScriptModule::init(Application& app) {
         m_behavior.release(source);
         m_fsm.release(source);
         m_timeline.release(source);
+        m_process.release(source);
         m_zones.release(source);
         m_wires.release(source);
         m_things.release(source);
@@ -384,6 +385,8 @@ void ScriptModule::init(Application& app) {
     m_timeline.bind(*m_vm);
     m_zones.bind(*m_vm);
     m_wires.bind(*m_vm, m_zones);
+    m_process.setFolder(gameFolder()); // process.gpmn.json sits next to game.json
+    m_process.bind(*m_vm, m_zones); // after the wires: it listens to the zones as well
     m_things.bind(*m_vm);
     {   // What the parts make: lights from the light part, models from the model part (zones are made inside ScriptParts)
         ScriptParts::World w;
@@ -1684,6 +1687,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     m_gen.update(*m_vm);                                    // world generator jobs that finished on the worker
     m_wfc.update(*m_vm);                                    // Wave Function Collapse jobs that finished on the worker
     m_timeline.update(ctx.dt, *m_vm);                       // timelines: events, bound values, spans, clips
+    m_process.update(ctx.dt, *m_vm);                        // game process diagrams: timers, and what happened for the hooks
     if (m_zones.set().size() > 0 || m_zones.trackedCount() > 0) { // trigger areas: where the player, the bodies and the agents are now
         std::vector<ZoneSubject> subjects;
         collectZoneSubjects(subjects);
