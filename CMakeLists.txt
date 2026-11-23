@@ -774,7 +774,7 @@ set_target_properties(meshoptimizer PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # ---------------------------------------------------------------------------
 # miniaudio — audio output device on every platform (ALSA/PulseAudio/
 # PipeWire/JACK, WASAPI, CoreAudio, AAudio/OpenSL, Web Audio) plus WAV/
-# FLAC/MP3 decoding. Public domain / MIT-0, one .c/.h pair. Only the
+# FLAC/MP3 decoding (Ogg Vorbis through stb_vorbis). Public domain / MIT-0, one .c/.h pair. Only the
 # device and decoders are used: mixing is our own (kke::AudioMixer,
 # docs/AUDIO.md), so the engine/node-graph/resource-manager parts are compiled
 # out. Falls back to its null device when there's no sound card.
@@ -787,8 +787,12 @@ FetchContent_Declare(
     SOURCE_SUBDIR  kke-no-cmake # fetch only: its own CMakeLists builds examples/tests we don't want
 )
 FetchContent_MakeAvailable(miniaudio)
-add_library(kke_miniaudio STATIC ${miniaudio_SOURCE_DIR}/miniaudio.c)
+# Ogg Vorbis is not in miniaudio: stb_vorbis (from the stb checkout above) is built beside it,
+# warnings off because it is someone else's code.
+add_library(kke_miniaudio STATIC ${miniaudio_SOURCE_DIR}/miniaudio.c engine/src/backends/miniaudio/StbVorbis.c)
+set_source_files_properties(engine/src/backends/miniaudio/StbVorbis.c PROPERTIES COMPILE_OPTIONS -w)
 target_include_directories(kke_miniaudio PUBLIC ${miniaudio_SOURCE_DIR})
+target_include_directories(kke_miniaudio PRIVATE ${stb_SOURCE_DIR})
 target_compile_definitions(kke_miniaudio PUBLIC MA_NO_ENGINE MA_NO_RESOURCE_MANAGER MA_NO_NODE_GRAPH MA_NO_ENCODING MA_NO_GENERATION)
 set_target_properties(kke_miniaudio PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(kke_miniaudio PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>)

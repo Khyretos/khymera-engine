@@ -5,6 +5,9 @@
 
 #include <miniaudio.h>
 
+#include <climits>
+#include <cstdlib>
+#include <cstring>
 #include <utility>
 
 #if defined(__linux__)
@@ -143,8 +146,47 @@ private:
 
 #endif
 
+// stb_vorbis (StbVorbis.c): all of an Ogg Vorbis file as 16-bit samples, interleaved; malloc'd. Frames, or -1.
+extern "C" int stb_vorbis_decode_memory(const unsigned char* mem, int len, int* channels, int* sampleRate, short** output);
+
 namespace {
+// miniaudio has no Vorbis decoder, so a file that starts with "OggS" goes to stb_vorbis: mixed down to
+// one channel, then to the mixer's rate.
+bool decodeVorbis(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
+    int channels = 0, rate = 0;
+    short* samples = nullptr;
+    const int frames = size > static_cast<size_t>(INT_MAX) ? -1 : stb_vorbis_decode_memory(bytes, static_cast<int>(size), &channels, &rate, &samples);
+    if (frames <= 0 || channels <= 0 || rate <= 0 || !samples) {
+        if (why) *why = "it is an Ogg file, but not Vorbis (Opus is not supported)";
+        std::free(samples);
+        return false;
+    }
+    std::vector<float> own(static_cast<size_t>(frames));
+    for (int i = 0; i < frames; ++i) {
+        float sum = 0.0f;
+        for (int c = 0; c < channels; ++c) sum += static_cast<float>(samples[static_cast<size_t>(i) * static_cast<size_t>(channels) + static_cast<size_t>(c)]);
+        own[static_cast<size_t>(i)] = sum / (static_cast<float>(channels) * 32768.0f);
+    }
+    std::free(samples);
+    if (rate == sampleRate) {
+        mono = std::move(own);
+        return true;
+    }
+    const ma_uint64 outFrames = static_cast<ma_uint64>(own.size()) * static_cast<ma_uint64>(sampleRate) / static_cast<ma_uint64>(rate);
+    mono.assign(static_cast<size_t>(outFrames), 0.0f);
+    const ma_uint64 made = ma_convert_frames(mono.data(), outFrames, ma_format_f32, 1, static_cast<ma_uint32>(sampleRate), own.data(), own.size(),
+                                             ma_format_f32, 1, static_cast<ma_uint32>(rate));
+    if (made == 0) {
+        if (why) *why = "could not change its sample rate";
+        mono.clear();
+        return false;
+    }
+    mono.resize(static_cast<size_t>(made));
+    return true;
+}
+
 bool decodeMiniaudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
+    if (size >= 4 && std::memcmp(bytes, "OggS", 4) == 0) return decodeVorbis(bytes, size, sampleRate, mono, why);
     ma_decoder_config cfg = ma_decoder_config_init(ma_format_f32, 1, ma_uint32(sampleRate));
     ma_uint64 frames = 0;
     void* data = nullptr;

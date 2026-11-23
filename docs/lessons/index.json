@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 4
+   "count": 5
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 320,
+ "count": 321,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -737,6 +737,7 @@
    "network/hot-potato-no-dead-holder",
    "platforms/smaller-debug-info",
    "sound/editor-sound-speed",
+   "sound/ogg-vorbis-decoding",
    "ui/scene-bar-names",
    "ui/tap-that-skips-the-intro",
    "world/walls-seen-from-inside"
@@ -10104,6 +10105,31 @@
    ],
    "path": "sound/match-sound-names-by-whole-words.md",
    "words": 228
+  },
+  {
+   "id": "sound/ogg-vorbis-decoding",
+   "title": "The engine reads Ogg Vorbis sound files",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "218"
+   ],
+   "tags": [
+    "audio",
+    "ogg",
+    "vorbis",
+    "decoder"
+   ],
+   "what": "The engine could not decode an Ogg Vorbis file: the website's behind-wall.ogg had to be converted to WAV by hand.",
+   "why": "A game or a sound pack in .ogg (the most common free sound format) played silent with a log line, or needed converting first.",
+   "how": "stb_vorbis (public domain) is built beside miniaudio, which has no Vorbis decoder; a file starting with OggS goes to it, is mixed to one channel and resampled to the mixer rate.",
+   "purpose": "Drop a .ogg into a game's sounds and it plays, with no converting step.",
+   "settings": [],
+   "proof": [],
+   "path": "sound/ogg-vorbis-decoding.md",
+   "words": 179
   },
   {
    "id": "sound/real-recordings-not-generated",

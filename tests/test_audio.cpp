@@ -567,3 +567,48 @@ TEST(AudioBackend, RegistryByName) {
     EXPECT_NE(defaultAudioBackend(), "test_fake");
     EXPECT_EQ(decoded, 0);
 }
+
+// The website's "behind a wooden wall" clip is Ogg Vorbis (4.0 s, stereo, 48 kHz): miniaudio has no Vorbis
+// decoder of its own, so the engine could not read it until stb_vorbis was built beside it.
+namespace {
+std::vector<uint8_t> readFileBytes(const std::string& path) {
+    std::vector<uint8_t> bytes;
+    if (FILE* f = std::fopen(path.c_str(), "rb")) {
+        uint8_t buf[4096];
+        size_t n = 0;
+        while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) bytes.insert(bytes.end(), buf, buf + n);
+        std::fclose(f);
+    }
+    return bytes;
+}
+float rmsOf(const std::vector<float>& v) {
+    double sum = 0.0;
+    for (float x : v) sum += double(x) * double(x);
+    return v.empty() ? 0.0f : static_cast<float>(std::sqrt(sum / double(v.size())));
+}
+} // namespace
+
+TEST(AudioDecode, OggVorbisFileIsReadAtTheMixersRate) {
+    const std::vector<uint8_t> file = readFileBytes(std::string(KKE_SOURCE_DIR) + "/docs/website/static/media/behind-wall.ogg");
+    ASSERT_GT(file.size(), 1000u);
+    std::vector<float> at48, at44;
+    std::string why;
+    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 48000, at48, &why)) << why;
+    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 44100, at44, &why)) << why;
+    // 4.0 s, the two channels averaged; ffmpeg (pan=mono|c0=0.5*c0+0.5*c1) reads it as 192000 samples at 48 kHz, level (RMS) 0.01007, peak 0.0545.
+    EXPECT_EQ(at48.size(), 192000u);
+    EXPECT_NEAR(static_cast<double>(at44.size()), 4.0 * 44100.0, 8.0);
+    EXPECT_NEAR(rmsOf(at48), 0.01007f, 0.0003f);
+    EXPECT_NEAR(rmsOf(at44), 0.01007f, 0.0006f); // the same sound at the other rate
+    float peak = 0.0f;
+    for (float x : at48) peak = std::max(peak, std::fabs(x));
+    EXPECT_NEAR(peak, 0.0545f, 0.003f);
+}
+
+TEST(AudioDecode, AnOggThatIsNotVorbisSaysSoInsteadOfCrashing) {
+    std::vector<uint8_t> junk = { 'O', 'g', 'g', 'S', 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3 };
+    std::vector<float> out;
+    std::string why;
+    EXPECT_FALSE(kke::decodeAudio(junk.data(), junk.size(), 48000, out, &why));
+    EXPECT_FALSE(why.empty());
+}
