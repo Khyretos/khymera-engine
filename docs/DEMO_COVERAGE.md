@@ -108,7 +108,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
-| kreative_destruction | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell |
+| kreative_destruction | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
@@ -122,9 +122,9 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | sandbox | 17 of 40 | 0 | 0 | 23 | Models, DebugDraw, OrbitCamera, Physics, Audio, DebugControl, GameShell, Input, PhysicsBridge, RigidBodies, Sandbox, SoundVisualizer, Stats, Thumbnails, UI |
 | sea_demo | 13 of 40 | 0 | 0 | 27 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
 | showcase | 29 of 40 | 0 | 0 | 11 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Interaction, Voice |
-| template | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
+| template | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell |
 | tennis | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud |
-| two_d_demo (runs inside template) | 8 of 40 | 1 | 0 | 31 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Physics, PhysicsBridge |
+| two_d_demo (runs inside template) | 7 of 40 | 1 | 0 | 32 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell |
 | unity_import_demo | 6 of 40 | 0 | 0 | 34 | UnityImportDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | voxel_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | walk_demo | 25 of 40 | 0 | 0 | 15 | Settings, Input, DemoControls, RigidBodies, Models, UI, Interaction, GameShell, Audio, Scripts, Player, DebugControl, Stats |
@@ -147,9 +147,9 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Cloth (`cloth`) | 1 of 42 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
 | Hair (`hair`) | 2 of 42 | strand hair (HairRenderer, HairStrands, HumanHair) |
 | Water (`water`) | 8 of 42 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
-| Particle effects (`particles`) | 16 of 42 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
+| Particle effects (`particles`) | 17 of 42 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
 | Rigid bodies (`rigid`) | 26 of 42 | Jolt rigid bodies and collision (the RigidBodies module) |
-| Soft bodies (`soft`) | 11 of 42 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
+| Soft bodies (`soft`) | 9 of 42 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
 | NPCs and AI (`npcs`) | 9 of 42 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
 | Crowds (`crowd`) | 2 of 42 | hundreds of people at once (the BigCrowd module, LifeSim) |
 | Movement set (`movement`) | 16 of 42 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
@@ -297,7 +297,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | goblin_horde | no | yes | yes | no | no | no |
 | imgui_demo | no | no | no | no | no | no |
 | jiggle_demo | no | no | no | yes | no | no |
-| kreative_destruction | yes | no | yes | no | no | no |
+| kreative_destruction | yes | yes | yes | no | no | no |
 | melt_demo | yes | no | no | no | no | no |
 | particles_demo | no | yes | no | no | no | no |
 | party | no | no | yes | no | no | no |
@@ -311,9 +311,9 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | sandbox | yes | yes | yes | yes | no | no |
 | sea_demo | yes | yes | no | yes | no | no |
 | showcase | yes | yes | yes | yes | yes | yes |
-| template | no | no | yes | yes | no | no |
+| template | no | no | yes | no | no | no |
 | tennis | no | no | yes | yes | no | no |
-| two_d_demo | no | no | yes | yes | no | no |
+| two_d_demo | no | no | yes | no | no | no |
 | unity_import_demo | no | yes | no | no | no | no |
 | voxel_demo | no | yes | yes | no | no | no |
 | walk_demo | yes | yes | yes | no | yes | no |
@@ -598,7 +598,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### kreative_destruction
 
-- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### melt_demo
 
@@ -656,7 +656,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### template
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### tennis
 
@@ -664,7 +664,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### two_d_demo
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Sky and mood, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Volumetric clouds, Destruction, Music, Weather, Sky and mood, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 - Stand-in, Animated characters: the hero is a 2D body moved by code (twod.body), with no clips
 
 ### unity_import_demo

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game template`. The page that describes the game:
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `Physics`, `PhysicsBridge`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`.
 - Lua scripts: `scripts/game.lua`, `scripts/guide.lua`.
 - 33 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `models`, `physics`, `light`, `mood`, `hook`, `timer`.
