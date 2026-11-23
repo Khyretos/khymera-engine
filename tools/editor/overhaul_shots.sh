@@ -6,7 +6,7 @@
 # OUT_DIR defaults to showcase/editor/ui-overhaul, GAME_BINARY to build/bin/games/kke_demo (the showcase game
 # with KKE_EDITOR=1). KKE_SHOTS turns on the white (monochrome) icons; KKE_EDITOR_ICONS=colour and
 # KKE_EDITOR_DENSITY=compact pick the other looks (names get -colour / -compact). Without a display it runs
-# under xvfb-run at 1920x1080.
+# under xvfb-run at 1920x1080. ONLY=<regex> takes only the pictures whose name matches (ONLY='^1[5-9]').
 set -u
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/showcase/editor/ui-overhaul}
@@ -22,6 +22,7 @@ export KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_EDITOR=1 KKE_FIXED_DT=60 KKE_WINDOW=
 run() { # name frame steps [VAR=value ...]
     local name=$1$SUF frame=$2 steps=$3
     shift 3
+    [ -n "${ONLY:-}" ] && ! [[ $name =~ $ONLY ]] && return 0
     local x=""
     [ -z "${DISPLAY:-}" ] && x="xvfb-run -a -s '-screen 0 1920x1080x24'"
     (cd "$(dirname "$BIN")" && { [ $# -eq 0 ] || export "$@"; } && KKE_EDITOR_RUN="$steps" KKE_SHOTS="$frame:$OUT/$name.png" \
@@ -43,3 +44,13 @@ run 11-timeline         160 "view.timeline"
 run 12-machine          160 "view.machine"
 run 13-city             160 "view.city"
 run 14-welcome          120 "view.welcome"
+run 15-lighting-weather  200 "" "KKE_EDITOR_WEATHER=rain"
+run 16-lighting-colour   200 "" "KKE_EDITOR_LOOK=1:colour"
+run 17-ui-tab           160 "workspace.ui"
+run 18-projects         160 "view.projects"
+run 19-console          160 "view.console"
+run 20-systems          160 "view.systems"
+run 21-files            160 "view.files"
+run 22-inspector-model  200 "" "KKE_EDITOR_SELECT=UAL1"
+run 23-zoom-140         160 "workspace.procedural" "KKE_EDITOR_ZOOM=1.4"
+run 24-palette          120 "palette.open"

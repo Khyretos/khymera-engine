@@ -204,37 +204,44 @@ void EditorModule::projectsPage() {
         if (ui::button(nf::CodPlay, "Open in editor", "Start this project with the editor around it (and the live link on, for AI agents).")) openSelected();
         if (!built) {
             gui::endDisabled();
-            gui::sameLine();
-            if (p.library)
-                gui::textDisabled("a library: other projects build it in");
-            else
-                gui::textColored(hue(ui::Colour::Warn), "not built: ./kke build %s", (p.target.empty() ? p.name : p.target).c_str());
+            if (p.library) ui::hint("A library: other projects build it in.");
+            else ui::message(ui::Colour::Warn, ("Not built yet: ./kke build " + (p.target.empty() ? p.name : p.target)).c_str());
         }
         if (!p.scripts.empty()) gui::textDisabled("Lua only: runs in %s with its scripts/ folder.", p.target.c_str());
-        gui::separator();
-        // What it holds, by kind (counted once, the first time it is picked).
+        ui::gap();
+        // What it holds, by kind (counted once, the first time it is picked): name / count rows in a section.
         auto& counts = s.counts[size_t(s.selected)];
         if (counts.empty()) counts = projects::countFiles(p.dir);
-        gui::textUnformatted("What it is made of");
-        for (const auto& [kind, n] : counts) {
-            gui::bulletText("%d %s", n, kind.c_str());
+        if (ui::section(nf::CodFiles, "What it is made of", true, "The project's files by kind.")) {
+            if (ui::beginProps("##madeOf")) {
+                for (const auto& [kind, n] : counts) {
+                    ui::prop(kind.c_str(), nullptr);
+                    gui::alignTextToFramePadding();
+                    gui::text("%d", n);
+                }
+                ui::endProps();
+            }
+            ui::hint(("./kke refs " + p.name + " lists the shared models, animations, textures and sounds it loads.").c_str());
+            ui::endSection();
         }
-        gui::textDisabled("./kke refs %s lists the shared models, animations, textures and sounds it loads.", p.name.c_str());
-        gui::separator();
         // Its notes: README (how it works, how to make a game like it), DESIGN, TASKS.
-        gui::textUnformatted("Notes");
+        if (!ui::section(nf::CodBook, "Notes", true, "The project's Markdown notes: README, IDEA, TASKS. Click one to open it in the Code tab.")) {
+            gui::endChild();
+            return;
+        }
         std::error_code ec;
         std::vector<fs::path> notes;
         for (fs::directory_iterator it(p.dir, ec), end; !ec && it != end; it.increment(ec))
             if (it->path().extension() == ".md") notes.push_back(it->path());
         std::sort(notes.begin(), notes.end());
-        if (notes.empty()) gui::textDisabled("none yet");
+        if (notes.empty()) ui::hint("None yet.");
         for (const fs::path& n : notes) {
             const std::string file = n.filename().string();
             if (ui::selectable(nf::CodBook, file.c_str(), false, "Open it in the Code tab (Markdown shows a preview beside the text).")) openCode(n.string());
         }
+        ui::endSection();
     } else {
-        gui::textDisabled("Pick a project on the left.");
+        ui::emptyState(nf::CodProject, "No project picked", "Pick a demo or game on the left to see what it is, what it is made of and its notes.");
     }
     gui::endChild();
 }

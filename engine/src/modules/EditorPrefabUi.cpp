@@ -188,18 +188,17 @@ void EditorModule::prefabInspector(const Item& item) {
     const std::string* namePtr = scripts->prefabOf(item.id);
     gui::spacing();
     if (!namePtr) {
-        if (ui::section(nf::CodSymbolStructure, "Prefab", true,
-                        "A model with parts that come with it everywhere: lights, effects, sounds, other models, and named points (where it is held, where its fire starts). Make one from this model, then place copies from Assets.",
-                        "none")) {
-            ui::hint("Not a prefab yet. A prefab keeps this model's lights, effects and sounds together, so every copy has them.");
-            if (ui::button(nf::CodAdd, "Make prefab", "Make a prefab of this model: its file (prefabs/<name>.prefab.json) with the model, and the "
-                                                        "lights a script put within its reach as parts. Then add parts here and place copies from Assets.")) {
-                std::string msg;
-                makePrefabFrom(item.id, &msg);
-                m_status = msg;
-                m_statusUntil = float(gui::time()) + 6.0f;
-            }
-            ui::endSection();
+        ui::Section sec(nf::CodSymbolStructure, "Prefab", true, nullptr);
+        ui::explain("Prefab", "A model with parts that come with it everywhere: lights, effects, sounds, other models, and named points "
+                              "(where it is held, where its fire starts). Make one from this model, then place copies from Assets.");
+        if (!sec) return;
+        ui::hint("Not a prefab yet. A prefab keeps this model's lights, effects and sounds together, so every copy has them.");
+        if (ui::button(nf::CodAdd, "Make prefab", "Make a prefab of this model: its file (prefabs/<name>.prefab.json) with the model, and the "
+                                                    "lights a script put within its reach as parts. Then add parts here and place copies from Assets.")) {
+            std::string msg;
+            makePrefabFrom(item.id, &msg);
+            m_status = msg;
+            m_statusUntil = float(gui::time()) + 6.0f;
         }
         return;
     }
@@ -208,9 +207,11 @@ void EditorModule::prefabInspector(const Item& item) {
     const prefab::Prefab* p = lib.get(prefabName);
     if (!p) return;
     const bool dirty = m_prefabsDirty.count(prefabName) > 0;
-    ui::heading(nf::CodSymbolStructure, ("Prefab: " + prefabName + (dirty ? "  (not saved)" : "")).c_str());
+    const std::string prefabSummary = prefabName + (dirty ? ", not saved" : "");
+    ui::Section sec(nf::CodSymbolStructure, "Prefab", true, nullptr, prefabSummary.c_str());
     ui::explain("Prefab", "This model is a copy of a prefab: its parts below come with every copy. A change here changes the prefab, so "
                           "every copy follows at once; Save (Ctrl+S) writes the file.");
+    if (!sec) return;
     gui::textDisabled("%zu cop%s in the scene, %s", scripts->prefabCopies(prefabName), scripts->prefabCopies(prefabName) == 1 ? "y" : "ies",
                         lib.fileOf(prefabName).filename().string().c_str());
     ui::tip(lib.fileOf(prefabName).string().c_str());

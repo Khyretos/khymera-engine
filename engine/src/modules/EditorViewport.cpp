@@ -689,7 +689,7 @@ void EditorModule::sceneOverlay() {
                       selected ? ui::colour(ui::Colour::Orange) : gui::toU32(glm::vec4(c.x, c.y, c.z, a)), 0, selected ? 2.0f : 1.0f);
         const ui::Utf8 glyph = ui::utf8(fa::Lightbulb);
         const glm::vec2 sz = gui::fontTextSize(font, iconSize * 0.8f, glyph.s);
-        dl.addText(font, iconSize * 0.8f, glm::vec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::colour(ui::Colour::Warn, a), glyph.s);
+        dl.addText(font, iconSize * 0.8f, glm::vec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::iconColour(ui::colour(ui::Colour::Warn, a)), glyph.s);
     }
 
     // What a click would pick, faintly; the selection, clearly.

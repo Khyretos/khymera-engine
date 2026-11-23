@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -345,10 +346,11 @@ void EditorModule::interactInspector(const Item& item) {
     const interact::Entry* found = scripts->interactionsOf(item.id, &key);
     interact::Table& table = scripts->interactions();
     gui::spacing();
-    ui::heading(nf::CodInspect, m_interactDirty ? "Interactions  (not saved)" : "Interactions");
+    ui::Section sec(nf::CodInspect, "Interactions", true, nullptr, m_interactDirty ? "not saved" : nullptr);
     ui::explain("Interactions", "What this thing is to the game (its tags) and where a body meets it: grab points with a hand shape, a sit area, "
                                 "use zones. Kept per asset in the game's interactions.json, so every copy of it shares them. Any shape works on any "
                                 "object: a square torch can be held like a box.");
+    if (!sec) return;
     if (key.empty()) {
         gui::textDisabled("This model's file is in neither a pack nor the game's folder: its interactions could not be kept.");
         return;
@@ -517,8 +519,9 @@ void EditorModule::interactInspector(const Item& item) {
                                                                 : "A note for the game's rules (which side a body uses). Either: no rule.");
         char buf[128];
         std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
-        gui::setNextItemWidth(-fs * 5.0f);
-        if (gui::inputText("Name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && cur.find(buf) < 0) {
+        ui::inlineLabel("Name");
+        gui::setNextItemWidth(-FLT_MIN);
+        if (gui::inputText("##shapeName", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && cur.find(buf) < 0) {
             edit.name = buf;
             m_interShape = edit.name;
             changed = true;

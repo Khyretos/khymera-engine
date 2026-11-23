@@ -230,6 +230,22 @@ void gap();
 // leaves the gap after it).
 bool section(Icon icon, const char* title, bool defaultOpen, const char* tooltip, const char* summary = nullptr);
 void endSection();
+// A section that closes itself at the end of the scope, for a panel body with
+// early returns: `ui::Section sec(icon, "Prefab", true, tip); if (!sec) return;`.
+class Section {
+public:
+    Section(Icon icon, const char* title, bool defaultOpen, const char* tooltip, const char* summary = nullptr)
+        : m_open(section(icon, title, defaultOpen, tooltip, summary)) {}
+    ~Section() {
+        if (m_open) endSection();
+    }
+    Section(const Section&) = delete;
+    Section& operator=(const Section&) = delete;
+    explicit operator bool() const { return m_open; }
+
+private:
+    bool m_open;
+};
 
 // Property rows (rule 1): a label column (a third of the width, 7 to 14
 // font sizes) and a value column that takes the rest. prop() starts a row

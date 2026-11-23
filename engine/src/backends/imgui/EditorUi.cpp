@@ -841,7 +841,7 @@ void prop(const char* name, const char* tooltip) {
     ImGui::TableNextColumn();
     ImGui::AlignTextToFramePadding();
     textEllipsis(name);
-    tip(tooltip);
+    if (tooltip && *tooltip) tip(tooltip); // a plain read-out row may have none
     ImGui::TableNextColumn();
     ImGui::SetNextItemWidth(-FLT_MIN);
 }

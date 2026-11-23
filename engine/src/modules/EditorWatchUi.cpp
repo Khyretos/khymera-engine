@@ -1095,7 +1095,7 @@ void EditorModule::watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
         dl.addCircle(c, size * 0.75f, selected ? ui::colour(ui::Colour::Orange) : ui::colour(hue, a), 0, selected ? 2.0f : 1.0f);
         const ui::Utf8 g = ui::utf8(glyph);
         const glm::vec2 sz = gui::fontTextSize(font, size * 0.8f, g.s);
-        dl.addText(font, size * 0.8f, glm::vec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), ui::colour(hue, a), g.s);
+        dl.addText(font, size * 0.8f, glm::vec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), ui::iconColour(ui::colour(hue, a)), g.s);
         // Its name under it when picked or under the mouse.
         const float dx = mouse.x - c.x, dy = mouse.y - c.y;
         if (selected || dx * dx + dy * dy < size * size) {
@@ -1135,7 +1135,7 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
     }
     editedEffects().clear();
     ParticleLibrary::setEdits(std::make_shared<nlohmann::json>(all));
-    if (message) *message = "Saved " + std::to_string(saved) + " effect(s) to " + file.string();
+    if (message) *message = "Saved " + std::to_string(saved) + (saved == 1 ? " effect to " : " effects to ") + file.string();
     return true;
 }
 
@@ -1169,62 +1169,63 @@ void EditorModule::characterExtras(const Item& item) {
         ui::explain(what, tip);
     };
     // Animation.
-    gui::spacing();
-    ui::heading(nf::CodPerson, "Animation");
-    const AnimSource* source = nullptr;
-    for (const AnimSource& s : animSources(m_app))
-        if (s.instance == id && s.player) source = &s;
-    if (source) {
-        AnimPlayer& p = *source->player;
-        for (int l = 0; l < p.layerCount(); ++l) {
-            AnimState* cur = p.layer(l).current();
+    if (ui::section(nf::CodPerson, "Animation", true, "What it plays now: its layers, states and values.")) {
+        const AnimSource* source = nullptr;
+        for (const AnimSource& s : animSources(m_app))
+            if (s.instance == id && s.player) source = &s;
+        if (source) {
+            AnimPlayer& p = *source->player;
+            for (int l = 0; l < p.layerCount(); ++l) {
+                AnimState* cur = p.layer(l).current();
+                std::string what = "(nothing)";
+                if (cur) {
+                    what = !cur->key().empty() ? cur->key() : cur->clip() >= 0 ? p.set().clipName(cur->clip()) : std::string("pose");
+                    char buf[96];
+                    std::snprintf(buf, sizeof buf, "  %.2f / %.2f s, %d %%", double(cur->time()), double(cur->length()), int(std::lround(cur->weight() * 100.0f)));
+                    what += buf;
+                }
+                char name[24];
+                std::snprintf(name, sizeof name, l == 0 ? "Plays" : "Layer %d", l);
+                row(name, what, "What plays on this layer now: the state (a clip or a mixer), how far into it and how much of the pose it makes.");
+            }
+            if (!p.parameters().empty()) {
+                std::string params;
+                for (const auto& [k, v] : p.parameters()) {
+                    char buf[64];
+                    std::snprintf(buf, sizeof buf, "%s%s %.2f", params.empty() ? "" : ", ", k.c_str(), double(v));
+                    params += buf;
+                }
+                row("Values", params, "The player's named values (anim.set): mixers and transitions read them.");
+            }
+            if (source->rig) row("Clips", std::to_string(source->rig->animations.size()) + " in its file", "The clips its model file (and retargets) brought.");
+            if (ui::button(nf::CodPulse, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
+                showAnimation(source->label);
+            }
+        } else if (const kke::watch::AnimatorEntry* a = animatorFor(id)) {
+            // A game's own kke::Animator (the showcase character): read only.
+            const Animator& an = *a->animator;
+            const int st = an.current();
             std::string what = "(nothing)";
-            if (cur) {
-                what = !cur->key().empty() ? cur->key() : cur->clip() >= 0 ? p.set().clipName(cur->clip()) : std::string("pose");
-                char buf[96];
-                std::snprintf(buf, sizeof buf, "  %.2f / %.2f s, %d %%", double(cur->time()), double(cur->length()), int(std::lround(cur->weight() * 100.0f)));
+            if (st >= 0) {
+                what = an.stateName(st);
+                const int clip = an.stateClip(st);
+                if (clip >= 0 && an.clips().clipName(clip) != what) what += " (" + an.clips().clipName(clip) + ")";
+                char buf[48];
+                std::snprintf(buf, sizeof buf, "  %.2f s in", double(an.stateTime()));
                 what += buf;
             }
-            char name[24];
-            std::snprintf(name, sizeof name, l == 0 ? "Plays" : "Layer %d", l);
-            row(name, what, "What plays on this layer now: the state (a clip or a mixer), how far into it and how much of the pose it makes.");
+            row("Plays", what, "The state its animator is in now and how long it has been in it.");
+            char buf[64];
+            std::snprintf(buf, sizeof buf, "%.2f (2D %.2f, %.2f)", double(an.parameter()), double(an.parameter2().x), double(an.parameter2().y));
+            row("Values", buf, "The animator's blend values (ground speed, sideways and forward speed): blend spaces read them.");
+            std::string states;
+            for (int s = 0; s < an.stateCount(); ++s) states += (s ? ", " : "") + an.stateName(s);
+            row("States", states, "Every state this animator can play; the game's code picks one with play().");
+            row("Driven by", a->name, "A kke::Animator the game's C++ code runs (watch::add): change it in that code.");
+        } else {
+            gui::textDisabled("No animation player: it holds the pose its file has.");
         }
-        if (!p.parameters().empty()) {
-            std::string params;
-            for (const auto& [k, v] : p.parameters()) {
-                char buf[64];
-                std::snprintf(buf, sizeof buf, "%s%s %.2f", params.empty() ? "" : ", ", k.c_str(), double(v));
-                params += buf;
-            }
-            row("Values", params, "The player's named values (anim.set): mixers and transitions read them.");
-        }
-        if (source->rig) row("Clips", std::to_string(source->rig->animations.size()) + " in its file", "The clips its model file (and retargets) brought.");
-        if (ui::button(nf::CodPulse, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
-            showAnimation(source->label);
-        }
-    } else if (const kke::watch::AnimatorEntry* a = animatorFor(id)) {
-        // A game's own kke::Animator (the showcase character): read only.
-        const Animator& an = *a->animator;
-        const int st = an.current();
-        std::string what = "(nothing)";
-        if (st >= 0) {
-            what = an.stateName(st);
-            const int clip = an.stateClip(st);
-            if (clip >= 0 && an.clips().clipName(clip) != what) what += " (" + an.clips().clipName(clip) + ")";
-            char buf[48];
-            std::snprintf(buf, sizeof buf, "  %.2f s in", double(an.stateTime()));
-            what += buf;
-        }
-        row("Plays", what, "The state its animator is in now and how long it has been in it.");
-        char buf[64];
-        std::snprintf(buf, sizeof buf, "%.2f (2D %.2f, %.2f)", double(an.parameter()), double(an.parameter2().x), double(an.parameter2().y));
-        row("Values", buf, "The animator's blend values (ground speed, sideways and forward speed): blend spaces read them.");
-        std::string states;
-        for (int s = 0; s < an.stateCount(); ++s) states += (s ? ", " : "") + an.stateName(s);
-        row("States", states, "Every state this animator can play; the game's code picks one with play().");
-        row("Driven by", a->name, "A kke::Animator the game's C++ code runs (watch::add): change it in that code.");
-    } else {
-        gui::textDisabled("No animation player: it holds the pose its file has.");
+        ui::endSection();
     }
     // State machines that drive it.
     if (scripts) {
@@ -1232,23 +1233,24 @@ void EditorModule::characterExtras(const Item& item) {
         for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines())
             if (m.model == id || (m.thing == int64_t(id) && m.thing != 0)) mine.push_back(m);
         if (!mine.empty()) {
-            gui::spacing();
-            ui::heading(nf::CodTypeHierarchy, "State machine");
-            for (const ScriptStateMachine::MachineInfo& m : mine) {
-                gui::pushId(m.id);
-                std::string label = m.definition.empty() ? std::string("machine") : m.definition;
-                label += " #" + std::to_string(m.id);
-                row(label.c_str(), m.machine ? m.machine->activePath() : std::string("?"),
-                    "A state machine a script made for it (fsm.create with model = or thing = this copy), and the state it is in now.");
-                if (ui::button(nf::CodTypeHierarchy, "Open in State Machine", "The State Machine panel: its states and arrows, the active ones lit; send it events from there."))
-                    showStateMachine(label);
-                gui::popId();
+            ui::Section sec(nf::CodTypeHierarchy, "State machine", true, "The state machines scripts made for it, and their state now.");
+            if (sec) {
+                for (const ScriptStateMachine::MachineInfo& m : mine) {
+                    gui::pushId(m.id);
+                    std::string label = m.definition.empty() ? std::string("machine") : m.definition;
+                    label += " #" + std::to_string(m.id);
+                    row(label.c_str(), m.machine ? m.machine->activePath() : std::string("?"),
+                        "A state machine a script made for it (fsm.create with model = or thing = this copy), and the state it is in now.");
+                    if (ui::button(nf::CodTypeHierarchy, "Open in State Machine", "The State Machine panel: its states and arrows, the active ones lit; send it events from there."))
+                        showStateMachine(label);
+                    gui::popId();
+                }
             }
         }
     }
     // Scripts.
-    gui::spacing();
-    ui::heading(nf::CodFileCode, "Scripts");
+    ui::Section scriptsSec(nf::CodFileCode, "Scripts", true, "The script that placed it and the events it runs on.");
+    if (!scriptsSec) return;
     const std::string key = scripts ? scripts->placedKey(id) : std::string();
     if (key.empty()) {
         gui::pushTextWrapPos(0.0f);

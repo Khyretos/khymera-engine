@@ -249,10 +249,14 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
     if (m_visible) {
         // The gaps between docked panels show the darkest background, so the
         // panels read as islands (docs/editor-ui-guidelines.md rule 9).
+        // The splitter in a gap draws the border colour over that background (ImGui passes Border as the
+        // splitter's rest colour): none at rest, so the gap is empty, and the resize-grip hover and drag colours
+        // when the mouse finds it (VS Code's sash).
         ImGui::PushStyleColor(ImGuiCol_WindowBg, ui::colour(ui::Colour::Night));
+        ImGui::PushStyleColor(ImGuiCol_Border, ui::colour(ui::Colour::Night, 0.0f));
         m_dockId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
                                                 ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
-        ImGui::PopStyleColor();
+        ImGui::PopStyleColor(2);
     }
 }
 

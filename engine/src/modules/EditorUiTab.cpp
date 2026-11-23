@@ -292,7 +292,8 @@ bool EditorModule::gameUiShown() const {
 
 glm::vec4 EditorModule::uiTabViewport(const glm::vec4& area) const {
     const float fs = gui::fontSize();
-    const float left = std::floor(std::min(fs * 13.0f, area.z * 0.2f)), right = std::floor(std::min(fs * 18.0f, area.z * 0.26f));
+    // The side columns grow with the panel (rule 1) between a readable minimum and a cap; the frame keeps the rest.
+    const float left = std::floor(std::clamp(area.z * 0.22f, fs * 13.0f, fs * 22.0f)), right = std::floor(std::clamp(area.z * 0.26f, fs * 16.0f, fs * 26.0f));
     const float pad = fs * 0.6f;
     glm::vec4 room(area.x + left + pad, area.y + pad * 2.5f, area.z - left - right - pad * 2.0f, area.w - pad * 3.5f); // room above for the size line
     room.z = std::max(room.z, 32.0f);
@@ -485,7 +486,8 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     }
     if (s.fieldsFor && s.fieldsFor != s.picked) s.fieldsFor = nullptr;
     const glm::vec4 view = uiTabViewport(area);
-    const float left = std::floor(std::min(fs * 13.0f, area.z * 0.2f)), right = std::floor(std::min(fs * 18.0f, area.z * 0.26f));
+    // The side columns grow with the panel (rule 1) between a readable minimum and a cap; the frame keeps the rest.
+    const float left = std::floor(std::clamp(area.z * 0.22f, fs * 13.0f, fs * 22.0f)), right = std::floor(std::clamp(area.z * 0.26f, fs * 16.0f, fs * 26.0f));
     const glm::uvec2 frame = m_app->frameSize();
     // Context pixels -> ImGui points.
     const glm::vec2 toPts = frame.x > 0 && frame.y > 0 ? glm::vec2(gui::displaySize().x / float(frame.x), gui::displaySize().y / float(frame.y)) : glm::vec2(1.0f);
@@ -553,10 +555,18 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     // The name, then three small buttons at the right edge: eye, to front, to back.
                     const float btn = gui::frameHeight() * 0.8f, gap = gui::style().itemSpacing.x * 0.5f;
                     const float nameW = std::max(fs * 3.0f, gui::contentRegionAvail().x - 3.0f * (btn + gap));
-                    if (!doc.visible()) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Muted));
-                    if (gui::selectable(docLabel(doc).c_str(), s.picked == doc, 0, glm::vec2(nameW, 0.0f))) s.picked = doc;
-                    if (!doc.visible()) gui::popStyleColor();
-                    ui::tip(docLabel(doc).c_str());
+                    // The name is cut with "..." before the buttons (it ran under the eye: 2026-11-23 picture).
+                    const std::string name = docLabel(doc);
+                    const glm::vec2 rowAt = gui::cursorScreenPos();
+                    if (gui::selectable("##page", s.picked == doc, 0, glm::vec2(nameW, 0.0f))) s.picked = doc;
+                    ui::tip(name.c_str());
+                    {
+                        gui::DrawList ndl = gui::windowDrawList();
+                        ndl.pushClipRect(rowAt, glm::vec2(rowAt.x + nameW - fs * 0.2f, rowAt.y + gui::frameHeight()), true);
+                        ndl.addText(rowAt,
+                                    doc.visible() ? gui::colorU32(gui::StyleColor::Text) : ui::colour(ui::Colour::Muted), name.c_str());
+                        ndl.popClipRect();
+                    }
                     gui::DrawList ldl = gui::windowDrawList();
                     auto small = [&](const char* id, ui::Icon icon, bool lit, const char* tip) {
                         gui::sameLine(0.0f, gap);
@@ -565,7 +575,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         const bool hov = gui::isItemHovered();
                         if (hov) ldl.addRectFilled(at, glm::vec2(at.x + btn, at.y + btn), ui::colour(ui::Colour::Violet), fs * 0.2f);
                         const glm::vec2 ts = gui::calcTextSize(ui::utf8(icon).s);
-                        ldl.addText(glm::vec2(at.x + (btn - ts.x) * 0.5f, at.y + (btn - ts.y) * 0.5f), ui::colour(lit ? ui::Colour::Lilac : ui::Colour::Muted),
+                        ldl.addText(glm::vec2(at.x + (btn - ts.x) * 0.5f, at.y + (btn - ts.y) * 0.5f), ui::iconColour(ui::colour(lit ? ui::Colour::Lilac : ui::Colour::Muted)),
                                      ui::utf8(icon).s);
                         ui::tip(tip);
                         return hit;

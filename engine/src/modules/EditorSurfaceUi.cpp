@@ -177,9 +177,10 @@ void EditorModule::surfaceInspector(const Item& item) {
     if (!d) return;
     const float fs = gui::fontSize();
     gui::spacing();
-    ui::heading(nf::CodSymbolColor, "Surfaces");
+    ui::Section sec(nf::CodSymbolColor, "Surfaces", true, nullptr);
     ui::explain("Surfaces", "What this model is painted with: each material, its colour and its images (albedo, normal, roughness, metallic), "
                             "and how many meshes and triangles use it. Swap its texture below for this copy or every copy.");
+    if (!sec) return;
     ui::toggle(nf::CodMirror, "Show faces", &m_showFaces,
                "Marks its biggest triangles in the scene view: green along the way each faces (its front, the side that is drawn and lit), red behind "
                "(its back). A wall that shows red toward the room is built the wrong way round.");

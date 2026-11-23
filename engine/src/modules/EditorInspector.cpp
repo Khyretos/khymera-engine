@@ -788,21 +788,12 @@ std::vector<EditorModule::Field> EditorModule::inspect(const Item& item) const {
 
 bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string& what) {
     bool changedAny = false;
-    const float fs = gui::fontSize();
     for (const auto& [section, rows] : editor::sections(list)) {
         gui::pushId(section.c_str());
-        // The section header: a coloured icon and its name, open by default.
-        const glm::vec2 headerAt = gui::cursorScreenPos();
-        gui::pushStyleColor(gui::StyleColor::Header, ui::colour(ui::Colour::Panel));
-        const bool open = gui::collapsingHeader(("      " + section + "###section").c_str(), gui::TreeNodeFlags::DefaultOpen);
-        gui::popStyleColor();
-        ui::tip(open ? "Click to fold this section away." : "Click to open this section.");
-        {
-            const ui::Utf8 g = ui::utf8(sectionIcon(section));
-            gui::Font* f = ui::fontFor(sectionIcon(section).set);
-            gui::windowDrawList().addText(f, fs, glm::vec2(headerAt.x + fs * 1.5f, headerAt.y + gui::style().framePadding.y),
-                                                ui::colour(sectionHue(section)), g.s);
-        }
+        // The section header (rule 3, the same foldable header as every panel): its icon in the section's hue, open by default.
+        ui::pushIconTint(ui::colour(sectionHue(section)));
+        const bool open = ui::section(sectionIcon(section), section.c_str(), true, "Click to fold this section away, or to open it.");
+        ui::popIconTint();
         if (!open) {
             gui::popId();
             continue;
@@ -961,6 +952,7 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
             }
             gui::endTable();
         }
+        ui::endSection();
         gui::popId();
     }
     return changedAny;

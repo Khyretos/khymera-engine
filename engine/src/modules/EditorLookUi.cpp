@@ -533,11 +533,13 @@ void EditorModule::lookMoodView() {
         gui::endDisabled();
         if (gui::beginPopup("##lookas")) {
             gui::textUnformatted("A new mood from this one");
+            ui::inlineLabel("Name ");
             gui::setNextItemWidth(fs * 14.0f);
-            gui::inputText("Name", c.newName, sizeof c.newName, gui::InputTextFlags::CharsNoBlank);
+            gui::inputText("##moodName", c.newName, sizeof c.newName, gui::InputTextFlags::CharsNoBlank);
             ui::explain("Name", "The file's name (letters, digits and _): the game asks for it by this name, mood.set(\"name\").");
+            ui::inlineLabel("Title  ");
             gui::setNextItemWidth(fs * 14.0f);
-            gui::inputText("Title", c.newTitle, sizeof c.newTitle);
+            gui::inputText("##moodTitle", c.newTitle, sizeof c.newTitle);
             ui::explain("Title", "What menus and this panel call it.");
             std::string name = c.newName;
             for (char& ch : name)

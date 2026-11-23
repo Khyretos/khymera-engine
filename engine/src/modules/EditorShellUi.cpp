@@ -1914,7 +1914,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const char* glyph = glyphText.s;
         const float glyphW = gui::fontTextSize(iconFont, fs, glyph).x;
         const float iconX = x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
-        dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), tint, glyph);
+        dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), ui::iconColour(tint), glyph); // white in Monochrome
         iconLeft[size_t(i)] = std::round(iconX);
         const float textX = x + fs * kTextL;
         // The name stops before the eye button (models) or the edge: long names are cut, not drawn under it.
@@ -2112,7 +2112,8 @@ void EditorModule::filesView() {
     // Opened from the Projects page or ./kke open: the project's own folder, scripts or not (task 227).
     if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) root = project;
     if (root.empty()) {
-        gui::textDisabled("This game has no folder of its own (no scripts module).");
+        ui::emptyState(nf::CodFolder, "No game folder", "This game runs no scripts module, so it has no folder of its own to list. "
+                                                         "Open a game with scripts (File > Projects) to see its files here.");
         return;
     }
     gui::textDisabled("%s", std::filesystem::path(root).filename().string().c_str());
@@ -2311,16 +2312,6 @@ void EditorModule::systemsView() {
         }
         gui::popId();
     }
-    gui::separator();
-    ui::heading(nf::CodSparkle, "Coming in later phases");
-    static constexpr const char* kLater[] = { "Animation player (anim.*): clips, layers, fades, events", "State machines (kke::fsm): states, transitions, live state",
-                                              "Lighting: probes GI, leaks, glow", "Cloth and hair", "Crowds", "Node graph view: nodes, pins and the graph checker's marks",
-                                              "Weather, sky and effects" };
-    for (const char* s : kLater) {
-        gui::beginDisabled();
-        ui::selectable(nf::CodCircleSmall, s, false, "Each system gets its own editor here, one phase at a time; Kees checks each phase.");
-        gui::endDisabled();
-    }
     gui::endChild();
 }
 
@@ -2443,26 +2434,28 @@ void EditorModule::welcomePage() {
     ui::pushFont(ui::font(ui::Font::Heading));
     gui::textUnformatted("Kreative Kompas Editor");
     gui::popFont();
-    gui::textDisabled("Phase 2: the scene view and the inspector. Opening a project is playing it; the editor sits around the running game.");
-    gui::dummy(glm::vec2(0, fs * 0.5f));
+    gui::textDisabled("Opening a project is playing it; the editor sits around the running game.");
+    ui::gap();
     if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame)) {
         gui::tableNextColumn();
         ui::heading(nf::CodRocket, "Start");
-        auto link = [this](const char* id) {
-            const editor::Command* c = m_commands.find(id);
-            if (!c) return;
-            const Tint t(c->tint);
-            const std::string label = c->title + (c->shortcut.empty() ? "" : "   " + c->shortcut);
-            if (ui::selectable(c->icon, label.c_str(), false, c->tip.c_str())) c->run();
-        };
-        link("palette.open");
-        link("palette.goto");
-        link("view.problems");
-        link("view.output");
-        link("view.console");
-        link("view.settings");
-        link("layout.reset");
-        gui::dummy(glm::vec2(0, fs * 0.5f));
+        // Each command on its own row, its shortcut in a column of its own on the right (VS Code's welcome page).
+        if (gui::beginTable("start", 2, gui::TableFlags::SizingStretchProp)) {
+            gui::tableSetupColumn("command", gui::TableColumnFlags::WidthStretch);
+            gui::tableSetupColumn("keys", gui::TableColumnFlags::WidthFixed, fs * 7.0f);
+            for (const char* id : { "palette.open", "palette.goto", "view.problems", "view.output", "view.console", "view.settings", "layout.reset" }) {
+                const editor::Command* c = m_commands.find(id);
+                if (!c) continue;
+                gui::tableNextRow();
+                gui::tableNextColumn();
+                const Tint t(c->tint);
+                if (ui::selectable(c->icon, c->title.c_str(), false, c->tip.c_str())) c->run();
+                gui::tableNextColumn();
+                gui::textDisabled("%s", c->shortcut.c_str());
+            }
+            gui::endTable();
+        }
+        ui::gap();
         ui::heading(nf::CodLayout, "The layout");
         struct Part {
             ui::Icon icon;
@@ -2512,20 +2505,6 @@ void EditorModule::welcomePage() {
             }
             gui::endTable();
         }
-        gui::dummy(glm::vec2(0, fs * 0.5f));
-        ui::heading(nf::CodMilestone, "Next phases");
-        static constexpr const char* phases[] = {
-            "3  System editors: the node graph view is in (the Node Graph tab); next come animation and state machines, then lighting, weather and sky, then cloth, hair and crowds",
-            "4  Console and code editor: Lua and C++ with highlighting, autocomplete, hover docs from the API index, and the Lua checker's squiggles (syntax, unknown functions, loops that never wait)",
-            "5  Launcher, new project from template, examples page",
-        };
-        gui::pushTextWrapPos(0.0f);
-        for (const char* p : phases) {
-            ui::icon(nf::CodCircleSmall, ui::colour(ui::Colour::Muted));
-            gui::sameLine();
-            gui::textDisabled("%s", p);
-        }
-        gui::popTextWrapPos();
         gui::endTable();
     }
 }
