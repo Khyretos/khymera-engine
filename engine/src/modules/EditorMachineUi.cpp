@@ -792,7 +792,8 @@ void EditorModule::machineSide() {
 
 // ---- Editing a saved machine (task 158-36) -------------------------------------------------------------------------
 
-// KKE_EDITOR_MACHINE_DOC=<file.fsm.json> and KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save: opens the
+// KKE_EDITOR_MACHINE_DOC=<file.fsm.json> and KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,arrow,arrow:A>event>B,rename,anim,pick,save (quote the value: > is a shell
+// redirection): opens the
 // State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
 // 158-36b adds guard (a health < 30 condition on the second arrow), tag (Patrol ui=hud), drag and drop (an arrow from Rest
 // to Defend, drawn mid-drag, then made) and arrow (picks the second arrow).
@@ -828,7 +829,13 @@ void EditorModule::machineDocStep(MachineViewState& v) {
     if (step == "add") error = v.doc->addState("", "Patrol") + v.doc->addState("", "Combat");
     else if (step == "kid") error = v.doc->addState("Combat", "Attack") + v.doc->addState("Combat", "Defend");
     else if (step == "transition") error = v.doc->addTransition("Idle", "seePlayer", "Patrol") + v.doc->addTransition("Patrol", "attack", "Combat") + v.doc->addTransition("*", "reset", "Idle");
-    else if (step == "rename") error = v.doc->renameState("Idle", "Rest");
+    else if (step == "arrow") error = v.doc->addTransition("Rest", "attack", "Patrol");
+    else if (step.rfind("arrow:", 0) == 0) { // arrow:From>event>To
+        const std::string rest = step.substr(6);
+        const size_t a1 = rest.find('>'), a2 = rest.find('>', a1 == std::string::npos ? 0 : a1 + 1);
+        if (a1 != std::string::npos && a2 != std::string::npos) error = v.doc->addTransition(rest.substr(0, a1), rest.substr(a1 + 1, a2 - a1 - 1), rest.substr(a2 + 1));
+        else error = "arrow:From>event>To";
+    } else if (step == "rename") error = v.doc->renameState("Idle", "Rest");
     else if (step == "anim") error = v.doc->setAnim("Patrol", "Walk");
     else if (step == "guard") {
         editor::ArrowGuard g;

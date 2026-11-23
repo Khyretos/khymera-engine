@@ -214,10 +214,14 @@ remove), the effect a particle spawns when it dies, and word choices. Every edit
 effect everywhere it plays at once. **Play** shows it once, **Keep going** runs its streams while you tune, Undo/Redo go back,
 **Save** writes `editor_effects.json` next to the game's scripts (whole-effect entries, kept beside the older per-layer ones).
 `reset` beside a setting takes it out so the engine's own value applies again.
+Curves (size and opacity over life) are drawn: the keys are spread evenly from birth (left) to death (right); drag a key up or down
+(one drag is one Undo step), click the line to add a key, right-click a key to remove it (1 to 16 keys). The colour over life shows
+as a strip above its colour swatches.
 Picture script: `KKE_EDITOR_EFFECTS=explosion KKE_EDITOR_EFFECTS_STEP='set:spread=120,add:glow,set:life=[0.5,1.2],play,save'`
-(with `KKE_EDITOR_TALL=1` for a roomier panel).
-Not done: removing an effect from the running game (Forget works on the saved file only; the effect goes at the next run),
-a drawn curve editor, a live particle count.
+(with `KKE_EDITOR_TALL=1` for a roomier panel; separate steps with `;` when a value has commas, `KKE_EDITOR_EFFECTS_OPEN='Over life'`
+opens only that group; `KKE_WINDOW=1920x1080` for a bigger picture).
+Not done: removing an effect from the running game (the effect goes at the next run), moving a curve key sideways (keys are evenly
+spaced by design), a live particle count.
 
 ### The Sound Graph tool (task 158-38)
 
