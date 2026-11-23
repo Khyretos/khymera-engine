@@ -239,18 +239,20 @@ void EditorModule::effectsTick() {
     static std::string left;
     static bool started = false;
     static int wait = 0;
+    static char sep = ',';
     EffectsView& v = ev();
     if (!started) {
         started = true;
         const char* steps = dev::env("KKE_EDITOR_EFFECTS_STEP");
         left = steps ? steps : "";
+        // Steps are split on ';' when there is one (a value like [0,1,0.5] has commas), else on ','. Decided once for the
+        // whole list: the last step has no ';' after it, and splitting it on ',' would cut its value apart.
+        sep = left.find(';') != std::string::npos ? ';' : ',';
         showEffects();
         pick(v, effect);
     }
     if (left.empty() || ++wait < 10) return;
     wait = 0;
-    // Steps are split on ';' when there is one (a value like [0,1,0.5] has commas), else on ','.
-    const char sep = left.find(';') != std::string::npos ? ';' : ',';
     const size_t comma = left.find(sep);
     const std::string step = left.substr(0, comma);
     left = comma == std::string::npos ? std::string() : left.substr(comma + 1);
@@ -262,7 +264,8 @@ void EditorModule::effectsTick() {
         if (eq != std::string::npos) {
             const std::string key = rest.substr(0, eq);
             json value = json::parse(rest.substr(eq + 1), nullptr, false);
-            if (!value.is_discarded())
+            if (value.is_discarded()) v.error = "KKE_EDITOR_EFFECTS_STEP: " + key + " is not a JSON value";
+            else
                 change(v, [&](json& e) { return v.layer < int(e["layers"].size()) ? editor::setLayerField(e["layers"][size_t(v.layer)], key, value) : std::string("no layer"); });
         }
     } else if (step.rfind("add:", 0) == 0) {
