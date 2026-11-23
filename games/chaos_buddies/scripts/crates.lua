@@ -218,5 +218,5 @@ timer.Create("cb.crates.cleanup", 2, 0, function()
   end
 end)
 
-print(string.format("crates: preset %s, a crate every %d s, caps centre %d, sides %d",
+print(string.format("crates: preset %s, a crate every %g s, caps centre %d, sides %d",
   match.crate_preset or "normal", preset.every_s, preset.cap.centre, preset.cap.side))

@@ -66,7 +66,7 @@ end
 local probes = {}
 for team, base in pairs(bases) do
   local list, total = probesFor(base)
-  probes[team] = { list = list, total = total, standing = {}, cursor = 1 }
+  probes[team] = { list = list, total = total, standing = {}, seen = {}, cursor = 1 }
   for i = 1, #list do probes[team].standing[i] = true end
 end
 
@@ -85,7 +85,16 @@ local function measure(team)
   for _ = 1, math.min(PER_TICK, n) do
     local i = p.cursor
     -- once gone, a probe stays gone: nothing rebuilds walls in v1 (design/05)
-    if p.standing[i] then p.standing[i] = standingAt(p.list[i]) end
+    if p.standing[i] then
+      local up = standingAt(p.list[i])
+      if not p.seen[i] then
+        -- the first look is the baseline: a probe that misses on an intact
+        -- wall (a seam, a corner) never counts, so a new base reads 0%
+        p.seen[i] = true
+        if not up then p.total = p.total - p.list[i].weight end
+      end
+      p.standing[i] = up
+    end
     p.cursor = i % n + 1
   end
   local left = 0

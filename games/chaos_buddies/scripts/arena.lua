@@ -169,6 +169,6 @@ for _, team in ipairs(TEAMS) do
 end
 
 -- The player is on the red team for the MVP (the rival AI is blue, D15).
-if player and player.teleport then player.teleport(shared.cb.bases.red.spawn) end
+if player and player.teleport then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
 
 print(string.format("arena: two bases (%s frame, %s walls), %d wall parts each", frameMat, wallMat, #shared.cb.bases.red.parts))
