@@ -1,6 +1,8 @@
 #include "kke/MachineDoc.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cstdio>
 #include <functional>
 #include <fstream>
 #include <sstream>
@@ -294,9 +296,111 @@ size_t MachineDoc::transitionCount() const { return m_spec.contains("transitions
 
 std::string MachineDoc::setTransitionEvent(size_t index, const std::string& event) {
     if (index >= transitionCount()) return "there is no transition " + std::to_string(index + 1);
-    if (event.empty()) return "an event has a name";
     json next = m_spec;
-    next["transitions"][index]["event"] = event;
+    json& t = next["transitions"][index];
+    if (event.empty()) {
+        if (transitionGuard(index).empty()) return "an arrow with no event needs a condition or some seconds first";
+        t.erase("event");
+    } else {
+        t["event"] = event;
+    }
+    return commit(std::move(next));
+}
+
+namespace {
+
+// A value as typed in a box: a number, true/false or [x, y, z] when it reads as one, otherwise text ("" quotes optional).
+json valueFromText(const std::string& text) {
+    json v = json::parse(text, nullptr, false);
+    if (!v.is_discarded() && (v.is_number() || v.is_boolean() || v.is_array() || v.is_string())) return v;
+    return text;
+}
+
+// As a person would type it back: 30 rather than 30.0 (the machine keeps numbers as floats).
+std::string valueToText(const json& v) {
+    if (v.is_string()) return v.get<std::string>();
+    if (v.is_number_float()) {
+        char buf[32];
+        std::snprintf(buf, sizeof buf, "%g", v.get<double>());
+        return buf;
+    }
+    return v.dump();
+}
+
+} // namespace
+
+ArrowGuard MachineDoc::transitionGuard(size_t index) const {
+    ArrowGuard g;
+    if (index >= transitionCount()) return g;
+    const json& t = m_spec["transitions"][index];
+    g.key = t.value("key", std::string());
+    g.op = t.value("op", std::string());
+    if (t.contains("value")) {
+        g.value = valueToText(t["value"]);
+        if (g.op.empty()) g.op = "=="; // key + value with no op compares for equality
+    }
+    g.expected = t.value("expected", true);
+    g.when = t.value("when", std::string());
+    g.after = t.value("after", 0.0f);
+    g.internal = t.value("internal", false);
+    return g;
+}
+
+std::string MachineDoc::setTransitionGuard(size_t index, const ArrowGuard& g) {
+    if (index >= transitionCount()) return "there is no transition " + std::to_string(index + 1);
+    if (g.key.empty() && !g.op.empty()) return "a compare needs the name of a value (the key)";
+    if (!g.op.empty() && g.value.empty()) return "a compare needs a value to compare with";
+    if (g.after < 0.0f) return "seconds are 0 or more";
+    json next = m_spec;
+    json& t = next["transitions"][index];
+    if (!t.contains("event") && !t.contains("pop") && g.empty()) return "an arrow with no event needs a condition or some seconds";
+    for (const char* k : { "key", "op", "value", "expected", "when", "after", "internal" }) t.erase(k);
+    if (!g.key.empty()) {
+        t["key"] = g.key;
+        if (!g.op.empty()) {
+            t["op"] = g.op;
+            t["value"] = valueFromText(g.value);
+        } else if (!g.expected) {
+            t["expected"] = false;
+        }
+    }
+    if (!g.when.empty()) t["when"] = g.when;
+    if (g.after > 0.0f) t["after"] = g.after;
+    if (g.internal) t["internal"] = true;
+    return commit(std::move(next));
+}
+
+std::string MachineDoc::link(const std::string& from, const std::string& to, size_t* index) {
+    if (from == to) return "drag onto another state to make an arrow";
+    std::string base = to;
+    if (!base.empty()) base[0] = char(std::tolower(static_cast<unsigned char>(base[0])));
+    std::string event = base;
+    for (int n = 2;; ++n) {
+        bool taken = false;
+        if (m_spec.contains("transitions"))
+            for (const json& t : m_spec["transitions"])
+                if (t.value("from", std::string()) == from && t.value("event", std::string()) == event) taken = true;
+        if (!taken) break;
+        event = base + std::to_string(n);
+    }
+    const size_t at = transitionCount();
+    std::string error = addTransition(from, event, to);
+    if (error.empty() && index) *index = at;
+    return error;
+}
+
+std::string MachineDoc::setTag(const std::string& state, const std::string& key, const std::string& value) {
+    if (key.empty()) return "a tag has a name";
+    json next = m_spec;
+    json* s = findState(next["states"], state);
+    if (!s) return "there is no state '" + state + "'";
+    if (value.empty()) {
+        if (!s->contains("tags") || !(*s)["tags"].contains(key)) return std::string();
+        (*s)["tags"].erase(key);
+        if ((*s)["tags"].empty()) s->erase("tags");
+    } else {
+        (*s)["tags"][key] = value;
+    }
     return commit(std::move(next));
 }
 

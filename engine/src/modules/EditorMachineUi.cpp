@@ -80,9 +80,25 @@ struct MachineViewState {
     StateId renameFor = fsm::kNoState; // the state the rename and animation boxes were filled for
     int eventFor = -2;                 // the transition the event box was filled for
     uint64_t fillRevision = 0;         // the doc revision the boxes were filled at
+    // An arrow's condition boxes (task 158-36b), filled for guardFor at guardRevision.
+    char gKey[48]{}, gValue[48]{}, gWhen[48]{};
+    int gOp = 0; // kGuardOps
+    float gAfter = 0.0f;
+    bool gInternal = false;
+    int guardFor = -2;
+    uint64_t guardRevision = ~uint64_t(0);
+    char tagKey[32]{}, tagValue[64]{};
+    // Drag-to-link: a left drag from one box onto another makes an arrow (saved machines only).
+    StateId linkFrom = fsm::kNoState;
+    bool linking = false;
+    glm::vec2 linkPress{ 0.0f };
+    StateId linkShowTo = fsm::kNoState; // the picture script's: draws the drag as if the mouse were over this box
 };
 
 namespace {
+
+// The condition kinds in the arrow inspector: the key is true, is false, or compares with a value.
+const char* const kGuardOps[] = { "is true", "is false", "==", "!=", "<", "<=", ">", ">=" };
 
 glm::vec2 iv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
 glm::vec2 gv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
@@ -447,10 +463,37 @@ void EditorModule::machineCanvas(float) {
             v.state = hoverState > fsm::kRoot ? hoverState : fsm::kNoState;
             v.transition = -1;
             if (v.state != fsm::kNoState && gui::isMouseDoubleClicked(kke::MouseButton::Left)) goTo(v.state);
+            if (v.shown->doc && v.doc && v.state != fsm::kNoState) {
+                v.linkFrom = v.state;
+                v.linkPress = mouse;
+            }
         }
         if (v.state != fsm::kNoState || v.transition >= 0) {
             m_inspectorFor = InspectorFor::Machine;
             m_inspectorSceneLabel = selectedLabel();
+        }
+    }
+    // A saved machine: dragging from a box onto another adds an arrow between them (MachineDoc::link) and picks it.
+    if (v.linkFrom != fsm::kNoState && v.linkShowTo == fsm::kNoState) {
+        if (gui::isMouseDown(kke::MouseButton::Left)) {
+            if (glm::length(mouse - v.linkPress) > 6.0f) v.linking = true;
+        } else {
+            const StateId target = editor::stateAt(v.layout, def, mc);
+            if (v.linking && v.doc && size_t(v.linkFrom) < def.stateCount()) {
+                if (target > fsm::kRoot && target != v.linkFrom) {
+                    size_t at = 0;
+                    v.docError = v.doc->link(def.state(v.linkFrom).name, def.state(target).name, &at);
+                    if (v.docError.empty()) {
+                        v.transition = int(at);
+                        v.state = fsm::kNoState;
+                        log::get(name())->info("State machine: new arrow {} -> {}", def.state(v.linkFrom).name, def.state(target).name);
+                    } else {
+                        log::get(name())->warn("State machine: {}", v.docError);
+                    }
+                }
+            }
+            v.linkFrom = fsm::kNoState;
+            v.linking = false;
         }
     }
     for (kke::MouseButton b : { kke::MouseButton::Right, kke::MouseButton::Middle })
@@ -650,9 +693,26 @@ void EditorModule::machineCanvas(float) {
             at.x += fs * 1.9f + gui::calcTextSize(keys[i]).x;
         }
     }
+    // The arrow being dragged out of a box.
+    if ((v.linking || v.linkShowTo != fsm::kNoState) && v.layout.box(v.linkFrom)) {
+        const editor::StateBox& fb = *v.layout.box(v.linkFrom);
+        const StateId over = v.linkShowTo != fsm::kNoState ? v.linkShowTo : editor::stateAt(v.layout, def, mc);
+        const editor::StateBox* tb = over > fsm::kRoot && over != v.linkFrom ? v.layout.box(over) : nullptr;
+        const glm::vec2 a = S(fb.pos + fb.size * 0.5f);
+        const glm::vec2 b = v.linkShowTo != fsm::kNoState && tb ? S(tb->pos + tb->size * 0.5f) : mouse;
+        const uint32_t col = ui::colour(tb ? ui::Colour::Good : ui::Colour::Orange);
+        if (tb) dl.addRect(iv(S(tb->pos) - glm::vec2(3.0f)), iv(S(tb->pos + tb->size) + glm::vec2(3.0f)), col, fs * 0.4f * z, 2.5f);
+        ui::line(dl, iv(a), iv(b), col, 2.5f);
+        if (glm::length(b - a) > 1.0f) arrowHead(dl, b, b - a, fs * 0.55f, col);
+        const std::string hint = tb ? "new arrow to " + def.state(over).name : std::string("drop on another state");
+        const glm::vec2 ts = gui::calcTextSize(hint.c_str());
+        const glm::vec2 at = b + glm::vec2(fs * 0.8f, -fs * 1.4f);
+        dl.addRectFilled(iv(at - glm::vec2(4.0f, 2.0f)), iv(at + ts + glm::vec2(4.0f, 2.0f)), ui::colour(ui::Colour::Night, 0.9f), 4.0f);
+        dl.addText(iv(at), col, hint.c_str());
+    }
     dl.popClipRect();
     // Tooltips.
-    if (hoverArrow >= 0 && !v.panning) {
+    if (hoverArrow >= 0 && !v.panning && !v.linking) {
         const fsm::Transition& t = def.transitions()[size_t(v.arrows[size_t(hoverArrow)].transition)];
         const std::string from = t.from == fsm::kRoot ? std::string("any state") : def.state(t.from).path;
         const std::string to = t.op == fsm::Op::Pop || t.to == fsm::kNoState ? std::string("where it was") : def.state(t.to).path;
@@ -663,14 +723,14 @@ void EditorModule::machineCanvas(float) {
         gui::textDisabled("%s Click to see it in the inspector.", arrowWhy(t));
         gui::popTextWrapPos();
         gui::endTooltip();
-    } else if (hoverState > fsm::kRoot && !v.panning && gui::isItemHovered(gui::HoveredFlags::DelayShort)) {
+    } else if (hoverState > fsm::kRoot && !v.panning && !v.linking && gui::isItemHovered(gui::HoveredFlags::DelayShort)) {
         const fsm::State& st = def.state(hoverState);
         gui::beginTooltip();
         gui::textColored(colourVec(sm.isActive(hoverState) ? ui::Colour::Good : ui::Colour::Mist), "%s", st.path.c_str());
         gui::textDisabled("%s%s", fsm::kindName(st.kind), sm.isActive(hoverState) ? ", active" : "");
         if (sm.isActive(hoverState)) gui::text("Active for %.1f s", double(sm.timeIn(hoverState)));
         if (!st.anim.empty()) gui::text("Plays %s", st.anim.c_str());
-        gui::textDisabled("Click: the inspector. Double-click: go there.");
+        gui::textDisabled("%s", v.shown->doc ? "Click: the inspector. Drag onto another state: a new arrow." : "Click: the inspector. Double-click: go there.");
         gui::endTooltip();
     }
 }
@@ -734,6 +794,8 @@ void EditorModule::machineSide() {
 
 // KKE_EDITOR_MACHINE_DOC=<file.fsm.json> and KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save: opens the
 // State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
+// 158-36b adds guard (a health < 30 condition on the second arrow), tag (Patrol ui=hud), drag and drop (an arrow from Rest
+// to Defend, drawn mid-drag, then made) and arrow (picks the second arrow).
 void EditorModule::machineDocStep(MachineViewState& v) {
     const char* file = dev::env("KKE_EDITOR_MACHINE_DOC");
     const char* steps = dev::env("KKE_EDITOR_MACHINE_STEP");
@@ -768,7 +830,38 @@ void EditorModule::machineDocStep(MachineViewState& v) {
     else if (step == "transition") error = v.doc->addTransition("Idle", "seePlayer", "Patrol") + v.doc->addTransition("Patrol", "attack", "Combat") + v.doc->addTransition("*", "reset", "Idle");
     else if (step == "rename") error = v.doc->renameState("Idle", "Rest");
     else if (step == "anim") error = v.doc->setAnim("Patrol", "Walk");
-    else if (step == "pick" && v.docMachine) {
+    else if (step == "guard") {
+        editor::ArrowGuard g;
+        g.key = "health";
+        g.op = "<";
+        g.value = "30";
+        g.after = 0.5f;
+        error = v.doc->setTransitionGuard(1, g);
+    } else if (step == "tag") error = v.doc->setTag("Patrol", "ui", "hud");
+    else if (step == "drag" && v.docMachine) {
+        // Draws a drag from Rest onto Defend, as the mouse would.
+        focusWindow(kMachine);
+        v.linkFrom = v.docMachine->definition().find("Rest");
+        v.linkShowTo = v.docMachine->definition().find("Defend");
+        return;
+    } else if (step == "drop") {
+        size_t at = 0;
+        error = v.doc->link("Rest", "Defend", &at);
+        v.linkFrom = v.linkShowTo = fsm::kNoState;
+        if (error.empty()) {
+            focusWindow(kMachine);
+            v.transition = int(at);
+            v.state = fsm::kNoState;
+            m_inspectorFor = InspectorFor::Machine;
+            m_inspectorSceneLabel = selectedLabel();
+        }
+    } else if (step == "arrow") {
+        focusWindow(kMachine);
+        v.transition = 1;
+        v.state = fsm::kNoState;
+        m_inspectorFor = InspectorFor::Machine;
+        m_inspectorSceneLabel = selectedLabel();
+    } else if (step == "pick" && v.docMachine) {
         focusWindow(kMachine);
         v.state = v.docMachine->definition().find("Patrol");
         v.transition = -1;
@@ -888,18 +981,75 @@ void EditorModule::machineDocInspect() {
     if (v.transition >= 0 && size_t(v.transition) < def.transitions().size()) {
         const size_t i = size_t(v.transition);
         const fsm::Transition& t = def.transitions()[i];
-        if (t.event >= 0) {
-            if (v.eventFor != v.transition || v.fillRevision != doc.revision()) {
-                v.eventFor = v.transition;
-                v.fillRevision = doc.revision();
-                v.renameFor = fsm::kNoState;
-                std::snprintf(v.rename, sizeof v.rename, "%s", def.eventName(t.event).c_str());
-            }
-            gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
-            gui::inputText("##evname", v.rename, sizeof v.rename);
-            gui::sameLine();
-            if (ui::button(nf::CodCheck, "Set event", "Renames the event this arrow waits for.") && *v.rename) report(doc.setTransitionEvent(i, v.rename));
+        if (v.guardFor != v.transition || v.guardRevision != doc.revision()) {
+            // Fill the boxes from the file's form of this arrow.
+            v.guardFor = v.transition;
+            v.guardRevision = doc.revision();
+            v.eventFor = v.transition;
+            v.fillRevision = doc.revision();
+            v.renameFor = fsm::kNoState;
+            const editor::ArrowGuard g = doc.transitionGuard(i);
+            std::snprintf(v.rename, sizeof v.rename, "%s", t.event >= 0 ? def.eventName(t.event).c_str() : "");
+            std::snprintf(v.gKey, sizeof v.gKey, "%s", g.key.c_str());
+            std::snprintf(v.gValue, sizeof v.gValue, "%s", g.value.c_str());
+            std::snprintf(v.gWhen, sizeof v.gWhen, "%s", g.when.c_str());
+            v.gOp = g.expected ? 0 : 1;
+            for (int k = 2; k < int(std::size(kGuardOps)); ++k)
+                if (g.op == kGuardOps[k]) v.gOp = k;
+            v.gAfter = g.after;
+            v.gInternal = g.internal;
         }
+        const float labelW = gui::fontSize() * 5.0f;
+        auto label = [&](const char* text, const char* tip) {
+            gui::alignTextToFramePadding();
+            gui::textUnformatted(text);
+            ui::itemTip("%s", tip);
+            gui::sameLine(labelW);
+        };
+        if (t.op != fsm::Op::Pop) {
+            label("Event", "The event that makes it fire (a name the game or a script sends with fsm.send). Empty: it fires by itself as soon as its condition holds.");
+            gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
+            gui::inputTextWithHint("##evname", "fires by itself", v.rename, sizeof v.rename);
+            gui::sameLine();
+            if (ui::button(nf::CodCheck, "Set event", "Sets the event this arrow waits for.")) report(doc.setTransitionEvent(i, v.rename));
+        }
+        gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
+        ui::heading(nf::CodFilter, "Only when");
+        label("Value", "The name of a value the machine holds (fsm.set in a script, or the game's C++). Empty: no compare.");
+        gui::setNextItemWidth(-1.0f);
+        gui::inputTextWithHint("##gkey", "health", v.gKey, sizeof v.gKey);
+        label("Test", "Is true / is false look at the value alone; the others compare it with what you type below.");
+        gui::setNextItemWidth(-1.0f);
+        gui::combo("##gop", &v.gOp, kGuardOps, int(std::size(kGuardOps)));
+        if (v.gOp >= 2) {
+            label("Compare", "A number (30, 0.5), true or false, [x, y, z], or text.");
+            gui::setNextItemWidth(-1.0f);
+            gui::inputTextWithHint("##gvalue", "30", v.gValue, sizeof v.gValue);
+        }
+        label("Condition", "A named yes/no test a script gives with fsm.condition(\"name\", fn). Empty: none.");
+        gui::setNextItemWidth(-1.0f);
+        gui::inputTextWithHint("##gwhen", "lowHealth", v.gWhen, sizeof v.gWhen);
+        label("After", "Seconds in the state it leaves from before it may fire (0: at once).");
+        gui::setNextItemWidth(-1.0f);
+        gui::dragFloat("##gafter", &v.gAfter, 0.05f, 0.0f, 600.0f, "%.2f s");
+        gui::checkbox("Internal (stay in the state)", &v.gInternal);
+        ui::itemTip("%s", "To a state inside the one it leaves from: only the inner state changes; the outer one is not left and entered again.");
+        if (ui::button(nf::CodCheck, "Set condition", "Saves these into the arrow (every part that is filled in has to hold).")) {
+            editor::ArrowGuard g;
+            g.key = v.gKey;
+            if (!g.key.empty()) {
+                g.expected = v.gOp != 1;
+                if (v.gOp >= 2) {
+                    g.op = kGuardOps[v.gOp];
+                    g.value = v.gValue;
+                }
+            }
+            g.when = v.gWhen;
+            g.after = std::max(0.0f, v.gAfter);
+            g.internal = v.gInternal;
+            report(doc.setTransitionGuard(i, g));
+        }
+        gui::sameLine();
         if (ui::button(nf::CodTrash, "Delete transition", "Removes this arrow.")) {
             report(doc.removeTransition(i));
             v.transition = -1;
@@ -911,6 +1061,7 @@ void EditorModule::machineDocInspect() {
     if (v.renameFor != v.state || v.eventFor != -2 || v.fillRevision != doc.revision()) {
         v.renameFor = v.state;
         v.eventFor = -2;
+        v.guardFor = -2; // the rename box is shared with the arrow's event box
         v.fillRevision = doc.revision();
         std::snprintf(v.rename, sizeof v.rename, "%s", st.name.c_str());
         std::snprintf(v.anim, sizeof v.anim, "%s", st.anim.c_str());
@@ -935,6 +1086,33 @@ void EditorModule::machineDocInspect() {
     }
     bool parallel = st.kind == fsm::Kind::Parallel;
     if (gui::checkbox("Runs its children at once", &parallel)) report(doc.setParallel(st.name, parallel));
+    // Tags: free text for the game and tools ("ui": "menu"); the machine does not read them.
+    gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
+    ui::heading(nf::CodTag, "Tags");
+    if (st.tags.empty()) gui::textDisabled("None. A tag is a name and a text the game reads (\"ui\": \"menu\").");
+    for (const auto& [key, value] : st.tags) {
+        gui::pushId(key.c_str());
+        if (ui::iconButton(nf::CodClose, "##untag", "Remove", "Removes this tag.")) {
+            report(doc.setTag(st.name, key, std::string()));
+            gui::popId();
+            break; // the map changed
+        }
+        gui::sameLine();
+        gui::textColored(colourVec(ui::Colour::Cyan), "%s", key.c_str());
+        gui::sameLine();
+        gui::textUnformatted(value.c_str());
+        gui::popId();
+    }
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.35f);
+    gui::inputTextWithHint("##tagkey", "name", v.tagKey, sizeof v.tagKey);
+    gui::sameLine();
+    gui::setNextItemWidth(gui::contentRegionAvail().x * 0.5f);
+    gui::inputTextWithHint("##tagvalue", "text", v.tagValue, sizeof v.tagValue);
+    gui::sameLine();
+    if (ui::button(nf::CodAdd, "Tag", "Adds the tag, or changes its text when the state has one with that name.") && *v.tagKey && *v.tagValue) {
+        report(doc.setTag(st.name, v.tagKey, v.tagValue));
+        if (v.docError.empty()) v.tagKey[0] = v.tagValue[0] = 0;
+    }
     if (ui::button(nf::CodTrash, "Delete state", "Removes this state, what is inside it and every arrow that touches them.")) {
         report(doc.removeState(st.name));
         v.state = fsm::kNoState;

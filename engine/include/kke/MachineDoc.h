@@ -16,6 +16,22 @@
 
 namespace kke::editor {
 
+// What an arrow waits for besides its event (task 158-36b), as the editor's boxes hold it. Every part left empty is not
+// checked; all the parts that are set have to hold. The engine's form is kke::fsm::Guard.
+struct ArrowGuard {
+    std::string key;      // a value the machine holds (fsm.set): "" = no compare
+    std::string op;       // "" = the key is true (or false, with expected = false); else == != < <= > >=
+    std::string value;    // what op compares with, as typed: 3, 0.5, true, [1, 2, 3], or text
+    bool expected = true; // with no op: the key has to be true (false: has to be false or unset)
+    std::string when;     // a named condition (fsm.condition / Hooks::condition)
+    float after = 0.0f;   // seconds in the source state first
+    bool internal = false; // to a child of the source: the source is not left and entered again
+
+    // True when nothing is checked (no compare, condition or time).
+    bool empty() const { return key.empty() && when.empty() && after <= 0.0f; }
+};
+
+// A machine file open for editing: every edit is checked, undoable and saved as readable JSON.
 class MachineDoc {
 public:
     // One state ("Idle") and nothing else: a machine to start from.
@@ -28,6 +44,7 @@ public:
     // Writes the machine (indented, ends with a newline). Clears dirty().
     bool save(const std::string& path, std::string& error);
 
+    // The machine as it would be saved (the flat form, transitions at the top).
     const nlohmann::json& spec() const { return m_spec; }
     // The machine as the engine would run it; null with `error` set when the spec does not build.
     std::shared_ptr<fsm::Definition> build(std::string& error) const;
@@ -54,13 +71,28 @@ public:
     // from --event--> to ("*" for from = from anywhere). `after` > 0 makes it wait that many seconds instead of an event when
     // `event` is empty.
     std::string addTransition(const std::string& from, const std::string& event, const std::string& to, float after = 0.0f);
+    // The event an arrow waits for. "" makes it fire on its own once its condition holds (it needs one).
     std::string setTransitionEvent(size_t index, const std::string& event);
+    // The condition, timing and internal flag of an arrow, as set (an empty ArrowGuard when there is none).
+    ArrowGuard transitionGuard(size_t index) const;
+    // Replaces them. Refused when the value does not suit the op, or when an arrow with no event would have no condition.
+    std::string setTransitionGuard(size_t index, const ArrowGuard& guard);
+    // A new arrow from -> to, as a drag from one box to another makes it: its event is the target's name in lower case
+    // ("Patrol" -> "patrol", then "patrol2" when one from the same state already listens for that). `index` gets the new
+    // arrow's number.
+    std::string link(const std::string& from, const std::string& to, size_t* index = nullptr);
+    // A tag on a state: free text for tools and games ("ui": "menu"); the machine does not use it. value "" removes it.
+    std::string setTag(const std::string& state, const std::string& key, const std::string& value);
     std::string removeTransition(size_t index);
     size_t transitionCount() const;
 
+    // There is a change to take back.
     bool canUndo() const { return !m_undo.empty(); }
+    // There is a taken-back change to do again.
     bool canRedo() const { return !m_redo.empty(); }
+    // Takes back the last change.
     void undo();
+    // Does the last taken-back change again.
     void redo();
 
 private:

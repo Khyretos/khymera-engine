@@ -156,3 +156,128 @@ TEST(MachineDoc, AHandWrittenMachineIsReadInTheFlatForm) {
     ASSERT_EQ(d.removeTransition(0), "");
     EXPECT_EQ(d.transitionCount(), 0u);
 }
+
+// Task 158-36b: conditions on arrows, tags, drag-to-link.
+
+TEST(MachineDoc, AnArrowGetsACompareAndTheMachineRunsIt) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.addState("", "Hurt"), "");
+    ASSERT_EQ(d.addTransition("Idle", "hit", "Hurt"), "");
+    kke::editor::ArrowGuard g;
+    g.key = "health";
+    g.op = "<";
+    g.value = "30";
+    g.after = 0.5f;
+    ASSERT_EQ(d.setTransitionGuard(0, g), "");
+    const auto& t = d.spec()["transitions"][0];
+    EXPECT_EQ(t["key"], "health");
+    EXPECT_EQ(t["op"], "<");
+    EXPECT_TRUE(t["value"].is_number()) << t.dump();
+    EXPECT_FLOAT_EQ(t["after"].get<float>(), 0.5f);
+    const kke::editor::ArrowGuard back = d.transitionGuard(0);
+    EXPECT_EQ(back.key, "health");
+    EXPECT_EQ(back.op, "<");
+    EXPECT_EQ(back.value, "30");
+    EXPECT_FLOAT_EQ(back.after, 0.5f);
+    std::string error;
+    auto def = d.build(error);
+    ASSERT_TRUE(def) << error;
+    EXPECT_EQ(def->transitions()[0].guard.key, "health");
+    EXPECT_TRUE(def->transitions()[0].guard.hasOp);
+}
+
+TEST(MachineDoc, ValuesAreTypedAsTheyRead) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.addState("", "B"), "");
+    ASSERT_EQ(d.addTransition("Idle", "go", "B"), "");
+    kke::editor::ArrowGuard g;
+    g.key = "mode";
+    g.op = "==";
+    g.value = "angry";
+    ASSERT_EQ(d.setTransitionGuard(0, g), "");
+    EXPECT_EQ(d.spec()["transitions"][0]["value"], "angry");
+    g.value = "true";
+    ASSERT_EQ(d.setTransitionGuard(0, g), "");
+    EXPECT_TRUE(d.spec()["transitions"][0]["value"].is_boolean());
+    g.op.clear();
+    g.value.clear();
+    g.expected = false;
+    ASSERT_EQ(d.setTransitionGuard(0, g), "");
+    EXPECT_EQ(d.spec()["transitions"][0]["expected"], false);
+    EXPECT_FALSE(d.spec()["transitions"][0].contains("value"));
+    g = {};
+    g.when = "lowHealth";
+    g.internal = true;
+    ASSERT_EQ(d.setTransitionGuard(0, g), "");
+    EXPECT_EQ(d.spec()["transitions"][0]["when"], "lowHealth");
+    EXPECT_FALSE(d.spec()["transitions"][0].contains("key"));
+}
+
+TEST(MachineDoc, ABadConditionIsRefusedAndChangesNothing) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.addState("", "B"), "");
+    ASSERT_EQ(d.addTransition("Idle", "go", "B"), "");
+    const auto before = d.spec();
+    kke::editor::ArrowGuard g;
+    g.op = "<";
+    g.value = "3";
+    EXPECT_NE(d.setTransitionGuard(0, g), ""); // no key
+    g.key = "hp";
+    g.op = "<>";
+    EXPECT_NE(d.setTransitionGuard(0, g), ""); // not an op
+    g.op = ">";
+    g.value.clear();
+    EXPECT_NE(d.setTransitionGuard(0, g), ""); // nothing to compare with
+    EXPECT_NE(d.setTransitionGuard(5, kke::editor::ArrowGuard{}), "");
+    EXPECT_EQ(d.spec(), before);
+}
+
+TEST(MachineDoc, AnArrowWithoutAnEventNeedsACondition) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.addState("", "B"), "");
+    ASSERT_EQ(d.addTransition("Idle", "go", "B"), "");
+    EXPECT_NE(d.setTransitionEvent(0, ""), "");
+    kke::editor::ArrowGuard g;
+    g.key = "ready";
+    ASSERT_EQ(d.setTransitionGuard(0, g), "");
+    ASSERT_EQ(d.setTransitionEvent(0, ""), "");
+    EXPECT_FALSE(d.spec()["transitions"][0].contains("event"));
+    EXPECT_NE(d.setTransitionGuard(0, kke::editor::ArrowGuard{}), ""); // would fire every step
+    std::string error;
+    auto def = d.build(error);
+    ASSERT_TRUE(def) << error;
+    EXPECT_EQ(def->transitions()[0].event, -1);
+}
+
+TEST(MachineDoc, LinkNamesTheEventAfterTheTarget) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.addState("", "Patrol"), "");
+    size_t at = 99;
+    ASSERT_EQ(d.link("Idle", "Patrol", &at), "");
+    EXPECT_EQ(at, 0u);
+    EXPECT_EQ(d.spec()["transitions"][0]["event"], "patrol");
+    ASSERT_EQ(d.link("Idle", "Patrol", &at), "");
+    EXPECT_EQ(at, 1u);
+    EXPECT_EQ(d.spec()["transitions"][1]["event"], "patrol2");
+    ASSERT_EQ(d.link("Patrol", "Idle"), "");
+    EXPECT_EQ(d.spec()["transitions"][2]["event"], "idle");
+    EXPECT_NE(d.link("Idle", "Idle"), "");
+    EXPECT_NE(d.link("Idle", "Nowhere"), "");
+    EXPECT_EQ(d.transitionCount(), 3u);
+}
+
+TEST(MachineDoc, TagsAreSetRemovedAndUndone) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.setTag("Idle", "ui", "menu"), "");
+    EXPECT_EQ(d.spec()["states"][0]["tags"]["ui"], "menu");
+    std::string error;
+    auto def = d.build(error);
+    ASSERT_TRUE(def) << error;
+    EXPECT_EQ(def->state(def->find("Idle")).tags.at("ui"), "menu");
+    ASSERT_EQ(d.setTag("Idle", "ui", ""), "");
+    EXPECT_FALSE(d.spec()["states"][0].contains("tags"));
+    d.undo();
+    EXPECT_EQ(d.spec()["states"][0]["tags"]["ui"], "menu");
+    EXPECT_NE(d.setTag("Idle", "", "x"), "");
+    EXPECT_NE(d.setTag("Nobody", "ui", "x"), "");
+}
