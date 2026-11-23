@@ -2,11 +2,11 @@
  "version": 1,
  "generator": "tools/api_index/examples_index.py",
  "counts": {
-  "examples": 70,
-  "functions_shown": 251,
-  "functions": 759,
-  "tables_shown": 56,
-  "tables": 70
+  "examples": 72,
+  "functions_shown": 253,
+  "functions": 764,
+  "tables_shown": 57,
+  "tables": 71
  },
  "chapters": [
   {
@@ -1347,7 +1347,7 @@
    "chapter": "Animation and IK",
    "page": "docs/cookbook/animation.md",
    "picture": "docs/cookbook/media/motion_matching.jpg",
-   "lines": 62,
+   "lines": 101,
    "functions": [
     "Vec",
     "anim.get",
@@ -1359,16 +1359,20 @@
     "anim.rootMotion",
     "anim.set",
     "hook.Add",
+    "models.bonePosition",
     "models.front",
     "models.load",
     "models.move",
-    "models.spawn"
+    "models.spawn",
+    "ui.open",
+    "ui.text"
    ],
    "tables": [
     "Vec",
     "anim",
     "hook",
-    "models"
+    "models",
+    "ui"
    ],
    "hooks": [
     "Think"
@@ -1640,6 +1644,33 @@
     "input",
     "loc",
     "subtitles"
+   ],
+   "hooks": [
+    "Think"
+   ],
+   "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/material_graph",
+   "file": "docs/cookbook/recipes/material_graph.lua",
+   "title": "Three surfaces made from nodes (docs/MATERIAL_GRAPH.md), baked to texture maps and worn by a ball and a cube each: a brick wall, rusty steel and mossy stone",
+   "summary": "The same graphs open in the editor's Node Graph tab (save = true writes materials/<name>.matgraph.json), where Show look and Save do the same from the canvas. Every pattern tiles and is seeded: the same graph bakes the same maps on every machine.",
+   "chapter": "The world",
+   "page": "docs/cookbook/world.md",
+   "picture": "docs/cookbook/media/material_graph.jpg",
+   "lines": 74,
+   "functions": [
+    "Vec",
+    "hook.Add",
+    "matgraph.bake",
+    "models.move",
+    "models.spawn"
+   ],
+   "tables": [
+    "Vec",
+    "hook",
+    "matgraph",
+    "models"
    ],
    "hooks": [
     "Think"
@@ -2375,6 +2406,24 @@
    ],
    "set": "play",
    "level": "intermediate"
+  },
+  {
+   "id": "example:cookbook/recipes/wrap_engine_function",
+   "file": "docs/cookbook/recipes/wrap_engine_function.lua",
+   "title": "Change what an engine function does for YOUR script only",
+   "summary": "Engine tables (physics, audio...) are read-only to scripts, so `physics.box = ...` is an error. Keep the original in a local and call it from your own function.",
+   "chapter": "",
+   "page": "",
+   "picture": "",
+   "lines": 18,
+   "functions": [
+    "Vec"
+   ],
+   "tables": [
+    "Vec"
+   ],
+   "hooks": [],
+   "level": "first steps"
   }
  ],
  "byTable": {
@@ -2425,6 +2474,7 @@
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals",
    "example:cookbook/recipes/endless_field",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/pond",
    "example:cookbook/recipes/scenes",
    "example:cookbook/recipes/stroll",
@@ -2439,7 +2489,8 @@
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
-   "example:cookbook/recipes/tower"
+   "example:cookbook/recipes/tower",
+   "example:cookbook/recipes/wrap_engine_function"
   ],
   "accessibility": [
    "example:cookbook/recipes/accessibility"
@@ -2559,6 +2610,7 @@
    "example:cookbook/recipes/decals",
    "example:cookbook/recipes/endless_field",
    "example:cookbook/recipes/languages",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/moods",
    "example:cookbook/recipes/pond",
    "example:cookbook/recipes/scenes",
@@ -2648,6 +2700,9 @@
    "example:cookbook/recipes/languages"
   ],
   "materials": [],
+  "matgraph": [
+   "example:cookbook/recipes/material_graph"
+  ],
   "mist": [
    "example:cookbook/recipes/mist"
   ],
@@ -2656,6 +2711,7 @@
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/stroll",
    "example:cookbook/recipes/talking_head",
    "example:cookbook/recipes/market",
@@ -2817,6 +2873,7 @@
   "ui": [
    "example:cookbook/recipes/prompts",
    "example:cookbook/recipes/round",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "voxel": [],
@@ -2890,6 +2947,7 @@
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals",
    "example:cookbook/recipes/endless_field",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/pond",
    "example:cookbook/recipes/scenes",
    "example:cookbook/recipes/stroll",
@@ -2904,7 +2962,8 @@
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves",
-   "example:cookbook/recipes/tower"
+   "example:cookbook/recipes/tower",
+   "example:cookbook/recipes/wrap_engine_function"
   ],
   "accessibility.announce": [
    "example:cookbook/recipes/accessibility"
@@ -3205,6 +3264,7 @@
    "example:cookbook/recipes/decals",
    "example:cookbook/recipes/endless_field",
    "example:cookbook/recipes/languages",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/moods",
    "example:cookbook/recipes/pond",
    "example:cookbook/recipes/scenes",
@@ -3384,6 +3444,9 @@
   "loc.tr": [
    "example:cookbook/recipes/languages"
   ],
+  "matgraph.bake": [
+   "example:cookbook/recipes/material_graph"
+  ],
   "mist.at": [
    "example:cookbook/recipes/mist"
   ],
@@ -3404,6 +3467,9 @@
   ],
   "models.autoLod": [
    "example:cookbook/recipes/levels_of_detail"
+  ],
+  "models.bonePosition": [
+   "example:cookbook/recipes/motion_matching"
   ],
   "models.clips": [
    "example:cookbook/recipes/rays",
@@ -3446,6 +3512,7 @@
   "models.move": [
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/stroll"
   ],
   "models.play": [
@@ -3460,6 +3527,7 @@
    "example:cookbook/recipes/rays",
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching",
+   "example:cookbook/recipes/material_graph",
    "example:cookbook/recipes/stroll",
    "example:cookbook/recipes/talking_head",
    "example:cookbook/recipes/market",
@@ -3957,6 +4025,7 @@
   "ui.open": [
    "example:cookbook/recipes/prompts",
    "example:cookbook/recipes/round",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "ui.rml": [
@@ -3965,6 +4034,7 @@
   "ui.text": [
    "example:cookbook/recipes/prompts",
    "example:cookbook/recipes/round",
+   "example:cookbook/recipes/motion_matching",
    "example:cookbook/recipes/net_scores/scores"
   ],
   "water.depth": [

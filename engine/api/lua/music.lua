@@ -56,6 +56,12 @@ function music.pending() end
 ---@return string|nil reason Why not
 function music.play(segment) end
 
+---
+function music.playFrom() end
+
+---
+function music.playFromBar() end
+
 --- Ignores the transition rules (a cut scene, a game over).
 ---@param segment string A segment's name
 ---@param fadeIn? number Seconds (default 0)

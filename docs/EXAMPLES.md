@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-70 examples call 251 of the engine's 759 Lua functions, from 56 of its 70 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+72 examples call 253 of the engine's 764 Lua functions, from 57 of its 71 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -127,6 +127,7 @@ Taught in [The world](cookbook/world.md).
 | [decals.lua](cookbook/recipes/decals.lua) | Marks on the ground and walls | intermediate | `Vec`, `camera.forward`, `camera.position`, `decal.place`, `decal.textures`, `hook.Add` ... |
 | [endless_field.lua](cookbook/recipes/endless_field.lua) | A world bigger than you'd ever load at once | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.raycast`, `physics.remove`, `physics.sphere` ... |
 | [languages.lua](cookbook/recipes/languages.lua) | Every word in the player's language | intermediate | `hook.Add`, `input.define`, `input.pressed`, `loc.language`, `loc.languages`, `loc.number` ... |
+| [material_graph.lua](cookbook/recipes/material_graph.lua) | Three surfaces made from nodes (docs/MATERIAL_GRAPH.md), baked to texture maps and worn by a ball and a cube each: a brick wall, rusty steel and mossy stone | intermediate | `Vec`, `hook.Add`, `matgraph.bake`, `models.move`, `models.spawn` |
 | [moods.lua](cookbook/recipes/moods.lua) | The whole look of the level in one word | first steps | `hook.Add`, `input.define`, `input.pressed`, `mood.current`, `mood.list`, `mood.set` |
 | [pond.lua](cookbook/recipes/pond.lua) | A pond with waves, and crates that float in it | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.setVelocity`, `physics.velocity` ... |
 | [scenes.lua](cookbook/recipes/scenes.lua) | Whole levels from scene files | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `scene.list`, `scene.loadAsync` ... |
@@ -185,6 +186,14 @@ Taught in [Play to make](cookbook/play-to-make.md).
 | [bat.lua](cookbook/recipes/play/bat.lua) | What the bat's node graph says, written as Lua (with the other `play` scripts) | first steps | `hook.Add`, `play.ragdoll`, `play.sound` |
 | [ouch.lua](cookbook/recipes/play/ouch.lua) | The Lua level of play-to-make, on the same blocks as the pictures and the node graph (with the other `play` scripts) | intermediate | `hook.Add`, `play.addScore`, `play.isDown`, `play.ragdoll`, `play.say`, `play.sound` ... |
 
+## Other
+
+
+
+| Example | What it shows | Level | Uses |
+|---|---|---|---|
+| [wrap_engine_function.lua](cookbook/recipes/wrap_engine_function.lua) | Change what an engine function does for YOUR script only | first steps | `Vec` |
+
 ## By table
 
 Which examples use each part of the engine. A table with no example yet is listed too,
@@ -222,8 +231,9 @@ so the gaps are plain to see.
 | `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [compass.lua](cookbook/recipes/compass.lua), [score.lua](cookbook/recipes/score.lua), [stroll.lua](cookbook/recipes/stroll.lua), [orders.lua](cookbook/recipes/orders.lua), [accessibility.lua](cookbook/recipes/accessibility.lua) ... |
 | `loc` | [languages.lua](cookbook/recipes/languages.lua) |
 | `materials` | none yet: see its functions in the Lua API reference |
+| `matgraph` | [material_graph.lua](cookbook/recipes/material_graph.lua) |
 | `mist` | [mist.lua](cookbook/recipes/mist.lua) |
-| `models` | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua), [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [stroll.lua](cookbook/recipes/stroll.lua), [talking_head.lua](cookbook/recipes/talking_head.lua), [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) ... |
+| `models` | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua), [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [material_graph.lua](cookbook/recipes/material_graph.lua), [stroll.lua](cookbook/recipes/stroll.lua), [talking_head.lua](cookbook/recipes/talking_head.lua), [market.lua](cookbook/recipes/market.lua) ... |
 | `mood` | [mist.lua](cookbook/recipes/mist.lua), [moods.lua](cookbook/recipes/moods.lua) |
 | `music` | [score.lua](cookbook/recipes/score.lua) |
 | `nav` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua) |
@@ -253,7 +263,7 @@ so the gaps are plain to see.
 | `timeline` | [stroll.lua](cookbook/recipes/stroll.lua) |
 | `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua) ... |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |
-| `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
+| `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
 | `voxel` | none yet: see its functions in the Lua API reference |
 | `water` | [pond.lua](cookbook/recipes/pond.lua) |
 | `weather` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
