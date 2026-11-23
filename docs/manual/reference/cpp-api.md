@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**480 headers, 10444 public declarations, 10435 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**480 headers, 10445 public declarations, 10436 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -68,7 +68,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `CookedFile.h` | Cooked art (docs/COOKED_ART.md): how a game made with KKE ships art it may use but not redistribute as source files, such as Synty packs. | 7 | 7 |
 | `CpuCheck.h` | The start-up CPU check (task 107, docs/PLATFORMS.md "CPUs without AVX2"). | 7 | 7 |
 | `CrashReporter.h` | Crash reports (docs/CRASH_REPORTS.md). | 15 | 15 |
-| `Csg.h` | Solid modelling with polygons (task 158-39): join, cut and overlap closed shapes, the way a blockout carves a door out of a wall. | 7 | 7 |
+| `Csg.h` | Solid modelling with polygons (task 158-39): join, cut and overlap closed shapes, the way a blockout carves a door out of a wall. | 8 | 8 |
 | `Csv.h` | CSV tables (the editor's table view of a .csv, docs/EDITOR.md "Tables"): rows of text cells, comma or semicolon separated, "quoted, with a… | 4 | 4 |
 | `DataFile.h` | Data files that can be JSON or YAML, interchangeably: pack.json or pack.yml, mods.json or mods.yaml, game.json or game.yml. | 29 | 29 |
 | `DayNight.h` | A day/night clock (ENG-F82, docs/MOODS.md "Time of day"): the sun rises in the east, crosses the south and sets in the west; the sky, the s… | 12 | 12 |

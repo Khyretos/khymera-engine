@@ -15,9 +15,9 @@ blockout = {}
 ---@return integer triangles How many triangles it has
 function blockout.bake(name) end
 
---- Each added brush becomes the box it fills; a cut placed after it takes the box that holds the cut's shape out, when neither is turned (the boxes around the hole are left). A turned brush or cut stays whole. Each entry is {pos, size, brush, material}, brush counting from 1.
+--- Each added brush becomes the box it fills, turned as the brush is; a cut placed after it takes the box that holds the cut's shape out (the boxes around the hole are left) when the two are square to each other, the same turn or a quarter turn apart. A cut at another angle leaves that brush whole. Each entry is {pos, size, yaw, brush, material}, brush counting from 1.
 ---@param name string The level's name or path
----@return table boxes A list of {pos, size, brush, material}
+---@return table boxes A list of {pos, size, yaw, brush, material}
 function blockout.boxes(name) end
 
 --- Each brush becomes the box that holds it (a slope is kept as its bounding box and the notes say so); Quake units are scaled (1/32 m by default) and turned from Z up to Y up. Writes the level file and returns how many brushes and entities it made.

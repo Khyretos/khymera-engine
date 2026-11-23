@@ -3346,7 +3346,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:130"
+      "engine/src/ScriptLevel.cpp:132"
      ],
      "stability": "stable",
      "example": "local file = blockout.bake(\"arena\")\nmodels.spawn(models.load(file))\n",
@@ -3362,7 +3362,7 @@
      "qualified": "blockout.boxes",
      "signature": "blockout.boxes(name) -> boxes",
      "tip": "The level as boxes for physics.box, with the cuts taken out (doors stay open).",
-     "doc": "Each added brush becomes the box it fills; a cut placed after it takes the box that holds the cut's shape out, when neither is turned (the boxes around the hole are left). A turned brush or cut stays whole. Each entry is {pos, size, brush, material}, brush counting from 1.",
+     "doc": "Each added brush becomes the box it fills, turned as the brush is; a cut placed after it takes the box that holds the cut's shape out (the boxes around the hole are left) when the two are square to each other, the same turn or a quarter turn apart. A cut at another angle leaves that brush whole. Each entry is {pos, size, yaw, brush, material}, brush counting from 1.",
      "params": [
       {
        "name": "name",
@@ -3374,7 +3374,7 @@
       {
        "name": "boxes",
        "type": "table",
-       "doc": "A list of {pos, size, brush, material}"
+       "doc": "A list of {pos, size, yaw, brush, material}"
       }
      ],
      "side": "client",
@@ -3382,7 +3382,7 @@
       "engine/src/ScriptLevel.cpp:110"
      ],
      "stability": "stable",
-     "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do physics.box{pos = b.pos, size = b.size, static = true} end\n",
+     "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end\n",
      "errors": [
       "the file is missing or not a level"
      ],
@@ -3438,7 +3438,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptLevel.cpp:148"
+      "engine/src/ScriptLevel.cpp:150"
      ],
      "stability": "stable",
      "errors": [
@@ -16851,6 +16851,13 @@
          "doc": "Width, height, depth in metres"
         },
         {
+         "name": "yaw",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "Turn about up, degrees (a turned wall)"
+        },
+        {
          "name": "velocity",
          "type": "Vec",
          "optional": true,
@@ -16939,8 +16946,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1251",
-      "engine/src/server/ServerScripts.cpp:661"
+      "engine/src/modules/ScriptModule.cpp:1253",
+      "engine/src/server/ServerScripts.cpp:662"
      ],
      "stability": "stable",
      "example": "local crate = physics.box{pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2)}\n",
@@ -16992,8 +16999,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1347",
-      "engine/src/server/ServerScripts.cpp:700"
+      "engine/src/modules/ScriptModule.cpp:1349",
+      "engine/src/server/ServerScripts.cpp:701"
      ],
      "stability": "stable",
      "examples": [
@@ -17080,7 +17087,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1256"
+      "engine/src/modules/ScriptModule.cpp:1258"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -17127,8 +17134,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1326",
-      "engine/src/server/ServerScripts.cpp:676"
+      "engine/src/modules/ScriptModule.cpp:1328",
+      "engine/src/server/ServerScripts.cpp:677"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -17242,7 +17249,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1351"
+      "engine/src/modules/ScriptModule.cpp:1353"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -17282,7 +17289,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1431"
+      "engine/src/modules/ScriptModule.cpp:1433"
      ],
      "stability": "stable",
      "errors": [
@@ -17323,7 +17330,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1420"
+      "engine/src/modules/ScriptModule.cpp:1422"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -17356,8 +17363,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1323",
-      "engine/src/server/ServerScripts.cpp:673"
+      "engine/src/modules/ScriptModule.cpp:1325",
+      "engine/src/server/ServerScripts.cpp:674"
      ],
      "stability": "stable",
      "examples": [
@@ -17421,8 +17428,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1331",
-      "engine/src/server/ServerScripts.cpp:681"
+      "engine/src/modules/ScriptModule.cpp:1333",
+      "engine/src/server/ServerScripts.cpp:682"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
@@ -17466,8 +17473,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1292",
-      "engine/src/server/ServerScripts.cpp:663"
+      "engine/src/modules/ScriptModule.cpp:1294",
+      "engine/src/server/ServerScripts.cpp:664"
      ],
      "stability": "stable",
      "example": "physics.remove(level.walls) -- every wall of the old level at once\n",
@@ -17518,7 +17525,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1435"
+      "engine/src/modules/ScriptModule.cpp:1437"
      ],
      "stability": "stable"
     },
@@ -17544,8 +17551,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1325",
-      "engine/src/server/ServerScripts.cpp:675"
+      "engine/src/modules/ScriptModule.cpp:1327",
+      "engine/src/server/ServerScripts.cpp:676"
      ],
      "stability": "stable",
      "errors": [
@@ -17602,7 +17609,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1287"
+      "engine/src/modules/ScriptModule.cpp:1289"
      ],
      "stability": "stable",
      "examples": [
@@ -17728,8 +17735,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1252",
-      "engine/src/server/ServerScripts.cpp:662"
+      "engine/src/modules/ScriptModule.cpp:1254",
+      "engine/src/server/ServerScripts.cpp:663"
      ],
      "stability": "stable",
      "example": "local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}",
@@ -17787,8 +17794,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1324",
-      "engine/src/server/ServerScripts.cpp:674"
+      "engine/src/modules/ScriptModule.cpp:1326",
+      "engine/src/server/ServerScripts.cpp:675"
      ],
      "stability": "stable",
      "examples": [

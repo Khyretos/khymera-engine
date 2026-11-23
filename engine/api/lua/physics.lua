@@ -14,7 +14,7 @@ physics = {}
 --- A box-shaped rigid body. Every field is optional. It is drawn in `color` unless `visible`
 --- is false (an invisible wall: it still collides) or `glass` is true (see-through, tinted by
 --- `color`); how it looks reaches every player.
----@param opts {pos?: Vec, size?: Vec, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@param opts {pos?: Vec, size?: Vec, yaw?: number, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
 ---@return BodyId body For the other physics functions
 function physics.box(opts) end
 
