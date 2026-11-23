@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 28
+   "count": 29
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 325,
+ "count": 326,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -186,6 +186,9 @@
   ],
   "109": [
    "performance/lua-generational-collector"
+  ],
+  "111": [
+   "performance/count-allocations-per-module"
   ],
   "117": [
    "libraries/a-newer-compiler-is-a-free-review",
@@ -8075,6 +8078,37 @@
    ],
    "path": "performance/a-start-never-looks-frozen.md",
    "words": 136
+  },
+  {
+   "id": "performance/count-allocations-per-module",
+   "title": "A capture says who allocates",
+   "area": "performance",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "111"
+   ],
+   "tags": [
+    "performance",
+    "allocations",
+    "profiler"
+   ],
+   "what": "Nobody knew how many heap allocations a frame makes or which system makes them.",
+   "why": "Allocations decide whether an arena or a pool is worth building; guessing wastes weeks.",
+   "how": "A capture with KKE_ALLOC_STATS=1 writes the allocations a frame and each module's share into the trace file and the log.",
+   "purpose": "Before optimising memory, count it per system and compare with the frame time.",
+   "settings": [
+    {
+     "name": "KKE_ALLOC_STATS",
+     "default": "0",
+     "range": "0 or 1",
+     "does": "Counts heap allocations during the run (the capture reports them)."
+    }
+   ],
+   "proof": [],
+   "path": "performance/count-allocations-per-module.md",
+   "words": 95
   },
   {
    "id": "performance/cull-once-per-light-not-per-face",
