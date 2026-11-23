@@ -1421,7 +1421,8 @@ void EditorModule::clipMatchTab() {
     const mm::Database* db = m.database();
     const AnimationSet* set = m.clips();
     if (!db || !set || !db->ready()) {
-        gui::textDisabled("%s has no database yet.", src->name.c_str());
+        ui::emptyState(nf::CodSearch, (src->name + " has no database yet").c_str(),
+                       "anim.match builds it from the clips it is given the first time the script runs.");
         return;
     }
     auto shortName = [&](int clip) {
@@ -1429,19 +1430,25 @@ void EditorModule::clipMatchTab() {
         const size_t bar = n.rfind('|');
         return bar == std::string::npos ? n : n.substr(bar + 1);
     };
-    gui::textColored(colourVec(ui::Colour::Orange), "%s", src->name.c_str());
-    gui::pushTextWrapPos(0.0f);
-    gui::textDisabled("%d frames from %d clips; %llu searches, %llu jumps", db->frameCount(), int(db->clips().size()),
-                      static_cast<unsigned long long>(m.searches()), static_cast<unsigned long long>(m.jumps()));
-    gui::popTextWrapPos();
-    gui::text("Playing %s at %.2f s", m.clip() >= 0 ? shortName(m.clip()).c_str() : "-", double(m.time()));
     const mm::Match& last = m.lastMatch();
-    gui::textColored(colourVec(last.frame >= 0 ? ui::Colour::Good : ui::Colour::Muted), "Last search: %s, cost %.2f",
-                     last.frame >= 0 ? "jumped" : "stayed", double(last.cost));
-    ui::itemTip("%s", "Cost: how far the picked frame is from the pose now plus the path asked for, in normalised units (0 is a perfect fit). "
-                      "It stays when nothing is cheaper by its jump margin.");
+    // What it is and what it does now: property rows that fill the width (rule 1).
+    if (ui::beginProps("##matchProps")) {
+        ui::prop("Character", "The instance anim.match plays (the clip viewer's own character when it is one of them).");
+        gui::textColored(colourVec(ui::Colour::Orange), "%s", src->name.c_str());
+        ui::prop("Database", "Every frame it can pick from, and how often it has searched and jumped since it started.");
+        gui::text("%d frames from %d clips; %llu searches, %llu jumps", db->frameCount(), int(db->clips().size()),
+                  static_cast<unsigned long long>(m.searches()), static_cast<unsigned long long>(m.jumps()));
+        ui::prop("Playing", "The clip and time it plays now.");
+        gui::text("%s at %.2f s", m.clip() >= 0 ? shortName(m.clip()).c_str() : "-", double(m.time()));
+        ui::prop("Last search", "Cost: how far the picked frame is from the pose now plus the path asked for, in normalised units (0 is a perfect "
+                                "fit). It stays when nothing is cheaper by its jump margin.");
+        gui::textColored(colourVec(last.frame >= 0 ? ui::Colour::Good : ui::Colour::Muted), "%s, cost %.2f", last.frame >= 0 ? "jumped" : "stayed",
+                         double(last.cost));
+        ui::endProps();
+    }
+    ui::beginSplit("##matchSplit", 18.0f, 0.45f);
     // The cost split by what is compared.
-    {
+    if (ui::section(nf::CodGraph, "Cost by part", true, "The last search's cost split by what it compares: teal the pose, orange the path ahead.")) {
         float most = 1e-3f;
         for (float g : last.groupCost) most = std::max(most, g);
         gui::DrawList dl = gui::windowDrawList();
@@ -1453,10 +1460,39 @@ void EditorModule::clipMatchTab() {
                              ui::colour(g >= int(mm::Group::TrajPos) ? ui::Colour::Orange : ui::Colour::Teal, 0.8f), 2.0f);
             gui::textDisabled("%s", mm::groupName(mm::Group(g)));
         }
+        ui::endSection();
+    }
+    // The closest frames of the last search.
+    if (!m.lastBest().empty() &&
+        ui::section(nf::CodListOrdered, "Closest frames", true, "The frames the last search found nearest, best first.", std::to_string(m.lastBest().size()).c_str())) {
+        if (gui::beginTable("##matchbest", 3, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
+            gui::tableSetupColumn("Clip", gui::TableColumnFlags::WidthStretch, 0.6f);
+            gui::tableSetupColumn("Time (s)", gui::TableColumnFlags::WidthStretch, 0.2f);
+            gui::tableSetupColumn("Cost", gui::TableColumnFlags::WidthStretch, 0.2f);
+            gui::tableHeadersRow();
+            for (const mm::Match& b : m.lastBest()) {
+                const mm::Entry& e = db->entry(b.frame);
+                gui::tableNextRow();
+                gui::tableSetColumnIndex(0);
+                gui::textUnformatted(shortName(e.clip).c_str());
+                gui::tableSetColumnIndex(1);
+                gui::text("%.2f", double(e.time));
+                gui::tableSetColumnIndex(2);
+                gui::text("%.2f", double(b.cost));
+            }
+            gui::endTable();
+        }
+        ui::endSection();
+    }
+    ui::splitNext();
+    if (!ui::section(nf::CodEye, "From above", true,
+                     "From above, the character near the bottom facing up, a square a metre. Orange: the path the game asks for, a third, two "
+                     "thirds and one second ahead, with the facing at each. Green: the path of the frame playing now. Blue rings: its feet.")) {
+        ui::endSplit();
+        return;
     }
     // Seen from above: the character near the bottom facing up (a sprint's second ahead fits), one grid square a metre.
-    gui::dummy(glm::vec2(0, fs * 0.3f));
-    const float side = std::min(gui::contentRegionAvail().x, fs * 16.0f);
+    const float side = std::max(fs * 8.0f, gui::contentRegionAvail().x); // fills its column (rule 1)
     const glm::vec2 lo = gui::cursorScreenPos();
     gui::invisibleButton("##matchview", glm::vec2(side, side));
     gui::DrawList dl = gui::windowDrawList();
@@ -1498,24 +1534,8 @@ void EditorModule::clipMatchTab() {
     dl.addText(lo + glm::vec2(fs * 0.4f, fs * 2.2f), ui::colour(ui::Colour::Cyan), "feet");
     ui::itemTip("%s", "From above, the character near the bottom facing up, a square a metre. Orange: the path the game asks for, a third, two "
                       "thirds and one second ahead, with the facing at each. Green: the path of the frame playing now. Blue rings: its feet.");
-    // The closest frames of the last search.
-    if (!m.lastBest().empty() && gui::beginTable("##matchbest", 3, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
-        gui::tableSetupColumn("Closest frames", gui::TableColumnFlags::WidthStretch, 0.6f);
-        gui::tableSetupColumn("s", gui::TableColumnFlags::WidthStretch, 0.2f);
-        gui::tableSetupColumn("cost", gui::TableColumnFlags::WidthStretch, 0.2f);
-        gui::tableHeadersRow();
-        for (const mm::Match& b : m.lastBest()) {
-            const mm::Entry& e = db->entry(b.frame);
-            gui::tableNextRow();
-            gui::tableSetColumnIndex(0);
-            gui::textUnformatted(shortName(e.clip).c_str());
-            gui::tableSetColumnIndex(1);
-            gui::text("%.2f", double(e.time));
-            gui::tableSetColumnIndex(2);
-            gui::text("%.2f", double(b.cost));
-        }
-        gui::endTable();
-    }
+    ui::endSection();
+    ui::endSplit();
 }
 
 void EditorModule::clipWarpTab() {

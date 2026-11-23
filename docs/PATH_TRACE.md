@@ -8,7 +8,7 @@ screen-space GI, probes) land where a full trace says it should? It is slow on p
 
 - Editor: **View > Path Traced** opens the panel (Scene view, bottom tab); tick **Path-traced reference view**.
   **View > Path Traced: Reference View On/Off** (`pathTrace.toggle`) flips it from the command palette. While it is on,
-  the scene view says **PATH TRACED n / 1024 samples** in its corner.
+  the scene view says **Path traced n / 1024 samples** in its corner.
 - Any game, from the start: `KKE_PATH_TRACE=1 ./kke game starter_game`.
 - C++: `kke::pathtrace::setOn(true)` (`kke/PathTrace.h`); `pathtrace::stats()` says how many samples the picture has,
   or why it can't trace.

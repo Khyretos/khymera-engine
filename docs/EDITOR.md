@@ -910,7 +910,7 @@ Pictures: `tools/editor/lod_shots.sh`.
 
 View > **Path Traced** (Scene view, bottom tab) holds the path-traced reference view ([PATH_TRACE.md](PATH_TRACE.md)):
 tick **Path-traced reference view** and the scene view shows the same scene path-traced, built up while the camera holds
-still, with **PATH TRACED n / 1024 samples** in its corner; untick it to compare with the real-time picture. The panel
+still, with **Path traced n / 1024 samples** in its corner; untick it to compare with the real-time picture. The panel
 shows the samples so far (or why this device can't trace), **Restart**, and **Bounces**, **Samples**, **Sun** and
 **Sky** with **Defaults**. `pathTrace.toggle` flips it from the palette; `KKE_PATH_TRACE=1` starts any game with it on.
 Pictures: `tools/editor/path_trace_shots.sh`.

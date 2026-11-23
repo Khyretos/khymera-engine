@@ -996,25 +996,21 @@ void EditorModule::problemsPanel() {
         gui::end();
         return;
     }
-    // The toolbar: filter, which levels, which module, strict, clear, copy.
-    ui::icon(nf::CodFilter, ui::colour(ui::Colour::Muted));
-    gui::sameLine();
-    gui::setNextItemWidth(gui::fontSize() * 14.0f);
-    gui::inputTextWithHint("##filter", "Filter (text, module, file)", m_problemFilter, sizeof m_problemFilter);
-    ui::explain("Filter", "Show only the problems whose message, module or file has this text in it (any case).");
-    gui::sameLine();
+    // The toolbar: which levels, which module, strict, clear, check, copy, then the filter filling the rest of the row
+    // (docs/editor-ui-guidelines.md rule 1); on a narrow panel the filter wraps to its own row (rule 7).
+    const float fs = gui::fontSize();
     char label[48];
     std::snprintf(label, sizeof label, "%u##errors", counts.errors + unsigned(codeCounts.errors));
     ui::pushIconTint(ui::colour(ui::Colour::Bad));
     ui::toggle(nf::CodError, label, &m_showErrors, "Show errors: something failed (a script stopped, a file is missing, a GPU call was wrong).");
+    ui::popIconTint();
     gui::sameLine();
     std::snprintf(label, sizeof label, "%u##warnings", counts.warnings + unsigned(codeCounts.warnings + codeCounts.infos));
-    ui::popIconTint();
     ui::pushIconTint(ui::colour(m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn));
     ui::toggle(nf::CodWarning, label, &m_showWarnings, "Show warnings: something worked around a problem that should be fixed (zero warnings is the rule).");
     ui::popIconTint();
-    gui::sameLine();
-    gui::setNextItemWidth(gui::fontSize() * 9.0f);
+    ui::sameLineIfFits(fs * 9.0f);
+    gui::setNextItemWidth(fs * 9.0f);
     if (gui::beginCombo("##module", m_problemModule.empty() ? "All modules" : m_problemModule.c_str())) {
         if (gui::selectable("All modules", m_problemModule.empty())) m_problemModule.clear();
         for (const std::string& m : log::modulesSeen())
@@ -1022,12 +1018,12 @@ void EditorModule::problemsPanel() {
         gui::endCombo();
     }
     ui::explain("Module", "Show the problems of one module only (the name in the log line's [brackets]).");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 5.0f);
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
     if (ui::toggle(nf::CodShield, "Strict", &m_prefs.strict, "Strict mode: warnings count as errors and the status bar turns red on any problem."))
         keepPrefs();
     ui::popIconTint();
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     if (ui::iconButton(nf::CodClearAll, "clear", "Clear the list. New problems still come in.")) runCommand("problems.clear");
     gui::sameLine();
     if (ui::iconButton(nf::CodChecklist, "checkScripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
@@ -1039,6 +1035,22 @@ void EditorModule::problemsPanel() {
         for (const log::Problem& p : all)
             text += std::string(levelName(p.level)) + " [" + p.module + "] " + p.text + (p.count > 1 ? " (x" + std::to_string(p.count) + ")" : "") + "\n";
         gui::setClipboardText(text.c_str());
+    }
+    ui::sameLineIfFits(fs * 12.0f);
+    ui::icon(nf::CodFilter, ui::colour(ui::Colour::Muted));
+    gui::sameLine();
+    ui::fillNext();
+    gui::inputTextWithHint("##filter", "Filter (text, module, file)", m_problemFilter, sizeof m_problemFilter);
+    ui::explain("Filter", "Show only the problems whose message, module or file has this text in it (any case).");
+    // Nothing logged and nothing found in the scripts: say so, and offer the check (rule 12).
+    bool anyCode = false;
+    for (const Diagnostic& d : codeRows) anyCode = anyCode || d.severity != Severity::Hint;
+    if (all.empty() && !anyCode) {
+        ui::emptyState(nf::CodPass, "No problems", "No warnings or errors were logged, and the open files and scripts check clean.");
+        if (ui::button(nf::CodChecklist, "Check scripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
+            runCommand("problems.checkScripts");
+        gui::end();
+        return;
     }
     const std::string filter = lowerCase(m_problemFilter);
     int shown = 0;
@@ -1135,11 +1147,13 @@ void EditorModule::problemsPanel() {
             if (p.count > 1) gui::text("x%u", p.count);
             gui::popId();
         }
+        if (shown == 0) { // all hidden by the filter, the module or the level toggles: one row says so, under the headers
+            gui::tableNextRow();
+            gui::tableNextColumn();
+            gui::tableNextColumn();
+            ui::hint("No problems match the filter, the module or the levels shown.");
+        }
         gui::endTable();
-    }
-    if (shown == 0) {
-        gui::setCursorPosY(gui::cursorPosY() - gui::contentRegionAvail().y * 0.0f);
-        gui::textDisabled(all.empty() ? "No problems so far: no warnings or errors were logged." : "No problems match the filter.");
     }
     gui::end();
 }

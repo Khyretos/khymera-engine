@@ -824,10 +824,7 @@ uint32_t codeBackground() {
 
 void EditorModule::codeTabs() {
     CodeState& c = code();
-    if (c.files.empty()) {
-        ui::emptyState(nf::CodCode, "No file open", "Double-click a script, scene or note in Files on the left; it opens here in a tab.");
-        return;
-    }
+    if (c.files.empty()) return; // the page under the strip says how to open one
     if (!gui::beginTabBar("##codeTabs", gui::TabBarFlags::AutoSelectNewTabs | gui::TabBarFlags::FittingPolicyScroll | gui::TabBarFlags::Reorderable)) return;
     for (int i = 0; i < int(c.files.size()); ++i) {
         CodeFile& f = c.files[size_t(i)];
@@ -901,19 +898,22 @@ void EditorModule::codePage() {
         codeTick(c, scripts ? scripts->gameFolder() : std::string());
     }
     if (c.files.empty()) {
-        gui::setCursorPos(glm::vec2(fs * 1.5f, fs * 1.2f));
-        gui::beginGroup();
-        ui::heading(nf::CodCode, "Code");
-        gui::pushTextWrapPos(fs * 44.0f);
-        gui::textUnformatted("Double-click a file in Files on the left: Lua, C++, JSON, YAML, RML and Markdown open here, in colour, ready to type in. "
-                               "Markdown also shows a preview beside the text.");
-        gui::dummy(glm::vec2(0, fs * 0.5f));
-        gui::textDisabled("Problems are underlined as you type (hover one to read it) and listed in Problems below. Completion pops up under the "
-                            "cursor (Ctrl+Space takes the first); hovering an engine function shows its docs. Ctrl+S saves. With clangd or "
-                            "lua-language-server on PATH they add their own errors and completion.");
-        gui::popTextWrapPos();
+        // An empty page says why and offers what fills it (docs/editor-ui-guidelines.md rule 12).
+        ui::emptyState(nf::CodCode, "No file open",
+                       "Double-click a script, scene, UI file or note in Files; it opens here in a tab, in colour, ready to type in.");
+        if (ui::button(nf::CodFiles, "Show Files", "The game's folder, in the side bar.")) runCommand("view.files");
+        gui::sameLine();
+        if (ui::button(nf::CodChecklist, "Check scripts", "Check every Lua script of the game and list what it finds in Problems."))
+            runCommand("problems.checkScripts");
         if (!c.status.empty()) ui::message(ui::Colour::Bad, c.status.c_str());
-        gui::endGroup();
+        ui::gap();
+        if (ui::section(nf::CodInfo, "What the Code tab does", false, "Checking, completion and docs while you type.")) {
+            ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
+                     "as you type (hover one to read it) and listed in Problems. Completion pops up under the cursor (Ctrl+Space takes the first); "
+                     "hovering an engine function shows its docs. Ctrl+S saves. With clangd or lua-language-server on PATH they add their own "
+                     "errors and completion.");
+            ui::endSection();
+        }
         return;
     }
     // Files changed outside the editor (VS Code, git): noticed here, never overwritten silently.
@@ -928,10 +928,7 @@ void EditorModule::codePage() {
     if (c.current < 0 || c.current >= int(c.files.size())) return;
     CodeFile& f = c.files[size_t(c.current)];
     if (f.changedOnDisk) {
-        gui::setCursorPosX(fs * 0.5f);
-        gui::alignTextToFramePadding();
-        gui::textColored(colourVec(ui::Colour::Warn), "This file changed on disk.");
-        gui::sameLine();
+        ui::message(ui::Colour::Warn, "This file changed on disk (another editor or git). Reload it, or keep the text here and save over it.");
         if (ui::button(nf::CodRefresh, "Reload", "Read the file from disk again. Unsaved edits here are lost.")) {
             std::string why;
             if (readFile(f.path, f.text, why)) {

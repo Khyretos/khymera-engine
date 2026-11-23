@@ -37,29 +37,34 @@ local function along(who)
   return d / d:length()
 end
 
--- Foot slide: how far the planted foot (the lower one, within 3 cm of the lowest a foot has been) moves over the ground, in cm per second of standing
--- on it, over the last 2.5 s step. A clip played at its own pace keeps it near 0; a blend between paces slides.
+-- Foot slide: how fast a foot on the ground moves over it (in a good gait it stays put), in cm/s, averaged over the time
+-- in the last 2.5 s step that a foot was down. A foot is down when its ankle is under 14 cm (about 10 standing); with
+-- both down, the slower counts; with both up (a run's flight) nothing does.
 local hud = ui and ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #ffffff; pointer-events: none; }
-  #panel { position: absolute; left: 20dp; top: 20dp; padding: 8dp 16dp; background-color: #10131ecc;
+  #panel { position: absolute; right: 20dp; top: 20dp; padding: 8dp 16dp; background-color: #10131ecc;
            border-radius: 8dp; font-size: 18dp; }
 </style></head>
 <body><div id="panel">Foot slide: mixer <span id="mixed">-</span> · matched <span id="matched">-</span> cm/s</div></body></rml>
 ]])
 local slide = { [mixed] = { dist = 0, time = 0 }, [matched] = { dist = 0, time = 0 } }
+local DOWN = 0.14
+local function flat(a, b) return Vec(a.x - b.x, 0, a.z - b.z):length() end
 local function measureSlide(who, dt)
   local s = slide[who]
   local l, r = models.bonePosition(who, "foot_l"), models.bonePosition(who, "foot_r")
   if not l or not r then return end
-  local low, name = l, "l"
-  if r.y < l.y then low, name = r, "r" end
-  s.floor = math.min(s.floor or low.y, low.y)       -- the ankle bone's height when the foot is flat on the ground
-  if low.y < s.floor + 0.03 and s.foot == name and s.at then
-    s.dist = s.dist + Vec(low.x - s.at.x, 0, low.z - s.at.z):length()
-    s.time = s.time + dt
+  if s.l then
+    local moved = math.huge
+    if l.y < DOWN then moved = math.min(moved, flat(l, s.l)) end
+    if r.y < DOWN then moved = math.min(moved, flat(r, s.r)) end
+    if moved < math.huge then
+      s.dist = s.dist + moved
+      s.time = s.time + dt
+    end
   end
-  s.foot, s.at = name, low
+  s.l, s.r = l, r
 end
 local function showSlide()
   for who, id in pairs({ [mixed] = "mixed", [matched] = "matched" }) do

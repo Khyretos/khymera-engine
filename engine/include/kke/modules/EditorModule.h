@@ -500,7 +500,7 @@ private:
     void kitPanel(); // EditorKitUi.cpp
     void dependenciesPanel(); // EditorDependenciesUi.cpp
     void lodOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each model's level over it
-    void pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect); // "PATH TRACED n samples" while the reference view is on
+    void pathTraceOverlay(gui::DrawList dl, const glm::vec4& rect); // "Path traced  n / N samples" while the reference view is on
     void ragdollPanel(); // EditorRagdollUi.cpp
     WfcViewState& wfcView() const;
     void weatherSide();
