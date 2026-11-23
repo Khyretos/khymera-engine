@@ -227,11 +227,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 151
+       "line": 201
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 325
+       "line": 327
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -239,7 +239,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 34
+       "line": 36
       }
      ]
     }
@@ -567,6 +567,10 @@
       {
        "path": "docs/cookbook/recipes/zone_door.lua",
        "line": 31
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 339
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -2959,7 +2963,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 140
+       "line": 189
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -3878,7 +3882,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:429"
+      "engine/src/ScriptBreakables.cpp:439"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -3908,7 +3912,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 138
+       "line": 187
       }
      ]
     },
@@ -4150,6 +4154,10 @@
       {
        "path": "docs/cookbook/recipes/glass.lua",
        "line": 24
+      },
+      {
+       "path": "games/kreative_destruction/scripts/hut.lua",
+       "line": 109
       }
      ]
     },
@@ -4216,7 +4224,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:414"
+      "engine/src/ScriptBreakables.cpp:424"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -4253,7 +4261,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:407"
+      "engine/src/ScriptBreakables.cpp:417"
      ],
      "stability": "experimental",
      "errors": [
@@ -4289,7 +4297,7 @@
         {
          "name": "parts",
          "type": "table",
-         "doc": "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed}. material: stone, concrete, brick, wood, steel or glass; chunk: piece size in metres (0 = one piece); anchor: held by the world"
+         "doc": "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it)"
         },
         {
          "name": "ground",
@@ -4325,6 +4333,20 @@
          "optional": true,
          "default": "0.1",
          "doc": "Voxel size the boxes are cut at, metres (0.03..0.5)"
+        },
+        {
+         "name": "exact",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Pieces cut along the Voronoi planes (flat crack faces); wood's pieces come out long along its grain"
+        },
+        {
+         "name": "fracture",
+         "type": "boolean",
+         "optional": true,
+         "default": "false",
+         "doc": "Hard hits and blasts cut the pieces round them by the material (splinters in wood, shards in glass), docs/BREAKABLES.md \"Real fracture\""
         }
        ]
       }
@@ -4350,6 +4372,7 @@
      "errors": [
       "no parts, or more than 256",
       "an unknown material",
+      "a grain other than x, y or z",
       "this script already has 64 breakables"
      ],
      "examples": [
@@ -4364,6 +4387,10 @@
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
        "line": 133
+      },
+      {
+       "path": "games/kreative_destruction/scripts/hut.lua",
+       "line": 97
       }
      ]
     },
@@ -4389,7 +4416,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:399"
+      "engine/src/ScriptBreakables.cpp:409"
      ],
      "stability": "experimental",
      "errors": [
@@ -4849,7 +4876,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 81
+       "line": 37
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -5005,7 +5032,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 139
+       "line": 149
       }
      ]
     },
@@ -5035,7 +5062,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 85
+       "line": 46
       }
      ]
     }
@@ -5500,11 +5527,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 141
+       "line": 190
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 60
+       "line": 71
       }
      ]
     },
@@ -15081,7 +15108,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 84
+       "line": 129
       }
      ]
     },
@@ -18368,7 +18395,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 162
+       "line": 213
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -23391,7 +23418,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 196
+       "line": 213
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -23453,7 +23480,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 334
+       "line": 351
       }
      ]
     },
@@ -23480,6 +23507,12 @@
      "example": "sign.remove(id)",
      "errors": [
       "is not a sign this script placed"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 341
+      }
      ]
     },
     {
@@ -23520,7 +23553,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 204
+       "line": 221
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -29463,7 +29496,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 106
+       "line": 117
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -29638,11 +29671,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 57
+       "line": 60
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 66
+       "line": 106
       }
      ]
     },
@@ -29700,7 +29733,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 61
+       "line": 96
       },
       {
        "path": "games/cookbook/scripts/guide.lua",

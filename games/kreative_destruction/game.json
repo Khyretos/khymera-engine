@@ -20,8 +20,6 @@
     "Scripts",
     "Player",
     "Stats",
-    "GameShell",
-    "Physics",
-    "PhysicsBridge"
+    "GameShell"
   ]
 }

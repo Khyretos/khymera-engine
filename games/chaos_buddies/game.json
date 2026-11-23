@@ -21,6 +21,9 @@
     "Player",
     "Stats",
     "GameShell",
-    "ChaosData"
+    "ChaosData",
+    "Lobby",
+    "Player2",
+    "Versus"
   ]
 }
