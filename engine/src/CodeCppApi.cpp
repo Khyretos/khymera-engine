@@ -2058,6 +2058,7 @@ constexpr ApiEntry kEntries[] = {
     { "collectImpacts", "void collectImpacts(float dt)", "", "kke/modules/PhysicsModule.h" },
     { "collection", "const std::string& collection() const { return m_collection; }", "The name of the collection.", "kke/SaveSlots.h" },
     { "collectionFor", "static std::string collectionFor(const std::string& game)", "\"lua.\" + `game`, made a valid collection name.", "kke/ScriptStore.h" },
+    { "collector", "std::string collector() const", "The collector in use: \"incremental\" or \"generational\".", "kke/ScriptVM.h" },
     { "collectSystemInfo", "std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* gpu = nullptr)", "Machine description for reports: OS, CPU model and cores, RAM, and — when given a Vulkan physical device — GPU name, type, driver and API version.", "kke/BenchmarkReport.h" },
     { "collectVerifiedRuns", "void collectVerifiedRuns()", "", "kke/server/DedicatedServer.h" },
     { "collectZoneSubjects", "void collectZoneSubjects(std::vector<ZoneSubject>& out)", "Where things are for the trigger areas this frame (kinds \"player\", \"body\", \"agent\"); also what the Zones panel shows.", "kke/modules/ScriptModule.h" },
