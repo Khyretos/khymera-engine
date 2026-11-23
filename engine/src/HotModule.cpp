@@ -91,6 +91,26 @@ bool writeWindowsCopy(const std::filesystem::path& from, const std::filesystem::
 }
 #endif
 
+// When the library file was last written, for "is there a new build". Windows asks the file system for its 100 ns
+// time: MinGW's std::filesystem::last_write_time has whole seconds there, so a build copied over another one made in the
+// same second (both banner builds come out of one ninja run) looked unchanged and was never reloaded (Windows PC, b19).
+std::filesystem::file_time_type fileStamp(const std::filesystem::path& file, std::error_code& ec) {
+#if defined(_WIN32)
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    if (!GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &data)) {
+        ec = std::error_code(int(GetLastError()), std::system_category());
+        return {};
+    }
+    ec.clear();
+    const uint64_t ticks = (uint64_t(data.ftLastWriteTime.dwHighDateTime) << 32) | data.ftLastWriteTime.dwLowDateTime;
+    const uint64_t since1970 = ticks > 116444736000000000ull ? ticks - 116444736000000000ull : 0; // 100 ns steps from 1601
+    return std::filesystem::file_time_type(
+        std::chrono::duration_cast<std::filesystem::file_time_type::duration>(std::chrono::duration<int64_t, std::ratio<1, 10000000>>(int64_t(since1970))));
+#else
+    return std::filesystem::last_write_time(file, ec);
+#endif
+}
+
 void* openLibrary(const std::filesystem::path& file, std::string& why) {
 #if defined(_WIN32)
     HMODULE lib = LoadLibraryW(file.c_str());
@@ -152,7 +172,7 @@ bool HotLibrary::load(std::string* error, const std::function<void(Module&)>& re
     };
     const auto t0 = std::chrono::steady_clock::now();
     std::error_code ec;
-    const auto stamp = std::filesystem::last_write_time(m_file, ec);
+    const auto stamp = fileStamp(m_file, ec);
     if (ec) return fail(m_file.string() + ": " + ec.message());
     // A copy with its own name: the loader then really opens the new code, and the build can write the file again.
     auto handle = std::make_shared<Handle>();
@@ -202,7 +222,7 @@ bool HotLibrary::changed(std::chrono::milliseconds settle) {
     if (now - m_checkedAt < std::chrono::milliseconds(250)) return false;
     m_checkedAt = now;
     std::error_code ec;
-    const auto stamp = std::filesystem::last_write_time(m_file, ec);
+    const auto stamp = fileStamp(m_file, ec);
     if (ec || stamp == m_loadedTime) return false;
     if (stamp != m_seenTime) { // still being written, or just written: wait until it stays put
         m_seenTime = stamp;
