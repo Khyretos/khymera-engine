@@ -39,14 +39,20 @@ float angleAt(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
 }
 
 struct Kerb {
+    // Balance (Kees 2026-11-23: "both legs not on the ground means no balance"; "you try to keep your optimal height"):
+    float lowest = 1e9f;        // m the hips were over the ground under the supporting foot (the lower of two) at the lowest
+    int bothForward = 0;        // frames with both ankles over 12 cm ahead of the hips along the walk
+    float kick = 0.0f;          // m a foot was over its ground at the most (a leg kicked out)
+    int bothUp = 0;             // frames under a run's pace with neither foot down
     float worstStretch = 0.0f;  // the most a leg was stretched, hip to ankle over its length
     float hipsDropSpeed = 0.0f; // m/s the hips went down fastest (over the body's own fall)
     float kneeMin = 180.0f;     // degrees, the most bent knee of a standing leg
     uint64_t twitch = 0;        // frames past the twitch limits
 };
 
-// The kerb: `height` m (up; negative: down) at z = 2 along the walk.
-Kerb walkKerb(float height, float speedWanted, bool stairGait) {
+// The kerb: `height` m (up; negative: down) at z = 2 along the walk. `still`: standing still `still` seconds just
+// before the kerb first (at z = 1.7), then off at once (the run start after the kerb, Kees's screenshots).
+Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0f) {
     kke::AnimationSet set(ual());
     kke::AnimPlayer player(set);
     const float strideWalk = kke::clipStrideSpeed(ual(), set, set.find("Walk_Loop"));
@@ -78,11 +84,11 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait) {
         leg += 0.5f * (glm::length(glm::vec3(rest[size_t(thigh[i])][3] - rest[size_t(calf[i])][3])) +
                        glm::length(glm::vec3(rest[size_t(calf[i])][3] - rest[size_t(ankle[i])][3])));
     Kerb k;
-    glm::vec3 pos(0.0f, 0.0f, 1.0f - 1.5f * speedWanted); // a second and a bit of the walk before the measured stretch
+    glm::vec3 pos(0.0f, 0.0f, still > 0.0f ? 1.7f : 1.0f - 1.5f * speedWanted); // a second and a bit of the walk before the measured stretch
     float speed = 0.0f, drawnY = 0.0f, lastPelvis = 0.0f, lastDrawn = 0.0f;
     bool first = true;
-    for (int f = 0; f < 60 * 4; ++f) {
-        speed = std::min(speedWanted, speed + 16.0f * dt);
+    for (int f = 0; f < 60 * 4 + int(still * 60.0f); ++f) {
+        speed = f < int(still * 60.0f) ? 0.0f : std::min(speedWanted, speed + 16.0f * dt);
         pos.z += speed * dt;
         // The capsule steps up (a character controller's step) and the body follows it over a few frames.
         const float capsuleY = groundY(pos.z);
@@ -101,7 +107,7 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait) {
         const kke::Pose clip = p;
         ik.apply(ual(), p, toWorld, query, glm::vec3(0, 0, speed), dt);
         twitch.feed(ual(), clip, p, dt, toWorld);
-        if (f < 60 || pos.z < 0.8f || pos.z > 3.4f) { // (a second in: the walk at its pace)
+        if ((still <= 0.0f && f < 60) || pos.z < 0.8f || pos.z > 3.4f) { // (a second in: the walk at its pace)
             first = true;
             continue;
         }
@@ -112,19 +118,45 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait) {
         first = false;
         lastPelvis = pelvisY;
         lastDrawn = drawnY;
+        // The ground the hips stand over: the one standing foot's; with both down (the step's
+        // double support), the lower one's (no hips stand taller than the lower leg reaches).
+        float support = 1e9f;
+        int ahead = 0, down = 0;
+        const glm::vec3 pel(toWorld * m[size_t(pelvis)][3]);
         for (int i = 0; i < 2; ++i) {
             const glm::vec3 h(toWorld * m[size_t(thigh[i])][3]), kn(toWorld * m[size_t(calf[i])][3]), a(toWorld * m[size_t(ankle[i])][3]);
             k.worstStretch = std::max(k.worstStretch, glm::length(h - a) / leg);
-            if (ik.footDown(kke::CharacterIk::Side(i))) k.kneeMin = std::min(k.kneeMin, angleAt(h, kn, a));
+            const bool isDown = ik.footDown(kke::CharacterIk::Side(i));
+            if (isDown) {
+                k.kneeMin = std::min(k.kneeMin, angleAt(h, kn, a));
+                support = std::min(support, groundY(a.z));
+                ++down;
+            }
+            if (a.z - pel.z > 0.12f) ++ahead;
+            k.kick = std::max(k.kick, a.y - groundY(a.z));
         }
+        if (support < 1e8f) k.lowest = std::min(k.lowest, pel.y - support);
+        if (ahead == 2) ++k.bothForward;
+        if (std::getenv("KKE_KERB_DUMP")) {
+            const glm::vec3 a0(toWorld * m[size_t(ankle[0])][3]), a1(toWorld * m[size_t(ankle[1])][3]);
+            const std::vector<glm::mat4> mc = kke::poseToModel(ual(), clip);
+            const glm::vec3 c0(toWorld * mc[size_t(ankle[0])][3]), c1(toWorld * mc[size_t(ankle[1])][3]), cp(toWorld * mc[size_t(pelvis)][3]);
+            std::printf("f%d v %.2f pelvis y %.3f | L%s %+.2f %.2f (clip %+.2f %.2f) R%s %+.2f %.2f (clip %+.2f %.2f) lockL %d lockR %d stair %.2f low %.3f gz %.2f tall %+.3f dY %.3f\n", f, speed, pel.y,
+                        ik.footDown(kke::CharacterIk::Left) ? "*" : " ", a0.z - pel.z, a0.y, c0.z - cp.z, c0.y, ik.footDown(kke::CharacterIk::Right) ? "*" : " ",
+                        a1.z - pel.z, a1.y, c1.z - cp.z, c1.y, int(ik.footLocked(kke::CharacterIk::Left)), int(ik.footLocked(kke::CharacterIk::Right)),
+                        double(ik.stairGait().weight()), double(support < 1e8f ? pel.y - support : 9.0f), double(pel.z), double(ik.tallRaise()), double(drawnY));
+        }
+        if (down == 0 && speed < 2.5f) ++k.bothUp;
     }
     k.twitch = twitch.framesOver();
     return k;
 }
 
 void print(const char* name, const Kerb& k) {
-    std::printf("[ kerb ] %-28s leg stretched to %.3f of its length at worst, hips down at %.2f m/s at worst, standing knee %.0f deg at most bent, %llu twitch frames\n",
-                name, double(k.worstStretch), double(k.hipsDropSpeed), double(k.kneeMin), static_cast<unsigned long long>(k.twitch));
+    std::printf("[ kerb ] %-28s leg stretched to %.3f of its length at worst, hips down at %.2f m/s at worst, standing knee %.0f deg at most bent, %llu twitch frames; "
+                "hips %.3f m over the supporting foot's ground at the lowest, %d frames both feet ahead, feet up to %.2f m, %d frames no foot down at a walk\n",
+                name, double(k.worstStretch), double(k.hipsDropSpeed), double(k.kneeMin), static_cast<unsigned long long>(k.twitch), double(k.lowest),
+                k.bothForward, double(k.kick), k.bothUp);
 }
 
 } // namespace
@@ -148,6 +180,39 @@ TEST(KerbGait, AFiveCentimetreKerbIsWalkedOverLikeFlatGround) {
             EXPECT_LT(k.hipsDropSpeed, flat.hipsDropSpeed + 0.4f) << name;
             // (A leg stepping onto or off a 10 cm step bends as much as a person's does: 25 degrees more.)
             EXPECT_GT(k.kneeMin, flat.kneeMin - (std::abs(h) > 0.07f ? 25.0f : 15.0f)) << name;
-            EXPECT_LE(k.twitch, flat.twitch + (std::abs(h) > 0.07f ? 5u : 3u)) << name;
+            // (4 at a kerb: the balance rules took the flat walk from 10 twitch frames to 8, the kerb's stayed 12.)
+            EXPECT_LE(k.twitch, flat.twitch + (std::abs(h) > 0.07f ? 5u : 4u)) << name;
+            // Balance (Kees): the hips at their height over the supporting foot (a cm or two of the step's give, no
+            // crouch), never both feet ahead of the hips, no foot kicked up past the flat walk's, a walk always on a foot.
+            // A 10 cm step is a stair's riser more than a kerb: the hips over the lower foot in the double
+            // support up to 7 cm lower (the rear leg reaches no further), the swing foot higher by the step it clears.
+            EXPECT_GT(k.lowest, flat.lowest - (std::abs(h) > 0.07f ? 0.07f : 0.02f)) << name;
+            EXPECT_EQ(k.bothForward, 0) << name;
+            EXPECT_LT(k.kick, flat.kick + 0.05f + std::max(0.0f, h) * 0.5f) << name;
+            EXPECT_EQ(k.bothUp, 0) << name;
         }
+}
+
+// Kees's screenshots (2026-11-23): standing at the kerb, then off at a run: one leg kicked straight out at hip height,
+// both feet in the air in a crouch. The start must be as balanced as a start on flat ground.
+TEST(KerbGait, ARunStartAtTheKerbKeepsItsBalance) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const Kerb flat = walkKerb(0.0f, 3.6f, true, 1.0f);
+    print("flat, standing then jog", flat);
+    if (!std::getenv("KKE_KERB_REPORT")) {
+        EXPECT_EQ(flat.bothForward, 0);
+        EXPECT_EQ(flat.bothUp, 0);
+    }
+    for (float h : { 0.05f, -0.05f }) {
+        char name[64];
+        std::snprintf(name, sizeof(name), "kerb %+.0f cm, standing then jog", double(h * 100.0f));
+        const Kerb k = walkKerb(h, 3.6f, !std::getenv("KKE_KERB_NOSTAIR"), 1.0f);
+        print(name, k);
+        if (std::getenv("KKE_KERB_REPORT")) continue;
+        EXPECT_EQ(k.bothForward, 0) << name;
+        EXPECT_EQ(k.bothUp, 0) << name;
+        EXPECT_LT(k.kick, flat.kick + 0.05f) << name;
+        EXPECT_GT(k.lowest, flat.lowest - 0.02f) << name;
+        EXPECT_LT(k.worstStretch, std::max(flat.worstStretch + 0.02f, 1.0f)) << name;
+    }
 }

@@ -34,7 +34,7 @@ pelvis and knee; run up also on pose pops.
 
 ## The fix
 
-engine/src/CharacterIk.cpp (per-foot stair weight, ball pivot, meters), engine/src/StairGait.cpp (hold weight, landing
+engine/src/animation/procedural/CharacterIk.cpp (per-foot stair weight, ball pivot, meters), engine/src/animation/procedural/StairGait.cpp (hold weight, landing
 on the sole's ground, down body timing), games/template/src/PlayerModule.cpp (stair pace).
 
 Cloud (lavapipe, KKE_FIXED_DT=60, record_122d stair parts): walk up passes every meter (slide 2.59, standing 1.07,

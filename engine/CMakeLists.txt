@@ -157,10 +157,12 @@ set(ENGINE_SOURCES
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
     src/MotionMatching.cpp
-    src/FootFloor.cpp
+    src/animation/procedural/FootFloor.cpp
     src/Inertialization.cpp
     src/PosePops.cpp
-    src/MotionLimits.cpp
+    src/animation/procedural/MotionLimits.cpp
+    src/animation/procedural/Balance.cpp
+    src/animation/procedural/HeldArm.cpp
     src/Mantle.cpp
     src/MotionWarp.cpp
     src/Animator.cpp
@@ -172,6 +174,7 @@ set(ENGINE_SOURCES
     src/WorldStream.cpp
     src/Weather.cpp
     src/AnimRig.cpp
+    src/animation/procedural/FootPlacer.cpp
     src/BodyShape.cpp
     src/BodyMeasure.cpp
     src/Human.cpp
@@ -186,8 +189,8 @@ set(ENGINE_SOURCES
     src/Vrm.cpp
     src/VrmSprings.cpp
     src/AnimeRenderer.cpp
-    src/CharacterIk.cpp
-    src/StairGait.cpp
+    src/animation/procedural/CharacterIk.cpp
+    src/animation/procedural/StairGait.cpp
     src/Equipment.cpp
     src/EdgeFingers.cpp
     src/Inventory.cpp

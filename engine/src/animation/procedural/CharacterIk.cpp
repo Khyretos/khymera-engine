@@ -3,6 +3,8 @@
 //   the critically damped spring in its half-life form.
 #include "kke/CharacterIk.h"
 
+#include "Balance.h"
+
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
@@ -270,6 +272,8 @@ void CharacterIk::hand(Side side, const glm::vec3& point, const std::optional<gl
     m_hand[side] = { point, elbowToward, rotation, true };
 }
 
+void CharacterIk::holdSteady(Side side, float itemKg) { m_steady[side].kg = std::max(0.0f, itemKg); }
+
 void CharacterIk::foot(Side side, const glm::vec3& point, const glm::vec3& normal) {
     const float l = glm::length(normal);
     m_foot[side] = { point, l > 1e-6f ? normal / l : glm::vec3(0, 1, 0), true };
@@ -302,6 +306,10 @@ void CharacterIk::reset() {
     for (Lock& l : m_lock) l = Lock{};
     m_haveTall = false;
     m_tall = 0.0f;
+    m_tallSupport = 0.0f;
+    m_tallFloorOk = false;
+    for (SteadyHand& h : m_steady) h = SteadyHand{};
+    m_steadyShift = glm::vec3(0.0f);
     m_turning = false;
     m_twist = m_hipsYawVel = 0.0f;
     m_dip = m_dipVel = 0.0f;
@@ -368,6 +376,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
     leanInto(rig, pose, toWorld, velocity, dt);
     twistUp(rig, pose);
     settleDown(rig, pose, toWorld, dt);
+    steadyShift(rig, pose, dt); // the body against what the hands hold, before the feet are put
 
     // 2. Feet on the ground, then the planted ones where they're planted.
     if (m_feet.valid()) {
@@ -391,7 +400,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         m_feet.apply(rig, pose, FootPlacer::SurfaceQuery(query), dt, m_groundW * (1.0f - stairW));
     }
     lockFeet(rig, pose, toWorld, clipAnkle, clipBall, velocity, ground, dt);
-    if (stairW < 0.999f) standTall(rig, pose, clipPelvisY, dt); // on stairs the stair gait puts the hips (stairLegs)
+    if (stairW < 0.999f) standTall(rig, pose, toWorld, clipPelvisY, dt); // on stairs the stair gait puts the hips (stairLegs)
     if (stairW > 0.0f) stairLegs(rig, pose, toWorld, dt);
     else {
         m_stairDrop = m_stairDropVel = 0.0f;
@@ -399,6 +408,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         m_stairFootW[0] = m_stairFootW[1] = 0.0f;
     }
     plantFeet(rig, pose, toModel);
+    steadyArms(rig, pose, dt); // holding arms steady; a hand() contact then wins
     placeHands(rig, pose, toModel);
     // The hands out of this frame's boxes (task 122b), after the arms are solved.
     for (int i = 0; i < 2; ++i) {
@@ -414,6 +424,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
     for (int i = 0; i < 2; ++i) {
         m_hand[i].set = false;
         m_foot[i].set = false;
+        m_steady[i].kg = -1.0f;
     }
 }
 
@@ -595,6 +606,11 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             const bool goingBack = glm::dot(v, heading) < f.plantSpeed && body > 0.2f;
             const bool low = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight || (byBall && clipBall[i].y < m_ballRest[i] + f.ballPlantHeight);
             planted = low && (still || goingBack);
+        } else {
+            // The first frame (spawned, reset): a low foot of a body standing still stands (else
+            // for one frame no foot was down, Settings::Balance's "never both feet up").
+            const bool low = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight || (byBall && clipBall[i].y < m_ballRest[i] + f.ballPlantHeight);
+            planted = low && glm::length(bodyModel) < f.plantSpeed;
         }
         L.lastClip = point;
         L.haveLast = true;
@@ -617,6 +633,24 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         const glm::quat parentModel = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1, 0, 0, 0);
         pose[endBone].r = glm::normalize(glm::inverse(parentModel) * footModel);
         world = poseToModel(rig, pose);
+    };
+    // Balance (Balance.cpp): the way the body goes (or faces, standing), the pelvis over it, and
+    // how far ahead of the pelvis a foot stands (one held or the clip's planted; -1 m: in the air).
+    const Settings::Balance& bal = m_s.balance;
+    glm::vec3 heading(velocity.x, 0.0f, velocity.z);
+    if (glm::length(heading) < 0.2f) {
+        heading = glm::mat3(toWorld) * m_forward;
+        heading.y = 0.0f;
+    }
+    heading = glm::length(heading) > 1e-4f ? glm::normalize(heading) : glm::vec3(0.0f, 0.0f, 1.0f);
+    const glm::vec3 pelvisW = m_pelvis >= 0 ? glm::vec3(toWorld * glm::vec4(positionOf(world[static_cast<size_t>(m_pelvis)]), 1.0f)) : glm::vec3(toWorld[3]);
+    // By the ankle (a hold by the ball is a hand's width ahead of it).
+    auto ballToAnkle = [&](int j) { return glm::mat3(toWorld) * (clipAnkle[j] - clipBall[j]); };
+    auto standingAhead = [&](int j) {
+        const Lock& S = m_lock[j];
+        if (S.state != LockState::Free) return balance::ahead(S.byBall ? S.at + ballToAnkle(j) : S.at, pelvisW, heading);
+        if (S.planted) return balance::ahead(glm::vec3(toWorld * glm::vec4(clipAnkle[j], 1.0f)), pelvisW, heading);
+        return -1.0f;
     };
     for (int i = 0; i < 2; ++i) {
         Lock& L = m_lock[i];
@@ -647,6 +681,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             L.weight = 0.0f;
             L.out = -1.0f;
             L.wait = 0.0f;
+            L.balanced = glm::vec3(0.0f);
             continue;
         }
         // The other foot has the weight: it is down (the clip's) or held.
@@ -661,16 +696,22 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             if (L.planted) {
                 // Take hold where the foot is drawn now (still gliding back
                 // from the last hold, it holds there: no jump either way).
-                L.at = L.weight > 0.0f ? placed + L.shift : placed;
+                L.at = (L.weight > 0.0f ? placed + L.shift : placed) + L.balanced;
                 L.clipY = clipY;
                 L.settle = 0.0f;
                 L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
                 L.wait = 0.0f;
                 {
+                    // The floor it stands on: the highest under the ball and the ankle (bug 218-34: a
+                    // ball held over a kerb's edge read the street below, the heel on the kerb).
                     glm::vec3 hit, n;
-                    m_landFloorOk[i] = ground && ground(glm::vec3(L.at.x, L.at.y + 0.3f, L.at.z), hit, n) && n.y > 0.7f;
-                    if (m_landFloorOk[i]) m_landFloor[i] = hit.y;
+                    m_landFloorOk[i] = false;
+                    for (const glm::vec3& at : { L.at, L.at + (ankleNow - placed) })
+                        if (ground && ground(glm::vec3(at.x, at.y + 0.3f, at.z), hit, n) && n.y > 0.7f && (!m_landFloorOk[i] || hit.y > m_landFloor[i])) {
+                            m_landFloor[i] = hit.y;
+                            m_landFloorOk[i] = true;
+                        }
                     m_landOrder[i] = ++m_landCount;
                 }
             }
@@ -710,9 +751,17 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             break;
         }
         const bool holding = L.state != LockState::Free;
+        // A swinging foot under the balance rules (Balance.cpp), from `from` (world, the held point).
+        auto balanced = [&](const glm::vec3& from, bool lettingGo) {
+            if (!bal.on) return from;
+            glm::vec3 p = lettingGo ? balance::between(from, L.at, placed, heading) : from;
+            const glm::vec3 toAnkle = ankleNow - placed; // the cap is on the ankle
+            return balance::capSwing(p + toAnkle, pelvisW, heading, standingAhead(1 - i), bal.aheadMax) - toAnkle;
+        };
         if (holding) {
             L.weight += (1.0f - L.weight) * fade(dt, f.lockIn);
             L.out = -1.0f;
+            L.balanced = glm::vec3(0.0f);
         } else if (L.weight > 0.0f) {
             if (L.out < 0.0f) {
                 L.out = 0.0f;
@@ -732,10 +781,20 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             if (L.weight < 1e-3f) {
                 L.weight = 0.0f;
                 L.shift = glm::vec3(0.0f);
-                continue;
             }
-            const glm::vec3 goal = placed + L.shift + (ankleNow - placed);
+            const glm::vec3 p = balanced(placed + L.shift, L.weight > 0.0f);
+            L.balanced = p - (placed + L.shift);
+            const glm::vec3 goal = p + (ankleNow - placed);
             if (glm::length(goal - ankleNow) >= 1e-4f) solveLeg(i, goal);
+            continue;
+        }
+        if (!holding) {
+            // Free and let go: the clip's foot, under the balance rules.
+            L.weight = 0.0f;
+            L.shift = glm::vec3(0.0f);
+            const glm::vec3 p = balanced(placed, false);
+            L.balanced = p - placed;
+            if (glm::length(L.balanced) >= 1e-4f) solveLeg(i, p + (ankleNow - placed));
             continue;
         }
         if (L.weight < 1e-3f) {
@@ -794,7 +853,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
 // go; both legs are then solved to their ankles again, the soles keeping
 // their turn. The knee of a standing leg comes out near straight, the
 // swing leg bends as much as it needs.
-void CharacterIk::standTall(const ModelData& rig, Pose& pose, float clipPelvisY, float dt) {
+void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float clipPelvisY, float dt) {
     const Settings::StandTall& s = m_s.tall;
     if (!s.on || m_pelvis < 0 || !m_leg[0].valid() || !m_leg[1].valid() || m_groundW <= 0.0f) {
         m_tall = 0.0f;
@@ -806,8 +865,36 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, float clipPelvisY,
     // Where it should stand: the idle's height (or the clip's, if higher), less the landing's dip.
     const float w = glm::clamp(s.weight, 0.0f, 1.0f) * m_groundW;
     const float tallY = s.height > 0.0f ? std::max(clipPelvisY, s.height) : clipPelvisY;
-    const float target = clipPelvisY + (tallY - clipPelvisY) * w - m_dip;
-    const float wantRise = std::min(target - pelvis.y, clipPelvisY + s.maxRaise - pelvis.y);
+    // Bug 218-34 (Kees: "the optimal standing height over the ground of the supporting foot"):
+    // the height is over the floor the foot that took the weight last stands on, not over the
+    // model's origin. The body's origin lags behind a step up onto a kerb (the capsule eases up),
+    // and the hips stayed 3 cm low over the kerb for the whole step.
+    // No foot holding (a run's flight): the last floor, as far over the origin as it was.
+    {
+        float floorY = 0.0f;
+        const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+        const bool haveFloor = leadFloor(floorY);
+        // The same floor as last frame, the origin moving over it (the capsule easing down off a
+        // kerb): the eased rise moves with the origin, so the hips hold their height over the
+        // floor instead of lagging the origin down by the half-life (2-3 cm on a run start).
+        // (Down only: going up a slope the hips go up with the body over it.)
+        if (haveFloor && m_haveTall && m_tallFloorOk && std::abs(floorY - m_tallFloorY) < 1e-4f) m_tall += std::max(0.0f, m_tallOriginY - toWorld[3].y) / scaleY;
+        m_tallFloorOk = haveFloor;
+        m_tallFloorY = floorY;
+        m_tallOriginY = toWorld[3].y;
+        if (haveFloor) {
+            const float want = std::clamp((floorY - toWorld[3].y) / scaleY, -s.maxDrop, s.maxRaise);
+            // Down no faster than the hips go down stepping off (FootPlacer's pelvisDropSpeed): a
+            // foot landing 10 cm lower dropped the hips at 1.3 m/s.
+            const float maxDown = m_haveTall && dt > 0.0f ? m_s.feet.pelvisDropSpeed * dt / scaleY : 1e9f;
+            m_tallSupport = std::max(want, m_tallSupport - maxDown);
+        }
+    }
+    const float support = m_tallSupport;
+    const float target = clipPelvisY + (tallY - clipPelvisY) * w + support * w - m_dip;
+    // (maxRaise over the clip is over the clip on the supporting floor: the origin going down a kerb
+    // with the foot still up there held the hips 4 cm low at the cap.)
+    const float wantRise = std::min(target - pelvis.y, clipPelvisY + s.maxRaise + std::max(0.0f, support * w) - pelvis.y);
     float caps[3] = { wantRise, 0.0f, 0.0f };
     glm::vec3 ankle[2];
     for (int i = 0; i < 2; ++i) {
@@ -917,9 +1004,14 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     // the walk clip's hips (bent knees for flat ground) are raised until the legs are nearly straight
     // under them (a person climbing stands tall over the leg that carries the weight; Kees: "keep your
     // hips up into your torso in balance"). standTall does this on flat ground; here, per tread.
+    // Bug 218-34 (Kees: "never crouch on stairs"): only the legs that stand say how low the hips go;
+    // a swinging leg reaching for the next tread bends (the hips don't come down to it). Neither
+    // planted (a run's flight): both, as before.
+    const bool anyPlanted = m_stair.foot(0).planted || m_stair.foot(1).planted;
     auto needFor = [&](float reach) {
         float n = -1e9f;
         for (int i = 0; i < 2; ++i) {
+            if (anyPlanted && !m_stair.foot(i).planted) continue;
             const glm::vec3 hip = positionOf(world[static_cast<size_t>(m_leg[i].upper)]);
             const float R = reach * m_legLength[i];
             const float h2 = (hip.x - target[i].x) * (hip.x - target[i].x) + (hip.z - target[i].z) * (hip.z - target[i].z);

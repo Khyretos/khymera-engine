@@ -1586,6 +1586,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
             elbow = glm::vec3((toWorld * clipWorld[static_cast<size_t>(lower)])[3]);
         m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, glm::vec3(hand[3]), elbow,
                   glm::normalize(glm::quat_cast(hr)));
+        m_ik.holdSteady(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, m_heldKg); // the body against its weight
         return;
     }
     const glm::vec3 feet(toWorld[3]);
@@ -1656,6 +1657,8 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         if (s >= 1.0f) m_held->handFrom.reset();
     }
     m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, handAt, elbow, handRot);
+    // Bug 218-34 (Kees: "shift my weight"): the body leans against what the hand holds.
+    m_ik.holdSteady(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, m_heldKg);
 }
 
 // Task 122e: how deep the carried thing (its capsule, in the right hand) is in the
