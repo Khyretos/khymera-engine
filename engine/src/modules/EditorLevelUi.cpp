@@ -458,7 +458,7 @@ void EditorModule::levelPanel() {
         } else {
             c.centre = { 0.0f, 0.0f };
             c.ppm = v.cam[0].ppm * 0.6f;
-            if (v.big) c.ppm = v.cam[0].ppm * 0.85f;
+            if (v.big) c.ppm = v.cam[0].ppm * 0.7f;
             if (!level.brushes.empty()) { // the corner view looks at the middle of the level
                 glm::vec3 lo(1e9f), hi(-1e9f);
                 for (const LevelBrush& b : level.brushes) {
