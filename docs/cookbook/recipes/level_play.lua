@@ -1,11 +1,13 @@
 -- level_play.lua: build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and
--- walk around in it. Every brush becomes a static box; the player start says where you begin.
+-- walk around in it. Every brush becomes a static box (cuts, such as doors, are left open); the player start says
+-- where you begin.
 -- (docs/LEVEL.md)
 
 local name = "blockout"
 -- The level made in the editor's Level panel (<game>/levels/blockout.level.json); a game that has none yet gets a small room.
 local ok, lv = pcall(blockout.read, name)
 if ok then
+  lv.brushes = blockout.boxes(name) -- the brushes as boxes with the cuts taken out
   for _, p in ipairs(blockout.problems(name)) do
     print("level " .. p.kind .. ": " .. p.text)
   end

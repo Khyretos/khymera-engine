@@ -1,8 +1,10 @@
 #pragma once
 // Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities
-// (a player start, a light), saved as level.json, checked for mistakes (leaks, missing things) and imported from the
+// (a player start, a light), saved as level.json, baked to one mesh with cut brushes carved out (158-39), checked for mistakes (leaks, missing things) and imported from the
 // .map files TrenchBroom writes. Pure data and maths: no renderer, no physics; the editor's Level panel edits it and
 // scripts read it with level.read.
+#include "kke/Csg.h"
+
 #include <glm/glm.hpp>
 
 #include <map>
@@ -10,6 +12,8 @@
 #include <vector>
 
 namespace kke {
+
+struct ModelData;
 
 // The shape of a brush.
 enum class LevelShape { Box, Wedge, Cylinder, Stairs };
@@ -26,6 +30,7 @@ struct LevelBrush {
     glm::vec3 size{ 1.0f };      // width, height, depth before the turn
     float yaw = 0.0f;            // degrees about up
     std::string material;        // what the surface is (steel, brick); free text
+    bool subtract = false;       // a cut: takes its shape out of the brushes before it (a door in a wall, a window)
 };
 
 // A point in a level that is not a shape: a player start, a light, a thing to spawn.
@@ -73,8 +78,31 @@ glm::vec3 snapToGrid(const glm::vec3& value, float grid);
 // Is the point inside the brush (turned about its centre; a wedge slopes up toward +z of the brush, stairs rise toward +z)?
 bool brushContains(const LevelBrush& brush, const glm::vec3& point);
 
+// Is the point solid in the level: brushes in order, each one adds its shape or (subtract) cuts it away again.
+bool levelSolidAt(const Level& level, const glm::vec3& point);
+
+// A brush as a closed solid in the world (a cylinder has 16 sides, stairs 8 steps); every face carries `tag`.
+csg::Solid brushSolid(const LevelBrush& brush, int tag = 0);
+
+// The level's brushes as one model (158-39): added brushes are joined, so faces hidden inside walls are gone, and each
+// cut carves its shape out of the brushes before it. One mesh per material (a cut face gets the cut's material), flat
+// normals, texture coordinates one per metre seen from the face's main axis. hlodWriteObj saves it as .obj. `report`
+// says how many brushes, cuts and triangles.
+ModelData bakeLevel(const Level& level, std::string* report = nullptr);
+
+// One box of levelCollisionBoxes.
+struct LevelBox {
+    glm::vec3 position{ 0.0f };
+    glm::vec3 size{ 1.0f };
+    int brush = -1; // the brush it came from
+};
+// Boxes for physics (physics.box takes no turn): each added brush as the box it fills, with the cuts placed after it
+// taken out when both are unturned (a door cut in a wall leaves the boxes around the hole, so bodies walk through).
+// A turned brush, or a cut with a turn, stays whole. A cut takes out the box that holds its shape.
+std::vector<LevelBox> levelCollisionBoxes(const Level& level);
+
 // What is wrong with the level: a zero-sized brush, two brushes in the same place, a brush off the grid (Info), no player
-// start, a start inside a wall, and a LEAK: the empty space around the player start is open to the outside, so the
+// start, a start inside a wall, a cut that cuts nothing (Warning), and a LEAK: the empty space around the player start is open to the outside, so the
 // level is not a closed room (only when there is a start and at least one brush). Checked on a grid of `cell` metres.
 std::vector<LevelProblem> levelProblems(const Level& level, float cell = 0.5f);
 

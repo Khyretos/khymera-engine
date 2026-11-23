@@ -5,8 +5,20 @@
 
 --- Blockout levels (kke/Level.h, docs/LEVEL.md): boxes, wedges, cylinders and stairs on a grid, plus entities such as the
 --- player start, saved by the editor's Level panel as <game>/levels/<name>.level.json. A script reads one and builds it with
---- physics.box (docs/cookbook/recipes/level_play.lua); a TrenchBroom .map becomes a level with blockout.importMap.
+--- physics.box (docs/cookbook/recipes/level_play.lua); cut brushes carve holes (blockout.boxes leaves them open, blockout.bake
+--- writes the carved mesh); a TrenchBroom .map becomes a level with blockout.importMap.
 blockout = {}
+
+--- The same bake as the Level panel's Bake mesh (kke::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.
+---@param name string The level's name or path
+---@return string file The .obj written
+---@return integer triangles How many triangles it has
+function blockout.bake(name) end
+
+--- Each added brush becomes the box it fills; a cut placed after it takes the box that holds the cut's shape out, when neither is turned (the boxes around the hole are left). A turned brush or cut stays whole. Each entry is {pos, size, brush, material}, brush counting from 1.
+---@param name string The level's name or path
+---@return table boxes A list of {pos, size, brush, material}
+function blockout.boxes(name) end
 
 --- Each brush becomes the box that holds it (a slope is kept as its bounding box and the notes say so); Quake units are scaled (1/32 m by default) and turned from Z up to Y up. Writes the level file and returns how many brushes and entities it made.
 ---@param map string The .map file, from the game's folder
@@ -22,7 +34,7 @@ function blockout.importMap(map, name, scale) end
 ---@return table problems A list of {kind, text, brush}
 function blockout.problems(name) end
 
---- A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material}; entities a list of {class, pos, yaw, props}.
+--- A level called arena is <game>/levels/arena.level.json; a name with a slash or an extension is a path from the game's folder. brushes is a list of {name, shape, pos, size, yaw, material, cut} (cut is true for a brush that carves its shape out of the ones before it); entities a list of {class, pos, yaw, props}.
 ---@param name string The level's name or path
 ---@return table level grid, brushes and entities
 function blockout.read(name) end

@@ -1,6 +1,8 @@
 #include "kke/ScriptLevel.h"
 
+#include "kke/Hlod.h"
 #include "kke/Level.h"
+#include "kke/ModelAsset.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 
@@ -56,6 +58,8 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
             lua_setfield(L, -2, "yaw");
             lua_pushstring(L, b.material.c_str());
             lua_setfield(L, -2, "material");
+            lua_pushboolean(L, b.subtract ? 1 : 0);
+            lua_setfield(L, -2, "cut");
             lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "brushes");
@@ -101,6 +105,44 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
             lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
+    });
+    // blockout.boxes(name) -> {{pos, size, brush}, ...}: boxes for physics.box, with the cuts taken out
+    vm.registerFunction("blockout", "boxes", [gameFolder](lua_State* L) {
+        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+        Level level;
+        std::string why;
+        if (!level.load(file, &why)) kke::luaError(L, "blockout.boxes: %s", why.c_str());
+        const std::vector<LevelBox> boxes = levelCollisionBoxes(level);
+        lua_createtable(L, int(boxes.size()), 0);
+        for (size_t i = 0; i < boxes.size(); ++i) {
+            lua_createtable(L, 0, 4);
+            pushVec(L, boxes[i].position, "pos");
+            pushVec(L, boxes[i].size, "size");
+            lua_pushinteger(L, boxes[i].brush + 1);
+            lua_setfield(L, -2, "brush");
+            lua_pushstring(L, level.brushes[size_t(boxes[i].brush)].material.c_str());
+            lua_setfield(L, -2, "material");
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
+        }
+        return 1;
+    });
+    // blockout.bake(name) -> objFile, triangles: the level joined and cut (kke::bakeLevel) written as <game>/levels/<name>.obj
+    vm.registerFunction("blockout", "bake", [gameFolder](lua_State* L) {
+        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+        Level level;
+        std::string why;
+        if (!level.load(file, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());
+        const ModelData model = bakeLevel(level);
+        std::filesystem::path obj = file;
+        obj.replace_extension();
+        obj.replace_extension(".obj");
+        if (model.meshes.empty()) kke::luaError(L, "blockout.bake: %s has no solid brushes", file.c_str());
+        if (!hlodWriteObj(model, obj, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());
+        // From the game's folder, as models.load takes it, when it is inside the game.
+        const std::filesystem::path rel = obj.lexically_relative(gameFolder());
+        lua_pushstring(L, (rel.empty() || rel.string().rfind("..", 0) == 0 ? obj : rel).generic_string().c_str());
+        lua_pushinteger(L, lua_Integer(model.triangleCount()));
+        return 2;
     });
     // level.importMap(mapFile, name [, scale]) -> brushes, entities, notes: writes <game>/levels/<name>.level.json
     vm.registerFunction("blockout", "importMap", [gameFolder](lua_State* L) {
