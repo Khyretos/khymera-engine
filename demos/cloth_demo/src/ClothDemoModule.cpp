@@ -1261,6 +1261,24 @@ void ClothDemoModule::buildPanel() {
     hair.slider("Hairs drawn per guide (0: the style's)", &m_hairsPerGuide, 0, 128);
     hair.button("Rebuild", [this] { setScene(Scene::Hair); });
     hair.note("Guides are simulated; the hairs drawn around them are built on the GPU.");
+    // Hair LOD, seen: far heads keep every strand but get fewer solver iterations (stiffer, less sway), or none when solid.
+    hair.toggle("Far heads simulate less (hair LOD)", &m_hairLodOn, [this] {
+        kke::HairLod lod = m_world->hairLod();
+        lod.enabled = m_hairLodOn;
+        if (m_hairLodOn && lod.farDistance > 10.0f) lod.nearDistance = 1.0f, lod.farDistance = 4.0f; // the row is a few metres long
+        m_world->setHairLod(lod);
+    });
+    hair.text([this] {
+        uint32_t its = 0, guides = 0;
+        std::string each;
+        for (const auto& h : m_heads) {
+            const kke::HairStats st = m_world->hairStats(h->hair);
+            its += st.iterations;
+            guides += st.guides;
+            each += (each.empty() ? "" : " ") + (st.iterations ? std::to_string(st.iterations) : std::string("solid"));
+        }
+        return "Solver work: " + std::to_string(its) + " iterations a step, " + std::to_string(guides) + " strands (per head, left to right: " + each + ")";
+    });
 
     auto& wind = panel->section("Wind");
     wind.sectionIf([this] { return m_scene == Scene::Fabrics || m_scene == Scene::Cape || m_scene == Scene::Hair; });

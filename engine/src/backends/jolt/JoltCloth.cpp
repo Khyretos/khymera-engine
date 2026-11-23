@@ -839,7 +839,20 @@ void ClothSystem::setHairJoint(uint32_t id, const glm::mat4& head) {
     auto it = m_hairs.find(id);
     if (it == m_hairs.end()) return;
     if (m_hairLod.enabled) {
-        const float far = std::round(hairLodMotion(m_hairLod, glm::distance(glm::vec3(head[3]), m_hairViewer)) * 10.0f) / 10.0f;
+        // Where the hair is now: its head's bind-pose centre (or its roots' middle) moved by `head` from the bind pose. Not
+        // head[3]: a game that builds its hair in world space (bindPose = identity) passes a matrix whose origin stays near 0.
+        glm::vec3 at = glm::vec3(head[3]);
+        if (auto dd = m_hairDescs.find(id); dd != m_hairDescs.end() && dd->second) {
+            const HairDesc& d = *dd->second;
+            glm::vec3 centre = d.headCenter;
+            if (d.headRadius <= 0.0f && !d.roots.empty()) {
+                centre = glm::vec3(0.0f);
+                for (const glm::vec3& r : d.roots) centre += r;
+                centre /= float(d.roots.size());
+            }
+            at = glm::vec3(head * glm::inverse(d.bindPose) * glm::vec4(centre, 1.0f));
+        }
+        const float far = std::round(hairLodMotion(m_hairLod, glm::distance(at, m_hairViewer)) * 10.0f) / 10.0f;
         if (auto f = m_hairFar.find(id); f == m_hairFar.end() || f->second != far) {
             m_hairFar[id] = far;
             applyHairMotion(id);

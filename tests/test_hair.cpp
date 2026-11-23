@@ -806,6 +806,33 @@ TEST(HairLod, AFarHeadGetsLessMotionAndTheGamesOwnSettingIsTheMost) {
     EXPECT_NEAR(h.world.hairMotion(h.hair), 0.5f, 1e-5f) << "off: distance does nothing";
 }
 
+// A hair built in world space far from the origin (bindPose identity, the head matrix only turns it about its neck, as the
+// cloth demo's row does): its distance is measured from where the hair is, not from the matrix's origin.
+TEST(HairLod, AHeadBuiltInWorldSpaceIsMeasuredWhereItIs) {
+    kke::RigidWorld::Settings s;
+    s.threads = 0;
+    kke::RigidWorld world(s);
+    kke::HairDesc d;
+    d.style = kke::hairStyle("long");
+    const glm::vec3 centre(20.0f, 1.62f, 0.0f), neck(20.0f, 1.5f, 0.0f);
+    kke::hairScalp(d, centre, 0.1f, 64);
+    const auto hair = world.addHair(d);
+    kke::HairLod lod;
+    lod.enabled = true;
+    lod.nearDistance = 3.0f;
+    lod.farDistance = 13.0f;
+    lod.farMotion = 0.4f;
+    world.setHairLod(lod);
+    const glm::mat4 turn = glm::translate(glm::mat4(1.0f), neck) * glm::mat4_cast(glm::angleAxis(0.3f, glm::vec3(0, 1, 0))) *
+                           glm::translate(glm::mat4(1.0f), -neck);
+    world.setHairViewer(centre + glm::vec3(0.0f, 0.0f, 2.0f));
+    world.setHairJoint(hair, turn);
+    EXPECT_FLOAT_EQ(world.hairMotion(hair), 1.0f) << "the viewer stands next to the hair";
+    world.setHairViewer(glm::vec3(0.0f, 1.6f, 0.0f));
+    world.setHairJoint(hair, turn);
+    EXPECT_NEAR(world.hairMotion(hair), 0.4f, 1e-5f) << "the viewer at the origin, 20 m away";
+}
+
 // Not run by default: 16 heads standing in a row, 3 m apart, the viewer at the first one, with and without the hair LOD (PF12b).
 //   kke_tests --gtest_also_run_disabled_tests --gtest_filter=HairLod.DISABLED_PrintsWhatTheLodSaves
 TEST(HairLod, DISABLED_PrintsWhatTheLodSaves) {
