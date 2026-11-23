@@ -2520,7 +2520,7 @@ constexpr ApiEntry kEntries[] = {
     { "decode", "std::vector<uint32_t> decode(const Solver& solver, int outW, int outH, bool wrap = false, uint32_t undecided = 0) const", "The output colours (undecided cells give `undecided`).", "kke/WfcModels.h" },
     { "decode", "std::vector<uint32_t> decode(const std::vector<int>& tiles, int outW, int outH, bool wrap = false, uint32_t undecided = 0) const", "The same from a tile per cell (Solver::result(), Outcome::tiles).", "kke/WfcModels.h" },
     { "decodeAstc", "void decodeAstc(const uint8_t* blocks, uint32_t width, uint32_t height, uint32_t block, bool srgb, uint8_t* rgba)", "", "kke/TextureCompress.h" },
-    { "decodeAudio", "bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why)", "WAV, FLAC or MP3 bytes to mono floats at `sampleRate`. False and a reason when it can't be read.", "kke/AudioBackend.h" },
+    { "decodeAudio", "bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why)", "WAV, FLAC, MP3 or Ogg Vorbis bytes to mono floats at `sampleRate`. False and a reason when it can't be read.", "kke/AudioBackend.h" },
     { "decodeBall", "std::optional<BallSpawn> decodeBall(const std::vector<uint8_t>& data)", "", "kke/net/ScriptSpawns.h" },
     { "decodeBc7", "void decodeBc7(const uint8_t* blocks, uint32_t width, uint32_t height, uint8_t* rgba)", "BC7 blocks of one level -> RGBA8 (width * height * 4 bytes).", "kke/TextureCompress.h" },
     { "decodeBody", "std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data)", "nullopt: malformed, out of range or not finite (it came off the network).", "kke/net/ScriptSpawns.h" },

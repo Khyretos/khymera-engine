@@ -66,7 +66,7 @@ std::unique_ptr<AudioOutput> makeAudioOutput();
 // Makes the audio input of the chosen backend (null: none).
 std::unique_ptr<AudioInput> makeAudioInput();
 
-// WAV, FLAC or MP3 bytes to mono floats at `sampleRate`. False and a reason when it can't be read.
+// WAV, FLAC, MP3 or Ogg Vorbis bytes to mono floats at `sampleRate`. False and a reason when it can't be read.
 bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why);
 
 } // namespace kke
