@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**490 headers, 10673 public declarations, 10664 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**491 headers, 10688 public declarations, 10679 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -391,6 +391,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |
 | `WorldFonts.h` | The fonts that let the game UI show every language (docs/LOCALIZATION.md "Fonts"): Thai and the Indic scripts ship with every game (small N… | 7 | 7 |
+| `WorldSigns.h` | Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and fade out with distance, so… | 14 | 14 |
 | `WorldStream.h` | World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md "Streaming"): Unreal's World Partition and level streaming, Unity's additive sc… | 53 | 53 |
 | `XrSession.h` | VR headsets through OpenXR (ENG-F20, docs/XR.md): SteamVR, Monado, WiVRn, Meta's PC runtime, any runtime with XR_KHR_vulkan_enable. | 50 | 48 |
 | `Zones.h` | Trigger areas (task 98, docs/ZONES.md): a box, sphere or capsule in the world that tells when something goes in, stays in and comes out, wi… | 33 | 33 |
@@ -440,7 +441,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real kke::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 104 | 104 |
+| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 105 | 105 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

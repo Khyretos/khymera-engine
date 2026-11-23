@@ -4,9 +4,9 @@
  "counts": {
   "examples": 72,
   "functions_shown": 253,
-  "functions": 764,
+  "functions": 769,
   "tables_shown": 57,
-  "tables": 71
+  "tables": 72
  },
  "chapters": [
   {
@@ -2826,6 +2826,7 @@
   "shading": [
    "example:cookbook/recipes/shading_rate"
   ],
+  "sign": [],
   "sky": [
    "example:cookbook/recipes/living_sky",
    "example:cookbook/recipes/natural_light"
@@ -4102,6 +4103,7 @@
   "prefab",
   "ragdoll",
   "rulebook",
+  "sign",
   "voxel",
   "wfc"
  ]
