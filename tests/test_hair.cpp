@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <memory>
+#include <vector>
 
 namespace {
 
@@ -715,5 +717,44 @@ TEST(Hair, EveryStyleComesToRestOnAStillHead) {
             prev = p;
         }
         EXPECT_LT(speed / double(59 * p.size()), 0.005) << name << ": mean speed (m/s) in its 15th second";
+    }
+}
+
+// Not run by default: how much one update costs with hair on 1, 4 and 16 heads (PF12). The PC perf sheet runs
+//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=Hair.DISABLED_PrintsTheTimeOfAnUpdate
+TEST(Hair, DISABLED_PrintsTheTimeOfAnUpdate) {
+    for (const char* style : { "long", "curly" }) {
+        for (int heads : { 1, 4, 16 }) {
+            std::vector<std::unique_ptr<Head>> all;
+            // One world per head would not show what sharing a world costs: put them all in one.
+            Head first(style, 160);
+            std::vector<kke::RigidWorld::BodyId> bodies;
+            std::vector<kke::RigidWorld::HairId> hairs{ first.hair };
+            for (int i = 1; i < heads; ++i) {
+                kke::RigidWorld::BodyDesc b;
+                b.shape = kke::RigidWorld::Shape::Sphere;
+                b.motion = kke::RigidWorld::Motion::Kinematic;
+                b.clothOnly = true;
+                b.radius = Head::kRadius;
+                b.position = first.centre + glm::vec3(0.5f * float(i), 0.0f, 0.0f);
+                bodies.push_back(first.world.add(b));
+                kke::HairDesc d = first.desc;
+                for (glm::vec3& r : d.roots) r += glm::vec3(0.5f * float(i), 0.0f, 0.0f);
+                hairs.push_back(first.world.addHair(d));
+            }
+            double total = 0.0, worst = 0.0, hairMs = 0.0;
+            int frames = 0;
+            for (int i = 0; i < 360; ++i) {
+                first.move(float(i) / 60.0f, 1.0f / 60.0f);
+                first.world.step(1.0f / 60.0f);
+                if (i < 60) continue; // settle
+                total += first.world.lastClothMs();
+                worst = std::max(worst, first.world.lastClothMs());
+                hairMs += first.world.lastClothParts().hair;
+                ++frames;
+            }
+            std::printf("Hair update: style %s, %d head(s) x 160 guides: %.3f ms average, %.3f worst, of which hair as a whole %.3f\n", style, heads, total / frames, worst,
+                        hairMs / frames);
+        }
     }
 }
