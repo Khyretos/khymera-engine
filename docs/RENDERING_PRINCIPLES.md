@@ -459,7 +459,7 @@ turns this off too). Point lights'
 faces are perspective and keep every caster.
 
 **Cached far cascade (PF8, 2026-11-23).** The setting `shadowCacheFrames`
-(1 = off, the default; 2 to 8; `KKE_SHADOW_CACHE=n`; Settings > "Far shadow
+(1 = off; 2 to 8, 4 the default since the PC A/B (biomes 7.40 -> 4.23 ms of sun shadows, cloth_hair 5.14 -> 4.69 ms); `KKE_SHADOW_CACHE=n`; Settings > "Far shadow
 updates") keeps the farthest sun cascade for up to n frames instead of drawing
 it again every frame. The far tile covers the most ground with the most
 casters, so it is usually the costliest. The shadow pass then loads the atlas,

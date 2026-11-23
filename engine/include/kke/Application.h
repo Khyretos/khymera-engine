@@ -1170,7 +1170,7 @@ private:
         uint32_t views = 0, age = 0;
         bool valid = false;
     } m_farCascade;
-    int m_shadowCacheFrames = 1;
+    int m_shadowCacheFrames = 4; // EngineSettings' default
     std::optional<int> m_shadowCacheEnv; // KKE_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;
     std::string m_upscalerEnv;               // KKE_UPSCALER

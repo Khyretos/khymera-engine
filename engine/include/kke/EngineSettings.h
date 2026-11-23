@@ -87,8 +87,9 @@ struct EngineSettings {
         bool contactShadows = true;
         // Cached far shadow cascade (PF8): the farthest sun-shadow cascade is drawn again every this many frames (and
         // whenever the sun turns or the camera moves far), the nearer ones every frame. 1 = every frame (off); 2..8.
-        // Far shadows of moving things lag by up to that many frames.
-        int shadowCacheFrames = 1;
+        // Far shadows of moving things lag by up to that many frames. 4 by default: on the PC it took biomes' sun
+        // shadows from 7.40 to 4.23 ms, the picture within 0.06% of every frame.
+        int shadowCacheFrames = 4;
         // Light probes (ENG-F01): probe visibility keeps their light from leaking through walls (a
         // little GPU time where a game uses probes); glowLight: how much glowing materials light
         // the rooms around them, 0 (off) .. 1 (as the game made them).
