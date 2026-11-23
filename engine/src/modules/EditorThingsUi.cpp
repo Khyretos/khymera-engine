@@ -240,9 +240,10 @@ void EditorModule::thingsPanel() {
                       [this, after] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { sc->things().store().fromJson(after); thingsView().dirty = true; } } });
     };
 
-    gui::beginChild("##thingslist", glm::vec2(std::max(fs * 22.0f, gui::contentRegionAvail().x * 0.4f), 0.0f));
+    ui::beginSplit("##thingsSplit", 22.0f, 0.4f);
+    gui::beginChild("##thingslist", glm::vec2(0.0f, 0.0f));
     if (ui::button(nf::CodAdd, "Thing##add", "A new empty thing: add parts to it.")) structural("New thing", [&] { v.picked = store.create("thing " + std::to_string(store.size() + 1)); });
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
     if (ui::button(nf::CodSave, "Save##things", "Writes every thing and part to <game>/scripts/things.json (Ctrl+S too).")) saveThings();
     gui::endDisabled();
@@ -255,7 +256,7 @@ void EditorModule::thingsPanel() {
         for (std::string w; is >> w;) wanted.push_back(w);
     }
     const std::vector<ThingId> shown = store.with(wanted);
-    if (gui::beginTable("##things", 3, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, gui::contentRegionAvail().y - fs * 1.6f))) {
+    if (!shown.empty() && gui::beginTable("##things", 3, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, gui::contentRegionAvail().y - fs * 1.6f))) {
         gui::tableSetupScrollFreeze(0, 1);
         gui::tableSetupColumn("Thing", gui::TableColumnFlags::WidthStretch, 2.0f);
         gui::tableSetupColumn("Parts", gui::TableColumnFlags::WidthStretch, 3.0f);
@@ -277,28 +278,31 @@ void EditorModule::thingsPanel() {
         }
         gui::endTable();
     }
-    gui::textDisabled("%zu thing(s), full sync %zu bytes", store.size(), parts::fullSyncBytes(store));
+    gui::textDisabled("%zu %s, full sync %zu bytes", store.size(), store.size() == 1 ? "thing" : "things", parts::fullSyncBytes(store));
     ui::tip("What one message to a new player costs for every thing (docs/PARTS.md \"Online\"). Moving things cost a few bytes each.");
     gui::endChild();
-    gui::sameLine();
+    ui::splitNext();
 
     gui::beginChild("##thingspage", glm::vec2(0.0f, 0.0f));
     const parts::Thing* cur = store.get(v.picked);
     if (!cur) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("Pick a thing. A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Each part is edited from its description, and scripts add their own kinds with thing.register.");
-        gui::popTextWrapPos();
+        if (store.size() == 0)
+            ui::emptyState(nf::CodSymbolMisc, "No thing yet", "A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Thing adds one; scripts add their own part kinds with thing.register.");
+        else
+            ui::hint("Pick a thing in the list to see and edit its parts.");
     } else {
         const ThingId id = cur->id;
         ui::heading(nf::CodSymbolMisc, cur->name.empty() ? "thing" : cur->name.c_str());
         char nm[64];
         std::snprintf(nm, sizeof nm, "%s", cur->name.c_str());
-        gui::setNextItemWidth(fs * 12.0f);
-        if (gui::inputText("Name##thing", nm, sizeof nm)) {
-            store.rename(id, nm);
-            v.dirty = true;
+        if (ui::beginProps("##thingName")) {
+            ui::prop("Name", "What thing.find looks for; a zone part is a wire thing with this name (docs/WIRES.md).");
+            if (gui::inputText("##thingname", nm, sizeof nm)) {
+                store.rename(id, nm);
+                v.dirty = true;
+            }
+            ui::endProps();
         }
-        ui::tip("What thing.find looks for; a zone part is a wire thing with this name (docs/WIRES.md).");
         const std::vector<parts::Part> partsNow = cur->parts; // the edits below may change the thing
         std::string removeKind;
         for (const parts::Part& part : partsNow) {
@@ -358,7 +362,7 @@ void EditorModule::thingsPanel() {
         }
         if (!removeKind.empty()) structural("Remove part", [&] { store.removePart(id, removeKind); });
         gui::spacing();
-        gui::setNextItemWidth(fs * 10.0f);
+        ui::fillNext(fs * 11.0f);
         if (gui::beginCombo("##addpart", "Add a part...")) {
             for (const std::string& kn : store.kindNames())
                 if (!store.hasPart(id, kn) && gui::selectable(kn.c_str())) structural("Add part", [&] { store.addPart(id, kn); });
@@ -375,6 +379,7 @@ void EditorModule::thingsPanel() {
         gui::textDisabled("Online: %zu bytes first time (docs/PARTS.md)", parts::fullSyncBytes(one));
     }
     gui::endChild();
+    ui::endSplit();
     gui::end();
 }
 

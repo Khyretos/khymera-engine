@@ -238,7 +238,8 @@ void EditorModule::zonesPanel() {
         gui::end();
         return;
     }
-    gui::beginChild("##zoneslist", glm::vec2(std::max(fs * 24.0f, gui::contentRegionAvail().x * 0.5f), 0.0f));
+    ui::beginSplit("##zonesSplit", 22.0f, 0.5f);
+    gui::beginChild("##zoneslist", glm::vec2(0.0f, 0.0f));
     ui::toggle(nf::CodSymbolRuler, "Draw##zones", &v.showBoxes, "Draw", "Draws every zone in the scene view: green when something is inside, blue when empty.");
     gui::sameLine();
     auto add = [&](ZoneDesc::Shape shape, const char* label, const char* tip) {
@@ -255,16 +256,17 @@ void EditorModule::zonesPanel() {
             v.dirty = true;
         }
     };
+    ui::sameLineIfFits(fs * 6.0f);
     add(ZoneDesc::Shape::Box, "Box", "A new box zone where the camera looks. It exists with no script and is saved in zones.json.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 7.5f);
     add(ZoneDesc::Shape::Sphere, "Sphere", "A new sphere zone where the camera looks.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 8.0f);
     add(ZoneDesc::Shape::Capsule, "Capsule", "A new upright capsule zone where the camera looks.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
     if (ui::button(nf::CodSave, "Save##zones", "Writes zones.json next to the game's scripts: the zones made here, and new places for a script's zones by name.")) saveZones();
     gui::endDisabled();
-    if (gui::beginTable("##zones", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, gui::contentRegionAvail().y))) {
+    if (!set->ids().empty() && gui::beginTable("##zones", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, gui::contentRegionAvail().y))) {
         gui::tableSetupScrollFreeze(0, 1);
         gui::tableSetupColumn("Zone", gui::TableColumnFlags::WidthStretch, 2.0f);
         gui::tableSetupColumn("Shape", gui::TableColumnFlags::WidthStretch, 1.0f);
@@ -293,56 +295,66 @@ void EditorModule::zonesPanel() {
         gui::endTable();
     }
     gui::endChild();
-    gui::sameLine();
+    ui::splitNext();
     gui::beginChild("##zonespage", glm::vec2(0.0f, 0.0f));
     const ZoneDesc* cur = set->get(v.picked);
     if (!cur) {
-        ui::emptyState(nf::CodSymbolRuler, "No zone yet", "A script makes one with zone.add{...}; Box, Sphere or Capsule above makes one here.");
+        ui::emptyState(nf::CodSymbolRuler, "No zone yet", "A script makes one with zone.add{...}, or Box, Sphere and Capsule make one here.");
     } else {
         ZoneDesc d = *cur;
         bool changed = false;
         ui::heading(nf::CodSymbolRuler, d.name.empty() ? ("zone #" + std::to_string(v.picked)).c_str() : d.name.c_str());
         int shape = int(d.shape);
-        gui::setNextItemWidth(fs * 9.0f);
-        if (gui::combo("Shape##z", &shape, kShapes, 3)) {
-            d.shape = ZoneDesc::Shape(shape);
-            changed = true;
-        }
-        ui::tip("Box, sphere or an upright capsule.");
-        changed |= gui::dragFloat3("Position##z", &d.position.x, 0.05f);
-        ui::tip("The centre, in metres.");
-        if (d.shape == ZoneDesc::Shape::Box) {
-            changed |= gui::dragFloat3("Size##z", &d.size.x, 0.05f, 0.05f, 1000.0f);
-            ui::tip("Width, height and depth in metres, before the turn.");
-            float deg = d.yaw * 57.29578f;
-            if (gui::dragFloat("Turn##z", &deg, 0.5f, -360.0f, 360.0f, "%.1f deg")) {
-                d.yaw = deg / 57.29578f;
+        if (ui::beginProps("##zoneProps")) {
+            ui::prop("Shape", "Box, sphere or an upright capsule.");
+            if (gui::combo("##zshape", &shape, kShapes, 3)) {
+                d.shape = ZoneDesc::Shape(shape);
                 changed = true;
             }
-            ui::tip("Turned about the up axis.");
-        } else {
-            changed |= gui::dragFloat("Radius##z", &d.radius, 0.02f, 0.05f, 500.0f);
-            if (d.shape == ZoneDesc::Shape::Capsule) changed |= gui::dragFloat("Height##z", &d.height, 0.05f, 0.1f, 500.0f);
+            ui::prop("Position", "The centre, in metres.");
+            changed |= gui::dragFloat3("##zpos", &d.position.x, 0.05f);
+            if (d.shape == ZoneDesc::Shape::Box) {
+                ui::prop("Size", "Width, height and depth in metres, before the turn.");
+                changed |= gui::dragFloat3("##zsize", &d.size.x, 0.05f, 0.05f, 1000.0f);
+                float deg = d.yaw * 57.29578f;
+                ui::prop("Turn", "Turned about the up axis.");
+                if (gui::dragFloat("##zturn", &deg, 0.5f, -360.0f, 360.0f, "%.1f deg")) {
+                    d.yaw = deg / 57.29578f;
+                    changed = true;
+                }
+            } else {
+                ui::prop("Radius", "In metres.");
+                changed |= gui::dragFloat("##zradius", &d.radius, 0.02f, 0.05f, 500.0f);
+                if (d.shape == ZoneDesc::Shape::Capsule) {
+                    ui::prop("Height", "In metres.");
+                    changed |= gui::dragFloat("##zheight", &d.height, 0.05f, 0.1f, 500.0f);
+                }
+            }
+            char who[96];
+            std::snprintf(who, sizeof who, "%s", d.who.c_str());
+            const bool mine0 = scripts->zones().sourceOf(v.picked).empty();
+            ui::prop("Counts", mine0 ? "Which kinds count: player, body, agent (space separated); empty is all." : "A script's zone keeps the filter its script gives it.");
+            gui::beginDisabled(!mine0);
+            if (gui::inputTextWithHint("##zcounts", "everything", who, sizeof who)) {
+                d.who = who;
+                changed = true;
+            }
+            gui::endDisabled();
+            ui::endProps();
         }
-        char who[96];
-        std::snprintf(who, sizeof who, "%s", d.who.c_str());
         const bool mine = scripts->zones().sourceOf(v.picked).empty();
-        gui::beginDisabled(!mine);
-        if (gui::inputTextWithHint("Counts##z", "everything", who, sizeof who)) {
-            d.who = who;
-            changed = true;
-        }
-        gui::endDisabled();
-        ui::tip(mine ? "Which kinds count: player, body, agent (space separated); empty is all." : "A script's zone keeps the filter its script gives it.");
         if (changed) {
             d.radius = std::max(d.radius, 0.05f);
             if (scripts->zones().changeZone(v.picked, d)) v.dirty = true;
         }
         const auto in = set->inside(v.picked);
-        gui::separatorText("Inside now");
-        if (in.empty()) gui::textDisabled("Nothing.");
-        for (size_t i = 0; i < in.size() && i < 12; ++i) gui::bulletText("%s %u", in[i].first.c_str(), in[i].second);
-        if (in.size() > 12) gui::textDisabled("and %zu more", in.size() - 12);
+        const std::string inCount = std::to_string(in.size()) + (in.size() == 1 ? " thing" : " things");
+        if (ui::section(nf::CodSymbolRuler, "Inside now", true, "What is in this zone right now.", inCount.c_str())) {
+            if (in.empty()) gui::textDisabled("Nothing.");
+            for (size_t i = 0; i < in.size() && i < 12; ++i) gui::bulletText("%s %u", in[i].first.c_str(), in[i].second);
+            if (in.size() > 12) gui::textDisabled("and %zu more", in.size() - 12);
+            ui::endSection();
+        }
         if (mine) {
             gui::spacing();
             if (ui::button(nf::CodTrash, "Delete##zone", "Takes this zone away (it is saved gone with Save).")) {
@@ -353,6 +365,7 @@ void EditorModule::zonesPanel() {
         }
     }
     gui::endChild();
+    ui::endSplit();
     gui::end();
 }
 

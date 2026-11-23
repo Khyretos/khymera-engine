@@ -368,12 +368,12 @@ void EditorModule::levelPanel() {
     gui::setNextItemWidth(fs * 9.0f);
     if (gui::inputText("##levelName", nm, sizeof nm)) v.name = nm;
     ui::tip("The level's name: it is saved as <game>/levels/<name>.level.json.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     if (ui::button(nf::CodNewFile, "New##level", "Starts an empty level (undo brings the old one back).")) {
         edit("New level", [&] { level = Level(); });
         v.sel = v.selEntity = -1;
     }
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 7.0f);
     if (ui::button(nf::CodFolderOpened, "Open##level", "Loads <game>/levels/<name>.level.json.")) {
         std::string why;
         Level read;
@@ -387,21 +387,21 @@ void EditorModule::levelPanel() {
             v.note = "Not opened: " + why;
         }
     }
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
     if (ui::button(nf::CodSave, "Save##level", "Writes the level to <game>/levels/<name>.level.json (Ctrl+S too).")) saveLevel();
     gui::endDisabled();
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 5.0f);
     if (ui::button(nf::CodLayout, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     if (gui::checkbox("Solid##level", &v.solid)) v.bakedStale = true;
     ui::tip("The 3D view shows the level baked: brushes joined and cuts carved out. Off shows only the edges.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 10.0f);
     if (ui::button(nf::CodPackage, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 16.0f);
     gui::setNextItemWidth(fs * 16.0f);
     gui::inputTextWithHint("##map", "a TrenchBroom .map file", v.mapPath, sizeof v.mapPath);
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 11.0f);
     if (ui::button(nf::CodCombine, "Import .map##level", "Replaces this level with a TrenchBroom map: each brush becomes the box that holds it.")) {
         const Level before = level;
         if (importLevelMap(v.mapPath)) {
@@ -679,24 +679,33 @@ void EditorModule::levelPanel() {
         ui::heading(nf::CodLayout, b.name.empty() ? "brush" : b.name.c_str());
         char text[96];
         std::snprintf(text, sizeof text, "%s", b.name.c_str());
-        if (gui::inputText("Name##b", text, sizeof text)) {
-            b.name = text;
-            changed = true;
-        }
-        int shape = int(b.shape);
-        if (gui::combo("Shape##b", &shape, "box\0wedge\0cylinder\0stairs\0")) {
-            b.shape = LevelShape(shape);
-            changed = true;
-        }
-        changed |= gui::checkbox("Cut##b", &b.subtract);
-        ui::tip("A cut carves its shape out of the brushes above it in the list (placed before it) instead of adding.");
-        changed |= gui::dragFloat3("Position##b", &b.position.x, 0.05f);
-        changed |= gui::dragFloat3("Size##b", &b.size.x, 0.05f, 0.0f, 500.0f);
-        changed |= gui::dragFloat("Turn##b", &b.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
-        std::snprintf(text, sizeof text, "%s", b.material.c_str());
-        if (gui::inputTextWithHint("Material##b", "steel, brick ...", text, sizeof text)) {
-            b.material = text;
-            changed = true;
+        if (ui::beginProps("##brushProps")) {
+            ui::prop("Name", "What the brush is called in the level.");
+            if (gui::inputText("##bname", text, sizeof text)) {
+                b.name = text;
+                changed = true;
+            }
+            int shape = int(b.shape);
+            ui::prop("Shape", "Box, wedge, cylinder or stairs.");
+            if (gui::combo("##bshape", &shape, "box\0wedge\0cylinder\0stairs\0")) {
+                b.shape = LevelShape(shape);
+                changed = true;
+            }
+            ui::prop("Cut", "A cut carves its shape out of the brushes above it in the list (placed before it) instead of adding.");
+            changed |= gui::checkbox("##bcut", &b.subtract);
+            ui::prop("Position", "The centre, in metres.");
+            changed |= gui::dragFloat3("##bpos", &b.position.x, 0.05f);
+            ui::prop("Size", "Width, height and depth in metres.");
+            changed |= gui::dragFloat3("##bsize", &b.size.x, 0.05f, 0.0f, 500.0f);
+            ui::prop("Turn", "Turned about the up axis.");
+            changed |= gui::dragFloat("##bturn", &b.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+            std::snprintf(text, sizeof text, "%s", b.material.c_str());
+            ui::prop("Material", "steel, brick ...");
+            if (gui::inputTextWithHint("##bmat", "steel, brick ...", text, sizeof text)) {
+                b.material = text;
+                changed = true;
+            }
+            ui::endProps();
         }
         if (changed) {
             const size_t ix = size_t(v.sel);
@@ -713,23 +722,27 @@ void EditorModule::levelPanel() {
     } else if (v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
         LevelEntity e = level.entities[size_t(v.selEntity)];
         ui::heading(nf::CodSymbolMisc, e.classname.c_str());
-        bool changed = gui::dragFloat3("Position##e", &e.position.x, 0.05f);
-        changed |= gui::dragFloat("Turn##e", &e.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+        bool changed = false;
+        if (ui::beginProps("##entProps")) {
+            ui::prop("Position", "The place, in metres.");
+            changed |= gui::dragFloat3("##epos", &e.position.x, 0.05f);
+            ui::prop("Turn", "Turned about the up axis.");
+            changed |= gui::dragFloat("##eturn", &e.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+            ui::endProps();
+        }
         if (changed) {
             const size_t ix = size_t(v.selEntity);
             edit("Edit entity", [&] { level.entities[ix] = e; });
         }
         if (ui::button(nf::CodTrash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
     } else {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
-        gui::popTextWrapPos();
+        ui::hint("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
     }
     // Problems as wrapped messages (docs/editor-ui-guidelines.md rule 7): a long one is never cut at the edge.
     int errors = 0, warnings = 0;
     for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
     char summary[48];
-    std::snprintf(summary, sizeof summary, "%d error(s), %d warning(s)", errors, warnings);
+    std::snprintf(summary, sizeof summary, "%d %s, %d %s", errors, errors == 1 ? "error" : "errors", warnings, warnings == 1 ? "warning" : "warnings");
     if (ui::section(nf::CodWarning, "Problems", true, "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
                     v.problems.empty() ? "none" : summary)) {
         if (v.problems.empty()) ui::message(ui::Colour::Good, "None: the level is closed and has a player start.");

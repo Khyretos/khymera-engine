@@ -80,7 +80,7 @@ namespace {
 // that is gone): it is shown and kept until another is picked.
 bool nameCombo(const char* label, std::string& value, const std::vector<std::string>& names, const char* tip) {
     bool changed = false;
-    gui::setNextItemWidth(gui::fontSize() * 11.0f);
+    ui::fillNext();
     if (gui::beginCombo(label, value.empty() ? "(pick)" : value.c_str())) {
         for (const std::string& n : names)
             if (gui::selectable(n.c_str(), n == value)) {
@@ -181,9 +181,10 @@ void EditorModule::wiresPanel() {
     const std::vector<std::string> things = bus.thingNames();
     if (v.picked >= int(set.wires.size())) v.picked = int(set.wires.size()) - 1;
 
-    gui::beginChild("##wireslist", glm::vec2(std::max(fs * 26.0f, gui::contentRegionAvail().x * 0.5f), 0.0f));
+    ui::beginSplit("##wiresSplit", 22.0f, 0.5f);
+    gui::beginChild("##wireslist", glm::vec2(0.0f, 0.0f));
     ui::toggle(nf::CodTypeHierarchy, "Draw##wires", &v.draw, "Draw", "Draws a line in the scene view from each wire's thing to the thing it drives: dim when idle, bright when it just sent.");
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     if (ui::button(nf::CodAdd, "Wire##add", "Adds a wire: pick the thing and output, then the thing and input it drives.")) {
         Wire w;
         if (!things.empty()) {
@@ -194,13 +195,13 @@ void EditorModule::wiresPanel() {
         v.picked = int(set.wires.size()) - 1;
         v.dirty = true;
     }
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
     if (ui::button(nf::CodSave, "Save##wires", "Writes the wires into the scene file (editor_placed.json) with the placed models.")) saveWires();
     gui::endDisabled();
-    gui::sameLine();
+    ui::sameLineIfFits(fs * 5.0f);
     ui::toggle(nf::CodCode, "Lua##wires", &v.showLua, "Show Lua", "Shows the Lua these wires mean, to read or paste into a script.");
-    if (gui::beginTable("##wires", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, v.showLua ? gui::contentRegionAvail().y * 0.55f : gui::contentRegionAvail().y))) {
+    if (!set.wires.empty() && gui::beginTable("##wires", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, v.showLua ? gui::contentRegionAvail().y * 0.55f : gui::contentRegionAvail().y))) {
         gui::tableSetupScrollFreeze(0, 1);
         gui::tableSetupColumn("From", gui::TableColumnFlags::WidthStretch, 2.0f);
         gui::tableSetupColumn("To", gui::TableColumnFlags::WidthStretch, 2.0f);
@@ -238,41 +239,57 @@ void EditorModule::wiresPanel() {
         gui::endChild();
     }
     gui::endChild();
-    gui::sameLine();
+    ui::splitNext();
     gui::beginChild("##wirespage", glm::vec2(0.0f, 0.0f));
     if (v.picked < 0 || v.picked >= int(set.wires.size())) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("No wire picked. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}. Wire adds a wire.");
-        gui::popTextWrapPos();
-        gui::separatorText("Things");
-        if (things.empty()) gui::textDisabled("None yet.");
-        for (const std::string& n : things) gui::bulletText("%s", n.c_str());
+        if (set.wires.empty())
+            ui::emptyState(nf::CodTypeHierarchy, "No wire yet", "A wire joins what one thing fires to what another does. Wire adds one.");
+        else
+            ui::hint("Pick a wire in the list to edit it.");
+        const std::string thingCount = std::to_string(things.size()) + (things.size() == 1 ? " thing" : " things");
+        if (ui::section(nf::CodSymbolRuler, "Things", true, "What can fire or be driven. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}.", thingCount.c_str())) {
+            if (things.empty()) gui::textDisabled("None yet.");
+            for (const std::string& n : things) gui::bulletText("%s", n.c_str());
+            ui::endSection();
+        }
     } else {
         Wire w = set.wires[size_t(v.picked)];
         bool changed = false;
-        ui::heading(nf::CodTypeHierarchy, "When");
-        changed |= nameCombo("Thing##from", w.from, things, "The thing that fires.");
-        std::vector<std::string> outs;
-        if (const WireThing* t = bus.thing(w.from)) outs = t->outputs;
-        changed |= nameCombo("Output##from", w.output, outs, "What it fires.");
-        ui::heading(nf::CodArrowRight, "Send");
-        changed |= nameCombo("Thing##to", w.to, things, "The thing that is driven.");
-        std::vector<std::string> ins;
-        if (const WireThing* t = bus.thing(w.to)) ins = t->inputs;
-        changed |= nameCombo("Input##to", w.input, ins, "What it is sent.");
-        char arg[96];
-        std::snprintf(arg, sizeof arg, "%s", w.arg.c_str());
-        gui::setNextItemWidth(fs * 11.0f);
-        if (gui::inputTextWithHint("Argument##w", "none", arg, sizeof arg)) {
-            w.arg = arg;
-            changed = true;
+        if (ui::section(nf::CodTypeHierarchy, "When", true, "What fires.")) {
+            if (ui::beginProps("##wFrom")) {
+                ui::prop("Thing", "The thing that fires.");
+                changed |= nameCombo("##wfromThing", w.from, things, "The thing that fires.");
+                std::vector<std::string> outs;
+                if (const WireThing* t = bus.thing(w.from)) outs = t->outputs;
+                ui::prop("Output", "What it fires.");
+                changed |= nameCombo("##wfromOut", w.output, outs, "What it fires.");
+                ui::endProps();
+            }
+            ui::endSection();
         }
-        ui::tip("Sent along with the input when the output gives none.");
-        gui::setNextItemWidth(fs * 11.0f);
-        changed |= gui::dragFloat("Delay##w", &w.delay, 0.01f, 0.0f, 600.0f, "%.2f s");
-        ui::tip("Seconds between the output firing and the input being sent.");
-        changed |= gui::checkbox("Once##w", &w.once);
-        ui::tip("Works one time only.");
+        if (ui::section(nf::CodArrowRight, "Send", true, "What is driven.")) {
+            if (ui::beginProps("##wTo")) {
+                ui::prop("Thing", "The thing that is driven.");
+                changed |= nameCombo("##wtoThing", w.to, things, "The thing that is driven.");
+                std::vector<std::string> ins;
+                if (const WireThing* t = bus.thing(w.to)) ins = t->inputs;
+                ui::prop("Input", "What it is sent.");
+                changed |= nameCombo("##wtoIn", w.input, ins, "What it is sent.");
+                char arg[96];
+                std::snprintf(arg, sizeof arg, "%s", w.arg.c_str());
+                ui::prop("Argument", "Sent along with the input when the output gives none.");
+                if (gui::inputTextWithHint("##warg", "none", arg, sizeof arg)) {
+                    w.arg = arg;
+                    changed = true;
+                }
+                ui::prop("Delay", "Seconds between the output firing and the input being sent.");
+                changed |= gui::dragFloat("##wdelay", &w.delay, 0.01f, 0.0f, 600.0f, "%.2f s");
+                ui::prop("Once", "Works one time only.");
+                changed |= gui::checkbox("##wonce", &w.once);
+                ui::endProps();
+            }
+            ui::endSection();
+        }
         if (changed) {
             set.wires[size_t(v.picked)] = w;
             v.dirty = true;
@@ -287,6 +304,7 @@ void EditorModule::wiresPanel() {
         }
     }
     gui::endChild();
+    ui::endSplit();
     gui::end();
 }
 
