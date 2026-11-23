@@ -217,11 +217,18 @@ local function onPad(team, p)
   return p.x >= b.min.x and p.x <= b.max.x and p.z >= b.min.z and p.z <= b.max.z
 end
 
+-- Can it walk there now (doors and walls as they are)?
+local function reachable(p)
+  local a, b = nav.nearest(pos), nav.nearest(p)
+  if not a or not b then return false end
+  local pts, partial = nav.path(a, b)
+  return pts ~= nil and not partial
+end
+
 -- The nearest loose crate; only when there is none, and at most every
 -- steal_every seconds, the top crate of your pad (PC match 2026-11-23: it
 -- stripped the red pad within seconds).
 local nextSteal = 0
-local reachable -- defined further down (the nav check); declared here so pickCrate sees the local, not a nil global
 local function pickCrate()
   local best, bestD, steal, stealD = nil, math.huge, nil, math.huge
   for c in pairs(shared.cb.crates or {}) do
@@ -268,14 +275,6 @@ local function setState(s, text)
     state = s
     say(text)
   end
-end
-
--- Can it walk there now (doors and walls as they are)?
-function reachable(p) -- the local declared above pickCrate
-  local a, b = nav.nearest(pos), nav.nearest(p)
-  if not a or not b then return false end
-  local pts, partial = nav.path(a, b)
-  return pts ~= nil and not partial
 end
 
 -- When your house can't be reached (door shut, wall whole): the outer wall

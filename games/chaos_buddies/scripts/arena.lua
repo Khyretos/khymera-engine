@@ -261,6 +261,69 @@ for _, team in ipairs(TEAMS) do
   end
 end
 
+-- ---------------------------------------------------------------- a ray at the walls
+-- shared.cb.rayParts(from, dir, maxDist) -> {pos, normal, part, team} or nil:
+-- the first standing house or wall part a ray meets, from the parts' boxes.
+-- The C4 aim and flight use it with physics.raycast (PC batch 27: a thrown
+-- C4 aimed at the house went through to the far outer wall). A part counts as
+-- gone once a ray across its middle finds nothing there (checked every 2 s).
+local standing = {} -- {lo, hi, part, team}
+local TALL = { panel = true, column = true, beam = true, gate = true }
+for team, b in pairs(shared.cb.bases) do
+  for _, list in ipairs({ b.parts, b.wall.parts }) do
+    for _, part in ipairs(list) do
+      if TALL[part.kind] then
+        local at, h = b.centre + part.pos, part.size * 0.5
+        standing[#standing + 1] = { lo = at - h, hi = at + h, at = at, size = part.size, part = part, team = team }
+      end
+    end
+  end
+end
+timer.Create("cb.arena.gone", 2, 0, function()
+  for _, s in ipairs(standing) do
+    if not s.gone then
+      local sz = s.size
+      local across = sz.x < sz.z and Vec(1, 0, 0) or Vec(0, 0, 1)
+      local half = (sz.x < sz.z and sz.x or sz.z) * 0.5 + 0.3
+      local y = math.min(s.hi.y - 0.1, math.max(s.lo.y + 0.1, 1.0))
+      if not physics.raycast(Vec(s.at.x, y, s.at.z) - across * half, across, half * 2) then s.gone = true end
+    end
+  end
+end)
+shared.cb.partGone = function(part)
+  for _, s in ipairs(standing) do if s.part == part then return s.gone == true end end
+  return false
+end
+shared.cb.rayParts = function(from, dir, maxDist)
+  local best, bestT, bestN, bestS = nil, maxDist or 1e9, nil, nil
+  for _, s in ipairs(standing) do
+    if not s.gone then
+      -- slab test against the box
+      local tmin, tmax, n = 0, bestT, nil
+      local ok = true
+      for _, ax in ipairs({ "x", "y", "z" }) do
+        local o, d, lo, hi = from[ax], dir[ax], s.lo[ax], s.hi[ax]
+        if math.abs(d) < 1e-8 then
+          if o < lo or o > hi then ok = false break end
+        else
+          local t1, t2 = (lo - o) / d, (hi - o) / d
+          local sign = -1
+          if t1 > t2 then t1, t2, sign = t2, t1, 1 end
+          if t1 > tmin then
+            tmin = t1
+            n = Vec(ax == "x" and sign or 0, ax == "y" and sign or 0, ax == "z" and sign or 0)
+          end
+          if t2 < tmax then tmax = t2 end
+          if tmin > tmax then ok = false break end
+        end
+      end
+      if ok and n and tmin < bestT then best, bestT, bestN, bestS = true, tmin, n, s end
+    end
+  end
+  if not best then return nil end
+  return { pos = from + dir * bestT, normal = bestN, part = bestS.part, team = bestS.team, distance = bestT }
+end
+
 -- The player is on the red team for the MVP (the rival AI is blue, D15).
 if player and player.teleport then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
 

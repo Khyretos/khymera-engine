@@ -284,7 +284,7 @@ local function showHand(person)
   end
   local it = items[h.key]
   local m = model(it.model)
-  local ok, why = person.hold(m)
+  local ok, why = person.hold(m, { low = it.hold_low or false })
   if m and not ok then print(string.format("items: %s can't hold %s (%s)", person.id, it.label, tostring(why))) end
   person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
 end
@@ -396,6 +396,14 @@ end
 -- a wall within reach it is stuck on by hand; further away it is thrown and
 -- sticks where it first lands (a wall, the floor, a crate). Q (pad RB) sets
 -- off all of yours (timer_s > 0 in items.json: also by itself after that long).
+-- The nearer of the physics ray and the standing house / wall parts (arena.lua).
+local function firstHit(from, dir, maxDist)
+  local a = physics.raycast(from, dir, maxDist)
+  local b = shared.cb.rayParts and shared.cb.rayParts(from, dir, maxDist) or nil
+  if a and b then return ((a.pos - from):length() <= b.distance) and a or b end
+  return a or b
+end
+
 local flying = {} -- thrown C4: {pos, vel, it, who, inst, mark, spin}
 local GRAVITY = 9.81
 -- impact = true: it goes off where it hits (the impact grenade) instead of sticking.
@@ -413,8 +421,10 @@ end
 local function aimPoint(person, range)
   local eye, dir = person.eye()
   local skip = math.max(0, (person.pos() + Vec(0, 1.2, 0) - eye):dot(dir)) + 0.5
-  local hit = physics.raycast(eye + dir * skip, dir, range)
-  return hit and hit.pos or nil, dir
+  local from = eye + dir * skip
+  local hit = firstHit(from, dir, range)
+  -- nothing (the sky): a point 12 m out along the aim, so it isn't thrown blind
+  return hit and hit.pos or (from + dir * 12), dir
 end
 
 -- The velocity that lands a throw from `from` on `to` with this flat speed.
@@ -430,7 +440,7 @@ use.c4 = function(person, it)
   local target, dir = aimPoint(person, 40)
   -- a wall within reach: stuck on by hand
   if target and (target - chest):length() <= (it.place_m or 2.4) + 0.3 then
-    local n = physics.raycast(chest, (target - chest):normalized(), (it.place_m or 2.4) + 0.6)
+    local n = firstHit(chest, (target - chest):normalized(), (it.place_m or 2.4) + 0.6)
     if n then
       print(string.format("C4: %s sticks one on by hand at %.1f %.1f %.1f", person.id, n.pos.x, n.pos.y, n.pos.z))
       shared.cb.plant(n.pos, n.normal, it, person.id)
@@ -458,7 +468,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
     local step = f.vel * dt
     local len = step:length()
     if f.mark then physics.remove(f.mark); f.mark = nil end
-    local hit = len > 1e-5 and physics.raycast(f.pos, step / len, len + 0.06) or nil
+    local hit = len > 1e-5 and firstHit(f.pos, step / len, len + 0.06) or nil
     if hit then
       table.remove(flying, i)
       if f.inst then models.remove(f.inst) end

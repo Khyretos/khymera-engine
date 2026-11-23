@@ -159,7 +159,7 @@ void VersusModule::registerLua() {
         lua_pushboolean(L, m && m->held(action));
         return 1;
     });
-    // p2.hold(model) / p2.hold(nil)
+    // p2.hold(model [, low]) / p2.hold(nil)
     vm.registerFunction("p2", "hold", [this](lua_State* L) {
         if (!in()) {
             lua_pushboolean(L, false);
@@ -167,7 +167,8 @@ void VersusModule::registerLua() {
         }
         const auto model = lua_isnoneornil(L, 1) ? kke::ModelModule::ModelId(0)
                                                  : static_cast<kke::ModelModule::ModelId>(luaL_checkinteger(L, 1));
-        lua_pushboolean(L, m_p2->hold(model));
+        const bool low = lua_toboolean(L, 2) != 0; // held at the side, arm hanging (player.hold {low})
+        lua_pushboolean(L, m_p2->hold(model, 0.25f, 0.02f, std::nullopt, low));
         return 1;
     });
     // p2.holdAdjust(16 numbers | nil): as player.holdAdjust
