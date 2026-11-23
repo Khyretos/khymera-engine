@@ -1887,7 +1887,7 @@
      "name": "match",
      "qualified": "anim.match",
      "signature": "anim.match(inst, opts) -> frames",
-     "tip": "Plays the model by motion matching over a set of clips; returns how many frames it can pick from.",
+     "tip": "Plays the model by motion matching over a set of clips; returns the frames it picks from.",
      "doc": "Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is\ndescribed by where the feet are, how fast feet and hips move and where the character will be\nand face a third, two thirds and one second later. A few times a second the frame nearest to\nthe pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is\ncovered by inertialization. Run anim.extractRootMotion on the model first and move the body by\nanim.rootMotion. weights: how much each part counts (default feet 0.75, the rest 1, facing 1.5).\n",
      "params": [
       {
