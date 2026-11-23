@@ -203,6 +203,26 @@ only stands in for the game's own moods),
 view alone) its Weather view with that weather, started from the editor,
 and `KKE_EDITOR_TALL=1` makes the bottom panel taller. Screenshots and tests use these.
 
+### The Effects panel (task 158-37)
+
+Bottom panel in the scene views, palette "Effects": a particle effect edited as data. Pick an effect (the built-in ones, the game's
+own, ones you made), or **New** / **Copy** under the name beside it. Layers are on the left (add a stream of a kind, duplicate,
+up, down, remove); the picked layer's settings are on the right in groups (What, Emit, Motion, Look, Over life, Forces, Trails,
+Advanced), built from `kke/EffectFields.h`: numbers, ranges, colours (a colour picker), colour lists, curves (keys you add and
+remove), the effect a particle spawns when it dies, and word choices. Every edit goes through the engine's own loader
+(`ParticleLibrary::setEffect`): a wrong value is refused with the loader's reason and nothing changes; a good one changes the
+effect everywhere it plays at once. **Play** shows it once, **Keep going** runs its streams while you tune, Undo/Redo go back,
+**Save** writes `editor_effects.json` next to the game's scripts (whole-effect entries, kept beside the older per-layer ones).
+`reset` beside a setting takes it out so the engine's own value applies again.
+Picture script: `KKE_EDITOR_EFFECTS=explosion KKE_EDITOR_EFFECTS_STEP='set:spread=120,add:glow,set:life=[0.5,1.2],play,save'`
+(with `KKE_EDITOR_TALL=1` for a roomier panel).
+Not done: removing an effect from the running game (Forget works on the saved file only; the effect goes at the next run),
+a drawn curve editor, a live particle count.
+
+### The Sound Graph tool (task 158-38)
+
+See [SOUND_GRAPH.md](SOUND_GRAPH.md).
+
 ### Problems and Output
 
 The log keeps the last 4000 messages and the last 500 problems

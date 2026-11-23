@@ -477,6 +477,7 @@ set(ENGINE_SOURCES
     src/modules/EditorLodUi.cpp
     src/modules/EditorKitUi.cpp
     src/modules/EditorSoundUi.cpp
+    src/modules/EditorEffectsUi.cpp
     src/modules/EditorDependenciesUi.cpp
     src/backends/sdl/InputKeys.cpp
     src/backends/sdl/InputEvent.cpp

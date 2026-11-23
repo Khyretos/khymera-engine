@@ -45,14 +45,20 @@ TEST(EffectFields, EveryBuiltInLayerRoundTripsThroughOneEditAtATime) {
     for (auto e = all.begin(); e != all.end(); ++e)
         for (const json& layer : e.value()["layers"]) {
             json rebuilt = newLayer("smoke", layer.contains("rate"));
-            if (layer.contains("kind")) EXPECT_EQ(setLayerField(rebuilt, "kind", layer["kind"]), "") << e.key(); // first: flame needs a glow
+            if (layer.contains("kind")) { // first: flame needs a glow
+                EXPECT_EQ(setLayerField(rebuilt, "kind", layer["kind"]), "") << e.key();
+            }
             for (auto k = layer.begin(); k != layer.end(); ++k) {
                 if (k.key() == "kind" || k.key() == "gpu" || k.key() == "ribbon") continue; // gpu and ribbon last: they restrict the rest
                 const std::string why = setLayerField(rebuilt, k.key(), k.value());
                 EXPECT_EQ(why, "") << e.key() << "." << k.key();
             }
             for (const char* late : { "gpu", "ribbon" })
-                if (layer.contains(late)) EXPECT_EQ(setLayerField(rebuilt, late, layer[late]), "") << e.key() << "." << late;
+            {
+                if (layer.contains(late)) {
+                    EXPECT_EQ(setLayerField(rebuilt, late, layer[late]), "") << e.key() << "." << late;
+                }
+            }
         }
 }
 

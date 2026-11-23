@@ -10335,6 +10335,7 @@ constexpr ApiEntry kEntries[] = {
     { "showRagdolls", "bool showRagdolls()", "", "kke/modules/EditorModule.h" },
     { "showScreenButtonPressed", "void showScreenButtonPressed(uint64_t pointer, ui::Element button)", "", "kke/modules/UiModule.h" },
     { "showStateMachine", "bool showStateMachine(const std::string& name = std::string())", "", "kke/modules/EditorModule.h" },
+    { "showEffects", "bool showEffects()", "The Effects panel (task 158-37, docs/EDITOR.md \"The Effects panel\"): a particle effect's layers edited as data, played live and saved to editor_effects.json.", "kke/modules/EditorModule.h" },
     { "showSoundGraph", "bool showSoundGraph()", "The Sound Graph tool (task 158-38, docs/SOUND_GRAPH.md): a sound built from nodes (tone, envelope, filter, echo), played in the editor and saved as sounds/<name>.sound.json.", "kke/modules/EditorModule.h" },
     { "showTerrain", "bool showTerrain()", "The Terrain panel (task 63, docs/EDITOR.md \"The Terrain panel\"): a brush for the land the scripts made with terrain.create.", "kke/modules/EditorModule.h" },
     { "showThings", "void showThings()", "The Things panel (tasks 99-101): things and their parts, edited from their descriptions.", "kke/modules/EditorModule.h" },
