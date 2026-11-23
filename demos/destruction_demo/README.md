@@ -68,6 +68,9 @@ crumbles moves onto what was behind it. Loose pieces that land
 hard (7 m/s, a panel slider) break up again, down to 5 cm. Steel plates dent where they're hit
 (`kke::Dents`). The ball throws dust and chips where it lands.
 
+## Material range (task 220)
+The last scene stands a sample of every material the engine knows (`kke/MaterialLibrary.h`, [docs/MATERIALS.md](../../docs/MATERIALS.md)) in a row, each with a sign saying what it is, what it weighs and how it breaks. The panel (F3) says what the middle of the screen is made of in every scene.
+
 ## Controls
 
 Every demo uses the same layout, the usual third-person one ([docs/INPUT.md, "Demo controls"](../../docs/INPUT.md#demo-controls)). The bar at the bottom of the screen says what each button does right now, with the picture of the button for the keyboard or the controller in your hands, and lights a button up while it is pressed. What they do here:
@@ -111,7 +114,8 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 
 | Variable | What it does |
 |---|---|
-| `KKE_DESTRUCT_SCENE=0..6` | Start in that scene (walls, range, crane, implosion, street, car, breach) |
+| `KKE_DESTRUCT_SCENE=0..8` | Start in that scene (walls, range, crane, implosion, street, car, breach, slab, material range) |
+| `KKE_DESTRUCT_PANEL=1` | Start with the panel open (pictures) |
 | `KKE_DESTRUCT_TOOL=0..6` | Ball, pistol, rifle, jackhammer, .50, grenade, C4 (with AUTOFIRE it wins over the tool a scene picks) |
 | `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |
 | `KKE_DESTRUCT_AUTOFIRE=N` | Fire every N frames where the view points (the range: round the six targets, a little off each time; the car scene: launch; the jackhammer: held, under the breaker's chisel, or in first person where the view points; on the street the character walks the breaker over it, a second on each spot, 7 spots a row, 5 rows), and log a line every 120 frames |

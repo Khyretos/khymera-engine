@@ -33,7 +33,8 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `hit_strength` | N s per m2 of bond: the impulse a square metre takes from a hit before it gives |
 | `young`, `poisson` | GPa, and the sideways bulge: how stiff it is (how long a hit lasts) |
 | `crush_energy` | MJ to break up a cubic metre: how big the crater a hit leaves is |
-| `breaks` | how it gives: `shatter`, `burst`, `crack`, `splinter`, `crumble`, `bend`, `tear` or `none` |
+| `breaks` | how it gives: `shatter`, `burst`, `crack`, `splinter`, `crumble`, `bend`, `tear` or `none`. `burst` really lets go all at once: once one bond between two pieces of it breaks, every bond between its pieces in that body goes (`RigidFracture::Material::burst`) |
+| `piece` | m: about how big its pieces are; use it as a structure part's `chunk` (tempered glass 0.1, brick 0.22, steel 0.4) |
 | `cell_spread` | per-cell strength, 0 to 0.9: each bond between pieces is up to this share stronger or weaker, so a wall gives at its weak spots first. The same building is the same every time. |
 | `color`, `metallic`, `roughness` | what its pieces look like (sRGB) |
 | `sound` | what a hit sounds like: `stone`, `wood`, `metal`, `glass`, `rubber`, `dirt`, `plastic` |
@@ -79,6 +80,19 @@ and the error names the material and the field.
 - The destruction demo: the panel (F3) says what the middle of the screen is made of ("Aiming at Steel: 7850 kg/m3.
   Bends and dents; tears only under a big force."), and its walls and steel frames take the library's numbers and
   colours.
+- The destruction demo's **Material range** scene (the last scene): a sample of every material in the library, side
+  by side, each with a sign (`kke/WorldSigns.h`) and broken into pieces of its own `piece` size. Throw the steel ball,
+  shoot or blow them up: tempered glass bursts, plain glass breaks where it is hit, brick crumbles, wood splinters,
+  steel and adamantium hold. A material a game adds shows up in the range too.
 
-Still to come (task 220): signs in the world by every material, the full labelled range in the destruction demo with
-each material breaking its own way, the tool wheel, and an editor view of what any object is made of.
+## Signs
+`kke::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of
+its reach and is drawn under every panel. In Lua: `sign.add{pos, title, text, reach = 18}` → id,
+`sign.text(id, title [, text])`, `sign.move(id, pos)`, `sign.remove(id)`, `sign.count()`:
+```lua
+local m = materials.get("brick")
+sign.add{ pos = Vec(0, 2.6, -5), title = m.label, text = m.sign }
+```
+
+Still to come (task 220): each material breaking more its own way (wood splinters along the grain, laminated glass
+staying in one sheet, steel bending), the tool wheel, and an editor view of what any object is made of.

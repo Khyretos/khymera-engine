@@ -255,6 +255,7 @@ add_executable(kke_tests
     test_csg.cpp
     test_hot_module.cpp
     test_hot_pe.cpp
+    test_world_signs.cpp
     test_parts.cpp
     test_script_parts.cpp
     test_music.cpp

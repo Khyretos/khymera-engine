@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <iterator>
 #include <cmath>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -110,6 +111,13 @@ const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::stri
         { "asphalt", P::concrete(), { 0.22f, 0.22f, 0.23f }, 0.04f, false, true, A::Stone },
         { "gravel", P::brick(), { 0.52f, 0.49f, 0.44f }, 0.04f, false, true, A::Stone },
         { "soil", P::wood(), { 0.4f, 0.3f, 0.2f }, 0.04f, false, true, A::Dirt },
+        // The rest of the material range (task 220, kke/MaterialLibrary.h).
+        { "aluminium", { 40000.0f, 20.0f, 0.4f, 0.1f }, { 0.75f, 0.77f, 0.8f }, 0.02f, true, false, A::Metal },
+        { "car_glass", P::glass(), { 0.8f, 0.9f, 0.93f }, 0.05f, false, true, A::Glass },
+        { "tempered_glass", P::glass(), { 0.82f, 0.92f, 0.95f }, 0.05f, false, true, A::Glass },
+        { "ice", P::glass(), { 0.88f, 0.95f, 1.0f }, 0.05f, false, true, A::Glass },
+        { "kevlar", { 200000.0f, 0.0f, 0.2f, 0.3f }, { 0.78f, 0.66f, 0.3f }, 0.015f, false, false, A::Plastic }, // soaks bullets up
+        { "adamantium", { 1.0e9f, 10.0f, 0.6f, 0.05f }, { 0.45f, 0.48f, 0.52f }, 0.0f, true, false, A::Metal },
     };
     for (const Stuff& s : table)
         if (name == s.name) return s;
@@ -117,20 +125,24 @@ const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::stri
 }
 
 const DestructionDemoModule::Stuff& DestructionDemoModule::stuffAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
+    return stuff(materialAt(body, point, object, chunk));
+}
+
+std::string DestructionDemoModule::materialAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const {
     if (object) *object = 0;
     if (chunk) *chunk = 0;
     for (const Plate& p : m_plates)
-        if (p.body == body) return stuff("steel");
+        if (p.body == body) return "steel";
     for (const Post& p : m_statics)
-        if (p.body == body) return stuff("steel");
+        if (p.body == body) return "steel";
     for (kke::RigidWorld::BodyId b : m_crates)
-        if (b == body) return stuff("wood");
-    if (!m_breakables) return stuff("ground");
+        if (b == body) return "wood";
+    if (!m_breakables) return "ground";
     uint32_t id = 0, best = 0;
-    if (!kke_destruct::pieceAt(m_breakables->rigid(), body, point, id, best)) return stuff("ground");
+    if (!kke_destruct::pieceAt(m_breakables->rigid(), body, point, id, best)) return "ground";
     if (object) *object = id;
     if (chunk) *chunk = best;
-    return stuff(m_wear->materialOf(id, best));
+    return m_wear->materialOf(id, best);
 }
 
 void DestructionDemoModule::init(kke::Application& app) {
@@ -194,7 +206,7 @@ void DestructionDemoModule::defineInput() {
     c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
     // One name for every scene, in the enum's order: a scene without a name showed the last one's ("Breach a house" on the slab).
-    const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab" };
+    const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab", "Material range" };
     static_assert(std::size(sceneNames) == kSceneCount, "every scene needs a name in the bottom bar");
     c.scenes(std::vector<std::string>(std::begin(sceneNames), std::end(sceneNames)), [this] { return m_scene; }, [this](int s) { loadScene(s); });
     auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
@@ -261,6 +273,7 @@ bool DestructionDemoModule::held(const char* action) const {
 }
 
 void DestructionDemoModule::clearScene() {
+    m_signs.clear();
     if (!m_rigid) return;
     kke::RigidWorld& w = m_rigid->world();
     if (m_breakables) m_breakables->clear();
@@ -343,6 +356,31 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
     const uint32_t id = m_breakables->makeStructure(std::move(fr), origin, m_frame.options, std::move(colors), "demo");
     std::printf("[destruct] building: %zu parts, %zu pieces, %zu bonds%s\n", m_frame.parts.size(), chunks, bonds, id ? "" : " (refused)");
     if (id) m_objects.push_back(id);
+}
+
+// The material range (task 220): a sample of every material in the engine's shared library, side by side in front of
+// the player, each with a sign saying what it is, what it weighs and how it breaks, and broken into pieces of its own
+// size. Steel bends rather than breaks and adamantium never breaks: they stand as the hard references.
+void DestructionDemoModule::buildMaterialRange() {
+    const std::vector<std::string> names = kke::MaterialLibrary::shared().names();
+    const float gap = 2.6f;
+    const float x0 = -0.5f * gap * float(names.size() - 1);
+    for (size_t i = 0; i < names.size(); ++i) {
+        const kke::MaterialInfo& m = *kke::MaterialLibrary::shared().find(names[i]);
+        const bool sheet = m.id.find("glass") != std::string::npos || m.id == "kevlar" || m.id == "aluminium";
+        const glm::vec3 size(1.6f, 2.0f, sheet ? 0.06f : 0.2f);
+        const glm::vec3 at(x0 + gap * float(i), 0.0f, -5.0f);
+        addWall(at, size, m.id.c_str(), m.piece);
+        char weight[48];
+        std::snprintf(weight, sizeof(weight), "%.0f kg/m3. ", double(m.density));
+        std::string about = m.about;
+        if (!about.empty()) about[0] = char(std::toupper(static_cast<unsigned char>(about[0])));
+        m_signs.add({ at + glm::vec3(0.0f, size.y + 0.35f, 0.0f), m.label, weight + about + ".", 16.0f });
+    }
+}
+
+void DestructionDemoModule::renderUiOverlay() {
+    if (m_app) m_signs.draw(m_app->camera());
 }
 
 void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed) {
@@ -454,6 +492,9 @@ void DestructionDemoModule::loadScene(int scene) {
         addWall(glm::vec3(0.0f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f, true);
         addPane(glm::vec3(3.8f, 1.2f, -6.0f), glm::vec3(2.4f, 2.4f, 0.08f), 2, 0.3f);
         addPane(glm::vec3(7.5f, 1.2f, -6.0f), glm::vec3(2.0f, 2.0f, 0.02f), 1, 0.4f);
+        if (m_tool != kBall) m_tool = kBall;
+    } else if (m_scene == kMaterials) {
+        buildMaterialRange();
         if (m_tool != kBall) m_tool = kBall;
     } else if (m_scene == kRange) {
         // Brick, concrete, planks, glass and a steel plate 7 m ahead, a
@@ -853,8 +894,9 @@ void DestructionDemoModule::buildPanel() {
     s.note("The bar at the bottom says what every button does with the tool in your hands.");
     // Task 220: what the thing in the middle of the screen is made of, from the engine's shared materials.
     s.text([this] { return lookingAt(); });
+    s.text("Material range: a sample of every material the engine knows, each with its sign. Throw the ball, shoot or blow them up: each breaks its own way.").showIf([this] { return m_scene == kMaterials; });
     if (std::getenv("KKE_DESTRUCT_PANEL")) panel->setState(kke::DemoPanelModule::State::Open); // pictures with the panel open
-    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks" }, [this] { loadScene(m_scene); });
+    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks", "Material range: every material" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
     s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });

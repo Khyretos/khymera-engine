@@ -8,6 +8,7 @@
 #include "Arsenal.h"
 #include "Demolition.h"
 
+#include "kke/WorldSigns.h"
 #include "kke/AudioMixer.h"
 #include "kke/Decals.h"
 #include "kke/Dents.h"
@@ -63,11 +64,15 @@ public:
     void renderTranslucent(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
     void shutdown() override;
+    void renderUiOverlay() override; // the material range's signs
 
-    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kSceneCount };
+    enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kMaterials = 8, kSceneCount };
     enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kToolCount };
 
     void loadScene(int scene);
+    void buildMaterialRange();
+    // The material at a hit by name ("brick", "aluminium"; "ground" for the yard): the shared library's id.
+    std::string materialAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const;
     static constexpr size_t kMaxBalls = 12;  // thrown balls kept
     static constexpr size_t kMaxMarks = 600; // holes, cracks, scorches kept
 
@@ -177,6 +182,7 @@ private:
     std::unique_ptr<kke::DynamicMeshRenderer> m_solid, m_loose, m_rest, m_glass, m_chipMesh, m_ballMesh, m_crateMesh, m_tracerMesh, m_crosshair, m_caseMesh, m_roundMesh;
     std::unique_ptr<kke::SphereImpostorRenderer> m_glowBalls; // bullets' heads, fuse and C4 lights, the throw's arc
     std::vector<uint32_t> m_objects;                          // every breakable in the scene
+    kke::WorldSigns m_signs;                                  // the material range's signs (task 220)
 
     // The tools in the hands (Tools.cpp).
     kke::ModelModule* m_models = nullptr;

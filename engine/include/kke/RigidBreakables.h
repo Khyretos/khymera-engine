@@ -387,6 +387,7 @@ private:
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
     void reindex(Object& o);
+    void burst(Object& o, const std::vector<uint32_t>& chunks); // burst materials let go all at once
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
     void trimDebris();
     RigidWorld& m_world;

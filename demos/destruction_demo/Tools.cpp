@@ -567,7 +567,7 @@ std::string DestructionDemoModule::lookingAt() const {
     const glm::vec3 dir = glm::normalize(cam.target - cam.position);
     const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, 60.0f, solidOnly());
     if (!h.hit) return "Aim at something to see what it is made of.";
-    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(stuffAt(h.body, h.point, nullptr, nullptr).name);
+    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(materialAt(h.body, h.point, nullptr, nullptr));
     return m ? "Aiming at " + m->sign() : "Aiming at the ground.";
 }
 

@@ -33,6 +33,7 @@ bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
     out.poisson = m.poisson;
     out.crushEnergy = m.crushEnergy * 1e6f;
     out.cellSpread = m.cellSpread;
+    out.burst = m.breaks == BreakStyle::Burst;
     return true;
 }
 

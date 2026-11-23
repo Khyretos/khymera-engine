@@ -184,8 +184,31 @@ void RigidBreakables::clear() {
     while (!m_objects.empty()) remove(m_objects.begin()->first);
 }
 
+// Burst materials (tempered glass, RigidFracture::Material::burst, task 220): once one bond between two pieces of it
+// in a body breaks, every bond between pieces of it in that body goes too, so it falls apart all at once into its
+// small pieces instead of cracking where it was hit.
+void RigidBreakables::burst(Object& o, const std::vector<uint32_t>& chunks) {
+    RigidFracture& f = o.fracture;
+    if (f.materials.empty()) return;
+    auto bursts = [&](uint32_t c) {
+        const uint8_t m = f.chunks[c].material;
+        return m < f.materials.size() && f.materials[m].burst;
+    };
+    bool any = false, broken = false;
+    for (uint32_t c : chunks) any = any || bursts(c);
+    if (!any) return;
+    for (uint32_t c : chunks)
+        for (uint32_t k : f.bondsOfChunk[c])
+            if (f.bonds[k].broken() && bursts(f.bonds[k].a) && bursts(f.bonds[k].b)) broken = true;
+    if (!broken) return;
+    for (uint32_t c : chunks)
+        for (uint32_t k : f.bondsOfChunk[c])
+            if (bursts(f.bonds[k].a) && bursts(f.bonds[k].b)) f.bonds[k].health = 0.0f;
+}
+
 bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed) {
     const Piece old = o.bodies[index];
+    burst(o, old.chunks);
     std::vector<std::vector<uint32_t>> groups = o.fracture.islands(old.chunks);
     if (groups.size() < 2) return false;
     // Each group starts where its part of the body was, moving as that part moved.

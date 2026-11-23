@@ -31,6 +31,7 @@ stone:
   young: 50
   poisson: 0.25
   crush_energy: 0.8
+  piece: 0.3
   breaks: crumble
   cell_spread: 0.2
   color: [0.55, 0.53, 0.5]
@@ -48,6 +49,7 @@ concrete:
   young: 30
   poisson: 0.2
   crush_energy: 0.6
+  piece: 0.3
   breaks: crumble
   cell_spread: 0.25
   color: [0.62, 0.61, 0.58]
@@ -65,6 +67,7 @@ brick:
   young: 15
   poisson: 0.2
   crush_energy: 0.3
+  piece: 0.22
   breaks: crumble
   cell_spread: 0.3
   color: [0.58, 0.3, 0.22]
@@ -82,6 +85,7 @@ wood:
   young: 11
   poisson: 0.35
   crush_energy: 0.25
+  piece: 0.25
   breaks: splinter
   cell_spread: 0.3
   color: [0.55, 0.38, 0.22]
@@ -99,6 +103,7 @@ steel:
   young: 200
   poisson: 0.3
   crush_energy: 1000000
+  piece: 0.4
   breaks: bend
   color: [0.3, 0.33, 0.38]
   metallic: 1
@@ -116,6 +121,7 @@ glass:
   young: 70
   poisson: 0.22
   crush_energy: 0.05
+  piece: 0.25
   breaks: shatter
   color: [0.75, 0.9, 0.95]
   roughness: 0.05
@@ -132,6 +138,7 @@ aluminium:
   young: 69
   poisson: 0.33
   crush_energy: 5
+  piece: 0.3
   breaks: tear
   color: [0.7, 0.72, 0.75]
   metallic: 1
@@ -149,6 +156,7 @@ car_glass:
   young: 70
   poisson: 0.22
   crush_energy: 0.1
+  piece: 0.2
   breaks: crack
   color: [0.7, 0.85, 0.9]
   roughness: 0.05
@@ -164,6 +172,7 @@ tempered_glass:
   young: 70
   poisson: 0.22
   crush_energy: 0.03
+  piece: 0.1
   breaks: burst
   color: [0.72, 0.88, 0.92]
   roughness: 0.05
@@ -180,6 +189,7 @@ ice:
   young: 9
   poisson: 0.33
   crush_energy: 0.1
+  piece: 0.2
   breaks: shatter
   color: [0.8, 0.92, 1.0]
   roughness: 0.1
@@ -195,6 +205,7 @@ kevlar:
   young: 112
   poisson: 0.36
   crush_energy: 50
+  piece: 0.2
   breaks: tear
   cell_spread: 0.1
   color: [0.78, 0.66, 0.3]
@@ -211,6 +222,7 @@ adamantium:
   young: 1000
   poisson: 0.3
   crush_energy: 1000000000
+  piece: 0.5
   breaks: none
   color: [0.42, 0.45, 0.5]
   metallic: 1
@@ -225,7 +237,7 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
+                          "breaks", "piece", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
 
 std::string sentence(std::string s) {
     if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
@@ -336,6 +348,7 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("poisson", out.poisson, -0.99f, 0.5f)) return fail("poisson must be -0.99 to 0.5");
     if (!number("crush_energy", out.crushEnergy, 1.0e-4f, 1.0e10f)) return fail("crush_energy must be 0.0001 to 1e10 MJ/m3");
     if (!number("cell_spread", out.cellSpread, 0.0f, 0.9f)) return fail("cell_spread must be 0 to 0.9");
+    if (!number("piece", out.piece, 0.02f, 5.0f)) return fail("piece must be 0.02 to 5 m");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
     if (auto f = v.find("breaks"); f != v.end())
@@ -403,7 +416,7 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "label", m.label },       { "about", m.about },           { "density", m.density },
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
-        { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "cell_spread", m.cellSpread },
+        { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },
     };

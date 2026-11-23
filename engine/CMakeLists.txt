@@ -148,6 +148,7 @@ set(ENGINE_SOURCES
     src/Dents.cpp
     src/Structure.cpp
     src/MaterialLibrary.cpp
+    src/WorldSigns.cpp
     src/AnimEvents.cpp
     src/AnimPlayer.cpp
     src/MotionMatching.cpp

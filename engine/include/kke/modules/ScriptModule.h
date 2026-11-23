@@ -18,6 +18,7 @@
 #include "kke/ScriptFx.h"
 #include "kke/ScriptLights.h"
 #include "kke/WorldButtons.h"
+#include "kke/WorldSigns.h"
 #include "kke/ScriptMusic.h"
 #include "kke/ScriptStore.h"
 #include "kke/ScriptTables.h"
@@ -413,6 +414,8 @@ public:
     // for its own use (a push) leaves the press to the button then.
     int buttonInReach() const { return m_buttonFocus; }
     const WorldButtons& worldButtons() const { return m_worldButtons; }
+    // sign.*: signs in the world (kke/WorldSigns.h), drawn over the picture.
+    const WorldSigns& worldSigns() const { return m_signs; }
     // breakable.*'s rigid breakables (Jolt), null until a script made one
     // or without Jolt: a game's guns break them (kke/BulletDamage.h).
     ScriptBreakables* rigidBreakables() { return m_rigidBreakables.get(); }
@@ -621,6 +624,8 @@ private:
     const Camera& shownCamera() const;
     ScriptLights m_lights; // light.*: lamps scripts placed (kke/ScriptLights.h)
     WorldButtons m_worldButtons;              // button.*
+    WorldSigns m_signs;                       // sign.*
+    std::map<uint32_t, std::string> m_signOwner; // sign id -> the script that placed it
     std::function<glm::vec3()> m_playerFeet;  // setPlayerFeet
     int m_buttonFocus = 0;                    // the button in reach this frame
     ui::Document m_buttonDoc;                 // its prompt

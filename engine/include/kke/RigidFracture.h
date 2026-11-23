@@ -71,6 +71,8 @@ struct RigidFracture {
         float crushEnergy = 0.8e6f;
         // Per-cell strength (kke/MaterialLibrary.h): each bond is up to this share stronger or weaker (0 = all alike).
         float cellSpread = 0.0f;
+        // Lets go all at once (tempered glass): one broken bond between its pieces in a body breaks them all.
+        bool burst = false;
     };
     std::vector<Material> materials;
     std::vector<Chunk> chunks;

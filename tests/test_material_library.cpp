@@ -1,5 +1,6 @@
 // The shared materials (kke/MaterialLibrary.h, task 220): built in, read from data, used by structures and Lua.
 #include "kke/MaterialLibrary.h"
+#include "kke/RigidBreakables.h"
 #include "kke/RigidFracture.h"
 #include "kke/RigidWorld.h"
 #include "kke/ScriptBreakables.h"
@@ -9,6 +10,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <set>
@@ -170,4 +172,65 @@ TEST(MaterialLibrary, LuaReadsAndDefinesMaterials) {
     )", "level.lua")) << err();
     EXPECT_FLOAT_EQ(MaterialLibrary::shared().find("lua_wood")->density, 750.0f);
     MaterialLibrary::shared().reset(); // the other tests see the built-in ones
+}
+
+namespace {
+
+// A 1.6 m pane of a material, standing on the ground, hit by a 20 kg ball at 12 m/s; returns the bonds broken.
+size_t paneHit(const char* material, size_t* bonds) {
+    RigidWorld::Settings settings;
+    settings.threads = 0;
+    RigidWorld w(settings);
+    RigidWorld::BodyDesc g;
+    g.shape = RigidWorld::Shape::Box;
+    g.motion = RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(g);
+    RigidBreakables rb(w);
+    std::vector<RigidFracture::Material> mats(1);
+    structureMaterial(material, mats[0]);
+    StructurePart p;
+    p.centre = glm::vec3(0.0f, 1.0f, 0.0f);
+    p.size = glm::vec3(1.6f, 2.0f, 0.06f);
+    p.chunk = 0.15f;
+    StructureOptions so;
+    so.cell = 0.03f;
+    RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = 0.05f;
+    o.armAfterSeconds = 0.0f;
+    const uint32_t id = rb.add(makeStructure({ p }, mats, so), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+    RigidWorld::BodyDesc b;
+    b.shape = RigidWorld::Shape::Sphere;
+    b.radius = 0.2f;
+    b.mass = 20.0f;
+    b.position = glm::vec3(0.0f, 1.0f, 1.0f);
+    b.velocity = glm::vec3(0.0f, 0.0f, -12.0f);
+    w.add(b);
+    for (int i = 0; i < 30; ++i) {
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    *bonds = rb.fracture(id)->bonds.size();
+    return rb.fracture(id)->brokenCount();
+}
+
+} // namespace
+
+TEST(MaterialLibrary, TemperedGlassBurstsAllAtOncePlainGlassBreaksWhereHit) {
+    RigidFracture::Material m;
+    ASSERT_TRUE(structureMaterial("tempered_glass", m));
+    EXPECT_TRUE(m.burst);
+    ASSERT_TRUE(structureMaterial("glass", m));
+    EXPECT_FALSE(m.burst);
+    size_t plainBonds = 0, temperedBonds = 0;
+    const size_t plain = paneHit("glass", &plainBonds);
+    const size_t tempered = paneHit("tempered_glass", &temperedBonds);
+    std::printf("[ burst ] glass %zu of %zu bonds broken, tempered glass %zu of %zu\n", plain, plainBonds, tempered, temperedBonds);
+    EXPECT_GT(plain, 0u);
+    EXPECT_LT(plain, plainBonds) << "plain glass keeps what the ball missed";
+    EXPECT_EQ(tempered, temperedBonds) << "tempered glass lets go of every piece";
+    size_t steelBonds = 0;
+    EXPECT_EQ(paneHit("adamantium", &steelBonds), 0u) << "adamantium never breaks";
 }

@@ -256,6 +256,14 @@ void ScriptModule::init(Application& app) {
     m_vm->printSink = [this](const std::string& src, const std::string& text) { log(src, text); };
     m_vm->onUnload = [this](const std::string& source) {
         releaseScript(source);
+        for (auto it = m_signOwner.begin(); it != m_signOwner.end();) {
+            if (it->second == source) {
+                m_signs.remove(it->first);
+                it = m_signOwner.erase(it);
+            } else {
+                ++it;
+            }
+        }
         if (m_terrain) m_terrain->release(source);
         if (m_voxels) m_voxels->release(source);
         if (m_water) m_water->release(source);
@@ -786,6 +794,55 @@ void ScriptModule::bindAll() {
     });
     vm.registerFunction("light", "count", [this](lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(m_lights.count(m_vm->currentSource())));
+        return 1;
+    });
+
+    // sign.*: signs in the world (kke/WorldSigns.h): a title and a line of text hanging at a point, facing the
+    // camera, fading out with distance. sign.add{pos, title, text, reach = 18} -> id
+    vm.registerFunction("sign", "add", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        size_t mine = 0;
+        for (const auto& [id, owner] : m_signOwner) mine += owner == m_vm->currentSource();
+        if (mine >= 64) return luaL_error(L, "sign.add: this script already has 64 signs");
+        WorldSigns::Sign sign;
+        sign.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f));
+        sign.title = ScriptVM::fieldString(L, 1, "title", "");
+        sign.text = ScriptVM::fieldString(L, 1, "text", "");
+        sign.reach = ScriptVM::fieldNumber(L, 1, "reach", 18.0f);
+        const uint32_t id = m_signs.add(std::move(sign));
+        m_signOwner[id] = m_vm->currentSource();
+        lua_pushinteger(L, lua_Integer(id));
+        return 1;
+    });
+    auto ownSign = [this](lua_State* L, const char* what) -> uint32_t {
+        const uint32_t id = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+        auto it = m_signOwner.find(id);
+        if (it == m_signOwner.end() || it->second != m_vm->currentSource()) kke::luaError(L, "%s: %d is not a sign this script placed", what, int(id));
+        return id;
+    };
+    // sign.text(id, title [, text]): what it says now
+    vm.registerFunction("sign", "text", [this, ownSign](lua_State* L) {
+        const uint32_t id = ownSign(L, "sign.text");
+        m_signs.setText(id, luaL_checkstring(L, 2), luaL_optstring(L, 3, ""));
+        return 0;
+    });
+    // sign.move(id, pos)
+    vm.registerFunction("sign", "move", [this, ownSign](lua_State* L) {
+        m_signs.move(ownSign(L, "sign.move"), ScriptVM::toVec3(L, 2));
+        return 0;
+    });
+    // sign.remove(id)
+    vm.registerFunction("sign", "remove", [this, ownSign](lua_State* L) {
+        const uint32_t id = ownSign(L, "sign.remove");
+        m_signs.remove(id);
+        m_signOwner.erase(id);
+        return 0;
+    });
+    // sign.count() -> the signs this script placed
+    vm.registerFunction("sign", "count", [this](lua_State* L) {
+        lua_Integer n = 0;
+        for (const auto& [id, owner] : m_signOwner) n += owner == m_vm->currentSource();
+        lua_pushinteger(L, n);
         return 1;
     });
 
@@ -1785,7 +1842,10 @@ void ScriptModule::drawButtonOverPanels() {
 // Every frame in dev builds, even with the Scripts panel hidden (task 166c:
 // called from renderUi() it ran only while that panel was open, so the
 // prompt was never drawn over the showcase's panel on soucouyant).
-void ScriptModule::renderUiOverlay() { drawButtonOverPanels(); }
+void ScriptModule::renderUiOverlay() {
+    if (m_app) m_signs.draw(m_app->camera()); // under every panel (the background layer)
+    drawButtonOverPanels();
+}
 
 void ScriptModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;

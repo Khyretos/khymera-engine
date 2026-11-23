@@ -62,6 +62,7 @@ struct MaterialInfo {
     float poisson = 0.25f;     ///< how much it bulges sideways when pressed (Poisson's ratio)
     float crushEnergy = 0.8f;  ///< MJ to break up a cubic metre: how big the crater a hit leaves is
     BreakStyle breaks = BreakStyle::Crumble;
+    float piece = 0.3f; ///< m: about how big the pieces it breaks into are (use it as a structure part's chunk)
     /// Per-cell strength: each fracture cell is up to this share stronger or weaker than the rest (0..0.9), so a
     /// wall gives at its weak spots first instead of all at once.
     float cellSpread = 0.0f;
