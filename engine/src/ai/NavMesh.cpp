@@ -1,3 +1,4 @@
+// Credit: see kke/ai/NavMesh.h.
 #include "kke/ai/NavMesh.h"
 
 #include <DetourCommon.h>

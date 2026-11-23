@@ -1,3 +1,4 @@
+// Credit: see kke/ToneMap.h.
 #include "kke/Application.h"
 #include "ApplicationParts.h"
 #include "kke/HotModule.h"

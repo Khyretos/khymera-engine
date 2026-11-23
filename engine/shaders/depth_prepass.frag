@@ -1,4 +1,5 @@
 #version 450
+// Credit: see src/LodChain.cpp.
 // The depth prepass's fragment shader (task 148c, depth_prepass_instanced.vert):
 // no colour, only the same two cuts as model_main.glsl, so the prepass never
 // lays depth where the shaded pass leaves a hole: a cut-out texel (alpha under

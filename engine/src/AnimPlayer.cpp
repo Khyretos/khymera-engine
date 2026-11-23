@@ -1,4 +1,5 @@
 // Credit: see kke/MotionMatching.h.
+// Credit: see kke/Inertialization.h.
 #include "kke/AnimPlayer.h"
 
 #include "kke/Concat.h"

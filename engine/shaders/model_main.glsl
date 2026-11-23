@@ -1,3 +1,4 @@
+// Credit: see src/LodChain.cpp.
 // The body of model.frag and model_feedback.frag (ENG-F61: the same with texture
 // streaming's feedback). Included after #version and the include extension.
 layout(location = 0) in vec3 fragColor;

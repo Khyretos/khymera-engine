@@ -1,3 +1,4 @@
+// Credit: see kke/Random.h.
 #include "kke/HumanLook.h"
 #include "kke/Parse.h"
 #include "kke/Bytes.h"

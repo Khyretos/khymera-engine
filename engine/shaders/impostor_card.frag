@@ -1,4 +1,5 @@
 #version 450
+// Credit: see src/LodChain.cpp.
 #extension GL_GOOGLE_include_directive : require
 // Impostors (ENG-F62): the baked view's colour and coverage (set 2 binding 0)
 // and model-space normal (binding 1), lit with the same PBR as model.frag.

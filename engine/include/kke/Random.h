@@ -1,4 +1,9 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Steele, Lea, Flood 2014, "Fast Splittable Pseudorandom Number Generators" (OOPSLA 2014): splitmix64.
+// - O'Neill 2014, "PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation"
+//   (Harvey Mudd College report HMC-CS-2014-0905, https://www.pcg-random.org, MIT or Apache-2.0): PCG32.
+// - Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
 
 // Randomness the engine controls (docs/DETERMINISM.md).
 //

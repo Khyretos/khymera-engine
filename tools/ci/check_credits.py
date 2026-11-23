@@ -45,7 +45,15 @@ TERMS = [
     "position based", "position-based", "smoothed particle", "material point", "stable fluids",
     "two-bone", "dual quaternion", 
     "wang tile", "bsp", "kd-tree", "octree", "morton", "hilbert", "a\\*", "dijkstra",
-    "gdc", "siggraph", "inspired by",
+    "reinhard", "aces", "hable", "uncharted", "filmic", "hosek", "preetham", "nishita", "bruneton", "schlick",
+    "oren-nayar", "burley", "blue noise", "bayer", "halton", "hammersley", "sobol", "vsm", "evsm",
+    "ssr", "ssgi", "inertialization", "flowfield", "flow field", "recast", "rvo",
+    "apic", "lattice boltzmann", "surface nets", "transvoxel", "delaunay", "bowyer", "fortune",
+    "rodrigues", "sutherland", "hodgman", "ear clipping", "earcut", "mikktspace", "loose octree",
+    "gjk", "reed-solomon", "adler", "crc32", "fnv", "murmur", "xxhash", "pcg", "xorshift", "mersenne",
+    "lz4", "zstd", "huffman", "deflate", "sha-256", "sha256", "hmac", "chacha", "curve25519", "ed25519",
+    "kalman", "pid controller", "gauss-seidel", "cholesky", "newton-raphson",
+    "runge-kutta", "rk4", "symplectic", "baumgarte", "sequential impulse", "gdc", "siggraph", "inspired by",
 ]
 TERM_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(TERMS) + r")(?![A-Za-z0-9_])", re.I)
 

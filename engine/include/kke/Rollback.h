@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Random.h.
 
 #include <cstdint>
 #include <functional>

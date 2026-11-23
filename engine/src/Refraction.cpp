@@ -1,3 +1,4 @@
+// Credit: see shaders/translucent.glsl.
 #include "kke/Refraction.h"
 
 #include <algorithm>

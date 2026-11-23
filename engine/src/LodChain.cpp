@@ -1,3 +1,5 @@
+// Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
+// (IEEE International Conference on Communications 1973): the ordered-dither matrix. Idea only, no code taken.
 #include "kke/LodChain.h"
 
 #include "kke/MeshLod.h"
