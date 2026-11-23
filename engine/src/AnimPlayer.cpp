@@ -1,3 +1,4 @@
+// Credit: see kke/MotionMatching.h.
 #include "kke/AnimPlayer.h"
 
 #include "kke/Concat.h"

@@ -1,3 +1,4 @@
+// Credit: see kke/MotionMatching.h.
 // anim.*: kke::AnimPlayer for scripts (docs/ANIMATION_PLAYER.md, the
 // "anim" section of docs/SCRIPTING.md). Clips played straight from a
 // script with fades, layers, masks, mixers, parameters and events.

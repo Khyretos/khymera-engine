@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**113 files cited, 0 still to trace** (the list is in
+**116 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -236,6 +236,18 @@ Task 133f: the default cells are 24 across, 14 down and 32 deep, the first slice
 Soucouyant compared grids on the town at night (task 133e's runs, KKE_CLUSTER_GRID): 24x14x32@4 came
 within 0.1 ms of the best one tried, with 40 % fewer cells than 32x18x32 to list each frame and to keep
 in memory (10752 cells of 128 entries: 5.5 MB of light lists instead of 9.4 MB).
+```
+
+## `engine/include/kke/Csg.h`
+
+```text
+pragma once
+Solid modelling with polygons (task 158-39): join, cut and overlap closed shapes, the way a blockout carves a door out
+of a wall. A solid is a list of flat convex polygons facing out. The cut uses BSP trees built from the polygons: the
+method of Thibault and Naylor, "Set operations on polyhedra using binary space partitioning trees" (SIGGRAPH 1987), in
+the compact form of Evan Wallace's csg.js (MIT licence, github.com/evanw/csg.js); this is our own C++ of it.
+Pure maths: no renderer.
+include <glm/glm.hpp>
 ```
 
 ## `engine/include/kke/DepGraph.h`
@@ -782,6 +794,34 @@ While contacts own the hands (hanging, climbing: CharacterIk holds them
 on an edge), setActive(false) relaxes the limits over relaxSeconds so the
 grip is exact; back on the ground they ease in again. Pure CPU, one
 quaternion log/exp per limited bone a frame. tests/test_motion_limits.cpp.
+```
+
+## `engine/include/kke/MotionMatching.h`
+
+```text
+pragma once
+Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays
+when, every frame of a set of clips goes into a database with a few numbers that describe it: where the feet are and
+how fast they move, how fast the hips move, and where the character will be (and face) a third, two thirds and one
+second later. While the game runs, a query made of the pose playing now and the path the player asks for is compared
+with every frame, and the closest one is where the animation jumps to. The switch is covered by inertialization
+(kke/Inertialization.h), so it does not pop. More clips give more choices; nothing has to be wired by hand.
+
+Learned from (ideas only, no code copied):
+  - Simon Clavet, "Motion Matching and The Road to Next-Gen Animation", GDC 2016 (Ubisoft, For Honor): the idea, the
+    pose + future trajectory features, searching every few frames and not jumping to where it already is;
+  - Daniel Holden, Oussama Kanoun, Maksym Perepichka, Tiberiu Popa, "Learned Motion Matching", ACM Transactions on
+    Graphics 39(4), SIGGRAPH 2020, and Holden's companion article "Code vs Data Driven Displacement" and the
+    motion matching write-up on theorangeduck.com (2020-2021): this feature layout (foot positions and velocities, hip
+    velocity, three future positions and facings, each group normalised by its spread and weighted), and predicting
+    the asked-for path with a critically damped spring;
+  - David Bollo, "Inertialization", GDC 2018, through kke/Inertialization.h, for the switch.
+The learned part of Holden et al. (networks that replace the database) is not used: the database is small enough to
+search directly (a few thousand frames, well under a tenth of a millisecond).
+
+Pure CPU and deterministic, like kke::AnimPlayer: no clocks, no randomness, so it runs in replays and on a server.
+include "kke/Animator.h"
+include "kke/Inertialization.h"
 ```
 
 ## `engine/include/kke/MotionWarp.h`
@@ -1729,6 +1769,15 @@ include "kke/CharacterIk.h"
 The tetrahedron of the cell's six that holds f (Kasson et al. 1995), by the order of its coordinates.
 ```
 
+## `engine/src/Csg.cpp`
+
+```text
+Solids joined and cut with BSP trees (kke/Csg.h): Thibault and Naylor 1987, in the compact form of Evan Wallace's
+csg.js (MIT). Every operation is built from two steps: clip one solid's faces to the inside or outside of the other,
+and turn a solid inside out.
+include "kke/Csg.h"
+```
+
 ## `engine/src/DepGraph.cpp`
 
 ```text
@@ -2188,6 +2237,7 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 - `engine/shaders/smaa_blend.comp`: see `kke/Smaa.h`
 - `engine/shaders/smaa_edges.comp`: see `kke/Smaa.h`
 - `engine/shaders/smaa_weights.comp`: see `kke/Smaa.h`
+- `engine/src/AnimPlayer.cpp`: see `kke/MotionMatching.h`
 - `engine/src/AudioMixer.cpp`: see `kke/SteamAudioSpatializer.h`
 - `engine/src/Breakables.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/CloudNoise.cpp`: see `kke/CloudNoise.h`
@@ -2217,11 +2267,13 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 - `engine/src/backends/render/vulkan/TaaPass.h`: see `kke/Taa.h`
 - `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `kke/Smaa.h`
 - `engine/src/modules/AudioModule.cpp`: see `kke/SteamAudioSpatializer.h`
+- `engine/src/modules/EditorClipUi.cpp`: see `kke/MotionMatching.h`
 - `engine/src/modules/EditorLightsUi.cpp`: see `kke/LightProbes.h`
 - `engine/src/modules/EditorShellUi.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorViews.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorVoxelUi.cpp`: see `kke/Isosurface.h`
 - `engine/src/modules/EditorWfcUi.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorWorldBlueprintUi.cpp`: see `kke/Wfc.h`
+- `engine/src/modules/ScriptAnim.cpp`: see `kke/MotionMatching.h`
 - `engine/src/modules/ScriptModule.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/SettingsModule.cpp`: see `kke/Smaa.h`
