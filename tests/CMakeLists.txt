@@ -248,6 +248,7 @@ add_executable(kke_tests
     test_script_wires.cpp
     test_level.cpp
     test_csg.cpp
+    test_hot_module.cpp
     test_parts.cpp
     test_script_parts.cpp
     test_music.cpp
@@ -366,6 +367,21 @@ add_executable(kke_tests
     test_soft_body_lab.cpp
 )
 target_link_libraries(kke_tests PRIVATE kke_engine GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
+# C++ hot reload (test_hot_module.cpp): two builds of one hot module, "before" and "after an edit".
+if(KKE_HOT_RELOAD)
+    set_target_properties(kke_tests PROPERTIES ENABLE_EXPORTS ON)
+    kke_add_hot_module(kke_test_hot_a hot/hot_counter.cpp)
+    kke_add_hot_module(kke_test_hot_b hot/hot_counter.cpp)
+    target_compile_definitions(kke_test_hot_a PRIVATE KKE_HOT_STEP=1)
+    target_compile_definitions(kke_test_hot_b PRIVATE KKE_HOT_STEP=10)
+    # A visible one for the pictures (docs/HOT_RELOAD.md): KKE_HOT_MODULES=../hot/libkke_hot_banner.so ./starter_game
+    kke_add_hot_module(kke_hot_banner hot/hot_banner.cpp)
+    kke_add_hot_module(kke_hot_banner_2 hot/hot_banner.cpp)
+    target_compile_definitions(kke_hot_banner PRIVATE KKE_HOT_BUILD=1)
+    target_compile_definitions(kke_hot_banner_2 PRIVATE KKE_HOT_BUILD=2)
+    add_dependencies(kke_tests kke_test_hot_a kke_test_hot_b kke_hot_banner kke_hot_banner_2)
+    target_compile_definitions(kke_tests PRIVATE KKE_HOT_TESTS=1 KKE_HOT_TEST_A="$<TARGET_FILE:kke_test_hot_a>" KKE_HOT_TEST_B="$<TARGET_FILE:kke_test_hot_b>")
+endif()
 target_include_directories(kke_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src/backends/femfx) # FemfxHandles.h, for the soft-body tests
 if(KKE_ENABLE_JOLT)
     target_sources(kke_tests PRIVATE test_rigid_world.cpp test_rigid_breakables.cpp test_structures.cpp test_impact_fracture.cpp test_melt_pieces.cpp test_projectiles.cpp test_ray_debris.cpp test_shot_trails.cpp test_bullet_damage.cpp test_gun_aim.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_cloth_look.cpp test_cloth_bench.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp)

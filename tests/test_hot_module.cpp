@@ -1,0 +1,93 @@
+// C++ hot reload (kke/HotModule.h, task 74b): a module in a library is swapped for its rebuilt version and keeps its
+// state; a broken build is refused and the old one keeps running. The two builds of tests/hot/hot_counter.cpp stand
+// for "before" and "after an edit" (step 1, then step 10).
+#include "kke/HotModule.h"
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <thread>
+
+#if KKE_HOT_TESTS
+
+using namespace kke;
+
+namespace {
+
+std::filesystem::path scratch() {
+    const auto dir = std::filesystem::temp_directory_path() / "kke_hot_test";
+    std::filesystem::create_directories(dir);
+    return dir;
+}
+
+// Puts a build where the game looks for it, as the linker does, with a newer time.
+void build(const char* from, const std::filesystem::path& to) {
+    std::filesystem::copy_file(from, to, std::filesystem::copy_options::overwrite_existing);
+    std::filesystem::last_write_time(to, std::filesystem::file_time_type::clock::now());
+}
+
+uint64_t step(Module& m, int frames) {
+    for (int i = 0; i < frames; ++i) m.update(UpdateContext{ 1.0f / 60.0f, 0.0f });
+    return m.stateHash();
+}
+
+} // namespace
+
+TEST(HotModule, ARebuildTakesOverAndKeepsTheCount) {
+    const auto lib = scratch() / "libcounter.so";
+    build(KKE_HOT_TEST_A, lib);
+    HotLibrary hot(lib);
+    std::string error;
+    ASSERT_TRUE(hot.load(&error)) << error;
+    ASSERT_NE(hot.module(), nullptr);
+    EXPECT_EQ(step(*hot.module(), 5), 5u * 1000u + 1u) << "the first build counts by 1";
+    EXPECT_FALSE(hot.changed()) << "nothing rebuilt yet";
+
+    build(KKE_HOT_TEST_B, lib); // "edit the step to 10 and rebuild"
+    bool seen = false;
+    for (int i = 0; i < 40 && !seen; ++i) { // the host looks every 0.25 s and waits 0.3 s for the file to settle
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        seen = hot.changed(std::chrono::milliseconds(100));
+    }
+    ASSERT_TRUE(seen);
+    int retired = 0, started = 0;
+    ASSERT_TRUE(hot.load(&error, [&](Module&) { ++retired; }, [&](Module&) { ++started; })) << error;
+    EXPECT_EQ(retired, 1);
+    EXPECT_EQ(started, 1);
+    EXPECT_EQ(hot.loads(), 2);
+    EXPECT_EQ(step(*hot.module(), 2), (5u + 20u) * 1000u + 10u) << "the count carried over, the new build counts by 10";
+    EXPECT_LT(hot.lastLoadMs(), 2000.0);
+}
+
+TEST(HotModule, ABrokenBuildIsRefusedAndTheOldOneKeepsRunning) {
+    const auto lib = scratch() / "libcounter2.so";
+    build(KKE_HOT_TEST_A, lib);
+    HotLibrary hot(lib);
+    std::string error;
+    ASSERT_TRUE(hot.load(&error)) << error;
+    step(*hot.module(), 3);
+    Module* before = hot.module();
+    { // a half-written file, as when the linker fails
+        std::ofstream(lib, std::ios::binary | std::ios::trunc) << "not a library";
+    }
+    EXPECT_FALSE(hot.load(&error));
+    EXPECT_NE(error.find("did not load"), std::string::npos) << error;
+    EXPECT_EQ(hot.module(), before);
+    EXPECT_EQ(step(*hot.module(), 1), 4u * 1000u + 1u);
+    // A library that is not there.
+    EXPECT_FALSE(HotLibrary(lib.parent_path() / "missing.so").load(&error));
+    EXPECT_NE(error.find("missing.so"), std::string::npos) << error;
+}
+
+TEST(HotModule, TheListComesFromTheEnvironment) {
+    ::setenv("KKE_HOT_MODULES", "hot/liba.so;hot/libb.so", 1);
+    const auto libs = hotModulesFromEnvironment();
+    ::unsetenv("KKE_HOT_MODULES");
+    ASSERT_EQ(libs.size(), 2u);
+    EXPECT_EQ(libs[1], "hot/libb.so");
+    EXPECT_TRUE(hotModulesFromEnvironment().empty());
+}
+
+#endif

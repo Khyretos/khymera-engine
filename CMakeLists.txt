@@ -90,6 +90,14 @@ endif()
 # ---------------------------------------------------------------------------
 option(KKE_ENABLE_VALIDATION "Enable Vulkan validation layers in debug" ON)
 option(ENGINE_ENABLE_LUA "Lua 5.5 gameplay scripting (kke::ScriptVM, ScriptModule; docs/SCRIPTING.md)" ON)
+# C++ hot reload (task 74b, docs/HOT_RELOAD.md): games export the engine's names so a hot module (kke_add_hot_module)
+# can be rebuilt and swapped in while the game runs. Off in Release builds and where it can't work yet.
+if(CMAKE_BUILD_TYPE STREQUAL "Release" OR WIN32 OR ANDROID OR IOS OR EMSCRIPTEN)
+    set(_kke_hot_default OFF)
+else()
+    set(_kke_hot_default ON)
+endif()
+option(KKE_HOT_RELOAD "C++ hot reload for game code: games export the engine's names for hot modules (docs/HOT_RELOAD.md)" ${_kke_hot_default})
 option(KKE_ENABLE_NET "Networking over ENet (MIT): kke::NetModule host/join, LAN discovery (docs/NETWORKING.md). Off = offline only; the loopback transport and replication logic still build." ON)
 option(KKE_ENABLE_STEAM_AUDIO "Steam Audio (Apache-2.0, Valve) as an optional HRTF backend for headphones: measured HRTFs with elevation, custom SOFA files (docs/AUDIO.md \"Steam Audio\"). Downloads the 180 MB SDK once (Linux and Windows x64) and puts libphonon next to the games." OFF)
 # A browser has no UDP: a web build keeps NetModule on the WebSocket
@@ -1291,6 +1299,29 @@ function(kke_add_game TARGET)
         kke_set_program_kind(${TARGET} demos)
     else()
         kke_set_program_kind(${TARGET} games)
+    endif()
+    if(KKE_HOT_RELOAD)
+        set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS ON) # hot modules call the engine in the game (kke/HotModule.h)
+    endif()
+endfunction()
+
+# kke_add_hot_module(<target> <sources...>): game code as a library the running game reloads when it is rebuilt
+# (kke/HotModule.h, docs/HOT_RELOAD.md). It compiles against the engine's headers and calls the engine inside the game,
+# so it links nothing; it lands in bin/hot/lib<target>.so. Load it with KKE_HOT_MODULES=hot/lib<target>.so or
+# app.addModule<kke::HotModuleHost>(...).
+function(kke_add_hot_module TARGET)
+    if(NOT KKE_HOT_RELOAD)
+        return()
+    endif()
+    add_library(${TARGET} MODULE ${ARGN})
+    target_include_directories(${TARGET} PRIVATE $<TARGET_PROPERTY:kke_engine,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_definitions(${TARGET} PRIVATE $<TARGET_PROPERTY:kke_engine,INTERFACE_COMPILE_DEFINITIONS>)
+    target_compile_features(${TARGET} PRIVATE cxx_std_20)
+    # No LTO: the library must keep calling the game's copies of the engine's functions. -fno-gnu-unique: an old build
+    # can really be unloaded.
+    set_target_properties(${TARGET} PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF LIBRARY_OUTPUT_DIRECTORY ${KKE_BIN_DIR}/hot)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(${TARGET} PRIVATE -fno-gnu-unique)
     endif()
 endfunction()
 

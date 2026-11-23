@@ -1,0 +1,69 @@
+# C++ hot reload
+
+Lua already reloads when you save it. Game code in C++ can do the same: build it as a **hot module**, a small shared
+library, and the running game (or the editor) swaps in each new build within about a second. The module keeps its state
+across the swap. Code: `kke/HotModule.h`, `engine/src/HotModule.cpp`. Task 74b.
+
+## Make one
+```cpp
+// games/my_game/src/hot/spinner.cpp
+#include "kke/HotModule.h"
+#include <nlohmann/json.hpp>
+
+class Spinner : public kke::Module, public kke::HotReloadable {
+public:
+    const char* name() const override { return "Spinner"; }
+    void update(const kke::UpdateContext& c) override { m_angle += 90.0f * c.dt; } // change 90, rebuild, watch
+    nlohmann::json hotSave() const override { return { { "angle", m_angle } }; }
+    void hotLoad(const nlohmann::json& s) override { m_angle = s.value("angle", 0.0f); }
+private:
+    float m_angle = 0.0f;
+};
+KKE_HOT_MODULE(Spinner)
+```
+In the game's `CMakeLists.txt`:
+```cmake
+kke_add_hot_module(my_game_spinner src/hot/spinner.cpp)   # -> build/bin/hot/libmy_game_spinner.so
+```
+Load it in one of two ways:
+- With no change to `main.cpp`: `KKE_HOT_MODULES=../hot/libmy_game_spinner.so ./kke game my_game`. The path is
+  relative to the folder the game runs in. Separate several libraries with `;`.
+- In `main.cpp`: `app.addModule<kke::HotModuleHost>("../hot/libmy_game_spinner.so");`.
+
+Then edit, run `cmake --build build --target my_game_spinner`, and the log says `reloaded ... in 3.2 ms`.
+
+## What happens on a reload
+1. The host notices the library file is newer and has stopped changing for 0.3 s. It checks twice a second, at the start of a frame.
+2. It opens a **fresh copy** of the file, so the linker can overwrite the original and the old code stays loaded
+   until its module is gone. It checks that the copy is a hot module built for this engine (`kHotModuleApi`).
+3. Only once the new build checks out does the swap happen:
+   - The GPU finishes its work.
+   - The old module's `hotSave()` is called, then `shutdown()`, and the old module is destroyed.
+   - The new module is made and gets `init()` and `afterInit()`, then `hotLoad()` with the saved state.
+4. If the new build doesn't load, the log says why and **the old build keeps running**.
+
+Every call the engine makes (update, fixedUpdate, render passes, input, UI, shutdown) goes to the module inside the host.
+
+## Limits
+- **Linux (and macOS) only for now.** On Windows the host logs that and does nothing.
+- Games export the engine's functions (`ENABLE_EXPORTS`) when `KKE_HOT_RELOAD` is on. That is the default except in
+  Release builds. The library calls the game's own copy of the engine, so the engine has one state, not two.
+- A library can only call engine functions that the game itself already uses. If it calls one that nothing in the
+  game uses, it fails to load and the log names the missing function.
+- Only what `hotSave()` returns survives a reload. Static variables inside the library start fresh, and so do GPU
+  objects (make them again in `init()`).
+- Change a class's layout freely; the state goes through JSON. Don't hand pointers to objects inside the library to
+  other modules that outlive a reload.
+
+## Tests and pictures
+- `tests/test_hot_module.cpp` covers three cases:
+  - A build that counts by 1 is replaced by one that counts by 10, and the count carries over.
+  - A broken file is refused, and the old module keeps counting.
+  - The `KKE_HOT_MODULES` list is read correctly.
+- `tests/hot/hot_banner.cpp` is a module you can see, built twice (`libkke_hot_banner.so` and `libkke_hot_banner_2.so`).
+  Run a game with the first, copy the second over it, and the window's words and colour change while its clock keeps
+  running. It draws with the tool UI (`kke/Gui.h`), which shows in the editor (`KKE_EDITOR=1`) or with the F1 panels.
+  `/mnt/project-files/task74b/proof.sh <build> <out>` does this and takes a picture before and after the swap.
+
+The approach (copy, load, check, swap, hand the state over) is the usual one for live-coding hosts, such as cr.h
+(Danny Angelo Carminati Grein, MIT licence, github.com/fungos/cr) and Live++ (Molecular Matters). The code here is our own.

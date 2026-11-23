@@ -77,6 +77,9 @@ logged; the game carries on.
 The working example of all of this: `games/cookbook/CookbookPlayer.*`
 (explained in `docs/cookbook/cpp.md`); the smallest: `games/template/PlayerModule.*`.
 
+To change a module while the game runs, build it as a hot module (`kke_add_hot_module`, `KKE_HOT_MODULE(Type)`,
+`kke/HotModule.h`): the game swaps in each rebuild and keeps the state `hotSave()` gives. See `docs/HOT_RELOAD.md`.
+
 ## Lua functions from C++
 
 Register them at the end of `Boat::init` (scripts can call them from
