@@ -1010,6 +1010,7 @@ void EditorModule::renderUi() {
         } else {
             ++i;
         }
+    machineDocTick();
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);

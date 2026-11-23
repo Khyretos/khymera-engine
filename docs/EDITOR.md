@@ -1121,6 +1121,26 @@ On the right, **Send an event** has a button per event the machine
 knows; the ones an active state listens to are lit. **Blackboard**
 shows its values.
 
+#### Saved machines: edit and save (158-36)
+
+Below the running machines the picker lists the game's saved ones, `animation/*.fsm.json` in the game folder (the format
+`kke::fsm::Definition::fromJson` reads, see `docs/SCRIPTING.md`), and **New machine**. A saved machine does not run here; it is
+drawn the same way and edited:
+
+- **Add a state** puts it inside the picked state (or at the top level with none picked); **Add a transition** goes from the
+  picked state (or from any state) to the state in the list, on the event you type (empty: it fires by itself after 1 second).
+- Pick a state: **Rename** (every arrow and start state that named it follows), **Set clip** (the animation it plays on
+  entering), **Start here**, **Runs its children at once**, **Delete state** (with what is inside it and its arrows). Pick an
+  arrow: change its event, or **Delete transition**.
+- Every change is checked by building the machine; one that would break it (a name twice, an arrow to a state that is gone, the
+  last state removed) is refused with the reason in red and changes nothing. **Undo** and **Redo** walk the changes.
+- **Save** writes the file (name first, states and transitions last, readable); **Revert** reads it again. Opening another
+  machine while this one has unsaved changes is refused.
+
+The core (`kke/MachineDoc.h`) has no ImGui and is tested in `tests/test_machine_doc.cpp`. For pictures:
+`KKE_EDITOR_MACHINE_DOC=/tmp/guard.fsm.json KKE_EDITOR_MACHINE_STEP=new,add,kid,transition,rename,anim,pick,save`
+does those edits one every 10 frames.
+
 `KKE_EDITOR_ANIM=Player` and `KKE_EDITOR_MACHINE=guard` open the panel
 with the first player or machine whose name has that in it, as soon as
 it exists; `KKE_EDITOR_TALL=1` starts with the taller panel.
