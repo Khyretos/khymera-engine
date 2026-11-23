@@ -12,13 +12,15 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [x] Title "Kreative Destruction", tagline "Don't forget your helmet", mood clear_day, own input file
 - [x] IDEA.md, docs/SPEC.md (MVP, loop, numbers), docs/DECISIONS.md (choices and open questions)
 - [x] Every Synty POLYGON_Construction model registered: docs/ASSETS.md + scripts/00_assets.lua, made by tools/make_asset_list.py (D-05)
-- [ ] Kees answers the open questions Q1-Q9 in docs/DECISIONS.md (nothing past this point is built before that)
+- [x] Kees answered Q1-Q9 (2026-11-23 14:09): docs/DECISIONS.md "Answered", D-15 to D-25
+- [x] POLYGON Office (792) and POLYGON Town (704) registered too: 2,179 models in docs/ASSETS.md and scripts/00_assets.lua, kit files for all three packs (D-24)
 - [ ] PC: `assets/kits/POLYGON_Construction.kit.json` measured on the real pack (`./kke kit guess ... --measure`)
 
 ## 1. MVP: the foreman's first day (docs/SPEC.md section 2)
 
-- [ ] M1 Site: `scripts/game.lua`: ground, a 30 x 30 m plot with the wire fence, the kerb and street; the base, ute and skip placed from `shared.assets`. Look: picture of the site from the gate.
+- [x] M1 Site (cloud 2026-11-23; look check on the PC): `scripts/game.lua`: ground, the plot with the wire fence, the kerb and street; from the start point the hut plot ahead, the base on the left, the container on the right (D-21); ute, foreman spot and props from `shared.assets`. Look: picture of the site from the start point.
 - [ ] M2 Hut: `scripts/hut.lua`: a 4 x 3 m wooden hut as `breakable.structure` (plank walls, door and window holes, roof beams and planks). Check: it stands; a `breakable.blast` at a wall corner drops that wall and the roof sags.
+- [ ] M2b Furniture inside the hut (POLYGON Office / Town props): breakable or carried, pays by material (D-24).
 - [ ] M3a Tool in hand: `scripts/tools.lua`: the claw hammer held with `player.hold` (grip from the asset viewer). Look: picture, hand round the handle.
 - [ ] M3b Swing: left click plays the swing (`player.strike`), the hit at the contact frame does `breakable.blast(pos, radius, impulse)` from the tool's power x strength. Check: 5 swings knock a plank loose.
 - [ ] M3c Sounds and dust on a hit (sound library wood/brick hit, `fx.play` dust in the material's colour).
@@ -32,12 +34,13 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [ ] M8 Foreman (`scripts/foreman.lua`): the five tutorial steps (SPEC M8) as lines over his head, each waiting for its event.
 - [ ] M9 Job done: 90% of the hut's mass delivered or dust -> summary page.
 - [ ] M10 Save with `store`: money, level, stats, tools, tutorial step; "New game" in the pause menu resets it.
+- [ ] M11 First person: V toggles; a dot crosshair with a size setting (0 = off); the tutorial starts in third person (D-20).
 - [ ] MVP proof on the PC: pictures of every step, a video of the whole day, fps while the hut comes down (60+).
 
 ## 2. After the MVP (phases from docs/ASSETS.md; each is planned with Kees first)
 
-- P2: mallet, crowbar, hard hat, coffee and the stamina drink, wheelbarrow as a cart, big skip, first person, house walls from the Synty models (needs E2), more houses on one street.
-- P3: saws and the grinder (needs a cut, E3), the trailer to move the base, the skip truck and the tip.
+- P2: mallet, crowbar, food and drink boosts (D-15), place the base yourself, delivery truck for orders, wheelbarrow as a cart, big skip, first person, house walls from the Synty models (needs E2), more houses on one street.
+- P3: recycling streams, Dutch first (D-25); saws and the grinder (needs a cut, E3), the trailer to move the base, the skip truck and the tip.
 - P4: concrete and brick houses with steel frames, breakers and the jackhammer with recoil, vaults with cash, the mini loader.
 - P5: big machines, the wrecking ball crane, C4.
 - P6: profiles, character looks (Synty builders), split screen, online, creative mode, the town map, level 100, the super sledgehammer and the $1M laser sword.

@@ -1,6 +1,6 @@
 # Kreative Destruction: specification
 
-Status: **draft 1, waiting for Kees's answers** (open questions in [DECISIONS.md](DECISIONS.md), section "Open").
+Status: **draft 2, answered by Kees 2026-11-23 14:09** (his answers: [DECISIONS.md](DECISIONS.md) "Answered", D-15 to D-25). MVP step M1 is being built.
 Nothing past the MVP below gets built until Kees has said yes to this spec.
 
 Read with: [../IDEA.md](../IDEA.md) (the pitch), [DECISIONS.md](DECISIONS.md) (every choice and why),
@@ -33,8 +33,9 @@ It is done when Kees can play it from start to "job done" and it is fun to knock
 
 | # | Piece | What the player sees | Engine parts it uses |
 |---|---|---|---|
-| M1 | The site | A fenced plot on a quiet street: the hut in the middle, the base (portable office) and the skip at the kerb, a few props (cones, pallets, a wheelbarrow standing there) | `physics.box`, `models.load/spawn` (Synty Construction), `mood`, `breakable.structure` |
+| M1 | The site | A quiet street and a fenced plot. From where you start: the wooden hut straight ahead, the base (portable office) on your left, the container (skip) on your right, the foreman in between. Cones, pallets, a wheelbarrow and floodlights round it | `physics.box`, `models.load/spawn` (Synty Construction), `mood` |
 | M2 | The hut | A small wooden house (about 4 x 3 m, one door, two windows, a plank roof on beams) built from breakable wood: planks split along the grain, beams hold the roof until they go | `breakable.structure` with `wood` (and the material library, task 220), stress solver (roof falls when its walls go) |
+| M2b | Things inside | The hut has a table, chairs, a shelf and boxes (Synty POLYGON Office / Town props): break them or carry them to the container | `models.spawn` + bodies; furniture pays by its material |
 | M3 | Swing a tool | Claw hammer to start: small chips and single planks. Sledgehammer (first purchase): holes, whole planks fly. The tool is in the hand and swings with a clip | `player.hold`, `player.strike`, `breakable.blast` at the hit point (power from tool x strength) |
 | M4 | Pick up and carry | Look at a loose piece, press Use: it comes to your hands (or onto your shoulder when long). The HUD shows its weight and what it pays | **new game C++** (see 5): find the piece under the crosshair, carry it as a held body, drop it |
 | M5 | The skip | Drop a piece in: a coin sound, "+$4 brick 12 kg x1.4" floats up, the piece is gone | the same game C++ (takes the piece out of the breakable) + Lua payout |
@@ -43,10 +44,11 @@ It is done when Kees can play it from start to "job done" and it is fun to knock
 | M8 | The foreman | A builder (Synty character) by the base. Short lines, step by step: "First day on the job? Knock a hole in that wall." -> "Pick up that plank, bring it to the skip." -> "Buy a sledgehammer on the computer." -> "Now take the whole hut down." -> "Job done! Here's your pay." | Lua (`subtitles.say` or a speech bubble page), the foreman as a model with an idle clip |
 | M9 | Job done | When 90% of the hut's mass is in the skip (or dust): a summary (pay, XP, best piece) and "Next job: coming soon" | Lua |
 | M10 | Save | Money, level, stats, owned tools and the tutorial step outlive a restart | `store` |
+| M11 | First person | V switches to first person with a dot in the middle; its size is a setting (0 = off). You start in third person | the template's camera, a crosshair page |
 
-**Not in the MVP** (each is its own later step in TASKS.md): the town map and more houses, steel and
-brick houses, the saw and cutter, jackhammer recoil, wheelbarrow and truck, buffs (coffee, food,
-the stamina drink), hidden vaults, first person, split screen and online, profiles and character
+**Not in the MVP** (each is its own later step in TASKS.md): placing the base yourself, the delivery truck, recycling streams, the town map and more houses, steel and
+brick houses, the saw and cutter, jackhammer recoil, wheelbarrow and truck, buffs (food and drinks),
+hidden vaults, split screen and online, profiles and character
 customisation, creative mode, the wrecking ball crane, C4, the super sledgehammer and the laser sword.
 
 ## 3. Progression (numbers are first guesses, all in one data file)
@@ -63,6 +65,13 @@ touching code.
 - XP: 1 XP per kg delivered plus 1 XP per 10 bonds broken. Level n needs `50 x n^1.5` XP
   (level 2 after ~50 kg, level 10 after ~1 house, level 100 after ~5-10 hours).
 - Levels cap at 100; money never caps.
+- **Buffs (P2, optional, D-15):** you are always at a base 100%. Food: +10% strength for a few minutes;
+  drinks (coffee, water, never alcohol): +10% stamina. Better food and drinks you unlock give more.
+  Nothing runs down if you never eat: there is no hunger.
+- **No health** (D-19): hits on friends only knock them over, goofy ragdolls, then they get up.
+- **Recycling (after the MVP, D-25):** every piece shows its material, volume and stream when you aim
+  at it. The plain container takes everything; sorted streams (Dutch first: plastic, paper, rest,
+  wood, metal, glass, stone; later finer, like Japan) pay more and give more XP. Optional, never forced.
 
 | Tool (Synty model) | Price | Power | Notes |
 |---|---|---|---|
@@ -95,7 +104,7 @@ sledgehammer comes after about half the hut.
 
 | Folder / file | What |
 |---|---|
-| `scripts/game.lua` | The site: ground, fence, where things stand |
+| `scripts/game.lua` | The site: ground, street, fence, base, ute, container, props; the layout is the SITE table at the top (`shared.site`) |
 | `scripts/hut.lua` | The wooden hut as a `breakable.structure` (parts list: walls, beams, roof) |
 | `scripts/tools.lua` | Tools: which model, how it swings, its power |
 | `scripts/economy.lua` | Money, XP, levels, stats; payout for a delivered piece |

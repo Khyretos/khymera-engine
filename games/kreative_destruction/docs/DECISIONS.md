@@ -1,22 +1,24 @@
 # Kreative Destruction: decisions
 
-Every choice made for this game, newest last, with why. **Open** questions for Kees are at the top;
-until he answers, the recommended option is what gets built (or nothing, where it says so).
+Every choice made for this game, newest last, with why. Questions for Kees and his answers are at the top;
+where he has not answered, the recommended option is what gets built.
 Changing a decision: write the new one at the bottom and mark the old one "replaced by D-nn".
 
-## Open (waiting for Kees)
+## Answered (Kees, 2026-11-23 14:09)
 
-| # | Question | Recommended | Other options |
+| # | Question | Answer | Became |
 |---|---|---|---|
-| Q1 | The stamina buff: Kees said alcohol (VN46). Synty has bottles (SM_Item_Alcohol_01-03). Keep alcohol, or an energy drink, since your kids will play it? | Energy drink (same effect, a bottle model re-labelled), alcohol stays out | Keep alcohol; or both, alcohol only in an adult profile |
-| Q2 | The base: is "the little square thing" in the construction pack the portable office (SM_Bld_Portable_Office_01)? In the MVP it stands on the site; towing it to the next house with the ute and a trailer comes in P3. | Yes, the portable office, the ute (SK_Veh_Pickup_01) parked next to it | A shipping container (SM_Prop_Shipping_Container_Small_01) as the base |
-| Q3 | The player's look in the MVP: the engine's mannequin (works today, all the climbing and hand placement) or a Synty builder (SK_Chr_Builder_HighVis_01 etc.; needs a check that our body rig drives Synty characters well)? | Mannequin with a Synty hard hat for the MVP; Synty builders as profile looks in P6 | Synty builder from day one |
-| Q4 | The houses in the MVP are breakable boxes with wood/brick textures from the material library, not the Synty house wall models: the engine can't yet break a model (bug 218-20, engine request E2). OK to start with boxes and swap to the Synty walls when E2 lands? | Yes: boxes now, Synty walls after E2 (the hut keeps working, only its look changes) | Wait for E2 before the hut |
-| Q5 | Health: none (Kees VN46: "there's no health because there's no point"). Stamina is the only bar. Confirm. | No health | - |
-| Q6 | Camera in the MVP: third person only (first person with V in P2)? | Third person first | Both from the start |
-| Q7 | The tip: in the MVP the skip on site pays at once. The trip to the tip with a truck (VN44: "a fun driving experience") comes in P3. OK? | Skip pays at once in the MVP | The tip from the start |
-| Q8 | Vaults with cash (VN45): the construction pack has no safe. Use a safe from another Synty pack you own (which?), or a reinforced concrete box with a cash bag? | A concrete box with a steel door from the material library, until you name a pack | Another pack's safe |
-| Q9 | Name and slogan: "Kreative Destruction", tagline "Don't forget your helmet" on the title screen. | As written | - |
+| Q1 | The stamina buff: alcohol or an energy drink? | Food and drink are only an optional boost, never needed: you are always at a base 100%. Food gives +10% strength, drinks +10% stamina, for a while; better food and drink you unlock give more. Which drink model: not said, so a non-alcoholic one (coffee mug, water cooler) to start | D-15 |
+| Q2 | Is the base the portable office? | Yes: the little square site box. You **place** it at the house you chose (later: drive round town in the pickup, pick a house, set the base down). It holds the order computer. Orders arrive at once now; later a delivery truck drops the package and drives off | D-16 |
+| Q3 | Mannequin or Synty builder as the player in the MVP? | Not answered: the recommended answer stands (mannequin + Synty hard hat; builders as profile looks later) | D-17 |
+| Q4 | Box houses now, Synty walls after E2? | Not answered: the recommended answer stands | D-18 |
+| Q5 | No health? | No health: a relaxing and a chaotic game, solo at your own pace or a group going wild | D-19 |
+| Q6 | Third person only? | Both. First person with a small dot in the middle (its size a setting), for cutting a piece exactly with a saw or jackhammer to get bigger pieces. You start in third person and are encouraged to play it | D-20 |
+| Q7 | Skip pays at once? | Yes for now. Layout: you stand in front of the wooden hut, the base on your left, the container (skip) on your right; drop a piece in and it pays at once. The trip to the tip comes later | D-21, D-22 |
+| Q8 | Vaults with cash | Not answered: a concrete box with a steel door from the material library (P4) | D-23 |
+| Q9 | Name and slogan | Stay: "Kreative Destruction", "Don't forget your helmet" | - |
+
+Also from the same answer: houses have things inside (POLYGON Office and POLYGON Town props) to break or carry to the container (D-24), and recycling comes later with labelled streams, optional but paying more (D-25).
 
 ## Made
 
@@ -36,3 +38,23 @@ Changing a decision: write the new one at the bottom and mark the old one "repla
 | D-12 | Mood `clear_day`, the shared demo controls (docs/INPUT.md), the GameShell title/pause/settings menus. | The same as every demo, so a player who knows one knows them all. |
 | D-13 | Sounds from Kees's sound library (`assets/sounds/sound_events.yaml`: wood, brick, metal hits; a coin for the payout). | "Use his real sounds" (standing rule). |
 | D-14 | Proof (screenshots, videos, fps) only from the PC (soucouyant); the cloud only compiles and runs `check_game`. | Standing rule: cloud renders are grey and slow. |
+| D-15 | Buffs are optional boosts over a base 100%: food +10% strength, drinks +10% stamina, for a few minutes; better food/drink unlocked later gives more (numbers in `00_balance.lua`). No hunger, nothing runs down without them. Models: SM_Item_Flask_Mug_01 (coffee) and the water cooler first; alcohol bottles are not used. | Kees Q1: "I don't want people to feel obligated to eat". Kids play it, so no alcohol. Phase P2. |
+| D-16 | The base is SM_Bld_Portable_Office_01 (with its door and glass parts), **placed** at the job: in the MVP it stands on the site already; a "place base" step (a ghost you set down) comes with the town map. The computer inside opens the shop; orders arrive at once; a delivery truck later. Interior: the pack has the office shell and separate door/glass, the inside is furnished with props (table, chair, plans, computer from POLYGON Office). | Kees Q2. |
+| D-17 | The player is the engine's mannequin with a Synty hard hat (SM_Chr_Attach_Helmet_01) in the MVP; Synty builders are profile looks later. | Q3 unanswered: the recommended answer. The mannequin has all the climbing and hand placement working today. |
+| D-18 | MVP houses are breakable boxes with the material library's wood/brick looks; the Synty wall models when the engine can break a model (E2). | Q4 unanswered: the recommended answer. |
+| D-19 | No health, no fail state. | Kees Q5. |
+| D-20 | Third person by default (and encouraged in the tutorial); first person with V, with a dot crosshair whose size is a setting (`Crosshair size`, 0 = off). First person moves to the MVP list (step M11). | Kees Q6: saws and jackhammers need exact cuts. |
+| D-21 | MVP layout, seen from the start point on the street: the hut straight ahead, the base on the left, the container (SM_Prop_Skip_01) on the right, the foreman between you and the hut. | Kees Q7. |
+| D-22 | The container pays the moment a piece lands in it; the truck and the tip come later (P3). | Kees Q7. |
+| D-23 | Vaults (P4): a reinforced concrete box with a steel door from the material library, cash bag inside. | Q8 unanswered: the recommended answer; the Construction pack has no safe. |
+| D-24 | Houses are furnished with props from Synty POLYGON Office and POLYGON Town (registered like Construction, in docs/ASSETS.md). Furniture breaks or is carried to the container and pays by its material. The MVP hut gets a few (a table, chairs, a shelf, boxes). | Kees: "the houses will need to have things inside of them". |
+| D-25 | Recycling (after the MVP): every piece is labelled with its material, volume and stream, shown when you aim at it, so nobody guesses. First the Dutch streams (plastic, paper, rest/dirt, plus wood, metal, glass, stone), later finer like Japan. Sorting is optional: the plain container always takes everything; sorted streams pay more and give more XP. | Kees: "we don't need to obligate them, but if you want the best bang for your buck ... you do it the correct way". |
+| D-26 | Every material visibly breaks its own way, from the engine's material library (task 220): wood splits along its grain into long splinters and planks crack and hang, brick crumbles brick by brick, glass shatters, steel bends and dents. The tutorial hut is wood, so splinters are the first thing you see. The game never fakes a break with its own effect. | Kees 14:10: "if you're in a wooden house, the wooden destruction ... should be visible". |
+| D-27 | Synty models wherever there is one (they carry the right colours and look). Where the engine can't break a model yet (walls, E2), the break uses the material library's look, and E2 is asked of the engine thread as the game's most important engine request. | Kees 14:10: "try to use as much Synty assets". |
+| D-28 | Houses after the tutorial are structurally sound: steel beams and columns, concrete floors, load paths the stress solver checks, so taking one down is a puzzle (cut the right beam, the floor above falls). The tutorial hut is easy: wood only, maybe one steel beam to show you what you can't break yet. | Kees 14:10: "make houses structurally sound, so people actually get challenged". |
+| D-29 | Houses are full of things worth money: furniture, a bed, an old coffee machine, dirt and junk; break them or carry them to the container (later the right recycling stream). Each has a material and a price. | Kees 14:10; with D-24, D-25. |
+| D-30 | M1 site layout (all numbers in the SITE table at the top of `scripts/game.lua`, shared as `shared.site`): you start on the pavement at the gate facing the plot; a 30 x 19 m plot behind a wire fence with a 6 m gate; the hut's slab 5 m in, the base 10 m to the left, the container 9 m to the right, the foreman's spot just inside the gate on the left. | Kees Q7 layout; short walks so the first carry to the container takes about 10 seconds. |
+| D-31 | Synty models are placed by name through `shared.assets`; each gets an invisible collision box from its own bounds (`models.bounds`), so you can't walk through the office or the skip. Turns are quarter turns only (0/90/180/270) because a physics box doesn't turn. | Keeps every model solid without hand-made collision; good enough for buildings and big props. |
+| D-32 | Without the Synty packs (the cloud, a friend's PC) a coloured box of the model's rough size stands in, and the log names every missing model once. | The game must still run and be testable anywhere; the same rule the destruction demo uses. |
+| D-33 | The template's corner guide card (`scripts/guide.lua`) is removed; the foreman (M8) will say what to do instead. | It described the starter game, not this one. |
+

@@ -21,6 +21,8 @@ every mesh, texture and pack path next to it (tests/test_art_guard.cpp).
 | POLYGON_City (folder `POLYGON_City_SourceFiles`) | `POLYGON_City_SourceFiles.kit.json` | 357 |
 | Polytope Low Poly Medieval Weapons (Unity, `unity:` assets) | `Low_Poly_Medieval_Weapons.kit.json` | 273 |
 | POLYGON_Construction (Kreative Destruction, task 224; from the file list, not measured yet) | `POLYGON_Construction.kit.json` | 683 |
+| POLYGON_Office (Kreative Destruction furniture; file list, not measured) | `POLYGON_Office.kit.json` | 792 |
+| POLYGON_Town (Kreative Destruction furniture and street; file list, not measured) | `POLYGON_Town.kit.json` | 704 |
 
 The head says the pack, its aliases, its **module** (metres a grid cell: the plainest measured wall's
 width, rounded to half a metre, because pieces overlap a few centimetres at the joints) and storey

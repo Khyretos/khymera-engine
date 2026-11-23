@@ -1,57 +1,154 @@
--- game.lua: the starter game's level and rules. Edit and save this file
--- while the game runs: it reloads by itself, and everything it built is
--- replaced, not duplicated.
+-- game.lua: the job site of the first day (docs/SPEC.md M1, docs/DECISIONS.md D-21).
 --
--- The tutorials (docs/tutorials/) grow this game step by step. The full
--- Lua API is in docs/SCRIPTING.md.
+-- You start on the pavement, looking at the plot. From there:
+--   straight ahead  the wooden hut's plot (the hut itself is scripts/hut.lua, step M2)
+--   on your left    the base: the portable office, with the ute parked beside it
+--   on your right   the container (the skip): drop pieces in, get paid (step M5)
+--   in between      the foreman's spot (step M8)
+-- The street runs behind you. Axes: -Z is "ahead" from the start, -X is "left".
+--
+-- Every model comes from shared.assets (scripts/00_assets.lua, docs/ASSETS.md). On a machine
+-- without the Synty packs (the cloud), a plain box of the same size stands in, so the site
+-- still works and the log says which model was missing.
+-- Edit and save while the game runs: it reloads and rebuilds the site.
 
--- Sound materials by name: M.Stone, M.Wood, M.Metal, ... (the engine plays
--- an impact sound when bodies with a material hit something).
+local A = shared.assets
 local M = audio and audio.materials() or {}
 
+-- Where things stand. Change a number here to move it; everything else follows.
+local SITE = {
+  start = Vec(0, 0, 11),         -- on the pavement at the gate, facing -Z
+  plot = { min = Vec(-15, 0, -13), max = Vec(15, 0, 6) }, -- inside the fence
+  gate = 6,                      -- metres of open fence in the middle of the front
+  hut = Vec(0, 0, -5),           -- the middle of the hut's floor (scripts/hut.lua builds there)
+  hutSize = Vec(4, 0, 3),        -- its footprint, for the slab it stands on
+  base = Vec(-10, 0, -2),        -- the portable office
+  ute = Vec(-10, 0, 3.5),        -- the ute beside it, nose to the street
+  skip = Vec(9, 0, -1),          -- the container
+  foreman = Vec(-2.5, 0, 1.5),   -- where the foreman waits
+}
+shared.site = SITE -- the other scripts (hut, foreman, skip) read the layout from here
+
+local missing = {}
+
 -- A static box: part of the level. `size` is the full size in metres.
-local function block(pos, size, color, material)
-  return physics.box { pos = pos, size = size, color = color, material = material or M.Stone or 0, static = true }
+local function block(pos, size, color, material, visible)
+  return physics.box { pos = pos, size = size, color = color, material = material or M.Stone or 0, static = true,
+    visible = visible ~= false }
 end
 
--- The ground and four low walls around it.
-block(Vec(0, -0.25, 0), Vec(40, 0.5, 40), Vec(0.36, 0.42, 0.36))
-local wall = Vec(0.55, 0.52, 0.48)
-block(Vec(0, 0.5, -20), Vec(40, 1, 0.5), wall)
-block(Vec(0, 0.5, 20), Vec(40, 1, 0.5), wall)
-block(Vec(-20, 0.5, 0), Vec(0.5, 1, 40), wall)
-block(Vec(20, 0.5, 0), Vec(0.5, 1, 40), wall)
-
--- Stairs up to a platform: the character climbs 25 cm steps by itself.
-local accent = Vec(0.85, 0.55, 0.25)
-for step = 0, 7 do
-  local h = 0.25 * (step + 1)
-  block(Vec(-6, h / 2, -2 - step * 0.4), Vec(3, h, 0.4), accent)
+-- Places a Synty model by its name in docs/ASSETS.md, standing on the ground at `pos`, turned
+-- `yaw` degrees (0, 90, 180 or 270: the collision box turns with it). `solid`: you can't walk
+-- through it (a box round its bounds). Without the pack: a box of `stand` size in `color`.
+local function place(name, pos, yaw, opts)
+  opts = opts or {}
+  yaw = yaw or 0
+  local path = A.path(name, opts.pack)
+  local model = path and models.load(path)
+  local lo, hi
+  if model then
+    lo, hi = models.bounds(model)
+  end
+  local quarter = math.floor((yaw % 360) / 90 + 0.5) % 4
+  if model and lo and hi then
+    local size = hi - lo
+    local mid = (lo + hi) * 0.5
+    -- the model's middle after the yaw turn (quarter turns only)
+    local mx, mz = mid.x, mid.z
+    if quarter == 1 then mx, mz = mid.z, -mid.x
+    elseif quarter == 2 then mx, mz = -mid.x, -mid.z
+    elseif quarter == 3 then mx, mz = -mid.z, mid.x end
+    local at = Vec(pos.x, pos.y - lo.y, pos.z) -- stand it on the ground
+    local inst = models.spawn(model, { pos = at, yaw = yaw, group = opts.group or "site" })
+    if opts.solid ~= false then
+      local sx, sz = size.x, size.z
+      if quarter % 2 == 1 then sx, sz = sz, sx end
+      block(Vec(at.x + mx, at.y + mid.y, at.z + mz), Vec(sx, size.y, sz), nil, opts.material, false)
+    end
+    return inst, size
+  end
+  -- stand-in: the pack isn't on this machine
+  if not missing[name] then
+    missing[name] = true
+    missing[#missing + 1] = name
+  end
+  local s = opts.stand or Vec(1, 1, 1)
+  local sx, sz = s.x, s.z
+  if quarter % 2 == 1 then sx, sz = sz, sx end
+  block(Vec(pos.x, pos.y + s.y / 2, pos.z), Vec(sx, s.y, sz), opts.color or Vec(0.6, 0.6, 0.6), opts.material,
+    true)
+  return nil, s
 end
-block(Vec(-6, 1, -6.2), Vec(3, 2, 2.4), wall)
 
--- A fence to vault (press jump in front of it) and a block to climb.
-block(Vec(4, 0.5, -3), Vec(3, 1, 0.2), Vec(0.75, 0.62, 0.35), M.Wood)
-block(Vec(4, 0.7, -8), Vec(3, 1.4, 1.5), Vec(0.5, 0.55, 0.62))
+-- The ground: a street, the pavement, the packed earth of the plot, grass round it.
+block(Vec(0, -0.25, 0), Vec(120, 0.5, 120), Vec(0.36, 0.45, 0.30), M.Grass or M.Stone)              -- grass
+block(Vec(0, -0.24, 16), Vec(120, 0.5, 8), Vec(0.22, 0.22, 0.24), M.Stone)                           -- street
+block(Vec(0, -0.10, 11), Vec(120, 0.3, 3), Vec(0.62, 0.61, 0.58), M.Stone)                           -- pavement
+block(Vec(0, -0.02, 12.6), Vec(120, 0.32, 0.2), Vec(0.70, 0.70, 0.68), M.Stone)                      -- kerb
+local p = SITE.plot
+block(Vec((p.min.x + p.max.x) / 2, -0.23, (p.min.z + p.max.z) / 2), Vec(p.max.x - p.min.x, 0.5, p.max.z - p.min.z),
+  Vec(0.45, 0.38, 0.30), M.Dirt or M.Stone)                                                          -- the plot's earth
+-- the slab the hut stands on (M2 builds the hut on it)
+block(Vec(SITE.hut.x, 0.05, SITE.hut.z), Vec(SITE.hutSize.x + 0.6, 0.1, SITE.hutSize.z + 0.6),
+  Vec(0.58, 0.57, 0.55), M.Concrete or M.Stone)
 
--- Two walls to hang from (jump at the top, move sideways to shimmy, jump
--- to climb up, crouch to let go). The first has its face under the edge
--- (a braced hang, feet on the wall), the second an overhang (a free hang).
-block(Vec(12, 1.5, -8.75), Vec(4, 3, 1.5), wall)
-block(Vec(-12, 1.35, -9), Vec(4, 2.7, 1), wall)
-block(Vec(-12, 2.75, -8.2), Vec(4, 0.5, 1.6), accent)
+-- The wire fence round the plot, open at the front for the gate. Panels are placed every
+-- `step` metres along each side (the Synty panel's own width when the pack is there).
+local fencePath = A.path("SM_Prop_Fence_Wire_01")
+local fenceModel = fencePath and models.load(fencePath)
+local step = 3
+if fenceModel then
+  local lo, hi = models.bounds(fenceModel)
+  if lo and hi and hi.x - lo.x > 0.5 then step = hi.x - lo.x end
+end
+local function fenceLine(from, to, gapMid, gapWidth)
+  local d = to - from
+  local len = d:length()
+  local dir = d / len
+  local yaw = (math.abs(dir.x) > 0.5) and 0 or 90
+  local n = math.floor(len / step + 0.5)
+  for i = 0, n - 1 do
+    local c = from + dir * ((i + 0.5) * len / n)
+    local skipThis = gapMid and (c - gapMid):length() < gapWidth / 2
+    if not skipThis then
+      place("SM_Prop_Fence_Wire_01", c, yaw, { stand = Vec(step, 2, 0.1), color = Vec(0.55, 0.57, 0.6) })
+    end
+  end
+end
+local y = 0
+fenceLine(Vec(p.min.x, y, p.min.z), Vec(p.max.x, y, p.min.z))                                       -- back
+fenceLine(Vec(p.min.x, y, p.min.z), Vec(p.min.x, y, p.max.z))                                       -- left side
+fenceLine(Vec(p.max.x, y, p.min.z), Vec(p.max.x, y, p.max.z))                                       -- right side
+fenceLine(Vec(p.min.x, y, p.max.z), Vec(p.max.x, y, p.max.z), Vec(0, y, p.max.z), SITE.gate)        -- front, gate open
 
--- A pile of crates to push around (walk into them).
-for i = 0, 5 do
-  physics.box {
-    pos = Vec(8 + (i % 3) * 0.62, 0.3 + math.floor(i / 3) * 0.62, 2),
-    size = Vec(0.6, 0.6, 0.6),
-    density = 150,
-    material = M.Wood or 0,
-    color = Vec(0.62, 0.45, 0.28),
-  }
+-- The base on the left, its door toward the hut; the ute beside it.
+place("SM_Bld_Portable_Office_01", SITE.base, 90, { stand = Vec(6, 2.8, 2.6), color = Vec(0.85, 0.85, 0.8) })
+place("SK_Veh_Pickup_01", SITE.ute, 180, { stand = Vec(2, 1.8, 5.2), color = Vec(0.8, 0.2, 0.15), material = M.Metal })
+
+-- The container on the right.
+place("SM_Prop_Skip_01", SITE.skip, 90, { stand = Vec(3.6, 1.4, 1.8), color = Vec(0.95, 0.65, 0.1), material = M.Metal })
+
+-- Site dressing: cones at the gate, a sign, pallets and planks by the base, floodlights, the
+-- wheelbarrow (a cart you push from P2), the portaloo in the far corner.
+place("SM_Prop_Cone_01", Vec(-SITE.gate / 2 - 0.6, 0, p.max.z + 0.8), 0, { stand = Vec(0.4, 0.7, 0.4), color = Vec(1, 0.45, 0.1), solid = false })
+place("SM_Prop_Cone_01", Vec(SITE.gate / 2 + 0.6, 0, p.max.z + 0.8), 0, { stand = Vec(0.4, 0.7, 0.4), color = Vec(1, 0.45, 0.1), solid = false })
+place("SM_Prop_Sign_01", Vec(SITE.gate / 2 + 2, 0, p.max.z + 0.3), 180, { stand = Vec(0.8, 1.6, 0.1), color = Vec(0.95, 0.85, 0.2) })
+place("SM_Prop_Pallet_01", Vec(-6.5, 0, -7), 0, { stand = Vec(1.2, 0.15, 1.0), color = Vec(0.6, 0.45, 0.3), material = M.Wood })
+place("SM_Prop_Plank_Stack_01", Vec(-6.5, 0, -9.5), 0, { stand = Vec(3, 0.5, 1), color = Vec(0.7, 0.55, 0.35), material = M.Wood })
+place("SM_Prop_Floodlights_01", Vec(-13, 0, -11), 0, { stand = Vec(0.8, 3, 0.8), color = Vec(0.3, 0.3, 0.3) })
+place("SM_Prop_Floodlights_01", Vec(13, 0, -11), 0, { stand = Vec(0.8, 3, 0.8), color = Vec(0.3, 0.3, 0.3) })
+place("SM_Prop_Wheelbarrow_01", Vec(6, 0, 2.5), 270, { stand = Vec(0.7, 0.8, 1.5), color = Vec(0.2, 0.5, 0.25), material = M.Metal })
+place("SM_Prop_Portaloo_01", Vec(12.5, 0, -10.5), 270, { stand = Vec(1.2, 2.4, 1.2), color = Vec(0.2, 0.45, 0.8) })
+
+-- The foreman's spot (step M8 puts him there); a clipboard-sized marker until then.
+place("SM_Item_Clipboard_01", SITE.foreman, 0, { stand = Vec(0.3, 0.02, 0.4), color = Vec(0.9, 0.9, 0.9), solid = false })
+
+if #missing > 0 then
+  print(("game.lua: %d Synty model(s) not on this machine, boxes stand in: %s"):format(#missing,
+    table.concat(missing, ", ")))
 end
 
-hook.Add("Init", "game.hello", function()
-  print("Welcome! Click the view, then WASD to move, Space to jump, Shift to sprint.")
+hook.Add("Init", "game.start", function()
+  if player and player.teleport then player.teleport(SITE.start, Vec(0, 0, -1)) end
+  print("Kreative Destruction: the wooden hut is ahead, the base on your left, the container on your right.")
 end)

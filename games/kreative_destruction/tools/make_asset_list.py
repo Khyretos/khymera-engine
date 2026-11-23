@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-"""Makes docs/ASSETS.md and scripts/00_assets.lua from the Synty POLYGON_Construction file list.
+"""Makes docs/ASSETS.md and scripts/00_assets.lua from the file lists of the Synty packs the game uses
+(POLYGON_Construction, POLYGON_Office, POLYGON_Town).
 
-Every model in the pack is listed, so every one is usable by the game (by name, through
+Every model in those packs is listed, so every one is usable by the game (by name, through
 models.load). The ROLES table below says which ones the game uses, for what and when; a
 model not in ROLES is still listed under "registered, no part yet".
 
 Run from anywhere:
     python3 games/kreative_destruction/tools/make_asset_list.py
 
-The pack's file list (docs/pack/POLYGON_Construction.files.txt) comes from Kees's PC
-(assets/synty/POLYGON_Construction, the pack itself is never in git). To refresh it there:
-    cd assets/synty/POLYGON_Construction && find FBX -name '*.fbx' -not -path 'FBX/Unreal/*' | sort
+Each pack's file list (docs/pack/<pack>.files.txt) comes from Kees's PC (assets/synty/<pack>; the
+packs themselves are never in git). To refresh one there:
+    cd assets/synty/<pack> && find FBX Characters -name '*.fbx' -not -path '*Unreal*' | sort
+A new pack: add its file list and a line to PACKS.
 To change what a model is for, edit ROLES and run this again.
 """
 import pathlib
 import re
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
-PACK = "POLYGON_Construction"
 
 # name (exact, or a prefix ending in '*') -> (part in the game, when)
 # when: "MVP" = the first playable version; "P2".."P6" = the later phases in TASKS.md.
-ROLES = [
+CONSTRUCTION = [
     # tools in your hands (docs/SPEC.md section 3)
     ("SM_Tool_Hammer_Claw", "Tool: claw hammer, the one you start with (power 1)", "MVP"),
     ("SM_Tool_Hammer_Sledge", "Tool: sledgehammer, the first thing you buy ($150, power 4)", "MVP"),
@@ -107,11 +108,59 @@ ROLES = [
     ("SM_Generic_*", "Generic pieces (ground tiles, sky), scenery", "later"),
 ]
 
+# Furniture and junk inside the houses (D-24, D-29): broken or carried to the container, paid by material.
+HOUSE_THINGS = [
+    ("SM_Prop_Chair_0*", "Furniture: chair (wood/metal), carry or break", "MVP"),
+    ("SM_Prop_Table_0*", "Furniture: table", "MVP"),
+    ("SM_Prop_DiningTable_*", "Furniture: dining table", "MVP"),
+    ("SM_Prop_DiningChair_*", "Furniture: dining chair", "MVP"),
+    ("SM_Prop_Shelf_0*", "Furniture: shelf", "MVP"),
+    ("SM_Prop_Bookshelf_*", "Furniture: bookshelf (wood, paper)", "MVP"),
+    ("SM_Prop_CardboardBox_0*", "Junk: cardboard box (paper stream later)", "MVP"),
+    ("SM_Prop_CoffeeMachine_01", "Junk: the old coffee machine (Kees 14:10)", "MVP"),
+    ("SM_Prop_Bed_Single_0*", "Furniture: single bed (Kees 14:10)", "MVP"),
+    ("SM_Prop_Bed_*", "Furniture: beds", "P2"),
+    ("SM_Prop_TrashBag_*", "Junk: rubbish bag (rest stream later)", "MVP"),
+    ("SM_Prop_Rubbish_*", "Junk: rubbish lying about", "MVP"),
+    ("SM_Env_DirtPatch_*", "Dirt in the house: shovel it into the container (later)", "P2"),
+    ("SM_Prop_Couch_*", "Furniture: couch (heavy: two hands or two players)", "P2"),
+    ("SM_Prop_Fridge*", "Appliance: fridge (metal stream later)", "P2"),
+    ("SM_Prop_Kitchen_Fridge_*", "Appliance: fridge (metal stream later)", "P2"),
+    ("SM_Prop_Microwave_*", "Appliance: microwave", "P2"),
+    ("SM_Prop_Kettle_*", "Appliance: kettle", "P2"),
+    ("SM_Prop_Computer_*", "Electronics: computer parts (e-waste stream later)", "P2"),
+    ("SM_Prop_Monitor_*", "Electronics: old monitor", "P2"),
+    ("SM_Prop_TV*", "Electronics: TV and cabinet", "P2"),
+    ("SM_Prop_Wardrobe_*", "Furniture: wardrobe", "P2"),
+    ("SM_Prop_Dresser_*", "Furniture: dresser", "P2"),
+    ("SM_Prop_Desk_*", "Furniture: desk", "P2"),
+    ("SM_Prop_Lamp*", "Furniture: lamp", "P2"),
+    ("SM_Prop_Plant_*", "House plant (green waste later)", "P2"),
+    ("SM_Prop_PotPlant_*", "House plant (green waste later)", "P2"),
+    ("SM_Prop_Cabinet*", "Furniture: cabinet", "P2"),
+    ("SM_Prop_KitchenCabinet_*", "Furniture: kitchen cabinet", "P2"),
+    ("SM_Prop_Kitchen_Cabinet_*", "Furniture: kitchen cabinet", "P2"),
+    ("SM_Prop_*", "Prop: furnish houses and offices, break or carry it", "later"),
+    ("SM_Bld_*", "Building parts (office/town houses): later jobs after E2", "later"),
+    ("SM_Env_*", "Street and garden scenery", "later"),
+    ("SM_Veh_*", "Cars on the street (scenery; later something to crush)", "later"),
+    ("SK_Chr_*", "People (neighbours, office workers): scenery later", "later"),
+    ("SM_Chr_*", "Character attachments", "later"),
+    ("SM_Item_*", "Small items lying in houses", "later"),
+    ("SM_Sign_*", "Signs", "later"),
+]
+
+PACKS = [
+    ("POLYGON_Construction", CONSTRUCTION, "The site, the tools, the base, the vehicles (the game's main pack)"),
+    ("POLYGON_Office", HOUSE_THINGS, "Furniture, electronics and junk inside offices and houses (D-24)"),
+    ("POLYGON_Town", HOUSE_THINGS, "Home furniture (beds, couches, kitchens), the street round the site (D-24)"),
+]
+
 WHEN_ORDER = {"MVP": 0, "P2": 1, "P3": 2, "P4": 3, "P5": 4, "P6": 5, "later": 6}
 WHEN_TEXT = {
     "MVP": "MVP: the first playable version",
-    "P2": "P2: more tools, buffs, house parts",
-    "P3": "P3: saws, trailer, skip truck",
+    "P2": "P2: more tools, buffs, house parts and furniture",
+    "P3": "P3: recycling, saws, trailer, skip truck",
     "P4": "P4: concrete, breakers, first vehicle",
     "P5": "P5: big machines, wrecking ball, C4",
     "P6": "P6: profiles, co-op looks",
@@ -119,8 +168,8 @@ WHEN_TEXT = {
 }
 
 
-def role_for(name):
-    for pattern, part, when in ROLES:
+def role_for(roles, name):
+    for pattern, part, when in roles:
         if pattern.endswith("*"):
             if name.startswith(pattern[:-1]):
                 return part, when
@@ -129,52 +178,65 @@ def role_for(name):
     return "No part yet", "later"
 
 
+def lua_str(text):
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
 def main():
-    files = [l.strip() for l in (HERE / "docs/pack/POLYGON_Construction.files.txt").read_text().splitlines() if l.strip()]
-    rows = []
-    for f in files:
-        name = pathlib.PurePosixPath(f).stem
-        part, when = role_for(name)
-        rows.append((WHEN_ORDER[when], when, name, f, part))
+    rows = []  # (when order, when, pack, name, file, part)
+    for pack, roles, _ in PACKS:
+        listing = HERE / f"docs/pack/{pack}.files.txt"
+        for f in [l.strip() for l in listing.read_text().splitlines() if l.strip()]:
+            name = pathlib.PurePosixPath(f).stem
+            part, when = role_for(roles, name)
+            rows.append((WHEN_ORDER[when], when, pack, name, f, part))
     rows.sort()
 
     out = []
-    out.append("# Kreative Destruction: assets\n")
-    out.append("Made by `tools/make_asset_list.py` (edit its ROLES table, not this file). ")
-    out.append(f"Every model of Synty **{PACK}** ({len(rows)} models) is registered here, so the game can use any of them ")
-    out.append(f"by name: `models.load(\"{PACK}/SM_Prop_Skip_01\")` or `shared.assets.find(\"skip\")` (`scripts/00_assets.lua`). ")
-    out.append("The pack lives on Kees's PC under `assets/synty/POLYGON_Construction` and is never in git; the models the ")
-    out.append("game actually uses are copied into this game's `assets/` by `tools/project/gather_assets.py` (`assets/MANIFEST.md`).\n\n")
-    out.append("Other packs: none yet. Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`): wood, ")
-    out.append("brick and metal hits, the coin for a payout. Animations: UAL (Universal Animation Library) clips the template ")
+    out.append("# Kreative Destruction: assets\n\n")
+    out.append("Made by `tools/make_asset_list.py` (edit its role tables, not this file). Every model of the packs below is ")
+    out.append("registered here, so the game can use any of them by name: `models.load(\"POLYGON_Construction/SM_Prop_Skip_01\")`, ")
+    out.append("or `shared.assets.find(\"skip\")` in a script (`scripts/00_assets.lua`). The packs live on Kees's PC under ")
+    out.append("`assets/synty/` and are never in git; the models the game actually uses are copied into this game's `assets/` ")
+    out.append("by `tools/project/gather_assets.py` (`assets/MANIFEST.md`).\n\n")
+    out.append("Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on the PC): wood, brick and ")
+    out.append("metal hits, the coin for a payout. Animations: the UAL (Universal Animation Library) clips the template ")
     out.append("already uses, plus a two-handed swing for the sledgehammer (docs/DECISIONS.md D-09).\n\n")
+    out.append("| Pack | What it is for | Models |\n|---|---|---|\n")
+    for pack, _, why in PACKS:
+        out.append(f"| {pack} | {why} | {sum(1 for r in rows if r[2] == pack)} |\n")
     counts = {}
     for r in rows:
         counts[r[1]] = counts.get(r[1], 0) + 1
-    out.append("| When | Models |\n|---|---|\n")
+    out.append("\n| When | Models |\n|---|---|\n")
     for w in sorted(counts, key=lambda k: WHEN_ORDER[k]):
         out.append(f"| {WHEN_TEXT[w]} | {counts[w]} |\n")
-    out.append("\n")
     current = None
-    for _, when, name, f, part in rows:
+    for _, when, pack, name, f, part in rows:
         if when != current:
             current = when
-            out.append(f"\n## {WHEN_TEXT[when]}\n\n| Model | Part in the game | File in the pack |\n|---|---|---|\n")
-        out.append(f"| `{name}` | {part} | `{f}` |\n")
+            out.append(f"\n## {WHEN_TEXT[when]}\n\n| Pack | Model | Part in the game | File in the pack |\n|---|---|---|---|\n")
+        out.append(f"| {pack.replace('POLYGON_', '')} | `{name}` | {part} | `{f}` |\n")
     (HERE / "docs/ASSETS.md").write_text("".join(out))
 
     lua = []
-    lua.append("-- 00_assets.lua: every Synty POLYGON_Construction model, with the part it plays in the game.\n")
-    lua.append("-- Made by tools/make_asset_list.py from docs/pack/POLYGON_Construction.files.txt; don't edit by hand.\n")
+    lua.append("-- 00_assets.lua: every model of the Synty packs this game uses, with the part it plays in the game.\n")
+    lua.append("-- Made by tools/make_asset_list.py from docs/pack/*.files.txt; don't edit by hand.\n")
     lua.append("-- It loads first (scripts load in name order) and puts the list in shared.assets for every script:\n")
-    lua.append("--   local A = shared.assets; models.load(A.pack .. \"/SM_Prop_Skip_01\")\n")
-    lua.append("--   A.find(\"skip\") -> the models whose name or part mentions \"skip\".\n\n")
-    lua.append("local A = { pack = \"%s\", list = {\n" % PACK)
-    for _, when, name, f, part in sorted(rows, key=lambda r: r[2]):
-        esc = part.replace("\\", "\\\\").replace('"', '\\"')
-        lua.append(f"  {{ name = \"{name}\", file = \"{f}\", part = \"{esc}\", when = \"{when}\" }},\n")
+    lua.append("--   local A = shared.assets; models.load(A.path(\"SM_Prop_Skip_01\"))  -- \"POLYGON_Construction/SM_Prop_Skip_01\"\n")
+    lua.append("--   A.find(\"bed\") -> the models whose name or part mentions \"bed\" (every pack).\n\n")
+    lua.append("local A = { packs = {")
+    lua.append(", ".join(f'"{p}"' for p, _, _ in PACKS))
+    lua.append("}, list = {\n")
+    for _, when, pack, name, f, part in sorted(rows, key=lambda r: (r[2], r[3])):
+        lua.append(f"  {{ pack = \"{pack}\", name = \"{name}\", file = \"{f}\", part = \"{lua_str(part)}\", when = \"{when}\" }},\n")
     lua.append("} }\n\n")
-    lua.append("A.byName = {}\nfor _, m in ipairs(A.list) do A.byName[m.name] = m end\n\n")
+    lua.append("-- \"POLYGON_Town/SM_Prop_Bed_Single_01\" -> its entry; a bare name finds the first pack that has it.\n")
+    lua.append("A.byPath, A.byName = {}, {}\n")
+    lua.append("for _, m in ipairs(A.list) do\n  A.byPath[m.pack .. \"/\" .. m.name] = m\n  A.byName[m.name] = A.byName[m.name] or m\nend\n\n")
+    lua.append("-- The name models.load takes: \"Pack/Name\", from a bare name (Construction first) or a \"Pack/Name\".\n")
+    lua.append("function A.path(name, pack)\n  if pack then return pack .. \"/\" .. name end\n")
+    lua.append("  local m = A.byPath[name] or A.byName[name]\n  if not m then return nil end\n  return m.pack .. \"/\" .. m.name\nend\n\n")
     lua.append("function A.find(word)\n  word = string.lower(word)\n  local found = {}\n")
     lua.append("  for _, m in ipairs(A.list) do\n")
     lua.append("    if string.find(string.lower(m.name), word, 1, true) or string.find(string.lower(m.part), word, 1, true) then\n")
