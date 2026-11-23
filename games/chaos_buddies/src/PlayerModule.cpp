@@ -220,16 +220,24 @@ void PlayerModule::carry(float size, const glm::vec3& color, bool draw) {
                                            m_carrySize * 0.5f, facing());
 }
 
-// In front of the chest: its back face a hand's width from the body.
+// Where a carried crate sits: in front of the belly and chest, its back face
+// close to the body, so both hands reach its sides without the body leaning
+// or the hips dropping (PC match 2026-11-23: at 1.0 m high and 0.22 m out
+// the hands could not reach and the crate hung between the knees).
+namespace {
+constexpr float kCarryHeight = 1.15f; // the crate's middle above the feet
+constexpr float kCarryGap = 0.12f;    // from the body to the crate's back face
+}
+
 glm::vec3 PlayerModule::carryCentre() const {
-    return position() + facing() * (m_carrySize * 0.5f + 0.22f) + glm::vec3(0.0f, 1.0f, 0.0f);
+    return position() + facing() * (m_carrySize * 0.5f + kCarryGap) + glm::vec3(0.0f, kCarryHeight, 0.0f);
 }
 
 glm::mat4 PlayerModule::carryFrame() const {
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     // the body's front is -Z in its own frame
-    return glm::translate(t, glm::vec3(0.0f, 1.0f, -(m_carrySize * 0.5f + 0.22f)));
+    return glm::translate(t, glm::vec3(0.0f, kCarryHeight, -(m_carrySize * 0.5f + kCarryGap)));
 }
 
 void PlayerModule::face(const glm::vec3& dir) {

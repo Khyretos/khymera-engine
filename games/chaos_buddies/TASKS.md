@@ -36,6 +36,8 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [x] 1.18 Stow on carry, G / LB (D31).
 - [x] 1.19 Upright crates with SM_Prop_Crate_01, parachute on top (D32).
 - [x] 1.20 Tuning from the PC match (D33). Check on the PC: a C4 on the house, carry speed.
+- [x] 1.23 Kees 16:18 + PC batch 26: base layout from Kees's drawing (wall round house, pad, computer; steel gate with a person door, D35); pack-qualified model names and the carried crate at belly/chest height (D36); rival steals at most every 25 s, pad snap zone, walls as nav obstacles, proof switches (D37).
+- [ ] 1.24 Gate leaves slide open (for vehicles) and can be broken: with the vehicle milestone.
 - [ ] 1.21 Two-handed sledgehammer grip and horizontal swing, item on the back when stowed: from the shared template once Kees OKs Kreative Destruction's look (its M3: `player.hold{twoHands, support}`, `player.swing`, `player.stow` / `player.stowed`). Then items.lua uses those names instead of hiding the item.
 - [ ] 1.22 Allies at the computer (Kees mentioned "an ally"): design/03 recruits, after the MVP.
 

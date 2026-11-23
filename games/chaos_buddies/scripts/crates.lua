@@ -48,7 +48,9 @@ local BUILD_COLOR = Vec(0.95, 0.72, 0.2) -- a crate an order is being built in (
 local BUILD_TINT = Vec(1.6, 1.25, 0.35)  -- the same on the model
 
 -- The model, scaled so it is SIZE wide; HEIGHT follows its shape.
-local crateModel = models and data.model and models.load(data.model) or nil
+-- KKE_OPTION_CRATE_MODEL="Pack/Name" tries another crate without editing the data.
+local crateName = (kke.option and kke.option("crate_model")) or data.model
+local crateModel = models and crateName and models.load(crateName) or nil
 local SCALE, HEIGHT, LIFT = 1, SIZE, 0
 if crateModel then
   local lo, hi = models.bounds(crateModel)
@@ -59,11 +61,11 @@ if crateModel then
     LIFT = -lo.y * SCALE -- from the box's bottom to the model's origin
   end
 else
-  print("crates.lua: model " .. tostring(data.model) .. " is not installed (run tools/gather_assets for chaos_buddies); boxes stand in")
+  print("crates.lua: model " .. tostring(crateName) .. " is not installed (run tools/gather_assets for chaos_buddies); boxes stand in")
 end
 local HALF = HEIGHT / 2
 shared.cb.crateSize = function() return SIZE, HEIGHT end
-local parachute = models and models.load(data.parachute_model or "SM_Prop_Parachute_01") or nil
+local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01") or nil
 
 local crates = {}
 shared.cb.crates = crates
@@ -110,12 +112,12 @@ local function newCrate(at, state)
 end
 
 -- ---------------------------------------------------------------- drops
--- Drop zones: the centre (big) and one outside each gate (small), on the
--- other side of the gate from the pad, so drops don't land on it.
+-- Drop zones: the centre (big) and one just outside each gate (small); the
+-- pads are inside the walls (D35).
 local zones = {
   { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre },
-  { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 6 + Vec(0, 0, -6), radius = 2.5, cap = preset.cap.side },
-  { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 6 + Vec(0, 0, -6), radius = 2.5, cap = preset.cap.side },
+  { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 5, radius = 2.5, cap = preset.cap.side },
+  { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 5, radius = 2.5, cap = preset.cap.side },
 }
 
 local function inZone(zone)
@@ -256,6 +258,19 @@ end
 
 shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #stacks[c.team] end
 
+-- n new crates straight into a team's stack (for proof runs and tests).
+-- Returns how many fit. F8 puts 4 on your own pad; KKE_OPTION_FILL_PAD=n
+-- fills both pads with n at the start.
+shared.cb.fillPad = function(team, n)
+  local put = 0
+  for _ = 1, n or 1 do
+    local c = newCrate(bases[team].pad.centre + Vec(0, 1, 0), "rest")
+    if not stack(team, c) then remove(c) break end
+    put = put + 1
+  end
+  return put
+end
+
 shared.cb.padCrates = function(team)
   local list = {}
   for _, c in ipairs(stacks[team]) do
@@ -324,7 +339,7 @@ local function letGo(person, velocity)
   local st = stateOf(person)
   local c = st.c
   if not c then return end
-  local at = person.carry() or (person.pos() + person.facing() * (SIZE * 0.5 + 0.22) + Vec(0, 1.0, 0))
+  local at = person.carry() or (person.pos() + person.facing() * (SIZE * 0.5 + 0.12) + Vec(0, 1.15, 0))
   person.carry(nil)
   person.speed(speeds[1])
   st.c, st.held = nil, false
@@ -481,4 +496,19 @@ end)
 
 print(string.format("crates: preset %s, a crate every %g s, caps centre %d, sides %d; %s, %.2f x %.2f m",
   match.crate_preset or "normal", preset.every_s, preset.cap.centre, preset.cap.side,
-  crateModel and ("model " .. data.model) or "stand-in boxes", SIZE, HEIGHT))
+  crateModel and ("model " .. crateName) or "stand-in boxes", SIZE, HEIGHT))
+
+-- Test helpers: F8 fills your own pad, KKE_OPTION_FILL_PAD=n both at the start.
+input.define("cb_debug_fill", "Debug: 4 crates on my pad", "F8")
+hook.Add("Think", "cb.crates.debug", function()
+  shared.cb.each(function(person)
+    if person.id == "p1" and person.pressed("cb_debug_fill") then
+      print(string.format("debug: %d crates on the %s pad", shared.cb.fillPad(person.team, 4), person.team))
+    end
+  end)
+end)
+local fill = tonumber(kke.option and kke.option("fill_pad") or "")
+if fill and fill > 0 then
+  for team in pairs(bases) do shared.cb.fillPad(team, fill) end
+  print(string.format("crates: %d on each pad (KKE_OPTION_FILL_PAD)", fill))
+end

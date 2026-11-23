@@ -12,9 +12,15 @@
 -- It slaps you when you walk past it carrying a crate (you drop it).
 --
 -- Its body is the mannequin tinted blue, walked along the navmesh by this
--- script (nav.path + nav.move), not by crowd.*, so the mesh can be rebuilt
--- when walls fall without losing the rival.
+-- script (nav.path + nav.move), not by crowd.*. Walls are nav obstacles that
+-- go when the wall part is gone.
 -- Numbers: the RIVAL table below (speeds, reach, how long things take).
+
+-- KKE_OPTION_RIVAL=0: no rival (proof runs, a quiet base to test in).
+if kke.option and kke.option("rival") == "0" then
+  print("rival.lua: off (KKE_OPTION_RIVAL=0)")
+  return
+end
 
 local items = assert(cb.data("items"))
 shared.cb = shared.cb or {}
@@ -35,6 +41,7 @@ local RIVAL = {
   repath = 1.0,         -- seconds between new paths to a moving goal
   buy = "c4",           -- what it saves for (items.json key)
   retreat = 9,          -- metres it walks away from its own C4
+  steal_every = 25,     -- seconds between crates taken from your pad (loose crates first)
 }
 local crateData = cb.data("crates") or {}
 RIVAL.carry = (crateData.carry_speed or {})[2] or RIVAL.carry
@@ -43,20 +50,43 @@ local ME, FOE = "blue", "red"
 local home, enemy = bases[ME], bases[FOE]
 
 -- ---------------------------------------------------------------- navmesh
-local navOk, navInfo = nav.build { radius = 0.4, height = 1.8 }
+local navOk, navInfo = nav.build { radius = 0.4, height = 1.8, dynamic = true }
 if not navOk then
   print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")
   return
 end
--- Rebuild when walls have fallen (the standing parts are static bodies the
--- mesh is made from), at most every 8 s.
-local lastBuild, builtAt = { red = 0, blue = 0 }, kke.time()
+-- The walls and houses are breakable structures, which the navmesh doesn't
+-- see (it is built from plain static bodies), so each wall panel, column and
+-- gate leaf is a nav obstacle. A ray across the part's middle every 2 s:
+-- when nothing is there any more, its obstacle goes and paths run through
+-- the hole (cloud check 2026-11-23: paths ran straight through the walls).
+local blockers = {}
+local function block(base, parts)
+  for _, part in ipairs(parts) do
+    local tall = part.kind == "panel" or part.kind == "column" or (part.kind == "gate" and part.size.y > 1.5)
+    if tall then
+      local at = base.centre + part.pos
+      local id = nav.obstacle { pos = at, size = part.size }
+      if id then blockers[#blockers + 1] = { id = id, pos = at, size = part.size } end
+    end
+  end
+end
+for _, team in ipairs({ ME, FOE }) do
+  block(bases[team], bases[team].wall.parts)
+  block(bases[team], bases[team].parts)
+end
 timer.Create("cb.rival.nav", 2, 0, function()
-  local d = shared.cb.demolished or {}
-  if kke.time() - builtAt < 8 then return end
-  if math.abs((d.red or 0) - lastBuild.red) + math.abs((d.blue or 0) - lastBuild.blue) < 0.04 then return end
-  lastBuild.red, lastBuild.blue, builtAt = d.red or 0, d.blue or 0, kke.time()
-  nav.build { radius = 0.4, height = 1.8 }
+  for i = #blockers, 1, -1 do
+    local b = blockers[i]
+    -- across the thin side, at waist height
+    local across = b.size.x < b.size.z and Vec(1, 0, 0) or Vec(0, 0, 1)
+    local half = (b.size.x < b.size.z and b.size.x or b.size.z) * 0.5 + 0.3
+    local from = Vec(b.pos.x, 1.0, b.pos.z) - across * half
+    if not physics.raycast(from, across, half * 2) then
+      nav.remove(b.id)
+      table.remove(blockers, i)
+    end
+  end
 end)
 
 -- ---------------------------------------------------------------- body
@@ -148,15 +178,25 @@ local function onPad(team, p)
   return p.x >= b.min.x and p.x <= b.max.x and p.z >= b.min.z and p.z <= b.max.z
 end
 
+-- The nearest loose crate; only when there is none, and at most every
+-- steal_every seconds, the top crate of your pad (PC match 2026-11-23: it
+-- stripped the red pad within seconds).
+local nextSteal = 0
 local function pickCrate()
-  local best, bestD = nil, math.huge
+  local best, bestD, steal, stealD = nil, math.huge, nil, math.huge
   for c in pairs(shared.cb.crates or {}) do
     if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(ME, c.pos) then
       local d = (c.pos - pos):length()
-      if d < bestD then best, bestD = c, d end
+      if onPad(FOE, c.pos) then
+        if d < stealD then steal, stealD = c, d end
+      elseif d < bestD then
+        best, bestD = c, d
+      end
     end
   end
-  return best
+  if best then return best end
+  if steal and kke.time() >= nextSteal then return steal end
+  return nil
 end
 
 -- The carried crate in front of its chest (a box it moves, or the model).
@@ -201,7 +241,7 @@ local function columnToBlow()
     end
   end
   if not best then return nil end
-  local out = Vec(best.x - enemy.centre.x, 0, best.z - enemy.centre.z):normalized()
+  local out = Vec(best.x - enemy.house.x, 0, best.z - enemy.house.z):normalized()
   return best, nav.nearest(best + out * 1.0) or (best + out * 1.0), out
 end
 
@@ -216,7 +256,7 @@ local function decide()
   if state == "fetch" then
     if shared.cb.pickupOn(ME) or shared.cb.building(ME) then
       setState("break", "Breaking open my crates")
-      return goTo(nav.nearest(home.pad.centre + home.gate.out * -1.6) or home.pad.centre)
+      return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
     end
     if #shared.cb.padCrates(ME) >= items[RIVAL.buy].cost then
       setState("buy", "Ordering " .. items[RIVAL.buy].label)
@@ -228,16 +268,17 @@ local function decide()
     if not target then return stop() end
     local p = target.pos
     if near(p) then
+      if onPad(FOE, p) then nextSteal = kke.time() + RIVAL.steal_every end
       grab(target)
       target = nil
       setState("carry", "Bringing a crate home")
-      return goTo(nav.nearest(home.pad.centre + home.gate.out * -1.6) or home.pad.centre)
+      return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
     end
     if not goal or (goal - p):length() > 1 then goTo(nav.nearest(p) or p) end
 
   elseif state == "carry" then
     if not carrying then return setState("fetch", "Fetching crates") end
-    if near(home.pad.centre, 1.9) then
+    if near(home.pad.centre, 2.9) then
       dropCrate(Vec(0, 0, 0)) -- next to the pad: it snaps into the stack (crates.lua)
       setState("fetch", "Fetching crates")
     end
@@ -246,14 +287,14 @@ local function decide()
     if near(home.computer, 2.0) then
       if shared.cb.order(ME, RIVAL.buy) then
         setState("break", "Breaking open my crates")
-        return goTo(nav.nearest(home.pad.centre + home.gate.out * -1.6) or home.pad.centre)
+        return goTo(nav.nearest(home.pad.stand) or home.pad.centre)
       end
       setState("fetch", "Fetching crates")
     end
 
   elseif state == "break" then
     -- slap the yellow crates on its pad until the item is out, then take it
-    if shared.cb.pickupOn(ME) and near(home.pad.centre, 2.2) then
+    if shared.cb.pickupOn(ME) and near(home.pad.centre, 3.0) then
       local key = shared.cb.takePickup(ME)
       if key ~= RIVAL.buy then return setState("fetch", "Fetching crates") end
       local col, stand, out = columnToBlow()
@@ -263,7 +304,7 @@ local function decide()
       return goTo(stand)
     end
     if not shared.cb.building(ME) and not shared.cb.pickupOn(ME) then return setState("fetch", "Fetching crates") end
-    if near(home.pad.centre, 2.2) and now >= nextHit then
+    if near(home.pad.centre, 3.0) and now >= nextHit then
       nextHit = now + 0.6
       local dir = Vec(home.pad.centre.x - pos.x, 0, home.pad.centre.z - pos.z):normalized()
       yaw = math.deg(math.atan(dir.x, dir.z))
@@ -277,7 +318,7 @@ local function decide()
       local it = items[RIVAL.buy]
       shared.cb.plant(target.col + target.out * 0.2 + Vec(0, 1.0, 0), target.out, it, "rival")
       waitUntil = now + (it.timer_s or 5) + 0.5
-      local away = Vec(pos.x - enemy.centre.x, 0, pos.z - enemy.centre.z):normalized()
+      local away = Vec(pos.x - enemy.house.x, 0, pos.z - enemy.house.z):normalized()
       setState("wait", "C4 planted, run!")
       return goTo(nav.nearest(pos + away * RIVAL.retreat) or home.pad.centre)
     end
