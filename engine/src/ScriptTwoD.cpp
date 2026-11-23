@@ -268,7 +268,9 @@ void ScriptTwoD::addMap(MapLayer&& m) {
             log::get("ScriptTwoD")->warn("{}: {}", file.string(), e.what());
         }
     }
+    const std::string owner = m.source;
     m_maps.push_back(std::move(m));
+    loadSavedShapes(owner); // the shapes drawn for this script's maps (once)
 }
 
 ScriptTwoD::TilePicture ScriptTwoD::tilePicture(int mapId, int cell) const {
@@ -367,6 +369,99 @@ std::vector<ScriptTwoD::Mark> ScriptTwoD::marks() const {
         out.push_back({ o.id, "occluder", o.source, c, 0.0f, c, false });
     }
     return out;
+}
+
+bool ScriptTwoD::makeShapeBody(EditorShape& e) {
+    RigidWorld2D::BodyDef b;
+    b.kind = RigidWorld2D::Kind::Static;
+    b.position = e.mark.position;
+    b.id = m_next;
+    RigidWorld2D::ShapeDef sh;
+    if (e.mark.type == "circle") {
+        sh.type = RigidWorld2D::ShapeDef::Type::Circle;
+        sh.radius = e.mark.radius;
+    } else if (e.mark.type == "polygon") {
+        sh.type = RigidWorld2D::ShapeDef::Type::Polygon;
+        sh.points = e.mark.points;
+    } else {
+        sh.type = RigidWorld2D::ShapeDef::Type::Box;
+        sh.size = e.mark.size;
+    }
+    if (!m_rigid.add(b, sh)) return false;
+    ++m_next;
+    m_rigids.emplace_back(b.id, e.mark.source);
+    e.rigid = b.id;
+    return true;
+}
+
+const std::vector<ScriptTwoD::ShapeMark>& ScriptTwoD::shapes() const {
+    m_shapeView.clear();
+    for (const EditorShape& e : m_editorShapes) m_shapeView.push_back(e.mark);
+    return m_shapeView;
+}
+
+int ScriptTwoD::addShape(const ShapeMark& shape) {
+    EditorShape e;
+    e.mark = shape;
+    e.mark.id = m_next;
+    e.mark.deleted = false;
+    if (!makeShapeBody(e)) return -1;
+    m_editorShapes.push_back(std::move(e));
+    m_active = true;
+    return int(m_editorShapes.size() - 1);
+}
+
+bool ScriptTwoD::moveShape(size_t index, const glm::vec2& position) {
+    if (index >= m_editorShapes.size()) return false;
+    EditorShape& e = m_editorShapes[index];
+    if (e.mark.position == position) return false;
+    e.mark.position = position;
+    if (e.rigid) m_rigid.setTransform(e.rigid, position, 0.0f);
+    return true;
+}
+
+bool ScriptTwoD::deleteShape(size_t index, bool deleted) {
+    if (index >= m_editorShapes.size()) return false;
+    EditorShape& e = m_editorShapes[index];
+    if (e.mark.deleted == deleted) return false;
+    e.mark.deleted = deleted;
+    if (deleted && e.rigid) {
+        m_rigid.remove(e.rigid);
+        m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [&](const auto& r) { return r.first == e.rigid; }), m_rigids.end());
+        e.rigid = 0;
+    } else if (!deleted) {
+        makeShapeBody(e);
+    }
+    return true;
+}
+
+void ScriptTwoD::loadSavedShapes(const std::string& source) {
+    if (!m_shapesLoaded.insert(source).second) return;
+    std::error_code ec;
+    const std::filesystem::path file = mapEditsFile();
+    if (!std::filesystem::is_regular_file(file, ec)) return;
+    try {
+        std::ifstream in(file);
+        const nlohmann::json j = nlohmann::json::parse(in);
+        const std::string name = std::filesystem::path(source).filename().string();
+        for (const auto& e : j.value("shapes", nlohmann::json::array())) {
+            if (e.value("source", "") != name) continue;
+            ShapeMark m;
+            m.source = source;
+            m.type = e.value("type", "box");
+            const auto pos = e.value("pos", std::vector<float>{});
+            if (pos.size() == 2) m.position = { pos[0], pos[1] };
+            const auto size = e.value("size", std::vector<float>{});
+            if (size.size() == 2) m.size = { size[0], size[1] };
+            m.radius = e.value("radius", 0.5f);
+            const auto pts = e.value("points", std::vector<std::vector<float>>{});
+            for (const auto& q : pts)
+                if (q.size() == 2) m.points.emplace_back(q[0], q[1]);
+            addShape(m);
+        }
+    } catch (const std::exception& ex) {
+        log::get("ScriptTwoD")->warn("{}: {}", file.string(), ex.what());
+    }
 }
 
 bool ScriptTwoD::moveMark(const std::string& kind, int id, const glm::vec2& position) {
@@ -499,7 +594,20 @@ bool ScriptTwoD::saveMapEdits(std::string* where, std::string* error) const {
             if (sp.edited && !sp.body && !sp.rigid && sp.position != sp.home) marks.push_back({ { "kind", "sprite" }, { "source", std::filesystem::path(sp.source).filename().string() }, { "index", index }, { "pos", { sp.position.x, sp.position.y } } });
         }
     }
-    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers }, { "objects", objects }, { "marks", marks } }.dump(1);
+    nlohmann::json shapes = nlohmann::json::array();
+    for (const EditorShape& e : m_editorShapes) {
+        if (e.mark.deleted) continue;
+        nlohmann::json q = { { "source", std::filesystem::path(e.mark.source).filename().string() }, { "type", e.mark.type }, { "pos", { e.mark.position.x, e.mark.position.y } } };
+        if (e.mark.type == "box") q["size"] = { e.mark.size.x, e.mark.size.y };
+        if (e.mark.type == "circle") q["radius"] = e.mark.radius;
+        if (e.mark.type == "polygon") {
+            nlohmann::json pts = nlohmann::json::array();
+            for (const glm::vec2& p : e.mark.points) pts.push_back({ p.x, p.y });
+            q["points"] = pts;
+        }
+        shapes.push_back(std::move(q));
+    }
+    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers }, { "objects", objects }, { "marks", marks }, { "shapes", shapes } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -530,6 +638,8 @@ void ScriptTwoD::clear() {
     m_rigidColors.clear();
     m_occluders.clear();
     m_objects.clear();
+    m_editorShapes.clear();
+    m_shapesLoaded.clear();
     m_active = false;
 }
 
@@ -540,6 +650,8 @@ void ScriptTwoD::release(const std::string& source) {
     m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [&](const Light& l) { return mine(l.source); }), m_lights.end());
     m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [&](const Occluder& o) { return mine(o.source); }), m_occluders.end());
     m_objects.erase(std::remove_if(m_objects.begin(), m_objects.end(), [&](const ObjectMark& o) { return mine(o.source); }), m_objects.end());
+    m_editorShapes.erase(std::remove_if(m_editorShapes.begin(), m_editorShapes.end(), [&](const EditorShape& e) { return mine(e.mark.source); }), m_editorShapes.end());
+    m_shapesLoaded.erase(source);
     for (const auto& b : m_bodies)
         if (mine(b.second)) m_world.remove(b.first);
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const auto& b) { return mine(b.second); }), m_bodies.end());
