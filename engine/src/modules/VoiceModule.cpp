@@ -517,7 +517,10 @@ void VoiceModule::update(const UpdateContext& ctx) {
         clearSpeakers();
     }
     if (m_toneHz > 0.0f) { // KKE_VOICE_TONE: a test tone, 1 s on, 1 s off, as if spoken
-        m_toneBacklog += static_cast<double>(ctx.dt * voice::kSampleRate);
+        // A slow frame must not send one huge burst (a real microphone never does):
+        // what is more than kToneMaxBurst behind is dropped, like a full capture buffer.
+        constexpr double kToneMaxBurst = 0.1; // seconds
+        m_toneBacklog = std::min(m_toneBacklog + static_cast<double>(ctx.dt * voice::kSampleRate), kToneMaxBurst * voice::kSampleRate);
         std::vector<float> tone(static_cast<size_t>(m_toneBacklog));
         m_toneBacklog -= double(tone.size());
         const bool on = std::fmod(m_time, 2.0) < 1.0;

@@ -72,7 +72,7 @@
   },
   "network": {
    "about": "online play, rollback, replays",
-   "count": 8
+   "count": 9
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 345,
+ "count": 346,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -894,6 +894,9 @@
   ],
   "PF2d": [
    "performance/the-cheapest-work-is-unneeded-work"
+  ],
+  "PF2e": [
+   "network/a-test-tone-is-paced-like-a-microphone"
   ],
   "PF3": [
    "cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test",
@@ -7902,6 +7905,29 @@
    "proof": [],
    "path": "network/a-joiner-that-rebuilds-gets-the-breaks-again.md",
    "words": 282
+  },
+  {
+   "id": "network/a-test-tone-is-paced-like-a-microphone",
+   "title": "A test tone is paced like a microphone, not sent in one burst",
+   "area": "network",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "PF2e"
+   ],
+   "tags": [
+    "voice",
+    "test",
+    "flaky"
+   ],
+   "what": "KKE_VOICE_TONE made the tone per game frame, so a slow frame sent a burst bigger than the 25-frame jitter buffer.",
+   "why": "The loopback test then lost frames in about half the runs, depending on the host's frame time. A real microphone never sends a burst.",
+   "how": "The tone backlog is capped at 0.1 s per frame (5 frames); the rest is dropped like a full capture buffer.",
+   "purpose": "A test source behaves like the real one, so a failing run means a real problem.",
+   "proof": [],
+   "path": "network/a-test-tone-is-paced-like-a-microphone.md",
+   "words": 65
   },
   {
    "id": "network/friends-body-is-your-player-driven-by-the-wire",

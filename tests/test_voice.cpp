@@ -87,6 +87,17 @@ TEST(JitterBuffer, DropsOldFramesToKeepLatencyBounded) {
     EXPECT_EQ(jb.skipped(), 15u);
 }
 
+// PF2e: why the test tone is capped to 0.1 s per frame. 20 ms voice frames
+// sent in one burst past the default 25-frame buffer lose frames; a burst
+// within the cap (5 frames) loses none.
+TEST(JitterBuffer, AToneBurstWithinTheCapLosesNothingALongOneDoes) {
+    JitterBuffer shortBurst, longBurst;
+    for (uint16_t s = 0; s < 5; ++s) shortBurst.push(s, frame(static_cast<uint8_t>(s)));
+    for (uint16_t s = 0; s < 40; ++s) longBurst.push(s, frame(static_cast<uint8_t>(s)));
+    EXPECT_EQ(shortBurst.skipped(), 0u);
+    EXPECT_GT(longBurst.skipped(), 0u);
+}
+
 TEST(VoiceActivity, OpensOnSpeechAndHoldsOverShortPauses) {
     VoiceActivity vad;
     std::vector<float> quiet(960), loud(960);

@@ -888,7 +888,8 @@ default), with nothing to sign up for:
 - `KKE_VOICE=off` keeps the microphone closed; `KKE_VOICE_NOISE=off` /
   `KKE_VOICE_ECHO=off` switch the cleaning off; `KKE_VOICE_TONE=440`
   sends a test tone instead of the microphone (not cleaned), to check a
-  connection with nobody talking.
+  connection with nobody talking. It is paced like a microphone: a slow
+  frame sends at most 0.1 s of tone, never one burst (PF2e).
 - **What it costs, and when** (PF2d): cleaning and coding is about 0.3 ms
   of a cloud CPU core for every 20 ms of microphone. It only runs while
   someone can hear it: online with another player, "Hear myself" on, or
