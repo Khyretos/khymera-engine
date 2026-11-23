@@ -347,6 +347,41 @@ std::vector<ScriptTwoD::Mark> ScriptTwoD::marks() const {
     return out;
 }
 
+bool ScriptTwoD::moveObject(size_t index, const glm::vec2& position) {
+    if (index >= m_objects.size() || m_objects[index].position == position) return false;
+    m_objects[index].position = position;
+    return true;
+}
+
+bool ScriptTwoD::deleteObject(size_t index, bool deleted) {
+    if (index >= m_objects.size() || m_objects[index].deleted == deleted) return false;
+    m_objects[index].deleted = deleted;
+    return true;
+}
+
+int ScriptTwoD::addObject(const std::string& file, const std::string& name, const std::string& type, const glm::vec2& position) {
+    const ObjectMark* like = nullptr;
+    int nextId = 100000;
+    for (const ObjectMark& o : m_objects)
+        if (o.file == file) {
+            like = &o;
+            if (o.added) nextId = std::max(nextId, o.id + 1);
+        }
+    if (!like) return -1;
+    ObjectMark n;
+    n.id = nextId;
+    n.name = name;
+    n.type = type;
+    n.layer = like->layer;
+    n.file = file;
+    n.source = like->source;
+    n.position = n.home = position;
+    n.point = true;
+    n.added = true;
+    m_objects.push_back(std::move(n));
+    return int(m_objects.size() - 1);
+}
+
 std::filesystem::path ScriptTwoD::mapEditsFile() const {
     return (searchDirs.empty() ? std::filesystem::path(".") : searchDirs.front()) / "tilemap_edits.json";
 }
@@ -380,7 +415,15 @@ bool ScriptTwoD::saveMapEdits(std::string* where, std::string* error) const {
         if (error) *error = "cannot write " + file.string();
         return false;
     }
-    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers } }.dump(1);
+    nlohmann::json objects = nlohmann::json::array();
+    for (const ObjectMark& o : m_objects) {
+        if (!o.added && !o.deleted && o.position == o.home) continue;
+        nlohmann::json e = { { "file", o.file }, { "id", o.id }, { "pos", { o.position.x, o.position.y } } };
+        if (o.deleted) e["deleted"] = true;
+        if (o.added) e["added"] = { { "name", o.name }, { "type", o.type }, { "layer", o.layer } };
+        objects.push_back(std::move(e));
+    }
+    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers }, { "objects", objects } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -410,6 +453,7 @@ void ScriptTwoD::clear() {
     m_rigids.clear();
     m_rigidColors.clear();
     m_occluders.clear();
+    m_objects.clear();
     m_active = false;
 }
 
@@ -419,6 +463,7 @@ void ScriptTwoD::release(const std::string& source) {
     m_sprites.erase(std::remove_if(m_sprites.begin(), m_sprites.end(), [&](const Sprite& s) { return mine(s.source); }), m_sprites.end());
     m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [&](const Light& l) { return mine(l.source); }), m_lights.end());
     m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [&](const Occluder& o) { return mine(o.source); }), m_occluders.end());
+    m_objects.erase(std::remove_if(m_objects.begin(), m_objects.end(), [&](const ObjectMark& o) { return mine(o.source); }), m_objects.end());
     for (const auto& b : m_bodies)
         if (mine(b.second)) m_world.remove(b.first);
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const auto& b) { return mine(b.second); }), m_bodies.end());
@@ -928,6 +973,39 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
     lua_createtable(L, 0, 0);
     const int objectsT = lua_gettop(L);
     int objectCount = 0;
+    // Saved object edits for this map file (tilemap_edits.json "objects"): where objects were moved to, which were deleted, which were added.
+    struct ObjectEdit {
+        int id = 0;
+        glm::vec2 pos{0.0f};
+        bool deleted = false, added = false;
+        std::string name, type, layer;
+    };
+    std::vector<ObjectEdit> objectEdits;
+    const std::string fileName = std::filesystem::path(file).filename().string();
+    if (std::error_code eec; std::filesystem::is_regular_file(mapEditsFile(), eec)) {
+        try {
+            std::ifstream in(mapEditsFile());
+            const nlohmann::json j = nlohmann::json::parse(in);
+            for (const auto& e : j.value("objects", nlohmann::json::array())) {
+                if (e.value("file", "") != fileName) continue;
+                ObjectEdit x;
+                x.id = e.value("id", 0);
+                const auto pos = e.value("pos", std::vector<float>{});
+                if (pos.size() == 2) x.pos = { pos[0], pos[1] };
+                x.deleted = e.value("deleted", false);
+                if (e.contains("added")) {
+                    x.added = true;
+                    x.name = e["added"].value("name", "");
+                    x.type = e["added"].value("type", "");
+                    x.layer = e["added"].value("layer", "");
+                }
+                objectEdits.push_back(std::move(x));
+            }
+        } catch (const std::exception& e) {
+            log::get("ScriptTwoD")->warn("{}: {}", mapEditsFile().string(), e.what());
+        }
+    }
+    std::string objectLayerName;
 
     for (size_t li = 0; li < map.layers.size(); ++li) {
         const TiledLayer& l = map.layers[li];
@@ -1029,7 +1107,32 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
             lua_setfield(L, -2, "props");
             lua_setfield(L, layersT, l.name.c_str());
         } else if (l.kind == TiledLayer::Kind::Objects) {
+            objectLayerName = l.name;
             for (const TiledObject& o : l.objects) {
+                // Where the editor left it (moved, deleted), and the editor's record of it.
+                const float rad0 = o.rotation * 3.14159265358979f / 180.0f, c0 = std::cos(rad0), s0 = std::sin(rad0);
+                const glm::vec2 c0local = o.point ? glm::vec2(0.0f) : glm::vec2(o.width * 0.5f, o.gid ? -o.height * 0.5f : o.height * 0.5f);
+                const glm::vec2 home = world(glm::vec2(o.x, o.y) + glm::vec2(c0local.x * c0 - c0local.y * s0, c0local.x * s0 + c0local.y * c0), offset);
+                ObjectMark mark;
+                mark.id = o.id;
+                mark.name = o.name;
+                mark.type = o.type;
+                mark.layer = l.name;
+                mark.file = fileName;
+                mark.source = source;
+                mark.position = mark.home = home;
+                mark.size = glm::vec2(o.width, o.height) * px;
+                mark.point = o.point;
+                mark.ellipse = o.ellipse;
+                for (const ObjectEdit& e : objectEdits)
+                    if (!e.added && e.id == o.id) {
+                        mark.position = e.pos;
+                        mark.deleted = e.deleted;
+                    }
+                const glm::vec2 shift = mark.position - home;
+                const bool gone = mark.deleted;
+                m_objects.push_back(std::move(mark));
+                if (gone) continue;
                 lua_createtable(L, 0, 12);
                 lua_pushinteger(L, o.id);
                 lua_setfield(L, -2, "id");
@@ -1043,7 +1146,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 const float rad = o.rotation * 3.14159265358979f / 180.0f, c = std::cos(rad), sn = std::sin(rad);
                 auto turned = [&](glm::vec2 local) { return glm::vec2(o.x, o.y) + glm::vec2(local.x * c - local.y * sn, local.x * sn + local.y * c); };
                 const glm::vec2 centre = o.point ? glm::vec2(o.x, o.y) : turned(glm::vec2(o.width * 0.5f, o.gid ? -o.height * 0.5f : o.height * 0.5f));
-                ScriptVM::pushVec3(L, glm::vec3(world(centre, offset), 0.0f));
+                ScriptVM::pushVec3(L, glm::vec3(world(centre, offset) + shift, 0.0f));
                 lua_setfield(L, -2, "pos");
                 ScriptVM::pushVec3(L, glm::vec3(o.width * px, o.height * px, 0.0f));
                 lua_setfield(L, -2, "size");
@@ -1059,7 +1162,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                     if (pts->empty()) continue;
                     lua_createtable(L, int(pts->size()), 0);
                     for (size_t k = 0; k < pts->size(); ++k) {
-                        ScriptVM::pushVec3(L, glm::vec3(world(turned((*pts)[k]), offset), 0.0f));
+                        ScriptVM::pushVec3(L, glm::vec3(world(turned((*pts)[k]), offset) + shift, 0.0f));
                         lua_rawseti(L, -2, int(k + 1));
                     }
                     lua_setfield(L, -2, key);
@@ -1088,6 +1191,46 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
         } else {
             log::get("TwoD")->info("twod.tiled: {}: image layer '{}' is not drawn (use twod.sprite with its image)", file, l.name);
         }
+    }
+    for (const ObjectEdit& e : objectEdits) { // objects added in the editor: point objects on the map's object layer
+        if (!e.added) continue;
+        ObjectMark mark;
+        mark.id = e.id;
+        mark.name = e.name;
+        mark.type = e.type;
+        mark.layer = e.layer.empty() ? objectLayerName : e.layer;
+        mark.file = fileName;
+        mark.source = source;
+        mark.position = mark.home = e.pos;
+        mark.point = true;
+        mark.added = true;
+        mark.deleted = e.deleted;
+        m_objects.push_back(mark);
+        if (e.deleted) continue;
+        lua_createtable(L, 0, 8);
+        lua_pushinteger(L, e.id);
+        lua_setfield(L, -2, "id");
+        lua_pushstring(L, e.name.c_str());
+        lua_setfield(L, -2, "name");
+        lua_pushstring(L, e.type.c_str());
+        lua_setfield(L, -2, "type");
+        lua_pushstring(L, mark.layer.c_str());
+        lua_setfield(L, -2, "layer");
+        ScriptVM::pushVec3(L, glm::vec3(e.pos, 0.0f));
+        lua_setfield(L, -2, "pos");
+        ScriptVM::pushVec3(L, glm::vec3(0.0f));
+        lua_setfield(L, -2, "size");
+        lua_pushnumber(L, 0.0);
+        lua_setfield(L, -2, "rotation");
+        lua_pushboolean(L, 1);
+        lua_setfield(L, -2, "point");
+        lua_pushboolean(L, 0);
+        lua_setfield(L, -2, "ellipse");
+        lua_pushboolean(L, 1);
+        lua_setfield(L, -2, "visible");
+        lua_createtable(L, 0, 0);
+        lua_setfield(L, -2, "props");
+        lua_rawseti(L, objectsT, ++objectCount);
     }
     lua_pushvalue(L, layersT);
     lua_setfield(L, result, "layers");

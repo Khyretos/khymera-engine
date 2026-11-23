@@ -957,10 +957,14 @@ private:
     };
     std::vector<WorldHlod> m_worldHlods;
     // The 2D panel (EditorTwoDUi.cpp).
-    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
+    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;
     float m_twodZoom = 16.0f;
-    glm::vec2 m_twodView{ 0.0f };
+    glm::vec2 m_twodView{ 0.0f }, m_twodGrabFrom{ 0.0f };
+    int m_twodObject = -1; // the picked object of a Tiled object layer
+    void twodObjectMoved(size_t index, const glm::vec2& from, const glm::vec2& to);
+    void twodObjectDelete(size_t index);
+    void twodObjectAdd(const std::string& name, const glm::vec2& world);
     glm::ivec2 m_twodRectFrom{ 0 };
     std::vector<uint16_t> m_twodSnap; // the layer as the edit in progress began (for undo)
     std::vector<std::string> m_twodSteps; // KKE_EDITOR_2D_STEPS still to run
