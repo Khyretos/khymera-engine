@@ -853,6 +853,7 @@ void DestructionDemoModule::buildPanel() {
     s.note("The bar at the bottom says what every button does with the tool in your hands.");
     // Task 220: what the thing in the middle of the screen is made of, from the engine's shared materials.
     s.text([this] { return lookingAt(); });
+    if (std::getenv("KKE_DESTRUCT_PANEL")) panel->setState(kke::DemoPanelModule::State::Open); // pictures with the panel open
     s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
