@@ -897,8 +897,12 @@ bool loadTiledMap(const std::filesystem::path& file, const TiledReader& read, Ti
         json = first != std::string::npos && (*text)[first] == '{';
     }
     if (!(json ? loadTmj(*text, file, read, out, error) : loadTmx(*text, file, read, out, error))) return false;
-    if (out.orientation != "orthogonal") {
-        error = "only orthogonal maps are supported, not " + out.orientation;
+    if (out.orientation != "orthogonal" && out.orientation != "isometric") {
+        error = "only orthogonal and isometric maps are supported, not " + out.orientation;
+        return false;
+    }
+    if (out.orientation == "isometric" && out.infinite) {
+        error = "isometric maps can't be infinite";
         return false;
     }
     if (out.tileWidth <= 0 || out.tileHeight <= 0) {

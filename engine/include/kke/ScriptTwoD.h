@@ -173,6 +173,11 @@ private:
         bool collides = true;
         bool visible = true; // hidden Tiled layers still collide
         glm::vec4 tint{1.0f};
+        // An isometric Tiled layer (drawn only; collision stays off): the diamond's size in pixels, the
+        // world size of a pixel (0: an ordinary layer), and the world position of the map picture's top-left.
+        glm::vec2 isoCell{0.0f};
+        float isoPx = 0.0f;
+        glm::vec2 isoBase{0.0f};
     };
     struct Sprite {
         int id = 0;

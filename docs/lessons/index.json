@@ -68,7 +68,7 @@
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
-   "count": 21
+   "count": 22
   },
   "network": {
    "about": "online play, rollback, replays",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 331,
+ "count": 332,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -791,6 +791,7 @@
    "performance/virtual-texturing-terrain"
   ],
   "F19": [
+   "libraries/isometric-tiled-maps-load",
    "platforms/2d-lights-shadows-and-editor-formats"
   ],
   "F20": [
@@ -7146,6 +7147,28 @@
    "source": "job sheet TEST-102-harfbuzz.md",
    "path": "libraries/compare-the-output-not-screenshots.md",
    "words": 125
+  },
+  {
+   "id": "libraries/isometric-tiled-maps-load",
+   "title": "Isometric Tiled maps load and draw from the top row down",
+   "area": "libraries",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F19"
+   ],
+   "tags": [
+    "tiled",
+    "2d"
+   ],
+   "what": "twod.tiled refused every Tiled map that was not orthogonal, so isometric art could not be used.",
+   "why": "Isometric levels are common in Tiled and a game should not have to redraw them as flat grids.",
+   "how": "A diamond cell sits at ((col - row + h - 1) w/2, (col + row) h/2) in the map picture, its tile stands on the bottom edge, and rows are drawn top first; objects are turned from tileheight units into the same picture.",
+   "purpose": "Use twod.tiled on an isometric .tmx; it draws only, collision stays on orthogonal layers.",
+   "proof": [],
+   "path": "libraries/isometric-tiled-maps-load.md",
+   "words": 84
   },
   {
    "id": "libraries/list-every-reader-when-a-value-moves",

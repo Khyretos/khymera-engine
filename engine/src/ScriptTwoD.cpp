@@ -837,6 +837,33 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
             const glm::vec2 shift = m_camera * (1.0f - m.parallax);
             const float ts = m.map.tileSize();
             const glm::vec2 lo = m_camera - glm::vec2(halfW, halfH) - shift, hi = m_camera + glm::vec2(halfW, halfH) - shift;
+            if (m.isoPx > 0.0f) {
+                // Isometric (Tiled): a cell's box is isoCell wide and tall, at ((i - j + h - 1) w / 2, (i + j) h / 2) in the map
+                // picture; its tile's picture sits on the box's bottom edge and may be taller. Rows from the top, so the near ones cover.
+                const float tw = m.isoCell.x, th = m.isoCell.y;
+                const float imgW = atlas && atlas->tileW > 0 ? float(atlas->tileW) : tw, imgH = atlas && atlas->tileH > 0 ? float(atlas->tileH) : th;
+                const int rows = m.map.height();
+                for (int j = 0; j < rows; ++j)
+                    for (int i = 0; i < m.map.width(); ++i) {
+                        const uint16_t t = m.map.shown(m.map.at(i, rows - 1 - j), m_time);
+                        if (!t) continue;
+                        const float left = float(i - j + rows - 1) * tw * 0.5f, bottom = float(i + j + 2) * th * 0.5f;
+                        const glm::vec2 a = m.isoBase + shift + glm::vec2(left, -bottom) * m.isoPx; // lower-left
+                        const glm::vec2 b = a + glm::vec2(imgW, imgH) * m.isoPx;                       // upper-right
+                        if (b.x < lo.x + shift.x || a.x > hi.x + shift.x || b.y < lo.y + shift.y || a.y > hi.y + shift.y) continue;
+                        Quad q;
+                        q.corners[0] = a;
+                        q.corners[1] = { b.x, a.y };
+                        q.corners[2] = b;
+                        q.corners[3] = { a.x, b.y };
+                        q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                        q.flip = m.map.flip(i, rows - 1 - j);
+                        q.color = m.tint;
+                        q.atlas = atlas ? m.atlas : -1;
+                        out.push_back(q);
+                    }
+                continue;
+            }
             const glm::ivec2 c0 = glm::max(m.map.cellAt(lo) - 1, glm::ivec2(0)), c1 = glm::min(m.map.cellAt(hi) + 1, glm::ivec2(m.map.width() - 1, m.map.height() - 1));
             for (int y = c0.y; y <= c1.y; ++y)
                 for (int x = c0.x; x <= c1.x; ++x) {
@@ -1114,13 +1141,24 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
     TiledMap map;
     std::string error;
     if (!loadTiledMap(path, read, map, error)) return fail(file + ": " + error);
-    if (map.tileWidth != map.tileHeight) return fail(file + ": tiles must be square (this map's are " + std::to_string(map.tileWidth) + "x" + std::to_string(map.tileHeight) + ")");
+    const bool iso = map.orientation == "isometric";
+    if (!iso && map.tileWidth != map.tileHeight) return fail(file + ": tiles must be square (this map's are " + std::to_string(map.tileWidth) + "x" + std::to_string(map.tileHeight) + ")");
     const float px = unit / float(map.tileWidth); // world units per pixel
-    const float top = float(map.y + map.height) * unit;
+    // An isometric map's picture is (w + h) diamonds wide and half that tall; its top-left is where the map's top-left would be.
+    const float top = iso ? float(map.width + map.height) * float(map.tileHeight) * 0.5f * px : float(map.y + map.height) * unit;
     // Tiled's pixels (y down, from cell 0) to the world (y up, the map's bottom-left at origin).
     auto world = [&](glm::vec2 p, const glm::vec2& offset) {
         p += offset;
         return origin + glm::vec2(p.x * px - float(map.x) * unit, top - p.y * px);
+    };
+
+    // An object's place: an isometric map counts its objects in units where a cell is tileHeight square, and turns them into the diamond picture.
+    auto objectWorld = [&](glm::vec2 p, const glm::vec2& offset) {
+        if (iso) {
+            const float tw = float(map.tileWidth), th = float(map.tileHeight);
+            p = glm::vec2((p.x - p.y) * tw / (2.0f * th) + float(map.height) * tw * 0.5f, (p.x + p.y) * 0.5f);
+        }
+        return world(p, offset);
     };
 
     // An atlas per tileset (cells cut from its image, gaps and all).
@@ -1213,6 +1251,11 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 m.atlas = atlasOf[ti];
                 const glm::vec2 corner = world(glm::vec2(float(l.x), float(l.y + l.height)) * float(map.tileWidth), offset);
                 m.map = Tilemap(l.width, l.height, unit, corner);
+                if (iso) {
+                    m.isoCell = { float(map.tileWidth), float(map.tileHeight) };
+                    m.isoPx = px;
+                    m.isoBase = origin + glm::vec2(0.0f, top) + glm::vec2(offset.x, -offset.y) * px;
+                }
                 bool any = false, anyCollision = false;
                 std::vector<uint8_t> seen(size_t(std::max(ts.tileCount, 1)) + 1, 0);
                 for (int j = 0; j < l.height; ++j)
@@ -1258,7 +1301,9 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 // Which tiles collide: a layer with solid = true, every tile (unless
                 // the tile says solid = false); one without the property, only tiles
                 // that say how they collide; solid = false, none.
-                if (layerSolid) {
+                if (iso) {
+                    m.collides = false; // the grid is not turned: an isometric layer is only drawn
+                } else if (layerSolid) {
                     m.collides = layerSolid->asBool();
                 } else {
                     m.collides = anyCollision && l.parallax == glm::vec2(1.0f);
@@ -1301,7 +1346,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 // Where the editor left it (moved, deleted), and the editor's record of it.
                 const float rad0 = o.rotation * 3.14159265358979f / 180.0f, c0 = std::cos(rad0), s0 = std::sin(rad0);
                 const glm::vec2 c0local = o.point ? glm::vec2(0.0f) : glm::vec2(o.width * 0.5f, o.gid ? -o.height * 0.5f : o.height * 0.5f);
-                const glm::vec2 home = world(glm::vec2(o.x, o.y) + glm::vec2(c0local.x * c0 - c0local.y * s0, c0local.x * s0 + c0local.y * c0), offset);
+                const glm::vec2 home = objectWorld(glm::vec2(o.x, o.y) + glm::vec2(c0local.x * c0 - c0local.y * s0, c0local.x * s0 + c0local.y * c0), offset);
                 ObjectMark mark;
                 mark.id = o.id;
                 mark.name = o.name;
@@ -1335,7 +1380,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                 const float rad = o.rotation * 3.14159265358979f / 180.0f, c = std::cos(rad), sn = std::sin(rad);
                 auto turned = [&](glm::vec2 local) { return glm::vec2(o.x, o.y) + glm::vec2(local.x * c - local.y * sn, local.x * sn + local.y * c); };
                 const glm::vec2 centre = o.point ? glm::vec2(o.x, o.y) : turned(glm::vec2(o.width * 0.5f, o.gid ? -o.height * 0.5f : o.height * 0.5f));
-                ScriptVM::pushVec3(L, glm::vec3(world(centre, offset) + shift, 0.0f));
+                ScriptVM::pushVec3(L, glm::vec3(objectWorld(centre, offset) + shift, 0.0f));
                 lua_setfield(L, -2, "pos");
                 ScriptVM::pushVec3(L, glm::vec3(o.width * px, o.height * px, 0.0f));
                 lua_setfield(L, -2, "size");
@@ -1351,7 +1396,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
                     if (pts->empty()) continue;
                     lua_createtable(L, int(pts->size()), 0);
                     for (size_t k = 0; k < pts->size(); ++k) {
-                        ScriptVM::pushVec3(L, glm::vec3(world(turned((*pts)[k]), offset) + shift, 0.0f));
+                        ScriptVM::pushVec3(L, glm::vec3(objectWorld(turned((*pts)[k]), offset) + shift, 0.0f));
                         lua_rawseti(L, -2, int(k + 1));
                     }
                     lua_setfield(L, -2, key);

@@ -159,8 +159,13 @@ TEST(TiledMap, ReadsBase64ZlibAndGzipLayersAndSaysWhatItCant) {
     const kke::TiledReader iso = [](const std::filesystem::path&) -> std::optional<std::string> {
         return std::string(R"(<map orientation="isometric" width="1" height="1" tilewidth="16" tileheight="8"/>)");
     };
-    EXPECT_FALSE(kke::loadTiledMap("iso.tmx", iso, map, error));
-    EXPECT_NE(error.find("orthogonal"), std::string::npos) << error;
+    const kke::TiledReader hex = [](const std::filesystem::path&) -> std::optional<std::string> {
+        return std::string(R"(<map orientation="hexagonal" width="1" height="1" tilewidth="16" tileheight="8"/>)");
+    };
+    EXPECT_FALSE(kke::loadTiledMap("hex.tmx", hex, map, error));
+    EXPECT_NE(error.find("isometric"), std::string::npos) << error;
+    ASSERT_TRUE(kke::loadTiledMap("iso.tmx", iso, map, error)) << error;
+    EXPECT_EQ(map.orientation, "isometric");
 }
 
 TEST(TiledMap, InfiniteMapsJoinTheirChunks) {
@@ -266,4 +271,41 @@ TEST_F(TwoDTiled, MapsStayInsideTheGamesFolder) {
         assert(n == nil and why2:find("no map"), why2)
         assert(not pcall(twod.tiled, "../x.tmx"))
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+}
+
+// An isometric map: diamonds 32 x 16 px (a unit wide), tiles 32 x 32 px standing on them.
+TEST(TwoDIsometric, DiamondsAreDrawnFromTheTopRowAndObjectsFollow) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / ("kke_iso_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::create_directories(dir);
+    std::ofstream(dir / "tiles.png", std::ios::binary) << "not drawn in tests";
+    std::ofstream(dir / "iso.tmx") << R"(<map orientation="isometric" width="2" height="2" tilewidth="32" tileheight="16">
+ <tileset firstgid="1" name="blocks" tilewidth="32" tileheight="32" tilecount="1" columns="1"><image source="tiles.png" width="32" height="32"/></tileset>
+ <layer name="floor" width="2" height="2"><data encoding="csv">1,1,1,1</data></layer>
+ <objectgroup name="things"><object id="1" name="spot" x="16" y="16"><point/></object></objectgroup>
+</map>)";
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.searchDirs = { dir };
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        level, why = twod.tiled("iso.tmx", { tile = 1 })
+        assert(level, why)
+        -- the object at (16, 16) is one cell down and across (a cell is 16): the picture's pixel (32, 16)
+        local spot = level.objects[1].pos
+        assert(math.abs(spot.x - 1.0) < 1e-5 and math.abs(spot.y - 0.5) < 1e-5, spot.x .. "," .. spot.y)
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    td.buildQuads(1.0f, quads);
+    ASSERT_EQ(quads.size(), 4u);
+    // The top diamond first: its picture is a unit wide and tall, on the diamond's bottom edge (half a unit above the map's bottom).
+    EXPECT_NEAR(quads[0].corners[0].x, 0.5f, 1e-5f);
+    EXPECT_NEAR(quads[0].corners[0].y, 0.5f, 1e-5f);
+    EXPECT_NEAR(quads[0].corners[2].y, 1.5f, 1e-5f);
+    EXPECT_NEAR(quads[1].corners[0].x, 1.0f, 1e-5f) << "the next cell of the row is half a diamond right and down";
+    EXPECT_NEAR(quads[1].corners[0].y, 0.25f, 1e-5f);
+    EXPECT_NEAR(quads[3].corners[0].x, 0.5f, 1e-5f) << "the nearest one is last, so it covers the rest";
+    EXPECT_NEAR(quads[3].corners[0].y, 0.0f, 1e-5f);
+    std::error_code ec;
+    fs::remove_all(dir, ec);
 }
