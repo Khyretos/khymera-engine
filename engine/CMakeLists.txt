@@ -44,6 +44,8 @@ set(ENGINE_SOURCES
     src/EditorGraph.cpp
     src/EditorMachine.cpp
     src/MachineDoc.cpp
+    src/EffectFields.cpp
+    src/SoundGraph.cpp
     src/LiveWatch.cpp
     src/UiPages.cpp
     src/Prefab.cpp
@@ -477,6 +479,8 @@ set(ENGINE_SOURCES
     src/modules/EditorEventsUi.cpp
     src/modules/EditorLodUi.cpp
     src/modules/EditorKitUi.cpp
+    src/modules/EditorSoundUi.cpp
+    src/modules/EditorEffectsUi.cpp
     src/modules/EditorDependenciesUi.cpp
     src/backends/sdl/InputKeys.cpp
     src/backends/sdl/InputEvent.cpp

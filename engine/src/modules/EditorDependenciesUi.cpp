@@ -71,6 +71,8 @@ struct DepView {
     int dragFrom = -1;               // a link being drawn from this node
     glm::vec2 pan{ 0.0f, 0.0f };
     float zoom = 1.0f;
+    glm::vec2 fitSize{ 0.0f, 0.0f }; // the canvas size the last fit was made for
+    bool moved = false;              // the person zoomed or panned: a resized panel then leaves the view alone
     float stretch = 1.0f;            // rows spread out to fill a tall view (a wide graph leaves room)
     std::string refused;             // kids mode: why the last link was refused
     std::vector<int> refusedLoop;    // the nodes of the loop it would have made
@@ -391,11 +393,15 @@ void depGraphView(DepView& v, glm::vec2 size) {
     const dep::Drawing& d = v.drawing;
     const float contentW = static_cast<float>(std::max(1, d.layers)) * colW, contentH = std::max(1.0f, d.rows) * rowH;
     const float laneLabel = d.lanes.empty() ? 0.0f : fs * 6.5f;
+    // The panel grew or shrank (the taller bottom panel, a dock drag) and nobody has moved the view: fit again.
+    if (!v.fit && !v.moved && (std::fabs(size.x - v.fitSize.x) > 2.0f || std::fabs(size.y - v.fitSize.y) > 2.0f)) v.fit = true;
     if (v.fit) {
+        v.fitSize = size;
+        v.moved = false;
         const float fitX = (size.x - laneLabel - fs * 2.0f) / contentW, fitY = (size.y - fs * 2.0f) / contentH;
-        v.zoom = std::clamp(std::min(fitX, fitY), 0.15f, 1.5f);
+        v.zoom = std::clamp(std::min(fitX, fitY), 0.05f, 1.5f);
         // Kids mode keeps its nodes big: a graph too wide for the canvas starts at the start and pans (right-drag). Only the width
-        // counts: a short canvas (the taller bottom panel) shrinks the nodes to fit instead, or the middle rows are cut off.
+        // counts: a short canvas (the taller bottom panel) shrinks the nodes to fit instead (down to 0.05, a 160 px canvas too), or the middle rows are cut off.
         const bool overflow = v.kids && fitX < 0.3f && fitX <= fitY;
         if (overflow) v.zoom = 0.3f;
         v.stretch = std::clamp((size.y - fs * 2.0f) / (contentH * v.zoom), 1.0f, 2.2f);
@@ -404,11 +410,13 @@ void depGraphView(DepView& v, glm::vec2 size) {
     }
     if (hovered && gui::mouseWheel() != 0.0f) {
         const glm::vec2 m(gui::mousePos().x - o.x, gui::mousePos().y - o.y);
-        const float z = std::clamp(v.zoom * std::pow(1.15f, gui::mouseWheel()), 0.15f, 3.0f);
+        const float z = std::clamp(v.zoom * std::pow(1.15f, gui::mouseWheel()), 0.05f, 3.0f);
         v.pan = glm::vec2(m.x - (m.x - v.pan.x) * z / v.zoom, m.y - (m.y - v.pan.y) * z / v.zoom);
         v.zoom = z;
+        v.moved = true;
     }
     if (gui::isItemActive() && gui::isMouseDragging(kke::MouseButton::Right)) {
+        v.moved = true;
         v.pan.x += gui::mouseDelta().x;
         v.pan.y += gui::mouseDelta().y;
     }

@@ -127,7 +127,16 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // KKE_EDITOR_CROWD=wild (or 1): the Crowd panel, picking the first AI world or crowd with that in its name once one exists.
         if (const char* w = dev::env("KKE_EDITOR_CROWD"); w && *w) showCrowd(std::strcmp(w, "1") == 0 ? std::string() : std::string(w));
         // KKE_EDITOR_DEP=scene: the Dependencies window reading the open scene (a wire step "win" adds door -> game.win).
-        if (const char* dn = dev::env("KKE_EDITOR_DEP"); dn && *dn) dependenciesAction(std::strcmp(dn, "scene") == 0 ? "fromScene" : dn);
+        // A list works too: KKE_EDITOR_DEP=scene,kids reads the scene, then turns Kids mode on.
+        if (const char* dn = dev::env("KKE_EDITOR_DEP"); dn && *dn) {
+            std::string rest = dn;
+            while (!rest.empty()) {
+                const size_t comma = rest.find(',');
+                const std::string one = rest.substr(0, comma);
+                rest = comma == std::string::npos ? std::string() : rest.substr(comma + 1);
+                dependenciesAction(one == "scene" ? "fromScene" : one.c_str());
+            }
+        }
         if (const char* h = dev::env("KKE_EDITOR_HAIR"); h && *h) showHair(std::strcmp(h, "1") == 0 ? std::string() : std::string(h));
     }
     if (m_wantFreeCam && m_app && m_frames++ >= 2) { // after the game has placed its camera
@@ -1011,6 +1020,8 @@ void EditorModule::renderUi() {
             ++i;
         }
     machineDocTick();
+    soundGraphTick();
+    effectsTick();
     if (!m_runsDone && m_openFrames >= 3) {
         m_runsDone = true;
         if (const char* t = dev::env("KKE_EDITOR_TALL"); t && *t == '1') setTallPanel(true);
@@ -1081,7 +1092,7 @@ void EditorModule::renderUi() {
                 std::strstr(w.name, kClips) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
-                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit)) // the middle's tools (EditorViews.cpp)
+                std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound)) // the middle's tools (EditorViews.cpp)
                 continue;
             if (problems != 0) gui::dock::put(w.name, problems);
         }

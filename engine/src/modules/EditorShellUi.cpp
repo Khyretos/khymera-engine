@@ -679,6 +679,12 @@ void EditorModule::registerCommands() {
     add("view.voxels", "View", "Voxels", "", nf::CodPackage,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });
+    add("view.effects", "View", "Effects", "", nf::CodSparkle,
+        "The Effects panel: edit a particle effect's layers as data, play it, add layers, copy it, save it next to the game's scripts.",
+        [this] { showEffects(); });
+    add("view.sound", "View", "Sound Graph", "", nf::SetiAudio,
+        "The Sound Graph tool: build a sound from nodes (tones, envelopes, filters, echoes), press Play, save it in the game's sounds folder.",
+        [this] { showSoundGraph(); });
     add("view.terrain", "View", "Terrain", "", nf::CodGlobe,
         "The Terrain panel: a brush for the land the scripts made with terrain.create. Raise, lower, smooth, flatten, paint a ground layer, cut and fill holes; every stroke undoes; Save keeps the work.",
         [this] { showTerrain(); });

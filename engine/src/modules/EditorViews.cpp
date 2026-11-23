@@ -47,6 +47,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
     static const ViewWindow kWindows[] = {
         // Bottom, in the scene views.
         { kLook, bit(V::Scene), false, nf::WeatherDaySunny, "Lighting", "Moods, sky, sun, fog and the colour look.", &E::lookPanel, &E::m_showLook },
+        { kEffects, bit(V::Scene), false, nf::CodSparkle, "Effects", "A particle effect edited as data: layers, rates, colours, curves, forces; played live, saved to editor_effects.json.", &E::effectsPanel, &E::m_showEffects },
         { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
         { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
         { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
@@ -85,6 +86,7 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kWfc, bit(V::Procedural), true, nf::CodSymbolArray, "Wave Function Collapse",
           "The grids the game's scripts filled (wfc.solve), run again choice by choice.", &E::wfcPanel, &E::m_showWfc },
         { kVoxels, bit(V::Procedural), true, nf::CodPackage, "Voxels", "The voxel worlds the scripts made and every setting.", &E::voxelsPanel, &E::m_showVoxels },
+        { kSound, bit(V::Procedural), true, nf::CodUnmute, "Sound Graph", "A sound built from nodes (tone, envelope, filter, echo): change it, press Play, save it as sounds/<name>.sound.json.", &E::soundGraphPanel, &E::m_showSound },
         { kKit, bit(V::Procedural), true, nf::CodTag, "Kit", "A pack's pieces as the generators see them: roles, tags, cells, sockets, grips.", &E::kitPanel, &E::m_showKit },
     };
     return kWindows;

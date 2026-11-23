@@ -263,6 +263,8 @@ public:
     // The Voxels view (task 164, docs/VOXELS.md "In the editor"): the voxel worlds the game's
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
+    bool showEffects(); // the Effects tool (task 158-37): a particle effect's layers edited as data, played, saved
+    bool showSoundGraph(); // the Sound Graph tool (task 158-38, docs/SOUND_GRAPH.md): a sound built from nodes, played and saved
     // The Terrain panel (task 63, docs/EDITOR.md "The Terrain panel"): a brush for the land the scripts made with terrain.create.
     bool showTerrain();
     // Keeps the terrain brush work in the game's folder (terrain_editor.kkterrain); false with `message` saying why.
@@ -394,6 +396,10 @@ private:
     bool animInspector(); // the picked state of the Animation panel
     AnimViewState& animView() const;
     void machinePanel();
+    void effectsPanel(); // EditorEffectsUi.cpp
+    void effectsTick();
+    void soundGraphPanel(); // EditorSoundUi.cpp
+    void soundGraphTick();
     void machineCanvas(float width);
     void machineSide();
     void machineDocStep(MachineViewState& v); // KKE_EDITOR_MACHINE_STEP
@@ -912,7 +918,7 @@ private:
     bool m_showWfc = false, m_wfcSeen = false;
     bool m_showKit = false; // the Kit panel (EditorKitUi.cpp)
     bool m_showDependencies = false, m_dependenciesPlace = false; // the Dependencies window, and placing it big the next frame
-    bool m_showVoxels = false, m_voxelsSeen = false;
+    bool m_showVoxels = false, m_voxelsSeen = false, m_showSound = false, m_showEffects = false;
     // The terrain brush (EditorTerrainUi.cpp).
     bool m_showTerrain = false, m_brushOn = true, m_terrainStroking = false, m_terrainEdited = false, m_terrainRing = false;
     bool m_terrainHookRead = false, m_terrainScripted = false;
