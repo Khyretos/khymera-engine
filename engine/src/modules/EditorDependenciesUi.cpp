@@ -404,12 +404,9 @@ void depGraphView(DepView& v, glm::vec2 size) {
         v.moved = false;
         const float fitX = (size.x - laneLabel - fs * 2.0f) / contentW, fitY = (size.y - fs * 2.0f) / contentH;
         v.zoom = std::clamp(std::min(fitX, fitY), 0.05f, 1.5f);
-        // Kids mode keeps its nodes big: a graph too wide for the canvas starts at the start and pans (right-drag). Only the width
-        // counts: a short canvas (the taller bottom panel) shrinks the nodes to fit instead (down to 0.05, a 160 px canvas too), or the middle rows are cut off.
-        const bool overflow = v.kids && fitX < 0.3f && fitX <= fitY;
-        if (overflow) v.zoom = 0.3f;
+        // Fit on both axes, Kids mode too: a graph wider or taller than the canvas shrinks its nodes (down to 0.05) so no node or lane is cut off.
         v.stretch = std::clamp((size.y - fs * 2.0f) / (contentH * v.zoom), 1.0f, 2.2f);
-        v.pan = glm::vec2(overflow ? laneLabel + fs : laneLabel + (size.x - laneLabel - contentW * v.zoom) * 0.5f, (size.y - contentH * v.zoom * v.stretch) * 0.5f);
+        v.pan = glm::vec2(laneLabel + (size.x - laneLabel - contentW * v.zoom) * 0.5f, (size.y - contentH * v.zoom * v.stretch) * 0.5f);
         v.fit = false;
     }
     if (hovered && gui::mouseWheel() != 0.0f) {
