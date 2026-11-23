@@ -75,7 +75,14 @@ glm::mat4 gripOf(const kke::ModelData& d, float grip) { return kke::modelHeldSha
 // Kreative Destruction D-43: the way a hammer head's striking face looks (model space, across
 // the handle): the head is longest that way. The vertices of the top sixth along the handle,
 // spread along the grip frame's x and z: the longer spread is the head's axis.
-glm::vec3 headFace(const kke::ModelData& d, const glm::mat4& grip) {
+// D-43/D-46: a two-handed tool's head: the way its striking face looks and how far its middle is from
+// the grip along the handle. The head is the wider end (a sledgehammer's block, not the handle's knob);
+// across the handle its longer side runs face to face.
+struct HeadInfo {
+    glm::vec3 face;
+    float length;
+};
+HeadInfo headOf(const kke::ModelData& d, const glm::mat4& grip) {
     const glm::vec3 o(grip[3]);
     const glm::vec3 y = glm::normalize(glm::vec3(grip[1])), x = glm::normalize(glm::vec3(grip[0])), z = glm::normalize(glm::vec3(grip[2]));
     float lo = 1e9f, hi = -1e9f;
@@ -85,20 +92,46 @@ glm::vec3 headFace(const kke::ModelData& d, const glm::mat4& grip) {
             lo = std::min(lo, h);
             hi = std::max(hi, h);
         }
-    if (hi <= lo) return z;
-    const float top = hi - (hi - lo) / 6.0f;
-    float xl = 1e9f, xh = -1e9f, zl = 1e9f, zh = -1e9f;
+    if (hi <= lo) return { z, 0.7f };
+    const float slice = (hi - lo) / 6.0f;
+    struct Spread { float xl = 1e9f, xh = -1e9f, zl = 1e9f, zh = -1e9f, hl = 1e9f, hh = -1e9f; };
+    auto spreadAt = [&](bool top) {
+        Spread s;
+        for (const kke::ModelMesh& m : d.meshes)
+            for (const kke::ModelVertex& v : m.vertices) {
+                const glm::vec3 p = v.position - o;
+                const float h = glm::dot(p, y);
+                if (top ? h < hi - slice : h > lo + slice) continue;
+                s.xl = std::min(s.xl, glm::dot(p, x));
+                s.xh = std::max(s.xh, glm::dot(p, x));
+                s.zl = std::min(s.zl, glm::dot(p, z));
+                s.zh = std::max(s.zh, glm::dot(p, z));
+                s.hl = std::min(s.hl, h);
+                s.hh = std::max(s.hh, h);
+            }
+        return s;
+    };
+    const Spread top = spreadAt(true), bottom = spreadAt(false);
+    auto area = [](const Spread& s) { return s.xh < s.xl ? 0.0f : (s.xh - s.xl) * (s.zh - s.zl); };
+    // The grip frame's y runs grip -> head when the head is at the top; it is the bigger end.
+    const Spread& head = area(top) >= area(bottom) ? top : bottom;
+    if (head.xh < head.xl) return { z, std::max(0.2f, hi) };
+    // The middle of the head: its widest band (the block), not the whole slice down the handle.
+    float bandLo = 1e9f, bandHi = -1e9f;
+    const bool alongX = (head.xh - head.xl) > (head.zh - head.zl);
+    const float wide = alongX ? (head.xh - head.xl) : (head.zh - head.zl);
     for (const kke::ModelMesh& m : d.meshes)
         for (const kke::ModelVertex& v : m.vertices) {
             const glm::vec3 p = v.position - o;
-            if (glm::dot(p, y) < top) continue;
-            xl = std::min(xl, glm::dot(p, x));
-            xh = std::max(xh, glm::dot(p, x));
-            zl = std::min(zl, glm::dot(p, z));
-            zh = std::max(zh, glm::dot(p, z));
+            const float h = glm::dot(p, y);
+            if (h < head.hl || h > head.hh) continue;
+            const float across = std::fabs(glm::dot(p, alongX ? x : z) - (alongX ? (head.xh + head.xl) : (head.zh + head.zl)) * 0.5f);
+            if (across < wide * 0.35f) continue; // only the block's ends, past the handle
+            bandLo = std::min(bandLo, h);
+            bandHi = std::max(bandHi, h);
         }
-    if (xh < xl) return z;
-    return (xh - xl) > (zh - zl) ? x : z;
+    const float mid = bandHi >= bandLo ? (bandLo + bandHi) * 0.5f : (head.hl + head.hh) * 0.5f;
+    return { alongX ? x : z, std::max(0.2f, std::fabs(mid)) };
 }
 } // namespace
 
@@ -310,7 +343,9 @@ void PlayerModule::registerLua() {
             auto* mm = m_app->getModule<kke::ModelModule>();
             if (const kke::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
                 const glm::mat4 sg = kke::bladeFacedGrip(*d, gripOf(*d, std::clamp(support, 0.0f, 1.0f)));
-                m_mannequin->holdTwoHands(sg, radius, headFace(*d, sg));
+                // The length is measured from the upper grip (the held hand's), where the swing turns the tool.
+                const HeadInfo head = headOf(*d, gripOf(*d, grip));
+                m_mannequin->holdTwoHands(sg, radius, headOf(*d, sg).face, head.length);
             }
         }
         lua_pushboolean(L, ok);
@@ -318,17 +353,60 @@ void PlayerModule::registerLua() {
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
         return 2;
     });
-    // player.swing{seconds = 1.2, hitAt = 0.6} -> true: a level swing of what both hands hold
-    // (Kreative Destruction D-43); false when nothing is held in two hands.
+    // player.swing{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec} -> true: a swing of what both
+    // hands hold (Kreative Destruction D-43, D-46); false when nothing is held in two hands. With
+    // `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into
+    // the surface; default: from the player to the target): the body turns to its stance and, in the
+    // wind-up, steps there (up to 0.8 m) so the head reaches.
     vm.registerFunction("player", "swing", [this](lua_State* L) {
         float seconds = 1.2f, hitAt = 0.6f;
+        glm::vec3 target(NAN), face(NAN);
         if (lua_istable(L, 1)) {
             seconds = kke::ScriptVM::fieldNumber(L, 1, "seconds", seconds);
             hitAt = kke::ScriptVM::fieldNumber(L, 1, "hitAt", hitAt);
+            target = kke::ScriptVM::fieldVec3(L, 1, "target", target);
+            face = kke::ScriptVM::fieldVec3(L, 1, "face", face);
         }
         if (!std::isfinite(seconds) || !std::isfinite(hitAt) || seconds <= 0.0f || hitAt <= 0.0f)
             return luaL_error(L, "player.swing: seconds and hitAt must be above 0");
-        lua_pushboolean(L, m_mannequin && m_mannequin->swingTwoHands(seconds, hitAt) ? 1 : 0);
+        if (!m_mannequin || !m_loco) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        bool ok = false;
+        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) {
+            const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
+            if (!(std::isfinite(face.x) && glm::dot(face, face) > 1e-6f)) face = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
+            face = glm::normalize(face);
+            glm::vec3 flat(face.x, 0.0f, face.z);
+            if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
+            flat.y = 0.0f;
+            flat = glm::normalize(flat);
+            // The stance (D-46): the body a little side-on, turned 20 degrees right of the way the face
+            // looks; the hands (the contact pose's grip) 0.45 m in front of the chest. The feet step
+            // there in the wind-up.
+            const glm::vec3 up(0.0f, 1.0f, 0.0f);
+            const glm::vec3 r = glm::cross(flat, up);
+            const float turn = glm::radians(20.0f);
+            const glm::vec3 fb = glm::normalize(flat * std::cos(turn) + r * std::sin(turn));
+            const glm::vec3 rb = glm::cross(fb, up);
+            const TwoHandSwing& swing = m_mannequin->twoHandSwing();
+            const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
+            const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z;
+            glm::vec3 stand = gripWorld - fb * (swing.chest.z + 0.45f) - rb * swing.chest.x;
+            stand.y = feet.y;
+            glm::vec3 step = stand - feet;
+            step.y = 0.0f;
+            if (const float d = glm::length(step); d > 0.8f) step *= 0.8f / d;
+            stand = feet + step;
+            const glm::vec3 rel = target - stand;
+            const glm::vec3 tb(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
+            ok = m_mannequin->swingTwoHands(seconds, hitAt, tb, glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
+            if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.5f) };
+        } else {
+            ok = m_mannequin->swingTwoHands(seconds, hitAt);
+        }
+        lua_pushboolean(L, ok ? 1 : 0);
         return 1;
     });
     // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
@@ -629,7 +707,24 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         updatePosture(li, dt);
     }
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
+    // D-46: an aimed swing: the feet step to the stance in the wind-up, the body faces its way until the swing ends.
+    if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
+    if (m_stance) {
+        glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
+        to.y = 0.0f;
+        const float d = glm::length(to);
+        li.move = glm::vec3(0.0f);
+        if (m_stance->stepLeft > 0.0f && d > 0.03f) {
+            const float speed = d / m_stance->stepLeft; // m/s to get there in time
+            li.move = to / d * std::min(1.0f, speed / m_loco->settings().runSpeed);
+        }
+        m_stance->stepLeft -= dt;
+        li.fast = false;
+        li.slow = false;
+        li.goUp = false;
+    }
     m_loco->update(li, dt);
+    if (m_stance) m_loco->setFacing(m_stance->facing);
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world

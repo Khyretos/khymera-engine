@@ -105,6 +105,10 @@ if not hutId then
   print("hut.lua: the hut could not be built: " .. tostring(why))
   return
 end
+-- A work lamp under the roof: without it the inside is dark (PC, batch 26), and you look in there for the steel ridge.
+if light and light.point then
+  light.point { pos = site.hut + Vec(0, HUT.height - 0.3, 0), color = Vec(1.0, 0.85, 0.65), intensity = 3, range = 6 }
+end
 shared.hut = { id = hutId, parts = #parts, size = Vec(W, H, D) }
 -- What each part is made of and where it stood, so a hit knows wood from steel (tools.lua; the
 -- engine doesn't say yet which material a breakable's piece is: request E4 in TASKS.md).

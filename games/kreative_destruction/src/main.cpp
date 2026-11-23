@@ -15,6 +15,7 @@
 #include "kke/modules/StatsModule.h"
 #include "kke/modules/UiModule.h"
 
+#include "CarryModule.h"
 #include "PlayerModule.h"
 
 #include <filesystem>
@@ -44,6 +45,7 @@ int main() {
         const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<starter::PlayerModule>();
+        app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
         app.addModule<kke::StatsModule>();
         app.run();
     } catch (const std::exception& e) {

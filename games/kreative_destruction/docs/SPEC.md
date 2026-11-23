@@ -114,6 +114,8 @@ sledgehammer comes after about half the hut.
 | `scripts/00_assets.lua` | Every Synty Construction model and its part, as `shared.assets` (made by `tools/make_asset_list.py`) |
 | `ui/*.rml, *.rcss` | HUD, shop, level-up panel, job done |
 | `src/main.cpp` | The modules the game uses |
+| `scripts/carry.lua` | Use picks up / puts down, Throw throws, the carry limit (D-48) |
+| `scripts/tools_bar.lua` | The tool bar on the number keys (D-47) |
 | `src/CarryModule.cpp` | **New C++** (Lua can't reach breakable pieces): `carry.*` Lua table: `aim()` (the loose piece under the crosshair: mass, material, size), `pickUp()`, `drop()`, `throw(speed)`, `inside(boxMin, boxMax)` (pieces in the skip) and `take(piece)` (out of the world, for the payout). It uses only engine headers (`kke/RigidBreakables.h`, `kke/ScriptBreakables.h`, `kke/RigidWorld.h`) |
 | `animation/` | The template's body (walk, run, climb, hands on held things); `TwoHandSwing.h` + PlayerBody::poseTwoHands: the sledgehammer in two hands and its swing; stow on the back (D-43, D-44) |
 

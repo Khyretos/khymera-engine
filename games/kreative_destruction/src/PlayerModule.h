@@ -144,6 +144,13 @@ private:
     std::optional<glm::mat4> m_grabFrame; // the next hold()'s grip from the editor's grab point (task 202b), model space
     kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
+    // D-46: an aimed two-handed swing turns the body to its stance and steps it there in the wind-up.
+    struct SwingStance {
+        glm::vec3 facing{0.0f, 0.0f, -1.0f};
+        glm::vec3 feet{0.0f};   // where the feet go for the hit
+        float stepLeft = 0.0f;  // s left to get there
+    };
+    std::optional<SwingStance> m_stance;
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
     struct Steps;

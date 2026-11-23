@@ -91,11 +91,19 @@ public:
     // `support` is the lower hand's grip frame in the model (the end of the handle), the
     // held hand's grip is the upper one; `face` (model space, across the handle) the way
     // the head's striking face looks. Carried across the body, swung with swingTwoHands().
-    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face);
+    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f);
     bool twoHands() const;
-    // A level two-handed swing (TwoHandSwing): `seconds` the whole of it, the head meets the
-    // target `hitAt` seconds in. False when nothing is held in two hands.
-    bool swingTwoHands(float seconds, float hitAt);
+    // A two-handed swing (TwoHandSwing): `seconds` the whole of it, the head meets the target
+    // `hitAt` seconds in. With `target` (body space: x right, y up, z forward from where the feet
+    // will be at the hit) the face meets that point looking `face` (D-46); without, a swing at
+    // a point in front at chest height. False when nothing is held in two hands.
+    bool swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target = std::nullopt,
+                       const glm::vec3& face = glm::vec3(0.0f, 0.0f, 1.0f));
+    // Grip -> the middle of the head (m), for aiming a swing; 0 when nothing is held in two hands.
+    float twoHandLength() const;
+    // The contact pose's handle direction for a face (body space): where the hands go relative
+    // to the target (TwoHandSwing::aim), so the player can step to the right spot.
+    const TwoHandSwing& twoHandSwing() const { return m_twoHand; }
     bool swinging() const { return m_twoHand.active(); }
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
@@ -430,7 +438,7 @@ private:
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
     TwoHandSwing m_twoHand;                     // D-43: the two-handed carry and swing
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
-    void twistSpine(kke::Pose& pose, float degrees);
+    void twistSpine(kke::Pose& pose);
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;

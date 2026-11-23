@@ -26,9 +26,12 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [x] M3c Sounds and chips (cloud 2026-11-23; heard only on the PC): `impact.wood`/`impact.metal`/`impact.stone` from the sound library, `weapon.swing`, `wood_chips`/`sparks`/`stone_chips`, dust on big hits, a small shake for the sledge. Hammers ring off steel (D-41).
 - [x] M3d The sledgehammer in two hands (cloud 2026-11-23, Kees's notes): right hand higher on the handle, left at its end, carried slanted up by the right shoulder; a level swing posed in code (`animation/TwoHandSwing.h`): wound up behind the right shoulder, round level at chest height into the target, through to the left, the shoulders and hips turning with it. `player.hold(m, {twoHands = true, support = 0.06})`, `player.swing{seconds, hitAt}`. D-43. Look check of the swing on the PC (the cloud renders too slowly to see it move).
 - [x] M3e Stow (cloud 2026-11-23): `player.stow(true)` puts the held tool across the back (head over the right shoulder), the hands free; a swing or picking a tool takes it back. M4's pick-up calls it. D-44.
+- [x] M3g Aimed sledge swing (Kees 15:58, D-46): the face meets the crosshair's point facing into the surface, the hips lead, the arms stay on the handle, the blow from a 180 cm / 90 kg person. Cloud frames done (cloud-repro/sledge-aimed-swing-*); PC slow-motion video and Kees's look check.
+- [x] M3h Tool bar (Kees 16:42, D-47): nine slots on the number keys at the bottom of the screen, 1 claw hammer, 2 sledgehammer, bought tools fill the next free slot, the held one lit. `scripts/tools_bar.lua`.
+- [ ] M3i Selection wheel for the pad (Kees 16:42): hold a button, pick a tool on a wheel; the engine has the wheel's maths (`kke::RadialMenu`, kke/Orders.h), the drawn wheel is new. After the MVP unless Kees asks sooner.
 - [ ] M3f The claw hammer's swing: still the mannequin's `Sword_Attack` (one hand, D-40); a hammer clip (Mesh2Motion or Mixamo) or a posed one like the sledge's.
-- [ ] M4a C++ `src/CarryModule.cpp`: `carry.aim()` returns the loose piece under the crosshair `{mass, material, size}` or nil. Unit test in the game's test file.
-- [ ] M4b `carry.pickUp()` / `carry.drop()` / `carry.throw(speed)`: the piece follows the hands (a held body pulled to a point in front of the chest), heavier than the carry limit says "Too heavy (needs strength N)".
+- [x] M4a (cloud 2026-11-23) C++ `src/CarryModule.cpp`: `carry.aim()` returns the loose piece under the crosshair `{mass, material, size}` or nil. Unit test in the game's test file.
+- [x] M4b (cloud 2026-11-23: a 2.5 kg plank picked up, held 0.84 m ahead at chest height, dropped, taken) `carry.pickUp()` / `carry.drop()` / `carry.throw(speed)`: the piece follows the hands (a held body pulled to a point in front of the chest), heavier than the carry limit says "Too heavy (needs strength N)".
 - [ ] M4c Carrying slows you by load / limit; a long piece goes on the shoulder.
 - [ ] M5 Skip: `carry.inside(min, max)` finds pieces in the skip; `scripts/economy.lua` pays them (D-08), `carry.take(piece)` removes them, "+$5 wood 12 kg x1.4" floats up, a coin sound.
 - [ ] M6a HUD (`ui/hud.rml`): money, level, XP bar, carry weight, stamina.
@@ -39,6 +42,10 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [ ] M10 Save with `store`: money, level, stats, tools, tutorial step; "New game" in the pause menu resets it.
 - [ ] M11 First person: V toggles; a dot crosshair with a size setting (0 = off); the tutorial starts in third person (D-20).
 - [ ] MVP proof on the PC: pictures of every step, a video of the whole day, fps while the hut comes down (60+).
+
+## Kees's play notes
+
+Kees 16:46: his feedback while the game is built is notes, filed here or in docs/DECISIONS.md and fitted in where it is logical; only what is really important moves up. Notes so far: 14:59 site looks (D-45), 15:11/15:12 two hands and stow (D-43, D-44), 15:58 aimed swing (D-46), 16:42 tool bar and wheel (D-47, M3i).
 
 ## 2. After the MVP (phases from docs/ASSETS.md; each is planned with Kees first)
 

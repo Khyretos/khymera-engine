@@ -20,7 +20,7 @@ end
 
 input.define("tool.next", "Next tool", "Q", "dpad_right")
 input.define("tool.prev", "Previous tool", "Z", "dpad_left")
-for i = 1, #B.tools do input.define("tool." .. i, "Tool " .. i, tostring(i)) end
+for i = 1, 9 do input.define("tool." .. i, "Tool bar slot " .. i, tostring(i)) end -- tools_bar.lua reads them
 
 -- The tool's model, loaded once. Without the Synty pack (the cloud) nothing is held, the swing still works.
 local loaded = {}
@@ -51,6 +51,17 @@ end
 shared.tools = { list = B.tools, byId = byId, equip = equip, current = function() return byId[S.tool] end }
 
 local function cycle(step)
+  -- In the tool bar's order (tools_bar.lua, D-47), else the shop's.
+  local bar = S.hotbar
+  if bar and next(bar) then
+    local at = 1
+    for k = 1, 9 do if bar[k] == S.tool then at = k end end
+    for _ = 1, 9 do
+      at = (at - 1 + step) % 9 + 1
+      if bar[at] and S.tools[bar[at]] then return equip(bar[at]) end
+    end
+    return
+  end
   local i = byId[S.tool] and byId[S.tool].index or 1
   for _ = 1, #B.tools do
     i = (i - 1 + step) % #B.tools + 1
@@ -79,6 +90,11 @@ end
 -- sound material. Returns a material id of the shared library: "wood", "steel", "stone"...
 local SOUND_TO_MAT = { Wood = "wood", Metal = "steel", Glass = "glass", Stone = "stone", Concrete = "concrete" }
 local function materialAt(hit)
+  -- The engine's own piece (CarryModule): exact, also after it has fallen (E4, done in the game).
+  if carry and carry.materialAt and hit.body then
+    local m = carry.materialAt(hit.body, hit.pos)
+    if m then return m end
+  end
   for _, st in pairs(shared.structures or {}) do
     local o = st.origin
     for _, p in ipairs(st.parts) do
@@ -101,8 +117,17 @@ local HIT = {
 }
 local HIT_DEFAULT = { sound = "impact.stone", chips = "stone_chips" }
 
-local function land(t)
-  local hit = aim(t)
+-- The swing lands where it was aimed when it started (D-46): the crosshair's point, looked for again
+-- from the chest (the body stepped into the swing, and the wall may have lost pieces since).
+local function land(t, target)
+  local hit
+  if target then
+    local chest = player.position() + Vec(0, 1.2, 0)
+    local to = target - chest
+    if to:length() > 0.05 then hit = physics.raycast(chest, to:normalized(), to:length() + 0.25) end
+  else
+    hit = aim(t)
+  end
   if not hit then
     hook.Run("ToolMissed", t)
     return
@@ -130,6 +155,7 @@ local sinceSwing = 9 -- for the stamina refill
 local function swing()
   local t = byId[S.tool]
   if not t or ready > 0 then return false end
+  if shared.carrying and shared.carrying() then return false end -- the hands are full (carry.lua)
   if S.energy < t.stamina then
     hook.Run("ToolTired", t)
     return false
@@ -138,13 +164,30 @@ local function swing()
   ready = t.every / B.speedBonus(S.speed)
   sinceSwing = 0
   if player.stowed and player.stowed() then player.stow(false) end -- the tool comes back into the hands
-  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt } then
-    -- a level two-handed swing, the hips into it (D-43)
+  -- Aimed at what the crosshair is on (Kees 15:58: "you always swing toward where you're looking"):
+  -- the face meets that point, looking into the surface (D-46). Nothing in reach: at the point the
+  -- view reaches, the face looking along it.
+  local target, face
+  if t.twoHands then
+    local hit = aim(t)
+    if hit then
+      target, face = hit.pos, hit.normal * -1
+    else
+      local chest = player.position() + Vec(0, 1.2, 0)
+      face = camera.forward()
+      target = chest + face * (t.reach * 0.7)
+    end
+  end
+  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt, target = target, face = face } then
+    -- a two-handed swing, hips first, the face onto the target (D-43, D-46)
   elseif player.strike and t.clip then
+    target = nil
     player.strike(t.clip, { hitAt = t.hitAt })
+  else
+    target = nil
   end
   audio.event("weapon.swing", { pos = player.position() + Vec(0, 1.3, 0), intensity = math.min(1, 0.3 + 0.15 * t.power) })
-  timer.Simple(t.hitAt, function() land(t) end)
+  timer.Simple(t.hitAt, function() land(t, target) end)
   return true
 end
 shared.tools.swing = swing
@@ -162,7 +205,4 @@ hook.Add("Think", "tools.input", function(dt)
   if input.pressed("fire") then swing() end
   if input.pressed("tool.next") then cycle(1) end
   if input.pressed("tool.prev") then cycle(-1) end
-  for i, t in ipairs(B.tools) do
-    if input.pressed("tool." .. i) then equip(t.id) end
-  end
 end)

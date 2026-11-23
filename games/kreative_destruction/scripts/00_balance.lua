@@ -14,12 +14,22 @@ local B = {}
 -- left (the end of the handle) and swing level (player.swing), the hips turning into it.
 -- The base numbers are a third under the measured hits of D-37, because the starting strength
 -- of 10 adds half (x1.5): a new player's claw hammer hits as D-37's 3,000 / 0.3 m.
+--
+-- D-46 (Kees 15:58: "take a 180 cm, 90 kg person, the max force it can generate, as the base"):
+-- every tool's blow is its head's momentum (headMass kg x headSpeed m/s) for that reference person
+-- at strength 10, times B.impulsePerMomentum, the engine's bond units (calibrated so the claw stays
+-- the D-37 hit). headSpeed: a nail-driving claw hammer (0.57 kg head) lands at about 2 m/s
+-- (Buchanan et al. 2016, Clinical Biomechanics 38:22-28); a full demolition swing is several times
+-- that. The demolition speeds (claw 6 m/s, sledge 9 m/s) are ESTIMATES until a measured
+-- sledgehammer swing is found (asked as KD-13); 0.57 kg is a 20 oz head, 4.5 kg a 10 lb sledge.
+B.body = { height = 1.80, mass = 90 }
+B.impulsePerMomentum = 800 / (0.57 * 6.0)
 B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
-    impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
+    headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
     steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0 },
   { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4,
-    impulse = 20000, radius = 0.5, push = 6, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
+    headMass = 4.5, headSpeed = 9.0, impulse = 20000, radius = 0.5, push = 6, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
     steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15 },
 }
 
@@ -32,5 +42,10 @@ B.speedBonus = function(speed) return 1 + speed / 150 end
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
+
+-- The blow from the head's momentum (D-46); `impulse` above is only the fallback for a tool without a head.
+for _, t in ipairs(B.tools) do
+  if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum end
+end
 
 shared.balance = B
