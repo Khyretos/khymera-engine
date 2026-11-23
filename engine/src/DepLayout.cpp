@@ -126,7 +126,8 @@ int countCrossings(const Graph& graph, const Drawing& d) {
     return c;
 }
 
-Drawing layOut(const Graph& graph, const LayoutOptions& options, const Report* report) {
+namespace {
+Drawing layOutOnce(const Graph& graph, const LayoutOptions& options, const Report* report) {
     Drawing d;
     const int n = static_cast<int>(graph.size());
     const auto& edges = graph.edges();
@@ -209,6 +210,17 @@ Drawing layOut(const Graph& graph, const LayoutOptions& options, const Report* r
             auto [it, fresh] = laneIndex.emplace(name, static_cast<int>(d.lanes.size()));
             if (fresh) d.lanes.push_back(name);
             d.laneOf[sz(v)] = it->second;
+        }
+        if (!options.laneOrder.empty()) { // the wanted order: named lanes first, the rest after in play order
+            std::vector<std::string> ordered;
+            for (const std::string& name : options.laneOrder)
+                if (laneIndex.count(name) && std::find(ordered.begin(), ordered.end(), name) == ordered.end()) ordered.push_back(name);
+            for (const std::string& name : d.lanes)
+                if (std::find(ordered.begin(), ordered.end(), name) == ordered.end()) ordered.push_back(name);
+            std::map<std::string, int> fresh2;
+            for (size_t k = 0; k < ordered.size(); ++k) fresh2[ordered[k]] = static_cast<int>(k);
+            for (int v = 0; v < n; ++v) d.laneOf[sz(v)] = fresh2[d.lanes[sz(d.laneOf[sz(v)])]];
+            d.lanes = ordered;
         }
     }
 
@@ -361,6 +373,32 @@ Drawing layOut(const Graph& graph, const LayoutOptions& options, const Report* r
         if (w.reversed) std::reverse(w.points.begin(), w.points.end());
     }
     return d;
+}
+} // namespace
+
+// The layered drawing. With lanes, the order of the lanes is searched too (task 214b): swapping two neighbouring lanes and keeping the
+// swap when the lines cross less, a few passes; the start's lane stays on top. A graph of up to 150 nodes only (it lays out once per try).
+Drawing layOut(const Graph& graph, const LayoutOptions& options, const Report* report) {
+    Drawing best = layOutOnce(graph, options, report);
+    if (options.lanes == Lanes::None || best.lanes.size() < 3 || graph.size() > 150 || !options.laneOrder.empty()) return best;
+    std::vector<std::string> order = best.lanes;
+    for (int pass = 0; pass < 4; ++pass) {
+        bool improved = false;
+        for (size_t k = 1; k + 1 < order.size(); ++k) {
+            std::vector<std::string> trial = order;
+            std::swap(trial[k], trial[k + 1]);
+            LayoutOptions o = options;
+            o.laneOrder = trial;
+            Drawing d = layOutOnce(graph, o, report);
+            if (d.crossings < best.crossings) {
+                best = std::move(d);
+                order = best.lanes;
+                improved = true;
+            }
+        }
+        if (!improved) break;
+    }
+    return best;
 }
 
 // ---------------------------------------------------------------- the matrix
@@ -755,19 +793,88 @@ Graph fromLayout(const gen::Layout& l) {
     for (const gen::Marker& m : l.markers)
         if ((m.kind == "locked-door" || m.kind == "key") && m.level > 0) levels.insert(m.level);
     std::map<int, std::vector<std::string>> locksOf;
+    // Task 214b: the doors that really stand in the layout (the locked-door markers), each placed on the link whose corridor it lies in:
+    // from the door's cell, walk out both ways through the corridor until a room is reached. Only doors that stand between two rooms
+    // this way are used; a link with none has no door node (before, every link between two key levels got a door node per level,
+    // which made doors that no corridor has and "Door ... doesn't help finish" warnings).
+    std::map<std::pair<int, int>, std::vector<int>> doorsOn;
+    {
+        auto isDoorCell = [&](int x, int y) {
+            const char ch = l.at(x, y);
+            return ch >= '1' && ch <= '9';
+        };
+        for (const gen::Marker& m : l.markers) {
+            if (m.kind != "locked-door" || m.level <= 0) continue;
+            const glm::ivec2 dc = cellOf(m.pos);
+            if (dc.x < 0 || dc.y < 0 || !isDoorCell(dc.x, dc.y)) continue;
+            std::set<int> ends; // the room each side leads to
+            bool fine = true;
+            const int dx[4] = { 1, -1, 0, 0 }, dy[4] = { 0, 0, 1, -1 };
+            std::set<int> seen;
+            seen.insert(dc.y * W + dc.x);
+            std::vector<int> sideRooms;
+            for (int k = 0; k < 4; ++k) {
+                const int sx = dc.x + dx[k], sy = dc.y + dy[k];
+                if (sx < 0 || sy < 0 || sx >= W || sy >= H || l.at(sx, sy) == '#' || seen.count(sy * W + sx)) continue;
+                std::set<int> rooms;
+                std::vector<glm::ivec2> stack{ { sx, sy } };
+                seen.insert(sy * W + sx);
+                int guard = 0;
+                while (!stack.empty() && ++guard < 4000) {
+                    const glm::ivec2 c = stack.back();
+                    stack.pop_back();
+                    if (const int at = l.nodeAt(c.x, c.y); at >= 0) {
+                        rooms.insert(at);
+                        continue; // a room: stop there
+                    }
+                    for (int j = 0; j < 4; ++j) {
+                        const int nx = c.x + dx[j], ny = c.y + dy[j];
+                        if (nx < 0 || ny < 0 || nx >= W || ny >= H || l.at(nx, ny) == '#' || seen.count(ny * W + nx)) continue;
+                        seen.insert(ny * W + nx);
+                        stack.push_back({ nx, ny });
+                    }
+                }
+                if (rooms.size() != 1) fine = false; // a junction: not one room on this side
+                else sideRooms.push_back(*rooms.begin());
+            }
+            if (!fine || sideRooms.size() != 2 || sideRooms[0] == sideRooms[1]) continue;
+            const std::pair<int, int> key{ std::min(sideRooms[0], sideRooms[1]), std::max(sideRooms[0], sideRooms[1]) };
+            doorsOn[key].push_back(m.level);
+        }
+        for (auto& [key, lv] : doorsOn) std::sort(lv.begin(), lv.end());
+    }
+    bool placedAll = !doorsOn.empty();
+    for (const int lv : levels) {
+        bool any = false;
+        for (const auto& [key, lvs] : doorsOn) any = any || std::find(lvs.begin(), lvs.end(), lv) != lvs.end();
+        placedAll = placedAll && any;
+    }
     for (size_t li = 0; li < l.links.size(); ++li) {
         const gen::Link& k = l.links[li];
         if (k.a < 0 || k.b < 0 || k.a >= rooms || k.b >= rooms) continue;
         int a = k.a, b = k.b;
         int la = roomLevel[sz(a)], lb = roomLevel[sz(b)];
-        if (std::max(la, lb) > 0 && la != lb && !levels.empty()) {
+        const auto real = doorsOn.find({ std::min(a, b), std::max(a, b) });
+        // The layout's real doors are trusted only when every key level has at least one placed door; else the old guess by room levels.
+        const bool known = placedAll;
+        std::vector<int> doorLevels;
+        if (known) {
+            if (real != doorsOn.end()) doorLevels = real->second;
+            if (!doorLevels.empty() && la > lb) { // the door chain runs from the end nearer the start
+                std::swap(a, b);
+                std::swap(la, lb);
+            }
+        } else if (std::max(la, lb) > 0 && la != lb && !levels.empty()) {
             if (la > lb) {
                 std::swap(a, b);
                 std::swap(la, lb);
             }
+            for (int lv = la + 1; lv <= lb; ++lv)
+                if (levels.count(lv)) doorLevels.push_back(lv);
+        }
+        if (!doorLevels.empty()) {
             std::string prev = roomId(a);
-            for (int lv = la + 1; lv <= lb; ++lv) {
-                if (!levels.count(lv)) continue;
+            for (const int lv : doorLevels) {
                 Node lock;
                 lock.id = freeId(g, "door" + std::to_string(lv) + "_" + std::to_string(a) + "_" + std::to_string(b));
                 lock.kind = NodeKind::Lock;

@@ -251,3 +251,67 @@ TEST(DepLayout, AGeneratedDungeonOpensAsADependencyGraph) {
     const Drawing d = layOut(g, { Lanes::Room, 12 }, &r);
     EXPECT_EQ(d.layer[static_cast<size_t>(g.start())], 0);
 }
+
+// Task 214b: the seed 7 dungeon was hard to read (33 line crossings with a lane per room) and flagged two "doesn't help" doors that
+// guard a second way round to the boss. Lanes are now ordered to cross less, and a door on any way to the goal counts as helping.
+TEST(DepLayout, ASeedSevenDungeonReadsAtAGlance) {
+    const kke::gen::Generator* dungeon = kke::gen::registry().find("dungeon");
+    ASSERT_NE(dungeon, nullptr);
+    const kke::gen::Result res = kke::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
+    ASSERT_TRUE(res.ok) << res.error;
+    const Graph g = fromLayout(res.layout);
+    const Report r = check(g);
+    EXPECT_TRUE(r.ok) << r.text(g);
+    EXPECT_EQ(r.warnings(), 0) << r.text(g);
+    const Drawing d = layOut(g, { Lanes::Room, 12 }, &r);
+    EXPECT_LE(d.crossings, 12) << "was 33";
+    LayoutOptions fixed{ Lanes::Room, 12 };
+    fixed.laneOrder = d.lanes; // the order it found, laid out once: the same drawing
+    EXPECT_EQ(layOut(g, fixed, &r).crossings, d.crossings);
+}
+
+TEST(DepLayout, ADoorOnASecondWayToTheGoalHelps) {
+    Graph g;
+    g.name = "two ways";
+    auto area = [&](const char* id) {
+        Node n;
+        n.id = id;
+        n.kind = NodeKind::Area;
+        n.label = id;
+        g.addNode(n);
+    };
+    Node s;
+    s.id = "start";
+    s.kind = NodeKind::Start;
+    s.label = "start";
+    g.addNode(s);
+    area("a");
+    area("b");
+    area("goalroom");
+    Node door;
+    door.id = "door";
+    door.kind = NodeKind::Lock;
+    door.label = "door";
+    g.addNode(door);
+    Node key;
+    key.id = "key";
+    key.kind = NodeKind::Key;
+    key.label = "key";
+    g.addNode(key);
+    Node goal;
+    goal.id = "end";
+    goal.kind = NodeKind::Goal;
+    goal.label = "end";
+    g.addNode(goal);
+    g.goalId = "end";
+    g.addEdge("start", "a", EdgeKind::LeadsTo);
+    g.addEdge("a", "goalroom", EdgeKind::LeadsTo);
+    g.addEdge("start", "b", EdgeKind::LeadsTo);
+    g.addEdge("b", "door", EdgeKind::LeadsTo);
+    g.addEdge("goalroom", "door", EdgeKind::LeadsTo); // a two-way walk drawn away from the goal room
+    g.addEdge("a", "key", EdgeKind::Needs);
+    g.addEdge("key", "door", EdgeKind::Unlocks);
+    g.addEdge("goalroom", "end", EdgeKind::Needs);
+    const Report r = check(g);
+    for (const Problem& p : r.problems) EXPECT_NE(p.code, "no-use") << r.text(g);
+}

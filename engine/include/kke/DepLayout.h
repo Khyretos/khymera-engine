@@ -54,6 +54,9 @@ const char* toString(Lanes lanes);
 struct LayoutOptions {
     Lanes lanes = Lanes::None;
     int sweeps = 12; // barycentre sweeps (down and up count as one)
+    // The lanes in this order (by name; lanes it does not name follow in play order). layOut() tries orders itself to cross fewer lines
+    // (task 214b); this is how it passes one to the layout it measures.
+    std::vector<std::string> laneOrder{};
 };
 
 // The line of one edge: its points and whether it was drawn backwards.

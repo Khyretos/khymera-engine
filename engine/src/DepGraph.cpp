@@ -740,7 +740,7 @@ struct Checker {
         }
     }
 
-    // Ancestors of the goal: hard needs backwards, walking ways only as drawn.
+    // Ancestors of the goal: hard needs backwards, walking ways both ways unless one-way.
     void helps() {
         std::vector<int> q{goal};
         r.helps[static_cast<size_t>(goal)] = 1;
@@ -749,6 +749,12 @@ struct Checker {
             for (int e : g.in(v)) {
                 const int p = g.edges()[static_cast<size_t>(e)].from;
                 if (!r.helps[static_cast<size_t>(p)]) { r.helps[static_cast<size_t>(p)] = 1; q.push_back(p); }
+            }
+            // A two-way walk is also a way from the far end to here (a door on a second way round to the boss gates a way to the goal).
+            for (int e : g.out(v)) {
+                const Edge& ed = g.edges()[static_cast<size_t>(e)];
+                if (ed.kind != EdgeKind::LeadsTo || ed.oneWay) continue;
+                if (!r.helps[static_cast<size_t>(ed.to)]) { r.helps[static_cast<size_t>(ed.to)] = 1; q.push_back(ed.to); }
             }
         }
     }

@@ -488,7 +488,8 @@ void depGraphView(DepView& v, glm::vec2 size) {
         const bool reached = i < v.report.reached.size() && v.report.reached[i];
         const bool round = node.kind == dep::NodeKind::Start || node.kind == dep::NodeKind::Goal;
         const float rounding = round ? hh : 4.0f * z;
-        dl.addRectFilled(a, b, reached ? kindColour(node.kind) : ui::colour(ui::Colour::Panel), rounding);
+        const uint32_t fill = reached ? kindColour(node.kind) : ui::colour(ui::Colour::Panel);
+        dl.addRectFilled(a, b, fill, rounding);
         // The live check: red for an error, amber for a warning, green when it is fine and reached.
         const uint32_t ring = bad[i] == 2 ? ui::colour(ui::Colour::Bad) : bad[i] == 1 ? ui::colour(ui::Colour::Warn)
                               : reached ? ui::colour(ui::Colour::Good, 0.8f) : ui::colour(ui::Colour::Muted);
@@ -507,7 +508,7 @@ void depGraphView(DepView& v, glm::vec2 size) {
             dl.addRect(glm::vec2(a.x - 7, a.y - 7), glm::vec2(b.x + 7, b.y + 7), ui::colour(ui::Colour::Bad, std::min(1.0f, static_cast<float>(v.refusedFrames) / 60.0f)), rounding + 7, 4.0f);
         // The words: its name, and under it its kind (and count, minutes) when there is room.
         // The words: its name in up to three lines, and under it its kind when there is room.
-        const float textSize = fs * std::clamp(z * 1.25f, 0.72f, 1.4f) * (v.kids ? 1.35f : 1.0f);
+        const float textSize = fs * std::clamp(z * 1.25f, 0.85f, 1.4f) * (v.kids ? 1.35f : 1.0f);
         const float maxW = hw * 2.0f - 6.0f;
         const int maxLines = std::max(1, std::min(3, static_cast<int>(hh * 2.0f / (textSize * 1.05f))));
         std::vector<std::string> lines;
@@ -539,7 +540,9 @@ void depGraphView(DepView& v, glm::vec2 size) {
         const float lineH = textSize * 1.02f;
         const float block = lineH * static_cast<float>(lines.size()) + (sub ? textSize * 0.85f : 0.0f);
         float ty = c.y - block * 0.5f;
-        const uint32_t ink = reached ? ui::colour(ui::Colour::Mist) : ui::colour(ui::Colour::Muted);
+        // Words that read on their box (task 214b): dark on a light box, light on a dark one, never grey on grey.
+        const float luma = (0.299f * static_cast<float>(fill & 0xFF) + 0.587f * static_cast<float>((fill >> 8) & 0xFF) + 0.114f * static_cast<float>((fill >> 16) & 0xFF)) / 255.0f;
+        const uint32_t ink = luma > 0.55f ? ui::colour(ui::Colour::Night) : 0xFFF2F2F2u;
         for (const std::string& l : lines) {
             const glm::vec2 ts = gui::fontTextSize(font, textSize, l.c_str());
             dl.addText(font, textSize, glm::vec2(c.x - ts.x * 0.5f, ty), ink, l.c_str());
@@ -552,7 +555,7 @@ void depGraphView(DepView& v, glm::vec2 size) {
                           bad[i] == 2 ? "  !" : node.optional ? "  (side)" : "");
             const float ss = textSize * 0.8f;
             const glm::vec2 s2 = gui::fontTextSize(font, ss, line);
-            dl.addText(font, ss, glm::vec2(c.x - s2.x * 0.5f, ty), ui::colour(ui::Colour::Muted), line);
+            dl.addText(font, ss, glm::vec2(c.x - s2.x * 0.5f, ty), (ink & 0x00FFFFFFu) | 0xD0000000u, line);
         }
     }
 
