@@ -409,6 +409,22 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushnumber(L, s.empty() ? 0.0 : double(*std::max_element(s.begin(), s.end())));
         return 1;
     });
+    // breakable.standing(id) -> standing, total (m^3): the volume of its pieces still there and held up (in a static
+    // body joined to an anchor), and the volume it was made with. standing / total: how much of a base still stands.
+    vm.registerFunction("breakable", "standing", [this, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1, "breakable.standing").id;
+        double standing = 0.0, total = 0.0;
+        if (const RigidFracture* f = m_rigid.fracture(id)) {
+            for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+                const RigidFracture::Chunk& ch = f->chunks[c];
+                if (ch.parent == UINT32_MAX) total += double(ch.volume);
+                if (m_rigid.chunkHeld(id, c)) standing += double(ch.volume);
+            }
+        }
+        lua_pushnumber(L, standing);
+        lua_pushnumber(L, total);
+        return 2;
+    });
     // breakable.blast(pos, radius [, impulse = 400 [, push = 0]]) -> bonds broken; push (m/s) throws the loose pieces away
     vm.registerFunction("breakable", "blast", [this](lua_State* L) {
         const glm::vec3 at = ScriptVM::toVec3(L, 1);

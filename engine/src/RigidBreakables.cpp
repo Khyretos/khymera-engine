@@ -1041,6 +1041,13 @@ glm::mat4 RigidBreakables::chunkTransform(ObjectId id, uint32_t chunk) const {
 
 bool RigidBreakables::chunkPresent(ObjectId id, uint32_t chunk) const { return bodyOf(id, chunk) != RigidWorld::kNoBody; }
 
+bool RigidBreakables::chunkHeld(ObjectId id, uint32_t chunk) const {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end() || chunk >= it->second.bodyOfChunk.size()) return false;
+    const int b = it->second.bodyOfChunk[chunk];
+    return b >= 0 && it->second.bodies[size_t(b)].fixed;
+}
+
 RigidBreakables::BodyId RigidBreakables::bodyOf(ObjectId id, uint32_t chunk) const {
     auto it = m_objects.find(id);
     if (it == m_objects.end() || chunk >= it->second.bodyOfChunk.size()) return RigidWorld::kNoBody;

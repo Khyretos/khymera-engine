@@ -192,7 +192,7 @@ from, nothing copied):
   were (they do stand on each other); a wall needs a real push for a hole.
 
 Lua: `breakable.structure{parts = {...}}`, `breakable.sturdiness(id, x)`,
-`breakable.stress(id)` (docs/api/lua/breakable.yaml; recipe
+`breakable.stress(id)`, `breakable.standing(id)` (volume still held up and volume made with) (docs/api/lua/breakable.yaml; recipe
 docs/cookbook/recipes/collapse.lua). Rigid kind only, and local for now
 (not replicated).
 

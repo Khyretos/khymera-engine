@@ -552,6 +552,24 @@ How the depth is smoothed (engine/shaders/fluid_blur.comp).
               clamped. Flat water comes out flat, edges stay sharp.
 ```
 
+## `engine/include/kke/FractureModes.h`
+
+```text
+pragma once
+Learned from Sellán, Luong, Mattos Da Silva, Ramakrishnan, Yang and Jacobson, "Breaking Good: Fracture Modes for
+Realtime Destruction" (ACM TOG 42(1), 2023; arXiv 2111.05249), written anew (their code: libigl/gpytoolbox; idea
+only, nothing copied). What is the same: the fracture modes of an object are its lowest-energy ways of coming apart,
+found once ahead of time (§3: the discontinuity energy, an l2,1 norm over the faces between cells, minimised by
+iterated convexification, Brandt and Hildebrandt 2017, started from the Laplacian's eigenvectors, §3.2), using only
+per-cell motions (§3.7, "Efficient precomputation"); a hit is smeared over the object by a Gaussian (§3.3, eq. 19)
+and projected onto the modes (eq. 20), and the pieces whose projected motions differ break apart. What is ours:
+the cells are the object's own pieces (RigidFracture::chunks) and the faces its bonds; the modes are scalar (one
+value per piece, not a 3D motion), which keeps the faults and drops the direction; the l1 problem is solved by
+reweighted least squares and conjugate gradients instead of a conic solver; each mode is weighted by how
+readily it breaks (the area it cuts against the size of the part it cuts off), so a body gives first where it is
+weak; the projection wears down the bonds across the faults (RigidFracture::damage) instead of cutting the mesh.
+```
+
 ## `engine/include/kke/Garment.h`
 
 ```text
@@ -1241,6 +1259,13 @@ still hold together. kke::RigidBreakables drives Jolt bodies with it:
 the pieces that hold together are one body, a hit damages the bonds
 near it, and the groups left over become bodies of their own, which
 collide with everything and can be broken again.
+```
+
+```text
+Fracture modes (kke/FractureModes.h, Sellán et al. 2023): the object's natural ways of coming apart, one value
+per piece and mode (computeFractureModes). When set and the pieces are still the ones they were made for,
+damage() wears down the bonds along the faults a hit's projection opens, wherever they are, instead of the
+bonds round the hit: a pillar hit at its top breaks at its thin waist.
 ```
 
 ```text
@@ -2377,6 +2402,13 @@ Karis's EnvBRDFApprox (2014): the environment BRDF without a lookup texture.
 ```text
 Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
 include "kke/FloatingBodies.h"
+```
+
+## `engine/src/FractureModes.cpp`
+
+```text
+Starting guesses: the Laplacian's lowest eigenvectors (Sellán §3.2, after Brandt and Hildebrandt 2017), by
+inverse subspace iteration with deterministic starts.
 ```
 
 ## `engine/src/Garment.cpp`

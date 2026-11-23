@@ -294,6 +294,8 @@ TEST(Structure, LuaBuildsAHallThatComesDownWhenItsColumnGoes) {
         sb.update(1.0f / 60.0f, w.takeContacts());
     }
     ASSERT_TRUE(vm.runString("assert(not breakable.broken(hall)); assert(breakable.stress(hall) > 0 and breakable.stress(hall) < 1)", "level.lua")) << err();
+    // breakable.standing: all of it held up, about the 3.1 m^3 it was built with.
+    ASSERT_TRUE(vm.runString("local s, t = breakable.standing(hall); assert(t > 2.8 and t < 3.2, t); assert(s > 0.99 * t, s)", "level.lua")) << err();
     // Weaken it a hundredfold: it can't carry itself any more.
     ASSERT_TRUE(vm.runString("breakable.sturdiness(hall, 0.01)", "level.lua")) << err();
     for (int i = 0; i < 120; ++i) {
@@ -301,6 +303,7 @@ TEST(Structure, LuaBuildsAHallThatComesDownWhenItsColumnGoes) {
         sb.update(1.0f / 60.0f, w.takeContacts());
     }
     ASSERT_TRUE(vm.runString("assert(breakable.broken(hall))", "level.lua")) << err();
+    ASSERT_TRUE(vm.runString("local s, t = breakable.standing(hall); assert(s < t, s .. ' of ' .. t)", "level.lua")) << err();
     EXPECT_FALSE(vm.runString("breakable.sturdiness(hall, 0)", "level.lua"));
     sb.release("level.lua");
     EXPECT_EQ(sb.count(), 0u);

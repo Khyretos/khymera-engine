@@ -126,6 +126,19 @@ functions:
   returns: []
   errors: ["not a breakable made by a script", "x not above 0"]
   stability: experimental
+- name: standing
+  tip: How much of a structure still stands, in m^3, and how much it was made with.
+  doc: |
+    The volume of its pieces that are still there and held up (in a static body joined to an anchor; loose pieces
+    lying still don't count), and the volume of the pieces it was made with. standing / total is how much of a base
+    or a wall still stands (Chaos Buddies: who has the most of their base left).
+  params: [{name: id, type: Handle, doc: "From breakable.structure (or breakable.box)"}]
+  returns: [{name: standing, type: number, doc: "m^3 still held up"}, {name: total, type: number, doc: "m^3 it was made with"}]
+  errors: ["not a breakable made by a script"]
+  example: |
+    local left, all = breakable.standing(base)
+    hud.text("base", string.format("%d%% standing", math.floor(100 * left / all)))
+  stability: experimental
 - name: stress
   tip: How close a structure's worst joint is to giving under weight (1 = gives).
   doc: The worst load over limit of any joint still standing (0 for a breakable that doesn't carry weight).

@@ -264,6 +264,9 @@ public:
     glm::mat4 chunkTransform(ObjectId object, uint32_t chunk) const;
     // False once the debris budget took the piece away.
     bool chunkPresent(ObjectId object, uint32_t chunk) const;
+    // True while the piece stands held by the world: in a static body joined to an anchor (not a loose piece lying
+    // still, which is kinematic but not held).
+    bool chunkHeld(ObjectId object, uint32_t chunk) const;
     size_t bodyCount(ObjectId object) const;
     // The body a piece is in now (RigidWorld::kNoBody once removed).
     BodyId bodyOf(ObjectId object, uint32_t chunk) const;
