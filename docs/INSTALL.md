@@ -29,6 +29,46 @@ Kreative Kompas/
 | `tools/` | The engine's agent tools (`./kke docs`, `./kke run`, the MCP server) and the assistant. | Yes. |
 | `AGENT-RULES.md` | What agents may and may not do here, in plain words. The rules are in the assistant's own code. | Yes. |
 
+## The installer
+
+Download Kreative Kompas and start it:
+
+- **Linux:** double-click the `.AppImage` (or run it). The first time, it
+  opens the installer. Later it opens the installed editor;
+  `--install` opens the installer again, to update or to install in
+  another folder.
+- **Windows:** double-click `kreative-kompas-<version>-setup.exe`. From the
+  `.zip`, double-click `Install Kreative Kompas.cmd` instead.
+
+The installer is one screen in the editor's own look:
+
+![The installer screen](manual/images/installer.png)
+
+1. **Where it goes.** The folder, with **Browse** (your system's folder
+   dialog) and **Default** (Linux `~/.local/share/kreative-kompas`,
+   Windows `%LOCALAPPDATA%\Programs\Kreative Kompas`). No administrator
+   rights are needed. If Kreative Kompas is in that folder already, it
+   says so, and **Install** becomes **Update**.
+2. **What to install.** The offline manual, the feature demos, and a menu
+   entry (Linux applications menu, Windows Start menu), each on or off.
+3. **What goes where.** The table above, with a lock on the parts an
+   update keeps as you left them.
+4. **Install.** Each step is shown as it runs, with a bar for the files.
+   At the end, **Open the editor** starts it on your projects, **Show the
+   folder** opens it in your file manager.
+
+The idea of one calm screen that says where things go and what is
+happening comes from the Longshot launcher (longshot.magicbean.dev,
+GPL-3.0-or-later). Only the idea: no code or art is taken.
+
+Behind the screen: `engine/src/Installer.cpp` copies the running
+program's folder (`bin/`) and its payload (`bin/install/`, which
+`install_layout.py --payload` writes; `package.sh` does it for every
+download) into the folder. `KKE_INSTALLER=1` asks the editor for the
+installer screen; `KKE_INSTALL_PAYLOAD` points it at another payload.
+The Windows setup .exe is `tools/packaging/windows_setup.nsi` (NSIS, zlib
+licence): it only carries the files and starts the same screen.
+
 ## Making games in an install
 
 An install has no C++ compiler, so a new game (the **+** on the Projects
@@ -43,6 +83,6 @@ folder ([Building](BUILDING.md)).
     python3 tools/packaging/install_layout.py build/bin "OUT" [--no-manual] [--no-demos]
 
 writes the folder above from a build. Run it again over an install to
-update it. The installer (next) runs the same steps behind its screen.
+update it. The installer runs the same steps behind its screen.
 
 Tests: `tools/packaging/test_install_layout.py`.
