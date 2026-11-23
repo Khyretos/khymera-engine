@@ -662,6 +662,10 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
                 text += arg[i];
             }
         }
+        // The text box keeps its own copy of the text while it has the keyboard and writes it back, so a step that
+        // changes the text from outside lets it go first: else the old text came back while the line table had the new
+        // one, and drawing read past its end (a C++ file typed into after code.goto threw from renderUi).
+        gui::releaseTextBox();
         const size_t at = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
         f.text.insert(at, text);
         f.cursor = f.setCursor = int(at + text.size());
@@ -697,6 +701,7 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         const size_t cursor = std::min(size_t(std::max(f.cursor, 0)), f.text.size());
         const auto words = code::complete(f.lang, f.text, cursor, start, 1);
         if (words.empty()) return true;
+        gui::releaseTextBox(); // as in "type"
         f.text.replace(start, cursor - start, words[0]);
         f.cursor = f.setCursor = int(start + words[0].size());
         f.touched();
