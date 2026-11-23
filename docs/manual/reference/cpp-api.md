@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**492 headers, 10717 public declarations, 10708 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**492 headers, 10723 public declarations, 10714 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -99,7 +99,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EditorMachine.h` | EditorMachine: the editor's State Machine panel without the drawing (docs/EDITOR.md "The State Machine panel"). | 17 | 17 |
 | `EditorProps.h` | Credit: see kke/EditorShell.h. | 10 | 10 |
 | `EditorShell.h` | Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, in… | 25 | 25 |
-| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 94 | 94 |
+| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 95 | 95 |
 | `EditorView.h` | Credit: see kke/EditorShell.h. | 22 | 22 |
 | `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 32 |
 | `EffectFields.h` | EffectFields: what the particle effect editor knows about one layer of an effect (task 158-37). | 11 | 11 |
@@ -217,7 +217,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Morph.h` | Blend shapes at runtime (ENG-F25, docs/FACIAL_ANIMATION.md). | 4 | 4 |
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
 | `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 50 |
-| `MotionMatching.h` | Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame o… | 43 | 43 |
+| `MotionMatching.h` | Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame o… | 48 | 48 |
 | `MotionWarp.h` | Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games). | 25 | 25 |
 | `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 41 |
 | `MpmWater.h` | The water's settings: the tank box, particle size and the physics. | 42 | 42 |
