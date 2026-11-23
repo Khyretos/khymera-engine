@@ -141,6 +141,10 @@ jobs:
         run: python3 -W error tools/ci/check_demo_coverage.py
       - name: The MakeHuman cooker writes the pack the engine reads
         run: python3 -W error tools/makehuman/test_cook_human.py
+      - name: Every borrowed idea names its source, and docs/CREDITS.md is current (release blocker)
+        run: python3 -W error tools/ci/check_credits.py
+      - name: The credits check tells a source from a date
+        run: python3 -W error tools/ci/test_check_credits.py
       - name: Every lesson says what, why and how, and the index is current (task 155)
         run: python3 -W error tools/ci/check_lessons.py
       - name: The lessons tool finds, checks and indexes lessons (task 155)

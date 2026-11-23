@@ -1,4 +1,8 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Reeves, Salesin, Cook 1987, "Rendering Antialiased Shadows with Depth Maps" (SIGGRAPH 1987): percentage-closer filtering.
+// - Engel 2006, "Cascaded Shadow Maps" (ShaderX5, chapter 4.1) and Dimitrov 2007, "Cascaded Shadow Maps"
+//   (NVIDIA white paper): the frustum split into cascades.
 
 #include <glm/glm.hpp>
 

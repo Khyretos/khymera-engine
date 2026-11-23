@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Wfc.h.
 
 #include "kke/AutoTile.h"
 #include "kke/Blueprint.h"

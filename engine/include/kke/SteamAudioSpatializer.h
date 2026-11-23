@@ -1,4 +1,9 @@
 #pragma once
+// Learned from, uses as a library:
+// - Steam Audio (Valve, https://github.com/ValveSoftware/steam-audio, Apache-2.0): HRTF rendering, loaded at run time; the
+//   Intel IPP inside the binary is under Intel's own licence (docs/DEPENDENCIES.md).
+// - AES69-2015 (SOFA, Spatially Oriented Format for Acoustics, https://www.aes.org/publications/standards/search.cfm?docID=99):
+//   the file format of measured HRTFs.
 
 #include "kke/AudioMixer.h"
 

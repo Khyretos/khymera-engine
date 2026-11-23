@@ -1,3 +1,4 @@
+// Credit: see kke/JigglePhysics.h.
 #include "kke/JigglePhysics.h"
 
 #include "kke/AnimRig.h"

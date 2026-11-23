@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 // A Wave Function Collapse problem as data, built for the solver
 // (kke/WfcRecipe.h, docs/WFC.md, task 162).
 #include "kke/WfcRecipe.h"

@@ -1,3 +1,4 @@
+// Credit: see kke/CameraRig.h.
 // Drawn hairs built on the GPU from the simulated guide strands
 // (kke::HairRenderer, kke/HairRenderer.h): the CPU uploads only the guides'
 // points each frame; every drawn hair is expanded here from its guide, the

@@ -1,3 +1,7 @@
+// Learned from, written anew (nothing copied):
+// - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
+//   the critically damped spring in its half-life form.
+// - Bollo 2018, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018): see kke/Inertialization.h.
 #include "kke/Inertialization.h"
 
 #include <glm/gtc/quaternion.hpp>

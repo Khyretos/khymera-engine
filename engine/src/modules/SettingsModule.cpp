@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "kke/modules/SettingsModule.h"
 
 #include "kke/Application.h"

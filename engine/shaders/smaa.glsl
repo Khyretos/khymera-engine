@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 // Morphological anti-aliasing (ENG-F05, kke::SmaaPass): edges, weights,
 // blend, one frame and no history. The CPU copy and the tests' reference
 // is engine/src/Smaa.cpp (kke/Smaa.h explains the method).

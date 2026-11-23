@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/ai/Utility.h.
 
 #include "kke/ai/Emotion.h"
 #include "kke/ai/Learning.h"

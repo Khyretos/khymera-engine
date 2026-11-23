@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/ai/Utility.h.
 
 #include <glm/vec3.hpp>
 #include <nlohmann/json_fwd.hpp>

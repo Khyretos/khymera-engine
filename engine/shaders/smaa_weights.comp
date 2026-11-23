@@ -1,4 +1,5 @@
 #version 450
+// Credit: see kke/Smaa.h.
 #extension GL_GOOGLE_include_directive : require
 // Anti-aliasing, the weights step (engine/shaders/smaa.glsl).
 #define STEP_WEIGHTS

@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see pbr_common.glsl.
 
 namespace kke {
 

@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "MotionBlurPass.h"
 #include "QueueWait.h"
 

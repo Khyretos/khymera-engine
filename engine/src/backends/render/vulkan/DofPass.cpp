@@ -1,3 +1,4 @@
+// Credit: see kke/Smaa.h.
 #include "DofPass.h"
 #include "QueueWait.h"
 

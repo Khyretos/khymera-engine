@@ -1,3 +1,4 @@
+// Credit: see kke/SteamAudioSpatializer.h.
 #include "kke/AudioMixer.h"
 
 #include "kke/RoomAcoustics.h"

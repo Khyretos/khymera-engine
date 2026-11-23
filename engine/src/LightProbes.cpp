@@ -1,3 +1,4 @@
+// Credit: see kke/LightProbes.h.
 #include "kke/LightProbes.h"
 
 #include "kke/Index.h"

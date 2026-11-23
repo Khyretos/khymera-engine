@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Isosurface.h.
 // ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164).
 //
 //   local w = voxel.create{ pos = Vec(-32, -8, -32), size = Vec(64, 32, 64), cell = 0.5,

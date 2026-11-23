@@ -1,3 +1,4 @@
+// Credit: see kke/ai/Utility.h.
 #include "kke/ScriptBehavior.h"
 #include "kke/LuaAux.h"
 

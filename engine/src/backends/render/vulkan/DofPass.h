@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Smaa.h.
 
 #include "kke/DepthOfField.h"
 #include "VulkanRenderer.h"

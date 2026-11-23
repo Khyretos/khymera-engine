@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Wfc.h.
 // ScriptWfc: Wave Function Collapse for Lua scripts, wfc.* (docs/WFC.md, task 162).
 //
 //   local r = wfc.solve{ tiles = {...}, size = {20, 12}, seed = 7 }   -- here and now (small grids)

@@ -1,3 +1,6 @@
+// Learned from, written anew (nothing copied):
+// - Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time
+//   Rendering in Games): the 13-tap downsample and the Karis average (weights 1 / (1 + luma)) against fireflies; the tent upsample.
 #include "kke/Bloom.h"
 
 #include "kke/Index.h"

@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/CameraRig.h.
 // Cutscene cameras (GAPS F27): a director that takes the camera away from
 // gameplay for a while and gives it back smoothly.
 //

@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Wfc.h.
 
 // A Wave Function Collapse problem written down as data (task 162,
 // docs/WFC.md): what Lua's wfc.solve{...} reads, what the editor's Wave

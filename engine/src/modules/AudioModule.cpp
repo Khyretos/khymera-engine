@@ -1,3 +1,4 @@
+// Credit: see kke/SteamAudioSpatializer.h.
 #include "kke/Timers.h"
 #include "kke/InputEvent.h"
 #include "kke/Platform.h"

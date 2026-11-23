@@ -1,3 +1,4 @@
+// Credit: see kke/Isosurface.h.
 // Isosurface (kke/Isosurface.h, docs/VOXELS.md, task 164): marching cubes,
 // dual contouring, surface nets and greedy blocks over one chunk's points.
 //

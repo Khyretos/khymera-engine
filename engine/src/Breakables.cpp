@@ -1,3 +1,4 @@
+// Credit: see kke/VoronoiFracture.h.
 #include "kke/Breakables.h"
 #include "kke/Platform.h"
 

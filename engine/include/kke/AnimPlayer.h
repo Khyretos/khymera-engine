@@ -22,7 +22,7 @@ namespace kke {
 // The idea comes from Animancer (Kybernetik's Unity asset): no graph to
 // build first. A game calls play("Jump", 0.1) when the jump starts, and
 // the player fades the jump in and everything else on that layer out.
-// The game's own logic (a state machine, a behaviour tree, plain ifs)
+// The game's own logic (a state machine, a tree of rules, plain ifs)
 // decides *what* plays; the player only does *how*: fades, layers, masks,
 // mixers, events, root motion. Written from the design described in
 // Animancer's public documentation; none of its code is used.

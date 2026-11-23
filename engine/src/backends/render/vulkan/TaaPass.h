@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Taa.h.
 
 #include "VulkanRenderer.h"
 #include "kke/Taa.h"

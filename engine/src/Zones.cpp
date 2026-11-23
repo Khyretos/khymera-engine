@@ -1,3 +1,4 @@
+// Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
 #include "kke/Zones.h"
 
 #include <glm/geometric.hpp>

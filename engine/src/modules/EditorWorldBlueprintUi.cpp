@@ -1,3 +1,4 @@
+// Credit: see kke/Wfc.h.
 // The World Blueprint view (task 174, docs/EDITOR.md "World Blueprint").
 //
 // Kees: "the blueprint editing of worlds ... where you can see the buildings and the collisions and

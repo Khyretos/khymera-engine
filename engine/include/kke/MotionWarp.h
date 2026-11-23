@@ -1,4 +1,5 @@
 #pragma once
+// Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games).
 
 #include <glm/glm.hpp>
 

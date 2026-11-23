@@ -1,3 +1,4 @@
+// Credit: see kke/VoronoiFracture.h.
 // Structures made of boxes (kke::makeStructure, kke/RigidFracture.h).
 #include "kke/RigidFracture.h"
 #include "kke/ImpactFracture.h"

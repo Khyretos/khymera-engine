@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 12
+   "count": 13
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 327,
+ "count": 328,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -928,6 +928,7 @@
    "feel/new-technique-is-a-mode",
    "feel/no-clipping",
    "feel/performance-first-60-fps",
+   "process/borrowed-ideas-name-their-source",
    "process/docs-for-everyone",
    "process/every-demo-shows-everything",
    "process/learn-reimplement-cite",
@@ -9984,6 +9985,30 @@
    "source": "job sheet TEST-138b-128bc.md",
    "path": "process/an-override-says-whose-choice-it-replaces.md",
    "words": 111
+  },
+  {
+   "id": "process/borrowed-ideas-name-their-source",
+   "title": "A borrowed idea names its source where it is used",
+   "area": "process",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "credits",
+    "citations",
+    "release",
+    "licences"
+   ],
+   "what": "Ideas learned from papers, talks and repositories were credited in some files and not in others, with no way to see which.",
+   "why": "Releasing the engine in public without credit to the authors is a self-protection and a courtesy failure, and a release blocker for Kees.",
+   "how": "A credit comment at the top of each file, collected into docs/CREDITS.md, with a check (tools/ci/check_credits.py) that fails when a file names a technique (XPBD, Voronoi, GGX, ...) without one.",
+   "purpose": "Write the credit when you borrow, before the code.",
+   "proof": [],
+   "path": "process/borrowed-ideas-name-their-source.md",
+   "words": 159
   },
   {
    "id": "process/check-every-reader-of-a-setting",

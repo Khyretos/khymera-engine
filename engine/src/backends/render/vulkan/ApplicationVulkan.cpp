@@ -1,3 +1,4 @@
+// Credit: see kke/ShadowMap.h.
 // The Vulkan half of Application: the parts that drive the Vulkan renderer
 // (its frame, its passes and their lighting inputs). Application.cpp keeps the
 // game loop, the modules and the settings; it calls in here (task 221).

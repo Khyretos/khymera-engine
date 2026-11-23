@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see kke/Isosurface.h.
 // VoxelField: a volume of ground made of samples on a grid, for the parts of a
 // world a heightfield can't hold: caves, overhangs, arches, cliffs and every
 // zone the game marks as diggable (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md
