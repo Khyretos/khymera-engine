@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is on the manual page (`showcase/manual.html`) and in `manual.py cpp --json`.
 
-**478 headers, 10392 public declarations, 10383 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**479 headers, 10424 public declarations, 10407 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -127,7 +127,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
-| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 320 | 320 |
+| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 325 | 325 |
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 12 | 12 |
 | `HairEdits.h` | HairEdits: what the editor's Hair panel changes about a game's hair (docs/EDITOR.md "The Hair panel"), kept next to the game's scripts in e… | 11 | 11 |
@@ -190,6 +190,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `LuaApi.h` | What a Lua binding takes, gives back and does, written next to the binding itself (ScriptVM::registerFunction(ApiFunction, fn)), so tools b… | 4 | 4 |
 | `LuaAux.h` | Include this instead of <lauxlib.h>: Lua's auxiliary library, plus two things it lacks (tools/ci/check_lua_formats.py keeps every file on i… | 3 | 3 |
 | `LuaCheck.h` | The Lua script checker (docs/LUA_CHECK.md): finds mistakes in a game script before it runs, for the editor (squiggles, Problems, hover tips… | 22 | 22 |
+| `MachineDoc.h` | MachineDoc: a state machine as a file you edit (task 158-36, docs/EDITOR.md "The State Machine panel"). | 25 | 18 |
 | `Magazine.h` | A gun's magazine and its reload, the same in every game and demo (Kees 2026-11-15: "I don't know how to reload or shoot"). | 11 | 11 |
 | `Mantle.h` | ALS-style mantling (docs/LOCOMOTION_ALS.md): climbing onto a ledge with the body moved in step with the mantle clip, so the hands land on t… | 37 | 37 |
 | `MarketplaceIndex.h` | Scans directories of "game folders" and maintains a deduplicated, ordered list of GameManifests, keyed by each manifest's own `id` field —… | 7 | 7 |
@@ -292,7 +293,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
 | `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 15 | 15 |
-| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 31 | 31 |
+| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 33 | 32 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 64 | 64 |
 | `ScriptVoxels.h` | ScriptVoxels: voxel worlds for Lua scripts, voxel.* (docs/VOXELS.md, task 164). | 21 | 21 |
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 22 |
