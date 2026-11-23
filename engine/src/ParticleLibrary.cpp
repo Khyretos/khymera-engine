@@ -462,6 +462,27 @@ void ParticleLibrary::setEdits(std::shared_ptr<const nlohmann::json> edits) {
     for (ParticleLibrary* l : libraries) l->applyEditsTo({});
 }
 
+bool ParticleLibrary::setEffect(const std::string& name, const nlohmann::json& effect, std::string* error) {
+    if (name.empty()) {
+        if (error) *error = "an effect needs a name";
+        return false;
+    }
+    if (!validate(nlohmann::json{ { name, effect } }, error)) return false;
+    auto next = std::make_shared<nlohmann::json>();
+    if (const auto now = edits(); now && now->is_object()) *next = *now;
+    (*next)[name] = nlohmann::json{ { "effect", effect } };
+    setEdits(std::move(next));
+    return true;
+}
+
+void ParticleLibrary::dropEdit(const std::string& name) {
+    const auto now = edits();
+    if (!now || !now->is_object() || !now->contains(name)) return;
+    auto next = std::make_shared<nlohmann::json>(*now);
+    next->erase(name);
+    setEdits(std::move(next));
+}
+
 std::shared_ptr<const nlohmann::json> ParticleLibrary::edits() {
     Edits& r = editsRegistry();
     std::lock_guard<std::mutex> lock(r.mutex);
@@ -471,10 +492,84 @@ std::shared_ptr<const nlohmann::json> ParticleLibrary::edits() {
 void ParticleLibrary::applyEditsTo(const std::vector<std::string>& names) {
     const std::shared_ptr<const nlohmann::json> all = edits();
     if (!all || !all->is_object()) return;
+    std::map<std::string, Effect> whole; // {"effect": {...}}: the editor's own version of the whole effect
     for (auto it = all->begin(); it != all->end(); ++it) {
         if (!names.empty() && std::find(names.begin(), names.end(), it.key()) == names.end()) continue;
+        if (it.value().is_object() && it.value().contains("effect")) {
+            std::map<std::string, Effect> one;
+            std::string why;
+            if (parseEffects(nlohmann::json{ { it.key(), it.value()["effect"] } }, one, &why)) whole.merge(one);
+            else log::get("Particles")->warn("editor effect '{}' not used: {}", it.key(), why);
+            continue;
+        }
         if (auto e = m_effects.find(it.key()); e != m_effects.end()) applyEdits(e->second, it.value());
     }
+    install(whole);
+}
+
+nlohmann::json ParticleLibrary::toJson(const Effect& effect) {
+    auto vec = [](const glm::vec3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); };
+    auto range = [](const Range& r) { return r.min == r.max ? nlohmann::json(r.min) : nlohmann::json::array({ r.min, r.max }); };
+    static constexpr const char* kKinds[] = { "smoke", "spark", "glow", "flake", "ring" };
+    static constexpr const char* kShapes[] = { "square", "disc", "shard" };
+    const Layer d; // the defaults: left out
+    nlohmann::json layers = nlohmann::json::array();
+    for (const Layer& l : effect.layers) {
+        nlohmann::json j = nlohmann::json::object();
+        j["kind"] = kKinds[std::clamp(int(l.kind), 0, 4)];
+        if (l.count > 0.0f) j["count"] = l.count;
+        if (l.rate > 0.0f) j["rate"] = l.rate;
+        if (l.duration != 0.0f) j["duration"] = l.duration;
+        if (l.delay != 0.0f) j["delay"] = l.delay;
+        j["speed"] = range(l.speed);
+        j["spread"] = l.spread;
+        if (l.up) j["up"] = true;
+        if (l.inherit != 0.0f) j["inherit"] = l.inherit;
+        if (l.follow != 0.0f) j["follow"] = l.follow;
+        if (l.jitter != 0.0f) j["jitter"] = l.jitter;
+        if (l.box != glm::vec3(0.0f)) j["box"] = vec(l.box);
+        nlohmann::json colors = nlohmann::json::array();
+        for (const glm::vec3& c : l.colors) colors.push_back(vec(c));
+        j["colors"] = std::move(colors);
+        if (l.colorEnd != d.colorEnd) j["colorEnd"] = vec(l.colorEnd);
+        if (l.brightness != 0.0f) j["brightness"] = l.brightness;
+        j["radius"] = range(l.radius);
+        if (l.growth != 0.0f) j["growth"] = l.growth;
+        if (l.opacity != 1.0f) j["opacity"] = l.opacity;
+        j["life"] = range(l.life);
+        j["drag"] = l.drag;
+        if (l.rise != 0.0f) j["rise"] = l.rise;
+        if (l.spin.min != 0.0f || l.spin.max != 0.0f) j["spin"] = range(l.spin);
+        if (l.flip.min != 0.0f || l.flip.max != 0.0f) j["flip"] = range(l.flip);
+        if (l.flutter != 0.0f) j["flutter"] = l.flutter;
+        if (l.stretch != d.stretch) j["stretch"] = l.stretch;
+        if (l.thickness != d.thickness) j["thickness"] = l.thickness;
+        if (l.shape != d.shape) j["shape"] = kShapes[std::clamp(int(l.shape), 0, 2)];
+        if (l.flat) j["flat"] = true;
+        if (!l.sizeOverLife.empty()) j["sizeOverLife"] = l.sizeOverLife;
+        if (!l.opacityOverLife.empty()) j["opacityOverLife"] = l.opacityOverLife;
+        if (!l.colorOverLife.empty()) {
+            nlohmann::json keys = nlohmann::json::array();
+            for (const glm::vec3& c : l.colorOverLife) keys.push_back(vec(c));
+            j["colorOverLife"] = std::move(keys);
+        }
+        if (l.vortex != 0.0f) j["vortex"] = l.vortex;
+        if (l.attract != 0.0f) j["attract"] = l.attract;
+        if (l.collide) j["collide"] = true;
+        if (l.turbulence != 0.0f) j["turbulence"] = l.turbulence;
+        if (l.turbulenceSize != d.turbulenceSize) j["turbulenceSize"] = l.turbulenceSize;
+        if (!l.onDeath.empty()) j["onDeath"] = l.onDeath;
+        if (l.flame != 0.0f) j["flame"] = l.flame;
+        if (l.trail != 0.0f) j["trail"] = l.trail;
+        if (l.trailWidth != d.trailWidth) j["trailWidth"] = l.trailWidth;
+        if (l.ribbon) j["ribbon"] = true;
+        if (l.gpu) j["gpu"] = true;
+        layers.push_back(std::move(j));
+    }
+    nlohmann::json out = nlohmann::json::object();
+    if (!effect.description.empty()) out["description"] = effect.description;
+    out["layers"] = std::move(layers);
+    return out;
 }
 
 nlohmann::json ParticleLibrary::editsOf(const Effect& effect) {
@@ -644,6 +739,14 @@ bool ParticleLibrary::add(const nlohmann::json& effects, std::string* error) {
 }
 
 void ParticleLibrary::commit(std::map<std::string, Effect>& parsed) {
+    std::vector<std::string> names;
+    names.reserve(parsed.size());
+    for (const auto& [name, e] : parsed) names.push_back(name);
+    install(parsed);
+    applyEditsTo(names); // the editor's saved changes stay on an effect the game loads again
+}
+
+void ParticleLibrary::install(std::map<std::string, Effect>& parsed) {
     // Replacing one in use: emitters keep a pointer to the map's entry,
     // which stays; their per-layer counters are resized in update().
     for (auto& [name, e] : parsed) {
@@ -658,10 +761,6 @@ void ParticleLibrary::commit(std::map<std::string, Effect>& parsed) {
         }
         m_effects[name] = std::move(e);
     }
-    std::vector<std::string> names;
-    names.reserve(parsed.size());
-    for (const auto& [name, e] : parsed) names.push_back(name);
-    applyEditsTo(names); // the editor's saved changes stay on an effect the game loads again
 }
 
 std::vector<std::string> ParticleLibrary::names() const {
