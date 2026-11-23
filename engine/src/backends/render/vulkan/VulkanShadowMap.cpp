@@ -98,6 +98,11 @@ VulkanShadowMap::VulkanShadowMap(VulkanDevice& device, uint32_t resolution) : Sh
     renderPassInfo.dependencyCount = static_cast<uint32_t>(dependencies.size());
     renderPassInfo.pDependencies = dependencies.data();
     VK_CHECK(vkCreateRenderPass(m_device.device(), &renderPassInfo, nullptr, &m_renderPass));
+    // The same pass that keeps what the image holds (cached cascades, PF8): it starts from the layout the
+    // last pass left. Compatible with m_renderPass, so the one framebuffer serves both.
+    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+    depthAttachment.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    VK_CHECK(vkCreateRenderPass(m_device.device(), &renderPassInfo, nullptr, &m_keepPass));
 
     createTarget();
 }
@@ -106,6 +111,7 @@ VulkanShadowMap::~VulkanShadowMap() {
     VkDevice dev = m_device.device();
     destroyTarget();
     if (m_renderPass) vkDestroyRenderPass(dev, m_renderPass, nullptr);
+    if (m_keepPass) vkDestroyRenderPass(dev, m_keepPass, nullptr);
     if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
 }
 
@@ -162,6 +168,7 @@ void VulkanShadowMap::destroyTarget() {
     m_imageView = VK_NULL_HANDLE;
     m_image = VK_NULL_HANDLE;
     m_allocation = VK_NULL_HANDLE;
+    m_holdsDepth = false;
 }
 
 bool VulkanShadowMap::setTiles(uint32_t tiles) {
@@ -187,13 +194,25 @@ void VulkanShadowMap::beginTile(VkCommandBuffer cmd, uint32_t tile) {
     vkCmdSetScissor(cmd, 0, 1, &scissor);
 }
 
-void VulkanShadowMap::beginRenderPass(VkCommandBuffer cmd) {
+void VulkanShadowMap::clearTile(VkCommandBuffer cmd, uint32_t tile) {
+    const uint32_t t = tile % (m_grid * m_grid);
+    VkClearAttachment clear{};
+    clear.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+    clear.clearValue.depthStencil = { 1.0f, 0 };
+    VkClearRect rect{};
+    rect.rect = { { static_cast<int32_t>((t % m_grid) * m_tile), static_cast<int32_t>((t / m_grid) * m_tile) }, { m_tile, m_tile } };
+    rect.layerCount = 1;
+    vkCmdClearAttachments(cmd, 1, &clear, 1, &rect);
+}
+
+void VulkanShadowMap::beginRenderPass(VkCommandBuffer cmd, bool keep) {
     VkClearValue clearValue{};
     clearValue.depthStencil = { 1.0f, 0 };
 
     VkRenderPassBeginInfo beginInfo{};
     beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    beginInfo.renderPass = m_renderPass;
+    beginInfo.renderPass = keep && m_holdsDepth ? m_keepPass : m_renderPass;
+    m_holdsDepth = true;
     beginInfo.framebuffer = m_framebuffer;
     beginInfo.renderArea.offset = { 0, 0 };
     beginInfo.renderArea.extent = { m_resolution, m_resolution };

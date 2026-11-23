@@ -444,6 +444,18 @@ probes (above) hold a moment. Inside a probe box the probes win. Up to 8
 portals (UBO). Not yet: shadows inside the room (a portal lights all of
 its box), the sun through a portal (the sun has its own shadowed light).
 
+**Cached far cascade (PF8, 2026-11-23).** The setting `shadowCacheFrames`
+(1 = off, the default; 2 to 8; `KKE_SHADOW_CACHE=n`; Settings > "Far shadow
+updates") keeps the farthest sun cascade for up to n frames instead of drawing
+it again every frame. The far tile covers the most ground with the most
+casters, so it is usually the costliest. The shadow pass then loads the atlas,
+clears only the nearer tiles and draws those. The cache is dropped when the
+light turns, when the far cascade's sphere moves more than 10% of its radius,
+on an atlas resize, on a change in view count, or after a frame without a
+scene. The nearer cascades are fitted to the kept far cascade, so the splits
+don't jump. The cost: far shadows of moving things lag up to n-1 frames.
+Vulkan only.
+
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
 (on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After

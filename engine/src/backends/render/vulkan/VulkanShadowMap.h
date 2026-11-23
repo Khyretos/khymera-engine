@@ -20,8 +20,13 @@ public:
     ~VulkanShadowMap() override;
 
     bool setTiles(uint32_t tiles) override;
-    // Starts drawing into the shadow map.
-    void beginRenderPass(VkCommandBuffer cmd);
+    // Starts drawing into the shadow map. keep: the tiles not drawn again this frame keep last frame's
+    // depth (cached cascades, PF8); the tiles that are drawn are cleared by clearTile first.
+    void beginRenderPass(VkCommandBuffer cmd, bool keep = false);
+    // Inside a keep pass: clears tile `tile` to the far depth before it is drawn again.
+    void clearTile(VkCommandBuffer cmd, uint32_t tile);
+    // True when the image holds depth from an earlier frame (false after it was made again).
+    bool holdsDepth() const { return m_holdsDepth; }
     // Ends drawing into the shadow map.
     void endRenderPass(VkCommandBuffer cmd);
     // Inside the render pass: draw into tile `tile` from here on.
@@ -45,6 +50,8 @@ private:
     VkFormat m_format = VK_FORMAT_D32_SFLOAT;
 
     VkRenderPass m_renderPass = VK_NULL_HANDLE;
+    VkRenderPass m_keepPass = VK_NULL_HANDLE; // loads the image instead of clearing it
+    bool m_holdsDepth = false;
     VkFramebuffer m_framebuffer = VK_NULL_HANDLE;
     VkSampler m_sampler = VK_NULL_HANDLE;
 };

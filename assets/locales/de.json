@@ -58,6 +58,11 @@
     "back": "zurück",
     "Tap a row to choose it": "Tippe auf eine Zeile, um sie zu wählen",
     "PRIVACY": "DATENSCHUTZ",
-    "Send crash reports": "Absturzberichte senden"
+    "Send crash reports": "Absturzberichte senden",
+    "Far shadow updates": "Ferne Schatten aktualisieren",
+    "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.": "Wie oft die entferntesten Schatten neu gezeichnet werden. Seltener ist schneller; ferne Schatten bewegter Dinge hinken etwas hinterher.",
+    "Every frame": "Jedes Bild",
+    "Every 2nd frame": "Jedes 2. Bild",
+    "Every 4th frame": "Jedes 4. Bild"
   }
 }

@@ -639,6 +639,12 @@ public:
     // the frame's depth where things touch; any GPU, one view. On by default:
     // the graphics setting "contactShadows" or KKE_CONTACT_SHADOWS=0/1.
     void setContactShadows(bool on);
+    // Cached far shadow cascade (PF8): the farthest sun-shadow cascade is drawn every `frames` frames (1 = every frame),
+    // and at once when the sun turns, the camera moves past a tenth of its reach, or the views change. The graphics
+    // setting "shadowCacheFrames" or KKE_SHADOW_CACHE=n.
+    void setShadowCacheFrames(int frames);
+    // Sun-shadow cascades drawn last frame (the far one skipped while cached), for the benchmark and tests.
+    uint32_t shadowCascadesDrawn() const { return m_shadowCascadesDrawn; }
     // Light probes (ENG-F15, kke/LightProbes.h): the light from all around
     // baked into a box of points, used in place of the sky's ambient inside
     // it (rooms lose the sky's blue, sunlit walls bounce their colour).
@@ -1154,6 +1160,17 @@ private:
     SkyQuality m_skyQuality;
     VirtualTextureQuality m_virtualTextureQuality;
     std::optional<bool> m_contactShadowsEnv; // KKE_CONTACT_SHADOWS
+    // PF8: the far cascade as last drawn, per view (its light matrix, the sphere it covered, the sun's direction).
+    struct FarCascade {
+        std::array<glm::mat4, kMaxViews> lightViewProj{};
+        std::array<glm::vec4, kMaxViews> sphere{};
+        glm::vec3 lightDir{ 0.0f };
+        uint32_t views = 0, age = 0;
+        bool valid = false;
+    } m_farCascade;
+    int m_shadowCacheFrames = 1;
+    std::optional<int> m_shadowCacheEnv; // KKE_SHADOW_CACHE
+    uint32_t m_shadowCascadesDrawn = 0;
     std::string m_upscalerEnv;               // KKE_UPSCALER
     ContactShadowSettings m_contactShadowSettings;
     BackendPtr<ClusterLightPass> m_clusterLights; // made the first time there are many lights (ENG-F08)

@@ -271,6 +271,11 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_shadowRaysSoftwareEnv = shadowRaysSoftwareFromName(env);
         setShadowRays(*m_shadowRaysEnv, *m_shadowRaysSoftwareEnv);
     }
+    // KKE_SHADOW_CACHE=n: the far sun-shadow cascade drawn every n frames (PF8; 1 = every frame), whatever the settings say.
+    if (const char* env = dev::env("KKE_SHADOW_CACHE"); env && *env) {
+        m_shadowCacheEnv = std::clamp(kke::toInt(env), 1, 8);
+        setShadowCacheFrames(*m_shadowCacheEnv);
+    }
     if (const char* env = dev::env("KKE_CONTACT_SHADOWS"); env && *env) {
         m_contactShadowsEnv = env[0] == '1';
         setContactShadows(*m_contactShadowsEnv);

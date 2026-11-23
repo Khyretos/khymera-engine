@@ -234,6 +234,11 @@ std::vector<SettingInfo> build() {
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.toggle("graphics.contactShadows", "Contact shadows", "Short, sharp shadows where things touch the ground.", KKE_FIELD(graphics.contactShadows))
         .vulkanOnly = true;
+    b.choiceInt("graphics.shadowCacheFrames", "Far shadow updates",
+                "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.",
+                KKE_FIELD(graphics.shadowCacheFrames), { 1, 2, 4 }, { "Every frame", "Every 2nd frame", "Every 4th frame" })
+        .vulkanOnly = true;
+    b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.choice("graphics.shadowRays", "Ray-traced shadows",
              "Shadows traced for real: far away only (KKE) or everywhere (classic). Software runs on any graphics card, slower.",
              KKE_FIELD(graphics.shadowRays), { "off", "kke", "classic", "kke_software", "classic_software" },
@@ -503,6 +508,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     g.smaa = true;
     g.taa = false;
     g.contactShadows = d.contactShadows;
+    g.shadowCacheFrames = d.shadowCacheFrames;
     g.shadowRays = "off";
     g.globalIllumination = false;
     g.reflections = "off";

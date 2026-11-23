@@ -337,12 +337,22 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     // edges don't shimmer as the camera moves. Split screen: each view has
     // its own cascades, framed on its own camera.
     constexpr float kShadowDistance = 80.0f;
-    if (m_shadowMap->setTiles(viewCount * ShadowMap::kCascades)) writeShadowMapDescriptor();
+    if (m_shadowMap->setTiles(viewCount * ShadowMap::kCascades)) {
+        writeShadowMapDescriptor();
+        m_farCascade.valid = false; // a new image: nothing cached in it
+    }
     std::array<glm::mat4, kMaxViews> lightViewProjs;
     std::array<std::array<glm::mat4, ShadowMap::kCascades>, kMaxViews> cascadeViewProjs;
     std::array<std::array<glm::vec4, ShadowMap::kCascades>, kMaxViews> cascadeScaleOffsets, cascadeTiles;
     const glm::vec3 lightDir = m_lighting.lights[0].direction;
     const uint32_t tileRes = m_shadowMap->tileResolution();
+    // Cached far cascade (PF8): the far cascade (and the light matrix the nearer ones are placed in) is kept from
+    // the frame it was drawn, until it is shadowCacheFrames old, the sun turns, a camera moves past a tenth of
+    // the cascade's reach or the views change. The nearer cascades are placed in the kept matrix and drawn as usual.
+    bool keepFar = m_shadowCacheFrames > 1 && m_farCascade.valid && m_farCascade.views == viewCount &&
+                   m_farCascade.age + 1 < static_cast<uint32_t>(m_shadowCacheFrames) &&
+                   glm::dot(lightDir, m_farCascade.lightDir) > 0.99999f && m_shadowMap->holdsDepth();
+    std::array<std::array<glm::vec4, ShadowMap::kCascades>, kMaxViews> viewSpheres;
     for (uint32_t i = 0; i < viewCount; ++i) {
         const DrawView& d = drawViews[i];
         glm::vec3 forward = d.camera.target - d.camera.position;
@@ -352,18 +362,39 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // The lens from the projection (it already handles tall screens).
         // A near plane at 0 would put every logarithmic split at 0.
         const float nearPlane = std::max(0.01f, d.camera.nearPlane);
-        const auto spheres = ShadowMap::cascadeSpheres(d.camera.position, forward, tanHalfFovY, aspect, nearPlane,
-                                                       std::min(d.camera.farPlane, kShadowDistance));
-        const glm::vec4& far = spheres[ShadowMap::kCascades - 1];
-        lightViewProjs[i] = ShadowMap::computeLightViewProj(lightDir, glm::vec3(far), far.w, tileRes);
+        viewSpheres[i] = ShadowMap::cascadeSpheres(d.camera.position, forward, tanHalfFovY, aspect, nearPlane,
+                                                   std::min(d.camera.farPlane, kShadowDistance));
+        const glm::vec4& far = viewSpheres[i][ShadowMap::kCascades - 1];
+        const glm::vec4& kept = m_farCascade.sphere[i];
+        if (keepFar && (glm::length(glm::vec3(far) - glm::vec3(kept)) > 0.1f * kept.w || std::abs(far.w - kept.w) > 0.05f * kept.w))
+            keepFar = false;
+    }
+    if (keepFar) {
+        ++m_farCascade.age;
+    } else {
+        m_farCascade.age = 0;
+        m_farCascade.views = viewCount;
+        m_farCascade.lightDir = lightDir;
+        m_farCascade.valid = m_shadowCacheFrames > 1;
+        for (uint32_t i = 0; i < viewCount; ++i) {
+            const glm::vec4& far = viewSpheres[i][ShadowMap::kCascades - 1];
+            m_farCascade.sphere[i] = far;
+            m_farCascade.lightViewProj[i] = ShadowMap::computeLightViewProj(lightDir, glm::vec3(far), far.w, tileRes);
+        }
+    }
+    for (uint32_t i = 0; i < viewCount; ++i) {
+        const auto& spheres = viewSpheres[i];
+        const float farRadius = m_farCascade.sphere[i].w;
+        lightViewProjs[i] = m_farCascade.lightViewProj[i];
         for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
             cascadeScaleOffsets[i][c] = c + 1 == ShadowMap::kCascades
                 ? glm::vec4(1.0f, 1.0f, 0.0f, 0.0f)
-                : ShadowMap::cascadeScaleOffset(lightViewProjs[i], lightDir, far.w, glm::vec3(spheres[c]), spheres[c].w, tileRes);
+                : ShadowMap::cascadeScaleOffset(lightViewProjs[i], lightDir, farRadius, glm::vec3(spheres[c]), spheres[c].w, tileRes);
             cascadeViewProjs[i][c] = ShadowMap::cascadeViewProj(lightViewProjs[i], cascadeScaleOffsets[i][c]);
             cascadeTiles[i][c] = m_shadowMap->tileRect(i * ShadowMap::kCascades + c);
         }
     }
+    const bool drawFarCascade = !keepFar;
     const glm::mat4& lightViewProj = lightViewProjs[0];
     m_frameViews.count = viewCount;
     for (uint32_t i = 0; i < viewCount; ++i) {
@@ -761,12 +792,17 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // prepass() still runs (thumbnails for that very menu are made
         // there) and scene-only prepass work checks sceneCovered.
         const bool drawScene = !m_sceneCovered;
+        if (!drawScene) m_farCascade.valid = false; // the far tile isn't drawn with this frame's matrix
         if (drawScene) {
             const int sunShadows = m_renderer->beginGpuZone(gpuZoneId("sun shadows"));
-            m_shadowMap->beginRenderPass(cmd);
+            m_shadowMap->beginRenderPass(cmd, !drawFarCascade); // keep: the far tiles hold last frame's depth
+            m_shadowCascadesDrawn = 0;
             for (uint32_t i = 0; i < viewCount; ++i) {
                 for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
                     const uint32_t tile = i * ShadowMap::kCascades + c;
+                    if (!drawFarCascade && c + 1 == ShadowMap::kCascades) continue; // cached (PF8)
+                    if (!drawFarCascade) m_shadowMap->clearTile(cmd, tile);
+                    ++m_shadowCascadesDrawn;
                     m_shadowMap->beginTile(cmd, tile);
                     shadowCtx.lightViewProj = cascadeViewProjs[i][c];
                     shadowCtx.viewIndex = i;
@@ -1261,6 +1297,11 @@ void Application::resetRayScene() {
 }
 
 float Application::shadowRayMs() const { return m_shadowRayPass ? m_shadowRayPass->lastMs() : 0.0f; }
+
+void Application::setShadowCacheFrames(int frames) {
+    m_shadowCacheFrames = std::clamp(m_shadowCacheEnv ? *m_shadowCacheEnv : frames, 1, 8);
+    if (m_shadowCacheFrames == 1) m_farCascade.valid = false;
+}
 
 void Application::setContactShadows(bool on) {
     m_contactShadowsOn = m_contactShadowsEnv ? *m_contactShadowsEnv : on;

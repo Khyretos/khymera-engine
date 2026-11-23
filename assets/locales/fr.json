@@ -58,6 +58,11 @@
     "back": "retour",
     "Tap a row to choose it": "Touchez une ligne pour la choisir",
     "PRIVACY": "CONFIDENTIALITÉ",
-    "Send crash reports": "Envoyer les rapports de plantage"
+    "Send crash reports": "Envoyer les rapports de plantage",
+    "Far shadow updates": "Mise à jour des ombres lointaines",
+    "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.": "Fréquence à laquelle les ombres les plus lointaines sont redessinées. Moins souvent est plus rapide ; les ombres lointaines des objets en mouvement ont un léger retard.",
+    "Every frame": "Chaque image",
+    "Every 2nd frame": "Une image sur 2",
+    "Every 4th frame": "Une image sur 4"
   }
 }

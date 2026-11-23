@@ -315,6 +315,11 @@
     "type to search": "escribe para buscar",
     "column": "columna",
     "clear": "borrar",
-    "Press: the moment it goes down. While held: as long as it is down. Release: when it comes up. Hold: after holding it a moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.": "Pulsar: en cuanto baja. Mientras se mantiene: mientras está abajo. Soltar: cuando sube. Mantener: tras mantenerla un momento. Toque: una pulsación corta. Doble toque: dos pulsaciones rápidas. Alternar: una pulsación activa, la siguiente desactiva."
+    "Press: the moment it goes down. While held: as long as it is down. Release: when it comes up. Hold: after holding it a moment. Tap: a short press. Double tap: two quick presses. Toggle: one press on, the next off.": "Pulsar: en cuanto baja. Mientras se mantiene: mientras está abajo. Soltar: cuando sube. Mantener: tras mantenerla un momento. Toque: una pulsación corta. Doble toque: dos pulsaciones rápidas. Alternar: una pulsación activa, la siguiente desactiva.",
+    "Far shadow updates": "Actualización de sombras lejanas",
+    "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.": "Con qué frecuencia se vuelven a dibujar las sombras más lejanas. Menos a menudo es más rápido; las sombras lejanas de cosas en movimiento se retrasan un poco.",
+    "Every frame": "Cada fotograma",
+    "Every 2nd frame": "Cada 2 fotogramas",
+    "Every 4th frame": "Cada 4 fotogramas"
   }
 }
