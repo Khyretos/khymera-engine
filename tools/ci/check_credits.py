@@ -56,7 +56,7 @@ TERMS = [
     "runge-kutta", "rk4", "symplectic", "baumgarte", "sequential impulse", "fiedler", "karis", "schneider", "hillaire", "quilez", "clavet", "mononen", "ericson", "catto", "jakobsen", "macklin",
     "müller", "muller", "bridson", "wrensch", "sobotka", "narkowicz", "jimenez", "salvi", "majercik", "mcguire", "holden",
     "reshetov", "zeux", "wicked engine", "wickedengine", "godot", "terrain3d", "nvidia blast", "rayfire", "kajiya",
-    "gdc", "siggraph", "inspired by",
+    "gdc", "siggraph", "inspired by", "ported from", "adapted from", "translated from", "reimplementation of",
 ]
 TERM_RE = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(TERMS) + r")(?![A-Za-z0-9_])", re.I)
 

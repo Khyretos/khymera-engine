@@ -31,6 +31,11 @@ class CheckCredits(unittest.TestCase):
         self.assertIn("voronoi", check_credits.terms_used(["cut along a Voronoi diagram"]))
         self.assertEqual(check_credits.terms_used(["mapbd is not a technique", "gdcount"]), set())
 
+    def test_ported_and_adapted_code_is_a_technique_that_needs_a_source(self):
+        for text in ("// Ported from ALS", "// adapted from RmlUi's backend", "// a reimplementation of X"):
+            self.assertTrue(check_credits.terms_used([text]), text)
+        self.assertEqual(check_credits.terms_used(["// a mapped value, copied from the swapchain"]), set())
+
     def test_a_repository_link_needs_its_licence(self):
         bad = check_credits.block_problems("a.cpp", [(3, "Learned from https://github.com/x/y")])
         self.assertEqual(len(bad), 1)

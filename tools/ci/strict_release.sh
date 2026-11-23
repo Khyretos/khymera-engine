@@ -22,3 +22,6 @@ targets=()
 for t in ${KKE_STRICT_TARGETS:-}; do targets+=(--target "$t"); done
 cmake --build "$dir" -j "$jobs" "${targets[@]}" 2>&1 | tee "$dir/strict-build.log"
 tools/ci/check_warnings.sh "$dir/strict-configure.log" "$dir/strict-build.log"
+# Citations block a release (Kees 2026-11-22, task 60c): every idea and library names its source and licence.
+python3 -W error tools/ci/check_credits.py --release
+python3 -W error tools/ci/check_licences.py
