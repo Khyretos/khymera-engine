@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 25
+   "count": 26
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 322,
+ "count": 323,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -188,6 +188,9 @@
    "libraries/a-newer-compiler-is-a-free-review",
    "libraries/change-one-thing-at-a-time",
    "libraries/measure-the-switch-not-the-feature"
+  ],
+  "120": [
+   "performance/input-lookup-string-view"
   ],
   "121": [
    "animation/foot-locking-and-ik-dead-zones",
@@ -8309,6 +8312,30 @@
    ],
    "path": "performance/free-gpu-things-after-the-frames-that-use-them.md",
    "words": 189
+  },
+  {
+   "id": "performance/input-lookup-string-view",
+   "title": "Looking up an action by name builds no string",
+   "area": "performance",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "120"
+   ],
+   "tags": [
+    "performance",
+    "input",
+    "string_view"
+   ],
+   "what": "Every held(\"jump\") built a std::string from the literal just to look it up.",
+   "why": "Games ask for several actions a frame per player; a name over 15 characters made a heap allocation each time.",
+   "how": "The input map's functions take std::string_view and its name table hashes views directly (transparent hashing), so no string is made.",
+   "purpose": "When a map is keyed by strings and read by literals, take string_view and make the table transparent.",
+   "settings": [],
+   "proof": [],
+   "path": "performance/input-lookup-string-view.md",
+   "words": 106
   },
   {
    "id": "performance/lod-never-collapses-across-hard-edges",

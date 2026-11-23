@@ -4,7 +4,9 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 #include <utility>
@@ -136,7 +138,7 @@ public:
     // Every action.
     const std::vector<ActionDef>& actions() const { return m_actions; }
     // One action by id, or null.
-    const ActionDef* action(const std::string& id) const;
+    const ActionDef* action(std::string_view id) const;
 
     // Bindings. Indices are stable until a removal.
     size_t addBinding(const Binding& b);
@@ -159,12 +161,13 @@ public:
 
     // Evaluates every binding. `now` in seconds (monotonic).
     void update(const InputState& state, double now);
-    const ActionState& state(const std::string& action) const;
-    bool held(const std::string& a) const { return state(a).held; }
-    bool pressed(const std::string& a) const { return state(a).pressed; }
-    bool released(const std::string& a) const { return state(a).released; }
-    float axis(const std::string& a) const { return state(a).value; }
-    glm::vec2 axis2(const std::string& a) const { return state(a).value2; }
+    // By name; a literal or a string_view is looked up as it is (no std::string is built for the lookup).
+    const ActionState& state(std::string_view action) const;
+    bool held(std::string_view a) const { return state(a).held; }
+    bool pressed(std::string_view a) const { return state(a).pressed; }
+    bool released(std::string_view a) const { return state(a).released; }
+    float axis(std::string_view a) const { return state(a).value; }
+    glm::vec2 axis2(std::string_view a) const { return state(a).value2; }
     // Forget edges and toggles (after a rebind, a context switch, focus loss).
     void resetStates();
     // A Toggle binding of `action` lets go by itself once the 2D `axis`
@@ -243,7 +246,12 @@ private:
     std::unordered_map<std::string, ScreenButton> m_screenButtons;
     std::unordered_map<std::string, glm::vec2> m_screenAxes;
     std::vector<ActionDef> m_actions;
-    std::unordered_map<std::string, size_t> m_actionIndex;
+    // Looked up by string_view without making a std::string (C++20 transparent hashing).
+    struct NameHash {
+        using is_transparent = void;
+        size_t operator()(std::string_view name) const { return std::hash<std::string_view>{}(name); }
+    };
+    std::unordered_map<std::string, size_t, NameHash, std::equal_to<>> m_actionIndex;
     std::vector<Binding> m_bindings, m_defaults;
     std::vector<Runtime> m_runtime;
     std::vector<ActionState> m_states;

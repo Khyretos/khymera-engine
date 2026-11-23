@@ -33,7 +33,7 @@ void InputMap::defineAction(const ActionDef& def) {
     m_states.emplace_back();
 }
 
-const ActionDef* InputMap::action(const std::string& id) const {
+const ActionDef* InputMap::action(std::string_view id) const {
     auto it = m_actionIndex.find(id);
     return it == m_actionIndex.end() ? nullptr : &m_actions[it->second];
 }
@@ -361,7 +361,7 @@ void InputMap::setScreenAxis(const std::string& action, const glm::vec2& value) 
     else m_screenAxes[action] = value;
 }
 
-const ActionState& InputMap::state(const std::string& action) const {
+const ActionState& InputMap::state(std::string_view action) const {
     auto it = m_actionIndex.find(action);
     return it == m_actionIndex.end() ? m_none : m_states[it->second];
 }
