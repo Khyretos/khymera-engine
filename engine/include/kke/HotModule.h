@@ -34,6 +34,11 @@ namespace kke {
 
 // The version of the agreement between host and library; a library built against another one is refused.
 inline constexpr int kHotModuleApi = 1;
+// Gives `version` back. KKE_HOT_MODULE calls it so every hot library uses at least one engine function from the game:
+// on Windows the linker keeps an import of the game's stand-in name only when something is used from it, and a module
+// that only uses inline engine code (no engine function) had none, so the host refused it as "not built with
+// kke_add_hot_module".
+int hotModuleLinkToEngine(int version);
 
 // A hot module that keeps its state across a reload: hotSave() is asked just before the old build goes, hotLoad() gets
 // the answer right after the new build's init(). Without it, a reload starts the module fresh.
@@ -55,7 +60,7 @@ public:
 // Makes a library of Type (a kke::Module): the three functions the host looks for.
 #define KKE_HOT_MODULE(Type)                                                       \
     /* The agreement version the library was built with. */                        \
-    KKE_HOT_EXPORT int kke_hot_api() { return ::kke::kHotModuleApi; }              \
+    KKE_HOT_EXPORT int kke_hot_api() { return ::kke::hotModuleLinkToEngine(::kke::kHotModuleApi); } \
     /* Makes the module. */                                                        \
     KKE_HOT_EXPORT ::kke::Module* kke_hot_create() { return new Type(); }          \
     /* Destroys it, in the library that made it. */                                \

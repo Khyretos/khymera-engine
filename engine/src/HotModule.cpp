@@ -32,6 +32,8 @@
 
 namespace kke {
 
+int hotModuleLinkToEngine(int version) { return version; }
+
 namespace {
 
 using ApiFn = int (*)();
