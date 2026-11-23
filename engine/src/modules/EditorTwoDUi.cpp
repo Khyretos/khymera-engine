@@ -8,7 +8,7 @@
 // Test steps (nobody has to click): KKE_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
-// lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
+// lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, ruleadd:p.p.p.p.p.p.p.p.p:out, ruleclear, rulesopen (opens the rules list), rulesapply, rulessave, rulesload, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
 #include "kke/modules/EditorModule.h"
 #include "kke/Index.h"
 #include "kke/Parse.h"
@@ -19,6 +19,7 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/AutoTile.h"
 #include "kke/ScriptTwoD.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -28,6 +29,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -143,6 +147,57 @@ bool EditorModule::twodSave(std::string* message) {
     return true;
 }
 
+// Auto-tile rules (kke/AutoTile.h): Apply runs them over the picked layer and writes the result into it, one undo step.
+bool EditorModule::twodRulesApply() {
+    ScriptTwoD* t = scriptTwoD();
+    Tilemap* m = t ? t->editableMap(m_twodMap) : nullptr;
+    if (!m || m_twodRules.empty()) {
+        m_twodMsg = m_twodRules.empty() ? "No rules yet: add one" : "No layer to apply the rules to";
+        return false;
+    }
+    const Tilemap before = *m;
+    twodBegin();
+    const int changed = autotile::applyAll(before, *m, m_twodRules);
+    twodCommit("auto-tile");
+    m_twodMsg = "Auto-tile: " + std::to_string(changed) + " cells changed";
+    return true;
+}
+
+bool EditorModule::twodRulesSave(std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::filesystem::path file = std::filesystem::path(scripts ? scripts->scriptsDir() : ".") / "autotile_rules.json";
+    std::ofstream out(file);
+    if (!out) {
+        if (message) *message = "Rules not saved: cannot write " + file.string();
+        return false;
+    }
+    out << autotile::rulesToJson(m_twodRules);
+    if (message) *message = "Saved " + std::to_string(m_twodRules.size()) + " rules to " + file.string();
+    return true;
+}
+
+bool EditorModule::twodRulesLoad(std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::filesystem::path file = std::filesystem::path(scripts ? scripts->scriptsDir() : ".") / "autotile_rules.json";
+    std::ifstream in(file);
+    if (!in) {
+        if (message) *message = "No saved rules yet";
+        return false;
+    }
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::vector<autotile::Rule> rules;
+    std::string err;
+    if (!autotile::rulesFromJson(ss.str(), rules, &err)) {
+        if (message) *message = "Rules not loaded: " + err;
+        return false;
+    }
+    m_twodRules = std::move(rules);
+    m_twodRule = -1;
+    if (message) *message = "Loaded " + std::to_string(m_twodRules.size()) + " rules from " + file.string();
+    return true;
+}
+
 // Object edits (Tiled object layers): each is one undo step.
 void EditorModule::twodObjectMoved(size_t index, const glm::vec2& from, const glm::vec2& to) {
     const auto at = [this, index](glm::vec2 p) {
@@ -246,6 +301,27 @@ void EditorModule::twodStep(const std::string& step) {
                 m_undo.push({ "2D: solid tile", flag(was), flag(now) });
             }
         }
+    } else if (cmd == "ruleadd" && f.size() > 2) {
+        // ruleadd:p.p.p.p.p.p.p.p.p:out - nine pattern numbers (tile id, -1 any, 0 empty, -2 not empty), the row above first; out is the tile to show.
+        autotile::Rule r;
+        std::stringstream ps(f[1]);
+        std::string one;
+        size_t n = 0;
+        while (std::getline(ps, one, '.') && n < 9) r.pattern[n++] = kke::toInt(one.c_str());
+        r.out = uint16_t(std::max(0, num(2)));
+        m_twodRules.push_back(r);
+        m_twodRule = int(m_twodRules.size()) - 1;
+    } else if (cmd == "rulesopen") {
+        m_twodRulesOpen = true;
+    } else if (cmd == "ruleclear") {
+        m_twodRules.clear();
+        m_twodRule = -1;
+    } else if (cmd == "rulesapply") {
+        twodRulesApply();
+    } else if (cmd == "rulessave") {
+        twodRulesSave(&m_twodMsg);
+    } else if (cmd == "rulesload") {
+        twodRulesLoad(&m_twodMsg);
     } else if ((cmd == "lightmove" || cmd == "spritemove") && t && f.size() > 3) {
         // lightmove:N:x:y / spritemove:N:x:y: the Nth light or sprite (from 0), to the cell x, y.
         float ts = 1.0f;
@@ -426,6 +502,49 @@ void EditorModule::twodPanel() {
         gui::sameLine();
         if (gui::checkbox("solid", &solid)) twodStep(solid ? "solid:on" : "solid:off");
         ui::itemTip("Whether the picked tile stops bodies. Changing it is one undo step.");
+        if (m_twodRulesOpen) {
+            gui::setNextItemOpen(true);
+            m_twodRulesOpen = false;
+        }
+        if (gui::treeNode("##twodrules", "Auto-tile rules (%zu)", m_twodRules.size())) {
+            gui::textDisabled("Each rule looks at the 3x3 around a cell; the first that fits gives the tile. Click a square: any, empty, not empty, the picked tile.");
+            int remove = -1;
+            for (size_t i = 0; i < m_twodRules.size(); ++i) {
+                autotile::Rule& r = m_twodRules[i];
+                gui::pushId(int(i));
+                gui::beginGroup();
+                for (int row = 0; row < 3; ++row) {
+                    for (int col = 0; col < 3; ++col) {
+                        int32_t& v = r.pattern[size_t(row * 3 + col)];
+                        char label[24];
+                        std::snprintf(label, sizeof(label), "%s##c%d", v == autotile::kAny ? "*" : v == autotile::kEmpty ? "." : v == autotile::kNotEmpty ? "#" : std::to_string(v).c_str(), row * 3 + col);
+                        if (col) gui::sameLine();
+                        if (gui::smallButton(label)) v = v == autotile::kAny ? autotile::kEmpty : v == autotile::kEmpty ? autotile::kNotEmpty : v == autotile::kNotEmpty ? int32_t(m_twodTile) : autotile::kAny;
+                    }
+                }
+                gui::endGroup();
+                gui::sameLine();
+                gui::beginGroup();
+                int out = int(r.out);
+                gui::setNextItemWidth(90.0f);
+                if (gui::inputInt("shows", &out)) r.out = uint16_t(std::clamp(out, 0, 65535));
+                if (gui::smallButton("shows picked")) r.out = uint16_t(m_twodTile);
+                gui::sameLine();
+                if (gui::smallButton("remove")) remove = int(i);
+                gui::endGroup();
+                gui::popId();
+            }
+            if (remove >= 0) m_twodRules.erase(m_twodRules.begin() + remove);
+            if (gui::button("Add rule")) m_twodRules.push_back({});
+            gui::sameLine();
+            if (gui::button("Apply to layer")) twodRulesApply();
+            ui::itemTip("Runs the rules over the picked layer and writes the result into its tiles. One undo step.");
+            gui::sameLine();
+            if (gui::button("Save rules")) twodRulesSave(&m_twodMsg);
+            gui::sameLine();
+            if (gui::button("Load rules")) twodRulesLoad(&m_twodMsg);
+            gui::treePop();
+        }
         if (!m_twodMsg.empty()) gui::textDisabled("%s", m_twodMsg.c_str());
     }
     // The map.
