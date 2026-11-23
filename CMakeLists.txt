@@ -15,8 +15,13 @@ endif()
 # package is stripped on top of that (tools/packaging/package.sh --strip).
 option(KKE_COMPRESS_DEBUG_INFO "Compress the DWARF debug info (GCC/Clang on Linux and MinGW): same debugging, about half the size" ON)
 if(KKE_COMPRESS_DEBUG_INFO AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT APPLE AND NOT EMSCRIPTEN AND NOT ANDROID AND NOT IOS)
-    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-gz>)
-    add_link_options("LINKER:--compress-debug-sections=zlib")
+    # Only where the toolchain has it: MSYS2's MinGW gcc is built without zlib debug sections ("-gz is not supported").
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag(-gz KKE_HAS_GZ)
+    if(KKE_HAS_GZ)
+        add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-gz>)
+        add_link_options("LINKER:--compress-debug-sections=zlib")
+    endif()
 endif()
 
 # The build output, bin/, one folder per kind (docs/WHERE_IS_WHAT.md):
