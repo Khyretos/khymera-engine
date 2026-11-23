@@ -71,6 +71,22 @@ it in ([ANIMATION_PLAYER.md](../ANIMATION_PLAYER.md)).
 run fades out as a copy while the new one fades in. That is what makes a
 second punch right after the first look right.
 
+## Motion matching: the clip picks itself
+
+The same four clips two ways, on the same plan (a speed that changes every
+2.5 s along a wide circle): the left mannequin on a speed mixer, the right
+one by motion matching. It picks the frame that fits the pose it is in and
+the path asked for, a few times a second, and moves by the picked clip's own
+pace ([MOTION_MATCHING.md](../MOTION_MATCHING.md)).
+
+![Two mannequins on a circle: left on a speed mixer, right matched](media/motion_matching.jpg)
+
+```lua title="motion_matching.lua"
+--8<-- "docs/cookbook/recipes/motion_matching.lua"
+```
+
+[Download motion_matching.lua](recipes/motion_matching.lua){ .md-button }
+
 ## On a skeleton: the mannequin
 
 The cookbook game's `Mannequin` module (`games/cookbook/animation/Mannequin.cpp`)

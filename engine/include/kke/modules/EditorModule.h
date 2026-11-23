@@ -426,6 +426,7 @@ private:
     bool clipBoneHandle(gui::DrawList dl, const glm::vec4& rect, const glm::mat4& boneWorld); // true: shown
     int clipFixHere(bool make);                         // the picked bone's fix whole at the frame shown, or -1 (make: add one)
     void clipWarpTab();                                  // the clip viewer's Warp tab (task 46b)
+    void clipMatchTab();                                 // the clip viewer's Matching tab (task 46d)
     bool clipFindWarp();                                 // Find vault windows on the shown clip (and the step clip.warp=find)
     bool clipWarpStep(const std::string& arg);           // the step clip.warp=frontLedge:4-20 (pictures, tests): a window moved
     bool clipTurnStep(const std::string& arg);          // the step clip.turn=z:25 (pictures, tests): as a drag of the handle

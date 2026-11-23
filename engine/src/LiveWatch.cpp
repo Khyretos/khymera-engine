@@ -20,6 +20,7 @@ struct Lists {
     std::vector<World> worlds;
     std::vector<AiSource> aiWorlds;
     std::vector<CrowdSource> crowds;
+    std::vector<MatcherSource> matchers;
     std::shared_ptr<const ClothEdits> clothEdits;
     std::shared_ptr<const HairEdits> hairEdits;
     std::vector<std::shared_ptr<const WarpTrack>> warps;
@@ -180,6 +181,27 @@ void remove(const ai::Crowd& crowd) {
 }
 
 const std::vector<CrowdSource>& crowds() { return lists().crowds; }
+
+void add(const std::string& name, const mm::Matcher& matcher, uint64_t instance) {
+    for (MatcherSource& m : lists().matchers)
+        if (m.matcher == &matcher) {
+            m.name = name;
+            m.instance = instance;
+            ++lists().generation;
+            return;
+        }
+    lists().matchers.push_back(MatcherSource{ name, &matcher, instance });
+    ++lists().generation;
+}
+
+void remove(const mm::Matcher& matcher) {
+    auto& v = lists().matchers;
+    const size_t before = v.size();
+    v.erase(std::remove_if(v.begin(), v.end(), [&](const MatcherSource& m) { return m.matcher == &matcher; }), v.end());
+    if (v.size() != before) ++lists().generation;
+}
+
+const std::vector<MatcherSource>& matchers() { return lists().matchers; }
 
 void setClothEdits(std::shared_ptr<const ClothEdits> edits) { lists().clothEdits = std::move(edits); }
 const std::shared_ptr<const ClothEdits>& clothEdits() { return lists().clothEdits; }

@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-68 examples call 240 of the engine's 753 Lua functions, from 56 of its 69 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+69 examples call 246 of the engine's 756 Lua functions, from 56 of its 69 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -96,6 +96,7 @@ Taught in [Animation and IK](cookbook/animation.md).
 | [anim_player.lua](cookbook/recipes/anim_player.lua) | Animation played straight from a script (docs/ANIMATION_PLAYER.md) | intermediate | `Vec`, `anim.event`, `anim.layer`, `anim.mixer`, `anim.play`, `anim.set` ... |
 | [caterpillar.lua](cookbook/recipes/caterpillar.lua) | Procedural animation with no animation at all | first steps | `Vec`, `hook.Add`, `physics.position`, `physics.setVelocity`, `physics.sphere` |
 | [ik_arm.lua](cookbook/recipes/ik_arm.lua) | Two-bone inverse kinematics, worked out in Lua so you can see the maths | intermediate | `Vec`, `hook.Add`, `physics.position`, `physics.setVelocity`, `physics.sphere` |
+| [motion_matching.lua](cookbook/recipes/motion_matching.lua) | Two mannequins follow the same plan, a speed that changes every 2.5 s, each round its own circle | intermediate | `Vec`, `anim.get`, `anim.match`, `anim.matchGoal`, `anim.matchInfo`, `anim.mixer` ... |
 
 ## Physics
 
@@ -193,7 +194,7 @@ so the gaps are plain to see.
 | `Vec` | [hello.lua](cookbook/recipes/hello.lua), [pyramid.lua](cookbook/recipes/pyramid.lua), [rain.lua](cookbook/recipes/rain.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua) ... |
 | `accessibility` | [accessibility.lua](cookbook/recipes/accessibility.lua) |
 | `ai` | [villagers.lua](cookbook/recipes/villagers.lua) |
-| `anim` | [anim_player.lua](cookbook/recipes/anim_player.lua) |
+| `anim` | [anim_player.lua](cookbook/recipes/anim_player.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua) |
 | `audio` | [explosion.lua](cookbook/recipes/explosion.lua), [sounds.lua](cookbook/recipes/sounds.lua) |
 | `blockout` | [level_play.lua](cookbook/recipes/level_play.lua) |
 | `breakable` | [collapse.lua](cookbook/recipes/collapse.lua), [glass.lua](cookbook/recipes/glass.lua) |
@@ -220,7 +221,7 @@ so the gaps are plain to see.
 | `light` | [settings_menu.lua](cookbook/recipes/settings_menu.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [lamps.lua](cookbook/recipes/lamps.lua), [compass.lua](cookbook/recipes/compass.lua), [score.lua](cookbook/recipes/score.lua), [stroll.lua](cookbook/recipes/stroll.lua), [orders.lua](cookbook/recipes/orders.lua), [accessibility.lua](cookbook/recipes/accessibility.lua) ... |
 | `loc` | [languages.lua](cookbook/recipes/languages.lua) |
 | `mist` | [mist.lua](cookbook/recipes/mist.lua) |
-| `models` | [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [stroll.lua](cookbook/recipes/stroll.lua), [talking_head.lua](cookbook/recipes/talking_head.lua), [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua), [editing.lua](cookbook/recipes/editing.lua) |
+| `models` | [rays.lua](cookbook/recipes/rays.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [stroll.lua](cookbook/recipes/stroll.lua), [talking_head.lua](cookbook/recipes/talking_head.lua), [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua) ... |
 | `mood` | [mist.lua](cookbook/recipes/mist.lua), [moods.lua](cookbook/recipes/moods.lua) |
 | `music` | [score.lua](cookbook/recipes/score.lua) |
 | `nav` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua) |
