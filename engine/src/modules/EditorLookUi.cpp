@@ -1,3 +1,4 @@
+// Credit: see kke/ToneMap.h.
 // The editor's Lighting panel (phase 3, docs/EDITOR.md "The Lighting
 // panel"): the scene's look in one place, live. On the left the moods, each
 // with its sky in miniature, to switch to; in the middle the sky dome from

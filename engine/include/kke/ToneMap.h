@@ -1,4 +1,8 @@
 #pragma once
+// Learned from, written anew (nothing copied):
+// - Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, CC0).
+// - Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
+// - AgX: see engine/shaders/tonemap.glsl (Sobotka; Wrensch's minimal AgX, MIT).
 
 #include <glm/glm.hpp>
 

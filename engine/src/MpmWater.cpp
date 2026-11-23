@@ -1,3 +1,4 @@
+// Credit: see kke/MpmWater.h.
 #include "kke/MpmWater.h"
 
 #include "kke/Index.h"

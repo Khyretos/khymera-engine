@@ -1,3 +1,4 @@
+// Credit: see kke/Random.h.
 #include "kke/RigidBreakables.h"
 #include "kke/Profiler.h"
 

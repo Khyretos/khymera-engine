@@ -1,3 +1,4 @@
+// Credit: see kke/ToneMap.h.
 // The inspector (phase 2, docs/EDITOR.md "The inspector"): every value of
 // the selected thing as a property (kke/EditorProps.h), drawn in sections
 // like Godot's inspector, each with its tooltip, unit, undo and a reset

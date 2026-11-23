@@ -1,3 +1,5 @@
+// Learned from, written anew (nothing copied): Schlick 1994, "An Inexpensive BRDF Model for Physically-based Rendering"
+// (Computer Graphics Forum 13(3), Eurographics 1994): the Fresnel approximation.
 // Shared by translucent_absorb.frag and translucent_light.frag (see
 // kke::DynamicMeshRenderer::drawTranslucent). #include after
 // pbr_common.glsl. Per vertex: color = tint (sRGB), uv.x = density,

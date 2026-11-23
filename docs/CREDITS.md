@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**113 files cited, 0 still to trace** (the list is in
+**120 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -928,6 +928,17 @@ v^2 / (g h): speed relative to leg length. Animals of every size change
 gait at about the same Froude number (Alexander 1984).
 ```
 
+## `engine/include/kke/Random.h`
+
+```text
+pragma once
+Learned from, written anew (nothing copied):
+- Steele, Lea, Flood 2014, "Fast Splittable Pseudorandom Number Generators" (OOPSLA 2014): splitmix64.
+- O'Neill 2014, "PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation"
+  (Harvey Mudd College report HMC-CS-2014-0905, https://www.pcg-random.org, MIT or Apache-2.0): PCG32.
+- Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
+```
+
 ## `engine/include/kke/RigidBreakables.h`
 
 ```text
@@ -1226,6 +1237,16 @@ or base64 (plain, zlib or gzip; not zstd), finite or infinite; object,
 image and group layers; properties; tile animations.
 ```
 
+## `engine/include/kke/ToneMap.h`
+
+```text
+pragma once
+Learned from, written anew (nothing copied):
+- Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, CC0).
+- Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
+- AgX: see engine/shaders/tonemap.glsl (Sobotka; Wrensch's minimal AgX, MIT).
+```
+
 ## `engine/include/kke/VolumetricFog.h`
 
 ```text
@@ -1331,6 +1352,13 @@ Each feeling has a target from the appraisal (0..1) and moves to it at
 its own pace: fear and anger rise in a moment and fade slowly, loneliness
 creeps up and is gone as soon as the pack is back. Pure CPU, no clocks,
 deterministic (tests/test_ai.cpp "Emotions").
+```
+
+## `engine/include/kke/ai/NavMesh.h`
+
+```text
+pragma once
+Learned from, uses as a library: Mononen, Recast and Detour (https://github.com/recastnavigation/recastnavigation, zlib).
 ```
 
 ## `engine/include/kke/ai/Perception.h`
@@ -1668,8 +1696,45 @@ The history between pixels by a Catmull-Rom curve, in five bilinear taps
 ## `engine/shaders/tonemap.glsl`
 
 ```text
+Learned from, written anew (nothing copied):
+- Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, CC0).
+- Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
+ifndef KKE_TONEMAP_GLSL
+define KKE_TONEMAP_GLSL
+Tone mapping: scene light (unbounded, linear) -> displayable 0..1
+(linear; the sRGB swapchain encodes it). Shared by every lit shader so
+they can't drift apart. The operator and exposure come from the lighting
+UBO's toneParams (kke::Lighting::toneMapper / exposure):
+  0 = AgX (default): hue-preserving, highlights desaturate towards white
+      the way film and eyes do, instead of skewing (bright red going
+      orange, blue going purple).
+  1 = ACES (Narkowicz's fitted curve): more contrast, the "movie" look;
+      shifts some saturated hues.
+  2 = Reinhard, per channel: the engine's original curve.
+Per pixel, spatial only: no dithering, nothing temporal
+(docs/RENDERING_PRINCIPLES.md §7).
+```
+
+```text
 ACES: Krzysztof Narkowicz's five-coefficient fit ("ACES Filmic Tone
 Mapping Curve", 2016), credited in docs/DEPENDENCIES.md.
+```
+
+## `engine/shaders/translucent.glsl`
+
+```text
+Learned from, written anew (nothing copied): Schlick 1994, "An Inexpensive BRDF Model for Physically-based Rendering"
+(Computer Graphics Forum 13(3), Eurographics 1994): the Fresnel approximation.
+Shared by translucent_absorb.frag and translucent_light.frag (see
+kke::DynamicMeshRenderer::drawTranslucent). #include after
+pbr_common.glsl. Per vertex: color = tint (sRGB), uv.x = density,
+uv.y = milkiness.
+
+A cheap stand-in for a volume: the light path through the body is
+taken as `thickness / cos(view angle)` (thin face-on, thick at the
+silhouette, which is why real jelly looks darker and richer at its
+edges), and Beer-Lambert absorption turns the tint into how much of
+each colour gets through: transmittance = tint ^ (density * path).
 ```
 
 ## `engine/shaders/vt_pack_bc3.comp`
@@ -1770,6 +1835,16 @@ Karis's EnvBRDFApprox (2014): the environment BRDF without a lookup texture.
 ```text
 Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
 include "kke/FloatingBodies.h"
+```
+
+## `engine/src/Garment.cpp`
+
+```text
+Learned from, written anew (nothing copied):
+- Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
+  Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
+include "kke/Garment.h"
+include "kke/Steps.h"
 ```
 
 ## `engine/src/GenDungeon.cpp`
@@ -1875,6 +1950,14 @@ Learned from, written anew (nothing copied):
 include "kke/Inertialization.h"
 ```
 
+## `engine/src/LodChain.cpp`
+
+```text
+Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
+(IEEE International Conference on Communications 1973): the ordered-dither matrix. Idea only, no code taken.
+include "kke/LodChain.h"
+```
+
 ## `engine/src/Mantle.cpp`
 
 ```text
@@ -1939,6 +2022,14 @@ other (Müller 2013 §3.1 (c)), as much as they overlap.
 Hahn 2016 §3: cracks open across the largest tension. The bonds round
 the hit that are pulled (weight hanging on them, a bent slab's
 stretched side) give it.
+```
+
+## `engine/src/SaveSlots.cpp`
+
+```text
+Learned from (textbook): Peterson, Brown 1961, "Cyclic Codes for Error Detection" (Proceedings of the IRE 49(1)): the
+CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
+include "kke/SaveSlots.h"
 ```
 
 ## `engine/src/SoftBodyLab.cpp`
@@ -2163,6 +2254,7 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 
 ## Files that use an idea credited elsewhere
 
+- `engine/include/kke/AnimPlayer.h`: see `kke/Inertialization.h`
 - `engine/include/kke/Application.h`: see `kke/LightProbes.h`
 - `engine/include/kke/Breakables.h`: see `kke/VoronoiFracture.h`
 - `engine/include/kke/CameraDirector.h`: see `kke/CameraRig.h`
@@ -2172,6 +2264,7 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 - `engine/include/kke/Hearing.h`: see `kke/ai/Perception.h`
 - `engine/include/kke/Material.h`: see `pbr_common.glsl`
 - `engine/include/kke/Renderer.h`: see `kke/Smaa.h`
+- `engine/include/kke/Rollback.h`: see `kke/Random.h`
 - `engine/include/kke/ScriptBreakables.h`: see `kke/VoronoiFracture.h`
 - `engine/include/kke/ScriptVoxels.h`: see `kke/Isosurface.h`
 - `engine/include/kke/ScriptWfc.h`: see `kke/Wfc.h`
@@ -2182,22 +2275,32 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 - `engine/include/kke/modules/AudioModule.h`: see `kke/SteamAudioSpatializer.h`
 - `engine/include/kke/modules/EditorModule.h`: see `kke/Wfc.h`
 - `engine/include/kke/modules/ScriptModule.h`: see `kke/Wfc.h`
+- `engine/shaders/depth_prepass.frag`: see `src/LodChain.cpp`
 - `engine/shaders/dof.glsl`: see `kke/Smaa.h`
+- `engine/shaders/effect_spray.frag`: see `shaders/translucent.glsl`
 - `engine/shaders/hair_common.glsl`: see `kke/CameraRig.h`
+- `engine/shaders/impostor_card.frag`: see `src/LodChain.cpp`
+- `engine/shaders/model_main.glsl`: see `src/LodChain.cpp`
 - `engine/shaders/smaa.glsl`: see `kke/Smaa.h`
 - `engine/shaders/smaa_blend.comp`: see `kke/Smaa.h`
 - `engine/shaders/smaa_edges.comp`: see `kke/Smaa.h`
 - `engine/shaders/smaa_weights.comp`: see `kke/Smaa.h`
+- `engine/src/AnimPlayer.cpp`: see `kke/Inertialization.h`
+- `engine/src/Application.cpp`: see `kke/ToneMap.h`
 - `engine/src/AudioMixer.cpp`: see `kke/SteamAudioSpatializer.h`
 - `engine/src/Breakables.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/CloudNoise.cpp`: see `kke/CloudNoise.h`
 - `engine/src/EngineSettings.cpp`: see `kke/Smaa.h`
 - `engine/src/FracturePattern.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/HardwareTarget.cpp`: see `kke/Smaa.h`
+- `engine/src/HumanLook.cpp`: see `kke/Random.h`
 - `engine/src/Isosurface.cpp`: see `kke/Isosurface.h`
 - `engine/src/JigglePhysics.cpp`: see `kke/JigglePhysics.h`
 - `engine/src/LightProbes.cpp`: see `kke/LightProbes.h`
+- `engine/src/MpmWater.cpp`: see `kke/MpmWater.h`
 - `engine/src/ProbeTransfer.cpp`: see `kke/LightProbes.h`
+- `engine/src/Refraction.cpp`: see `shaders/translucent.glsl`
+- `engine/src/RigidBreakables.cpp`: see `kke/Random.h`
 - `engine/src/ScriptBehavior.cpp`: see `kke/ai/Utility.h`
 - `engine/src/ScriptBreakables.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/ScriptWfc.cpp`: see `kke/Wfc.h`
@@ -2207,6 +2310,7 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 - `engine/src/Structure.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/VoronoiFracture.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/WfcRecipe.cpp`: see `kke/Wfc.h`
+- `engine/src/ai/NavMesh.cpp`: see `kke/ai/NavMesh.h`
 - `engine/src/backends/femfx/PhysicsModule.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/backends/render/vulkan/ApplicationVulkan.cpp`: see `kke/ShadowMap.h`
 - `engine/src/backends/render/vulkan/BloomPass.cpp`: see `kke/Smaa.h`
@@ -2216,12 +2320,16 @@ pieces). Copies of one model are drawn instanced, so the limit guards against ru
 - `engine/src/backends/render/vulkan/SmaaPass.h`: see `kke/Smaa.h`
 - `engine/src/backends/render/vulkan/TaaPass.h`: see `kke/Taa.h`
 - `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `kke/Smaa.h`
+- `engine/src/backends/sdl/InputDevices.cpp`: see `kke/Random.h`
 - `engine/src/modules/AudioModule.cpp`: see `kke/SteamAudioSpatializer.h`
+- `engine/src/modules/EditorInspector.cpp`: see `kke/ToneMap.h`
 - `engine/src/modules/EditorLightsUi.cpp`: see `kke/LightProbes.h`
+- `engine/src/modules/EditorLookUi.cpp`: see `kke/ToneMap.h`
 - `engine/src/modules/EditorShellUi.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorViews.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorVoxelUi.cpp`: see `kke/Isosurface.h`
 - `engine/src/modules/EditorWfcUi.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorWorldBlueprintUi.cpp`: see `kke/Wfc.h`
+- `engine/src/modules/ScriptAnim.cpp`: see `kke/Inertialization.h`
 - `engine/src/modules/ScriptModule.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/SettingsModule.cpp`: see `kke/Smaa.h`

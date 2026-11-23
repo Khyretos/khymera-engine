@@ -1,4 +1,5 @@
 #pragma once
+// Learned from, uses as a library: Mononen, Recast and Detour (https://github.com/recastnavigation/recastnavigation, zlib).
 
 #include <glm/glm.hpp>
 

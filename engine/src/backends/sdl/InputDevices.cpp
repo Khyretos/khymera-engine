@@ -1,3 +1,4 @@
+// Credit: see kke/Random.h.
 #include "kke/InputDevices.h"
 #include "kke/InputKeys.h"
 #include "kke/Application.h"
