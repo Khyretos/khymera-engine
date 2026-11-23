@@ -59,6 +59,21 @@ loc.set("ar"); loc.languages(); loc.language(); loc.rtl()
 system), shown on the Settings page, applied by `SettingsModule` and saved.
 `KKE_LANGUAGE=nl` forces one for a screenshot.
 
+## Finding what is not translated yet
+
+`python3 tools/locale/extract_strings.py games/<name>` reads a game's `.rml` documents (the text of every
+element and the `title`, `placeholder` and `alt` attributes), its Lua (`loc.tr`, `plural`, `select`, `has`) and
+C++ (`Localization::get().tr(...)`), and compares them with `assets/locales/*.json` plus the game's own
+`locales/*.json`:
+
+- **error**: a named key English has no entry for; a placeholder (`{name}`) a translation lost or invented.
+- **untranslated**: a word or key a language lacks (an error with `--strict`).
+- **unused**: a key in the game's own English file that nothing reads (a note).
+
+`--template nl` prints the JSON file Dutch still needs (English as the starting text, to translate).
+Words in text built at run time can't be found: write them as keys (`loc.tr("key")`) so they can be.
+The check is `tools/locale/test_extract_strings.py` in CI.
+
 ## The fallback chain
 
 A string is looked for in the current language, its `fallback`, the language

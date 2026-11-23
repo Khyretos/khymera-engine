@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 5
+   "count": 6
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 328,
+ "count": 329,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -820,6 +820,9 @@
   ],
   "F76": [
    "world/terrain-holes-and-control-maps"
+  ],
+  "F84": [
+   "ui/finding-untranslated-words"
   ],
   "F85": [
    "platforms/android-talkback-rtl-flow",
@@ -11253,6 +11256,29 @@
    ],
    "path": "testing/wfc-prove-backtracking-with-a-trap.md",
    "words": 157
+  },
+  {
+   "id": "ui/finding-untranslated-words",
+   "title": "A tool lists the words a game shows and the languages that lack them",
+   "area": "ui",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F84"
+   ],
+   "tags": [
+    "localization",
+    "tools",
+    "ui"
+   ],
+   "what": "Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}.",
+   "why": "A game that says it supports Dutch and shows English in half its menus looks unfinished, and a lost {name} prints a hole.",
+   "how": "tools/locale/extract_strings.py reads the game's .rml, Lua and C++, compares with the language files, and prints errors, untranslated words, unused keys, or the file a new language needs.",
+   "purpose": "Run it on a game before a release, and with --template to start a new language.",
+   "proof": [],
+   "path": "ui/finding-untranslated-words.md",
+   "words": 141
   },
   {
    "id": "ui/help-panel-stays-small",
