@@ -16,6 +16,8 @@
 
 namespace kke::editor {
 
+// An animation state machine being edited in the State Machine panel: its states, transitions and clips, with
+// undo/redo, checks and save/load (the flat JSON form fsm::Definition::toJson writes).
 class MachineDoc {
 public:
     // One state ("Idle") and nothing else: a machine to start from.
@@ -28,6 +30,7 @@ public:
     // Writes the machine (indented, ends with a newline). Clears dirty().
     bool save(const std::string& path, std::string& error);
 
+    // The machine as JSON, in the form save() writes.
     const nlohmann::json& spec() const { return m_spec; }
     // The machine as the engine would run it; null with `error` set when the spec does not build.
     std::shared_ptr<fsm::Definition> build(std::string& error) const;
@@ -58,9 +61,13 @@ public:
     std::string removeTransition(size_t index);
     size_t transitionCount() const;
 
+    // Whether there is an edit to take back.
     bool canUndo() const { return !m_undo.empty(); }
+    // Whether there is a taken-back edit to do again.
     bool canRedo() const { return !m_redo.empty(); }
+    // Takes back the last edit (nothing when there is none).
     void undo();
+    // Does the last taken-back edit again (nothing when there is none).
     void redo();
 
 private:

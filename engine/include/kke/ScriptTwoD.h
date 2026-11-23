@@ -91,6 +91,7 @@ public:
         uint64_t texture = 0;
         glm::vec4 uv{ 0.0f, 0.0f, 1.0f, 1.0f };
     };
+    // The atlas picture of tile `cell` of map `mapId`, for drawing it in a tool panel.
     TilePicture tilePicture(int mapId, int cell) const;
     // A light, a sprite or an occluder, for the 2D editor's overlay.
     struct Mark {
