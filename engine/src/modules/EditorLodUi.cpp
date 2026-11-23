@@ -67,7 +67,7 @@ std::string thousands(size_t n) {
 // How many copies sit at each level, counted every frame (not every frame).
 struct LodCounts {
     std::vector<size_t> perLevel; // [0] full ... [card]
-    size_t total = 0, simpler = 0, saved = 0;
+    size_t total = 0, simpler = 0, saved = 0, noLevels = 0;
     double at = -1.0;
 };
 LodCounts g_counts;
@@ -178,11 +178,12 @@ void EditorModule::lodPanel() {
         g_counts.total = census.shown;
         g_counts.simpler = census.simpler;
         g_counts.saved = census.trianglesSaved;
+        g_counts.noLevels = census.noLevels;
     }
     if (lodModels && now - g_historyAt > 0.25) {
         g_historyAt = now;
         if (g_belowFull.size() >= kHistory) g_belowFull.erase(g_belowFull.begin());
-        g_belowFull.push_back(g_counts.total ? 100.0f * float(g_counts.simpler) / float(g_counts.total) : 0.0f);
+        g_belowFull.push_back((g_counts.total > g_counts.noLevels) ? 100.0f * float(g_counts.simpler) / float(g_counts.total - g_counts.noLevels) : 0.0f);
     }
     const std::string title = std::string(ui::utf8(nf::CodLayers).s) + "  Levels of detail" + editor_windows::kLod;
     if (!gui::begin(title.c_str(), &m_showLod)) {
@@ -268,7 +269,7 @@ void EditorModule::lodPanel() {
     } else {
         const float barW = std::max(gui::contentRegionAvail().x * 0.45f, gui::fontSize() * 12.0f);
         for (size_t l = 0; l < counts.perLevel.size(); ++l) {
-            const size_t n = counts.perLevel[l];
+            const size_t n = l == 0 ? counts.perLevel[0] - std::min(counts.perLevel[0], counts.noLevels) : counts.perLevel[l]; // the full bar: only copies that could drop a level
             if (n == 0 && l != 0) continue;
             const std::string name = lodLevelName(int(l), card);
             gui::textColored(gui::toVec4(l == 0 ? ui::colour(ui::Colour::Mist) : levelColour(int(l), card)), "%-5s", name.c_str());
@@ -279,11 +280,23 @@ void EditorModule::lodPanel() {
             gui::pushStyleColor(gui::StyleColor::PlotHistogram, levelColour(int(l), card, 0.5f));
             gui::progressBar(f, glm::vec2(barW, 0.0f), overlay);
             gui::popStyleColor();
-            if (l == 0) ui::tip("Copies drawn with every triangle: near ones, small models (under 400 triangles a part get no levels) and all "
-                                "of them while Levels of detail is off.");
+            if (l == 0) ui::tip("Copies drawn with every triangle that could drop a level: near ones, and all of them while Levels of detail is "
+                                "off. Copies whose model has no levels have their own bar below.");
             else if (int(l) >= card) ui::tip("Copies drawn as one flat card (their impostor): only rigid models with a baked card.");
             else ui::itemTip("Copies drawn at level %zu: about %s of their triangles, used once its change is under a pixel.", l,
                              l == 1 ? "half" : l == 2 ? "a quarter" : "an eighth");
+        }
+        if (counts.noLevels > 0) {
+            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%-5s", "none");
+            gui::sameLine(gui::fontSize() * 4.0f);
+            const float f = float(counts.noLevels) / float(counts.total);
+            char overlay[48];
+            std::snprintf(overlay, sizeof overlay, "%zu (%.0f%%)", counts.noLevels, double(f) * 100.0);
+            gui::pushStyleColor(gui::StyleColor::PlotHistogram, ui::colour(ui::Colour::Slate, 0.6f));
+            gui::progressBar(f, glm::vec2(barW, 0.0f), overlay);
+            gui::popStyleColor();
+            ui::tip("Copies whose model has no levels (small models, under 400 triangles a part, or ones the simplifier could not shrink) and no card: "
+                    "they stay at full detail at every distance, so they are counted apart and the full bar only holds copies that could drop a level.");
         }
     }
 

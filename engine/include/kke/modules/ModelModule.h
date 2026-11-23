@@ -351,6 +351,7 @@ public:
     struct LodCensus {
         std::vector<size_t> perLevel;
         size_t shown = 0, simpler = 0, trianglesSaved = 0;
+        size_t noLevels = 0; // of the copies at full detail: ones whose model has no levels at all (too small, or its simplify kept the full mesh) and no card
     };
     // Counts the copies at each level of detail.
     LodCensus lodCensus() const;

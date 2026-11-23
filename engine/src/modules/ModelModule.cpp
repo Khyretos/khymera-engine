@@ -1771,7 +1771,16 @@ ModelModule::LodCensus ModelModule::lodCensus() const {
         ++c.shown;
         const int l = std::clamp(lodNow(inst), 0, card);
         ++c.perLevel[static_cast<size_t>(l)];
-        if (l == 0) continue;
+        if (l == 0) {
+            const auto m0 = m_models.find(inst.model);
+            if (m0 != m_models.end()) {
+                const LoadedModel& lm = *m0->second;
+                bool big = false;
+                for (const GpuMesh& gm : lm.meshes) big = big || lm.data.meshes[gm.meshIndex].indices.size() / 3 >= m_lodSettings.minTriangles;
+                if (!lm.anyLod && !lm.impostor && (!big || lm.lodsBuilt)) ++c.noLevels;
+            }
+            continue;
+        }
         ++c.simpler;
         const auto m = m_models.find(inst.model);
         if (m == m_models.end()) continue;
