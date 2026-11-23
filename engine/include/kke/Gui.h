@@ -29,6 +29,7 @@
 #include <cfloat>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -43,6 +44,13 @@ using Vec2 = glm::vec2;
 using Vec4 = glm::vec4;
 using Id = uint32_t; // a widget or window id: gui::id("name")
 using TextureId = uint64_t; // a texture the backend can draw (DebugUi::addTexture)
+
+/// A picture from an image file (png, jpg, ...) as a texture a panel can draw (DrawList::addImage), loaded the first time and kept: the
+/// same id on every call, valid until the program ends. 0 when the file can't be read, or the renderer has no way to show textures
+/// in panels (the GL tier).
+TextureId imageFile(const std::string& path);
+/// Who loads image files for imageFile(). The engine sets it when it starts; a test may set its own (an empty function: none).
+void setImageProvider(std::function<TextureId(const std::string&)> provider);
 
 // A rectangle on screen.
 struct Rect {

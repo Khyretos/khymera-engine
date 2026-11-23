@@ -331,6 +331,7 @@ set(ENGINE_SOURCES
     src/ContactShadows.cpp
     src/AudioDiffraction.cpp
     src/TwoD.cpp
+    src/AutoTile.cpp
     src/TiledMap.cpp
     src/LdtkMap.cpp
     src/AsepriteFile.cpp
