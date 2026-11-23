@@ -132,7 +132,7 @@ private:
     void spawnChips(const glm::vec3& at, const glm::vec3& normal, const glm::vec3& incoming, const glm::vec3& color, int count, float size);
     void addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed = false);
     void addPane(const glm::vec3& centre, const glm::vec3& size, uint8_t look, float chunk);
-    void addPlate(const glm::vec3& centre, const glm::vec3& size);
+    void addPlate(const glm::vec3& centre, const glm::vec3& size, const char* material = "steel", float backing = 0.0f);
     void addCrates(const glm::vec3& at, int count);
     void updateMarks();
     // A concrete frame building: floors of columns and slabs, brick walls
@@ -261,6 +261,7 @@ private:
         glm::mat4 transform{1.0f};
         std::unique_ptr<kke::DynamicMeshRenderer> mesh;
         uint64_t uploaded = 0;
+        std::string material = "steel"; // a kke::MaterialLibrary material that dents (MaterialInfo::dent)
     };
     std::vector<Plate> m_plates;
     // Bullet holes that stay on the piece they hit.
@@ -315,6 +316,7 @@ private:
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
         float age = 0.0f;
         float lastDust = -1.0f; // age at its last dust burst
+        glm::vec3 velocity{0.0f}; // last frame's: how fast it came in when it hits something
     };
     std::vector<Ball> m_balls;
     std::vector<kke::RigidWorld::BodyId> m_crates;

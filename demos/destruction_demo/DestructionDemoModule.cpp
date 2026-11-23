@@ -134,7 +134,7 @@ std::string DestructionDemoModule::materialAt(kke::RigidWorld::BodyId body, cons
     if (object) *object = 0;
     if (chunk) *chunk = 0;
     for (const Plate& p : m_plates)
-        if (p.body == body) return "steel";
+        if (p.body == body) return p.material;
     for (const Post& p : m_statics)
         if (p.body == body) return "steel";
     for (kke::RigidWorld::BodyId b : m_crates)
@@ -371,14 +371,26 @@ void DestructionDemoModule::buildMaterialRange() {
     for (size_t i = 0; i < names.size(); ++i) {
         const kke::MaterialInfo& m = *kke::MaterialLibrary::shared().find(names[i]);
         const bool sheet = m.id.find("glass") != std::string::npos || m.id == "kevlar" || m.id == "aluminium";
-        const glm::vec3 size(1.6f, 2.0f, sheet ? 0.06f : 0.2f);
         const glm::vec3 at(x0 + gap * float(i), 0.0f, -5.0f);
-        addWall(at, size, m.id.c_str(), m.piece);
+        glm::vec3 size(1.6f, 2.0f, sheet ? 0.06f : 0.2f);
+        float signAt = size.y + 0.35f;
+        if (m.dent > 0.0f) {
+            // What bends (steel, aluminium, Kevlar) is a plate just off the ground that dents where it is hit and stays dented.
+            size.z = m.id == "steel" ? 0.03f : 0.02f;
+            addPlate(at + glm::vec3(0.0f, size.y * 0.5f + 0.05f, 0.0f), size, m.id.c_str(), /*backing=*/0.4f);
+            signAt += 0.05f;
+        } else if (m.breaks == kke::BreakStyle::Crack) {
+            // Laminated glass hangs in a steel frame: its pieces hang on the film where they broke, in the frame.
+            addWall(at, size, m.id.c_str(), m.piece, /*framed=*/true);
+            signAt += 0.16f;
+        } else {
+            addWall(at, size, m.id.c_str(), m.piece);
+        }
         char weight[48];
         std::snprintf(weight, sizeof(weight), "%.0f kg/m3. ", double(m.density));
         std::string about = m.about;
         if (!about.empty()) about[0] = char(std::toupper(static_cast<unsigned char>(about[0])));
-        m_signs.add({ at + glm::vec3(0.0f, size.y + 0.35f, 0.0f), m.label, weight + about + ".", 16.0f });
+        m_signs.add({ at + glm::vec3(0.0f, signAt, 0.0f), m.label, weight + about + ".", 16.0f });
     }
 }
 
@@ -447,16 +459,24 @@ void DestructionDemoModule::addPane(const glm::vec3& centre, const glm::vec3& si
     m_objects.push_back(id);
 }
 
-void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& size) {
+void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& size, const char* material, float backing) {
     Plate p;
+    p.material = material;
     p.dents = kke::Dents::box(size, 40);
-    p.dents.maxDepth = 0.06f;
+    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
+    p.dents.maxDepth = m && m->dent > 0.0f ? m->dent : 0.06f; // how deep it bends in at most (steel 6 cm)
     p.transform = glm::translate(glm::mat4(1.0f), centre);
     kke::RigidWorld::BodyDesc d;
     d.shape = kke::RigidWorld::Shape::Box;
     d.motion = kke::RigidWorld::Motion::Static;
     d.halfExtents = size * 0.5f;
     d.position = centre;
+    if (backing > size.z) {
+        // A thrown ball (22 m/s: 37 cm a step) would pass through a 3 cm plate between two steps; its body is
+        // `backing` deep, all of it behind the plate, so the front where the ball hits is where the plate shows.
+        d.halfExtents.z = backing * 0.5f;
+        d.position.z = centre.z + size.z * 0.5f - backing * 0.5f;
+    }
     p.body = m_rigid->world().add(d);
     p.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
     // Its stand: a post under it.
@@ -1064,7 +1084,9 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
             const glm::mat4 inv = glm::inverse(p.transform);
             const glm::vec3 lp = glm::vec3(inv * glm::vec4(h.point, 1.0f));
             const glm::vec3 ld = glm::normalize(glm::mat3(inv) * h.velocity);
-            const float depth = std::min(0.03f, e / 120000.0f);
+            // Stiffer bends less (MaterialInfo::dentDepth: steel ~e / 120000 m, aluminium nearly three times that).
+            const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
+            const float depth = std::min(0.5f * p.dents.maxDepth, m ? m->dentDepth(e) : e / 120000.0f);
             p.dents.dent(lp, ld, 0.025f + depth * 1.5f, depth);
         }
     // A breakable's joints near the hit take the blow: its momentum (a
@@ -1405,7 +1427,8 @@ void DestructionDemoModule::rebuildMeshes() {
     for (Plate& p : m_plates)
         if (p.uploaded != p.dents.version()) {
             std::vector<kke::Vertex> pv(p.dents.positions().size());
-            for (size_t i = 0; i < pv.size(); ++i) pv[i] = kke::Vertex{ p.dents.positions()[i], glm::vec3(0.36f, 0.37f, 0.4f), p.dents.normals()[i], glm::vec2(0.0f) };
+            const glm::vec3 col = p.material == "steel" ? glm::vec3(0.36f, 0.37f, 0.4f) : colorOf(p.material);
+            for (size_t i = 0; i < pv.size(); ++i) pv[i] = kke::Vertex{ p.dents.positions()[i], col, p.dents.normals()[i], glm::vec2(0.0f) };
             p.mesh->upload(pv, p.dents.indices());
             p.uploaded = p.dents.version();
         }
@@ -1726,9 +1749,16 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             for (const Ball& b : m_balls)
                 if (b.body == c.a || b.body == c.b) {
                     const glm::mat4 inv = glm::inverse(p.transform);
-                    const float e = 0.5f * m_ballMass * c.speed * c.speed;
+                    // The contact's speed is what is left after the hit; the blow is the speed it came in with.
+                    const float in = std::max(c.speed, std::fabs(glm::dot(b.velocity, c.normal)));
+                    const float e = 0.5f * m_ballMass * in * in;
                     const glm::vec3 ld = glm::normalize(glm::mat3(inv) * (p.body == c.a ? c.normal : -c.normal));
-                    p.dents.dent(glm::vec3(inv * glm::vec4(c.point, 1.0f)), ld, 0.15f, std::min(0.05f, e / 400000.0f));
+                    const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
+                    const float depth = m ? m->dentDepth(0.3f * e) : std::min(0.05f, e / 400000.0f); // a ball's blow spreads wider
+                    const float moved = p.dents.dent(glm::vec3(inv * glm::vec4(c.point, 1.0f)), ld, 0.15f, depth);
+                    if (moved > 0.002f)
+                        std::printf("[destruct] the ball dents the %s plate %.1f cm (%.0f J, deepest now %.1f cm)\n", p.material.c_str(),
+                                    double(moved * 100.0f), double(e), double(p.dents.deepest() * 100.0f));
                 }
         }
     for (size_t i = 0; i < m_chips.size();) {
@@ -1740,7 +1770,10 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
             ++i;
         }
     }
-    for (Ball& b : m_balls) b.age += dt;
+    for (Ball& b : m_balls) {
+        b.age += dt;
+        b.velocity = w.velocity(b.body);
+    }
     updateMarks();
     updateTools(dt);
     placeHeld();

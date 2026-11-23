@@ -1,4 +1,5 @@
-// Credit: see kke/VoronoiFracture.h.
+// Credit: see kke/VoronoiFracture.h. Wood grain learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and
+// Cracking of Thin Sheets" (ACM TOG 33(4)): anisotropy, cracks weighted along a direction; idea only.
 // Structures made of boxes (kke::makeStructure, kke/RigidFracture.h).
 #include "kke/RigidFracture.h"
 #include "kke/ImpactFracture.h"
@@ -34,6 +35,8 @@ bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
     out.crushEnergy = m.crushEnergy * 1e6f;
     out.cellSpread = m.cellSpread;
     out.burst = m.breaks == BreakStyle::Burst;
+    out.grain = m.breaks == BreakStyle::Splinter ? std::max(1.0f, m.grain) : 1.0f;
+    out.laminated = m.breaks == BreakStyle::Crack;
     return true;
 }
 
@@ -214,13 +217,18 @@ void mergeFlatFaces(std::vector<glm::vec3>& faces) {
 // planes half way to the other seeds. Pieces are convex solids with flat
 // faces: their crack faces are those planes, and two pieces are bonded
 // over the face they share.
-RigidFracture exactPart(const StructurePart& part, size_t maxPieces) {
+RigidFracture exactPart(const StructurePart& part, size_t maxPieces, float grain) {
     RigidFracture out;
-    const glm::vec3 half = part.size * 0.5f;
+    // Grain (wood): the cells are cut in a box squeezed `grain` times along the grain and stretched back after, so
+    // each piece comes out that many times longer that way (a squeeze keeps flat faces flat).
+    const int axis = std::clamp(part.grainAxis, 0, 2);
+    glm::vec3 stretch(1.0f);
+    stretch[axis] = std::max(1.0f, grain);
+    const glm::vec3 half = part.size * 0.5f / stretch;
     const ConvexSolid box = boxSolid(-half, half, 0);
     std::vector<glm::vec3> seeds;
     if (part.chunk > 0.0f) {
-        const float vol = part.size.x * part.size.y * part.size.z;
+        const float vol = part.size.x * part.size.y * part.size.z / stretch[axis];
         const size_t want = std::clamp<size_t>(size_t(std::lround(vol / (part.chunk * part.chunk * part.chunk))), 2, std::max<size_t>(2, maxPieces));
         uint32_t s = part.seed * 2654435761u + 0x68e31da4u;
         if (!s) s = 1;
@@ -246,6 +254,10 @@ RigidFracture exactPart(const StructurePart& part, size_t maxPieces) {
         cells.push_back(box);
         seedOf.push_back(0);
     }
+    if (stretch[axis] > 1.0f)
+        for (ConvexSolid& c : cells)
+            for (ConvexPolygon& f : c.faces)
+                for (glm::vec3& p : f.corners) p *= stretch;
     std::vector<uint32_t> chunkOfSeed(std::max<size_t>(seeds.size(), 1), UINT32_MAX);
     for (size_t k = 0; k < cells.size(); ++k) chunkOfSeed[seedOf[k]] = uint32_t(k);
     std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> joined;
@@ -290,6 +302,7 @@ RigidFracture exactPart(const StructurePart& part, size_t maxPieces) {
 RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options) {
     RigidFracture out;
     if (materials.empty()) materials.emplace_back();
+    std::vector<uint8_t> grainOf; // per piece: the way its part's grain runs
     std::vector<uint32_t> first(parts.size() + 1, 0);
     float cellOf = options.cell;
     for (size_t pi = 0; pi < parts.size(); ++pi) {
@@ -300,7 +313,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
         cellOf = std::min(cellOf, cell);
         RigidFracture f;
         if (options.exact) {
-            f = exactPart(part, options.maxPiecesPerPart);
+            const RigidFracture::Material& pm = materials[std::min<size_t>(part.material, materials.size() - 1)];
+            f = exactPart(part, options.maxPiecesPerPart, pm.grain);
             // Pulled in a little, as makeRigidFracture does.
             for (RigidFracture::Chunk& c : f.chunks)
                 for (glm::vec3& p : c.hull) {
@@ -334,6 +348,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
             c.material = mat;
             c.anchor = part.anchor;
             out.chunks.push_back(std::move(c));
+            grainOf.push_back(uint8_t(std::clamp(part.grainAxis, 0, 2)));
         }
         for (RigidFracture::Bond b : f.bonds) {
             b.a += base;
@@ -454,6 +469,18 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
             h ^= h >> 12;
             const float unit = float(h & 0xffffu) / 65535.0f * 2.0f - 1.0f; // -1..1
             b.health *= 1.0f + spread * unit;
+        }
+        // Grain (wood): a bond facing along the grain joins a splinter end to end and takes `grain` times what a bond
+        // facing across it does (two splinters side by side), so a hit splits it along the grain into long pieces.
+        // Learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and Cracking of Thin Sheets" (ACM TOG
+        // 33(4), §"Anisotropy"): cracks made more or less likely along a direction by weighting the stress across it.
+        const float grain = std::max(ma.grain, mb.grain);
+        if (grain > 1.0f) {
+            glm::vec3 n = b.normal;
+            if (glm::dot(n, n) < 1e-12f) n = out.chunks[b.b].centre - out.chunks[b.a].centre;
+            const float len = glm::length(n);
+            const float along = len > 1e-9f ? std::fabs(n[grainOf[b.a]]) / len : 0.0f;
+            b.health *= glm::mix(1.0f / std::sqrt(grain), std::sqrt(grain), along * along);
         }
     }
     return out;

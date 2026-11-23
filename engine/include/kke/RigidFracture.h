@@ -73,6 +73,12 @@ struct RigidFracture {
         float cellSpread = 0.0f;
         // Lets go all at once (tempered glass): one broken bond between its pieces in a body breaks them all.
         bool burst = false;
+        // Wood's grain (MaterialInfo::grain): bonds across the grain (between splinters lying side by side) take this
+        // many times less than bonds along it, so it splits along the grain. 1 = no grain.
+        float grain = 1.0f;
+        // Laminated glass (BreakStyle::Crack): broken pieces stay hung together on the plastic film between its two
+        // sheets (RigidBreakables joins them where they broke), so the sheet cracks and sags but holds.
+        bool laminated = false;
     };
     std::vector<Material> materials;
     std::vector<Chunk> chunks;
@@ -135,6 +141,9 @@ struct StructurePart {
     bool anchor = false;           // held by the world
     float chunk = 0.0f;            // > 0: piece size (m), cut
     uint32_t seed = 1;             // the cut (same seed, same pieces)
+    // The way the grain runs (0 x, 1 y, 2 z) for a material with grain (wood): its pieces come out that many times
+    // longer this way (StructureOptions::exact cuts only) and it splits along it more easily.
+    int grainAxis = 1;
 };
 // How to build a structure: cell size and bond strength.
 struct StructureOptions {

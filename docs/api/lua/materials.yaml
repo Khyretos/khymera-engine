@@ -11,8 +11,8 @@ functions:
   tip: Reads one material's numbers and names; nil when there is no such material.
   doc: |
     The fields: id, label, about, sign (the short text the destruction demo shows), density,
-    compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread,
-    color, metallic, roughness, sound, particles and indestructible.
+    compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,
+    grain, dent, color, metallic, roughness, sound, particles and indestructible.
   params:
   - {name: id, type: string, doc: "The material, such as \"brick\""}
   returns:

@@ -63,6 +63,11 @@ struct MaterialInfo {
     float crushEnergy = 0.8f;  ///< MJ to break up a cubic metre: how big the crater a hit leaves is
     BreakStyle breaks = BreakStyle::Crumble;
     float piece = 0.3f; ///< m: about how big the pieces it breaks into are (use it as a structure part's chunk)
+    /// Wood's grain: its pieces are this many times longer along the grain (StructurePart::grainAxis) than across,
+    /// and it splits along the grain more easily than across it. 1 = no grain.
+    float grain = 1.0f;
+    /// m: the deepest a hit can bend it in (steel 6 cm, aluminium 12 cm; kke::Dents::maxDepth). 0 = it doesn't dent.
+    float dent = 0.0f;
     /// Per-cell strength: each fracture cell is up to this share stronger or weaker than the rest (0..0.9), so a
     /// wall gives at its weak spots first instead of all at once.
     float cellSpread = 0.0f;
@@ -74,6 +79,9 @@ struct MaterialInfo {
 
     /// True for a material nothing breaks (BreakStyle::None).
     bool indestructible() const { return breaks == BreakStyle::None; }
+    /// How deep a blow of `energy` joules bends it in, in metres: stiffer bends less (energy / (young x 600)), never
+    /// past dent. 0 for a material that doesn't dent.
+    float dentDepth(float energy) const;
     /// The sign text: "Steel: 7850 kg/m3. Bends and dents; tears only under a big force."
     std::string sign() const;
 };

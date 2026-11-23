@@ -2587,6 +2587,15 @@ include "tiny_bvh.h"
 Baldwin and Weber, "Fast Ray-Triangle Intersections by Coordinate Transformation" (2016).
 ```
 
+## `engine/src/Structure.cpp`
+
+```text
+Grain (wood): a bond facing along the grain joins a splinter end to end and takes `grain` times what a bond
+facing across it does (two splinters side by side), so a hit splits it along the grain into long pieces.
+Learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and Cracking of Thin Sheets" (ACM TOG
+33(4), §"Anisotropy"): cracks made more or less likely along a direction by weighting the stress across it.
+```
+
 ## `engine/src/Terrain.cpp`
 
 ```text
@@ -2938,7 +2947,6 @@ What changes on the way:
 - `engine/src/Sky.cpp`: see `shaders/tonemap.glsl`
 - `engine/src/Smaa.cpp`: see `kke/Smaa.h`
 - `engine/src/SteamAudioSpatializer.cpp`: see `kke/SteamAudioSpatializer.h`
-- `engine/src/Structure.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/ToneMap.cpp`: see `shaders/tonemap.glsl`
 - `engine/src/VoronoiFracture.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/WfcRecipe.cpp`: see `kke/Wfc.h`

@@ -59,7 +59,7 @@ glm::vec3 structureColor(const std::string& name) {
 
 // materials.get's table: every field of the material, with the data files' names.
 void pushMaterial(lua_State* L, const MaterialInfo& m) {
-    lua_createtable(L, 0, 22);
+    lua_createtable(L, 0, 25);
     auto text = [&](const char* k, const std::string& v) {
         lua_pushlstring(L, v.data(), v.size());
         lua_setfield(L, -2, k);
@@ -82,6 +82,9 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("crush_energy", m.crushEnergy);
     text("breaks", breakStyleName(m.breaks));
     number("cell_spread", m.cellSpread);
+    number("piece", m.piece);
+    number("grain", m.grain);
+    number("dent", m.dent);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
     number("metallic", m.metallic);
@@ -233,7 +236,7 @@ ScriptBreakables::~ScriptBreakables() {
 void ScriptBreakables::bind(ScriptVM& vm) {
     // The shared materials (kke/MaterialLibrary.h, task 220, docs/MATERIALS.md).
     // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
-    // crush_energy, breaks, cell_spread, color, metallic, roughness, sound, particles, indestructible} or nil
+    // crush_energy, breaks, cell_spread, piece, grain, dent, color, metallic, roughness, sound, particles, indestructible} or nil
     vm.registerFunction("materials", "get", [](lua_State* L) {
         const MaterialInfo* m = MaterialLibrary::shared().find(luaL_checkstring(L, 1));
         if (!m) {

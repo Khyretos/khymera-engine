@@ -234,3 +234,138 @@ TEST(MaterialLibrary, TemperedGlassBurstsAllAtOncePlainGlassBreaksWhereHit) {
     size_t steelBonds = 0;
     EXPECT_EQ(paneHit("adamantium", &steelBonds), 0u) << "adamantium never breaks";
 }
+
+TEST(MaterialLibrary, WoodSplitsAlongItsGrainIntoLongPieces) {
+    const MaterialInfo* wood = MaterialLibrary::shared().find("wood");
+    ASSERT_NE(wood, nullptr);
+    EXPECT_GT(wood->grain, 1.0f);
+    std::vector<RigidFracture::Material> mats(1);
+    ASSERT_TRUE(structureMaterial("wood", mats[0]));
+    StructurePart p;
+    p.size = glm::vec3(1.2f, 2.0f, 0.2f);
+    p.chunk = 0.15f;
+    p.grainAxis = 1; // planks standing up
+    StructureOptions so;
+    so.exact = true;
+    so.maxPiecesPerPart = 160;
+    auto lengthRatio = [&](const RigidFracture& f) {
+        double sum = 0.0;
+        for (const RigidFracture::Chunk& c : f.chunks) {
+            glm::vec3 lo(1e9f), hi(-1e9f);
+            for (const glm::vec3& q : c.hull) {
+                lo = glm::min(lo, q);
+                hi = glm::max(hi, q);
+            }
+            sum += double((hi.y - lo.y) / std::max(hi.x - lo.x, 1e-4f));
+        }
+        return sum / double(std::max<size_t>(f.chunks.size(), 1));
+    };
+    const RigidFracture grained = makeStructure({ p }, mats, so);
+    mats[0].grain = 1.0f;
+    const RigidFracture plain = makeStructure({ p }, mats, so);
+    const double rg = lengthRatio(grained), rp = lengthRatio(plain);
+    std::printf("[ grain ] pieces %zu, tall/wide %.2f with grain, %.2f without\n", grained.chunks.size(), rg, rp);
+    EXPECT_GT(rg, 2.0 * rp) << "wood's pieces are long along the grain";
+    // A bond joining splinters end to end takes more than one joining them side by side.
+    float along = 0.0f, across = 1e30f;
+    for (const RigidFracture::Bond& b : grained.bonds) {
+        const float ny = std::fabs(glm::normalize(b.normal).y);
+        if (ny > 0.9f) along = std::max(along, b.health);
+        if (ny < 0.1f) across = std::min(across, b.health);
+    }
+    EXPECT_GT(along, 2.0f * across);
+}
+
+namespace {
+
+// A 1.6 x 2 m pane of glass in a steel frame (two posts in the ground, a beam on top) hit by a 30 kg ball at 16 m/s;
+// returns how many of its pieces are more than half a metre from where they were 3 s later, and the joints the world holds.
+size_t framedPaneFallen(const char* material, size_t* joints, size_t* pieces) {
+    RigidWorld::Settings settings;
+    settings.threads = 0;
+    RigidWorld w(settings);
+    RigidWorld::BodyDesc g;
+    g.shape = RigidWorld::Shape::Box;
+    g.motion = RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(g);
+    RigidBreakables rb(w);
+    std::vector<RigidFracture::Material> mats(2);
+    structureMaterial(material, mats[0]);
+    structureMaterial("steel", mats[1]);
+    std::vector<StructurePart> parts(4);
+    parts[0].centre = glm::vec3(0.0f, 1.0f, 0.0f);
+    parts[0].size = glm::vec3(1.6f, 2.0f, 0.06f);
+    parts[0].chunk = 0.2f;
+    for (int s = 0; s < 2; ++s) {
+        parts[size_t(1 + s)].centre = glm::vec3((s ? 1.0f : -1.0f) * 0.88f, 1.0f, 0.0f);
+        parts[size_t(1 + s)].size = glm::vec3(0.16f, 2.0f, 0.16f);
+        parts[size_t(1 + s)].material = 1;
+        parts[size_t(1 + s)].anchor = true;
+    }
+    parts[3].centre = glm::vec3(0.0f, 2.08f, 0.0f);
+    parts[3].size = glm::vec3(1.92f, 0.16f, 0.16f);
+    parts[3].material = 1;
+    StructureOptions so;
+    so.exact = true;
+    so.maxPiecesPerPart = 160;
+    RigidBreakables::Options o;
+    o.structural = true;
+    o.anchorBottom = -1.0f;
+    o.armAfterSeconds = 0.0f;
+    const uint32_t id = rb.add(makeStructure(parts, mats, so), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+    RigidWorld::BodyDesc b;
+    b.shape = RigidWorld::Shape::Sphere;
+    b.radius = 0.2f;
+    b.mass = 30.0f;
+    b.position = glm::vec3(0.0f, 1.0f, 1.0f);
+    b.velocity = glm::vec3(0.0f, 0.0f, -16.0f);
+    w.add(b);
+    for (int i = 0; i < 180; ++i) {
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    const RigidFracture& f = *rb.fracture(id);
+    size_t fallen = 0;
+    *pieces = 0;
+    for (uint32_t c = 0; c < f.chunks.size(); ++c) {
+        if (f.chunks[c].material != 0) continue;
+        ++*pieces;
+        if (!rb.chunkPresent(id, c)) continue;
+        const glm::vec3 at = glm::vec3(rb.chunkTransform(id, c) * glm::vec4(f.chunks[c].centre, 1.0f));
+        if (glm::length(at - f.chunks[c].centre) > 0.5f) ++fallen;
+    }
+    *joints = w.jointCount();
+    return fallen;
+}
+
+} // namespace
+
+TEST(MaterialLibrary, LaminatedGlassHangsTogetherPlainGlassFallsOut) {
+    RigidFracture::Material m;
+    ASSERT_TRUE(structureMaterial("car_glass", m));
+    EXPECT_TRUE(m.laminated);
+    size_t plainJoints = 0, carJoints = 0, plainPieces = 0, carPieces = 0;
+    const size_t plain = framedPaneFallen("glass", &plainJoints, &plainPieces);
+    const size_t car = framedPaneFallen("car_glass", &carJoints, &carPieces);
+    std::printf("[ laminated ] glass: %zu of %zu pieces fell out; car glass: %zu of %zu, %zu joints\n", plain, plainPieces, car, carPieces,
+                carJoints);
+    EXPECT_EQ(plainJoints, 0u);
+    EXPECT_GT(carJoints, 0u) << "the film holds the broken pieces together";
+    EXPECT_GT(plain, 0u) << "plain glass falls out of the frame where the ball went through";
+    EXPECT_LT(car * 3, plain) << "laminated glass mostly hangs in the frame";
+}
+
+TEST(MaterialLibrary, SteelAndAluminiumDentKevlarLessStoneNot) {
+    const MaterialLibrary& lib = MaterialLibrary::shared();
+    const MaterialInfo& steel = *lib.find("steel");
+    const MaterialInfo& alu = *lib.find("aluminium");
+    const MaterialInfo& stone = *lib.find("stone");
+    const float e = 7260.0f; // a 30 kg ball at 22 m/s
+    EXPECT_NEAR(steel.dentDepth(e), 0.06f, 0.005f);
+    EXPECT_GT(alu.dentDepth(1000.0f), 2.0f * steel.dentDepth(1000.0f)) << "aluminium is about a third as stiff";
+    EXPECT_LE(alu.dentDepth(1.0e7f), alu.dent);
+    EXPECT_EQ(stone.dentDepth(e), 0.0f);
+    EXPECT_GT(lib.find("kevlar")->dent, 0.0f);
+}

@@ -35,6 +35,8 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `crush_energy` | MJ to break up a cubic metre: how big the crater a hit leaves is |
 | `breaks` | how it gives: `shatter`, `burst`, `crack`, `splinter`, `crumble`, `bend`, `tear` or `none`. `burst` really lets go all at once: once one bond between two pieces of it breaks, every bond between its pieces in that body goes (`RigidFracture::Material::burst`) |
 | `piece` | m: about how big its pieces are; use it as a structure part's `chunk` (tempered glass 0.1, brick 0.22, steel 0.4) |
+| `grain` | wood's grain, 1 to 10 (wood 4): its pieces come out that many times longer along the grain (a structure part's `grainAxis`, up by default; exact cuts) and a bond across the grain (two splinters side by side) takes `grain` times less than one along it (end to end: the square root each way), so it splits along the grain into long pieces. 1 = no grain |
+| `dent` | m: the deepest a hit can bend it in (steel 0.06, aluminium 0.12, Kevlar 0.04, 0 = it doesn't dent). `MaterialInfo::dentDepth(energy)` says how deep one blow goes: energy / (young x 600), so stiff steel bends less than aluminium; use it with `kke::Dents` (a plate keeps its dents) |
 | `cell_spread` | per-cell strength, 0 to 0.9: each bond between pieces is up to this share stronger or weaker, so a wall gives at its weak spots first. The same building is the same every time. |
 | `color`, `metallic`, `roughness` | what its pieces look like (sRGB) |
 | `sound` | what a hit sounds like: `stone`, `wood`, `metal`, `glass`, `rubber`, `dirt`, `plastic` |
@@ -82,8 +84,19 @@ and the error names the material and the field.
   colours.
 - The destruction demo's **Material range** scene (the last scene): a sample of every material in the library, side
   by side, each with a sign (`kke/WorldSigns.h`) and broken into pieces of its own `piece` size. Throw the steel ball,
-  shoot or blow them up: tempered glass bursts, plain glass breaks where it is hit, brick crumbles, wood splinters,
-  steel and adamantium hold. A material a game adds shows up in the range too.
+  shoot or blow them up: tempered glass bursts, plain glass breaks where it is hit, brick crumbles, wood splits along
+  its grain into long pieces, car glass cracks and hangs in its steel frame, steel, aluminium and Kevlar are plates
+  that dent (aluminium deepest) and adamantium holds. A material a game adds shows up in the range too.
+
+## How each way of breaking works
+- `burst` (tempered glass): one broken bond between its pieces in a body breaks them all (`RigidFracture::Material::burst`).
+- `crack` (laminated car glass): the pieces break where they are hit, but the plastic film between its two sheets
+  holds them: where a bond broke and the pieces went into different bodies, RigidBreakables joins the two bodies there
+  with a ball joint (at most two per pair, so a piece swings like a flap). The sheet cracks and sags but hangs on to
+  its frame (`RigidFracture::Material::laminated`; the physics backend must have joints, `RigidWorld::Feature::Joints`).
+- `splinter` (wood): long pieces along the grain, split apart more easily than broken across (`grain`).
+- `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `kke::Dents`); as a structure they hold until
+  a very big force.
 
 ## Signs
 `kke::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of

@@ -87,6 +87,7 @@ wood:
   crush_energy: 0.25
   piece: 0.25
   breaks: splinter
+  grain: 4
   cell_spread: 0.3
   color: [0.55, 0.38, 0.22]
   roughness: 0.75
@@ -105,6 +106,7 @@ steel:
   crush_energy: 1000000
   piece: 0.4
   breaks: bend
+  dent: 0.06
   color: [0.3, 0.33, 0.38]
   metallic: 1
   roughness: 0.45
@@ -140,6 +142,7 @@ aluminium:
   crush_energy: 5
   piece: 0.3
   breaks: tear
+  dent: 0.12
   color: [0.7, 0.72, 0.75]
   metallic: 1
   roughness: 0.35
@@ -207,6 +210,7 @@ kevlar:
   crush_energy: 50
   piece: 0.2
   breaks: tear
+  dent: 0.04
   cell_spread: 0.1
   color: [0.78, 0.66, 0.3]
   roughness: 0.8
@@ -237,7 +241,7 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
+                          "breaks", "piece", "grain", "dent", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
 
 std::string sentence(std::string s) {
     if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
@@ -260,6 +264,11 @@ bool breakStyleFromName(const std::string& name, BreakStyle& out) {
             return true;
         }
     return false;
+}
+
+float MaterialInfo::dentDepth(float energy) const {
+    if (dent <= 0.0f || energy <= 0.0f) return 0.0f;
+    return std::min(dent, energy / (std::max(young, 1.0e-3f) * 600.0f));
 }
 
 std::string MaterialInfo::sign() const {
@@ -349,6 +358,8 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("crush_energy", out.crushEnergy, 1.0e-4f, 1.0e10f)) return fail("crush_energy must be 0.0001 to 1e10 MJ/m3");
     if (!number("cell_spread", out.cellSpread, 0.0f, 0.9f)) return fail("cell_spread must be 0 to 0.9");
     if (!number("piece", out.piece, 0.02f, 5.0f)) return fail("piece must be 0.02 to 5 m");
+    if (!number("grain", out.grain, 1.0f, 10.0f)) return fail("grain must be 1 to 10");
+    if (!number("dent", out.dent, 0.0f, 1.0f)) return fail("dent must be 0 to 1 m");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
     if (auto f = v.find("breaks"); f != v.end())
@@ -416,7 +427,8 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "label", m.label },       { "about", m.about },           { "density", m.density },
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
-        { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "cell_spread", m.cellSpread },
+        { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "grain", m.grain },
+        { "dent", m.dent }, { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },
     };

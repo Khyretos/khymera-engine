@@ -206,6 +206,43 @@ void RigidBreakables::burst(Object& o, const std::vector<uint32_t>& chunks) {
             if (bursts(f.bonds[k].a) && bursts(f.bonds[k].b)) f.bonds[k].health = 0.0f;
 }
 
+// Laminated glass (RigidFracture::Material::laminated, task 220): the plastic film between its two sheets holds the
+// broken pieces together. Where a bond between two laminated pieces broke and the pieces now lie in different bodies,
+// the bodies are joined there by a ball joint (at most two per pair of bodies, so a piece swings on the film like a
+// flap instead of spinning on a point), so the sheet cracks and sags but hangs on to what still holds it. Joints go
+// with their bodies: when a body splits again, its new bodies are joined afresh.
+void RigidBreakables::hangLaminated(Object& o, size_t firstNew) {
+    RigidFracture& f = o.fracture;
+    if (f.materials.empty() || firstNew >= o.bodies.size() || !m_world.supports(RigidWorld::Feature::Joints)) return;
+    auto laminated = [&](uint32_t c) {
+        const uint8_t m = f.chunks[c].material;
+        return m < f.materials.size() && f.materials[m].laminated;
+    };
+    std::map<std::pair<size_t, size_t>, int> joined;
+    for (size_t bi = firstNew; bi < o.bodies.size(); ++bi) {
+        const glm::mat4 toWorld = m_world.transform(o.bodies[bi].body);
+        for (uint32_t c : o.bodies[bi].chunks) {
+            if (!laminated(c)) continue;
+            for (uint32_t k : f.bondsOfChunk[c]) {
+                const RigidFracture::Bond& bond = f.bonds[k];
+                const uint32_t other = bond.a == c ? bond.b : bond.a;
+                if (!bond.broken() || !laminated(other) || o.bodyOfChunk[other] < 0) continue;
+                const size_t bj = size_t(o.bodyOfChunk[other]);
+                if (bj == bi || (bj >= firstNew && bj < bi)) continue; // the same body, or that pair was done from the other side
+                int& n = joined[{ std::min(bi, bj), std::max(bi, bj) }];
+                if (n >= 2) continue;
+                if (o.bodies[bi].fixed && o.bodies[bj].fixed) continue;
+                RigidWorld::JointDesc d;
+                d.type = RigidWorld::JointType::Ball;
+                d.a = o.bodies[bi].body;
+                d.b = o.bodies[bj].body;
+                d.anchor = glm::vec3(toWorld * glm::vec4(bond.centre, 1.0f));
+                if (m_world.addJoint(d)) ++n;
+            }
+        }
+    }
+}
+
 bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed) {
     const Piece old = o.bodies[index];
     burst(o, old.chunks);
@@ -233,6 +270,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
             struck = g;
         }
     }
+    const size_t firstNew = o.bodies.size();
     for (size_t g = 0; g < groups.size(); ++g) {
         const bool fixed = isFixed(o, groups[g]);
         const BodyId b = makeBody(o, groups[g], pos, rot, fixed ? glm::vec3(0.0f) : vel[g], fixed ? glm::vec3(0.0f) : spin, fixed);
@@ -248,6 +286,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
         m_owner[b] = id;
     }
     reindex(o);
+    hangLaminated(o, firstNew);
     ++o.version;
     ++m_splitsLastStep;
     o.stressDirty = true;
