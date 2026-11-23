@@ -1939,6 +1939,19 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             m_ik.hand(static_cast<kke::CharacterIk::Side>(i), hand, hand - in * 0.3f + side * (0.35f * s) - glm::vec3(0, 0.5f, 0));
         }
     }
+    // A crate in both arms (carryBox): palms on its left and right faces, a
+    // little under the middle and toward the back, elbows out and down.
+    else if (m_carryBox && st != State::Hang && st != State::Climb) {
+        const glm::vec3 f = glm::length(m_carryFacing) > 1e-4f ? glm::normalize(glm::vec3(m_carryFacing.x, 0.0f, m_carryFacing.z))
+                                                                : glm::vec3(0.0f, 0.0f, 1.0f);
+        const glm::vec3 left(f.z, 0.0f, -f.x); // the character's left, facing f
+        for (int i = 0; i < 2; ++i) {
+            const float s = i == kke::CharacterIk::Left ? 1.0f : -1.0f;
+            const glm::vec3 palm = *m_carryBox + left * ((m_carryHalf + 0.02f) * s) - f * (m_carryHalf * 0.25f) -
+                                   glm::vec3(0.0f, m_carryHalf * 0.3f, 0.0f);
+            m_ik.hand(static_cast<kke::CharacterIk::Side>(i), palm, palm + left * (0.3f * s) - f * 0.25f - glm::vec3(0.0f, 0.35f, 0.0f));
+        }
+    }
     // KKE_CONTACT_IK=0 turns the safety net off (to compare with the bare clips).
     static const bool contactOn = [] {
         const char* e = std::getenv("KKE_CONTACT_IK");

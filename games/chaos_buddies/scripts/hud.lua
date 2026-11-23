@@ -77,8 +77,8 @@ local function prop(id, name, value)
 end
 local items = cb.data("items") or {}
 local KEYS = {
-  p1 = { put = "E puts it down, hold E throws", use = "left mouse uses it", slap = "F slaps" },
-  p2 = { put = "Y puts it down, hold Y throws", use = "right trigger uses it", slap = "X slaps" },
+  p1 = { put = "E puts it down, hold E throws", use = "left mouse uses it, G puts it away", slap = "F slaps", stow = "G" },
+  p2 = { put = "Y puts it down, hold Y throws", use = "right trigger uses it, LB puts it away", slap = "X slaps", stow = "LB" },
 }
 hook.Add("Think", "cb.hud.me", function()
   local cbs = shared.cb
@@ -88,7 +88,9 @@ hook.Add("Think", "cb.hud.me", function()
     local n, keys = person.n, KEYS[person.id] or KEYS.p1
     local held = cbs.held and cbs.held(person.id)
     if cbs.carriedBy(person.id) then
-      set("hand" .. n, "Carrying a crate (" .. keys.put .. ")")
+      set("hand" .. n, "Carrying a crate (" .. keys.put .. ")" .. (held and ", " .. ((items[held.key] or {}).label or held.key) .. " put away" or ""))
+    elseif held and held.stowed then
+      set("hand" .. n, string.format("%s put away (%s takes it out)", (items[held.key] or {}).label or held.key, keys.stow))
     elseif held then
       local it = items[held.key] or {}
       local left = held.left and string.format(", %d left", held.left) or ""

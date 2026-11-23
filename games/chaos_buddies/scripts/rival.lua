@@ -91,7 +91,7 @@ local function near(p, r) local o = p - pos; return Vec(o.x, 0, o.z):length() < 
 local carrying = nil -- crate id
 local state, until_ = "fetch", 0
 local target = nil     -- crate id, or a point
-local charge = nil     -- {pos, at, mark}
+local waitUntil, nextHit = 0, 0
 local knock = Vec(0, 0, 0)
 local nextSlap = 0
 local hint = nil       -- a sign over its head saying what it is doing
@@ -123,14 +123,24 @@ local function facing()
 end
 
 -- ---------------------------------------------------------------- crates
+-- It carries a crate the way the players do (crates.lua: grab and release),
+-- the crate's model or box riding in front of its chest, level.
+local held = nil -- the crate record
+local function holdAt()
+  local w, h = shared.cb.crateSize()
+  return pos + facing() * (w * 0.5 + 0.25) + Vec(0, 1.0, 0), h
+end
+
 local function dropCrate(push)
-  if not carrying then return end
-  local c = shared.cb.crates[carrying]
-  if c then
-    c.carrier = nil
-    physics.setVelocity(carrying, push or Vec(0, 0, 0))
-  end
-  carrying = nil
+  if not held then return end
+  local c = held
+  held, carrying = nil, nil
+  shared.cb.release(c, holdAt(), yaw, push)
+end
+
+local function grab(c)
+  shared.cb.grab(c, "rival")
+  held, carrying = c, true
 end
 
 local function onPad(team, p)
@@ -140,25 +150,27 @@ end
 
 local function pickCrate()
   local best, bestD = nil, math.huge
-  for id, c in pairs(shared.cb.crates or {}) do
-    if not c.carrier and not c.falling then
-      local p = physics.position(id)
-      if not onPad(ME, p) then
-        local d = (p - pos):length()
-        if d < bestD then best, bestD = id, d end
-      end
+  for c in pairs(shared.cb.crates or {}) do
+    if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(ME, c.pos) then
+      local d = (c.pos - pos):length()
+      if d < bestD then best, bestD = c, d end
     end
   end
   return best
 end
 
-hook.Add("Tick", "cb.rival.hold", function()
-  if not carrying then return end
-  if not shared.cb.crates[carrying] then carrying = nil; return end
-  local want = pos + facing() * 0.8 + Vec(0, 1.05, 0)
-  local off = want - physics.position(carrying)
-  if off:length() > 2.5 then return dropCrate() end
-  physics.setVelocity(carrying, off * 14)
+-- The carried crate in front of its chest (a box it moves, or the model).
+local heldBox
+hook.Add("Think", "cb.rival.hold", function()
+  if heldBox then physics.remove(heldBox); heldBox = nil end
+  if not held then return end
+  local at, h = holdAt()
+  local w = shared.cb.crateSize()
+  if held.inst then
+    shared.cb.showCarried(held, at, yaw)
+  else
+    heldBox = physics.box { pos = at, size = Vec(w, h, w), color = Vec(0.78, 0.3, 0.22), static = true, yaw = yaw }
+  end
 end)
 
 -- ---------------------------------------------------------------- the plan
@@ -193,13 +205,6 @@ local function columnToBlow()
   return best, nav.nearest(best + out * 1.0) or (best + out * 1.0), out
 end
 
-local function setOff()
-  if not charge then return end
-  physics.remove(charge.mark)
-  if shared.cb.boom then shared.cb.boom(charge.pos, items[RIVAL.buy], "rival") end
-  charge = nil
-end
-
 local function decide()
   local now = kke.time()
   if shared.cb.over then return stop() end
@@ -209,57 +214,77 @@ local function decide()
   end
 
   if state == "fetch" then
+    if shared.cb.pickupOn(ME) or shared.cb.building(ME) then
+      setState("break", "Breaking open my crates")
+      return goTo(nav.nearest(home.pad.centre + home.gate.out * -1.6) or home.pad.centre)
+    end
     if #shared.cb.padCrates(ME) >= items[RIVAL.buy].cost then
       setState("buy", "Ordering " .. items[RIVAL.buy].label)
       return goTo(nav.nearest(home.computer) or home.computer)
     end
-    if not (target and shared.cb.crates[target] and not shared.cb.crates[target].carrier) then
+    if not (target and shared.cb.crates[target] and (target.state == "rest" or target.state == "stack") and not target.build) then
       target = pickCrate()
     end
     if not target then return stop() end
-    local p = physics.position(target)
+    local p = target.pos
     if near(p) then
-      shared.cb.crates[target].carrier = "rival"
-      shared.cb.crates[target].zone = nil
-      carrying, target = target, nil
+      grab(target)
+      target = nil
       setState("carry", "Bringing a crate home")
-      return goTo(nav.nearest(home.pad.centre) or home.pad.centre)
+      return goTo(nav.nearest(home.pad.centre + home.gate.out * -1.6) or home.pad.centre)
     end
     if not goal or (goal - p):length() > 1 then goTo(nav.nearest(p) or p) end
 
   elseif state == "carry" then
     if not carrying then return setState("fetch", "Fetching crates") end
-    if near(home.pad.centre, 0.9) then
-      dropCrate()
+    if near(home.pad.centre, 1.9) then
+      dropCrate(Vec(0, 0, 0)) -- next to the pad: it snaps into the stack (crates.lua)
       setState("fetch", "Fetching crates")
     end
 
   elseif state == "buy" then
     if near(home.computer, 2.0) then
-      if shared.cb.takeCrates(ME, items[RIVAL.buy].cost) then
-        local col, stand = columnToBlow()
-        target = { col = col, stand = stand }
-        setState("plant", "Going to blow up your base!")
-        if shared.cb.attack then shared.cb.attack("rival") end
-        return goTo(stand)
+      if shared.cb.order(ME, RIVAL.buy) then
+        setState("break", "Breaking open my crates")
+        return goTo(nav.nearest(home.pad.centre + home.gate.out * -1.6) or home.pad.centre)
       end
       setState("fetch", "Fetching crates")
+    end
+
+  elseif state == "break" then
+    -- slap the yellow crates on its pad until the item is out, then take it
+    if shared.cb.pickupOn(ME) and near(home.pad.centre, 2.2) then
+      local key = shared.cb.takePickup(ME)
+      if key ~= RIVAL.buy then return setState("fetch", "Fetching crates") end
+      local col, stand, out = columnToBlow()
+      target = { col = col, stand = stand, out = out }
+      setState("plant", "Going to blow up your base!")
+      if shared.cb.attack then shared.cb.attack("rival") end
+      return goTo(stand)
+    end
+    if not shared.cb.building(ME) and not shared.cb.pickupOn(ME) then return setState("fetch", "Fetching crates") end
+    if near(home.pad.centre, 2.2) and now >= nextHit then
+      nextHit = now + 0.6
+      local dir = Vec(home.pad.centre.x - pos.x, 0, home.pad.centre.z - pos.z):normalized()
+      yaw = math.deg(math.atan(dir.x, dir.z))
+      if inst then play("Punch_Jab") end
+      shared.cb.hitCrates(pos + Vec(0, 1.0, 0), dir, 2.0, 3)
     end
 
   elseif state == "plant" then
     if not target or not target.col then return setState("fetch", "Fetching crates") end
     if near(target.stand, 1.2) then
-      local at = target.col + Vec(0, 1.0, 0)
-      charge = { pos = at, at = now + items[RIVAL.buy].timer_s,
-        mark = physics.box { pos = at, size = Vec(0.25, 0.18, 0.25), color = Vec(0.3, 0.5, 1.0), static = true } }
+      local it = items[RIVAL.buy]
+      shared.cb.plant(target.col + target.out * 0.2 + Vec(0, 1.0, 0), target.out, it, "rival")
+      waitUntil = now + (it.timer_s or 5) + 0.5
       local away = Vec(pos.x - enemy.centre.x, 0, pos.z - enemy.centre.z):normalized()
       setState("wait", "C4 planted, run!")
       return goTo(nav.nearest(pos + away * RIVAL.retreat) or home.pad.centre)
     end
 
   elseif state == "wait" then
-    if charge and now >= charge.at then setOff() end
-    if not charge then
+    -- items.lua sets the C4 off when its timer runs out
+    if now >= waitUntil then
       target = nil
       setState("fetch", "Fetching crates")
     end

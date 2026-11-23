@@ -66,6 +66,11 @@ public:
     // Where this player's camera looks: the window's for player 1, its own for the others.
     const kke::Camera& camera() const;
     void teleport(const glm::vec3& at);
+    // Chaos Buddies: a crate (`size` m cube, 0 = none) carried in both arms, drawn here, locked to the body.
+    // draw = false: only the arms (the game moves the crate's own model to carryCentre()).
+    void carry(float size, const glm::vec3& color = glm::vec3(0.78f, 0.3f, 0.22f), bool draw = true);
+    float carrying() const { return m_carrySize; }
+    glm::vec3 carryCentre() const;
     // Turns the body to `dir` (flat) and puts the camera behind it, level (as player.teleport's facing).
     void face(const glm::vec3& dir);
     // Called after the body has placed the held item this frame (as player.onHeld), for C++
@@ -137,6 +142,10 @@ private:
     kke::Camera m_ownCamera; // a player other than player 1 (task 179)
     std::unique_ptr<PlayerBody> m_mannequin;
     std::unique_ptr<kke::DynamicMeshRenderer> m_body; // the block, without the mannequin
+    std::unique_ptr<kke::DynamicMeshRenderer> m_crate; // carry(): the crate in the arms
+    float m_carrySize = 0.0f;
+    bool m_carryDraw = true;
+    glm::mat4 carryFrame() const;
     glm::vec3 m_heldTop{0.0f};  // the held model's top, model space (hold())
     glm::vec3 m_heldHead{0.0f}; // the middle of its head, model space (hold())
     // Task 133k: a wall piece's carried part (kke::modelHeldTrim), made once per model: held

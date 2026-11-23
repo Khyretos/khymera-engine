@@ -24,14 +24,12 @@ local function slap(person, charge)
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = person.facing()
   person.strike({ "Punch_Jab", "Melee_Hook", "Punch_Cross" }, { rate = 1.4 })
-  -- loose crates in front
-  for id, c in pairs(shared.cb.crates or {}) do
-    if not c.carrier then
-      local off = physics.position(id) - from
-      local flat = Vec(off.x, 0, off.z)
-      if flat:length() < S.reach_m + 0.45 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
-        physics.setVelocity(id, physics.velocity(id) + (dir + Vec(0, 0.45, 0)):normalized() * push)
-      end
+  -- loose crates in front fly (build crates take the hit instead, crates.lua)
+  for _, c in ipairs(shared.cb.cratesNear(from, S.reach_m + 0.8)) do
+    local off = c.pos - from
+    local flat = Vec(off.x, 0, off.z)
+    if c.state == "rest" and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
+      shared.cb.push(c, (dir + Vec(0, 0.45, 0)):normalized() * push)
     end
   end
   hook.Run("CbSlap", from, dir, push, damage, S.reach_m, person.id)

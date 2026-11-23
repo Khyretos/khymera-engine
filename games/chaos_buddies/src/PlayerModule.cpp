@@ -203,6 +203,35 @@ kke::ModelModule::InstanceId PlayerModule::heldInstance() const { return m_manne
 
 const kke::Camera& PlayerModule::camera() const { return inputPlayer == 0 ? m_app->camera() : m_ownCamera; }
 
+void PlayerModule::carry(float size, const glm::vec3& color, bool draw) {
+    m_carrySize = std::clamp(size, 0.0f, 2.0f);
+    m_carryDraw = draw;
+    if (m_carrySize > 0.0f) {
+        std::vector<kke::Vertex> v;
+        std::vector<uint32_t> idx;
+        const float h = m_carrySize * 0.5f;
+        appendBox(glm::vec3(0.0f), glm::vec3(h), color, v, idx);
+        // planks: darker bands round the middle and the edges
+        appendBox(glm::vec3(0.0f), glm::vec3(h + 0.004f, h * 0.12f, h + 0.004f), color * 0.6f, v, idx);
+        if (!m_crate) m_crate = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
+        m_crate->upload(v, idx);
+    }
+    if (m_mannequin) m_mannequin->carryBox(m_carrySize > 0.0f ? std::optional<glm::vec3>(carryCentre()) : std::nullopt,
+                                           m_carrySize * 0.5f, facing());
+}
+
+// In front of the chest: its back face a hand's width from the body.
+glm::vec3 PlayerModule::carryCentre() const {
+    return position() + facing() * (m_carrySize * 0.5f + 0.22f) + glm::vec3(0.0f, 1.0f, 0.0f);
+}
+
+glm::mat4 PlayerModule::carryFrame() const {
+    const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
+    const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
+    // the body's front is -Z in its own frame
+    return glm::translate(t, glm::vec3(0.0f, 1.0f, -(m_carrySize * 0.5f + 0.22f)));
+}
+
 void PlayerModule::face(const glm::vec3& dir) {
     if (!m_loco || !std::isfinite(dir.x) || !std::isfinite(dir.z) || dir.x * dir.x + dir.z * dir.z <= 1e-6f) return;
     m_loco->setFacing(dir);
@@ -361,6 +390,19 @@ void PlayerModule::registerLua() {
     });
     // player.speedScale([x]) -> x: how fast the player moves, 0.1 .. 1 of normal (Chaos Buddies: a
     // carried crate makes you slower). No argument: just returns it.
+    // player.carry(size [, color [, draw = true]]): a crate (a `size` m cube) carried in both arms in front of the
+    // chest, drawn by the player and locked to the body, hands on its sides (Chaos Buddies: a physics
+    // crate spun in the hands). player.carry(nil) lets go; player.carry() -> its centre (world) or nil.
+    vm.registerFunction("player", "carry", [this](lua_State* L) {
+        if (lua_gettop(L) == 0) {
+            if (!m_carrySize) return 0;
+            kke::ScriptVM::pushVec3(L, carryCentre());
+            return 1;
+        }
+        if (lua_isnil(L, 1)) carry(0.0f);
+        else carry(float(luaL_checknumber(L, 1)), kke::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
+        return 0;
+    });
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_speedScale = std::clamp(float(luaL_checknumber(L, 1)), 0.1f, 1.0f);
         lua_pushnumber(L, lua_Number(m_speedScale));
@@ -597,6 +639,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
+    // The carried crate's sides for the hands, where it is drawn this frame.
+    if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
     updateSkin();
     playSteps(dt);
@@ -670,6 +714,7 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
 }
 
 void PlayerModule::render(const kke::RenderContext& ctx) {
+    if (m_loco && !m_parked && m_crate && m_carrySize > 0.0f && m_carryDraw) m_crate->draw(ctx, carryFrame(), 0.0f, 0.8f);
     if (!m_loco || !m_body || m_parked || m_rig.mode == kke::CameraRig::Mode::FirstPerson) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
@@ -677,6 +722,7 @@ void PlayerModule::render(const kke::RenderContext& ctx) {
 }
 
 void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
+    if (m_loco && !m_parked && m_crate && m_carrySize > 0.0f && m_carryDraw) m_crate->drawShadow(ctx, carryFrame());
     if (!m_loco || !m_body || m_parked) return;
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));

@@ -1,17 +1,14 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- rules.lua: the demolition meter and the win (docs/SPEC.md section 3, rows 3 and 4).
 --
--- How much of a base still stands. The engine has no call for that yet
--- (asked for: breakable.standing, docs/DECISIONS.md D6), so this is the
--- STAND-IN: every wall part (not the footings, they are the foundation)
--- gets a grid of probe points, about one per half metre. A probe counts
--- as standing while a short ray across the wall still hits something at
--- the wall's depth there. Loose single pieces are rubble the rays don't
--- see, so they don't count. Each probe carries its share of its part's
--- volume, so the meter is a volume measure, as the design asks (05).
--- Rough edge: a loose brick lying exactly in the wall's place counts.
--- breakable.standing (engine, 2026-11-23) replaces it when the build has it:
--- see measureReal below. The probes stay as the fallback for an older engine.
+-- How much of a base is gone: 95% the house in the middle, 5% the outer
+-- wall (D30). With breakable.standing (engine, task 220c-B) it is the
+-- standing volume of each structure; without it, the STAND-IN: every part
+-- (not the footings, they are the foundation) gets a grid of probe points
+-- about half a metre apart, and a probe stands while a short ray across the
+-- part still finds it. Loose pieces are rubble the rays don't see. Each
+-- probe carries its share of its part's volume, so it is a volume measure
+-- too, as the design asks (05).
 --
 -- shared.cb.demolished[team] = 0..1, updated twice a second.
 -- Hook "MatchOver" (winner, loser) when a base passes win_demolish_pct.
@@ -29,30 +26,33 @@ if not bases then
   return
 end
 
--- Probes: { pos, normal, depth, weight }
+-- Each base has two structures (arena.lua, D30): the HOUSE, what has to
+-- come down (95% of the meter), and the outer WALL, a protective ring that
+-- counts for 5% at most. demolished = 0.05 * wall gone + 0.95 * house gone.
+local WALL_SHARE = match.wall_share or 0.05
+
+-- Probes: { pos, normal, depth, weight, misses }
 local STEP = 0.5
-local function probesFor(base)
+local function probesFor(base, parts)
   local list, total = {}, 0
-  for _, part in ipairs(base.parts) do
+  for _, part in ipairs(parts) do
     if part.kind ~= "footing" then
       local s = part.size
       local vol = s.x * s.y * s.z
       total = total + vol
-      -- the thin axis is the one the rays cross
-      local thinX = s.x <= s.z
-      local normal = thinX and Vec(1, 0, 0) or Vec(0, 0, 1)
-      local thick = thinX and s.x or s.z
-      local long = thinX and s.z or s.x
-      local nl = math.max(1, math.floor(long / STEP + 0.5))
-      local nh = math.max(1, math.floor(s.y / STEP + 0.5))
+      -- the thin axis is the one the rays cross (y for a roof)
+      local thin = (s.y <= s.x and s.y <= s.z) and "y" or (s.x <= s.z and "x" or "z")
+      local normal = thin == "x" and Vec(1, 0, 0) or (thin == "z" and Vec(0, 0, 1) or Vec(0, 1, 0))
+      local thick = s[thin]
+      local u = thin == "y" and Vec(s.x, 0, 0) or (thin == "x" and Vec(0, 0, s.z) or Vec(s.x, 0, 0))
+      local v = thin == "y" and Vec(0, 0, s.z) or Vec(0, s.y, 0)
+      local nu = math.max(1, math.floor(u:length() / STEP + 0.5))
+      local nv = math.max(1, math.floor(v:length() / STEP + 0.5))
       local mine = {}
-      for i = 1, nl do
-        for j = 1, nh do
-          local a = (i - 0.5) / nl - 0.5
-          local h = (j - 0.5) / nh - 0.5
-          local along = thinX and Vec(0, 0, a * long) or Vec(a * long, 0, 0)
-          local p = base.centre + part.pos + along + Vec(0, h * s.y, 0)
-          mine[#mine + 1] = { pos = p, normal = normal, depth = thick }
+      for i = 1, nu do
+        for j = 1, nv do
+          local p = base.centre + part.pos + u * ((i - 0.5) / nu - 0.5) + v * ((j - 0.5) / nv - 0.5)
+          mine[#mine + 1] = { pos = p, normal = normal, depth = thick, misses = 0 }
         end
       end
       for _, pr in ipairs(mine) do
@@ -64,47 +64,77 @@ local function probesFor(base)
   return list, total
 end
 
-local probes = {}
+local meters = {} -- team -> { house = {...}, wall = {...} }
 for team, base in pairs(bases) do
-  local list, total = probesFor(base)
-  probes[team] = { list = list, total = total, standing = {}, seen = {}, cursor = 1 }
-  for i = 1, #list do probes[team].standing[i] = true end
+  meters[team] = {}
+  for _, which in ipairs({ "house", "wall" }) do
+    local parts = which == "house" and base.parts or base.wall.parts
+    local structure = which == "house" and base.structure or base.wall.structure
+    local list, total = probesFor(base, parts)
+    local footing = 0
+    for _, part in ipairs(parts) do
+      if part.kind == "footing" then footing = footing + part.size.x * part.size.y * part.size.z end
+    end
+    local m = { list = list, total = total, standing = {}, seen = {}, cursor = 1, structure = structure, footing = footing }
+    for i = 1, #list do m.standing[i] = true end
+    meters[team][which] = m
+  end
 end
 
--- The ray starts this close to the wall face: a crate or a body leaning on
--- the wall can't get in between, so it never reads as a missing wall.
+-- A probe stands while a short ray across the part still finds something in
+-- the part's slab (give or take 25 cm: a wall that shifted after a hit still
+-- stands). It is gone after 3 misses in a row, and once gone stays gone:
+-- nothing rebuilds walls in v1 (design/05).
 local REACH = 0.06
+local SLACK = 0.25
 local function standingAt(pr)
   local from = pr.pos - pr.normal * (REACH + pr.depth / 2)
-  local hit = physics.raycast(from, pr.normal, REACH + pr.depth)
-  return hit ~= nil and math.abs(hit.distance - REACH) < 0.05
+  local hit = physics.raycast(from, pr.normal, REACH + pr.depth + SLACK)
+  return hit ~= nil and hit.distance > REACH - SLACK and hit.distance < REACH + pr.depth + SLACK
 end
 
--- Probes a slice each tick, so a full pass takes about half a second.
-local PER_TICK = 80
-local function measure(team)
-  local p = probes[team]
-  local n = #p.list
+-- Probes a slice each tick, so a full pass takes about a second.
+local PER_TICK = 60
+local function probeGone(m)
+  local n = #m.list
   for _ = 1, math.min(PER_TICK, n) do
-    local i = p.cursor
-    -- once gone, a probe stays gone: nothing rebuilds walls in v1 (design/05)
-    if p.standing[i] then
-      local up = standingAt(p.list[i])
-      if not p.seen[i] then
+    local i = m.cursor
+    if m.standing[i] then
+      local up = standingAt(m.list[i])
+      if not m.seen[i] then
         -- the first look is the baseline: a probe that misses on an intact
-        -- wall (a seam, a corner) never counts, so a new base reads 0%
-        p.seen[i] = true
-        if not up then p.total = p.total - p.list[i].weight end
+        -- part (a seam, a corner) never counts, so a new base reads 0%
+        m.seen[i] = true
+        if not up then m.total = m.total - m.list[i].weight; m.standing[i] = false end
+      elseif up then
+        m.list[i].misses = 0
+      else
+        m.list[i].misses = m.list[i].misses + 1
+        if m.list[i].misses >= 3 then m.standing[i] = false end
       end
-      p.standing[i] = up
     end
-    p.cursor = i % n + 1
+    m.cursor = i % n + 1
   end
   local left = 0
   for i = 1, n do
-    if p.standing[i] then left = left + p.list[i].weight end
+    if m.standing[i] then left = left + m.list[i].weight end
   end
-  return 1 - left / p.total
+  return m.total > 0 and (1 - left / m.total) or 0
+end
+
+-- The real meter, once the engine has it (breakable.standing): standing
+-- volume over the volume at the start, footings left out.
+local REAL = breakable.standing ~= nil
+local function realGone(m)
+  local standing, total = breakable.standing(m.structure)
+  if total <= m.footing then return 0 end
+  return math.min(1, math.max(0, 1 - (standing - m.footing) / (total - m.footing)))
+end
+
+local function measure(team)
+  local m = meters[team]
+  local gone = REAL and realGone or probeGone
+  return math.min(1, (1 - WALL_SHARE) * gone(m.house) + WALL_SHARE * gone(m.wall))
 end
 
 local started = kke.time()
@@ -116,29 +146,9 @@ local function finish(loser)
   hook.Run("MatchOver", winner, loser)
 end
 
--- The real meter, once the engine has it (breakable.standing, from the engine
--- thread's next bundle): the structure's standing volume over its volume at
--- the start. The footings are in both numbers; they are a small, fixed share
--- (about 1.5 m^3 of ~60), taken out here so 100% means every wall part gone.
-local footing = {}
-for team, base in pairs(bases) do
-  local v = 0
-  for _, part in ipairs(base.parts) do
-    if part.kind == "footing" then v = v + part.size.x * part.size.y * part.size.z end
-  end
-  footing[team] = v
-end
-local REAL = breakable.standing ~= nil
-local function measureReal(team)
-  local standing, total = breakable.standing(bases[team].structure)
-  local f = footing[team]
-  if total <= f then return 0 end
-  return math.min(1, math.max(0, 1 - (standing - f) / (total - f)))
-end
-
 hook.Add("Tick", "cb.rules", function()
   if shared.cb.over then return end
-  for team in pairs(probes) do shared.cb.demolished[team] = REAL and measureReal(team) or measure(team) end
+  for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN then return finish(team) end
   end
@@ -176,7 +186,7 @@ hook.Add("CbPlayerJoined", "cb.rules.join", function()
   print("rules: player 2 joined the blue team")
 end)
 
--- Developer key (F9): blasts the blue base's walls all round, to test the
+-- Developer key (F9): blasts the blue house's columns all round, to test the
 -- meter and the win screen without playing a whole match.
 input.define("cb_debug_demolish", "Debug: blow up the blue base", "F9")
 hook.Add("Think", "cb.rules.debug", function()
@@ -191,6 +201,6 @@ hook.Add("Think", "cb.rules.debug", function()
   print(string.format("debug: blew the blue base's columns (%d bonds)", blasts))
 end)
 
-print(string.format("rules: demolition meter %s, win at %d%%",
-  REAL and "breakable.standing (engine)" or string.format("stand-in probes (%d red, %d blue)", #probes.red.list, #probes.blue.list),
-  math.floor(WIN * 100 + 0.5)))
+print(string.format("rules: demolition meter %s, house %d%% + outer wall %d%%, win at %d%%",
+  REAL and "breakable.standing (engine)" or string.format("stand-in probes (%d house, %d wall)", #meters.red.house.list, #meters.red.wall.list),
+  math.floor((1 - WALL_SHARE) * 100 + 0.5), math.floor(WALL_SHARE * 100 + 0.5), math.floor(WIN * 100 + 0.5)))

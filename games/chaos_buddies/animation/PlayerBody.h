@@ -74,6 +74,15 @@ public:
     // `from` (world): where the hand has it now (picked up off the ground,
     // task 122): the arm starts there instead of at the side. `low`: carried
     // low at the side with the arm hanging (a lantern), not held up.
+    // Chaos Buddies: a crate carried in both arms. `centre` (world) is the
+    // crate's middle, `half` its half size, `facing` the body's flat facing:
+    // each hand goes onto a side of the crate, a little under its middle,
+    // elbows out and down. nullopt lets go. Kept until changed.
+    void carryBox(const std::optional<glm::vec3>& centre, float half, const glm::vec3& facing) {
+        m_carryBox = centre;
+        m_carryHalf = half;
+        m_carryFacing = facing;
+    }
     void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f,
               const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
@@ -273,6 +282,9 @@ private:
     kke::Pose m_preLimit;
     std::vector<int> m_rightArm;
     uint64_t m_carryGuardFrames = 0;
+    std::optional<glm::vec3> m_carryBox; // carryBox(): the crate in both arms (Chaos Buddies)
+    float m_carryHalf = 0.45f;
+    glm::vec3 m_carryFacing{0.0f, 0.0f, 1.0f};
     int m_crawlBone[4] = { -2, -2, -2, -2 };
     glm::vec3 m_crawlLast[4]{}, m_crawlVel[4]{};
     bool m_crawlDown[4] = { false, false, false, false };

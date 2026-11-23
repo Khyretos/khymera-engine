@@ -12,6 +12,7 @@
 --   pos(), facing()
 --   pressed(action), held(action)   their own devices only
 --   hold(model or nil), speed(x), strike(clips, opts)
+--   carry(size, color) / carry(nil) / carry() -> centre: a crate locked in both arms
 --   eye()       camera position and forward (aiming)
 --   teleport(pos, facing)
 -- shared.cb.people[id], and shared.cb.each(fn) calls fn(person) for everyone in.
@@ -27,6 +28,7 @@ local p1 = {
   held = function(a) return input.held(a) end,
   hold = function(m) if player.hold then player.hold(m) end end,
   speed = function(x) if player.speedScale then player.speedScale(x) end end,
+  carry = function(...) if player.carry then return player.carry(...) end end,
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
   eye = function() return camera.position(), camera.forward() end,
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
@@ -42,6 +44,7 @@ local q = {
   held = function(a) return p2.held(a) end,
   hold = function(m) p2.hold(m) end,
   speed = function(x) p2.speedScale(x) end,
+  carry = function(...) if p2.carry then return p2.carry(...) end end,
   strike = function(c, o) p2.strike(c, o) end,
   eye = function() return p2.camera() end,
   teleport = function(at, face) p2.teleport(at, face) end,

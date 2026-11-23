@@ -170,6 +170,18 @@ void VersusModule::registerLua() {
         lua_pushboolean(L, m_p2->hold(model));
         return 1;
     });
+    // p2.carry(size [, color]) / p2.carry(nil) / p2.carry() -> centre: as player.carry
+    vm.registerFunction("p2", "carry", [this](lua_State* L) {
+        if (!in()) return 0;
+        if (lua_gettop(L) == 0) {
+            if (m_p2->carrying() <= 0.0f) return 0;
+            kke::ScriptVM::pushVec3(L, m_p2->carryCentre());
+            return 1;
+        }
+        if (lua_isnil(L, 1)) m_p2->carry(0.0f);
+        else m_p2->carry(float(luaL_checknumber(L, 1)), kke::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
+        return 0;
+    });
     vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));

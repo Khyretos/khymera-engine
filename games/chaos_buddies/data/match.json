@@ -3,6 +3,7 @@
   "teams": 2,
   "base_material": { "frame": "steel", "wall": "brick" },
   "win_demolish_pct": 90,
+  "wall_share": 0.05,
   "time_limit_min": 0,
   "time_up_rule": "lower_demolished_wins",
   "spawn_protect_s": 10,

@@ -1,27 +1,39 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
--- crates.lua: crate drops, carrying and the build pad count (docs/SPEC.md
--- section 3, rows 5, 6 and 7; design/04).
+-- crates.lua: crate drops, carrying, the pad stack and build crates
+-- (docs/SPEC.md section 3, rows 5, 6 and 7; design/04; DECISIONS D26-D28, D32).
 --
+-- A crate is always upright (Kees 2026-11-23): it is not a tumbling physics
+-- body but a static box that this script moves, with the Synty crate model
+-- (POLYGON_Construction SM_Prop_Crate_01) on it. It is in one of these states:
+--   fall     under its parachute, straight down at fall_speed
+--   fly      thrown, slapped or blown: a simple arc, stops at walls
+--   rest     on the ground (or on other crates)
+--   stack    in a pad's stack: 2 x 2 a layer, layer on layer
+--   carried  locked in someone's arms (person.carry / the rival)
 -- Drops: every `every_s` seconds (data/crates.json, preset from match.json)
--- a crate floats down under a parachute into the centre zone or the small
--- zone outside a gate, while the zone has fewer than its cap.
--- Carry: E (pad Y) picks up the crate in front of you; it rides in front of
--- your chest and you move at carry_speed[2] (75%). E again puts it down,
--- holding E for 0.35 s throws it. Every player can (scripts/_people.lua).
--- Pad: crates whose centre is inside a team's pad box count for that team.
+-- into the centre zone or the small zone outside a gate, while it has room.
+-- Carry: E (pad Y) picks up the crate in front of you, you walk at
+-- carry_speed[2] (75%); E puts it down, holding E throws it. Your item is
+-- put away while you carry (items.lua, D31).
+-- Pad: a crate that comes to rest on a pad snaps into its stack (D27).
+-- An order turns the top crates yellow: break them to find the item (D28).
 --
 -- For the other scripts, in shared.cb:
---   crates            id -> {zone, falling, carrier = "p1", "p2" or "rival"}
---   padCrates(team)   -> list of crate ids on that pad now
---   takeCrates(team, n) removes n crates from the pad (an order paid for); true if there were n
---   carriedBy(pid)    the crate id that player ("p1", "p2") carries, or nil
---   dropCarried(pid [, push])  they let go (a slap does this)
+--   crates                 c -> c, every crate record ({pos, state, ...})
+--   cratesNear(pos, r)     loose and stacked crates within r (not carried)
+--   push(c, velocity)      knock a crate flying (off a stack too, unless it is a build crate)
+--   grab(c, who) / release(c, pos, yaw, velocity)   for carriers (the rival)
+--   isTop(c)               the top of its stack (the only one you can lift)
+--   carriedBy(pid), dropCarried(pid [, push])
+--   padCrates(team), startBuild(team, n, done), building(team), hitCrates(...)
+--   crateSize()            -> width, height of a crate (m)
 
 local data = assert(cb.data("crates"))
 local match = assert(cb.data("match"))
 local preset = data.presets[match.crate_preset or "normal"] or data.presets.normal
-local SIZE = data.size_m or 0.9
+local SIZE = data.size_m or 0.7
 local FALL = data.fall_speed or 2.5
+local GRAVITY = 9.81
 
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
@@ -29,34 +41,95 @@ if not bases then
   print("crates.lua: no bases yet (arena.lua failed?)")
   return
 end
-local M = audio and audio.materials() or {}
 
--- Drop zones: the centre (big) and one in front of each gate (small).
-local zones = {
-  { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre },
-  { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 7, radius = 2.5, cap = preset.cap.side },
-  { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 7, radius = 2.5, cap = preset.cap.side },
-}
+-- ---------------------------------------------------------------- the look
+local COLOR = Vec(0.78, 0.3, 0.22)       -- the stand-in box, without the pack
+local BUILD_COLOR = Vec(0.95, 0.72, 0.2) -- a crate an order is being built in (break it)
+local BUILD_TINT = Vec(1.6, 1.25, 0.35)  -- the same on the model
+
+-- The model, scaled so it is SIZE wide; HEIGHT follows its shape.
+local crateModel = models and data.model and models.load(data.model) or nil
+local SCALE, HEIGHT, LIFT = 1, SIZE, 0
+if crateModel then
+  local lo, hi = models.bounds(crateModel)
+  local wide = math.max(hi.x - lo.x, hi.z - lo.z)
+  if wide > 0.01 then
+    SCALE = SIZE / wide
+    HEIGHT = (hi.y - lo.y) * SCALE
+    LIFT = -lo.y * SCALE -- from the box's bottom to the model's origin
+  end
+else
+  print("crates.lua: model " .. tostring(data.model) .. " is not installed (run tools/gather_assets for chaos_buddies); boxes stand in")
+end
+local HALF = HEIGHT / 2
+shared.cb.crateSize = function() return SIZE, HEIGHT end
+local parachute = models and models.load(data.parachute_model or "SM_Prop_Parachute_01") or nil
 
 local crates = {}
 shared.cb.crates = crates
-local parachute = models and models.load(data.parachute_model or "SM_Prop_Parachute_01") or nil
+
+-- The static box (it blocks bodies and is what raycasts and blasts find),
+-- and the model on it. Made again when the crate moves.
+local function place(c)
+  if c.body then physics.remove(c.body); c.body = nil end
+  if c.state == "carried" then
+    if c.inst then models.visible(c.inst, false) end
+    return
+  end
+  c.body = physics.box { pos = c.pos, size = Vec(SIZE, HEIGHT, SIZE), static = true, yaw = c.yaw,
+    color = c.build and BUILD_COLOR or COLOR, visible = crateModel == nil }
+  if crateModel then
+    if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE }) end
+    models.visible(c.inst, true)
+    models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
+    models.tint(c.inst, c.build and BUILD_TINT or Vec(1, 1, 1))
+  end
+  if c.chute then models.move(c.chute, c.pos + Vec(0, HALF, 0), c.yaw) end
+end
+
+-- A carried crate's model at `centre`, turned `yaw` (its box is out of the world).
+local function showAt(c, centre, yaw)
+  if not c.inst then return end
+  models.visible(c.inst, true)
+  models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
+end
+shared.cb.showCarried = showAt
+
+local function remove(c)
+  if c.body then physics.remove(c.body) end
+  if c.inst then models.remove(c.inst) end
+  if c.chute then models.remove(c.chute) end
+  crates[c] = nil
+end
+
+local function newCrate(at, state)
+  local c = { pos = at, yaw = math.random(0, 3) * 90, state = state, vel = Vec(0, 0, 0) }
+  crates[c] = c
+  place(c)
+  return c
+end
+
+-- ---------------------------------------------------------------- drops
+-- Drop zones: the centre (big) and one outside each gate (small), on the
+-- other side of the gate from the pad, so drops don't land on it.
+local zones = {
+  { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre },
+  { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 6 + Vec(0, 0, -6), radius = 2.5, cap = preset.cap.side },
+  { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 6 + Vec(0, 0, -6), radius = 2.5, cap = preset.cap.side },
+}
 
 local function inZone(zone)
   local n = 0
-  for _, c in pairs(crates) do if c.zone == zone.name then n = n + 1 end end
+  for c in pairs(crates) do if c.zone == zone.name then n = n + 1 end end
   return n
 end
 
 local function drop(zone)
   local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * zone.radius
-  local at = zone.pos + Vec(math.cos(a) * r, 22, math.sin(a) * r)
-  -- a red crate (the common tier): wood, light enough to carry (about 45 kg)
-  local id = physics.box { pos = at, size = Vec(SIZE, SIZE, SIZE), density = 60, color = Vec(0.78, 0.3, 0.22),
-    material = M.Wood or 0, friction = 0.8 }
-  local c = { id = id, zone = zone.name, falling = true }
-  if parachute then c.chute = models.spawn(parachute, { pos = at + Vec(0, SIZE, 0) }) end
-  crates[id] = c
+  local c = newCrate(zone.pos + Vec(math.cos(a) * r, 22, math.sin(a) * r), "fall")
+  c.zone = zone.name
+  -- the parachute's middle on the crate's top (no straps to the corners)
+  if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0) }) end
 end
 
 local since = preset.every_s * 0.5
@@ -73,72 +146,211 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
     end
     if best and room > 0 then drop(best) end
   end
-  -- Parachutes: hold the fall to FALL m/s until the crate is near the ground.
-  for id, c in pairs(crates) do
-    if c.falling then
-      local p, v = physics.position(id), physics.velocity(id)
-      if p.y < SIZE * 0.6 + 0.05 or (c.carrier) then
-        c.falling = false
-        if c.chute then models.remove(c.chute); c.chute = nil end
-      else
-        if v.y < -FALL then physics.setVelocity(id, Vec(v.x * 0.9, -FALL, v.z * 0.9)) end
-        if c.chute then models.move(c.chute, p + Vec(0, SIZE * 0.5, 0)) end
-      end
+end)
+
+-- ---------------------------------------------------------------- moving crates
+-- (lists first: a table can't gain or lose keys while pairs() walks it)
+local function all(test)
+  local list = {}
+  for c in pairs(crates) do
+    if test(c) then list[#list + 1] = c end
+  end
+  return list
+end
+
+local stack -- below
+
+-- One step of a falling or flying crate. Its own box is out of the world
+-- while it moves, so the rays only find the level, the walls and other crates.
+local function step(c, dt)
+  if c.body then physics.remove(c.body); c.body = nil end
+  local from = c.pos
+  if c.state == "fall" then
+    c.vel = Vec(0, -FALL, 0)
+  else
+    c.vel = c.vel + Vec(0, -GRAVITY * dt, 0)
+    -- sideways: stop at a wall
+    local flat = Vec(c.vel.x, 0, c.vel.z)
+    local d = flat:length() * dt
+    if d > 1e-4 then
+      local hit = physics.raycast(from, flat:normalized(), d + SIZE * 0.5)
+      if hit then c.vel = Vec(-c.vel.x * 0.2, c.vel.y, -c.vel.z * 0.2) end
+    end
+  end
+  local to = from + c.vel * dt
+  -- down: land on whatever is under it
+  if c.vel.y <= 0 then
+    local probe = math.abs(c.vel.y * dt) + HALF + 0.02
+    local hit = physics.raycast(from, Vec(0, -1, 0), probe)
+    if hit then
+      c.pos = Vec(to.x, hit.pos.y + HALF + 0.001, to.z)
+      c.vel = Vec(0, 0, 0)
+      c.state = "rest"
+      if c.chute then models.remove(c.chute); c.chute = nil end
+      place(c)
+      return
+    end
+  end
+  c.pos = to
+  if c.pos.y < -10 then return remove(c) end
+  place(c)
+end
+
+hook.Add("Tick", "cb.crates.move", function(dt)
+  for _, c in ipairs(all(function(c) return c.state == "fall" or c.state == "fly" end)) do step(c, dt) end
+  -- at rest on a pad: into the stack
+  for _, c in ipairs(all(function(c) return c.state == "rest" end)) do
+    for team in pairs(bases) do
+      local b = bases[team].pad
+      local p = c.pos
+      if p.x >= b.min.x and p.x <= b.max.x and p.z >= b.min.z and p.z <= b.max.z then stack(team, c) break end
     end
   end
 end)
 
--- Carrying, for each player (scripts/_people.lua). The crate is pulled to a
--- point in front of the chest every tick: it still collides, so it bumps
--- walls and other crates. "interact" is the engine's own action (E, pad Y),
--- so it is rebindable with the rest.
+-- ---------------------------------------------------------------- the pad stack
+local LAYER = 4
+local MAX_LAYERS = 4
+local HP = 6 -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
+local stacks = {} -- team -> list of crate records in slot order
+for team in pairs(bases) do stacks[team] = {} end
+
+local function slotPos(team, i)
+  local layer, k = (i - 1) // LAYER, (i - 1) % LAYER
+  local off = SIZE * 0.5 + 0.01
+  local x = (k % 2 == 0) and -off or off
+  local z = (k < 2) and -off or off
+  return bases[team].pad.centre + Vec(x, 0.11 + HALF + layer * HEIGHT, z)
+end
+
+-- Every crate of the stack in its slot (after a change).
+local function settle(team)
+  for i, c in ipairs(stacks[team]) do
+    local want = slotPos(team, i)
+    if c.slot ~= i or (c.pos - want):length() > 0.01 or c.dirty then
+      c.pos, c.yaw, c.slot, c.dirty = want, 0, i, nil
+      place(c)
+    end
+  end
+end
+
+stack = function(team, c)
+  local list = stacks[team]
+  if #list >= LAYER * MAX_LAYERS then return false end
+  c.state, c.team, c.zone = "stack", team, nil
+  list[#list + 1] = c
+  settle(team)
+  return true
+end
+
+-- Off the stack, wherever it goes next (carried, knocked flying).
+local function unstack(c)
+  local team = c.team
+  local list = stacks[team] or {}
+  for i, x in ipairs(list) do
+    if x == c then table.remove(list, i) break end
+  end
+  c.team, c.slot = nil, nil
+  if team then settle(team) end -- the ones above drop into the gap
+end
+
+shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #stacks[c.team] end
+
+shared.cb.padCrates = function(team)
+  local list = {}
+  for _, c in ipairs(stacks[team]) do
+    if not c.build then list[#list + 1] = c end
+  end
+  return list
+end
+
+-- ---------------------------------------------------------------- pushing, carrying
+shared.cb.push = function(c, velocity)
+  if c.state == "carried" or c.build then return end
+  if c.state == "stack" then unstack(c) end
+  c.state, c.vel = "fly", velocity
+  if c.pos.y < HALF + 0.2 then c.pos = c.pos + Vec(0, 0.05, 0) end
+end
+
+shared.cb.cratesNear = function(pos, r)
+  local list = {}
+  for c in pairs(crates) do
+    if c.state ~= "carried" and (c.pos - pos):length() < r then list[#list + 1] = c end
+  end
+  return list
+end
+
+shared.cb.grab = function(c, who)
+  if c.state == "stack" then unstack(c) end
+  if c.chute then models.remove(c.chute); c.chute = nil end
+  c.state, c.carrier, c.zone = "carried", who, nil
+  place(c)
+end
+
+shared.cb.release = function(c, pos, yaw, velocity)
+  c.carrier = nil
+  c.pos, c.yaw = pos, yaw or c.yaw
+  if velocity and velocity:length() > 0.1 then
+    c.state, c.vel = "fly", velocity
+  else
+    c.state, c.vel = "fly", Vec(0, 0, 0) -- lands where it is let go
+  end
+  place(c)
+end
+
+-- Players (scripts/_people.lua). The arms hold the crate: person.carry puts
+-- both hands on its sides; the model rides between them (D26).
 local THROW_HOLD = 0.35
 local speeds = data.carry_speed or { 1, 0.75, 0.5 }
-local carry = {} -- person id -> {crate, held, start}
+local carry = {} -- person id -> {c, held, start}
 
 local function stateOf(person)
   carry[person.id] = carry[person.id] or {}
   return carry[person.id]
 end
 
-local function holdPoint(person)
-  return person.pos() + person.facing() * 0.85 + Vec(0, 1.05, 0)
+local function yawOf(dir) return math.deg(math.atan(dir.x, dir.z)) end
+
+local function pickUp(person, c)
+  local st = stateOf(person)
+  shared.cb.grab(c, person.id)
+  st.c = c
+  if shared.cb.stow then shared.cb.stow(person.id, true) end -- hands free for the crate
+  person.carry(SIZE, COLOR, crateModel == nil)
+  person.speed(speeds[2])
 end
 
-local function setCarried(person, id)
+local function letGo(person, velocity)
   local st = stateOf(person)
-  if st.crate and crates[st.crate] then crates[st.crate].carrier = nil end
-  st.crate = id
-  if id then
-    crates[id].carrier = person.id
-    crates[id].zone = nil -- it no longer fills a drop zone
-  end
-  person.speed(id and speeds[2] or speeds[1])
+  local c = st.c
+  if not c then return end
+  local at = person.carry() or (person.pos() + person.facing() * (SIZE * 0.5 + 0.22) + Vec(0, 1.0, 0))
+  person.carry(nil)
+  person.speed(speeds[1])
+  st.c, st.held = nil, false
+  shared.cb.release(c, at + person.facing() * 0.08, yawOf(person.facing()), velocity)
+  if shared.cb.stow then shared.cb.stow(person.id, false) end -- the item comes back out
 end
 
 shared.cb.carriedBy = function(pid)
   local st = carry[pid]
-  return st and st.crate or nil
+  return st and st.c ~= nil
 end
 
 shared.cb.dropCarried = function(pid, push)
-  local st, person = carry[pid], shared.cb.people[pid]
-  if not st or not st.crate or not person then return end
-  local id = st.crate
-  setCarried(person, nil)
-  st.held = false
-  if push then physics.setVelocity(id, physics.velocity(id) + push) end
+  local person = shared.cb.people[pid]
+  if person and carry[pid] then letGo(person, push) end
 end
 
 local function nearestCrate(person)
   local here, ahead = person.pos(), person.facing()
-  local best, bestD = nil, 1.8
-  for id, c in pairs(crates) do
-    if not c.carrier and not c.falling then
-      local off = physics.position(id) - here
+  local best, bestD = nil, 1.6
+  for c in pairs(crates) do
+    if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) then
+      local off = c.pos - here
       local flat = Vec(off.x, 0, off.z)
       local d = flat:length()
-      if d < bestD and (d < 0.9 or flat:normalized():dot(ahead) > 0.3) then best, bestD = id, d end
+      if d < bestD and (d < 0.8 or flat:normalized():dot(ahead) > 0.3) and off.y < 2.2 then best, bestD = c, d end
     end
   end
   return best
@@ -157,86 +369,116 @@ hook.Add("Think", "cb.crates.carry", function()
     local st = stateOf(person)
     if person.pressed("interact") then
       st.held, st.start = true, kke.time()
-      if not st.crate and not nearButton(person) then
-        local id = nearestCrate(person)
-        if id then setCarried(person, id); st.held = false end -- this press picked it up
+      if not st.c and not nearButton(person) then
+        local c = nearestCrate(person)
+        if c then pickUp(person, c); st.held = false end -- this press picked it up
       end
     end
-    if st.held and st.crate and not person.held("interact") then
-      st.held = false
-      local id = st.crate
+    if st.held and st.c and not person.held("interact") then
       local throw = kke.time() - st.start >= THROW_HOLD
-      setCarried(person, nil)
-      physics.setVelocity(id, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or Vec(0, 0, 0))
+      letGo(person, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or nil)
     end
-  end)
-end)
-
-hook.Add("Tick", "cb.crates.hold", function()
-  shared.cb.each(function(person)
-    local st = stateOf(person)
-    if not st.crate then return end
-    if not crates[st.crate] then st.crate = nil; person.speed(speeds[1]); return end
-    local off = holdPoint(person) - physics.position(st.crate)
-    if off:length() > 2.5 then return shared.cb.dropCarried(person.id) end -- caught on something: let go
-    physics.setVelocity(st.crate, off * 14)
+    -- the model between the hands, level, facing the way they face
+    if st.c then
+      local at = person.carry()
+      if at then showAt(st.c, at, yawOf(person.facing())) end
+    end
   end)
 end)
 shared.cb.each(function(person) person.speed(speeds[1]) end)
 
--- The pad count.
-local function onPad(team, p)
-  local box = bases[team].pad
-  return p.x >= box.min.x and p.x <= box.max.x and p.z >= box.min.z and p.z <= box.max.z and p.y <= box.max.y + 1
-end
-
-shared.cb.padCrates = function(team)
-  local list = {}
-  for id, c in pairs(crates) do
-    if not c.carrier and onPad(team, physics.position(id)) then list[#list + 1] = id end
+-- ---------------------------------------------------------------- orders
+local builds = {} -- team -> {left, done}
+shared.cb.building = function(team) return builds[team] ~= nil end
+shared.cb.startBuild = function(team, n, done)
+  if builds[team] then return false end
+  local list = stacks[team]
+  local free = {}
+  for i = #list, 1, -1 do
+    if not list[i].build then free[#free + 1] = list[i] end
+    if #free == n then break end
   end
-  return list
-end
-
-shared.cb.takeCrates = function(team, n)
-  local list = shared.cb.padCrates(team)
-  if #list < n then return false end
-  for i = 1, n do
-    physics.remove(list[i])
-    crates[list[i]] = nil
+  if #free < n then return false end
+  builds[team] = { left = n, done = done }
+  for _, c in ipairs(free) do
+    c.build, c.hp, c.dirty = team, HP, true -- yellow
   end
+  settle(team)
   return true
 end
 
--- The count over each pad.
+local function splinters(at)
+  for _ = 1, 5 do
+    local v = Vec(math.random() - 0.5, math.random() * 0.8 + 0.4, math.random() - 0.5) * 6
+    local id = physics.box { pos = at + Vec(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * SIZE * 0.6,
+      size = Vec(0.35, 0.04, 0.12), density = 400, color = COLOR * 0.8, velocity = v, yaw = math.random() * 360 }
+    timer.Simple(2.5 + math.random(), function() physics.remove(id) end)
+  end
+  if fx then fx.play("sparks", at) end
+  if audio then audio.impact(at, "Wood", 0.8) end
+end
+
+local function breakCrate(c)
+  local team, at = c.build, c.pos
+  unstack(c)
+  remove(c)
+  splinters(at)
+  local b = builds[team]
+  if b then
+    b.left = b.left - 1
+    if b.left <= 0 then
+      builds[team] = nil
+      b.done(Vec(at.x, 0, at.z))
+    end
+  end
+end
+
+-- A hit on build crates: from `from` along `dir` (flat) within `reach` for
+-- a slap or a swing; dir nil for a shot or a blast (all within reach).
+local function hitCrates(from, dir, reach, damage)
+  for _, c in ipairs(all(function(c) return c.build ~= nil end)) do
+    local off = c.pos - from
+    local flat = Vec(off.x, 0, off.z)
+    local inFront = not dir or (flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3)
+    if off:length() < reach + SIZE * 0.6 and inFront then
+      c.hp = c.hp - damage
+      if c.hp <= 0 then breakCrate(c) else splinters(from + off * 0.6) end
+    end
+  end
+end
+shared.cb.hitCrates = hitCrates
+
+hook.Add("CbSlap", "cb.crates.hit", function(from, dir, _, damage, reach) hitCrates(from, dir, reach, damage) end)
+hook.Add("CbMelee", "cb.crates.hit", function(from, dir, reach, damage) hitCrates(from, dir, reach, damage) end)
+hook.Add("CbShot", "cb.crates.hit", function(at, _, damage) hitCrates(at, nil, 0.1, damage) end)
+hook.Add("CbBlast", "cb.crates.hit", function(at, radius, push, damage)
+  hitCrates(at, nil, radius * 0.6, (damage or 0) + 100)
+  -- every other crate in reach flies (stacked ones off their stack)
+  for _, c in ipairs(shared.cb.cratesNear(at, radius)) do
+    local off = c.pos - at
+    local f = 1 - off:length() / radius
+    shared.cb.push(c, (off + Vec(0, 0.8, 0)):normalized() * push * f)
+  end
+end)
+
+-- ---------------------------------------------------------------- the count over each pad
 local padSigns = {}
 for team, b in pairs(bases) do
-  if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 2.6, 0), title = "Build pad", text = "0 crates", reach = 30 } end
+  if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 4.2, 0), title = "Build pad", text = "0 crates", reach = 30 } end
 end
-local lastCount = {}
+local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do
     local n = #shared.cb.padCrates(team)
-    if n ~= lastCount[team] and padSigns[team] then
-      lastCount[team] = n
-      sign.text(padSigns[team], "Build pad", n == 1 and "1 crate" or (n .. " crates"))
+    local text = n == 1 and "1 crate" or (n .. " crates")
+    if builds[team] then text = text .. string.format(", break %d yellow", builds[team].left) end
+    if text ~= lastText[team] and padSigns[team] then
+      lastText[team] = text
+      sign.text(padSigns[team], "Build pad", text)
     end
   end
 end)
 
--- Crates that fall off the world are gone.
-timer.Create("cb.crates.cleanup", 2, 0, function()
-  for id, c in pairs(crates) do
-    if physics.position(id).y < -10 then
-      for pid, st in pairs(carry) do
-        if st.crate == id then setCarried(shared.cb.people[pid], nil) end
-      end
-      if c.chute then models.remove(c.chute) end
-      physics.remove(id)
-      crates[id] = nil
-    end
-  end
-end)
-
-print(string.format("crates: preset %s, a crate every %g s, caps centre %d, sides %d",
-  match.crate_preset or "normal", preset.every_s, preset.cap.centre, preset.cap.side))
+print(string.format("crates: preset %s, a crate every %g s, caps centre %d, sides %d; %s, %.2f x %.2f m",
+  match.crate_preset or "normal", preset.every_s, preset.cap.centre, preset.cap.side,
+  crateModel and ("model " .. data.model) or "stand-in boxes", SIZE, HEIGHT))
