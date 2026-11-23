@@ -368,6 +368,18 @@ Two live settings trade looks for speed, per head:
   of the simulation and turns with the head exactly as styled, so it costs
   nothing on the CPU. A game can lower it for crowds, far away heads, or
   a phone; the cloth demo's panel has it as "Hair physics".
+- Hair LOD (PF12b, off by default): `world.setHairLod(lod)` and
+  `world.setHairViewer(cameraPosition)` (every frame) make each head's
+  motion follow its distance, so a crowd's far heads cost less without the
+  game doing it head by head. `HairLod::nearDistance` (full motion up to
+  here), `farDistance` and `farMotion` (the motion from there on) and
+  `solidDistance` (past it the hair is not simulated at all, 0 = never) are
+  all tunable. The game's own `setHairMotion` is the most a hair moves; the
+  distance takes from it. Measured in the cloud with 16 long-haired heads
+  3 m apart: 5.58 ms a step with it off, 4.72 ms with near 4 m, far 30 m,
+  far motion 0.35, and 3.67 ms when hair past 36 m is solid
+  (`HairLod.DISABLED_PrintsWhatTheLodSaves`). It changes how far hair moves,
+  so it waits for a near/far look-check before it is on by default.
 - `drawn.setDetail(share)`: at most this share of the hairs is drawn
   (0.05 to 1), each wider by the square root so the hair looks as full.
   Distance lowers it further by itself (below). The demo's "Hair detail".

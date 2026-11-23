@@ -123,6 +123,9 @@ public:
     void setHairJoint(HairId id, const glm::mat4& head) override;
     void resetHair(HairId id) override;
     void setHairMotion(HairId id, float motion) override;
+    void setHairLod(const HairLod& lod) override;
+    const HairLod& hairLod() const override;
+    void setHairViewer(const glm::vec3& position) override;
     void setHairOnCloth(HairId id, bool on) override;
     void setHairVolume(HairId id, float volume, float cohesion) override;
     void setClothSubstepFocus(bool on) override;

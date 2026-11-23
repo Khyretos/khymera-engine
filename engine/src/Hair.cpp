@@ -666,4 +666,14 @@ std::vector<std::string> hairstyleNames() {
     return { "afro", "puff", "high-top fade", "twist-out", "bantu knots", "box braids", "cornrows", "locs", "two-strand twists" };
 }
 
+float hairLodMotion(const HairLod& lod, float distance) {
+    if (!lod.enabled) return 1.0f;
+    if (lod.solidDistance > 0.0f && distance >= lod.solidDistance) return 0.0f;
+    const float far = std::clamp(lod.farMotion, 0.0f, 1.0f);
+    if (distance <= lod.nearDistance) return 1.0f;
+    if (distance >= lod.farDistance || lod.farDistance <= lod.nearDistance) return far;
+    const float t = (distance - lod.nearDistance) / (lod.farDistance - lod.nearDistance);
+    return 1.0f + (far - 1.0f) * t;
+}
+
 } // namespace kke

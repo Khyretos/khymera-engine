@@ -154,6 +154,8 @@ void initJoltOnce() {
 
 struct JoltWorld::Impl : public JPH::ContactListener {
     Settings settings;
+    HairLod hairLod;       // RigidWorld::setHairLod, given to the cloth system once it exists
+    glm::vec3 hairViewer{0.0f};
     BroadPhaseLayers broadLayers;
     ObjectVsBroadPhase objectVsBroad;
     ObjectPairs objectPairs;
@@ -259,6 +261,8 @@ struct JoltWorld::Impl : public JPH::ContactListener {
             cloth->setRestSubsteps(settings.clothRestSubsteps);
             cloth->setRestDrawn(settings.clothRestDrawn);
             cloth->setGpu(clothGpu);
+            cloth->setHairLod(hairLod);
+            cloth->setHairViewer(hairViewer);
         }
         return *cloth;
     }
@@ -1984,6 +1988,18 @@ void JoltWorld::removeHair(HairId id) {
 }
 size_t JoltWorld::hairCount() const { return m->cloth ? m->cloth->hairCount() : 0; }
 bool JoltWorld::hairPositions(HairId id, std::vector<glm::vec3>& out) const { return m->cloth && m->cloth->hairPositions(id, out); }
+void JoltWorld::setHairLod(const HairLod& lod) {
+    m->hairLod = lod;
+    if (m->cloth) m->cloth->setHairLod(lod);
+}
+
+const HairLod& JoltWorld::hairLod() const { return m->hairLod; }
+
+void JoltWorld::setHairViewer(const glm::vec3& position) {
+    m->hairViewer = position;
+    if (m->cloth) m->cloth->setHairViewer(position);
+}
+
 void JoltWorld::setHairMotion(HairId id, float motion) {
     if (m->cloth) m->cloth->setHairMotion(id, motion);
 }
