@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/Gui.h"
 #include "kke/InputEvent.h"
 #include "VulkanViews.h"
 // The Vulkan backend: Application still drives its frame (docs/BACKENDS.md, render).
@@ -6,6 +7,7 @@
 #include "VulkanShadowMap.h"
 #include "LightingBuffer.h"
 #include "DebugUi.h"
+#include "backends/imgui/vulkan/DebugUiVulkan.h"
 #include "VulkanGpuDevice.h"
 #include "VulkanCommandList.h"
 #include "VulkanDevice.h"
@@ -547,8 +549,9 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         m_defaultTextureGroup = group;
     }
 
-    m_debugUi = std::make_unique<DebugUi>(m_window, m_renderer->device(), m_renderer->overlayRenderPass(),
-                                           m_renderer->swapChainImageCount(), !m_renderer->outputEncodesSrgb());
+    m_debugUi = makeDebugUi(m_window, m_renderer->device(), m_renderer->overlayRenderPass(), m_renderer->swapChainImageCount(),
+                            !m_renderer->outputEncodesSrgb());
+    gui::setImageProvider([this](const std::string& path) { return guiImage(path); });
     // Shipping builds start (and stay) with the developer panels hidden.
     m_debugUi->setVisible(dev::kEnabled);
     markStart("engine set-up");
@@ -635,6 +638,9 @@ Application::~Application() {
     // RenderContext during its own teardown) but safely, since the
     // waitDeviceIdle() at the top of this destructor already
     // guarantees nothing is still using it on the GPU by this point.
+    for (auto& [path, image] : m_guiImages) DebugUi::removeTexture(image.id); // the panels' side first, then the textures
+    m_guiImages.clear();
+    gui::setImageProvider({});
     if (m_renderer) {
         m_shadowMapLayout.reset();
         removeFrameCompute(m_textureStreamer.get());
@@ -2626,7 +2632,8 @@ void Application::run() {
                 }
                 const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
                 KKE_ENGINE_SECTION("developer UI");
-                m_debugUi->render(cmd);
+                rhi::VulkanCommandList uiList(cmd);
+                m_debugUi->render(uiList);
             }
 
             benchBeforeEnd = BenchClock::now();
@@ -3520,6 +3527,19 @@ void Application::feedTools() {
 
 void Application::removeEventClaim(int id) {
     std::erase_if(m_eventClaims, [id](const auto& c) { return c.first == id; });
+}
+
+uint64_t Application::guiImage(const std::string& path) {
+    if (!m_renderer || !m_debugUi) return 0; // the GL tier shows no textures in panels
+    if (const auto it = m_guiImages.find(path); it != m_guiImages.end()) return it->second.id;
+    GuiImage image;
+    try {
+        image.texture = std::make_unique<Texture>(m_renderer->device(), path);
+    } catch (const std::exception& e) {
+        log::get("Application")->warn("image {} for a panel: {}", path, e.what());
+    }
+    if (image.texture) image.id = DebugUi::addTexture(image.texture->ref());
+    return m_guiImages.emplace(path, std::move(image)).first->second.id; // a failed one is kept as 0: it is not read again every frame
 }
 
 glm::uvec2 Application::frameSize() const {

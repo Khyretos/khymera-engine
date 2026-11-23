@@ -503,27 +503,34 @@ void CrowdDemoModule::buildTown() {
     if (const char* v = std::getenv("KKE_TOWN_SEAMLESS"); v && *v) m_dresser.seamless = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_DRESS"); v && *v) o.dress = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SEED"); v && *v) o.seed = std::strtoull(v, nullptr, 10);
-    // Task 158-9b (TownBlueprint.h): hand edits to the houses' inside walls, laid over the plans of this
-    // seed every time the town is made: data/blueprints/city-<seed>.json (KKE_TOWN_EDITS=<file> another).
-    // A wall taken out stays out when the town is regenerated. A missing file is no edits; a bad one is said once.
+    // Task 158-9b (TownBlueprint.h): hand edits to a building's inside walls, laid over its plans every time the town is
+    // made: data/blueprints/city-<seed>-b<unit>.json, one file for each building (its cells start at 0, 0, so a key names
+    // a wall of that building only). KKE_TOWN_EDITS=<folder> reads them from another folder. A missing file is no edits;
+    // a bad one is said once. The first version's one city-<seed>.json cannot say which building a key meant: it is ignored.
     {
         std::error_code ec;
-        std::string file;
-        if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) file = v;
-        else file = (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/" + kke::blueprint::editsFile("city", o.seed);
-        if (fs::is_regular_file(file, ec)) {
+        std::string folder;
+        if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) folder = v;
+        else folder = (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+        const uint64_t seed = o.seed;
+        if (const fs::path old = fs::path(folder) / ("city-" + std::to_string(seed) + ".json"); fs::is_regular_file(old, ec))
+            kke::log::get(name())->warn("town: {} is the first version's edits file (its keys name no building) and is ignored; the editor writes city-{}-b<unit>.json", old.string(), seed);
+        o.editsFor = [this, folder, seed](int unit) -> std::shared_ptr<const kke::blueprint::Edits> {
+            const fs::path file = fs::path(folder) / ("city-" + std::to_string(seed) + "-b" + std::to_string(unit) + ".json");
+            std::error_code code;
+            if (!fs::is_regular_file(file, code)) return nullptr;
             std::ifstream in(file, std::ios::binary);
             std::stringstream text;
             text << in.rdbuf();
             auto edits = std::make_shared<kke::blueprint::Edits>();
             std::string why;
-            if (kke::blueprint::editsFromJson(text.str(), *edits, &why)) {
-                kke::log::get(name())->info("town: {} hand edits of the inside walls from {}", edits->removed.size() + edits->edges.size(), file);
-                o.edits = std::move(edits);
-            } else {
-                kke::log::get(name())->warn("town: {} is not a blueprint edits file: {}", file, why);
+            if (!kke::blueprint::editsFromJson(text.str(), *edits, &why)) {
+                kke::log::get(name())->warn("town: {} is not a blueprint edits file: {}", file.string(), why);
+                return nullptr;
             }
-        }
+            kke::log::get(name())->info("town: {} hand edits of building {} from {}", edits->removed.size() + edits->edges.size(), unit, file.string());
+            return edits;
+        };
     }
     // POLYGON Office's plaster and trim walls for four of the six styles (CrowdDemoTown.cpp; on by default,
     // checked on soucouyant): KKE_TOWN_OFFICE_WALLS=0 the Shops brick everywhere; KKE_TOWN_OFFICE_FLIP=1 turns them round.

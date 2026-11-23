@@ -1686,15 +1686,13 @@ Scene view, bottom tab "2D". It edits the tilemaps a game's scripts made with `t
 
 Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one step every 10 frames through the same calls the mouse uses: `layer:N` (the Nth layer), `tile:n`, `tool:paint|erase|fill|rect|pick`, `paint:x:y`, `erase:x:y`, `fill:x:y`, `rect:x1:y1:x2:y2` (cells, y up from the lower left), `solid:on|off` (for the picked tile), `lightmove:N:x:y`, `spritemove:N:x:y` (the Nth, from 0), `objsel:name`, `objmove:name:x:y` (cells), `objdel:name`, `objadd:name:x:y`, `marks:on|off`, `picture:on|off`, `controls:on|off` (off leaves the map alone in the window), `undo`, `redo`, `save`, `fit`. Example: `KKE_WINDOW=1700x1300 KKE_EDITOR=1 KKE_SCRIPTS_DIR=demos/two_d_demo/scripts KKE_EDITOR_2D_STEPS="layer:0,tile:4,rect:3:6:9:6,tile:2,rect:12:3:14:5,fit,controls:off" ./kke game starter_game` (a *save* step writes the file into that folder, so leave it out of runs on committed demos or delete the file after).
 
-- **Picture**: on by default. Each tile is painted in the average colour of its cell in the atlas picture (the tileset's own look, see-through pixels ignored), and so is the palette; a cell with no picture falls back to a colour per tile number. Off shows the number colours. Step `picture:on|off`.
-
-- **Picture**: on by default. Each tile (and each palette square) is painted in the average colour of its cell in the atlas picture, see-through pixels ignored; a cell with no picture falls back to a colour per tile number. Off shows the number colours everywhere.
+- **Picture**: on by default. Each tile and each palette square shows its cell of the atlas picture itself once the game has drawn the layer (`ScriptTwoD::tilePicture`, drawn with `gui::texture` and `DrawList::addImage`); tiles that don't stop bodies are faded. Before that, or when the picture can't be read, it shows the cell's average colour, and a cell with no picture a colour per tile number. Off shows the number colours. Step `picture:on|off`.
 
 - **Objects** (Tiled object layers, `twod.tiled`): orange points, boxes and ellipses with their names (marks on). Tool *move*: drag an object, right button deletes it. Tool *add*: a click puts a point object (type `marker`) there. Each is one undo step. *Save* writes them to `tilemap_edits.json` ("objects": moved position, deleted, added); the next run of the game gets the edited list in `twod.tiled(...).objects` (moved `pos`, no deleted ones, the added ones with `type = "marker"` and empty `props`). The running game keeps what it already made from them.
 
 - **Lights and sprites**: the *move* tool also drags a light or a sprite that follows no body (undo step). *Save* writes it to `tilemap_edits.json` ("marks": the Nth light or sprite a script made); the script's next run puts it there. A script that moves it every frame wins over the editor.
 
-Not yet: drawing physics shapes, the atlas picture itself drawn in the cells (only its colours), auto-tile rules (LDtk).
+Not yet: drawing physics shapes and auto-tile rules (LDtk; the engine layer has `AutoTile.h`, the panel does not use it yet).
 
 ## The City panel (task 93)
 
@@ -2032,6 +2030,21 @@ backend"), and `tools/ci/check_layer.py` fails on an ImGui include anywhere
 else. The names are ImGui's with a small first letter and no `Get`
 (`ImGui::GetContentRegionAvail` is `gui::contentRegionAvail`), so ImGui's
 own documentation still explains every call.
+
+A picture in a panel (an atlas, a preview) is an engine texture turned into
+a `gui::TextureId` with `gui::texture(texture)` (a `kke::Texture` or the
+`rhi::Texture` a module made; the same id every time, 0 while the tool UI
+isn't running). Draw it as a widget with `gui::image(id, size, uvMin, uvMax,
+tint)` or anywhere with `DrawList::addImage`; the UVs pick a part of it, such
+as an atlas cell. Call `gui::forgetTexture(texture)` before the texture is
+destroyed (the id is freed a few frames later, after the frames still drawing
+it). It works on Vulkan and on the GL tier. For a picture that is only a
+file on disk, `gui::imageFile(path)` loads it once and gives its id.
+
+```cpp
+const gui::TextureId atlas = gui::texture(*m_atlas); // kke::Texture
+gui::image(atlas, glm::vec2(32.0f), glm::vec2(uv.x, uv.y), glm::vec2(uv.z, uv.w)); // one cell
+```
 
 Three helpers stand in for plain calls (Dear ImGui 1.92 and 1.93 changed
 what those calls mean):

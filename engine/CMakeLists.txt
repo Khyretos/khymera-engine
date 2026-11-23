@@ -30,6 +30,7 @@ set(ENGINE_SOURCES
     src/backends/render/vulkan/VulkanRendererHeadset.cpp
     src/backends/render/vulkan/VulkanRendererFrameGen.cpp
     src/backends/imgui/DebugUi.cpp
+    src/backends/imgui/vulkan/DebugUiVulkan.cpp
     src/backends/imgui/GuiImGui.cpp
     src/EditorShell.cpp
     src/EditorHints.cpp
@@ -68,8 +69,8 @@ set(ENGINE_SOURCES
     src/backends/sdl/RuntimeFolder.cpp
     src/LogoMesh.cpp
     src/LogoIntro.cpp
-    src/backends/rmlui/RmlVulkanRenderInterface.cpp
-    src/backends/rmlui/RmlVulkanLayers.cpp
+    src/backends/rmlui/vulkan/RmlVulkanRenderInterface.cpp
+    src/backends/rmlui/vulkan/RmlVulkanLayers.cpp
     src/backends/rmlui/RmlFilters.cpp
     src/GameManifest.cpp
     src/EngineSettings.cpp
@@ -331,6 +332,7 @@ set(ENGINE_SOURCES
     src/ContactShadows.cpp
     src/AudioDiffraction.cpp
     src/TwoD.cpp
+    src/AutoTile.cpp
     src/TiledMap.cpp
     src/LdtkMap.cpp
     src/AsepriteFile.cpp
@@ -524,7 +526,9 @@ set(ENGINE_HEADERS
     include/kke/Renderer.h
     include/kke/VirtualTextureSettings.h
     src/backends/render/vulkan/VulkanCheck.h
-    src/backends/render/vulkan/DebugUi.h
+    src/DebugUi.h
+    src/backends/imgui/ImGuiRenderer.h
+    src/backends/imgui/vulkan/DebugUiVulkan.h
     src/backends/render/vulkan/ShaderUtils.h
     include/kke/Module.h
     include/kke/LogoMesh.h
@@ -532,7 +536,7 @@ set(ENGINE_HEADERS
     include/kke/EngineError.h
     include/kke/Capabilities.h
     include/kke/Application.h
-    src/backends/rmlui/RmlVulkanRenderInterface.h
+    src/backends/rmlui/vulkan/RmlVulkanRenderInterface.h
     include/kke/GameManifest.h
     include/kke/EngineSettings.h
     include/kke/ModelAsset.h

@@ -20,7 +20,7 @@ class RenderInterface_GL3; // third_party/rmlui-gl3
 
 namespace kke {
 
-class RmlVulkanRenderInterface; // the engine's Vulkan backend for RmlUi (engine/src/ui)
+class RmlFrameRenderer; // RmlUi's renderer for the GPU in use (engine/src/backends/rmlui/RmlFrameRenderer.h)
 
 // SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle
 // only — see README/git history). This slice made RmlUi fully visible:
@@ -167,7 +167,7 @@ private:
     class EngineSystemInterface;
     struct State;
     std::unique_ptr<State> m_state;
-    std::unique_ptr<RmlVulkanRenderInterface> m_renderInterface;
+    std::unique_ptr<RmlFrameRenderer> m_renderInterface;
     std::unique_ptr<RenderInterface_GL3> m_glRenderInterface; // the GL tier's, instead
     bool m_exactScale = false;
     bool m_hidden = false; // setHidden

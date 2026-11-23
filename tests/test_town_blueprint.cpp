@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -121,7 +122,56 @@ TEST(TownBlueprint, TheTownUsesTheEdits) {
     kke::blueprint::Document far;
     far.width = far.height = 10000;
     ASSERT_TRUE(kke::blueprint::edit(far, *edits, "e:0:9000,9000:s", Change::Wall));
-    o.edits = edits;
+    o.editsFor = [edits](int) { return edits; };
     const auto with = kke_crowd::buildTown(o);
     EXPECT_EQ(with.pieces.size(), plain.pieces.size());
+}
+
+// Every building's cells start at (0, 0), so two buildings have walls with the same key. An edit for one building must
+// not touch the other (the first version applied one list to all of them: taking a wall out of one house took it out of
+// every house with that cell).
+TEST(TownBlueprint, AnEditForOneBuildingLeavesTheOthersAlone) {
+    kke_crowd::TownOptions o;
+    o.blocks = 3;
+    const auto plain = kke_crowd::buildTown(o);
+    ASSERT_GE(plain.buildings.size(), 2u);
+    // Two buildings that have a wall place with the same key, each with a wall (not a door) there.
+    int first = -1, second = -1;
+    std::string key;
+    for (size_t i = 0; i < plain.buildings.size() && first < 0; ++i)
+        for (size_t j = i + 1; j < plain.buildings.size() && first < 0; ++j)
+            for (const auto& e : plain.buildings[i].doc.edges) {
+                if (e.kind != kke::blueprint::EdgeKind::Wall) continue;
+                const auto* other = plain.buildings[j].doc.edge(e.key());
+                if (!other || other->kind != kke::blueprint::EdgeKind::Wall) continue;
+                first = int(i);
+                second = int(j);
+                key = e.key();
+                break;
+            }
+    ASSERT_GE(first, 0) << "no two buildings share a wall key in this town";
+    const int unitA = plain.buildings[size_t(first)].unit, unitB = plain.buildings[size_t(second)].unit;
+    auto removal = [&](const kke_crowd::TownBuilding& b) {
+        auto edits = std::make_shared<Edits>();
+        EXPECT_TRUE(kke::blueprint::edit(b.doc, *edits, key, Change::Remove));
+        return edits;
+    };
+    // What the edits changed in each building, by unit.
+    auto changed = [&](bool a, bool b) {
+        kke_crowd::TownOptions q = o;
+        const auto ea = removal(plain.buildings[size_t(first)]);
+        const auto eb = removal(plain.buildings[size_t(second)]);
+        q.editsFor = [&, a, b](int unit) -> std::shared_ptr<const Edits> {
+            if (a && unit == unitA) return ea;
+            if (b && unit == unitB) return eb;
+            return nullptr;
+        };
+        std::map<int, int> byUnit;
+        for (const auto& building : kke_crowd::buildTown(q).buildings) byUnit[building.unit] = building.handEdits;
+        return byUnit;
+    };
+    const auto onlyA = changed(true, false), both = changed(true, true);
+    EXPECT_EQ(onlyA.at(unitA), 1) << "the edit for building A changed nothing there";
+    EXPECT_EQ(onlyA.at(unitB), 0) << "building B was changed by A's edit: the edits are not kept apart";
+    EXPECT_EQ(both.at(unitB), 1);
 }

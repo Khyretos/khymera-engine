@@ -271,6 +271,13 @@ bool checkbox(const char* l, bool* v) { return ImGui::Checkbox(l, v); }
 bool radioButton(const char* l, bool a) { return ImGui::RadioButton(l, a); }
 bool radioButton(const char* l, int* v, int b) { return ImGui::RadioButton(l, v, b); }
 void progressBar(float f, Vec2 s, const char* o) { ImGui::ProgressBar(f, iv(s), o); }
+void image(TextureId t, Vec2 s, Vec2 ua, Vec2 ub, uint32_t tint) {
+    if (t == 0) {
+        ImGui::Dummy(iv(s));
+        return;
+    }
+    ImGui::ImageWithBg(ImTextureRef(ImTextureID(t)), iv(s), iv(ua), iv(ub), ImVec4(0, 0, 0, 0), ImGui::ColorConvertU32ToFloat4(tint));
+}
 bool beginCombo(const char* l, const char* p, int f) { return ImGui::BeginCombo(l, p, f); }
 void endCombo() { ImGui::EndCombo(); }
 bool combo(const char* l, int* c, const char* const items[], int n, int h) { return ImGui::Combo(l, c, items, n, h); }
@@ -608,6 +615,13 @@ void DrawList::addBezierCubic(Vec2 a, Vec2 b, Vec2 c, Vec2 d, uint32_t col, floa
 void DrawList::addBezierQuadratic(Vec2 a, Vec2 b, Vec2 c, uint32_t col, float t, int s) const {
     dlOf(*this)->AddBezierQuadratic(iv(a), iv(b), iv(c), col, t, s);
 }
+namespace {
+std::function<TextureId(const std::string&)> g_imageProvider;
+} // namespace
+
+TextureId imageFile(const std::string& path) { return g_imageProvider ? g_imageProvider(path) : TextureId(0); }
+void setImageProvider(std::function<TextureId(const std::string&)> provider) { g_imageProvider = std::move(provider); }
+
 void DrawList::addImage(TextureId tex, Vec2 a, Vec2 b, Vec2 ua, Vec2 ub, uint32_t c) const {
     dlOf(*this)->AddImage(ImTextureRef(ImTextureID(tex)), iv(a), iv(b), iv(ua), iv(ub), c);
 }

@@ -1,6 +1,8 @@
 #include "VulkanPipeline.h"
 #include "RmlVulkanRenderInterface.h"
 #include "QueueWait.h"
+#include "VulkanCommandList.h"
+#include "kke/Application.h"
 #include "kke/RuntimeFolder.h"
 #include "VulkanDevice.h"
 #include "VulkanCheck.h"
@@ -787,6 +789,18 @@ void RmlVulkanRenderInterface::drawClipMask(const ClipMaskOp& op) {
 
     vk::bind(m_currentCmd, *m_pipeline);
     applyStencilState();
+}
+
+void RmlVulkanRenderInterface::beginFrame(rhi::CommandList& list, glm::vec2 screenSizePixels, glm::vec2 origin) {
+    beginFrame(rhi::VulkanCommandList::vk(list), screenSizePixels, origin, m_frames->overlayTarget());
+}
+
+std::unique_ptr<RmlFrameRenderer> makeRmlVulkanRenderer(Application& app) {
+    VulkanRenderer& frames = app.vulkanRenderer();
+    auto renderer = std::make_unique<RmlVulkanRenderInterface>(app.device(), frames.overlayRenderPass(), frames.hasStencil(),
+                                                               !frames.outputEncodesSrgb());
+    renderer->drawsInto(&frames);
+    return renderer;
 }
 
 } // namespace kke

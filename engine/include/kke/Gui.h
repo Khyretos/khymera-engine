@@ -29,6 +29,7 @@
 #include <cfloat>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -37,12 +38,26 @@
 #define KKE_GUI_FMT(n)
 #endif
 
+namespace kke {
+class Texture;
+namespace rhi {
+class Texture;
+}
+} // namespace kke
+
 namespace kke::gui {
 
 using Vec2 = glm::vec2;
 using Vec4 = glm::vec4;
 using Id = uint32_t; // a widget or window id: gui::id("name")
-using TextureId = uint64_t; // a texture the backend can draw (DebugUi::addTexture)
+using TextureId = uint64_t; // a texture the panels can draw: gui::texture(...), 0 none
+
+/// A picture from an image file (png, jpg, ...) as a texture a panel can draw (DrawList::addImage), loaded the first time and kept: the
+/// same id on every call, valid until the program ends. 0 when the file can't be read, or the renderer has no way to show textures
+/// in panels (the GL tier).
+TextureId imageFile(const std::string& path);
+/// Who loads image files for imageFile(). The engine sets it when it starts; a test may set its own (an empty function: none).
+void setImageProvider(std::function<TextureId(const std::string&)> provider);
 
 // A rectangle on screen.
 struct Rect {
@@ -890,6 +905,19 @@ bool radioButton(const char* label, bool active);
 bool radioButton(const char* label, int* value, int buttonValue);
 // A bar filled to `fraction` (0-1), with `overlay` text on it (nullptr: the percentage).
 void progressBar(float fraction, Vec2 size = Vec2(-FLT_MIN, 0.0f), const char* overlay = nullptr);
+
+// ---- pictures in panels (an atlas, a thumbnail, a preview)
+
+// An engine texture (kke/Texture.h, or the rhi::Texture a module made) as something the panels can draw: the same id
+// every time for the same texture, 0 while the tool UI isn't running or when its renderer can't. Call forgetTexture
+// before the texture is destroyed.
+TextureId texture(const Texture& texture);
+TextureId texture(const rhi::Texture& texture);
+void forgetTexture(const Texture& texture);
+void forgetTexture(const rhi::Texture& texture);
+// Draws `texture` as a widget `size` points big; `uvMin`/`uvMax` pick a part of it (an atlas cell: Atlas::cellUv), `tint`
+// multiplies it. Nothing but the space when `texture` is 0. Use DrawList::addImage to place one freely.
+void image(TextureId texture, Vec2 size, Vec2 uvMin = Vec2(0.0f), Vec2 uvMax = Vec2(1.0f), uint32_t tint = 0xFFFFFFFFu);
 // Starts a drop-down list showing `preview`; true while it is open: draw its choices (selectable) and call endCombo().
 bool beginCombo(const char* label, const char* preview, int comboFlags = 0);
 // Ends the drop-down list beginCombo() opened (only when it returned true).
@@ -1215,7 +1243,7 @@ public:
     void addBezierCubic(Vec2 p1, Vec2 p2, Vec2 p3, Vec2 p4, uint32_t colour, float thickness, int segments = 0) const;
     // A smooth curve from p1 to p3, bent towards p2.
     void addBezierQuadratic(Vec2 p1, Vec2 p2, Vec2 p3, uint32_t colour, float thickness, int segments = 0) const;
-    // A picture (a texture from DebugUi::addTexture) stretched over `min` to `max`; `uvMin`/`uvMax` pick a part of it, `colour` tints it.
+    // A picture (gui::texture) stretched over `min` to `max`; `uvMin`/`uvMax` pick a part of it, `colour` tints it.
     void addImage(TextureId texture, Vec2 min, Vec2 max, Vec2 uvMin = Vec2(0.0f), Vec2 uvMax = Vec2(1.0f), uint32_t colour = 0xFFFFFFFFu) const;
     // An axis-aligned line drawn on whole pixels (kke::ui::line).
     void addLineH(float x0, float x1, float y, uint32_t colour, float thickness, int drawFlags = 0) const;

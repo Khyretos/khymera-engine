@@ -14,6 +14,7 @@
 #include "kke/Texture.h"
 #include "kke/rhi/GlDevice.h"
 #include "kke/GlFrame.h"
+#include "kke/Gui.h"
 #include <glm/gtc/packing.hpp>
 #include <stb_image.h>
 
@@ -118,11 +119,17 @@ struct ScriptTwoD::Gpu {
         bool failed = false;
     };
     std::vector<AtlasGpu> atlases;
+    // The atlas picture as the editor's panels draw it (gui::texture), or null before it's loaded.
+    static const rhi::Texture* picture(const AtlasGpu& a) { return a.texture ? &a.texture->gpu() : a.glTexture.get(); }
+    static void forgetPicture(const AtlasGpu& a) {
+        if (const rhi::Texture* t = picture(a)) gui::forgetTexture(*t);
+    }
     std::array<std::unique_ptr<rhi::Buffer>, Renderer::kMaxFramesInFlight> vertices{};
     std::array<size_t, Renderer::kMaxFramesInFlight> capacity{};
     std::array<std::unique_ptr<rhi::Buffer>, Renderer::kMaxFramesInFlight> lights{}, shadows{};
     std::array<std::unique_ptr<rhi::Texture>, Renderer::kMaxFramesInFlight> shadowImages{};
     std::array<rhi::BindGroup, Renderer::kMaxFramesInFlight> lightGroups{};
+
 
     explicit Gpu(Application& a) : app(a), gl(a.glTier()) {
         const rhi::BindingLayout b[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
@@ -168,8 +175,10 @@ struct ScriptTwoD::Gpu {
     }
     ~Gpu() {
         if (!gl) app.gpu().waitIdle();
-        for (AtlasGpu& a : atlases)
+        for (AtlasGpu& a : atlases) {
+            forgetPicture(a);
             if (a.group.handle) app.gpu().releaseBindGroup(a.group);
+        }
         if (whiteGroup.handle) app.gpu().releaseBindGroup(whiteGroup);
         for (rhi::BindGroup& lg : lightGroups)
             if (lg.handle) app.gpu().releaseBindGroup(lg);
@@ -260,6 +269,19 @@ void ScriptTwoD::addMap(MapLayer&& m) {
         }
     }
     m_maps.push_back(std::move(m));
+}
+
+ScriptTwoD::TilePicture ScriptTwoD::tilePicture(int mapId, int cell) const {
+    TilePicture out;
+    for (const MapLayer& m : m_maps) {
+        if (m.id != mapId) continue;
+        if (m.atlas < 0 || size_t(m.atlas) >= m_atlases.size()) return out;
+        out.uv = m_atlases[size_t(m.atlas)].cellUv(cell);
+        if (m_gpu && size_t(m.atlas) < m_gpu->atlases.size())
+            if (const rhi::Texture* t = Gpu::picture(m_gpu->atlases[size_t(m.atlas)])) out.texture = gui::texture(*t);
+        return out;
+    }
+    return out;
 }
 
 const std::vector<uint32_t>& ScriptTwoD::tileColours(int mapId) const {
@@ -901,6 +923,7 @@ int ScriptTwoD::addAtlas(Atlas a) {
         // Another image (or normal map) under the same name: load it again.
         if ((m_atlases[k].path != a.path || m_atlases[k].normal != a.normal) && m_gpu && k < m_gpu->atlases.size()) {
             auto& g = m_gpu->atlases[k];
+            Gpu::forgetPicture(g);
             if (g.texture) m_app->retire(std::move(g.texture));
             if (g.normal) m_app->retire(std::move(g.normal));
             g.glTexture.reset(); // GL: the driver keeps what a queued draw still reads
