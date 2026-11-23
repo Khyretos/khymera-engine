@@ -48,6 +48,14 @@ function breakable.pieces(id) end
 ---@param id Handle From breakable.box or ball
 function breakable.remove(id) end
 
+--- The volume of its pieces that are still there and held up (in a static body joined to an anchor; loose pieces
+--- lying still don't count), and the volume of the pieces it was made with. standing / total is how much of a base
+--- or a wall still stands (Chaos Buddies: who has the most of their base left).
+---@param id Handle From breakable.structure (or breakable.box)
+---@return number standing m^3 still held up
+---@return number total m^3 it was made with
+function breakable.standing(id) end
+
 --- The worst load over limit of any joint still standing (0 for a breakable that doesn't carry weight).
 ---@param id Handle From breakable.structure
 ---@return number ratio 0 .. 1, at 1 it gives

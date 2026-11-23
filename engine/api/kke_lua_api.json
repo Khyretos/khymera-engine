@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 790,
-  "documented": 790,
+  "functions": 791,
+  "documented": 791,
   "draft": 0,
   "missing": 0
  },
@@ -3858,7 +3858,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:413"
+      "engine/src/ScriptBreakables.cpp:429"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4162,6 +4162,42 @@
        "path": "games/showcase/scripts/range_breakables.lua",
        "line": 21
       }
+     ]
+    },
+    {
+     "id": "lua:breakable.standing",
+     "name": "standing",
+     "qualified": "breakable.standing",
+     "signature": "breakable.standing(id) -> standing, total",
+     "tip": "How much of a structure still stands, in m^3, and how much it was made with.",
+     "doc": "The volume of its pieces that are still there and held up (in a static body joined to an anchor; loose pieces\nlying still don't count), and the volume of the pieces it was made with. standing / total is how much of a base\nor a wall still stands (Chaos Buddies: who has the most of their base left).\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "From breakable.structure (or breakable.box)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "standing",
+       "type": "number",
+       "doc": "m^3 still held up"
+      },
+      {
+       "name": "total",
+       "type": "number",
+       "doc": "m^3 it was made with"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:414"
+     ],
+     "stability": "experimental",
+     "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
+     "errors": [
+      "not a breakable made by a script"
      ]
     },
     {
