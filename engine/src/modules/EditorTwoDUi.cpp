@@ -532,7 +532,9 @@ void EditorModule::twodPanel() {
     };
     if (m_twodControls) {
         // Layer and tools.
-        gui::setNextItemWidth(gui::fontSize() * 14.5f);
+        const float fsz = gui::fontSize();
+        ui::inlineLabel("Layer");
+        gui::setNextItemWidth(fsz * 14.5f);
         char cur[160];
         std::snprintf(cur, sizeof(cur), "Layer %d: %d x %d, %s", info->id, info->width, info->height, info->atlas.empty() ? "no atlas" : info->atlas.c_str());
         if (gui::beginCombo("##twodlayer", cur)) {
@@ -548,30 +550,30 @@ void EditorModule::twodPanel() {
         }
         ui::itemTip("Which tilemap layer to edit.");
         for (int i = 0; i < ToolCount; ++i) {
-            gui::sameLine();
+            ui::sameLineIfFits(fsz * 5.5f);
             if (gui::radioButton(kToolNames[i], m_twodTool == i)) m_twodTool = i;
         }
         ui::tip("Paint: left button paints, right button erases. Erase. Fill: flood the tiles of the same kind. Rect: drag a box. Pick: take the tile under the mouse. Middle button drags the view, the wheel zooms.");
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 6.0f);
         gui::checkbox("picture", &m_twodPicture);
         ui::itemTip("Paint each tile in the average colour of its cell in the atlas picture, so the map looks like the tileset. Off: one colour per tile number.");
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 6.0f);
         gui::checkbox("marks", &m_twodMarks);
         ui::itemTip("Show the lights (with their reach), sprites and occluders the scripts made.");
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 4.5f);
         if (gui::button("Undo")) undo();
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 4.5f);
         if (gui::button("Redo")) redo();
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 4.5f);
         if (gui::button("Fit")) m_twodFitted = false;
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 4.5f);
         if (gui::button("Save")) twodSave(&m_twodMsg);
         ui::itemTip("Writes every layer's tiles to tilemap_edits.json in the game's scripts folder; the scripts' layers get them back on the next run.");
         // The palette: the atlas cells.
         const int cells = std::max(1, info->columns * info->rows);
-        gui::textDisabled("tile");
+        ui::inlineLabel("Tile");
         for (int tile = 1; tile <= cells; ++tile) {
-            gui::sameLine();
+            if (tile > 1) ui::sameLineIfFits(24.0f);
             gui::pushId(tile);
             const glm::vec4 col = gui::toVec4(look(tile, 255));
             if (gui::colorButton("##tile", col, gui::ColorEditFlags::NoTooltip | gui::ColorEditFlags::NoAlpha, glm::vec2(20, 20))) m_twodTile = tile;
@@ -582,14 +584,13 @@ void EditorModule::twodPanel() {
             gui::popId();
         }
         bool solid = map->solid(uint16_t(m_twodTile));
-        gui::sameLine();
+        ui::sameLineIfFits(fsz * 6.0f);
         if (gui::checkbox("solid", &solid)) twodStep(solid ? "solid:on" : "solid:off");
         ui::itemTip("Whether the picked tile stops bodies. Changing it is one undo step.");
-        if (m_twodRulesOpen) {
-            gui::setNextItemOpen(true);
-            m_twodRulesOpen = false;
-        }
-        if (gui::treeNode("##twodrules", "Auto-tile rules (%zu)", m_twodRules.size())) {
+        m_twodRulesOpen = false; // the section is open by default: the rulesopen step needs nothing more
+        char rulesSummary[32];
+        std::snprintf(rulesSummary, sizeof rulesSummary, "%zu", m_twodRules.size());
+        if (ui::section(nf::CodSymbolRuler, "Auto-tile rules", true, "Rules that choose each cell's tile from the 3x3 around it.", rulesSummary)) {
             ui::hintf("Each rule looks at the 3x3 around a cell; the first that fits gives the tile. Click a square: any, empty, not empty, the picked tile.");
             int remove = -1;
             for (size_t i = 0; i < m_twodRules.size(); ++i) {
@@ -619,14 +620,14 @@ void EditorModule::twodPanel() {
             }
             if (remove >= 0) m_twodRules.erase(m_twodRules.begin() + remove);
             if (gui::button("Add rule")) m_twodRules.push_back({});
-            gui::sameLine();
+            ui::sameLineIfFits(fsz * 9.0f);
             if (gui::button("Apply to layer")) twodRulesApply();
             ui::itemTip("Runs the rules over the picked layer and writes the result into its tiles. One undo step.");
-            gui::sameLine();
+            ui::sameLineIfFits(fsz * 6.0f);
             if (gui::button("Save rules")) twodRulesSave(&m_twodMsg);
-            gui::sameLine();
+            ui::sameLineIfFits(fsz * 6.0f);
             if (gui::button("Load rules")) twodRulesLoad(&m_twodMsg);
-            gui::treePop();
+            ui::endSection();
         }
         if (m_twodTool == ToolShape) {
             gui::textDisabled("shape:");
