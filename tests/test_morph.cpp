@@ -169,3 +169,57 @@ TEST(Morph, ReadsGltfMorphTargetsWithTheirNamesAndDefaultWeights) {
     EXPECT_NEAR(v[2].position.y, 1.0f + 0.125f, 1e-5f);
     std::filesystem::remove(file);
 }
+
+TEST(Morph, ReadsAClipsWeightsChannelByTargetName) {
+    std::string buffer;
+    auto add = [&](std::initializer_list<float> floats) {
+        for (float f : floats) buffer.append(reinterpret_cast<const char*>(&f), 4);
+    };
+    add({ 0, 0, 0, 1, 0, 0, 0, 1, 0 });
+    add({ 0, 0, 1, 0, 0, 1, 0, 0, 1 });
+    add({ 0, 0, 0, 0, 0, 0, 0, 0.5f, 0 });
+    add({ 0, 0, 0.2f, 0, 0, 0.2f, 0, 0, 0 });
+    const uint16_t idx[4] = { 0, 1, 2, 0 };
+    buffer.append(reinterpret_cast<const char*>(idx), 8); // 144..151
+    add({ 0.0f, 1.0f });                // key times (152..159)
+    add({ 0, 0, 1.0f, 0.5f });          // weights: (smile 0, puff 0) then (smile 1, puff 0.5) (160..175)
+    const std::string json = R"({
+      "asset": {"version": "2.0"},
+      "buffers": [{"byteLength": 176, "uri": "data:application/octet-stream;base64,)" + base64(buffer) + R"("}],
+      "bufferViews": [{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36},
+                      {"buffer":0,"byteOffset":72,"byteLength":36},{"buffer":0,"byteOffset":108,"byteLength":36},
+                      {"buffer":0,"byteOffset":144,"byteLength":6},{"buffer":0,"byteOffset":152,"byteLength":8},
+                      {"buffer":0,"byteOffset":160,"byteLength":16}],
+      "accessors": [
+        {"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+        {"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},
+        {"bufferView":2,"componentType":5126,"count":3,"type":"VEC3"},
+        {"bufferView":3,"componentType":5126,"count":3,"type":"VEC3"},
+        {"bufferView":4,"componentType":5123,"count":3,"type":"SCALAR"},
+        {"bufferView":5,"componentType":5126,"count":2,"type":"SCALAR","min":[0],"max":[1]},
+        {"bufferView":6,"componentType":5126,"count":4,"type":"SCALAR"}],
+      "meshes": [{"name":"face","extras":{"targetNames":["smile","puff"]},
+                  "primitives":[{"attributes":{"POSITION":0,"NORMAL":1},"indices":4,
+                                 "targets":[{"POSITION":2},{"POSITION":3}]}]}],
+      "nodes": [{"mesh":0}],
+      "animations": [{"name":"grin","samplers":[{"input":5,"output":6,"interpolation":"LINEAR"}],
+                      "channels":[{"sampler":0,"target":{"node":0,"path":"weights"}}]}],
+      "scenes": [{"nodes":[0]}], "scene": 0
+    })";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "kke_morph_clip_test.gltf";
+    std::ofstream(file) << json;
+    const ModelData model = kke::loadModel(file.string());
+    std::filesystem::remove(file);
+    ASSERT_EQ(model.animations.size(), 1u);
+    const kke::ModelAnimation& a = model.animations[0];
+    EXPECT_EQ(a.name, "grin");
+    EXPECT_EQ(a.morphNames, (std::vector<std::string>{ "smile", "puff" }));
+    ASSERT_EQ(a.morphFrames.size(), a.frames.size());
+    ASSERT_GE(a.morphFrames.size(), 2u);
+    EXPECT_NEAR(a.morphFrames.front()[0], 0.0f, 1e-6f);
+    EXPECT_NEAR(a.morphFrames.back()[0], 1.0f, 1e-6f);
+    EXPECT_NEAR(a.morphFrames.back()[1], 0.5f, 1e-6f);
+    const size_t mid = a.morphFrames.size() / 2;
+    EXPECT_GT(a.morphFrames[mid][0], 0.2f) << "between the keys the weight is blended";
+    EXPECT_LT(a.morphFrames[mid][0], 0.8f);
+}

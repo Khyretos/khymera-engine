@@ -16,7 +16,7 @@
 // that image is split into two grey images, "#image<N>.roughness.pgm" and
 // "#image<N>.metallic.pgm".
 //
-// Morph targets (blend shapes) are read, with their names and default weights; animating them is not (yet).
+// Morph targets (blend shapes) are read, with their names and default weights, and so are the clips' weights channels.
 // Not read (yet): node animation without a skin, more than
 // four influences per vertex (JOINTS_1), TEXCOORD_1, KHR_texture_transform,
 // alpha modes and the KHR_materials_* extensions other than emissive_strength
@@ -141,7 +141,7 @@ public:
         for (const cgltf_node* root : m_roots) readMeshes(root);
         if (m_model.meshes.empty() && !m_options.allowNoMeshes) fail(m_path, "contains no triangle meshes");
         if (m_model.materials.empty()) defaultMaterial(); // kke::ModelData always has one
-        if (m_options.loadAnimations && !m_model.bones.empty()) readAnimations();
+        if (m_options.loadAnimations && (!m_model.bones.empty() || m_data->animations_count > 0)) readAnimations();
         finishModel(m_model, m_options);
         return std::move(m_model);
     }
@@ -483,18 +483,28 @@ private:
     // the same space as the vertices. Only for meshes whose vertices are the file's own (the ones
     // with normals): a mesh the loader had to split into flat-shaded triangles has no vertex to
     // point a target at.
-    void readMorphTargets(const cgltf_mesh& mesh, const cgltf_primitive& prim, ModelMesh& out, cgltf_size vertexCount,
-                          const glm::mat4& placement, const glm::mat3& normalMatrix, bool indexed) {
-        if (!indexed || prim.targets_count == 0) return;
-        const glm::mat3 linear(placement);
-        // The names are the mesh's extras.targetNames (Blender); VRoid and
-        // other VRM exporters put them on the primitive instead.
+    // A target's name: the mesh's, the primitive's extras (VRoid), or "target<N>".
+    static std::string morphTargetName(const cgltf_mesh& mesh, const std::vector<std::string>& primNames, cgltf_size t) {
+        if (t < mesh.target_names_count && mesh.target_names[t]) return mesh.target_names[t];
+        if (t < primNames.size() && !primNames[t].empty()) return primNames[t];
+        return "target" + std::to_string(t);
+    }
+    static std::vector<std::string> primitiveTargetNames(const cgltf_mesh& mesh, const cgltf_primitive& prim) {
         std::vector<std::string> primNames;
         if (mesh.target_names_count == 0 && prim.extras.data) {
             const nlohmann::json extras = nlohmann::json::parse(prim.extras.data, nullptr, false);
             if (extras.is_object() && extras.contains("targetNames") && extras["targetNames"].is_array())
                 for (const auto& n : extras["targetNames"]) primNames.push_back(n.is_string() ? n.get<std::string>() : std::string());
         }
+        return primNames;
+    }
+    void readMorphTargets(const cgltf_mesh& mesh, const cgltf_primitive& prim, ModelMesh& out, cgltf_size vertexCount,
+                          const glm::mat4& placement, const glm::mat3& normalMatrix, bool indexed) {
+        if (!indexed || prim.targets_count == 0) return;
+        const glm::mat3 linear(placement);
+        // The names are the mesh's extras.targetNames (Blender); VRoid and
+        // other VRM exporters put them on the primitive instead.
+        const std::vector<std::string> primNames = primitiveTargetNames(mesh, prim);
         for (cgltf_size t = 0; t < prim.targets_count; ++t) {
             const cgltf_morph_target& target = prim.targets[t];
             const cgltf_accessor* posAcc = nullptr;
@@ -504,9 +514,7 @@ private:
                 if (target.attributes[a].type == cgltf_attribute_type_normal) normAcc = target.attributes[a].data;
             }
             ModelMorphTarget m;
-            if (t < mesh.target_names_count && mesh.target_names[t]) m.name = mesh.target_names[t];
-            else if (t < primNames.size() && !primNames[t].empty()) m.name = primNames[t];
-            else m.name = "target" + std::to_string(t);
+            m.name = morphTargetName(mesh, primNames, t);
             const std::vector<float> dp = posAcc && posAcc->count == vertexCount ? unpackFloats(posAcc) : std::vector<float>{};
             const std::vector<float> dn = normAcc && normAcc->count == vertexCount ? unpackFloats(normAcc) : std::vector<float>{};
             for (cgltf_size i = 0; i < vertexCount; ++i) {
@@ -531,6 +539,10 @@ private:
     };
     struct BoneTracks {
         Channel translation, rotation, scale;
+    };
+    struct WeightTrack {
+        Channel channel;
+        std::vector<std::string> names; // one per weight of a key
     };
 
     // The value of one channel at time t: `width` floats (3 or 4).
@@ -587,8 +599,30 @@ private:
             std::vector<BoneTracks> tracks(m_model.bones.size());
             float begin = 0.0f, end = 0.0f;
             bool any = false;
+            std::vector<WeightTrack> weightTracks;
             for (cgltf_size ci = 0; ci < src.channels_count; ++ci) {
                 const cgltf_animation_channel& ch = src.channels[ci];
+                if (ch.target_path == cgltf_animation_path_type_weights) {
+                    // Blend shape weights: one number per target of the node's mesh, per key.
+                    if (!ch.target_node || !ch.target_node->mesh || ch.target_node->mesh->primitives_count == 0 || !ch.sampler || !ch.sampler->input ||
+                        !ch.sampler->output)
+                        continue;
+                    const cgltf_mesh& mesh = *ch.target_node->mesh;
+                    const cgltf_size count = mesh.primitives[0].targets_count;
+                    WeightTrack wt;
+                    wt.channel.sampler = ch.sampler;
+                    wt.channel.times = unpackFloats(ch.sampler->input);
+                    wt.channel.values = unpackFloats(ch.sampler->output);
+                    const size_t stride = ch.sampler->interpolation == cgltf_interpolation_type_cubic_spline ? 3u : 1u;
+                    if (count == 0 || wt.channel.times.empty() || wt.channel.values.size() < wt.channel.times.size() * stride * count) continue;
+                    const std::vector<std::string> primNames = primitiveTargetNames(mesh, mesh.primitives[0]);
+                    for (cgltf_size t = 0; t < count; ++t) wt.names.push_back(morphTargetName(mesh, primNames, t));
+                    begin = any ? std::min(begin, wt.channel.times.front()) : wt.channel.times.front();
+                    end = any ? std::max(end, wt.channel.times.back()) : wt.channel.times.back();
+                    any = true;
+                    weightTracks.push_back(std::move(wt));
+                    continue;
+                }
                 auto it = ch.target_node ? m_boneIndex.find(ch.target_node) : m_boneIndex.end();
                 if (it == m_boneIndex.end() || !ch.sampler || !ch.sampler->input || !ch.sampler->output) continue;
                 Channel* dst = nullptr;
@@ -596,7 +630,7 @@ private:
                 if (ch.target_path == cgltf_animation_path_type_translation) dst = &bt.translation;
                 else if (ch.target_path == cgltf_animation_path_type_rotation) dst = &bt.rotation;
                 else if (ch.target_path == cgltf_animation_path_type_scale) dst = &bt.scale;
-                if (!dst) continue; // morph weights: not read yet
+                if (!dst) continue;
                 dst->sampler = ch.sampler;
                 dst->times = unpackFloats(ch.sampler->input);
                 dst->values = unpackFloats(ch.sampler->output);
@@ -617,6 +651,19 @@ private:
             anim.duration = end - begin;
             const int frameCount = std::max(1, static_cast<int>(std::lround(anim.duration * anim.sampleRate)) + 1);
             anim.frames.resize(static_cast<size_t>(frameCount));
+            for (const WeightTrack& wt : weightTracks)
+                for (const std::string& name : wt.names)
+                    if (std::find(anim.morphNames.begin(), anim.morphNames.end(), name) == anim.morphNames.end()) anim.morphNames.push_back(name);
+            if (!anim.morphNames.empty()) anim.morphFrames.assign(static_cast<size_t>(frameCount), std::vector<float>(anim.morphNames.size(), 0.0f));
+            for (int f = 0; f < frameCount; ++f) {
+                const float t = begin + static_cast<float>(f) / anim.sampleRate;
+                for (const WeightTrack& wt : weightTracks) {
+                    std::vector<float> w(wt.names.size(), 0.0f);
+                    sample(wt.channel, t, static_cast<int>(wt.names.size()), false, w.data());
+                    for (size_t k = 0; k < wt.names.size(); ++k)
+                        anim.morphFrames[static_cast<size_t>(f)][static_cast<size_t>(std::find(anim.morphNames.begin(), anim.morphNames.end(), wt.names[k]) - anim.morphNames.begin())] = w[k];
+                }
+            }
             for (int f = 0; f < frameCount; ++f) {
                 const float t = begin + static_cast<float>(f) / anim.sampleRate;
                 std::vector<glm::mat4>& locals = anim.frames[static_cast<size_t>(f)];

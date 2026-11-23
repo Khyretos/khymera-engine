@@ -131,6 +131,10 @@ struct ModelAnimation {
     float sampleRate = 30.0f;
     // frames[f][bone] = that bone's local transform at time f / sampleRate.
     std::vector<std::vector<glm::mat4>> frames;
+    // Blend shape weights the clip animates (glTF "weights" channels, ENG-F25): the targets' names, and for
+    // each frame (the same times as `frames`) one weight per name. Empty for most clips.
+    std::vector<std::string> morphNames;
+    std::vector<std::vector<float>> morphFrames;
 };
 
 // A model loaded to memory: meshes, materials, bones and animations.

@@ -1288,6 +1288,7 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
             std::shared_ptr<AnimPlayer> player = inst.player;
             player->update(ctx.dt);
             poseToLocals(player->pose(), inst.locals);
+            clipMorphs(id, inst);
             for (const AnimPlayer::Fired& f : player->events()) m_playerEvents.push_back({id, f.state, f.key, f.name, f.end});
             continue;
         }
@@ -1312,7 +1313,43 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
         for (size_t b = 0; b < inst.locals.size(); ++b) {
             inst.locals[b] = anim.frames[f0][b] * (1.0f - t) + anim.frames[f1][b] * t;
         }
+        clipMorphs(id, inst);
     }
+}
+
+void ModelModule::clipMorphs(InstanceId id, Instance& inst) {
+    if (inst.face) return; // the face rig owns the weights
+    const ModelData& data = m_models.at(inst.model)->data;
+    std::map<std::string, float> weights;
+    // Adds clip `c` at `time` seconds, scaled by `scale`.
+    auto add = [&](int c, float time, bool loop, float scale) {
+        if (c < 0 || static_cast<size_t>(c) >= data.animations.size() || scale <= 0.0f) return;
+        const ModelAnimation& a = data.animations[static_cast<size_t>(c)];
+        if (a.morphFrames.empty()) return;
+        if (a.duration > 0.0f) time = loop ? std::fmod(std::max(time, 0.0f), a.duration) : std::clamp(time, 0.0f, a.duration);
+        const float f = time * a.sampleRate;
+        const size_t f0 = std::min(static_cast<size_t>(std::max(f, 0.0f)), a.morphFrames.size() - 1), f1 = std::min(f0 + 1, a.morphFrames.size() - 1);
+        const float u = std::clamp(f - static_cast<float>(f0), 0.0f, 1.0f);
+        for (size_t k = 0; k < a.morphNames.size(); ++k)
+            weights[a.morphNames[k]] += scale * (a.morphFrames[f0][k] * (1.0f - u) + a.morphFrames[f1][k] * u);
+    };
+    if (inst.player) {
+        // The clip states on each layer (not the ones inside a mixer), by their weight.
+        for (int l = 0; l < inst.player->layerCount(); ++l) {
+            AnimLayer& layer = inst.player->layer(l);
+            for (const AnimState* s : layer.states())
+                if (s->kind() == AnimState::Kind::Clip) add(s->clip(), s->time(), s->loop, layer.weight() * s->weight());
+        }
+    } else if (inst.clip >= 0) {
+        add(inst.clip, inst.clipTime, inst.clipLoop, 1.0f);
+    }
+    if (weights.empty()) {
+        if (inst.clipMorphed) setMorphWeights(id, {});
+        inst.clipMorphed = false;
+        return;
+    }
+    inst.clipMorphed = true;
+    setMorphWeights(id, weights);
 }
 
 void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vector<glm::vec3>>& positions,

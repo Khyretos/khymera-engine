@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 38
+   "count": 39
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 332,
+ "count": 333,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -798,6 +798,9 @@
    "platforms/openxr-headless-monado",
    "platforms/vr-eyes-off-screen-and-layers"
   ],
+  "F25": [
+   "animation/clips-carry-blend-shape-weights"
+  ],
   "F30": [
    "effects/water-that-looks-like-slime"
   ],
@@ -1214,6 +1217,29 @@
    ],
    "path": "animation/carried-things-stay-out-of-the-body.md",
    "words": 77
+  },
+  {
+   "id": "animation/clips-carry-blend-shape-weights",
+   "title": "A clip's blend shape weights play with the clip",
+   "area": "animation",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F25"
+   ],
+   "tags": [
+    "gltf",
+    "blend-shapes",
+    "face"
+   ],
+   "what": "glTF animations with weights channels were skipped, so a face animated with shape keys stayed still.",
+   "why": "Artists animate faces with shape keys in Blender; a loader that drops them makes the clip look broken.",
+   "how": "The loader samples weights channels per target name into the clip, ModelModule::clipMorphs applies them while the clip plays, and the model cache version moved to 6.",
+   "purpose": "Export a Blender shape key animation as glTF and play it; no code needed.",
+   "proof": [],
+   "path": "animation/clips-carry-blend-shape-weights.md",
+   "words": 71
   },
   {
    "id": "animation/crawl-keeps-its-still-frame-until-up",

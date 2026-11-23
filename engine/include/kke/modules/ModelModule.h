@@ -565,6 +565,7 @@ private:
         std::vector<MorphPart> morphParts; // one per skinned part, once weights are set
         std::unique_ptr<FaceRig> face;
         unsigned faceVersion = ~0u;
+        bool clipMorphed = false; // clips set its blend shape weights last frame
         int lod = 0; // level of detail now (updateLods); 0 = full
         int fadeFrom = -1;  // the level it is fading out of (first view), -1 when not fading
         float fade = 1.0f;  // how far the fade has gone, 0..1
@@ -738,6 +739,7 @@ private:
     // Blend shapes: the parts' vertices at the instance's weights (both skinning paths), and the GPU
     // path's per-slot bind buffers.
     void refreshMorph(Instance& inst);
+    void clipMorphs(InstanceId id, Instance& inst); // the blend shape weights the playing clips carry (a face rig owns them instead)
     // Levels of detail: builds a model's lists, and picks each instance's level for this view.
     void ensureLods(LoadedModel& lm);
     void updateLods(const glm::vec3& eye, const glm::mat4& proj, bool firstView);

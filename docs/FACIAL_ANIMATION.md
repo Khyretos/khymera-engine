@@ -25,6 +25,10 @@ corrected), uploaded when the weights change, and the skinning pass reads those 
 path does the same maths on the CPU; the two give the same picture. A face at rest costs nothing.
 `tools/morph_test_model.py` writes a small skinned glTF with morph targets to try it on.
 
+## Blend shapes animated in a clip
+
+A glTF animation with a `weights` channel moves blend shapes over time (Blender's shape key animation exports one). The loader reads it into the clip (`ModelAnimation::morphNames`, `morphFrames`, sampled at the clip's rate), and playing the clip, with `models.play` or the animation player, sets the weights by target name, blended by the state's weight. Clip states inside a mixer do not set weights, and a model with a face rig (`face.*`) keeps its own weights: the rig owns them. When the clip stops carrying weights the face goes back to rest.
+
 ## Facial animation: `face.*` and `kke::FaceRig`
 
 ```lua

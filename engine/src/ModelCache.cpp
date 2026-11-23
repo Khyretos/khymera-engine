@@ -27,7 +27,7 @@ namespace fs = std::filesystem;
 
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
-constexpr uint32_t kVersion = 5; // 2: ModelMesh::foliage, 3: clip lists (<file>.kke-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose
+constexpr uint32_t kVersion = 6; // 2: ModelMesh::foliage, 3: clip lists (<file>.kke-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose, 6: blend shape weights in clips
 constexpr char kMagic[8] = { 'K', 'K', 'E', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");
@@ -194,6 +194,10 @@ std::vector<uint8_t> serialize(const Baked& baked) {
         w.pod(a.sampleRate);
         w.count(a.frames.size());
         for (const auto& f : a.frames) w.array(f);
+        w.count(a.morphNames.size());
+        for (const std::string& name : a.morphNames) w.str(name);
+        w.count(a.morphFrames.size());
+        for (const auto& f : a.morphFrames) w.array(f);
     }
     return std::move(w.b);
 }
@@ -247,6 +251,14 @@ bool deserialize(const std::vector<uint8_t>& bytes, Baked& out) {
         if (!(r.str(a.name) && r.pod(a.duration) && r.pod(a.sampleRate) && r.count(n, 8))) return false;
         a.frames.resize(n);
         for (auto& f : a.frames)
+            if (!r.array(f)) return false;
+        if (!r.count(n, 8)) return false;
+        a.morphNames.resize(n);
+        for (std::string& name : a.morphNames)
+            if (!r.str(name)) return false;
+        if (!r.count(n, 8)) return false;
+        a.morphFrames.resize(n);
+        for (auto& f : a.morphFrames)
             if (!r.array(f)) return false;
     }
     if (!r.ok || r.p != r.end) return false;
