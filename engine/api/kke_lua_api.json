@@ -224,6 +224,22 @@
       {
        "path": "docs/cookbook/recipes/net_scores/sv_scores.lua",
        "line": 12
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 151
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 325
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rules.lua",
+       "line": 115
+      },
+      {
+       "path": "games/chaos_buddies/scripts/slap.lua",
+       "line": 34
       }
      ]
     }
@@ -2942,6 +2958,10 @@
        "line": 38
       },
       {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 140
+      },
+      {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 213
       }
@@ -3885,6 +3905,10 @@
       {
        "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
        "line": 131
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 138
       }
      ]
     },
@@ -4198,6 +4222,12 @@
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
      "errors": [
       "not a breakable made by a script"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/rules.lua",
+       "line": 132
+      }
      ]
     },
     {
@@ -4330,6 +4360,10 @@
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 178
+      },
+      {
+       "path": "games/chaos_buddies/scripts/arena.lua",
+       "line": 133
       }
      ]
     },
@@ -4814,6 +4848,10 @@
      ],
      "examples": [
       {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 81
+      },
+      {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 180
       },
@@ -4963,7 +5001,13 @@
      "sources": [
       "engine/src/modules/ScriptModule.cpp:895"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/crates.lua",
+       "line": 139
+      }
+     ]
     },
     {
      "id": "lua:button.remove",
@@ -4987,6 +5031,12 @@
      "stability": "stable",
      "errors": [
       "not a button this script placed"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 85
+      }
      ]
     }
    ]
@@ -5447,6 +5497,14 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 396
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 141
+      },
+      {
+       "path": "games/chaos_buddies/scripts/slap.lua",
+       "line": 60
       }
      ]
     },
@@ -14217,6 +14275,10 @@
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 75
+      },
+      {
+       "path": "games/kreative_destruction/scripts/game.lua",
+       "line": 50
       }
      ]
     },
@@ -14921,6 +14983,10 @@
       {
        "path": "docs/cookbook/recipes/stroll.lua",
        "line": 47
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 74
       }
      ]
     },
@@ -15008,6 +15074,14 @@
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 399
+      },
+      {
+       "path": "games/chaos_buddies/scripts/crates.lua",
+       "line": 81
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 84
       }
      ]
     },
@@ -16237,6 +16311,10 @@
       {
        "path": "docs/cookbook/recipes/villagers.lua",
        "line": 7
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 45
       }
      ]
     },
@@ -16300,7 +16378,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2105"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 101
+      }
+     ]
     },
     {
      "id": "lua:nav.nearest",
@@ -16333,7 +16417,13 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2093"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 67
+      }
+     ]
     },
     {
      "id": "lua:nav.obstacle",
@@ -16458,6 +16548,12 @@
      "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
      "errors": [
       "there's no navmesh yet (call nav.build first)"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 84
+      }
      ]
     },
     {
@@ -18271,8 +18367,12 @@
        "line": 668
       },
       {
-       "path": "games/showcase/scripts/toys.lua",
-       "line": 24
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 162
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rules.lua",
+       "line": 78
       }
      ]
     },
@@ -23283,6 +23383,20 @@
      "example": "local m = materials.get(\"brick\")\nlocal id = sign.add{ pos = Vec(0, 2.6, -5), title = m.label, text = m.sign }\n",
      "errors": [
       "this script already has 64 signs"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/arena.lua",
+       "line": 166
+      },
+      {
+       "path": "games/chaos_buddies/scripts/crates.lua",
+       "line": 196
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 167
+      }
      ]
     },
     {
@@ -23335,6 +23449,12 @@
      "example": "sign.move(id, Vec(0, 3, -5))",
      "errors": [
       "is not a sign this script placed"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 334
+      }
      ]
     },
     {
@@ -23396,6 +23516,16 @@
      "example": "sign.text(id, \"Brick\", \"Cracked\")",
      "errors": [
       "is not a sign this script placed"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/crates.lua",
+       "line": 204
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 169
+      }
      ]
     }
    ]
@@ -29286,10 +29416,6 @@
        "line": 655
       },
       {
-       "path": "games/kreative_destruction/scripts/guide.lua",
-       "line": 41
-      },
-      {
        "path": "games/template/scripts/guide.lua",
        "line": 41
       }
@@ -29334,6 +29460,10 @@
       {
        "path": "docs/cookbook/recipes/round.lua",
        "line": 82
+      },
+      {
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 106
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -29505,6 +29635,14 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 646
+      },
+      {
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 57
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 66
       }
      ]
     },
@@ -29561,12 +29699,12 @@
        "line": 297
       },
       {
-       "path": "games/cookbook/scripts/guide.lua",
-       "line": 97
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 61
       },
       {
-       "path": "games/first_lua_game/scripts/targets.lua",
-       "line": 69
+       "path": "games/cookbook/scripts/guide.lua",
+       "line": 97
       }
      ]
     },
@@ -29621,7 +29759,7 @@
        "line": 200
       },
       {
-       "path": "games/kreative_destruction/scripts/guide.lua",
+       "path": "games/template/scripts/guide.lua",
        "line": 42
       }
      ]

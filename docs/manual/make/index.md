@@ -18,6 +18,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [a game where sound carries information (stealth, horror, a game for blind players)](audio_demo.md) | `audio_demo` | demo |
 | [a game where walls, glass and buildings break the way they really break](destruction_demo.md) | `destruction_demo` | demo |
 | [a game with the right camera, and a character that moves by procedural animation](cookbook.md) | `cookbook` | game |
+| [a goofy party game where teams fetch crates, build tools and wreck each other's base](chaos_buddies.md) | `chaos_buddies` | game |
 | [a living town or a stadium with thousands of people](crowd_demo.md) | `crowd_demo` | demo |
 | [a melee or boxing game (one against one)](duel.md) | `duel` | game |
 | [a menu-driven couch or online party game, race or time trial](climb_race.md) | `climb_race` | game |

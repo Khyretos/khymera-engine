@@ -23,6 +23,19 @@
   headers: [Locomotion.h, CameraRig.h, Mantle.h]
   docs: [tutorials/getting-started.md, SCRIPTING.md, cookbook/index.md, MOVEMENT.md, skills/make-a-game/SKILL.md]
 
+- id: chaos_buddies
+  kind: game
+  want: "a goofy party game where teams fetch crates, build tools and wreck each other's base"
+  pitch: "Carry parachuted crates to your pad, order a sledgehammer or C4 at the computer, and knock down the other team's base before they knock down yours; in development, the MVP steps are in its TASKS.md."
+  steps:
+    - "Read `docs/SPEC.md` (rules, items, controls) and `docs/DECISIONS.md` in the game's folder."
+    - "Every number (prices, crate drops, match length) is in `data/*.json`; the ChaosData module hands them to Lua, so tuning needs no code."
+    - "Bases are `breakable.structure` parts; `breakable.standing` tells how much of a base still stands, which is the score."
+    - "Explosives and hammers knock pieces loose with `breakable.blast` at the hit point."
+  lua: [breakable, models, physics, timer, hook]
+  headers: [RigidBreakables.h]
+  docs: [BREAKABLES.md, skills/make-a-game/SKILL.md]
+
 - id: kreative_destruction
   kind: game
   want: "an incremental demolition game (break, carry, get paid, upgrade)"
