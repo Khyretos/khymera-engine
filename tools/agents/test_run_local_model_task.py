@@ -37,6 +37,37 @@ class RunnerTest(unittest.TestCase):
         self.assertLess(len(msgs[2]["content"]), 400)
         self.assertEqual(len(msgs[-1]["content"]), 5000)
 
+    def test_a_long_file_is_cut_at_a_line_and_says_where_to_go_on(self):
+        text = "\n".join(f"line {i} " + "x" * 40 for i in range(1, 400))
+        res = {"content": [{"type": "text", "text": json.dumps({"start": 1, "total_lines": 399, "text": text})}],
+               "structuredContent": {"path": "a.txt", "start": 1, "total_lines": 399, "text": text}}
+        out = json.loads(r.shorten(res))
+        self.assertIn("Read on from line", out["note"])
+        self.assertEqual(out["shown_to_line"], out["lines"])
+        self.assertLessEqual(len(r.shorten(res)), r.MAX_RESULT + 400)
+
+    def test_the_same_call_four_times_is_answered_with_what_it_got(self):
+        g = r.Guard()
+        for _ in range(3):
+            self.assertIsNone(g.check("find", {"text": "x"}))
+            g.remember("find", {"text": "x"}, "RESULT")
+        refused = g.check("find", {"text": "x"})
+        self.assertIn("You already have this", refused)
+        self.assertIn("RESULT", refused)
+        self.assertIsNone(g.check("find", {"text": "y"}))
+
+    def test_paging_one_file_again_and_again_is_told_to_use_find(self):
+        g = r.Guard()
+        said = [g.check("read", {"path": "engine/CMakeLists.txt", "start": 1 + 100 * i}) for i in range(10)]
+        self.assertIsNone(said[7])
+        self.assertIn("find <text> engine/CMakeLists.txt", said[8])
+
+    def test_find_reaches_the_line_the_run_got_stuck_on(self):
+        import kke_mcp
+        res = kke_mcp.call_tool("find", {"text": "KKE_ENABLE_JOLT", "path": "engine/CMakeLists.txt"})
+        self.assertFalse(res["isError"])
+        self.assertTrue(any(m.startswith("engine/CMakeLists.txt:") for m in res["structuredContent"]["found"]))
+
     def test_no_address_is_written_in_the_defaults(self):
         self.assertTrue(r.settings()["url"].startswith("http://localhost"))
 

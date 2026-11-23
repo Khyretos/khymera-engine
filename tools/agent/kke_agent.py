@@ -528,6 +528,53 @@ def op_files(a):
 TEXT_LIMIT = 400_000
 
 
+FIND_SKIP = {".git", "node_modules", "__pycache__", "runs", "perf", "showcase", "play", "worktrees"}
+
+
+def op_find(a):
+    """Search the text files of the repository for a piece of text: file:line and the line itself for each match, so you can jump
+    to it with read --start. A folder or file narrows it. Use this instead of paging through a big file."""
+    if not a.text:
+        raise Fail("give the text to look for, e.g. find KKE_ENABLE_JOLT engine/CMakeLists.txt")
+    root = inside_repo(a.path) if a.path else ROOT
+    if not root.exists():
+        raise Fail(f"{a.path}: no such file or folder")
+    try:
+        rx = re.compile(a.text if a.regex else re.escape(a.text), 0 if a.case else re.IGNORECASE)
+    except re.error as e:
+        raise Fail(f"'{a.text}' is not a regular expression: {e}")
+    limit = max(1, a.limit or 40)
+    matches, files, more = [], 0, 0
+    todo = [root] if root.is_file() else sorted(q for q in root.rglob("*") if q.is_file())
+    for q in todo:
+        r = q.relative_to(ROOT)
+        if any(part in FIND_SKIP or part.startswith("build") for part in r.parts[:-1]):
+            continue
+        try:
+            if q.stat().st_size > TEXT_LIMIT:
+                continue
+            raw = q.read_bytes()
+        except OSError:
+            continue
+        if b"\0" in raw[:4096]:
+            continue
+        hit = False
+        for n, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
+            if rx.search(line):
+                hit = True
+                if len(matches) < limit:
+                    matches.append(f"{r.as_posix()}:{n}: {line.strip()[:200]}")
+                else:
+                    more += 1
+        files += hit
+    out = {"ok": True, "text": a.text, "matches": len(matches) + more, "files": files, "found": matches}
+    if more:
+        out["note"] = f"{more} more matches not shown; give a folder or file, or a longer text, to narrow it"
+    if not matches:
+        out["note"] = "no match; try a shorter word, --regex, or look in another folder"
+    return out
+
+
 def op_read(a):
     """Read a text file of the repository (a line range with --start/--count)."""
     p = inside_repo(a.path)
@@ -794,6 +841,11 @@ OPS = {
     "read": (op_read, [arg("path", help="a file, relative to the engine folder"),
                        arg("--start", type=int, help="first line (1 = the top)"),
                        arg("--count", type=int, help="how many lines")]),
+    "find": (op_find, [arg("text", help="the text to look for (case does not matter), e.g. KKE_ENABLE_JOLT"),
+                       arg("path", nargs="?", help="a file or folder to look in (default: the whole repository)"),
+                       arg("--regex", action="store_true", help="the text is a regular expression"),
+                       arg("--case", action="store_true", help="match upper and lower case exactly"),
+                       arg("--limit", type=int, default=40, help="at most this many matches shown")]),
     "write": (op_write, [arg("path", help="a file, relative to the engine folder"),
                          arg("text", help="the whole new text ('-' reads it from stdin)")]),
     "get": (op_get, [arg("file", help="a JSON file, e.g. games/climb_race/game.json"),

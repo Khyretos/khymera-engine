@@ -13,7 +13,9 @@ Where the model is (nothing about the machine is written in the repository):
     KKE_LOCAL_MODEL_URL    base URL of the endpoint, for example http://HOST:11434/v1   (default http://localhost:11434/v1)
     KKE_LOCAL_MODEL        model name                                                    (default qwen3.5:9b-q8_0)
     KKE_LOCAL_MODEL_KEY    API key if the endpoint wants one                             (default none)
-    KKE_LOCAL_MODEL_CTX    context length to ask for (num_ctx), default 65536; 0 = send nothing and trim for 16384
+    KKE_LOCAL_MODEL_CTX    context length to ask for (num_ctx), default 65536; 0 = send nothing and trim for 16384.
+                           Ollama's /v1 endpoint ignores num_ctx: use a model made with a Modelfile that sets it
+                           (for example the "-64k" one), or the run is trimmed for a window it does not have
     KKE_LOCAL_MODEL_THREADS num_thread to ask for; unset = the server's default
     KKE_LOCAL_MODEL_CONFIG a JSON file with the same three as url / model / key (kept outside the repository)
 Python 3 standard library only.
@@ -36,7 +38,8 @@ sys.path.insert(0, str(ROOT / "tools" / "agent"))
 TASKS = {"bowling": ROOT / "docs" / "tasks" / "228-bowling-box3d.md"}
 SYSTEM = """You are a careful engineer working in the Kreative Kompas Engine repository through the tools you are given.
 Follow the guide you are given literally, one step at a time. Use the tools to read files before you change them, build and
-test after each step, and never loosen or skip a test. If you are stuck on the same thing five times, write down what you know and
+test after each step, and never loosen or skip a test. To find where something is, use `find` (text, then a file or folder):
+it answers file:line, then `read` that file with start and count. Do not page through a big file to look for something. If you are stuck on the same thing five times, write down what you know and
 stop. When the whole task is done (or you must stop), answer with a plain final report using the guide's final checklist,
 with no tool call."""
 MAX_RESULT = 6000
@@ -65,7 +68,7 @@ def trim(messages, ctx):
         if size() <= budget:
             break
         if m.get("role") == "tool" and len(m["content"]) > 200:
-            m["content"] = m["content"][:150] + "\n... [old output cut to save context; run the command again if you need it]"
+            m["content"] = m["content"][:150] + "\n... [old output cut to save context; use find to locate what you need again, then read just those lines]"
     return size() <= budget
 
 
@@ -76,14 +79,68 @@ def function_tools():
             for t in kke_mcp.tools()]
 
 
+def shorten(res, limit=MAX_RESULT):
+    """The tool's answer as text, cut to `limit` characters in a way that says where it was cut. A file's text is cut at a line and
+    the answer names the next line to read from; anything else is cut with a plain note."""
+    text = res["content"][0]["text"]
+    if len(text) <= limit:
+        return text
+    st = res.get("structuredContent") or {}
+    if isinstance(st.get("text"), str) and "start" in st:
+        lines = st["text"].split("\n")
+        keep, used = [], 0
+        for ln in lines:
+            if used + len(ln) + 1 > limit - 700:
+                break
+            keep.append(ln)
+            used += len(ln) + 1
+        last = st["start"] + len(keep) - 1
+        short = dict(st, text="\n".join(keep), lines=len(keep), shown_to_line=last)
+        short["note"] = (f"CUT: lines {st['start']} to {last} of {st.get('total_lines', '?')} are shown. Read on from line {last + 1} "
+                         f"(start={last + 1}), or use find to jump to what you look for.")
+        return json.dumps(short, indent=1, ensure_ascii=False)
+    return text[:limit] + f"\n... [{len(text) - limit} more characters cut; ask for less, read a range, or use find]"
+
+
 def run_tool(name, arguments):
     import kke_mcp
 
     res = kke_mcp.call_tool(name, arguments)
-    text = res["content"][0]["text"]
-    if len(text) > MAX_RESULT:
-        text = text[:MAX_RESULT] + f"\n... [{len(text) - MAX_RESULT} more characters cut; ask for less or read a range]"
-    return text, bool(res.get("isError"))
+    return shorten(res), bool(res.get("isError"))
+
+
+class Guard:
+    """Stops a model from asking the same thing over and over. A call repeated with the same arguments is answered with what it got
+    before; a file read again and again (paged forward line after line) is told to use find."""
+
+    REPEAT = 3
+    SAME_FILE = 8
+
+    def __init__(self):
+        self.calls = {}
+        self.reads = {}
+
+    def check(self, name, arguments):
+        """None to run the call, or the text to answer instead."""
+        key = name + json.dumps(arguments, sort_keys=True, default=str)
+        entry = self.calls.setdefault(key, {"n": 0, "text": ""})
+        entry["n"] += 1
+        if name == "read" and isinstance(arguments, dict):
+            path = str(arguments.get("path"))
+            self.reads[path] = self.reads.get(path, 0) + 1
+            if self.reads[path] > self.SAME_FILE and self.reads[path] % self.SAME_FILE == 1:
+                return (f"STOP: you have read {path} {self.reads[path] - 1} times. Do not page through it. Use find with the exact text you look "
+                        f"for, for example find <text> {path}, then read only the lines it names. If you cannot say what to look for, "
+                        "write down what you know and what is missing, then change step or stop.")
+        if entry["n"] > self.REPEAT:
+            return (f"STOP: you made this exact call {entry['n'] - 1} times already. You already have this:\n{entry['text'][:1500]}\n"
+                    "Use that, or call something different (for example find, or read another range).")
+        return None
+
+    def remember(self, name, arguments, text):
+        key = name + json.dumps(arguments, sort_keys=True, default=str)
+        if key in self.calls:
+            self.calls[key]["text"] = text
 
 
 def chat(cfg, messages, tools, timeout):
@@ -152,6 +209,7 @@ def _run(args, chat_fn):
 def _loop(args, chat_fn, cfg, messages, tools, log):
     log.event("start", text=f"model {cfg['model']}, step cap {args.max_steps}, tools {len(tools)}")
     log.event("user", text=messages[1]["content"][:2000] + "\n... (full guide and task as sent)")
+    guard = Guard()
     for step in range(1, args.max_steps + 1):
         log.step = step
         try:
@@ -172,7 +230,12 @@ def _loop(args, chat_fn, cfg, messages, tools, log):
             fn = call["function"]
             try:
                 arguments = fn["arguments"] if isinstance(fn["arguments"], dict) else json.loads(fn["arguments"] or "{}")
-                text, bad = run_tool(fn["name"], arguments)
+                refused = guard.check(fn["name"], arguments)
+                if refused:
+                    text, bad = refused, True
+                else:
+                    text, bad = run_tool(fn["name"], arguments)
+                    guard.remember(fn["name"], arguments, text)
             except (ValueError, KeyError) as e:
                 arguments, text, bad = fn.get("arguments"), f'{{"ok": false, "error": "bad tool call: {e}"}}', True
             log.event("tool_call", tool=fn["name"], arguments=arguments)

@@ -75,10 +75,15 @@ Rules for the folder:
 
 ## 4. Step by step
 
+**How to find a place in a file: use `find`, never page.** `find <text> [file or folder]` answers `file:line` for every match
+(for example `find KKE_ENABLE_JOLT engine/CMakeLists.txt`: the line numbers come back at once). Then `read` that file with `start`
+(a few lines before the match) and `count` (about 40). A file is long: reading it from the top in blocks wastes your whole
+budget. If a read says CUT, it tells you the line to go on from; if you read the same file a few times, you are paging: stop and `find`.
+
 ### Step 1: read, then list
 
-Read the interface header and the existing backend's folder. Open the existing backend's biggest file and find where each
-interface function is implemented. You will mirror that, one function at a time.
+Read the interface header and the existing backend's folder (`files engine/src/backends/jolt`). Open the existing backend's biggest
+file and `find` where each interface function is implemented (for example `find ::step engine/src/backends/jolt/JoltWorld.cpp`). You will mirror that, one function at a time.
 
 ### Step 2: decide how much you will support
 
@@ -101,13 +106,14 @@ option `KKE_ENABLE_BOX3D` (default OFF); its licence is `third_party/LICENSES/Bo
 
 For any other library:
 
-1. In the root `CMakeLists.txt`, find how an existing backend library is fetched (search `FetchContent_Declare` for `JoltPhysics`
-   or `box2d`). Copy the block for your library: pinned version or commit, license comment, options that turn off the library's
+1. In the root `CMakeLists.txt`, find how an existing backend library is fetched: `find FetchContent_Declare CMakeLists.txt`, then
+   read around the lines for `JoltPhysics` or `box2d`. Copy the block for your library: pinned version or commit, license comment, options that turn off the library's
    own tests, samples and demos. Keep a copy of its licence in `third_party/LICENSES/` and add a row to `docs/DEPENDENCIES.md`.
 2. Make a build **option** that turns your backend on (physics: `KKE_ENABLE_BOX3D`, default OFF, next to `KKE_ENABLE_JOLT`). The
    option that says which backend a world uses by default is `KKE_PHYSICS_BACKEND` (root `CMakeLists.txt`, default `jolt`).
 3. In `engine/CMakeLists.txt`, add your folder's files in an `if(KKE_ENABLE_BOX3D)` block next to the `if(KKE_ENABLE_JOLT)` one
-   (search for `KKE_ENABLE_JOLT` there), set the define the code tests (`KKE_ENABLE_BOX3D=1`, as Jolt does with
+   (run `find KKE_ENABLE_JOLT engine/CMakeLists.txt`: the `if(KKE_ENABLE_JOLT)` blocks are listed with their lines; read about 40 lines
+   from the first one), set the define the code tests (`KKE_ENABLE_BOX3D=1`, as Jolt does with
    `target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=1)`), and link the library with `target_link_libraries(kke_engine
    PRIVATE box3d)`. Keep Jolt **on**: a second physics backend is added *beside* Jolt (the rest of the physics code is built in
    the Jolt block); both are in one program and the registry picks one by name. A build with Box3D and no Jolt is not supported.
