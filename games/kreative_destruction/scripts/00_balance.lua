@@ -43,6 +43,14 @@ B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 1
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
 
+-- Money (D-08, SPEC "Progression"): a delivered piece pays mass (kg) x its material's price ($/kg)
+-- x a size bonus: the longest side from 0.3 m (x1) to 2 m (x3), bigger pays more. Dust (under 5 cm) pays nothing.
+B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10 }
+B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
+B.dustSize = 0.05
+-- XP: 1 per kg delivered (SPEC), plus 1 per 10 bonds broken (tools.lua's ToolHit).
+B.xpPerKg = 1
+
 -- The blow from the head's momentum (D-46); `impulse` above is only the fallback for a tool without a head.
 for _, t in ipairs(B.tools) do
   if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum end

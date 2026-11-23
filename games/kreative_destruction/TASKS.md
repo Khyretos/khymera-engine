@@ -33,7 +33,7 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [x] M4a (cloud 2026-11-23) C++ `src/CarryModule.cpp`: `carry.aim()` returns the loose piece under the crosshair `{mass, material, size}` or nil. Unit test in the game's test file.
 - [x] M4b (cloud 2026-11-23: a 2.5 kg plank picked up, held 0.84 m ahead at chest height, dropped, taken) `carry.pickUp()` / `carry.drop()` / `carry.throw(speed)`: the piece follows the hands (a held body pulled to a point in front of the chest), heavier than the carry limit says "Too heavy (needs strength N)".
 - [ ] M4c Carrying slows you by load / limit; a long piece goes on the shoulder.
-- [ ] M5 Skip: `carry.inside(min, max)` finds pieces in the skip; `scripts/economy.lua` pays them (D-08), `carry.take(piece)` removes them, "+$5 wood 12 kg x1.4" floats up, a coin sound.
+- [x] M5 (cloud 2026-11-23: a 15 kg plank carried over and thrown in paid $7.33, "+$7.33 wood 15 kg" floated up; coin sound is `ui.activate` until the library has a coin) Skip: `carry.inside(min, max)` finds pieces in the skip; `scripts/skip.lua` pays them (D-08), `carry.take(piece)` removes them, "+$5 wood 12 kg x1.4" floats up, a coin sound.
 - [ ] M6a HUD (`ui/hud.rml`): money, level, XP bar, carry weight, stamina.
 - [ ] M6b Level up: XP from `00_balance.lua`; a panel to put 3 points into strength, speed, stamina; the stats change swing power, carry limit, walk speed.
 - [ ] M7 Shop at the base's computer (`ui/shop.rml`): buy the sledgehammer ($150); later tools greyed with "coming later".
