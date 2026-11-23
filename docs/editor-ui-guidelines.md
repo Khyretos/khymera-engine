@@ -271,3 +271,4 @@ polish):
 | Welcome, Systems | stale "Phase 2" line and "Next phases" / "Coming in later phases" lists of editors that exist now; shortcuts glued to names (2, 4) | round 4: lists removed, Start is a table with a shortcut column |
 | Look, Interactions popups | names after their fields (6) | round 4: `ui::inlineLabel` first |
 | Docs, Zones, Prefabs panel, Wires, Level, Things, Sound Graph, Effects | ui-audit/AUDIT-my-panels.md | the N-Z thread |
+| Code tab, Problems, Path-trace, Clip Matching, Material look | Code: empty page as a heading and a 44-font paragraph (1, 12), "changed on disk" one line (7); Problems: fixed-width filter and module list, empty text hidden under the table (1, 12); Path-trace: loose sliders and ALL CAPS overlay (3, 10); Matching: bars, list and view stacked with fixed widths (2) | panel migration after round 2: emptyState, ui::message, wrapping toolbar with a filling filter, sections and property rows, split view |
