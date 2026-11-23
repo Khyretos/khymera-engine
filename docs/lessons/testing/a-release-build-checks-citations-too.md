@@ -1,6 +1,6 @@
 ---
 id: testing/a-release-build-checks-citations-too
-title: The strict release script checks citations and licences, and "ported from" counts as a technique
+title: The release script checks citations and licences; "ported from" needs a source
 area: testing
 kind: method
 status: queued

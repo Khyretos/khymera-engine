@@ -497,7 +497,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (25)
+### testing (26)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -514,6 +514,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |
 | [A local copy in place of a download hides the steps after it](testing/a-local-shortcut-hides-later-steps.md) | method | 102h | The cloud used a local model copy, so the packaging step's folder never existed there. |
 | [An effect that reacts needs proof that it was reached](testing/a-reactive-effect-needs-proof-it-was-reached.md) | method | 96 | The mist's tests passed but the clip showed mist ignoring the player: Lua had no player position. |
+| [The release script checks citations and licences; "ported from" needs a source](testing/a-release-build-checks-citations-too.md) | method | 60c | tools/ci/strict_release.sh now ends with check_credits.py --release (pending list must be empty) and check_licences.py. "ported from", "adapted from", "translated from" and "reimplementation of" are technique words in check_credits.py. |
 | [A table stays true only if a machine can rebuild it](testing/a-table-stays-true-if-a-script-writes-it.md) | method | 34b | A hand-written demo audit is out of date at the next commit. |
 | [A test you have never seen fail has not proven it can](testing/a-test-you-never-saw-fail.md) | method | 102 | A Tracy update connected fine but delivered zero zones. |
 | [A before/after video with a big fps gap says why next to it](testing/before-after-fps-name-the-cause.md) | method | 190, 132b, 132c | In the jackhammer street's before/after video the fps was very low on one side and very high on the other, and nothing said why. |
