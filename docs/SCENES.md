@@ -433,6 +433,10 @@ travelling out: `update(focusInWorldCoordinates)` returns the shift to apply to 
 `toWorld` and `toLocal` convert in double precision. 100 km of travel keeps every local number
 under 3 km and recovers world positions to a centimetre.
 
+**Scenes as cells, no callbacks.** When every cell is a scene, give `scenes = true` instead of `load` and `unload`:
+`world.stream{ scenes = true, grid = { prefix = "tile", size = 128, x = { -8, 8 }, z = { -8, 8 } }, loadRadius = 200, unloadRadius = 260 }`.
+A cell's scene is its `data` (a grid names its cells after their scenes, so `tile_0_0` is the scene `tile_0_0`; `cells = {{name, data = "yard", ...}}` says it); it is read and parsed on a worker by `scene.loadAsync`, placed at the cell's middle, put in the world as it lands, and `scene.unload` takes it out again. A cell whose scene does not exist fails with the usual retries. Your own `load` or `unload` wins when you give them.
+
 From C++: subclass `StreamBackend` (`begin`, `poll`, `activate`, `unload`) and give it to a
 `WorldStreamer`; `addGrid` or `addCell`, `setFocus`, `update(dt)` every frame, `takeEvents()`.
 

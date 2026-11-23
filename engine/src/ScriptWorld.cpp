@@ -17,6 +17,29 @@ namespace kke {
 
 using nlohmann::json;
 
+namespace {
+// world.stream{scenes = true}: load and unload for cells that are scenes (given the options table).
+constexpr const char* kSceneCells = R"LUA(
+local t = ...
+local loading, scenes = {}, {}
+t.load = function(cell)
+  local ok, ticket = pcall(scene.loadAsync, cell.data, Vec(cell.x, 0, cell.z), function(s, why)
+    loading[cell.name] = nil
+    if not s then world.failed(cell.name, why) return end
+    scenes[cell.name] = s
+    world.done(cell.name)
+  end)
+  if not ok or not ticket then return false, "no scene '" .. tostring(cell.data) .. "'" end
+  loading[cell.name] = ticket
+  return "pending"
+end
+t.unload = function(cell)
+  if loading[cell.name] then scene.cancel(loading[cell.name]) loading[cell.name] = nil end
+  if scenes[cell.name] then scene.unload(scenes[cell.name]) scenes[cell.name] = nil end
+end
+)LUA";
+} // namespace
+
 // The streamer's hands: it asks the script's functions to load and unload cells.
 class ScriptWorld::Backend : public StreamBackend {
 public:
@@ -274,6 +297,35 @@ void ScriptWorld::bind(ScriptVM& vm) {
         m_backend->status.clear();
         m_backend->callbacks = true;
         m_backend->source = vm.currentSource();
+        // scenes = true: the cells are scenes (cell.data names one, a grid's cells are named after theirs), read and parsed on a
+        // worker thread by scene.loadAsync, and put in the world as they land. Your own load / unload, when given, win.
+        lua_getfield(L, 1, "scenes");
+        const bool autoScenes = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        if (autoScenes) {
+            lua_getfield(L, 1, "load");
+            const bool hasLoad = lua_isfunction(L, -1);
+            lua_pop(L, 1);
+            if (!hasLoad) {
+                if (luaL_loadstring(L, kSceneCells) != LUA_OK) {
+                    lua_pop(L, 1);
+                } else {
+                    // The calling script's globals (its function's _ENV), as its own load function would see them.
+                    lua_Debug ar;
+                    if (lua_getstack(L, 1, &ar) && lua_getinfo(L, "f", &ar)) {
+                        const char* upName = lua_getupvalue(L, -1, 1);
+                        if (upName && std::string(upName) == "_ENV") {
+                            lua_remove(L, -2); // the calling function: the environment is on top
+                            if (!lua_setupvalue(L, -2, 1)) lua_pop(L, 1);
+                        } else {
+                            lua_pop(L, upName ? 2 : 1);
+                        }
+                    }
+                    lua_pushvalue(L, 1);
+                    if (lua_pcall(L, 1, 0, 0) != LUA_OK) lua_pop(L, 1);
+                }
+            }
+        }
         lua_getfield(L, 1, "load");
         m_backend->loadRef = lua_isfunction(L, -1) ? vm.ref(L, -1) : 0;
         lua_pop(L, 1);

@@ -104,6 +104,32 @@ TEST(ScriptWorld, TheCellTableTellsWhereItIs) {
     EXPECT_TRUE(globalBool(f.vm, "persistent"));
 }
 
+TEST(ScriptWorld, ScenesTrueLoadsEachCellAsASceneInTheBackground) {
+    Fixture f;
+    ASSERT_TRUE(f.run(R"(
+        asked, unloaded = {}, {}
+        scene = {   -- the real one needs the engine: this one only records
+            loadAsync = function(name, at, fn) asked[#asked + 1] = { name = name, x = at.x, z = at.z, fn = fn } return #asked end,
+            cancel = function() end,
+            unload = function(s) unloaded[#unloaded + 1] = s end,
+        }
+        ok = world.stream{ scenes = true, grid = { prefix = "tile", size = 10, x = { 0, 0 }, z = { 0, 0 } }, loadRadius = 15 }
+        world.focus("p", Vec(5, 0, 5))
+    )")) << lastError(f.vm);
+    EXPECT_TRUE(globalBool(f.vm, "ok"));
+    f.tick();
+    ASSERT_TRUE(f.run("n, name, x, z, state = #asked, asked[1].name, asked[1].x, asked[1].z, world.state('tile_0_0')")) << lastError(f.vm);
+    EXPECT_EQ(globalNumber(f.vm, "n"), 1.0);
+    EXPECT_EQ(globalString(f.vm, "name"), "tile_0_0") << "a grid's cells are named after their scenes";
+    EXPECT_EQ(globalNumber(f.vm, "x"), 5.0) << "placed at the cell's middle";
+    EXPECT_EQ(globalString(f.vm, "state"), "loading");
+    ASSERT_TRUE(f.run("asked[1].fn(7)")) << lastError(f.vm);
+    f.tick();
+    ASSERT_TRUE(f.run("state2 = world.state('tile_0_0') world.stop() u = unloaded[1]")) << lastError(f.vm);
+    EXPECT_EQ(globalString(f.vm, "state2"), "loaded");
+    EXPECT_EQ(globalNumber(f.vm, "u"), 7.0) << "stopping unloads the scene that landed";
+}
+
 TEST(ScriptWorld, HooksTellWhenCellsComeAndGo) {
     Fixture f;
     ASSERT_TRUE(f.run(std::string(kRow) + R"(

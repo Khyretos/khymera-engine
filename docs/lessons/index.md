@@ -266,7 +266,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (42)
+### world (43)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -307,6 +307,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [One command makes a world: generators are bricks of one shape](world/one-command-makes-a-world.md) | technique | 170 | Each procedural world (the town, the WFC dungeon) was code inside its own demo, started its own way with its own settings, so making a level meant hand-crafting it or re-explaining a generator every time. |
 | [One scene file per algorithm, built through a context that takes it all away again](world/one-scene-per-algorithm-one-file.md) | technique | 165 | Kees wanted one demo that holds every world-building algorithm, a scene per algorithm with several small demos in each, whose code later becomes the docs examples and the base for the engine's API. |
 | [Own rules per kind of generation as data, hard checks that reject bad results](world/rules-per-kind-and-checks-that-reject.md) | technique | 156e | The procedural town set a stair in front of a wall, showed stores without a roof (the plans camera left the walls off) and furniture half through walls. Every number of the city, shops, flats, houses and interiors was a literal inside the generators, and nothing checked the result. |
+| [world.stream with scenes = true loads cells as scenes on worker threads](world/streaming-cells-that-are-scenes.md) | technique | F64 | Streaming scenes needed a load and unload function of boilerplate in every game, and a game that forgot scene.loadAsync stalled the frame. |
 | [Terrain holes that match physics, and layers via a control map](world/terrain-holes-and-control-maps.md) | technique | F76 | Drawn terrain holes must match collision holes exactly. |
 | [The town's inside walls keep hand edits when the town is made again](world/town-hand-edits-survive-regenerate.md) | technique | 158 | Hand edits to a house's inside walls (a wall out, a doorway in) are laid over its floor plan every time the town of that seed is built |
 | [Voxels only where the heightfield can't, and chunks that meet bit for bit](world/voxels-only-where-the-heightfield-cannot.md) | technique | 164 | Kees wanted caves, overhangs and diggable ground as a first, simple voxel feature, with 0.5 m cells by default and a 0.25 m example to see the difference. |

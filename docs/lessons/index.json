@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 42
+   "count": 43
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 333,
+ "count": 334,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -821,6 +821,9 @@
   ],
   "F61": [
    "performance/texture-streaming-with-shader-feedback"
+  ],
+  "F64": [
+   "world/streaming-cells-that-are-scenes"
   ],
   "F68": [
    "process/grouping-crash-reports"
@@ -13196,6 +13199,29 @@
    ],
    "path": "world/rules-per-kind-of-generation.md",
    "words": 60
+  },
+  {
+   "id": "world/streaming-cells-that-are-scenes",
+   "title": "world.stream with scenes = true loads cells as scenes on worker threads",
+   "area": "world",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "F64"
+   ],
+   "tags": [
+    "streaming",
+    "scenes",
+    "threads"
+   ],
+   "what": "Streaming scenes needed a load and unload function of boilerplate in every game, and a game that forgot scene.loadAsync stalled the frame.",
+   "why": "The common case should be fast without the game author knowing about worker threads.",
+   "how": "scenes = true makes world.stream write that load and unload (scene.loadAsync at the cell's middle, world.done or world.failed when it lands, scene.unload on the way out), in the calling script's own globals.",
+   "purpose": "Use scenes = true for tile worlds; give your own load only when a cell is not a scene.",
+   "proof": [],
+   "path": "world/streaming-cells-that-are-scenes.md",
+   "words": 76
   },
   {
    "id": "world/tag-a-kit-once-every-generator-asks-by-role",
