@@ -1080,6 +1080,18 @@ TEST(ScriptVMCollector, IncrementalByDefaultAndGenerationalWhenAsked) {
     EXPECT_EQ(gen.collector(), "generational") << "reading the mode leaves it as it was";
 }
 
+namespace {
+// setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes it).
+void setLuaGcEnv(const char* value) {
+#if defined(_WIN32)
+    _putenv_s("KKE_LUA_GC", value);
+#else
+    if (*value) setenv("KKE_LUA_GC", value, 1);
+    else unsetenv("KKE_LUA_GC");
+#endif
+}
+} // namespace
+
 TEST(ScriptVMCollector, TheSwitchInTheEnvironmentWinsAndBothGiveTheSameAnswer) {
     double answer[2] = { 0.0, 0.0 };
     for (int mode = 0; mode < 2; ++mode) {
@@ -1091,15 +1103,15 @@ TEST(ScriptVMCollector, TheSwitchInTheEnvironmentWinsAndBothGiveTheSameAnswer) {
     }
     EXPECT_GT(answer[0], 0.0);
     EXPECT_EQ(answer[0], answer[1]);
-    ASSERT_EQ(setenv("KKE_LUA_GC", "generational", 1), 0);
+    setLuaGcEnv("generational");
     kke::ScriptVM forced;
     EXPECT_EQ(forced.collector(), "generational");
-    ASSERT_EQ(setenv("KKE_LUA_GC", "incremental", 1), 0);
+    setLuaGcEnv("incremental");
     kke::ScriptVM::Limits wantsGen;
     wantsGen.generationalGc = true;
     kke::ScriptVM refused(wantsGen);
     EXPECT_EQ(refused.collector(), "incremental");
-    unsetenv("KKE_LUA_GC");
+    setLuaGcEnv("");
 }
 
 // Not run by default: the garbage-heavy script in both modes (task 109). The PC perf sheet runs
