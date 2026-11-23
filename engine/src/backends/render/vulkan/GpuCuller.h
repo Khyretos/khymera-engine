@@ -7,6 +7,7 @@
 // ModelModule's instanced pipelines to draw.
 
 #include "Buffer.h"
+#include "HiZOcclusion.h"
 #include "kke/GpuCulling.h"
 #include "kke/rhi/CommandList.h"
 #include "kke/LodChain.h"
@@ -52,6 +53,14 @@ public:
         // PF6, per pass (empty: none): copies whose world bounds' half diagonal is under it are skipped there
         // (sun cascades: casters too small for its texels; ModelModule::mightBeVisible makes the same test).
         std::vector<float> minRadius;
+        // PF7 occlusion: pass 0 (the first view's camera) is left for recordLate(), which tests it against the
+        // depth pyramid (hiz()); `occluders` is a pass with view 0's planes that gets only the copies pass 0
+        // saw last frame, for the occluders' depth drawn in between. viewProj: that camera's.
+        struct Occlusion {
+            bool on = false;
+            uint32_t occluders = ~0u;
+            glm::mat4 viewProj{ 1.0f };
+        } occlusion;
     };
     static constexpr uint32_t kLodStateBytes = 16; // gpu_cull.comp's LodState
     // One instance the shader writes: ModelModule::InstanceGpu (matrix, tint, fade range).
@@ -77,6 +86,11 @@ public:
     bool takeLodDump(uint32_t frame, std::vector<uint32_t>& out);
 
     void record(rhi::CommandList& list, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod);
+    // PF7: after record() with occlusion on, the occluders' pass drawn into hiz() and its pyramid built:
+    // pass 0's culling against it, and which copies it saw (the next frame's occluders).
+    void recordLate(VkCommandBuffer cmd, uint32_t frame);
+    void recordLate(rhi::CommandList& list, uint32_t frame);
+    HiZOcclusion& hiz() { return *m_hiz; }
     rhi::BufferRef instancesRef() const;
     rhi::BufferRef commandsRef() const;
     VkBuffer instances() const { return m_out ? m_out->handle() : VK_NULL_HANDLE; }
@@ -90,6 +104,15 @@ private:
 
     VulkanDevice& m_device;
     VkDescriptorSetLayout m_setLayout = VK_NULL_HANDLE;
+    VkDescriptorSetLayout m_pyramidLayout = VK_NULL_HANDLE; // set 1: the depth pyramid (PF7)
+    std::array<VkDescriptorSet, Renderer::kMaxFramesInFlight> m_pyramidSets{};
+    std::array<uint64_t, Renderer::kMaxFramesInFlight> m_pyramidVersion{};
+    std::unique_ptr<HiZOcclusion> m_hiz;
+    struct Late {
+        bool pending = false;
+        uint32_t frame = 0, slotGroups = 0, drawCount = 0;
+        std::array<uint32_t, 32> push{}; // the record's push constants (CullPush, 128 bytes)
+    } m_late;
     VkPipelineLayout m_pipelineLayout = VK_NULL_HANDLE;
     VkPipeline m_pipeline = VK_NULL_HANDLE;
     VkDescriptorPool m_pool = VK_NULL_HANDLE;

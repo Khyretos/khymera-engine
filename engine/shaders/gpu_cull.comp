@@ -24,7 +24,11 @@ struct Slot {
 };
 struct Instance { mat4 model; vec4 tint; vec4 keep; }; // ModelModule::InstanceGpu (96 bytes)
 struct Command { uint indexCount; uint instanceCount; uint firstIndex; int vertexOffset; uint firstInstance; };
-struct View { vec4 planes[6]; vec4 limits; }; // limits.x: the least half diagonal drawn (PF6)
+// limits.x: the least half diagonal drawn (PF6). limits.y, PF7 occlusion: 1 = the camera pass tested
+// against the depth pyramid (each slot's lodState.pad bit 0 records whether it passed), 2 = the
+// occluders' pass (only copies that passed last frame); limits.zw: the pyramid's level-0 size.
+// viewProj: the pass's camera, for the pyramid test.
+struct View { vec4 planes[6]; vec4 limits; mat4 viewProj; };
 
 layout(std430, set = 0, binding = 0) readonly buffer Slots { Slot slots[]; };
 layout(std430, set = 0, binding = 1) readonly buffer Groups { uvec2 groups[]; }; // x base, y levels
@@ -40,6 +44,9 @@ layout(std430, set = 0, binding = 5) buffer Lods { LodState lodState[]; };
 layout(std430, set = 0, binding = 6) writeonly buffer Out { Instance instances[]; };
 layout(std430, set = 0, binding = 7) readonly buffer DrawInfo { uvec4 drawInfo[]; }; // x group * levels + level, y indexCount, z firstIndex, w vertexOffset
 layout(std430, set = 0, binding = 8) writeonly buffer Commands { Command commands[]; };
+// PF7: the depth pyramid (hiz_build.comp, kke::HiZOcclusion): level 0 the occluders' depth, each level after
+// it the farthest of 2x2. A 1x1 stand-in while occlusion is off (no pass reads it then).
+layout(set = 1, binding = 0) uniform sampler2D pyramid;
 
 layout(push_constant) uniform Push {
     uint slotCount;
@@ -76,6 +83,39 @@ bool inView(uint pass, vec3 lo, vec3 hi) {
     }
     // PF6: a caster too small for this sun cascade's texels (ModelModule::mightBeVisible).
     return length(hi - lo) * 0.5 >= views[pass].limits.x;
+}
+
+// PF7: true when the box is behind the occluders' depth everywhere it covers. Conservative: a box that
+// reaches the camera's near plane, or one whose nearest point is not behind the farthest depth of the
+// 2x2 pyramid texels that cover its rectangle (one texel wider each way), counts as seen.
+bool occluded(uint pass, vec3 lo, vec3 hi) {
+    mat4 m = views[pass].viewProj;
+    vec2 mn = vec2(1.0), mx = vec2(-1.0);
+    float nearest = 1.0;
+    for (int c = 0; c < 8; ++c) {
+        vec3 corner = vec3((c & 1) != 0 ? hi.x : lo.x, (c & 2) != 0 ? hi.y : lo.y, (c & 4) != 0 ? hi.z : lo.z);
+        vec4 q = m * vec4(corner, 1.0);
+        if (q.w <= 1e-4) return false;
+        vec3 n = q.xyz / q.w;
+        mn = min(mn, n.xy);
+        mx = max(mx, n.xy);
+        nearest = min(nearest, n.z);
+    }
+    if (nearest <= 0.0) return false;
+    vec2 size = views[pass].limits.zw;
+    vec2 a = clamp((mn * 0.5 + 0.5) * size - 1.0, vec2(0.0), size - 1.0);
+    vec2 b = clamp((mx * 0.5 + 0.5) * size + 1.0, vec2(0.0), size - 1.0);
+    vec2 span = max(b - a, vec2(1.0));
+    int top = textureQueryLevels(pyramid) - 1;
+    int level = min(int(ceil(log2(max(span.x, span.y)))), top);
+    float scale = exp2(float(-level));
+    // Each level's last texel from the size (Vulkan's floor halving), not textureSize(): a texelFetch past the
+    // edge reads 0, the nearest depth, and hides the box (lavapipe's textureSize gave level 0's size).
+    ivec2 last = max(ivec2(size) >> level, ivec2(1)) - 1;
+    ivec2 t0 = min(ivec2(floor(a * scale)), last), t1 = min(ivec2(floor(b * scale)), last);
+    float far = max(max(texelFetch(pyramid, t0, level).r, texelFetch(pyramid, ivec2(t1.x, t0.y), level).r),
+                    max(texelFetch(pyramid, ivec2(t0.x, t1.y), level).r, texelFetch(pyramid, t1, level).r));
+    return nearest > far;
 }
 
 bool fresh(uint s) { return (lodState[s].key >> 4) != slots[s].info.z; } // a new owner: level 0, no fade
@@ -160,10 +200,18 @@ void main() {
                 fade = 1.0;
             }
         }
-        lodState[i] = LodState((s.info.z << 4) | next, from, fade, 0u);
+        lodState[i] = LodState((s.info.z << 4) | next, from, fade, fresh(i) ? 0u : lodState[i].pad); // pad: seen last frame (PF7)
         return;
     }
-    if (!inView(pass, s.lo.xyz, s.hi.xyz)) return;
+    uint flags = uint(views[pass].limits.y);
+    bool seen = inView(pass, s.lo.xyz, s.hi.xyz);
+    if (flags == 1u) {
+        seen = seen && !occluded(pass, s.lo.xyz, s.hi.xyz);
+        if (pc.mode == 1u) lodState[i].pad = seen ? 1u : 0u; // the occluders of the next frame
+    } else if (flags == 2u) {
+        seen = seen && (lodState[i].pad & 1u) != 0u;
+    }
+    if (!seen) return;
     uint level = levelOf(i);
     // The cross-fade pass (view 0's frustum): fading copies at the level they
     // leave, in the pixels the new one has not taken (kke::lodFadeKeep).

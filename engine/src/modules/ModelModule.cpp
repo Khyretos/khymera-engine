@@ -271,6 +271,14 @@ void ModelModule::init(Application& app) {
         instShadow.customVertexAttributes.assign(attrs.begin(), attrs.end() - 1);
         m_instancedShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_instanced.vert.spv",
                                                                "shaders/shadow.frag.spv", instShadow);
+        // PF7: the occluders' depth (the camera's view, drawn into a depth target made for the shadow pass): the
+        // casters' shaders with the camera pass's back-face culling. A face the camera pass culls must not hide
+        // what is behind it; a two-sided caster would (an inner wall seen from behind, outside its house).
+        PipelineConfig occluders = instShadow;
+        occluders.cullMode = rhi::CullMode::Back;
+        occluders.frontFace = rhi::FrontFace::CounterClockwise;
+        m_occluderPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_instanced.vert.spv",
+                                                        "shaders/shadow.frag.spv", occluders);
         // Cut-out casters (leaves): the same with the material's maps at set 0. Optional: a game whose shader
         // list predates them still runs, its leaves casting solid shadows.
         try {
@@ -282,9 +290,15 @@ void ModelModule::init(Application& app) {
             cutInst.bindGroupLayouts = cut.bindGroupLayouts;
             m_cutoutInstancedShadowPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(),
                                                                          "shaders/shadow_cutout_instanced.vert.spv", "shaders/shadow_cutout.frag.spv", cutInst);
+            PipelineConfig cutOccluders = cutInst;
+            cutOccluders.cullMode = rhi::CullMode::Back;
+            cutOccluders.frontFace = rhi::FrontFace::CounterClockwise;
+            m_cutoutOccluderPipeline = std::make_unique<Pipeline>(app.gpu(), app.shadowPass(), "shaders/shadow_cutout_instanced.vert.spv",
+                                                                  "shaders/shadow_cutout.frag.spv", cutOccluders);
         } catch (const std::exception& e) {
             m_cutoutShadowPipeline.reset();
             m_cutoutInstancedShadowPipeline.reset();
+            m_cutoutOccluderPipeline.reset();
             log::get(name())->warn("no cut-out shadow shaders ({}): leaves cast solid shadows", e.what());
         }
     }
@@ -292,6 +306,8 @@ void ModelModule::init(Application& app) {
     // at any instance. KKE_GPU_CULLING=0 off, =1 on, unset: from
     // kGpuCullingFrom rigid copies.
     if (const char* v = dev::env("KKE_GPU_CULLING"); v && *v) m_gpuCullMode = std::string(v) == "0" ? 0 : 1;
+    // PF7: KKE_GPU_OCCLUSION=1: the first view's GPU-culled copies hidden behind what it saw last frame are skipped.
+    if (const char* v = dev::env("KKE_GPU_OCCLUSION"); v && *v) m_gpuOcclusion = std::string(v) != "0";
     // KKE_GPU_DRAW_SKIP=0: record every GPU-culled draw, even of groups a pass cannot see (to compare).
     if (const char* v = dev::env("KKE_GPU_DRAW_SKIP"); v && *v) m_gpuDrawSkip = std::string(v) != "0";
     // KKE_GPU_ARENA=0: each GPU-culled mesh bound for its own draw, one indirect command per call (to compare).

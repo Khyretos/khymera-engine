@@ -470,6 +470,8 @@ scene. The nearer cascades are fitted to the kept far cascade, so the splits
 don't jump. The cost: far shadows of moving things lag up to n-1 frames.
 Vulkan only.
 
+**GPU occlusion (PF7, 2026-11-23).** `KKE_GPU_OCCLUSION=1` (off by default until the PC's numbers are in; `ModelModule::setGpuOcclusion`) culls the GPU-culled copies of the camera pass against a farthest-depth pyramid of what the camera saw last frame, drawn again from this frame's camera before the pass (OPTIMIZATION #75). It is exact, not dithered: the occluders cut the same alpha texels and cull the same faces as the camera pass, and the test is off while levels cross-fade (a fading copy is dithered in the camera pass). A box reaching the near plane is always drawn.
+
 **Contact shadows (ENG-F16, 2026-10-31).** The setting `contactShadows`
 (on by default; `KKE_CONTACT_SHADOWS=0/1`) adds the small shadows a shadow
 map is too coarse for: under a foot, where a crate meets the floor. After

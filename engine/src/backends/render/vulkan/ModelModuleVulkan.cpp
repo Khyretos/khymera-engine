@@ -30,6 +30,9 @@
 #include "kke/Picking.h"
 #include "kke/Profiler.h"
 #include "RayScene.h"
+#include "VulkanCommandList.h"
+#include "VulkanRenderer.h"
+#include "VulkanShadowMap.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
 #include <array>
@@ -242,6 +245,17 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
         m_gpuFadePass = static_cast<uint32_t>(planes.size());
         add(fv.viewProj[0]);
     }
+    // PF7: occlusion for one view. The occluders' pass (view 0's planes, only what pass 0 saw last frame) is drawn
+    // into the occluders' depth below, and pass 0 is culled against its pyramid after that.
+    m_gpuOccluderPass = ~0u;
+    // Not while levels cross-fade: a fading copy is dithered in the camera pass, solid in the occluders.
+    const bool occlusion = m_gpuOcclusion && fv.count == 1 && m_gpuFadePass == ~0u;
+    if (occlusion) {
+        m_gpuOccluderPass = static_cast<uint32_t>(planes.size());
+        add(fv.viewProj[0]);
+        auto& shadowMap = static_cast<VulkanShadowMap&>(m_app->shadowMap());
+        m_gpuCuller->hiz().ensure(static_cast<VulkanRenderer&>(m_app->renderer()).renderExtent(), shadowMap.renderPass(), shadowMap.format());
+    }
     // updateLods' choice, made on the GPU from the first view's camera.
     GpuCuller::Lod lod;
     lod.on = m_autoLod && !m_lodSwitch.empty();
@@ -250,6 +264,7 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
     lod.limits = lodLimits(m_lodSwitch, fv.proj[0][1][1] != 0.0f ? 1.0f / std::fabs(fv.proj[0][1][1]) : 0.0f, m_lodBiasNow);
     lod.fadePass = m_gpuFadePass;
     lod.fadeStep = m_gpuFadeStep;
+    lod.occlusion = { occlusion, m_gpuOccluderPass, fv.viewProj[0] };
     lod.minRadius = std::move(minRadius); // the fade pass (after these) gets 0
     m_gpuFadeStep = 0.0f; // the next record without an update in between: no time has passed
     if constexpr (dev::kEnabled) {
@@ -267,12 +282,23 @@ void ModelModule::recordGpuCulling(rhi::CommandList& list) {
         m_gpuCuller->record(list, m_app->frameSlot(), m_gpuSlots, planes, lod);
     }
     m_gpuPlanes = std::move(planes);
+    if (occlusion) {
+        KKE_PROFILE_SCOPE("Models: GPU occlusion");
+        HiZOcclusion& hiz = m_gpuCuller->hiz();
+        const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(list);
+        hiz.beginDepth(cmd);
+        m_drawingOccluders = true; // the casters' depth shaders, culling back faces as the camera pass does
+        drawGpuCulled(list, m_gpuOccluderPass, true, &fv.viewProj[0], nullptr, true);
+        m_drawingOccluders = false;
+        hiz.endDepthAndBuild(cmd);
+        m_gpuCuller->recordLate(list, m_app->frameSlot());
+    }
 }
 
 bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
                                 Pipeline* camera, bool prepass) {
     if (!m_gpuCulling || m_gpuDraws.empty()) return false;
-    Pipeline& pipe = shadow ? *m_instancedShadowPipeline : camera ? *camera : *m_instancedPipeline;
+    Pipeline& pipe = shadow ? (m_drawingOccluders ? *m_occluderPipeline : *m_instancedShadowPipeline) : camera ? *camera : *m_instancedPipeline;
     pipe.bind(list);
     list.bindVertexBuffer(1, m_gpuCuller->instancesRef(), 0);
     const rhi::BufferRef commands = m_gpuCuller->commandsRef();
@@ -280,7 +306,7 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shad
     if (shadow) {
         ShadowPushConstants pc{ *lightViewProj, glm::mat4(windPush(), glm::vec4(0.0f), glm::vec4(0.0f), glm::vec4(0.0f)) };
         list.pushConstants(pipe, rhi::kVertex, 0, sizeof(pc), &pc);
-        caster.emplace(ShadowBinder{ list, pipe, m_cutoutInstancedShadowPipeline.get(), pc, &pipe });
+        caster.emplace(ShadowBinder{ list, pipe, m_drawingOccluders ? m_cutoutOccluderPipeline.get() : m_cutoutInstancedShadowPipeline.get(), pc, &pipe });
     }
     // The groups this pass can see (their box in its frustum) and, but in the cross-fade pass (it draws the level
     // each fading copy leaves), the levels their copies can be at: the other draws would draw nothing.
@@ -307,9 +333,21 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shad
         const Pipeline* pipeline = nullptr;
         rhi::BindGroup set{};
         PushConstants pc{};
+        bool skip = false; // an occluder that can't be drawn exactly (PF7)
     };
     auto stateOf = [&](const GpuDrawRef& d, const GpuMaterial& mat) {
         State st;
+        if (caster && m_drawingOccluders) {
+            // PF7: exactly the texels the camera pass keeps (model_main.glsl cuts alpha < 0.5 out of every material
+            // but an opaque one, from the texture it binds), so no hole in a wall or window hides what shows through.
+            rhi::BindGroup set = mat.textureSet ? mat.textureSet : m_defaultSurface;
+            if (d.textureOverride && mat.albedo) set = d.textureOverride;
+            const bool cut = !mat.opaque && set;
+            st.skip = cut && !caster->cutout; // no cut-out shaders: such a part hides nothing
+            st.pipeline = cut ? caster->cutout : &caster->plain;
+            st.set = cut ? set : rhi::BindGroup{};
+            return st;
+        }
         if (caster) {
             const bool cut = mat.cutout && caster->cutout && mat.textureSet;
             st.pipeline = cut ? caster->cutout : &caster->plain;
@@ -370,6 +408,10 @@ bool ModelModule::drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shad
         const LoadedModel& lm = *m_models.at(d.model);
         const GpuMesh& gm = lm.meshes[d.part];
         const State st = stateOf(d, lm.materials[gm.material]);
+        if (st.skip) {
+            flush();
+            continue;
+        }
         if (!d.arena) {
             // Not in the shared buffers: its own buffers, one draw.
             flush();

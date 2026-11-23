@@ -34,6 +34,8 @@ public:
 
     // The Vulkan render pass.
     VkRenderPass renderPass() const { return m_renderPass; }
+    // The depth format (casters' pipelines made for renderPass() draw into any image of it: PF7's occluders).
+    VkFormat format() const { return m_format; }
     // The shadow image.
     VkImageView imageView() const { return m_imageView; }
     // The shadow sampler.

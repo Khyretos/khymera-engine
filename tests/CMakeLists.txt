@@ -315,6 +315,7 @@ add_executable(kke_tests
     test_pipeline_cache.cpp
     test_draw_groups.cpp
     test_gpu_culling.cpp
+    test_hiz.cpp
     test_texture_compress.cpp
     test_texture_mips.cpp
     test_texture_streaming.cpp

@@ -1,0 +1,37 @@
+#version 450
+// PF7 (GPU occlusion, kke::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
+// the occluders' depth as it is; each level after it holds the farthest depth of the 2x2 texels under it
+// (3 when the level above has an odd width or height, on its last row or column), so a box whose nearest
+// point is behind a texel's value is behind everything that texel covers.
+//
+// Hierarchical Z: Greene, Kass and Miller, "Hierarchical Z-Buffer Visibility" (SIGGRAPH 1993); the
+// two-phase use for GPU culling as described by Haar and Aaltonen, "GPU-Driven Rendering Pipelines"
+// (SIGGRAPH 2015 Advances in Real-Time Rendering). Learned from, written anew.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D source; // the depth image (level 0) or the level above
+layout(set = 0, binding = 1, r32f) uniform writeonly image2D target;
+
+layout(push_constant) uniform Push {
+    ivec2 sourceSize;
+    ivec2 targetSize;
+    uint first; // 1: copy the depth image into level 0
+} pc;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= pc.targetSize.x || p.y >= pc.targetSize.y) return;
+    if (pc.first != 0u) {
+        imageStore(target, p, vec4(texelFetch(source, p, 0).r));
+        return;
+    }
+    ivec2 s = p * 2;
+    // The last row or column takes the odd one out of the level above as well.
+    int nx = (p.x == pc.targetSize.x - 1 && (pc.sourceSize.x & 1) != 0) ? 3 : 2;
+    int ny = (p.y == pc.targetSize.y - 1 && (pc.sourceSize.y & 1) != 0) ? 3 : 2;
+    float far = 0.0;
+    for (int y = 0; y < ny; ++y)
+        for (int x = 0; x < nx; ++x)
+            far = max(far, texelFetch(source, min(s + ivec2(x, y), pc.sourceSize - 1), 0).r);
+    imageStore(target, p, vec4(far));
+}

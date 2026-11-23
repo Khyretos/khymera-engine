@@ -433,6 +433,11 @@ public:
     void setGpuCulling(int mode) { m_gpuCullMode = mode; }
     // True when culling is running on the GPU.
     bool gpuCullingActive() const { return m_gpuCulling; }
+    // PF7: GPU occlusion (with GPU culling, one view): the copies seen last frame are drawn into a depth of their
+    // own first, and every other copy behind it is skipped; nothing that shows is ever skipped. Off by default
+    // (KKE_GPU_OCCLUSION=1 on) until the PC's numbers are in.
+    void setGpuOcclusion(bool on) { m_gpuOcclusion = on; }
+    bool gpuOcclusion() const { return m_gpuOcclusion; }
     // Task 148c: the depth prepass for the GPU-culled copies (off by default; KKE_DEPTH_PREPASS=1 on).
     // Active only with GPU culling and the prepass shaders in the game's shader list.
     void setDepthPrepass(bool on) { m_depthPrepass = on; }
@@ -665,6 +670,11 @@ private:
     std::vector<uint32_t> m_gpuGroupRedo;  // gatherGpuGroups: the groups redone this frame
     std::vector<uint8_t> m_gpuGroupMark;   // and which are in that list
     std::vector<std::array<glm::vec4, 6>> m_gpuPlanes; // each pass's frustum, as the culler got them
+    // PF7: GPU occlusion of the first view's copies (setGpuOcclusion, KKE_GPU_OCCLUSION; off by default for now).
+    bool m_gpuOcclusion = false;
+    std::unique_ptr<Pipeline> m_occluderPipeline, m_cutoutOccluderPipeline; // the casters' shaders, culling back faces
+    bool m_drawingOccluders = false; // drawGpuCulled draws with them
+    uint32_t m_gpuOccluderPass = ~0u; // the pass that holds the occluders, ~0u when occlusion is off
     std::vector<uint8_t> m_gpuGroupSeen;               // drawGpuCulled's: 0 not tested yet, 1 in its frustum, 2 not
     uint32_t m_gpuDrawsRecorded = 0, m_gpuDrawsSkipped = 0; // last frame, every pass
     bool m_gpuDrawSkip = true; // KKE_GPU_DRAW_SKIP=0 turns it off

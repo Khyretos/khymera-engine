@@ -27,8 +27,11 @@ static_assert(sizeof(CullPush) <= 128, "push constants: the guaranteed minimum i
 
 struct GpuView {
     glm::vec4 planes[6];
-    glm::vec4 limits; // x: the least half diagonal that is drawn (PF6), 0 = all
+    glm::vec4 limits;  // x: the least half diagonal that is drawn (PF6), 0 = all; y: PF7 flags (1 tested, 2 occluders); zw: pyramid size
+    glm::mat4 viewProj; // the pass's camera (PF7's test)
 };
+static_assert(sizeof(GpuView) == 176, "gpu_cull.comp's View (std430)");
+static_assert(sizeof(CullPush) == 128, "GpuCuller::Late keeps 32 uints of it");
 
 uint32_t grow(uint32_t need, uint32_t have, uint32_t least) {
     if (need <= have) return have;
@@ -54,11 +57,16 @@ GpuCuller::GpuCuller(VulkanDevice& device) : m_device(device) {
     li.bindingCount = kBindings;
     li.pBindings = b.data();
     VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_setLayout));
+    const VkDescriptorSetLayoutBinding pyramid{ 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+    li.bindingCount = 1;
+    li.pBindings = &pyramid;
+    VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_pyramidLayout));
+    const std::array<VkDescriptorSetLayout, 2> setLayouts{ m_setLayout, m_pyramidLayout };
     VkPushConstantRange range{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(CullPush) };
     VkPipelineLayoutCreateInfo pl{};
     pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    pl.setLayoutCount = 1;
-    pl.pSetLayouts = &m_setLayout;
+    pl.setLayoutCount = static_cast<uint32_t>(setLayouts.size());
+    pl.pSetLayouts = setLayouts.data();
     pl.pushConstantRangeCount = 1;
     pl.pPushConstantRanges = &range;
     VK_CHECK(vkCreatePipelineLayout(dev, &pl, nullptr, &m_pipelineLayout));
@@ -70,16 +78,17 @@ GpuCuller::GpuCuller(VulkanDevice& device) : m_device(device) {
     cp.stage.module = comp;
     cp.stage.pName = "main";
     cp.layout = m_pipelineLayout;
+    cp.flags = VK_PIPELINE_CREATE_DISPATCH_BASE_BIT; // PF7: the passes after the first, on their own (vkCmdDispatchBase)
     VK_CHECK(pipelinecache::createCompute(dev, &cp, &m_pipeline));
     vkDestroyShaderModule(dev, comp, nullptr);
 
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
-    const VkDescriptorPoolSize size{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kBindings * n };
+    const std::array<VkDescriptorPoolSize, 2> sizes{ { { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kBindings * n }, { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, n } } };
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    pi.maxSets = n;
-    pi.poolSizeCount = 1;
-    pi.pPoolSizes = &size;
+    pi.maxSets = 2 * n;
+    pi.poolSizeCount = static_cast<uint32_t>(sizes.size());
+    pi.pPoolSizes = sizes.data();
     VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_pool));
     std::array<VkDescriptorSetLayout, n> layouts;
     layouts.fill(m_setLayout);
@@ -89,6 +98,9 @@ GpuCuller::GpuCuller(VulkanDevice& device) : m_device(device) {
     ai.descriptorSetCount = n;
     ai.pSetLayouts = layouts.data();
     VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_sets.data()));
+    layouts.fill(m_pyramidLayout);
+    VK_CHECK(vkAllocateDescriptorSets(dev, &ai, m_pyramidSets.data()));
+    m_hiz = std::make_unique<HiZOcclusion>(device);
 }
 
 GpuCuller::~GpuCuller() {
@@ -98,6 +110,7 @@ GpuCuller::~GpuCuller() {
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
     if (m_pipelineLayout) vkDestroyPipelineLayout(dev, m_pipelineLayout, nullptr);
     if (m_setLayout) vkDestroyDescriptorSetLayout(dev, m_setLayout, nullptr);
+    if (m_pyramidLayout) vkDestroyDescriptorSetLayout(dev, m_pyramidLayout, nullptr);
 }
 
 void GpuCuller::setLayout(Layout layout) {
@@ -199,6 +212,13 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     for (uint32_t p = 0; p < passes; ++p) {
         for (int i = 0; i < 6; ++i) views[p].planes[i] = planes[p][static_cast<size_t>(i)];
         views[p].limits = glm::vec4(p < lod.minRadius.size() ? lod.minRadius[p] : 0.0f, 0.0f, 0.0f, 0.0f);
+        views[p].viewProj = lod.occlusion.viewProj;
+    }
+    const bool occlusion = lod.occlusion.on && passes > 1;
+    if (occlusion) {
+        const VkExtent2D e = m_hiz->extent();
+        views[0].limits = glm::vec4(views[0].limits.x, 1.0f, static_cast<float>(e.width), static_cast<float>(e.height));
+        if (lod.occlusion.occluders < passes) views[lod.occlusion.occluders].limits.y = 2.0f;
     }
     f.views->upload(views.data(), views.size() * sizeof(GpuView));
     if (f.layoutVersion != m_layoutVersion) {
@@ -251,8 +271,23 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     barrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
             VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
 
+    m_hiz->prepare(cmd);
+    if (m_pyramidVersion[fi] != m_hiz->version()) {
+        // This frame slot's last use is done (as above): its pyramid descriptor can name the current one.
+        const VkDescriptorImageInfo image{ m_hiz->sampler(), m_hiz->pyramidView(), VK_IMAGE_LAYOUT_GENERAL };
+        VkWriteDescriptorSet w{};
+        w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        w.dstSet = m_pyramidSets[fi];
+        w.dstBinding = 0;
+        w.descriptorCount = 1;
+        w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        w.pImageInfo = &image;
+        vkUpdateDescriptorSets(m_device.device(), 1, &w, 0, nullptr);
+        m_pyramidVersion[fi] = m_hiz->version();
+    }
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipelineLayout, 0, 1, &m_sets[fi], 0, nullptr);
+    const std::array<VkDescriptorSet, 2> sets{ m_sets[fi], m_pyramidSets[fi] };
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipelineLayout, 0, static_cast<uint32_t>(sets.size()), sets.data(), 0, nullptr);
     CullPush pc{};
     pc.slotCount = slots.size();
     pc.levels = m_layout.levels;
@@ -271,19 +306,28 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     pc.fixed = glm::uvec4(l.insideCoarser, l.insideFiner, l.flat ? 1u : 0u, lod.fadePass);
     if (lod.on) pc.switchCount |= 0x80000000u;
     const uint32_t slotGroups = (slots.size() + 63) / 64;
-    auto step = [&](uint32_t mode, uint32_t x, uint32_t y) {
+    // With occlusion, pass 0 waits for recordLate(): the passes after it go now (from y = 1).
+    const uint32_t firstPass = occlusion ? 1u : 0u;
+    auto step = [&](uint32_t mode, uint32_t x, uint32_t y, uint32_t baseY) {
         pc.mode = mode;
         vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
-        vkCmdDispatch(cmd, x, y, 1);
+        vkCmdDispatchBase(cmd, 0, baseY, 0, x, y, 1);
         barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                 VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
     };
-    step(0, slotGroups, 1);      // levels of detail
-    step(1, slotGroups, passes); // count
-    step(2, slotGroups, passes); // instances
-    pc.mode = 3;                 // commands
+    step(0, slotGroups, 1, 0);                              // levels of detail
+    step(1, slotGroups, passes - firstPass, firstPass);     // count
+    step(2, slotGroups, passes - firstPass, firstPass);     // instances
+    pc.mode = 3;                                            // commands
     vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
-    vkCmdDispatch(cmd, (pc.drawCount + 63) / 64, passes, 1);
+    vkCmdDispatchBase(cmd, 0, firstPass, 0, (pc.drawCount + 63) / 64, passes - firstPass, 1);
+    m_late.pending = occlusion;
+    if (occlusion) {
+        m_late.frame = fi;
+        m_late.slotGroups = slotGroups;
+        m_late.drawCount = pc.drawCount;
+        std::memcpy(m_late.push.data(), &pc, sizeof(pc));
+    }
     // Read by this frame's indirect draws and their per-instance vertex input.
     barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
             VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT);
@@ -303,6 +347,32 @@ void GpuCuller::record(VkCommandBuffer cmd, uint32_t frame, GpuCullSlots& slots,
     }
 }
 
+void GpuCuller::recordLate(VkCommandBuffer cmd, uint32_t frame) {
+    if (!m_late.pending) return;
+    m_late.pending = false;
+    const uint32_t fi = frame % Renderer::kMaxFramesInFlight;
+    // The occluders' draws read the instances and commands of the passes above; the pyramid is built (its
+    // own barrier). Pass 0's count, instances, then commands, as record() does for the others.
+    barrier(cmd, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, 0, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipeline);
+    const std::array<VkDescriptorSet, 2> sets{ m_sets[fi], m_pyramidSets[fi] };
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_pipelineLayout, 0, static_cast<uint32_t>(sets.size()), sets.data(), 0, nullptr);
+    CullPush pc;
+    std::memcpy(&pc, m_late.push.data(), sizeof(pc));
+    for (uint32_t mode = 1; mode <= 2; ++mode) {
+        pc.mode = mode;
+        vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+        vkCmdDispatch(cmd, m_late.slotGroups, 1, 1);
+        barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+    }
+    pc.mode = 3;
+    vkCmdPushConstants(cmd, m_pipelineLayout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+    vkCmdDispatch(cmd, (m_late.drawCount + 63) / 64, 1, 1);
+    barrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT | VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+            VK_ACCESS_INDIRECT_COMMAND_READ_BIT | VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT);
+}
+
 bool GpuCuller::takeLodDump(uint32_t frame, std::vector<uint32_t>& out) {
     // Called before record(): once the frame slot that recorded the copy comes round again, Renderer::beginFrame
     // has waited for its fence, so the copy is done.
@@ -319,6 +389,7 @@ namespace kke {
 void GpuCuller::record(rhi::CommandList& list, uint32_t frame, GpuCullSlots& slots, const std::vector<std::array<glm::vec4, 6>>& planes, const Lod& lod) {
     record(rhi::VulkanCommandList::vk(list), frame, slots, planes, lod);
 }
+void GpuCuller::recordLate(rhi::CommandList& list, uint32_t frame) { recordLate(rhi::VulkanCommandList::vk(list), frame); }
 rhi::BufferRef GpuCuller::instancesRef() const { return rhi::VulkanCommandList::buffer(instances()); }
 rhi::BufferRef GpuCuller::commandsRef() const { return rhi::VulkanCommandList::buffer(commands()); }
 } // namespace kke

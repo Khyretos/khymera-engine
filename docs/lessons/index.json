@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 32
+   "count": 33
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 354,
+ "count": 355,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -937,6 +937,9 @@
   ],
   "PF6d": [
    "performance/a-wait-for-a-lock-is-not-the-window-system"
+  ],
+  "PF7": [
+   "performance/gpu-occlusion-edge-clamp"
   ],
   "PF8": [
    "performance/shadow-casters-sized-to-the-cascade"
@@ -8582,6 +8585,32 @@
    ],
    "path": "performance/free-gpu-things-after-the-frames-that-use-them.md",
    "words": 189
+  },
+  {
+   "id": "performance/gpu-occlusion-edge-clamp",
+   "title": "Clamp a depth-pyramid fetch with sizes you computed, not textureSize()",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "PF7"
+   ],
+   "tags": [
+    "occlusion",
+    "hi-z",
+    "culling",
+    "gpu culling",
+    "depth pyramid",
+    "lavapipe"
+   ],
+   "what": "With GPU occlusion on, wall pieces and lamp posts at the right and bottom edges of the crowd town were missing.",
+   "why": "The test clamped its texel to textureSize(pyramid, level) - 1; lavapipe returned level 0's size there, so a fetch past a level's edge read 0, the nearest depth, and every box touching that edge looked hidden.",
+   "how": "Each level's last texel is max(size >> level, 1) - 1 from the pyramid's own size (Vulkan's floor halving), the same as the CPU mirror kke::HiZPyramid.",
+   "purpose": "An out-of-range fetch must never decide that something is hidden; KKE_GPU_OCCLUSION=0 gives the picture without the test for A/B.",
+   "source": "job sheet TEST-PF7-gpu-occlusion",
+   "path": "performance/gpu-occlusion-edge-clamp.md",
+   "words": 178
   },
   {
    "id": "performance/hair-lod",
