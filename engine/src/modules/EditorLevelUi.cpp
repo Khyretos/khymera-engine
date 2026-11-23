@@ -42,6 +42,7 @@ struct LevelViewState {
     int tool = 0;            // 0 box, 1 wedge, 2 cylinder, 3 stairs, 4 player start, 5 light
     bool cut = false;        // the next shape placed is a cut (subtract)
     bool solid = true;       // the 3D view shows the baked solid, not only edges
+    bool big = false;        // picture step "big": the panel floats over most of the window
     ModelData baked;         // the level baked (joins and cuts), redone when it changes
     bool bakedStale = true;
     std::string bakeReport;
@@ -186,8 +187,8 @@ bool EditorModule::bakeLevelMesh(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,fix,problems,save,bake,edges,import:<file>: one every 60 frames once
-// the game's scripts are up.
+// KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,import:<file>: one every 60
+// frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
         v.stepsRead = true;
@@ -226,9 +227,9 @@ void EditorModule::levelStep(LevelViewState& v) {
         brush("post", { 1.5f, 1.5f, -1.0f }, { 0.8f, 3, 0.5f });
         v.level.brushes.back().shape = LevelShape::Cylinder;
         v.dirty = v.problemsStale = true;
-    } else if (s == "door" || s == "window") { // cuts in the -z wall (the front of the 3D view)
-        if (s == "door") brush("door", { -1.25f, 1.1f, -3.25f }, { 1.2f, 2.2f, 1.0f });
-        else brush("window", { 1.5f, 2.0f, -3.25f }, { 1.6f, 1.0f, 1.0f });
+    } else if (s == "door" || s == "window") { // cuts in the +z wall, the one the 3D view looks at
+        if (s == "door") brush("door", { -1.0f, 1.0f, 3.25f }, { 1.0f, 2.0f, 1.0f });
+        else brush("window", { 1.5f, 2.0f, 3.25f }, { 1.5f, 1.0f, 1.0f });
         v.level.brushes.back().subtract = true;
         v.level.brushes.back().material = "wood";
         v.dirty = v.problemsStale = v.bakedStale = true;
@@ -236,6 +237,12 @@ void EditorModule::levelStep(LevelViewState& v) {
         bakeLevelMesh();
     } else if (s == "edges") {
         v.solid = false;
+    } else if (s == "big") {
+        v.big = true;
+        v.fit = true;
+    } else if (s == "open") { // the roof off, so the 3D view looks into the room
+        std::erase_if(v.level.brushes, [](const LevelBrush& b) { return b.name == "roof"; });
+        v.dirty = v.problemsStale = true;
     } else if (s == "fix") {
         brush("roof", { 0, 3.75f, 0 }, { 7, 0.5f, 7 });
         v.dirty = v.problemsStale = true;
@@ -244,7 +251,7 @@ void EditorModule::levelStep(LevelViewState& v) {
     } else if (s.rfind("import:", 0) == 0) {
         importLevelMap(s.substr(7));
     } else if (s != "problems") {
-        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, fix, problems, save, bake, edges, import:<file>)", s);
+        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>)", s);
     }
 }
 
@@ -292,6 +299,13 @@ void EditorModule::levelPanel() {
     }
     levelStep(v);
     const std::string title = std::string(ui::utf8(nf::CodLayout).s) + "  Level" + kLevel;
+    if (v.big) {
+        const gui::Viewport* vp = gui::mainViewport();
+        gui::setNextWindowDockId(0);
+        gui::setNextWindowPos(vp->workPos + vp->workSize * 0.03f);
+        gui::setNextWindowSize(vp->workSize * 0.94f);
+        gui::setNextWindowFocus();
+    }
     v.visible = gui::begin(title.c_str(), &m_showLevel);
     if (!v.visible) {
         gui::end();
@@ -444,6 +458,7 @@ void EditorModule::levelPanel() {
         } else {
             c.centre = { 0.0f, 0.0f };
             c.ppm = v.cam[0].ppm * 0.6f;
+            if (v.big) c.ppm = v.cam[0].ppm * 0.85f;
             if (!level.brushes.empty()) { // the corner view looks at the middle of the level
                 glm::vec3 lo(1e9f), hi(-1e9f);
                 for (const LevelBrush& b : level.brushes) {

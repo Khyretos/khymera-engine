@@ -1788,8 +1788,9 @@ picked shape and lists the **Problems**: a LEAK (the space around the player sta
 start, a start inside a wall, an empty or duplicate brush, a brush off the grid, a cut that cuts nothing; shapes with an error are red.
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KKE_EDITOR_LEVEL=1` and
-`KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,problems,fix,save,bake,edges,import:<file>` (post: a round post; door,
-window: cuts in the front wall; bake: Bake mesh; edges: Solid off) are the picture hooks.
+`KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,import:<file>` (post: a round
+post; door, window: cuts in the wall the 3D view faces; open: roof off; bake: Bake mesh; edges: Solid off; big: the panel
+floats over most of the window) are the picture hooks.
 
 ## The Wires panel (task 77)
 
