@@ -18,7 +18,8 @@ namespace {
 
 // The first six are the structure materials as they were before task 220 (kke/RigidFracture.h): same numbers.
 constexpr const char* kBuiltIn = R"(# Built-in materials (kke/MaterialLibrary.h, docs/MATERIALS.md). Units: density kg/m3; compression, tension and
-# shear MPa; hit_strength N s per m2 of bond; young GPa; crush_energy MJ/m3; colour sRGB.
+# shear MPa; hit_strength N s per m2 of bond; young GPa; crush_energy MJ/m3; colour sRGB. Write big numbers out in full:
+# kke::datafile keeps 1.0e9 as text (it would not keep its spelling as a number).
 stone:
   label: Stone
   about: breaks into sharp chunks
@@ -94,10 +95,10 @@ steel:
   compression: 250
   tension: 250
   shear: 150
-  hit_strength: 1.0e9
+  hit_strength: 1000000000
   young: 200
   poisson: 0.3
-  crush_energy: 1.0e6
+  crush_energy: 1000000
   breaks: bend
   color: [0.3, 0.33, 0.38]
   metallic: 1
@@ -203,13 +204,13 @@ adamantium:
   label: Adamantium
   about: 'never breaks (made up: the "not destructible" reference)'
   density: 9000
-  compression: 1.0e6
-  tension: 1.0e6
-  shear: 1.0e6
-  hit_strength: 1.0e12
+  compression: 1000000
+  tension: 1000000
+  shear: 1000000
+  hit_strength: 1000000000000
   young: 1000
   poisson: 0.3
-  crush_energy: 1.0e9
+  crush_energy: 1000000000
   breaks: none
   color: [0.42, 0.45, 0.5]
   metallic: 1
@@ -217,6 +218,9 @@ adamantium:
   sound: metal
   particles: sparks
 )";
+
+// The built-in materials in the order names() lists them (a data file's map comes back sorted by name).
+constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", "steel", "glass", "aluminium", "car_glass", "tempered_glass", "ice", "kevlar", "adamantium" };
 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
@@ -268,6 +272,12 @@ void MaterialLibrary::reset() {
     std::string error;
     if (!datafile::parse(kBuiltIn, datafile::Format::Yaml, builtIn, &error) || !add(builtIn, &error))
         std::fprintf(stderr, "MaterialLibrary: the built-in materials are wrong: %s\n", error.c_str());
+    std::vector<std::string> order;
+    for (const char* id : kBuiltInOrder)
+        if (m_materials.count(id)) order.push_back(id);
+    for (const std::string& id : m_order)
+        if (std::find(order.begin(), order.end(), id) == order.end()) order.push_back(id);
+    m_order = std::move(order);
 }
 
 const char* MaterialLibrary::builtInYaml() { return kBuiltIn; }
@@ -307,7 +317,7 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     auto number = [&](const char* key, float& field, float lo, float hi) {
         auto f = v.find(key);
         if (f == v.end()) return true;
-        if (!f->is_number()) return false;
+        if (!f->is_number()) return false; // "1e9" written in YAML stays text: write it out in full
         const double x = f->get<double>();
         if (!std::isfinite(x) || x < lo || x > hi) return false;
         field = float(x);

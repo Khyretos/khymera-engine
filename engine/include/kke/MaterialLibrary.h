@@ -102,7 +102,8 @@ public:
     const MaterialInfo* find(const std::string& id) const;
     /// True when a material with this id exists.
     bool has(const std::string& id) const { return find(id) != nullptr; }
-    /// Every id, in the order they were added (the built-in ones first).
+    /// Every id: the built-in ones first (stone, concrete, brick, wood, steel, glass, aluminium, car_glass,
+    /// tempered_glass, ice, kevlar, adamantium), then the added ones in the order they came (a file's by name).
     std::vector<std::string> names() const;
     /// The material as data (the format load() reads).
     static nlohmann::json toJson(const MaterialInfo& m);
