@@ -1,4 +1,5 @@
 #include "kke/EditorUi.h"
+#include "kke/EditorIcons.h"
 
 #include "kke/Log.h"
 #include "kke/TooltipAudit.h"
@@ -102,13 +103,12 @@ constexpr const char* kDir = "assets/fonts/";
 constexpr ImWchar kTextRanges[] = { 0x0020, 0x024F, 0x0370, 0x03FF, 0x0400, 0x04FF, 0x2000, 0x206F,
                                     0x20A0, 0x20CF, 0x2190, 0x21FF, 0x2200, 0x22FF, 0 };
 constexpr ImWchar kPuaRanges[] = { 0xE000, 0xF8FF, 0 };
+// Tabler Icons, U+EA02 to U+102F6 (tools/editor/gen_icons.py TABLER_RANGE): past the Private Use Area, so ImGui is
+// built with IMGUI_USE_WCHAR32 (CMakeLists.txt).
+constexpr ImWchar kTablerRanges[] = { 0xEA00, 0x103FF, 0 };
 // The Nerd Fonts blocks kke/EditorIconsNerd.h names (tools/editor/gen_icons.py NERD_BLOCKS).
 constexpr ImWchar kNerdRanges[] = { 0xE0A0, 0xE0D7, 0xE300, 0xE3E3, 0xE5FA, 0xE6B7, 0xE700, 0xE8EF,
-                                    0xEA60, 0xEC1E, 0xF300, 0xF381, 0xF400, 0xF533, 0 };
-
-// Nerd Fonts' codicons (VS Code's icon set), U+EA60 to U+EC1E: no Font
-// Awesome icon sits there, so they merge into the solid-icon fonts too.
-constexpr ImWchar kCodiconRanges[] = { 0xEA60, 0xEC1E, 0 };
+                                    0xF300, 0xF381, 0xF400, 0xF533, 0 };
 
 TextFace g_face = TextFace::Inter;
 float g_barIconPx = 16.0f;
@@ -388,33 +388,26 @@ void setup(float scale, bool linear) {
     if (!exists(textFile)) textFile = "NotoSans-Regular.ttf";
     if (!exists(headFile)) headFile = "NotoSans-Bold.ttf";
     const float textPx = g_face == TextFace::FiraCode ? std::round(px * 0.95f) : px;
-    auto make = [&](Font which, const char* file, float size, const char* iconFile, const ImWchar* iconRanges, float iconScale, float offsetY,
-                    bool codicons) {
+    auto make = [&](Font which, const char* file, float size, const char* iconFile, const ImWchar* iconRanges, float iconScale, float offsetY) {
         ImFont* f = addText(file, size, kTextRanges);
         if (f && std::string(file).rfind("NotoSans", 0) != 0) mergeText("NotoSans-Regular.ttf", size);
         if (f && iconFile) mergeIcons(iconFile, size, iconRanges, iconScale, offsetY);
-        // VS Code's own icons (Nerd Fonts' codicons) in the main fonts too,
-        // so window titles and tabs can use them.
-        if (f && codicons) mergeIcons("SymbolsNerdFontMono-Regular.ttf", size, kCodiconRanges, 1.0f, 0.0f);
         g_fonts[size_t(which)] = f;
     };
-    // Icon size next to text: 0.9 of the text size in Font Awesome 6. Font
-    // Awesome 7 has shorter line metrics (512 units where 6 had 534 solid,
-    // 528 regular) and ImGui sizes a font by those, so the same number would
-    // draw every icon about 4% larger. These keep them the size they were.
-    constexpr float kFaSolid = 0.9f * 512.0f / 534.0f;
-    constexpr float kFaRegular = 0.9f * 512.0f / 528.0f;
+    // Tabler draws each icon in a 24-unit box on a 1000-unit em whose line (ascent 900, descent 100) ImGui sizes the
+    // font by: at the text size the icon fills the text's height, as an icon next to a word should.
+    constexpr float kTabler = 1.1f;
+    constexpr float kTablerY = 0.06f;
     // The first font added is ImGui's default.
-    make(Font::Ui, textFile, textPx, "fa-solid-900.otf", kPuaRanges, kFaSolid, 0.0f, true);
-    make(Font::Regular, textFile, textPx, "fa-regular-400.otf", kPuaRanges, kFaRegular, 0.0f, false);
-    make(Font::Material, textFile, textPx, "MaterialIcons-Regular.ttf", kPuaRanges, 1.15f, 0.12f, false);
-    make(Font::Nerd, textFile, textPx, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f, false);
-    make(Font::Heading, headFile, std::round(px * 1.2f), "fa-solid-900.otf", kPuaRanges, kFaSolid, 0.0f, true);
-    make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "fa-solid-900.otf", kPuaRanges, kFaSolid, 0.0f, true);
-    // Codicons are drawn on a 16-pixel grid: at 16 px (times the UI scale)
-    // their lines land on whole pixels.
-    g_barIconPx = std::round(16.0f * scale);
-    if (g_fonts[size_t(Font::Ui)]) g_fonts[size_t(Font::Bar)] = addIcons("SymbolsNerdFontMono-Regular.ttf", g_barIconPx, kNerdRanges);
+    make(Font::Ui, textFile, textPx, "tabler-icons.ttf", kTablerRanges, kTabler, kTablerY);
+    make(Font::Filled, textFile, textPx, "tabler-icons-filled.ttf", kTablerRanges, kTabler, kTablerY);
+    make(Font::Material, textFile, textPx, "MaterialIcons-Regular.ttf", kPuaRanges, 1.15f, 0.12f);
+    make(Font::Nerd, textFile, textPx, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f);
+    make(Font::Heading, headFile, std::round(px * 1.2f), "tabler-icons.ttf", kTablerRanges, kTabler, kTablerY);
+    make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "tabler-icons.ttf", kTablerRanges, kTabler, kTablerY);
+    // The activity bar's icons, alone at the one size they are drawn at (18 px times the UI scale), so they stay sharp.
+    g_barIconPx = std::round(18.0f * scale);
+    if (g_fonts[size_t(Font::Ui)]) g_fonts[size_t(Font::Bar)] = addIcons("tabler-icons.ttf", g_barIconPx, kTablerRanges);
     static constexpr ImWchar kAscii[] = { 0x0020, 0x007E, 0 };
     g_fonts[size_t(Font::Big)] = addText("NotoSans-Bold.ttf", std::round(px * 2.6f), kAscii);
     if (!g_fonts[size_t(Font::Ui)]) {
@@ -447,8 +440,8 @@ void line(gui::DrawList list, const glm::vec2& a, const glm::vec2& b, uint32_t c
 
 gui::Font* fontFor(IconSet set) {
     switch (set) {
-    case IconSet::Solid: return font(Font::Ui);
-    case IconSet::Regular: return font(Font::Regular);
+    case IconSet::Tabler: return font(Font::Ui);
+    case IconSet::TablerFilled: return font(Font::Filled);
     case IconSet::Material: return font(Font::Material);
     case IconSet::Nerd: return font(Font::Nerd);
     }
@@ -489,9 +482,16 @@ Utf8 utf8(Icon icon) {
     return out;
 }
 
+Icon filled(Icon ic) {
+    if (ic.set != IconSet::Tabler) return ic;
+    const auto* end = std::end(icons::kTablerFilledTwins);
+    const auto* at = std::lower_bound(std::begin(icons::kTablerFilledTwins), end, ic.code,
+                                      [](const std::pair<uint32_t, uint32_t>& twin, uint32_t code) { return twin.first < code; });
+    return at != end && at->first == ic.code ? Icon{ IconSet::TablerFilled, at->second } : ic;
+}
+
 std::string title(Icon ic, const char* name) {
-    IM_ASSERT((ic.set == IconSet::Solid || (ic.set == IconSet::Nerd && ic.code >= 0xEA60 && ic.code <= 0xEC1E)) &&
-              "window titles use the default font: solid icons and codicons only");
+    IM_ASSERT(ic.set == IconSet::Tabler && "window titles use the default font: Tabler outline icons only");
     return std::string(utf8(ic).s) + "  " + name + "###" + name;
 }
 
@@ -641,7 +641,9 @@ bool toggle(Icon ic, const char* label, bool* value, const char* tooltip) {
     if (on) ImGui::PushStyleColor(ImGuiCol_Button, colour(Colour::Violet));
     else ImGui::PushStyleColor(ImGuiCol_Button, colour(Colour::Night));
     const bool iconOnly = ImGui::FindRenderedTextEnd(label) == label;
-    const bool pressed = iconOnly ? iconButton(ic, label, tooltip) : button(ic, label, tooltip);
+    // On, the icon turns solid too (its filled twin): the state reads without its colour.
+    const Icon shown = on ? filled(ic) : ic;
+    const bool pressed = iconOnly ? iconButton(shown, label, tooltip) : button(shown, label, tooltip);
     ImGui::PopStyleColor();
     if (pressed && value) *value = !*value;
     return pressed;
@@ -730,8 +732,8 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
 void heading(Icon ic, const char* text) {
     pushFont(font(Font::Heading));
     if (ic.code) {
-        // The heading font has the solid icons in it at its own size.
-        if (ic.set == IconSet::Solid) {
+        // The heading font has the Tabler outline icons in it at its own size.
+        if (ic.set == IconSet::Tabler) {
             ImGui::PushStyleColor(ImGuiCol_Text, iconTint());
             ImGui::TextUnformatted(utf8(ic).s);
             ImGui::PopStyleColor();
@@ -779,13 +781,13 @@ struct SplitState {
 std::array<SplitState, 8> g_splits{};
 int g_splitDepth = 0;
 
-// The status icon for message(): the codicons VS Code uses for the same.
+// The status icon for message(): a different shape for each state, so it reads without its colour too.
 Icon statusIcon(Colour c) {
     switch (c) {
-    case Colour::Bad: return Icon{ IconSet::Nerd, 0xEA87 };  // codicon error
-    case Colour::Warn: return Icon{ IconSet::Nerd, 0xEA6C }; // codicon warning
-    case Colour::Good: return Icon{ IconSet::Nerd, 0xEBA4 }; // codicon pass
-    default: return Icon{ IconSet::Nerd, 0xEA74 };           // codicon info
+    case Colour::Bad: return icons::tb::CircleX;
+    case Colour::Warn: return icons::tb::AlertTriangle;
+    case Colour::Good: return icons::tb::CircleCheck;
+    default: return icons::tb::InfoCircle;
     }
 }
 } // namespace

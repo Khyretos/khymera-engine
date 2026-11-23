@@ -19,7 +19,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/Hlod.h"
@@ -44,7 +44,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -459,14 +459,14 @@ void EditorModule::worldTick() {
 
 void EditorModule::worldPanel() {
     if (!m_showWorld) return;
-    const std::string title = std::string(ui::utf8(nf::CodMap).s) + "  World" + editor_windows::kWorldCells;
+    const std::string title = std::string(ui::utf8(tb::Map).s) + "  World" + editor_windows::kWorldCells;
     if (!gui::begin(title.c_str(), &m_showWorld)) {
         gui::end();
         return;
     }
     ScriptWorld* w = scriptWorld();
     if (!w) {
-        ui::emptyState(nf::CodMap, "No streamed world yet", "A script makes one with world.stream{...}; it shows here.");
+        ui::emptyState(tb::Map, "No streamed world yet", "A script makes one with world.stream{...}; it shows here.");
         gui::end();
         return;
     }
@@ -491,33 +491,33 @@ void EditorModule::worldPanel() {
         ui::itemTip("The editor's own focus (right-click the map to put it somewhere) streams cells like the player does; this takes it away.");
         const bool any = !m_worldSel.empty();
         gui::beginDisabled(!any);
-        if (ui::button(nf::CodCloudDownload, "Force load", "Loads the picked cells from anywhere: a load region.")) worldStep("force");
+        if (ui::button(tb::Download, "Force load", "Loads the picked cells from anywhere: a load region.")) worldStep("force");
         gui::sameLine();
-        if (ui::button(nf::CodCloudUpload, "Release", "Takes the force off: distance decides again.")) worldStep("release");
+        if (ui::button(tb::Upload, "Release", "Takes the force off: distance decides again.")) worldStep("release");
         gui::sameLine();
-        if (ui::button(nf::CodPin, "Pin", "Keeps the picked cells loaded once they are in.")) worldStep("pin");
+        if (ui::button(tb::Pin, "Pin", "Keeps the picked cells loaded once they are in.")) worldStep("pin");
         gui::sameLine();
-        if (ui::button(nf::CodPinned, "Unpin", "Lets the picked cells unload again when the player is far away.")) worldStep("unpin");
+        if (ui::button(tb::Pinned, "Unpin", "Lets the picked cells unload again when the player is far away.")) worldStep("unpin");
         gui::sameLine();
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
         gui::inputText("##worldlayer", m_worldLayerName, sizeof(m_worldLayerName));
         ui::itemTip("A data layer's name.");
         gui::sameLine();
-        if (ui::button(nf::CodLayers, "Put in layer", "The picked cells join this data layer. A layer switched off keeps its cells unloaded.")) worldStep(std::string("layer:") + m_worldLayerName);
+        if (ui::button(tb::Stack2, "Put in layer", "The picked cells join this data layer. A layer switched off keeps its cells unloaded.")) worldStep(std::string("layer:") + m_worldLayerName);
         gui::sameLine();
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
         gui::inputText("##worldregion", m_worldRegionName, sizeof(m_worldRegionName));
         gui::sameLine();
-        if (ui::button(nf::CodMap, "Make region", "Keeps the picked cells as a named region you can load and release together.")) worldStep(std::string("region:") + m_worldRegionName);
+        if (ui::button(tb::Map, "Make region", "Keeps the picked cells as a named region you can load and release together.")) worldStep(std::string("region:") + m_worldRegionName);
         gui::endDisabled();
         gui::sameLine();
-        if (ui::button(nf::CodDiscard, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
+        if (ui::button(tb::ArrowBackUp, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
         gui::sameLine();
-        if (ui::button(nf::CodRedo, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
+        if (ui::button(tb::ArrowForwardUp, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
         gui::sameLine();
-        if (ui::button(nf::CodScreenFull, "Fit", "Fits the whole map in the view.")) m_worldFitted = false;
+        if (ui::button(tb::Maximize, "Fit", "Fits the whole map in the view.")) m_worldFitted = false;
         gui::sameLine();
-        if (ui::button(nf::CodSave, "Save", "Writes the layers, their on/off state, pins, forces and regions to world_editor.json in the game's scripts folder; they come back when the panel opens.")) worldSave(&m_worldMsg);
+        if (ui::button(tb::DeviceFloppy, "Save", "Writes the layers, their on/off state, pins, forces and regions to world_editor.json in the game's scripts folder; they come back when the panel opens.")) worldSave(&m_worldMsg);
         // Data layers and regions.
         for (const std::string& l : s.layers()) {
             bool on = s.layerEnabled(l);
@@ -564,7 +564,7 @@ void EditorModule::worldPanel() {
             ui::itemTip("Bake the textures into one small atlas picture (hlod/<name>_atlas.png) instead of colours: the stand-in keeps the look of its textures and costs one texture. Wins over colours.");
             gui::sameLine();
             gui::beginDisabled(held == 0);
-            if (ui::button(nf::CodPackage, "Bake HLOD", "Merges every model the picked cells hold, where they stand, into one mesh (same material, one part), simplifies it and writes hlod/<name>.obj in the game's scripts folder. The stand-in shows in the scene.")) worldBake(m_worldHlodName, m_worldHlodRatio);
+            if (ui::button(tb::Package, "Bake HLOD", "Merges every model the picked cells hold, where they stand, into one mesh (same material, one part), simplifies it and writes hlod/<name>.obj in the game's scripts folder. The stand-in shows in the scene.")) worldBake(m_worldHlodName, m_worldHlodRatio);
             gui::endDisabled();
             for (const WorldHlod& h : m_worldHlods) {
                 gui::pushId(h.name.c_str());
@@ -584,7 +584,7 @@ void EditorModule::worldPanel() {
         m_worldBudgetOpen = false; // the section is open by default; the streamopen step needs nothing more
         char budgetSummary[96];
         std::snprintf(budgetSummary, sizeof budgetSummary, "%d loaded%s, %d loading, %d held back", s.stats().loadedNow, s.config().maxLoaded > 0 ? (" of " + std::to_string(s.config().maxLoaded)).c_str() : "", s.stats().loadingNow, s.stats().heldBack);
-        if (ui::section(nf::CodDatabase, "Stream budget", true, "How far and how many cells load, live, and what it costs.", budgetSummary)) {
+        if (ui::section(tb::Database, "Stream budget", true, "How far and how many cells load, live, and what it costs.", budgetSummary)) {
             StreamConfig& cfg = s.config();
             if (ui::beginProps("##worldbudgetProps")) {
                 ui::prop("Load radius", "A cell loads when a focus is this close to its edge.");

@@ -13,7 +13,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorLook.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
@@ -36,7 +35,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 namespace {
@@ -246,7 +245,7 @@ void EditorModule::crowdPanel() {
         c.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodOrganization).s) + "  Crowd" + kCrowd;
+    const std::string title = std::string(ui::utf8(tb::Sitemap).s) + "  Crowd" + kCrowd;
     c.visible = gui::begin(title.c_str(), &m_showCrowd);
     if (!c.visible) {
         gui::end();
@@ -254,7 +253,7 @@ void EditorModule::crowdPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(nf::CodOrganization, "No crowd here", "A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) (a watch::Scope takes it off again). The crowd demo's wild edge does: ./kke demo crowd_demo.");
+        ui::emptyState(tb::Sitemap, "No crowd here", "A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) (a watch::Scope takes it off again). The crowd demo's wild edge does: ./kke demo crowd_demo.");
         gui::end();
         return;
     }
@@ -263,11 +262,11 @@ void EditorModule::crowdPanel() {
     const float listW = gui::contentRegionAvail().x - side - gui::style().itemSpacing.x;
     // ---- the sources and the picked one's agents
     gui::beginChild("##crowdlist", glm::vec2(listW, 0.0f));
-    ui::toggle(nf::CodPerson, "Agents##marks", &c.showAgents, "Agents", "Draws every agent of the picked crowd in the scene view, coloured by what it is doing.");
+    ui::toggle(tb::User, "Agents##marks", &c.showAgents, "Agents", "Draws every agent of the picked crowd in the scene view, coloured by what it is doing.");
     gui::sameLine();
-    ui::toggle(nf::CodGraphLine, "Paths##marks", &c.showPaths, "Paths", "Draws the picked agent's path to its goal (and its heading) in the scene view.");
+    ui::toggle(tb::ChartLine, "Paths##marks", &c.showPaths, "Paths", "Draws the picked agent's path to its goal (and its heading) in the scene view.");
     gui::sameLine();
-    ui::toggle(nf::CodPin, "Places##marks", &c.showPlaces, "Places", "Draws the places the animals use (dens, water, food: where they live and return to) as rings with their kind.");
+    ui::toggle(tb::Pin, "Places##marks", &c.showPlaces, "Places", "Draws the places the animals use (dens, water, food: where they live and return to) as rings with their kind.");
     if (gui::beginTable("##sources", 4, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, fs * 4.5f))) {
         gui::tableSetupColumn("Crowd", gui::TableColumnFlags::WidthStretch, 2.0f);
         gui::tableSetupColumn("Kind", gui::TableColumnFlags::WidthStretch, 1.0f);
@@ -278,7 +277,7 @@ void EditorModule::crowdPanel() {
             gui::tableNextRow();
             gui::pushId(r.key.c_str());
             gui::tableSetColumnIndex(0);
-            if (ui::selectable(r.isAi ? nf::CodOrganization : nf::CodPerson, (r.name + "##src").c_str(), r.key == c.picked,
+            if (ui::selectable(r.isAi ? tb::Sitemap : tb::User, (r.name + "##src").c_str(), r.key == c.picked,
                                r.isAi ? "An AI world: animals and people with needs, moods and a day." : "A navmesh crowd: agents walking to their targets."))
                 if (r.key != c.picked) {
                     c.picked = r.key;
@@ -371,7 +370,7 @@ void EditorModule::crowdPanel() {
                     vel = src->crowd->velocity(id);
                     doing = src->crowd->arrived(id) ? "arrived" : glm::dot(vel, vel) > 0.01f ? "walking" : "waiting";
                 }
-                if (ui::selectable(nf::CodPerson, (label + "##row").c_str(), id == c.agent, "Pick it: its path and graphs show.")) c.agent = id;
+                if (ui::selectable(tb::User, (label + "##row").c_str(), id == c.agent, "Pick it: its path and graphs show.")) c.agent = id;
                 gui::tableSetColumnIndex(1);
                 gui::textUnformatted(doing.c_str());
                 gui::tableSetColumnIndex(2);
@@ -406,7 +405,7 @@ void EditorModule::crowdPanel() {
             gui::end();
             return;
         }
-        ui::heading(nf::CodPerson, ((s ? s->label : std::string("Agent")) + " #" + std::to_string(c.agent)).c_str());
+        ui::heading(tb::User, ((s ? s->label : std::string("Agent")) + " #" + std::to_string(c.agent)).c_str());
         gui::textDisabled("%s, %.1f m/s", src->ai->actionName(c.agent).c_str(), double(glm::length(a->velocity)));
         gui::textDisabled("feels %s", a->emotions.label());
         // The graphs first, two to a row so a short dock (1920x1080) still shows them: every need
@@ -436,7 +435,7 @@ void EditorModule::crowdPanel() {
         }
     } else {
         const glm::vec3 pos = src->crowd->position(c.agent), vel = src->crowd->velocity(c.agent);
-        ui::heading(nf::CodPerson, ("Agent #" + std::to_string(c.agent)).c_str());
+        ui::heading(tb::User, ("Agent #" + std::to_string(c.agent)).c_str());
         gui::textDisabled("%s", src->crowd->arrived(c.agent) ? "arrived" : "walking to its target");
         gui::text("at %.1f, %.1f, %.1f", double(pos.x), double(pos.y), double(pos.z));
         gui::text("%.2f m/s", double(glm::length(vel)));

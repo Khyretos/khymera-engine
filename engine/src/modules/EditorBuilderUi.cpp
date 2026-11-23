@@ -18,7 +18,7 @@
 #include "kke/Application.h"
 #include "kke/AssetCatalog.h"
 #include "kke/EditorEdits.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -42,7 +42,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -363,7 +363,7 @@ void EditorModule::assetsView() {
     auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
     {
         gui::beginDisabled(m_assetPicked.empty());
-        if (ui::button(nf::CodAdd, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
+        if (ui::button(tb::Plus, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
             placeAtCentre(m_assetPicked);
         gui::endDisabled();
         gui::sameLine();
@@ -375,10 +375,10 @@ void EditorModule::assetsView() {
     surfaceAssets(); // textures to drag onto a model (EditorSurfaceUi.cpp)
     char modelCount[48];
     std::snprintf(modelCount, sizeof modelCount, "%zu of %zu", m_assetCount, cat.assets.size());
-    if (!ui::section(nf::CodPackage, "Models", true, "The game's models/ folder and the installed asset packs, a pack's name over its models.", modelCount))
+    if (!ui::section(tb::Package, "Models", true, "The game's models/ folder and the installed asset packs, a pack's name over its models.", modelCount))
         return;
     if (cat.assets.empty()) {
-        ui::emptyState(nf::CodPackage, "No models found", "The game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
+        ui::emptyState(tb::Package, "No models found", "The game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
         ui::endSection();
         return;
     }
@@ -402,7 +402,7 @@ void EditorModule::assetsView() {
     };
     auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
     if (thumbs) {
-        if (ui::button(m_assetGrid ? nf::CodListFlat : nf::CodFileMedia, m_assetGrid ? "List" : "Pictures",
+        if (ui::button(m_assetGrid ? tb::List : tb::Photo, m_assetGrid ? "List" : "Pictures",
                        m_assetGrid ? "Show the models as a list of names (kind, name), a pack's name over its models."
                                    : "Show the models as pictures: each one rendered once and kept in the cache folder."))
             m_assetGrid = !m_assetGrid;
@@ -448,7 +448,7 @@ void EditorModule::assetsView() {
                         const glm::vec2 ts = gui::calcTextSize(what);
                         dl.addText(glm::vec2(at.x + (tile - ts.x) * 0.5f, at.y + (tile - ts.y) * 0.5f), ui::colour(ui::Colour::Muted), what);
                     }
-                    if (a.skinned) dl.addText(glm::vec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::utf8(nf::CodPerson).s);
+                    if (a.skinned) dl.addText(glm::vec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::utf8(tb::User).s);
                     dl.addRect(at, end, ui::colour(picked ? ui::Colour::Neon : gui::isItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
                                 picked ? 2.0f : 1.0f);
                     // The name under it, cut to the tile's width.
@@ -471,7 +471,7 @@ void EditorModule::assetsView() {
             const int row = m_assetRows[size_t(r)];
             if (row < 0) {
                 const CatalogAsset& first = cat.assets[size_t(-1 - row)];
-                ui::icon(nf::CodPackage, ui::colour(ui::Colour::Orange));
+                ui::icon(tb::Package, ui::colour(ui::Colour::Orange));
                 gui::sameLine();
                 gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "%s", first.pack.empty() ? "(game)" : first.pack.c_str());
                 continue;

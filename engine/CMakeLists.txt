@@ -737,7 +737,7 @@ foreach(icon logo-512.png kreative-kompas-logo.svg)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/${icon} assets/branding/${icon})
 endforeach()
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
-foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.otf fa-regular-400.otf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
+foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf tabler-icons.ttf tabler-icons-filled.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Languages (docs/LOCALIZATION.md): the engine's own string tables, and the fonts the Arabic and

@@ -12,7 +12,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/ScriptVoxels.h"
 #include "kke/modules/ScriptModule.h"
@@ -25,7 +25,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 bool EditorModule::showVoxels() {
     openView(Workspace::Procedural, editor_windows::kVoxels);
@@ -44,13 +44,13 @@ void EditorModule::voxelsPanel() {
         m_showVoxels = true;
     }
     if (!m_showVoxels) return;
-    const std::string title = std::string(ui::utf8(nf::CodPackage).s) + "  Voxels" + editor_windows::kVoxels;
+    const std::string title = std::string(ui::utf8(tb::Package).s) + "  Voxels" + editor_windows::kVoxels;
     if (!gui::begin(title.c_str(), &m_showVoxels)) {
         gui::end();
         return;
     }
     if (!any) {
-        ui::emptyState(nf::CodPackage, "No voxel worlds here", "The game's scripts haven't called voxel.create (docs/VOXELS.md). The voxel demo (voxel_demo) makes a diggable hill with caves, a stone ruin, a block plot and the same hill at 0.5 m and 0.25 m side by side.");
+        ui::emptyState(tb::Package, "No voxel worlds here", "The game's scripts haven't called voxel.create (docs/VOXELS.md). The voxel demo (voxel_demo) makes a diggable hill with caves, a stone ruin, a block plot and the same hill at 0.5 m and 0.25 m side by side.");
         gui::end();
         return;
     }

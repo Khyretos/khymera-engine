@@ -29,6 +29,7 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 using json = nlohmann::json;
 namespace fs = std::filesystem;
@@ -494,7 +495,7 @@ void EditorModule::soundGraphPanel() {
     gui::setNextItemWidth(fs * 8.0f);
     gui::inputTextWithHint("##newname", "new name", v.name, sizeof v.name);
     gui::sameLine();
-    if (ui::button(nf::CodNewFile, "New", "Starts a new sound (a plucked tone) with the name beside it.") && !folder.empty()) {
+    if (ui::button(tb::FilePlus, "New", "Starts a new sound (a plucked tone) with the name beside it.") && !folder.empty()) {
         if (v.dirty) {
             v.error = "Save or revert before starting another.";
         } else {
@@ -505,13 +506,13 @@ void EditorModule::soundGraphPanel() {
         }
     }
     if (!v.open) {
-        ui::emptyState(nf::CodUnmute, "No sound open", "A sound is a few nodes joined: a tone, a shape over time (envelope), filters and echoes, "
+        ui::emptyState(tb::Volume, "No sound open", "A sound is a few nodes joined: a tone, a shape over time (envelope), filters and echoes, "
                                                      "then an Output. Press New above to start one; it is saved in the game's sounds folder.");
         if (!v.error.empty()) ui::message(ui::Colour::Bad, v.error.c_str());
         gui::end();
         return;
     }
-    if (ui::button(nf::CodSave, "Save", "Writes sounds/<name>.sound.json in the game's folder.")) {
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes sounds/<name>.sound.json in the game's folder.")) {
         std::error_code ec;
         fs::create_directories(fs::path(v.path).parent_path(), ec);
         std::ofstream out(v.path);
@@ -525,7 +526,7 @@ void EditorModule::soundGraphPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(nf::CodDiscard, "Undo", "Takes the last change back.") && !v.undo.empty()) {
+    if (ui::button(tb::ArrowBackUp, "Undo", "Takes the last change back.") && !v.undo.empty()) {
         v.redo.push_back(v.graph);
         v.graph = v.undo.back();
         v.undo.pop_back();
@@ -533,7 +534,7 @@ void EditorModule::soundGraphPanel() {
         rebuildWave(v);
     }
     gui::sameLine();
-    if (ui::button(nf::CodRedo, "Redo", "Puts back what Undo took.") && !v.redo.empty()) {
+    if (ui::button(tb::ArrowForwardUp, "Redo", "Puts back what Undo took.") && !v.redo.empty()) {
         v.undo.push_back(v.graph);
         v.graph = v.redo.back();
         v.redo.pop_back();
@@ -541,7 +542,7 @@ void EditorModule::soundGraphPanel() {
         rebuildWave(v);
     }
     gui::sameLine();
-    if (ui::button(nf::CodDebugStart, "Play", "Renders the sound and plays it.") && audio) {
+    if (ui::button(tb::PlayerPlay, "Play", "Renders the sound and plays it.") && audio) {
         if (v.voice) audio->mixer().stop(v.voice);
         VoiceDesc d;
         d.sound = std::make_shared<const SoundBuffer>(sound::render(v.graph));
@@ -550,7 +551,7 @@ void EditorModule::soundGraphPanel() {
         v.voice = audio->mixer().play(d);
     }
     gui::sameLine();
-    if (ui::button(nf::CodDebugStop, "Stop", "Stops it.") && audio && v.voice) audio->mixer().stop(v.voice);
+    if (ui::button(tb::PlayerStop, "Stop", "Stops it.") && audio && v.voice) audio->mixer().stop(v.voice);
     gui::sameLine();
     gui::textDisabled("%s%s, %.2f s", fs::path(v.path).filename().string().c_str(), v.dirty ? " *" : "", static_cast<double>(v.seconds));
     if (!v.error.empty()) ui::message(ui::Colour::Bad, v.error.c_str());
@@ -573,7 +574,7 @@ void EditorModule::soundGraphPanel() {
         gui::combo("##addtype", &v.addType, names.data(), int(names.size()));
         ui::tip("The kind of node Add makes.");
         gui::sameLine();
-        if (ui::button(nf::CodAdd, "Add", "Adds a node of that kind.")) {
+        if (ui::button(tb::Plus, "Add", "Adds a node of that kind.")) {
             const sound::NodeType* t = nullptr;
             int k = 0;
             for (const sound::NodeType& x : sound::nodeTypes()) {
@@ -604,7 +605,7 @@ void EditorModule::soundGraphPanel() {
     ui::splitNext();
     char summary[48];
     std::snprintf(summary, sizeof summary, "%.2f s", static_cast<double>(v.graph.value("duration", 1.0f)));
-    if (ui::section(nf::CodUnmute, "Sound", true, "The whole sound: how long it is rendered and how loud it is over time.", summary)) {
+    if (ui::section(tb::Volume, "Sound", true, "The whole sound: how long it is rendered and how loud it is over time.", summary)) {
         if (ui::beginProps("##soundProps")) {
             float duration = v.graph.value("duration", 1.0f);
             ui::prop("Length", "How long it is rendered, in seconds.");
@@ -624,7 +625,7 @@ void EditorModule::soundGraphPanel() {
     }
     const json* picked = nodeById(v.graph, v.picked);
     if (!picked) {
-        ui::emptyState(nf::CodCircleSmall, "No node picked.", "Click a box on the canvas to edit its settings here.");
+        ui::emptyState(tb::Point, "No node picked.", "Click a box on the canvas to edit its settings here.");
     } else {
         const std::string id = v.picked, type = picked->value("type", std::string());
         const sound::NodeType* t = sound::nodeType(type);
@@ -740,7 +741,7 @@ void EditorModule::soundGraphPanel() {
             }
             ui::endProps();
         }
-        if (type != "output" && ui::button(nf::CodTrash, "Remove node", "Removes it; what pointed at it is pointed at its input, or the edit is refused.")) {
+        if (type != "output" && ui::button(tb::Trash, "Remove node", "Removes it; what pointed at it is pointed at its input, or the edit is refused.")) {
             apply(v, [&](json& g) {
                 std::string through = picked->value("in", std::string());
                 if (picked->contains("in") && (*picked)["in"].is_array()) through.clear();

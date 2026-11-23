@@ -69,7 +69,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -1851,7 +1851,7 @@ void ScriptModule::renderUiOverlay() { drawButtonOverPanels(); }
 void ScriptModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(420 * s, 320 * s), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::Code, "Scripts (Lua)").c_str())) { gui::end(); return; }
     gui::text("Folder: %s   (edit a file and save: it reloads)", m_dir.c_str());
     gui::text("Memory %.1f KB, bodies %zu, models %zu, breakables %zu, UI %zu, errors %zu", double(m_vm->memoryUsed()) / 1024.0,
                 m_bodies.size(), m_models.size(), m_breakables.size(), m_documents.size(), m_vm->errors().size());
@@ -1862,15 +1862,15 @@ void ScriptModule::renderUi() {
         gui::textDisabled("%.2f ms", m_cpuMs[f.path]);
         gui::sameLine();
         gui::pushId(f.path.c_str());
-        if (ui::iconButton(fa::ArrowsRotate, "reload", "Load this script again from its file.")) {
+        if (ui::iconButton(tb::Refresh, "reload", "Load this script again from its file.")) {
             for (ScriptFile& g : m_files)
                 if (g.path == f.path) g.ok = m_vm->reloadFile(g.path);
         }
         gui::popId();
     }
-    if (ui::button(fa::ArrowsRotate, "Reload all", "Load every script again from its file.")) reloadAll();
+    if (ui::button(tb::Refresh, "Reload all", "Load every script again from its file.")) reloadAll();
     gui::sameLine();
-    if (ui::button(fa::Broom, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
+    if (ui::button(tb::Brush, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
     gui::sameLine();
     gui::checkbox("Show invisible bodies", &m_showHidden);
     ui::tip("Draw the physics bodies scripts made invisible.");

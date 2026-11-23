@@ -8,7 +8,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 void DebugControlModule::init(Application& app) {
     m_app = &app;
@@ -16,7 +16,7 @@ void DebugControlModule::init(Application& app) {
 
 void DebugControlModule::renderUi() {
     placeNextDebugWindow(glm::vec2(340, 250), glm::vec2(340, 0));
-    gui::begin(ui::title(fa::Bug, "Debug Control").c_str());
+    gui::begin(ui::title(tb::Bug, "Debug Control").c_str());
 
     bool paused = m_app->isPaused();
     const bool pausedChanged = gui::checkbox("Paused (freeze simulation)", &paused);
@@ -26,7 +26,7 @@ void DebugControlModule::renderUi() {
     }
 
     gui::beginDisabled(!paused);
-    if (ui::button(fa::ForwardStep, "Step one frame", "Advance the paused game by one frame.")) {
+    if (ui::button(tb::PlayerSkipForward, "Step one frame", "Advance the paused game by one frame.")) {
         m_app->stepOneFrame();
     }
     gui::endDisabled();
@@ -44,7 +44,7 @@ void DebugControlModule::renderUi() {
         gui::pushStyleColor(gui::StyleColor::TitleBg, glm::vec4(0.5f, 0.05f, 0.05f, 1.0f));
         gui::pushStyleColor(gui::StyleColor::TitleBgActive, glm::vec4(0.6f, 0.1f, 0.1f, 1.0f));
         placeNextDebugWindow(glm::vec2(340, 400), glm::vec2(420, 0));
-        gui::begin(ui::title(fa::TriangleExclamation, "Emergency Log").c_str());
+        gui::begin(ui::title(tb::AlertTriangle, "Emergency Log").c_str());
         gui::textWrapped(
             "The module(s) below threw an error and have been disabled "
             "for the rest of this session. Everything else keeps running.");
@@ -84,7 +84,7 @@ void DebugControlModule::renderUi() {
 
             if (info.technicalMessage != info.friendlyMessage) {
                 gui::pushId(static_cast<int>(i));
-                if (ui::treeNode(fa::ChevronRight, "Technical details", false, "The error as the code reported it.")) {
+                if (ui::treeNode(tb::ChevronRight, "Technical details", false, "The error as the code reported it.")) {
                     gui::textWrapped("%s", info.technicalMessage.c_str());
                     gui::treePop();
                 }

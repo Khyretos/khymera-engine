@@ -9,7 +9,7 @@
 #include "../Installer.h"
 #include "EditorWindows.h"
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/Platform.h"
@@ -25,7 +25,8 @@ namespace kke {
 
 namespace {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 namespace fs = std::filesystem;
 
 struct InstallerState {
@@ -55,7 +56,7 @@ void partRow(const installer::Part& p) {
     gui::textWrapped("%s", p.what.c_str());
     gui::tableNextColumn();
     if (p.kept) {
-        ui::icon(nf::CodLock, ui::colour(ui::Colour::Good));
+        ui::icon(tb::Lock, ui::colour(ui::Colour::Good));
         ui::itemTip("Yours: an update keeps what you changed here.");
     }
 }
@@ -113,32 +114,32 @@ bool EditorModule::installerScreen() {
     installer::Run* run = s.run.get();
     if (!run) {
         // Where it goes.
-        ui::heading(nf::CodFolder, "Where it goes");
+        ui::heading(tb::Folder, "Where it goes");
         gui::setNextItemWidth(-(gui::calcTextSize("Browse").x + gui::calcTextSize("Default").x + 6.0f * fs));
         gui::inputText("##folder", s.folder);
         ui::itemTip("The folder Kreative Kompas is installed in. Your games go in its games/ folder.");
         gui::sameLine();
-        if (ui::button(nf::CodFolderOpened, "Browse", "Pick the folder with your system's folder dialog.") && m_app)
+        if (ui::button(tb::FolderOpen, "Browse", "Pick the folder with your system's folder dialog.") && m_app)
             m_app->window().openFolderDialog(fs::path(s.folder).parent_path().string(), [&s](const std::string& f) {
                 std::lock_guard<std::mutex> hold(s.picked);
                 s.pickedFolder = f;
                 s.hasPick = true;
             });
         gui::sameLine();
-        if (ui::button(nf::CodDiscard, "Default", "Back to the usual place for programs of your own.")) s.folder = installer::defaultFolder().string();
+        if (ui::button(tb::ArrowBackUp, "Default", "Back to the usual place for programs of your own.")) s.folder = installer::defaultFolder().string();
         if (installer::isInstalled(s.folder))
             ui::message(ui::Colour::Info, "Kreative Kompas is in this folder already: it is updated. Your games, skills and AI settings stay as they are.");
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
 
         // The choices.
-        ui::heading(nf::CodChecklist, "What to install");
-        ui::toggle(nf::CodBook, "The manual", &s.options.manual, "The whole manual as web pages that work offline (about 12 MB): Help > Manual in the editor.",
+        ui::heading(tb::ListCheck, "What to install");
+        ui::toggle(tb::Book, "The manual", &s.options.manual, "The whole manual as web pages that work offline (about 12 MB): Help > Manual in the editor.",
                    "Without it, the manual's pages are still there as text in docs/.");
         gui::sameLine();
-        ui::toggle(nf::CodBeaker, "The feature demos", &s.options.demos, "One small project per engine feature, to learn from and copy.",
+        ui::toggle(tb::Flask, "The feature demos", &s.options.demos, "One small project per engine feature, to learn from and copy.",
                    "They take the most room; the example games are always installed.");
         gui::sameLine();
-        ui::toggle(nf::CodPinned, "Add to the menu", &s.options.shortcut,
+        ui::toggle(tb::Pinned, "Add to the menu", &s.options.shortcut,
 #ifdef _WIN32
                    "A Kreative Kompas entry in the Start menu.",
 #else
@@ -148,7 +149,7 @@ bool EditorModule::installerScreen() {
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
 
         // What goes where.
-        ui::heading(nf::CodListTree, "What goes where");
+        ui::heading(tb::ListTree, "What goes where");
         s.options.to = s.folder;
         if (gui::beginTable("##parts", 3, gui::TableFlags::RowBg | gui::TableFlags::BordersInnerH)) {
             gui::tableSetupColumn("Folder", gui::TableColumnFlags::WidthFixed, 12.0f * fs);
@@ -161,18 +162,18 @@ bool EditorModule::installerScreen() {
 
         const bool update = installer::isInstalled(s.folder);
         ui::pushIconTint(ui::colour(ui::Colour::Orange));
-        const bool go = ui::button(nf::CodCloudDownload, update ? "Update" : "Install", "Copy everything into the folder above.");
+        const bool go = ui::button(tb::Download, update ? "Update" : "Install", "Copy everything into the folder above.");
         ui::popIconTint();
         if (go && !s.folder.empty()) s.run = std::make_unique<installer::Run>(s.options);
     } else {
         // The steps as they run.
-        ui::heading(nf::CodRunAll, run->finished() && run->error().empty() ? "Installed" : "Installing");
+        ui::heading(tb::PlayerTrackNext, run->finished() && run->error().empty() ? "Installed" : "Installing");
         const std::vector<installer::Run::Step> steps = run->steps();
         for (size_t i = 0; i < steps.size(); ++i) {
             const bool now = int(i) == run->current() && !run->finished();
-            if (steps[i].done) ui::icon(nf::CodPassFilled, ui::colour(ui::Colour::Good));
-            else if (now) ui::icon(nf::CodLoading, ui::colour(ui::Colour::Orange));
-            else ui::icon(nf::CodCircleLarge, ui::colour(ui::Colour::Muted));
+            if (steps[i].done) ui::icon(tbf::CircleCheck, ui::colour(ui::Colour::Good));
+            else if (now) ui::icon(tb::Loader2, ui::colour(ui::Colour::Orange));
+            else ui::icon(tb::Circle, ui::colour(ui::Colour::Muted));
             gui::sameLine();
             if (steps[i].done || now) gui::textUnformatted(steps[i].title.c_str());
             else gui::textDisabled("%s", steps[i].title.c_str());
@@ -185,19 +186,19 @@ bool EditorModule::installerScreen() {
         if (run->finished()) {
             if (const std::string why = run->error(); !why.empty()) {
                 ui::message(ui::Colour::Bad, why.c_str());
-                if (ui::button(nf::CodArrowLeft, "Back", "Change the folder or the choices and try again.")) s.run.reset();
+                if (ui::button(tb::ArrowLeft, "Back", "Change the folder or the choices and try again.")) s.run.reset();
             } else {
                 const std::string where = "Kreative Kompas is in " + run->options().to.string() + ".";
                 ui::message(ui::Colour::Good, where.c_str());
                 ui::pushIconTint(ui::colour(ui::Colour::Orange));
-                const bool open = ui::button(nf::CodPlay, "Open the editor", "Start the installed editor on your projects, and close this window.");
+                const bool open = ui::button(tb::PlayerPlay, "Open the editor", "Start the installed editor on your projects, and close this window.");
                 ui::popIconTint();
                 if (open && installer::openInstalled(run->options().to, &s.openError) && m_app) m_app->window().postQuit();
                 gui::sameLine();
-                if (ui::button(nf::CodFolderOpened, "Show the folder", "Open the install folder in your file manager."))
+                if (ui::button(tb::FolderOpen, "Show the folder", "Open the install folder in your file manager."))
                     platform::openUrl("file://" + fs::absolute(run->options().to).generic_string());
                 gui::sameLine();
-                if (ui::button(nf::CodClose, "Close", "Close the installer.") && m_app) m_app->window().postQuit();
+                if (ui::button(tb::X, "Close", "Close the installer.") && m_app) m_app->window().postQuit();
                 if (!s.openError.empty()) ui::message(ui::Colour::Bad, ("Couldn't start the editor: " + s.openError).c_str());
             }
         }

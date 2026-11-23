@@ -14,7 +14,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -36,7 +36,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -243,13 +243,13 @@ void EditorModule::terrainPanel() {
         }
     }
     if (!m_showTerrain) return;
-    const std::string title = std::string(ui::utf8(nf::CodGlobe).s) + "  Terrain" + editor_windows::kTerrain;
+    const std::string title = std::string(ui::utf8(tb::World).s) + "  Terrain" + editor_windows::kTerrain;
     if (!gui::begin(title.c_str(), &m_showTerrain)) {
         gui::end();
         return;
     }
     if (!st) {
-        ui::emptyState(nf::CodGlobe, "No terrain here", "The game's scripts haven't called terrain.create (docs/TERRAIN.md). Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
+        ui::emptyState(tb::World, "No terrain here", "The game's scripts haven't called terrain.create (docs/TERRAIN.md). Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
         gui::end();
         return;
     }
@@ -290,11 +290,11 @@ void EditorModule::terrainPanel() {
         ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
     }
     gui::separator();
-    if (ui::button(nf::CodDiscard, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
+    if (ui::button(tb::ArrowBackUp, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
     gui::sameLine();
-    if (ui::button(nf::CodRedo, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
+    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
     gui::sameLine();
-    if (ui::button(nf::CodSave, "Save terrain", "Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.")) {
+    if (ui::button(tb::DeviceFloppy, "Save terrain", "Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.")) {
         std::string msg;
         terrainSave(&msg);
         m_terrainMsg = msg;

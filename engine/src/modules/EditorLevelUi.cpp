@@ -9,7 +9,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Hlod.h"
 #include "kke/Level.h"
@@ -33,7 +32,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 struct LevelViewState {
@@ -298,7 +297,7 @@ void EditorModule::levelPanel() {
         v.fit = true;
     }
     levelStep(v);
-    const std::string title = std::string(ui::utf8(nf::CodLayout).s) + "  Level" + kLevel;
+    const std::string title = std::string(ui::utf8(tb::LayoutDashboard).s) + "  Level" + kLevel;
     if (v.big) {
         const gui::Viewport* vp = gui::mainViewport();
         gui::setNextWindowDockId(0);
@@ -369,12 +368,12 @@ void EditorModule::levelPanel() {
     if (gui::inputText("##levelName", nm, sizeof nm)) v.name = nm;
     ui::tip("The level's name: it is saved as <game>/levels/<name>.level.json.");
     ui::sameLineIfFits(fs * 6.0f);
-    if (ui::button(nf::CodNewFile, "New##level", "Starts an empty level (undo brings the old one back).")) {
+    if (ui::button(tb::FilePlus, "New##level", "Starts an empty level (undo brings the old one back).")) {
         edit("New level", [&] { level = Level(); });
         v.sel = v.selEntity = -1;
     }
     ui::sameLineIfFits(fs * 7.0f);
-    if (ui::button(nf::CodFolderOpened, "Open##level", "Loads <game>/levels/<name>.level.json.")) {
+    if (ui::button(tb::FolderOpen, "Open##level", "Loads <game>/levels/<name>.level.json.")) {
         std::string why;
         Level read;
         if (read.load(levelFile(gameFolderOf(*this, m_app), v.name), &why)) {
@@ -389,20 +388,20 @@ void EditorModule::levelPanel() {
     }
     ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
-    if (ui::button(nf::CodSave, "Save##level", "Writes the level to <game>/levels/<name>.level.json (Ctrl+S too).")) saveLevel();
+    if (ui::button(tb::DeviceFloppy, "Save##level", "Writes the level to <game>/levels/<name>.level.json (Ctrl+S too).")) saveLevel();
     gui::endDisabled();
     ui::sameLineIfFits(fs * 5.0f);
-    if (ui::button(nf::CodLayout, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
+    if (ui::button(tb::LayoutDashboard, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
     ui::sameLineIfFits(fs * 6.0f);
     if (gui::checkbox("Solid##level", &v.solid)) v.bakedStale = true;
     ui::tip("The 3D view shows the level baked: brushes joined and cuts carved out. Off shows only the edges.");
     ui::sameLineIfFits(fs * 10.0f);
-    if (ui::button(nf::CodPackage, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
+    if (ui::button(tb::Package, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
     ui::sameLineIfFits(fs * 16.0f);
     gui::setNextItemWidth(fs * 16.0f);
     gui::inputTextWithHint("##map", "a TrenchBroom .map file", v.mapPath, sizeof v.mapPath);
     ui::sameLineIfFits(fs * 11.0f);
-    if (ui::button(nf::CodCombine, "Import .map##level", "Replaces this level with a TrenchBroom map: each brush becomes the box that holds it.")) {
+    if (ui::button(tb::ArrowsJoin, "Import .map##level", "Replaces this level with a TrenchBroom map: each brush becomes the box that holds it.")) {
         const Level before = level;
         if (importLevelMap(v.mapPath)) {
             const Level after = level;
@@ -678,7 +677,7 @@ void EditorModule::levelPanel() {
     for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
     char summary[48];
     std::snprintf(summary, sizeof summary, "%d %s, %d %s", errors, errors == 1 ? "error" : "errors", warnings, warnings == 1 ? "warning" : "warnings");
-    if (ui::section(nf::CodWarning, "Problems", !v.problems.empty(), "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
+    if (ui::section(tb::AlertTriangle, "Problems", !v.problems.empty(), "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
                     v.problems.empty() ? "none" : summary)) {
         if (v.problems.empty()) ui::message(ui::Colour::Good, "None: the level is closed and has a player start.");
         for (size_t i = 0; i < v.problems.size(); ++i) {
@@ -698,7 +697,7 @@ void EditorModule::levelPanel() {
     if (v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
         LevelBrush b = level.brushes[size_t(v.sel)];
         bool changed = false;
-        ui::heading(nf::CodLayout, b.name.empty() ? "brush" : b.name.c_str());
+        ui::heading(tb::LayoutDashboard, b.name.empty() ? "brush" : b.name.c_str());
         char text[96];
         std::snprintf(text, sizeof text, "%s", b.name.c_str());
         if (ui::beginProps("##brushProps")) {
@@ -733,17 +732,17 @@ void EditorModule::levelPanel() {
             const size_t ix = size_t(v.sel);
             edit("Edit brush", [&] { level.brushes[ix] = b; });
         }
-        if (ui::button(nf::CodCopy, "Duplicate##b", "A copy one grid step along.")) {
+        if (ui::button(tb::Copy, "Duplicate##b", "A copy one grid step along.")) {
             LevelBrush d = b;
             d.position.x += level.grid > 0.0f ? level.grid * 2.0f : 1.0f;
             d.name = b.name + " copy";
             edit("Duplicate brush", [&] { level.brushes.push_back(d); v.sel = int(level.brushes.size()) - 1; });
         }
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete##b", "Takes this brush away (right-click on a brush in a view does too).")) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + v.sel); v.sel = -1; });
+        if (ui::button(tb::Trash, "Delete##b", "Takes this brush away (right-click on a brush in a view does too).")) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + v.sel); v.sel = -1; });
     } else if (v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
         LevelEntity e = level.entities[size_t(v.selEntity)];
-        ui::heading(nf::CodSymbolMisc, e.classname.c_str());
+        ui::heading(tb::Category, e.classname.c_str());
         bool changed = false;
         if (ui::beginProps("##entProps")) {
             ui::prop("Position", "The place, in metres.");
@@ -756,7 +755,7 @@ void EditorModule::levelPanel() {
             const size_t ix = size_t(v.selEntity);
             edit("Edit entity", [&] { level.entities[ix] = e; });
         }
-        if (ui::button(nf::CodTrash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
+        if (ui::button(tb::Trash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
     } else {
         ui::hint("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
     }

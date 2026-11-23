@@ -7,7 +7,7 @@
 #include "../ProjectList.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
@@ -25,7 +25,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
 
 namespace {
@@ -179,7 +179,7 @@ void EditorModule::exportWindow() {
     const float fs = gui::fontSize();
     gui::setNextWindowSize(glm::vec2(fs * 38.0f, fs * 26.0f), gui::Cond::Appearing);
     gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
-    static const std::string title = ui::title(nf::CodPackage, "Export Game");
+    static const std::string title = ui::title(tb::Package, "Export Game");
     if (!gui::begin(title.c_str(), &m_exportOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
         gui::end();
         return;
@@ -231,13 +231,13 @@ void EditorModule::exportWindow() {
     gui::endDisabled();
     if (running) {
         gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
-    } else if (ui::button(nf::CodPackage, "Export", "Run tools/packaging/export_game.py with these choices. Paid art never goes out: the art check refuses it.")) {
+    } else if (ui::button(tb::Package, "Export", "Run tools/packaging/export_game.py with these choices. Paid art never goes out: the art check refuses it.")) {
         std::string why;
         if (!startExport(s, &why)) s.lines = { why };
     }
     if (!running && !s.archive.empty()) {
         gui::sameLine();
-        if (ui::button(nf::CodFolderOpened, "Show it", "Open the folder the export is in.")) {
+        if (ui::button(tb::FolderOpen, "Show it", "Open the folder the export is in.")) {
             const std::string url = "file://" + fs::path(s.archive).parent_path().generic_string();
             platform::openUrl(url);
         }

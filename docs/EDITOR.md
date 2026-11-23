@@ -2220,19 +2220,28 @@ under "Colours" above:
 - orange for icons only, never for text.
 
 Text is Inter by default (Settings > Text face), with Noto Sans filling
-in the scripts Inter lacks. Code and values are Fira Code. There are four icon
-sets, and every icon is named in `kke/EditorIcons.h` and
-`kke/EditorIconsNerd.h`:
+in the scripts Inter lacks. Code and values are Fira Code. The editor's icons
+are [Tabler Icons](https://tabler.io/icons) (MIT, no credit asked), about
+5,200 of them in outline and 1,050 filled; every icon is named in
+`kke/EditorIcons.h` and `kke/EditorIconsNerd.h`:
 
 | Namespace | Set | Look up names at |
 |---|---|---|
-| `ui::icons::fa` | Font Awesome Free solid | fontawesome.com, Free, Solid |
-| `ui::icons::far` | Font Awesome Free regular (outlines) | fontawesome.com, Free, Regular |
+| `ui::icons::tb` | Tabler Icons, outline: the editor's icons, in every UI font (titles, tabs, headings) | tabler.io/icons |
+| `ui::icons::tbf` | Tabler Icons, filled: the same shape solid, for a state that is on | tabler.io/icons, Filled |
 | `ui::icons::md` | Material Icons | fonts.google.com/icons |
-| `ui::icons::nf` | Nerd Fonts symbols: file types, devicons, codicons, octicons, OS logos, powerline, weather | nerdfonts.com/cheat-sheet |
+| `ui::icons::nf` | Nerd Fonts symbols: file types (Seti), devicons, octicons, OS logos, powerline, weather | nerdfonts.com/cheat-sheet |
 
-A name like `arrow-up` or `wb_sunny` becomes `ArrowUp` or `WbSunny`. For
-example, `ui::icons::fa::Camera` or `ui::icons::nf::CodAdd`.
+A name like `player-play` or `wb_sunny` becomes `PlayerPlay` or `WbSunny`. For
+example, `ui::icons::tb::Camera` or `ui::icons::tbf::PlayerRecord`.
+
+Pick the icon that says the state, not only the thing: Tabler has a shape for
+each step (`PlayerPlay`, `PlayerPause`, `PlayerStop`, `PlayerRecord`;
+`Loader2` while it runs, `CircleCheck` done, `CircleX` failed,
+`AlertTriangle` a warning, `InfoCircle` a note; `Lock` and `LockOpen`;
+`Eye` and `EyeOff`; `Wifi` and `WifiOff`). Outline is the normal look; the
+filled twin (`tbf::`) shows "this one is on" (pinned, recording, the active
+choice), so the change reads without its colour too.
 
 Every editor control takes an icon and a tooltip. In debug builds, a
 control with no tooltip asserts.
@@ -2246,9 +2255,9 @@ namespace gui = kke::gui;
 namespace ui = kke::ui;
 using namespace kke::ui::icons;
 
-if (ui::button(fa::FloppyDisk, "Save", "Write the scene to its file.")) save();
-ui::toggle(fa::Eye, "##shown", &shown, "Show or hide it.");
-if (ui::treeNode(fa::Lightbulb, "Lights", true, "Every light in the scene.")) { /* rows */ gui::treePop(); }
+if (ui::button(tb::DeviceFloppy, "Save", "Write the scene to its file.")) save();
+ui::toggle(tb::Eye, "##shown", &shown, "Show or hide it.");
+if (ui::treeNode(tb::Bulb, "Lights", true, "Every light in the scene.")) { /* rows */ gui::treePop(); }
 gui::checkbox("Paused", &paused);
 ui::tip("Stop the simulation; the game keeps drawing."); // after any plain gui control
 ```
@@ -2292,11 +2301,11 @@ flag number against ImGui's.
 The fonts are copied next to every game at build time. After updating a
 font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke` and
 compare the old and new `EditorIcons.h`: a name that is gone is a compile
-error where it is used, but check that sizes still match too (Font Awesome
-7 changed its line height, see `kFaSolid` in `src/backends/imgui/EditorUi.cpp`). The
-licences are in `docs/DEPENDENCIES.md`: SIL OFL 1.1 for the fonts and
-Apache 2.0 for Material Icons. Font Awesome's brand icons are left out
-because they are trademarks.
+error where it is used, but check that sizes still match too (`kTabler` in
+`src/backends/imgui/EditorUi.cpp` sets the icons' size next to text). Tabler's
+codes run past U+FFFF, so ImGui is built with `IMGUI_USE_WCHAR32`. The
+licences are in `docs/DEPENDENCIES.md`: MIT for Tabler Icons, SIL OFL 1.1 for
+the text fonts, Apache 2.0 for Material Icons.
 
 
 ## Sounds, tables and live data files (task 222 coverage)

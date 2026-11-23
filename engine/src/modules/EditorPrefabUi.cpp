@@ -11,7 +11,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -33,7 +33,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -50,12 +50,12 @@ constexpr const char* kAssetPayload = "KKE_ASSET"; // EditorBuilderUi.cpp's: dro
 
 ui::Icon kindIcon(prefab::PartKind k) {
     switch (k) {
-    case prefab::PartKind::Light: return nf::CodLightbulb;
-    case prefab::PartKind::Effect: return nf::CodFlame;
-    case prefab::PartKind::Sound: return nf::CodUnmute;
-    case prefab::PartKind::Model: return nf::CodSymbolMisc;
-    case prefab::PartKind::Socket: return nf::CodPlug;
-    default: return nf::CodTarget;
+    case prefab::PartKind::Light: return tb::Bulb;
+    case prefab::PartKind::Effect: return tb::Flame;
+    case prefab::PartKind::Sound: return tb::Volume;
+    case prefab::PartKind::Model: return tb::Category;
+    case prefab::PartKind::Socket: return tb::Plug;
+    default: return tb::Target;
     }
 }
 
@@ -188,12 +188,12 @@ void EditorModule::prefabInspector(const Item& item) {
     const std::string* namePtr = scripts->prefabOf(item.id);
     gui::spacing();
     if (!namePtr) {
-        ui::Section sec(nf::CodSymbolStructure, "Prefab", true, nullptr);
+        ui::Section sec(tb::BoxModel2, "Prefab", true, nullptr);
         ui::explain("Prefab", "A model with parts that come with it everywhere: lights, effects, sounds, other models, and named points "
                               "(where it is held, where its fire starts). Make one from this model, then place copies from Assets.");
         if (!sec) return;
         ui::hint("Not a prefab yet. A prefab keeps this model's lights, effects and sounds together, so every copy has them.");
-        if (ui::button(nf::CodAdd, "Make prefab", "Make a prefab of this model: its file (prefabs/<name>.prefab.json) with the model, and the "
+        if (ui::button(tb::Plus, "Make prefab", "Make a prefab of this model: its file (prefabs/<name>.prefab.json) with the model, and the "
                                                     "lights a script put within its reach as parts. Then add parts here and place copies from Assets.")) {
             std::string msg;
             makePrefabFrom(item.id, &msg);
@@ -208,7 +208,7 @@ void EditorModule::prefabInspector(const Item& item) {
     if (!p) return;
     const bool dirty = m_prefabsDirty.count(prefabName) > 0;
     const std::string prefabSummary = prefabName + (dirty ? ", not saved" : "");
-    ui::Section sec(nf::CodSymbolStructure, "Prefab", true, nullptr, prefabSummary.c_str());
+    ui::Section sec(tb::BoxModel2, "Prefab", true, nullptr, prefabSummary.c_str());
     ui::explain("Prefab", "This model is a copy of a prefab: its parts below come with every copy. A change here changes the prefab, so "
                           "every copy follows at once; Save (Ctrl+S) writes the file.");
     if (!sec) return;
@@ -262,7 +262,7 @@ void EditorModule::prefabInspector(const Item& item) {
         }
         ui::explain(part.name.c_str(), kindWhy(part.kind));
         gui::sameLine();
-        if (ui::iconButton(nf::CodTrash, "del", "Take this part out of the prefab (every copy).")) remove = int(i);
+        if (ui::iconButton(tb::Trash, "del", "Take this part out of the prefab (every copy).")) remove = int(i);
         gui::popId();
     }
     if (remove >= 0) {
@@ -381,7 +381,7 @@ void EditorModule::prefabInspector(const Item& item) {
     }
     gui::spacing();
     gui::beginDisabled(!dirty);
-    if (ui::button(nf::CodSave, "Save prefab", "Write this prefab's file now (Ctrl+S saves it too, with the rest).")) {
+    if (ui::button(tb::DeviceFloppy, "Save prefab", "Write this prefab's file now (Ctrl+S saves it too, with the rest).")) {
         std::string msg;
         savePrefab(prefabName, &msg);
         m_status = msg;
@@ -460,7 +460,7 @@ void EditorModule::prefabAssets() {
     const std::string filter = lower(m_assetFilter);
     const std::vector<std::string> names = lib.names();
     // A section with its count (docs/editor-ui-guidelines.md rule 3), not a coloured word over loose rows.
-    if (!ui::section(nf::CodSymbolStructure, "Prefabs", true,
+    if (!ui::section(tb::BoxModel2, "Prefabs", true,
                      "The game's prefabs (prefabs/*.prefab.json): a model with its lights, effects, sounds and named points. Drag one into "
                      "the scene view; every copy follows the prefab. Make one from any model's inspector.",
                      std::to_string(names.size()).c_str()))

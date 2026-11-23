@@ -46,7 +46,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 
 bool AudioModule::wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv) {
@@ -891,7 +891,7 @@ void AudioModule::stopMusic(float fade) {
 void AudioModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(300 * s, 0), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::VolumeHigh, "Audio").c_str())) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::Volume, "Audio").c_str())) { gui::end(); return; }
     gui::textWrapped("Output: %s", m_deviceName.c_str());
     gui::text("Voices: %zu / %d  (dropped %llu, stolen %llu)", m_mixer->voiceCount(), m_mixer->maxVoices(),
                 static_cast<unsigned long long>(m_mixer->droppedCount()), static_cast<unsigned long long>(m_mixer->stolenCount()));
@@ -907,7 +907,7 @@ void AudioModule::renderUi() {
     gui::checkbox("Generated sounds where the library has none", &settings.generatedSounds);
     gui::sliderFloat("Master", &m_mixer->masterGain, 0.0f, 2.0f);
     ui::tip("Loudness of everything the game plays. 1 is as mixed.");
-    if (ui::treeNode(fa::Sliders, "Categories", false, "Loudness per kind of sound.")) {
+    if (ui::treeNode(tb::AdjustmentsAlt, "Categories", false, "Loudness per kind of sound.")) {
         for (int c = 0; c < int(SoundCategory::Count); ++c) {
             gui::sliderFloat(soundCategoryName(SoundCategory(c)), &m_mixer->categoryGain[c], 0.0f, 2.0f);
             ui::tip("Loudness of this kind of sound. 1 is as mixed.");
@@ -936,7 +936,7 @@ void AudioModule::renderUi() {
     gui::checkbox("UI sounds", &settings.earcons);
     ui::tip("Short sounds for UI actions (earcons), also for players who cannot see the screen.");
     gui::sameLine();
-    if (ui::button(fa::TowerBroadcast, "Ping surroundings", "Play a ping that echoes off what is around you, to hear the space.")) ping();
+    if (ui::button(tb::Broadcast, "Ping surroundings", "Play a ping that echoes off what is around you, to hear the space.")) ping();
     gui::text("Footsteps: %llu", static_cast<unsigned long long>(m_footsteps));
     gui::checkbox("Sound tour (materials around you)", &tour);
     ui::tip("Sounds what each nearby surface is made of, one after another.");
@@ -944,7 +944,7 @@ void AudioModule::renderUi() {
         gui::checkbox("Show sounds on screen", &vis->settings.enabled);
         ui::tip("Draw where sounds come from on screen, for players who cannot hear them.");
         gui::sameLine();
-        if (ui::button(fa::Palette, "Customize...", "Open the sound visualizer settings: colours, sizes, captions.")) vis->showPanel = true;
+        if (ui::button(tb::Palette, "Customize...", "Open the sound visualizer settings: colours, sizes, captions.")) vis->showPanel = true;
     }
     gui::sliderFloat("Impact threshold (m/s)", &settings.impactThreshold, 0.1f, 5.0f);
     ui::tip("How hard things must hit, in metres per second, before they make a sound.");
@@ -955,7 +955,7 @@ void AudioModule::renderUi() {
     int n = 0;
     for (const auto& [id, mat] : m_materials.all()) {
         if (n++ % 4) gui::sameLine();
-        if (ui::button(fa::Hammer, mat.name.c_str(), "Play this material's impact sound in front of you.")) playImpact(ahead, id, 0.7f);
+        if (ui::button(tb::Hammer, mat.name.c_str(), "Play this material's impact sound in front of you.")) playImpact(ahead, id, 0.7f);
     }
     gui::end();
 }

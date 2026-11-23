@@ -18,7 +18,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 namespace {
 // Keys: Jolt body ids as they are; characters with this bit set.
@@ -233,7 +233,7 @@ void PhysicsBridgeModule::handOffRubble(RigidWorld& w) {
 void PhysicsBridgeModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(260 * s, 0), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::Bridge, "FEMFX <-> Jolt").c_str())) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::BuildingBridge, "FEMFX <-> Jolt").c_str())) { gui::end(); return; }
     gui::checkbox("Bridge on", &enabled);
     ui::tip("Let FEMFX soft and breakable bodies and Jolt rigid bodies push each other.");
     gui::text("Jolt boxes in FEMFX: %zu", m_boxes.size());

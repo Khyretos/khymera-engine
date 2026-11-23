@@ -13,7 +13,7 @@
 #include "../ProjectList.h"
 
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
@@ -31,7 +31,7 @@
 namespace kke {
 
 namespace fs = std::filesystem;
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -80,7 +80,7 @@ void EditorModule::projectsPage() {
     ProjectsState& s = state();
     if (!s.loaded) load(s);
     const float fs = gui::fontSize();
-    ui::heading(nf::CodProject, "Projects");
+    ui::heading(tb::LayoutKanban, "Projects");
     if (s.repo.empty()) {
         gui::textWrapped("The engine's source folder was not found next to the programs, so there are no projects to list. "
                            "Start the editor from the engine folder (./kke editor), or set KKE_REPO to it.");
@@ -91,7 +91,7 @@ void EditorModule::projectsPage() {
     gui::inputTextWithHint("##projectFilter", "Find a project (name, tag, idea)", s.filter, sizeof s.filter);
     ui::explain("Find", "Shows the projects whose name, title, tags or description hold these letters.");
     gui::sameLine();
-    if (ui::iconButton(nf::CodRefresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./kke new or a build).")) load(s);
+    if (ui::iconButton(tb::Refresh, "##projectsReload", "Reload", "Read the demos/ and games/ folders again (after ./kke new or a build).")) load(s);
     gui::sameLine();
     // New game: a copy of games/template under a name of your own (tools/new_game.cmake, the same as ./kke new).
     bool makeNow = false;
@@ -101,7 +101,7 @@ void EditorModule::projectsPage() {
         gui::openPopup("New game");
         makeNow = true;
     }
-    if (ui::button(nf::CodNewFolder, "New game", "Make a new game from the starter template (games/template): its own folder in games/, ready to build and open.")) {
+    if (ui::button(tb::FolderPlus, "New game", "Make a new game from the starter template (games/template): its own folder in games/, ready to build and open.")) {
         s.newProblem.clear();
         gui::openPopup("New game");
     }
@@ -116,7 +116,7 @@ void EditorModule::projectsPage() {
         const std::string problem = projects::nameProblem(s.repo, s.newName);
         gui::sameLine();
         gui::beginDisabled(!problem.empty());
-        if ((ui::button(nf::CodCheck, "Make", "Copy the template to games/<name> and add it to the build.") || enter || makeNow) && problem.empty()) {
+        if ((ui::button(tb::Check, "Make", "Copy the template to games/<name> and add it to the build.") || enter || makeNow) && problem.empty()) {
             std::string error;
             const std::string made = s.newName;
             if (projects::make(s.repo, made, &error)) {
@@ -174,7 +174,7 @@ void EditorModule::projectsPage() {
                       built ? " Double-click to open it in the editor."
                       : p.library ? " A library: other projects build it in." : " Not built yet: ./kke build <name>.");
         if (!built) gui::pushStyleColor(gui::StyleColor::Text, hue(ui::Colour::Muted));
-        if (ui::selectable(p.kind == "demo" ? nf::CodBeaker : nf::CodGame, (p.title + "   " + p.name).c_str(), s.selected == int(i), tip)) s.selected = int(i);
+        if (ui::selectable(p.kind == "demo" ? tb::Flask : tb::DeviceGamepad2, (p.title + "   " + p.name).c_str(), s.selected == int(i), tip)) s.selected = int(i);
         if (!built) gui::popStyleColor();
         if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
             s.selected = int(i);
@@ -201,7 +201,7 @@ void EditorModule::projectsPage() {
         gui::dummy(glm::vec2(0.0f, fs * 0.3f));
         const bool built = !p.program.empty();
         if (!built) gui::beginDisabled();
-        if (ui::button(nf::CodPlay, "Open in editor", "Start this project with the editor around it (and the live link on, for AI agents).")) openSelected();
+        if (ui::button(tb::PlayerPlay, "Open in editor", "Start this project with the editor around it (and the live link on, for AI agents).")) openSelected();
         if (!built) {
             gui::endDisabled();
             if (p.library) ui::hint("A library: other projects build it in.");
@@ -212,7 +212,7 @@ void EditorModule::projectsPage() {
         // What it holds, by kind (counted once, the first time it is picked): name / count rows in a section.
         auto& counts = s.counts[size_t(s.selected)];
         if (counts.empty()) counts = projects::countFiles(p.dir);
-        if (ui::section(nf::CodFiles, "What it is made of", true, "The project's files by kind.")) {
+        if (ui::section(tb::Files, "What it is made of", true, "The project's files by kind.")) {
             if (ui::beginProps("##madeOf")) {
                 for (const auto& [kind, n] : counts) {
                     ui::prop(kind.c_str(), nullptr);
@@ -225,7 +225,7 @@ void EditorModule::projectsPage() {
             ui::endSection();
         }
         // Its notes: README (how it works, how to make a game like it), DESIGN, TASKS.
-        if (!ui::section(nf::CodBook, "Notes", true, "The project's Markdown notes: README, IDEA, TASKS. Click one to open it in the Code tab.")) {
+        if (!ui::section(tb::Book, "Notes", true, "The project's Markdown notes: README, IDEA, TASKS. Click one to open it in the Code tab.")) {
             gui::endChild();
             return;
         }
@@ -237,11 +237,11 @@ void EditorModule::projectsPage() {
         if (notes.empty()) ui::hint("None yet.");
         for (const fs::path& n : notes) {
             const std::string file = n.filename().string();
-            if (ui::selectable(nf::CodBook, file.c_str(), false, "Open it in the Code tab (Markdown shows a preview beside the text).")) openCode(n.string());
+            if (ui::selectable(tb::Book, file.c_str(), false, "Open it in the Code tab (Markdown shows a preview beside the text).")) openCode(n.string());
         }
         ui::endSection();
     } else {
-        ui::emptyState(nf::CodProject, "No project picked", "Pick a demo or game on the left to see what it is, what it is made of and its notes.");
+        ui::emptyState(tb::LayoutKanban, "No project picked", "Pick a demo or game on the left to see what it is, what it is made of and its notes.");
     }
     gui::endChild();
 }

@@ -18,7 +18,7 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/ScriptTimeline.h"
 #include "kke/modules/ScriptModule.h"
@@ -39,7 +39,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -256,14 +256,14 @@ void EditorModule::timelineTick() {
 void EditorModule::timelinePanel() {
     ScriptTimeline* st = scriptTimelines();
     if (!m_showTimeline) return;
-    const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Timeline" + editor_windows::kTimeline;
+    const std::string title = std::string(ui::utf8(tb::Bolt).s) + "  Timeline" + editor_windows::kTimeline;
     if (!gui::begin(title.c_str(), &m_showTimeline)) {
         gui::end();
         return;
     }
     const std::vector<int> ids = st ? st->ids() : std::vector<int>{};
     if (ids.empty()) {
-        ui::emptyState(nf::CodSymbolEvent, "No timelines here", "The game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). The biomes game loads a flyover (scripts/timelines/flyover.json).");
+        ui::emptyState(tb::Bolt, "No timelines here", "The game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). The biomes game loads a flyover (scripts/timelines/flyover.json).");
         gui::end();
         return;
     }
@@ -301,7 +301,7 @@ void EditorModule::timelinePanel() {
     if (gui::button(tl->playing() ? "Pause" : "Play")) tl->playing() ? st->pause(m_tlId) : st->play(m_tlId);
     ui::itemTip("Plays the timeline in the running game: whatever its scripts bound to it moves.");
     gui::sameLine();
-    if (ui::button(nf::CodDebugStop, "Stop", "Back to the start; what the timeline switched on goes off.")) st->stop(m_tlId);
+    if (ui::button(tb::PlayerStop, "Stop", "Back to the start; what the timeline switched on goes off.")) st->stop(m_tlId);
     gui::sameLine();
     float time = tl->time();
     gui::setNextItemWidth(gui::fontSize() * 14.5f);
@@ -328,7 +328,7 @@ void EditorModule::timelinePanel() {
     gui::combo("##tlkind", &m_tlKindIdx, kinds, 4);
     ui::itemTip("What the track holds: a number, a vector, a turn or a colour.");
     gui::sameLine();
-    if (ui::button(nf::CodAdd, "Add track", "A new track with one key at the playhead.") && m_tlTarget[0] && m_tlProp[0]) {
+    if (ui::button(tb::Plus, "Add track", "A new track with one key at the playhead.") && m_tlTarget[0] && m_tlProp[0]) {
         ValueKind k = ValueKind::Scalar;
         valueKindFromName(kinds[m_tlKindIdx], k);
         const size_t n = tl->addTrack(m_tlTarget, m_tlProp, k);
@@ -344,19 +344,19 @@ void EditorModule::timelinePanel() {
     gui::inputText("##tlname", m_tlName, sizeof(m_tlName));
     ui::itemTip("The name of the event or marker to add.");
     gui::sameLine();
-    if (ui::button(nf::CodSymbolEvent, "Event", "An event at the playhead: the game hears TimelineEvent when playback passes it.") && m_tlName[0]) {
+    if (ui::button(tb::Bolt, "Event", "An event at the playhead: the game hears TimelineEvent when playback passes it.") && m_tlName[0]) {
         tl->addEvent(tl->time(), m_tlName);
         changed = true;
         m_tlLabel = "add event";
     }
     gui::sameLine();
-    if (ui::button(nf::CodBookmark, "Marker", "A named time to jump to (timeline.seekToMarker).") && m_tlName[0]) {
+    if (ui::button(tb::Bookmark, "Marker", "A named time to jump to (timeline.seekToMarker).") && m_tlName[0]) {
         tl->addMarker(tl->time(), m_tlName);
         changed = true;
         m_tlLabel = "add marker";
     }
     gui::sameLine();
-    if (ui::button(nf::CodDeviceCamera, "Key camera", "Keys the game camera's position and target at the playhead (tracks camera.position and camera.target).")) {
+    if (ui::button(tb::Camera, "Key camera", "Keys the game camera's position and target at the playhead (tracks camera.position and camera.target).")) {
         auto keyCam = [&](const char* prop, const glm::vec3& v) {
             size_t n = tl->tracks().size();
             for (size_t i = 0; i < tl->tracks().size(); ++i)
@@ -666,7 +666,7 @@ void EditorModule::timelinePanel() {
         field(ee, "key ease");
         ui::itemTip("The curve from this key to the next one.");
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete key", "Removes this key.")) {
+        if (ui::button(tb::Trash, "Delete key", "Removes this key.")) {
             tl->removeKey(m_tlTrack, m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -685,7 +685,7 @@ void EditorModule::timelinePanel() {
             timelineCommit("additive track");
         }
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete track", "Removes this track and its keys.")) {
+        if (ui::button(tb::Trash, "Delete track", "Removes this track and its keys.")) {
             tl->removeTrack(m_tlTrack);
             m_tlSel = SelNone;
             changed = true;
@@ -715,7 +715,7 @@ void EditorModule::timelinePanel() {
         if (te && t != e.time) m_tlIndex = tl->moveEvent(m_tlIndex, t);
         field(te, "event time");
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete event", "Removes this event.")) {
+        if (ui::button(tb::Trash, "Delete event", "Removes this event.")) {
             tl->removeEvent(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -738,12 +738,12 @@ void EditorModule::timelinePanel() {
         if (te && t != m.time) m_tlIndex = tl->moveMarker(m_tlIndex, t);
         field(te, "marker time");
         gui::sameLine();
-        if (ui::button(nf::CodArrowRight, "Go to", "Moves the play head to this marker.")) {
+        if (ui::button(tb::ArrowRight, "Go to", "Moves the play head to this marker.")) {
             st->pause(m_tlId);
             st->seek(m_tlId, tl->markerAt(m_tlIndex)->time);
         }
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete marker", "Removes this marker.")) {
+        if (ui::button(tb::Trash, "Delete marker", "Removes this marker.")) {
             tl->removeMarker(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -760,7 +760,7 @@ void EditorModule::timelinePanel() {
         gui::setNextItemWidth(gui::fontSize() * 6.0f);
         field(gui::dragFloat("##end", &s.end, 0.01f, -1.0f, 3600.0f, "%.2f s"), "span end");
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete span", "Removes this span.")) {
+        if (ui::button(tb::Trash, "Delete span", "Removes this span.")) {
             tl->removeSpan(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -783,7 +783,7 @@ void EditorModule::timelinePanel() {
         gui::sameLine();
         field(gui::checkbox("Loop", &c.loop), "clip loop");
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete clip", "Removes this clip.")) {
+        if (ui::button(tb::Trash, "Delete clip", "Removes this clip.")) {
             tl->removeClip(m_tlIndex);
             m_tlSel = SelNone;
             changed = true;
@@ -811,12 +811,12 @@ void EditorModule::timelinePanel() {
     if (we) tl->wrap = WrapMode(wrap);
     field(we, "wrap");
     gui::sameLine();
-    if (ui::button(nf::CodSave, "Save timeline", "Writes the timeline as JSON: back to the file timeline.load read, else timelines/timeline<id>.json in the game's scripts folder.")) {
+    if (ui::button(tb::DeviceFloppy, "Save timeline", "Writes the timeline as JSON: back to the file timeline.load read, else timelines/timeline<id>.json in the game's scripts folder.")) {
         m_tlEditedIds.insert(m_tlId);
         timelineSave(&m_tlMsg);
     }
     gui::sameLine();
-    if (ui::button(nf::CodDeviceCameraVideo, "Render to video", "Writes a frame plan (one picture a frame at a fixed time step) and shows the command to run: the game then plays the timeline from 0 and the pictures are the video.")) timelineRender(&m_tlMsg);
+    if (ui::button(tb::Video, "Render to video", "Writes a frame plan (one picture a frame at a fixed time step) and shows the command to run: the game then plays the timeline from 0 and the pictures are the video.")) timelineRender(&m_tlMsg);
     if (!m_tlMsg.empty()) gui::textWrapped("%s", m_tlMsg.c_str());
 
     if (changed) {

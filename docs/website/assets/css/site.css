@@ -90,7 +90,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .nav .btn { color: #fff; }
 .theme-toggle, .menu-toggle { background: none; border: 0; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
 .theme-toggle:hover { color: var(--electric); }
-html.dark .theme-toggle .fa-moon, html:not(.dark) .theme-toggle .fa-sun { display: none; }
+html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { display: none; }
 .menu-toggle { display: none; font-size: 1.4rem; }
 @media (max-width: 860px) {
   .menu-toggle { display: block; }

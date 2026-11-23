@@ -17,7 +17,6 @@
 #include "DebugUi.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorWatch.h"
 #include "EditorWindows.h"
@@ -53,7 +52,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 namespace {
@@ -604,23 +603,23 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
 
 ui::Icon EditorModule::iconOf(const Item& item) {
     switch (item.kind) {
-    case Item::Kind::Camera: return fa::Video;
-    case Item::Kind::Look: return fa::Palette;
-    case Item::Kind::Light: return item.label == "Sun" ? fa::Sun : fa::Lightbulb;
-    case Item::Kind::Model: return fa::Cube;
-    case Item::Kind::Body: return fa::BoxesStacked;
-    case Item::Kind::Probes: return fa::CircleNodes;
-    case Item::Kind::Portal: return fa::DoorOpen;
-    case Item::Kind::Effect: return fa::WandMagicSparkles;
-    case Item::Kind::Particles: return fa::Fire;
-    case Item::Kind::Sound: return fa::VolumeHigh;
-    case Item::Kind::Script: return fa::FileCode;
-    case Item::Kind::Event: return fa::Bolt;
-    case Item::Kind::Mesh: return fa::DrawPolygon;
-    case Item::Kind::Soft: return fa::Cubes;
-    case Item::Kind::Module: return fa::PuzzlePiece;
+    case Item::Kind::Camera: return tb::Video;
+    case Item::Kind::Look: return tb::Palette;
+    case Item::Kind::Light: return item.label == "Sun" ? tb::Sun : tb::Bulb;
+    case Item::Kind::Model: return tb::Cube;
+    case Item::Kind::Body: return tb::Packages;
+    case Item::Kind::Probes: return tb::Affiliate;
+    case Item::Kind::Portal: return tb::DoorEnter;
+    case Item::Kind::Effect: return tb::Wand;
+    case Item::Kind::Particles: return tb::Flame;
+    case Item::Kind::Sound: return tb::Volume;
+    case Item::Kind::Script: return tb::FileCode;
+    case Item::Kind::Event: return tb::Bolt;
+    case Item::Kind::Mesh: return tb::Polygon;
+    case Item::Kind::Soft: return tb::BoxMultiple;
+    case Item::Kind::Module: return tb::Puzzle;
     }
-    return fa::Cube;
+    return tb::Cube;
 }
 
 namespace {
@@ -816,7 +815,7 @@ void EditorModule::fitPanelsToWindow() {
 void EditorModule::inspectorPanel() {
     if (!m_showInspector) return;
     placeNextDebugWindow(glm::vec2(340, 60), glm::vec2(360, 0));
-    static const std::string title = ui::title(ui::icons::nf::CodInspect, "Inspector");
+    static const std::string title = ui::title(ui::icons::tb::PointerSearch, "Inspector");
     if (!gui::begin(title.c_str(), &m_showInspector)) {
         if (!m_showInspector) keepPrefs();
         gui::end();

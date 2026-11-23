@@ -15,7 +15,6 @@
 #include "kke/DevTools.h"
 #include "kke/ClothEdits.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/LiveWatch.h"
@@ -39,8 +38,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 namespace {
@@ -284,7 +282,7 @@ void EditorModule::clothPanel() {
         c.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(fa::Shirt).s) + "  Cloth" + kCloth;
+    const std::string title = std::string(ui::utf8(tb::Shirt).s) + "  Cloth" + kCloth;
     c.visible = gui::begin(title.c_str(), &m_showCloth);
     if (!c.visible) {
         gui::end();
@@ -292,7 +290,7 @@ void EditorModule::clothPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(nf::CodSymbolMisc, "No cloth here", "A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo does). Try ./cloth_demo.");
+        ui::emptyState(tb::Category, "No cloth here", "A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo does). Try ./cloth_demo.");
         gui::end();
         return;
     }
@@ -343,7 +341,7 @@ void EditorModule::clothPanel() {
             const bool changed = was && d && clothTuneOf(*d) != *was;
             ui::pushIconTint(ui::colour(r.skinned ? ui::Colour::Magenta : r.pins ? ui::Colour::Cyan : ui::Colour::Teal));
             const std::string label = r.label + (manyWorlds ? "  (" + r.world + ")" : std::string()) + (changed ? "  *" : "") + "##row";
-            if (ui::selectable(r.skinned ? fa::Shirt : r.pins ? nf::CodPin : fa::Shirt, label.c_str(), sel,
+            if (ui::selectable(r.skinned ? tb::Shirt : r.pins ? tb::Pin : tb::Shirt, label.c_str(), sel,
                                r.skinned ? "Worn: skinned to a body, free to swing within its reach (a cape, a shirt)."
                                : r.pins  ? "Hangs from pins (a curtain, a banner, a net)."
                                          : "Lies free (a sheet, a drape, a pillow)."))
@@ -355,9 +353,9 @@ void EditorModule::clothPanel() {
             gui::text("%u", r.stats.vertices);
             gui::tableSetColumnIndex(3);
             if (r.stats.sleeping)
-                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(nf::CodEyeClosed).s);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(tb::EyeOff).s);
             else
-                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(nf::CodPulse).s);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(tb::ActivityHeartbeat).s);
             gui::tableSetColumnIndex(4);
             gui::text("%u", r.stats.selfContacts);
             gui::tableSetColumnIndex(5);
@@ -369,9 +367,9 @@ void EditorModule::clothPanel() {
             gui::tableSetColumnIndex(6);
             if (auto it = c.inside.find(r.key); it != c.inside.end()) {
                 if (it->second > 0)
-                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s %zu", ui::utf8(nf::CodWarning).s, it->second);
+                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s %zu", ui::utf8(tb::AlertTriangle).s, it->second);
                 else
-                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "%s 0", ui::utf8(nf::CodPass).s);
+                    gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "%s 0", ui::utf8(tb::CircleCheck).s);
             } else {
                 gui::textDisabled("...");
             }
@@ -394,10 +392,10 @@ void EditorModule::clothPanel() {
     const std::string key = picked->key;
     RigidWorld& world = *picked->in;
     const RigidWorld::ClothId id = picked->id;
-    ui::heading(fa::Shirt, picked->label.c_str());
+    ui::heading(tb::Shirt, picked->label.c_str());
     if (!picked->named) {
         gui::sameLine();
-        ui::icon(nf::CodWarning, ui::colour(ui::Colour::Warn));
+        ui::icon(tb::AlertTriangle, ui::colour(ui::Colour::Warn));
         ui::explain("No name", "This cloth has no ClothDesc::name, so its changes work live but can't be saved: the saved edits find a cloth by its "
                                "name. Give it one where the game makes it.");
     }
@@ -405,13 +403,13 @@ void EditorModule::clothPanel() {
                         picked->seams, picked->skinned ? ", worn" : "");
 
     // Buttons: reset, revert, save, copy.
-    if (ui::button(nf::CodDebugRestart, "Reset", "Back to its rest pose, at rest (its tune stays): drop it again to see the change from the start."))
+    if (ui::button(tb::RotateClockwise, "Reset", "Back to its rest pose, at rest (its tune stays): drop it again to see the change from the start."))
         world.resetCloth(id);
     gui::sameLine();
     const ClothTune now = clothTuneOf(*d);
     const ClothTune first = c.original.count(key) ? c.original.at(key) : now;
     gui::beginDisabled(now == first);
-    if (ui::button(nf::CodDiscard, "Revert", "Every number back to how the panel first saw this cloth (one undo step).")) {
+    if (ui::button(tb::ArrowBackUp, "Revert", "Every number back to how the panel first saw this cloth (one undo step).")) {
         retune(key, first);
         m_undo.push({ picked->label + ": revert", [key, now] { retune(key, now); }, [key, first] { retune(key, first); } });
         c.dirty = true;
@@ -419,12 +417,12 @@ void EditorModule::clothPanel() {
     gui::endDisabled();
     gui::sameLine();
     ui::pushIconTint(ui::colour(c.dirty ? ui::Colour::Warn : ui::Colour::Orange));
-    if (ui::button(nf::CodSave, "Save", "Writes every changed, named cloth's tune to editor_cloth.json next to the game's scripts (or the folder the game "
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes every changed, named cloth's tune to editor_cloth.json next to the game's scripts (or the folder the game "
                                         "runs in): the game lays it over that cloth from then on, editor open or not. Ctrl+S saves it too."))
         saveClothEdits();
     ui::popIconTint();
     gui::sameLine();
-    if (ui::button(nf::CodCopy, "Copy as C++", "The changes as C++ for where the game makes this cloth (only what differs from the fabric preset), to "
+    if (ui::button(tb::Copy, "Copy as C++", "The changes as C++ for where the game makes this cloth (only what differs from the fabric preset), to "
                                                "build them in instead of keeping them in editor_cloth.json.")) {
         const std::string cpp = clothTuneCpp(now);
         gui::setClipboardText(cpp.c_str());
@@ -439,15 +437,15 @@ void EditorModule::clothPanel() {
 
     // Scene view marks.
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
-    ui::toggle(nf::CodPin, "Pins##marks", &c.showPins, "Pins", "Marks the pinned vertices in the scene view (lilac): what it hangs from.");
+    ui::toggle(tb::Pin, "Pins##marks", &c.showPins, "Pins", "Marks the pinned vertices in the scene view (lilac): what it hangs from.");
     gui::sameLine();
     ui::popIconTint();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
-    ui::toggle(nf::CodGraphLine, "Seams##marks", &c.showSeams, "Seams", "Draws the seams in the scene view (teal): each stitch, from one panel's edge to the other's.");
+    ui::toggle(tb::ChartLine, "Seams##marks", &c.showSeams, "Seams", "Draws the seams in the scene view (teal): each stitch, from one panel's edge to the other's.");
     gui::sameLine();
     ui::popIconTint();
     ui::pushIconTint(ui::colour(ui::Colour::Bad));
-    ui::toggle(nf::CodWarning, "Clipping##marks", &c.showClipping, "Clipping",
+    ui::toggle(tb::AlertTriangle, "Clipping##marks", &c.showClipping, "Clipping",
                "Marks every vertex inside a solid in the scene view (red rings): where it clips through a table, a mattress or a body.");
     ui::popIconTint();
 

@@ -9,7 +9,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/PartSync.h"
@@ -28,7 +27,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 using parts::FieldDesc;
 using parts::FieldType;
@@ -221,7 +220,7 @@ void EditorModule::thingsPanel() {
         v.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodSymbolMisc).s) + "  Things" + kThings;
+    const std::string title = std::string(ui::utf8(tb::Category).s) + "  Things" + kThings;
     v.visible = gui::begin(title.c_str(), &m_showThings);
     if (!v.visible) {
         gui::end();
@@ -247,10 +246,10 @@ void EditorModule::thingsPanel() {
 
     ui::beginSplit("##thingsSplit", 22.0f, 0.4f);
     gui::beginChild("##thingslist", glm::vec2(0.0f, 0.0f));
-    if (ui::button(nf::CodAdd, "Thing##add", "A new empty thing: add parts to it.")) structural("New thing", [&] { v.picked = store.create("thing " + std::to_string(store.size() + 1)); });
+    if (ui::button(tb::Plus, "Thing##add", "A new empty thing: add parts to it.")) structural("New thing", [&] { v.picked = store.create("thing " + std::to_string(store.size() + 1)); });
     ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
-    if (ui::button(nf::CodSave, "Save##things", "Writes every thing and part to <game>/scripts/things.json (Ctrl+S too).")) saveThings();
+    if (ui::button(tb::DeviceFloppy, "Save##things", "Writes every thing and part to <game>/scripts/things.json (Ctrl+S too).")) saveThings();
     gui::endDisabled();
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##thingsquery", "find by parts: model light ...", v.query, sizeof v.query);
@@ -272,7 +271,7 @@ void EditorModule::thingsPanel() {
             gui::tableNextRow();
             gui::pushId(int(id));
             gui::tableSetColumnIndex(0);
-            if (ui::selectable(nf::CodSymbolMisc, ((t->name.empty() ? "thing" : t->name) + "##row").c_str(), id == v.picked, "Pick it to see and edit its parts.")) v.picked = id;
+            if (ui::selectable(tb::Category, ((t->name.empty() ? "thing" : t->name) + "##row").c_str(), id == v.picked, "Pick it to see and edit its parts.")) v.picked = id;
             gui::tableSetColumnIndex(1);
             std::string kinds;
             for (const parts::Part& p : t->parts) kinds += (kinds.empty() ? "" : ", ") + p.kind;
@@ -292,12 +291,12 @@ void EditorModule::thingsPanel() {
     const parts::Thing* cur = store.get(v.picked);
     if (!cur) {
         if (store.size() == 0)
-            ui::emptyState(nf::CodSymbolMisc, "No thing yet", "A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Thing adds one; scripts add their own part kinds with thing.register.");
+            ui::emptyState(tb::Category, "No thing yet", "A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Thing adds one; scripts add their own part kinds with thing.register.");
         else
             ui::hint("Pick a thing in the list to see and edit its parts.");
     } else {
         const ThingId id = cur->id;
-        ui::heading(nf::CodSymbolMisc, cur->name.empty() ? "thing" : cur->name.c_str());
+        ui::heading(tb::Category, cur->name.empty() ? "thing" : cur->name.c_str());
         char nm[64];
         std::snprintf(nm, sizeof nm, "%s", cur->name.c_str());
         if (ui::beginProps("##thingName")) {
@@ -315,7 +314,7 @@ void EditorModule::thingsPanel() {
             if (!k) continue;
             gui::pushId(part.kind.c_str());
             const std::string fields = std::to_string(part.values.size()) + (part.values.size() == 1 ? " field" : " fields");
-            if (ui::section(nf::CodSymbolField, part.kind.c_str(), true, k->tip.c_str(), fields.c_str())) {
+            if (ui::section(tb::Forms, part.kind.c_str(), true, k->tip.c_str(), fields.c_str())) {
                 for (const FieldDesc& f : k->fields) {
                     Value value = part.values.at(f.name);
                     const std::string fid = part.kind + "." + f.name;
@@ -353,13 +352,13 @@ void EditorModule::thingsPanel() {
                     gui::setNextItemWidth(fs * 6.0f);
                     gui::dragFloat("##openvalue", &v.openValue, 0.1f);
                     gui::sameLine();
-                    if (ui::button(nf::CodAdd, "Add##open", "Adds a number field to this state.") && v.openName[0]) {
+                    if (ui::button(tb::Plus, "Add##open", "Adds a number field to this state.") && v.openName[0]) {
                         store.setField(id, part.kind, v.openName, double(v.openValue));
                         v.openName[0] = 0;
                         v.dirty = true;
                     }
                 }
-                if (ui::button(nf::CodTrash, ("Remove " + part.kind + "##removepart").c_str(), "Take this part off the thing (undo puts it back).")) removeKind = part.kind;
+                if (ui::button(tb::Trash, ("Remove " + part.kind + "##removepart").c_str(), "Take this part off the thing (undo puts it back).")) removeKind = part.kind;
                 ui::endSection();
             }
             gui::popId();
@@ -374,7 +373,7 @@ void EditorModule::thingsPanel() {
         }
         ui::tip("Adds a part of this kind with its default values. Scripts do the same with thing.add.");
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete thing##t", "Removes the thing and everything its parts made (undo brings it back).")) structural("Delete thing", [&] { store.destroy(id); v.picked = 0; });
+        if (ui::button(tb::Trash, "Delete thing##t", "Removes the thing and everything its parts made (undo brings it back).")) structural("Delete thing", [&] { store.destroy(id); v.picked = 0; });
         // How big it is online.
         parts::Store one = store;
         one.onChange = nullptr;

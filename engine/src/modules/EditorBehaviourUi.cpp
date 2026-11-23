@@ -14,7 +14,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/ScriptBehavior.h"
@@ -34,7 +34,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using ai::BtNode;
 using ai::BtStatus;
 using ai::Blackboard;
@@ -231,14 +231,14 @@ void EditorModule::behaviourTick() {
 void EditorModule::behaviourPanel() {
     ScriptBehavior* sb = scriptBehaviors();
     if (!m_showBehaviour) return;
-    const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Behaviour" + editor_windows::kBehaviour;
+    const std::string title = std::string(ui::utf8(tb::Hierarchy2).s) + "  Behaviour" + editor_windows::kBehaviour;
     if (!gui::begin(title.c_str(), &m_showBehaviour)) {
         gui::end();
         return;
     }
     const std::vector<int> ids = sb ? sb->ids() : std::vector<int>{};
     if (ids.empty()) {
-        ui::emptyState(nf::CodTypeHierarchy, "No behaviour trees here", "The game's scripts haven't called bt.create (docs/AI.md \"Behaviour trees\"). The biomes game runs a small ranger tree.");
+        ui::emptyState(tb::Hierarchy2, "No behaviour trees here", "The game's scripts haven't called bt.create (docs/AI.md \"Behaviour trees\"). The biomes game runs a small ranger tree.");
         gui::end();
         return;
     }

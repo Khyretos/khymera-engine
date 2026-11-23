@@ -50,6 +50,7 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 using namespace editor_windows;
 using namespace look_rows;
@@ -401,7 +402,7 @@ void EditorModule::lookPanel() {
         c.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodLightbulb).s) + "  Lighting" + kLook;
+    const std::string title = std::string(ui::utf8(tb::Bulb).s) + "  Lighting" + kLook;
     c.visible = gui::begin(title.c_str(), &m_showLook);
     if (!c.visible) {
         gui::end();
@@ -428,11 +429,11 @@ void EditorModule::lookPanel() {
             if (open) c.view = i;
             return open;
         };
-        const std::string tallLabel = std::string(ui::utf8(m_tallPanel ? nf::CodScreenNormal : nf::CodScreenFull).s);
+        const std::string tallLabel = std::string(ui::utf8(m_tallPanel ? tb::Minimize : tb::Maximize).s);
         if (gui::tabItemButton(tallLabel.c_str(), gui::TabItemFlags::Trailing | gui::TabItemFlags::NoTooltip)) setTallPanel(!m_tallPanel);
         ui::explain(m_tallPanel ? "Back to the normal panel" : "Taller panel",
                     "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.");
-        if (view(0, nf::CodPaintcan, "Mood", "The named look: sky, sun, the clock's day, fog and colour, saved to the mood's file.")) {
+        if (view(0, tb::Bucket, "Mood", "The named look: sky, sun, the clock's day, fog and colour, saved to the mood's file.")) {
             lookMoodView();
             gui::endTabItem();
         }
@@ -441,12 +442,12 @@ void EditorModule::lookPanel() {
             weatherPanel();
             gui::endTabItem();
         }
-        if (view(2, nf::CodLightbulb, "Lights",
+        if (view(2, tb::Bulb, "Lights",
                  "Every light in the scene in one table: where it comes from, its colour, strength, reach and shadows, and which light this spot.")) {
             lightsPanel();
             gui::endTabItem();
         }
-        if (view(3, nf::CodCircuitBoard, "Bounce light",
+        if (view(3, tb::Cpu2, "Bounce light",
                  "The light that comes back off things: screen-space GI, the light probes (bake, live, instant) and the light portals.")) {
             giPanel();
             gui::endTabItem();
@@ -462,7 +463,7 @@ void EditorModule::lookMoodView() {
     const Mood& mood = m_app->mood();
     const bool hasMood = !mood.name.empty();
     // The toolbar: which mood, then compare, save, revert, save as.
-    ui::icon(nf::CodPaintcan, ui::colour(ui::Colour::Cyan));
+    ui::icon(tb::Bucket, ui::colour(ui::Colour::Cyan));
     gui::sameLine();
     if (hasMood) {
         gui::textUnformatted(mood.title.empty() ? mood.name.c_str() : mood.title.c_str());
@@ -480,7 +481,7 @@ void EditorModule::lookMoodView() {
         gui::sameLine();
         bool before = c.before;
         ui::pushIconTint(ui::colour(before ? ui::Colour::Warn : ui::Colour::Mist));
-        if (ui::toggle(nf::CodDiff, "Before", &before, "The mood as saved",
+        if (ui::toggle(tb::FileDiff, "Before", &before, "The mood as saved",
                        "Shows the mood as its file has it, to compare with your changes; off puts your changes back. Nothing changes while it is on.")) {
             if (before) {
                 c.live = mood;
@@ -501,7 +502,7 @@ void EditorModule::lookMoodView() {
         gui::sameLine();
         gui::beginDisabled(c.before);
         ui::pushIconTint(ui::colour(m_moodEdited ? ui::Colour::Warn : ui::Colour::Muted));
-        if (ui::iconButton(nf::CodSave, "##looksave", m_moodEdited ? "Save the mood" : "Mood saved",
+        if (ui::iconButton(tb::DeviceFloppy, "##looksave", m_moodEdited ? "Save the mood" : "Mood saved",
                            "Writes the changed values to the game's own copy of the mood (its moods folder), keeping the file's comments and "
                            "everything else; the game starts with it from then on. Ctrl+S saves it with the rest.")) {
             std::string msg;
@@ -512,7 +513,7 @@ void EditorModule::lookMoodView() {
         ui::popIconTint();
         gui::sameLine();
         gui::beginDisabled(!m_moodEdited);
-        if (ui::iconButton(nf::CodDiscard, "##lookrevert", "Back to the saved mood", "Drops what changed since the mood was saved (one undo step).")) {
+        if (ui::iconButton(tb::ArrowBackUp, "##lookrevert", "Back to the saved mood", "Drops what changed since the mood was saved (one undo step).")) {
             std::string err;
             if (std::optional<Mood> saved = loadMood(mood.name, &err)) {
                 const Mood was = mood;
@@ -523,7 +524,7 @@ void EditorModule::lookMoodView() {
         }
         gui::endDisabled();
         gui::sameLine();
-        if (ui::iconButton(nf::CodSaveAs, "##looksaveas", "Save as a new mood",
+        if (ui::iconButton(tb::FileExport, "##looksaveas", "Save as a new mood",
                            "Keeps the mood as it is now under a new name in the game's moods folder, and switches to it. The one it came from stays as "
                            "it was.")) {
             std::snprintf(c.newName, sizeof c.newName, "%s_2", mood.name.c_str());
@@ -547,7 +548,7 @@ void EditorModule::lookMoodView() {
             const bool can = !name.empty() && !gameMoodFolder().empty();
             if (gameMoodFolder().empty()) ui::message(ui::Colour::Warn, "This game has no moods folder (it runs no scripts).");
             gui::beginDisabled(!can);
-            if (ui::button(nf::CodSave, "Save and use it", "Writes it and switches the scene to it.")) {
+            if (ui::button(tb::DeviceFloppy, "Save and use it", "Writes it and switches the scene to it.")) {
                 Mood m = mood;
                 m.title = c.newTitle;
                 const std::filesystem::path to = gameMoodFolder() / (name + ".yaml");
@@ -611,16 +612,16 @@ void EditorModule::lookMoodView() {
             showLook(to);
             gui::closeCurrentPopup();
         };
-        if (ui::button(nf::CodSave, "Save them", "Saves the mood, then switches.")) {
+        if (ui::button(tb::DeviceFloppy, "Save them", "Saves the mood, then switches.")) {
             std::string msg;
             if (saveMood(&msg)) go();
             m_status = msg;
             m_statusUntil = float(gui::time()) + 4.0f;
         }
         gui::sameLine();
-        if (ui::button(nf::CodDiscard, "Drop them", "Switches without saving (Ctrl+Z still brings them back).")) go();
+        if (ui::button(tb::ArrowBackUp, "Drop them", "Switches without saving (Ctrl+Z still brings them back).")) go();
         gui::sameLine();
-        if (ui::button(nf::CodClose, "Stay", "Keeps this mood.")) {
+        if (ui::button(tb::X, "Stay", "Keeps this mood.")) {
             c.switchTo.clear();
             gui::closeCurrentPopup();
         }
@@ -932,7 +933,7 @@ void EditorModule::lookDay() {
     gui::sameLine();
     gui::beginDisabled(!active);
     bool running = s.running;
-    if (ui::toggle(running ? nf::CodDebugPause : nf::CodPlay, running ? "##daypause" : "##dayplay", &running, running ? "Stop the clock" : "Run the clock",
+    if (ui::toggle(running ? tb::PlayerPause : tb::PlayerPlay, running ? "##daypause" : "##dayplay", &running, running ? "Stop the clock" : "Run the clock",
                    "Running, the hours pass at the day's length; stopped, it holds the hour (drag on the strip to set it).")) {
         s.running = running;
         changed = true;
@@ -1083,7 +1084,7 @@ void EditorModule::lookSide() {
     const PostParams post = makePostParams(l.toneMapper, l.exposure, l.grade);
     gui::DrawList dl = gui::windowDrawList();
 
-    if (tab(0, nf::CodGlobe, "Sky", "A sky photo or a gradient of colours, and how it lights the scene.")) {
+    if (tab(0, tb::World, "Sky", "A sky photo or a gradient of colours, and how it lights the scene.")) {
         gui::beginChild("##skytab");
         if (needMood()) {
             Mood m = mood;
@@ -1194,7 +1195,7 @@ void EditorModule::lookSide() {
         gui::endTabItem();
     }
 
-    if (tab(1, nf::CodCloud, "Fog", "Height fog: thick near the ground, thinning upwards, and how far one sees.")) {
+    if (tab(1, tb::Cloud, "Fog", "Height fog: thick near the ground, thinning upwards, and how far one sees.")) {
         gui::beginChild("##fogtab");
         if (needMood()) {
             Mood m = mood;
@@ -1297,7 +1298,7 @@ void EditorModule::lookSide() {
         gui::endTabItem();
     }
 
-    if (tab(2, nf::CodSymbolColor, "Colour", "The colour look: presets, the four grading controls, the LUT, the tone curve, and what they do.")) {
+    if (tab(2, tb::Palette, "Colour", "The colour look: presets, the four grading controls, the LUT, the tone curve, and what they do.")) {
         gui::beginChild("##colourtab");
         // The tone curve is the game's (not the mood's): live only.
         static constexpr const char* kTones[] = { "AgX", "ACES", "Reinhard", "None" };
@@ -1439,7 +1440,7 @@ void EditorModule::lookSide() {
         gui::endTabItem();
     }
 
-    if (tab(3, nf::CodSparkle, "Life", "How alive the sky is: stars, meteors, clouds that change and light up.")) {
+    if (tab(3, tb::Sparkles, "Life", "How alive the sky is: stars, meteors, clouds that change and light up.")) {
         gui::beginChild("##lifetab");
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("Live: the game sets these with sky.* in its scripts; Copy as Lua gives the lines for it.");
@@ -1488,7 +1489,7 @@ void EditorModule::lookSide() {
         }
         (void)changed;
         if (l.life.cloudVolume > 0.0f) m_app->prepareVolumetricClouds();
-        if (ui::button(nf::CodCopy, "Copy as Lua", "Copies sky.life{...} with these values, for the game's script.")) {
+        if (ui::button(tb::Copy, "Copy as Lua", "Copies sky.life{...} with these values, for the game's script.")) {
             std::string lua = "sky.life{ ";
             for (size_t i = 0; i < std::size(kKnobs); ++i) {
                 char t[64];

@@ -61,7 +61,7 @@ PhysicsModule::PhysicsModule(float renderScale, int initialObjectCount)
 
 PhysicsModule::~PhysicsModule() = default;
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -2727,7 +2727,7 @@ void PhysicsModule::renderUi() {
     // gave them, confirmed by a real screenshot showing the third
     // button clipped off entirely rather than just wrapping.
     placeNextDebugWindow(glm::vec2(320, 10), glm::vec2(420, 400));
-    gui::begin(ui::title(fa::Atom, "Physics").c_str());
+    gui::begin(ui::title(tb::Atom, "Physics").c_str());
 
     gui::text("Objects: %zu / %u", m_objects.size(), kMaxObjects);
     {
@@ -2754,13 +2754,13 @@ void PhysicsModule::renderUi() {
         "special-cased demo button -- see PhysicsModule::spawnTetrahedron() "
         "for the exact call this makes.");
 
-    if (ui::button(fa::Cube, "Spawn tetrahedron", "Drop a tetrahedron in front of the camera (PhysicsModule::spawnTetrahedron).")) spawnTetrahedronHere();
+    if (ui::button(tb::Cube, "Spawn tetrahedron", "Drop a tetrahedron in front of the camera (PhysicsModule::spawnTetrahedron).")) spawnTetrahedronHere();
 
     gui::sameLine();
-    if (ui::button(fa::Cube, "Spawn fracturable cube", "Drop a cube that breaks when it hits hard.")) spawnScene(Scene::FracturableCube);
+    if (ui::button(tb::Cube, "Spawn fracturable cube", "Drop a cube that breaks when it hits hard.")) spawnScene(Scene::FracturableCube);
 
     gui::sameLine();
-    if (ui::button(fa::Cube, "Spawn plastic cube", "Drop a cube that bends and dents instead of breaking.")) spawnScene(Scene::PlasticCube);
+    if (ui::button(tb::Cube, "Spawn plastic cube", "Drop a cube that bends and dents instead of breaking.")) spawnScene(Scene::PlasticCube);
 
     gui::separator();
     gui::textUnformatted("Scenes -- real fracture/plasticity, real materials, purpose-built shapes");
@@ -2782,22 +2782,22 @@ void PhysicsModule::renderUi() {
         if (gui::inputInt("Fracture seed", &seed)) m_fractureWorldSeed = static_cast<uint32_t>(std::max(seed, 0));
         ui::tip("The seed every break mixes in: the same seed gives the same breaks.");
         gui::sameLine();
-        if (ui::button(fa::Dice, "New", "A new seed. Brick: Voronoi chunks in 2 levels (big pieces first, then smaller). Glass: radial star around a point near the middle.")) // the next seed in a series from the session seed: a replay picks the same one
+        if (ui::button(tb::Dice5, "New", "A new seed. Brick: Voronoi chunks in 2 levels (big pieces first, then smaller). Glass: radial star around a point near the middle.")) // the next seed in a series from the session seed: a replay picks the same one
             m_fractureWorldSeed = static_cast<uint32_t>(splitmix64(deriveSeed(sessionSeed(), "fracture.new") + m_fractureWorldSeed) & 0x7fffffff);
     }
-    if (ui::button(fa::Clapperboard, "Scene: Break test", "Glass, stone and wood resting on the ground, then an iron ball dropped on each.")) spawnScene(Scene::BreakTest);
-    if (ui::button(fa::Clapperboard, "Scene: Glass Sheet", "Spawn the glass sheet scene: real fracture in glass.")) spawnScene(Scene::GlassSheet);
+    if (ui::button(tb::Movie, "Scene: Break test", "Glass, stone and wood resting on the ground, then an iron ball dropped on each.")) spawnScene(Scene::BreakTest);
+    if (ui::button(tb::Movie, "Scene: Glass Sheet", "Spawn the glass sheet scene: real fracture in glass.")) spawnScene(Scene::GlassSheet);
     gui::sameLine();
-    if (ui::button(fa::Clapperboard, "Scene: Brick", "Spawn the brick scene: real fracture in brick.")) spawnScene(Scene::Brick);
-    if (ui::button(fa::Clapperboard, "Scene: Rubber Ball", "Spawn the rubber ball scene: a soft, bouncy material.")) spawnScene(Scene::RubberBall);
+    if (ui::button(tb::Movie, "Scene: Brick", "Spawn the brick scene: real fracture in brick.")) spawnScene(Scene::Brick);
+    if (ui::button(tb::Movie, "Scene: Rubber Ball", "Spawn the rubber ball scene: a soft, bouncy material.")) spawnScene(Scene::RubberBall);
     gui::sameLine();
-    if (ui::button(fa::Clapperboard, "Scene: Car Crash", "Spawn the car crash scene: metal that bends.")) spawnScene(Scene::CarCrash);
+    if (ui::button(tb::Movie, "Scene: Car Crash", "Spawn the car crash scene: metal that bends.")) spawnScene(Scene::CarCrash);
     // The old "Lava Melt" scene (a plastic block with lava cubes dropped on
     // it) is kept for the scripted benchmark only; real pouring and melting
     // lives in demos/melt_demo (kke::ParticleFluid + kke::MeltVolume).
     gui::textDisabled("Lava & melting: run melt_demo");
 
-    if (ui::button(fa::TrashCan, "Clear all", "Remove everything spawned from this panel.")) clearAll();
+    if (ui::button(tb::Trash, "Clear all", "Remove everything spawned from this panel.")) clearAll();
 
     gui::end();
 }

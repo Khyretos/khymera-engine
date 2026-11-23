@@ -21,10 +21,11 @@ namespace ui = kke::ui;
 namespace icons = kke::ui::icons;
 
 TEST(EditorUi, Utf8EncodesEveryLength) {
-    EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Solid, 0x41 }).s), "A");
-    EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Solid, 0xE9 }).s), "\xC3\xA9");
-    EXPECT_EQ(std::string(ui::utf8(icons::fa::Camera).s), "\xEF\x80\xB0"); // U+F030
-    EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Solid, 0x1F3A8 }).s), "\xF0\x9F\x8E\xA8");
+    EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Tabler, 0x41 }).s), "A");
+    EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Tabler, 0xE9 }).s), "\xC3\xA9");
+    EXPECT_EQ(std::string(ui::utf8(icons::tb::Camera).s), "\xEE\xA9\x94"); // U+EA54
+    EXPECT_EQ(std::string(ui::utf8(icons::tb::Device3dCamera).s), "\xF0\x90\x88\xAD"); // U+1022D, past the BMP
+    EXPECT_EQ(std::string(ui::utf8({ ui::IconSet::Tabler, 0x1F3A8 }).s), "\xF0\x9F\x8E\xA8");
     EXPECT_EQ(std::string(ui::utf8({}).s), "");
 }
 
@@ -258,13 +259,19 @@ TEST(EditorUi, RgbaPacksAsImGuiDoes) {
 
 TEST(EditorUi, IconNamesMatchTheFonts) {
     // Spot checks against the fonts' own names (tools/editor/gen_icons.py).
-    EXPECT_EQ(icons::fa::Camera.code, 0xF030u);
-    EXPECT_EQ(icons::fa::Camera.set, ui::IconSet::Solid);
-    EXPECT_EQ(icons::far::Sun.set, ui::IconSet::Regular);
+    EXPECT_EQ(icons::tb::Camera.code, 0xEA54u);
+    EXPECT_EQ(icons::tb::Camera.set, ui::IconSet::Tabler);
+    EXPECT_EQ(icons::tbf::PlayerPlay.code, 0xF691u);
+    EXPECT_EQ(icons::tbf::PlayerPlay.set, ui::IconSet::TablerFilled);
+    // filled(): the outline icon's solid twin, or itself when it has none.
+    EXPECT_EQ(ui::filled(icons::tb::PlayerPlay).code, icons::tbf::PlayerPlay.code);
+    EXPECT_EQ(ui::filled(icons::tb::PlayerPlay).set, ui::IconSet::TablerFilled);
+    EXPECT_EQ(ui::filled(icons::tb::Pin).code, icons::tbf::Pin.code);
+    EXPECT_EQ(ui::filled(icons::tb::ArrowLeft).code, icons::tb::ArrowLeft.code);
+    EXPECT_EQ(ui::filled(icons::nf::SetiLua).code, icons::nf::SetiLua.code);
     EXPECT_EQ(icons::md::Settings.code, 0xE8B8u);
     EXPECT_EQ(icons::md::Settings.set, ui::IconSet::Material);
-    EXPECT_EQ(icons::nf::CodAdd.code, 0xEA60u);
-    EXPECT_EQ(icons::nf::CodAdd.set, ui::IconSet::Nerd);
+    EXPECT_EQ(icons::nf::SetiLua.set, ui::IconSet::Nerd);
 }
 
 // Loads the fonts from the source tree (they are looked up relative to the
@@ -289,16 +296,17 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     };
     auto has = [&](ui::Font f, unsigned code) { return glyph(f, code) != nullptr; };
     EXPECT_TRUE(has(ui::Font::Ui, 'A'));
-    EXPECT_TRUE(has(ui::Font::Ui, icons::fa::Camera.code));
-    EXPECT_TRUE(has(ui::Font::Regular, icons::far::Sun.code));
+    EXPECT_TRUE(has(ui::Font::Ui, icons::tb::Camera.code));
+    EXPECT_TRUE(has(ui::Font::Filled, icons::tbf::PlayerPlay.code));
+    EXPECT_TRUE(has(ui::Font::Ui, icons::tb::Device3dCamera.code)); // past U+FFFF: IMGUI_USE_WCHAR32
     EXPECT_TRUE(has(ui::Font::Material, icons::md::Settings.code));
-    EXPECT_TRUE(has(ui::Font::Nerd, icons::nf::CodAdd.code));
+    EXPECT_TRUE(has(ui::Font::Nerd, icons::nf::SetiLua.code));
     EXPECT_TRUE(has(ui::Font::Code, '{'));
-    EXPECT_TRUE(has(ui::Font::Heading, icons::fa::Sun.code));
-    // Codicons are in the default font too (window titles and tabs use them),
+    EXPECT_TRUE(has(ui::Font::Heading, icons::tb::Sun.code));
+    // Tabler's outline icons are in the default and heading fonts (window titles and tabs use them),
     // and the text face is Inter by default with Noto Sans filling its gaps.
-    EXPECT_TRUE(has(ui::Font::Ui, icons::nf::CodWarning.code));
-    EXPECT_TRUE(has(ui::Font::Heading, icons::nf::CodListTree.code));
+    EXPECT_TRUE(has(ui::Font::Ui, icons::tb::AlertTriangle.code));
+    EXPECT_TRUE(has(ui::Font::Heading, icons::tb::ListTree.code));
     EXPECT_EQ(ui::textFace(), ui::TextFace::Inter);
     EXPECT_TRUE(has(ui::Font::Ui, 0x0416)); // Cyrillic Zhe
     // Icons don't replace the text font's letters.
@@ -310,7 +318,7 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     EXPECT_FALSE(has(ui::Font::Big, 0x0416));
     // An icon keeps its fixed advance, wider than the glyph: it comes from the
     // icon font's source, not from a text face that happens to have the code.
-    EXPECT_GE(glyph(ui::Font::Ui, icons::fa::Camera.code)->AdvanceX, std::round(kke::gui::fontLoadedSize(ui::font(ui::Font::Ui)) * 1.25f));
+    EXPECT_GE(glyph(ui::Font::Ui, icons::tb::Camera.code)->AdvanceX, std::round(kke::gui::fontLoadedSize(ui::font(ui::Font::Ui)) * 1.25f));
 
     io.DisplaySize = ImVec2(800, 600);
     io.DeltaTime = 1.0f / 60.0f;
@@ -318,19 +326,19 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
         ImGui::NewFrame();
         ImGui::Begin("Widgets");
         bool on = true;
-        EXPECT_FALSE(ui::button(icons::fa::FloppyDisk, "Save", "Saves it."));
+        EXPECT_FALSE(ui::button(icons::tb::DeviceFloppy, "Save", "Saves it."));
         EXPECT_FALSE(ui::iconButton(icons::md::Settings, "settings", "Settings."));
-        EXPECT_FALSE(ui::toggle(icons::fa::Eye, "##eye", &on, "Shows it."));
+        EXPECT_FALSE(ui::toggle(icons::tb::Eye, "##eye", &on, "Shows it."));
         EXPECT_TRUE(on);
-        EXPECT_FALSE(ui::selectable(icons::nf::CodAdd, "Add", false, "Adds one."));
-        if (ui::treeNode(icons::far::Sun, "Lights", true, "Every light.")) ImGui::TreePop();
-        ui::heading(icons::fa::Sun, "Sun");
+        EXPECT_FALSE(ui::selectable(icons::tb::Plus, "Add", false, "Adds one."));
+        if (ui::treeNode(icons::tb::Sun, "Lights", true, "Every light.")) ImGui::TreePop();
+        ui::heading(icons::tb::Sun, "Sun");
         ui::field("intensity", "2.4", "How strong it is.");
         // Coloured icons: a pushed tint for the widgets in between, and menus with icons.
         ui::pushIconTint(ui::colour(ui::Colour::Warn));
-        EXPECT_FALSE(ui::iconButton(icons::nf::CodWarning, "warn", "Warnings."));
+        EXPECT_FALSE(ui::iconButton(icons::tb::AlertTriangle, "warn", "Warnings."));
         ImGui::BeginDisabled();
-        EXPECT_FALSE(ui::selectable(icons::nf::CodError, "Error", false, "An error."));
+        EXPECT_FALSE(ui::selectable(icons::tb::CircleX, "Error", false, "An error."));
         ImGui::EndDisabled();
         ui::popIconTint();
         ui::explain("Frame time", "How long the frame took, against its budget.", "Ctrl+,");

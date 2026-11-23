@@ -12,7 +12,7 @@
 #include "kke/Application.h"
 #include "kke/BlueprintHost.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/Log.h"
@@ -23,7 +23,7 @@
 #include <cstdlib>
 
 namespace kke {
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 struct CityPlansState {
     glm::vec2 view{ 0.0f }; // the world point in the canvas middle (x, z)
@@ -167,19 +167,19 @@ void EditorModule::cityPlansPanel() {
     if (!m_cityPlans) m_cityPlans = std::make_shared<CityPlansState>();
     CityPlansState& st = *m_cityPlans;
     BlueprintHost* host = findHost(m_app);
-    const std::string title = std::string(ui::utf8(nf::CodSymbolStructure).s) + "  City plans" + editor_windows::kCityPlans;
+    const std::string title = std::string(ui::utf8(tb::BoxModel2).s) + "  City plans" + editor_windows::kCityPlans;
     if (!gui::begin(title.c_str(), &m_showCityPlans)) {
         gui::end();
         return;
     }
     if (!host) {
-        ui::emptyState(nf::CodSymbolStructure, "No town to edit", "A demo that makes buildings with inside walls (the crowd town) shows them here.");
+        ui::emptyState(tb::BoxModel2, "No town to edit", "A demo that makes buildings with inside walls (the crowd town) shows them here.");
         gui::end();
         return;
     }
     const std::vector<BlueprintBuilding> all = host->blueprintBuildings();
     if (all.empty()) {
-        ui::emptyState(nf::CodSymbolStructure, "The town is not made yet", "The building plans appear here once the town has been made.");
+        ui::emptyState(tb::BoxModel2, "The town is not made yet", "The building plans appear here once the town has been made.");
         gui::end();
         return;
     }

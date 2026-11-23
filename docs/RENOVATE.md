@@ -24,7 +24,7 @@ gap.
 | Hugo's download line in `.forgejo/workflows/docs.yml` | Hugo | |
 | The Steam Audio zip and the Lua tarball URLs | their own rules | |
 | The first line of `third_party/*/KKE_VENDORED.md` | copies in `third_party/` | astcenc, cgltf, FlatBuffers, HarfBuzz, OpenXR, RmlUi backends, simde, FSR SDK, SPIRV-Cross |
-| `FROM` lines, workflow `image:` and `uses:` lines, `requirements.txt`, the Font Awesome link on the website | Renovate's built-in rules | Ubuntu, Alpine, MegaLinter, actions/checkout |
+| `FROM` lines, workflow `image:` and `uses:` lines, `requirements.txt`, the Tabler Icons link on the website | Renovate's built-in rules | Ubuntu, Alpine, MegaLinter, actions/checkout |
 
 To see exactly what it finds, run it on a checkout without touching
 anything (Node 24 or newer):

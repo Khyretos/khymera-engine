@@ -7,7 +7,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -25,7 +24,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 struct ZonesViewState {
@@ -226,7 +225,7 @@ void EditorModule::zonesPanel() {
         v.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodSymbolRuler).s) + "  Zones" + kZones;
+    const std::string title = std::string(ui::utf8(tb::RulerMeasure).s) + "  Zones" + kZones;
     v.visible = gui::begin(title.c_str(), &m_showZones);
     if (!v.visible) {
         gui::end();
@@ -240,10 +239,10 @@ void EditorModule::zonesPanel() {
     }
     ui::beginSplit("##zonesSplit", 22.0f, 0.5f);
     gui::beginChild("##zoneslist", glm::vec2(0.0f, 0.0f));
-    ui::toggle(nf::CodSymbolRuler, "Draw##zones", &v.showBoxes, "Draw", "Draws every zone in the scene view: green when something is inside, blue when empty.");
+    ui::toggle(tb::RulerMeasure, "Draw##zones", &v.showBoxes, "Draw", "Draws every zone in the scene view: green when something is inside, blue when empty.");
     gui::sameLine();
     auto add = [&](ZoneDesc::Shape shape, const char* label, const char* tip) {
-        if (!ui::button(nf::CodAdd, label, tip)) return;
+        if (!ui::button(tb::Plus, label, tip)) return;
         ZoneDesc d;
         d.shape = shape;
         d.name = "zone " + std::to_string(++v.added);
@@ -264,7 +263,7 @@ void EditorModule::zonesPanel() {
     add(ZoneDesc::Shape::Capsule, "Capsule", "A new upright capsule zone where the camera looks.");
     ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
-    if (ui::button(nf::CodSave, "Save##zones", "Writes zones.json next to the game's scripts: the zones made here, and new places for a script's zones by name.")) saveZones();
+    if (ui::button(tb::DeviceFloppy, "Save##zones", "Writes zones.json next to the game's scripts: the zones made here, and new places for a script's zones by name.")) saveZones();
     gui::endDisabled();
     if (!set->ids().empty() && gui::beginTable("##zones", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, gui::contentRegionAvail().y))) {
         gui::tableSetupScrollFreeze(0, 1);
@@ -280,7 +279,7 @@ void EditorModule::zonesPanel() {
             gui::pushId(id);
             gui::tableSetColumnIndex(0);
             const std::string label = d->name.empty() ? "zone #" + std::to_string(id) : d->name;
-            if (ui::selectable(nf::CodSymbolRuler, (label + "##row").c_str(), id == v.picked, "Pick it: it shows in the scene and its size and place can be edited.")) v.picked = id;
+            if (ui::selectable(tb::RulerMeasure, (label + "##row").c_str(), id == v.picked, "Pick it: it shows in the scene and its size and place can be edited.")) v.picked = id;
             gui::tableSetColumnIndex(1);
             gui::textUnformatted(zoneShapeName(d->shape));
             gui::tableSetColumnIndex(2);
@@ -299,11 +298,11 @@ void EditorModule::zonesPanel() {
     gui::beginChild("##zonespage", glm::vec2(0.0f, 0.0f));
     const ZoneDesc* cur = set->get(v.picked);
     if (!cur) {
-        ui::emptyState(nf::CodSymbolRuler, "No zone yet", "A script makes one with zone.add{...}, or Box, Sphere and Capsule make one here.");
+        ui::emptyState(tb::RulerMeasure, "No zone yet", "A script makes one with zone.add{...}, or Box, Sphere and Capsule make one here.");
     } else {
         ZoneDesc d = *cur;
         bool changed = false;
-        ui::heading(nf::CodSymbolRuler, d.name.empty() ? ("zone #" + std::to_string(v.picked)).c_str() : d.name.c_str());
+        ui::heading(tb::RulerMeasure, d.name.empty() ? ("zone #" + std::to_string(v.picked)).c_str() : d.name.c_str());
         int shape = int(d.shape);
         if (ui::beginProps("##zoneProps")) {
             ui::prop("Shape", "Box, sphere or an upright capsule.");
@@ -349,7 +348,7 @@ void EditorModule::zonesPanel() {
         }
         const auto in = set->inside(v.picked);
         const std::string inCount = std::to_string(in.size()) + (in.size() == 1 ? " thing" : " things");
-        if (ui::section(nf::CodSymbolRuler, "Inside now", true, "What is in this zone right now.", inCount.c_str())) {
+        if (ui::section(tb::RulerMeasure, "Inside now", true, "What is in this zone right now.", inCount.c_str())) {
             if (in.empty()) gui::textDisabled("Nothing.");
             for (size_t i = 0; i < in.size() && i < 12; ++i) gui::bulletText("%s %u", in[i].first.c_str(), in[i].second);
             if (in.size() > 12) gui::textDisabled("and %zu more", in.size() - 12);
@@ -357,7 +356,7 @@ void EditorModule::zonesPanel() {
         }
         if (mine) {
             gui::spacing();
-            if (ui::button(nf::CodTrash, "Delete##zone", "Takes this zone away (it is saved gone with Save).")) {
+            if (ui::button(tb::Trash, "Delete##zone", "Takes this zone away (it is saved gone with Save).")) {
                 scripts->zones().removeZone(v.picked);
                 v.picked = 0;
                 v.dirty = true;

@@ -10,7 +10,6 @@
 #include "kke/ApiDocs.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/Platform.h"
@@ -27,7 +26,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
 using namespace editor_windows;
 
@@ -166,7 +165,7 @@ void EditorModule::docsPanel() {
     }
     if (!m_showDocs) return;
     docsStep(d);
-    const std::string title = std::string(ui::utf8(nf::CodBook).s) + "  Docs" + kDocs;
+    const std::string title = std::string(ui::utf8(tb::Book).s) + "  Docs" + kDocs;
     if (!gui::begin(title.c_str(), &m_showDocs)) {
         gui::end();
         return;
@@ -181,9 +180,9 @@ void EditorModule::docsPanel() {
     ui::beginSplit("##docsSplit", 20.0f, 0.34f);
     gui::beginChild("##docslist", glm::vec2(0.0f, 0.0f));
     bool onFunctions = !d.recipes, onRecipes = d.recipes;
-    if (ui::toggle(nf::CodSymbolMethod, "Functions", &onFunctions, "Functions", "Every engine Lua table, function and hook, with its docs.")) d.recipes = false;
+    if (ui::toggle(tb::MathFunction, "Functions", &onFunctions, "Functions", "Every engine Lua table, function and hook, with its docs.")) d.recipes = false;
     gui::sameLine();
-    if (ui::toggle(nf::CodBook, "Recipes", &onRecipes, "Recipes", "The cookbook's tested scripts, by chapter: pick one to read what it does and open it.")) d.recipes = true;
+    if (ui::toggle(tb::Book, "Recipes", &onRecipes, "Recipes", "The cookbook's tested scripts, by chapter: pick one to read what it does and open it.")) d.recipes = true;
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##docsfilter", d.recipes ? "Filter recipes" : "Search", d.filter, sizeof d.filter);
     gui::beginChild("##docsrows", glm::vec2(0.0f, 0.0f));
@@ -199,8 +198,8 @@ void EditorModule::docsPanel() {
             for (int i = clip.displayStart; i < clip.displayEnd; ++i) {
                 const apidocs::Entry& e = *rows[size_t(i)];
                 gui::pushId(int(i));
-                const ui::Icon icon = e.kind == apidocs::Entry::Kind::Table ? nf::CodSymbolNamespace
-                                      : e.kind == apidocs::Entry::Kind::Hook ? nf::CodSymbolEvent : nf::CodSymbolMethod;
+                const ui::Icon icon = e.kind == apidocs::Entry::Kind::Table ? tb::Braces
+                                      : e.kind == apidocs::Entry::Kind::Hook ? tb::Bolt : tb::MathFunction;
                 if (ui::selectable(icon, (e.qualified + "##row").c_str(), e.qualified == d.picked, e.tip.c_str()) && e.qualified != d.picked) {
                     if (!d.picked.empty()) d.back.push_back(d.picked);
                     d.picked = e.qualified;
@@ -221,7 +220,7 @@ void EditorModule::docsPanel() {
             }
             if (!open) continue;
             gui::pushId(r.id.c_str());
-            if (ui::selectable(nf::CodFileCode, r.title.c_str(), r.file == d.pickedRecipe, r.summary.c_str())) d.pickedRecipe = r.file;
+            if (ui::selectable(tb::FileCode, r.title.c_str(), r.file == d.pickedRecipe, r.summary.c_str())) d.pickedRecipe = r.file;
             gui::popId();
         }
     }
@@ -234,9 +233,9 @@ void EditorModule::docsPanel() {
         const std::string f = repoFile(rel);
         if (f.empty()) {
             gui::beginDisabled();
-            ui::selectable(nf::CodFile, (what + std::string(" (not in this install)##") + rel).c_str(), false, "This install has no copy of the file.");
+            ui::selectable(tb::File, (what + std::string(" (not in this install)##") + rel).c_str(), false, "This install has no copy of the file.");
             gui::endDisabled();
-        } else if (ui::selectable(nf::CodGoToFile, what, false, "Opens it in the Code view at the line.")) {
+        } else if (ui::selectable(tb::FileArrowRight, what, false, "Opens it in the Code view at the line.")) {
             if (openCode(f)) codeGoTo(code(), f, line, 1);
         }
     };
@@ -245,20 +244,20 @@ void EditorModule::docsPanel() {
         for (const apidocs::Recipe& x : apidocs::recipes())
             if (x.file == d.pickedRecipe) r = &x;
         if (!r) {
-            ui::emptyState(nf::CodBook, "No recipe picked", "A recipe is a tested script with what it teaches. Pick one in the list to read it, open it and run it.");
+            ui::emptyState(tb::Book, "No recipe picked", "A recipe is a tested script with what it teaches. Pick one in the list to read it, open it and run it.");
         } else {
-            ui::heading(nf::CodFileCode, r->title.c_str());
+            ui::heading(tb::FileCode, r->title.c_str());
             gui::pushTextWrapPos(0.0f);
             gui::textDisabled("%s", r->chapter.c_str());
             gui::textUnformatted(r->summary.c_str());
             gui::popTextWrapPos();
-            if (ui::button(nf::CodGoToFile, "Open the script", "Opens the recipe in the Code view.")) {
+            if (ui::button(tb::FileArrowRight, "Open the script", "Opens the recipe in the Code view.")) {
                 const std::string f = repoFile(r->file);
                 if (!f.empty()) openCode(f);
             }
             if (!r->page.empty()) {
                 gui::sameLine();
-                if (ui::button(nf::CodBook, "Cookbook page", "Opens the chapter's page, with the pictures, in the Code view's Markdown preview.")) {
+                if (ui::button(tb::Book, "Cookbook page", "Opens the chapter's page, with the pictures, in the Code view's Markdown preview.")) {
                     const std::string f = repoFile(r->page);
                     if (!f.empty()) openCode(f);
                 }
@@ -267,7 +266,7 @@ void EditorModule::docsPanel() {
                 gui::separatorText("Uses");
                 for (const std::string& fn : r->functions) {
                     gui::pushId(fn.c_str());
-                    if (apidocs::find(fn) && ui::selectable(nf::CodSymbolMethod, fn.c_str(), false, "Its docs.")) {
+                    if (apidocs::find(fn) && ui::selectable(tb::MathFunction, fn.c_str(), false, "Its docs.")) {
                         if (!d.picked.empty()) d.back.push_back(d.picked);
                         d.picked = fn;
                         d.recipes = false;
@@ -283,20 +282,20 @@ void EditorModule::docsPanel() {
     }
     const apidocs::Entry* e = d.picked.empty() ? nullptr : apidocs::find(d.picked);
     if (!e) {
-        ui::emptyState(nf::CodSymbolMethod, "No function picked", "Pick one in the list, or put the cursor on a name in the Code view and press F1. In the Node Graph view, F1 on a picked block opens the function it calls.");
+        ui::emptyState(tb::MathFunction, "No function picked", "Pick one in the list, or put the cursor on a name in the Code view and press F1. In the Node Graph view, F1 on a picked block opens the function it calls.");
         gui::endChild();
         ui::endSplit();
         gui::end();
         return;
     }
     if (!d.back.empty()) {
-        if (ui::button(nf::CodArrowLeft, "Back", "The entry before this one.")) {
+        if (ui::button(tb::ArrowLeft, "Back", "The entry before this one.")) {
             d.picked = d.back.back();
             d.back.pop_back();
         }
         gui::sameLine();
     }
-    ui::heading(nf::CodSymbolMethod, e->qualified.c_str());
+    ui::heading(tb::MathFunction, e->qualified.c_str());
     gui::textDisabled("%s%s%s", kindName(e->kind), e->side.empty() ? "" : ", ", e->side.c_str());
     gui::pushTextWrapPos(0.0f);
     if (!e->signature.empty() && e->kind != apidocs::Entry::Kind::Table) gui::textUnformatted(e->signature.c_str());
@@ -306,7 +305,7 @@ void EditorModule::docsPanel() {
     auto paramTable = [&](const char* label, const std::vector<apidocs::Param>& ps) {
         if (ps.empty()) return;
         const std::string count = std::to_string(ps.size());
-        if (!ui::section(nf::CodSymbolParameter, label, true, "", count.c_str())) return;
+        if (!ui::section(tb::Parentheses, label, true, "", count.c_str())) return;
         if (gui::beginTable(label, 3, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp)) {
             for (const apidocs::Param& p : ps) {
                 gui::tableNextRow();
@@ -327,21 +326,21 @@ void EditorModule::docsPanel() {
     paramTable("Returns", e->returns);
     if (!e->errors.empty()) {
         const std::string n = std::to_string(e->errors.size());
-        if (ui::section(nf::CodWarning, "Errors", true, "What it complains about.", n.c_str())) {
+        if (ui::section(tb::AlertTriangle, "Errors", true, "What it complains about.", n.c_str())) {
             for (const std::string& er : e->errors) gui::bulletText("%s", er.c_str());
             ui::endSection();
         }
     }
     if (!e->example.empty()) {
-        if (ui::section(nf::CodCode, "Example", true, "A short use of it.")) {
-            if (ui::button(nf::CodCopy, "Copy", "Copies the example to the clipboard.")) gui::setClipboardText(e->example.c_str());
+        if (ui::section(tb::Code, "Example", true, "A short use of it.")) {
+            if (ui::button(tb::Copy, "Copy", "Copies the example to the clipboard.")) gui::setClipboardText(e->example.c_str());
             gui::textUnformatted(e->example.c_str());
             ui::endSection();
         }
     }
     if (!e->sources.empty()) {
         const std::string n = std::to_string(e->sources.size());
-        if (ui::section(nf::CodGoToFile, "Where it lives", true, "The source files; click one to open it in the Code view.", n.c_str())) {
+        if (ui::section(tb::FileArrowRight, "Where it lives", true, "The source files; click one to open it in the Code view.", n.c_str())) {
             for (size_t i = 0; i < e->sources.size(); ++i) {
                 gui::pushId(int(i));
                 openAt(e->sources[i].path, e->sources[i].line, (e->sources[i].path + ":" + std::to_string(e->sources[i].line)).c_str());
@@ -352,7 +351,7 @@ void EditorModule::docsPanel() {
     }
     if (!e->examples.empty()) {
         const std::string n = std::to_string(e->examples.size());
-        if (ui::section(nf::CodBook, "Recipes that use it", false, "Cookbook scripts that call it; click one to open it.", n.c_str())) {
+        if (ui::section(tb::Book, "Recipes that use it", false, "Cookbook scripts that call it; click one to open it.", n.c_str())) {
         for (size_t i = 0; i < e->examples.size() && i < 24; ++i) {
             const apidocs::Where& w = e->examples[i];
             const apidocs::Recipe* r = apidocs::recipeFor(w.path);

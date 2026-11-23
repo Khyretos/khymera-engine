@@ -24,7 +24,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 RigidBodyModule::RigidBodyModule(const RigidWorld::Settings& settings) : m_settings(settings) {}
 
@@ -91,7 +91,7 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
 void RigidBodyModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(260 * s, 0), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::Cubes, "Rigid bodies (Jolt)").c_str())) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::BoxMultiple, "Rigid bodies (Jolt)").c_str())) { gui::end(); return; }
     gui::text("Bodies: %zu (%zu awake)", m_world->bodyCount(), m_world->activeBodyCount());
     gui::text("Step: %.2f ms avg, %.2f ms peak", m_msAvg, m_msMax);
     if (m_world->ragdollCount()) gui::text("Ragdolls: %zu", m_world->ragdollCount());
