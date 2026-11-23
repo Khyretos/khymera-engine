@@ -101,8 +101,11 @@ public:
         glm::vec2 position{0.0f}, home{0.0f}, size{0.0f}; // world centre now, where the map put it, its box
         bool point = false, ellipse = false, deleted = false, added = false;
     };
+    // Every object of the loaded maps, deleted ones included (their `deleted` flag set).
     const std::vector<ObjectMark>& objects() const { return m_objects; }
+    // Puts object `index` at `position` (world centre); false when there is no such object or it is there already.
     bool moveObject(size_t index, const glm::vec2& position);
+    // Marks object `index` deleted (or brings it back with false); false when nothing changed.
     bool deleteObject(size_t index, bool deleted);
     // A new point object on the layer of the same map file; its index, or -1 when there is no object layer.
     int addObject(const std::string& file, const std::string& name, const std::string& type, const glm::vec2& position);
