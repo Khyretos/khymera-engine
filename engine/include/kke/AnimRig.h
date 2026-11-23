@@ -235,6 +235,10 @@ public:
         // in one frame, the stairs' twitches. Lower is always safe (a leg
         // reaches less far, never too far). 0 = off.
         float pelvisRiseAccel = 20.0f;
+        // Bug 218-34 (Kees: on a 5 cm kerb "the hips drop at once, then the legs over-reach"): m/s the pelvis goes
+        // down at most for a lower foot (stepping off a kerb it eased 10 cm down in 0.15 s, 1.2 m/s). The foot
+        // still reaches its floor: the leg stretches a little more meanwhile (within its length). 0 = no limit.
+        float pelvisDropSpeed = 0.6f;
         // Task 122g (Kees: "the feet are not planted ... they're actually
         // floating under stairs"): footstep planning, after Johansen 2009
         // ("Automated Semi-Procedural Animation for Character Locomotion",

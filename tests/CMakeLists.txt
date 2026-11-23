@@ -77,6 +77,7 @@ add_executable(kke_tests
     test_motion_limits.cpp
     test_animation_weight.cpp
     test_gait.cpp
+    test_kerb_gait.cpp
     test_inventory.cpp
     test_body_shape.cpp
     test_edge_fingers.cpp

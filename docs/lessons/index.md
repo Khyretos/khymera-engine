@@ -118,7 +118,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 
-### animation (39)
+### animation (40)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -127,6 +127,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Weight in combat means intention, not slowness](animation/weight-means-intention-not-slowness.md) | direction | 175, 184, 185, 186, 187, 179 | Kees wants combat that feels weighty like a souls game but is fast, flexible and engaging: committed actions, free target switching, directional attacks, vital points. |
 | [A moving body over you is not a ceiling: crawl only under the level](animation/a-body-over-you-is-not-a-ceiling.md) | fix | 196b | In the 196 PC spar the player ended on hands and knees: the starter player's low-space check (PlayerModule::updatePosture) cast its ceiling rays against every body, so the sparring partner's ragdoll leaning in over the player's way read as a roof under 1.3 m and the player crawled. In the spar the crouch button (the dodge) also toggled the crouch. |
 | [A held (locked) foot settles onto the ground under it, not at the height it was taken at](animation/a-held-foot-settles-onto-the-ground.md) | fix | 122h | On the dunes, the beam and stepping off a bank the standing soles floated 1.5-12 cm over the ground for whole stances, with the standing knee bent by as much (122g route: soles 8.9 mm off on average, p95 61 mm; standing knee 149 degrees). |
+| [A kerb is not a flight of stairs: one riser is walked over, the hips ease down](animation/a-kerb-is-not-a-flight-of-stairs.md) | fix | 218 | On a single low step (a 5 cm kerb between grass and pavement in the destruction games) the hips dropped at once and the legs reached out into impossible poses. |
 | [Stairs: a foot never goes up a riser in one frame, even with its sole still down](animation/a-riser-is-climbed-eased-never-in-one-frame.md) | fix | 122h | Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30). |
 | [A standing foot's small step starts where the foot is held, lift included](animation/a-standing-step-starts-where-the-foot-is.md) | fix | 122g | Stopping after a walk (and turning on the spot) the standing knee popped 33 degrees in one frame, the calf at 8 m/s. |
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |

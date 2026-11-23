@@ -50,6 +50,10 @@ public:
         bool on = true;
         float riserMin = 0.05f;   // m: a rise from here is a stair's riser (under it, a slope's bump)
         float riserMax = 0.35f;   // m: higher is a wall, not a step
+        // Bug 218-34: a flight is at least this many risers in a row, the treads between them no deeper than
+        // maxTread (m). One riser on its own (a kerb, a doorstep) is walked over by the plain foot placement.
+        int minRisers = 2;
+        float maxTread = 1.0f;
         float clearance = 0.05f;  // m the sole stays over every edge it passes
         float ankleHeight = 0.08f; // m: the ankle over the sole (the rig's; CharacterIk sets it)
         float heelBack = 0.07f;   // m from the ankle back to the heel's end

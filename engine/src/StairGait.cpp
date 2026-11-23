@@ -329,10 +329,23 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         lo = std::min(a0, a1);
         hi = std::max(hi, std::max(a0, a1) + 0.3f);
     }
-    for (size_t t = 1; t < m_treads.size(); ++t) {
+    // Bug 218-34 (Kees: on a 5 cm kerb "it tries to reach out with their legs to some impossible positions"): a riser
+    // alone (a kerb, a doorstep, a ledge) is no flight of stairs: the plain foot placement steps over it like the walk
+    // does (FootPlacer), the hips steady. The stair gait takes over where minRisers risers follow each other, the
+    // treads between them no deeper than maxTread.
+    auto riser = [&](size_t t) {
+        if (t == 0 || t >= m_treads.size()) return false;
         const float rise = std::abs(m_treads[t].y - m_treads[t - 1].y);
         const bool joined = m_treads[t].s0 - m_treads[t - 1].s1 < 2.0f * m_s.sample;
-        if (joined && rise >= m_s.riserMin && rise <= m_s.riserMax && m_treads[t].s0 > lo && m_treads[t].s0 < hi) stairs = true;
+        return joined && rise >= m_s.riserMin && rise <= m_s.riserMax;
+    };
+    for (size_t t = 1; t < m_treads.size(); ++t) {
+        if (!riser(t) || m_treads[t].s0 <= lo || m_treads[t].s0 >= hi) continue;
+        // How many risers in a row this one is part of (back and forth over treads no deeper than maxTread).
+        int run = 1;
+        for (size_t u = t; u + 1 < m_treads.size() && riser(u + 1) && m_treads[u].s1 - m_treads[u].s0 <= m_s.maxTread; ++u) ++run;
+        for (size_t u = t; u >= 2 && riser(u - 1) && m_treads[u - 1].s1 - m_treads[u - 1].s0 <= m_s.maxTread; --u) ++run;
+        if (run >= std::max(1, m_s.minRisers)) stairs = true;
     }
     // Up or down: the first riser ahead of the body.
     for (size_t t = 1; t < m_treads.size(); ++t)

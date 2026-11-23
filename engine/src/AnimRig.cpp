@@ -832,6 +832,8 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         float next = m_pelvisOffset + (wantPelvis - m_pelvisOffset) * k;
         if (dt > 0.0f && m_s.pelvisRiseAccel > 0.0f && next > m_pelvisOffset)
             next = std::min(next, m_pelvisOffset + (m_pelvisSpeed + m_s.pelvisRiseAccel * dt) * dt);
+        // Bug 218-34 (Kees: "the hips drop at once" stepping off a kerb): down no faster than pelvisDropSpeed.
+        if (dt > 0.0f && m_s.pelvisDropSpeed > 0.0f) next = std::max(next, m_pelvisOffset - m_s.pelvisDropSpeed * dt);
         m_pelvisSpeed = dt > 0.0f ? (next - m_pelvisOffset) / dt : 0.0f;
         m_pelvisOffset = next;
     }

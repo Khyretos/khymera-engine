@@ -645,3 +645,11 @@ those feet and stands the hips up over them; `PlayerBody` draws the body over
 the floor of the foot that carries it (up: after the foot lands; down: lowered
 through the swing), not at the physics capsule, which steps up early. Lessons:
 `animation/stairs-tread-by-tread-gait`, `animation/stairs-body-rises-after-the-foot`.
+
+Bug 218-34: only a flight starts the stair gait, at least `minRisers` (2)
+risers in a row with treads no deeper than `maxTread` (1 m) between them. A
+single kerb, doorstep or ledge is walked over by the plain foot placement, and
+the hips go down no faster than `FootPlacer::Settings::pelvisDropSpeed`
+(0.6 m/s). Before this fix one 5 cm kerb started the stair gait: the hips
+crouched and the legs lunged at steps that weren't there.
+Proof: `tests/test_kerb_gait.cpp`. Lesson: `animation/a-kerb-is-not-a-flight-of-stairs`.
