@@ -681,6 +681,21 @@ for _, key in ipairs(store.keys("player.")) do print(key) end   -- names startin
 - **Net messages** are checked on arrival: a damaged or oversized message
   is dropped with a warning, never decoded into something half-built.
 
+## The garbage collector
+
+Lua frees memory with a collector. The default is the incremental one. The
+generational one is made for what scripts do most: make many small
+short-lived tables (a vector or a table every frame). `ScriptVM::Limits::generationalGc`
+turns it on in C++, and the developer switch `KKE_LUA_GC=generational` (or
+`incremental`, which wins over the setting) turns it on for any game without
+a build, to compare. `ScriptVM::collector()` says which one runs. Results are
+the same either way (a test runs one script in both). In the cloud, a script
+making 200,000 short-lived tables took 28.7 ms incremental and 25.7 ms
+generational (10% less); it stays off by default until soucouyant's frame
+times for the showcase and first_lua_game say it is better there
+(docs/OPTIMIZATION.md entry 70). The idea is from Lua 5.4's generational mode
+(Ierusalimschy, "Lua 5.4 Reference Manual" section 2.5.2; Lua is MIT).
+
 ## Lua 5.5: what changed for script writers
 
 The engine moved from Lua 5.4 to 5.5 (5.5.1). Scripts written for 5.4 run as

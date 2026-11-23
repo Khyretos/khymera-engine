@@ -57,6 +57,12 @@ public:
         // Seeds math.random (docs/DETERMINISM.md). Unset: derived from the
         // session seed (kke/Random.h), so KKE_SEED repeats a run's Lua too.
         std::optional<uint64_t> randomSeed;
+        // Lua's garbage collector: false = incremental (Lua's default), true =
+        // generational, made for many short-lived small tables (a script that
+        // makes a vector or a table every frame). The developer switch
+        // KKE_LUA_GC=generational or =incremental overrides this
+        // (docs/SCRIPTING.md "The garbage collector").
+        bool generationalGc = false;
     };
     // A script problem: where it came from, what it said and its kind.
     struct Error {
@@ -84,6 +90,8 @@ public:
 
     // The Lua state (engine internal).
     lua_State* state() { return m_L; }
+    // The collector in use: "incremental" or "generational".
+    std::string collector() const;
 
     // Runs a file / a string as its own script `source`. False on a syntax
     // or runtime error (also recorded in errors()).

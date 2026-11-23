@@ -437,3 +437,33 @@ TEST(InputMap, ScreenAxesAddToBindingsUntilLetGo) {
     r.step();
     EXPECT_EQ(r.map.axis2("look.rate"), glm::vec2(0.0f));
 }
+
+// Not run by default: what looking an action up by a literal name costs (task 120). The PC perf sheet runs
+//   kke_tests --gtest_also_run_disabled_tests --gtest_filter=InputMapSpeed.DISABLED_PrintsTheTimeOfALookup
+#include <chrono>
+#include <cstdio>
+TEST(InputMapSpeed, DISABLED_PrintsTheTimeOfALookup) {
+    kke::InputMap map;
+    for (int i = 0; i < 40; ++i) map.defineAction({ "game.action" + std::to_string(i), "Action", "Game" });
+    map.defineAction({ "jump", "Jump", "Movement" });
+    constexpr int kLookups = 5'000'000;
+    double best = 1e30;
+    int found = 0;
+    for (int rep = 0; rep < 5; ++rep) {
+        found = 0;
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < kLookups; ++i) found += map.held("jump") ? 1 : 0;
+        best = std::min(best, std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count());
+    }
+    std::printf("InputMap lookup by a literal name: %.1f ns each (%d held)\n", best / kLookups, found);
+}
+
+TEST(InputMapLookup, FindsAnActionByAStringViewOfLongerText) {
+    kke::InputMap map;
+    map.defineAction({ "jump", "Jump", "Movement" });
+    const std::string_view text = "jump.and.more";
+    EXPECT_NE(map.action(text.substr(0, 4)), nullptr);
+    EXPECT_EQ(map.action(text), nullptr);
+    EXPECT_EQ(&map.state(text.substr(0, 4)), &map.state("jump")) << "a view and a literal reach the same state";
+    EXPECT_FALSE(map.held(text));
+}

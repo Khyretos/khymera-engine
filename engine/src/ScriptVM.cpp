@@ -1,4 +1,5 @@
 #include "kke/ScriptVM.h"
+#include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/Random.h"
 
@@ -323,6 +324,14 @@ int trampoline(lua_State* L) {
 
 } // namespace
 
+std::string ScriptVM::collector() const {
+    if (!m_L) return "incremental";
+    // lua_gc answers with the mode it had before; switch to incremental and back to read it.
+    const int before = lua_gc(m_L, LUA_GCINC);
+    if (before == LUA_GCGEN) lua_gc(m_L, LUA_GCGEN);
+    return before == LUA_GCGEN ? "generational" : "incremental";
+}
+
 ScriptVM::ScriptVM() : ScriptVM(Limits{}) {}
 
 ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
@@ -336,6 +345,10 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     const auto hashSeed = static_cast<unsigned>(splitmix64(m_randomSeed ^ 0x6c75612e68617368ull) >> 32); // "lua.hash"
     m_L = lua_newstate(allocate, this, hashSeed);
     if (!m_L) return;
+    // Incremental is Lua's own default; the generational mode is for scripts that make many short-lived tables.
+    bool generational = m_limits.generationalGc;
+    if (const char* gc = dev::env("KKE_LUA_GC"); gc && *gc) generational = std::strcmp(gc, "generational") == 0;
+    if (generational) lua_gc(m_L, LUA_GCGEN);
 
     // The safe standard libraries only.
     const luaL_Reg libs[] = {{LUA_GNAME, luaopen_base},       {LUA_TABLIBNAME, luaopen_table}, {LUA_STRLIBNAME, luaopen_string},
