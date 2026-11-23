@@ -24,18 +24,18 @@ The MVP is milestone **M1 "grey-box slice"** from design/07, cut to what proves 
 | # | Feature | What the player sees | How it works (engine part) |
 |---|---|---|---|
 | 1 | Flat arena | An 80 x 40 m field, a base at each end | Lua `physics.box` ground, `playful` mood |
-| 2 | Two walled bases | 16 x 16 m square, 3 m walls, steel columns every 4 m and a steel top beam (drawn as Construction I-beams), brick panels between, one 3 m gate gap facing the centre | `breakable.structure` (support graph, task 220 materials). Materials from `match.json` |
-| 3 | Demolition meter | HUD gauge per team: "Red base 34% demolished" | Stand-in: ray probes through the wall panels (see DECISIONS D6). Real one: engine request `breakable.standing` |
+| 2 | Two bases | A house (8 x 8 m, 3.6 m, door facing the gate; you spawn in it) inside a 16 x 16 m outer wall (3 m, steel columns every 4 m, steel top beam drawn as Construction I-beams, brick panels, a 3.2 m gate gap facing the centre) | Two `breakable.structure`s per base (support graph, task 220 materials). Materials from `match.json`. D30 |
+| 3 | Demolition meter | HUD gauge per team: "Red base 34% demolished". 95% is the house, 5% the outer wall | `breakable.standing` (engine) per structure; ray probes as the fallback (D6, D30) |
 | 4 | Win | 90% (from `match.json`) ends the match; time limit off by default; at time up the lower % wins. Win screen with "Play again" | Lua rules + RmlUi page `ui/win.rml` |
-| 5 | Crate drops | Crates float down by parachute every few seconds into a centre zone and a small side zone near each gate | Lua timer; crate = 0.9 m dynamic box with a crate model, parachute model above it, slowed fall |
-| 6 | Carry | E picks up the crate in front of you; you hold it in front; one crate slows you to 75%; E again drops it, a short hold throws it | Lua: the crate follows a hold point; `player.moveScale` (new binding in our PlayerModule) |
-| 7 | Build pad | A 2 x 2 m concrete pad inside each base with a count above it: "3 crates" | Lua: counts crates inside the pad box |
-| 8 | Computer | An office computer (POLYGON_Office) beside the pad, "E Use computer" opens a small menu of 4 items with crate costs; unaffordable ones are grey and say why | `button.add` + RmlUi page `ui/computer.rml`; costs from `data/items.json` |
+| 5 | Crate drops | Synty crates (0.7 m) float down on a parachute every few seconds into a centre zone and a small side zone near each gate | Lua: crates are always upright and scripted (fall, fly on an arc, land as a static box with SM_Prop_Crate_01), D32 |
+| 6 | Carry | E picks up the crate in front of you; both hands on its sides, held level; you move at 80% (run and sprint still work); your item is put away; E again puts it down, a short hold throws it | `player.carry` (arm IK, game C++), `player.speedScale`. D26, D31, D33 |
+| 7 | Build pad | A 2 x 2 m pad outside each base, next to the gate; crates that land on it snap into a neat stack (2 x 2 a layer); a count above it | Lua stack in crates.lua, D27, D29 |
+| 8 | Computer | An office computer (POLYGON_Office) beside the pad, "E Use computer" opens a small menu of 4 items with crate costs; unaffordable ones are grey and say why. Ordering turns the top crates of your stack yellow: break them and the item is inside | Engine button + RmlUi in items.lua; costs from `data/items.json`. D28 |
 | 9 | Items (4) | Sledgehammer, pistol, grenade, C4 (see 4. Items) | Lua; damage numbers from `data/items.json` |
 | 10 | Slap | Tap F (pad X) to shove, hold to charge a harder slap; a slapped carrier drops the crate; crates fly | Lua ray in front + impulse; rival bodies get `ragdoll.hit`. The player's own body is only pushed (no active ragdoll yet: engine work, D14) |
 | 11 | Spawn protection | 10 s after every spawn, a countdown on the HUD; you can't be slapped or thrown; ends early when you attack | Lua rules; `match.json` `spawn_protect_s` |
 | 12 | Camera | Close, mid and far third-person distances (mouse wheel, the engine's camera.zoom action), aim (right mouse) zooms over the shoulder | Our PlayerModule's `kke::CameraRig` (game C++) |
-| 13 | Body and driver kept apart | The code treats "a body" and "who drives it" (player, AI, later network) as two things | Lua `bodies.lua` + PlayerModule; needed for buddies and switching later |
+| 13 | Body and driver kept apart | The code treats "a player" in one shape (p1, p2), and the rival AI on its own | `scripts/_people.lua` (D24) |
 | 14 | HUD | Crates carried, item held, both demolition gauges, protection countdown, match time | RmlUi page `ui/hud.rml` |
 
 **Not in the MVP** (on purpose, design/07): the crate drone (right after), buddies and their AI, body switching, vehicles, the wagon, blue/purple/gold crates, generated maps, online play, more than 2 teams, the gate door, the player's own ragdoll (196 leftover, see Q4).

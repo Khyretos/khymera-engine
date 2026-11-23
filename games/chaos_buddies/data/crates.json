@@ -4,7 +4,7 @@
   "model": "SM_Prop_Crate_01",
   "parachute_model": "SM_Prop_Parachute_01",
   "fall_speed": 2.5,
-  "carry_speed": [1.0, 0.75, 0.5],
+  "carry_speed": [1.0, 0.8, 0.6],
   "presets": {
     "sparse": { "every_s": 12, "cap": { "centre": 4, "side": 1 } },
     "normal": { "every_s": 7,  "cap": { "centre": 6, "side": 2 } },

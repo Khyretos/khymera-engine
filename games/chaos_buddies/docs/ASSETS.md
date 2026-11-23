@@ -11,7 +11,7 @@ Status words: **MVP** (in the first playable), **later** (a named milestone), **
 | Player and rival bodies | Universal Animation Library (Quaternius, CC0, ships with the engine) | `animations/UAL1_Standard.fbx` (the mannequin + walk/run/jump clips) | MVP |
 | Team bodies, Synty look | POLYGON_BattleRoyale | `SK_Chr_SportyMale_01`, `SK_Chr_SportyFemale_01`, `SK_Chr_MilitaryMale_01`, `SK_Chr_MilitaryFemale_01` | later (Q3) |
 | Silly hats per team | POLYGON_BattleRoyale | `SM_Chr_Attach_Hat_*` (Bunny, Shark, Unicorn, Cupcake, Party ...) | later |
-| Crate | POLYGON_BattleRoyale | `SM_Prop_EmergencyDrop_Crate_01` (scaled to a 0.9 m cube) | MVP |
+| Crate | POLYGON_Construction | `SM_Prop_Crate_01` (scaled to 0.7 m wide, always upright, D32). BattleRoyale has a file of the same name: the game's assets/ copy must come from Construction | MVP |
 | Parachute | POLYGON_BattleRoyale | `SM_Prop_Parachute_01` | MVP |
 | Build pad | POLYGON_BattleRoyale | `SM_Env_Concrete_Base_01` | MVP |
 | Computer | POLYGON_Office | `SM_Prop_Computer_Setup_01` (monitor, keyboard, tower; Kees 2026-11-23) | MVP |

@@ -134,6 +134,7 @@ private:
 
     kke::Application* m_app = nullptr;
     float m_speedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates)
+    std::optional<glm::vec3> m_baseSpeeds; // walk, run, sprint before the scale
     kke::RigidBodyModule* m_rigid = nullptr;
     kke::InputModule* m_input = nullptr;
     kke::RigidWorld::CharacterId m_player = 0;

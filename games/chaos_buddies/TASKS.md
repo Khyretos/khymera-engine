@@ -27,6 +27,18 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [x] 1.11b 2-player split screen (`src/Versus.*`, `scripts/_people.lua`, D24): a second controller presses A to join as blue, the rival steps aside, HUD and computer menu per half. `KKE_OPTION_COOP=2` brings player 2 in at the start. Cloud picture done; real two-pad test on the PC.
 - [ ] 1.12 MVP proof: a full match to a demolition win, video with the fps counter, 60+ fps on soucouyant. (Kees) look-OK.
 
+## Kees's play notes 2026-11-23 (D26-D33)
+- [x] 1.13 Crate locked level in both hands (D26).
+- [x] 1.14 Pad stack 2 x 2, layer on layer (D27).
+- [x] 1.15 Order turns crates yellow, break them for the item (D28); the rival does it too.
+- [x] 1.16 Pad and computer outside the base (D29).
+- [x] 1.17 House inside the outer wall, meter 95/5 (D30).
+- [x] 1.18 Stow on carry, G / LB (D31).
+- [x] 1.19 Upright crates with SM_Prop_Crate_01, parachute on top (D32).
+- [x] 1.20 Tuning from the PC match (D33). Check on the PC: a C4 on the house, carry speed.
+- [ ] 1.21 Two-handed sledgehammer grip and horizontal swing, item on the back when stowed: from the shared template once Kees OKs Kreative Destruction's look (its M3: `player.hold{twoHands, support}`, `player.swing`, `player.stow` / `player.stowed`). Then items.lua uses those names instead of hiding the item.
+- [ ] 1.22 Allies at the computer (Kees mentioned "an ally"): design/03 recruits, after the MVP.
+
 ## Right after the MVP
 - [ ] 2.0 Crate drone (Spy_Kit SK_Prop_Drone_01): built at the computer, flies one crate at a time to the pad, very fragile (D13).
 

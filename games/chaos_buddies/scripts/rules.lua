@@ -36,7 +36,7 @@ local STEP = 0.5
 local function probesFor(base, parts)
   local list, total = {}, 0
   for _, part in ipairs(parts) do
-    if part.kind ~= "footing" then
+    if part.kind == "panel" or part.kind == "roof" then
       local s = part.size
       local vol = s.x * s.y * s.z
       total = total + vol
@@ -71,9 +71,14 @@ for team, base in pairs(bases) do
     local parts = which == "house" and base.parts or base.wall.parts
     local structure = which == "house" and base.structure or base.wall.structure
     local list, total = probesFor(base, parts)
+    -- What the meter leaves out: the footings (the foundation) and the
+    -- steel frame (columns, beams): a blast can't take steel down, so a
+    -- bare skeleton counts as demolished (D34). The probes skip them too.
     local footing = 0
     for _, part in ipairs(parts) do
-      if part.kind == "footing" then footing = footing + part.size.x * part.size.y * part.size.z end
+      if part.kind == "footing" or part.kind == "column" or part.kind == "beam" then
+        footing = footing + part.size.x * part.size.y * part.size.z
+      end
     end
     local m = { list = list, total = total, standing = {}, seen = {}, cursor = 1, structure = structure, footing = footing }
     for i = 1, #list do m.standing[i] = true end
@@ -123,7 +128,8 @@ local function probeGone(m)
 end
 
 -- The real meter, once the engine has it (breakable.standing): standing
--- volume over the volume at the start, footings left out.
+-- volume over the volume at the start, footings and steel frame left out
+-- (if the frame itself comes down, its loss reads as wall gone: fine).
 local REAL = breakable.standing ~= nil
 local function realGone(m)
   local standing, total = breakable.standing(m.structure)
@@ -186,19 +192,20 @@ hook.Add("CbPlayerJoined", "cb.rules.join", function()
   print("rules: player 2 joined the blue team")
 end)
 
--- Developer key (F9): blasts the blue house's columns all round, to test the
--- meter and the win screen without playing a whole match.
-input.define("cb_debug_demolish", "Debug: blow up the blue base", "F9")
+-- Developer key (F9): blows the blue house down (every part, the outer
+-- wall stays), to test the meter and the win screen without playing a
+-- whole match.
+input.define("cb_debug_demolish", "Debug: blow up the blue house", "F9")
 hook.Add("Think", "cb.rules.debug", function()
   if not input.pressed("cb_debug_demolish") then return end
   local b = bases.blue
   local blasts = 0
   for _, part in ipairs(b.parts) do
-    if part.kind == "column" then
-      blasts = blasts + breakable.blast(b.centre + part.pos, 1.4, 3e6, 8)
+    if part.kind ~= "footing" then
+      blasts = blasts + breakable.blast(b.centre + part.pos, 2.2, 4e6, 8)
     end
   end
-  print(string.format("debug: blew the blue base's columns (%d bonds)", blasts))
+  print(string.format("debug: blew the blue house (%d bonds)", blasts))
 end)
 
 print(string.format("rules: demolition meter %s, house %d%% + outer wall %d%%, win at %d%%",

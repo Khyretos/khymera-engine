@@ -611,9 +611,14 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     // Chaos Buddies: carrying crates slows the player (player.speedScale, data/crates.json carry_speed);
     // no sprinting with a crate.
-    if (m_speedScale < 0.999f) {
-        li.move *= m_speedScale;
-        li.fast = false;
+    // Carrying (Chaos Buddies): every gait a share slower; you can still run and sprint.
+    // (Scaling the stick instead read as a slow walk: 1 m/s on the PC, batch 25.)
+    {
+        kke::Locomotion::Settings& ls = m_loco->settings();
+        if (!m_baseSpeeds) m_baseSpeeds = glm::vec3(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed);
+        ls.walkSpeed = m_baseSpeeds->x * m_speedScale;
+        ls.runSpeed = m_baseSpeeds->y * m_speedScale;
+        ls.sprintSpeed = m_baseSpeeds->z * m_speedScale;
     }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
