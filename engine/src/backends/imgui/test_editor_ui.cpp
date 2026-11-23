@@ -4,6 +4,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
+#include "kke/Gui.h"
 
 #include "ImGuiTypes.h"
 
@@ -313,6 +314,61 @@ TEST(EditorUi, FontsHaveTheirIconsAndWidgetsDraw) {
     ASSERT_NE(io.Fonts->TexData, nullptr);
     EXPECT_LE(io.Fonts->TexData->Width, 4096);
     EXPECT_LE(io.Fonts->TexData->Height, 4096);
+    ImGui_ImplNullRender_Shutdown();
+    ImGui::DestroyContext();
+}
+
+// A picture in a panel (gui::image, DrawList::addImage): the draw command carries the texture and the vertices the
+// part of it asked for; texture 0 only takes the space. Without a running tool UI gui::texture has nothing to make one.
+TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
+    ImGui::CreateContext();
+    ImGui_ImplNullRender_Init();
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = ImVec2(400, 300);
+    io.DeltaTime = 1.0f / 60.0f;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(10, 10));
+    ImGui::SetNextWindowSize(ImVec2(200, 200));
+    ImGui::Begin("Pictures");
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const auto countWith = [&](kke::gui::TextureId id) {
+        int n = 0;
+        for (const ImDrawCmd& c : dl->CmdBuffer)
+            if (c.ElemCount > 0 && c.GetTexID() == ImTextureID(id)) ++n;
+        return n;
+    };
+
+    const ImVec2 before = ImGui::GetCursorScreenPos();
+    const int vertsBefore = dl->VtxBuffer.Size;
+    kke::gui::image(0, glm::vec2(32.0f, 16.0f));
+    EXPECT_EQ(dl->VtxBuffer.Size, vertsBefore); // nothing drawn
+    EXPECT_FLOAT_EQ(ImGui::GetItemRectSize().x, 32.0f);
+    EXPECT_FLOAT_EQ(ImGui::GetItemRectSize().y, 16.0f);
+    EXPECT_GT(ImGui::GetCursorScreenPos().y, before.y);
+
+    constexpr kke::gui::TextureId kAtlas = 0x1234;
+    const int first = dl->VtxBuffer.Size;
+    kke::gui::image(kAtlas, glm::vec2(20.0f, 20.0f), glm::vec2(0.25f, 0.5f), glm::vec2(0.5f, 0.75f), 0x80FFFFFFu);
+    EXPECT_EQ(countWith(kAtlas), 1);
+    ASSERT_EQ(dl->VtxBuffer.Size - first, 4);
+    float u0 = 1, v0 = 1, u1 = 0, v1 = 0;
+    for (int i = first; i < dl->VtxBuffer.Size; ++i) {
+        const ImDrawVert& v = dl->VtxBuffer[i];
+        u0 = std::min(u0, v.uv.x), v0 = std::min(v0, v.uv.y), u1 = std::max(u1, v.uv.x), v1 = std::max(v1, v.uv.y);
+        EXPECT_EQ(v.col >> 24, 0x80u); // the tint
+    }
+    EXPECT_FLOAT_EQ(u0, 0.25f);
+    EXPECT_FLOAT_EQ(v0, 0.5f);
+    EXPECT_FLOAT_EQ(u1, 0.5f);
+    EXPECT_FLOAT_EQ(v1, 0.75f);
+
+    // Placed freely: another command of the same texture's.
+    kke::gui::windowDrawList().addImage(kAtlas, glm::vec2(50, 50), glm::vec2(90, 90), glm::vec2(0.0f), glm::vec2(1.0f));
+    EXPECT_GE(countWith(kAtlas), 1);
+    EXPECT_EQ(dl->VtxBuffer.Size - first, 8);
+
+    ImGui::End();
+    ImGui::Render();
     ImGui_ImplNullRender_Shutdown();
     ImGui::DestroyContext();
 }

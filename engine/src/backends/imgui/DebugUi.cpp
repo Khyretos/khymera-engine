@@ -1,14 +1,14 @@
 #include "DebugUi.h"
+#include "ImGuiRenderer.h"
 #include "kke/Parse.h"
-#include <volk.h>
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Window.h"
+#include "kke/Gui.h"
+#include "kke/Texture.h"
 #include "kke/InputEvent.h"
 #include "kke/Platform.h"
-#include "VulkanDevice.h"
-#include "VulkanCheck.h"
 #include "ImGuiTypes.h"
 
 #include <imgui.h>
@@ -17,25 +17,15 @@
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include <unordered_map>
+#include <vector>
 #include <backends/imgui_impl_opengl3.h>
-#include <backends/imgui_impl_vulkan.h>
 
 #include <array>
 #include <chrono>
 
 namespace kke {
 
-namespace {
-
-// ImGui's Vulkan backend needs its own function pointers when the app uses
-// VK_NO_PROTOTYPES (volk). volk has already loaded vkGetInstanceProcAddr
-// globally, so we just hand that straight to ImGui's loader.
-PFN_vkVoidFunction imguiVulkanLoader(const char* functionName, void* userData) {
-    VkInstance instance = *reinterpret_cast<VkInstance*>(userData);
-    return vkGetInstanceProcAddr(instance, functionName);
-}
-
-} // namespace
 
 namespace {
 
@@ -143,74 +133,66 @@ void addMods(ImGuiIO& io, uint16_t mods) {
 
 } // namespace
 
-DebugUi::DebugUi(Window& window, Gl gl) {
-    m_linear = false;
-    if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(kke::toInt(v)));
-    if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
-    m_window = &window;
-    setupContext(window, true); // the window's back buffer: colours as they are
-    setupPlatform();
-    ImGui_ImplOpenGL3_Init(gl.es ? "#version 300 es" : "#version 330 core");
+namespace {
+
+DebugUi::Renderer* g_renderer = nullptr; // the one DebugUi's (addTexture is static)
+
+// gui::texture's: engine textures (by their view) as the renderer's ids, and the ids forgotten but maybe still in a
+// frame in flight, freed a few frames later.
+std::unordered_map<uint64_t, gui::TextureId> g_textures;
+struct Retired {
+    gui::TextureId id;
+    uint64_t frame;
+};
+std::vector<Retired> g_retired;
+uint64_t g_frame = 0;
+constexpr uint64_t kRetireFrames = 4; // more than the frames in flight
+
+void freeRetired(bool all) {
+    std::erase_if(g_retired, [&](const Retired& r) {
+        if (!all && g_frame < r.frame + kRetireFrames) return false;
+        if (g_renderer) g_renderer->removeTexture(r.id);
+        return true;
+    });
 }
 
-DebugUi::DebugUi(Window& window, VulkanDevice& device, VkRenderPass renderPass, uint32_t imageCount, bool targetEncoded)
-    : m_device(&device) {
-    // ImGui's Vulkan backend (1.92.8+) binds an image and a sampler apart:
-    // one sampled-image set per texture (its font atlas pages, and every
-    // ImGui_ImplVulkan_AddTexture) and two sampler sets (linear, nearest).
-    constexpr uint32_t kImages = 64;
-    static_assert(kImages >= IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE);
-    std::array<VkDescriptorPoolSize, 2> poolSizes = {
-        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, kImages },
-        VkDescriptorPoolSize{ VK_DESCRIPTOR_TYPE_SAMPLER, IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE }
-    };
+// ImGui's GL3 backend, over the window's back buffer.
+struct GlRenderer final : DebugUi::Renderer {
+    explicit GlRenderer(bool es) { ImGui_ImplOpenGL3_Init(es ? "#version 300 es" : "#version 330 core"); }
+    ~GlRenderer() override { ImGui_ImplOpenGL3_Shutdown(); }
+    void newFrame() override { ImGui_ImplOpenGL3_NewFrame(); }
+    void draw(ImDrawData* data, rhi::CommandList*) override { ImGui_ImplOpenGL3_RenderDrawData(data); }
+    // ImGui's GL3 backend draws a GL texture name: the GL device's view is one (rhi/GlDevice.cpp).
+    uint64_t addTexture(const rhi::TextureRef& texture) override { return texture.view; }
+};
 
-    VkDescriptorPoolCreateInfo poolInfo{};
-    poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-    poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    poolInfo.maxSets = kImages + IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE;
-    poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
-    poolInfo.pPoolSizes = poolSizes.data();
+} // namespace
 
-    VK_CHECK(vkCreateDescriptorPool(device.device(), &poolInfo, nullptr, &m_descriptorPool));
+DebugUi::DebugUi(Window& window, Gl gl)
+    : DebugUi(window, true, [es = gl.es] { return std::make_unique<GlRenderer>(es); }) {} // the back buffer: colours as they are
 
+DebugUi::DebugUi(Window& window, bool targetEncoded, const std::function<std::unique_ptr<Renderer>()>& make) {
     m_linear = !targetEncoded;
     if (const char* v = dev::env("KKE_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(kke::toInt(v)));
     if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
-    setupContext(window, targetEncoded);
-
-    VkInstance instance = device.instance();
-    ImGui_ImplVulkan_LoadFunctions(VulkanDevice::kApiVersion, imguiVulkanLoader, reinterpret_cast<void*>(&instance));
-
     m_window = &window;
+    setupContext(window, targetEncoded);
     setupPlatform();
-
-    ImGui_ImplVulkan_InitInfo initInfo{};
-    initInfo.ApiVersion = VulkanDevice::kApiVersion;
-    initInfo.Instance = device.instance();
-    initInfo.PhysicalDevice = device.physicalDevice();
-    initInfo.Device = device.device();
-    initInfo.QueueFamily = device.queueFamilies().graphicsFamily();
-    initInfo.Queue = device.graphicsQueue();
-    initInfo.DescriptorPool = m_descriptorPool;
-    initInfo.PipelineInfoMain.RenderPass = renderPass;
-    initInfo.MinImageCount = imageCount;
-    initInfo.ImageCount = imageCount;
-    initInfo.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
-
-    ImGui_ImplVulkan_Init(&initInfo);
+    m_renderer = make();
+    g_renderer = m_renderer.get();
 }
 
 DebugUi::~DebugUi() {
-    if (m_device) ImGui_ImplVulkan_Shutdown();
-    else ImGui_ImplOpenGL3_Shutdown();
+    if (g_renderer == m_renderer.get()) {
+        freeRetired(true);
+        for (const auto& [view, id] : g_textures) g_renderer->removeTexture(id);
+        g_textures.clear();
+        g_renderer = nullptr;
+    }
+    m_renderer.reset();
     if (m_textInputOn && m_window) m_window->setTextInput(false);
     if (m_window) m_window->setCursorShape(CursorShape::Arrow);
     ImGui::DestroyContext();
-
-    if (m_device && m_descriptorPool) { // only the Vulkan backend has a pool
-        vkDestroyDescriptorPool(m_device->device(), m_descriptorPool, nullptr);
-    }
 }
 
 void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
@@ -218,8 +200,9 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
         ImGui::LoadIniSettingsFromMemory(m_pendingLayout.data(), m_pendingLayout.size());
         m_pendingLayout.clear();
     }
-    if (m_device) ImGui_ImplVulkan_NewFrame();
-    else ImGui_ImplOpenGL3_NewFrame();
+    ++g_frame;
+    freeRetired(false);
+    m_renderer->newFrame();
     newPlatformFrame(); // reads the clock: io.DeltaTime is the time since the last call
     m_savingFrame = static_cast<float>(std::exchange(m_savingPending, 0.0));
     ImGui::NewFrame();
@@ -254,12 +237,10 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
                                                              ImGuiDockNodeFlags_PassthruCentralNode | ImGuiDockNodeFlags_NoDockingOverCentralNode); // the middle stays the game
 }
 
-uint64_t DebugUi::addTexture(VkImageView view) {
-    return reinterpret_cast<uint64_t>(ImGui_ImplVulkan_AddTexture(view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
-}
+uint64_t DebugUi::addTexture(const rhi::TextureRef& texture) { return g_renderer ? g_renderer->addTexture(texture) : 0; }
 
 void DebugUi::removeTexture(uint64_t texture) {
-    if (texture) ImGui_ImplVulkan_RemoveTexture(reinterpret_cast<VkDescriptorSet>(texture));
+    if (texture && g_renderer) g_renderer->removeTexture(texture);
 }
 
 void DebugUi::processEvent(const InputEvent& e) {
@@ -329,18 +310,35 @@ void DebugUi::newPlatformFrame() {
     }
 }
 
-void DebugUi::render(VkCommandBuffer cmd) {
-    drawFps();
-    ImGui::Render();
-    if (m_visible) ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
-    else if (m_fpsMode > 0) renderForegroundOnly(cmd);
-}
+void DebugUi::render(rhi::CommandList& list) { draw(&list); }
 
-void DebugUi::renderGl() {
+void DebugUi::renderGl() { draw(nullptr); }
+
+void DebugUi::draw(rhi::CommandList* list) {
     drawFps();
     ImGui::Render();
-    if (m_visible) ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-    else if (m_fpsMode > 0) renderForegroundOnly(VK_NULL_HANDLE);
+    if (m_visible) {
+        m_renderer->draw(ImGui::GetDrawData(), list);
+        return;
+    }
+    if (m_fpsMode == 0) return;
+    // Hidden panels: only the foreground list, where the frame-rate readout is.
+    ImDrawData* all = ImGui::GetDrawData();
+    ImDrawList* fg = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    if (!all || !fg || fg->CmdBuffer.empty() || fg->VtxBuffer.Size == 0) return;
+    ImDrawData only;
+    only.Valid = true;
+    only.CmdLists.push_back(fg);
+    only.TotalVtxCount = fg->VtxBuffer.Size;
+    only.TotalIdxCount = fg->IdxBuffer.Size;
+    only.DisplayPos = all->DisplayPos;
+    only.DisplaySize = all->DisplaySize;
+    only.FramebufferScale = all->FramebufferScale;
+    only.OwnerViewport = all->OwnerViewport;
+    // The backend creates and updates the font texture from this list (ImGui 1.92+):
+    // without it the readout's glyphs, loaded as they are first drawn, never reach the GPU.
+    only.Textures = all->Textures;
+    m_renderer->draw(&only, list);
 }
 
 void DebugUi::setFpsCounter(int mode) {
@@ -397,25 +395,6 @@ void DebugUi::drawFps() {
 }
 
 // The panels are hidden but the readout isn't: draw ImGui's foreground list alone.
-void DebugUi::renderForegroundOnly(VkCommandBuffer cmd) {
-    ImDrawData* all = ImGui::GetDrawData();
-    ImDrawList* fg = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
-    if (!all || !fg || fg->CmdBuffer.empty() || fg->VtxBuffer.Size == 0) return;
-    ImDrawData only;
-    only.Valid = true;
-    only.CmdLists.push_back(fg);
-    only.TotalVtxCount = fg->VtxBuffer.Size;
-    only.TotalIdxCount = fg->IdxBuffer.Size;
-    only.DisplayPos = all->DisplayPos;
-    only.DisplaySize = all->DisplaySize;
-    only.FramebufferScale = all->FramebufferScale;
-    only.OwnerViewport = all->OwnerViewport;
-    // The backend creates and updates the font texture from this list (ImGui 1.92+):
-    // without it the readout's glyphs, loaded as they are first drawn, never reach the GPU.
-    only.Textures = all->Textures;
-    if (m_device) ImGui_ImplVulkan_RenderDrawData(&only, cmd);
-    else ImGui_ImplOpenGL3_RenderDrawData(&only);
-}
 
 void DebugUi::setVisible(bool visible) {
     // Shipping builds: the developer panels never show (kke/DevTools.h).
@@ -428,5 +407,29 @@ void DebugUi::setVisible(bool visible) {
 
 bool DebugUi::wantsMouse() const { return ImGui::GetIO().WantCaptureMouse; }
 bool DebugUi::wantsText() const { return ImGui::GetIO().WantTextInput; }
+
+namespace gui {
+
+TextureId texture(const rhi::Texture& texture) {
+    if (!g_renderer) return 0;
+    const rhi::TextureRef ref = texture.ref();
+    if (auto it = g_textures.find(ref.view); it != g_textures.end()) return it->second;
+    const TextureId id = g_renderer->addTexture(ref);
+    if (id) g_textures.emplace(ref.view, id);
+    return id;
+}
+
+TextureId texture(const Texture& texture) { return gui::texture(texture.gpu()); }
+
+void forgetTexture(const rhi::Texture& texture) {
+    auto it = g_textures.find(texture.ref().view);
+    if (it == g_textures.end()) return;
+    g_retired.push_back({ it->second, g_frame }); // the last frames may still draw it
+    g_textures.erase(it);
+}
+
+void forgetTexture(const Texture& texture) { forgetTexture(texture.gpu()); }
+
+} // namespace gui
 
 } // namespace kke
