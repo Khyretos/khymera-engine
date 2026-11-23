@@ -31,7 +31,7 @@ struct Icon {
     uint32_t code = 0; // 0: no icon
 };
 
-// The activity bar's icon size in pixels (16 at scale 1).
+// The activity bar's icon size in pixels (22 at scale 1).
 // Draw Font::Bar at exactly this size: any other size scales the baked
 // glyphs and blurs them.
 float barIconSize();

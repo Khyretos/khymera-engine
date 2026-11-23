@@ -75,7 +75,11 @@ fs::path defaultFolder() {
 fs::path programsFolder() {
     // The runtime folder sits in the programs' folder (bin/runtime); the program itself one folder down (bin/editor/).
     const char* runtime = runtimeBasePath();
-    if (runtime && *runtime) return fs::path(runtime).parent_path();
+    if (runtime && *runtime) {
+        fs::path folder(runtime);
+        if (!folder.has_filename()) folder = folder.parent_path(); // it ends in a separator: ".../bin/runtime/"
+        return folder.parent_path();
+    }
     const std::string self = platform::programFolder();
     return self.empty() ? fs::path() : fs::path(self).parent_path().parent_path();
 }

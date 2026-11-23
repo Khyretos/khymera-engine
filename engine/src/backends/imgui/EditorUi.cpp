@@ -405,8 +405,8 @@ void setup(float scale, bool linear) {
     make(Font::Nerd, textFile, textPx, "SymbolsNerdFontMono-Regular.ttf", kNerdRanges, 1.0f, 0.0f);
     make(Font::Heading, headFile, std::round(px * 1.2f), "tabler-icons.ttf", kTablerRanges, kTabler, kTablerY);
     make(Font::Code, "FiraCode-Regular.ttf", std::round(px * 0.95f), "tabler-icons.ttf", kTablerRanges, kTabler, kTablerY);
-    // The activity bar's icons, alone at the one size they are drawn at (18 px times the UI scale), so they stay sharp.
-    g_barIconPx = std::round(18.0f * scale);
+    // The activity bar's icons, alone at the one size they are drawn at (22 px times the UI scale), so they stay sharp.
+    g_barIconPx = std::round(22.0f * scale);
     if (g_fonts[size_t(Font::Ui)]) g_fonts[size_t(Font::Bar)] = addIcons("tabler-icons.ttf", g_barIconPx, kTablerRanges);
     static constexpr ImWchar kAscii[] = { 0x0020, 0x007E, 0 };
     g_fonts[size_t(Font::Big)] = addText("NotoSans-Bold.ttf", std::round(px * 2.6f), kAscii);
