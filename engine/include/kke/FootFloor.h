@@ -1,8 +1,8 @@
 #pragma once
 // No foot through the floor (task 46d-e, the body rule "no clipping"). Blending two clips (a speed mixer between a jog
 // and a sprint, a crossfade, an inertialized jump) can bend a leg for a moment so the toes or the heel go under the
-// ground, though neither clip does. A FootFloor knows how low each clip ever puts each foot's ankle and ball; lift()
-// raises the hips just enough that the pose being shown goes no lower. It only walks the bones from the root down to
+// ground, though neither clip does. A FootFloor knows how low the model's clips put each foot's ankle (the lowest any
+// goes) and ball (where most put it on the ground); lift() raises the hips just enough that the pose shown goes no lower. It only walks the bones from the root down to
 // the feet (about ten matrices a character), so a crowd pays next to nothing.
 //
 // ModelModule does this for every instance an AnimPlayer poses, unless the game turns it off for one
@@ -18,6 +18,7 @@ namespace kke {
 
 struct ModelData;
 
+// The floors of one model's feet, measured once from its clips (ModelModule keeps one per model and shares it).
 class FootFloor {
 public:
     FootFloor() = default;
@@ -33,8 +34,11 @@ public:
     const std::array<float, 4>& floors() const { return m_floor; }
     // A clip of the model that doesn't stand on the floor: its feet go more than kOffFloor under where most clips'
     // lowest is (swimming, hanging from a ledge, falling). It is left out of the floors, and while it plays (any weight
-    // over a tenth) the floor isn't kept, so a swimmer isn't pulled up out of the water.
-    static constexpr float kOffFloor = 0.1f;
+    // over a tenth) the floor isn't kept, so a swimmer isn't pulled up out of the water, nor a jump lifted in the air.
+    // The UAL mannequin: the swims (feet a metre down) and Jump_Loop (toes pointed 8 cm down); the walk's toe-off
+    // (3 cm) still stands.
+    static constexpr float kOffFloor = 0.05f;
+    // True for such a clip (an index into the model's clips).
     bool offFloor(int clip) const { return clip >= 0 && size_t(clip) < m_offFloor.size() && m_offFloor[size_t(clip)]; }
 
 private:

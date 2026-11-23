@@ -249,7 +249,7 @@ functions:
     local x, y = input.axis("move")
     anim.matchGoal(hero, Vec(x, 0, -y) * 3)
 - name: feetAboveFloor
-  tip: Whether this character's feet are kept above the floor (on for all); false turns it off for one.
+  tip: Whether this character's feet are kept above the floor (on for all); false turns it off.
   doc: A blend of two clips (a speed mixer, a crossfade, a motion matching jump) can bend a leg for a moment so a toe or heel goes under the ground, though neither clip does. The engine raises the hips just enough that no ankle or ball goes lower than the model's clips ever put it (task 46d-e). Turn it off for a character that hangs from a ledge, swims or places its own feet.
   params:
   - {name: inst, type: InstanceId, doc: "The model"}

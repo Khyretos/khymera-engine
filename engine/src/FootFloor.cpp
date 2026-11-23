@@ -62,12 +62,23 @@ FootFloor::FootFloor(const ModelData& model) {
             if (clips[c][k] < median - kOffFloor) m_offFloor[c] = 1;
     }
     // From the clips that stand; the rest (bind) pose only when there are none (an FBX bind pose may not stand).
+    // The ankle: the lowest any of them goes (a body lying on its side has its ankle lower than standing, and must not
+    // float). The ball: where most clips put it on the ground (the median of their lowest, less 5 mm), since the sole
+    // is under it by that much in every pose; a clip whose own toes go lower than that is held up too, as it clips.
     m_floor = { 1e9f, 1e9f, 1e9f, 1e9f };
-    for (size_t c = 0; c < clips.size(); ++c)
-        if (!m_offFloor[c])
-            for (size_t k = 0; k < 4; ++k) m_floor[k] = std::min(m_floor[k], clips[c][k]);
-    for (size_t k = 0; k < 4; ++k)
-        if (m_floor[k] > 1e8f) m_floor[k] = rest[k];
+    for (size_t k = 0; k < 4; ++k) {
+        std::vector<float> lows;
+        for (size_t c = 0; c < clips.size(); ++c)
+            if (!m_offFloor[c] && clips[c][k] < 1e8f) lows.push_back(clips[c][k]);
+        if (lows.empty()) {
+            m_floor[k] = rest[k];
+        } else if (k < 2) {
+            m_floor[k] = *std::min_element(lows.begin(), lows.end());
+        } else {
+            std::nth_element(lows.begin(), lows.begin() + std::ptrdiff_t(lows.size() / 2), lows.end());
+            m_floor[k] = lows[lows.size() / 2] - 0.005f;
+        }
+    }
     for (size_t k = 0; k < 4; ++k)
         if (m_bones[k] < 0) m_floor[k] = 0.0f;
 }

@@ -186,10 +186,12 @@ The base layer's states blend their travel by weight, mixers included.
 
 A blend of two clips can do what neither clip does: halfway between a jog and a sprint, or in the tenth of a second
 after an inertialized switch, a bent leg can put the toes 2 to 15 cm under the ground. So after the player poses a
-character, the engine raises the hips just enough that no ankle or ball goes lower than the model's own clips ever put
-it (task 46d-e, `kke/FootFloor.h`, the body rule "no clipping"). It walks only the bones from the root to the feet,
-about ten a character, so a crowd costs next to nothing. A character that hangs from a ledge, swims or places its own
-feet on uneven ground turns it off:
+character, the engine raises the hips just enough that neither ankle goes lower than the model's clips ever put it,
+and neither ball lower than where most of them put it on the ground (task 46d-e, `kke/FootFloor.h`, the body rule "no
+clipping"). Clips that don't stand on the floor are found by themselves (their feet go more than 5 cm under where the
+others' do: swimming, a jump's loop in the air) and while one plays the floor is left alone. It walks only the bones
+from the root to the feet, about ten a character: a thousand characters cost about 7 ms in a Debug build, far less in
+Release. A character that hangs from a ledge or places its own feet on uneven ground turns it off:
 
 ```lua
 anim.feetAboveFloor(climber, false)   -- in C++: models.setFeetAboveFloor(id, false); models.floorLift(id) says how far

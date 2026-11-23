@@ -322,24 +322,30 @@ TEST(FootFloor, OnTheMannequinClipsAreLeftAloneAndASunkPoseIsLifted) {
     ModelData model = loadModel(file);
     const FootFloor floor(model);
     ASSERT_TRUE(floor.usable());
-    // Swimming isn't standing: its feet go a metre under where the others' lowest is, so it is left out.
+    // Swimming isn't standing (its feet go a metre under where the others' lowest is), nor is the jump's loop in the air
+    // (its toes point 8 cm under the floor while the body is at standing height): they are left out.
     for (size_t c = 0; c < model.animations.size(); ++c) {
         const std::string& name = model.animations[c].name;
-        if (name.find("Swim") != std::string::npos) {
+        if (name.find("Swim") != std::string::npos || name.find("Jump_Loop") != std::string::npos) {
             EXPECT_TRUE(floor.offFloor(int(c))) << name;
         } else if (name.find("Walk_Loop") != std::string::npos || name.find("Sprint") != std::string::npos) {
             EXPECT_FALSE(floor.offFloor(int(c))) << name;
         }
     }
-    // The clips themselves are never lifted: the floor is the lowest they go.
+    // The clips themselves: most are never lifted; a few whose own toes dip a little under the ground (the walk's
+    // toe-off) are held up by those centimetres, never more.
     std::vector<glm::mat4> locals;
+    int lifted = 0, frames = 0;
     for (size_t c = 0; c < model.animations.size(); ++c)
         for (size_t f = 0; f < model.animations[c].frames.size() && !floor.offFloor(int(c)); f += 7) {
-            const ModelAnimation& clip = model.animations[c];
-            locals = clip.frames[f];
+            locals = model.animations[c].frames[f];
             locals.resize(model.bones.size());
-            EXPECT_FLOAT_EQ(floor.lift(model, locals), 0.0f) << clip.name << " frame " << f;
+            const float up = floor.lift(model, locals);
+            EXPECT_LT(up, 0.04f) << model.animations[c].name << " frame " << f;
+            lifted += up > 0.0f ? 1 : 0;
+            ++frames;
         }
+    EXPECT_LT(lifted * 10, frames); // under a tenth of the frames
     // The whole rest pose 20 cm into the ground: lifted back out, by about 20 cm.
     const int hips = [&] {
         for (size_t b = 0; b < model.bones.size(); ++b)
