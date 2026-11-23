@@ -130,6 +130,7 @@ SPECIAL = {
                    "expect": [r"At the flag in \d+\.\d{3} s", r"Saved the run: .*flag_run\.kkereplay"]},
     "tower.lua": {"frames": 400, "tape": keypress(60, 5, 98),
                   "expect": [r"1\d crates", r"[1-9]\d* hard knocks, [1-9]\d* of 1\d crates down"]},
+    "motion_matching.lua": {"camera": ("0 3.5 10.5", "0 0.8 3"), "shot": 9},
     "stroll.lua": {"frames": 400, "tape": keypress(360, 23, 116),
                    "probe": "local c = {} for _, n in ipairs(models.clips(models.load('assets/animations/UAL1_Standard.fbx'))) do if n:find('Interact') or n:find('Wave') then c[#c + 1] = n end end print('probe: clips ' .. table.concat(c, ','))\n",
                    "expect": ["He reached the lamp", "The lamp is on", r"Stroll paused at 6\.0 s"]},

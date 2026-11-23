@@ -31,6 +31,9 @@ struct WarpTrack;
 namespace fsm {
 class StateMachine;
 }
+namespace mm {
+class Matcher;
+}
 namespace ai {
 class AiWorld;
 class Crowd;
@@ -94,6 +97,20 @@ void add(const std::string& name, const ai::Crowd& crowd);
 void remove(const ai::Crowd& crowd);
 // The crowds the panel lists.
 const std::vector<CrowdSource>& crowds();
+
+// A motion matcher (kke/MotionMatching.h) the clip viewer's Matching tab shows: its database, the path asked for and
+// the frames it picked. Script ones (anim.match) are added by themselves.
+struct MatcherSource {
+    std::string name;
+    const mm::Matcher* matcher = nullptr;
+    uint64_t instance = 0; // the model instance it poses (0 = none)
+};
+// Shows this matcher in the Matching tab under `name` (adding it again renames it).
+void add(const std::string& name, const mm::Matcher& matcher, uint64_t instance = 0);
+// Takes the matcher off the tab.
+void remove(const mm::Matcher& matcher);
+// The matchers the tab lists.
+const std::vector<MatcherSource>& matchers();
 
 // Adding the same object again renames it.
 void add(const std::string& name, RigidWorld& world);

@@ -31,6 +31,7 @@ The order matters: controller first, physics last. When you add a layer, put it 
 | Clips, blend spaces, state machine | `kke/Animator.h` | Sample, blend, crossfade |
 | Clips from code | `kke/AnimPlayer.h` | Play a clip with a fade, layers and masks, mixers; the `anim` Lua table ([ANIMATION_PLAYER.md](../ANIMATION_PLAYER.md)) |
 | Switch without a pop | `kke/Inertialization.h` | The old motion dies out on a spring |
+| Motion matching | `kke/MotionMatching.h` | The frame that fits the pose and the asked-for path plays; `anim.match` ([MOTION_MATCHING.md](../MOTION_MATCHING.md)) |
 | Rig, two-bone IK, retargeting | `kke/AnimRig.h` | Posing in the model's own space |
 | Gait, look-at, FABRIK, ... | `kke/ProceduralAnim.h` | The reference for the procedural blocks |
 | A person's layers | `kke/CharacterIk.h` | Foot planting, weight, turn order |

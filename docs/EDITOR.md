@@ -1316,6 +1316,26 @@ Known limits:
 - Mirror shows only in the viewer: a game plays a mirrored clip by adding
   one (`ModelModule::addAnimations` with `mirrorAnimation`).
 
+### The Matching tab (46d)
+
+While a motion matcher runs (`anim.match`, or `kke::watch::add` with a
+`kke::mm::Matcher`, [MOTION_MATCHING.md](MOTION_MATCHING.md)), the side has
+a **Matching** tab. It is read only and shows the matcher that poses the
+picked character (else the first):
+
+- how many frames it can pick from, its searches and jumps, and the clip
+  and time it plays;
+- the last search: jumped or stayed, its cost, and the cost split into foot
+  positions, foot velocities, hip velocity, path ahead and facing ahead (a
+  long bar is what fits worst);
+- a view from above: the character near the bottom facing up, the path the
+  game asks for (orange, a third, two thirds and one second ahead, with the
+  facing at each), the picked clip's own path (green) and its feet (blue);
+- the closest frames of the last search, with their cost.
+
+`KKE_EDITOR_CLIP_TAB=matching` opens it; `tools/editor/match_shots.sh` makes
+its pictures from the cookbook's `motion_matching.lua`.
+
 ## The Lighting panel (phase 3)
 
 The **Lighting** tab in the bottom panel (`view.lighting`) is the

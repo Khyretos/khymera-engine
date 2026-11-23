@@ -460,10 +460,11 @@ int AnimPlayer::addChild(AnimState& mixer, AnimState& child, float thresholdOrWe
     return static_cast<int>(at_index);
 }
 
-AnimState* AnimPlayer::customState(const std::string& key, AnimState::PoseSource source, float length) {
+AnimState* AnimPlayer::customState(const std::string& key, AnimState::PoseSource source, float length, AnimState::TravelSource travel) {
     if (AnimState* old = find(key)) destroy(*old);
     AnimState* s = make(AnimState::Kind::Custom, key);
     s->m_source = std::move(source);
+    s->m_travelSource = std::move(travel);
     s->m_length = length > 0.0f ? length : 1.0f;
     return s;
 }
@@ -803,6 +804,7 @@ glm::vec3 AnimPlayer::travel(const AnimState& s) const {
         const float len = s.length();
         return m_set->rootTravel(s.m_clip, s.m_lastNormalized * len, s.m_time, s.loop);
     }
+    if (s.m_kind == AnimState::Kind::Custom) return s.m_travelSource ? s.m_travelSource() : glm::vec3(0.0f);
     glm::vec3 sum(0.0f);
     for (size_t i = 0; i < s.m_children.size(); ++i)
         if (s.m_mix[i] > 0.0f) sum += s.m_mix[i] * travel(*s.m_children[i]);
@@ -867,7 +869,7 @@ void AnimPlayer::update(float dt) {
         } else {
             blendPosesMasked(m_pose, m_layerPose, li == 0 ? BoneMask{} : l.mask, w, m_pose);
         }
-        if (li == 0 && m_set->hasRootMotion()) {
+        if (li == 0) { // clips without a root track add nothing; a custom state may add its own (motion matching)
             for (AnimState* s : l.m_states)
                 if (s->weight() > 0.0f) m_rootDelta += s->weight() * travel(*s);
             m_rootDelta *= w / total;

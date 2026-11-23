@@ -49,6 +49,28 @@ function anim.inertialize(inst, on, halfLife) end
 ---@return table|nil info {weight, additive, current} when reading
 function anim.layer(inst, n, opts) end
 
+--- Motion matching (docs/MOTION_MATCHING.md, kke/MotionMatching.h): every frame of the clips is
+--- described by where the feet are, how fast feet and hips move and where the character will be
+--- and face a third, two thirds and one second later. A few times a second the frame nearest to
+--- the pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is
+--- covered by inertialization. Run anim.extractRootMotion on the model first and move the body by
+--- anim.rootMotion. weights: how much each part counts (default feet 0.75, the rest 1, facing 1.5).
+---@param inst InstanceId A skinned model this script spawned
+---@param opts {clips: table, fade?: number, searchEvery?: number, blend?: number, halfLife?: number, weights?: table} The clips and settings
+---@return integer frames Frames in its database
+function anim.match(inst, opts) end
+
+--- Call it every frame. facing left out = along the velocity once it moves.
+---@param inst InstanceId A model playing anim.match
+---@param velocity Vec Metres per second, in the world
+---@param facing? Vec The way to face, in the world
+function anim.matchGoal(inst, velocity, facing) end
+
+--- cost is how far the last search's pick was from what was asked (0 is a perfect fit).
+---@param inst InstanceId The model
+---@return table|nil info {clip, time, cost, jumps, searches, frames}
+function anim.matchInfo(inst) end
+
 --- kind: linear (one parameter, children {{"Idle", 0}, {"Walk", 1.4}, {"Run", 4}}), 2d or
 --- cartesian (two, children {{"Idle", 0, 0}, {"Walk", 0, 1.4}}), or manual (anim.weight sets each
 --- child). A child can be another mixer. param names the parameter (paramY the second, default

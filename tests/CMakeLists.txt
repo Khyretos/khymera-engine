@@ -213,6 +213,7 @@ add_executable(kke_tests
     test_machine_doc.cpp
     test_effect_fields.cpp
     test_sound_graph.cpp
+    test_motion_matching.cpp
     test_triangle_bvh.cpp
     test_light_portals.cpp
     test_light_probes.cpp

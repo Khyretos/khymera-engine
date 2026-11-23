@@ -1,0 +1,214 @@
+// Motion matching (task 46d): the database's features, the search, the predicted path and the matcher picking clips.
+#include "kke/AnimPlayer.h"
+#include "kke/AnimRig.h"
+#include "kke/MotionMatching.h"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <glm/gtc/matrix_transform.hpp>
+
+namespace {
+
+using namespace kke;
+
+// A stick figure: root, pelvis 1 m up, two legs (thigh, foot) facing +Z. Clips: stand still, walk at 1.4 m/s, run at
+// 4 m/s and step sideways to the right at 1 m/s; the legs swing faster and wider the faster it goes. The root carries
+// the travel (root motion).
+ModelData figure() {
+    ModelData m;
+    auto bone = [&](const char* name, int parent, glm::vec3 at) {
+        ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        m.bones.push_back(b);
+    };
+    bone("root", -1, glm::vec3(0));
+    bone("pelvis", 0, glm::vec3(0, 1, 0));
+    bone("thigh_l", 1, glm::vec3(0.15f, 0, 0));
+    bone("foot_l", 2, glm::vec3(0, -1, 0));
+    bone("thigh_r", 1, glm::vec3(-0.15f, 0, 0));
+    bone("foot_r", 4, glm::vec3(0, -1, 0));
+    auto clip = [&](const char* name, glm::vec3 velocity, float swingDeg, float stepsPerSecond) {
+        ModelAnimation a;
+        a.name = name;
+        a.duration = 2.0f;
+        a.sampleRate = 30.0f;
+        for (int f = 0; f <= 60; ++f) {
+            const float t = float(f) / 30.0f;
+            const float swing = glm::radians(swingDeg) * std::sin(glm::two_pi<float>() * stepsPerSecond * 0.5f * t);
+            std::vector<glm::mat4> frame;
+            frame.push_back(glm::translate(glm::mat4(1.0f), velocity * t));
+            frame.push_back(m.bones[1].localRest);
+            frame.push_back(m.bones[2].localRest * glm::rotate(glm::mat4(1.0f), swing, glm::vec3(1, 0, 0)));
+            frame.push_back(m.bones[3].localRest);
+            frame.push_back(m.bones[4].localRest * glm::rotate(glm::mat4(1.0f), -swing, glm::vec3(1, 0, 0)));
+            frame.push_back(m.bones[5].localRest);
+            a.frames.push_back(std::move(frame));
+        }
+        m.animations.push_back(std::move(a));
+    };
+    clip("Idle_Loop", glm::vec3(0), 0.0f, 1.0f);
+    clip("Walk_Loop", glm::vec3(0, 0, 1.4f), 20.0f, 2.0f);
+    clip("Run_Loop", glm::vec3(0, 0, 4.0f), 40.0f, 3.0f);
+    clip("Strafe_Right_Loop", glm::vec3(-1.0f, 0, 0), 10.0f, 2.0f); // facing +Z, the right is -X
+    return m;
+}
+
+struct Rig {
+    ModelData model = figure();
+    AnimationSet set{ model };
+    mm::Database db;
+    Rig() {
+        set.extractRootMotion(model, 0);
+        std::string error;
+        EXPECT_TRUE(db.build(set, model, mm::DatabaseOptions{}, error)) << error;
+    }
+    int clip(const char* name) const { return set.find(name); }
+};
+
+// Plays the matcher for some seconds toward a goal and says which clip it ended on.
+std::string playToward(Rig& r, mm::Matcher& m, glm::vec2 velocity, float seconds) {
+    Pose pose;
+    m.setGoal(velocity, glm::vec2(0, 1));
+    for (int i = 0; i < int(seconds * 60.0f); ++i) m.update(1.0f / 60.0f, pose);
+    return r.set.clipName(m.clip());
+}
+
+} // namespace
+
+TEST(MotionMatching, TheDatabaseHoldsEveryFrameOfEveryClip) {
+    Rig r;
+    ASSERT_TRUE(r.db.ready());
+    EXPECT_EQ(r.db.clips().size(), 4u);
+    EXPECT_GE(r.db.frameCount(), 4 * 59);
+    EXPECT_EQ(r.db.leftFoot(), 3);
+    EXPECT_EQ(r.db.rightFoot(), 5);
+    EXPECT_EQ(r.db.hips(), 1);
+    const int f = r.db.frameOf(r.clip("Walk"), 0.5f);
+    ASSERT_GE(f, 0);
+    EXPECT_EQ(r.db.entry(f).clip, r.clip("Walk"));
+    EXPECT_NEAR(r.db.entry(f).time, 0.5f, 1.0f / 30.0f);
+}
+
+TEST(MotionMatching, ThePathAheadIsMeasuredInTheCharactersOwnSpace) {
+    Rig r;
+    const int trajPos = mm::groupStart(mm::Group::TrajPos), trajDir = mm::groupStart(mm::Group::TrajDir);
+    auto ahead = [&](const char* clip) {
+        const float* raw = r.db.rawFeatures(r.db.frameOf(r.clip(clip), 0.3f));
+        return glm::vec2(raw[trajPos + 4], raw[trajPos + 5]); // one second ahead
+    };
+    EXPECT_NEAR(glm::length(ahead("Idle")), 0.0f, 0.02f);
+    EXPECT_NEAR(ahead("Walk").y, 1.4f, 0.05f); // z: forward
+    EXPECT_NEAR(ahead("Walk").x, 0.0f, 0.05f);
+    EXPECT_NEAR(ahead("Run").y, 4.0f, 0.1f);
+    EXPECT_NEAR(ahead("Strafe").x, 1.0f, 0.05f); // x: the character's right
+    // Every clip here faces forward the whole time.
+    const float* raw = r.db.rawFeatures(r.db.frameOf(r.clip("Run"), 0.3f));
+    EXPECT_NEAR(raw[trajDir + 5], 1.0f, 1e-3f);
+    // A running hip moves at the running speed.
+    EXPECT_NEAR(raw[mm::groupStart(mm::Group::HipVel) + 2], 4.0f, 0.1f);
+}
+
+TEST(MotionMatching, TheSearchFindsTheClipThatMovesAsAsked) {
+    Rig r;
+    // Ask from the walk's feet for a run's speed and path (as the matcher does once its velocity caught up): a run.
+    std::array<float, mm::kFeatures> raw{}, q{};
+    std::copy_n(r.db.rawFeatures(r.db.frameOf(r.clip("Walk"), 0.4f)), mm::kFeatures, raw.begin());
+    const mm::Trajectory run = mm::predict(glm::vec2(0, 4), glm::vec2(0, 4), glm::vec2(0, 1));
+    for (int k = 0; k < 3; ++k) {
+        raw[size_t(mm::groupStart(mm::Group::TrajPos) + 2 * k)] = run.pos[size_t(k)].x;
+        raw[size_t(mm::groupStart(mm::Group::TrajPos) + 2 * k + 1)] = run.pos[size_t(k)].y;
+    }
+    raw[size_t(mm::groupStart(mm::Group::HipVel) + 2)] = 4.0f;
+    r.db.normalise(raw.data(), q.data());
+    std::vector<mm::Match> best;
+    best.reserve(3);
+    const mm::Match m = r.db.search(q.data(), -1, 0.0f, 0.2f, &best);
+    ASSERT_GE(m.frame, 0);
+    EXPECT_EQ(r.db.entry(m.frame).clip, r.clip("Run"));
+    ASSERT_EQ(best.size(), 3u);
+    EXPECT_EQ(best[0].frame, m.frame);
+    EXPECT_LE(best[0].cost, best[1].cost);
+    EXPECT_LE(best[1].cost, best[2].cost);
+    // The groups add up to the whole cost.
+    float sum = 0.0f;
+    for (float c : m.groupCost) sum += c;
+    EXPECT_NEAR(sum, m.cost, 1e-4f);
+}
+
+TEST(MotionMatching, TheSearchPassesOverWhereItAlreadyIs) {
+    Rig r;
+    const int here = r.db.frameOf(r.clip("Walk"), 1.0f);
+    const float* q = r.db.features(here);
+    EXPECT_EQ(r.db.search(q).frame, here); // itself, cost 0
+    const mm::Match m = r.db.search(q, r.clip("Walk"), 1.0f, 0.2f);
+    ASSERT_GE(m.frame, 0);
+    const mm::Entry& e = r.db.entry(m.frame);
+    EXPECT_TRUE(e.clip != r.clip("Walk") || std::abs(e.time - 1.0f) >= 0.2f);
+}
+
+TEST(MotionMatching, ThePredictedPathEasesTowardTheGoal) {
+    const mm::Trajectory t = mm::predict(glm::vec2(0), glm::vec2(0, 2), glm::vec2(1, 0), 0.25f);
+    EXPECT_GT(t.pos[0].y, 0.0f);
+    EXPECT_LT(t.pos[0].y, t.pos[1].y);
+    EXPECT_LT(t.pos[1].y, t.pos[2].y);
+    EXPECT_LT(t.pos[2].y, 2.0f);  // it started from standing
+    EXPECT_GT(t.pos[2].y, 1.2f);  // but mostly got there in a second
+    EXPECT_GT(t.dir[2].x, t.dir[0].x); // turning toward the right-hand goal facing
+    EXPECT_NEAR(glm::length(t.dir[1]), 1.0f, 1e-4f);
+}
+
+TEST(MotionMatching, TheMatcherPicksIdleWalkAndRunFromTheGoal) {
+    Rig r;
+    mm::Matcher m;
+    m.start(r.set, r.db);
+    EXPECT_EQ(playToward(r, m, glm::vec2(0, 4.0f), 2.0f), "Run_Loop");
+    EXPECT_EQ(playToward(r, m, glm::vec2(0, 1.4f), 2.0f), "Walk_Loop");
+    EXPECT_EQ(playToward(r, m, glm::vec2(0, 0.0f), 2.0f), "Idle_Loop");
+    EXPECT_EQ(playToward(r, m, glm::vec2(1.0f, 0.0f), 2.0f), "Strafe_Right_Loop");
+    EXPECT_GT(m.jumps(), 3u);
+    EXPECT_GT(m.searches(), m.jumps());
+    // Running, it moves the character forward at the run's speed.
+    playToward(r, m, glm::vec2(0, 4.0f), 2.0f);
+    Pose pose;
+    m.update(0.1f, pose);
+    EXPECT_EQ(pose.size(), r.model.bones.size());
+    EXPECT_NEAR(m.travel().z, 0.4f, 0.05f);
+}
+
+TEST(MotionMatching, AModelWithoutFeetIsRefused) {
+    ModelData m;
+    ModelBone b;
+    b.name = "root";
+    m.bones.push_back(b);
+    ModelAnimation a;
+    a.name = "Idle";
+    a.duration = 1.0f;
+    a.frames.assign(31, { glm::mat4(1.0f) });
+    m.animations.push_back(a);
+    AnimationSet set(m);
+    mm::Database db;
+    std::string error;
+    EXPECT_FALSE(db.build(set, m, mm::DatabaseOptions{}, error));
+    EXPECT_NE(error.find("feet"), std::string::npos) << error;
+    EXPECT_FALSE(db.ready());
+}
+
+TEST(MotionMatching, ACustomStateGivesItsTravelToTheRootMotion) {
+    Rig r;
+    AnimPlayer p(r.set);
+    mm::Matcher m;
+    m.start(r.set, r.db);
+    m.setGoal(glm::vec2(0, 4.0f), glm::vec2(0, 1));
+    AnimState* s = p.customState("match", [&](float dt, Pose& out) { m.update(dt, out); }, 1.0f, [&] { return m.travel(); });
+    ASSERT_NE(s, nullptr);
+    p.play(*s);
+    float z = 0.0f;
+    for (int i = 0; i < 120; ++i) {
+        p.update(1.0f / 60.0f);
+        z += p.rootMotion().z;
+    }
+    EXPECT_GT(z, 4.0f); // two seconds, most of them running
+}
