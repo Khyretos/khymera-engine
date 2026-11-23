@@ -1842,10 +1842,7 @@ void ScriptModule::drawButtonOverPanels() {
 // Every frame in dev builds, even with the Scripts panel hidden (task 166c:
 // called from renderUi() it ran only while that panel was open, so the
 // prompt was never drawn over the showcase's panel on soucouyant).
-void ScriptModule::renderUiOverlay() {
-    if (m_app) m_signs.draw(m_app->camera()); // under every panel (the background layer)
-    drawButtonOverPanels();
-}
+void ScriptModule::renderUiOverlay() { drawButtonOverPanels(); }
 
 void ScriptModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
@@ -1932,6 +1929,7 @@ std::function<float(float, float)> ScriptModule::mistGround() {
 
 // button.*: which button is in reach, its prompt, and a press of its action.
 void ScriptModule::updateButtons() {
+    if (auto* ui = m_app->getModule<UiModule>()) m_signs.show(*ui, m_app->camera()); // sign.*: on the players' UI
     m_buttonFocus = 0;
     if (m_worldButtons.size() > 0) {
         const glm::vec3 feet = m_playerFeet ? m_playerFeet() : m_app->camera().target;
@@ -2026,6 +2024,7 @@ void ScriptModule::shutdown() {
     m_loadJobs.reset(); // loads in flight finish or are skipped before what they read goes
     if (m_app) {
         releaseAll();
+        m_signs.closePage();
         if (auto* ui = m_app->getModule<UiModule>()) ui->setPathResolver({});
         m_app->setCameraDirector({});
         m_app->setProbeAlbedoSource(this, {});

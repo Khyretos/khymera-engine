@@ -1,15 +1,17 @@
 #pragma once
 // Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and
 // fade out with distance, so a player can read what a thing is ("Brick: 1900 kg/m3. Crumbles brick by brick.").
-// Drawn over the picture with the tool UI's draw list, in the style of the world buttons' prompt.
+// Drawn with the players' UI (RmlUi, UiModule) in every build, in the style of the world buttons' prompt.
 //
 //   kke::WorldSigns signs;
 //   uint32_t id = signs.add({ glm::vec3(0, 2.6f, -6), "Brick", "1900 kg/m3. Crumbles brick by brick." });
 //   signs.setText(id, "Broken!");
-//   signs.draw(app.camera());                    // in renderUi()
+//   signs.show(*app.getModule<kke::UiModule>(), app.camera());   // every frame, in update()
 //
 // In Lua: sign.add{pos, title, text, reach} -> id, sign.text(id, title, text), sign.move(id, pos), sign.remove(id),
 // sign.count(). A script's signs go when it is reloaded.
+#include "kke/ui/Element.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -19,6 +21,7 @@
 namespace kke {
 
 struct Camera;
+class UiModule;
 
 // The signs of a scene: add them, change them, and draw them every frame.
 class WorldSigns {
@@ -36,7 +39,7 @@ public:
         glm::vec2 anchor{ 0.0f }; ///< screen point (window points) the sign's bottom middle sits on
         float distance = 0.0f;    ///< metres from the camera
         float alpha = 1.0f;       ///< 0..1: fades with distance
-        float scale = 1.0f;       ///< text size: 1 at 4 m, smaller further away (never below 0.7)
+        float scale = 1.0f;       ///< size: 1 up to 5 m, smaller further away (never below 0.6)
     };
 
     /// Adds a sign; returns its id (never 0).
@@ -57,8 +60,18 @@ public:
     /// Where each readable sign lands on a `viewport` (window points) seen from `camera`, nearest last (so it draws on
     /// top). Signs behind the camera, off the screen or out of reach are left out.
     std::vector<Placed> layout(const Camera& camera, const glm::vec2& viewport) const;
-    /// Draws the signs over the picture (the tool UI's background layer, under every panel). Call it in renderUi().
-    void draw(const Camera& camera) const;
+    /// Places the signs on the players' UI for this frame (a page of its own, under the menus). Call it every frame
+    /// after the camera moved; with no signs the page is hidden. At most kMaxShown signs show at once (the nearest).
+    void show(UiModule& ui, const Camera& camera);
+    /// Hides the page (a scene without signs, a cutscene). show() brings it back.
+    void hide();
+    /// Closes the page for good: call it in the owning module's shutdown(), while the UI still runs (list UiModule
+    /// in its dependencies so it shuts down first). The signs stay; show() makes a new page.
+    void closePage();
+    static constexpr int kMaxShown = 24;
+    WorldSigns() = default;
+    WorldSigns(const WorldSigns&) = delete; // it owns its page
+    WorldSigns& operator=(const WorldSigns&) = delete;
 
 private:
     struct Entry {
@@ -67,6 +80,9 @@ private:
     };
     std::vector<Entry> m_signs;
     uint32_t m_next = 1;
+    ui::Document m_doc;
+    bool m_docShown = false;
+    std::vector<std::string> m_slotText; // what each element of the page says now ("" = hidden)
 };
 
 } // namespace kke

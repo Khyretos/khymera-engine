@@ -14,7 +14,7 @@ TEST(WorldSigns, SignsLandWhereTheyHangAndFadeWithDistance) {
     const glm::vec2 view(1600.0f, 900.0f);
     const uint32_t ahead = signs.add({ glm::vec3(0.0f, 1.5f, -4.0f), "Brick", "1900 kg/m3." });
     const uint32_t far = signs.add({ glm::vec3(0.0f, 1.5f, -15.0f), "Steel", "", 18.0f });
-    const uint32_t behind = signs.add({ glm::vec3(0.0f, 1.5f, 4.0f), "Behind" });
+    const uint32_t behind = signs.add({ glm::vec3(0.0f, 1.5f, 4.0f), "Behind", "" });
     const uint32_t gone = signs.add({ glm::vec3(0.0f, 1.5f, -30.0f), "Too far", "", 18.0f });
     EXPECT_NE(ahead, 0u);
     EXPECT_EQ(signs.count(), 4u);
@@ -29,12 +29,14 @@ TEST(WorldSigns, SignsLandWhereTheyHangAndFadeWithDistance) {
     EXPECT_FLOAT_EQ(placed[1].scale, 1.0f);
     EXPECT_LT(placed[0].alpha, 1.0f) << "past 70% of its reach it fades";
     EXPECT_GT(placed[0].alpha, 0.0f);
-    EXPECT_FLOAT_EQ(placed[0].scale, 0.7f);
+    EXPECT_FLOAT_EQ(placed[0].scale, 0.6f);
 
     // A sign higher up lands higher on the screen (smaller y: window points go down).
     signs.move(ahead, glm::vec3(0.0f, 2.5f, -4.0f));
     for (const auto& p : signs.layout(cam, view))
-        if (p.id == ahead) EXPECT_LT(p.anchor.y, 450.0f);
+        if (p.id == ahead) {
+            EXPECT_LT(p.anchor.y, 450.0f);
+        }
 
     EXPECT_TRUE(signs.setText(ahead, "Wood", "splinters"));
     EXPECT_EQ(signs.find(ahead)->title, "Wood");

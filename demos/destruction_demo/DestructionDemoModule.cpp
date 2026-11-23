@@ -18,6 +18,7 @@
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/UiModule.h"
 #include "kke/net/ScriptSpawns.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -94,7 +95,8 @@ DestructionDemoModule::~DestructionDemoModule() = default;
 std::vector<kke::ModuleDependency> DestructionDemoModule::dependencies() const {
     return { { std::type_index(typeid(kke::RigidBodyModule)), true, "walls, balls, chips and bullets live in its world" },
              { std::type_index(typeid(kke::InputModule)), true, "fire and tool actions" },
-             { std::type_index(typeid(kke::DemoPanelModule)), false, "the scene and settings panel" } };
+             { std::type_index(typeid(kke::DemoPanelModule)), false, "the scene and settings panel" },
+             { std::type_index(typeid(kke::UiModule)), false, "the material range's signs" } };
 }
 
 const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::string& name) {
@@ -185,6 +187,7 @@ void DestructionDemoModule::init(kke::Application& app) {
 }
 
 void DestructionDemoModule::shutdown() {
+    m_signs.closePage(); // while the UI still runs
     clearScene();
     m_breakables.reset(); // before the physics world goes
 }
@@ -379,8 +382,8 @@ void DestructionDemoModule::buildMaterialRange() {
     }
 }
 
-void DestructionDemoModule::renderUiOverlay() {
-    if (m_app) m_signs.draw(m_app->camera());
+void DestructionDemoModule::frameEnd() {
+    if (auto* ui = m_app ? m_app->getModule<kke::UiModule>() : nullptr) m_signs.show(*ui, m_app->camera());
 }
 
 void DestructionDemoModule::addWall(const glm::vec3& centre, const glm::vec3& size, const char* material, float chunk, bool framed) {

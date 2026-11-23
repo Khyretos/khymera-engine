@@ -2,14 +2,14 @@
 #include "kke/WorldSigns.h"
 
 #include "kke/Application.h"
-#include "kke/EditorUi.h"
-#include "kke/Gui.h"
 #include "kke/Picking.h"
+#include "kke/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace kke {
 
@@ -69,36 +69,106 @@ std::vector<WorldSigns::Placed> WorldSigns::layout(const Camera& camera, const g
         p.distance = distance;
         const float fadeFrom = 0.7f * e.sign.reach;
         p.alpha = distance <= fadeFrom ? 1.0f : std::clamp((e.sign.reach - distance) / (e.sign.reach - fadeFrom), 0.0f, 1.0f);
-        p.scale = std::clamp(4.0f / std::max(distance, 0.1f), 0.7f, 1.0f);
+        p.scale = std::clamp(5.0f / std::max(distance, 0.1f), 0.6f, 1.0f);
         out.push_back(p);
     }
     std::sort(out.begin(), out.end(), [](const Placed& a, const Placed& b) { return a.distance > b.distance; });
     return out;
 }
 
-void WorldSigns::draw(const Camera& camera) const {
-    if (m_signs.empty()) return;
-    const glm::vec2 viewport(gui::displaySize().x, gui::displaySize().y);
-    gui::DrawList dl = gui::backgroundDrawList();
-    gui::Font* font = gui::font();
-    for (const Placed& p : layout(camera, viewport)) {
+namespace {
+
+const char* kRml = R"(<rml><head><style>
+body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; }
+.s { position: absolute; left: 0px; top: 0px; display: none; max-width: 250dp; padding: 7dp 14dp 8dp 14dp;
+     background-color: #10131ee0; border-radius: 8dp; border: 1dp #ffffff40; color: #ffffff; text-align: center; }
+.s .t { display: block; font-size: 22dp; font-weight: bold; }
+.s .x { display: block; font-size: 15dp; color: #d2d9e6; }
+</style></head><body>
+@SLOTS@</body></rml>)";
+
+std::string escape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        switch (c) {
+        case '<': out += "&lt;"; break;
+        case '>': out += "&gt;"; break;
+        case '&': out += "&amp;"; break;
+        case '"': out += "&quot;"; break;
+        default: out += c;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+void WorldSigns::closePage() {
+    if (m_doc) m_doc.close();
+    m_doc = nullptr;
+    m_docShown = false;
+    m_slotText.clear();
+}
+
+void WorldSigns::hide() {
+    if (m_doc && m_docShown) m_doc.hide();
+    m_docShown = false;
+}
+
+void WorldSigns::show(UiModule& ui, const Camera& camera) {
+    if (m_signs.empty()) {
+        hide();
+        return;
+    }
+    if (!ui.running()) return;
+    if (!m_doc) {
+        std::string slots;
+        for (int i = 0; i < kMaxShown; ++i) slots += "<div id=\"s" + std::to_string(i) + "\" class=\"s\"/>\n";
+        std::string rml = kRml;
+        rml.replace(rml.find("@SLOTS@"), 7, slots);
+        m_doc = ui.loadText(rml, "world_signs.rml");
+        if (!m_doc) return;
+        m_doc.toBack(); // under the menus and the HUD
+        m_slotText.assign(size_t(kMaxShown), std::string());
+    }
+    if (!m_docShown) {
+        m_doc.show();
+        m_docShown = true;
+    }
+    const glm::vec2 frame = ui.frameSize(), origin = ui.frameOrigin();
+    std::vector<Placed> placed = layout(camera, frame);
+    if (placed.size() > size_t(kMaxShown)) placed.erase(placed.begin(), placed.end() - kMaxShown); // keep the nearest
+    char buf[96];
+    for (int i = 0; i < kMaxShown; ++i) {
+        ui::Element e = m_doc.find("s" + std::to_string(i));
+        if (!e) continue;
+        std::string& was = m_slotText[size_t(i)];
+        if (i >= int(placed.size())) {
+            if (!was.empty()) {
+                e.setProperty("display", "none");
+                was.clear();
+            }
+            continue;
+        }
+        const Placed& p = placed[size_t(i)];
         const Sign& s = *find(p.id);
-        const float big = gui::fontSize() * 1.45f * p.scale, small = gui::fontSize() * 1.05f * p.scale;
-        const float wrap = 300.0f * p.scale;
-        const glm::vec2 titleSize = gui::fontTextSize(font, big, s.title.c_str());
-        const glm::vec2 textSize = s.text.empty() ? glm::vec2(0.0f) : gui::fontTextSize(font, small, s.text.c_str(), nullptr, wrap);
-        const glm::vec2 pad(big * 0.6f, big * 0.4f);
-        const float w = std::max(titleSize.x, textSize.x) + 2.0f * pad.x;
-        const float h = titleSize.y + (s.text.empty() ? 0.0f : textSize.y + pad.y * 0.5f) + 2.0f * pad.y;
-        const glm::vec2 lo(p.anchor.x - w * 0.5f, p.anchor.y - h), hi(p.anchor.x + w * 0.5f, p.anchor.y);
-        const float a = p.alpha;
-        // The world buttons' prompt colours (RmlUi #10131ee0), with a thin light edge so it reads on a bright sky.
-        dl.addRectFilled(lo, hi, ui::srgb(16.0f / 255.0f, 19.0f / 255.0f, 30.0f / 255.0f, 0.88f * a), big * 0.35f);
-        dl.addRect(lo, hi, ui::srgb(1.0f, 1.0f, 1.0f, 0.25f * a), big * 0.35f);
-        dl.addText(font, big, glm::vec2(lo.x + pad.x, lo.y + pad.y), ui::srgb(1.0f, 1.0f, 1.0f, a), s.title.c_str());
-        if (!s.text.empty())
-            dl.addText(font, small, glm::vec2(lo.x + pad.x, lo.y + pad.y + titleSize.y + pad.y * 0.5f), ui::srgb(0.82f, 0.85f, 0.9f, a), s.text.c_str(),
-                       nullptr, wrap);
+        const std::string want = "<span class=\"t\">" + escape(s.title) + "</span>" + (s.text.empty() ? "" : "<span class=\"x\">" + escape(s.text) + "</span>");
+        if (want != was) {
+            e.setMarkup(want);
+            if (was.empty()) e.setProperty("display", "block");
+            was = want;
+        }
+        // Its bottom middle on the anchor; nearer signs a little bigger.
+        std::snprintf(buf, sizeof(buf), "%.1fpx", double(p.anchor.x - origin.x));
+        e.setProperty("left", buf);
+        std::snprintf(buf, sizeof(buf), "%.1fpx", double(p.anchor.y - origin.y));
+        e.setProperty("top", buf);
+        std::snprintf(buf, sizeof(buf), "translate(-50%%, -100%%) scale(%.3f)", double(p.scale));
+        e.setProperty("transform", buf);
+        e.setProperty("transform-origin", "50% 100%");
+        std::snprintf(buf, sizeof(buf), "%.3f", double(p.alpha));
+        e.setProperty("opacity", buf);
     }
 }
 

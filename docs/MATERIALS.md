@@ -87,7 +87,7 @@ and the error names the material and the field.
 
 ## Signs
 `kke::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of
-its reach and is drawn under every panel. In Lua: `sign.add{pos, title, text, reach = 18}` → id,
+its reach and shows on the players' UI (RmlUi) in every build, under the menus; at most 24 at once (the nearest). In Lua: `sign.add{pos, title, text, reach = 18}` → id,
 `sign.text(id, title [, text])`, `sign.move(id, pos)`, `sign.remove(id)`, `sign.count()`:
 ```lua
 local m = materials.get("brick")
