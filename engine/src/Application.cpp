@@ -399,6 +399,10 @@ Application::~Application() {
     if (m_renderer) {
         gpu().waitIdle();
     }
+    // The load screen's logo holds GPU objects: it goes now, while the device and the modules it reaches through gpu()
+    // are all still there. Left to the member teardown, it ran after them when run() threw (a window that cannot present,
+    // the Windows ssh session of BUG-096) and its destructor read freed memory.
+    m_loadIntro.reset();
 
     // Shut down in reverse dependency order: a module that depends on
     // another should tear itself down first, while what it depends on is
