@@ -23,6 +23,20 @@
   headers: [Locomotion.h, CameraRig.h, Mantle.h]
   docs: [tutorials/getting-started.md, SCRIPTING.md, cookbook/index.md, MOVEMENT.md, skills/make-a-game/SKILL.md]
 
+- id: kreative_destruction
+  kind: game
+  want: "an incremental demolition game (break, carry, get paid, upgrade)"
+  pitch: "Break houses made of real materials, carry the pieces to the skip, and spend the pay on stronger tools; in design, the MVP steps are in its TASKS.md."
+  steps:
+    - "Read `docs/SPEC.md` (core loop and MVP) and `docs/DECISIONS.md` (why it is built this way) in the game's folder."
+    - "Build houses from `breakable.structure` parts with materials from the `materials` library, so each wall breaks the way its material does."
+    - "Knock pieces loose with `breakable.blast` at the hit point; its radius and impulse are the tool's power times the player's strength."
+    - "Keep every number (prices, XP curve, stats) in one Lua file so the game can be tuned without code."
+    - "Every Synty model the game may use is listed with its part in `docs/ASSETS.md` and `scripts/00_assets.lua` (`shared.assets`)."
+  lua: [breakable, materials, physics, models, store, ui, hook]
+  headers: [RigidBreakables.h, MaterialLibrary.h, ScriptBreakables.h]
+  docs: [BREAKABLES.md, MATERIALS.md, KITS.md, SCRIPTING.md]
+
 - id: first_lua_game
   kind: game
   want: "a small arcade game made only of scripts (shooting gallery, time attack, score chaser)"

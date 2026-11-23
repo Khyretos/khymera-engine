@@ -1,0 +1,123 @@
+# Kreative Destruction: specification
+
+Status: **draft 1, waiting for Kees's answers** (open questions in [DECISIONS.md](DECISIONS.md), section "Open").
+Nothing past the MVP below gets built until Kees has said yes to this spec.
+
+Read with: [../IDEA.md](../IDEA.md) (the pitch), [DECISIONS.md](DECISIONS.md) (every choice and why),
+[ASSETS.md](ASSETS.md) (every Synty Construction model: where and when it is used),
+[../TASKS.md](../TASKS.md) (the steps, small enough for a local model to take one).
+
+## 1. The core loop (one minute of play)
+
+```
+ break a piece off ──> pick it up ──> carry it to the skip ──> paid ($) + XP
+        ^                                                          │
+        │                                                          v
+  stronger swings, bigger loads <── level up: 3 points <── buy a better tool at the base
+```
+
+- **Break**: swing the tool at a wall. Each hit breaks bonds round the hit point; the size of the hole
+  depends on the tool's power times your strength. Pieces that lose their hold fall off.
+- **Carry**: look at a loose piece and press Use. You carry it if it is under your carry limit
+  (strength). Heavy loads slow you down. Drop or throw it with Use again.
+- **Deliver**: drop it into the skip. Payout = `mass (kg) x material price ($/kg) x size bonus`.
+  The size bonus is 1.0 for a hand-sized piece and grows with the piece's size (up to x3 for a
+  whole wall panel). Pieces smaller than 5 cm turn to dust and pay nothing (the engine already
+  removes them, task 218-12).
+- **Spend**: at the base's computer buy tools; on level up put 3 points into strength, speed or stamina.
+
+## 2. The MVP (the first playable version)
+
+The MVP is **one job, solo, about 15 minutes**: the foreman's first day, a small wooden hut.
+It is done when Kees can play it from start to "job done" and it is fun to knock the hut down.
+
+| # | Piece | What the player sees | Engine parts it uses |
+|---|---|---|---|
+| M1 | The site | A fenced plot on a quiet street: the hut in the middle, the base (portable office) and the skip at the kerb, a few props (cones, pallets, a wheelbarrow standing there) | `physics.box`, `models.load/spawn` (Synty Construction), `mood`, `breakable.structure` |
+| M2 | The hut | A small wooden house (about 4 x 3 m, one door, two windows, a plank roof on beams) built from breakable wood: planks split along the grain, beams hold the roof until they go | `breakable.structure` with `wood` (and the material library, task 220), stress solver (roof falls when its walls go) |
+| M3 | Swing a tool | Claw hammer to start: small chips and single planks. Sledgehammer (first purchase): holes, whole planks fly. The tool is in the hand and swings with a clip | `player.hold`, `player.strike`, `breakable.blast` at the hit point (power from tool x strength) |
+| M4 | Pick up and carry | Look at a loose piece, press Use: it comes to your hands (or onto your shoulder when long). The HUD shows its weight and what it pays | **new game C++** (see 5): find the piece under the crosshair, carry it as a held body, drop it |
+| M5 | The skip | Drop a piece in: a coin sound, "+$4 brick 12 kg x1.4" floats up, the piece is gone | the same game C++ (takes the piece out of the breakable) + Lua payout |
+| M6 | Money, XP, level | HUD: money, level and XP bar, carry weight. Level up: a panel to put 3 points into strength, speed, stamina | Lua + RmlUi page (`ui.load`), `store` to save |
+| M7 | The base computer | Walk up to the portable office, press Use: a shop with the tools (claw hammer owned, sledgehammer $150, others greyed "later") | Lua + RmlUi page |
+| M8 | The foreman | A builder (Synty character) by the base. Short lines, step by step: "First day on the job? Knock a hole in that wall." -> "Pick up that plank, bring it to the skip." -> "Buy a sledgehammer on the computer." -> "Now take the whole hut down." -> "Job done! Here's your pay." | Lua (`subtitles.say` or a speech bubble page), the foreman as a model with an idle clip |
+| M9 | Job done | When 90% of the hut's mass is in the skip (or dust): a summary (pay, XP, best piece) and "Next job: coming soon" | Lua |
+| M10 | Save | Money, level, stats, owned tools and the tutorial step outlive a restart | `store` |
+
+**Not in the MVP** (each is its own later step in TASKS.md): the town map and more houses, steel and
+brick houses, the saw and cutter, jackhammer recoil, wheelbarrow and truck, buffs (coffee, food,
+the stamina drink), hidden vaults, first person, split screen and online, profiles and character
+customisation, creative mode, the wrecking ball crane, C4, the super sledgehammer and the laser sword.
+
+## 3. Progression (numbers are first guesses, all in one data file)
+
+All numbers live in `scripts/00_balance.lua` so Kees (or a local model) can change them without
+touching code.
+
+| Stat | Starts | Per point | Max (lvl 100, all points) | What it does |
+|---|---|---|---|---|
+| Strength | 10 | +1 | ~110 | Swing power x (1 + strength/20); carry limit = 15 kg + 4 kg x strength (max ~450 kg: a whole wall) |
+| Speed | 10 | +1 | ~110 | Walk and run speed x (1 + speed/100); swing rate x (1 + speed/150) |
+| Stamina | 10 | +1 | ~110 | Stamina bar = 50 + 5 x stamina; sprint and swings use it; it refills when you rest |
+
+- XP: 1 XP per kg delivered plus 1 XP per 10 bonds broken. Level n needs `50 x n^1.5` XP
+  (level 2 after ~50 kg, level 10 after ~1 house, level 100 after ~5-10 hours).
+- Levels cap at 100; money never caps.
+
+| Tool (Synty model) | Price | Power | Notes |
+|---|---|---|---|
+| Claw hammer (SM_Tool_Hammer_Claw) | owned | 1 | Chips and single planks; the tutorial tool |
+| Sledgehammer (SM_Tool_Hammer_Sledge) | $150 | 4 | Holes in wood and brick; the first upgrade, in the first hour |
+| Mallet (SM_Tool_Hammer_Mallet) | $60 | 2 | Later: faster swings, weaker |
+| Handsaw / circular saw / saber saw | later | cut | Cuts beams and plywood along a line (later step, needs a cut tool in the engine or blast-on-a-line) |
+| Concrete breaker / jackhammer | later | 6 | Floors and foundations; recoil you have to hold steady (strength) |
+| Angle grinder, concrete saw | later | cut | Steel frames, rebar |
+| C4, wrecking ball, super sledgehammer, laser sword ($1,000,000) | later | silly | The end game |
+
+Material prices ($/kg) for the MVP: wood 0.30, brick 0.20, concrete 0.10, steel 1.00, glass 0.05.
+A 12 kg plank delivered whole is about $5; the hut is worth about $250-400 in total, so the
+sledgehammer comes after about half the hut.
+
+## 4. Controls (the shared demo layout, docs/INPUT.md "Demo controls")
+
+| What | Keyboard / mouse | Controller |
+|---|---|---|
+| Walk, sprint, jump | WASD, hold Shift, Space | left stick, click left stick, A |
+| Swing the tool (main action) | left click | R2 |
+| Aim / hold the swing ready | right mouse | L2 |
+| Pick up / drop (interact) | E | Y |
+| Throw what you carry (second action) | F | X |
+| Next / previous tool | Q / Z, or 1-9 | d-pad right / left |
+| Shop and stats | E at the base's computer | Y |
+| First / third person (later) | V | click right stick |
+
+## 5. How it is built (so anyone can find their way)
+
+| Folder / file | What |
+|---|---|
+| `scripts/game.lua` | The site: ground, fence, where things stand |
+| `scripts/hut.lua` | The wooden hut as a `breakable.structure` (parts list: walls, beams, roof) |
+| `scripts/tools.lua` | Tools: which model, how it swings, its power |
+| `scripts/economy.lua` | Money, XP, levels, stats; payout for a delivered piece |
+| `scripts/foreman.lua` | The tutorial steps |
+| `scripts/00_balance.lua` | Every number from section 3 |
+| `scripts/00_assets.lua` | Every Synty Construction model and its part, as `shared.assets` (made by `tools/make_asset_list.py`) |
+| `ui/*.rml, *.rcss` | HUD, shop, level-up panel, job done |
+| `src/main.cpp` | The modules the game uses |
+| `src/CarryModule.cpp` | **New C++** (Lua can't reach breakable pieces): `carry.*` Lua table: `aim()` (the loose piece under the crosshair: mass, material, size), `pickUp()`, `drop()`, `throw(speed)`, `inside(boxMin, boxMax)` (pieces in the skip) and `take(piece)` (out of the world, for the payout). It uses only engine headers (`kke/RigidBreakables.h`, `kke/ScriptBreakables.h`, `kke/RigidWorld.h`) |
+| `animation/` | The template's body (walk, run, climb, hands on held things) |
+
+**Engine requests** (go to the engine thread through the coordinator, not patched here):
+- E1: a Lua way to reach a breakable's loose pieces (what `src/CarryModule.cpp` does by hand), so
+  other games get carrying too. Until then the game's own module does it.
+- E2: `breakable.structure` parts drawn with a Synty model instead of a textured box (the same need
+  as bug 218-20), so the hut can be made of the real SM_Bld_House_Wall pieces.
+- E3: a cut along a line (saws), later.
+
+## 6. Done when (MVP)
+
+- `./kke game kreative_destruction` starts on the site; the foreman's steps play from first hit to "job done".
+- Screenshots on the PC: the site, a hammer hit, carrying a plank, the skip payout, the shop, level up, job done.
+  A video of the whole first day (about 15 min, or a 2-minute cut).
+- 60+ fps on soucouyant while the hut comes down; 0 warnings; `tools/check_game kreative_destruction` OK.
+- Every model it uses copied into `assets/` (`tools/project/gather_assets.py games/kreative_destruction`).

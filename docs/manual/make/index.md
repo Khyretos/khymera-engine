@@ -32,6 +32,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [a third-person action game, platformer, parkour or physics playground](showcase.md) | `showcase` | game |
 | [a toy box or level editor where players make the game while playing](sandbox.md) | `sandbox` | game |
 | [a wave-defence or one-against-many melee game](goblin_horde.md) | `goblin_horde` | game |
+| [an incremental demolition game (break, carry, get paid, upgrade)](kreative_destruction.md) | `kreative_destruction` | game |
 | [animals that live their own lives (a farm, a safari, a pet game)](farm_demo.md) | `farm_demo` | demo |
 | [any generated world (hills, caves, cities, dungeons, far-away land)](worlds_demo.md) | `worlds_demo` | demo |
 | [any player-facing UI: menus, settings, inventory, HUD, dialogue, loading](rmlui_demo.md) | `rmlui_demo` | demo |

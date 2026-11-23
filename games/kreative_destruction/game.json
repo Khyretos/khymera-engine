@@ -1,0 +1,27 @@
+{
+  "id": "local.kreative_destruction",
+  "title": "Kreative Destruction",
+  "description": "Tear houses down, carry the pieces to the skip and get paid. Better tools, more strength, bigger chaos: from a claw hammer to a sledgehammer that flattens a house in one swing.",
+  "version": "0.1.0",
+  "tags": [
+    "game",
+    "destruction",
+    "incremental",
+    "physics"
+  ],
+  "engine_version": "0.3",
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "Stats",
+    "GameShell",
+    "Physics",
+    "PhysicsBridge"
+  ]
+}

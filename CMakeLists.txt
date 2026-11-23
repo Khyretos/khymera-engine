@@ -1809,6 +1809,13 @@ if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(games/platoon)
 endif()
 
+# Kreative Destruction (task 224): the demolition game on the destruction
+# tech and the material library (games/kreative_destruction/README.md).
+# Jolt: the breakable houses, the pieces you carry and the player.
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(games/kreative_destruction)
+endif()
+
 # Character creator: a MakeHuman body made with sliders, saved, and sent
 # as a share code (games/character_creator/README.md, docs/HUMANS.md).
 add_subdirectory(games/character_creator)
