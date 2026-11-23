@@ -14,11 +14,7 @@ glm::mat3 crossSquared(const glm::vec3& r) {
     return c * c;
 }
 
-double dot2(const std::vector<glm::vec3>& a, const std::vector<glm::vec3>& b) {
-    double s = 0.0;
-    for (size_t i = 0; i < a.size(); ++i) s += double(a[i].x) * double(b[i].x) + double(a[i].y) * double(b[i].y) + double(a[i].z) * double(b[i].z);
-    return s;
-}
+double dot1(const glm::vec3& a, const glm::vec3& b) { return double(a.x) * double(b.x) + double(a.y) * double(b.y) + double(a.z) * double(b.z); }
 
 } // namespace
 
@@ -58,7 +54,7 @@ void StressSolver::resetForces() {
     for (Bond& b : bonds) b.force = b.torque = glm::vec3(0.0f);
 }
 
-void StressSolver::apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y) {
+double StressSolver::apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y) {
     const size_t n = nodes.size();
     m_dv.assign(n, glm::vec3(0.0f));
     m_dw.assign(n, glm::vec3(0.0f));
@@ -73,16 +69,22 @@ void StressSolver::apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>
         m_dv[b.a] -= m_invMass[b.a] * f;
         m_dw[b.a] -= m_invInertia[b.a] * (glm::cross(p.ra, f) + t);
     }
+    double xy = 0.0;
     for (size_t k = 0; k < bonds.size(); ++k) {
         const Prepared& p = m_prep[k];
         if (!p.active) {
             y[2 * k] = y[2 * k + 1] = glm::vec3(0.0f);
+            xy += dot1(x[2 * k], y[2 * k]);
+            xy += dot1(x[2 * k + 1], y[2 * k + 1]);
             continue;
         }
         const Bond& b = bonds[k];
         y[2 * k] = (m_dv[b.b] + glm::cross(m_dw[b.b], p.rb)) - (m_dv[b.a] + glm::cross(m_dw[b.a], p.ra));
         y[2 * k + 1] = m_dw[b.b] - m_dw[b.a];
+        xy += dot1(x[2 * k], y[2 * k]);
+        xy += dot1(x[2 * k + 1], y[2 * k + 1]);
     }
+    return xy;
 }
 
 StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
@@ -98,17 +100,20 @@ StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
             ++active;
         }
     meanArea = active ? meanArea / float(active) : 1.0f;
+    // The turning left is measured as motion at the edge of the joint.
+    m_lever.resize(bonds.size());
+    for (size_t k = 0; k < bonds.size(); ++k) m_lever[k] = std::sqrt(std::max(bonds[k].area, 1e-8f));
     auto residualOf = [&](const std::vector<glm::vec3>& r) {
         float worst = 0.0f;
         for (size_t k = 0; k < bonds.size(); ++k) {
             if (!m_prep[k].active) continue;
-            // The turning left, as motion at the edge of the joint.
-            const float lever = std::sqrt(std::max(bonds[k].area, 1e-8f));
-            worst = std::max({ worst, glm::length(r[2 * k]), glm::length(r[2 * k + 1]) * lever });
+            worst = std::max({ worst, glm::length(r[2 * k]), glm::length(r[2 * k + 1]) * m_lever[k] });
         }
         return worst / g;
     };
+    // z = P r, returning r . z (summed in order).
     auto precondition = [&](const std::vector<glm::vec3>& r, std::vector<glm::vec3>& z) {
+        double rz = 0.0;
         for (size_t k = 0; k < bonds.size(); ++k) {
             const Prepared& p = m_prep[k];
             // Scaled by stiffness: conjugate gradients only ever add
@@ -116,7 +121,10 @@ StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
             const float wl = p.wl / meanArea;
             z[2 * k] = p.active ? (wl * p.linearInverse) * r[2 * k] : glm::vec3(0.0f);
             z[2 * k + 1] = p.active ? (wl * wl * p.angularInverse) * r[2 * k + 1] : glm::vec3(0.0f);
+            rz += dot1(r[2 * k], z[2 * k]);
+            rz += dot1(r[2 * k + 1], z[2 * k + 1]);
         }
+        return rz;
     };
     auto store = [&] {
         for (size_t k = 0; k < bonds.size(); ++k) {
@@ -154,26 +162,28 @@ StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
             store();
             return res;
         }
-        precondition(m_r, m_z);
+        m_rz = precondition(m_r, m_z);
         m_p = m_z;
-        m_rz = dot2(m_r, m_z);
         m_resume = true;
     }
     res.residual = residualOf(m_r);
     for (int it = 0; it < maxIterations && res.residual > tolerance; ++it) {
-        apply(m_p, m_ap);
-        const double pap = dot2(m_p, m_ap);
+        const double pap = apply(m_p, m_ap);
         if (!(pap > 1e-30)) break;
         const float alpha = float(m_rz / pap);
-        for (size_t i = 0; i < m; ++i) {
-            m_x[i] += alpha * m_p[i];
-            m_r[i] -= alpha * m_ap[i];
+        // The step and the residual in one pass over the bonds.
+        float worst = 0.0f;
+        for (size_t k = 0; k < bonds.size(); ++k) {
+            for (size_t i = 2 * k; i < 2 * k + 2; ++i) {
+                m_x[i] += alpha * m_p[i];
+                m_r[i] -= alpha * m_ap[i];
+            }
+            if (m_prep[k].active) worst = std::max({ worst, glm::length(m_r[2 * k]), glm::length(m_r[2 * k + 1]) * m_lever[k] });
         }
         res.iterations = it + 1;
-        res.residual = residualOf(m_r);
+        res.residual = worst / g;
         if (res.residual <= tolerance) break;
-        precondition(m_r, m_z);
-        const double rzNew = dot2(m_r, m_z);
+        const double rzNew = precondition(m_r, m_z);
         const float beta = float(rzNew / std::max(m_rz, 1e-300));
         m_rz = rzNew;
         for (size_t i = 0; i < m; ++i) m_p[i] = m_z[i] + beta * m_p[i];

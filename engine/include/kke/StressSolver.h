@@ -120,10 +120,12 @@ private:
         float wl = 1.0f;
         bool active = false;
     };
-    // y = J M^-1 J^T x over the active bonds (x, y: 2 vec3 per bond).
-    void apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y);
+    // y = J M^-1 J^T x over the active bonds (x, y: 2 vec3 per bond);
+    // returns x . y, summed in the same order as a separate dot would.
+    double apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y);
     std::vector<Prepared> m_prep;
     std::vector<float> m_invMass, m_invInertia;
+    std::vector<float> m_lever; // per bond: how far a turning is from the edge of the joint (the residual's scale)
     std::vector<glm::vec3> m_dv, m_dw;               // node velocity changes (apply's scratch)
     std::vector<glm::vec3> m_x, m_r, m_z, m_p, m_ap, m_rhs; // CG vectors, 2 per bond
     double m_rz = 0.0;
