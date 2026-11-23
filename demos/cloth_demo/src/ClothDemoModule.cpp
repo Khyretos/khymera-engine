@@ -506,6 +506,29 @@ void ClothDemoModule::buildStress() {
 // A page of the hair catalog: heads on shoulders in a row, each with a
 // hair type or style, turning and nodding in the wind. The head is a
 // sphere only cloth and hair collide with; the shoulders are solid.
+void ClothDemoModule::applyHairLodEnv() {
+    // Hair LOD (RigidWorld::setHairLod, docs/HAIR.md "Far heads"): KKE_HAIR_LOD=1 turns it on. The distance is
+    // measured from the viewer: by default a point just left of the row, so the heads go from near (left) to far
+    // (right) in one picture, for a side-by-side look; KKE_HAIR_LOD_VIEWER=camera uses the real camera instead.
+    // KKE_HAIR_LOD_NEAR / _FAR / _FAR_MOTION / _SOLID set the HairLod fields (metres; the row is a few metres long).
+    if (const char* e = std::getenv("KKE_HAIR_LOD"); e && kke::toInt(e) != 0) {
+        kke::HairLod lod;
+        lod.enabled = true;
+        lod.nearDistance = 1.0f;
+        lod.farDistance = 4.0f;
+        if (const char* v = std::getenv("KKE_HAIR_LOD_NEAR")) lod.nearDistance = float(kke::toDouble(v));
+        if (const char* v = std::getenv("KKE_HAIR_LOD_FAR")) lod.farDistance = float(kke::toDouble(v));
+        if (const char* v = std::getenv("KKE_HAIR_LOD_FAR_MOTION")) lod.farMotion = float(kke::toDouble(v));
+        if (const char* v = std::getenv("KKE_HAIR_LOD_SOLID")) lod.solidDistance = float(kke::toDouble(v));
+        m_world->setHairLod(lod);
+        m_hairLodOn = true;
+        const char* viewer = std::getenv("KKE_HAIR_LOD_VIEWER");
+        m_hairLodCamera = viewer && std::string(viewer) == "camera";
+        kke::log::get(name())->info("hair LOD on: near {} m, far {} m, far motion {}, solid past {} m, viewer {}", lod.nearDistance, lod.farDistance,
+                                    lod.farMotion, lod.solidDistance, m_hairLodCamera ? "the camera" : "left of the row");
+    }
+}
+
 void ClothDemoModule::buildHair() {
     // KKE_HAIR_STYLES=4c,afro picks the heads (hairStyleNames(), hairstyleNames()).
     std::vector<std::string> styles = kHairPages[std::clamp(m_hairShow, 0, kHairPageCount - 1)].styles;
@@ -531,6 +554,8 @@ void ClothDemoModule::buildHair() {
     const glm::vec3 shirt(0.3f, 0.34f, 0.4f);
     const float radius = 0.1f;
     const int count = int(styles.size());
+    m_hairLodX = (0.0f - float(count - 1) * 0.5f) * 0.8f - 0.5f;
+    applyHairLodEnv();
     for (int i = 0; i < count; ++i) {
         auto h = std::make_unique<Head>();
         const float x = (float(i) - float(count - 1) * 0.5f) * 0.8f;
@@ -641,6 +666,10 @@ void ClothDemoModule::buildHair() {
 
 // The heads look around: slow turns and nods, now and then a quick shake.
 void ClothDemoModule::stepHeads(float dt) {
+    if (m_hairLodOn) {
+        const glm::vec3 viewer = m_hairLodCamera ? m_app->camera().position : glm::vec3(m_hairLodX, 1.6f, 0.0f);
+        m_world->setHairViewer(viewer);
+    }
     for (auto& hp : m_heads) {
         Head& h = *hp;
         const float t = m_sceneTime + h.phase;
