@@ -15,7 +15,7 @@
  "AssetImport.h": 0,
  "AudioBackend.h": 0,
  "AudioDiffraction.h": 0,
- "AudioMixer.h": 0,
+ "AudioMixer.h": 1,
  "AutoRig.h": 0,
  "BackgroundJobs.h": 0,
  "BenchRecorder.h": 0,

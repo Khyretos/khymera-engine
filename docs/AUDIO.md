@@ -130,7 +130,7 @@ audio.bus("ui", 0.5)                                 -- one category's volume
 
 - `audio.play(sound, {...})`: `pos` makes it 3D (heard from there, with
   occlusion and the room's reverb; without it plays centred), `volume`
-  (0..4), `pitch` (0.25..4, also the speed), `loop`, `near` (full volume
+  (0..4), `pitch` (0.05..16, also the speed), `loop`, `near` (full volume
   inside, 1 m) and `range` (silent beyond, 60 m), `fade` (seconds in),
   `category`. Returns the voice, or nil and why: a sound that would be the
   quietest of 32 playing is dropped.

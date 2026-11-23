@@ -12263,7 +12263,7 @@ constexpr ApiEntry kEntries[] = {
     { "VoiceCleaner", "explicit VoiceCleaner(const Settings& s)", "", "kke/voice/VoiceCleaner.h" },
     { "voiceCount", "size_t voiceCount() const", "How many voices are in use.", "kke/AudioMixer.h" },
     { "VoiceDecoder", "class kke::voice::VoiceDecoder", "Turns Opus frames back into voice.", "kke/voice/VoiceCodec.h" },
-    { "VoiceDesc", "struct kke::VoiceDesc", "What to play: a sound, where, how loud, how fast and whether it loops.", "kke/AudioMixer.h" },
+    { "VoiceDesc", "struct kke::VoiceDesc", "", "kke/AudioMixer.h" },
     { "VoiceEncoder", "class kke::voice::VoiceEncoder", "Codes voice into small Opus frames.", "kke/voice/VoiceCodec.h" },
     { "VoiceHudModule", "class kke::VoiceHudModule", "Shows where each voice comes from, and who is talking.", "kke/modules/VoiceHudModule.h" },
     { "VoiceHudModule", "explicit VoiceHudModule(const Settings& s) : settings(s) {}", "", "kke/modules/VoiceHudModule.h" },
