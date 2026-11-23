@@ -618,6 +618,9 @@ void EditorModule::registerCommands() {
         "One generated world three ways side by side: its room graph, its grid plan and its 3D world with colliders and navmesh. A pick or a wall "
         "taken out in one shows in the others; a stage slider builds it step by step; Rebuild, Playtest, Copy as command or Lua.",
         [this] { showWorldBlueprint(); });
+    add("view.cityPlans", "View", "City Plans", "", nf::CodSymbolStructure,
+        "The inside walls of the town's buildings from above in the town's frame: click a wall to take it out (again to bring it back), Shift+click for a doorway; Rebuild makes the town again with the edits laid over its plans.",
+        [this] { showCityPlans(); });
     add("worldBlueprint.playStages", "View", "World Blueprint: Play the Stages", "", nf::CodPlay,
         "Opens the World Blueprint and runs its stage slider from the first stage to the last, one step at a time: the world is built before your eyes.",
         [this] { worldBlueprintPlayStages(); });

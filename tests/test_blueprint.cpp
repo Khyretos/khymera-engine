@@ -1,6 +1,7 @@
 // One building model (task 158-9, kke/Blueprint.h, docs/EDITOR.md "One building model"): the generators'
 // blueprint document, hand edits laid over it, and those edits surviving a second run of the same seed.
 #include "kke/Blueprint.h"
+#include "kke/BlueprintHost.h"
 #include "kke/Gen.h"
 
 #include <gtest/gtest.h>
@@ -216,4 +217,26 @@ TEST(Blueprint, RemovedWallStaysRemovedAfterRegenerating) {
     ASSERT_NE(now.edge(d.edges.front().key()), nullptr);
     EXPECT_EQ(now.edge(d.edges.front().key())->kind, bp::EdgeKind::Door);
     EXPECT_EQ(wallsStanding, now.edges.size() - 1); // the door stands as its own piece (spawned from the edits), the removed wall not at all
+}
+
+// The City plans window draws each building's plan in the town's frame (task 158-9b): cell (0, 0)'s corner at the
+// origin, turned by the yaw the way kitToWorld does it, and back again.
+TEST(Blueprint, ABuildingsPlanStandsInTheWorldAtItsOriginAndYaw) {
+    kke::BlueprintBuilding b;
+    b.doc.width = 4;
+    b.doc.height = 2;
+    b.doc.cell = 2.0f;
+    b.origin = glm::vec3(10.0f, 0.0f, 20.0f);
+    b.yaw = 0.0f;
+    // Cell (0, 0)'s corner is the document's (-w/2, -h/2) cell lengths.
+    const glm::vec2 corner = blueprintDocToWorld(b, glm::vec2(-4.0f, -2.0f));
+    EXPECT_NEAR(corner.x, 10.0f, 1e-4f);
+    EXPECT_NEAR(corner.y, 20.0f, 1e-4f);
+    b.yaw = 90.0f; // +x of the plan turns to -z in the world
+    const glm::vec2 along = blueprintDocToWorld(b, glm::vec2(0.0f, -2.0f)); // 4 m along the plan's x from the corner
+    EXPECT_NEAR(along.x, 10.0f, 1e-3f);
+    EXPECT_NEAR(along.y, 16.0f, 1e-3f);
+    const glm::vec2 back = blueprintWorldToDoc(b, along);
+    EXPECT_NEAR(back.x, 0.0f, 1e-3f);
+    EXPECT_NEAR(back.y, -2.0f, 1e-3f);
 }

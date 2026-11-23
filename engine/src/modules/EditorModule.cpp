@@ -1131,7 +1131,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.panels");
         { KKE_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
-        { KKE_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); } // hooks and test steps of the tools the views draw
+        { KKE_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); } // hooks and test steps of the tools the views draw
         { KKE_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
     }
     if (m_tallFrames > 0) {

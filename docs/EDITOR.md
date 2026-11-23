@@ -801,6 +801,22 @@ The dungeon demo shows it: `KKE_OPTION_GENERATED=1 KKE_OPTION_BLUEPRINT=1`
 (see its README). The crowd demo's city (`FloorPlan`) does not write a
 blueprint yet; the World Blueprint view (task 174) reads this same document.
 
+## City plans (task 158-9b)
+
+View > **City Plans** (palette: City Plans, Graph view) edits the inside walls of the buildings a module keeps for
+the editor: the crowd town's houses and flats. Each building's plan is drawn from above in the town's own frame
+(cell (0, 0)'s corner at the building's origin, turned by its yaw), so you see the walls where they stand. A white
+line is a wall, orange a doorway, teal an opening, red dashed a wall taken out by hand. Move the mouse over a wall
+and it lights green; **click** takes it out (click again to bring it back), **Shift+click** makes it a doorway.
+Every change is saved for that building at once (`data/blueprints/city-<seed>-b<unit>.json`, or the folder
+`KKE_TOWN_EDITS` names) and is one undo step. **Rebuild town** makes the town again with the edits laid over the
+plans. Wheel zooms, middle or right drag pans, **Fit** frames every building, the **Storey** slider picks the floor.
+
+A module offers its buildings by also being a `kke::BlueprintHost` (`kke/BlueprintHost.h`): the buildings with their
+plan document, origin and yaw, where edits are kept, and how the world is made again. The engine knows no demo; the
+editor finds the host among the application's modules. Test steps: `KKE_EDITOR_CITYPLANS_STEPS=fit,removefirst,rebuild`
+(also `storey:N`, `remove:<id>:<key>`, `door:<id>:<key>`, `restore:<id>:<key>`), one every 10 frames.
+
 ## World Blueprint (task 174)
 
 View > **World Blueprint** (palette: World Blueprint) shows one generated

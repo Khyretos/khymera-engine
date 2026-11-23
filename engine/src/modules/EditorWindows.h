@@ -32,6 +32,7 @@ inline constexpr const char* kTerrain = "###Terrain"; // EditorTerrainUi.cpp (ta
 inline constexpr const char* kAsset = "###Asset"; // EditorAssetUi.cpp: the Assets view's picked model
 inline constexpr const char* kTimeline = "###Timeline"; // EditorTimelineUi.cpp (task 64)
 inline constexpr const char* kBehaviour = "###Behaviour"; // EditorBehaviourUi.cpp (task 65)
+inline constexpr const char* kCityPlans = "###CityPlans"; // EditorCityPlansUi.cpp (task 158-9b)
 inline constexpr const char* kCity = "###City"; // EditorCityUi.cpp (task 93)
 inline constexpr const char* kCloth = "###Cloth";
 inline constexpr const char* kHair = "###Hair";

@@ -86,6 +86,8 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
           "A game as a diagram of what happens: events, steps and gateways in our own shapes, checked live, the path shown while it plays.", &E::processPanel, &E::m_showProcess },
         { kWorldBlueprint, bit(V::Graph), true, nf::CodMap, "World Blueprint",
           "One generated world three ways: its room graph, its grid plan and its 3D world.", &E::worldBlueprintPanel, &E::m_showWorldBlueprint },
+        { kCityPlans, bit(V::Graph), true, nf::CodSymbolStructure, "City plans",
+          "The inside walls of the town's buildings from above, each plan turned where it stands: click a wall to take it out, Shift+click for a doorway, Rebuild.", &E::cityPlansPanel, &E::m_showCityPlans },
         { kBehaviour, bit(V::Graph), true, nf::CodTypeHierarchy, "Behaviour",
           "The behaviour trees the scripts made (bt.create) as nodes with their last answers; pause, step, rename, blackboard.", &E::behaviourPanel, &E::m_showBehaviour },
         // The Procedural view's tools.

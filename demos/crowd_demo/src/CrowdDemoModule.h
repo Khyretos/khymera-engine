@@ -8,6 +8,7 @@
 
 #include "kke/AssetCatalog.h"
 #include "kke/BigCrowd.h"
+#include "kke/BlueprintHost.h"
 #include "kke/LifeSim.h"
 #include "kke/LiveWatch.h"
 #include "kke/Module.h"
@@ -41,7 +42,7 @@ class DynamicMeshRenderer;
 
 namespace kke_crowd {
 
-class CrowdDemoModule : public kke::Module {
+class CrowdDemoModule : public kke::Module, public kke::BlueprintHost {
 public:
     CrowdDemoModule();
     ~CrowdDemoModule() override;
@@ -53,6 +54,11 @@ public:
     // Task 217: the town builds a little each frame (the title menu runs meanwhile, paused or not).
     void frameStart(const kke::UpdateContext& ctx) override;
     void shutdown() override;
+    // Task 158-9b: the editor's City plans window edits the buildings' inside walls through these (kke/BlueprintHost.h).
+    std::string blueprintTitle() const override { return "Crowd town"; }
+    std::vector<kke::BlueprintBuilding> blueprintBuildings() const override;
+    bool setBlueprintEdits(int id, const kke::blueprint::Edits& edits, std::string* why = nullptr) override;
+    bool rebuildBlueprintWorld(std::string* why = nullptr) override;
     void renderTranslucent(const kke::RenderContext& ctx) override; // the town's glass (task 156j)
 
     enum class Scene : uint8_t { Town, Plane };
@@ -156,6 +162,12 @@ private:
 
     // The town.
     TownLayout m_layout;
+    // Hand edits per building (unit), read from the edits files once and kept in step with what the editor writes.
+    std::string townEditsFolder() const;
+    std::string townEditsFile(int unit) const;
+    const kke::blueprint::Edits& townEditsOf(int unit) const;
+    mutable std::map<int, kke::blueprint::Edits> m_townEdits;
+    uint64_t m_layoutSeed = 11;
     kke::CrowdTown m_town;
     std::unique_ptr<kke::TaskPool> m_pool;
     std::vector<kke::CrowdAgentGpu> m_agents;

@@ -489,6 +489,84 @@ void CrowdDemoModule::clearScene() {
     m_cottageRooms.clear();
 }
 
+std::string CrowdDemoModule::townEditsFolder() const {
+    std::error_code ec;
+    if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) return v;
+    return (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+}
+
+std::string CrowdDemoModule::townEditsFile(int unit) const {
+    const std::string seed = std::to_string(m_layoutSeed);
+    return (fs::path(townEditsFolder()) / ("city-" + seed + "-b" + std::to_string(unit) + ".json")).string();
+}
+
+// A building's kept edits, read from its file the first time the editor asks (UI thread only: the build's own reads
+// do not touch this).
+const kke::blueprint::Edits& CrowdDemoModule::townEditsOf(int unit) const {
+    auto it = m_townEdits.find(unit);
+    if (it != m_townEdits.end()) return it->second;
+    kke::blueprint::Edits edits;
+    std::error_code ec;
+    const fs::path file = townEditsFile(unit);
+    if (fs::is_regular_file(file, ec)) {
+        std::ifstream in(file, std::ios::binary);
+        std::stringstream text;
+        text << in.rdbuf();
+        std::string why;
+        if (!kke::blueprint::editsFromJson(text.str(), edits, &why)) edits = {};
+    }
+    return m_townEdits.emplace(unit, std::move(edits)).first->second;
+}
+
+std::vector<kke::BlueprintBuilding> CrowdDemoModule::blueprintBuildings() const {
+    std::vector<kke::BlueprintBuilding> out;
+    out.reserve(m_layout.buildings.size());
+    for (const TownBuilding& b : m_layout.buildings) {
+        kke::BlueprintBuilding n;
+        n.id = b.unit;
+        n.name = "Building " + std::to_string(b.unit);
+        n.origin = b.origin;
+        n.yaw = b.yaw;
+        n.doc = b.doc;
+        n.edits = townEditsOf(b.unit);
+        n.file = townEditsFile(b.unit);
+        out.push_back(std::move(n));
+    }
+    return out;
+}
+
+bool CrowdDemoModule::setBlueprintEdits(int id, const kke::blueprint::Edits& edits, std::string* why) {
+    const fs::path file = townEditsFile(id);
+    std::error_code ec;
+    if (edits.empty()) {
+        fs::remove(file, ec);
+        m_townEdits.erase(id);
+        return true;
+    }
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream out(file, std::ios::binary);
+    if (!out) {
+        if (why) *why = "cannot write " + file.string();
+        return false;
+    }
+    out << kke::blueprint::editsToJson(edits);
+    if (!out.good()) {
+        if (why) *why = "writing " + file.string() + " failed";
+        return false;
+    }
+    m_townEdits[id] = edits;
+    return true;
+}
+
+bool CrowdDemoModule::rebuildBlueprintWorld(std::string* why) {
+    if (m_scene != Scene::Town) {
+        if (why) *why = "The town is not the scene now.";
+        return false;
+    }
+    setScene(Scene::Town);
+    return true;
+}
+
 void CrowdDemoModule::buildTown() {
     m_build.reset(); // a town still building: dropped (its worker finishes first)
     TownOptions o;
@@ -509,14 +587,14 @@ void CrowdDemoModule::buildTown() {
     // a bad one is said once. The first version's one city-<seed>.json cannot say which building a key meant: it is ignored.
     {
         std::error_code ec;
-        std::string folder;
-        if (const char* v = std::getenv("KKE_TOWN_EDITS"); v && *v) folder = v;
-        else folder = (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+        const std::string folder = townEditsFolder();
         const uint64_t seed = o.seed;
+        m_layoutSeed = seed;
+        m_townEdits.clear(); // the editor's copies are read from the files again (the build reads them on its own thread)
         if (const fs::path old = fs::path(folder) / ("city-" + std::to_string(seed) + ".json"); fs::is_regular_file(old, ec))
             kke::log::get(name())->warn("town: {} is the first version's edits file (its keys name no building) and is ignored; the editor writes city-{}-b<unit>.json", old.string(), seed);
-        o.editsFor = [this, folder, seed](int unit) -> std::shared_ptr<const kke::blueprint::Edits> {
-            const fs::path file = fs::path(folder) / ("city-" + std::to_string(seed) + "-b" + std::to_string(unit) + ".json");
+        o.editsFor = [this](int unit) -> std::shared_ptr<const kke::blueprint::Edits> {
+            const fs::path file = townEditsFile(unit);
             std::error_code code;
             if (!fs::is_regular_file(file, code)) return nullptr;
             std::ifstream in(file, std::ios::binary);

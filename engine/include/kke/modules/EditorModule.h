@@ -290,6 +290,7 @@ public:
     // world as its room graph, its grid plan and its 3D world (colliders, navmesh) side by side; a pick or an edit in
     // one pane shows in the other two; a stage slider builds it step by step; Rebuild, Playtest, Copy as command / Lua.
     bool showWorldBlueprint();
+    bool showCityPlans(); // the City plans window (task 158-9b)
     void worldBlueprintPlayStages(); // the stage slider runs from the first stage to the last, one step at a time
     bool worldBlueprintPickWall();   // picks the scene's picked generated wall in the view (else a wall of the middle room)
     bool worldBlueprintRemovePicked(); // takes the view's picked wall out of the blueprint (all three panes and the scene follow)
@@ -447,6 +448,13 @@ private:
     void weatherPanel();
     void wfcPanel(); // EditorWfcUi.cpp
     void worldBlueprintPanel(); // EditorWorldBlueprintUi.cpp
+    // The City plans window (task 158-9b, EditorCityPlansUi.cpp): a BlueprintHost's buildings' inside walls from above.
+    void cityPlansPanel();
+    void cityPlansTick();
+    void cityPlansStep(const std::string& cmd);
+    bool cityPlansChange(int id, const std::string& key, blueprint::Change change);
+    bool m_showCityPlans = false;
+    std::shared_ptr<struct CityPlansState> m_cityPlans;
     bool m_showWorldBlueprint = false;
     void voxelsPanel(); // EditorVoxelUi.cpp
     void terrainPanel(); // EditorTerrainUi.cpp
