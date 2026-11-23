@@ -806,8 +806,14 @@ bool AudioModule::loadsOnWorker() const {
 #ifdef __EMSCRIPTEN__
     return false; // no worker threads in the browser build
 #else
-    return settings.decodeOnWorker && m_deviceRunning && m_mixer != nullptr;
+    return decodesOnWorker(settings.decodeOnWorker && m_mixer != nullptr, m_deviceRunning, dev::env("KKE_FIXED_DT"));
 #endif
+}
+
+bool AudioModule::decodesOnWorker(bool wanted, bool deviceRunning, const char* fixedDtEnv) {
+    // A capture run (fixed time step) decodes in the frame that asks, so a sound starts on
+    // the same frame every run; a worker finishes whenever it finishes (task 102d).
+    return wanted && deviceRunning && !(fixedDtEnv && *fixedDtEnv);
 }
 
 LoadingHandle AudioModule::loadOnWorker(const std::string& path) {

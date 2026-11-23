@@ -135,6 +135,8 @@ public:
     // the end of a sound land in the same frame on every machine, however
     // much faster or slower than real time the frames are drawn.
     static bool wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv);
+    // Whether recordings are decoded on the worker: only with a device, never in a fixed-step run.
+    static bool decodesOnWorker(bool wanted, bool deviceRunning, const char* fixedDtEnv);
     AudioMaterialTable& materials() { return m_materials; }
     ImpactBank& impacts() { return *m_bank; }
     bool deviceRunning() const { return m_deviceRunning; }

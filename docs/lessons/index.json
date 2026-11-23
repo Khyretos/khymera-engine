@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 6
+   "count": 7
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 346,
+ "count": 347,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -167,6 +167,9 @@
   ],
   "102b": [
    "performance/box2d-ray-cast-slower"
+  ],
+  "102d": [
+   "sound/a-capture-run-decodes-sounds-in-the-asking-frame"
   ],
   "102g": [
    "testing/run-the-other-configuration"
@@ -10635,6 +10638,29 @@
    "source": "thread lesson file quality/task15c/lesson.md",
    "path": "process/the-last-one-to-write-wins.md",
    "words": 183
+  },
+  {
+   "id": "sound/a-capture-run-decodes-sounds-in-the-asking-frame",
+   "title": "A capture run decodes sounds in the frame that asks, not on a worker",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-23",
+   "tasks": [
+    "102d"
+   ],
+   "tags": [
+    "determinism",
+    "audio",
+    "capture"
+   ],
+   "what": "With KKE_FIXED_DT and KKE_AUDIO=on, recordings were decoded on a worker thread, so a sound (and its caption) started on a different frame each run.",
+   "why": "Picture comparisons at a fixed frame were flaky (2 of 4 Hebrew main menu runs differed at frame 120).",
+   "how": "AudioModule::decodesOnWorker is false in a fixed-step run. Without KKE_AUDIO=on the mixer already follows the game clock; 6 cloud runs of the main menu gave one identical picture.",
+   "purpose": "Same inputs, same frame, same picture.",
+   "proof": [],
+   "path": "sound/a-capture-run-decodes-sounds-in-the-asking-frame.md",
+   "words": 28
   },
   {
    "id": "sound/editor-sound-speed",

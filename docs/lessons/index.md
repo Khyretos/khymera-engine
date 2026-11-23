@@ -255,11 +255,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Make GI instant by caching what the rays hit](lighting/instant-gi-cache-the-hits.md) | technique | earlier | In a static level probe rays hit the same surfaces every sweep; only the light changes. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
-### sound (6)
+### sound (7)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Use Kees's recorded sounds, never generated ones](sound/real-recordings-not-generated.md) | direction | 145, 145b | Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game. |
+| [A capture run decodes sounds in the frame that asks, not on a worker](sound/a-capture-run-decodes-sounds-in-the-asking-frame.md) | fix | 102d | With KKE_FIXED_DT and KKE_AUDIO=on, recordings were decoded on a worker thread, so a sound (and its caption) started on a different frame each run. |
 | [The editor's sound player has a speed field](sound/editor-sound-speed.md) | fix | 218 | Kees asked for a playback speed number in the editor's sound player (drag from 0 to 10, type more), and said Stop deleted the sound. Stop only stops the voice in the Sound window, and nothing there deletes a file; the speed field is new. |
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
 | [The engine reads Ogg Vorbis sound files](sound/ogg-vorbis-decoding.md) | fix | 218 | The engine could not decode an Ogg Vorbis file: the website's behind-wall.ogg had to be converted to WAV by hand. |

@@ -137,6 +137,11 @@ TEST(AudioModule, AFixedFrameTimeRunsSilentUnlessAskedForSound) {
     EXPECT_TRUE(AudioModule::wantsDevice(true, "1", "60"));
     EXPECT_FALSE(AudioModule::wantsDevice(true, "off", nullptr));
     EXPECT_FALSE(AudioModule::wantsDevice(true, "0", nullptr));
+    // 102d: a fixed-step run (even KKE_AUDIO=on) decodes in the asking frame, so a sound starts on the same frame every run.
+    EXPECT_TRUE(AudioModule::decodesOnWorker(true, true, nullptr));
+    EXPECT_FALSE(AudioModule::decodesOnWorker(true, true, "60"));
+    EXPECT_FALSE(AudioModule::decodesOnWorker(true, false, nullptr));
+    EXPECT_FALSE(AudioModule::decodesOnWorker(false, true, nullptr));
     EXPECT_FALSE(AudioModule::wantsDevice(false, "on", nullptr)); // a game that never wants a device
     EXPECT_FALSE(AudioModule::wantsDevice(false, nullptr, nullptr));
 }
