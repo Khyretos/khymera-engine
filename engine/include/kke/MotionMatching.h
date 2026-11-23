@@ -51,7 +51,7 @@ struct DatabaseOptions {
     std::vector<int> clips;          // the clips to use (AnimationSet indexes); empty = all of them
     std::vector<bool> loops;         // per entry of `clips`: plays looping (a missing entry: looping when its name has "Loop")
     float sampleRate = 30.0f;        // frames per second taken from each clip
-    std::array<float, int(Group::Count)> weights{ 0.75f, 1.0f, 1.0f, 1.0f, 1.5f }; // per group, after normalising
+    std::array<float, int(Group::Count)> weights{ 0.75f, 1.0f, 1.0f, 2.0f, 1.5f }; // per group, after normalising (path 2: task 46d-b)
 };
 
 // One frame of the database: which clip, which time.
@@ -106,6 +106,8 @@ public:
     glm::vec3 pace(int clip) const { return clip >= 0 && size_t(clip) < m_pace.size() ? m_pace[size_t(clip)] : glm::vec3(0.0f); }
     // True once build() has succeeded.
     bool ready() const { return !m_entries.empty(); }
+    // The fastest any frame travels over the path ahead (m/s): the matcher's own velocity never runs past it (task 46d-b).
+    float topSpeed() const { return m_topSpeed; }
 
 private:
     std::vector<Entry> m_entries;
@@ -115,6 +117,7 @@ private:
     std::array<int, 2> m_feet{ -1, -1 };
     int m_hips = -1;
     float m_sampleRate = 30.0f;
+    float m_topSpeed = 0.0f;
     std::vector<std::array<int, 2>> m_span;
     std::vector<glm::vec3> m_pace; // per clip: first frame and how many (-1: not in the database)
 };

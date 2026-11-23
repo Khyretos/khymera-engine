@@ -1,0 +1,45 @@
+table: matgraph
+module: ScriptModule
+tip: Material graphs - a surface's look from nodes, baked to texture maps any model can wear.
+doc: |
+  Material graphs (kke/MaterialGraph.h, docs/MATERIAL_GRAPH.md): patterns (noise, cells, bricks,
+  checker), colour and maths nodes wired into one Material output, the same graphs the editor's
+  Node Graph tab makes (New material graph). Baking evaluates the graph for every texel and writes
+  the maps the engine's shading reads (colour, normal from height, roughness, metallic, glow) with
+  an OBJ material and a preview into the game's materials/<name>/. The output's physical names the
+  220 material it is made of (materials.get). Every pattern tiles and is seeded.
+page: docs/MATERIAL_GRAPH.md
+functions:
+- name: bake
+  tip: Bakes a material graph to texture maps and loads a ball and a cube wearing them.
+  doc: |
+    The graph is a file in the game's folder (materials/brick.matgraph.json, as the editor saves
+    it) or a table: name, nodes = {key = {"type", pin = value}}, wires = {"key.pin -> key.pin"}.
+    Node types drop their "mat:" (noise, cells, bricks, checker, uv, color, number, ramp, mix,
+    tint, grey, math, remap, invert, output). Writes materials/<name>/ in the game's folder.
+  params:
+  - {name: graph, type: string|table, doc: "A .matgraph.json path, or {name, nodes, wires}"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: size, type: integer, optional: true, default: "512", doc: "Texels across (4..4096)"}
+    - {name: save, type: boolean, optional: true, default: "false", doc: "A table graph: also write materials/<name>.matgraph.json for the editor"}
+  returns:
+  - name: look
+    type: table|nil
+    doc: "{name, physical, color, roughness, metallic, folder, files = {albedo, normal, roughness, metallic, emission, mtl, preview}, model}"
+  - {name: why, type: string|nil, doc: "When it didn't bake"}
+  errors: ["the graph needs a name", "an unknown node type or pin", "a wire that doesn't fit", "can't read the file"]
+  example: |
+    local look = matgraph.bake({ name = "stone", nodes = { n = { "noise" }, out = { "output" } },
+      wires = { "n.value -> out.height" } })
+    models.spawn(look.model, { pos = Vec(0, 0, -3) })
+- name: check
+  tip: Lists what is wrong with a material graph, without baking it.
+  doc: Each problem has a code (M001 no output ... M008 a node not wired in, a hint), a message, error (false for a hint) and the node's id.
+  params: [{name: graph, type: string|table, doc: "As matgraph.bake takes it"}]
+  returns: [{name: problems, type: table, doc: "{ {code, message, error, node}, ... }; empty when it bakes"}]
+  errors: ["the graph needs a name", "an unknown node type or pin", "can't read the file"]
+  example: for _, p in ipairs(matgraph.check("materials/brick.matgraph.json")) do print(p.code, p.message) end

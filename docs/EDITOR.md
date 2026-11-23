@@ -1066,6 +1066,20 @@ Known limits of the graph view:
 - A recipe in a scene or block file saves as a copy; writing it back
   into that file comes with the scene editor.
 
+### Material graphs (task 220b)
+
+**New material graph** (on the empty Node Graph page, or in the picker) opens a graph whose nodes are patterns,
+colours and maths instead of Lua: noise, cells, bricks, checker, colour ramp, mix, maths, remap, into one **Material**
+output (colour, roughness, metallic, height, bump, glow, and what it is *made of*, a 220 material id). The node search
+lists only these while it is open, and the checker under the canvas speaks for them (M001 to M008).
+
+- **Show look** (where *Show Lua* is for a logic graph) shows the colour map moved half a tile (a seam would show in the middle), a lit ball wearing every
+  map and the normal map, baked small every time the graph changes.
+- **Save** writes `materials/<name>.matgraph.json` and bakes it at 512 x 512 into `materials/<name>/`: five PNGs, a
+  `.mtl` any `.obj` can use, and `preview.obj`. **In this game** lists `*.matgraph.json` files with the other graphs.
+
+The nodes, the files and the Lua side (`matgraph.bake`) are in [MATERIAL_GRAPH.md](MATERIAL_GRAPH.md).
+
 ## The Animation and State Machine panels (phase 3)
 
 Two panels in the bottom panel (View > Animation, View > State Machine,

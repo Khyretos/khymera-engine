@@ -73,6 +73,8 @@ public:
     // built-in flow and value nodes (start, every, wait, if, repeat,
     // random, compare, add, place, me).
     static NodeLibrary fromApi(const std::vector<ApiFunction>& functions, const std::vector<ApiEvent>& events);
+    // A library of exactly these node types (a material graph's, kke/MaterialGraph.h).
+    static NodeLibrary fromNodes(std::vector<NodeDef> nodes);
 
     // Every node type.
     const std::vector<NodeDef>& nodes() const { return m_nodes; }

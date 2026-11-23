@@ -15,6 +15,7 @@
 //   paths, no "..".
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
+#include "kke/MaterialGraph.h"
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
@@ -427,6 +428,196 @@ void ScriptModule::bindModels() {
         ScriptVM::pushVec3(L, glm::vec3(t[3]));
         lua_pushnumber(L, static_cast<lua_Number>(glm::degrees(std::atan2(t[2].x, t[2].z))));
         return 2;
+    });
+    // models.bonePosition(inst, bone) -> Vec (task 46d-b): where a bone is in the world now, e.g. a foot for a foot-slide
+    // readout. `bone` is the file's name or the canonical one ("foot_l"). nil when the model has no such bone.
+    vm.registerFunction("models", "bonePosition", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.bonePosition");
+        const std::string want = luaL_checkstring(L, 2);
+        const ModelData* d = models->model(models->instanceModel(inst));
+        int bone = d ? d->findBone(want) : -1;
+        if (d && bone < 0) {
+            const std::string canonical = canonicalBoneName(want);
+            for (size_t b = 0; b < d->bones.size() && bone < 0; ++b)
+                if (canonicalBoneName(d->bones[b].name) == canonical) bone = int(b);
+        }
+        const std::vector<glm::mat4> world = models->boneWorld(inst);
+        if (bone < 0 || size_t(bone) >= world.size()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, glm::vec3(models->transform(inst) * world[size_t(bone)][3]));
+        return 1;
+    });
+
+    // ---- matgraph.*: material graphs (task 220b, kke/MaterialGraph.h, docs/MATERIAL_GRAPH.md)
+    // The graph at `index`: a materials/<name>.matgraph.json in the game's folder, or a table {name, nodes, wires}.
+    auto readMatGraph = [this](lua_State* L, int index, const char* what, NodeGraph& graph, std::string& name) {
+        if (lua_type(L, index) == LUA_TSTRING) {
+            const std::string file = lua_tostring(L, index);
+            if (!safeRelativePath(file)) kke::luaError(L, "%s: '%s' is not a path inside the game's folder", what, file.c_str());
+            const std::filesystem::path path = std::filesystem::path(gameFolder()) / file;
+            std::ifstream in(path, std::ios::binary);
+            if (!in) kke::luaError(L, "%s: can't read %s", what, path.generic_string().c_str());
+            std::stringstream text;
+            text << in.rdbuf();
+            try {
+                graph = NodeGraph::fromJson(text.str(), file);
+            } catch (const std::exception& e) {
+                kke::luaError(L, "%s: %s", what, e.what());
+            }
+            name = path.filename().string();
+            if (const size_t dot = name.find('.'); dot != std::string::npos) name.resize(dot);
+            return;
+        }
+        luaL_checktype(L, index, LUA_TTABLE);
+        lua_getfield(L, index, "name");
+        name = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "";
+        lua_pop(L, 1);
+        if (name.empty() || !safeRelativePath(name) || name.find('/') != std::string::npos)
+            kke::luaError(L, "%s: the graph needs a name (letters, digits, _ and -), e.g. name = \"brick_wall\"", what);
+        std::vector<matgraph::Part> parts;
+        lua_getfield(L, index, "nodes");
+        if (!lua_istable(L, -1)) kke::luaError(L, "%s: nodes = { key = { \"type\", pin = value, ... } } is missing", what);
+        const int nodes = lua_gettop(L);
+        lua_pushnil(L);
+        while (lua_next(L, nodes)) {
+            matgraph::Part p;
+            if (lua_type(L, -2) != LUA_TSTRING || !lua_istable(L, -1)) kke::luaError(L, "%s: each node is key = { \"type\", ... }", what);
+            p.key = lua_tostring(L, -2);
+            const int t = lua_gettop(L);
+            lua_rawgeti(L, t, 1);
+            if (lua_type(L, -1) != LUA_TSTRING) kke::luaError(L, "%s: node '%s' needs its type first, e.g. { \"noise\", scale = 8 }", what, p.key.c_str());
+            p.type = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            lua_pushnil(L);
+            while (lua_next(L, t)) {
+                if (lua_type(L, -2) == LUA_TSTRING) {
+                    std::string value;
+                    if (lua_istable(L, -1)) {
+                        const glm::vec3 v = ScriptVM::toVec3(L, lua_gettop(L));
+                        value = std::to_string(v.x) + " " + std::to_string(v.y) + " " + std::to_string(v.z);
+                    } else if (lua_type(L, -1) == LUA_TNUMBER || lua_type(L, -1) == LUA_TSTRING) {
+                        lua_pushvalue(L, -1);
+                        value = lua_tostring(L, -1);
+                        lua_pop(L, 1);
+                    } else {
+                        kke::luaError(L, "%s: node '%s' pin '%s' needs a number, text or Vec", what, p.key.c_str(), lua_tostring(L, -2));
+                    }
+                    p.values[lua_tostring(L, -2)] = value;
+                }
+                lua_pop(L, 1);
+            }
+            parts.push_back(std::move(p));
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+        std::sort(parts.begin(), parts.end(), [](const matgraph::Part& a, const matgraph::Part& b) { return a.key < b.key; }); // the same ids every run
+        std::vector<std::string> wires;
+        lua_getfield(L, index, "wires");
+        if (lua_istable(L, -1))
+            for (int i = 1;; ++i) {
+                lua_rawgeti(L, -1, i);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                if (lua_type(L, -1) != LUA_TSTRING) kke::luaError(L, "%s: each wire is \"part.pin -> part.pin\"", what);
+                wires.emplace_back(lua_tostring(L, -1));
+                lua_pop(L, 1);
+            }
+        lua_pop(L, 1);
+        std::string why;
+        if (!matgraph::fromParts(name, parts, wires, graph, &why)) kke::luaError(L, "%s: %s", what, why.c_str());
+    };
+    // matgraph.check(graph) -> { {code, message, error, node}, ... }: what is wrong (empty when it bakes).
+    vm.registerFunction("matgraph", "check", [readMatGraph](lua_State* L) {
+        NodeGraph graph;
+        std::string name;
+        readMatGraph(L, 1, "matgraph.check", graph, name);
+        const std::vector<GraphIssue> issues = matgraph::check(graph);
+        lua_createtable(L, int(issues.size()), 0);
+        for (size_t i = 0; i < issues.size(); ++i) {
+            lua_createtable(L, 0, 4);
+            lua_pushstring(L, issues[i].code.c_str());
+            lua_setfield(L, -2, "code");
+            lua_pushstring(L, issues[i].message.c_str());
+            lua_setfield(L, -2, "message");
+            lua_pushboolean(L, issues[i].error);
+            lua_setfield(L, -2, "error");
+            lua_pushinteger(L, issues[i].node);
+            lua_setfield(L, -2, "node");
+            lua_rawseti(L, -2, int(i + 1));
+        }
+        return 1;
+    });
+    // matgraph.bake(graph [, {size, save}]) -> look | nil, why: bakes into the game's materials/<name>/ and loads the
+    // preview (a ball and a cube wearing it) as a model.
+    vm.registerFunction("matgraph", "bake", [this, models, readMatGraph](lua_State* L) {
+        NodeGraph graph;
+        std::string name;
+        readMatGraph(L, 1, "matgraph.bake", graph, name);
+        int size = 512;
+        bool save = false;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "size");
+            if (lua_isnumber(L, -1)) size = std::clamp(int(lua_tointeger(L, -1)), 4, 4096);
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "save");
+            save = lua_toboolean(L, -1);
+            lua_pop(L, 1);
+        }
+        const std::string root = gameFolder();
+        if (root.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "matgraph.bake: the game has no folder of its own to bake into");
+            return 2;
+        }
+        const std::filesystem::path folder = std::filesystem::path(root) / "materials";
+        std::string why;
+        const matgraph::Maps maps = matgraph::bake(graph, size, &why);
+        matgraph::Files files;
+        if (maps.size == 0 || !matgraph::writeMaps(maps, folder / name, name, &files, &why)) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("matgraph.bake: " + why).c_str());
+            return 2;
+        }
+        if (save && lua_istable(L, 1)) {
+            std::ofstream out(folder / (name + ".matgraph.json"), std::ios::binary);
+            out << matgraph::toJson(graph);
+        }
+        lua_createtable(L, 0, 9);
+        lua_pushstring(L, name.c_str());
+        lua_setfield(L, -2, "name");
+        lua_pushstring(L, maps.physical.c_str());
+        lua_setfield(L, -2, "physical");
+        ScriptVM::pushVec3(L, maps.averageColor);
+        lua_setfield(L, -2, "color");
+        lua_pushnumber(L, lua_Number(maps.averageRoughness));
+        lua_setfield(L, -2, "roughness");
+        lua_pushnumber(L, lua_Number(maps.averageMetallic));
+        lua_setfield(L, -2, "metallic");
+        lua_pushstring(L, (folder / name).generic_string().c_str());
+        lua_setfield(L, -2, "folder");
+        lua_createtable(L, 0, 7);
+        const std::pair<const char*, const std::filesystem::path*> list[] = { { "albedo", &files.albedo },       { "normal", &files.normal },
+                                                                              { "roughness", &files.roughness }, { "metallic", &files.metallic },
+                                                                              { "emission", &files.emission },   { "mtl", &files.mtl },
+                                                                              { "preview", &files.preview } };
+        for (const auto& [key, path] : list) {
+            lua_pushstring(L, path->generic_string().c_str());
+            lua_setfield(L, -2, key);
+        }
+        lua_setfield(L, -2, "files");
+        // A bake again over the same files: the model cache would hand back the old look, so load it fresh (when no
+        // instance still draws the old one).
+        if (const ModelModule::ModelId old = models->find(files.preview.string())) models->unload(old);
+        const ModelModule::ModelId model = models->load(files.preview.string());
+        if (model) {
+            lua_pushinteger(L, lua_Integer(model));
+            lua_setfield(L, -2, "model");
+        }
+        return 1;
     });
     vm.registerFunction("models", "remove", [this, models, owned](lua_State* L) {
         if (lua_istable(L, 1)) {

@@ -45,7 +45,7 @@ right, z ahead):
 | Foot positions | left and right foot, from the hips (6) | 0.75 |
 | Foot velocities | how fast each foot moves over the ground (6) | 1 |
 | Hip velocity | how fast the body moves (3) | 1 |
-| Path ahead | where it will be a third, two thirds and one second later, on the ground (6) | 1 |
+| Path ahead | where it will be a third, two thirds and one second later, on the ground (6) | 2 |
 | Facing ahead | which way it will face at those times (6) | 1.5 |
 
 Each group is normalised by how much it varies over the whole database, then multiplied by its weight, so metres and
@@ -58,7 +58,11 @@ velocity. The body moves by the same travel while the clip plays, so feet that a
 
 **The query.** The pose part is the features of the frame playing now; the path part is predicted from what the game
 asks for: the velocity closes half the gap to the goal every `halfLife` seconds (0.25 by default) and the facing turns
-the same way. That is the orange path in the Matching tab.
+the same way. That is the orange path in the Matching tab. The velocity never runs past the fastest any clip travels:
+asked for 6 m/s with a sprint that goes 3.9, it stays at 3.9, so when the ask drops to a jog it falls from the sprint's
+own speed and the jog takes over within about 0.4 s, as quickly as speeding up picks the sprint (task 46d-b; before,
+it fell from 6 and the sprint kept the whole jog step). The path counts twice as much as the pose for the same reason:
+a gait change has to beat the jump in foot speeds.
 
 **The search.** Every `searchEvery` seconds (0.1) it compares the query with every frame and keeps the nearest, leaving
 out frames within 0.2 s of where it already is. It only jumps when the best frame is cheaper than staying by

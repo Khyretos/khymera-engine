@@ -129,6 +129,7 @@ set(ENGINE_SOURCES
     src/OrderScript.cpp
     src/OrderBridge.cpp
     src/NodeGraph.cpp
+    src/MaterialGraph.cpp
     src/Diagnostic.cpp
     src/TouchGestures.cpp
     src/TouchControls.cpp

@@ -1,12 +1,14 @@
 // Motion matching (task 46d): the database's features, the search, the predicted path and the matcher picking clips.
 #include "kke/AnimPlayer.h"
 #include "kke/AnimRig.h"
+#include "kke/ModelAsset.h"
 #include "kke/MotionMatching.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace {
@@ -212,4 +214,46 @@ TEST(MotionMatching, ACustomStateGivesItsTravelToTheRootMotion) {
         z += p.rootMotion().z;
     }
     EXPECT_GT(z, 4.0f); // two seconds, most of them running
+}
+
+// Task 46d-b: the UAL mannequin's own loops, as the recipe plays them (in place, paced by their feet). After a sprint the
+// matcher has to drop to a jog about as soon as it rises from a jog to a sprint (the PC's re-film: it stayed in the
+// sprint for the whole 2.5 s jog step, while speeding up took 0.1 s).
+TEST(MotionMatching, OnTheMannequinSlowingDownIsAsQuickAsSpeedingUp) {
+    const std::string file = "assets/animations/UAL1_Standard.fbx";
+    if (!std::filesystem::exists(file)) GTEST_SKIP() << file << " is not here (assets are out of git)";
+    ModelData model = loadModel(file);
+    AnimationSet set(model);
+    mm::DatabaseOptions opt;
+    for (const char* name : { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop" }) {
+        const int c = set.find(name);
+        ASSERT_GE(c, 0) << name;
+        opt.clips.push_back(c);
+    }
+    mm::Database db;
+    std::string error;
+    ASSERT_TRUE(db.build(set, model, opt, error)) << error;
+    mm::Matcher m;
+    m.start(set, db);
+    Pose pose;
+    // Seconds until it plays `clip`, giving it up to 2.5 s (the recipe's step).
+    auto secondsTo = [&](float speed, const char* clip) {
+        m.setGoal(glm::vec2(0.0f, speed), glm::vec2(0.0f, 1.0f));
+        for (int i = 0; i < 150; ++i) {
+            if (m.clip() == set.find(clip)) return float(i) / 60.0f;
+            m.update(1.0f / 60.0f, pose);
+        }
+        return 99.0f;
+    };
+    // The recipe asks 6 m/s of a sprint that goes about 3.9: the matcher's velocity stops at the fastest clip.
+    EXPECT_NEAR(db.topSpeed(), glm::length(db.pace(set.find("Sprint_Loop"))), 0.3f);
+    secondsTo(3.0f, "Jog_Fwd_Loop");
+    for (int i = 0; i < 150; ++i) m.update(1.0f / 60.0f, pose); // settled in the jog
+    const float up = secondsTo(6.0f, "Sprint_Loop");
+    const uint64_t before = m.jumps();
+    for (int i = 0; i < 150; ++i) m.update(1.0f / 60.0f, pose);
+    EXPECT_LE(m.jumps() - before, 3u); // settled in the sprint: it doesn't twitch between frames
+    const float down = secondsTo(3.0f, "Jog_Fwd_Loop");
+    EXPECT_LT(up, 0.6f);
+    EXPECT_LT(down, 0.6f);
 }

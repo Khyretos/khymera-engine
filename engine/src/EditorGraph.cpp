@@ -50,7 +50,7 @@ bool readText(const std::filesystem::path& path, std::string& out)
 bool mayHoldGraphs(const std::filesystem::path& path)
 {
     const std::string name = path.filename().string();
-    if (endsWith(name, ".graph.json") || isSceneName(name))
+    if (endsWith(name, ".graph.json") || endsWith(name, ".matgraph.json") || isSceneName(name))
         return true;
     // Palette block files live in a game's blocks/ folder.
     const bool data = endsWith(name, ".json") || endsWith(name, ".yml") || endsWith(name, ".yaml");
@@ -68,7 +68,18 @@ std::vector<GraphSource> graphsInFile(const std::filesystem::path& path, std::st
         return std::vector<GraphSource>{};
     };
     try {
-        if (endsWith(name, ".graph.json")) {
+        if (endsWith(name, ".matgraph.json")) {
+            // A material graph (task 220b, kke/MaterialGraph.h): the same format, its own node library.
+            std::string text;
+            if (!readText(path, text))
+                return fail("Can't read " + file + ".");
+            GraphSource s;
+            s.graph = NodeGraph::fromJson(text, file);
+            s.label = s.graph.name.empty() ? name.substr(0, name.size() - 14) : s.graph.name;
+            s.file = file;
+            s.ownFile = true;
+            out.push_back(std::move(s));
+        } else if (endsWith(name, ".graph.json")) {
             std::string text;
             if (!readText(path, text))
                 return fail("Can't read " + file + ".");

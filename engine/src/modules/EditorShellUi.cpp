@@ -745,6 +745,8 @@ void EditorModule::registerCommands() {
     add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
         "Makes the bottom panel about half the window (for the Animation, State Machine, Clip Viewer and Lighting panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
     add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });
+    add("graph.newMaterial", "Graph", "New Material Graph", "", nf::CodSymbolColor,
+        "A surface's look from nodes in the Node Graph tab; Save bakes its texture maps (docs/MATERIAL_GRAPH.md).", [this] { openGraph("new-material"); });
     for (const char* ex : { "bat", "door" }) {
         const std::string id = std::string("graph.example.") + ex;
         const std::string title = std::string("Open Example: ") + char(std::toupper(static_cast<unsigned char>(ex[0]))) + (ex + 1);

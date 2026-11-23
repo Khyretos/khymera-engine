@@ -67,6 +67,21 @@ you and fade after eight seconds.
 | `fade` | seconds the fade takes | 1 |
 | `opacity` | 0 to 1 | 1 |
 
+## Surfaces made from nodes
+
+Three looks built as material graphs ([MATERIAL_GRAPH.md](../MATERIAL_GRAPH.md)): bricks into a colour ramp, noise
+into rust on steel, cells into mossy stone. `matgraph.bake` turns each into texture maps (colour, normal from height,
+roughness, metallic) in the game's `materials/` folder and loads a ball and a cube wearing them; `save = true` also
+writes the graph, so the editor's Node Graph tab opens it to change.
+
+![A brick ball and cube, rusty steel and mossy stone, baked from material graphs](media/material_graph.jpg)
+
+```lua title="material_graph.lua"
+--8<-- "docs/cookbook/recipes/material_graph.lua"
+```
+
+[Download material_graph.lua](recipes/material_graph.lua){ .md-button }
+
 ## A room lit through its window
 
 Sky light comes from everywhere, so a closed room would be as bright

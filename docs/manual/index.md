@@ -28,6 +28,7 @@ Plain words, small steps, and a link to the exact file for every claim.
 | make far things **cheaper** (levels of detail, cross-fade, hair LOD) | [The engine API for games](new-apis.md) "Levels of detail and hair LOD", [LOD.md](../LOD.md) |
 | write an editor **panel** or a debug tool | [The editor](editor.md) "For tool authors", [The engine API for games](new-apis.md) "`kke::gui`" |
 | check the real-time light against a **path-traced** reference | [PATH_TRACE.md](../PATH_TRACE.md), the editor's Path traced panel |
+| make a surface's **look from nodes** (bricks, rust, stone) and bake its texture maps | [MATERIAL_GRAPH.md](../MATERIAL_GRAPH.md), the Node Graph tab's New material graph, `matgraph.bake` |
 | see what **reloads** while the game runs | [The editor](editor.md) "Live reload" row |
 | see every **video, screenshot, paper and function** on one page | the manual page, `showcase/manual.html` (made by `showcase-page/build_manual.py`) |
 | find a lesson ("how should this feel and look?") | [Lessons](../lessons/index.md) |

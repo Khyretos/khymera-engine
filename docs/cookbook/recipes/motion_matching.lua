@@ -37,9 +37,48 @@ local function along(who)
   return d / d:length()
 end
 
-local t, lastClip = 0, ""
+-- Foot slide: how far the planted foot (the lower one, within 3 cm of the lowest a foot has been) moves over the ground, in cm per second of standing
+-- on it, over the last 2.5 s step. A clip played at its own pace keeps it near 0; a blend between paces slides.
+local hud = ui and ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #ffffff; pointer-events: none; }
+  #panel { position: absolute; left: 20dp; top: 20dp; padding: 8dp 16dp; background-color: #10131ecc;
+           border-radius: 8dp; font-size: 18dp; }
+</style></head>
+<body><div id="panel">Foot slide: mixer <span id="mixed">-</span> · matched <span id="matched">-</span> cm/s</div></body></rml>
+]])
+local slide = { [mixed] = { dist = 0, time = 0 }, [matched] = { dist = 0, time = 0 } }
+local function measureSlide(who, dt)
+  local s = slide[who]
+  local l, r = models.bonePosition(who, "foot_l"), models.bonePosition(who, "foot_r")
+  if not l or not r then return end
+  local low, name = l, "l"
+  if r.y < l.y then low, name = r, "r" end
+  s.floor = math.min(s.floor or low.y, low.y)       -- the ankle bone's height when the foot is flat on the ground
+  if low.y < s.floor + 0.03 and s.foot == name and s.at then
+    s.dist = s.dist + Vec(low.x - s.at.x, 0, low.z - s.at.z):length()
+    s.time = s.time + dt
+  end
+  s.foot, s.at = name, low
+end
+local function showSlide()
+  for who, id in pairs({ [mixed] = "mixed", [matched] = "matched" }) do
+    local s = slide[who]
+    local cm = s.time > 0 and s.dist / s.time * 100 or 0
+    if hud then ui.text(hud, id, string.format("%.1f", cm)) end
+    s.dist, s.time = 0, 0
+  end
+end
+
+local t, lastClip, step = 0, "", 0
 hook.Add("Think", "motion_matching", function(dt)
   t = t + dt
+  measureSlide(mixed, dt)
+  measureSlide(matched, dt)
+  if math.floor(t / 2.5) ~= step then
+    step = math.floor(t / 2.5)
+    showSlide()
+  end
   local speed = plan[math.floor(t / 2.5) % #plan + 1]
 
   -- Left: the mixer follows the number; the body moves at the number's speed.

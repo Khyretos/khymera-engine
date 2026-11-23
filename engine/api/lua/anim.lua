@@ -54,7 +54,7 @@ function anim.layer(inst, n, opts) end
 --- and face a third, two thirds and one second later. A few times a second the frame nearest to
 --- the pose now plus the path asked for (anim.matchGoal) is picked and played from; each jump is
 --- covered by inertialization. Run anim.extractRootMotion on the model first and move the body by
---- anim.rootMotion. weights: how much each part counts (default feet 0.75, the rest 1, facing 1.5).
+--- anim.rootMotion. weights: how much each part counts (default feet 0.75, foot and hip speed 1, path 2, facing 1.5).
 ---@param inst InstanceId A skinned model this script spawned
 ---@param opts {clips: table, fade?: number, searchEvery?: number, blend?: number, halfLife?: number, weights?: table} The clips and settings
 ---@return integer frames Frames in its database

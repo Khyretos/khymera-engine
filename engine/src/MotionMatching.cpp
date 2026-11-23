@@ -172,6 +172,7 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
                 raw[size_t(kStart[4] + 2 * int(k))] = d.x;
                 raw[size_t(kStart[4] + 2 * int(k) + 1)] = d.y;
             }
+            m_topSpeed = std::max(m_topSpeed, glm::length(glm::vec2(raw[size_t(kStart[3] + 4)], raw[size_t(kStart[3] + 5)])) / kTrajTimes[2]);
             m_raw.insert(m_raw.end(), raw.begin(), raw.end());
             m_entries.push_back(Entry{ clip, t, loop });
             any = true;
@@ -361,6 +362,10 @@ void Matcher::update(float dt, Pose& out) {
     // predicted from it, and it stands in for the hip velocity in the query, so the search leans toward the clip the
     // player wants within a few tenths of a second even when no clip blends from here to there.
     m_velocity += (m_wantVelocity - m_velocity) * (1.0f - std::exp(-0.69314718f / std::max(1e-4f, halfLife) * dt));
+    // No faster than any clip goes (task 46d-b): asked for 6 m/s with a sprint of 3.9, the velocity stays at 3.9, so
+    // when the ask drops to a jog it falls from the sprint's speed, not from 6, and the jog wins as soon as speeding up
+    // won the sprint (it took the whole 2.5 s step before).
+    if (const float top = m_db->topSpeed(), now = glm::length(m_velocity); top > 0.0f && now > top) m_velocity *= top / now;
     m_goal = predict(m_velocity, m_wantVelocity, m_wantFacing, halfLife);
     m_sinceSearch += dt;
     const bool atEnd = !m_loop && m_time >= m_set->duration(m_clip) - 3.0f / 30.0f;

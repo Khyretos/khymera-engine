@@ -15,6 +15,7 @@
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/LuaCheck.h"
+#include "kke/MaterialGraph.h"
 #include "kke/NodeGraph.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -54,6 +55,15 @@ struct GraphViewState {
 
     NodeLibrary library;
     bool libraryMade = false;
+
+    // A material graph (task 220b, kke/MaterialGraph.h): its own nodes, checked by matgraph::check, baked to texture maps
+    // instead of becoming Lua. The side panel shows the look (a tile and a lit ball) instead of the Lua.
+    bool material = false;
+    bool libraryIsMaterial = false;
+    matgraph::Maps preview;            // baked small whenever the graph changes
+    std::vector<uint32_t> ball;        // the lit ball, kBall x kBall packed colours (0: outside it)
+    std::string previewError;
+    static constexpr int kPreview = 128, kBall = 56;
 
     editor::GraphCanvas canvas;
     bool fitPending = true;
@@ -416,6 +426,123 @@ void pushGraphStep(UndoStack& undo, const std::shared_ptr<GraphViewState>& state
     undo.push({ label, [restore, before] { restore(before); }, [restore, after] { restore(after); } });
 }
 
+// ---------------------------------------------------------------- material graphs (task 220b)
+
+glm::vec3 linearOf(const uint8_t* rgb) { return glm::pow(glm::vec3(rgb[0], rgb[1], rgb[2]) / 255.0f, glm::vec3(2.2f)); }
+
+// Checks a material graph (matgraph::check, as the issue strip's findings) and bakes its small preview and lit ball.
+void checkMaterialGraph(GraphViewState& g) {
+    g.compiled = CompiledGraph{};
+    g.tokens.clear();
+    g.luaLines.clear();
+    g.diags.clear();
+    for (const GraphIssue& i : matgraph::check(g.shown.graph)) {
+        Diagnostic d;
+        d.source = "material-graph";
+        d.file = g.shown.graph.name;
+        d.severity = i.error ? Severity::Error : Severity::Hint;
+        d.code = i.code;
+        d.message = i.message;
+        if (i.node) d.nodeId = i.node;
+        d.pin = i.pin;
+        g.diags.push_back(std::move(d));
+    }
+    g.previewError.clear();
+    g.preview = matgraph::bake(g.shown.graph, GraphViewState::kPreview, &g.previewError);
+    const int n = GraphViewState::kBall, p = g.preview.size;
+    g.ball.assign(size_t(n) * size_t(n), 0u);
+    if (p == 0) return;
+    // A ball lit by a sun from the top left, the maps wrapped round it twice: plain Lambert plus a Blinn-Phong highlight
+    // as sharp as the roughness says, enough to see colour, bumps and shine (the game's own shading is the real look).
+    const glm::vec3 sun = glm::normalize(glm::vec3(-0.5f, 0.7f, 0.6f)), half = glm::normalize(sun + glm::vec3(0.0f, 0.0f, 1.0f));
+    for (int y = 0; y < n; ++y)
+        for (int x = 0; x < n; ++x) {
+            const float px = (float(x) + 0.5f) / float(n) * 2.0f - 1.0f, py = 1.0f - (float(y) + 0.5f) / float(n) * 2.0f;
+            const float r2 = px * px + py * py;
+            if (r2 > 1.0f) continue;
+            const glm::vec3 nrm(px, py, std::sqrt(1.0f - r2));
+            const float u = std::atan2(nrm.x, nrm.z) / 6.2831853f + 0.5f, v = 0.5f + std::asin(std::clamp(nrm.y, -1.0f, 1.0f)) / 3.14159265f;
+            const int tx = std::clamp(int(u * 2.0f * float(p)) % p, 0, p - 1), ty = std::clamp(int((1.0f - v) * float(p)), 0, p - 1);
+            const size_t i = (size_t(ty) * size_t(p) + size_t(tx)) * 4;
+            const glm::vec3 albedo = linearOf(&g.preview.albedo[i]), glow = linearOf(&g.preview.emission[i]);
+            const glm::vec3 nt = glm::vec3(g.preview.normal[i], g.preview.normal[i + 1], g.preview.normal[i + 2]) / 127.5f - 1.0f;
+            const glm::vec3 t = glm::normalize(glm::vec3(nrm.z, 0.0f, -nrm.x) + glm::vec3(1e-5f, 0.0f, 0.0f)), b = glm::cross(nrm, t);
+            const glm::vec3 lit = glm::normalize(t * nt.x + b * nt.y + nrm * nt.z);
+            const float rough = std::max(float(g.preview.roughness[i]) / 255.0f, 0.05f), metal = float(g.preview.metallic[i]) / 255.0f;
+            const float diffuse = std::max(glm::dot(lit, sun), 0.0f);
+            const float shine = std::clamp(2.0f / (rough * rough * rough * rough) - 2.0f, 1.0f, 2048.0f);
+            const float spec = std::pow(std::max(glm::dot(lit, half), 0.0f), shine) * (1.0f - rough) * 0.6f;
+            const glm::vec3 c = albedo * (0.12f + 0.88f * diffuse) * (1.0f - metal * 0.7f) + spec * glm::mix(glm::vec3(1.0f), albedo, metal) + glow;
+            const glm::vec3 s = glm::pow(glm::clamp(c, glm::vec3(0.0f), glm::vec3(1.0f)), glm::vec3(1.0f / 2.2f)) * 255.0f;
+            g.ball[size_t(y) * size_t(n) + size_t(x)] = ui::rgba(uint32_t(s.r), uint32_t(s.g), uint32_t(s.b));
+        }
+}
+
+// Draws one baked map as `cells` x `cells` squares (every texel when cells is the map's size), moved by `shift` of a tile
+// each way (0.5: the map's own edges meet in the middle, so a seam would show there).
+void drawMap(gui::DrawList dl, const std::vector<uint8_t>& map, int size, glm::vec2 at, float side, int cells, float shift = 0.0f) {
+    const float cell = side / float(cells);
+    const int step = std::max(1, size / cells), offset = int(std::lround(shift * float(size)));
+    for (int y = 0; y < cells; ++y)
+        for (int x = 0; x < cells; ++x) {
+            // The average of the texels the square covers, so thin lines (mortar) still show when it is drawn smaller.
+            uint32_t sum[3] = { 0, 0, 0 };
+            for (int dy = 0; dy < step; ++dy)
+                for (int dx = 0; dx < step; ++dx) {
+                    const int tx = (x * step + dx + offset) % size, ty = (y * step + dy + offset) % size;
+                    const uint8_t* c = &map[(size_t(ty) * size_t(size) + size_t(tx)) * 4];
+                    for (int k = 0; k < 3; ++k) sum[k] += c[k];
+                }
+            const uint32_t n = uint32_t(step * step);
+            const glm::vec2 lo = at + glm::vec2(float(x), float(y)) * cell;
+            dl.addRectFilled(lo, lo + glm::vec2(cell + 0.5f), ui::rgba(sum[0] / n, sum[1] / n, sum[2] / n));
+        }
+}
+
+// The side panel of a material graph: the colour moved half a tile (a seam would show in the middle), a lit ball, the normal map,
+// and what it is made of.
+void materialLookPanel(GraphViewState& g, float width) {
+    const float fs = gui::fontSize();
+    ui::heading(nf::CodSymbolColor, "Look");
+    gui::sameLine();
+    gui::textDisabled("what Save bakes");
+    ui::explain("The material's look",
+                "Baked small every time the graph changes: the colour map moved half a tile (its edges meet in the middle, where a "
+                "seam would show), a ball lit by a "
+                "sun with the normal, roughness and metallic maps on it, and the normal map. Save writes the full-size maps (512 x 512) "
+                "to materials/<name>/ with a .mtl any model can use and preview.obj to look at it in a game.");
+    gui::separator();
+    gui::pushTextWrapPos(0.0f);
+    if (g.preview.size == 0) {
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Bad)), "%s",
+                         g.previewError.empty() ? "Nothing to show yet." : ("Can't bake: " + g.previewError).c_str());
+        gui::popTextWrapPos();
+        return;
+    }
+    gui::DrawList dl = gui::windowDrawList();
+    const float side = std::floor(std::min(width - fs * 1.2f, fs * 15.0f));
+    glm::vec2 at = gui::cursorScreenPos();
+    drawMap(dl, g.preview.albedo, g.preview.size, at, side, 64, 0.5f);
+    gui::dummy(glm::vec2(side, side));
+    gui::textDisabled("Colour, moved half a tile: its edges meet in the middle");
+    const int n = GraphViewState::kBall;
+    const float half = std::floor(side * 0.5f - fs * 0.25f), cell = half / float(n);
+    at = gui::cursorScreenPos();
+    dl.addRectFilled(at, at + glm::vec2(half), ui::colour(ui::Colour::Night));
+    for (int y = 0; y < n; ++y)
+        for (int x = 0; x < n; ++x)
+            if (const uint32_t c = g.ball[size_t(y) * size_t(n) + size_t(x)])
+                dl.addRectFilled(at + glm::vec2(float(x), float(y)) * cell, at + glm::vec2(float(x + 1), float(y + 1)) * cell + glm::vec2(0.5f), c);
+    drawMap(dl, g.preview.normal, g.preview.size, at + glm::vec2(half + fs * 0.5f, 0.0f), half, 32);
+    gui::dummy(glm::vec2(side, half));
+    gui::textDisabled("Lit ball, and the normal map");
+    gui::dummy(glm::vec2(0.0f, fs * 0.3f));
+    gui::text("Made of: %s", g.preview.physical.empty() ? "not said (the Material node's Made of)" : g.preview.physical.c_str());
+    gui::text("Roughness %.2f, metallic %.2f on average", double(g.preview.averageRoughness), double(g.preview.averageMetallic));
+    if (g.preview.emits) gui::text("It glows (an emission map is written)");
+    gui::popTextWrapPos();
+}
+
 } // namespace
 
 bool EditorModule::openGraph(const std::string& what, std::string* error) {
@@ -430,12 +557,24 @@ bool EditorModule::openGraph(const std::string& what, std::string* error) {
         editor::GraphSource s;
         s.label = "New graph";
         s.graph.name = "New graph";
+        g.material = false;
+        g.sources = { s };
+        showSource(g, s);
+    } else if (what == "new-material") {
+        editor::GraphSource s;
+        s.label = "New material";
+        s.graph = matgraph::newGraph("New material");
+        g.material = true;
+        g.showLua = true; // the look, beside the graph
         g.sources = { s };
         showSource(g, s);
     } else if (std::error_code ec; std::filesystem::is_regular_file(what, ec)) {
         std::string why;
         std::vector<editor::GraphSource> found = editor::graphsInFile(what, &why);
         if (found.empty()) return fail(why);
+        const std::string fname = std::filesystem::path(what).filename().string();
+        g.material = fname.size() > 14 && fname.compare(fname.size() - 14, 14, ".matgraph.json") == 0;
+        if (g.material) g.showLua = true;
         g.sources = found;
         showSource(g, found.front());
     } else {
@@ -445,6 +584,7 @@ bool EditorModule::openGraph(const std::string& what, std::string* error) {
         std::vector<editor::GraphSource> examples = editor::exampleGraphs();
         auto it = std::find_if(examples.begin(), examples.end(), [&](const editor::GraphSource& s) { return s.block == want; });
         if (it == examples.end()) return fail("No graph file or example called \"" + what + "\".");
+        g.material = false;
         g.sources = std::move(examples);
         showSource(g, *it);
     }
@@ -468,7 +608,14 @@ bool EditorModule::saveGraph(std::string* message) {
             auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
             const std::string root = scripts ? scripts->gameFolder() : std::string();
             if (root.empty()) {
-                msg = "Not saved: this game has no folder of its own to put graphs/ in.";
+                msg = g.material ? "Not saved: this game has no folder of its own to put materials/ in."
+                                 : "Not saved: this game has no folder of its own to put graphs/ in.";
+            } else if (g.material) {
+                const std::string stem = fileSafe(g.shown.graph.name);
+                to = std::filesystem::path(root) / "materials" / (stem + ".matgraph.json");
+                std::error_code ec;
+                for (int n = 2; std::filesystem::exists(to, ec) && n < 100; ++n)
+                    to = std::filesystem::path(root) / "materials" / (stem + "-" + std::to_string(n) + ".matgraph.json");
             } else {
                 const std::string stem = fileSafe(g.shown.graph.name);
                 to = std::filesystem::path(root) / "graphs" / (stem + ".graph.json");
@@ -479,7 +626,9 @@ bool EditorModule::saveGraph(std::string* message) {
         }
         if (!to.empty()) {
             std::string why;
-            if (writeFile(to, g.shown.graph.toJson(), why)) {
+            std::error_code mk;
+            std::filesystem::create_directories(to.parent_path(), mk);
+            if (writeFile(to, g.material ? matgraph::toJson(g.shown.graph) : g.shown.graph.toJson(), why)) {
                 ok = true;
                 const bool copy = !g.shown.ownFile;
                 g.shown.file = to.generic_string();
@@ -487,6 +636,17 @@ bool EditorModule::saveGraph(std::string* message) {
                 g.dirty = false;
                 g.filesAt = -100.0;
                 msg = (copy ? "Saved a copy of the graph to " : "Saved the graph to ") + to.generic_string();
+                if (g.material) {
+                    // A material is saved baked: its maps go next to it, in a folder named like the file.
+                    std::string stem = to.filename().string();
+                    stem = stem.substr(0, stem.size() - 14);
+                    std::string bakeWhy;
+                    const matgraph::Maps maps = matgraph::bake(g.shown.graph, 512, &bakeWhy);
+                    if (maps.size > 0 && matgraph::writeMaps(maps, to.parent_path() / stem, stem, nullptr, &bakeWhy))
+                        msg += ", baked to " + (to.parent_path() / stem).generic_string() + "/";
+                    else
+                        msg += " (not baked: " + bakeWhy + ")";
+                }
             } else {
                 msg = "Not saved: " + why;
             }
@@ -503,7 +663,14 @@ bool EditorModule::saveGraph(std::string* message) {
 
 void EditorModule::graphPage() {
     GraphViewState& g = graphView();
+    if (g.libraryMade && g.libraryIsMaterial != g.material) g.libraryMade = false;
+    if (!g.libraryMade && g.material) {
+        g.library = matgraph::library();
+        g.libraryMade = true;
+        g.libraryIsMaterial = true;
+    }
     if (!g.libraryMade) {
+        g.libraryIsMaterial = false;
         auto* scripts = m_app->getModule<ScriptModule>();
         static const std::vector<ApiFunction> noFunctions;
         static const std::vector<ApiEvent> noEvents;
@@ -511,7 +678,12 @@ void EditorModule::graphPage() {
         g.libraryMade = true;
     }
     // The checker runs when the graph changed (or strict mode was flipped).
-    if (g.has && (g.checkedVersion != g.version || g.checkedStrict != m_prefs.strict)) {
+    if (g.has && g.material && (g.checkedVersion != g.version || g.checkedStrict != m_prefs.strict)) {
+        checkMaterialGraph(g);
+        g.checkedVersion = g.version;
+        g.checkedStrict = m_prefs.strict;
+    }
+    if (g.has && !g.material && (g.checkedVersion != g.version || g.checkedStrict != m_prefs.strict)) {
         CompileOptions opts;
         opts.source = "graph:" + g.shown.graph.name;
         opts.block = g.shown.block;
@@ -559,6 +731,11 @@ void EditorModule::graphPage() {
             gui::dummy(glm::vec2(0, fs * 0.3f));
         }
         if (ui::button(nf::CodNewFile, "New graph", "Start an empty graph. Space (or a right click on the canvas) adds a node.")) openGraph("new");
+        gui::sameLine();
+        if (ui::button(nf::CodSymbolColor, "New material graph",
+                       "A surface's look from nodes: patterns, colours and maths into one Material output. Save bakes it to texture maps "
+                       "(materials/<name>/) any model can use."))
+            openGraph("new-material");
         gui::dummy(glm::vec2(0, fs * 0.4f));
         ui::heading(nf::CodBook, "Examples");
         for (const editor::GraphSource& s : editor::exampleGraphs()) {
@@ -638,6 +815,7 @@ void EditorModule::graphToolbar() {
     gui::setNextItemWidth(fs * 16.0f);
     if (gui::beginCombo("##graphPick", current.c_str(), gui::ComboFlags::HeightLarge)) {
         if (ui::selectable(nf::CodNewFile, "New graph", false, "An empty graph to build from nothing.")) openGraph("new");
+        if (ui::selectable(nf::CodSymbolColor, "New material graph", false, "A surface's look from nodes, baked to texture maps when saved.")) openGraph("new-material");
         if (g.sources.size() > 1 && !g.sources.front().file.empty()) {
             gui::separatorText(std::filesystem::path(g.sources.front().file).filename().string().c_str());
             for (size_t i = 0; i < g.sources.size(); ++i) {
@@ -672,7 +850,11 @@ void EditorModule::graphToolbar() {
     }
     if (!g.has) return;
     gui::sameLine();
-    if (ui::iconButton(nf::CodSave, "graphSave", "Save", g.shown.ownFile ? "Write the graph back to its file." : "Write a copy of the graph to the game's graphs/ folder.", "Ctrl+S"))
+    if (ui::iconButton(nf::CodSave, "graphSave", "Save",
+                       g.material ? (g.shown.ownFile ? "Write the material back to its file and bake its maps next to it."
+                                                     : "Write the material to the game's materials/ folder and bake its maps next to it.")
+                                  : (g.shown.ownFile ? "Write the graph back to its file." : "Write a copy of the graph to the game's graphs/ folder."),
+                       "Ctrl+S"))
         saveGraph();
     // Inside one of the graph's own blocks: the way back.
     if (g.level != 0) {
@@ -709,7 +891,8 @@ void EditorModule::graphToolbar() {
     ui::explain("Zoom", "How big the canvas is drawn. The wheel zooms around the mouse; Frame (F) fits the graph in the view.");
     gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
-    if (ui::toggle(nf::CodCode, "Show Lua", &g.showLua, "Show Lua", "The Lua the graph becomes, beside it. Hover a line to see which node made it; click to pick that node."))
+    if (g.material ? ui::toggle(nf::CodSymbolColor, "Show look", &g.showLua, "Show look", "The material's look beside the graph: one tile of its colour and a lit ball.")
+                   : ui::toggle(nf::CodCode, "Show Lua", &g.showLua, "Show Lua", "The Lua the graph becomes, beside it. Hover a line to see which node made it; click to pick that node."))
         g.fitPending = true; // the canvas got narrower or wider
     ui::popIconTint();
 
@@ -1450,8 +1633,12 @@ void EditorModule::graphCanvas() {
 
 // ---------------------------------------------------------------- the Lua beside it
 
-void EditorModule::graphLuaPanel(float) {
+void EditorModule::graphLuaPanel(float width) {
     GraphViewState& g = graphView();
+    if (g.material) {
+        materialLookPanel(g, width);
+        return;
+    }
     const float fs = gui::fontSize();
     ui::heading(nf::CodCode, "Lua");
     gui::sameLine();

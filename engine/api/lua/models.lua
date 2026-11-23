@@ -24,6 +24,14 @@ function models.autoLod(on) end
 ---@return string[] unknown Reading: bones nothing recognised
 function models.boneNames(model, names) end
 
+--- The bone's world position this frame, as posed by its animation, matcher or ragdoll. The
+--- bone is named as in the file or canonically ("foot_l", "hand_r"). The motion matching
+--- recipe reads the planted foot with it to show how far it slides.
+---@param inst InstanceId An instance this script spawned
+---@param bone string The bone, e.g. foot_l
+---@return Vec|nil pos World position; nil when the model has no such bone
+function models.bonePosition(inst, bone) end
+
 --- The axis-aligned box around the model as made (before an instance's scale and yaw).
 ---@param model ModelId From models.load
 ---@return Vec min Lowest corner

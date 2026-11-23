@@ -190,6 +190,12 @@ std::vector<NodeDef> builtinNodes() {
 
 } // namespace
 
+NodeLibrary NodeLibrary::fromNodes(std::vector<NodeDef> nodes) {
+    NodeLibrary lib;
+    lib.m_nodes = std::move(nodes);
+    return lib;
+}
+
 NodeLibrary NodeLibrary::fromApi(const std::vector<ApiFunction>& functions, const std::vector<ApiEvent>& events) {
     NodeLibrary lib;
     std::vector<NodeDef> builtins = builtinNodes();
