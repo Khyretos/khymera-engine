@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- hud.lua: the HUD and the win screen (docs/SPEC.md section 3, rows 4 and 14).
 -- Top: both bases' demolition gauges and the match time.
 -- Bottom left: what you carry (a crate, or the item and its rounds left),

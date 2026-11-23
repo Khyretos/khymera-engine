@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- rules.lua: the demolition meter and the win (docs/SPEC.md section 3, rows 3 and 4).
 --
 -- How much of a base still stands. The engine has no call for that yet
@@ -167,7 +168,7 @@ shared.cb.protectedFor = function(who)
   return math.max(0, t - kke.time())
 end
 -- Player 2 joins (split screen): blue spawn, facing their gate, protected.
-hook.Add("PlayerJoined", "cb.rules.join", function()
+hook.Add("CbPlayerJoined", "cb.rules.join", function()
   local p = shared.cb.people and shared.cb.people.p2
   if not p then return end
   p.teleport(bases.blue.spawn, bases.blue.gate.out)

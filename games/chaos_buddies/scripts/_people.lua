@@ -1,3 +1,4 @@
+-- luacheck: read globals p2 (player 2's table, src/Versus.cpp)
 -- _people.lua: the players, one shape for each (loads first: "_" sorts
 -- before the letters). Every other script talks to a person through this,
 -- never to `player` or `p2` directly, so player 2 plays the same game and a

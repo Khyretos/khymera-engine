@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- rival.lua: the blue rival, a simple AI opponent for the MVP (docs/SPEC.md
 -- section 3 row 13, TASKS 1.11, DECISIONS D15 and D22).
 --
@@ -331,7 +332,7 @@ hook.Add("Think", "cb.rival.slap", function()
 end)
 
 -- Player 2 joins the blue team: the rival steps aside (D24).
-hook.Add("PlayerJoined", "cb.rival.retire", function()
+hook.Add("CbPlayerJoined", "cb.rival.retire", function()
   if retired then return end
   retired = true
   dropCrate()

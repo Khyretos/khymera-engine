@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- slap.lua: the slap (docs/SPEC.md section 3 row 10, design/05 "Slaps and ragdolls"),
 -- for every player (scripts/_people.lua).
 -- Tap F (pad X) for a shove, hold up to charge_max_s for a harder slap and

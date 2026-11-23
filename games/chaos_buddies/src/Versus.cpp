@@ -97,10 +97,10 @@ void VersusModule::bringIn() {
         m_p2->inputPlayer = 1;
     }
     // Next to player 1 for one frame: the scripts put them at the blue spawn
-    // (hook "PlayerJoined", scripts/arena.lua).
+    // (hook "CbPlayerJoined", scripts/arena.lua).
     m_p2->start(m_p1->position() + glm::vec3(0.0f, 0.1f, 1.5f), 0.0f);
     kke::log::get(name())->info("versus: player 2 joined (input player {}): split screen, blue team", m_p2->inputPlayer);
-    if (auto* s = m_app->getModule<kke::ScriptModule>()) s->vm().callHook("PlayerJoined", 2);
+    if (auto* s = m_app->getModule<kke::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2);
 }
 
 void VersusModule::updateViews() {

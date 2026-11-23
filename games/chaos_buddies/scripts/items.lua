@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- items.lua: the computers, item pickups and using the items (docs/SPEC.md
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --

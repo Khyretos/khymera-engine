@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- arena.lua: the MVP field (docs/SPEC.md section 3, rows 1, 2, 7, 8).
 -- An 80 x 40 m field with a base at each end. Each base is a 16 x 16 m
 -- square of 3 m walls: steel columns and a steel top beam, brick panels

@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- crates.lua: crate drops, carrying and the build pad count (docs/SPEC.md
 -- section 3, rows 5, 6 and 7; design/04).
 --

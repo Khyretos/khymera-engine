@@ -18,7 +18,7 @@
 //   p2.speedScale([x])          -> 0.1..1, how fast they walk (carrying)
 //   p2.strike({clips...})       -> a swing on their arms
 //   p2.camera()                 -> their camera's position and forward
-//   hook "PlayerJoined" (2)     when player 2 comes in
+//   hook "CbPlayerJoined" (2)     when player 2 comes in
 //
 // Developer switch: KKE_OPTION_COOP=2 brings player 2 in at the start (on the
 // first free controller, or standing still: screenshots). KKE_OPTION_SPLIT=

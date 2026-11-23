@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- data.lua: reads the game's data files (data/match.json, items.json,
 -- crates.json) once, checks them and keeps them in `shared.cb.data` (each
 -- script also reads what it needs with cb.data). Not shared.cb.crates: that
