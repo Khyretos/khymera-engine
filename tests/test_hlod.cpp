@@ -8,6 +8,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <utility>
 
 namespace {
@@ -167,3 +168,27 @@ TEST(Hlod, ObjWrittenCanBeRead) {
     EXPECT_EQ(back.triangleCount(), r.model.triangleCount());
 }
 #endif
+
+// A leaf material keeps its own cut-out picture; the MTL must name it beside the OBJ, never by an absolute path
+// (the loader reads map_Kd from the OBJ's folder, so "/media/..." became "hlod/media/...": the 72f PC run).
+TEST(Hlod, ATextureFromElsewhereIsCopiedBesideTheObj) {
+    namespace fs = std::filesystem;
+    const fs::path src = fs::temp_directory_path() / "kke_hlod_leafsrc";
+    const fs::path dir = fs::temp_directory_path() / "kke_hlod_leafout";
+    fs::remove_all(dir);
+    fs::create_directories(src);
+    const unsigned char px[4] = { 40, 160, 40, 255 };
+    ASSERT_NE(stbi_write_png((src / "leaf.png").string().c_str(), 1, 1, 4, px, 4), 0);
+    kke::ModelData a = gridModel(2, "leaf");
+    a.materials[0].albedoTexture = fs::absolute(src / "leaf.png").string();
+    std::vector<kke::HlodItem> items = { { &a, glm::mat4(1.0f) } };
+    const kke::HlodResult r = kke::hlodBake(items, { .ratio = 1.0f });
+    std::string err;
+    ASSERT_TRUE(kke::hlodWriteObj(r.model, dir / "cell.obj", &err)) << err;
+    EXPECT_TRUE(fs::is_regular_file(dir / "leaf.png"));
+    std::ifstream mtl(dir / "cell.mtl");
+    std::string line, mapKd;
+    while (std::getline(mtl, line))
+        if (line.rfind("map_Kd ", 0) == 0) mapKd = line.substr(7);
+    EXPECT_EQ(mapKd, "leaf.png");
+}

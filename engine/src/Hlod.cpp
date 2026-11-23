@@ -283,6 +283,28 @@ bool hlodWriteAtlas(HlodResult& result, const std::filesystem::path& png, std::s
     return true;
 }
 
+// The texture a stand-in material uses, as the MTL names it: always a name in the OBJ's own folder, because the
+// OBJ loader reads map_Kd relative to that folder (an absolute path came out as ".../hlod/media/...", 72f PC run).
+// A picture already there goes by its name; any other one (a leaf material's own cut-out texture) is copied next
+// to the OBJ, so the hlod folder carries everything it draws and can move with the game.
+static std::string hlodTextureBeside(const std::string& texture, const std::filesystem::path& obj, size_t material) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path dir = obj.has_parent_path() ? obj.parent_path() : fs::path(".");
+    const fs::path tex(texture);
+    if (tex.has_parent_path() && fs::equivalent(tex.parent_path(), dir, ec)) return tex.filename().string();
+    if (!tex.has_parent_path() && fs::exists(dir / tex, ec)) return tex.string(); // already a name beside the OBJ
+    if (!fs::exists(tex, ec)) return tex.filename().string(); // nothing to copy: the name, never a path the loader would prefix
+    fs::path dest = dir / tex.filename();
+    if (fs::exists(dest, ec) && !fs::equivalent(dest, tex, ec)) {
+        // Another picture of the same name is there already: the same bytes are fine, else this one gets its own name.
+        if (fs::file_size(dest, ec) != fs::file_size(tex, ec))
+            dest = dir / (obj.stem().string() + "_m" + std::to_string(material) + "_" + tex.filename().string());
+    }
+    if (!fs::exists(dest, ec)) fs::copy_file(tex, dest, fs::copy_options::overwrite_existing, ec);
+    return dest.filename().string();
+}
+
 bool hlodWriteObj(const ModelData& model, const std::filesystem::path& file, std::string* error) {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
@@ -298,11 +320,7 @@ bool hlodWriteObj(const ModelData& model, const std::filesystem::path& file, std
     for (size_t i = 0; i < model.materials.size(); ++i) {
         const ModelMaterial& m = model.materials[i];
         mat << "newmtl mat" << i << "\nKd " << m.baseColor.x << " " << m.baseColor.y << " " << m.baseColor.z << "\n";
-        if (!m.albedoTexture.empty()) {
-            const std::filesystem::path tex(m.albedoTexture);
-            const bool beside = tex.has_parent_path() && std::filesystem::equivalent(tex.parent_path(), file.has_parent_path() ? file.parent_path() : std::filesystem::path("."), ec); // a picture next to the OBJ goes by its name
-            mat << "map_Kd " << (beside ? tex.filename().string() : m.albedoTexture) << "\n";
-        }
+        if (!m.albedoTexture.empty()) mat << "map_Kd " << hlodTextureBeside(m.albedoTexture, file, i) << "\n";
     }
     uint32_t base = 1; // OBJ counts from 1
     for (const ModelMesh& mesh : model.meshes) {
