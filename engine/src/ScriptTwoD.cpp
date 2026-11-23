@@ -336,15 +336,57 @@ Tilemap* ScriptTwoD::editableMap(int id) {
 std::vector<ScriptTwoD::Mark> ScriptTwoD::marks() const {
     std::vector<Mark> out;
     out.reserve(m_lights.size() + m_sprites.size() + m_occluders.size());
-    for (const Light& l : m_lights) out.push_back({ l.id, "light", l.source, l.light.position, l.light.radius });
-    for (const Sprite& s : m_sprites) out.push_back({ s.id, "sprite", s.source, s.position, std::max(s.size.x, s.size.y) * 0.5f });
+    for (const Light& l : m_lights) out.push_back({ l.id, "light", l.source, l.light.position, l.light.radius, l.home, true });
+    for (const Sprite& s : m_sprites) out.push_back({ s.id, "sprite", s.source, s.position, std::max(s.size.x, s.size.y) * 0.5f, s.home, s.body == 0 && s.rigid == 0 });
     for (const Occluder& o : m_occluders) {
         glm::vec2 c(0.0f);
         for (const glm::vec2& p : o.points) c += p;
         if (!o.points.empty()) c /= float(o.points.size());
-        out.push_back({ o.id, "occluder", o.source, c, 0.0f });
+        out.push_back({ o.id, "occluder", o.source, c, 0.0f, c, false });
     }
     return out;
+}
+
+bool ScriptTwoD::moveMark(const std::string& kind, int id, const glm::vec2& position) {
+    if (kind == "light") {
+        for (Light& l : m_lights)
+            if (l.id == id) {
+                if (l.light.position == position) return false;
+                l.light.position = position;
+                l.edited = true;
+                return true;
+            }
+    } else if (kind == "sprite") {
+        for (Sprite& sp : m_sprites)
+            if (sp.id == id) {
+                if ((sp.body || sp.rigid) || sp.position == position) return false;
+                sp.position = position;
+                sp.edited = true;
+                return true;
+            }
+    }
+    return false;
+}
+
+bool ScriptTwoD::savedMarkPosition(const std::string& kind, const std::string& source, size_t index, glm::vec2& out) const {
+    std::error_code ec;
+    const std::filesystem::path file = mapEditsFile();
+    if (!std::filesystem::is_regular_file(file, ec)) return false;
+    try {
+        std::ifstream in(file);
+        const nlohmann::json j = nlohmann::json::parse(in);
+        const std::string name = std::filesystem::path(source).filename().string();
+        for (const auto& e : j.value("marks", nlohmann::json::array())) {
+            if (e.value("kind", "") != kind || e.value("source", "") != name || e.value("index", size_t(-1)) != index) continue;
+            const auto pos = e.value("pos", std::vector<float>{});
+            if (pos.size() != 2) return false;
+            out = { pos[0], pos[1] };
+            return true;
+        }
+    } catch (const std::exception& e) {
+        log::get("ScriptTwoD")->warn("{}: {}", file.string(), e.what());
+    }
+    return false;
 }
 
 bool ScriptTwoD::moveObject(size_t index, const glm::vec2& position) {
@@ -423,7 +465,19 @@ bool ScriptTwoD::saveMapEdits(std::string* where, std::string* error) const {
         if (o.added) e["added"] = { { "name", o.name }, { "type", o.type }, { "layer", o.layer } };
         objects.push_back(std::move(e));
     }
-    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers }, { "objects", objects } }.dump(1);
+    nlohmann::json marks = nlohmann::json::array();
+    {
+        std::map<std::string, size_t> nth; // per kind and script
+        for (const Light& l : m_lights) {
+            const size_t index = nth["light|" + l.source]++;
+            if (l.edited && l.light.position != l.home) marks.push_back({ { "kind", "light" }, { "source", std::filesystem::path(l.source).filename().string() }, { "index", index }, { "pos", { l.light.position.x, l.light.position.y } } });
+        }
+        for (const Sprite& sp : m_sprites) {
+            const size_t index = nth["sprite|" + sp.source]++;
+            if (sp.edited && !sp.body && !sp.rigid && sp.position != sp.home) marks.push_back({ { "kind", "sprite" }, { "source", std::filesystem::path(sp.source).filename().string() }, { "index", index }, { "pos", { sp.position.x, sp.position.y } } });
+        }
+    }
+    out << nlohmann::json{ { "format", "kke-tilemap-edits-1" }, { "layers", layers }, { "objects", objects }, { "marks", marks } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -1829,6 +1883,12 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             s.position = m_rigid.position(s.rigid);
             s.rotation = m_rigid.angle(s.rigid);
         }
+        s.home = s.position;
+        if (!s.body && !s.rigid)
+            if (glm::vec2 saved; savedMarkPosition("sprite", s.source, size_t(std::count_if(m_sprites.begin(), m_sprites.end(), [&](const Sprite& o) { return o.source == s.source; })), saved)) {
+                s.position = saved;
+                s.edited = true;
+            }
         m_sprites.push_back(s);
         m_active = true;
         lua_pushinteger(L, s.id);
@@ -2334,6 +2394,11 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         l.light.height = std::max(0.01f, ScriptVM::fieldNumber(L, 1, "height", 1.0f));
         l.light.shadows = ScriptVM::fieldBool(L, 1, "shadows", false);
         l.light.shadowDepth = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "shadowDepth", 0.4f));
+        l.home = l.light.position;
+        if (glm::vec2 saved; savedMarkPosition("light", l.source, size_t(std::count_if(m_lights.begin(), m_lights.end(), [&](const Light& o) { return o.source == l.source; })), saved)) {
+            l.light.position = saved;
+            l.edited = true;
+        }
         m_lights.push_back(l);
         lua_pushinteger(L, l.id);
         return 1;

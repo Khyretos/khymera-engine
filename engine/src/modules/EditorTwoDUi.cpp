@@ -1,6 +1,6 @@
 // The editor's 2D panel (task 67, docs/EDITOR.md "The 2D panel"): the tilemaps a game's scripts made with twod.tilemap
 // and twod.tiled, edited on a flat map. Tools: Paint (left button; right button erases), Erase, Fill (flood the same
-// tile), Rect (drag a box), Pick (take the tile under the mouse), Move (drag the objects of a Tiled object layer; right button deletes one) and Add (a point object). The palette is the atlas the layer draws with; Solid
+// tile), Rect (drag a box), Pick (take the tile under the mouse), Move (drag the objects of a Tiled object layer, lights and sprites; right button deletes an object) and Add (a point object). The palette is the atlas the layer draws with; Solid
 // says whether a tile stops bodies. Lights, sprites and occluders the scripts made show as marks on the map. Every
 // stroke, fill and rectangle is one undo step. Save writes tilemap_edits.json in the game's scripts folder, and the
 // same layer (same script, same order) gets its tiles back the next run.
@@ -8,7 +8,7 @@
 // Test steps (nobody has to click): KKE_EDITOR_2D_STEPS=step,step,... runs one step every 10 frames through the same
 // calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
-// objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
+// lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
 #include "kke/modules/EditorModule.h"
 #include "kke/Index.h"
 #include "kke/Parse.h"
@@ -154,6 +154,16 @@ void EditorModule::twodObjectMoved(size_t index, const glm::vec2& from, const gl
     m_twodMsg = "Moved an object; Save writes it, the game gets it on its next run";
 }
 
+void EditorModule::twodMarkMoved(const std::string& kind, int id, const glm::vec2& from, const glm::vec2& to) {
+    const auto at = [this, kind, id](glm::vec2 p) {
+        return [this, kind, id, p] {
+            if (ScriptTwoD* t = scriptTwoD()) t->moveMark(kind, id, p);
+        };
+    };
+    m_undo.push({ "2D: move " + kind, at(from), at(to) });
+    m_twodMsg = "Moved a " + kind + "; Save writes it, the script's next run puts it there";
+}
+
 void EditorModule::twodObjectDelete(size_t index) {
     ScriptTwoD* t = scriptTwoD();
     if (!t || !t->deleteObject(index, true)) return;
@@ -236,6 +246,24 @@ void EditorModule::twodStep(const std::string& step) {
                 m_undo.push({ "2D: solid tile", flag(was), flag(now) });
             }
         }
+    } else if ((cmd == "lightmove" || cmd == "spritemove") && t && f.size() > 3) {
+        // lightmove:N:x:y / spritemove:N:x:y: the Nth light or sprite (from 0), to the cell x, y.
+        float ts = 1.0f;
+        glm::vec2 origin(0.0f);
+        for (const auto& m : maps)
+            if (m.id == m_twodMap) {
+                ts = m.tileSize > 0.0f ? m.tileSize : 1.0f;
+                origin = m.origin;
+            }
+        const std::string kind = cmd == "lightmove" ? "light" : "sprite";
+        const glm::vec2 world = origin + glm::vec2(kke::toFloat(f[2].c_str()), kke::toFloat(f[3].c_str())) * ts;
+        int n = num(1);
+        for (const ScriptTwoD::Mark& mk : t->marks())
+            if (mk.kind == kind && n-- == 0) {
+                const glm::vec2 from = mk.position;
+                if (t->moveMark(kind, mk.id, world)) twodMarkMoved(kind, mk.id, from, world);
+                else m_twodMsg = "That " + kind + " cannot be moved (it follows a body)";
+            }
     } else if ((cmd == "objsel" || cmd == "objmove" || cmd == "objdel" || cmd == "objadd") && t && f.size() > 1) {
         float ts = 1.0f;
         glm::vec2 origin(0.0f);
@@ -492,6 +520,30 @@ void EditorModule::twodPanel() {
                 m_twodObject = best;
                 m_twodGrab = best >= 0;
                 if (best >= 0) m_twodGrabFrom = objs[size_t(best)].position;
+                m_twodMarkGrab = false;
+                if (best < 0) { // no object there: a light or a sprite
+                    float bestM = 12.0f;
+                    for (const ScriptTwoD::Mark& mk : t->marks()) {
+                        if (!mk.movable) continue;
+                        const float d = glm::length(toScreen((mk.position - info->origin) / ts) - m);
+                        if (d < bestM) {
+                            bestM = d;
+                            m_twodMarkGrab = true;
+                            m_twodMarkKind = mk.kind;
+                            m_twodMarkId = mk.id;
+                            m_twodMarkFrom = mk.position;
+                        }
+                    }
+                }
+            }
+            if (m_twodMarkGrab) {
+                if (gui::isMouseDown(kke::MouseButton::Left)) {
+                    t->moveMark(m_twodMarkKind, m_twodMarkId, info->origin + at * ts);
+                } else {
+                    m_twodMarkGrab = false;
+                    for (const ScriptTwoD::Mark& mk : t->marks())
+                        if (mk.kind == m_twodMarkKind && mk.id == m_twodMarkId && mk.position != m_twodMarkFrom) twodMarkMoved(mk.kind, mk.id, m_twodMarkFrom, mk.position);
+                }
             }
             if (hovered && moving && gui::isMouseClicked(kke::MouseButton::Right) && m_twodObject >= 0) twodObjectDelete(size_t(m_twodObject));
             if (m_twodGrab) {
