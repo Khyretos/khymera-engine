@@ -461,9 +461,9 @@ kke::ModelLoadOptions UnityImportDemoModule::packOptions(const StorePack& pack, 
             if (!look.empty()) {
                 const auto m = pack.looks.find(relative);
                 const bool named = m != pack.looks.end() && m->second.count(look) && m->second.at(look).count(part);
-                if (named) return kke::MeshTexture{ lookTexture(pack, relative, look, part), false };
+                if (named) return kke::MeshTexture{ lookTexture(pack, relative, look, part), false, {} };
             }
-            return kke::MeshTexture{ partTextureFor(pack, relative, part), false };
+            return kke::MeshTexture{ partTextureFor(pack, relative, part), false, {} };
         };
     // As Unity shows it: one of each set of alternative parts, faces the
     // right way out (animals only: a person's clothes overlap the body on

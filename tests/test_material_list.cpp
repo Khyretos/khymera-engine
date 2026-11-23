@@ -167,8 +167,8 @@ TEST(ModelAsset, SplitsFoliageByVertexColourAndTexturesEachHalf) {
     kke::ModelLoadOptions opts;
     opts.splitFoliage = true;
     opts.textureForMesh = [](const std::string& mesh, kke::FoliagePart part) -> kke::MeshTexture {
-        if (mesh == "SM_Env_Tree_01_LOD0") return part == kke::FoliagePart::Leaves ? kke::MeshTexture{ "/leaf.tga", true } : kke::MeshTexture{ "/atlas.png", false };
-        if (mesh == "SM_Env_Tree_01_Branches_LOD0") return { "/branches.tga", false };
+        if (mesh == "SM_Env_Tree_01_LOD0") return part == kke::FoliagePart::Leaves ? kke::MeshTexture{ "/leaf.tga", true, {} } : kke::MeshTexture{ "/atlas.png", false, {} };
+        if (mesh == "SM_Env_Tree_01_Branches_LOD0") return { "/branches.tga", false, {} };
         return {};
     };
     const kke::ModelData m = kke::loadModel(path, opts);
