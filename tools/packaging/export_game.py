@@ -551,15 +551,16 @@ def art_check(folder):
         raise ExportError("refusing to export paid/third-party art:\n" + (r.stdout or r.stderr).strip())
 
 
-def archive(folder, plat):
+def archive(folder, plat, label=None):
+    label = label or plat
     if plat == "windows":
-        out = folder.parent / (folder.name + "-windows.zip")
+        out = folder.parent / (folder.name + f"-{label}.zip")
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             for p in sorted(folder.rglob("*")):
                 if p.is_file():
                     z.write(p, Path(folder.name) / p.relative_to(folder))
     else:
-        out = folder.parent / (folder.name + f"-{plat}.tar.gz")
+        out = folder.parent / (folder.name + f"-{label}.tar.gz")
         with tarfile.open(out, "w:gz") as t:
             t.add(folder, arcname=folder.name)
     return out
@@ -758,7 +759,8 @@ def editor_probe(folder, game, say, frames=150):
     say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None):
+    label = label or plat
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, game, say)
     elif rebuild:
@@ -767,7 +769,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     bin_dir = build / "bin"
     if not bin_dir.is_dir():
         raise ExportError(f"{build} has no bin/ folder: build the game first" + (" (export with --rebuild)" if plat == "android" else ""))
-    plat_out = out / plat
+    plat_out = out / label  # "this-pc" for the build the editor runs from, else the platform
     plat_out.mkdir(parents=True, exist_ok=True)
     folder = plat_out / game
     if plat != "android" and game not in programs(bin_dir):
@@ -829,7 +831,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if verify and plat == "linux":
         isolation_check(folder, game, say)
     say("packing")
-    arc = archive(folder, plat)
+    arc = archive(folder, plat, label)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
     if assets:  # the cooked copies in _work are inside the folder now
         shutil.rmtree(out / "_work" / game, ignore_errors=True)
@@ -845,10 +847,11 @@ def main(argv=None):
     ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
     ap.add_argument("--platform", default="host",
-                    help="host: this PC's build (default); linux, windows, android (built in Docker from any PC); a comma list, e.g. linux,windows; or all")
+                    help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); a comma list, e.g. host,windows,android; or all")
     ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
+    ap.add_argument("--host-build", default=None, help="the build folder of 'host' when several platforms are asked (the editor's own build); its folder is <out>/this-pc/")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
     ap.add_argument("--console", action="store_true", help="Windows: the game opens a debug console with its log every time it starts (default: one window, no console; the log goes to logs/)")
     ap.add_argument("--debug-tools", action="store_true", help="keep the developer panels (Ctrl+`: the Lua console and the node viewer) in the export; a game can ask for this itself with game.json \"debugTools\": true. Default off; the editor is never in an export")
@@ -862,13 +865,21 @@ def main(argv=None):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        plats = ["linux", "windows", "android"] if a.platform == "all" else [host_platform() if p == "host" else p for p in a.platform.split(",")]
-        for p in plats:
-            if p not in ("linux", "windows", "android", "macos"):
-                raise ExportError(f"--platform {p}: use linux, windows, android, a comma list of them, or all")
-        for plat in plats:
+        tokens = ["host", "linux", "windows", "android"] if a.platform == "all" else a.platform.split(",")
+        plats = []  # (platform, folder label, explicit build or None)
+        for t in tokens:
+            if t == "host":  # the build the editor runs from, in its own folder next to the container builds'
+                hb = a.host_build or a.build
+                plats.append((host_platform(), "this-pc", Path(hb) if hb else default_trace_build()))
+            elif t in ("linux", "windows", "android", "macos"):
+                plats.append((t, t, None))
+            else:
+                raise ExportError(f"--platform {t}: use host, linux, windows, android, a comma list of them, or all")
+        for plat, label, forced in plats:
             docker_tree = ROOT / "build-docker" / plat
-            if a.build and len(plats) == 1:
+            if forced:
+                build = forced
+            elif a.build and len(plats) == 1:
                 build = Path(a.build)
             elif (docker_tree / "bin").is_dir() and (plat != host_platform() or (docker_tree / "bin" / "tools" / "kke_cook").is_file()):
                 build = docker_tree  # tools/bake's container builds: one build id for every platform, so the art cooks once
@@ -882,14 +893,14 @@ def main(argv=None):
                     raise ExportError("--game all for Android: export each game (tools/bake makes the demos APK)")
                 names = sorted(programs(build / "bin"))
             for name in names:
-                say(f"== {name} for {plat}")
+                say(f"== {name} for {label}")
                 try:
-                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools))
-                except ExportError as e:
-                    if a.game != "all":
-                        raise
-                    say(f"export: {name} for {plat} failed: {e}")
-                    results.append({"ok": False, "error": f"{name}: {e}"})
+                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label)
+                    r["label"] = label
+                    results.append(r)
+                except ExportError as e:  # one target failing does not stop the others
+                    say(f"export: {name} for {label} failed: {e}")
+                    results.append({"ok": False, "error": f"{name}: {e}", "label": label})
         ok = all(r["ok"] for r in results)
     except ExportError as e:
         print(f"export: {e}", file=sys.stderr, flush=True)

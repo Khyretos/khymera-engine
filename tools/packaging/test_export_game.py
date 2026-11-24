@@ -54,11 +54,11 @@ class ExportGame(unittest.TestCase):
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
         plat = export_game.host_platform()
-        folder = out / plat / "kke_demo"
+        folder = out / "this-pc" / "kke_demo"
         if plat != "windows":
             self.assertTrue(os.access(folder / "play.sh", os.X_OK))
             self.assertIn("./kke_demo", (folder / "play.sh").read_text())
-            with tarfile.open(out / plat / f"kke_demo-{plat}.tar.gz") as t:
+            with tarfile.open(out / "this-pc" / "kke_demo-this-pc.tar.gz") as t:
                 self.assertIn("kke_demo/kke_demo", t.getnames())
         self.assertIn('"ok": true', printed)
 

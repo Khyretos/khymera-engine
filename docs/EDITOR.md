@@ -690,13 +690,18 @@ the one the editor was opened on comes first), the **Version** (in the
 names), **Into** (the repository's `dist/export/` by default), **For** and
 **Build it first**, then **Export**.
 
-**For** is where the game will run:
+**Build for** is a list of targets with a tick each (rule 4: a row you can press): **This PC**
+(ticked at first), **Linux binary**, **Windows .exe**, **Android APK**; **Linux AppImage**, **Windows MSI
+installer**, **macOS app** and **iOS app** are greyed out with the reason. One **Export** builds every
+ticked target, each into its own folder, and each row shows building, done or failed. **Show debug
+console** sits under the Windows row; **Include assets** and **Build it first** are under **Options**.
 
-| For | You get | How it is built |
+| Target | You get | How it is built |
 |---|---|---|
-| This PC | `<Into>/linux/<game>/` (the folder to zip) and `<game>-linux.tar.gz` | the build the editor runs from |
-| Windows (.exe) | `<Into>/windows/<game>/` with `<game>.exe` and every DLL beside it, and `<game>-windows.zip` | on this PC, in the Windows build container (MinGW-w64) |
-| Android (.apk) | `<game>-<version>-android-arm64.apk` that starts the game | on this PC, in the Android build container (NDK) |
+| This PC | `<Into>/this-pc/<game>/` (the folder to zip) and `<game>-this-pc.tar.gz` | the build the editor runs from |
+| Linux binary | `<Into>/linux/<game>/` and `<game>-linux.tar.gz` | the Ubuntu container |
+| Windows .exe | `<Into>/windows/<game>/` with `<game>.exe` and every DLL beside it, and `<game>-windows.zip` | on this PC, in the Windows build container (MinGW-w64) |
+| Android APK | `<Into>/android/<game>-<version>-android-arm64.apk` that starts the game | on this PC, in the Android build container (NDK) |
 
 A game or demo that is not built yet is listed too ("not built yet"): Export builds it first, with every build line shown in the window, so no terminal is needed.
 
