@@ -704,9 +704,9 @@ void drawPointer(ImGuiContext* ctx, ImGuiContextHook*) {
     for (int i = 4; i >= 1; --i) {
         const float grow = pad + float(i) * fs * 0.12f * (0.6f + 0.4f * pulse);
         dl->AddRect(ImVec2(rect.Min.x - grow, rect.Min.y - grow), ImVec2(rect.Max.x + grow, rect.Max.y + grow), colour(Colour::Orange, 0.12f * float(5 - i)),
-                    fs * 0.4f, ImDrawFlags_None, fs * 0.15f);
+                    fs * 0.4f, fs * 0.15f);
     }
-    dl->AddRect(ImVec2(rect.Min.x - pad, rect.Min.y - pad), ImVec2(rect.Max.x + pad, rect.Max.y + pad), orange, fs * 0.3f, ImDrawFlags_None, std::max(2.0f, fs * 0.15f));
+    dl->AddRect(ImVec2(rect.Min.x - pad, rect.Min.y - pad), ImVec2(rect.Max.x + pad, rect.Max.y + pad), orange, fs * 0.3f, std::max(2.0f, fs * 0.15f));
     // The arrow from the bubble to the control.
     const float bob = fs * 0.25f * pulse;
     const float tipX = std::clamp(rect.GetCenter().x, bubbleMin.x + fs, bubbleMax.x - fs);
@@ -720,7 +720,7 @@ void drawPointer(ImGuiContext* ctx, ImGuiContextHook*) {
     }
     // The bubble: what to do there, and how to close it.
     dl->AddRectFilled(bubbleMin, bubbleMax, colour(Colour::Night, 0.97f), fs * 0.5f);
-    dl->AddRect(bubbleMin, bubbleMax, orange, fs * 0.5f, ImDrawFlags_None, std::max(1.5f, fs * 0.1f));
+    dl->AddRect(bubbleMin, bubbleMax, orange, fs * 0.5f, std::max(1.5f, fs * 0.1f));
     dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(bubbleMin.x + padding, bubbleMin.y + padding), ImGui::GetColorU32(ImGuiCol_Text), text, nullptr, wrap);
     dl->AddText(ImVec2(bubbleMin.x + padding, bubbleMax.y - padding - okSize.y), colour(Colour::Muted, 1.0f), "Click it, or here to close");
 }
