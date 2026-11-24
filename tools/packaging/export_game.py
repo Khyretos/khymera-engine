@@ -485,7 +485,7 @@ def strip_programs(folder, plat, say):
         if p.is_file() and not p.is_symlink() and (p.suffix.lower() in (".exe", ".dll") or ".so" in p.name or (plat != "windows" and os.access(p, os.X_OK) and p.suffix == "")):
             r = subprocess.run([tool, "--strip-unneeded", str(p)], capture_output=True, text=True)
             if r.returncode != 0:
-                raise ExportError(f"strip failed on {p.name}: {r.stderr.strip()[:300]}")
+                say(f"  (could not strip {p.name}: {r.stderr.strip()[:120]}; it keeps its symbols)")
 
 
 def art_check(folder):
