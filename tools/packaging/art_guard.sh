@@ -13,7 +13,9 @@
 #     docs/KITS.md): names, roles, tags and sizes only, never a mesh. Allowed
 #     only directly in that folder and only when the file says it is a kit
 #     ("format": "kke.kit" at its top), so a mesh renamed .kit.json is still
-#     refused.
+#     refused;
+#   - the offline manual's pages, runtime/manual/**.md and .html: text about
+#     the packs (a lesson named "synty-material-names-..."), never the art.
 set -euo pipefail
 stage="${1:?usage: art_guard.sh STAGE_DIR}"
 [ -d "$stage" ] || { echo "art_guard.sh: '$stage' is not a folder" >&2; exit 2; }
@@ -33,6 +35,7 @@ leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' 
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
 	! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
 	while IFS= read -r f; do
+		case "$f" in ./runtime/manual/*.md | ./runtime/manual/*.html) continue ;; esac
 		[ "$(head -c 8 "$f")" = KKECOOK2 ] && continue
 		is_kit_tags "$f" "$f" && continue
 		echo "$f"
