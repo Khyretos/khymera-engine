@@ -60,13 +60,12 @@ class Run:
 
 def lesson0(r):
     r.shot("projects-page")
-    if r.click("climb_race", step="pick a project in the list"):
+    if r.click("Starter Game", exact=False, step="pick a project in the list"):
         r.ed.settle(10)
         r.shot("project-picked")
-    if r.click("climb_race", double=True, step="double-click a project to open it"):
-        r.ed.wait_for(lambda fr: fr.view and fr.view != "projects", 90)
-        r.ed.settle(120)
-        r.shot("project-open")
+    if r.click("Open in editor", step="press Open in editor on a project that is not built yet"):
+        r.ed.settle(60)
+        r.shot("open-in-editor")
     for label in ("Files", "Assets", "Scene"):
         if r.click(label, step=f"click {label} in the left bar"):
             r.ed.settle(20)
@@ -79,15 +78,11 @@ def lesson1(r):
         return
     r.ed.settle(10)
     r.shot("new-game-box")
-    fr = r.ed.frame()
-    boxes = [i for i in fr.dedup() if i.visible and i.kind in ("input", "inputtext", "text")]
-    if boxes:
-        ok, _ = r.ed.click(boxes[-1])
-        r.ed.type("my_first")
-        r.ed.settle(5)
-        r.shot("name-typed")
-    else:
-        r.gap("type the game's name", "a name box after New game", "no text box found in the frame")
+    # the name box is the grey field under the New game note: a person points at it and clicks
+    r.ed.click_at(890, 132)
+    r.ed.type("my_first")
+    r.ed.settle(5)
+    r.shot("name-typed")
     if r.click("Make", step="press Make"):
         r.ed.settle(30)
         r.shot("game-made")

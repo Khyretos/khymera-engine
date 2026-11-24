@@ -72,3 +72,30 @@ Kees: "think that I am an average person ... otherwise I get lost immediately."
   offering "Ask me anything" in the corner.
 - **Actual:** the Projects page lists every demo and game with a search box, and the shell shows the activity bar,
   side bar, inspector and bottom tabs at once.
+
+## Confirmed by clicking (2026-11-24, driver-clicked, real GPU; pictures in docs/manual/lessons-media/)
+
+Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/editor/uitest, build with ui_items).
+
+## G9. A project must be built with a terminal command before the editor can open or export it (CONFIRMED)
+
+- **Step:** Projects page > click **Starter Game** > **Open in editor**; or File > **Export Game**; or New game > `my_first` > **Make**.
+- **Expected:** the editor builds it (a Build button with progress), then opens it.
+- **Actual:** **Open in editor** stays grey with the yellow line "Not built yet: ./kke build starter_game"
+  (lesson0-02, lesson0-03). After **Make** the line says "Made games/my_first. Build it next: ./kke build my_first"
+  (lesson1-04). **Export Game** opens a window that says "No project is built yet: build one (./kke build <name>),
+  then export it." A beginner with no terminal is stuck at all three. Lessons 1 and 3 stop here.
+
+## G10. The Assets view has nothing to drag until a game with assets is open (CONFIRMED)
+
+- **Step:** click the cube icon (Assets) with the showcase running (lesson0-05).
+- **Expected:** pictures of models to drag into the scene (docs/EDITOR.md "Import, and the asset browser's pictures").
+- **Actual:** the left bar says "No game folder ... Open a game with scripts (File > Projects)"; the Asset tab says
+  "No model picked". Fine once a game is open, but a first-time user reads it as broken.
+
+## G11. Windows opened by the first click are not named for a person (CONFIRMED, small)
+
+- **Step:** New game box: the name field has the placeholder `my_game` and a tooltip "Name"; the harness found no
+  control called "Name" or a text kind it knew, so the click had to be at the field's place on screen.
+- **Expected:** the field is a named control a person (and a test) can find: "Name".
+- **Actual:** it has no label. G11 matters for the AI pointer (G7), which finds controls by name.
