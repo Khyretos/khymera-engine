@@ -24,6 +24,9 @@ import signal
 import sys
 
 
+OPENED = []  # programs started by Open in editor: closed when the run ends
+
+
 class Run:
     def __init__(self, ed, out, lesson):
         self.ed, self.out, self.lesson, self.gaps = ed, pathlib.Path(out), lesson, []
@@ -91,6 +94,48 @@ def lesson1(r):
           "a new game must be built first (./kke build my_first); the editor has no Build button here (confirm by hand)")
 
 
+def lesson1b(r):
+    """Lesson 1 after Make: open a BUILT project (the template, program starter_game), drag a character in,
+    move it, Play. The opened project is a second program: its live link is on the next free port."""
+    import kkui
+    first = r.ed.port
+    r.click("Starter Game", exact=False, step="pick Starter Game in the list")
+    r.ed.settle(10)
+    if not r.click("Open in editor", step="press Open in editor"):
+        return
+    child = None
+    import time
+    t = time.time()
+    while time.time() - t < 180 and child is None:
+        for port in range(7350, 7440):  # the live link starts at 7357 when KKE_LIVE=1 (seen 2026-11-24)
+            if port == first:
+                continue
+            e = kkui.Editor(port, r.out)
+            if e.alive():
+                child = e
+                break
+        time.sleep(1)
+    if child is None:
+        r.gap("open the project", "the project opens with the editor around it", "no second editor came up in 3 minutes")
+        return
+    r.ed = child
+    import re
+    import subprocess
+    out = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True).stdout
+    m = re.search(rf"127\.0\.0\.1:{child.port}\b.*pid=(\d+)", out)
+    if m:
+        OPENED.append(int(m.group(1)))
+    child.settle(120)
+    r.shot("opened")
+    fr = child.frame()
+    print("items after open:", sorted({i.text for i in fr.dedup() if i.visible and i.text})[:60], flush=True)
+    if r.click("Assets", step="click the Assets icon"):
+        child.settle(40)
+        r.shot("assets-view")
+        fr = child.frame()
+        print("assets items:", sorted({i.text for i in fr.dedup() if i.visible and i.text})[:80], flush=True)
+
+
 def lesson3(r):
     r.shot("start")
     if r.click("File", step="open the File menu"):
@@ -107,7 +152,7 @@ def lesson3(r):
                       "none in the window: " + ", ".join(names))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "3": lesson3}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "3": lesson3}
 
 
 def main():
@@ -129,6 +174,8 @@ def main():
     a.bin = a.bin or os.path.join(a.root, "build-release", "bin")
     a.__dict__["out"] = str(out)
     driver.take_lock()
+    signal.signal(signal.SIGALRM, lambda *_: sys.exit('lessons_shots: timed out, stopping and freeing the lock'))
+    signal.alarm(int(os.environ.get('LESSONS_TIMEOUT', '420')))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     sess = driver.Session(a)
     try:
@@ -137,6 +184,11 @@ def main():
         LESSONS[a.lesson](r)
         (out / f"gaps-lesson{a.lesson}.json").write_text(json.dumps(r.gaps, indent=1))
     finally:
+        for pid in OPENED:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
         sess.stop()
         driver.drop_lock()
 
