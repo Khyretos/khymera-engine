@@ -513,7 +513,8 @@ void EditorModule::twodPanel() {
     ScriptTwoD* t = scriptTwoD();
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (maps.empty()) {
-        ui::emptyState(nf::CodSymbolMisc, "No tilemap yet", "Add a tile picture and make a new tilemap below, or let a script make one (twod.tilemap or twod.tiled).");
+        // Short, so the tools below stay on screen in a low bottom panel: a beginner starts right here.
+        ui::hint("No tilemap yet. Add a tile picture, then make a new tilemap. (A script can make one too: twod.tilemap or twod.tiled.)");
         twodTools();
         gui::end();
         return;
@@ -575,7 +576,7 @@ void EditorModule::twodPanel() {
         ui::sameLineIfFits(fsz * 5.0f);
         if (ui::button(nf::CodScreenFull, "Fit", "Fits the whole map in the view.")) m_twodFitted = false;
         ui::sameLineIfFits(fsz * 5.5f);
-        if (ui::button(nf::CodSave, "Save", "Writes every layer's tiles to tilemap_edits.json in the game's scripts folder; the scripts' layers get them back on the next run."))
+        if (ui::button(nf::CodSave, "Save", "Keeps your work: the tilemaps made here go to twod_project.json in the project, and every layer's tiles to tilemap_edits.json in the scripts folder. The next run puts them back."))
             twodSave(&m_twodMsg);
         // The palette: the atlas cells.
         const int cells = std::max(1, info->columns * info->rows);

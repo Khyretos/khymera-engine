@@ -3,6 +3,7 @@
 // Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
 #include "kke/ScriptTwoD.h"
 
+#include "kke/DevTools.h"
 #include "kke/Log.h"
 
 #include <stb_image.h>
@@ -33,13 +34,15 @@ bool goodName(const std::string& n) {
 } // namespace
 
 std::filesystem::path ScriptTwoD::projectFolder() const {
+    // The editor sets KKE_PROJECT_DIR for the project it opened (the Projects page, ./kke open); else the scripts' folder's parent.
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) return std::filesystem::path(project);
     if (searchDirs.empty()) return std::filesystem::path(".");
     const std::filesystem::path scripts = searchDirs.front();
     return scripts.filename() == "scripts" && scripts.has_parent_path() ? scripts.parent_path() : scripts;
 }
 
 std::filesystem::path ScriptTwoD::projectFile() const {
-    return (searchDirs.empty() ? std::filesystem::path(".") : searchDirs.front()) / "twod_project.json";
+    return projectFolder() / "twod_project.json"; // beside game.json: it is the project's own data
 }
 
 bool ScriptTwoD::addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error) {

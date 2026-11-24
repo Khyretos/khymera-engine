@@ -92,28 +92,6 @@ void EditorModule::twodTools() {
             s.tilePx = std::clamp(s.tilePx, 1, 1024);
             ui::endProps();
         }
-        // What the cutting gives, and the picture with its grid.
-        if (s.imagePick >= 0 && size_t(s.imagePick) < s.images.size()) {
-            const fs::path image = project / s.images[size_t(s.imagePick)];
-            int w = 0, h = 0, n = 0;
-            if (stbi_info(image.string().c_str(), &w, &h, &n) && w >= s.tilePx && h >= s.tilePx) {
-                const int cols = w / s.tilePx, rows = h / s.tilePx;
-                ui::hintf("%d x %d pixels: %d tiles across and %d down, %d tiles in all.", w, h, cols, rows, cols * rows);
-                const gui::TextureId tex = gui::imageFile(image.string());
-                const float width = std::min(gui::contentRegionAvail().x, fs * 24.0f), height = width * float(h) / float(w);
-                if (tex) {
-                    gui::image(tex, glm::vec2(width, height));
-                    const glm::vec2 lo = gui::itemRectMin();
-                    const uint32_t line = ui::rgba(255, 255, 255, 70);
-                    for (int c = 1; c < cols; ++c) gui::windowDrawList().addLineV(lo.x + width * float(c * s.tilePx) / float(w), lo.y, lo.y + height, line, 1.0f);
-                    for (int r = 1; r < rows; ++r) gui::windowDrawList().addLineH(lo.x, lo.x + width, lo.y + height * float(r * s.tilePx) / float(h), line, 1.0f);
-                } else {
-                    ui::hint("The picture shows here once the game window can draw it.");
-                }
-            } else {
-                ui::message(ui::Colour::Warn, "That picture is smaller than one tile, or the engine cannot read it. Pick another picture or a smaller tile size.");
-            }
-        }
         gui::beginDisabled(s.imagePick < 0 || size_t(s.imagePick) >= s.images.size());
         if (ui::button(nf::CodAdd, "Add tile picture", "Cut the picture into tiles and add it to this game. One undo step.")) {
             std::string err;
@@ -142,6 +120,28 @@ void EditorModule::twodTools() {
         }
         gui::endDisabled();
         if (!s.atlasMsg.empty()) ui::message(s.atlasBad ? ui::Colour::Warn : ui::Colour::Good, s.atlasMsg.c_str());
+        // What the cutting gives, and the picture with its grid.
+        if (s.imagePick >= 0 && size_t(s.imagePick) < s.images.size()) {
+            const fs::path image = project / s.images[size_t(s.imagePick)];
+            int w = 0, h = 0, n = 0;
+            if (stbi_info(image.string().c_str(), &w, &h, &n) && w >= s.tilePx && h >= s.tilePx) {
+                const int cols = w / s.tilePx, rows = h / s.tilePx;
+                ui::hintf("%d x %d pixels: %d tiles across and %d down, %d tiles in all.", w, h, cols, rows, cols * rows);
+                const gui::TextureId tex = gui::imageFile(image.string());
+                const float width = std::min(gui::contentRegionAvail().x, fs * 24.0f), height = width * float(h) / float(w);
+                if (tex) {
+                    gui::image(tex, glm::vec2(width, height));
+                    const glm::vec2 lo = gui::itemRectMin();
+                    const uint32_t line = ui::rgba(255, 255, 255, 70);
+                    for (int c = 1; c < cols; ++c) gui::windowDrawList().addLineV(lo.x + width * float(c * s.tilePx) / float(w), lo.y, lo.y + height, line, 1.0f);
+                    for (int r = 1; r < rows; ++r) gui::windowDrawList().addLineH(lo.x, lo.x + width, lo.y + height * float(r * s.tilePx) / float(h), line, 1.0f);
+                } else {
+                    ui::hint("The picture shows here once the game window can draw it.");
+                }
+            } else {
+                ui::message(ui::Colour::Warn, "That picture is smaller than one tile, or the engine cannot read it. Pick another picture or a smaller tile size.");
+            }
+        }
         ui::endSection();
     }
 

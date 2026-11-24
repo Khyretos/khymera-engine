@@ -1898,6 +1898,7 @@ Not yet: atlas cells for alpha cut-out materials (they keep their own parts).
 
 Scene view, bottom tab "2D". It edits the tilemaps a game's scripts made with `twod.tilemap` and `twod.tiled`, on a flat map where each tile is a coloured square (the colour is the tile's number; the number shows when you zoom in). The game view above shows the same change live.
 
+- **Start from nothing** (a game with no tilemap yet): the panel opens with two sections, **Tile picture** (pick a picture of the project, say the tile size in pixels, see it cut up, **Add tile picture**) and **New tilemap** (name, tile picture, width, height, tile size, **Make tilemap**). They are kept in `twod_project.json` in the project folder by **Save** and made again on every run ([TWO_D.md](TWO_D.md) "Project tilemaps"). The same two sections stay under **Tile pictures and new tilemaps** once a map exists.
 - **Layer**: the box at the top lists every tilemap layer with its size and atlas.
 - **Tools**: *paint* (left button paints, right button erases), *erase*, *fill* (floods the tiles of the same kind), *rect* (drag a box), *pick* (takes the tile under the mouse). Middle button drags the view, the wheel zooms, *Fit* shows the whole layer.
 - **Palette**: one square per atlas cell; the picked tile has a white frame. **solid** says whether that tile stops bodies; one-way tiles show a white top line.

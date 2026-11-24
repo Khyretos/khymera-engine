@@ -146,15 +146,15 @@ public:
 
 
     // ---- Project tilemaps: made in the editor, kept in the project (docs/TWO_D.md "Project tilemaps"; task LESSONS, G1 and G2).
-    // A beginner needs no script: the 2D panel's "New tilemap" and "Tile picture" write twod_project.json beside the scripts, and every run of the game
+    // A beginner needs no script: the 2D panel's "New tilemap" and "Tile picture" write twod_project.json in the project folder, and every run of the game
     // makes the same atlases and tilemaps again (tiles and solid flags are kept in that file too). All of it goes through these calls.
     struct ProjectAtlas {
         std::string name, image; // image: a path inside the project folder ("assets/sprites/tiles.png")
         int tile = 0;            // the cell's size in pixels (cells touch: no margin, no spacing)
     };
-    // The folder that holds scripts/ and assets/ (the scripts' folder's parent, or the scripts' folder itself when it is not called scripts).
+    // The project's folder: KKE_PROJECT_DIR when the editor opened it, else the scripts' folder's parent (or the scripts' folder itself when it is not called scripts).
     std::filesystem::path projectFolder() const;
-    // Where the project's tilemaps are written: twod_project.json in the scripts' folder.
+    // Where the project's tilemaps are written: twod_project.json in the project's folder, beside game.json.
     std::filesystem::path projectFile() const;
     // Adds (or replaces, by name) an atlas: `image` is inside projectFolder(), `tile` the cell size in pixels. The picture's width and height must hold at least one cell.
     bool addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error = nullptr);

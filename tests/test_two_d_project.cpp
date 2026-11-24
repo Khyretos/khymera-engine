@@ -55,7 +55,7 @@ TEST(TwoDProject, ProjectFolderIsTheParentOfScripts) {
     kke::ScriptTwoD t(nullptr);
     p.attach(t);
     EXPECT_EQ(t.projectFolder(), p.root);
-    EXPECT_EQ(t.projectFile(), p.root / "scripts" / "twod_project.json");
+    EXPECT_EQ(t.projectFile(), p.root / "twod_project.json");
 }
 
 TEST(TwoDProject, AtlasIsCutIntoTiles) {
@@ -166,7 +166,7 @@ TEST(TwoDProject, NoFileMeansNothingToLoad) {
 
 TEST(TwoDProject, ABadFileIsRefusedWithItsName) {
     Project p;
-    std::ofstream(p.root / "scripts" / "twod_project.json") << "{\"format\": \"something-else\"}";
+    std::ofstream(p.root / "twod_project.json") << "{\"format\": \"something-else\"}";
     kke::ScriptTwoD t(nullptr);
     p.attach(t);
     std::string err;

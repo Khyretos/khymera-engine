@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**166 files cited, 0 still to trace** (the list is in
+**168 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2613,6 +2613,15 @@ CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
 include "kke/SaveSlots.h"
 ```
 
+## `engine/src/ScriptTwoDProject.cpp`
+
+```text
+Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
+beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
+Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
+include "kke/ScriptTwoD.h"
+```
+
 ## `engine/src/SoftBodyLab.cpp`
 
 ```text
@@ -2969,6 +2978,18 @@ Search Everything (task 158-40i, docs/EDITOR.md "Search everything"): one fuzzy 
 knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
 IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
 searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
+include "kke/modules/EditorModule.h"
+```
+
+## `engine/src/modules/EditorTwoDTools.cpp`
+
+```text
+The 2D panel's tools for starting from nothing (docs/EDITOR.md "The 2D panel", task LESSONS, gaps G1 and G2):
+  Tile picture: pick a picture in the project (a Kenney sheet), say how many pixels one tile is, see it cut into tiles, Add.
+  New tilemap: a name, a tile picture, a size, Make.
+Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
+in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
+Credit: original.
 include "kke/modules/EditorModule.h"
 ```
 
