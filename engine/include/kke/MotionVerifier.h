@@ -52,6 +52,10 @@ public:
         float kneeMin = 30.0f;       // degrees: a knee folded tighter than this (thigh to shin) is past its stop
         float elbowMin = 25.0f;      // degrees: the same for an elbow
         float hyperextend = 5.0f;    // degrees a knee may bend the wrong way (past straight)
+        // degrees a thigh may point back behind the trunk's line, pelvis to chest (hip extension: a person's is
+        // 20-30, the low back adds some; the run start's push-off measures 40). The thigh's cone limit (155,
+        // either way) let a leg held straight back at hip height pass (found by looking at stair frames, 2026-11-24).
+        float hipExtend = 42.0f;
         float overlap = 0.02f;       // m an arm may sink into the trunk's capsules (they are fitted generously)
         float heldOverlap = 0.01f;   // m what a hand holds may sink into the body
         float grip = 0.04f;          // m a hand may be off its grip
@@ -156,6 +160,7 @@ private:
     std::vector<glm::vec3> m_axis;
     std::vector<JointLimit> m_jointLimit;
     std::vector<std::string> m_name; // canonical
+    int m_spine = -1; // the trunk's line: pelvis to this (spine_03, else spine_02, spine_01)
     int m_pelvis = -1, m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }, m_foot[2] = { -1, -1 }, m_ball[2] = { -1, -1 };
     int m_upperArm[2] = { -1, -1 }, m_lowerArm[2] = { -1, -1 }, m_hand[2] = { -1, -1 };
     float m_ankleRest[2] = { 0.08f, 0.08f }, m_ballRest[2] = { 0.03f, 0.03f };

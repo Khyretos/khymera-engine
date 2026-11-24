@@ -102,7 +102,7 @@ the numbers above can be tuned against what went wrong.
 
 | Kind | What it checks | Limit (`MotionVerifier::Limits`) |
 |---|---|---|
-| Joint | A joint past a person's range (`defaultJointLimit`, or the project's limits in `editor_animation.json`); a knee bent backwards; a knee or an elbow folded past its stop | `jointSlack` 0, `hyperextend` 5 deg, `kneeMin` 30 deg, `elbowMin` 25 deg |
+| Joint | A joint past a person's range (`defaultJointLimit`, or the project's limits in `editor_animation.json`); a knee bent backwards; a knee or an elbow folded past its stop; a thigh pointing back behind the trunk's line further than a hip goes | `jointSlack` 0, `hyperextend` 5 deg, `kneeMin` 30 deg, `elbowMin` 25 deg, `hipExtend` 42 deg |
 | Overlap | An arm in the trunk, or a held item in the body (not the holding hand and forearm), from the body's capsules | `overlap` 0.02 m, `heldOverlap` 0.01 m |
 | Grip | A hand off the grip it should hold (`Frame::grips`) | `grip` 0.04 m |
 | Reach | A hand or foot that didn't get to its IK target: out of reach | `reach` 0.04 m |
@@ -148,6 +148,23 @@ in the clip) and both knees, to find the frame a pop starts and which layer move
 the stair pops below were found:
 
     cd build/bin/tests && KKE_VERIFY_DUMP=2 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' | grep "stairs up"
+
+### Look at it, not only at the numbers
+
+Kees (2026-11-24): numbers passing is not proof; motion is done when it **looks** right. `KKE_VERIFY_DUMP=3`
+prints every frame's joints, and `tools/animation/scenario_frames.py` draws them as stick figures from
+the side, over the ground, a contact sheet of every 4th or 5th frame plus every flagged frame (outlined
+red, the verdict under it), and a trail of every frame's ankles, knees and hips (a pop is a kink):
+
+    cd build/bin/tests && KKE_VERIFY_DUMP=3 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' > /tmp/joints.txt
+    python3 tools/animation/scenario_frames.py /tmp/joints.txt "stairs down, walk" /tmp/frames --every 4
+
+Open the pictures and write down what you see (feet on the treads? a leg thrown back? hips dropping?)
+before calling a change better. The first time this was done it overturned the numbers: a stair gait
+that followed the walk clip's beat, two treads a step (twitch frames 304 down to 180 going down, steps
+76% to 82% even), showed the trailing leg held straight back at hip height for several frames, which
+no check had caught; it was rolled back, and the `hipExtend` check was added. Stick figures show the
+legs' geometry; a skinned video from the PC (`./kke verify` with a recording) is still the final look.
 
 ### Scenario results (2026-11-24)
 

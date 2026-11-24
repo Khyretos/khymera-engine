@@ -94,6 +94,37 @@ TEST(MotionVerifier, EachCheckFindsWhatItIsFor) {
         }
     }
     {
+        // A leg held straight back at hip height (what the stair frames showed, 2026-11-24): past the hip's
+        // extension, though inside the thigh's 155 degree cone. A leg 20 degrees back (a stride) is fine.
+        const int thigh = bone("thigh_r");
+        ASSERT_GE(thigh, 0);
+        const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), kke::modelForward(ual())));
+        const std::vector<glm::mat4> m = kke::poseToModel(ual(), rest);
+        const glm::mat3 parent(m[size_t(ual().bones[size_t(thigh)].parent)]);
+        const glm::vec3 axisLocal = glm::normalize(glm::inverse(parent) * side);
+        int tried = 0;
+        for (float sign : { 1.0f, -1.0f }) {
+            auto turned = [&](float deg) {
+                kke::Pose q = rest;
+                q[size_t(thigh)].r = glm::normalize(glm::angleAxis(glm::radians(deg * sign), axisLocal) * q[size_t(thigh)].r);
+                return q;
+            };
+            const kke::Pose back90 = turned(85.0f);
+            const glm::vec3 knee(kke::poseToModel(ual(), back90)[size_t(bone("calf_r"))][3]);
+            if (glm::dot(knee, kke::modelForward(ual())) >= 0.0f) continue; // the knee went forward: the other way
+            ++tried;
+            kke::MotionVerifier v(ual(), &ual());
+            v.feed(standing(back90));
+            const auto r = v.report();
+            std::printf("[ verify ] leg straight back: %s\n", r.text().c_str());
+            EXPECT_TRUE(has(r, K::Joint, "hip_r stretched back")) << r.text();
+            kke::MotionVerifier ok(ual(), &ual());
+            ok.feed(standing(turned(20.0f)));
+            EXPECT_FALSE(has(ok.report(), K::Joint, "hip_r stretched back")) << ok.report().text();
+        }
+        EXPECT_EQ(tried, 1);
+    }
+    {
         // Both feet up at a walk, no jump: no balance.
         kke::MotionVerifier v(ual(), &ual());
         kke::MotionVerifier::Frame f = standing(rest);

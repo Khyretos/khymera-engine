@@ -47,6 +47,7 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
     switch (kind) {
     case MotionVerifier::Kind::Joint:
         if (has("calf") || has("knee")) return "tall.reach, footLock.maxStretch / maxStretchSingle, feet.maxDrop, stairStandReach (the leg's stretch and how low the hips go)";
+        if (has("hip")) return "on stairs StairGait (maxReach, the treads a step: a foot left far behind), footLock.maxStretchSingle, strideScale; the clip itself";
         if (has("thigh")) return "balance.aheadMax, footLock.maxStretchSingle, strideScale (how far a leg reaches out)";
         if (has("foot") || has("ball")) return "footContactTilt, feet.maxTilt (how far a sole turns to the ground)";
         if (has("upperarm") || has("lowerarm") || has("hand") || has("elbow")) return "arm (ArmLimits), the hand's target (grip, hand() point), avoid (BodyAvoid)";
@@ -151,6 +152,9 @@ MotionVerifier::MotionVerifier(const ModelData& rig, const ModelData* skinned, c
         m_name[b] = canonicalBoneName(rig.bones[b].name);
     }
     m_pelvis = findBone(rig, "pelvis");
+    m_spine = findBone(rig, "spine_03");
+    if (m_spine < 0) m_spine = findBone(rig, "spine_02");
+    if (m_spine < 0) m_spine = findBone(rig, "spine_01");
     const char* thigh[2] = { "thigh_l", "thigh_r" }, *calf[2] = { "calf_l", "calf_r" }, *foot[2] = { "foot_l", "foot_r" }, *ball[2] = { "ball_l", "ball_r" };
     const char* ua[2] = { "upperarm_l", "upperarm_r" }, *la[2] = { "lowerarm_l", "lowerarm_r" }, *hand[2] = { "hand_l", "hand_r" };
     const std::vector<glm::mat4> rest = computeRestPose(rig);
@@ -255,6 +259,17 @@ int MotionVerifier::feed(const Frame& fr) {
             const float bentWay = glm::dot(k - mid, forward);
             const float back = 180.0f - knee; // degrees of bend
             if (back > L.hyperextend && bentWay < -0.01f) flag(Kind::Joint, std::string("knee") + side + " bent backwards", back, L.hyperextend, "deg");
+            // The hip: the thigh no further back than hipExtend behind the trunk's line (seen from the side).
+            if (m_pelvis >= 0 && m_spine >= 0) {
+                const glm::vec3 down = glm::normalize(world(m_pelvis) - world(m_spine));
+                glm::vec3 ahead = forward - down * glm::dot(forward, down);
+                const glm::vec3 thighDir = k - h;
+                if (glm::length(ahead) > 1e-4f && glm::length(thighDir) > 1e-4f) {
+                    ahead = glm::normalize(ahead);
+                    const float ext = glm::degrees(std::atan2(-glm::dot(thighDir, ahead), glm::dot(thighDir, down)));
+                    if (ext > L.hipExtend) flag(Kind::Joint, std::string("hip") + side + " stretched back", ext - L.hipExtend, L.hipExtend, "deg");
+                }
+            }
         }
         if (m_upperArm[i] >= 0 && m_lowerArm[i] >= 0 && m_hand[i] >= 0) {
             const float elbow = angleAt(world(m_upperArm[i]), world(m_lowerArm[i]), world(m_hand[i]));

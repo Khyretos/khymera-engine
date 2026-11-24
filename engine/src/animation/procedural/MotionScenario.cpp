@@ -66,6 +66,20 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         if (n == "calf_l") calfL = static_cast<int>(b);
         if (n == "calf_r") calfR = static_cast<int>(b);
     }
+    // KKE_VERIFY_DUMP=3: every frame's joints (world), for tools/animation/scenario_frames.py to draw.
+    const char* jointNames[] = { "pelvis", "spine_03", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r",
+                                 "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r" };
+    int jointBone[17];
+    for (int j = 0; j < 17; ++j) {
+        jointBone[j] = -1;
+        for (size_t b = 0; b < rig.bones.size(); ++b)
+            if (canonicalBoneName(rig.bones[b].name) == jointNames[j]) jointBone[j] = static_cast<int>(b);
+    }
+    if (dump == 3) {
+        std::printf("[ verify joints ] %s ground", sc.name.c_str());
+        for (float z = -3.0f; z <= 6.0f; z += 0.02f) std::printf(" %.2f:%.3f", z, groundY(z));
+        std::printf("\n");
+    }
     const int frames = still + static_cast<int>(sc.seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
         speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
@@ -99,6 +113,15 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         if (dump == 1 && bad)
             std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d: %s\n", sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY,
                         ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, verify.lastLine().c_str());
+        if (dump == 3) {
+            const std::vector<glm::mat4> m = poseToModel(rig, p);
+            std::printf("[ verify joints ] %s f%d bad %d", sc.name.c_str(), f, bad ? 1 : 0);
+            for (int j = 0; j < 17; ++j) {
+                const glm::vec3 w = jointBone[j] >= 0 ? glm::vec3(toWorld * m[static_cast<size_t>(jointBone[j])][3]) : glm::vec3(0.0f);
+                std::printf(" %s=%.3f,%.3f,%.3f", jointNames[j], w.x, w.y, w.z);
+            }
+            std::printf(" | %s\n", bad ? verify.lastLine().c_str() : "");
+        }
         if (dump == 2) {
             // Every frame: the ankles (world) and the clip's, to see a pop.
             const std::vector<glm::mat4> m = poseToModel(rig, p), mc = poseToModel(rig, clip);
@@ -108,6 +131,10 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
             std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d L %.3f %.3f (clip %.3f %.3f) R %.3f %.3f (clip %.3f %.3f) knees %.3f %.3f %.3f / %.3f %.3f %.3f %s\n",
                         sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY, ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, l.z, l.y, cl.z,
                         cl.y, r.z, r.y, cr.z, cr.y, kl.x, kl.y, kl.z, kr.x, kr.y, kr.z, bad ? verify.lastLine().c_str() : "");
+            if (ik.stairGait().active())
+                std::printf("[ verify dump ] %s f%d gait L %.3f %.3f %s R %.3f %.3f %s w %.2f\n", sc.name.c_str(), f, ik.stairGait().foot(0).at.z, ik.stairGait().foot(0).at.y,
+                            ik.stairGait().foot(0).planted ? "down" : "air", ik.stairGait().foot(1).at.z, ik.stairGait().foot(1).at.y, ik.stairGait().foot(1).planted ? "down" : "air",
+                            ik.stairGait().weight());
         }
     }
     out = verify.report();
