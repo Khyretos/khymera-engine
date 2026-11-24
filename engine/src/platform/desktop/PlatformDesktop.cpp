@@ -415,6 +415,10 @@ void captureConsoleOutput() {
         _dup2(_fileno(stdout), _fileno(stderr));
         setvbuf(stdout, nullptr, _IOLBF, 4096);
         setvbuf(stderr, nullptr, _IONBF, 0);
+        // A GUI program starts with no standard handles at all: the log library writes to the Win32 handle, not to the
+        // C stream, so the file becomes that handle too.
+        SetStdHandle(STD_OUTPUT_HANDLE, reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stdout))));
+        SetStdHandle(STD_ERROR_HANDLE, reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stderr))));
     });
 #elif defined(__ANDROID__)
     static std::once_flag once;
