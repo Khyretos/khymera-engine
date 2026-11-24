@@ -145,7 +145,12 @@ bool EditorModule::twodSave(std::string* message) {
         if (message) *message = "2D not saved: " + (t ? err : std::string("there is no 2D world"));
         return false;
     }
-    if (message) *message = "Saved the tiles to " + where;
+    std::string projectWhere;
+    if (!t->projectAtlases().empty() && !t->saveProject(&projectWhere, &err)) { // the tilemaps made in this panel
+        if (message) *message = "2D not saved: " + err;
+        return false;
+    }
+    if (message) *message = "Saved the tiles to " + where + (projectWhere.empty() ? std::string() : " and the project's tilemaps to " + projectWhere);
     return true;
 }
 
@@ -508,7 +513,8 @@ void EditorModule::twodPanel() {
     ScriptTwoD* t = scriptTwoD();
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (maps.empty()) {
-        ui::emptyState(nf::CodSymbolMisc, "No tilemap yet", "A script makes one with twod.tilemap or twod.tiled; it shows here.");
+        ui::emptyState(nf::CodSymbolMisc, "No tilemap yet", "Add a tile picture and make a new tilemap below, or let a script make one (twod.tilemap or twod.tiled).");
+        twodTools();
         gui::end();
         return;
     }
@@ -643,6 +649,10 @@ void EditorModule::twodPanel() {
         if (!m_twodMsg.empty()) gui::textDisabled("%s", m_twodMsg.c_str());
     }
     // The map.
+    if (ui::section(nf::CodNewFile, "Tile pictures and new tilemaps", false, "Add a tile picture (a Kenney sheet) and make a new empty tilemap to paint.")) {
+        twodTools();
+        ui::endSection();
+    }
     gui::beginChild("##twodmap", glm::vec2(0, std::max(100.0f, gui::contentRegionAvail().y - 4.0f)), true, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     {
         gui::DrawList dl = gui::windowDrawList();

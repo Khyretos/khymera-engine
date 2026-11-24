@@ -627,6 +627,9 @@ std::vector<const Tilemap*> ScriptTwoD::collisionMaps() const {
 
 void ScriptTwoD::clear() {
     m_maps.clear();
+    m_projectMaps.clear();
+    m_projectAtlases.clear();
+    m_projectLoaded = false;
     m_sprites.clear();
     m_lights.clear();
     for (const auto& b : m_bodies) m_world.remove(b.first);
@@ -705,6 +708,7 @@ glm::vec4 ScriptTwoD::Atlas::cellUv(int cell) const {
 
 void ScriptTwoD::update(float dt) {
     m_time += dt;
+    if (!m_projectLoaded && !searchDirs.empty()) loadProject(nullptr); // the project's own tilemaps (twod_project.json), once
     for (Sprite& s : m_sprites) {
         if (s.animating) {
             s.animTime += dt;
