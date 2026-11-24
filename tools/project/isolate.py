@@ -170,7 +170,7 @@ def check(name, say, frames=300):
         if k.startswith("KKE_") and k not in ("KKE_ASSET_ROOT",):
             env.pop(k)
     env.update({"KKE_ISOLATE": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
-                "KKE_FULL_SPEED_IN_BACKGROUND": "1", "SDL_VIDEO_DRIVER": "x11", "SDL_AUDIODRIVER": "dummy", "KKE_WINDOW": "1280x720"})
+                "KKE_FULL_SPEED_IN_BACKGROUND": "1", "SDL_VIDEO_DRIVER": "x11", "SDL_AUDIODRIVER": "dummy", "KKE_WINDOW": "1280x720", **eg.lavapipe_env()})
     env.pop("KKE_ASSET_ROOT", None)
     env.pop("WAYLAND_DISPLAY", None)
     exe = next((tb / "bin" / k / name for k in ("games", "demos") if (tb / "bin" / k / name).is_file()), None)

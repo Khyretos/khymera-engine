@@ -643,6 +643,15 @@ def make_prune(watch, runtime_dir):
     return keep
 
 
+def lavapipe_env():
+    """VK_DRIVER_FILES for the software Vulkan driver, so a hidden display gives the same answer on every PC (a real GPU cannot
+    present to Xvfb and may crash instead): {} when lavapipe is not installed."""
+    for icd in ("/usr/share/vulkan/icd.d/lvp_icd.x86_64.json", "/usr/share/vulkan/icd.d/lvp_icd.json"):
+        if os.path.exists(icd):
+            return {"VK_DRIVER_FILES": icd, "VK_ICD_FILENAMES": icd}
+    return {}
+
+
 def isolation_check(folder, game, say, frames=240):
     """Starts the exported Linux program on its own (hidden display, no KKE_* settings, KKE_ASSET_TRACE on) and fails
     when it opens one file outside its folder, or logs a warning or error that is not the PC's (software GPU)."""
@@ -652,7 +661,7 @@ def isolation_check(folder, game, say, frames=240):
         trace.unlink()
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_ASSET_TRACE": str(trace),
            "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames),
-           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy"}
+           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
     r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd="/", env=env, capture_output=True, text=True, timeout=420)
     log = r.stdout + r.stderr
     bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
