@@ -515,9 +515,20 @@ def archive(folder, plat):
     return out
 
 
+WINDOWS_NOTES = """Windows may warn that the program is unrecognised: choose More info, then Run anyway.
+
+If something goes wrong:
+  - The game writes what it does into the logs folder next to it (the newest ten are kept).
+    Send the newest .log file from there with your report.
+  - To watch it live, start it from a command prompt in this folder with: <name>.exe --console
+    A console shows the log. Or put an empty file called console inside the runtime folder, and a
+    console opens every time (delete the file to turn it off).
+"""
+
+
 def readme(folder, game, plat, version, with_assets):
     if plat == "windows":
-        run = f"{game}.exe (double-click it)"
+        run = f"{game}.exe (double-click it: one window, no black console)"
     else:
         run = "./play.sh"
         script = folder / "play.sh"
@@ -531,7 +542,7 @@ def readme(folder, game, plat, version, with_assets):
         "Needs a GPU driver with Vulkan 1.3.\n"
         "Keep runtime/ next to the program, and every library file beside it: they are what makes it start.\n"
         "Third-party licences: THIRD_PARTY_LICENSES.txt.\n"
-        + ("Windows may warn that the program is unrecognised: choose More info, then Run anyway.\n" if plat == "windows" else ""))
+        + (WINDOWS_NOTES.replace("<name>", game) if plat == "windows" else ""))
     for name in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, folder / (name if name.endswith(".txt") else name + ".txt"))
@@ -672,7 +683,7 @@ def isolation_check(folder, game, say, frames=240):
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False):
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, game, say)
     elif rebuild:
@@ -727,6 +738,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
     (folder / "runtime" / "isolated").write_text("This game reads only the files in this folder: nothing from the PC it was made on.\n")
+    if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
+        (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
     readme(folder, game, plat, version, cooked is not None)
     say("checking for paid art")
@@ -755,6 +768,7 @@ def main(argv=None):
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
+    ap.add_argument("--console", action="store_true", help="Windows: the game opens a debug console with its log every time it starts (default: one window, no console; the log goes to logs/)")
     ap.add_argument("--verify", action="store_true", help="Linux: start the folder's program on its own and fail if it opens a file outside the folder or logs a warning")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
     a = ap.parse_args(argv)
@@ -787,7 +801,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {plat}")
                 try:
-                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify))
+                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console))
                 except ExportError as e:
                     if a.game != "all":
                         raise

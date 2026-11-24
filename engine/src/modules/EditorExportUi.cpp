@@ -40,6 +40,7 @@ struct ExportState {
     char out[512] = {};
     bool rebuild = true;
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
+    bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     int platform = 0;                 // 0 this PC, 1 Windows, 2 Android (kPlatforms)
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
@@ -79,6 +80,7 @@ void listProjects(ExportState& s) {
     std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
+    if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
     // KKE_EDITOR_EXPORT_FOR=windows|android (tests, pictures, agents): the For choice preset.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to)
         for (int i = 0; i < int(std::size(kPlatforms)); ++i)
@@ -136,6 +138,7 @@ bool startExport(ExportState& s, std::string* why) {
     if (s.platform == 0) args.insert(args.begin() + 2, { "--build", build }); // the others build in build-docker/<platform>/
     const bool notBuilt = p.program.empty(); // Export builds it first: no terminal, the log below shows the build
     if (s.rebuild || notBuilt) args.push_back("--rebuild");
+    if (s.console && s.platform == 1) args.push_back("--console");
     if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
         args.push_back("--assets");
         args.push_back("--trace-build");
@@ -243,6 +246,12 @@ void EditorModule::exportWindow() {
     ui::explain("Include assets", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
                                                 "game reads them, and nothing it does not use (a few hundred MB, not the whole packs). Needs your packs "
                                                 "(assets/synty, or KKE_ASSETS_DIR). Private: send the folder to friends, never publish it.");
+    if (s.platform == 1) { // Windows
+        gui::checkbox("Show debug console", &s.console);
+        ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
+                                          "next to it. On: a black console window with the log opens next to the game every time it starts, "
+                                          "for finding problems on a friend's PC.");
+    }
     ui::hintf("%s", kPlatforms[s.platform].what);
     gui::endDisabled();
     if (running) {

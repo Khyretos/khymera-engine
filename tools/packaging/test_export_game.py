@@ -91,6 +91,26 @@ class ExportGame(unittest.TestCase):
         self.assertTrue((folder / "runtime" / "shaders" / "model.frag.spv").is_file())
         self.assertTrue((out / "windows" / "kke_demo-windows.zip").is_file())
 
+    def test_windows_console_option_and_notes(self):
+        win = Path(self.tmp.name) / "build-windows"
+        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
+        imports = {"kke_demo.exe": ["KERNEL32.dll"]}
+        real, export_game.pe_imports = export_game.pe_imports, lambda exe: imports[Path(exe).name]
+        out = Path(self.tmp.name) / "dist"
+        try:
+            for console in (False, True):
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1"] + (["--console"] if console else []))
+                self.assertEqual(code, 0)
+                folder = out / "windows" / "kke_demo"
+                self.assertEqual((folder / "runtime" / "console").is_file(), console)
+                note = (folder / "README.txt").read_text()
+                self.assertIn("--console", note)
+                self.assertIn("logs folder", note)
+        finally:
+            export_game.pe_imports = real
+
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"
         touch(win / "bin" / "games" / "kke_demo.exe")

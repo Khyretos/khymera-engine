@@ -69,6 +69,27 @@ the scripts. Run the export again with a longer recording,
 `--seconds 120`, or play the game by hand while it records
 (`docs/COOKED_ART.md` explains the trace).
 
+## One window, no black console (Windows)
+
+A Windows game from this export opens **one window and nothing else**. There
+is no black console window next to it, so a friend who double-clicks it is
+not scared. What the game does is written to the **logs** folder next to the
+program (the newest ten logs stay): when something goes wrong, ask your friend
+for the newest `.log` file in there.
+
+To watch the log live, either:
+
+- open a command prompt in the game's folder and type `chaos_buddies.exe
+  --console` (use your game's name): the log shows in that window; or
+- put an empty file called `console` inside the `runtime` folder: a console
+  window opens every time the game starts (delete the file to turn it off).
+
+In the editor's Export window, tick **Show debug console** (when *For* is
+Windows) to make the export do the second one for you; on the command line,
+add `--console` to `tools/export`. It is off unless you ask for it.
+
+Every export folder's `README.txt` says this too.
+
 ## Private! Do not publish
 
 With the art box ticked the art is scrambled ("cooked") so only that one
@@ -84,6 +105,8 @@ friends directly. **Never** put it on a public download page.
 | `--platform linux,windows,android` | which kinds of PC (comma list, default your own) |
 | `--out DIR` | where the folders go (default `dist/export`) |
 | `--seconds N` | how long the art recording runs (default 40) |
+| `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
+| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself or logs a warning |
 | `--rebuild` | build the game first |
 
 Windows and Android are built inside Docker on your PC
