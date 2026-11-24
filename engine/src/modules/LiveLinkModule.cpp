@@ -9,6 +9,7 @@
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/InputDevices.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/ScriptVM.h"
@@ -23,6 +24,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <iterator>
+#include <sstream>
 #include <thread>
 #include <string>
 #include <utility>
@@ -114,6 +116,11 @@ void LiveLinkModule::finishPending(double dt) {
     };
     for (const Pending& p : m_pending) {
         if (!ready(p)) continue;
+        if (p.what == "keyup") {
+            m_app->window().injectKey(static_cast<Key>(p.key), false);
+            answer(p.client, json{ { "ok", true }, { "key", keyName(static_cast<Key>(p.key)) }, { "game_input", p.handedOver ? "turned on (the editor had the keys)" : "already the game's" } }.dump());
+            continue;
+        }
         if (p.what == "point") {
             const ui::PointState st = ui::pointState();
             if (st == ui::PointState::Shown || st == ui::PointState::Done) {
@@ -147,7 +154,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return fail("not JSON: send {\"what\":\"ping\"}");
     }
     if (!req.is_object() || !req.contains("what") || !req["what"].is_string())
-        return fail("give \"what\": ping, lua, command, objects, select, point, controls, shot, problems, log, open or quit");
+        return fail("give \"what\": ping, lua, command, objects, select, point, controls, key, shot, problems, log, open or quit");
     const std::string what = req["what"].get<std::string>();
     const std::string arg = req.contains("arg") && req["arg"].is_string() ? req["arg"].get<std::string>() : std::string();
     Application& app = *m_app;
@@ -300,11 +307,34 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         }
         return fail("no project '" + arg + "' (./kke projects lists them)");
     }
+    if (what == "key") {
+        // A key pressed for the game, as a player would: "J" (held 6 frames) or "J 500" (held 500 ms). It goes through the
+        // window like a real key (onInput, the game's actions, the keyboard's held state). With the editor open the game
+        // gets the keys first (Game input, as Ctrl+G), else the editor's tools would take W, E, R, Q and T.
+        std::istringstream in(arg);
+        std::string name;
+        double holdMs = 0.0;
+        in >> name >> holdMs;
+        const Key key = keyFromName(name);
+        if (!name.empty() && key == Key::Unknown) return fail("no key called '" + name + "': try \"J\", \"Space\", \"Left\", \"1\", \"F5\"");
+        if (name.empty()) return fail("give a key name in \"arg\": \"J\", \"Space\", \"Left\", \"1\" (and a hold in ms: \"J 300\")");
+        bool handedOver = false;
+        if (editor && editor->open() && !editor->gameInput()) {
+            editor->setGameInput(true);
+            handedOver = true;
+        }
+        app.window().injectKey(key, true);
+        Pending up{ client, 6, holdMs > 0.0 ? holdMs / 1000.0 : 0.0, log::lastSeq(), "keyup" };
+        up.key = static_cast<int>(key);
+        up.handedOver = handedOver;
+        m_pending.push_back(up);
+        return {};
+    }
     if (what == "quit") {
         app.window().requestClose();
         return json{ { "ok", true } }.dump();
     }
-    return fail("no request '" + what + "': ping, lua, command, shot, problems, log, open or quit");
+    return fail("no request '" + what + "': ping, lua, command, key, shot, problems, log, open or quit");
 }
 
 } // namespace kke

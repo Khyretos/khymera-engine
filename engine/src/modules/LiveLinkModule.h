@@ -56,6 +56,8 @@ private:
         double seconds = 0.0;    // and at least this long (the log fills on its own thread)
         uint64_t afterSeq = 0;   // the log messages after this one are the answer
         std::string what;
+        int key = 0;             // "keyup": the key to let go of
+        bool handedOver = false; // "keyup": the key turned the editor's Game input on
     };
     void answer(uint64_t client, const std::string& line);
     void finishPending(double dt);

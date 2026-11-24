@@ -634,9 +634,17 @@ void EditorModule::sceneToolbar() {
     ui::popIconTint();
     // While the game runs and the editor has the keys, say how to hand them over (lessons thread: game keys did nothing
     // and nothing said why).
-    if (!m_gameInput && m_app && !m_app->isPaused() && gui::contentRegionAvail().x > gui::fontSize() * 14.0f) {
+    // Shown only when it fits on the bar's line whole (it never wraps under the bar).
+    static constexpr const char* kPlayHint = "Ctrl+G: play here";
+    if (!m_gameInput && m_app && !m_app->isPaused()) {
         gui::sameLine();
-        ui::hintf("To play here: Ctrl+G (F5: full window)");
+        if (gui::contentRegionAvail().x > gui::calcTextSize(kPlayHint).x + gui::fontSize()) {
+            gui::textDisabled("%s", kPlayHint);
+            ui::tip("The editor has the mouse and keys now. Ctrl+G (or the Edit button) hands them to the game in this view; F5 plays it "
+                    "in the whole window, and F2 brings the editor back.");
+        } else {
+            gui::newLine();
+        }
     }
 }
 
@@ -856,6 +864,9 @@ void EditorModule::sceneOverlay() {
             frameSelection();
         }
         if (ui::menuItem(tb::Target, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
+        if (ui::menuItem(tb::Cut, "Cut", "Ctrl+X", false, "Copy it, then remove it (Ctrl+Z puts it back).")) runCommand("edit.cut");
+        if (ui::menuItem(tb::Clipboard, "Copy", "Ctrl+C", false, "Copy it, to paste here or in another game.")) runCommand("edit.copy");
+        if (ui::menuItem(tb::ClipboardCheck, "Paste", "Ctrl+V", false, "Place the copied models.")) runCommand("edit.paste");
         if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
         if (ui::menuItem(tb::ArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
         gui::separator();

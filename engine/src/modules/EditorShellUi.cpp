@@ -23,6 +23,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
+#include "kke/Branding.h"
 #include "kke/EditorUi.h"
 #include "kke/GameManifest.h"
 #include "kke/RuntimeFolder.h"
@@ -604,6 +605,7 @@ void EditorModule::registerCommands() {
     add("view.zoomIn", "View", "Zoom In", "Ctrl+=", tb::ZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%).", [zoomBy] { zoomBy(0.1f); });
     add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", tb::ZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
     add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", tb::Minimize, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
+    add("view.manualTab", "Help", "Manual in the Editor", "", tb::Book, "The manual as a tab in the editor: every page, with a search.", tab(Tab::Manual));
     add("view.welcome", "Help", "Welcome", "", tb::Home, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", tb::Settings, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
@@ -849,6 +851,18 @@ void EditorModule::registerCommands() {
     add("edit.duplicate", "Edit", "Duplicate", "Ctrl+D", tb::Copy,
         "A copy of the picked model beside it, kept by Save (editor_placed.json). Models made in code can't be copied (no file to load).",
         [this, said] { duplicateSelection(); said(); }, modelPicked);
+    add("edit.copy", "Edit", "Copy", "Ctrl+C", tb::Clipboard,
+        "Copies the picked model (its file, place, turn, size and colour) as text, so Ctrl+V pastes it here, in another game or in another "
+        "editor window. Models made in code can't be copied (no file to load).",
+        [this, said] { copySelection(); said(); }, modelPicked);
+    add("edit.cut", "Edit", "Cut", "Ctrl+X", tb::Cut,
+        "Copies the picked model, then removes it (Ctrl+Z puts it back). Only for models placed in the editor: one a script makes stays, as "
+        "the script would make it again.",
+        [this, said] { cutSelection(); said(); }, modelPicked);
+    add("edit.paste", "Edit", "Paste", "Ctrl+V", tb::ClipboardCheck,
+        "Places the copied models: beside the original in the same game, where they stood in another one. One Ctrl+Z takes them all away; the "
+        "first is picked.",
+        [this, said] { pasteClipboard(); said(); });
     add("edit.delete", "Edit", "Delete", "Del", tb::Trash,
         "Removes a model placed in the editor; one a script or the game's code makes is hidden instead (the script would make it again).",
         [this, said] { deleteSelection(); said(); }, modelPicked);
@@ -974,7 +988,7 @@ void EditorModule::registerCommands() {
         { "file.save", C::Info }, { "view.graph", C::Periwinkle }, { "graph.new", C::Periwinkle }, { "graph.example.bat", C::Good },
         { "graph.example.door", C::Good }, { "graph.save", C::Info }, { "run.toggle", C::Good }, { "run.step", C::Good }, { "problems.clear", C::Slate },
         { "problems.strict", C::Lilac }, { "problems.pauseOnError", C::Bad }, { "output.clear", C::Slate }, { "editor.close", C::Bad },
-        { "edit.duplicate", C::Slate }, { "edit.delete", C::Bad }, { "edit.dropToSurface", C::Slate }, { "view.assets", C::Lime }, { "scene.blueprint", C::Info },
+        { "edit.duplicate", C::Slate }, { "edit.copy", C::Slate }, { "edit.cut", C::Slate }, { "edit.paste", C::Slate }, { "edit.delete", C::Bad }, { "edit.dropToSurface", C::Slate }, { "view.assets", C::Lime }, { "scene.blueprint", C::Info },
     };
     for (const auto& [id, tint] : tints)
         if (const editor::Command* c = m_commands.find(id)) {
@@ -1023,6 +1037,9 @@ void EditorModule::shortcuts() {
         { gui::Mod::Shift, kke::Key::F1, "help.manual" },
         { gui::Mod::Ctrl | gui::Mod::Alt, kke::Key::I, "view.assistant" },
         { gui::Mod::Ctrl, kke::Key::D, "edit.duplicate" },
+        { gui::Mod::Ctrl, kke::Key::C, "edit.copy" },
+        { gui::Mod::Ctrl, kke::Key::X, "edit.cut" },
+        { gui::Mod::Ctrl, kke::Key::V, "edit.paste" },
         { 0, kke::Key::Delete, "edit.delete" },
         { 0, kke::Key::End, "edit.dropToSurface" },
         { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::A, "view.assets" },
@@ -1031,8 +1048,12 @@ void EditorModule::shortcuts() {
         { gui::Mod::Ctrl, kke::Key::Minus, "view.zoomOut" },
         { gui::Mod::Ctrl, kke::Key::Num0, "view.zoomReset" },
     };
-    for (const Key& k : keys)
+    for (const Key& k : keys) {
+        // Ctrl+C, X and V belong to a text field being typed in, and Ctrl+C to the Output panel's picked lines.
+        const bool clip = k.mods == gui::Mod::Ctrl && (k.key == kke::Key::C || k.key == kke::Key::X || k.key == kke::Key::V);
+        if (clip && (gui::wantTextInput() || (k.key == kke::Key::C && m_outputSelFrom))) continue;
         if (chord(k.mods, k.key)) runCommand(k.command);
+    }
 }
 
 // ---------------------------------------------------------------- problems
@@ -1570,13 +1591,20 @@ void EditorModule::menuBar() {
         item("editor.close");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "Edit", "Undo and redo the inspector's edits.")) {
+    if (ui::beginMenu({}, "Edit", "Undo and redo, and cut, copy, paste, duplicate or delete the picked model.")) {
         gui::beginDisabled(!m_undo.canUndo());
         if (ui::menuItem(tb::ArrowBackUp, ("Undo " + m_undo.undoLabel()).c_str(), "Ctrl+Z", false, "Undo the last edit.")) undo();
         gui::endDisabled();
         gui::beginDisabled(!m_undo.canRedo());
         if (ui::menuItem(tb::ArrowForwardUp, ("Redo " + m_undo.redoLabel()).c_str(), "Ctrl+Y", false, "Redo the edit just undone.")) redo();
         gui::endDisabled();
+        gui::separator();
+        for (const char* id : { "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete" }) {
+            const editor::Command* c = m_commands.find(id);
+            gui::beginDisabled(c && !m_commands.isEnabled(*c));
+            item(id);
+            gui::endDisabled();
+        }
         gui::separator();
         item("palette.open");
         gui::endMenu();
@@ -1760,9 +1788,15 @@ void EditorModule::activityBar() {
                 keepPrefs();
             }
         }
-        // The welcome page and the settings at the bottom.
-        const float bottom = gui::windowHeight() - side * 2.0f;
+        // The manual, the welcome page and the settings at the bottom.
+        const float bottom = gui::windowHeight() - side * 3.0f;
         if (gui::cursorPosY() < bottom) gui::setCursorPosY(bottom);
+        if (activityButton(tb::Book, "manual", m_tab == Tab::Manual, ui::Colour::Lilac, "Manual",
+                           "The engine's manual, here in the editor: every page, with a search. Help > Manual (Shift+F1) opens it in the web browser.",
+                           nullptr, side)) {
+            if (m_tab == Tab::Manual) openView(m_view);
+            else m_tab = Tab::Manual;
+        }
         if (activityButton(tb::Home, "welcome", m_tab == Tab::Welcome, ui::Colour::Lilac, "Welcome",
                            "The layout explained, the shortcuts, and what the next phases add.", nullptr, side)) {
             if (m_tab == Tab::Welcome) openView(m_view);
@@ -2311,6 +2345,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             if (item && item->kind == Kind::Model) {
                 gui::separator();
+                if (ui::menuItem(tb::Cut, "Cut", "Ctrl+X", false, "Copy it, then remove it (Ctrl+Z puts it back).")) {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    runCommand("edit.cut");
+                }
+                if (ui::menuItem(tb::Clipboard, "Copy", "Ctrl+C", false, "Copy it, to paste here or in another game.")) {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    runCommand("edit.copy");
+                }
+                if (ui::menuItem(tb::ClipboardCheck, "Paste", "Ctrl+V", false, "Place the copied models.")) runCommand("edit.paste");
                 if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "A copy beside it, kept by Save.")) {
                     m_selected = *item;
                     m_hasSelection = true;
@@ -2605,12 +2650,13 @@ void EditorModule::centre() {
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                                    gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
     if (gui::begin("##EditorTabs", nullptr, flags)) {
-        if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects) {
+        if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects || m_tab == Tab::Manual) {
             if (gui::beginTabBar("##pageTab")) {
-                const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects;
+                const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects, manualTab = m_tab == Tab::Manual;
                 bool keep = true;
-                const char* name = welcome ? "Welcome" : projects ? "Projects" : "Settings";
-                const std::string label = std::string(ui::utf8(welcome ? tb::Home : projects ? tb::LayoutKanban : tb::Settings).s) + "  " + name;
+                const char* name = welcome ? "Welcome" : projects ? "Projects" : manualTab ? "Manual" : "Settings";
+                const std::string label =
+                    std::string(ui::utf8(welcome ? tb::Home : projects ? tb::LayoutKanban : manualTab ? tb::Book : tb::Settings).s) + "  " + name;
                 if (gui::beginTabItem(label.c_str(), &keep)) gui::endTabItem();
                 ui::explain(name, "Close it (or click its icon at the bottom left again) to go back to the view.");
                 if (!keep) openView(m_view);
@@ -2689,6 +2735,7 @@ void EditorModule::centre() {
         case Tab::Welcome: welcomePage(); break;
         case Tab::Settings: settingsPage(); break;
         case Tab::Projects: projectsPage(); break;
+        case Tab::Manual: manualPage(); break;
         case Tab::Code: codePage(); break;
         case Tab::Graph: graphPage(); break;
         default: break;
@@ -2702,13 +2749,17 @@ void EditorModule::centre() {
 void EditorModule::welcomePage() {
     const float fs = gui::fontSize();
     ui::pushFont(ui::font(ui::Font::Heading));
-    gui::textUnformatted("Kreative Kompas Editor");
+    gui::textUnformatted(branding::kEngineName);
     gui::popFont();
     ui::hintf("Opening a project is playing it; the editor sits around the running game.");
     ui::gap();
-    if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame)) {
+    // Two halves, each on its own panel colour with a line between them, and each part under a title band
+    // (Kees 2026-11-24: "the halves are not divided").
+    if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame | gui::TableFlags::BordersInnerV | gui::TableFlags::PadOuterX)) {
+        gui::tableNextRow();
         gui::tableNextColumn();
-        ui::heading(tb::Rocket, "Start");
+        gui::tableSetBgColor(gui::TableBgTarget::CellBg, ui::colour(ui::Colour::Panel));
+        ui::titleBand(tb::Rocket, "Start");
         // Each command on its own row, its shortcut in a column of its own on the right (VS Code's welcome page).
         if (gui::beginTable("start", 2, gui::TableFlags::SizingStretchProp)) {
             gui::tableSetupColumn("command", gui::TableColumnFlags::WidthStretch);
@@ -2726,7 +2777,7 @@ void EditorModule::welcomePage() {
             gui::endTable();
         }
         ui::gap();
-        ui::heading(tb::LayoutDashboard, "The layout");
+        ui::titleBand(tb::LayoutDashboard, "The layout");
         struct Part {
             ui::Icon icon;
             ui::Colour hue;
@@ -2752,7 +2803,8 @@ void EditorModule::welcomePage() {
             gui::unindent(fs * 1.8f);
         }
         gui::tableNextColumn();
-        ui::heading(tb::Key, "Shortcuts");
+        gui::tableSetBgColor(gui::TableBgTarget::CellBg, ui::colour(ui::Colour::Panel));
+        ui::titleBand(tb::Key, "Shortcuts");
         if (gui::beginTable("keys", 2, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
             static constexpr const char* keys[][2] = {
                 { "F2", "Show or hide the editor" }, { "Ctrl+Shift+P", "Command palette" }, { "Ctrl+P", "Go to a scene node" },
