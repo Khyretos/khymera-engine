@@ -849,7 +849,8 @@ bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) 
     ImGui::PushID(label);
     const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, ImGui::GetFontSize()));
     ImGui::PopID();
-    overlay(ic, label, 0.0f, ImGui::GetColorU32(ImGuiCol_Text));
+    // A little in from the row's edge: a list without window padding cut the icon's left side off (Kees, the Systems list).
+    overlay(ic, label, std::round(ImGui::GetFontSize() * 0.2f), ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
     g_tipLabel = label;
     tip(tooltip);

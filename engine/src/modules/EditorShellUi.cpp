@@ -1987,7 +1987,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 
     gui::beginChild("tree");
     gui::DrawList dl = gui::windowDrawList();
-    const float indent = fs * 1.25f;
+    const float indent = fs * 1.0f; // per level (Kees: the tree started too far right)
     const float rowH = std::round(fs * 1.5f);
     const uint32_t lineCol = ui::colour(ui::Colour::Violet, 0.8f);
     // The slots of a row, from its left edge x: [arrow 0..1.0fs] [icon 1.1..2.4fs] [name 2.6fs..].
@@ -2015,7 +2015,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // Kind groups start open and folders closed; a filter opens both.
         const bool open = hasKids && (i == 0 || !filter.empty() || (n.folder ? m_openFolders.count(path) > 0 : !m_collapsed.count(path)));
         const glm::vec2 start = gui::cursorScreenPos();
-        const float x = start.x + float(n.depth) * indent;
+        // The root is a title over the tree, and its children start at the left edge under it (Kees 2026-11-24:
+        // "it just starts too far to the right"); each level below steps in by one indent.
+        const float x = start.x + float(std::max(0, n.depth - 1)) * indent;
         const float midY = std::round(start.y + rowH * 0.5f);
         gui::pushId(path.c_str());
         const bool selected = item && selectable(*item);
@@ -2031,6 +2033,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             const float a = float(m_treeFlashUntil - gui::time()) / 1.2f;
             dl.addRect(rowLo, rowHi, ui::colour(ui::Colour::Neon, a), fs * 0.2f, 2.0f);
         }
+        if (i == 0) dl.addRectFilled(rowLo, rowHi, ui::colour(ui::Colour::Violet, 0.22f), fs * 0.25f); // the title's band
         // The arrow, the coloured icon, the name.
         if (hasKids && i != 0) {
             const float arrowSize = fs * 0.8f;
@@ -2056,10 +2059,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const auto glyphText = ui::utf8(icon); // keep the bytes alive: .s points into it
         const char* glyph = glyphText.s;
         const float glyphW = gui::fontTextSize(iconFont, fs, glyph).x;
-        const float iconX = x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
+        const float iconX = i == 0 ? x + fs * 0.3f : x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
         dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), ui::iconColour(tint), glyph); // white in Monochrome
         iconLeft[size_t(i)] = std::round(iconX);
-        const float textX = x + fs * kTextL;
+        const float textX = i == 0 ? std::round(iconX + glyphW + fs * 0.35f) : x + fs * kTextL;
         // The name stops before the padlock and eye buttons or the edge: long names are cut, not drawn under them.
         const bool eye = item && item->kind == Kind::Model && models;
         const bool lockable = item && !lockKey(*item).empty();
@@ -2081,7 +2084,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             std::snprintf(count, sizeof count, "%zu", shownCount);
         }
         dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, clipRight), rowHi.y), true);
-        dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
+        if (i == 0) dl.addText(ui::font(ui::Font::Heading), fs, glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str()); // bold
+        else dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
         if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
         dl.popClipRect();
         // Tooltips: what it is, and how to use it.
@@ -2254,7 +2258,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 const float childMid = draw(c, path);
                 if (i == 0) continue;
                 const editor::TreeNode& cn = nodes[size_t(c)];
-                const float childX = start.x + float(cn.depth) * indent;
+                const float childX = start.x + float(std::max(0, cn.depth - 1)) * indent;
                 const float arrowLeft = childX + (fs * kArrowW - fs * 0.8f) * 0.5f;
                 const float endX = std::round((cn.children.empty() ? iconLeft[size_t(c)] : arrowLeft) - gap);
                 if (endX > lineX + 1.0f) ui::line(dl, glm::vec2(lineX, childMid), glm::vec2(endX, childMid), lineCol);
