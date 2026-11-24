@@ -1,50 +1,70 @@
 #!/usr/bin/env python3
-"""Exports one game as a folder and an archive a player downloads and runs
-(task 66, docs/RELEASES.md "One game"; the editor's File > Export Game runs it).
+"""Exports one game or demo as ONE FOLDER named after it, ready to zip and send
+(task 66, docs/EXPORT.md; the editor's File > Export Game runs it, and so does tools/export).
 
-    tools/packaging/export_game.py --build build-release --game kke_demo --out dist [--version v0.1] [--rebuild] [--json]
-    tools/packaging/export_game.py --game kke_demo --platform windows --rebuild   # a Windows .zip from Linux
-    tools/packaging/export_game.py --game kke_demo --platform android --rebuild   # an Android .apk
+    tools/export chaos_buddies                       # the folder + .zip/.tar.gz, no paid art
+    tools/export chaos_buddies --assets              # with the art and sounds this game opens, cooked inside it
+    tools/packaging/export_game.py --game NAME [--platform host|linux|windows|android|all]
+        [--out DIR] [--version V] [--assets] [--assets-dir DIR] [--rebuild] [--json]
 
-writes dist/<game>-<version>-<platform>/ and next to it a .tar.gz (Linux,
-macOS) or .zip (Windows):
+NAME is a game or demo's program name (games/ and demos/ of a build), or "all".
+For one platform the result is
 
-    play.sh / <game>.bat   starts it (double-click on Windows)
-    games/<game>[.exe]     the program, laid out as in the build's bin/ (it
-                           finds runtime/ and lib/ one folder up)
-    runtime/       the shaders, fonts and files the build copied in, minus
-                   saves, logs, layouts and other games' folders
-    lib/           the shared libraries (Linux, macOS)
-    README.txt     how to run it
+    <out>/<platform>/<name>/             <- zip THIS folder and send it
+        <name>[.exe]                     the program
+        *.dll / *.so*                    every library it needs, copied beside it (repeats are fine)
+        runtime/                         shaders, fonts, the game's files, and with --assets the cooked art
+        README.txt, LICENSE.txt, ...
+    <out>/<platform>/<name>-<platform>.zip (.tar.gz on Linux)
 
-It packages what the build folder holds for the platform it was built for.
---platform windows or android builds for that platform from this PC: in the
-build containers of build-setup/docker-compose.yml (Docker, the same ones
-tools/bake uses; the first run makes the container, 10-30 minutes), into
-build-docker/<platform>/, building only this game's target. Windows gives
-the same folder and .zip; Android gives <game>-<version>-android-arm64.apk
-(build-setup/android/build_apk.py with --game, so the phone starts this game
-straight away; its paid-art filter keeps paid art out). --rebuild builds the game's
-target first (cmake --build). Paid art never goes out: the art check
-(tools/packaging/art_guard.sh) runs on the folder first, as package.sh does.
-Each step prints one line; --json prints a JSON line at the end
-({"ok", "folder", "archive", "files", "bytes"} or {"ok": false, "error"}).
+Nothing in it points at your PC: no KKE_ASSETS_DIR, no assets/ folder, no build tree.
+
+--assets: the game is run for a short while on this PC (in a hidden X display, its autopilot
+where it has one) with KKE_ASSET_TRACE and an access watch on runtime/, and only the Synty/
+animation/sound files it really opened are cooked (docs/COOKED_ART.md) into runtime/assets/.
+Models the game's scripts name but the short run did not open come along too. That is why a
+game's folder is a few hundred MB at most, not the whole packs. Cooked files only open in the
+program of the bake that cooked them: they are cooked here with that bake's own kke_cook.
+
+--platform windows|android builds in a container (Docker, build-setup/docker-compose.yml) from
+any PC; --rebuild builds first. Paid art never goes out raw: tools/packaging/art_guard.sh and
+kke_cook --check run on the folder before it is packed. Each step prints one line; --json
+prints a JSON line at the end ({"ok", "folder", "archive", "files", "bytes"} or {"ok": false,
+"error"}); with --platform all or --game all it holds "results": [...].
 """
 import argparse
 import json
 import os
 import platform as host
+import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
+import threading
+import time
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_NAMES = {"imgui.ini"}
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
-SKIP_RUNTIME = {"save", "manual"}  # a developer's saves; the engine's manual (for the people making the game)
+SKIP_RUNTIME = {"save", "manual", "benchmark"}  # a developer's saves; the engine's manual; the benchmark's results
+ART_EXT = {".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2"}
+# Windows' own libraries: a program may import these without shipping them.
+SYSTEM_DLL = re.compile(
+    r"^(api-ms-win-.*|ext-ms-.*|kernel32|kernelbase|user32|gdi32|gdi32full|advapi32|shell32|ole32|oleaut32|setupapi|imm32|version|winmm|ws2_32|"
+    r"iphlpapi|bcrypt|msvcrt|ucrtbase|shlwapi|comdlg32|comctl32|dwmapi|uxtheme|cfgmgr32|hid|dbghelp|opengl32|glu32|vulkan-1|dxgi|d3d9|d3d11|d3d12|"
+    r"crypt32|secur32|ntdll|psapi|rpcrt4|shcore|winspool\.drv|netapi32|mpr|userenv|wldap32|normaliz|dnsapi|powrprof|mfplat|mf|mfreadwrite|"
+    r"dinput8|xinput1_4|xinput9_1_0|winhttp|wininet|avrt|mmdevapi|propsys|dwrite|d2d1|dcomp|msimg32|oleacc|wtsapi32|cabinet|sensapi|"
+    r"windows\.ui|combase|devobj|dxcore|ncrypt|bcryptprimitives|authz|apphelp)(\.dll)?$", re.I)
+# Linux's: what a distribution always has (the graphics stack, libc, X11 and Wayland client libraries).
+SYSTEM_SO = re.compile(
+    r"^(ld-linux.*|libc\.so.*|libm\.so.*|libdl\.so.*|libpthread\.so.*|librt\.so.*|libutil\.so.*|libgcc_s\.so.*|libstdc\+\+\.so.*|libresolv\.so.*|"
+    r"libX.*|libxcb.*|libxkb.*|libwayland.*|libdrm.*|libgbm.*|libGL.*|libEGL.*|libvulkan.*|libasound.*|libpulse.*|libudev.*|libdbus.*|libdecor.*|"
+    r"libfreetype.*|libpng.*|libz\.so.*|libbz2.*|libbrotli.*|libharfbuzz.*|libglib.*|libgobject.*|libffi.*|libpcre.*|libsystemd.*|libcap.*|libsndio.*|"
+    r"libjack.*|libpipewire.*|libusb.*|libibus.*|libthai.*|libgraphite.*|libfontconfig.*|libexpat.*|libuuid.*|libmount.*|libblkid.*|libselinux.*)$")
 
 
 class ExportError(Exception):
@@ -64,42 +84,384 @@ def programs(bin_dir):
         if d.is_dir():
             for p in d.iterdir():
                 # A cross-built .exe needn't carry the execute bit on Linux.
-                if p.is_file() and (p.suffix == ".exe" or (p.suffix == "" and os.access(p, os.X_OK))):
+                if p.is_file() and (p.suffix == ".exe" or (p.suffix == "" and os.access(p, os.X_OK) and not p.name[0].isdigit())):
                     out[p.stem] = p
     return out
 
 
-def pick_files(bin_dir, game):
-    """(source, relative path in the export) for every file the game needs."""
+# ------------------------------------------------------------------ libraries
+
+def pe_imports(exe):
+    """The DLL names a Windows program or DLL imports (objdump reads PE files on any PC)."""
+    r = subprocess.run(["objdump", "-p", str(exe)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise ExportError(f"objdump could not read {exe}: {r.stderr.strip()[:200]}")
+    return sorted({m.group(1) for m in re.finditer(r"DLL Name:\s*(\S+)", r.stdout)})
+
+
+def elf_needed(path):
+    r = subprocess.run(["readelf", "-d", str(path)], capture_output=True, text=True)
+    return [m.group(1) for m in re.finditer(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", r.stdout)]
+
+
+def find_libraries(exe, search, plat):
+    """Every library `exe` needs that the build made: [(source file, name)], following what the libraries need
+    in turn. A library neither found nor known as the system's is an error (a friend's PC would not have it)."""
+    found = {}
+    todo = [exe]
+    seen = set()
+    while todo:
+        cur = todo.pop()
+        names = pe_imports(cur) if plat == "windows" else elf_needed(cur)
+        for n in names:
+            key = n.lower() if plat == "windows" else n
+            if key in seen:
+                continue
+            seen.add(key)
+            hit = None
+            for d in search:
+                if not d.is_dir():
+                    continue
+                cand = d / n
+                if cand.exists():
+                    hit = cand
+                    break
+                if plat == "windows":  # LIBOPUS.DLL vs libopus.dll
+                    for f in d.iterdir():
+                        if f.name.lower() == key:
+                            hit = f
+                            break
+                    if hit:
+                        break
+            if hit is not None:
+                found[hit.name] = hit
+                todo.append(hit)
+            elif not (SYSTEM_DLL.match(n) if plat == "windows" else SYSTEM_SO.match(n)):
+                raise ExportError(f"{exe.name} needs {n}, which the build did not make and the system may not have: add it to the build or "
+                                  "to SYSTEM_DLL / SYSTEM_SO in tools/packaging/export_game.py")
+    out = []
+    for name, src in sorted(found.items()):
+        out.append((src, name))
+        if plat != "windows":  # a library's soname links: libx.so.1 -> libx.so.1.2.3 beside it
+            real = src.resolve()
+            if real != src and real.parent == src.parent:
+                out.append((real, real.name))
+    return out
+
+
+# ------------------------------------------------------------------ runtime files
+
+def runtime_files(bin_dir, game, progs):
+    """(source, relative path in the folder) for runtime/: what the build copied in, minus saves, logs, layouts and
+    other games' folders."""
+    picked = []
+    base = bin_dir / "runtime"
+    if not base.is_dir():
+        raise ExportError(f"{bin_dir} has no runtime/ folder: is it a build's bin/?")
+    for p in sorted(base.rglob("*")):
+        if not p.is_file() and not p.is_symlink():
+            continue
+        rel = p.relative_to(bin_dir)
+        parts = rel.parts
+        if p.name in SKIP_NAMES or p.suffix in SKIP_SUFFIXES:
+            continue
+        if len(parts) > 1 and parts[1] in SKIP_RUNTIME:
+            continue
+        if len(parts) > 1 and parts[1].startswith("vf-"):  # video frames a capture run left
+            continue
+        if len(parts) == 2 and p.suffix in (".png", ".json", ".txt"):  # a capture run's pictures and notes in runtime/
+            continue
+        # Another program's own folder (runtime/games/<other>, runtime/marketplace/<other>) stays out.
+        if len(parts) > 2 and parts[1] in ("games", "demos", "marketplace") and parts[2] in progs and parts[2] != game:
+            continue
+        picked.append((p, rel.as_posix()))
+    return picked
+
+
+def pick_files(bin_dir, game, plat=None):
+    """(source, relative path in the folder) for every file the game needs, in the flat layout:
+    the program and its libraries at the top, runtime/ beside them."""
+    plat = plat or host_platform()
     progs = programs(bin_dir)
     if game not in progs:
         raise ExportError(f"{game} is not built in {bin_dir} (built: {', '.join(sorted(progs)) or 'none'})")
     exe = progs[game]
-    where = exe.parent.name  # games or demos
-    picked = [(exe, f"{where}/{exe.name}")]
-    # The libraries and the DLLs the programs share sit next to them or in lib/.
+    picked = [(exe, exe.name)]
+    search = [exe.parent, bin_dir / "lib", bin_dir] + [bin_dir / d for d in ("games", "demos", "editor", "tools")]
+    for src, name in find_libraries(exe, search, plat):
+        picked.append((src, name))
+    # Libraries loaded by name at run time sit next to the programs too.
     for p in sorted(exe.parent.iterdir()):
-        if p.is_file() and p.suffix.lower() in (".dll", ".so", ".dylib"):
-            picked.append((p, f"{where}/{p.name}"))
-    for top in ("runtime", "lib"):
-        base = bin_dir / top
-        if not base.is_dir():
-            continue
-        for p in sorted(base.rglob("*")):
-            if not p.is_file() and not p.is_symlink():
-                continue
-            rel = p.relative_to(bin_dir)
-            parts = rel.parts
-            if p.name in SKIP_NAMES or p.suffix in SKIP_SUFFIXES:
-                continue
-            if top == "runtime" and len(parts) > 1 and parts[1] in SKIP_RUNTIME:
-                continue
-            # Another program's own folder (runtime/games/<other>, runtime/marketplace/<other>) stays out.
-            if top == "runtime" and len(parts) > 2 and parts[1] in ("games", "demos", "marketplace") and parts[2] in progs and parts[2] != game:
-                continue
-            picked.append((p, rel.as_posix()))
+        if p.is_file() and p.suffix.lower() in (".dll", ".so", ".dylib") and all(p.name != n for _, n in picked):
+            picked.append((p, p.name))
+    picked += runtime_files(bin_dir, game, progs)
     return picked
 
+
+# ------------------------------------------------------------------ art tracing
+
+def suite_env(bin_dir, game):
+    """The environment kke_benchmark gives this program to play by itself (benchmark_suite.yaml), for the short
+    run that records which art it opens. {} for a program the suite does not know."""
+    suite = bin_dir / "benchmark" / "benchmark_suite.yaml"
+    if not suite.is_file():
+        return {}
+    cur = None
+    for line in suite.read_text(errors="replace").splitlines():
+        if re.match(r"\s*- id:\s*(\S+)", line):
+            if cur and cur["exe"] == game and cur["env"]:
+                return cur["env"]
+            cur = {"exe": None, "env": {}}
+            continue
+        if cur is None:
+            continue
+        m = re.match(r"\s*exe:\s*(\S+)", line)
+        if m:
+            cur["exe"] = m.group(1)
+        m = re.match(r"\s*env:\s*\{(.*)\}", line)
+        if m:
+            for k, v in re.findall(r'(\w+):\s*"?([^",}]*)"?', m.group(1)):
+                cur["env"][k] = v
+    return cur["env"] if cur and cur["exe"] == game else {}
+
+
+class AccessWatch:
+    """Writes down every file and folder opened below `folder` while it runs (inotify through ctypes: Linux)."""
+
+    IN_OPEN = 0x20
+    IN_ISDIR = 0x40000000
+
+    def __init__(self, folder):
+        import ctypes
+        import ctypes.util
+        self.libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+        self.fd = self.libc.inotify_init1(0o4000)  # O_NONBLOCK
+        self.opened = set()
+        self.dirs_opened = set()
+        self.wd = {}
+        self.stop = False
+        folder = Path(folder)
+        for d in [folder] + [p for p in folder.rglob("*") if p.is_dir() and not p.is_symlink()]:
+            w = self.libc.inotify_add_watch(self.fd, str(d).encode(), self.IN_OPEN)
+            if w >= 0:
+                self.wd[w] = d
+        self.thread = threading.Thread(target=self.loop, daemon=True)
+        self.thread.start()
+
+    def loop(self):
+        while not self.stop:
+            try:
+                data = os.read(self.fd, 65536)
+            except BlockingIOError:
+                time.sleep(0.05)
+                continue
+            except OSError:
+                return
+            i = 0
+            while i + 16 <= len(data):
+                wd, mask, _cookie, n = struct.unpack_from("iIII", data, i)
+                name = data[i + 16:i + 16 + n].split(b"\0")[0].decode(errors="replace")
+                base = self.wd.get(wd)
+                if base is not None:
+                    path = base / name if name else base
+                    (self.dirs_opened if mask & self.IN_ISDIR or not name else self.opened).add(path)
+                i += 16 + n
+
+    def finish(self):
+        time.sleep(0.2)
+        self.stop = True
+        self.thread.join(timeout=2)
+        os.close(self.fd)
+
+
+def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
+    """Runs `game` from `build` (a Linux tree of this PC) for `seconds` in a hidden display. Fills trace_file with every
+    art file it opened and returns the AccessWatch of watch_dir (the files and folders of runtime/ it touched)."""
+    bin_dir = build / "bin"
+    check = ROOT / "tools" / "check_game"
+    env = dict(os.environ)
+    env.update({
+        "KKE_ASSET_TRACE": str(trace_file),
+        "KKE_ASSETS_DIR": str(assets_dir),
+        "KKE_ANIMATIONS_DIR": str(ROOT / "assets" / "animations"),
+        "KKE_ASSET_ROOT": str(ROOT),
+        "KKE_FULL_SPEED_IN_BACKGROUND": "1",
+        "SDL_GAMECONTROLLER_IGNORE_DEVICES": "0x057e/0x0337",
+        "SDL_JOYSTICK_IGNORE_DEVICES": "0x057e/0x0337",
+    })
+    env.update(suite_env(bin_dir, game))
+    env.pop("WAYLAND_DISPLAY", None)
+    env["SDL_VIDEO_DRIVER"] = "x11"
+    if trace_file.exists():
+        trace_file.unlink()
+    say(f"recording which art {game} opens ({seconds} s in a hidden display, its autopilot where it has one)")
+    watch = AccessWatch(watch_dir)
+    r = subprocess.run([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds)],
+                       cwd=ROOT, env=env, capture_output=True, text=True)
+    watch.finish()
+    tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+    say("  run: " + " | ".join(tail)[:300])
+    return watch
+
+
+def asset_roots(assets_dir):
+    return {"synty": Path(assets_dir), "animations": ROOT / "assets" / "animations"}
+
+
+def read_trace(trace_file):
+    if not trace_file.exists():
+        return []
+    seen = []
+    for line in trace_file.read_text(errors="replace").splitlines():
+        if line and line not in seen:
+            seen.append(line)
+    return seen
+
+
+_INDEX = {}
+
+
+def synty_index(assets_dir):
+    """basename (lower case) -> [paths] of every model and texture file under the packs (built once)."""
+    key = str(assets_dir)
+    if key not in _INDEX:
+        idx = {}
+        for dp, _dn, fn in os.walk(assets_dir, followlinks=True):
+            for f in fn:
+                if os.path.splitext(f)[1].lower() in ART_EXT:
+                    idx.setdefault(f.lower(), []).append(Path(dp) / f)
+        _INDEX[key] = idx
+    return _INDEX[key]
+
+
+def game_sources(game):
+    src = ROOT / "games" / game
+    if not src.is_dir():
+        src = ROOT / "demos" / game
+    if not src.is_dir():
+        return ""
+    blob = []
+    for p in src.rglob("*"):
+        # Code and data only: the notes (docs/, *.md) list every model a pack has, which no game opens.
+        if "docs" in p.relative_to(src).parts or "assets" in p.relative_to(src).parts:
+            continue
+        if p.is_file() and p.suffix.lower() in (".lua", ".cpp", ".h", ".yaml", ".yml", ".json") and p.stat().st_size < 2_000_000:
+            blob.append(p.read_text(errors="replace"))
+    return "\n".join(blob)
+
+
+def pack_of(path, assets_dir):
+    try:
+        return Path(path).resolve().relative_to(Path(assets_dir).resolve()).parts[0]
+    except ValueError:
+        return None
+
+
+def referenced_art(game, assets_dir, traced_packs=()):
+    """Model files the game's own scripts and sources name but a short run may not open (a weapon that only appears
+    after the first minute): [Path]. A name several packs have (SM_Prop_Crate_01.fbx) comes from the pack the run
+    already used; else from all of them."""
+    text = game_sources(game)
+    idx = synty_index(assets_dir)
+    names = set()
+    for m in re.finditer(r"([A-Za-z0-9_][A-Za-z0-9_ .-]*\.(?:fbx|glb|gltf|obj))", text, re.I):
+        names.add(Path(m.group(1)).name.lower())
+    for m in re.finditer(r"\b((?:SM|SK|PFB)_[A-Za-z0-9_]+)\b", text):
+        names.add((m.group(1) + ".fbx").lower())
+    refs = set()
+    for name in names:
+        hits = idx.get(name, [])
+        mine = [h for h in hits if pack_of(h, assets_dir) in traced_packs]
+        refs.update(mine or hits)
+    return sorted(refs)
+
+
+def main_textures(models):
+    """For each model's pack, the pack's texture atlases (Textures/*Texture*.png, under 12 MB each): a model the run
+    never opened has no traced texture."""
+    out = set()
+    packs = set()
+    for m in models:
+        parts = m.parts
+        if "synty" in parts:
+            packs.add(Path(*parts[:parts.index("synty") + 2]))
+    for pack in packs:
+        for tdir in ("Textures", "textures", "Texture"):
+            d = pack / tdir
+            if d.is_dir():
+                for f in d.iterdir():
+                    if f.is_file() and f.suffix.lower() == ".png" and f.stat().st_size < 12_000_000 and any(k in f.name.lower().replace("-", "_") for k in ("_texture_01_a", "_texture_01.")):
+                        out.add(f)
+    return sorted(out)
+
+
+def sound_events(game, sounds_dir):
+    """Event names to cook: every small event (under 3 MB of files), and any the game's own sources name. Music and
+    ambience beds are the big ones: they come only when the run played them or the game names them."""
+    mapping = sounds_dir / "sound_events.yaml"
+    if not mapping.is_file():
+        return []
+    try:
+        import yaml  # noqa: PLC0415
+        events = yaml.safe_load(mapping.read_text())["events"]
+    except Exception:  # noqa: BLE001  (no PyYAML: a plain scan of the names; every event counts as small)
+        events = {m.group(1): [] for m in re.finditer(r"^  ([a-z0-9_.]+):\s*$", mapping.read_text(), re.M)}
+    blob = game_sources(game)
+    out = []
+    for name, e in events.items():
+        files = e if isinstance(e, list) else (e.get("files", []) + e.get("heavy", []))
+        size = sum((sounds_dir / f).stat().st_size for f in files if (sounds_dir / f).is_file())
+        if size < 3_000_000 or f'"{name}"' in blob or f"'{name}'" in blob:
+            out.append(name)
+    return sorted(out)
+
+
+def cook_assets(kke_cook, game, trace, assets_dir, work, say):
+    """Cooks what the game opened into work/_cooked (its folders become runtime/assets/*): returns that folder."""
+    cooked = work / "_cooked"
+    if cooked.exists():
+        shutil.rmtree(cooked)
+    cooked.mkdir(parents=True)
+    roots = asset_roots(assets_dir)
+    traced = read_trace(trace)
+    packs = {pack_of(line, assets_dir) for line in traced} - {None}
+    extra = referenced_art(game, assets_dir, packs)
+    extra += main_textures(extra)
+    traces = {"synty": [], "animations": []}
+    for line in traced:
+        for key, root in roots.items():
+            try:
+                Path(line).resolve().relative_to(root.resolve())
+                traces[key].append(line)
+                break
+            except ValueError:
+                pass
+    traces["synty"] += [str(p) for p in extra]
+    for key, root in roots.items():
+        if not traces[key]:
+            continue
+        tfile = work / f"{key}.trace"
+        tfile.write_text("\n".join(traces[key]) + "\n")
+        r = subprocess.run([str(kke_cook), "--root", str(root), "--out", str(cooked / key), "--trace", str(tfile)], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise ExportError(f"kke_cook ({key}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+        say("  " + r.stdout.strip().splitlines()[-1])
+    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ROOT / "assets" / "sounds")
+    if (sounds / "sound_events.yaml").is_file():
+        cmd = [str(kke_cook), "--sounds", str(sounds), "--out", str(cooked / "sounds"), "--trace", str(trace)]
+        for ev in sound_events(game, sounds):
+            cmd += ["--event", ev]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise ExportError(f"kke_cook (sounds) failed:\n{(r.stdout + r.stderr)[-1500:]}")
+        say("  " + [x for x in r.stdout.strip().splitlines() if "sound file" in x][-1])
+    chk = subprocess.run([str(kke_cook), "--check", str(cooked)], capture_output=True, text=True)
+    if chk.returncode != 0:
+        raise ExportError("something in the cooked art is not cooked:\n" + chk.stdout[-800:])
+    return cooked
+
+
+# ------------------------------------------------------------------ the folder
 
 def stage(files, folder):
     if folder.exists():
@@ -111,6 +473,19 @@ def stage(files, folder):
             os.symlink(os.readlink(src), dst)  # a library's soname link stays a link
         else:
             shutil.copy2(src, dst)
+
+
+def strip_programs(folder, plat, say):
+    """Strips the symbols from the program and its libraries in the folder (a RelWithDebInfo exe is 350 MB)."""
+    tool = (shutil.which("x86_64-w64-mingw32-strip") if plat == "windows" else None) or shutil.which("strip")
+    if not tool:
+        say("  (no strip tool: leaving the symbols in)")
+        return
+    for p in sorted(folder.iterdir()):
+        if p.is_file() and not p.is_symlink() and (p.suffix.lower() in (".exe", ".dll") or ".so" in p.name or (plat != "windows" and os.access(p, os.X_OK) and p.suffix == "")):
+            r = subprocess.run([tool, "--strip-unneeded", str(p)], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise ExportError(f"strip failed on {p.name}: {r.stderr.strip()[:300]}")
 
 
 def art_check(folder):
@@ -125,31 +500,35 @@ def art_check(folder):
 
 def archive(folder, plat):
     if plat == "windows":
-        out = folder.with_suffix(".zip")
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        out = folder.parent / (folder.name + "-windows.zip")
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             for p in sorted(folder.rglob("*")):
                 if p.is_file():
                     z.write(p, Path(folder.name) / p.relative_to(folder))
     else:
-        out = folder.parent / (folder.name + ".tar.gz")
+        out = folder.parent / (folder.name + f"-{plat}.tar.gz")
         with tarfile.open(out, "w:gz") as t:
             t.add(folder, arcname=folder.name)
     return out
 
 
-def readme(folder, game, plat, version, where):
+def readme(folder, game, plat, version, with_assets):
     if plat == "windows":
-        run = f"{game}.bat"
-        (folder / run).write_text(f'@echo off\r\ncd /d "%~dp0{where}"\r\nstart "" "{game}.exe" %*\r\n')
+        run = f"{game}.exe (double-click it)"
     else:
         run = "./play.sh"
         script = folder / "play.sh"
-        script.write_text(f'#!/bin/sh\ncd "$(dirname "$0")/{where}" && exec ./{game} "$@"\n')
+        script.write_text(f'#!/bin/sh\ncd "$(dirname "$0")" && exec ./{game} "$@"\n')
         script.chmod(0o755)
+    art = ("The art and sounds this game uses are inside runtime/assets, cooked: only this program reads them.\n"
+           "Please do not share this folder further.\n\n") if with_assets else (
+        "This folder holds no paid art: scenes use stand-in shapes where a game needs art packs.\n\n")
     (folder / "README.txt").write_text(
-        f"{game} {version}\n\nRun it: {run}\n\n"
-        "Made with Kreative Kompas Engine. runtime/ holds the game's files; keep it next to the program.\n"
-        "Third-party licences: THIRD_PARTY_LICENSES.txt where present.\n")
+        f"{game} {version}\n\nRun it: {run}\n\n{art}"
+        "Needs a GPU driver with Vulkan 1.3.\n"
+        "Keep runtime/ next to the program, and every library file beside it: they are what makes it start.\n"
+        "Third-party licences: THIRD_PARTY_LICENSES.txt.\n"
+        + ("Windows may warn that the program is unrecognised: choose More info, then Run anyway.\n" if plat == "windows" else ""))
     for name in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
         if (ROOT / name).is_file():
             shutil.copy2(ROOT / name, folder / (name if name.endswith(".txt") else name + ".txt"))
@@ -195,7 +574,43 @@ def export_apk(build, game, out, version, say):
     return {"ok": True, "folder": str(out), "archive": str(apk), "files": 1, "bytes": size}
 
 
-def export(build, game, out, version, plat, rebuild, say):
+def default_trace_build():
+    """The Linux build of this PC the art recording runs: build-release/ if it is there, else build/."""
+    for name in ("build-release", "build"):
+        if (ROOT / name / "bin").is_dir():
+            return ROOT / name
+    return ROOT / "build"
+
+
+def kke_cook_for(build_bin):
+    cand = build_bin / "tools" / "kke_cook"
+    if cand.is_file() and os.access(cand, os.X_OK):
+        return cand
+    raise ExportError(f"no kke_cook program in {build_bin}/tools: build it (it cooks the art with this bake's key)")
+
+
+def make_prune(watch, runtime_dir):
+    """Which assets/ entries to keep: small folders whole; a big one (3 MB or more) only where the run opened a file
+    in it, or listed it, one level below assets/<folder>/."""
+    touched = list(watch.opened | watch.dirs_opened)
+    cache = {}
+
+    def keep(rel):  # rel: assets/<folder>/<entry>/...
+        parts = rel.parts
+        top = runtime_dir / parts[0] / parts[1]
+        if parts[1] not in cache:
+            cache[parts[1]] = sum(f.stat().st_size for f in top.rglob("*") if f.is_file()) < 3_000_000
+        if cache[parts[1]]:
+            return True
+        if top in watch.dirs_opened:  # the game listed the folder: it may pick from it later, so it stays whole
+            return True
+        entry = str(runtime_dir / "/".join(parts[:3]))
+        return any(str(t).startswith(entry) for t in touched)
+
+    return keep
+
+
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None):
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, game, say)
     elif rebuild:
@@ -210,48 +625,102 @@ def export(build, game, out, version, plat, rebuild, say):
     bin_dir = build / "bin"
     if not bin_dir.is_dir():
         raise ExportError(f"{build} has no bin/ folder: build the game first")
-    files = pick_files(bin_dir, game)
-    folder = out / f"{game}-{version}-{plat}"
+    plat_out = out / plat
+    plat_out.mkdir(parents=True, exist_ok=True)
+    folder = plat_out / game
+    if game not in programs(bin_dir):
+        raise ExportError(f"{game} is not built in {bin_dir} (built: {', '.join(sorted(programs(bin_dir))) or 'none'})")
+    keep = None
+    cooked = None
+    if assets:
+        assets_dir = Path(assets_dir or os.environ.get("KKE_ASSETS_DIR") or ROOT / "assets" / "synty")
+        if not assets_dir.is_dir():
+            raise ExportError(f"--assets: the packs folder {assets_dir} does not exist (--assets-dir DIR)")
+        if host_platform() != "linux":
+            raise ExportError("--assets records the art on a Linux PC (the one that builds the bake)")
+        tb = Path(trace_build or default_trace_build())
+        work = out / "_work" / game
+        work.mkdir(parents=True, exist_ok=True)
+        trace_file = work / "art.trace"
+        runtime_watch = tb / "bin" / "runtime"
+        watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
+        if not read_trace(trace_file):
+            raise ExportError(f"the recording run of {game} opened no art: are the packs in {assets_dir}? (see {work})")
+        keep = make_prune(watch, runtime_watch)
+        # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
+        cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
+        cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
+    files = pick_files(bin_dir, game, plat)
+    if keep is not None:  # the big assets/ folders cut to what the run touched
+        files = [(s, r) for s, r in files if not r.startswith("runtime/assets/") or len(Path(r).parts) < 4 or keep(Path(r).relative_to("runtime"))]
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
-    readme(folder, game, plat, version, files[0][1].split("/")[0])
+    if cooked is not None:
+        shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
+    strip_programs(folder, plat, say)
+    readme(folder, game, plat, version, cooked is not None)
     say("checking for paid art")
     art_check(folder)
     say("packing")
     arc = archive(folder, plat)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
-    say(f"done: {arc} ({arc.stat().st_size // (1024 * 1024)} MB packed, {size // (1024 * 1024)} MB unpacked)")
+    say(f"done: {folder} ({size // (1024 * 1024)} MB), {arc} ({arc.stat().st_size // (1024 * 1024)} MB packed)")
     return {"ok": True, "folder": str(folder), "archive": str(arc), "files": len(files), "bytes": size}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--build", default=str(ROOT / "build"), help="the build folder (it holds bin/)")
-    ap.add_argument("--game", required=True, help="the program's name, e.g. kke_demo or climb_race")
-    ap.add_argument("--out", default=str(ROOT / "dist"), help="where the folder and archive go")
-    ap.add_argument("--version", default="dev", help="put in the names: letters, digits, '.', '_', '-'")
+    ap.add_argument("--build", default=None, help="the build folder (it holds bin/); default: this PC's build, or build-docker/<platform>/")
+    ap.add_argument("--game", required=True, help="the program's name, e.g. kke_demo or climb_race; or 'all'")
+    ap.add_argument("--out", default=str(ROOT / "dist"), help="where <platform>/<name>/ and the archive go")
+    ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
-    ap.add_argument("--platform", choices=("host", "windows", "android"), default="host",
-                    help="host: this PC's build (default); windows, android: built in Docker from any PC")
+    ap.add_argument("--platform", choices=("host", "linux", "windows", "android", "all"), default="host",
+                    help="host: this PC's build (default); windows, android: built in Docker from any PC; all: linux, windows and android")
+    ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
+    ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
+    ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
+    ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
     a = ap.parse_args(argv)
     say = (lambda m: print(m, flush=True))
+    results = []
     try:
         if not all(c.isalnum() or c in "._-" for c in a.version):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        plat = host_platform() if a.platform == "host" else a.platform
-        build = Path(a.build)
-        if plat != host_platform() and a.build == str(ROOT / "build"):
-            build = ROOT / "build-docker" / plat  # where the container builds it
-        result = export(build, a.game, out, a.version, plat, a.rebuild, say)
+        plats = ["linux", "windows", "android"] if a.platform == "all" else [host_platform() if a.platform == "host" else a.platform]
+        for plat in plats:
+            if a.build and len(plats) == 1:
+                build = Path(a.build)
+            elif plat == host_platform():
+                build = Path(a.build) if a.build else default_trace_build()
+            else:
+                build = ROOT / "build-docker" / plat
+            names = [a.game]
+            if a.game == "all":
+                if plat == "android":
+                    raise ExportError("--game all for Android: export each game (tools/bake makes the demos APK)")
+                names = sorted(programs(build / "bin"))
+            for name in names:
+                say(f"== {name} for {plat}")
+                try:
+                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build))
+                except ExportError as e:
+                    if a.game != "all":
+                        raise
+                    say(f"export: {name} for {plat} failed: {e}")
+                    results.append({"ok": False, "error": f"{name}: {e}"})
+        ok = all(r["ok"] for r in results)
     except ExportError as e:
         print(f"export: {e}", file=sys.stderr, flush=True)
-        result = {"ok": False, "error": str(e)}
+        results = [{"ok": False, "error": str(e)}]
+        ok = False
+    result = dict(results[0]) if len(results) == 1 else {"ok": ok, "results": results, "folder": str(Path(a.out)), "archive": "", "files": len(results), "bytes": 0}
     if a.json:
         print(json.dumps(result), flush=True)
-    return 0 if result["ok"] else 1
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
