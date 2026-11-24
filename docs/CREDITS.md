@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**166 files cited, 0 still to trace** (the list is in
+**167 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2969,6 +2969,25 @@ Search Everything (task 158-40i, docs/EDITOR.md "Search everything"): one fuzzy 
 knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
 IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
 searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
+include "kke/modules/EditorModule.h"
+```
+
+## `engine/src/modules/EditorStartUi.cpp`
+
+```text
+The start screen (Kees, 2026-11-24: "on start show a project launcher"): what the editor shows when it is started
+on its own (./kke editor, the menu entry, the desktop icon) instead of a game. One screen, as a person expects from
+VS Code's or Godot's: the projects you opened last, every game and demo, Open folder (any folder with a game.json,
+anywhere) and New game. Double-click one and it opens in its own editor window; this one closes. Started with a
+folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Kreative Kompas) it opens that one straight
+away. Each project runs in its own program, so two projects can be open side by side.
+
+The list is the same one ./kke projects prints and the Projects page shows (ProjectList.h).
+
+Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
+page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
+contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, open a folder,
+make a new one.
 include "kke/modules/EditorModule.h"
 ```
 

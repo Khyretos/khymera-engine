@@ -6,6 +6,11 @@
 // away. Each project runs in its own program, so two projects can be open side by side.
 //
 // The list is the same one ./kke projects prints and the Projects page shows (ProjectList.h).
+//
+// Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
+// page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
+// contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, open a folder,
+// make a new one.
 #include "kke/modules/EditorModule.h"
 
 #include "../ProjectList.h"
