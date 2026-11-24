@@ -42,8 +42,12 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [x] 1.31 PC batch 27: C4 aim and flight also test the house / wall part boxes; C4 carried at the side so it shows (D43).
 - [ ] 1.30 Call the engine's CharacterIk::holdSteady(side, kg) next to the held hand in animation/PlayerBody.cpp (C4, sledgehammer, crates), once the engine bundle with it is in a base.
 - [ ] 1.27 Tune each item's hold_turn from PC pictures (sledgehammer upright, C4 flat and face up, or turned 90 degrees to the side).
-- [ ] 1.28 A stuck C4 rides the wall piece it is on when that piece falls (the destruction demo keeps it on the piece); a green "it sticks here" ghost while aiming within reach.
+- [x] 1.28 A stuck C4 drops when the wall piece it is on is gone (riding the piece needs a part-follow call from the engine, noted in 1.29); a green "it sticks here" ghost while aiming within reach.
 - [ ] 1.29 Engine asks: an outline for the item you can take (now a pulsing tint); the held arm kept steady (held-arm rule, engine thread); C4 blasts as active-ragdoll launches once the engine has them (now a knockback push and the crate dropped).
+- [ ] 1.32 Editor-first (Kees 2026-11-24): the whole game made and editable in the editor. The bases, walls, house, pad, computer, doors, spawns and drop zones become a level file made in the Level panel (plus prefabs), and the scripts read the placed markers instead of building geometry in code. Every step the editor can't do goes to the editor thread as a bug.
+- [ ] 1.33 Slap rules (Kees voice notes 2026-11-24): a slap always beats a gun. A release on the sweet spot ragdolls the target and makes them drop what they hold (stealable, crates too). A miss pushes you sideways and slows you 0.5 s. A slap is a full action; the push follows the swing direction. Slide slap and slide-jump slap; an air slap does double damage and ragdolls.
+- [ ] 1.34 Bazooka from the BattleRoyale pack (Kees voice notes 2026-11-24).
+- [ ] 1.35 Meteor hammer and/or morning star (Kees voice notes 2026-11-24). Meteor hammer: a circle shows the sweet spot; a throw on target hits full strength, else half. Morning star: helicopter swing overhead, angled in front, full-extent swing. The chain is aimed.
 - [ ] 1.24 Gate leaves slide open (for vehicles) and can be broken: with the vehicle milestone.
 - [ ] 1.21 Two-handed sledgehammer grip and horizontal swing, item on the back when stowed: from the shared template once Kees OKs Kreative Destruction's look (its M3: `player.hold{twoHands, support}`, `player.swing`, `player.stow` / `player.stowed`). Then items.lua uses those names instead of hiding the item.
 - [ ] 1.22 Allies at the computer (Kees mentioned "an ally"): design/03 recruits, after the MVP.

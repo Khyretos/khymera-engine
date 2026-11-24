@@ -79,3 +79,14 @@ Design rules for the table:
 - **Get-up grace** after ragdoll.
 - **Gate rule:** the enemy cannot enter while the gate is closed; any enemy inside the walls only got there through a breach.
 - **Crate theft rule:** a crate carried out of a team's pad area by an enemy belongs to the enemy once it is on the enemy pad. Neutral until then.
+
+## Kees's voice notes 2026-11-24 (noted, not built yet: TASKS 1.33-1.35)
+
+- A slap always beats a gun.
+- Sweet-spot release: the target ragdolls and drops what it holds (anyone can take it, crates too).
+- A miss: you are pushed sideways and slowed for 0.5 s.
+- A slap is a full action; the push follows the swing direction.
+- Slide slap and slide-jump slap. An air slap does double damage and ragdolls.
+- Bazooka from the BattleRoyale pack.
+- Meteor hammer: a circle shows the sweet spot; a throw on target is full strength, otherwise half.
+- Morning star: swung like a helicopter overhead, angled in front, swung at full extent. The chain is aimed.
