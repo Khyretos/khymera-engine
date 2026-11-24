@@ -8,7 +8,10 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
+#include "kke/InputDevices.h"
 #include "kke/Log.h"
+#include "kke/UiProbe.h"
+#include "kke/Window.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/ScriptVM.h"
 #include "kke/modules/EditorModule.h"
@@ -20,6 +23,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <string>
 #include <utility>
@@ -81,7 +85,79 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
             const std::string reply = handle(r.client, r.line);
             if (!reply.empty()) answer(r.client, reply);
         }
+    stepUiInput();
     finishPending(ctx.dt);
+}
+
+bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::string* error) {
+    json list;
+    try {
+        list = json::parse(arg);
+    } catch (const json::exception&) {
+        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"text\":\"abc\"},{\"wait\":3}]";
+        return false;
+    }
+    if (!list.is_array()) {
+        *error = "arg must be a JSON list of actions";
+        return false;
+    }
+    UiRun run;
+    run.client = client;
+    for (const json& j : list) {
+        UiAction a;
+        if (j.contains("move") && j["move"].is_array() && j["move"].size() == 2) a.kind = "move", a.a = j["move"][0].get<float>(), a.b = j["move"][1].get<float>();
+        else if (j.contains("down")) a.kind = "down", a.button = j["down"].get<int>();
+        else if (j.contains("up")) a.kind = "up", a.button = j["up"].get<int>();
+        else if (j.contains("wheel") && j["wheel"].is_array() && j["wheel"].size() == 2) a.kind = "wheel", a.a = j["wheel"][0].get<float>(), a.b = j["wheel"][1].get<float>();
+        else if (j.contains("key")) a.kind = "key", a.text = j["key"].get<std::string>();
+        else if (j.contains("keydown")) a.kind = "keydown", a.text = j["keydown"].get<std::string>();
+        else if (j.contains("keyup")) a.kind = "keyup", a.text = j["keyup"].get<std::string>();
+        else if (j.contains("text")) a.kind = "text", a.text = j["text"].get<std::string>();
+        else if (j.contains("wait")) a.kind = "wait", a.button = j["wait"].get<int>();
+        else {
+            *error = "unknown action " + j.dump();
+            return false;
+        }
+        if (a.kind == "key" || a.kind == "keydown" || a.kind == "keyup")
+            if (keyFromName(a.text) == Key::Unknown) {
+                *error = "no key named '" + a.text + "'";
+                return false;
+            }
+        run.actions.push_back(std::move(a));
+    }
+    uiprobe::start(); // a UI test owns the pointer from now on
+    m_uiRuns.push_back(std::move(run));
+    return true;
+}
+
+void LiveLinkModule::stepUiInput() {
+    if (m_uiRuns.empty()) return;
+    UiRun& r = m_uiRuns.front();
+    if (r.waitFrames > 0) {
+        --r.waitFrames;
+        return;
+    }
+    Window& w = m_app->window();
+    // Several quick actions share a frame; a move, press, release or key takes its own.
+    while (r.next < r.actions.size()) {
+        const UiAction& a = r.actions[r.next++];
+        if (a.kind == "wait") {
+            r.waitFrames = a.button;
+            return;
+        }
+        const MouseButton mb = a.button == 3 ? MouseButton::Right : a.button == 2 ? MouseButton::Middle : MouseButton::Left;
+        if (a.kind == "move") w.injectMouseMove(a.a, a.b);
+        else if (a.kind == "down") w.injectMouseButton(mb, true);
+        else if (a.kind == "up") w.injectMouseButton(mb, false);
+        else if (a.kind == "wheel") w.injectMouseWheel(a.a, a.b);
+        else if (a.kind == "key") w.injectKey(keyFromName(a.text), true), w.injectKey(keyFromName(a.text), false);
+        else if (a.kind == "keydown") w.injectKey(keyFromName(a.text), true);
+        else if (a.kind == "keyup") w.injectKey(keyFromName(a.text), false);
+        else if (a.kind == "text") w.injectText(a.text);
+        return; // one action a frame
+    }
+    answer(r.client, json{ { "ok", true } }.dump());
+    m_uiRuns.erase(m_uiRuns.begin());
 }
 
 void LiveLinkModule::finishPending(double dt) {
@@ -211,6 +287,34 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         json r = { { "ok", true } };
         editorState(r);
         return r.dump();
+    }
+    if (what == "ui_items") { // every control the editor drew last frame, with its rectangle (kke/UiProbe.h)
+        if (!uiprobe::active()) uiprobe::start();
+        const auto items = uiprobe::items();
+        json list = json::array();
+        for (const uiprobe::Item& it : items)
+            list.push_back({ { "id", it.id }, { "window", it.window }, { "label", it.label }, { "kind", it.kind }, { "rect", { it.x0, it.y0, it.x1, it.y1 } },
+                             { "visible", it.visible }, { "popup", it.popup }, { "enabled", it.enabled }, { "tip", it.tip }, { "shown", it.shown } });
+        const uiprobe::Hover h = uiprobe::hover();
+        json popups = json::array();
+        for (const std::string& n : uiprobe::openPopups()) popups.push_back(n);
+        json r = { { "ok", true }, { "frame", m_frame }, { "items", list }, { "popups", popups },
+                   { "hover", { { "window", h.window }, { "item", h.itemLabel }, { "itemWindow", h.itemWindow }, { "wantMouse", h.wantMouse }, { "wantKeyboard", h.wantKeyboard },
+                                { "textActive", h.textActive }, { "mouse", { h.mouseX, h.mouseY } } } },
+                   { "display", { h.displayW, h.displayH } } };
+        editorState(r);
+        if (!arg.empty()) { // a file for a long list
+            std::ofstream f(arg, std::ios::binary);
+            if (!f) return fail("cannot write " + arg);
+            f << r.dump();
+            return json{ { "ok", true }, { "file", arg }, { "count", list.size() } }.dump();
+        }
+        return r.dump();
+    }
+    if (what == "ui_input") { // real mouse and keyboard events, one action a frame; the answer comes when the list is done
+        std::string error;
+        if (!startUiInput(client, arg, &error)) return fail(error);
+        return {};
     }
     if (what == "shot") {
         std::error_code ec;

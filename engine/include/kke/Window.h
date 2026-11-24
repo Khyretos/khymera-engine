@@ -224,6 +224,9 @@ public:
     // thing (onInput, the UI, the tools), one frame later. Points are window points.
     void warpMouse(float x, float y);
     void injectMouseButton(MouseButton button, bool down);
+    // The pointer moves to (x, y) window points without touching the real one (UI tests: tools/editor/uitest).
+    void injectMouseMove(float x, float y);
+    void injectMouseWheel(float dx, float dy);
     void injectKey(Key key, bool down);
     // Typed text, as the keyboard's text input sends it (a text field takes it when it has the focus).
     void injectText(const std::string& text);
@@ -287,6 +290,7 @@ private:
     bool m_backendForced = false;
     bool m_backendAuto = false;
     std::vector<std::string> m_backendNotes;
+    uint16_t m_injectedMods = 0; // SDL_Keymod bits of the modifier keys injectKey holds down (SDL does not track pushed events)
     std::deque<std::string> m_injectedText; // the text of queued injectText events (SDL keeps the pointer, not a copy)
     std::string m_vulkanLibrary;
     std::vector<std::string> m_vulkanLibraryNotes;
