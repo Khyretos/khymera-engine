@@ -109,3 +109,19 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
 - **Expected:** walls stop the player in the isometric view like in the top-down one.
 - **Actual:** docs/TWO_D.md "Isometric layers are only drawn: they do not collide (the grid is not turned)". A game
   would have to keep a second, top-down grid for collision and draw the isometric one. Not editable in the editor.
+
+## G13. Projects is not in the File menu (read in source, replay confirmed) [proven]
+
+- **Step:** File menu, look for Projects (docs/EDITOR.md says "File: Projects, Ctrl+Shift+O").
+- **Expected:** File > Projects opens the Projects page.
+- **Actual:** the File menu holds Save, Export Game, Settings and Close editor
+  (engine/src/modules/EditorShellUi.cpp, "File" menu). Projects is only a command: Ctrl+Shift+O, or Ctrl+P and
+  type Projects. The mouse-test replay found no control called "Projects" (MANUAL_REPLAY.md, lesson 1 step 1).
+  A beginner reading "File > Projects" is lost. Needed: add the menu entry, or rename the doc.
+
+## G14. The Export window has no Version, For or Include assets in some builds [theory]
+
+- **Step:** File > Export Game on the mouse-test build.
+- **Actual (their replay):** no Version, no For, no Include assets, no Export, no Show it. On the scratch repo of my own
+  run the window says "No project is built yet". Both say the same thing: until a project is built the window stays
+  empty (G9). Re-check when the Build button lands.

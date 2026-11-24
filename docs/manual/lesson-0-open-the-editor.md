@@ -3,12 +3,12 @@
 You will: start the editor, look at the projects list, and learn what the parts of the window are. No typing.
 Time: 5 minutes.
 
-Tags (docs/lessons/feel/proof-tags.md): **[proven]** = the steps were followed by a mouse-driven run and the pictures are the proof (`tools/editor/lessons_shots.py`, 2026-11-24, build-uitest). Opening a built project and Help > Manual were **not** followed: **[theory]**.
+Tags (docs/lessons/feel/proof-tags.md): everything here is **[theory]** until the independent mouse-test replay passes it. The pictures were taken by a mouse-driven run (`tools/editor/lessons_shots.py`, 2026-11-24) and are the proof that the screens look like this, not that every step passes.
 
 Every picture on this page was taken from the real editor on a real graphics card (Vulkan), by a program that
 moved the mouse and clicked like a person ("driver-clicked").
 
-## Start it [proven]
+## Start it [theory]
 
 1. Double-click **Kreative Kompas Engine** in your application menu (the icon with the compass).
 2. The editor opens on the **Projects** page: a list of every game and demo. On the left is the **Scene** list, on
@@ -16,7 +16,7 @@ moved the mouse and clicked like a person ("driver-clicked").
 
 ![The Projects page right after start](lessons-media/lesson0-01-projects-page.jpg)
 
-## Pick a project [proven]
+## Pick a project [theory]
 
 1. In the list, click **Starter Game**. On the right you see what it is made of: how many scripts, how much code,
    and its notes (**IDEA.md**, **README.md**, **TASKS.md**).
@@ -33,12 +33,12 @@ moved the mouse and clicked like a person ("driver-clicked").
 > Needing a command here is a known problem. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
 > Once a project is built, double-click it (or press **Open in editor**) and it starts with the editor around it.
 
-## The parts of the window [proven]
+## The parts of the window [theory]
 
 | Where | What it is | Try it |
 |---|---|---|
 | Left edge, icons | **Views**: one job each (Scene, Code, Graph, Procedural, Animation, Assets, UI) | Click the cube icon: the Assets view. Click the first icon to come back to Scene. |
-| Left, next to the icons | The side bar: the things in your game, your files, search | Click the little page icon (**Files**) to see your game's folder. |
+| Left, next to the icons | The side bar: the things in your game, your files, search | Open the **View** menu and click **Files** (or click the little page icon at the top of the left bar: its tip says Files) to see your game's folder. |
 | Middle | Your game, running | Open **Scene** and look: the character stands in a field. |
 | Right | The **Inspector**: every number of what you clicked | Click something in the Scene list, then look right. |
 | Bottom | **Problems** and **Output**: messages from the game | Leave it alone unless it shows a red number. |

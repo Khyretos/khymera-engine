@@ -23,6 +23,11 @@ file, so a friend you send the game to gets it too.
 
 ## The plan, one click per step
 
+> [!WARNING]
+> **[theory]** The mouse-test replay (2026-11-24) says steps 3 and 4 do **not** work as written: in the Wave Function
+> Collapse view no control is called **Make**, and no tab is called **2D** (it only shows for a game that has a
+> tilemap). Step 2 (Assets > Import) opens. The rest was not tried. These steps are a plan, not instructions.
+
 1. Make a game called `scribble_dungeon` (Lesson 1).
 2. **Assets > Import**: pick the dungeon tile sheet and the character PNGs. (gap G2)
 3. **Procedural** view > **Wave Function Collapse**: make a dungeon. Click **Make**.
