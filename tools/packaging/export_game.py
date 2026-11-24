@@ -679,8 +679,8 @@ def main(argv=None):
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where <platform>/<name>/ and the archive go")
     ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
-    ap.add_argument("--platform", choices=("host", "linux", "windows", "android", "all"), default="host",
-                    help="host: this PC's build (default); windows, android: built in Docker from any PC; all: linux, windows and android")
+    ap.add_argument("--platform", default="host",
+                    help="host: this PC's build (default); linux, windows, android (built in Docker from any PC); a comma list, e.g. linux,windows; or all")
     ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
@@ -694,7 +694,10 @@ def main(argv=None):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        plats = ["linux", "windows", "android"] if a.platform == "all" else [host_platform() if a.platform == "host" else a.platform]
+        plats = ["linux", "windows", "android"] if a.platform == "all" else [host_platform() if p == "host" else p for p in a.platform.split(",")]
+        for p in plats:
+            if p not in ("linux", "windows", "android", "macos"):
+                raise ExportError(f"--platform {p}: use linux, windows, android, a comma list of them, or all")
         for plat in plats:
             if a.build and len(plats) == 1:
                 build = Path(a.build)
