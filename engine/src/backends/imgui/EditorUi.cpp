@@ -511,11 +511,15 @@ void icon(Icon ic, uint32_t tint) {
 
 namespace {
 int g_quietTips = 0; // > 0: the widget's own tip is left out (an explain() follows it)
+const char* g_tipLabel = nullptr; // the visible name of the control tip() is called for (button, menu row...), for ui::point
+void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max);
 } // namespace
 
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
     if (text && *text) tipaudit::noteTip();
+    pointHere(g_tipLabel, text, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    g_tipLabel = nullptr;
     if (g_quietTips > 0) return;
     if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", text); // wraps (rule 7)
 }
@@ -578,6 +582,179 @@ bool revealHere(const char* name, ImVec2 min, ImVec2 max) {
 }
 } // namespace
 
+
+// ---------------------------------------------------------------- the assistant's pointer (ui::point)
+namespace {
+struct Pointer {
+    std::string want, note;  // lower case; the bubble's words
+    double asked = 0.0, shownAt = 0.0;
+    PointState state = PointState::None;
+    // This frame's best match so far, and the one drawn (last frame's best).
+    int bestScore = 0, shownScore = 0;
+    ImRect best, shown;
+    ImGuiWindow* bestWindow = nullptr;
+    std::string bestName, shownName;
+    int frame = -1;
+    ImGuiID hook = 0;
+    std::vector<std::string> names, lastNames; // what was drawn this frame / last frame (ui::controlsOnScreen)
+    bool scrolled = false;
+} g_point;
+
+std::string lower(std::string_view s) {
+    std::string out(s);
+    for (char& c : out) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+// How well a control fits what the pointer wants: its visible name first, then its tooltip.
+int pointScore(std::string_view label, std::string_view tipText) {
+    const std::string& t = g_point.want;
+    if (!label.empty()) {
+        const std::string l = lower(label);
+        if (l == t) return 1000;
+        if (l.find(t) != std::string::npos) return 800 - int(std::min<size_t>(l.size() - t.size(), 200));
+    }
+    if (!tipText.empty()) {
+        const std::string l = lower(tipText);
+        if (l.rfind(t, 0) == 0) return 500 - int(std::min<size_t>(l.size() - t.size(), 200)) / 4;
+        if (l.find(t) != std::string::npos) return 300;
+    }
+    return 0;
+}
+
+void drawPointer(ImGuiContext* ctx, ImGuiContextHook*);
+
+// Every named control comes by here with its rect: the best fit of the frame is the one pointed at.
+void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max) {
+    if (g_point.state == PointState::None && !ImGui::GetCurrentContext()) return;
+    const char* labelEnd = label ? ImGui::FindRenderedTextEnd(label) : nullptr;
+    const std::string_view l = label ? std::string_view(label, size_t(labelEnd - label)) : std::string_view();
+    if (!l.empty() && g_point.names.size() < 600) g_point.names.emplace_back(l);
+    else if (l.empty() && tipText && *tipText && g_point.names.size() < 600) {
+        const std::string_view t(tipText);
+        g_point.names.emplace_back(t.substr(0, std::min(t.find_first_of(".:("), size_t(60))));
+    }
+    if (g_point.state != PointState::Waiting && g_point.state != PointState::Shown) return;
+    if (max.x - min.x < 1.0f || max.y - min.y < 1.0f) return;
+    const int score = pointScore(l, tipText ? std::string_view(tipText) : std::string_view());
+    if (score <= g_point.bestScore) return;
+    g_point.bestScore = score;
+    g_point.best = ImRect(min, max);
+    g_point.bestWindow = ImGui::GetCurrentWindow();
+    g_point.bestName = std::string(l.empty() && tipText ? std::string_view(tipText).substr(0, 60) : l);
+}
+
+void drawPointer(ImGuiContext* ctx, ImGuiContextHook*) {
+    Pointer& p = g_point;
+    const double now = ImGui::GetTime();
+    // The frame is over: what it drew is what is on screen now.
+    p.lastNames.swap(p.names);
+    p.names.clear();
+    const int best = p.bestScore;
+    const ImRect rect = p.best;
+    ImGuiWindow* window = p.bestWindow;
+    p.bestScore = 0;
+    p.bestWindow = nullptr;
+    if (p.state != PointState::Waiting && p.state != PointState::Shown) return;
+    if (best > 0) {
+        if (p.state == PointState::Waiting) {
+            p.state = PointState::Shown;
+            p.shownAt = now;
+        }
+        p.shown = rect;
+        p.shownScore = best;
+        p.shownName = p.bestName;
+        if (!p.scrolled && window) { // once: into view, its window on top
+            ImGui::ScrollToRect(window, rect, ImGuiScrollFlags_KeepVisibleCenterY);
+            p.scrolled = true;
+        }
+    } else if (p.state == PointState::Waiting) {
+        if (now - p.asked > 5.0) p.state = PointState::NotFound; // no panel drew it: the panel is closed
+        return;
+    } else if (now - p.shownAt > 1.0 && best == 0) {
+        // Shown before, gone now (its panel closed, scrolled away): wait for it to come back.
+        return;
+    }
+    // Done when the person clicks it (or the bubble), presses Escape, or after two minutes.
+    const ImGuiIO& io = ctx->IO;
+    ImVec2 bubbleMin, bubbleMax;
+    const float fs = ImGui::GetFontSize();
+    const char* text = p.note.empty() ? "Here it is." : p.note.c_str();
+    const float wrap = fs * 20.0f;
+    const ImVec2 textSize = ImGui::CalcTextSize(text, nullptr, false, wrap);
+    const ImVec2 okSize = ImGui::CalcTextSize("Click it, or here to close");
+    const float padding = fs * 0.6f;
+    const ImVec2 size(std::max(textSize.x, okSize.x) + padding * 2.0f, textSize.y + okSize.y + padding * 2.5f);
+    const ImVec2 display = io.DisplaySize;
+    const float gapY = fs * 1.6f;
+    const bool below = rect.Max.y + gapY + size.y < display.y;
+    bubbleMin.x = std::clamp(rect.GetCenter().x - size.x * 0.5f, fs * 0.5f, std::max(fs * 0.5f, display.x - size.x - fs * 0.5f));
+    bubbleMin.y = below ? rect.Max.y + gapY : std::max(0.0f, rect.Min.y - gapY - size.y);
+    bubbleMax = ImVec2(bubbleMin.x + size.x, bubbleMin.y + size.y);
+    const bool clickedIt = ImGui::IsMouseClicked(ImGuiMouseButton_Left) && (rect.Contains(io.MousePos) || ImRect(bubbleMin, bubbleMax).Contains(io.MousePos));
+    if (clickedIt || ImGui::IsKeyPressed(ImGuiKey_Escape, false) || now - p.shownAt > 120.0) {
+        p.state = PointState::Done;
+        return;
+    }
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    // A glowing frame that breathes, so the eye finds it.
+    const float pulse = 0.5f + 0.5f * float(std::sin((now - p.shownAt) * 5.0));
+    const float pad = fs * 0.25f;
+    const ImU32 orange = colour(Colour::Orange, 1.0f);
+    for (int i = 4; i >= 1; --i) {
+        const float grow = pad + float(i) * fs * 0.12f * (0.6f + 0.4f * pulse);
+        dl->AddRect(ImVec2(rect.Min.x - grow, rect.Min.y - grow), ImVec2(rect.Max.x + grow, rect.Max.y + grow), colour(Colour::Orange, 0.12f * float(5 - i)),
+                    fs * 0.4f, 0, fs * 0.15f);
+    }
+    dl->AddRect(ImVec2(rect.Min.x - pad, rect.Min.y - pad), ImVec2(rect.Max.x + pad, rect.Max.y + pad), orange, fs * 0.3f, 0, std::max(2.0f, fs * 0.15f));
+    // The arrow from the bubble to the control.
+    const float bob = fs * 0.25f * pulse;
+    const float tipX = std::clamp(rect.GetCenter().x, bubbleMin.x + fs, bubbleMax.x - fs);
+    const float half = fs * 0.55f;
+    if (below) {
+        const float y = rect.Max.y + pad + fs * 0.2f + bob;
+        dl->AddTriangleFilled(ImVec2(tipX, y), ImVec2(tipX - half, bubbleMin.y + 1.0f), ImVec2(tipX + half, bubbleMin.y + 1.0f), orange);
+    } else {
+        const float y = rect.Min.y - pad - fs * 0.2f - bob;
+        dl->AddTriangleFilled(ImVec2(tipX, y), ImVec2(tipX + half, bubbleMax.y - 1.0f), ImVec2(tipX - half, bubbleMax.y - 1.0f), orange);
+    }
+    // The bubble: what to do there, and how to close it.
+    dl->AddRectFilled(bubbleMin, bubbleMax, colour(Colour::Night, 0.97f), fs * 0.5f);
+    dl->AddRect(bubbleMin, bubbleMax, orange, fs * 0.5f, 0, std::max(1.5f, fs * 0.1f));
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(bubbleMin.x + padding, bubbleMin.y + padding), ImGui::GetColorU32(ImGuiCol_Text), text, nullptr, wrap);
+    dl->AddText(ImVec2(bubbleMin.x + padding, bubbleMax.y - padding - okSize.y), colour(Colour::Muted, 1.0f), "Click it, or here to close");
+}
+} // namespace
+
+void point(const char* name, const char* note) {
+    Pointer& p = g_point;
+    p.want = lower(name ? std::string_view(name) : std::string_view());
+    while (!p.want.empty() && p.want.back() == ' ') p.want.pop_back();
+    p.note = note ? note : "";
+    p.state = p.want.empty() ? PointState::None : PointState::Waiting;
+    p.asked = ImGui::GetCurrentContext() ? ImGui::GetTime() : 0.0;
+    p.bestScore = p.shownScore = 0;
+    p.shownName.clear();
+    p.scrolled = false;
+    watchControls();
+}
+
+void watchControls() {
+    if (ImGuiContext* ctx = ImGui::GetCurrentContext(); ctx && !g_point.hook) {
+        ImGuiContextHook h;
+        h.Type = ImGuiContextHookType_EndFramePre;
+        h.Callback = drawPointer;
+        g_point.hook = ImGui::AddContextHook(ctx, &h);
+    }
+}
+
+PointState pointState() { return g_point.state; }
+const std::string& pointedAt() { return g_point.shownName; }
+const std::vector<std::string>& controlsOnScreen() {
+    // Whatever is open drew these the frame before (ImGui draws only what is on screen and in open panels).
+    return g_point.lastNames;
+}
+
 void reveal(const char* name) {
     g_reveal = Reveal{};
     if (!name || !*name) return;
@@ -592,6 +769,7 @@ void explain(const char* what, const char* explanation, const char* shortcut) {
     IM_ASSERT(what && *what && "every editor control says what it does");
     if (what && *what) tipaudit::noteTip();
     if (what && *what) revealHere(what, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    if (what && *what) pointHere(what, explanation, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
     ImGui::TextUnformatted(what);
@@ -618,6 +796,7 @@ bool button(Icon ic, const char* label, const char* tooltip) {
     ImGui::PopID();
     overlay(ic, label, st.FramePadding.x, ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
+    g_tipLabel = label;
     tip(tooltip);
     return pressed;
 }
@@ -672,6 +851,7 @@ bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) 
     ImGui::PopID();
     overlay(ic, label, 0.0f, ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
+    g_tipLabel = label;
     tip(tooltip);
     return pressed;
 }
@@ -685,6 +865,7 @@ bool treeNode(Icon ic, const char* label, bool defaultOpen, const char* tooltip)
     // The arrow takes a font size plus the padding either side (ImGui's TreeNodeBehavior).
     overlay(ic, label, ImGui::GetFontSize() + st.FramePadding.x * 2.0f, ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
+    g_tipLabel = label;
     tip(tooltip);
     return open;
 }
@@ -714,6 +895,7 @@ bool menuItem(Icon ic, const char* label, const char* shortcut, bool selected, c
     const bool pressed = ImGui::MenuItem(text.c_str(), shortcut, selected);
     drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y);
     ImGui::PopFont();
+    g_tipLabel = label;
     tip(tooltip);
     return pressed;
 }
@@ -725,6 +907,7 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
     const bool open = ImGui::BeginMenu(text.c_str());
     drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y);
     ImGui::PopFont();
+    if (!open) g_tipLabel = label;
     if (!open) tip(tooltip);
     return open;
 }

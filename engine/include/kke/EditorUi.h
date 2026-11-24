@@ -160,6 +160,17 @@ void explain(const char* what, const char* explanation, const char* shortcut = n
 void reveal(const char* name);
 // The name ui::reveal is waiting for, or "" (tests).
 const char* revealing();
+// The assistant's pointer ("Show me"): a glowing frame, an arrow and a bubble with `note` on the control
+// whose visible name (or else tooltip) best fits `name`, any case. It stays until the person clicks the
+// control or the bubble, presses Escape, or two minutes pass. Only what is drawn can be pointed at: a
+// control in a closed panel or menu is NotFound after five seconds (open its panel first).
+enum class PointState { None, Waiting, Shown, NotFound, Done };
+void point(const char* name, const char* note = nullptr);
+PointState pointState();
+const std::string& pointedAt(); // the name of the control it found
+// The names of the controls drawn last frame (what can be pointed at now); starts listing after the first call.
+void watchControls();
+const std::vector<std::string>& controlsOnScreen();
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
 // Shows a tooltip for the last item.

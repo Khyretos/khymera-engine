@@ -5,6 +5,8 @@
     ./kke live command list               the editor's commands; ./kke live command view.problems runs one
     ./kke live shot out/look.png          a picture of the next frame
     ./kke live open climb_race            open another project (as a double-click on the Projects page)
+    ./kke live point "Play|Press this"    point at a control in the editor (glowing frame, arrow, note)
+    ./kke live controls                   the names of the controls on screen now
     ./kke live problems | log [N] | quit
 
 A program listens only when it was started with KKE_LIVE=1 (./kke open, the

@@ -71,7 +71,8 @@ TOOLS = {
     "run": "Run the project headless for a few seconds: script errors, warnings and prints.",
     "shot": "Take a picture of the project running; answers with the picture's path.",
     "new": "Make a new game from the starter game.",
-    "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, take a picture, read problems.",
+    "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
+    "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
 }
 WRITERS = {"write", "edit", "append", "set"}
 RESULT_CAP = 4000  # characters of one tool answer the model sees
@@ -80,7 +81,9 @@ talking in short plain sentences. You can act: read and change the game's files,
 the open editor (open panels, pick things, run Lua) with your tools. Look things up with `docs` before guessing; only \
 use engine functions the docs name. Before a big change, say your plan in a few steps; for a small one, just do it and \
 say what you did. After changing a script, `run` the game and fix any error it prints. When something the game needs \
-is missing (a model, an animation, a sound), say so and offer to find one with `assets` or make one. Game work only: \
+is missing (a model, an animation, a sound), say so and offer to find one with `assets` or make one. When the person \
+should click or fill in something in the editor, show them where with `point` (open its panel first with `live` command \
+view.<panel>) and tell them what it does, one step at a time. Game work only: \
 never change the engine itself. The project: {project}."""
 
 
@@ -196,7 +199,7 @@ def post(url, body, key, timeout, content_type="application/json", headers=None)
 def tool_specs(extra, live=True):
     specs = []
     for name, line in TOOLS.items():
-        if name == "live" and not live:
+        if name in ("live", "point") and not live:
             continue  # no editor to drive: started outside one, or the editor has no live link (KKE_LIVE)
         _, args = kke_agent.OPS[name]
         props, required = {}, []
@@ -425,7 +428,7 @@ def run_engine_tool(name, args, project, live_port, guard=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
     (guard or Guard(project, "never")).before(name, args)
-    if name == "live" and live_port and not args.get("port"):
+    if name in ("live", "point") and live_port and not args.get("port"):
         args = {**args, "port": live_port}
     return kke_agent.call(name, **args)
 

@@ -410,6 +410,21 @@ bool EditorModule::runCommand(const std::string& id) {
     }
     // "hint=collider": a guided hint's button on the picked model (EditorHintsUi.cpp).
     if (id.rfind("hint=", 0) == 0) return runHint(id.substr(5));
+    // "ui.point=Play|Press this to try your game": the assistant's pointer on a control (ui::point; pictures and tests).
+    if (id.rfind("ui.point=", 0) == 0) {
+        const std::string arg = id.substr(9);
+        const size_t bar = arg.find('|');
+        ui::point(arg.substr(0, bar).c_str(), bar == std::string::npos ? "" : arg.substr(bar + 1).c_str());
+        return true;
+    }
+    // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
+    if (id.rfind("select=", 0) == 0) return select(id.substr(7));
+    // "scene.lock" / "scene.unlock": the Scene tree's padlock on the picked thing.
+    if (id == "scene.lock" || id == "scene.unlock") {
+        if (!m_hasSelection || lockKey(m_selected).empty()) return false;
+        setItemLocked(m_selected, id == "scene.lock");
+        return true;
+    }
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
     if (id.rfind("scene.click=", 0) == 0) {
         const std::string arg = id.substr(12);

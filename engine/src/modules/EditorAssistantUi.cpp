@@ -52,6 +52,7 @@ struct Line {
     enum class Kind { You, Heard, Reply, Tool, Result, Error } kind;
     std::string text, detail;
     bool ok = true;
+    std::string pointAt, pointNote; // a point tool call: the control and the note, for its Show me button
 };
 
 // The microphone while the button is held: mono floats from the audio thread.
@@ -188,7 +189,12 @@ void readEvents(AssistantState& s) {
                 if (j.contains("args") && j["args"].is_object())
                     for (const auto& [k, v] : j["args"].items()) args += (args.empty() ? "" : ", ") + k + "=" + (v.is_string() ? v.get<std::string>() : v.dump());
                 if (args.size() > 160) args = args.substr(0, 157) + "...";
-                s.lines.push_back({ Line::Kind::Tool, j.value("name", std::string()), args });
+                Line tool{ Line::Kind::Tool, j.value("name", std::string()), args };
+                if (tool.text == "point" && j.contains("args") && j["args"].is_object()) {
+                    tool.pointAt = j["args"].value("control", std::string());
+                    tool.pointNote = j["args"].value("note", std::string());
+                }
+                s.lines.push_back(std::move(tool));
             } else if (type == "result") {
                 s.lines.push_back({ Line::Kind::Result, j.value("name", std::string()), j.value("text", std::string()), j.value("ok", true) });
             }
@@ -365,6 +371,12 @@ void EditorModule::assistantPanel() {
             gui::textUnformatted(l.text.c_str());
             break;
         case Line::Kind::Tool:
+            if (!l.pointAt.empty()) { // the assistant pointed at a control: show it again on a click
+                if (ui::button(tb::HandFinger, ("Show me: " + l.pointAt).c_str(),
+                               "Points at it again in the editor: a glowing frame and an arrow with the assistant's note. Click the control (or the note) to close it."))
+                    ui::point(l.pointAt.c_str(), l.pointNote.c_str());
+                break;
+            }
             ui::icon(tb::Tool, ui::colour(ui::Colour::Muted));
             gui::sameLine();
             gui::textDisabled("%s%s%s", l.text.c_str(), l.detail.empty() ? "" : ": ", l.detail.c_str());
