@@ -22,6 +22,7 @@ local BACK, UP, AHEAD = 4.5, 2.2, 3.0 -- metres behind, above, and how far ahead
 local EASE = 3.0                      -- 1/s: how fast the camera swings round after a turn
 local heading = rival().facing
 local nextLog = 0
+if ui.crosshair then ui.crosshair(false) end -- the player's aim mark would sit on the rival
 
 hook.Add("Tick", "cb.proof", function(dt)
   local r = rival()
@@ -29,7 +30,12 @@ hook.Add("Tick", "cb.proof", function(dt)
   local k = math.min(1, EASE * (dt or 1 / 60))
   local h = heading + (r.facing - heading) * k
   if h:length() > 1e-3 then heading = h:normalized() end
+  -- pulled in front of a wall between it and the rival, so a wall never hides it
+  local head = r.pos + Vec(0, 1.6, 0)
   local eye = r.pos - heading * BACK + Vec(0, UP, 0)
+  local to = eye - head
+  local hit = physics.raycast(head, to:normalized(), to:length())
+  if hit then eye = head + to:normalized() * math.max(0.6, hit.distance - 0.3) end
   local look = r.pos + heading * AHEAD + Vec(0, 1.0, 0)
   camera.hold(eye, look, { blend = 0 })
   if kke.time() >= nextLog then
