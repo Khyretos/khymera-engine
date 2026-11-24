@@ -36,8 +36,8 @@ class Lesson:
     def find(self, text, popup=None, window=None, kind=None):
         fr = self.ed.frame()
         got = [i for i in fr.find(text, window=window, kind=kind, popup=popup) if i.enabled]
-        if not got:  # a list row says "climb_race   demo": the name is the start of its text
-            got = [i for i in fr.dedup() if i.visible and i.enabled and i.text.lower().startswith(text.lower()) and (popup is None or i.popup == popup)]
+        if not got:  # a list row says "KKE Climb Race   climb_race": the name is somewhere in its text
+            got = [i for i in fr.dedup() if i.visible and i.enabled and text.lower() in i.text.lower() and (popup is None or i.popup == popup)]
         return got
 
     def scroll_to(self, text, **kw):
@@ -88,6 +88,9 @@ class Lesson:
                     state["skip"] = str(s)
 
             ok, note = log.run(f"{label}: {text}", "see the manual sentence", go, ed=self.ed, shot=f"lesson{self.n}-{k + 1:02d}", number=base + k + 1)
+            if not ok and self.ed.frame().popups:  # a person closes the menu that is in the way before the next step
+                self.ed.click_at(1300.0, 1071.0)
+                self.settle()
             if "skip" in state:
                 ROWS.append((self.n, label, "not replayed", f"{text} ({state['skip']})"))
             elif ok:
@@ -129,7 +132,7 @@ def lesson1(s, args):
     ed = s.start(repo=args.repo)  # the scratch repo from run.sh
     L = Lesson(1, ed, args.out)
     L.settle()
-    L.step("lesson 1, Make the game, 1", "Open the Projects page: File > Projects", lambda: L.menu("File", "Projects"))
+    L.step("lesson 1, Make the game, 1", "Open the Projects page: File > Projects", lambda: L.menu("File", "Projects"), tag="manual text wrong")
     L.step("lesson 1, Make the game, 2", "Click New game next to the search box", lambda: L.click("New game"))
     L.step("lesson 1, Make the game, 3a", "Type a name: my_first", lambda: (L.click("Name", popup=True, kind="field"), ed.type("my_first"), L.settle()))
     L.step("lesson 1, Make the game, 3b", "Click Make", lambda: L.click("Make", popup=True))
