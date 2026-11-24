@@ -26,6 +26,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kkui  # noqa: E402
+import steps  # noqa: E402
 
 
 # ---------------------------------------------------------------- the editor process
@@ -158,6 +159,10 @@ class Crawl:
     # -- bookkeeping
     def record(self, it, status, why=""):
         r = {"window": it.window, "name": it.name, "kind": it.kind, "status": status, "why": why, "popup": it.popup}
+        if steps.current and status in ("ok", "no-visible-change", "logged-problem", "crashed", "unreachable"):
+            steps.current.record(f"press {it}", "move onto it, check ImGui reports it under the pointer, press and release",
+                                 getattr(self, "brief0", "-"), steps.brief(self.ed), status in ("ok", "no-visible-change"),
+                                 why if status not in ("ok",) else "", getattr(self, "next_hint", None))
         self.done[it.key] = r
         self.results.append(r)
 
@@ -170,6 +175,7 @@ class Crawl:
         settled(ed)
         before = ed.frame()
         s0 = sig(before)
+        self.brief0 = steps.brief(ed)
         e0, w0, _ = ed.problems()
         try:
             ok, why = ed.click(it)
@@ -340,6 +346,7 @@ class Crawl:
                 continue
             idle = 0
             it = cands[0]
+            self.next_hint = f"press {cands[1]}" if len(cands) > 1 else "look for more controls, then finish"
             if not it.enabled:
                 self.record(it, "disabled", "greyed out at this moment")
                 continue
@@ -444,7 +451,7 @@ def drop_lock():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["crawl", "scenario", "all", "lessons"])
+    ap.add_argument("what", choices=["crawl", "scenario", "all", "lessons", "undo"])
     ap.add_argument("--port", type=int, default=7411)
     ap.add_argument("--out", required=True)
     ap.add_argument("--root", required=True)
@@ -453,12 +460,15 @@ def main():
     ap.add_argument("--max-clicks", type=int, default=900)
     ap.add_argument("--minutes", type=float, default=30)
     ap.add_argument("--profile", default=None)
+    ap.add_argument("--seed", type=int, default=None, help="undo suite: the random seed (printed; rerun with it)")
+    ap.add_argument("--actions", type=int, default=500, help="undo suite: random actions (500 to 2000)")
     args = ap.parse_args()
     if os.environ.get("UITEST_DISPLAY") != "DP-3":
         sys.exit("refusing to start: windows belong on DP-3 only. Launch through run.sh via ws7.sh (it sets UITEST_DISPLAY=DP-3)")
     args.bin = args.bin or os.path.join(args.root, "build-release", "bin")
     pathlib.Path(args.out).mkdir(parents=True, exist_ok=True)
     take_lock()
+    steps.start(args.out, args.what)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     sess = Session(args)
     fails = 0
@@ -468,6 +478,11 @@ def main():
             fails += do_crawl(sess, args)
         if args.what in ("scenario", "all"):
             fails += do_scenario(sess, args)
+        if args.what == "undo":
+            import undo
+            n = undo.run(sess, args)
+            fails += n
+            SUMMARY.append(f"undo suite: {n} failures, report {args.out}/UNDO.md, failures in tools/editor/uitest/U-FAIL.md")
         if args.what == "lessons":
             import lessons
             n = lessons.run(sess, args)
@@ -481,11 +496,14 @@ def main():
         drop_lock()
     log = os.environ.get("UITEST_LOG", "kk-engine-bundles/scripts/run/uitest.log")
     if crash:
-        text = f"CRASHED: {crash}. Editor logs in {args.out}/editor-*.log, driver log {log}"
+        text = f"CRASHED: {crash}. Editor logs in {args.out}/editor-*.log, driver log {log}. Steps: {args.out}/STEPS.log. Trail: {steps.current.trail(crash)}"
     else:
         what = "; ".join(SUMMARY or [f"{args.what} finished"])
-        text = f"DONE with {fails} failures: {what}" if fails else f"DONE, clean: {what}"
+        text = f"DONE with {fails} failures: {what}. Steps: {args.out}/STEPS.log" if fails else f"DONE, clean: {what}. Steps: {args.out}/STEPS.log"
+        if fails:
+            text += f". Trail: {steps.current.trail()}"
     print(text, flush=True)
+    steps.current.flush()
     (pathlib.Path(args.out) / "SUMMARY.txt").write_text(text + "\n")
     sys.exit(2 if crash else (1 if fails else 0))
 

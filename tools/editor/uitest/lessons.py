@@ -14,6 +14,7 @@ import re
 import time
 
 import kkui
+import steps
 
 HERE = pathlib.Path(__file__).resolve().parent
 FAILS = []   # (lesson, step, tag, line)
@@ -52,23 +53,37 @@ class Lesson:
         self.click(top, window="MainMenuBar", kind="menu")
         self.click(entry, popup=True)
 
+    run_keys = False
+
     def step(self, label, text, fn, tag="editor bug"):
-        """label: 'lesson 1, Make the game, 2'; text: the manual's sentence; fn: the action."""
-        self.i += 1
-        name = f"lesson{self.n}-{self.i:02d}"
-        try:
-            fn()
-            self.ed.shot(name)
-            ROWS.append((self.n, label, "passed", text))
-        except Skip as s:
-            ROWS.append((self.n, label, "not replayed", f"{text} ({s})"))
-        except (Missing, kkui.UiError) as ex:
-            try:
-                self.ed.shot(name + "-FAILED")
-            except Exception:
-                pass
-            FAILS.append((self.n, label, tag, f"{label}: \"{text}\" cannot be done as written: {ex}"))
-            ROWS.append((self.n, label, "FAILED", f"{text}: {ex}"))
+        """Adds a step to the plan: label 'lesson 1, Make the game, 2'; text: the manual's sentence; fn: the action."""
+        self.items = getattr(self, "items", [])
+        self.items.append((label, text, fn, tag, self.run_keys))
+
+    def run_all(self):
+        """The plan is written first (so 'next' is known), then each step runs and is logged."""
+        log = steps.current or steps.start(self.out, f"lesson{self.n}")
+        base = len(log.entries)
+        log.set_plan([f"{label}: {text}" for label, text, *_ in self.items]) if not log.plan else log.plan.extend(f"{label}: {text}" for label, text, *_ in self.items)
+        for k, (label, text, fn, tag, keys) in enumerate(self.items):
+            self.ed.allow_run_keys = keys
+            state = {}
+
+            def go(fn=fn, state=state):
+                try:
+                    fn()
+                except Skip as s:
+                    state["skip"] = str(s)
+
+            ok, note = log.run(f"{label}: {text}", "see the manual sentence", go, ed=self.ed, shot=f"lesson{self.n}-{k + 1:02d}", number=base + k + 1)
+            if "skip" in state:
+                ROWS.append((self.n, label, "not replayed", f"{text} ({state['skip']})"))
+            elif ok:
+                ROWS.append((self.n, label, "passed", text))
+            else:
+                FAILS.append((self.n, label, tag, f"{label}: \"{text}\" cannot be done as written: {note}"))
+                ROWS.append((self.n, label, "FAILED", f"{text}: {note}"))
+        self.ed.allow_run_keys = False
 
 
 class Missing(Exception):
@@ -81,7 +96,6 @@ class Skip(Exception):
 
 def lesson0(s, args):
     ed = s.start(repo=args.root)
-    ed.allow_run_keys = False
     L = Lesson(0, ed, args.out)
     L.settle()
     L.step("lesson 0, Start it, 1", "Double-click Kreative Kompas Engine in your application menu", lambda: (_ for _ in ()).throw(Skip("outside the editor, a desktop launcher")))
@@ -91,10 +105,11 @@ def lesson0(s, args):
     L.step("lesson 0, Parts, Views", "Click the cube icon (Scene)", lambda: L.click("Scene", window="ActivityBar"))
     L.step("lesson 0, Parts, side bar", "Click Files to see your game's folder", lambda: L.click("Files"))
     L.step("lesson 0, Parts, Top", "Open Help > Manual", lambda: L.menu("Help", "Manual"))
-    ed.allow_run_keys = True  # the one place the lessons press Play and F2, on purpose
+    L.run_keys = True  # the one place the lessons press Play and F2, on purpose
     L.step("lesson 0, Play and stop, 1", "Click the green Play button above the middle", lambda: L.click("Play", window="EditorTabs"))
     L.step("lesson 0, Play and stop, 2", "Press F2 to come back to the editor", lambda: (ed.key("F2"), L.settle()))
-    ed.allow_run_keys = False
+    L.run_keys = False
+    L.run_all()
     return L
 
 
@@ -111,10 +126,11 @@ def lesson1(s, args):
     L.step("lesson 1, Put a character in, 2", "Click the Assets icon on the left", lambda: L.click("Assets", window="ActivityBar"))
     L.step("lesson 1, Put a character in, 3", "Drag a character picture into the middle", lambda: (_ for _ in ()).throw(Skip("needs a human look at which picture is a character; checked by the build-a-game test")))
     L.step("lesson 1, Move it", "Click the character; drag the red arrow, the blue one", lambda: (_ for _ in ()).throw(Skip("the arrows are found by colour in a picture, not by the control list")))
-    ed.allow_run_keys = True
+    L.run_keys = True
     L.step("lesson 1, Play, 1", "Click the green Play button", lambda: L.click("Play", window="EditorTabs"))
     L.step("lesson 1, Play, 2", "Press F2 to come back, Ctrl+S to save", lambda: (ed.key("F2"), L.settle(), ed.key("s", "ctrl"), L.settle()))
-    ed.allow_run_keys = False
+    L.run_keys = False
+    L.run_all()
     return L
 
 
@@ -129,6 +145,7 @@ def lesson3(s, args):
     L.step("lesson 3, 4", "Tick Include assets", lambda: L.click("Include assets"), tag="manual text wrong")
     L.step("lesson 3, 5", "Click Export. Wait for Ready:", lambda: (L.click("Export"), ed.wait_for(lambda fr: any("Ready" in i.text for i in fr.dedup()), 600)[0] or (_ for _ in ()).throw(Missing("no 'Ready:' after 10 minutes"))))
     L.step("lesson 3, 6", "Click Show it", lambda: L.click("Show it"))
+    L.run_all()
     return L
 
 
@@ -140,6 +157,7 @@ def lesson2(s, args):
     L.step("lesson 2, plan, 2", "Assets > Import", lambda: L.click("Assets", window="ActivityBar"), tag="manual text wrong")
     L.step("lesson 2, plan, 3", "Procedural view > Wave Function Collapse > Make", lambda: (L.click("Procedural", window="ActivityBar"), L.click("Wave Function Collapse"), L.click("Make")), tag="manual text wrong")
     L.step("lesson 2, plan, 4", "2D tab: paint tool", lambda: L.click("2D"), tag="manual text wrong")
+    L.run_all()
     return L
 
 
