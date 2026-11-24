@@ -3,6 +3,7 @@
 
 #include "kke/Log.h"
 #include "kke/TooltipAudit.h"
+#include "kke/UiProbe.h"
 
 #include "ImGuiTypes.h"
 
@@ -342,6 +343,7 @@ void overlay(Icon ic, const char* label, float x, ImU32 textColour) {
     }
     const char* end = ImGui::FindRenderedTextEnd(label);
     if (end != label) dl->AddText(f, fs, ImVec2(at, y), textColour, label, end);
+    uiprobe::noteName(label);
 }
 
 ImVec2 contentSize(Icon ic, const char* label) {
@@ -517,7 +519,7 @@ void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max);
 
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
-    if (text && *text) tipaudit::noteTip();
+    if (text && *text) tipaudit::noteTip(), uiprobe::noteTip(text);
     pointHere(g_tipLabel, text, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     g_tipLabel = nullptr;
     if (g_quietTips > 0) return;
@@ -767,7 +769,7 @@ const char* revealing() { return g_reveal.name.c_str(); }
 
 void explain(const char* what, const char* explanation, const char* shortcut) {
     IM_ASSERT(what && *what && "every editor control says what it does");
-    if (what && *what) tipaudit::noteTip();
+    if (what && *what) tipaudit::noteTip(), uiprobe::noteTip(what);
     if (what && *what) revealHere(what, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (what && *what) pointHere(what, explanation, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
@@ -1099,6 +1101,7 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     }
     const char* end = ImGui::FindRenderedTextEnd(title);
     ImGui::RenderTextEllipsis(dl, ImVec2(x, y), ImVec2(right, y + fs), right, title, end, nullptr);
+    uiprobe::noteName(title);
     // The tooltip of the header row (the last item is the invisible button).
     tipaudit::noteTip();
     if (tooltip && *tooltip && hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", tooltip);
@@ -1216,6 +1219,7 @@ bool tile(Icon ic, const char* name, const char* what, bool selected, const char
     const float x = mn.x + textX;
     const float right = mx.x - st.FramePadding.x;
     ImGui::RenderTextEllipsis(dl, ImVec2(x, y), ImVec2(right, y + fs), right, name, ImGui::FindRenderedTextEnd(name), nullptr);
+    uiprobe::noteName(name);
     bool cut = false;
     if (two) {
         float wy = y + fs * 1.2f;

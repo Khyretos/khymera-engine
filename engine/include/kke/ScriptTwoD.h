@@ -144,6 +144,35 @@ public:
     // Writes every layer's tiles to mapEditsFile(); a layer made again (same script, same order) gets them back. False with `error` set when it cannot.
     bool saveMapEdits(std::string* where = nullptr, std::string* error = nullptr) const;
 
+
+    // ---- Project tilemaps: made in the editor, kept in the project (docs/TWO_D.md "Project tilemaps"; task LESSONS, G1 and G2).
+    // A beginner needs no script: the 2D panel's "New tilemap" and "Tile picture" write twod_project.json in the project folder, and every run of the game
+    // makes the same atlases and tilemaps again (tiles and solid flags are kept in that file too). All of it goes through these calls.
+    struct ProjectAtlas {
+        std::string name, image; // image: a path inside the project folder ("assets/sprites/tiles.png")
+        int tile = 0;            // the cell's size in pixels (cells touch: no margin, no spacing)
+    };
+    // The project's folder: KKE_PROJECT_DIR when the editor opened it, else the scripts' folder's parent (or the scripts' folder itself when it is not called scripts).
+    std::filesystem::path projectFolder() const;
+    // Where the project's tilemaps are written: twod_project.json in the project's folder, beside game.json.
+    std::filesystem::path projectFile() const;
+    // Adds (or replaces, by name) an atlas: `image` is inside projectFolder(), `tile` the cell size in pixels. The picture's width and height must hold at least one cell.
+    bool addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error = nullptr);
+    // Takes an atlas away again (undo), when no project tilemap uses it; false then.
+    bool removeProjectAtlas(const std::string& name);
+    // Adds an empty tilemap of width x height cells, each `tileSize` world units; its layer id, or -1 with `error` set (bad name, size 1..512, unknown atlas).
+    int addProjectMap(const std::string& name, const std::string& atlas, int width, int height, float tileSize, std::string* error = nullptr);
+    // Removes a project tilemap by layer id (undo); false for any other layer.
+    bool removeProjectMap(int id);
+    // The atlases and tilemaps made this way.
+    const std::vector<ProjectAtlas>& projectAtlases() const { return m_projectAtlases; }
+    // The project tilemap's name for a layer id, "" for a layer a script made.
+    std::string projectMapName(int id) const;
+    // Writes twod_project.json (atlases, tilemaps with their tiles and solid flags); false with `error` set when it cannot.
+    bool saveProject(std::string* where = nullptr, std::string* error = nullptr) const;
+    // Reads twod_project.json when there is one (once, at the game's start; the first update does it): false with `error` set when the file is bad.
+    bool loadProject(std::string* error = nullptr);
+
     // The 2D world.
     World2D& world() { return m_world; }
     // The 2D physics world.
@@ -210,6 +239,10 @@ private:
         std::vector<glm::vec2> points;
         bool closed = true;
     };
+    std::vector<ProjectAtlas> m_projectAtlases;
+    struct ProjectMap { int id = 0; std::string name, atlas; };
+    std::vector<ProjectMap> m_projectMaps;
+    bool m_projectLoaded = false;
     struct Gpu;
     void addMap(MapLayer&& m); // keeps it; a saved edit of the same layer is put back
 

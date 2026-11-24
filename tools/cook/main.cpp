@@ -8,6 +8,12 @@
 //   kke_cook --sounds DIR --out DIR              the sound library (DIR/sound_events.yaml): every
 //                                                file its events name, cooked, the mapping beside
 //                                                them, and SOUND_CREDITS.txt (docs/AUDIO.md)
+//   kke_cook --sounds DIR --out DIR --trace FILE [--event NAME]...
+//                                                only the events a run used: every event with a
+//                                                file in the trace (and every --event, with the
+//                                                events under it), all its files cooked, and a
+//                                                sound_events.json that names just those events
+//                                                (a game's own download, tools/export)
 //
 // Files keep their path relative to --root, so a game finds them by name
 // as before: cook into <bin>/assets/synty. --root may be given more than
@@ -15,6 +21,8 @@
 
 #include "kke/CookedFile.h"
 #include "kke/SoundLibrary.h"
+
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -53,7 +61,7 @@ bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
 
 int usage() {
     std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n"
-                         "  kke_cook --sounds DIR --out DIR\n");
+                         "  kke_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]...\n");
     return 2;
 }
 
@@ -70,7 +78,15 @@ bool writeFile(const fs::path& p, const std::vector<uint8_t>& bytes) {
 // A pack marked "ship: no" is left out (its events fall back or go
 // silent); packs marked "check" are listed, since someone must still say
 // where they came from before the download goes public.
-int cookSounds(const fs::path& dir, const fs::path& out) {
+// The events a download keeps: those with a file in the trace, and those named with --event (and the ones under
+// them: "impact" keeps "impact.metal"). `onlyTrace` is empty for the whole library.
+struct SoundFilter {
+    bool active = false;
+    std::set<std::string> traced; // absolute, normalised
+    std::vector<std::string> events;
+};
+
+int cookSounds(const fs::path& dir, const fs::path& out, const SoundFilter& filter) {
     fs::path mapping;
     for (const char* name : { "sound_events.yaml", "sound_events.yml", "sound_events.json" })
         if (fs::is_regular_file(dir / name)) {
@@ -90,7 +106,27 @@ int cookSounds(const fs::path& dir, const fs::path& out) {
     std::set<std::string> leftOut, toCheck;
     int cookedCount = 0, failed = 0;
     uint64_t bytesIn = 0;
-    for (const std::string& rel : lib.allFiles()) {
+    std::vector<std::string> files = lib.allFiles();
+    std::set<std::string> keptEvents;
+    if (filter.active) {
+        std::error_code wec;
+        auto normal = [&](const fs::path& p) { return fs::weakly_canonical(fs::absolute(p, wec), wec).generic_string(); };
+        std::set<std::string> keep;
+        for (const auto& [name, ev] : lib.events()) {
+            bool used = false;
+            for (const std::string& want : filter.events)
+                if (name == want || name.rfind(want + ".", 0) == 0) used = true;
+            for (const auto* list : { &ev.files, &ev.heavy })
+                for (const std::string& f : *list)
+                    if (filter.traced.count(normal(dir / f))) used = true;
+            if (!used) continue;
+            keptEvents.insert(name);
+            for (const auto* list : { &ev.files, &ev.heavy })
+                for (const std::string& f : *list) keep.insert(f);
+        }
+        files.assign(keep.begin(), keep.end());
+    }
+    for (const std::string& rel : files) {
         const std::string pack = kke::SoundLibrary::packOf(rel);
         const auto it = lib.packs().find(pack);
         const std::string ship = it == lib.packs().end() ? std::string("check") : it->second.ship;
@@ -119,13 +155,49 @@ int cookSounds(const fs::path& dir, const fs::path& out) {
         ++cookedCount;
     }
     std::error_code ec;
-    fs::copy_file(mapping, out / mapping.filename(), fs::copy_options::overwrite_existing, ec);
-    if (ec) {
-        std::fprintf(stderr, "kke_cook: can't copy %s: %s\n", mapping.string().c_str(), ec.message().c_str());
-        return 1;
+    if (filter.active) {
+        // The mapping names only the events whose files are here, so nothing asks for a sound that was left out.
+        nlohmann::json j = nlohmann::json::object();
+        j["version"] = 1;
+        j["packs"] = nlohmann::json::object();
+        for (const auto& [name, pack] : lib.packs()) {
+            nlohmann::json p = { { "licence", pack.licence }, { "ship", pack.ship } };
+            if (!pack.credit.empty()) p["credit"] = pack.credit;
+            if (!pack.note.empty()) p["note"] = pack.note;
+            j["packs"][name] = p;
+        }
+        j["events"] = nlohmann::json::object();
+        for (const std::string& name : keptEvents) {
+            const auto it = lib.events().find(name);
+            nlohmann::json e = { { "files", it->second.files }, { "gain", it->second.gain }, { "pitchJitter", it->second.pitchJitter } };
+            if (!it->second.heavy.empty()) {
+                e["heavy"] = it->second.heavy;
+                e["heavyFrom"] = it->second.heavyFrom;
+            }
+            j["events"][name] = e;
+        }
+        const std::string text = j.dump(1);
+        if (!writeFile(out / "sound_events.json", std::vector<uint8_t>(text.begin(), text.end()))) {
+            std::fprintf(stderr, "kke_cook: can't write %s\n", (out / "sound_events.json").string().c_str());
+            return 1;
+        }
+    } else {
+        fs::copy_file(mapping, out / mapping.filename(), fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+            std::fprintf(stderr, "kke_cook: can't copy %s: %s\n", mapping.string().c_str(), ec.message().c_str());
+            return 1;
+        }
     }
     std::string credits = "Sound credits\n\nSound effects in this game come from these packs, whose licences ask for credit:\n\n";
-    const std::vector<std::string> lines = lib.credits();
+    std::vector<std::string> lines = lib.credits();
+    if (filter.active) { // only the packs of the files that came along
+        std::set<std::string> used;
+        for (const std::string& rel : files) {
+            const auto it = lib.packs().find(kke::SoundLibrary::packOf(rel));
+            if (it != lib.packs().end() && !it->second.credit.empty()) used.insert(it->second.credit);
+        }
+        lines.assign(used.begin(), used.end());
+    }
     for (const std::string& l : lines) credits += "- " + l + "\n";
     if (lines.empty()) credits += "(none of the packs in use asks for credit)\n";
     if (!writeFile(out / "SOUND_CREDITS.txt", std::vector<uint8_t>(credits.begin(), credits.end()))) {
@@ -162,6 +234,7 @@ int check(const fs::path& dir) {
 int main(int argc, char** argv) {
     std::vector<fs::path> roots;
     fs::path out, traceFile, checkDir, soundsDir;
+    std::vector<std::string> soundEvents;
     bool all = false;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -172,10 +245,27 @@ int main(int argc, char** argv) {
         else if (a == "--all") all = true;
         else if (a == "--check") checkDir = next();
         else if (a == "--sounds") soundsDir = next();
+        else if (a == "--event") soundEvents.push_back(next());
         else return usage();
     }
     if (!checkDir.empty()) return check(checkDir);
-    if (!soundsDir.empty()) return out.empty() ? usage() : cookSounds(soundsDir, out);
+    if (!soundsDir.empty()) {
+        if (out.empty()) return usage();
+        SoundFilter filter;
+        filter.active = !traceFile.empty() || !soundEvents.empty();
+        filter.events = soundEvents;
+        if (!traceFile.empty()) {
+            std::ifstream in(traceFile);
+            if (!in) {
+                std::fprintf(stderr, "kke_cook: can't read %s\n", traceFile.string().c_str());
+                return 1;
+            }
+            std::error_code wec;
+            for (std::string line; std::getline(in, line);)
+                if (!line.empty()) filter.traced.insert(fs::weakly_canonical(fs::absolute(fs::path(line), wec), wec).generic_string());
+        }
+        return cookSounds(soundsDir, out, filter);
+    }
     if (roots.empty() || out.empty() || (traceFile.empty() == !all)) return usage();
 
     std::error_code ec;

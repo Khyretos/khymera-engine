@@ -125,3 +125,18 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
 - **Actual (their replay):** no Version, no For, no Include assets, no Export, no Show it. On the scratch repo of my own
   run the window says "No project is built yet". Both say the same thing: until a project is built the window stays
   empty (G9). Re-check when the Build button lands.
+
+## G15. The View menu has no 2D entry [proven]
+
+- **Step:** View menu, look for 2D. **Actual:** the menu lists Show Files, Show Scene Tree, Show Search, Show Systems,
+  Show Problems, Show Output, Show Lua Console, Toggle Module Panels and the layout items; the 2D panel opens only from the
+  command box (Ctrl+Shift+P, type 2D). **Expected:** a 2D entry (the editor thread registers panels as View commands).
+  **Proof:** [../manual/lessons-media/lesson2d-02-view-menu.jpg](../manual/lessons-media/lesson2d-02-view-menu.jpg).
+
+## G1 and G2: built [proven]
+
+The 2D panel starts from nothing now: **Tile picture** (cuts a picture under assets/ into tiles) and **New tilemap**
+(docs/TWO_D.md "Project tilemaps"). A driver run clicked them (pictures lesson2d-05 to lesson2d-11 in
+docs/manual/lessons-media/, 7 unit tests in tests/test_two_d_project.cpp). Still missing for a beginner: a way to bring a
+new sheet into the project's assets without a file manager (Assets > Import takes models, textures and sounds, which
+should include a tile sheet: it copies PNGs to assets/textures/, not assets/sprites/).

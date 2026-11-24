@@ -378,3 +378,13 @@ The editor's 2D panel (docs/EDITOR.md "The 2D panel") paints on the layers `twod
 
 Ceiling slopes, hexagonal and staggered Tiled maps, collision on isometric maps, a 2D editor in the
 sandbox.
+
+## Project tilemaps: no script needed
+
+The editor's 2D panel can start from nothing (task LESSONS, gaps G1 and G2). Open it with **Ctrl+Shift+P**, type `2D`:
+
+1. **Tile picture**: pick a picture of the project (anything under `assets/`), say how many pixels one tile is, press **Add tile picture**. The editor cuts it into tiles (a 896 x 704 sheet at 64 px is 14 x 11 = 154 tiles) and shows it with the grid.
+2. **New tilemap**: a name, which tile picture, a width, a height and a tile size, then **Make tilemap**.
+3. Paint with the panel's tools, then **Save**.
+
+Both are kept in `twod_project.json` in the project's folder, beside `game.json` (`kke::ScriptTwoD::saveProject`, `loadProject`; the first update of a game reads it, so the tilemaps are there with no Lua at all). The file holds the tile pictures (`name`, `image` relative to the project, `tile` pixels) and the tilemaps (`name`, `atlas`, `width`, `height`, `tile` world size, `tiles`, `solid`). Adding a picture and making a map are each one undo step. The Lua side is unchanged: `twod.tilemap` and `twod.tiled` still make maps from a script; both kinds show in the panel's Layer list.

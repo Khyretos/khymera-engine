@@ -365,6 +365,7 @@ set(ENGINE_SOURCES
     src/AsepriteFile.cpp
     src/RigidWorld2D.cpp
     src/ScriptTwoD.cpp
+    src/ScriptTwoDProject.cpp
     src/LightPortals.cpp
     src/LightProbes.cpp
     src/ProbeTransfer.cpp
@@ -491,6 +492,7 @@ set(ENGINE_SOURCES
     src/modules/EditorBehaviourUi.cpp
     src/modules/EditorCityUi.cpp
     src/modules/EditorTwoDUi.cpp
+    src/modules/EditorTwoDTools.cpp
     src/modules/EditorWorldUi.cpp
     src/modules/EditorRagdollUi.cpp
     src/modules/EditorClothUi.cpp

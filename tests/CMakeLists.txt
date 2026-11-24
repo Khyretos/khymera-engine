@@ -187,6 +187,7 @@ add_executable(kke_tests
     test_contact_shadows.cpp
     test_audio_diffraction.cpp
     test_two_d.cpp
+    test_two_d_project.cpp
     test_auto_tile.cpp
     test_tiled_map.cpp
     test_ldtk_map.cpp

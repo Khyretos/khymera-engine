@@ -32,7 +32,17 @@ class Run:
         self.ed, self.out, self.lesson, self.gaps = ed, pathlib.Path(out), lesson, []
         self.n = 0
 
+    def banner(self, text):
+        """The on-screen "this is a test" line (kkui.Editor.banner, builds with the test banner only; older builds do nothing)."""
+        b = getattr(self.ed, "banner", None)
+        if b:
+            try:
+                b("lessons_shots - " + text)
+            except Exception:
+                pass
+
     def shot(self, name):
+        self.banner("picture: " + name)
         self.n += 1
         src = self.ed.shot(f"lesson{self.lesson}-{name}")
         dst = self.out / f"lesson{self.lesson}-{self.n:02d}-{name}.png"
@@ -45,6 +55,7 @@ class Run:
         print("GAP", step, "-", actual, flush=True)
 
     def click(self, text, window=None, kind=None, double=False, exact=True, step=None):
+        self.banner("click " + (step or text))
         fr = self.ed.frame()
         hits = fr.find(text=text, window=window, kind=kind, exact=exact)
         if not hits:
@@ -69,7 +80,11 @@ def lesson0(r):
     if r.click("Open in editor", step="press Open in editor on a project that is not built yet"):
         r.ed.settle(60)
         r.shot("open-in-editor")
-    for label in ("Files", "Assets", "Scene"):
+    # the lesson's own steps: View menu > Files, then the cube icon (Assets), then the first icon (Scene)
+    if r.click("View", step="open the View menu") and r.click("Files", step="View > Files"):
+        r.ed.settle(20)
+        r.shot("left-files")
+    for label in ("Assets", "Scene"):
         if r.click(label, step=f"click {label} in the left bar"):
             r.ed.settle(20)
             r.shot(f"left-{label.lower()}")
@@ -152,7 +167,122 @@ def lesson3(r):
                       "none in the window: " + ", ".join(names))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "3": lesson3}
+def open_starter(r):
+    """Pick Starter Game, press the real Open in editor, and drive the program it starts (second live link). False when it fails."""
+    import re
+    import subprocess
+    import time
+    import kkui
+    first = r.ed.port
+    r.click("Starter Game", exact=False, step="pick Starter Game in the list")
+    r.ed.settle(10)
+    if not r.click("Open in editor", step="press Open in editor"):
+        return False
+    child = None
+    t = time.time()
+    while time.time() - t < 180 and child is None:
+        for port in range(7350, 7440):
+            if port == first:
+                continue
+            e = kkui.Editor(port, r.out)
+            if e.alive():
+                child = e
+                break
+        time.sleep(1)
+    if child is None:
+        r.gap("open the project", "the project opens with the editor around it", "no second editor came up in 3 minutes")
+        return False
+    r.ed = child
+    out = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True).stdout
+    m = re.search(rf"127\.0\.0\.1:{child.port}\b.*pid=(\d+)", out)
+    if m:
+        OPENED.append(int(m.group(1)))
+    child.settle(120)
+    return True
+
+
+def click_at_item(r, text, window=None, step=None, exact=True):
+    return r.click(text, window=window, step=step, exact=exact)
+
+
+def lesson2d(r):
+    """The 2D panel's new tools: Tile picture and New tilemap (G1, G2)."""
+    if not open_starter(r):
+        return
+    ed = r.ed
+    r.shot("opened")
+    if not r.click("View", step="open the View menu"):
+        return
+    ed.settle(5)
+    r.shot("view-menu")
+    fr = ed.frame()
+    print("view menu:", sorted({i.text for i in fr.dedup() if i.visible and i.popup and i.text}), flush=True)
+    if not fr.find(text="2D", popup=True):
+        r.gap("View > 2D", "a 2D entry in the View menu", "the View menu has no 2D entry; it opens only from the command box (Ctrl+Shift+P, type 2D)")
+        r.click("View", step="close the View menu again")
+        ed.settle(5)
+        ed.key("p", "ctrl", "shift")
+        ed.settle(10)
+        ed.type("2D")
+        ed.settle(10)
+        r.shot("palette-2d")
+        ed.key("Return")
+    else:
+        r.click("2D", step="View > 2D")
+    ed.settle(30)
+    r.shot("2d-empty")
+    # the panel starts with its tools showing (nothing to paint yet): Tile picture, then New tilemap
+    fr = ed.frame()
+    print("2D items:", sorted({i.text for i in fr.dedup() if i.visible and i.text})[:80], flush=True)
+    r.shot("2d-tools")
+    # Tile picture: pick the picture in the list, leave the tile size at 64, Add.
+    # The probe lists buttons and list rows but not boxes (gap G11): a person points at the Picture box, two rows above Add tile picture.
+    add = ed.frame().find(text="Add tile picture")
+    if add:
+        x, y = add[0].centre
+        ed.click_at(1000, y - 73)
+        ed.settle(10)
+        r.shot("picture-list")
+        pics = sorted({i.text for i in ed.frame().dedup() if i.visible and i.popup and i.text})
+        print("picture list:", pics, flush=True)
+        if pics:
+            r.click(pics[0], step="pick the tile sheet in the list")
+            ed.settle(20)
+            r.shot("picture-picked")
+    if r.click("Add tile picture", step="press Add tile picture"):
+        ed.settle(20)
+        r.shot("picture-added")
+    # the panel is low: scroll it down to New tilemap, like a person with the mouse wheel
+    used = 0
+    for dy in (-8, 8):
+        if ed.frame().find(text="Make tilemap"):
+            break
+        ed.wheel(940, 900, dy)
+        ed.settle(10)
+        used = dy
+    r.shot("scrolled")
+    if r.click("Make tilemap", step="press Make tilemap"):
+        ed.settle(30)
+        r.shot("tilemap-made")
+    # back to the top of the panel (opposite wheel turns), where Save and Undo are
+    for _ in range(6):
+        if ed.frame().find(text="Save"):
+            break
+        ed.wheel(940, 900, -used or 8)
+        ed.settle(8)
+    if r.click("Save", step="press Save"):
+        ed.settle(30)
+        r.shot("saved")
+    saved = pathlib.Path("/tmp/kke-lessons-repo/games/template/twod_project.json")
+    print("project file:", saved, "exists" if saved.exists() else "MISSING", flush=True)
+    if not saved.exists():
+        r.gap("Save keeps the tilemap in the project", "twod_project.json appears in the project folder", "no such file after Save")
+    if r.click("Undo", step="press Undo"):
+        ed.settle(20)
+        r.shot("undone")
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "2d": lesson2d, "3": lesson3}
 
 
 def main():

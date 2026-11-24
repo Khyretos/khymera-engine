@@ -2,6 +2,7 @@
 // ui::tip and friends mark the ones with a tooltip; kke/TooltipAudit.h.
 // Built into the imgui library itself, because imgui.cpp calls the hooks.
 #include "kke/TooltipAudit.h"
+#include "kke/UiProbe.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -68,7 +69,7 @@ void start() {
 
 void stop() {
     state().on = false;
-    if (ImGuiContext* g = ImGui::GetCurrentContext()) g->TestEngineHookItems = false;
+    if (ImGuiContext* g = ImGui::GetCurrentContext()) g->TestEngineHookItems = uiprobe::active();
 }
 
 bool active() { return state().on; }
@@ -115,12 +116,247 @@ bool writeReport(const std::string& file, std::string* summary) {
 
 } // namespace kke::tipaudit
 
+// ---------------------------------------------------------------- UI probe
+
+namespace kke::uiprobe {
+namespace {
+struct TipRec {
+    ImGuiID id;
+    ImGuiWindow* window;
+    ImRect rect;
+    std::string text;
+};
+struct Probe {
+    bool on = false;
+    int frame = -1;
+    std::vector<Item> cur;
+    std::vector<TipRec> tips;
+    std::vector<TipRec> names;
+    std::vector<ImRect> rects; // parallel to cur: the unclipped rectangle
+};
+Probe& probe() {
+    static Probe p;
+    return p;
+}
+} // namespace
+
+void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags flags) {
+    Probe& p = probe();
+    if (!p.on || !label) return;
+    ImGuiWindow* w = g.CurrentWindow;
+    if (!w || id == w->ID) return;
+    if (g.FrameCount != p.frame) {
+        p.frame = g.FrameCount;
+        p.cur.clear();
+        p.tips.clear();
+        p.names.clear();
+        p.rects.clear();
+    }
+    if (std::strcmp(label, "#COLLAPSE") == 0 || std::strcmp(label, "#CLOSE") == 0 || std::strcmp(label, "##<") == 0 || std::strcmp(label, "##>") == 0 ||
+        std::strcmp(label, "##v") == 0)
+        return;
+    if (w->Flags & ImGuiWindowFlags_Tooltip) return;
+    const ImGuiWindow* top = w->RootWindow ? w->RootWindow : w;
+    Item it;
+    it.id = id;
+    it.window = top->Name;
+    it.label = label;
+    const bool popup = (w->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_ChildMenu)) != 0 || (top->Flags & ImGuiWindowFlags_Popup) != 0;
+    it.popup = popup;
+    const bool menuBar = (w->Flags & ImGuiWindowFlags_MenuBar) != 0 || std::strncmp(w->Name, "##MainMenuBar", 13) == 0 || std::strncmp(top->Name, "##MainMenuBar", 13) == 0;
+    if (flags & ImGuiItemStatusFlags_Inputable) it.kind = "field";
+    else if (flags & ImGuiItemStatusFlags_Checkable) it.kind = popup || menuBar ? "menu entry" : "checkbox";
+    else if (flags & ImGuiItemStatusFlags_Openable) it.kind = popup || menuBar ? "menu" : "tree row";
+    else if (ImGui::FindWindowByName(label)) it.kind = "tab";
+    else it.kind = popup || menuBar ? "menu entry" : "button";
+    it.enabled = !(g.LastItemData.ItemFlags & ImGuiItemFlags_Disabled);
+    ImRect r = g.LastItemData.Rect;
+    ImRect clip = w->ClipRect;
+    if (top->Hidden || w->SkipItems) clip = ImRect(0, 0, 0, 0);
+    ImRect vis = r;
+    vis.ClipWithFull(clip);
+    it.visible = vis.GetWidth() > 1.0f && vis.GetHeight() > 1.0f && (vis.Min.x < vis.Max.x);
+    it.x0 = vis.Min.x, it.y0 = vis.Min.y, it.x1 = vis.Max.x, it.y1 = vis.Max.y;
+    p.cur.push_back(std::move(it));
+    p.rects.push_back(r);
+}
+
+void noteName(const char* text) {
+    Probe& p = probe();
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!p.on || !g || !text || !g->CurrentWindow) return;
+    if (g->FrameCount != p.frame) return;
+    const char* end = ImGui::FindRenderedTextEnd(text);
+    if (end == text) return;
+    p.names.push_back({ g->LastItemData.ID, g->CurrentWindow, g->LastItemData.Rect, std::string(text, end) });
+}
+
+void noteTip(const char* text) {
+    Probe& p = probe();
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!p.on || !g || !text || !g->CurrentWindow) return;
+    if (g->FrameCount != p.frame) return; // nothing noted this frame yet
+    p.tips.push_back({ g->LastItemData.ID, g->CurrentWindow, g->LastItemData.Rect, text });
+}
+
+void start() {
+    Probe& p = probe();
+    p.on = true;
+    p.cur.clear();
+    p.frame = -1;
+    if (ImGuiContext* g = ImGui::GetCurrentContext()) g->TestEngineHookItems = true;
+}
+
+void stop() {
+    probe().on = false;
+    if (ImGuiContext* g = ImGui::GetCurrentContext()) g->TestEngineHookItems = kke::tipaudit::active();
+}
+
+bool active() { return probe().on; }
+
+namespace {
+void assign(std::string Item::*field, std::vector<Item>& out, const std::vector<ImRect>& rects, const std::vector<TipRec>& recs) {
+    for (size_t i = 0; i < out.size(); ++i) {
+        float best = 1e30f;
+        for (const TipRec& t : recs) {
+            if (t.id == out[i].id) {
+                out[i].*field = t.text;
+                break;
+            }
+            ImRect around = t.rect;
+            around.Expand(1.0f);
+            if (!around.Contains(rects[i])) continue;
+            const float area = t.rect.GetWidth() * t.rect.GetHeight();
+            if (area < best && t.window && std::string(t.window->RootWindow ? t.window->RootWindow->Name : t.window->Name) == out[i].window) best = area, out[i].*field = t.text;
+        }
+    }
+}
+} // namespace
+
+std::vector<Item> items() {
+    Probe& p = probe();
+    std::vector<Item> out = p.cur;
+    assign(&Item::tip, out, p.rects, p.tips);
+    assign(&Item::shown, out, p.rects, p.names);
+    return out;
+}
+
+namespace {
+std::vector<TextRun>& runs() {
+    static std::vector<TextRun> r;
+    return r;
+}
+} // namespace
+
+std::vector<TextRun> textRuns() { return runs(); }
+
+// Quads of the draw list: a glyph is a quad that samples the font atlas, a filled rectangle is a quad that samples the white
+// pixel. Glyphs next to each other on a line, in one colour, are one run.
+void harvestText() {
+    if (!probe().on) return;
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!g) return;
+    std::vector<TextRun>& out = runs();
+    out.clear();
+    const ImVec2 white = g->DrawListSharedData.TexUvWhitePixel;
+    for (ImGuiWindow* w : g->Windows) {
+        if (!w || !w->Active || w->Hidden || (w->Flags & ImGuiWindowFlags_Tooltip)) continue;
+        const ImGuiWindow* top = w->RootWindow ? w->RootWindow : w;
+        const ImDrawList* dl = w->DrawList;
+        if (!dl || dl->IdxBuffer.Size < 6) continue;
+        struct Fill {
+            ImRect r;
+            ImU32 col;
+        };
+        std::vector<Fill> fills;
+        TextRun cur;
+        bool open = false;
+        auto flush = [&]() {
+            if (!open) return;
+            open = false;
+            for (auto it = fills.rbegin(); it != fills.rend(); ++it) {
+                const ImVec2 mid((cur.x0 + cur.x1) * 0.5f, (cur.y0 + cur.y1) * 0.5f);
+                if (it->r.Contains(mid) && (it->col >> 24) > 8) {
+                    cur.background = it->col;
+                    break;
+                }
+            }
+            cur.indent = cur.x0 - w->WorkRect.Min.x;
+            cur.window = top->Name;
+            const ImRect clip = w->ClipRect;
+            cur.visible = cur.x1 > clip.Min.x && cur.x0 < clip.Max.x && cur.y1 > clip.Min.y && cur.y0 < clip.Max.y;
+            out.push_back(cur);
+        };
+        for (int i = 0; i + 5 < dl->IdxBuffer.Size; i += 6) {
+            const ImDrawVert& a = dl->VtxBuffer[dl->IdxBuffer[i]];
+            const ImDrawVert& b = dl->VtxBuffer[dl->IdxBuffer[i + 1]];
+            const ImDrawVert& c2 = dl->VtxBuffer[dl->IdxBuffer[i + 2]];
+            const ImDrawVert& d = dl->VtxBuffer[dl->IdxBuffer[i + 4]];
+            const float x0 = std::min(std::min(a.pos.x, b.pos.x), std::min(c2.pos.x, d.pos.x));
+            const float x1 = std::max(std::max(a.pos.x, b.pos.x), std::max(c2.pos.x, d.pos.x));
+            const float y0 = std::min(std::min(a.pos.y, b.pos.y), std::min(c2.pos.y, d.pos.y));
+            const float y1 = std::max(std::max(a.pos.y, b.pos.y), std::max(c2.pos.y, d.pos.y));
+            const bool isWhite = a.uv.x == white.x && a.uv.y == white.y && b.uv.x == white.x && c2.uv.x == white.x;
+            if (isWhite) {
+                fills.push_back({ ImRect(x0, y0, x1, y1), a.col });
+                flush();
+                continue;
+            }
+            if (x1 - x0 < 0.5f || y1 - y0 < 0.5f) continue;
+            const float h = y1 - y0;
+            const bool joins = open && a.col == cur.colour && x0 - cur.x1 < 0.6f * std::max(h, cur.height) && x0 >= cur.x0 && y0 < cur.y1 && y1 > cur.y0;
+            if (!joins) {
+                flush();
+                cur = TextRun();
+                cur.x0 = x0, cur.y0 = y0, cur.x1 = x1, cur.y1 = y1, cur.height = h, cur.colour = a.col;
+                open = true;
+            } else {
+                cur.x1 = std::max(cur.x1, x1), cur.y0 = std::min(cur.y0, y0), cur.y1 = std::max(cur.y1, y1), cur.height = std::max(cur.height, h);
+            }
+        }
+        flush();
+    }
+}
+
+Hover hover() {
+    Hover h;
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!g) return h;
+    ImGuiIO& io = ImGui::GetIO();
+    h.wantMouse = io.WantCaptureMouse;
+    h.wantKeyboard = io.WantCaptureKeyboard;
+    h.textActive = io.WantTextInput;
+    h.mouseX = io.MousePos.x, h.mouseY = io.MousePos.y;
+    h.displayW = io.DisplaySize.x, h.displayH = io.DisplaySize.y;
+    if (g->HoveredWindow) h.window = g->HoveredWindow->RootWindow ? g->HoveredWindow->RootWindow->Name : g->HoveredWindow->Name;
+    const ImGuiID id = g->HoveredId ? g->HoveredId : g->HoveredIdPreviousFrame;
+    if (id)
+        for (const Item& it : probe().cur)
+            if (it.id == id) {
+                h.itemId = id, h.itemLabel = it.label, h.itemWindow = it.window;
+                break;
+            }
+    return h;
+}
+
+std::vector<std::string> openPopups() {
+    std::vector<std::string> out;
+    if (ImGuiContext* g = ImGui::GetCurrentContext())
+        for (const ImGuiPopupData& pd : g->OpenPopupStack)
+            if (pd.Window) out.emplace_back(pd.Window->Name);
+    return out;
+}
+
+} // namespace kke::uiprobe
+
 // ---------------------------------------------------------------- ImGui's hooks
 
 void ImGuiTestEngineHook_ItemAdd(ImGuiContext*, ImGuiID, const ImRect&, const ImGuiLastItemData*) {}
+namespace kke::uiprobe { void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags flags); }
 
 void ImGuiTestEngineHook_ItemInfo(ImGuiContext* ctx, ImGuiID id, const char* label, ImGuiItemStatusFlags flags) {
     auto& s = kke::tipaudit::state();
+    if (ctx && id) kke::uiprobe::note(*ctx, id, label, flags);
     if (!s.on || !ctx || !id) return;
     const char* kind = kke::tipaudit::kindOf(*ctx, id, label, flags);
     if (!kind) return;

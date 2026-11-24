@@ -1,5 +1,6 @@
 #include "DebugUi.h"
 #include "ImGuiRenderer.h"
+#include "kke/UiProbe.h"
 #include "kke/Parse.h"
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
@@ -321,7 +322,7 @@ void DebugUi::newPlatformFrame() {
     io.DeltaTime = m_lastTime > 0.0 && now > m_lastTime ? float(now - m_lastTime) : 1.0f / 60.0f;
     m_lastTime = now;
     // The mouse left the window: no widget stays hovered (while a button is held a drag goes on outside).
-    const bool over = w.mouseOver();
+    const bool over = w.mouseOver() || uiprobe::active(); // a UI test owns the pointer (kke/UiProbe.h)
     if (m_mouseWasOver && !over && m_buttonsDown == 0) io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
     m_mouseWasOver = over;
     w.holdMouse(m_buttonsDown != 0 && !w.mouseCaptured()); // a dragged panel edge follows the mouse past the border
@@ -347,6 +348,7 @@ void DebugUi::renderGl() { draw(nullptr); }
 void DebugUi::draw(rhi::CommandList* list) {
     drawFps();
     ImGui::Render();
+    uiprobe::harvestText(); // a no-op unless a UI test is listening (kke/UiProbe.h)
     if (m_visible) {
         m_renderer->draw(ImGui::GetDrawData(), list);
         return;

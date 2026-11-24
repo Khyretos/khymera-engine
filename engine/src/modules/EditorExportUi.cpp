@@ -39,6 +39,7 @@ struct ExportState {
     char version[32] = "v0.1";
     char out[512] = {};
     bool rebuild = true;
+    bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
     int platform = 0;                 // 0 this PC, 1 Windows, 2 Android (kPlatforms)
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
@@ -75,7 +76,9 @@ void listProjects(ExportState& s) {
     if (s.repo.empty()) return;
     for (projects::Project& p : projects::list(s.repo, s.programs))
         if (!p.library && !p.program.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host
-    std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist").string().c_str());
+    std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
+    // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include the art and sounds" box ticked.
+    if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     // KKE_EDITOR_EXPORT_FOR=windows|android (tests, pictures, agents): the For choice preset.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to)
         for (int i = 0; i < int(std::size(kPlatforms)); ++i)
@@ -132,6 +135,11 @@ bool startExport(ExportState& s, std::string* why) {
     std::vector<std::string> args = { python, script, "--game", p.target, "--platform", to.arg, "--out", s.out, "--version", s.version, "--json" };
     if (s.platform == 0) args.insert(args.begin() + 2, { "--build", build }); // the others build in build-docker/<platform>/
     if (s.rebuild) args.push_back("--rebuild");
+    if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
+        args.push_back("--assets");
+        args.push_back("--trace-build");
+        args.push_back(build);
+    }
     platform::ProcessSpec spec;
     spec.args = std::move(args);
     spec.workingFolder = s.repo.string();
@@ -147,7 +155,8 @@ bool startExport(ExportState& s, std::string* why) {
     s.archive.clear();
     s.folder.clear();
     s.exitCode = -1;
-    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + to.name + (s.rebuild ? ", building it first" : ""));
+    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + to.name + (s.rebuild ? ", building it first" : "") +
+                      (s.assets ? ", with the art and sounds it uses" : ""));
     return true;
 }
 
@@ -210,7 +219,7 @@ void EditorModule::exportWindow() {
     ui::fieldLabel("Into");
     gui::setNextItemWidth(-fs * 4.0f);
     gui::inputText("##Into", s.out, sizeof s.out);
-    ui::explain("Into", "The folder the export goes in: <game>-<version>-<platform>/ and its .tar.gz (.zip on Windows).");
+    ui::explain("Into", "Where the export goes: <Into>/<platform>/<game>/ (zip that folder and send it) and its archive next to it.");
     ui::fieldLabel("For");
     gui::setNextItemWidth(fs * 12.0f);
     if (gui::beginCombo("##For", kPlatforms[s.platform].name)) {
@@ -227,6 +236,10 @@ void EditorModule::exportWindow() {
                        "(docs/BAKING.md): the first time makes the container (10-30 minutes), later exports only build this game.");
     gui::checkbox("Build it first", &s.rebuild);
     ui::explain("Build it first", "Build the game's program before packing it, so the export has your last change.");
+    gui::checkbox("Include the art and sounds", &s.assets);
+    ui::explain("Include the art and sounds", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
+                                                "game reads them, and nothing it does not use (a few hundred MB, not the whole packs). Needs your packs "
+                                                "(assets/synty, or KKE_ASSETS_DIR). Private: send the folder to friends, never publish it.");
     ui::hintf("%s", kPlatforms[s.platform].what);
     gui::endDisabled();
     if (running) {

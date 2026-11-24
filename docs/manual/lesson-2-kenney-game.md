@@ -21,17 +21,46 @@ Where it is: `assets/sprites/kenney_scribble/` (dungeons, platformer, platformer
 `License.txt` (CC0). Your game copies the pieces it uses into its own `assets/` folder together with the licence
 file, so a friend you send the game to gets it too.
 
-## The plan, one click per step
+## Steps 1 to 5: tile picture and tilemap [proven]
+
+**[proven]** means a mouse-driven run followed these steps and took these pictures (driver-clicked, real graphics card,
+2026-11-24, `tools/editor/lessons_shots.py 2d`). The run opened Starter Game, so your game must be built (see
+[Lesson 1](lesson-1-first-game.md) and gap G9).
+
+1. Press ++ctrl+shift+p++, type `2D`, press ++enter++. The **2D** tab opens at the bottom. (The **View** menu has no 2D
+   entry yet: gap G15.)
+
+![The View menu: no 2D entry](lessons-media/lesson2d-02-view-menu.jpg)
+![The command box with 2D typed](lessons-media/lesson2d-03-palette-2d.jpg)
+
+2. The tab says **No tilemap yet** and shows **Tile picture**. Click the **Picture** box.
+
+![The Tile picture section](lessons-media/lesson2d-05-2d-tools.jpg)
+
+3. Click the tile sheet in the list (your game's pictures from its `assets` folder).
+
+![The list of the game's pictures](lessons-media/lesson2d-06-picture-list.jpg)
+
+4. The editor says how it cuts the sheet: *896 x 704 pixels: 14 tiles across and 11 down, 154 tiles in all*, and shows
+   it with the grid. Leave **Tile size** at 64 and click **Add tile picture**.
+
+![The sheet picked and cut into tiles](lessons-media/lesson2d-07-picture-picked.jpg)
+![The tile picture added](lessons-media/lesson2d-08-picture-added.jpg)
+
+5. Scroll down to **New tilemap** and click **Make tilemap**. A map of 32 by 24 tiles appears with the tiles to paint
+   with. Click **Save** to keep it in the project (it is written to `twod_project.json`). **Undo** takes the map away.
+
+![A new tilemap, ready to paint](lessons-media/lesson2d-10-tilemap-made.jpg)
+![After Save](lessons-media/lesson2d-11-saved.jpg)
+
+## Steps 6 and on: the game [theory]
 
 > [!WARNING]
-> **[theory]** The mouse-test replay (2026-11-24) says steps 3 and 4 do **not** work as written: in the Wave Function
-> Collapse view no control is called **Make**, and no tab is called **2D** (it only shows for a game that has a
-> tilemap). Step 2 (Assets > Import) opens. The rest was not tried. These steps are a plan, not instructions.
+> **[theory]** Nothing below was clicked. It is the plan and the editor cannot do it yet: the dungeon maker with rooms,
+> enemies and coins (G5), the view switch top-down, isometric, side (G4) and the walls of the isometric view (G12) are being
+> built. The mouse-test replay also found no **Make** button in the Wave Function Collapse view.
 
-1. Make a game called `scribble_dungeon` (Lesson 1).
-2. **Assets > Import**: pick the dungeon tile sheet and the character PNGs. (gap G2)
-3. **Procedural** view > **Wave Function Collapse**: make a dungeon. Click **Make**.
-4. **2D** tab: fix tiles with the paint tool. (gap G1)
-5. Put the player, 2 enemies per room, 5 coins and the exit on the map. (gap G5)
-6. Switch the game's view: top-down, isometric, side. (gap G4)
-7. Click **Play**. ++e++ at the exit wins.
+6. Make a dungeon (Procedural view > Wave Function Collapse, or the dungeon maker panel to come) and see it in the new tilemap. (G5)
+7. Put the player, 2 enemies per room, 5 coins and the exit on the map. (G5)
+8. Switch the game's view: top-down, isometric, side. (G4, G12)
+9. Click **Play**. ++e++ at the exit wins.

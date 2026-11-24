@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**169 files cited, 0 still to trace** (the list is in
+**168 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2613,6 +2613,15 @@ CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
 include "kke/SaveSlots.h"
 ```
 
+## `engine/src/ScriptTwoDProject.cpp`
+
+```text
+Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
+beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
+Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
+include "kke/ScriptTwoD.h"
+```
+
 ## `engine/src/SoftBodyLab.cpp`
 
 ```text
@@ -2765,30 +2774,6 @@ Credit: original (two-pass exponential smoothing, the lever rule for the weight 
 
 Settings and their defaults: CharacterIk::Settings::Steady (kke/CharacterIk.h), and README.md here.
 include "kke/CharacterIk.h"
-```
-
-## `engine/src/animation/procedural/MotionScenario.cpp`
-
-```text
-Headless locomotion scenarios for the verifier (kke/MotionVerifier.h runLocomotionScenario):
-the starter player's layers (CharacterIk, stand tall, the stair gait) over the UAL clips, the
-ground a kerb or a flight of stairs, every frame checked. Credit: original.
-include "kke/AnimPlayer.h"
-include "kke/MotionVerifier.h"
-```
-
-## `engine/src/animation/procedural/MotionVerifier.cpp`
-
-```text
-Procedural animation verifier (Kees 2026-11-23, "hardening by testing"). See kke/MotionVerifier.h
-and README.md in this folder.
-
-Learned from: A. L. Hof, M. G. J. Gazendam, W. E. Sinke, "The condition for dynamic stability",
-J. Biomechanics 38 (2005), doi 10.1016/j.jbiomech.2004.03.025 (standing: the centre of mass over
-the base of support; walking is a controlled fall, so moving bodies get the both-feet rules);
-D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
-of mass, here by capsule volume).
-include "kke/MotionVerifier.h"
 ```
 
 ## `engine/src/backends/imgui/EditorUi.cpp`
@@ -2996,22 +2981,15 @@ searching-everywhere.html) and VS Code's settings search, which takes you to the
 include "kke/modules/EditorModule.h"
 ```
 
-## `engine/src/modules/EditorStartUi.cpp`
+## `engine/src/modules/EditorTwoDTools.cpp`
 
 ```text
-The start screen (Kees, 2026-11-24: "on start show a project launcher"): what the editor shows when it is started
-on its own (./kke editor, the menu entry, the desktop icon) instead of a game. One screen, as a person expects from
-VS Code's or Godot's: the projects you opened last, every game and demo, Open folder (any folder with a game.json,
-anywhere) and New game. Double-click one and it opens in its own editor window; this one closes. Started with a
-folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Kreative Kompas) it opens that one straight
-away. Each project runs in its own program, so two projects can be open side by side.
-
-The list is the same one ./kke projects prints and the Projects page shows (ProjectList.h).
-
-Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
-page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
-contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, open a folder,
-make a new one.
+The 2D panel's tools for starting from nothing (docs/EDITOR.md "The 2D panel", task LESSONS, gaps G1 and G2):
+  Tile picture: pick a picture in the project (a Kenney sheet), say how many pixels one tile is, see it cut into tiles, Add.
+  New tilemap: a name, a tile picture, a size, Make.
+Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
+in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
+Credit: original.
 include "kke/modules/EditorModule.h"
 ```
 

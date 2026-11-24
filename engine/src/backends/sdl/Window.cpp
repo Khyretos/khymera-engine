@@ -586,9 +586,46 @@ void Window::injectMouseButton(MouseButton button, bool down) {
     if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected mouse button lost: {}", SDL_GetError());
 }
 
-void Window::injectKey(Key key, bool down) {
+void Window::injectMouseMove(float x, float y) {
     SDL_Event e;
     SDL_zero(e);
+    e.type = SDL_EVENT_MOUSE_MOTION;
+    e.motion.timestamp = SDL_GetTicksNS();
+    e.motion.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    e.motion.which = 0;
+    e.motion.x = x;
+    e.motion.y = y;
+    e.motion.xrel = x - m_mouseState.x;
+    e.motion.yrel = y - m_mouseState.y;
+    if (m_mouseState.leftButtonDown) e.motion.state |= SDL_BUTTON_LMASK;
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected mouse move lost: {}", SDL_GetError());
+}
+
+void Window::injectMouseWheel(float dx, float dy) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_MOUSE_WHEEL;
+    e.wheel.timestamp = SDL_GetTicksNS();
+    e.wheel.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    e.wheel.x = dx;
+    e.wheel.y = dy;
+    e.wheel.mouse_x = m_mouseState.x;
+    e.wheel.mouse_y = m_mouseState.y;
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected mouse wheel lost: {}", SDL_GetError());
+}
+
+void Window::injectKey(Key key, bool down) {
+    {
+        const SDL_Scancode sc = static_cast<SDL_Scancode>(key);
+        const uint16_t bit = sc == SDL_SCANCODE_LCTRL || sc == SDL_SCANCODE_RCTRL ? SDL_KMOD_CTRL
+                             : sc == SDL_SCANCODE_LSHIFT || sc == SDL_SCANCODE_RSHIFT ? SDL_KMOD_SHIFT
+                             : sc == SDL_SCANCODE_LALT || sc == SDL_SCANCODE_RALT ? SDL_KMOD_ALT : 0;
+        if (down) m_injectedMods |= bit;
+        else m_injectedMods = uint16_t(m_injectedMods & ~bit);
+    }
+    SDL_Event e;
+    SDL_zero(e);
+    e.key.mod = static_cast<SDL_Keymod>(m_injectedMods);
     e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.timestamp = SDL_GetTicksNS();
     e.key.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
