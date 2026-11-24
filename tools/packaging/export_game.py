@@ -566,18 +566,43 @@ def cross_build(plat, game, say):
 
 
 def export_apk(build, game, out, version, say, cooked=None):
-    apk = out / f"{game}-{version}-android-arm64.apk"
-    say(f"packing {apk.name} (build-setup/android/build_apk.py)")
-    cmd = [sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game,
-           "--version-name", version, "--out", str(apk)]
+    """One game's APK, packed in the Android container (it has the SDK: build_apk.py needs it; a PC usually does not)."""
+    apk = out / "android" / f"{game}-{version}-android-arm64.apk"
+    apk.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        build.resolve().relative_to(ROOT.resolve())
+    except ValueError:  # a build tree outside the checkout: the container cannot see it, so pack here (a PC that has the SDK)
+        cmd = [sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game, "--version-name", version, "--out", str(apk)]
+        if cooked is not None:
+            cmd += ["--cooked", str(cooked)]
+        run_lines(cmd, say, "packing the APK")
+        if not apk.is_file():
+            raise ExportError(f"build_apk.py finished but wrote no {apk}")
+        return {"ok": True, "folder": str(apk.parent), "archive": str(apk), "files": 1, "bytes": apk.stat().st_size}
+    work = ROOT / "dist" / "_apk" / game  # inside the repository: that is what the container mounts as /src
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    say(f"packing {apk.name} in the Android container (build-setup/android/build_apk.py)")
+    inner = ["python3", "/src/build-setup/android/build_apk.py", "--build", "/src/" + build.resolve().relative_to(ROOT.resolve()).as_posix(),
+             "--game", game, "--version-name", version, "--out", f"/src/dist/_apk/{game}/{apk.name}"]
     if cooked is not None:  # the art this game opens, cooked: the APK carries it under assets/
-        cmd += ["--cooked", str(cooked)]
-    run_lines(cmd, say, "packing the APK")
-    if not apk.is_file():
-        raise ExportError(f"build_apk.py finished but wrote no {apk}")
+        shutil.copytree(cooked, work / "cooked", symlinks=True)
+        inner += ["--cooked", f"/src/dist/_apk/{game}/cooked"]
+    if not shutil.which("docker"):
+        raise ExportError("an Android export packs in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
+    compose = ["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", "--entrypoint", inner[0], "android"]
+    run_lines(compose + inner[1:], say, "packing the APK")
+    subprocess.run(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", "--entrypoint", "chown", "android",
+                    "-R", f"{os.getuid()}:{os.getgid()}", "/src/dist/_apk"], capture_output=True)
+    made = work / apk.name
+    if not made.is_file():
+        raise ExportError(f"build_apk.py finished but wrote no {made}")
+    shutil.move(str(made), str(apk))
+    shutil.rmtree(work, ignore_errors=True)
     size = apk.stat().st_size
     say(f"done: {apk} ({size // (1024 * 1024)} MB)")
-    return {"ok": True, "folder": str(out), "archive": str(apk), "files": 1, "bytes": size}
+    return {"ok": True, "folder": str(apk.parent), "archive": str(apk), "files": 1, "bytes": size}
 
 
 def default_trace_build():
