@@ -2262,6 +2262,18 @@ void EditorModule::filesView() {
                                                          "Open a game with scripts (File > Projects) to see its files here.");
         return;
     }
+    // A relative folder ("games/x") is the engine's, not the folder the program was started in
+    // (an install started from its menu entry listed nothing: Kees, 2026-11-24).
+    {
+        std::error_code ec;
+        std::filesystem::path p(root);
+        if (p.is_relative() && !std::filesystem::is_directory(p, ec)) p = std::filesystem::path(runtimeBasePath()) / p;
+        root = std::filesystem::weakly_canonical(std::filesystem::absolute(p, ec), ec).string();
+        if (ec || !std::filesystem::is_directory(root, ec)) {
+            ui::emptyState(tb::FolderX, "The game's folder is missing", (root + " is not there (moved or deleted?). Open the project again from File > Projects.").c_str());
+            return;
+        }
+    }
     gui::textDisabled("%s", std::filesystem::path(root).filename().string().c_str());
     ui::explain("The game's folder", root.c_str());
     gui::sameLine(ui::contentRight() - gui::frameHeight());
@@ -2346,6 +2358,7 @@ void EditorModule::filesView() {
         if (++m_fileScrollTries > 4000) m_fileScrollDir = 0; // never loop on a row that is not in the list
     } else m_fileScrollTries = 0;
     folder(root, 0);
+    if (listFolder(root).empty()) gui::textDisabled("This folder is empty.");
     gui::endChild();
 }
 
