@@ -17,26 +17,48 @@ second name; a program started as `kke_editor` opens the editor at start
 (games/showcase/src/main.cpp). On Windows, double-click
 `editor\kke_editor.exe`.
 
-### The start screen
+### The start screen: the launcher
 
 The editor on its own (the menu entry, the desktop icon, `bin/editor/kke_editor`,
-`./kke editor` with no name) opens on the **start screen**, as VS Code and
-Godot do:
+`./kke editor` with no name) opens on the **launcher**, as Godot's Project
+Manager and VS Code's Welcome page do. No account, no graphics choices: the
+platform and the renderer are found by themselves.
 
-- **Recent**: the projects you opened last, newest first.
-- **Games** and **Feature demos**: every game and demo, with a search box.
-- **Open folder...**: any game's folder on this computer (the folder with
-  its `game.json`), inside the engine or anywhere else.
-- **New game**: a new game from the starter template.
+- **Your projects** (left): **Recent**, the games you opened, the last one
+  first; **All projects**; then your **project folders**, each with how many
+  games are in it. **Add a folder...** adds a folder where your games live:
+  every game inside it shows, now and every time. Right-click a folder to
+  show it in the file manager or take it off the list (nothing is deleted).
+  At first the list holds *Kreative Kompas Projects* (in Documents on Windows
+  and macOS, in your home folder on Linux) and, next to the engine's source,
+  its games and demos.
+- **Cards** (middle): one per game, with its icon, its name in bold, what it
+  is as a word on a coloured label (*Game*, *Lua game*, *Demo*, *Library*,
+  *Not built*) and when you opened it last. A search box and **Sort** (last
+  opened, or name). Click a card to pick it, double-click (or **Enter**) to
+  open it.
+- **The picked game** (right): its icon, name and description, **Open**,
+  **Build**, show its folder, **Remove from the list** (its files stay), its
+  folder and when it was opened, and its **Properties**: name, description and
+  **icon** (any square `.png` or `.jpg`; it is copied into the game's folder
+  and named in `game.json` as `"icon"`). A new game has the Kreative Kompas
+  logo until you pick one.
+- **New project** (top right): type a name (*My Space Game*), pick the project
+  folder, **Make and open**. It starts as the starter game, made in Lua, so it
+  needs no compiler; in the engine's own `games/` it is a C++ game like
+  `./kke new` makes.
+- **Open folder...** (top right): any game's folder on this computer (the
+  folder with its `game.json`).
 
-Pick a project to see what it is; **Open** (or a double-click) starts it with
-the editor around it, in its own window, and its Files view shows its
-folder. A game whose program is not built yet is greyed: **Open** builds
-it first (a few minutes the first time, with a progress bar) and then opens
-it, so no terminal is needed. **Build** compiles a C++ game again after you
-changed its C++ code; Lua changes never need it. A game made only in Lua
-runs in the starter game with its own scripts and needs no build. In an
+**Open** starts the game with the editor around it, in its own window, and its
+Files view shows its folder. A game whose program is not built yet says
+*Not built*: **Open** builds it first (a few minutes the first time, with a
+progress bar) and then opens it, so no terminal is needed. **Build** compiles a
+C++ game again after you changed its C++ code; Lua changes never need it. In an
 install without the engine's source only Lua games run.
+
+Inside a project, **File > Open Another Project...** opens the launcher in a new
+window and keeps this one open.
 
 A folder opens straight away, without the start screen, when it is named:
 `./kke editor <folder or name>`, or right-click a folder in the file manager

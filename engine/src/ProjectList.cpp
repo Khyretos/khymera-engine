@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <ctime>
 #include <cstdlib>
 #include <fstream>
 #include <map>
@@ -96,6 +97,10 @@ Project readProject(const fs::path& d, const std::string& kind, const fs::path& 
                 for (const auto& t : j["tags"])
                     if (t.is_string()) p.tags.push_back(t.get<std::string>());
             if (j.contains("host") && j["host"].is_string()) host = j["host"].get<std::string>();
+            if (j.contains("icon") && j["icon"].is_string() && !j["icon"].get<std::string>().empty()) {
+                const fs::path icon = d / j["icon"].get<std::string>();
+                if (fs::is_regular_file(icon, ec)) p.icon = icon;
+            }
         }
     }
     p.target = targetOf(readText(d / "CMakeLists.txt"));
@@ -207,24 +212,143 @@ bool startedAsEditor() {
     return self.rfind("kke_editor", 0) == 0;
 }
 
-std::vector<fs::path> readRecent(const fs::path& file) {
-    std::vector<fs::path> out;
+std::vector<Opened> readOpened(const fs::path& file) {
+    std::vector<Opened> out;
     const nlohmann::json j = nlohmann::json::parse(readText(file), nullptr, false);
     std::error_code ec;
-    if (j.is_array())
-        for (const auto& f : j)
-            if (f.is_string() && fs::is_directory(f.get<std::string>(), ec)) out.emplace_back(f.get<std::string>());
+    if (!j.is_array()) return out;
+    for (const auto& f : j) {
+        Opened o;
+        if (f.is_string()) o.folder = f.get<std::string>(); // written before times were kept
+        else if (f.is_object() && f.contains("folder") && f["folder"].is_string()) {
+            o.folder = f["folder"].get<std::string>();
+            if (f.contains("opened") && f["opened"].is_number_integer()) o.when = f["opened"].get<long long>();
+        } else continue;
+        if (fs::is_directory(o.folder, ec)) out.push_back(o);
+    }
     return out;
 }
+
+std::vector<fs::path> readRecent(const fs::path& file) {
+    std::vector<fs::path> out;
+    for (const Opened& o : readOpened(file)) out.push_back(o.folder);
+    return out;
+}
+
+namespace {
+long long nowSeconds() {
+    return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+void writeOpened(const fs::path& file, const std::vector<Opened>& list) {
+    nlohmann::json j = nlohmann::json::array();
+    for (const Opened& o : list) j.push_back({ { "folder", o.folder.string() }, { "opened", o.when } });
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream(file) << j.dump(1) << "\n";
+}
+} // namespace
 
 void addRecent(const fs::path& file, const fs::path& folder) {
     std::error_code ec;
     const fs::path mine = fs::weakly_canonical(fs::absolute(folder, ec), ec);
-    nlohmann::json j = nlohmann::json::array({ mine.string() });
-    for (const fs::path& f : readRecent(file))
-        if (f != mine && j.size() < 12) j.push_back(f.string());
+    std::vector<Opened> list{ { mine, nowSeconds() } };
+    for (const Opened& o : readOpened(file))
+        if (o.folder != mine && list.size() < 12) list.push_back(o);
+    writeOpened(file, list);
+}
+
+void removeRecent(const fs::path& file, const fs::path& folder) {
+    std::error_code ec;
+    const fs::path mine = fs::weakly_canonical(fs::absolute(folder, ec), ec);
+    std::vector<Opened> list;
+    for (const Opened& o : readOpened(file))
+        if (o.folder != mine) list.push_back(o);
+    writeOpened(file, list);
+}
+
+std::string ago(long long when, long long now) {
+    if (when <= 0) return {};
+    const long long d = std::max(0LL, now - when);
+    auto n = [](long long v, const char* one) { return std::to_string(v) + " " + one + (v == 1 ? "" : "s") + " ago"; };
+    if (d < 60) return "just now";
+    if (d < 3600) return n(d / 60, "minute");
+    if (d < 86400) return n(d / 3600, "hour");
+    if (d < 2 * 86400) return "yesterday";
+    if (d < 30 * 86400) return n(d / 86400, "day");
+    const std::time_t t = static_cast<std::time_t>(when);
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &t);
+#else
+    gmtime_r(&t, &tm);
+#endif
+    static const char* months[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+    return std::to_string(tm.tm_mday) + " " + months[tm.tm_mon % 12] + " " + std::to_string(tm.tm_year + 1900);
+}
+
+fs::path myProjectsFolder() {
+#ifdef _WIN32
+    const char* home = std::getenv("USERPROFILE");
+    const fs::path base = home && *home ? fs::path(home) / "Documents" : fs::current_path();
+#elif defined(__APPLE__)
+    const char* home = std::getenv("HOME");
+    const fs::path base = home && *home ? fs::path(home) / "Documents" : fs::current_path();
+#else
+    const char* home = std::getenv("HOME");
+    const fs::path base = home && *home ? fs::path(home) : fs::current_path();
+#endif
+    return base / "Kreative Kompas Projects";
+}
+
+LauncherPrefs readLauncher(const fs::path& file, const fs::path& repo) {
+    LauncherPrefs out;
+    const nlohmann::json j = nlohmann::json::parse(readText(file), nullptr, false);
+    auto paths = [&](const char* key, std::vector<fs::path>& into) {
+        if (j.is_object() && j.contains(key) && j[key].is_array())
+            for (const auto& f : j[key])
+                if (f.is_string() && !f.get<std::string>().empty()) into.emplace_back(f.get<std::string>());
+    };
+    if (j.is_object() && j.contains("folders")) {
+        paths("folders", out.folders);
+        paths("hidden", out.hidden);
+        return out;
+    }
+    out.folders.push_back(myProjectsFolder());
+    if (!repo.empty()) {
+        out.folders.push_back(repo / "games");
+        out.folders.push_back(repo / "demos");
+    }
+    return out;
+}
+
+void writeLauncher(const fs::path& file, const LauncherPrefs& prefs) {
+    nlohmann::json j = { { "folders", nlohmann::json::array() }, { "hidden", nlohmann::json::array() } };
+    for (const fs::path& f : prefs.folders) j["folders"].push_back(f.string());
+    for (const fs::path& f : prefs.hidden) j["hidden"].push_back(f.string());
+    std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
     std::ofstream(file) << j.dump(1) << "\n";
+}
+
+std::vector<Project> scan(const fs::path& folder, const fs::path& programs) {
+    std::vector<Project> out;
+    std::error_code ec;
+    const std::string kind = folder.filename() == "demos" ? "demo" : "game";
+    if (fs::exists(folder / "game.json", ec)) {
+        out.push_back(readProject(folder, kind, programs, true));
+        return out;
+    }
+    // The engine's own games/ and demos/ hold C++ games with a CMakeLists.txt and no game.json too.
+    const bool engines = fs::is_directory(folder.parent_path() / "engine" / "include" / "kke", ec);
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_directory(ec)) continue;
+        const fs::path d = it->path();
+        if (d.filename() == "template" && engines) continue; // what New game copies, not a game to open
+        if (fs::exists(d / "game.json", ec) || (engines && fs::exists(d / "CMakeLists.txt", ec)))
+            out.push_back(readProject(d, kind, programs, !engines));
+    }
+    std::sort(out.begin(), out.end(), [](const Project& a, const Project& b) { return lower(a.title) < lower(b.title); });
+    return out;
 }
 
 std::string kindOf(const fs::path& file) {
@@ -290,6 +414,34 @@ bool open(const Project& project, std::string* error) {
     return true;
 }
 
+bool openLauncher(std::string* error) {
+    std::filesystem::path self;
+    std::error_code ec;
+#ifdef _WIN32
+    wchar_t buf[4096];
+    const unsigned long n = GetModuleFileNameW(nullptr, buf, 4096);
+    if (n > 0 && n < 4096) self = std::filesystem::path(std::wstring(buf, n));
+#else
+    self = std::filesystem::read_symlink("/proc/self/exe", ec);
+#endif
+    if (self.empty()) {
+        if (error) *error = "this program's file was not found";
+        return false;
+    }
+    platform::ProcessSpec spec;
+    spec.args = { self.string() };
+    spec.workingFolder = self.parent_path().string();
+    spec.detached = true;
+    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_EDITOR_PAGE", "projects" } };
+    spec.unsetEnvironment = { "KKE_PROJECT_DIR", "KKE_OPEN", "KKE_SCRIPTS_DIR", "KKE_EDITOR_RUN" };
+    std::string why;
+    if (!platform::Process::start(spec, &why)) {
+        if (error) *error = "can't start " + spec.args[0] + ": " + why;
+        return false;
+    }
+    return true;
+}
+
 std::string nameProblem(const std::filesystem::path& repo, const std::string& name) {
     if (name.empty()) return "give it a name, e.g. my_game";
     if (name.front() < 'a' || name.front() > 'z') return "start with a lower-case letter";
@@ -318,12 +470,18 @@ std::string titleOf(const std::string& name) {
     return out;
 }
 
-// An installed editor has no compiler: a new game is the template's Lua, art and docs, run by the starter game's
-// program (game.json "host"), like two_d_demo (docs/INSTALL.md).
-bool makeLuaOnly(const std::filesystem::path& repo, const std::string& name, std::string* error) {
+// A Lua game from the template: its Lua, art, animations and docs, run by the starter game's program (game.json
+// "host"), like two_d_demo (docs/INSTALL.md). No compiler needed: what an installed editor makes, and what New project
+// makes outside the engine's games/.
+bool copyTemplate(const std::filesystem::path& repo, const std::filesystem::path& to, const std::string& name, const std::string& title,
+                  std::string* error) {
     namespace fs = std::filesystem;
-    const fs::path from = repo / "games" / "template", to = repo / "games" / name;
+    const fs::path from = repo / "games" / "template";
     std::error_code ec;
+    if (!fs::exists(from / "game.json", ec)) {
+        if (error) *error = "the starter template (games/template) was not found next to this program";
+        return false;
+    }
     fs::create_directories(to, ec);
     for (fs::directory_iterator d(from, ec), end; !ec && d != end; d.increment(ec)) {
         const std::string leaf = d->path().filename().string();
@@ -331,18 +489,89 @@ bool makeLuaOnly(const std::filesystem::path& repo, const std::string& name, std
         fs::copy(d->path(), to / leaf, fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
         if (ec) break;
     }
-    nlohmann::json j = nlohmann::json::parse(readText(to / "game.json"), nullptr, false);
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(to / "game.json"), nullptr, false);
     if (ec || !j.is_object()) {
         if (error) *error = "couldn't copy games/template" + (ec ? ": " + ec.message() : std::string());
         return false;
     }
     j["id"] = "local." + name;
-    j["title"] = titleOf(name);
+    j["title"] = title;
+    j["description"] = "A new game made from the starter template.";
+    j["tags"] = nlohmann::ordered_json::array();
     j["host"] = "starter_game";
     std::ofstream(to / "game.json") << j.dump(2) << "\n";
+    std::ofstream(to / "README.md") << "# " << title << "\n\nMade with Kreative Kompas from the starter template. Its level, rules and controls are the\n"
+                                       "Lua files in scripts/; they reload while the game runs.\n";
     return true;
 }
+
+bool makeLuaOnly(const std::filesystem::path& repo, const std::string& name, std::string* error) {
+    return copyTemplate(repo, repo / "games" / name, name, titleOf(name), error);
+}
 } // namespace
+
+std::string folderNameOf(const std::string& title) {
+    std::string out;
+    for (const char c : title) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (std::isalnum(u) && u < 128) out += char(std::tolower(u));
+        else if (!out.empty() && out.back() != '_') out += '_';
+    }
+    while (!out.empty() && out.back() == '_') out.pop_back();
+    while (!out.empty() && !(out.front() >= 'a' && out.front() <= 'z')) out.erase(out.begin());
+    return out;
+}
+
+std::string nameProblemIn(const std::filesystem::path& folder, const std::string& name) {
+    if (name.empty()) return "give it a name with at least one letter, e.g. My Game";
+    for (const char c : name)
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return "use letters, digits and spaces";
+    std::error_code ec;
+    if (std::filesystem::exists(folder / name, ec)) return "there is already a folder named " + name + " in " + folder.string();
+    return {};
+}
+
+bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& folder, const std::string& name, const std::string& title,
+            std::string* error) {
+    if (const std::string why = nameProblemIn(folder, name); !why.empty()) {
+        if (error) *error = why;
+        return false;
+    }
+    std::error_code ec;
+    // The engine's own games/ folder: a C++ game with its own program, as ./kke new makes.
+    if (!repo.empty() && std::filesystem::equivalent(folder, repo / "games", ec)) return make(repo, name, error);
+    return copyTemplate(repo, folder / name, name, title.empty() ? titleOf(name) : title, error);
+}
+
+bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error) {
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(dir / "game.json"), nullptr, false);
+    if (!j.is_object()) j = nlohmann::ordered_json::object(); // a folder with only a CMakeLists.txt gets one
+    j[key] = value;
+    std::ofstream out(dir / "game.json");
+    out << j.dump(2) << "\n";
+    if (!out) {
+        if (error) *error = "couldn't write " + (dir / "game.json").string();
+        return false;
+    }
+    return true;
+}
+
+bool setIcon(const std::filesystem::path& dir, const std::filesystem::path& picture, std::string* error) {
+    namespace fs = std::filesystem;
+    const std::string ext = lower(picture.extension().string());
+    if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") {
+        if (error) *error = "an icon is a .png or .jpg picture (square, 256 x 256 looks best)";
+        return false;
+    }
+    const std::string leaf = "icon" + ext;
+    std::error_code ec;
+    if (!fs::equivalent(picture, dir / leaf, ec)) fs::copy_file(picture, dir / leaf, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        if (error) *error = "couldn't copy the picture: " + ec.message();
+        return false;
+    }
+    return setManifestText(dir, "icon", leaf, error);
+}
 
 bool make(const std::filesystem::path& repo, const std::string& name, std::string* error) {
     if (const std::string why = nameProblem(repo, name); !why.empty()) {

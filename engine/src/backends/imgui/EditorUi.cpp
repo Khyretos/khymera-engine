@@ -930,6 +930,70 @@ void heading(Icon ic, const char* text) {
     ImGui::PopFont();
 }
 
+void titleBand(Icon ic, const char* text) {
+    pushFont(font(Font::Heading));
+    const float fs = ImGui::GetFontSize();
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float w = std::max(ImGui::GetContentRegionAvail().x, fs);
+    const float h = std::round(fs * 1.6f);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), colour(Colour::Violet, 0.28f), fs * 0.25f);
+    dl->AddRectFilled(pos, ImVec2(pos.x + std::max(3.0f, std::round(fs * 0.15f)), pos.y + h), colour(Colour::Lilac), fs * 0.25f, ImDrawFlags_RoundLeft);
+    const float y = std::round(pos.y + (h - fs) * 0.5f);
+    float x = pos.x + fs * 0.5f;
+    if (ic.code) {
+        ImFont* f = ic.set == IconSet::Tabler ? ImGui::GetFont() : gui::imFont(fontFor(ic.set));
+        const Utf8 g = utf8(ic);
+        dl->AddText(f, fs, ImVec2(x, y), iconTint(), g.s);
+        x += f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x + fs * 0.4f;
+    }
+    dl->PushClipRect(pos, ImVec2(pos.x + w, pos.y + h), true);
+    dl->AddText(ImGui::GetFont(), fs, ImVec2(x, y), ImGui::GetColorU32(ImGuiCol_Text), text);
+    dl->PopClipRect();
+    ImGui::Dummy(ImVec2(w, h + fs * 0.15f));
+    ImGui::PopFont();
+}
+
+float badgeWidth(Icon ic, const char* text) {
+    const float fs = ImGui::GetFontSize();
+    const float iconW = ic.code ? gui::imFont(fontFor(ic.set))->CalcTextSizeA(fs * 0.85f, FLT_MAX, 0.0f, utf8(ic).s).x + fs * 0.25f : 0.0f;
+    return std::round(fs * 0.9f + iconW + ImGui::CalcTextSize(text).x * 0.85f);
+}
+
+void badge(Icon ic, const char* text, Colour c, const char* tooltip) {
+    const float fs = ImGui::GetFontSize();
+    const float small = fs * 0.85f;
+    const float w = badgeWidth(ic, text), h = std::round(fs * 1.25f);
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(ImVec2(w, h));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    // A tinted pill with a full-colour edge and the text in the colour: readable on the dark and the light themes.
+    dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), colour(c, 0.22f), h * 0.5f);
+    dl->AddRect(pos, ImVec2(pos.x + w, pos.y + h), colour(c, 0.9f), h * 0.5f, 1.0f);
+    float x = pos.x + fs * 0.45f;
+    const float y = std::round(pos.y + (h - small) * 0.5f);
+    if (ic.code) {
+        ImFont* f = gui::imFont(fontFor(ic.set));
+        const Utf8 g = utf8(ic);
+        dl->AddText(f, small, ImVec2(x, y), colour(c), g.s);
+        x += f->CalcTextSizeA(small, FLT_MAX, 0.0f, g.s).x + fs * 0.25f;
+    }
+    dl->AddText(ImGui::GetFont(), small, ImVec2(x, y), colour(c), text);
+    if (tooltip && *tooltip) tip(tooltip);
+}
+
+void info(const char* what, const char* how) {
+    ImGui::SameLine(0.0f, ImGui::GetFontSize() * 0.3f);
+    ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Info));
+    ImGui::TextUnformatted(utf8(icons::tb::InfoCircle).s);
+    ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+        if (how && *how) gui::setTooltip("%s\n\n%s", what, how);
+        else gui::setTooltip("%s", what);
+    }
+    tipaudit::noteTip();
+}
+
 void field(const char* name, const char* value, const char* tooltip) {
     ImGui::TextDisabled("%s", name);
     tip(tooltip);
