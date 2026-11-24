@@ -17,6 +17,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include "kke/LuaAux.h"
 
 #include <algorithm>
@@ -284,6 +285,72 @@ void PlayerModule::park() {
         models->setVisible(m_mannequin->instance(), false);
 }
 
+// D-46/D-51: a two-handed swing whose face meets `target` (world) looking `face`. The stance is square to the
+// way the face looks, the hands (the contact pose's grip) stanceReach in front of the feet at the hit. A short
+// step (0.2 to 0.5 m) is taken in the wind-up; further (`walk`, up to 3 m) the body walks there first and swings
+// on arriving (the motion verifier: a 1.3 m step in the wind-up was clamped to 1 m, the head fell short and the
+// body was still moving, off balance, at the hit). Under 0.2 m the arms take it up (aim() fits the reach).
+bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk) {
+    if (!m_mannequin || !m_loco || !m_rigid) return false;
+    const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
+    if (!(std::isfinite(face.x) && glm::dot(face, face) > 1e-6f)) face = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
+    face = glm::normalize(face);
+    glm::vec3 flat(face.x, 0.0f, face.z);
+    if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
+    flat.y = 0.0f;
+    flat = glm::normalize(flat);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const TwoHandSwing& swing = m_mannequin->twoHandSwing();
+    // Where the feet stand for facing `fb`: the contact pose's grip stanceReach in front of them.
+    auto standFor = [&](const glm::vec3& fb) {
+        const glm::vec3 rb = glm::cross(fb, up);
+        const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
+        // Less the face's own offset ahead of the handle (TwoHandSwing::aim does the same), else the
+        // feet stood that much too near and the hands met the target 0.11 m in front of the belly.
+        const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z - face * m_mannequin->twoHandFaceOffset();
+        glm::vec3 at = gripWorld - fb * swing.stanceReach;
+        at.y = feet.y;
+        return at;
+    };
+    // D-51 (Kees's rule: look at the frames; they showed the body walking 0.8 m sideways before hitting a
+    // wall straight ahead): the head lands off to the top hand's side of the hands, so square to the wall
+    // the body has to stand that far over. It turns instead, as much as 40 degrees either way (toward the
+    // batter's side-on stance), at the turn that leaves the least to walk.
+    glm::vec3 fb = flat;
+    glm::vec3 stand = standFor(flat);
+    float best = glm::length(glm::vec3(stand.x - feet.x, 0.0f, stand.z - feet.z));
+    for (int deg = -40; deg <= 40; deg += 5) {
+        if (deg == 0) continue;
+        const glm::vec3 f = glm::angleAxis(glm::radians(float(deg)), up) * flat;
+        const glm::vec3 at = standFor(f);
+        const float cost = glm::length(glm::vec3(at.x - feet.x, 0.0f, at.z - feet.z)) + 0.002f * float(std::abs(deg)); // square when it's all the same
+        if (cost < best) {
+            best = cost;
+            fb = f;
+            stand = at;
+        }
+    }
+    const glm::vec3 rb = glm::cross(fb, up);
+    glm::vec3 step = stand - feet;
+    step.y = 0.0f;
+    const float d = glm::length(step);
+    kke::log::get("Player")->info("aimed swing: the stance {:.2f} m from the feet ({})", d,
+                                  walk && d > 0.5f && d < 3.0f ? "walks there first" : d > 0.2f ? "steps in the wind-up" : "stays");
+    if (walk && d > 0.5f && d < 3.0f) {
+        if (!m_mannequin->twoHands()) return false;
+        m_stance = SwingStance{ fb, stand, 0.0f, PendingSwing{ seconds, hitAt, target, face, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f } };
+        return true;
+    }
+    if (d > 0.5f) step *= 0.5f / d;            // one step at most
+    else if (d < 0.2f) step = glm::vec3(0.0f); // a shuffle this small is the arms' to take up
+    stand = feet + step;
+    const glm::vec3 rel = target - stand;
+    const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb)),
+                                               glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
+    if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.6f), std::nullopt };
+    return ok;
+}
+
 bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, bool mirror, float hitAt) {
     if (!m_mannequin || !m_mannequin->loaded()) return false;
     for (const std::string& n : clips)
@@ -328,7 +395,7 @@ void PlayerModule::registerLua() {
         }
         return 0;
     });
-    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}]) -> true, or false + reason;
+    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false, kg = 1.5}]) -> true, or false + reason;
     // player.hold(nil) puts it away. hand = "left" (task 175b): carried in the left hand (a left-handed fighter's sword).
     // Without grip, the model's first grab point in interactions.json (task 158-6) is where the hand holds it (its
     // place and turn, task 202b) and its radius; grab = true prefers that grab point to a given grip.
@@ -357,6 +424,7 @@ void PlayerModule::registerLua() {
                 radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
             }
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            if (m_mannequin) m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34: the body leans against it
             const std::string hand = kke::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
             if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
@@ -430,38 +498,8 @@ void PlayerModule::registerLua() {
             return 1;
         }
         bool ok = false;
-        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) {
-            const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
-            if (!(std::isfinite(face.x) && glm::dot(face, face) > 1e-6f)) face = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
-            face = glm::normalize(face);
-            glm::vec3 flat(face.x, 0.0f, face.z);
-            if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
-            flat.y = 0.0f;
-            flat = glm::normalize(flat);
-            // The stance (D-46, D-51): square to the way the face looks (the head comes round from the top
-            // hand's side, so the hands are already on the other side of the target); the hands (the
-            // contact pose's grip) stanceReach in front of the spine. The feet step there in the wind-up.
-            const glm::vec3 up(0.0f, 1.0f, 0.0f);
-            const glm::vec3 r = glm::cross(flat, up);
-            const float turn = 0.0f;
-            const glm::vec3 fb = glm::normalize(flat * std::cos(turn) + r * std::sin(turn));
-            const glm::vec3 rb = glm::cross(fb, up);
-            const TwoHandSwing& swing = m_mannequin->twoHandSwing();
-            const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
-            const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z;
-            glm::vec3 stand = gripWorld - fb * swing.stanceReach; // D-51: the hands this far in front of the spine at the hit
-            stand.y = feet.y;
-            glm::vec3 step = stand - feet;
-            step.y = 0.0f;
-            if (const float d = glm::length(step); d > 1.0f) step *= 1.0f / d; // one long step at most
-            stand = feet + step;
-            const glm::vec3 rel = target - stand;
-            const glm::vec3 tb(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
-            ok = m_mannequin->swingTwoHands(seconds, hitAt, tb, glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
-            if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.5f) };
-        } else {
-            ok = m_mannequin->swingTwoHands(seconds, hitAt);
-        }
+        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) ok = aimedSwing(seconds, hitAt, target, face, true);
+        else ok = m_mannequin->swingTwoHands(seconds, hitAt);
         lua_pushboolean(L, ok ? 1 : 0);
         return 1;
     });
@@ -487,6 +525,18 @@ void PlayerModule::registerLua() {
         const std::string now = pc.report(true);
         lua_pushlstring(L, now.data(), now.size());
         lua_setfield(L, -2, "now");
+        return 1;
+    });
+    // player.verifyMotion(on): the engine's motion verifier on or off (kke/MotionVerifier.h; KKE_VERIFY_MOTION=1
+    // turns it on at the start). player.motionReport([json]) -> what it found so far ("PASS: ..." / "FAIL: ..."
+    // and a line a problem with the setting to tune). Bug 218-34; D-51 adds the sledgehammer's grips and the tool.
+    vm.registerFunction("player", "verifyMotion", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->verifyMotion(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    vm.registerFunction("player", "motionReport", [this](lua_State* L) {
+        const std::string r = m_mannequin ? m_mannequin->motionReport(lua_toboolean(L, 1) != 0) : std::string("no animated body");
+        lua_pushlstring(L, r.data(), r.size());
         return 1;
     });
     // player.grips() -> where the two-handed tool's grips came from: "interactions.json" (the editor's grips,
@@ -808,23 +858,57 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
     // D-46: an aimed swing: the feet step to the stance in the wind-up, the body faces its way until the swing ends.
-    if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
-    if (m_stance) {
+    if (m_stance && m_stance->pending) { // D-51: walking up to the stance; the swing starts on arriving
+        glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
+        to.y = 0.0f;
+        const float d = glm::length(to);
+        m_stance->pending->walkLeft -= dt;
+        // Arrived and stopped (the verifier: starting the wind-up while still slowing put the centre of mass 12 cm off the feet).
+        if ((d < 0.08f && m_loco->groundSpeed() < 0.25f) || m_stance->pending->walkLeft <= 0.0f || !(m_mannequin && m_mannequin->twoHands())) {
+            const PendingSwing p = *m_stance->pending;
+            m_stance.reset();
+            li.move = glm::vec3(0.0f);
+            aimedSwing(p.seconds, p.hitAt, p.target, p.face, false);
+        } else {
+            li.move = to / d * std::min(1.0f, d / 0.35f); // a walk, easing to a stop on the spot
+            li.slow = true;
+            li.fast = false;
+            li.goUp = false;
+        }
+    } else if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
+    if (m_stance && !m_stance->pending) {
         glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
         to.y = 0.0f;
         const float d = glm::length(to);
         li.move = glm::vec3(0.0f);
         if (m_stance->stepLeft > 0.0f && d > 0.03f) {
+            // D-51 (the motion verifier: both feet up for 13 frames as the stance stepped in at a run's
+            // pace): a walking step, the feet down in turn.
             const float speed = d / m_stance->stepLeft; // m/s to get there in time
-            li.move = to / d * std::min(1.0f, speed / m_loco->settings().runSpeed);
+            li.move = to / d * std::min(1.0f, speed / m_loco->settings().walkSpeed);
         }
         m_stance->stepLeft -= dt;
         li.fast = false;
-        li.slow = false;
+        li.slow = true;
         li.goUp = false;
     }
     m_loco->update(li, dt);
-    if (m_stance) m_loco->setFacing(m_stance->facing);
+    if (m_stance) {
+        // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
+        // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame.
+        glm::vec3 now = m_loco->facing();
+        now.y = 0.0f;
+        const glm::vec3 want = m_stance->facing;
+        if (glm::dot(now, now) > 1e-6f) {
+            now = glm::normalize(now);
+            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
+            const float stepMax = glm::radians(240.0f) * dt;
+            const float turn = std::clamp(angle, -stepMax, stepMax);
+            m_loco->setFacing(glm::angleAxis(turn, glm::vec3(0, 1, 0)) * now);
+        } else {
+            m_loco->setFacing(want);
+        }
+    }
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world

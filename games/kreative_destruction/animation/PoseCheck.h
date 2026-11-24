@@ -41,6 +41,7 @@ struct PoseCheck {
     struct Settings {
         float handTolerance = 0.03f;    // m
         float overlapTolerance = 0.02f; // m
+        float wristSlack = 0.5f;        // degrees: the IK holds a wrist at its stop, a hair past it in float
         kke::ArmLimits arm;
     };
     struct Fault {
@@ -164,9 +165,9 @@ struct PoseCheck {
             tw = glm::dot(tw, tw) > 1e-12f ? glm::normalize(tw) : glm::quat(1, 0, 0, 0);
             const glm::quat bend = d * glm::inverse(tw);
             const float twistDeg = angleOf(tw), bendDeg = angleOf(bend);
-            if (bendDeg > settings.arm.wristBend) add("wrist", std::string("wrist") + side[s] + " bend", bendDeg - settings.arm.wristBend, w.at);
+            if (bendDeg > settings.arm.wristBend + settings.wristSlack) add("wrist", std::string("wrist") + side[s] + " bend", bendDeg - settings.arm.wristBend, w.at);
             const float twistLim = settings.arm.pronation + settings.arm.wristTwist;
-            if (twistDeg > twistLim) add("wrist", std::string("wrist") + side[s] + " twist", twistDeg - twistLim, w.at);
+            if (twistDeg > twistLim + settings.wristSlack) add("wrist", std::string("wrist") + side[s] + " twist", twistDeg - twistLim, w.at);
         }
         if (!w.reached) add("reach", "target", 0.0f, w.at);
         if (body.valid()) {

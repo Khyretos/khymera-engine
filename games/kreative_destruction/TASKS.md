@@ -49,6 +49,16 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 
 Kees 16:46: his feedback while the game is built is notes, filed here or in docs/DECISIONS.md and fitted in where it is logical; only what is really important moves up. Notes so far: 14:59 site looks (D-45), 15:11/15:12 two hands and stow (D-43, D-44), 15:58 aimed swing (D-46), 16:42 tool bar and wheel (D-47, M3i). 18:46/18:49 sledge swing from the top hand's side, grips as data, pose check (D-51, M3j). Open question with the coordinator: Kees's "right-handed swings left to right" (18:49) vs "right hand above swings right to left" (18:46); built: the wind-up on the top hand's side.
 
+### Kees 2026-11-24 20:05 / 20:07 (top bugs, "janky")
+- [ ] B1 Picking up wood didn't work for Kees. There was no prompt, so he couldn't know the key: show "E  Pick up (2.5 kg wood)" over the piece you look at, or "Too heavy" in red. Pieces you can't step on or push are the engine thread's debris collision fix.
+- [x] B2 Sledge animations bad: D-51 (top-hand side, grips on the handle, pose check plus the engine's motion verifier on every frame of the swing).
+- [ ] B3 First person shows your own body when you look down (full-body first person: the camera at the eyes on a gimbal), provable by a toggle. One shared camera for both games: the Chaos Buddies thread builds it in games/template; this game switches to it.
+- [ ] B4 Crosshair settings in the menu: width in pixels, cross or dot (shared, Chaos Buddies thread).
+- [ ] B5 Crouch is a toggle: press once (shared, Chaos Buddies thread).
+- [x] B6 The hammer hits the point the crosshair ray hits first (D-46): too far is an empty swing; a wall gets the side swing.
+- [ ] B7 Every procedural animation gets 5-10 test scenarios (chest, head and knee height, close and far, left hand on top, walking into the swing, a person as the target), each run through the motion verifier.
+- [ ] B8 Everything in this game buildable and editable in the editor (Kees's rule): the site's models (placed by game.lua today) and the hut's parts must be editable there; gaps go to the editor thread.
+
 ## 2. After the MVP (phases from docs/ASSETS.md; each is planned with Kees first)
 
 - P2: mallet, crowbar, food and drink boosts (D-15), place the base yourself, delivery truck for orders, wheelbarrow as a cart, big skip, first person, house walls from the Synty models (needs E2), more houses on one street.

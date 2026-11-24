@@ -42,7 +42,48 @@ end
 
 shared.carrying = function() return held end
 
-hook.Add("Think", "carry.input", function()
+-- B1 (Kees 20:05: "I was not able to pick up any wood"): say what E does. Over the piece you look at,
+-- "E  Pick up  2.5 kg wood" (or "Too heavy" in red); while carrying, "E  Put down   F  Throw" low in the middle.
+local prompt = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
+  .tip { position: absolute; font-size: 15dp; color: #f4f2ee; background-color: #14141aaa; padding: 3dp 8dp; border-radius: 4dp; }
+  .tip .key { color: #ffd84a; font-weight: bold; }
+  .tip.heavy { color: #ff8a7a; }
+  .held { position: absolute; left: 41%; top: 82%; }
+</style></head><body id="root"></body></rml>]])
+local tipWas, tipClock = nil, 0
+local function showTip(dt)
+  tipClock = tipClock + dt
+  if tipClock < 0.1 then return end
+  tipClock = 0
+  local out = ""
+  if held then
+    out = '<div class="tip held"><span class="key">E</span> Put down &nbsp; <span class="key">F</span> Throw</div>'
+  elseif carry then
+    local p = carry.aim(camera.position(), camera.forward(), 6)
+    if p and (p.pos - chest()):length() <= 2.2 then
+      local x, y = camera.toScreen(p.pos + Vec(0, 0.25, 0))
+      if x then
+        local limit = B.carryLimit(S.strength)
+        if p.mass > limit then
+          out = ('<div class="tip heavy" style="left: %.1f%%; top: %.1f%%;">Too heavy: %.0f kg (you can carry %.0f)</div>')
+            :format(x * 100 - 6, y * 100, p.mass, limit)
+        else
+          out = ('<div class="tip" style="left: %.1f%%; top: %.1f%%;"><span class="key">E</span> Pick up %.1f kg %s</div>')
+            :format(x * 100 - 6, y * 100, p.mass, p.material or "")
+        end
+      end
+    end
+  end
+  if out ~= tipWas then
+    tipWas = out
+    ui.rml(prompt, "root", out)
+  end
+end
+
+hook.Add("Think", "carry.input", function(dt)
+  showTip(dt or 0.016)
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
   if input.pressed("interact") then
     if held then

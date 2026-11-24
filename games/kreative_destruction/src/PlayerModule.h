@@ -145,14 +145,21 @@ private:
     kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
     // D-46: an aimed two-handed swing turns the body to its stance and steps it there in the wind-up.
+    struct PendingSwing { // D-51: an aimed swing that starts once the body has walked to its stance
+        float seconds = 0.0f, hitAt = 0.0f;
+        glm::vec3 target{0.0f}, face{0.0f};
+        float walkLeft = 0.0f; // s; past it the swing starts where the body is
+    };
     struct SwingStance {
         glm::vec3 facing{0.0f, 0.0f, -1.0f};
         glm::vec3 feet{0.0f};   // where the feet go for the hit
         float stepLeft = 0.0f;  // s left to get there
+        std::optional<PendingSwing> pending;
     };
+    bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
     std::optional<SwingStance> m_stance;
-    std::optional<glm::vec4> m_baseSpeeds;
-    std::string m_gripSource = "none"; // D-51: player.grips() // walk, run, sprint, crouch before player.speedScale (D-50)
+    std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
+    std::string m_gripSource = "none";      // D-51: player.grips()
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
     struct Steps;

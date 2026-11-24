@@ -41,7 +41,7 @@ local function equip(id)
   if player.hold then
     if player.stowed and player.stowed() then player.stow(false) end
     if m then
-      player.hold(m, { grip = t.grip, grab = true, twoHands = t.twoHands, support = t.support }) -- D-51: the editor's grips (interactions.json) first, grip/support the fallback
+      player.hold(m, { grip = t.grip, grab = true, twoHands = t.twoHands, support = t.support, kg = t.headMass + 1.0 }) -- D-51: the editor's grips (interactions.json) first, grip/support the fallback; kg: head + ~1 kg handle
     else
       player.hold(nil)
     end

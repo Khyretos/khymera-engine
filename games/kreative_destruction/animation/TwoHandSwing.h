@@ -42,13 +42,13 @@ struct TwoHandSwing {
     // Carried: slanted across the chest, the head up past the top hand's shoulder, the top (right) hand at
     // the chest's right, the other a hand's width lower and nearer the middle (both within an easy reach of
     // their shoulders: D-51's pose check found the old carry's lower hand 8 cm past the left arm's length).
-    Key carry{ { 0.15f, 1.28f, 0.3f }, glm::normalize(glm::vec3(0.55f, 0.75f, 0.2f)), { 0.0f, 0.0f, 1.0f }, 0.0f };
+    Key carry{ { 0.15f, 1.27f, 0.35f }, glm::normalize(glm::vec3(0.5f, 0.85f, -0.1f)), { -0.6f, 0.0f, 0.8f }, 0.0f };
     // Where the top hand goes, in the chest's own frame (x right, about the spine; turned with the shoulders):
     // wound up close in front of the top hand's shoulder (a batter's hands at the back shoulder), followed
     // through low in front of the other side. Mirrored for a left hand on top.
-    glm::vec3 windupGrip{ 0.0f, 1.38f, 0.28f };
+    glm::vec3 windupGrip{ 0.1f, 1.4f, 0.28f };
     glm::vec3 followGrip{ -0.1f, 1.18f, 0.33f };
-    float stanceReach = 0.3f;  // m the hands are in front of the chest at the hit (the stance steps so)
+    float stanceReach = 0.38f;  // m the hands are in front of the chest at the hit (the stance steps so)
     // Which hand is on top (nearer the head): +1 right, -1 left (D-51). The whole swing mirrors.
     float side = 1.0f;
     void setSide(float s) {
@@ -114,9 +114,14 @@ struct TwoHandSwing {
         contact = { grip, h, face, twist };
         axis = glm::normalize(glm::cross(h, face)); // turning +angle about it takes the handle toward the face
     }
+    // The downswing's speed at the hit, degrees a second (it speeds up as 1 - x^2 over hitAt * 0.45 s).
+    float hitSpeed() const { return 2.0f * windupDegrees / std::max(0.05f, hitAt * 0.45f); }
+    // How long the follow-through takes in the air: it starts at hitSpeed() and slows evenly to a stop at
+    // followDegrees, so the head's speed doesn't jump at the hit (D-51).
+    float followThrough() const { return std::clamp(2.0f * followDegrees / hitSpeed(), 0.1f, 0.6f); }
     void start(float swingSeconds, float hitSeconds) {
         hitAt = std::max(0.15f, hitSeconds);
-        seconds = std::max(swingSeconds, hitAt + throughSeconds + 0.25f);
+        seconds = std::max(swingSeconds, hitAt + std::max(throughSeconds, solid ? 0.0f : followThrough()) + 0.25f);
         t = 0.0f;
     }
     void advance(float dt) {
@@ -184,13 +189,38 @@ struct TwoHandSwing {
             }
             return mix(around(-recoilDegrees), carry, smooth((at - through) / std::max(0.05f, seconds - through)));
         }
-        if (at < through) { // slowing down after it
-            const float x = (at - hitAt) / (through - hitAt);
-            return around(followDegrees * (1.0f - (1.0f - x) * (1.0f - x)));
+        const float follow = followThrough();
+        const float out = hitAt + follow;
+        if (at < out) { // slowing down after it, from the speed it hit with (D-51: the motion verifier saw a jump in speed at the hit)
+            const float x = (at - hitAt) / follow;
+            return around(followDegrees * (2.0f * x - x * x));
         }
-        return mix(around(followDegrees), carry, smooth((at - through) / std::max(0.05f, seconds - through)));
+        return mix(around(followDegrees), carry, smooth((at - out) / std::max(0.05f, seconds - out)));
     }
     Key now() const { return at(t); }
+    // D-51: the fastest the hands are meant to move round time `when` (within `window` s either side): metres a
+    // second and metres a second squared, body axes, the top hand at the grip and the lower hand `gap` m down
+    // the handle. What the motion verifier may call a twitch is motion faster than this plan (see verifyFrame).
+    void plannedMotion(float when, float window, float gap, float& speed, float& accel) const {
+        speed = accel = 0.0f;
+        if (t < 0.0f) return;
+        constexpr float h = 1.0f / 60.0f;
+        auto hands = [&](float x, glm::vec3* p) {
+            const Key k = at(std::clamp(x, 0.0f, seconds - 1e-3f));
+            p[0] = k.grip;
+            p[1] = k.grip - k.handle * gap;
+        };
+        for (float x = when - window; x <= when + window + 1e-4f; x += h) {
+            glm::vec3 a[2], b[2], c[2];
+            hands(x - h, a);
+            hands(x, b);
+            hands(x + h, c);
+            for (int i = 0; i < 2; ++i) {
+                speed = std::max(speed, glm::length(c[i] - a[i]) / (2.0f * h));
+                accel = std::max(accel, glm::length(c[i] - 2.0f * b[i] + a[i]) / (h * h));
+            }
+        }
+    }
     // The shoulders' turn `lead` seconds ahead (the hips lead the chest, the chest the arms).
     float twistAhead(float lead) const { return t < 0.0f ? carry.twist : at(std::min(t + lead, seconds - 1e-3f)).twist; }
 };
