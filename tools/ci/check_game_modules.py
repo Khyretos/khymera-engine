@@ -10,6 +10,8 @@ own .cpp files add (addModule<...>) and compares: a name the game adds but
 does not list, or lists but does not add, is an error. --fix keeps the
 names that stay in their order, drops the extra ones and appends the
 missing ones sorted. A game that adds a module must list it (BUG-076).
+A Lua-only game (game.json "host") adds none itself: its host starts the
+modules it lists, so there each listed name only has to be a real module.
 """
 
 import json
@@ -93,6 +95,15 @@ def main():
             continue
         checked += 1
         listed = data["modules"]
+        if data.get("host"):
+            # A Lua-only game runs in its host program, which starts the modules the list names
+            # (task 158-40m: no Player in the list starts no character). Each name must be a real module.
+            known = set(everywhere.values())
+            unknown = [n for n in listed if n not in known]
+            if unknown:
+                bad += 1
+                print(f"error: {os.path.relpath(path, ROOT)}: lists {', '.join(unknown)}, which no module is called")
+            continue
         names = {**everywhere, **module_names([game_dir(game)])}
         added = added_modules(game_dir(game), names)
         missing = sorted(added - set(listed))

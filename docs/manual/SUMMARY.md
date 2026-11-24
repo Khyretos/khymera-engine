@@ -32,6 +32,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Lesson 1: your first game](lesson-1-first-game.md)
 - [Lesson 2: a game with Kenney art](lesson-2-kenney-game.md)
 - [Lesson 3: send it to a friend](lesson-3-send-to-a-friend.md)
+- [The lessons plan](lessons-plan.md)
 
 ## Your first game {icon=device-gamepad-2}
 > From a fresh folder to a game you made yourself, one small step at a time. Every step shows what you should see.
@@ -54,6 +55,8 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Check your code (validation)](howto/code-validation.md)
 - [Find anything: Search Everything](howto/search-everything.md)
 - [Export a game for Windows, Linux or Android](howto/export-a-game.md)
+- [Send a game to a friend (export)](../EXPORT.md)
+- [Project isolation: a game reads only its own folder](../ISOLATION.md)
 - [Use the manual and the API reference](howto/use-the-manual.md)
 
 ## The editor {icon=layout-dashboard}
