@@ -15507,6 +15507,10 @@
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
        "line": 78
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 560
       }
      ]
     },
