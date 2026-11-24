@@ -57,9 +57,9 @@ struct PlatformChoice {
     const char* what;
 };
 constexpr PlatformChoice kPlatforms[] = {
-    { "This PC", "host", "The build this editor runs from: a folder and an archive for this kind of PC." },
-    { "Windows (.exe)", "windows", "A Windows 10/11 build made on this PC in the Windows build container (Docker, MinGW-w64): a folder, "
-                                   "its .zip and a .bat to double-click." },
+    { "This PC", "host", "The build this editor runs from: a folder with the program and its libraries, and an archive, for this kind of PC." },
+    { "Windows (.exe)", "windows", "A Windows 10/11 build made on this PC in the Windows build container (Docker, MinGW-w64): a folder with "
+                                   "the .exe and every DLL beside it, and its .zip. One window, no console; the log goes to logs/." },
     { "Android (.apk)", "android", "An Android phone app (arm64) of this one game, made in the Android build container (Docker, NDK): "
                                    "install the .apk and it starts the game." },
 };
