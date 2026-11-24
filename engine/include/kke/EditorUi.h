@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/Gui.h"
+#include "kke/Printf.h"
 
 #include <cstdint>
 #include <string>
@@ -174,7 +175,7 @@ const std::vector<std::string>& controlsOnScreen();
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
 // Shows a tooltip for the last item.
-void itemTip(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void itemTip(const char* fmt, ...) KKE_PRINTF(1, 2);
 #else
 // Shows a tooltip for the last item.
 void itemTip(const char* fmt, ...);
@@ -348,7 +349,7 @@ void hint(const char* text);
 // hint() with printf formatting (rule 7: a long line of numbers wraps too).
 void hintf(const char* fmt, ...)
 #if defined(__GNUC__)
-    __attribute__((format(printf, 1, 2)))
+    KKE_PRINTF(1, 2)
 #endif
     ;
 // One line of text cut with "..." to `width` (0: the rest of the line),

@@ -5543,7 +5543,7 @@ constexpr ApiEntry kEntries[] = {
     { "items", "int items() const { return m_items; }", "How many items it has.", "kke/Orders.h" },
     { "items", "std::vector<Item> items()", "", "kke/UiProbe.h" },
     { "itemTip", "void itemTip(const char* fmt, ...)", "Shows a tooltip for the last item.", "kke/EditorUi.h" },
-    { "itemTip", "void itemTip(const char* fmt, ...) __attribute__((format(printf, 1, 2)))", "ImGui::SetItemTooltip with a format, counted by the tooltip audit. Shows a tooltip for the last item.", "kke/EditorUi.h" },
+    { "itemTip", "void itemTip(const char* fmt, ...) KKE_PRINTF(1, 2)", "ImGui::SetItemTooltip with a format, counted by the tooltip audit. Shows a tooltip for the last item.", "kke/EditorUi.h" },
     { "itemTransform", "glm::mat4 itemTransform(EquipSlot slot, const std::vector<glm::mat4>& world) const", "Model space, for these posed bones: where the item in `slot` is.", "kke/Equipment.h" },
     { "Iterator", "class kke::Iterator", "Walks the values.", "kke/Steps.h" },
     { "ITransport", "class kke::net::ITransport", "What moves bytes between game instances; a backend (ENet, WebSocket, loopback) implements it.", "kke/net/Transport.h" },
