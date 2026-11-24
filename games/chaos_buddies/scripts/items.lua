@@ -504,8 +504,67 @@ shared.cb.plant = function(pos, normal, it, who)
     mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
   end
   local t = it.timer_s or 0
-  charges[#charges + 1] = { pos = pos, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, it = it, who = who }
+  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, it = it, who = who }
 end
+
+-- A stuck C4 whose wall piece has gone (blown or fallen) drops and sticks
+-- where it lands (Kees 2026-11-23, task 1.28; the engine can't yet tell
+-- which piece it was on, so it can't ride it down).
+timer.Create("cb.items.c4hold", 0.5, 0, function()
+  for i = #charges, 1, -1 do
+    local c = charges[i]
+    if c.normal and c.normal.y < 0.7 then -- on a wall, not on the ground
+      local back = c.pos + c.normal * 0.3
+      -- the stand-in box (no pack) would answer the ray itself: out of the way while it looks
+      local size, yaw
+      if c.mark then
+        physics.remove(c.mark); c.mark = nil
+        size, yaw = Vec(0.25, 0.18, 0.1), math.deg(math.atan(c.normal.x, c.normal.z))
+      end
+      local wall = firstHit(back, c.normal * -1, 0.6)
+      if size then
+        c.mark = physics.box { pos = c.pos + c.normal * 0.05, size = size, color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
+      end
+      if not wall then
+        table.remove(charges, i)
+        if c.mark then physics.remove(c.mark) end
+        if c.inst then models.remove(c.inst) end
+        shared.cb.throwC4(c.pos + c.normal * 0.12, Vec(0, 0, 0), c.it, c.who)
+      end
+    end
+  end
+end)
+
+-- While a C4 is in your hand and a wall is within reach: a green copy where
+-- it would stick (as in the destruction demo). Players only.
+local ghosts = {}
+hook.Add("Think", "cb.items.c4ghost", function()
+  shared.cb.each(function(person)
+    local h, b = held[person.id], bag[person.id]
+    local show = false
+    if h and h.key == "c4" and not (b and b.stowed) and not shared.cb.carriedBy(person.id) then
+      local it = items.c4
+      local m = model(it.model)
+      local chest = person.pos() + Vec(0, 1.2, 0)
+      local target = aimPoint(person, 6)
+      if m and target and (target - chest):length() <= (it.place_m or 2.4) + 0.3 then
+        local n = firstHit(chest, (target - chest):normalized(), (it.place_m or 2.4) + 0.6)
+        if n then
+          local g = ghosts[person.id]
+          if not g then
+            g = models.spawn(m, { pos = n.pos })
+            models.tint(g, Vec(0.4, 1.8, 0.5))
+            ghosts[person.id] = g
+          end
+          models.move(g, n.pos + n.normal * 0.04, math.deg(math.atan(n.normal.x, n.normal.z)))
+          models.visible(g, true)
+          show = true
+        end
+      end
+    end
+    if not show and ghosts[person.id] then models.visible(ghosts[person.id], false) end
+  end)
+end)
 
 local function detonate(i)
   local c = table.remove(charges, i)
