@@ -11,6 +11,7 @@
 
 namespace kke::uiprobe {
 
+// One control the editor drew last frame: its panel, name, kind and rectangle (for the mouse tests and the live link's ui_items).
 struct Item {
     uint32_t id = 0;
     std::string window; // the panel (root ImGui window) it was drawn in
@@ -24,6 +25,7 @@ struct Item {
     std::string tip; // its tooltip ("" when it has none): the only name an icon-only button has
 };
 
+// What the mouse is over now and what ImGui wants the mouse and keyboard for.
 struct Hover {
     std::string window;      // the window under the mouse ("" when none)
     std::string itemLabel;   // the control under the mouse ("" when none)
