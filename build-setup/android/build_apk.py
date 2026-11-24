@@ -100,8 +100,11 @@ def looks_like_paid_art(rel):
     low = rel.lower()
     if low == "assets/animations/ual1_standard.fbx":
         return False  # Quaternius' CC0 mannequin, in the repository: characters without art are that, not blocks
-    if any(s in low for s in ("synty", "polygon", "/sourcefiles/")):
-        return True
+    if low.startswith("assets/kits/") and low.endswith(".kit.json") and low.count("/") == 2:
+        return False  # a kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through
+    in_manual = low.startswith("manual/") or "/manual/" in low
+    if not in_manual and any(s in low for s in ("synty", "polygon", "/sourcefiles/")):
+        return True  # (a manual page named after a pack is text; a model in the manual is still refused below, by its type)
     return low.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
 
 
