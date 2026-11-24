@@ -9,6 +9,7 @@
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
 #include "kke/MotionLimits.h"
+#include "kke/MotionVerifier.h"
 #include "kke/PosePops.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/RigidWorld.h"
@@ -84,6 +85,12 @@ public:
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // The motion verifier on or off (KKE_VERIFY_MOTION=1 turns it on at the start), and what it
+    // found so far (kke::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on),
+    // player.motionReport([json]).
+    void verifyMotion(bool on);
+    bool verifyingMotion() const { return m_verify != nullptr; }
+    std::string motionReport(bool json = false) const;
     int heldHand() const { return m_holdSide; }
     // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
     kke::ModelModule::InstanceId heldInstance() const;
@@ -328,6 +335,13 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    // The motion verifier (KKE_VERIFY_MOTION=1, or verifyMotion(true)): every frame checked,
+    // each problem logged with the body part, the report at the end (kke/MotionVerifier.h).
+    std::unique_ptr<kke::MotionVerifier> m_verify;
+    glm::vec3 m_verifyLastPos{0.0f};
+    bool m_verifyHavePos = false;
+    double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
+    void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }

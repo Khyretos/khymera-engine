@@ -366,6 +366,19 @@ void EditorModule::animationPanel() {
         gui::sameLine();
         if (ui::iconButton(nf::CodDebugRestart, "##speed1", "Speed 1", "Back to normal speed.")) p.speed = 1.0f;
         gui::endDisabled();
+        // The body's motion check (kke/MotionVerifier.h), when the game gives one (the starter player does).
+        if (const watch::MotionCheck* check = watch::motionCheck(p)) {
+            gui::sameLine();
+            bool on = check->on();
+            ui::pushIconTint(ui::colour(on ? ui::Colour::Warn : ui::Colour::Info));
+            if (ui::toggle(nf::CodBeaker, "Check motion", &on, "Check motion",
+                           "Checks the body every frame while you play: a joint past a person's range, an arm or what a hand holds inside "
+                           "the body, a hand off its grip, the balance (the body over its feet), both feet up without a jump, twitches. "
+                           "The report below names the body part, how often, how far past the limit and the setting to tune. Off logs "
+                           "the report; on again starts a fresh one."))
+                check->set(on);
+            ui::popIconTint();
+        }
         gui::sameLine();
         gui::textDisabled("|");
         gui::sameLine();
@@ -379,6 +392,20 @@ void EditorModule::animationPanel() {
     if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##tall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
+    if (a.player)
+        if (const watch::MotionCheck* check = watch::motionCheck(*a.player); check && check->on()) {
+            const std::string report = check->report();
+            const bool pass = report.rfind("PASS", 0) == 0;
+            const int lines = 1 + int(std::count(report.begin(), report.end(), '\n'));
+            const float boxH = std::min(4.6f, 0.4f + 1.35f * float(lines)) * fs + gui::style().windowPadding.y * 2.0f;
+            gui::beginChild("##motioncheck", glm::vec2(0, boxH), gui::ChildFlags::Borders);
+            ui::icon(pass ? nf::CodPass : nf::CodWarning, ui::colour(pass ? ui::Colour::Good : ui::Colour::Warn));
+            gui::sameLine();
+            gui::pushTextWrapPos(0.0f);
+            gui::textUnformatted(report.c_str());
+            gui::popTextWrapPos();
+            gui::endChild();
+        }
     if (!a.player) {
         gui::dummy(glm::vec2(0, fs * 0.5f));
         gui::pushTextWrapPos(0.0f);

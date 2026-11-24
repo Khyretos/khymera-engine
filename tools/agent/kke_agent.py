@@ -385,6 +385,37 @@ def _check_game(name, frames, shots=None, extra_env=None, scripts=None, keys=Non
     return r
 
 
+def op_verify(a):
+    """Check a project's animated body with the motion verifier (kke/MotionVerifier.h): every frame, joints past a person's range, arms or the held thing in the body, a hand off its grip, balance lost, both feet up without a jump, twitches; each problem with the frame, the body part, the amount and the setting to tune. "scenarios" runs the engine's own (kerb, run start, carry, stairs) headless."""
+    if a.name == "scenarios":
+        exe = bin_dir() / "tests" / "kke_tests"
+        if not exe.exists():
+            raise Fail(f"{exe} not found: build the tests first (cmake --build build --target kke_tests)")
+        code, out = sh([str(exe), "--gtest_filter=MotionVerifier.TheKerb*"])
+        report, cur = [], None
+        for ln in out.splitlines():
+            if ln.startswith("[ verify ]"):
+                cur = {"scenario": ln[len("[ verify ]"):].strip(), "lines": []}
+                report.append(cur)
+            elif cur is not None and ln.startswith("  ") and not ln.startswith("  r.count"):
+                cur["lines"].append(ln.strip())
+        return {"ok": code == 0, "scenarios": report}
+    env = parse_env(a.env)
+    env["KKE_VERIFY_MOTION"] = "1"
+    r = _check_game(a.name, a.frames, None, env, None, a.keys, a.pad, not a.window)
+    found, end = [], None
+    try:
+        for ln in pathlib.Path(r["log"]).read_text(errors="replace").splitlines():
+            if "motion verifier at the end:" in ln:
+                end = ln.split("motion verifier at the end:", 1)[1].strip()
+            elif "motion verifier at " in ln:
+                found.append(ln.split("motion verifier at ", 1)[1].strip())
+    except OSError:
+        pass
+    return {"ok": bool(end) and end.startswith("PASS"), "report": end or "no report: the project has no animated player body (or it did not run)",
+            "frames_with_problems": found[:200], "log": r["log"]}
+
+
 def parse_env(items):
     env = {}
     for item in items or []:
@@ -960,6 +991,12 @@ OPS = {
     "build": (op_build, [arg("name", nargs="?", help="a project, kke_tests, kke_editor, or nothing for everything"),
                          arg("--jobs", type=int, help="how many compile jobs at once"),
                          arg("--timeout", type=int, default=7200, help="give up after this many seconds")]),
+    "verify": (op_verify, [arg("name", help="the project whose player body to check, or 'scenarios' for the engine's own (kerb, run start, carry, stairs)"),
+                           arg("--frames", type=int, default=600, help="frames to run at 1/60 s each (default 600 = 10 s)"),
+                           arg("--keys", help="X key names to press after 3 s, e.g. 'w shift' to walk and run"),
+                           arg("--pad", action="store_true", help="a virtual gamepad that moves its sticks"),
+                           arg("--env", action="append", help="an engine switch, KKE_NAME=value (repeat for more)"),
+                           arg("--window", action="store_true", help="in a real window instead of a virtual screen")]),
     "run": (op_run, [arg("name", help="the project to run"),
                      arg("--frames", type=int, default=300, help="frames to run at 1/60 s each (default 300 = 5 s of game time)"),
                      arg("--shots", help="pictures at frames: 60,240 or 60:out/a.png,240:out/b.png"),

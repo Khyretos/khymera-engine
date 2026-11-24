@@ -236,6 +236,28 @@ TEST(LiveWatch, PlayersAndMachinesComeAndGoByScope) {
     for (const auto& w : kke::watch::machines()) EXPECT_NE(w.machine, &sm);
 }
 
+// A body's motion check (the Animation panel's Check motion switch) goes with its player.
+TEST(LiveWatch, AMotionCheckIsFoundByItsPlayerAndGoesWithIt) {
+    const kke::ModelData m = model();
+    kke::AnimationSet set(m);
+    kke::AnimPlayer a(set), b(set);
+    bool on = false;
+    {
+        kke::watch::Scope scope;
+        scope.watch("Hero", a);
+        scope.watch("Villain", b);
+        kke::watch::setMotionCheck(a, { [&] { return on; }, [&](bool v) { on = v; }, [&] { return std::string(on ? "FAIL: 3 frames" : "off"); } });
+        ASSERT_NE(kke::watch::motionCheck(a), nullptr);
+        EXPECT_EQ(kke::watch::motionCheck(b), nullptr) << "only the body that gives one has the switch";
+        kke::watch::motionCheck(a)->set(true);
+        EXPECT_TRUE(on);
+        EXPECT_EQ(kke::watch::motionCheck(a)->report(), "FAIL: 3 frames");
+        kke::watch::setMotionCheck(b, {}); // an empty one is none
+        EXPECT_EQ(kke::watch::motionCheck(b), nullptr);
+    }
+    EXPECT_EQ(kke::watch::motionCheck(a), nullptr) << "taken off with the player";
+}
+
 // A game's own kke::Animator (the showcase character) is listed with the model
 // it poses, so the editor's inspector can show what it plays (task 158-4).
 TEST(LiveWatch, AnAnimatorIsListedWithItsModelAndItsStatesCanBeRead) {

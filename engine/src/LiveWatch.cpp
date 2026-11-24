@@ -21,6 +21,7 @@ struct Lists {
     std::vector<AiSource> aiWorlds;
     std::vector<CrowdSource> crowds;
     std::vector<MatcherSource> matchers;
+    std::vector<std::pair<const AnimPlayer*, MotionCheck>> checks;
     std::shared_ptr<const ClothEdits> clothEdits;
     std::shared_ptr<const HairEdits> hairEdits;
     std::vector<std::shared_ptr<const WarpTrack>> warps;
@@ -113,7 +114,21 @@ void remove(const Animator& animator) {
 void remove(const AnimPlayer& player) {
     auto& v = lists().players;
     v.erase(std::remove_if(v.begin(), v.end(), [&](const Player& p) { return p.player == &player; }), v.end());
+    auto& c = lists().checks;
+    c.erase(std::remove_if(c.begin(), c.end(), [&](const auto& e) { return e.first == &player; }), c.end());
     ++lists().generation;
+}
+
+void setMotionCheck(const AnimPlayer& player, MotionCheck check) {
+    auto& c = lists().checks;
+    c.erase(std::remove_if(c.begin(), c.end(), [&](const auto& e) { return e.first == &player; }), c.end());
+    if (check.on && check.set && check.report) c.emplace_back(&player, std::move(check));
+}
+
+const MotionCheck* motionCheck(const AnimPlayer& player) {
+    for (const auto& e : lists().checks)
+        if (e.first == &player) return &e.second;
+    return nullptr;
 }
 
 void remove(const fsm::StateMachine& machine) {

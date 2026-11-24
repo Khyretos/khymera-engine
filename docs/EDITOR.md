@@ -1237,6 +1237,17 @@ mixer:
 | Time | Where it is through its clip, pink marks for its events (rest the mouse on one for its name) |
 | Speed | Its own speed; *held* when the game sets its time itself (vaults, climbs) |
 
+**Check motion** (the beaker in the toolbar, for a body that has a motion
+check: the starter game's **Player** and every game copied from it) checks
+the body every frame while the game plays: a joint past a person's range,
+an arm or a held item inside the body, a hand off its grip, the balance
+(the body over its feet), both feet up without a jump, twitches. A box
+under the toolbar shows the report as it grows: PASS or FAIL, then one
+line per body part with how often, the worst amount and the setting to
+tune (engine/src/animation/procedural/README.md, *The motion verifier*).
+Walk, run, jump and carry things, then read it. Off writes the report to
+the log; on again starts a fresh one.
+
 *Ready, not played yet* lists the states the game made that no layer
 has played (a jump, a fall, the climb clips): what it can switch to.
 
