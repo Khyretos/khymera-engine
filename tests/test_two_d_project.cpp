@@ -724,3 +724,29 @@ TEST(TwoDDrawing, TheFilterAndThePixelsPerUnitAreKeptInTheProject) {
     EXPECT_FALSE(again.projectAtlases()[1].smooth);
     EXPECT_FLOAT_EQ(again.pixelsPerUnit(), 48.0f);
 }
+
+// ---- A script sees the project's tilemaps, tile pictures and assets at once
+
+TEST(TwoDProjectScripts, TheDungeonAndTheTilePictureAreThereWhenTheScriptStarts) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("tiles", "assets/tiles.bmp", 32, &err)) << err;
+        auto d = settings();
+        ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    kke::ScriptVM vm;
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    again.bind(vm); // no update has run: the project must already be loaded
+    ASSERT_TRUE(vm.runString(R"(
+        local d = assert(twod.dungeon("dungeon"))
+        assert(d.floorTile == 3 and d.wallTile == 9, d.floorTile)
+        assert(#d.enemies > 0 and #d.coins == 5)
+        twod.sprite{atlas = "tiles", frame = 1, pos = d.start}   -- the tile picture of the project, named at once
+        assert(twod.atlas("pic", "tiles.bmp", 4, 2))             -- found in the project's assets/ folder
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+}
