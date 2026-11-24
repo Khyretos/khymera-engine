@@ -22,6 +22,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <bcrypt.h>
+#include <io.h> // _dup2, _fileno
 #include <malloc.h>
 #include <psapi.h>
 #ifndef RRF_SUBKEY_WOW6464KEY // winreg.h only defines it for _WIN32_WINNT >= 0x0A00 (MSYS2 defaults lower)
