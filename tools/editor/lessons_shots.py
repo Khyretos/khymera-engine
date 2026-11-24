@@ -209,6 +209,11 @@ def lesson2d(r):
     """The 2D panel's new tools: Tile picture and New tilemap (G1, G2)."""
     if not open_starter(r):
         return
+    two_d_steps(r)
+
+
+def two_d_steps(r):
+    """The 2D panel in an open editor: palette 2D, Tile picture, New tilemap, Dungeon, Save, Undo."""
     ed = r.ed
     r.shot("opened")
     if not r.click("View", step="open the View menu"):
@@ -240,10 +245,10 @@ def lesson2d(r):
     r.shot("2d-tools")
     # Tile picture: pick the picture in the list, leave the tile size at 64, Add.
     # The probe lists buttons and list rows but not boxes (gap G11): a person points at the Picture box, two rows above Add tile picture.
-    add = ed.frame().find(text="Add tile picture")
-    if add:
-        x, y = add[0].centre
-        ed.click_at(1000, y - 73)
+    smooth = ed.frame().find(text="Smooth")   # the Picture box is the row two above the Filter row (Smooth / Pixel)
+    if smooth:
+        x, y = smooth[0].centre
+        ed.click_at(1000, y - 58)
         ed.settle(10)
         r.shot("picture-list")
         pics = sorted({i.text for i in ed.frame().dedup() if i.visible and i.popup and i.text})
@@ -355,30 +360,33 @@ def lessonB(r):
             print("after kit pick:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text}), flush=True)
 
 
-def find_child(r, first):
-    """The program Open started (a second live link, from port 7350 up); None when none comes in 3 minutes."""
+def find_child(r, first, needle):
+    """The program Open started for the project whose folder name holds `needle` (a second live link, from port 7350 up).
+    Other threads' editors answer on those ports too: only the one whose KKE_PROJECT_DIR names this project counts. None when none comes in 3 minutes."""
     import re
     import subprocess
     import time
     import kkui
-    child = None
     t = time.time()
-    while time.time() - t < 180 and child is None:
+    while time.time() - t < 180:
+        listing = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True).stdout
         for port in range(7350, 7440):
             if port == first:
                 continue
-            e = kkui.Editor(port, r.out)
-            if e.alive():
-                child = e
-                break
+            m = re.search(rf"127\.0\.0\.1:{port}\b.*pid=(\d+)", listing)
+            if not m:
+                continue
+            try:
+                env = open(f"/proc/{m.group(1)}/environ", "rb").read().decode(errors="replace")
+            except OSError:
+                continue
+            if f"KKE_PROJECT_DIR=" in env and needle in env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]:
+                e = kkui.Editor(port, r.out)
+                if e.alive():
+                    OPENED.append(int(m.group(1)))
+                    return e
         time.sleep(1)
-    if child is None:
-        return None
-    out = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True).stdout
-    m = re.search(rf"127\.0\.0\.1:{child.port}\b.*pid=(\d+)", out)
-    if m:
-        OPENED.append(int(m.group(1)))
-    return child
+    return None
 
 
 def lessonK(r):
@@ -402,7 +410,7 @@ def lessonK(r):
         r.click("Make and open", step="press Make and open")
     except kkui.UiError:
         pass  # the launcher closes itself once the project opens in its own window
-    child = find_child(r, first)
+    child = find_child(r, first, "kenney_beans")
     if child is None:
         r.gap("Make and open", "the new project opens in the editor", "no editor came up in 3 minutes")
         return
@@ -427,10 +435,43 @@ def lessonK(r):
     ed.key("F2")
     ed.settle(30)
     r.shot("back-in-the-editor")
-    shutil.rmtree("/home/khyretos/Kreative Kompas Projects/kenney_beans", ignore_errors=True)
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "2d": lesson2d, "3": lesson3}
+def lessonT(r):
+    """New project > 2D top-down dungeon kit > the 2D panel's Tile picture and Make dungeon > Save > Play."""
+    import kkui
+    ed = r.ed
+    first = ed.port
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return
+    ed.settle(20)
+    ed.click_at(1072, 104)
+    ed.type("scribble_dungeon_top_down")
+    ed.settle(5)
+    if not r.click("top-down", exact=False, step="pick the kit 2D top-down dungeon"):
+        return
+    ed.settle(10)
+    r.shot("new-project-kit")
+    try:
+        r.click("Make and open", step="press Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, "scribble_dungeon_top_down")
+    if child is None:
+        r.gap("Make and open", "the new project opens in the editor", "no editor came up in 3 minutes")
+        return
+    r.ed = child
+    child.settle(150)
+    r.shot("opened")
+    two_d_steps(r)
+    r.click("Play", step="press the green Play button")
+    r.ed.settle(90)
+    r.shot("playing")
+    import shutil
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3}
 
 
 def main():
