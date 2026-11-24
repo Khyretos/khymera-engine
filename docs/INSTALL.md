@@ -42,7 +42,7 @@ Download Kreative Kompas and start it:
 
 The installer is one screen in the editor's own look:
 
-![The installer screen](manual/images/installer.png)
+![The installer screen](images/installer.png)
 
 1. **Where it goes.** The folder, with **Browse** (your system's folder
    dialog) and **Default** (Linux `~/.local/share/kreative-kompas`,

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo sea`. The page that describes the demo: [sea
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `Physics`, `Models`, `UI`, `GameShell`, `Audio`, `Lobby`, `Network`, `SeaDemo`, `DemoPanel`, `Stats`, `DebugControl`, `DemoControls`.
-- 18 files in the folder; C++ of its own besides `main.cpp`.
+- 57 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/Ocean.h`, `kke/OceanRenderer.h`, `kke/Buoyancy.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [ASSETS.md](../../ASSETS.md), [GAME_SHELL.md](../../GAME_SHELL.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SCALING.md](../../SCALING.md), [cookbook/physics.md](../../cookbook/physics.md).
 

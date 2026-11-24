@@ -17,7 +17,7 @@ Run it: `cd build/bin && ./kke demo flying`. The page that describes the demo: [
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Flying`, `Stats`, `GameShell`, `DemoControls`.
 - Screens (RML/RCSS): `ui/flying_hud.rml`.
-- 30 files in the folder; C++ of its own besides `main.cpp`.
+- 45 files in the folder; C++ of its own besides `main.cpp`.
 - Read next: [GAME_SHELL.md](../../GAME_SHELL.md), [INPUT.md](../../INPUT.md), [LOBBY.md](../../LOBBY.md), [NETWORKING.md](../../NETWORKING.md), [SCENES.md](../../SCENES.md).
 
 All the recipes: [make this kind of game](index.md). The project layout and how a demo is put together: [projects](../projects.md), [anatomy of a demo](../demo-anatomy.md).

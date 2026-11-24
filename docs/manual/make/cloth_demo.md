@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo cloth`. The page that describes the demo: [c
 ## What it is made of
 
 - Engine modules (from its `game.json`): `OrbitCamera`, `UI`, `ClothDemo`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `DemoControls`.
-- 12 files in the folder; C++ of its own besides `main.cpp`.
+- 17 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/Cloth.h`, `kke/Garment.h`, `kke/Hair.h`, `kke/HairRenderer.h`, `kke/ClothGpu.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [CLOTH.md](../../CLOTH.md), [HAIR.md](../../HAIR.md), [BENCHMARKS.md](../../BENCHMARKS.md).
 

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game command_kit`. The page that describes the ga
 
 - Engine modules (from its `game.json`): none, it is Lua only.
 - Screens (RML/RCSS): `ui/command_hud.rml`.
-- 20 files in the folder; C++ of its own besides `main.cpp`.
+- 28 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `kke/Orders.h`, `kke/ButtonPrompts.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [COMMANDS.md](../../COMMANDS.md), [AI.md](../../AI.md).
 

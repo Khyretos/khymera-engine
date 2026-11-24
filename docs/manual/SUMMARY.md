@@ -20,6 +20,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 
 - [About this manual](index.md)
 - [The engine at a glance](../index.md)
+- [Install Kreative Kompas](../INSTALL.md)
 - [Install and build](../BUILDING.md)
 - [Where is what](../WHERE_IS_WHAT.md)
 - [Projects: what a game folder is](projects.md)
