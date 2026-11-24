@@ -85,7 +85,14 @@ std::string bundledFilesDir(std::string* note = nullptr);
 // level), so the log and a game's "Fatal error: ..." are still seen. When
 // KKE_LOG_FILE names a file, every line is appended there too (the
 // Android benchmark keeps each demo's log that way). Does nothing
-// elsewhere. Safe to call more than once.
+// elsewhere than Android and Windows. Safe to call more than once.
+//
+// Windows: games and demos are GUI programs (no console window), so unless
+// the program already has somewhere to write (a terminal redirect, a pipe),
+// the log goes to logs/<program>-<date>.log next to the program (the newest
+// ten stay). `--console` on the command line, KKE_CONSOLE=1, or a file
+// called console in runtime/ uses a console instead: the one the program
+// was started from (AttachConsole), else a new one (AllocConsole).
 void captureConsoleOutput();
 
 // Aligned heap memory; free it with alignedFree(), never free().
