@@ -531,16 +531,100 @@ std::string nameProblemIn(const std::filesystem::path& folder, const std::string
     return {};
 }
 
+std::vector<Kit> kits(const std::filesystem::path& repo) {
+    namespace fs = std::filesystem;
+    std::vector<Kit> out;
+    std::error_code ec;
+    for (fs::directory_iterator it(repo / "kits", ec), end; !ec && it != end; it.increment(ec)) {
+        const nlohmann::json j = nlohmann::json::parse(readText(it->path() / "kit.json"), nullptr, false);
+        if (!j.is_object()) continue;
+        Kit k;
+        k.name = it->path().filename().string();
+        k.dir = it->path();
+        k.title = j.value("title", k.name);
+        k.description = j.value("description", std::string());
+        k.order = j.value("order", 100);
+        out.push_back(k);
+    }
+    std::sort(out.begin(), out.end(), [](const Kit& a, const Kit& b) { return a.order != b.order ? a.order < b.order : a.name < b.name; });
+    return out;
+}
+
+bool applyKit(const std::filesystem::path& repo, const std::string& kitName, const std::filesystem::path& project, std::string* error) {
+    namespace fs = std::filesystem;
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    const fs::path kit = repo / "kits" / kitName;
+    const nlohmann::json about = nlohmann::json::parse(readText(kit / "kit.json"), nullptr, false);
+    if (!about.is_object()) return fail("no starter kit named " + kitName + " (kits/" + kitName + "/kit.json)");
+    std::error_code ec;
+    auto copyOne = [&](const fs::path& from, const fs::path& rel) {
+        const fs::path to = project / rel;
+        if (fs::exists(to, ec)) return true; // the project's own file stays
+        fs::create_directories(to.parent_path(), ec);
+        fs::copy(from, to, fs::copy_options::recursive, ec);
+        return !ec;
+    };
+    // Its own files, and files from elsewhere in the engine (the 3D base is the starter template's scripts).
+    if (about.contains("include") && about["include"].is_array())
+        for (const auto& f : about["include"])
+            if (f.is_string() && !copyOne(kit / f.get<std::string>(), f.get<std::string>()))
+                return fail("couldn't copy " + f.get<std::string>() + ": " + ec.message());
+    if (about.contains("from") && about["from"].is_string() && about.contains("files") && about["files"].is_array())
+        for (const auto& f : about["files"])
+            if (f.is_string() && !copyOne(repo / about["from"].get<std::string>() / f.get<std::string>(), f.get<std::string>()))
+                return fail("couldn't copy " + f.get<std::string>() + ": " + ec.message());
+    if (!about.contains("include") && !about.contains("files") && fs::is_directory(kit / "scripts", ec)) // a kit that is its scripts/ folder
+        for (fs::directory_iterator it(kit / "scripts", ec), end; !ec && it != end; it.increment(ec))
+            copyOne(it->path(), fs::path("scripts") / it->path().filename());
+    // game.json: the kit's lists joined into the project's.
+    nlohmann::ordered_json game = nlohmann::ordered_json::parse(readText(project / "game.json"), nullptr, false);
+    if (!game.is_object()) game = nlohmann::ordered_json::object();
+    const nlohmann::ordered_json add = nlohmann::ordered_json::parse(readText(kit / "game.json"), nullptr, false);
+    auto join = [&](const char* key) {
+        if (!add.is_object() || !add.contains(key) || !add[key].is_array()) return;
+        if (!game.contains(key) || !game[key].is_array()) game[key] = nlohmann::ordered_json::array();
+        for (const auto& v : add[key])
+            if (std::find(game[key].begin(), game[key].end(), v) == game[key].end()) game[key].push_back(v);
+    };
+    join("modules");
+    join("packs");
+    join("tags");
+    if (!game.contains("kits") || !game["kits"].is_array()) game["kits"] = nlohmann::ordered_json::array();
+    if (std::find(game["kits"].begin(), game["kits"].end(), kitName) == game["kits"].end()) game["kits"].push_back(kitName);
+    if (!game.contains("host") && !fs::exists(project / "CMakeLists.txt", ec)) game["host"] = "starter_game";
+    std::ofstream(project / "game.json") << game.dump(2) << "\n";
+    return true;
+}
+
 bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& folder, const std::string& name, const std::string& title,
-            std::string* error) {
+            const std::string& kit, std::string* error) {
+    namespace fs = std::filesystem;
     if (const std::string why = nameProblemIn(folder, name); !why.empty()) {
         if (error) *error = why;
         return false;
     }
+    const fs::path dir = folder / name;
     std::error_code ec;
-    // The engine's own games/ folder: a C++ game with its own program, as ./kke new makes.
-    if (!repo.empty() && std::filesystem::equivalent(folder, repo / "games", ec)) return make(repo, name, error);
-    return copyTemplate(repo, folder / name, name, title.empty() ? titleOf(name) : title, error);
+    fs::create_directories(dir / "scripts", ec);
+    fs::create_directories(dir / "assets", ec);
+    if (ec) {
+        if (error) *error = "couldn't make " + dir.string() + ": " + ec.message();
+        return false;
+    }
+    const std::string shown = title.empty() ? titleOf(name) : title;
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    j["id"] = "local." + name;
+    j["title"] = shown;
+    j["description"] = "A new game.";
+    j["version"] = "0.1.0";
+    j["host"] = "starter_game";
+    std::ofstream(dir / "game.json") << j.dump(2) << "\n";
+    std::ofstream(dir / "README.md") << "# " << shown << "\n\nMade with Kreative Kompas. Its level, rules and controls are the Lua files in\n"
+                                        "scripts/; they reload while the game runs. Its pictures, models and sounds go in assets/.\n";
+    return applyKit(repo, kit.empty() ? "blank" : kit, dir, error);
 }
 
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error) {

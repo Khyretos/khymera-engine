@@ -1516,6 +1516,26 @@ void EditorModule::menuBar() {
     if (ui::beginMenu({}, "File", "Save, settings, and closing the editor.")) {
         item("file.launcher");
         item("view.projects");
+        // Starter kits (kits/README.md): the 3D base or the 2D base added to this project, on purpose.
+        if (ui::beginMenu(tb::Box, "Import Starter Kit", "Add a starter kit to this game: the 3D base (a character and a small world) or the 2D base (a tile level and a hero). Your own files are never overwritten.")) {
+            const std::filesystem::path repo = projects::findRepo(programsRoot());
+            const std::filesystem::path project = currentProjectFolder();
+            const std::vector<projects::Kit> kits = repo.empty() ? std::vector<projects::Kit>{} : projects::kits(repo);
+            if (kits.empty() || project.empty()) gui::textDisabled(project.empty() ? "No project is open." : "No kits/ folder next to this program.");
+            for (const projects::Kit& k : kits) {
+                if (k.name == "blank") continue; // nothing to add
+                if (ui::menuItem(k.name == "2d_base" ? tb::LayoutGrid : tb::Cube, (k.title + "...").c_str(), nullptr, false, k.description.c_str())) {
+                    std::string why;
+                    if (projects::applyKit(repo, k.name, project, &why)) {
+                        m_status = "Added the " + k.title + " kit. Restart the game (Play > Restart) to load what it adds to the game's modules.";
+                        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->reloadAll();
+                    } else {
+                        m_status = why;
+                    }
+                }
+            }
+            gui::endMenu();
+        }
         gui::separator();
         item("file.save");
         item("file.export");

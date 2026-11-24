@@ -14,6 +14,7 @@ changed (a file already there is never overwritten).
       bin/                   the programs: editor/, games/, demos/, tools/, runtime/ (with the offline manual), lib/
       games/                 the games as projects: yours, the starter template and the example games
       demos/                 the feature demos as projects (--no-demos leaves them out)
+      kits/                  the starter kits a new project starts from (Blank, 3D base, 2D base)
       docs/                  the manual's pages (Markdown) and index.html, which opens the offline manual
       skills/                agent skills, yours to change: the assistant reads the one that fits
       config/assistant.yaml  which AI models the assistant talks to (copied once from the example)
@@ -154,6 +155,10 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False):
             shutil.rmtree(out / "bin" / "runtime" / "manual")
     log("games -> games/ (yours are kept)")
     copy_tree(ROOT / "games", out / "games", keep_existing=True)
+    log("starter kits -> kits/")
+    if (out / "kits").exists():
+        shutil.rmtree(out / "kits")  # the engine's own: replaced on update
+    copy_tree(ROOT / "kits", out / "kits")
     if demos:
         log("demos -> demos/")
         copy_tree(ROOT / "demos", out / "demos", keep_existing=True)

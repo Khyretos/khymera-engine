@@ -1870,6 +1870,8 @@ endif()
 # from it with tools/new_game, which lists them in games/my_games.cmake.
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(games/template)
+    # The editor on its own (bin/editor/kke_editor): no game, it opens on the launcher.
+    add_subdirectory(tools/editor_app)
     # Biome showcase (games/biomes/README.md): Lua on the engine's terrain.
     add_subdirectory(games/biomes)
     include(games/my_games.cmake)
@@ -1927,24 +1929,6 @@ if(WIN32 AND KKE_BIN_BY_KIND)
 endif()
 
 if(KKE_BIN_BY_KIND)
-    if(TARGET kke_demo)
-        if(WIN32)
-            add_custom_target(kke_editor ALL
-                COMMAND ${CMAKE_COMMAND} -E make_directory ${KKE_BIN_DIR}/editor
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:kke_demo> ${KKE_BIN_DIR}/editor/kke_editor.exe
-                COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:kke_demo>>,copy_if_different,true>
-                        $<TARGET_RUNTIME_DLLS:kke_demo> ${KKE_BIN_DIR}/editor
-                COMMENT "bin/editor/kke_editor.exe" COMMAND_EXPAND_LISTS VERBATIM)
-        else()
-            # A link, not a copy: one program, two names.
-            add_custom_target(kke_editor ALL
-                COMMAND ${CMAKE_COMMAND} -E make_directory ${KKE_BIN_DIR}/editor
-                COMMAND ${CMAKE_COMMAND} -E create_symlink ../games/$<TARGET_FILE_NAME:kke_demo> ${KKE_BIN_DIR}/editor/kke_editor
-                COMMENT "bin/editor/kke_editor" VERBATIM)
-        endif()
-        # cmake --build build --target kke_editor builds the showcase too.
-        add_dependencies(kke_editor kke_demo)
-    endif()
     if(NOT WIN32)
         configure_file(${CMAKE_SOURCE_DIR}/tools/launcher/kke.sh ${KKE_BIN_DIR}/kke COPYONLY
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)

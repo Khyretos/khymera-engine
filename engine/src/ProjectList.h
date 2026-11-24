@@ -96,11 +96,26 @@ std::vector<Project> scan(const std::filesystem::path& folder, const std::filesy
 std::string folderNameOf(const std::string& title);
 // Why `folder`/`name` can't be made ("" when it can): the same name rules as nameProblem, and nothing there yet.
 std::string nameProblemIn(const std::filesystem::path& folder, const std::string& name);
-// Makes <folder>/<name> from the engine's games/template as a Lua game (no compiler needed: it runs in the starter
-// game's program, game.json "host"), titled `title`. The launcher's New project for any folder outside the engine's
-// games/. False and why when it can't.
+// A starter kit (kits/<name>/, kits/README.md): what a new project starts with. Blank (nothing), 3D base (the
+// character and the stairs world), 2D base (a tile level and a hero).
+struct Kit {
+    std::string name;  // its folder: "blank", "3d_base", "2d_base"
+    std::string title; // "3D base"
+    std::string description;
+    std::filesystem::path dir;
+    int order = 0;
+};
+// The engine's kits, in their order (Blank first). Empty when the kits/ folder is missing.
+std::vector<Kit> kits(const std::filesystem::path& repo);
+// Adds a kit to a project: copies its files (never over a file the project has) and joins its game.json into the
+// project's ("modules", "packs" and "tags" joined, "kits" notes it). The editor's File > Import Starter Kit... and New
+// project. False and why when it can't.
+bool applyKit(const std::filesystem::path& repo, const std::string& kit, const std::filesystem::path& project, std::string* error);
+
+// Makes <folder>/<name> as a Lua game (no compiler needed: it runs in the starter game's program, game.json "host"),
+// titled `title`, started from `kit` ("blank" when empty). The launcher's New project. False and why when it can't.
 bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& folder, const std::string& name, const std::string& title,
-            std::string* error);
+            const std::string& kit, std::string* error);
 
 // Changes one text value of a project's game.json ("title", "description"), keeping the rest as it was.
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error);

@@ -13,6 +13,7 @@
 //   reason, so a script can carry on; a wrong argument raises an error.
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
+#include "kke/GameManifest.h"
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/MaterialGraph.h"
@@ -207,7 +208,15 @@ std::vector<std::string> ScriptModule::sceneFolders() const {
 void ScriptModule::startCatalogScan() {
     if (m_catalogJob.valid()) return;
     // Where to look is worked out here, on the main thread; the worker only reads folders.
-    const std::string root = findAssetFolder("assets/synty", {"KKE_ASSETS_DIR", "KKE_SYNTY_DIR"}, baseDir());
+    std::string root = findAssetFolder("assets/synty", {"KKE_ASSETS_DIR", "KKE_SYNTY_DIR"}, baseDir());
+    // Only the packs the game lists in its game.json "packs" (Kees 2026-11-24: a project reads only what it uses; an empty
+    // list, as the starter kits have, reads none: the game has only its own folder).
+    CatalogScanOptions options;
+    const GameManifest manifest = currentProjectManifest(gameFolder());
+    if (manifest.packsListed) {
+        options.onlyPacks = manifest.packs;
+        if (manifest.packs.empty()) root.clear();
+    }
     // The game's own models: models/ (the old layout), else assets/ (the project layout, where import puts them).
     // Opened as a project (the Projects page, ./kke open): that folder, as the editor's Files and Import use.
     std::string game = gameFolder();
@@ -222,13 +231,14 @@ void ScriptModule::startCatalogScan() {
     if (std::filesystem::is_directory(sm, ec) &&
         std::filesystem::absolute(sm, ec).lexically_normal() != std::filesystem::absolute(own, ec).lexically_normal())
         scriptsModels = sm.string();
-    m_catalogJob = std::async(std::launch::async, [root, own, scriptsModels] {
+    const bool none = manifest.packsListed && manifest.packs.empty();
+    m_catalogJob = std::async(std::launch::async, [root, own, scriptsModels, options, none] {
         CatalogScan out;
         const auto started = std::chrono::steady_clock::now();
-        if (!root.empty()) out.catalog = AssetCatalog::scan(root);
+        if (!root.empty()) out.catalog = AssetCatalog::scan(root, options);
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
         out.notes.push_back("asset catalog: " + std::to_string(out.catalog.assets.size()) + " assets" +
-                            (root.empty() ? " (no packs installed)" : " in " + root + " (read in " + std::to_string(ms) + " ms, on its own thread)"));
+                            (none ? " (game.json lists no packs: only the game's own folder)" : root.empty() ? " (no packs installed)" : " in " + root + " (read in " + std::to_string(ms) + " ms, on its own thread)"));
         if (const size_t n = own.empty() ? 0 : out.catalog.addOwnModels(own))
             out.notes.push_back("the game's own models: " + std::to_string(n) + " in " + own);
         if (!scriptsModels.empty())

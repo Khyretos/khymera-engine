@@ -1,0 +1,4 @@
+{
+  "modules": ["Settings", "Input", "UI", "Audio", "Scripts", "GameShell"],
+  "packs": []
+}
