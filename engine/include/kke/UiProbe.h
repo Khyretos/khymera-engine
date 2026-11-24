@@ -36,11 +36,25 @@ struct Hover {
     float displayW = 0, displayH = 0;
 };
 
+// One run of drawn text (the glyphs of one string, as the draw list holds them): where, how big, what colour, on what
+// background. The words are not in a draw list; a test matches a run to a control's label by its rectangle.
+struct TextRun {
+    std::string window;
+    float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    float height = 0;      // the tallest glyph: the font size, near enough to compare two rows
+    uint32_t colour = 0;   // 0xAABBGGRR, as ImGui stores it
+    uint32_t background = 0; // the filled rectangle under it (0xAABBGGRR), 0 when none
+    float indent = 0;      // x0 minus the left edge of the window's content area
+    bool visible = false;  // inside the clip rectangle
+};
+
 void start();  // forget what was seen, start listening
 void stop();
 bool active();
 void noteName(const char* text); // the last item shows this text (ui::button and friends call it)
 void noteTip(const char* text); // the last item drawn has this tooltip (ui::tip and friends call it)
+void harvestText();             // after ImGui::Render(): read this frame's text runs from the draw lists (a no-op when off)
+std::vector<TextRun> textRuns(); // the last harvested frame
 std::vector<Item> items();      // the last complete frame
 Hover hover();             // what is under the mouse now
 std::vector<std::string> openPopups();

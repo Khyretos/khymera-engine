@@ -407,6 +407,12 @@ def do_crawl(sess, args):
     ed.shot("crawl-start")
     c = Crawl(sess, args)
     c.run()
+    try:
+        import readability
+        n = readability.run(c.ed, args.out)
+        SUMMARY.append(f"readability audit: {n} findings, see {args.out}/READABILITY.md (reported apart from the click failures)")
+    except Exception as ex:  # the audit never hides the crawl's own result
+        SUMMARY.append(f"readability audit did not run: {type(ex).__name__}: {ex}")
     c.ed.shot("crawl-end")
     write_crawl_report(c, args.out)
     bad = [r for r in c.results if r["status"] in ("crashed", "logged-problem", "unreachable")]

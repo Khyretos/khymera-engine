@@ -241,6 +241,83 @@ std::vector<Item> items() {
     return out;
 }
 
+namespace {
+std::vector<TextRun>& runs() {
+    static std::vector<TextRun> r;
+    return r;
+}
+} // namespace
+
+std::vector<TextRun> textRuns() { return runs(); }
+
+// Quads of the draw list: a glyph is a quad that samples the font atlas, a filled rectangle is a quad that samples the white
+// pixel. Glyphs next to each other on a line, in one colour, are one run.
+void harvestText() {
+    if (!probe().on) return;
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!g) return;
+    std::vector<TextRun>& out = runs();
+    out.clear();
+    const ImVec2 white = g->DrawListSharedData.TexUvWhitePixel;
+    for (ImGuiWindow* w : g->Windows) {
+        if (!w || !w->Active || w->Hidden || (w->Flags & ImGuiWindowFlags_Tooltip)) continue;
+        const ImGuiWindow* top = w->RootWindow ? w->RootWindow : w;
+        const ImDrawList* dl = w->DrawList;
+        if (!dl || dl->IdxBuffer.Size < 6) continue;
+        struct Fill {
+            ImRect r;
+            ImU32 col;
+        };
+        std::vector<Fill> fills;
+        TextRun cur;
+        bool open = false;
+        auto flush = [&]() {
+            if (!open) return;
+            open = false;
+            for (auto it = fills.rbegin(); it != fills.rend(); ++it) {
+                const ImVec2 mid((cur.x0 + cur.x1) * 0.5f, (cur.y0 + cur.y1) * 0.5f);
+                if (it->r.Contains(mid) && (it->col >> 24) > 8) {
+                    cur.background = it->col;
+                    break;
+                }
+            }
+            cur.indent = cur.x0 - w->WorkRect.Min.x;
+            cur.window = top->Name;
+            const ImRect clip = w->ClipRect;
+            cur.visible = cur.x1 > clip.Min.x && cur.x0 < clip.Max.x && cur.y1 > clip.Min.y && cur.y0 < clip.Max.y;
+            out.push_back(cur);
+        };
+        for (int i = 0; i + 5 < dl->IdxBuffer.Size; i += 6) {
+            const ImDrawVert& a = dl->VtxBuffer[dl->IdxBuffer[i]];
+            const ImDrawVert& b = dl->VtxBuffer[dl->IdxBuffer[i + 1]];
+            const ImDrawVert& c2 = dl->VtxBuffer[dl->IdxBuffer[i + 2]];
+            const ImDrawVert& d = dl->VtxBuffer[dl->IdxBuffer[i + 4]];
+            const float x0 = std::min(std::min(a.pos.x, b.pos.x), std::min(c2.pos.x, d.pos.x));
+            const float x1 = std::max(std::max(a.pos.x, b.pos.x), std::max(c2.pos.x, d.pos.x));
+            const float y0 = std::min(std::min(a.pos.y, b.pos.y), std::min(c2.pos.y, d.pos.y));
+            const float y1 = std::max(std::max(a.pos.y, b.pos.y), std::max(c2.pos.y, d.pos.y));
+            const bool isWhite = a.uv.x == white.x && a.uv.y == white.y && b.uv.x == white.x && c2.uv.x == white.x;
+            if (isWhite) {
+                fills.push_back({ ImRect(x0, y0, x1, y1), a.col });
+                flush();
+                continue;
+            }
+            if (x1 - x0 < 0.5f || y1 - y0 < 0.5f) continue;
+            const float h = y1 - y0;
+            const bool joins = open && a.col == cur.colour && x0 - cur.x1 < 0.6f * std::max(h, cur.height) && x0 >= cur.x0 && y0 < cur.y1 && y1 > cur.y0;
+            if (!joins) {
+                flush();
+                cur = TextRun();
+                cur.x0 = x0, cur.y0 = y0, cur.x1 = x1, cur.y1 = y1, cur.height = h, cur.colour = a.col;
+                open = true;
+            } else {
+                cur.x1 = std::max(cur.x1, x1), cur.y0 = std::min(cur.y0, y0), cur.y1 = std::max(cur.y1, y1), cur.height = std::max(cur.height, h);
+            }
+        }
+        flush();
+    }
+}
+
 Hover hover() {
     Hover h;
     ImGuiContext* g = ImGui::GetCurrentContext();

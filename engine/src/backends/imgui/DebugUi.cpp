@@ -348,6 +348,7 @@ void DebugUi::renderGl() { draw(nullptr); }
 void DebugUi::draw(rhi::CommandList* list) {
     drawFps();
     ImGui::Render();
+    uiprobe::harvestText(); // a no-op unless a UI test is listening (kke/UiProbe.h)
     if (m_visible) {
         m_renderer->draw(ImGui::GetDrawData(), list);
         return;

@@ -311,6 +311,16 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         }
         return r.dump();
     }
+    if (what == "ui_texts") { // every run of text drawn last frame: size, colour, background, indent (kke/UiProbe.h)
+        if (!uiprobe::active()) uiprobe::start();
+        json list = json::array();
+        for (const uiprobe::TextRun& t : uiprobe::textRuns())
+            list.push_back({ { "window", t.window }, { "rect", { t.x0, t.y0, t.x1, t.y1 } }, { "height", t.height }, { "colour", t.colour },
+                             { "background", t.background }, { "indent", t.indent }, { "visible", t.visible } });
+        json r = { { "ok", true }, { "texts", list } };
+        editorState(r);
+        return r.dump();
+    }
     if (what == "ui_input") { // real mouse and keyboard events, one action a frame; the answer comes when the list is done
         std::string error;
         if (!startUiInput(client, arg, &error)) return fail(error);
