@@ -3,10 +3,12 @@
 You will: start the editor, look at the projects list, and learn what the parts of the window are. No typing.
 Time: 5 minutes.
 
+Tags (docs/lessons/feel/proof-tags.md): **[proven]** = the steps were followed by a mouse-driven run and the pictures are the proof (`tools/editor/lessons_shots.py`, 2026-11-24, build-uitest). Opening a built project and Help > Manual were **not** followed: **[theory]**.
+
 Every picture on this page was taken from the real editor on a real graphics card (Vulkan), by a program that
 moved the mouse and clicked like a person ("driver-clicked").
 
-## Start it
+## Start it [proven]
 
 1. Double-click **Kreative Kompas Engine** in your application menu (the icon with the compass).
 2. The editor opens on the **Projects** page: a list of every game and demo. On the left is the **Scene** list, on
@@ -14,7 +16,7 @@ moved the mouse and clicked like a person ("driver-clicked").
 
 ![The Projects page right after start](lessons-media/lesson0-01-projects-page.jpg)
 
-## Pick a project
+## Pick a project [proven]
 
 1. In the list, click **Starter Game**. On the right you see what it is made of: how many scripts, how much code,
    and its notes (**IDEA.md**, **README.md**, **TASKS.md**).
@@ -31,7 +33,7 @@ moved the mouse and clicked like a person ("driver-clicked").
 > Needing a command here is a known problem. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
 > Once a project is built, double-click it (or press **Open in editor**) and it starts with the editor around it.
 
-## The parts of the window
+## The parts of the window [proven]
 
 | Where | What it is | Try it |
 |---|---|---|

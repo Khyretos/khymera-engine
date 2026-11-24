@@ -8,7 +8,7 @@ The art is **Kenney Scribble** (CC0, free for any use). Kenney asks for no credi
 see `licences` in the game's credits.
 
 > [!WARNING]
-> **Status: plan, not finished.** The editor can't do every step of this by mouse yet. The steps that are
+> **[theory]** Status: plan, not finished. The editor can't do every step of this by mouse yet. The steps that are
 > missing are in [the gaps list](../lessons/EDITOR-GAPS.md) (G1 to G12). This page will get its pictures and its
 > final steps when the mouse-driven run is done. Nothing below is claimed to work until a picture shows it.
 

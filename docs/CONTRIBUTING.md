@@ -105,3 +105,11 @@ answers the first five questions anyone would ask.
 
 By contributing you agree that your contribution is licensed under the
 project's [MIT licence](../LICENSE).
+
+## Proof tags: say what you know
+
+Every done claim (task lists, TEST sheets, manual pages, hand-off notes) carries a tag: **[theory]** (written or
+coded, nobody followed the steps and saw the result), **[proven]** (reproduced by following the steps, with a link to
+the picture, video or log) or **[refactor]** (was proven, then it or something it depends on changed: run the steps
+again, until then it is [theory]). A step that fails or needs a hidden command is a failed test: fix the product or
+the steps, not the wording. Details: [docs/lessons/feel/proof-tags.md](lessons/feel/proof-tags.md).

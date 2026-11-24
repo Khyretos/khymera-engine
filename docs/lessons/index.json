@@ -4,7 +4,7 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 9
+   "count": 10
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
@@ -994,6 +994,7 @@
    "feel/new-technique-is-a-mode",
    "feel/no-clipping",
    "feel/performance-first-60-fps",
+   "feel/proof-tags",
    "platforms/a-destructor-must-not-throw-while-unwinding",
    "platforms/windows-drive-letters-are-not-protocols",
    "process/borrowed-ideas-name-their-source",
@@ -7203,6 +7204,48 @@
    ],
    "path": "feel/performance-first-60-fps.md",
    "words": 116
+  },
+  {
+   "id": "feel/proof-tags",
+   "title": "Proof tags: theory, proven, refactor",
+   "area": "feel",
+   "kind": "direction",
+   "status": "standing",
+   "date": "2026-11-24",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "proof",
+    "tests",
+    "task list",
+    "hand-off",
+    "manual",
+    "click-through"
+   ],
+   "what": "A claim that something works or is done carries a tag: [theory] (written, nobody followed the steps), [proven] (reproduced by following the steps, with a link to the proof) or [refactor] (was proven, then it or something it depends on changed).",
+   "why": "Kees could not open a project or bake a game for friends, although both were reported as done. Without a tag nobody can tell what is known from what is only believed.",
+   "how": "Write a step list a person (or the mouse test) can follow, follow it, and only then mark it [proven] with the picture, video or log. A step that fails or needs a hidden command is a failed test, so fix the product or the steps, never the wording. Changing code that a [proven] item relies on turns that item into [refactor] until its steps are run again.",
+   "purpose": "When writing a task list, a TEST sheet, a manual page or a hand-off note, tag every done claim, so the next reader knows what to trust.",
+   "kees": "Nothing is written down as a fact unless we reproduced it by following our own steps.",
+   "source": "Kees 2026-11-24",
+   "settings": [
+    {
+     "name": "[theory]",
+     "does": "written or coded, no one has followed the steps and seen the result"
+    },
+    {
+     "name": "[proven]",
+     "does": "reproduced by following the steps (mouse-driven editor test, a TEST sheet run on the PC, or Kees himself), with a link to the proof"
+    },
+    {
+     "name": "[refactor]",
+     "does": "was proven, but it or something it depends on changed since; review it and run the steps again, until then treat it as [theory]"
+    }
+   ],
+   "proof": [],
+   "path": "feel/proof-tags.md",
+   "words": 189
   },
   {
    "id": "libraries/a-checker-believes-only-a-test-it-can-see",

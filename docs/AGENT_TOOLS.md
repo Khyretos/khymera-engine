@@ -253,3 +253,11 @@ page set). `KKE_LIVE=<port>` picks another first port.
 | `engine/src/ProjectList.cpp` | The project list in C++ (the Projects page) |
 | `engine/src/modules/EditorProjectsUi.cpp` | The Projects page |
 | `engine/src/modules/LiveLinkModule.cpp`, `engine/src/live/LiveServer.cpp` | The live link |
+
+## Proof tags in what you report
+
+When you report a task as done, tag the claim: `[theory]` (written, nobody followed the steps and saw the result),
+`[proven]` (reproduced by following the steps, with a link to the proof: picture, video or log) or `[refactor]` (was
+proven, then it or something it depends on changed, so run the steps again; until then it is `[theory]`). A step that
+fails or needs a hidden command is a failed test, not a wording problem.
+See [lessons/feel/proof-tags.md](lessons/feel/proof-tags.md).
