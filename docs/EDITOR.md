@@ -702,7 +702,7 @@ A game or demo that is not built yet is listed too ("not built yet"): Export bui
 
 The folder holds everything the game needs (program, libraries,
 `runtime/`), so zipping it and sending it works anywhere. Tick **Include
-the art and sounds** to bake in the Synty art, animations and sounds the
+assets** to bake in the Synty art, animations and sounds the
 game really opens (and nothing else); see [EXPORT.md](EXPORT.md).
 
 Windows and Android need Docker, once (docs/BAKING.md "Once: Docker");

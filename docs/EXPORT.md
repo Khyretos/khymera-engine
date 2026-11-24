@@ -30,7 +30,7 @@ to install except a normal graphics driver.
 
 1. Open the editor (the game you want is picked for you).
 2. **File > Export Game**.
-3. Tick **Include the art and sounds** if your friend should see the
+3. Tick **Include assets** if your friend should see the
    models, textures and hear the sounds. Leave it off to send a plain
    version with stand-in shapes.
 4. Pick **For**: *This PC* (Linux), *Windows (.exe)*, or *Android (.apk)*.

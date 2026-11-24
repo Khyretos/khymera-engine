@@ -77,7 +77,7 @@ void listProjects(ExportState& s) {
     for (projects::Project& p : projects::list(s.repo, s.programs))
         if (!p.library && !p.target.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host; one not built yet is built first
     std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
-    // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include the art and sounds" box ticked.
+    // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     // KKE_EDITOR_EXPORT_FOR=windows|android (tests, pictures, agents): the For choice preset.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to)
@@ -239,8 +239,8 @@ void EditorModule::exportWindow() {
                        "(docs/BAKING.md): the first time makes the container (10-30 minutes), later exports only build this game.");
     gui::checkbox("Build it first", &s.rebuild);
     ui::explain("Build it first", "Build the game's program before packing it, so the export has your last change.");
-    gui::checkbox("Include the art and sounds", &s.assets);
-    ui::explain("Include the art and sounds", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
+    gui::checkbox("Include assets", &s.assets);
+    ui::explain("Include assets", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
                                                 "game reads them, and nothing it does not use (a few hundred MB, not the whole packs). Needs your packs "
                                                 "(assets/synty, or KKE_ASSETS_DIR). Private: send the folder to friends, never publish it.");
     ui::hintf("%s", kPlatforms[s.platform].what);
