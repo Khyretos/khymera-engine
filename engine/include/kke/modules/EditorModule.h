@@ -1146,6 +1146,7 @@ private:
     void pickModelItem(uint32_t instance);
     // Undo's way back to an earlier pick: none when there was none or that model is gone.
     void restorePick(bool had, const Item& item);
+    double m_playHintAt = -100.0; // when the editor last said how to hand the keys to the game (claimEvent)
     std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
     bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the

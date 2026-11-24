@@ -425,7 +425,11 @@ bool open(const Project& project, std::string* error) {
     spec.args = { project.program.string() };
     spec.workingFolder = project.program.parent_path().string();
     spec.detached = true; // it keeps running on its own
-    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", "1" }, { "KKE_PROJECT_DIR", project.dir.string() } };
+    // The live link: the port this program was asked for (KKE_LIVE=<port>, a test or ./kke live driving the launcher) is
+    // handed on, so the project answers on it once the launcher has closed (LiveLinkModule waits for the port); else any.
+    std::string live = "1";
+    if (const char* asked = std::getenv("KKE_LIVE"); asked && std::atoi(asked) > 1) live = asked;
+    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", live }, { "KKE_PROJECT_DIR", project.dir.string() } };
     if (!project.scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", project.scripts.string());
     // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
     // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
