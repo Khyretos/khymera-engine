@@ -264,6 +264,23 @@ def lesson2d(r):
     if r.click("Make tilemap", step="press Make tilemap"):
         ed.settle(30)
         r.shot("tilemap-made")
+    # Dungeon: once a map exists the tools sit in a folded section at the bottom of the 2D panel
+    for _ in range(8):
+        if ed.frame().find(text="Tile pictures, tilemaps and dungeons"):
+            break
+        ed.wheel(940, 900, used or -8)
+        ed.settle(8)
+    if r.click("Tile pictures, tilemaps and dungeons", step="open the section Tile pictures, tilemaps and dungeons"):
+        ed.settle(15)
+        for _ in range(8):
+            if ed.frame().find(text="Make dungeon"):
+                break
+            ed.wheel(940, 900, used or -8)
+            ed.settle(8)
+        r.shot("dungeon-section")
+        if r.click("Make dungeon", step="press Make dungeon"):
+            ed.settle(40)
+            r.shot("dungeon-made")
     # back to the top of the panel (opposite wheel turns), where Save and Undo are
     for _ in range(6):
         if ed.frame().find(text="Save"):
@@ -275,6 +292,12 @@ def lesson2d(r):
         r.shot("saved")
     saved = pathlib.Path("/tmp/kke-lessons-repo/games/template/twod_project.json")
     print("project file:", saved, "exists" if saved.exists() else "MISSING", flush=True)
+    if saved.exists():
+        import json
+        j = json.loads(saved.read_text())
+        print("project dungeons:", [(d["name"], len(d["roomList"]), len(d["enemyCells"]), len(d["coinCells"])) for d in j.get("dungeons", [])], flush=True)
+        if not j.get("dungeons"):
+            r.gap("Save keeps the dungeon in the project", "a dungeons entry in twod_project.json", "none after Make dungeon and Save")
     if not saved.exists():
         r.gap("Save keeps the tilemap in the project", "twod_project.json appears in the project folder", "no such file after Save")
     if r.click("Undo", step="press Undo"):

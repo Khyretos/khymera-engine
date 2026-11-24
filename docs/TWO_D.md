@@ -388,3 +388,9 @@ The editor's 2D panel can start from nothing (task LESSONS, gaps G1 and G2). Ope
 3. Paint with the panel's tools, then **Save**.
 
 Both are kept in `twod_project.json` in the project's folder, beside `game.json` (`kke::ScriptTwoD::saveProject`, `loadProject`; the first update of a game reads it, so the tilemaps are there with no Lua at all). The file holds the tile pictures (`name`, `image` relative to the project, `tile` pixels) and the tilemaps (`name`, `atlas`, `width`, `height`, `tile` world size, `tiles`, `solid`). Adding a picture and making a map are each one undo step. The Lua side is unchanged: `twod.tilemap` and `twod.tiled` still make maps from a script; both kinds show in the panel's Layer list.
+
+### A whole dungeon from the panel
+
+The **Dungeon** section of the 2D panel (G5) draws the engine's dungeon maker (`gen.run("dungeon")`, [WORLD_GENERATORS.md](WORLD_GENERATORS.md)) into a project tilemap: **Seed**, **Rooms**, **Width**, **Height**, **Enemies per room** (default 2), **Coins** (default 5), the **Floor tile** and **Wall tile** numbers (click a tile in the palette, then **Floor = picked tile** or **Wall = picked tile**) and **Make dungeon**. Walls are solid, floor is not. The player starts in the entrance room, the exit is in the room furthest away, every room but the first gets the enemies and the coins land in different rooms. The same seed always makes the same dungeon. One undo step; **Save** keeps it in `twod_project.json` (`dungeons`).
+
+A game reads it with `twod.dungeon(name)`: `{map, seed, width, height, tile, start, exit, rooms = {{pos, size}}, enemies = {Vec}, coins = {Vec}}`, all as world positions (cell centres). The tilemap is already drawn and collides, with no script.

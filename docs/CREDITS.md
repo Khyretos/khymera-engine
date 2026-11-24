@@ -3030,6 +3030,7 @@ include "kke/modules/EditorModule.h"
 The 2D panel's tools for starting from nothing (docs/EDITOR.md "The 2D panel", task LESSONS, gaps G1 and G2):
   Tile picture: pick a picture in the project (a Kenney sheet), say how many pixels one tile is, see it cut into tiles, Add.
   New tilemap: a name, a tile picture, a size, Make.
+  Dungeon: the engine's dungeon maker drawn into a tilemap, with enemies in every room, coins, a start and an exit (gap G5).
 Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
 in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
 Credit: original.

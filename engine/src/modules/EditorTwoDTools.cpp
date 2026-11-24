@@ -1,6 +1,7 @@
 // The 2D panel's tools for starting from nothing (docs/EDITOR.md "The 2D panel", task LESSONS, gaps G1 and G2):
 //   Tile picture: pick a picture in the project (a Kenney sheet), say how many pixels one tile is, see it cut into tiles, Add.
 //   New tilemap: a name, a tile picture, a size, Make.
+//   Dungeon: the engine's dungeon maker drawn into a tilemap, with enemies in every room, coins, a start and an exit (gap G5).
 // Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
 // in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
 // Credit: original.
@@ -37,6 +38,10 @@ struct ToolsState {
     bool atlasBad = false;
     char mapName[48] = "level";
     int atlasPick = 0;
+    ScriptTwoD::ProjectDungeon dungeon;
+    char dungeonName[48] = "dungeon";
+    std::string dungeonMsg;
+    bool dungeonBad = false;
     int width = 32, height = 24;
     float cell = 1.0f;
     std::string mapMsg;
@@ -66,9 +71,10 @@ void scan(ToolsState& s, const fs::path& project) {
 
 } // namespace
 
-void EditorModule::twodTools() {
+bool EditorModule::twodTools() {
     ScriptTwoD* t = scriptTwoD();
-    if (!t) return;
+    if (!t) return false;
+    bool changed = false; // a tilemap was made, added or taken away: the caller must not use pointers it took before
     ToolsState& s = state();
     const float fs = gui::fontSize();
     const fs::path project = t->projectFolder();
@@ -102,6 +108,7 @@ void EditorModule::twodTools() {
             const auto old = std::find_if(before.begin(), before.end(), [&](const ScriptTwoD::ProjectAtlas& a) { return a.name == name; });
             const ScriptTwoD::ProjectAtlas previous = old == before.end() ? ScriptTwoD::ProjectAtlas{} : *old;
             if (t->addProjectAtlas(name, image, px, &err)) {
+                changed = true;
                 s.atlasBad = false;
                 s.atlasMsg = "Added the tile picture " + name + ".";
                 m_undo.push({ "2D: add tile picture " + name,
@@ -177,6 +184,7 @@ void EditorModule::twodTools() {
                 const float cell = s.cell;
                 const int id = t->addProjectMap(name, atlas, w, h, cell, &err);
                 if (id >= 0) {
+                    changed = true;
                     s.mapBad = false;
                     s.mapMsg = "Made the tilemap " + name + ". Paint with the tools above; Save keeps it.";
                     m_twodMap = id;
@@ -202,6 +210,78 @@ void EditorModule::twodTools() {
         }
         ui::endSection();
     }
+
+    // ---- Dungeon.
+    char summary[48] = "";
+    if (!t->projectDungeons().empty()) std::snprintf(summary, sizeof summary, "%zu made", t->projectDungeons().size());
+    if (ui::section(tb::Map2, "Dungeon", true, "Make a whole dungeon: rooms and corridors drawn into a tilemap, with enemies in every room, coins, a start and an exit. The same seed always makes the same dungeon.", summary)) {
+        if (t->projectAtlases().empty()) {
+            ui::hint("Add a tile picture first: the dungeon is drawn with its tiles.");
+        } else {
+            ScriptTwoD::ProjectDungeon& d = s.dungeon;
+            if (ui::beginProps("##dungeon")) {
+                ui::prop("Name", "What this dungeon is called. A game asks for it by this name: twod.dungeon(\"dungeon\").");
+                gui::inputText("##dungeonName", s.dungeonName, sizeof s.dungeonName);
+                ui::prop("Seed", "A number that decides the dungeon. The same number always gives the same dungeon.");
+                gui::inputInt("##dungeonSeed", &d.seed, 1, 10);
+                ui::prop("Rooms", "How many rooms you want (2 to 80). Fewer when they do not fit.");
+                gui::inputInt("##dungeonRooms", &d.rooms, 1, 5);
+                ui::prop("Width", "How many tiles across the dungeon is (16 to 256).");
+                gui::inputInt("##dungeonWidth", &d.width, 1, 8);
+                ui::prop("Height", "How many tiles down the dungeon is (16 to 256).");
+                gui::inputInt("##dungeonHeight", &d.height, 1, 8);
+                ui::prop("Enemies per room", "How many enemies stand in each room. The room you start in has none.");
+                gui::inputInt("##dungeonEnemies", &d.enemiesPerRoom, 1, 2);
+                ui::prop("Coins", "How many coins to scatter, each in a different room.");
+                gui::inputInt("##dungeonCoins", &d.coins, 1, 5);
+                ui::prop("Floor tile", "The tile number drawn where you can walk. Click a tile in the palette above, then press Floor = picked tile.");
+                gui::inputInt("##dungeonFloor", &d.floorTile, 1, 10);
+                ui::prop("Wall tile", "The tile number drawn for rock and walls (solid). Click a tile in the palette above, then press Wall = picked tile.");
+                gui::inputInt("##dungeonWall", &d.wallTile, 1, 10);
+                ui::endProps();
+            }
+            if (ui::button(tb::Dice, "New seed", "Pick another seed at random.")) d.seed = int((uint32_t(d.seed) * 1664525u + 1013904223u) % 100000u) + 1;
+            ui::sameLineIfFits(fs * 14.0f);
+            if (ui::button(tb::Check, "Floor = picked tile", "Use the tile you clicked in the palette for the floor.")) d.floorTile = m_twodTile;
+            ui::sameLineIfFits(fs * 14.0f);
+            if (ui::button(tb::Check, "Wall = picked tile", "Use the tile you clicked in the palette for the walls.")) d.wallTile = m_twodTile;
+            if (ui::button(tb::FolderPlus, "Make dungeon", "Make the dungeon in a tilemap of this name (a new one, or the old one replaced). One undo step. Save keeps it in the project.")) {
+                std::string err;
+                d.name = s.dungeonName;
+                const std::string name = d.name;
+                const ScriptTwoD::DungeonSnapshot before = t->snapshotProjectDungeon(name);
+                ScriptTwoD::ProjectDungeon made = d;
+                if (t->makeProjectDungeon(made, &err)) {
+                    changed = true;
+                    d = made;
+                    s.dungeonBad = false;
+                    char text[200];
+                    std::snprintf(text, sizeof text, "Made %s: %zu rooms, %zu enemies, %zu coins. You start at %d, %d and the exit is at %d, %d. Paint on it, then Save.", name.c_str(), made.roomList.size(),
+                                  made.enemies.size(), made.coinCells.size(), made.start.x, made.start.y, made.exit.x, made.exit.y);
+                    s.dungeonMsg = text;
+                    for (const ScriptTwoD::MapInfo& m : t->mapInfos())
+                        if (t->projectMapName(m.id) == name) {
+                            m_twodMap = m.id;
+                            m_twodFitted = false;
+                        }
+                    auto after = std::make_shared<ScriptTwoD::DungeonSnapshot>(t->snapshotProjectDungeon(name));
+                    m_undo.push({ "2D: make dungeon " + name,
+                                  [this, name, before] {
+                                      if (ScriptTwoD* tw = scriptTwoD()) tw->restoreProjectDungeon(name, before);
+                                  },
+                                  [this, name, after] {
+                                      if (ScriptTwoD* tw = scriptTwoD()) tw->restoreProjectDungeon(name, *after);
+                                  } });
+                } else {
+                    s.dungeonBad = true;
+                    s.dungeonMsg = err;
+                }
+            }
+            if (!s.dungeonMsg.empty()) ui::message(s.dungeonBad ? ui::Colour::Warn : ui::Colour::Good, s.dungeonMsg.c_str());
+        }
+        ui::endSection();
+    }
+    return changed;
 }
 
 } // namespace kke

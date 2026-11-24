@@ -417,7 +417,7 @@
 { "Redo", "Puts back what Undo took.", "TwoD", "view.twod" },
 { "Save", "Keeps your work: the tilemaps made here go to twod_project.json in the project, and every layer's tiles to tilemap_edits.json in the scripts folder. The next run puts them back.", "TwoD", "view.twod" },
 { "Save rules", "Writes the rules to autotile_rules.json in the game's scripts folder; Load rules reads them back.", "TwoD", "view.twod" },
-{ "Tile pictures and new tilemaps", "Add a tile picture (a Kenney sheet) and make a new empty tilemap to paint.", "TwoD", "view.twod" },
+{ "Tile pictures, tilemaps and dungeons", "Add a tile picture (a Kenney sheet), make a new empty tilemap to paint, or make a whole dungeon.", "TwoD", "view.twod" },
 { "Undo", "Takes the last change back.", "TwoD", "view.twod" },
 { "Cave half-width (m)", "", "Voxel", "view.voxels" },
 { "Cave turns (m)", "", "Voxel", "view.voxels" },

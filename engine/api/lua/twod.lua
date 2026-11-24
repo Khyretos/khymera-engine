@@ -68,6 +68,13 @@ function twod.camera(x, y, height) end
 ---@return table[] list {a, b, point, normal, speed} each
 function twod.contacts() end
 
+--- The 2D panel's Dungeon section (Make dungeon, then Save) writes a dungeon into the project: a tilemap with walls and floor, the
+--- start, the exit, every room, 2 enemies in each room but the first and the coins, all the same for the same seed. This gives them as
+--- world positions (cell centres). The tilemap is a project tilemap of the same name and is drawn and collides with no script.
+---@param name string The dungeon's name in the 2D panel
+---@return table dungeon {map = layer id, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why
+function twod.dungeon(name) end
+
 --- At a point it also turns it.
 ---@param id integer A rigid body (twod.rigid)
 ---@param force Vec The force
