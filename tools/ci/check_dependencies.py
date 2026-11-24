@@ -196,8 +196,8 @@ def web(path, text, found):
     for m in re.finditer(r"<(?:link|script)[^>]*(?:href|src)=\"(https?://[^\"]+)\"", text):
         url = m.group(1)
         lib = re.search(r"cdnjs\.cloudflare\.com/ajax/libs/([^/]+)/", url) \
-            or re.search(r"cdn\.jsdelivr\.net/npm/(@?[^@/]+)", url) \
-            or re.search(r"unpkg\.com/(@?[^@/]+)", url)
+            or re.search(r"cdn\.jsdelivr\.net/npm/(@[^@/]+/[^@/]+|[^@/]+)", url) \
+            or re.search(r"unpkg\.com/(@[^@/]+/[^@/]+|[^@/]+)", url)
         found.setdefault(lib.group(1) if lib else re.match(r"https?://([^/]+)", url).group(1), path)
 
 
