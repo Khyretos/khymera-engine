@@ -719,6 +719,15 @@ private:
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
+    // The padlock beside the eye: a locked model or light stays where it is
+    // (no pick in the view, no handles); one undo step, kept by Save.
+    // lockKey is "" for what can't be locked (bodies, effects, a model no script or editor placed).
+    std::string lockKey(const Item& item) const;
+    bool itemLocked(const Item& item) const;
+    void setItemLocked(const Item& item, bool on);
+    // The script that runs a model (placed it and hooks events, or drives it with a state machine),
+    // for the scene tree's script mark: false when no script code runs it (EditorWatchUi.cpp).
+    bool modelScript(uint32_t id, Item& script, std::string& tip) const;
     void characterExtras(const Item& item); // a model's animation, state machines and scripts (EditorWatchUi.cpp)
 
     // The level builder (task 158-4, EditorBuilderUi.cpp): the asset browser,

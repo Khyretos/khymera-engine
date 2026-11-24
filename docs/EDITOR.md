@@ -104,13 +104,26 @@ says what it is and its shortcut.
   the view has several:
   - **Scene tree** (Scene, Animation). The root is named after the game,
     with one node per kind: the camera, the look, lights, models,
-    physics bodies, probes and portals, effects, particle pools, sounds,
-    scripts and events (see [Effects, sounds, scripts and
-    events](#effects-sounds-scripts-and-events-task-158)), and modules. Rows have
+    physics bodies, probes and portals, effects, particle pools and sounds
+    (see [Effects, sounds, scripts and
+    events](#effects-sounds-scripts-and-events-task-158)). Scripts and
+    events are code, not parts of the scene, so they are not in the tree:
+    find them in **Files** and the Code tab. Rows have
     coloured icons and guide lines (under each group's arrow, every dash
     ending the same gap before the child's arrow or icon; the top level
-    has none). Script-placed models have an eye toggle. Right-click a row
-    for its menu: Duplicate, Drop to Surface, Delete, Put in group.
+    has none). On the right of a row:
+    - the **eye** shows or hides a model;
+    - the **padlock** locks a model or a light: a click in the view goes
+      through it to what is behind, it has no handles and the move keys
+      leave it alone. The eye and its colour still work. Click the padlock
+      again to unlock it. Locks are one undo step each and Save keeps them
+      (`locked` in `editor_placed.json`);
+    - the orange **script mark** shows that a script runs this model (it
+      placed it and listens to events, or drives it with a state machine).
+      Hover it to see which script and events; click it to see that script
+      in the inspector, with its Open button.
+
+    Right-click a row for its menu: Duplicate, Drop to Surface, Delete, Put in group.
   - **Files** shows the game's folder; double-click a text file to edit it.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or

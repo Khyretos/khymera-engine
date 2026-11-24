@@ -487,8 +487,15 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
     PlacedOverride before = decomposePlacement(models->transform(instance));
     before.tint = models->instanceTint(instance);
     before.visible = models->instanceVisible(instance);
-    applyPlacement(key, after);
-    m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, after] { applyPlacement(key, after); } });
+    PlacedOverride to = after;
+    if (scripts->placedLocked(key)) { // locked: stays where it is; the eye and the colour still work
+        const PlacedOverride look = after;
+        to = before;
+        to.tint = look.tint;
+        to.visible = look.visible;
+    }
+    applyPlacement(key, to);
+    m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, to] { applyPlacement(key, to); } });
     return key;
 }
 
@@ -508,6 +515,29 @@ void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
     };
     apply(group);
     m_undo.push({ group.empty() ? "Take out of group" : "Put in group " + group, [apply, before] { apply(before); }, [apply, group] { apply(group); } });
+}
+
+std::string EditorModule::lockKey(const Item& item) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return {};
+    if (item.kind == Kind::Model) return scripts->placedKey(item.id);
+    if (item.kind == Kind::Light) return scripts->lightKey(int(item.id));
+    return {};
+}
+
+bool EditorModule::itemLocked(const Item& item) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    return scripts && scripts->placedLocked(lockKey(item));
+}
+
+void EditorModule::setItemLocked(const Item& item, bool on) {
+    const std::string key = lockKey(item);
+    if (key.empty() || itemLocked(item) == on) return;
+    auto apply = [this, key](bool lock) {
+        if (auto* s = m_app->getModule<ScriptModule>()) s->setPlacedLocked(key, lock);
+    };
+    apply(on);
+    m_undo.push({ (on ? "Lock " : "Unlock ") + key, [apply, on] { apply(!on); }, [apply, on] { apply(on); } });
 }
 
 void EditorModule::setOpen(bool open) {

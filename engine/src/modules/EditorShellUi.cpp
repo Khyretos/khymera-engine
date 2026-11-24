@@ -1874,7 +1874,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     if (ui::iconButton(tb::ArrowsMaximize, "expand", "Expand every group.")) m_collapsed.clear();
     gui::separator();
 
-    // Rows: everything but the modules (those are in Systems).
+    // Rows: the things in the scene. Not the modules (those are in Systems) and not the
+    // scripts and events: they are code, not scene parts (Kees), so they live in the Files
+    // and Code views; a model run by a script shows a script mark that opens it.
     std::vector<const Item*> rowsItems;
     std::vector<editor::TreeRow> rows;
     // A town has tens of thousands of models: each group and folder lists its first
@@ -1899,7 +1901,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (it.kind == Kind::Model && (!models || models->group(it.id).empty())) ++perStem[stemOf(it.label)];
     int selectedRow = -1;
     for (const Item& it : items) {
-        if (it.kind == Kind::Module) continue;
+        if (it.kind == Kind::Module || it.kind == Kind::Script || it.kind == Kind::Event) continue;
         if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
             continue;
         const bool picked = selectable(it);
@@ -2030,9 +2032,14 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), ui::iconColour(tint), glyph); // white in Monochrome
         iconLeft[size_t(i)] = std::round(iconX);
         const float textX = x + fs * kTextL;
-        // The name stops before the eye button (models) or the edge: long names are cut, not drawn under it.
+        // The name stops before the padlock and eye buttons or the edge: long names are cut, not drawn under them.
         const bool eye = item && item->kind == Kind::Model && models;
-        const float clipRight = rowHi.x - (eye ? gui::frameHeight() + gui::style().itemSpacing.x : 0.0f);
+        const bool lockable = item && !lockKey(*item).empty();
+        Item script;
+        std::string scriptTip;
+        const bool scripted = item && item->kind == Kind::Model && modelScript(item->id, script, scriptTip);
+        const float buttonW = gui::frameHeight() + gui::style().itemSpacing.x;
+        const float clipRight = rowHi.x - (eye ? buttonW : 0.0f) - (lockable ? buttonW : 0.0f) - (scripted ? buttonW : 0.0f);
         char count[24] = {};
         if (!item && hasKids && i != 0) {
             size_t shownCount = n.children.size();
@@ -2057,6 +2064,32 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 ui::explain(n.label.c_str(), "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
                                              "under its name. Click to open or close it.");
             else ui::explain(n.label.c_str(), kindExplain(groupKind));
+        }
+        // Godot's script mark: code runs this model; a click shows that script.
+        if (scripted) {
+            const float side = gui::frameHeight();
+            gui::sameLine(ui::contentRight() - side - (eye ? buttonW : 0.0f) - (lockable ? buttonW : 0.0f));
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+            const Tint scriptTint(ui::Colour::Orange);
+            if (ui::iconButton(tb::FileCode, "script", scriptTip.c_str())) {
+                m_selected = script;
+                m_hasSelection = true;
+                m_showInspector = true;
+            }
+            gui::popStyleColor();
+        }
+        // Godot's padlock: a locked thing can't be picked in the view or moved (models and lights the game or editor placed).
+        if (lockable) {
+            const bool locked = itemLocked(*item);
+            const float side = gui::frameHeight();
+            gui::sameLine(ui::contentRight() - side - (eye ? buttonW : 0.0f));
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+            const Tint lockTint(locked ? ui::Colour::Orange : ui::Colour::Muted);
+            if (ui::iconButton(locked ? tb::Lock : tb::LockOpen, "lock",
+                               locked ? "Locked: it can't be clicked in the view or moved. Click to unlock it (one undo step, kept by Save)."
+                                      : "Lock it, so a click in the view goes through it and it can't be moved by accident (one undo step, kept by Save)."))
+                setItemLocked(*item, !locked);
+            gui::popStyleColor();
         }
         // Godot's eye on the right for things that can be shown and hidden.
         if (eye) {

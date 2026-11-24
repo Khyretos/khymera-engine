@@ -68,6 +68,7 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     lights.clear();
     hasWires = false;
     wires.clear();
+    locked.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -119,6 +120,13 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (!g.get<std::string>().empty()) groups[key] = g.get<std::string>();
         }
     }
+    if (j.contains("locked")) {
+        if (!j["locked"].is_array()) return fail("\"locked\" is not a list of keys");
+        for (const auto& k : j["locked"]) {
+            if (!k.is_string()) return fail("\"locked\" holds something that is not a key");
+            locked.insert(k.get<std::string>());
+        }
+    }
     if (j.contains("wires")) {
         WireSet set;
         nlohmann::json holder;
@@ -163,6 +171,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!added.empty()) j["added"] = added;
     if (!textures.empty()) j["textures"] = textures;
     if (!assetTextures.empty()) j["assetTextures"] = assetTextures;
+    if (!locked.empty()) j["locked"] = locked;
     if (hasWires) {
         WireSet set;
         set.wires = wires;

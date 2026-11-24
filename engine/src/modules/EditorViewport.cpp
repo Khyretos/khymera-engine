@@ -311,7 +311,7 @@ bool EditorModule::pickAt(float x, float y) {
     const Item* best = nullptr;
     float bestDist = iconRadius;
     for (const Item& it : items) {
-        if (it.kind != Kind::Light) continue;
+        if (it.kind != Kind::Light || itemLocked(it)) continue; // locked: clicks go through it
         Light* l = lightOf(*m_app, it.id);
         glm::vec2 at;
         if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;
@@ -328,7 +328,7 @@ bool EditorModule::pickAt(float x, float y) {
         std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
         auto add = [&](Kind kind) {
             for (const Item& it : items) {
-                if (it.kind != kind) continue;
+                if (it.kind != kind || itemLocked(it)) continue;
                 if (kind == Kind::Model)
                     if (auto* models = m_app->getModule<ModelModule>(); models && !models->instanceVisible(it.id)) continue;
                 glm::vec3 lo, hi;
@@ -411,7 +411,7 @@ bool EditorModule::topView() {
 // ---------------------------------------------------------------- handles
 
 bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
-    if (!m_app) return false;
+    if (!m_app || itemLocked(item)) return false; // locked (Scene tree padlock): no handles
     out.label = item.label;
     switch (item.kind) {
     case Kind::Model: {

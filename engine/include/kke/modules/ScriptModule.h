@@ -287,6 +287,13 @@ public:
     // exist: a pack's copy, the game's folder, the scripts folder (KKE_SCRIPTS_DIR), "scripts/..." under the
     // scripts folder, the runtime folder. Empty for a name that is not a safe relative path.
     std::vector<std::filesystem::path> assetFiles(const std::string& name) const;
+    // The editor's lock (Scene tree padlock): a locked model or light can't be
+    // picked in the view or moved by the handles; kept by Save.
+    bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; }
+    void setPlacedLocked(const std::string& key, bool on) {
+        if (on) m_placed.locked.insert(key);
+        else m_placed.locked.erase(key);
+    }
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now

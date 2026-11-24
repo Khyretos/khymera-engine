@@ -124,6 +124,10 @@ bool EditorModule::nudgeSelection(const glm::vec3& move, float yawDegrees) {
         return false;
     }
     const uint32_t id = m_selected.id;
+    if (itemLocked(m_selected)) {
+        m_builderNote = "It is locked: click its padlock in the Scene tree to move it again.";
+        return false;
+    }
     PlacedOverride p = decomposePlacement(models->transform(id));
     p.tint = models->instanceTint(id);
     p.visible = models->instanceVisible(id);

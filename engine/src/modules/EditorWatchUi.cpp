@@ -1274,6 +1274,31 @@ void EditorModule::characterExtras(const Item& item) {
         }
 }
 
+bool EditorModule::modelScript(uint32_t id, Item& script, std::string& tip) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !m_watchView) return false;
+    const std::string key = scripts->placedKey(id);
+    const size_t hash = key.rfind('#');
+    if (key.empty() || hash == std::string::npos || key.rfind("editor#", 0) == 0) return false; // the editor placed it: no code runs it
+    const std::string file = key.substr(0, hash);
+    const WatchViewState& w = *m_watchView;
+    std::string hooks;
+    for (const ScriptVM::HookInfo& h : w.listing.hooks)
+        if (fileName(h.source) == file && hooks.find(h.event) == std::string::npos) hooks += (hooks.empty() ? "" : ", ") + h.event;
+    bool machine = false;
+    for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines())
+        if (m.model == id || (m.thing == int64_t(id) && m.thing != 0)) machine = true;
+    if (hooks.empty() && !machine) return false; // only placed once by it: nothing runs it now
+    for (size_t i = 0; i < w.scripts.size(); ++i)
+        if (fileName(w.scripts[i].path) == file) {
+            script = Item{ Kind::Script, uint32_t(i), file };
+            tip = "The script " + file + " runs it" + (hooks.empty() ? std::string() : " (on " + hooks + ")") + (machine ? ", with a state machine" : "") +
+                  ". Click to see the script: its events, timers and an Open button.";
+            return true;
+        }
+    return false;
+}
+
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
     gui::spacing();
