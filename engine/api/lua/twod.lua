@@ -168,6 +168,14 @@ function twod.overlaps() end
 ---@return integer[] ids Rigid bodies
 function twod.pick(pos) end
 
+--- With a number here the zoom is whole: the window shows its height in pixels over that many pixels a unit, so a 64 pixel picture
+--- drawn 1 unit big is drawn 1 to 1 (32 or 128 are exact halves and doubles) and its lines stay clean; the camera also lands on
+--- whole pixels, so the picture does not shimmer as it follows someone. twod.camera's height is ignored while this is set.
+--- The 2D panel keeps it in twod_project.json for a project's own tilemaps.
+---@param n? number Pixels a unit (0 off, up to 1024); left out, it only reads
+---@return number ppu The setting now
+function twod.pixelsPerUnit(n) end
+
 --- With x, y it moves it there first.
 ---@param id integer A body (twod.body)
 ---@param x? number Across

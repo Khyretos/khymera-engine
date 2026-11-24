@@ -148,7 +148,7 @@ functions:
     doc: The point on the collision grid
   example: local cell = twod.isoPlan("dungeon", mouseWorld)
 - name: pixelsPerUnit
-  tip: How many screen pixels one world unit is drawn as (0: the camera's height decides).
+  tip: How many screen pixels one world unit is drawn as (0 means the camera's height decides).
   doc: |
     With a number here the zoom is whole: the window shows its height in pixels over that many pixels a unit, so a 64 pixel picture
     drawn 1 unit big is drawn 1 to 1 (32 or 128 are exact halves and doubles) and its lines stay clean; the camera also lands on
