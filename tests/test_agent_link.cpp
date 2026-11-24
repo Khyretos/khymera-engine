@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -174,6 +175,75 @@ TEST(Projects, RecentProjectsNewestFirst) {
     EXPECT_EQ(recent[1].filename(), "lua_game");
     fs::remove_all(repo.root / "games" / "lua_game"); // gone: left out
     EXPECT_EQ(projects::readRecent(file).size(), 1u);
+}
+
+// The launcher (Kees 2026-11-24 20:58): project folders, cards, New project with a name, properties.
+TEST(Projects, LauncherFoldersScanAndNewProject) {
+    TempRepo repo;
+    write(repo.root / "games" / "template" / "game.json", R"({"id":"local.starter_game","title":"Starter Game","modules":["Scripts"]})");
+    write(repo.root / "games" / "template" / "scripts" / "main.lua", "print('start')\n");
+    write(repo.root / "games" / "template" / "src" / "main.cpp", "int main() {}\n");
+    write(repo.root / "games" / "template" / "CMakeLists.txt", "set(GAME_NAME starter_game)\nkke_add_game(${GAME_NAME} src/main.cpp)\n");
+    const fs::path prefs = repo.root / "prefs" / "launcher.json";
+    // No file yet: the beginner's folder, then the engine's games and demos.
+    projects::LauncherPrefs lp = projects::readLauncher(prefs, repo.root);
+    ASSERT_EQ(lp.folders.size(), 3u);
+    EXPECT_EQ(lp.folders[0], projects::myProjectsFolder());
+    EXPECT_EQ(lp.folders[1], repo.root / "games");
+    // The engine's games/: C++ games and Lua games, not the template; a library is one too.
+    const auto games = projects::scan(repo.root / "games", repo.root / "bin");
+    std::vector<std::string> names;
+    for (const auto& p : games) names.push_back(p.name);
+    EXPECT_EQ(std::count(names.begin(), names.end(), "template"), 0);
+    EXPECT_EQ(std::count(names.begin(), names.end(), "my_game"), 1);
+    EXPECT_EQ(std::count(names.begin(), names.end(), "not_a_project"), 0);
+    EXPECT_EQ(projects::scan(repo.root / "demos", repo.root / "bin").at(0).kind, "demo");
+
+    // New project in a folder of your own: a name as typed, a folder name made from it, a Lua game.
+    EXPECT_EQ(projects::folderNameOf("My Space Game!"), "my_space_game");
+    EXPECT_EQ(projects::folderNameOf("  3D  Racer "), "d_racer");
+    EXPECT_FALSE(projects::nameProblemIn(repo.root / "mine", "").empty());
+    const fs::path mine = repo.root / "mine";
+    fs::create_directories(mine);
+    std::string why;
+    ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", &why)) << why;
+    EXPECT_TRUE(fs::exists(mine / "my_space_game" / "scripts" / "main.lua"));
+    EXPECT_FALSE(fs::exists(mine / "my_space_game" / "src"));
+    EXPECT_FALSE(fs::exists(mine / "my_space_game" / "CMakeLists.txt"));
+    EXPECT_FALSE(projects::nameProblemIn(mine, "my_space_game").empty()); // taken now
+    const auto found = projects::scan(mine, repo.root / "bin");
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].title, "My Space Game!");
+    EXPECT_EQ(found[0].target, "starter_game"); // runs in the starter game's program
+
+    // Properties: the name, and an icon copied in.
+    ASSERT_TRUE(projects::setManifestText(found[0].dir, "title", "Space!", &why)) << why;
+    write(repo.root / "pic.png", "png");
+    ASSERT_TRUE(projects::setIcon(found[0].dir, repo.root / "pic.png", &why)) << why;
+    EXPECT_FALSE(projects::setIcon(found[0].dir, repo.root / "notes.txt", &why));
+    const auto again = projects::scan(mine, repo.root / "bin");
+    EXPECT_EQ(again.at(0).title, "Space!");
+    EXPECT_EQ(again.at(0).icon, found[0].dir / "icon.png");
+
+    // Folders and hidden games are kept.
+    lp.folders = { mine };
+    lp.hidden = { mine / "old" };
+    projects::writeLauncher(prefs, lp);
+    const projects::LauncherPrefs back = projects::readLauncher(prefs, repo.root);
+    EXPECT_EQ(back.folders, lp.folders);
+    EXPECT_EQ(back.hidden, lp.hidden);
+
+    // Recent keeps when; an old list of plain folders still reads.
+    write(repo.root / "prefs" / "recent.json", "[\"" + (repo.root / "games" / "my_game").generic_string() + "\"]");
+    ASSERT_EQ(projects::readOpened(repo.root / "prefs" / "recent.json").size(), 1u);
+    EXPECT_EQ(projects::readOpened(repo.root / "prefs" / "recent.json")[0].when, 0);
+    projects::addRecent(repo.root / "prefs" / "recent.json", mine / "my_space_game");
+    EXPECT_GT(projects::readOpened(repo.root / "prefs" / "recent.json")[0].when, 0);
+    projects::removeRecent(repo.root / "prefs" / "recent.json", mine / "my_space_game");
+    EXPECT_EQ(projects::readOpened(repo.root / "prefs" / "recent.json").size(), 1u);
+    EXPECT_EQ(projects::ago(1000, 1030), "just now");
+    EXPECT_EQ(projects::ago(1000, 1000 + 7200), "2 hours ago");
+    EXPECT_EQ(projects::ago(1000, 1000 + 86400 + 5), "yesterday");
 }
 
 TEST(Projects, TargetAndKinds) {

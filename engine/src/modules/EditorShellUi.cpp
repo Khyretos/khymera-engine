@@ -14,6 +14,7 @@
 
 #include "EditorCode.h"
 #include "EditorWindows.h"
+#include "../ProjectList.h"
 
 #include "kke/Application.h"
 #include "DebugUi.h"
@@ -603,6 +604,12 @@ void EditorModule::registerCommands() {
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", tb::Settings, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
     add("view.code", "View", "Code Editor", "", tb::Code, "The text editor: Lua, C++, JSON, RML and Markdown files of the game, open in tabs. Markdown shows a preview beside the text.", tab(Tab::Code));
+    add("file.launcher", "File", "Open Another Project...", "", tb::Apps,
+        "The launcher in a new window: your project folders and every game in them, Open folder and New project. This one stays open.",
+        [this] {
+            std::string why;
+            m_status = projects::openLauncher(&why) ? std::string("The launcher opens in a new window.") : why;
+        });
     add("view.projects", "File", "Projects", "Ctrl+Shift+O", tb::LayoutKanban, "Every demo and game as a project: pick one to see its files and notes, double-click to open it in the editor.", tab(Tab::Projects));
     {
         using W = Workspace;
@@ -1507,6 +1514,9 @@ void EditorModule::menuBar() {
         if (ui::menuItem(c->icon, c->title.c_str(), c->shortcut.empty() ? nullptr : c->shortcut.c_str(), false, c->tip.c_str()) && m_commands.isEnabled(*c)) c->run();
     };
     if (ui::beginMenu({}, "File", "Save, settings, and closing the editor.")) {
+        item("file.launcher");
+        item("view.projects");
+        gui::separator();
         item("file.save");
         item("file.export");
         gui::separator();

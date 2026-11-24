@@ -198,8 +198,19 @@ bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* toolti
 bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip);
 bool beginMenu(Icon icon, const char* label, const char* tooltip); // EndMenu() when true
 void heading(Icon icon, const char* text); // a section title in the heading font
+// A title over a list or a group (Kees 2026-11-24: "everything that is a title should be distinguishable"): the
+// heading font, bold, on a tinted band the width of the column, so it never reads as one of the items under it.
+void titleBand(Icon icon, const char* text);
 // A "name: value" row of the inspector: the name dimmed with its tooltip.
 void field(const char* name, const char* value, const char* tooltip);
+// A small coloured label (a pill) on the line: "Game", "Not built", "3 errors". The colour backs up the text, never
+// replaces it (colour-blind readers read the word), so always give it a word.
+void badge(Icon icon, const char* text, Colour colour, const char* tooltip = nullptr);
+// How wide badge() draws it, to line things up before drawing.
+float badgeWidth(Icon icon, const char* text);
+// An (i) after a readout or setting: hover it for what the value means and how to change it (Kees 2026-11-24:
+// "every number gets a plain label and an explanation, no magic numbers").
+void info(const char* what, const char* how = nullptr);
 
 // ---------------------------------------------------------------- the rule book's helpers
 // docs/editor-ui-guidelines.md: how every panel is laid out. Use these and

@@ -34,6 +34,7 @@ struct Project {
     bool library = false;         // no program of its own: other projects build it in
     std::filesystem::path dir;    // the project's folder
     std::filesystem::path program;// the built program, empty when it is not built
+    std::filesystem::path icon;   // game.json's "icon" (a picture in the folder), empty when it has none
 };
 
 // The engine's source folder: KKE_REPO, else the first folder up from `from`
@@ -61,8 +62,51 @@ bool startedAsEditor();
 // The projects opened last, newest first (the start screen's Recent list): kept as a JSON list of folders in `file`.
 // Folders that are gone are left out.
 std::vector<std::filesystem::path> readRecent(const std::filesystem::path& file);
-// Puts `folder` first in that list (at most 12 kept).
+// Puts `folder` first in that list (at most 12 kept), with the time it was opened.
 void addRecent(const std::filesystem::path& file, const std::filesystem::path& folder);
+// The same list with when each was opened (seconds since 1970; 0 for an entry written before times were kept).
+struct Opened {
+    std::filesystem::path folder;
+    long long when = 0;
+};
+std::vector<Opened> readOpened(const std::filesystem::path& file);
+// Takes `folder` out of that list (the launcher's Remove from list); its files stay.
+void removeRecent(const std::filesystem::path& file, const std::filesystem::path& folder);
+// "just now", "5 minutes ago", "yesterday", "3 days ago", "12 Nov 2026" ("" for 0).
+std::string ago(long long when, long long now);
+
+// The launcher's project folders (Kees 2026-11-24: "you set the folder where your projects will live"): each is a
+// folder that holds games, one per subfolder, read again every time the launcher shows. Kept in `file` as JSON
+// {"folders": [...], "hidden": [...]}. When the file is missing: the folder new games go to (myProjectsFolder) and,
+// next to the engine's source, its games/ and demos/.
+struct LauncherPrefs {
+    std::vector<std::filesystem::path> folders;
+    std::vector<std::filesystem::path> hidden; // games taken off the list (Remove from list): their files stay
+};
+LauncherPrefs readLauncher(const std::filesystem::path& file, const std::filesystem::path& repo);
+void writeLauncher(const std::filesystem::path& file, const LauncherPrefs& prefs);
+// Where a beginner's games go unless they pick another folder: "Kreative Kompas Projects" in their Documents
+// (Windows, macOS) or home folder (Linux). Not made until the first game is.
+std::filesystem::path myProjectsFolder();
+// Every game in a project folder: the folder itself when it is one, else each subfolder with a game.json (or a
+// CMakeLists.txt in the engine's games/ and demos/), by title. A subfolder of "demos" is a demo.
+std::vector<Project> scan(const std::filesystem::path& folder, const std::filesystem::path& programs);
+
+// A new game's folder name from what a person typed as its name: "My Space Game!" -> "my_space_game".
+std::string folderNameOf(const std::string& title);
+// Why `folder`/`name` can't be made ("" when it can): the same name rules as nameProblem, and nothing there yet.
+std::string nameProblemIn(const std::filesystem::path& folder, const std::string& name);
+// Makes <folder>/<name> from the engine's games/template as a Lua game (no compiler needed: it runs in the starter
+// game's program, game.json "host"), titled `title`. The launcher's New project for any folder outside the engine's
+// games/. False and why when it can't.
+bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& folder, const std::string& name, const std::string& title,
+            std::string* error);
+
+// Changes one text value of a project's game.json ("title", "description"), keeping the rest as it was.
+bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error);
+// Copies a picture into the project as icon.<ext> and names it in game.json's "icon": the launcher's card, the
+// window and the exported program's icon.
+bool setIcon(const std::filesystem::path& dir, const std::filesystem::path& picture, std::string* error);
 
 // What a file is, by extension (the same groups as ./kke project): scripts, code, data, ui, docs,
 // models, animations (a model file in an animations/ folder too), textures, sounds, shaders, other.
@@ -75,6 +119,10 @@ std::vector<std::pair<std::string, int>> countFiles(const std::filesystem::path&
 // Lua-only project), on its own, in its folder.
 // False and why when it isn't built or can't start.
 bool open(const Project& project, std::string* error);
+
+// Opens the launcher in a new window (the editor's File > Projects...): this program again, started as the editor with
+// no project. False and why when it can't start.
+bool openLauncher(std::string* error);
 
 // Why `name` can't be a new game's name ("" when it can): lower-case letters, digits and _, starting with a
 // letter, not taken by a folder in games/ or demos/ (the same rules as tools/new_game.cmake).
