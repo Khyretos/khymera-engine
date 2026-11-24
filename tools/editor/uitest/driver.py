@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import signal
 import subprocess
@@ -117,8 +118,10 @@ SKIP = [
 
 def skip_reason(it):
     names = " | ".join(n.lower() for n in (it.text, it.tip) if n)
+    if names.startswith("search"):
+        return None
     for word, why in SKIP:
-        if word in names and not names.startswith("search"):
+        if re.search(r"\b" + re.escape(word) + r"\b", names):  # whole words: "Editor Settings" is not "step"
             return why
     return None
 
@@ -149,6 +152,7 @@ class Crawl:
         self.clicks = 0
         self.t0 = time.time()
         self.err_before = 0
+        self.name_used = False
 
     # -- bookkeeping
     def record(self, it, status, why=""):
@@ -193,12 +197,42 @@ class Crawl:
         self.ed = self.s.ed
         return None
 
+    # A spot that draws no control (the status bar's empty middle): a click there closes a menu or a combo. Never Escape:
+    # the game shell reads Escape as pause/resume.
+    NEUTRAL = (1300.0, 1071.0)
+
     def close_popups(self):
-        for _ in range(3):
+        for _ in range(4):
             fr = self.ed.frame()
             if not fr.popups:
                 return
-            self.ed.key("Escape")
+            if self.handle_modal(fr):
+                continue
+            self.ed.click_at(*self.NEUTRAL)
+            settled(self.ed)
+
+    def handle_modal(self, fr):
+        """A popup with a text field (New game's name) is filled with a valid name and confirmed once; a popup with a
+        Cancel/Close button is cancelled. Returns True when it did something."""
+        pops = [i for i in fr.dedup() if i.popup and i.visible and i.window == fr.popups[-1]]
+        fields = [i for i in pops if i.kind == "field"]
+        if fields and not self.name_used:
+            confirm = [i for i in pops if i.kind in ("button", "menu entry") and i.text in ("Make", "Create", "OK")]
+            if confirm and self.ed.click(fields[0])[0]:
+                self.name_used = True
+                self.ed.type("crawl_game")
+                settled(self.ed)
+                fr2 = self.ed.frame()
+                again = [i for i in fr2.dedup() if i.popup and i.visible and i.text == confirm[0].text]
+                if again:
+                    self.ed.click(again[0])
+                    settled(self.ed)
+                return True
+        cancel = [i for i in pops if i.kind in ("button", "menu entry") and i.text in ("Cancel", "Close", "No")]
+        if cancel and self.ed.click(cancel[0])[0]:
+            settled(self.ed)
+            return True
+        return False
 
     # -- menus: every entry of every menu, submenus included
     def menu_entries(self, fr, depth_window=None):

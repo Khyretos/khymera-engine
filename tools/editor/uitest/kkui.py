@@ -213,7 +213,14 @@ class Editor:
         self.input(acts)
         self.mouse = (x1, y1)
 
+    # Keys the game shell reads as pause/resume (Escape is bound to "shell.pause" in GameShellModule) or that start and
+    # stop the run. The crawl once sent Escape to close popups and that toggled the game between paused and running.
+    RUN_KEYS = {"escape", "f5", "f6", "f7", "f8", "f10", "space", "pause"}
+    allow_run_keys = False
+
     def key(self, name, *mods):
+        if str(name).lower() in self.RUN_KEYS and not self.allow_run_keys:
+            raise UiError(f"refusing to send key {name}: it pauses or runs the game (set allow_run_keys for the deliberate Play test)")
         acts = [{"keydown": m} for m in mods] + [{"wait": 1}, {"key": name}, {"wait": 2}] + [{"keyup": m} for m in reversed(mods)] + [{"wait": 2}]
         self.input(acts)
 
