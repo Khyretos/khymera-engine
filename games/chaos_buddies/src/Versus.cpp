@@ -199,6 +199,15 @@ void VersusModule::registerLua() {
         else m_p2->carry(float(luaL_checknumber(L, 1)), kke::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
         return 0;
     });
+    vm.registerFunction("p2", "grip", [this](lua_State* L) {
+        if (const char* g = m_p2->gripState()) lua_pushstring(L, g);
+        else lua_pushnil(L);
+        return 1;
+    });
+    vm.registerFunction("p2", "loseGrip", [this](lua_State* L) {
+        lua_pushboolean(L, m_p2->loseGrip());
+        return 1;
+    });
     vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));

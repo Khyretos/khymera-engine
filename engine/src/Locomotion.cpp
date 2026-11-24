@@ -762,6 +762,12 @@ void Locomotion::startHang(const Obstacle& o) {
     enter(State::Hang);
 }
 
+bool Locomotion::loseGrip() {
+    if (m_state == State::Ground || m_state == State::Air) return false;
+    letGo();
+    return true;
+}
+
 void Locomotion::letGo() {
     const glm::vec3 feet = m_world.characterPosition(m_id);
     m_world.setCharacterKinematic(m_id, false);

@@ -1,0 +1,33 @@
+-- health.lua: each person's health (design/05: 100, a goofy party game).
+--
+--   shared.cb.health(who)            -> health left (who: "p1", "p2")
+--   shared.cb.hurt(who, amount, why) takes health; at 0 you are knocked out
+--                                    and start again at your base, protected
+-- Hook "CbHurt" (who, amount, why, left) tells the others (the HUD flashes).
+-- So far only the barbed wire hurts (wire.lua); slaps and blasts throw
+-- people (design/05 damage numbers come later, TASKS 1.44).
+
+local match = assert(cb.data("match"))
+local FULL = match.health or 100
+
+shared.cb = shared.cb or {}
+local health = { p1 = FULL, p2 = FULL }
+
+shared.cb.health = function(who) return health[who] or FULL end
+
+shared.cb.hurt = function(who, amount, why)
+  if not health[who] or amount <= 0 then return end
+  health[who] = math.max(0, health[who] - amount)
+  hook.Run("CbHurt", who, amount, why, health[who])
+  if health[who] > 0 then return end
+  -- knocked out: back home, full health, spawn protection
+  local person = shared.cb.people and shared.cb.people[who]
+  local base = person and shared.cb.bases and shared.cb.bases[person.team]
+  print(string.format("health: %s knocked out (%s); back at the %s base", who, why or "?", person and person.team or "?"))
+  if shared.cb.dropCarried then shared.cb.dropCarried(who) end
+  if base then person.teleport(base.spawn, base.gate.out) end
+  health[who] = FULL
+  if shared.cb.protect then shared.cb.protect(who) end
+end
+
+print(string.format("health: %d each; at 0 you start again at your base", FULL))

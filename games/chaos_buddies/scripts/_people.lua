@@ -33,6 +33,8 @@ local p1 = {
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
   eye = function() return camera.position(), camera.forward() end,
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
+  grip = function() return player.grip and player.grip() end,
+  loseGrip = function() return player.loseGrip and player.loseGrip() end,
 }
 
 local has2 = p2 ~= nil
@@ -50,6 +52,8 @@ local q = {
   strike = function(c, o) p2.strike(c, o) end,
   eye = function() return p2.camera() end,
   teleport = function(at, face) p2.teleport(at, face) end,
+  grip = function() return p2.grip and p2.grip() end,
+  loseGrip = function() return p2.loseGrip and p2.loseGrip() end,
 }
 
 shared.cb.people = { p1 = p1, p2 = q }

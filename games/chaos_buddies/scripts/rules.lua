@@ -71,12 +71,12 @@ for team, base in pairs(bases) do
     local parts = which == "house" and base.parts or base.wall.parts
     local structure = which == "house" and base.structure or base.wall.structure
     local list, total = probesFor(base, parts)
-    -- What the meter leaves out: the footings (the foundation) and the
+    -- What the meter leaves out: the footings (the foundation), the wire and the
     -- steel frame (columns, beams): a blast can't take steel down, so a
     -- bare skeleton counts as demolished (D34). The probes skip them too.
     local footing = 0
     for _, part in ipairs(parts) do
-      if part.kind == "footing" or part.kind == "column" or part.kind == "beam" then
+      if part.kind == "footing" or part.kind == "column" or part.kind == "beam" or part.kind == "wire" then
         footing = footing + part.size.x * part.size.y * part.size.z
       end
     end

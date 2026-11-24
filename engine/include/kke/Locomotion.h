@@ -181,6 +181,11 @@ public:
 
     // Call once per frame before RigidWorld::step().
     void update(const Input& input, float dt);
+    // Lets go of whatever the hands hold: a hang, a climb or vault over a top,
+    // a wall climb or a wall run ends and the character falls, pushed a little
+    // off the wall (a game's barbed wire, a hit while climbing). False when it
+    // was on the ground or in the air already.
+    bool loseGrip();
     // Respawn: cancels any vault/climb and puts the feet there, standing still.
     void teleport(const glm::vec3& feet);
     // Input replay (kke/net/InputReplay.h): a copy of a Locomotion is its

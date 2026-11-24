@@ -701,6 +701,57 @@ TEST(Locomotion, CrouchLetsGoAndDoesNotRegrab) {
     EXPECT_EQ(loco.state(), Locomotion::State::Ground);
     EXPECT_NEAR(c.feet().y, 0.0f, 0.05f);
 }
+// Hurt while climbing (Chaos Buddies' barbed wire): the hands let go, from a
+// hang and in the middle of the climb up, and the body falls back down.
+TEST(Locomotion, LoseGripDropsFromAHangAndFromAClimb) {
+    HangCourse c;
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player);
+    EXPECT_FALSE(loco.loseGrip()); // on the ground: nothing to let go of
+    jumpToHang(c, loco);
+    ASSERT_EQ(loco.state(), Locomotion::State::Hang);
+    EXPECT_TRUE(loco.loseGrip());
+    EXPECT_EQ(loco.state(), Locomotion::State::Air);
+    c.run(loco, forward(), 1.5f); // still pushing at the wall: no regrab
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_NEAR(c.feet().y, 0.0f, 0.05f);
+
+    jumpToHang(c, loco);
+    ASSERT_EQ(loco.state(), Locomotion::State::Hang);
+    Locomotion::Input up;
+    up.goUp = true;
+    c.run(loco, up, 0.1f);
+    ASSERT_EQ(loco.state(), Locomotion::State::Climb);
+    EXPECT_TRUE(loco.loseGrip());
+    c.run(loco, Locomotion::Input{}, 1.5f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_LT(c.feet().y, 0.1f); // back at the foot of the wall, not on top
+}
+
+// A wall a little over wallClimbMaxHeight can't be run up (Chaos Buddies'
+// base walls are 4.5 m for this): the run-up and jump end on the ground.
+TEST(Locomotion, WallJustOverTheClimbHeightCannotBeClimbed) {
+    Course c;
+    c.box({ 0, 2.25f, -6.0f }, { 3.0f, 2.25f, 0.15f }); // face near z = -5.85, top at 4.5
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player);
+    ASSERT_LT(loco.settings().wallClimbMaxHeight, 4.5f);
+    c.run(loco, forward(), 1.4f);
+    Locomotion::Input up = forward();
+    up.goUp = true;
+    bool held = false;
+    for (int i = 0; i < 150; ++i) {
+        loco.update(up, kDt);
+        c.world.step(kDt);
+        up.goUp = (i % 20) == 0; // keeps trying
+        held = held || loco.state() == Locomotion::State::Hang || loco.state() == Locomotion::State::Climb;
+    }
+    EXPECT_FALSE(held);
+    c.run(loco, Locomotion::Input{}, 1.0f); // the last jump lands
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+    EXPECT_LT(c.feet().y, 0.1f); // at the foot of the wall, not on it
+}
+
 // A 0.6 m thick, 3 m wall (the showcase lane's): too thin to stand on,
 // so there's no climb, but its top is an edge to hang from, at 15 fps.
 TEST(Locomotion, HangsFromAThinWallItCannotStandOn) {

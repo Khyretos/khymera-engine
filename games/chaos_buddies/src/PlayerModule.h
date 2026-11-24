@@ -99,6 +99,11 @@ public:
     // Chaos Buddies: carrying slows you (player.speedScale, and p2.speedScale for player 2).
     void setSpeedScale(float s) { m_speedScale = s < 0.1f ? 0.1f : (s > 1.0f ? 1.0f : s); }
     float speedScale() const { return m_speedScale; }
+    // Chaos Buddies' barbed wire: what the hands hold ("hang", "climb",
+    // "vault", "leap", "wallrun"; nullptr on the ground or in the air) and
+    // letting go of it (kke::Locomotion::loseGrip).
+    const char* gripState() const;
+    bool loseGrip() { return m_loco && m_loco->loseGrip(); }
     glm::vec3 position() const;
     glm::vec3 facing() const;
     // Carries `model` up in the right hand (a torch, a lantern; task 133c):

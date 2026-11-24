@@ -416,6 +416,17 @@ void PlayerModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_speedScale));
         return 1;
     });
+    // player.grip() -> "hang" | "climb" | "vault" | "leap" | "wallrun" | nil: what the hands hold.
+    vm.registerFunction("player", "grip", [this](lua_State* L) {
+        if (const char* g = gripState()) lua_pushstring(L, g);
+        else lua_pushnil(L);
+        return 1;
+    });
+    // player.loseGrip() -> true when the hands let go (and the body falls).
+    vm.registerFunction("player", "loseGrip", [this](lua_State* L) {
+        lua_pushboolean(L, loseGrip());
+        return 1;
+    });
     vm.registerFunction("player", "facing", [this](lua_State* L) {
         kke::ScriptVM::pushVec3(L, m_loco->facing());
         return 1;
@@ -437,6 +448,18 @@ glm::vec3 PlayerModule::position() const { return m_loco ? m_rigid->world().char
 
 void PlayerModule::holdAdjust(const glm::mat4& itemSpace) {
     if (m_mannequin) m_mannequin->setHeldAdjust(itemSpace);
+}
+
+const char* PlayerModule::gripState() const {
+    if (!m_loco) return nullptr;
+    switch (m_loco->state()) {
+    case kke::Locomotion::State::Hang: return "hang";
+    case kke::Locomotion::State::Climb: return "climb";
+    case kke::Locomotion::State::Vault: return "vault";
+    case kke::Locomotion::State::Leap: return "leap";
+    case kke::Locomotion::State::WallRun: return "wallrun";
+    default: return nullptr;
+    }
 }
 
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }

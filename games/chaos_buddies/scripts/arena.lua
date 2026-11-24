@@ -26,6 +26,8 @@
 -- breakable structures, so they carry their weight and fall when their
 -- supports go (D5). The frame material is data/match.json base_material.frame.
 --
+-- Every outer wall gets barbed wire coils on its top (data/match.json
+-- barbed_wire; a wall shape named with "no wire" gets none): shared.cb.wires.
 -- It leaves shared.cb.drops: {name, pos (top of the patch), radius, kind
 -- "centre" or "side"} for every "drop ..." shape, and in shared.cb.bases[team]:
 --   structure  the breakable id of the house (what the meter counts, 95%)
@@ -71,6 +73,7 @@ local BEAM = 0.25      -- the steel beam along the top
 local SPACING = 4      -- a column at least every 4 m
 local FOOT = 0.3       -- the footing under each column: held by the ground, not part of the 90%
 local ROOF_STRIP = 2   -- roof strips about 2 m wide
+local WIRE = match.barbed_wire or {} -- coils on the outer walls' tops (data/match.json)
 
 local TEAM_COLOUR = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
 
@@ -131,7 +134,7 @@ for _, b in ipairs(plain) do block(b.pos, b.size, b.yaw, b.material) end
 
 -- One wall box as frame parts. cols: the team's columns so far (corners are
 -- shared: a column within a thickness of one already there is not doubled).
-local function wallParts(b, parts, cols, gateBox)
+local function wallParts(b, parts, cols, wire)
   local sz = worldSize(b)
   local alongX = sz.x >= sz.z
   local len, thick = alongX and sz.x or sz.z, alongX and sz.z or sz.x
@@ -200,6 +203,15 @@ local function wallParts(b, parts, cols, gateBox)
   end
   -- the beam along the whole top (over the gaps too: a lintel)
   add("beam", at((a0 + a1) / 2, top - BEAM / 2), size(len, BEAM), frameMat)
+  -- barbed wire coils on the beam, in pieces that fall with the wall under them
+  if wire then
+    local h, w = WIRE.height_m or 0.35, math.min(WIRE.width_m or 0.3, thick + 0.1)
+    local n = math.max(1, math.floor(len / (WIRE.piece_m or 2) + 0.5))
+    local piece = len / n
+    for k = 1, n do
+      add("wire", at(a0 + piece * (k - 0.5), top + h / 2), size(piece - 0.04, h), "steel")
+    end
+  end
 end
 
 -- The steel gate in the gap: two leaves beside the person door and a strip
@@ -243,7 +255,7 @@ end
 
 -- Panels break into ~0.45 m pieces, columns into 3 lengths, beams into 2 m
 -- lengths, roof strips into 1 m pieces.
-local CHUNK = { panel = 0.45, column = 0.9, beam = 2.0, roof = 1.0, gate = 1.0, footing = 0 }
+local CHUNK = { panel = 0.45, column = 0.9, beam = 2.0, roof = 1.0, gate = 1.0, footing = 0, wire = 1.0 }
 local function build(centre, parts)
   local list = {}
   for _, p in ipairs(parts) do
@@ -297,7 +309,7 @@ for _, id in ipairs(order) do
 
     local cols = {}
     local wall = {}
-    for _, b in ipairs(t.walls) do wallParts(b, wall, cols) end
+    for _, b in ipairs(t.walls) do wallParts(b, wall, cols, not (b.name or ""):lower():find("no wire")) end
     if t.gate then gateParts(t.gate, t.door, wall) end
     local house = {}
     for _, b in ipairs(t.house) do wallParts(b, house, cols) end
@@ -385,7 +397,7 @@ end
 -- C4 aimed at the house went through to the far outer wall). A part counts as
 -- gone once a ray across its middle finds nothing there (checked every 2 s).
 local standing = {} -- {lo, hi, part, team}
-local TALL = { panel = true, column = true, beam = true, gate = true }
+local TALL = { panel = true, column = true, beam = true, gate = true, wire = true }
 for team, b in pairs(shared.cb.bases) do
   for _, list in ipairs({ b.parts, b.wall.parts }) do
     for _, part in ipairs(list) do
@@ -395,6 +407,11 @@ for team, b in pairs(shared.cb.bases) do
       end
     end
   end
+end
+-- The barbed wire pieces, for wire.lua: {lo, hi, part, team}, world space.
+shared.cb.wires = {}
+for _, st in ipairs(standing) do
+  if st.part.kind == "wire" then shared.cb.wires[#shared.cb.wires + 1] = st end
 end
 timer.Create("cb.arena.gone", 2, 0, function()
   for _, s in ipairs(standing) do

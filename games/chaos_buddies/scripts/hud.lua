@@ -2,7 +2,7 @@
 -- hud.lua: the HUD and the win screen (docs/SPEC.md section 3, rows 4 and 14).
 -- Top: both bases' demolition gauges and the match time.
 -- Bottom left: what you carry (a crate, or the item and its rounds left),
--- the slap charge and the spawn protection countdown (MVP 1.8 and 1.10).
+-- your health, the slap charge and the spawn protection countdown (MVP 1.8 and 1.10).
 -- The win screen opens on the MatchOver hook (rules.lua); "Play again" or
 -- Enter / A starts a new match (cb.restart).
 
@@ -31,6 +31,7 @@ local hud = ui.open([[
   #me1 { left: 28dp; }
   #me2 { left: 51%; display: none; }
   .hand { padding: 8dp 12dp; background-color: #10141ec0; border-radius: 9dp; }
+  .health { margin-top: 6dp; font-size: 16dp; color: #e8e4dc; }
   .protect { display: none; margin-top: 8dp; padding: 6dp 12dp; background-color: #2d6a3cd0; border-radius: 9dp; }
   .slapbar { height: 8dp; margin-top: 8dp; background-color: #00000080; border-radius: 4dp; }
   .slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
@@ -45,8 +46,8 @@ local hud = ui.open([[
     <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
     <div id="clock"></div>
   </div>
-  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="slotname">WEAPON</div><div id="weapname1">empty</div></div><div class="slot" id="tool1"><div class="slotname">TOOL</div><div id="toolname1">empty</div></div></div><div class="hand" id="hand1">Hands free</div><div class="slapbar"><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
-  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="slotname">WEAPON</div><div id="weapname2">empty</div></div><div class="slot" id="tool2"><div class="slotname">TOOL</div><div id="toolname2">empty</div></div></div><div class="hand" id="hand2">Hands free</div><div class="slapbar"><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
+  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="slotname">WEAPON</div><div id="weapname1">empty</div></div><div class="slot" id="tool1"><div class="slotname">TOOL</div><div id="toolname1">empty</div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
+  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="slotname">WEAPON</div><div id="weapname2">empty</div></div><div class="slot" id="tool2"><div class="slotname">TOOL</div><div id="toolname2">empty</div></div></div><div class="hand" id="hand2">Hands free</div><div class="health" id="health2">Health 100</div><div class="slapbar"><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
   <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">Play again</div></div>
 </body>
 </rml>]])
@@ -90,6 +91,8 @@ local KEYS = {
   p1 = { put = "E puts it down, hold E throws", use = "left mouse uses it, R swaps, G puts it away", slap = "F slaps", stow = "G" },
   p2 = { put = "Y puts it down, hold Y throws", use = "right trigger uses it, d-pad right swaps, LB puts it away", slap = "X slaps", stow = "LB" },
 }
+local hurtAt = {} -- when each person was last hurt: the health line flashes red
+hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = kke.time() end)
 hook.Add("Think", "cb.hud.me", function()
   local cbs = shared.cb
   if not (cbs and cbs.each) then return end
@@ -119,6 +122,11 @@ hook.Add("Think", "cb.hud.me", function()
       prop(slot .. n, "border-color", active and "#ffcc44" or "#00000000")
     end
     prop("slapfill" .. n, "width", string.format("%d%%", math.floor((cbs.slapCharge and cbs.slapCharge(person.id) or 0) * 100)))
+    if cbs.health then
+      local h = cbs.health(person.id)
+      set("health" .. n, string.format("Health %d", math.ceil(h)))
+      prop("health" .. n, "color", (hurtAt[person.id] or -10) > kke.time() - 0.6 and "#ff5544" or "#e8e4dc")
+    end
     local p = cbs.protectedFor and cbs.protectedFor(person.id) or 0
     if p > 0 then
       prop("protect" .. n, "display", "block")
