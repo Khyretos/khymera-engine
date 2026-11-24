@@ -25,6 +25,7 @@
 #   ./kke get FILE KEY | set FILE KEY VALUE | assets [PATTERN] | docs WORDS | lessons WORDS
 #   ./kke open NAME             the project in the editor, with the live link on
 #   ./kke live ping|lua|command|shot|problems|log|quit   talk to the open project
+#   ./kke verify NAME | verify scenarios   check a body's motion frame by frame (kke/MotionVerifier.h)
 #   ./kke mcp                   all of the above as an MCP server (Claude, a local model)
 #   ./kke install-icon          add the Kreative Kompas icon to your desktop's
 #                               taskbar and menu (Linux; no sudo)
@@ -165,7 +166,7 @@ project)
 		exec python3 "$tool" --root "$(repo)" "$@"
 	fi
 	agent project "$@" ;;
-projects | new | bake | build | run | shot | log | refs | check | files | read | write | get | set | assets | docs | lessons | open | live | mcp)
+projects | new | bake | build | run | shot | log | refs | check | verify | files | read | write | get | set | assets | docs | lessons | open | live | mcp)
 	agent "$cmd" "$@" ;;
 gen) run tools kke_gen "$@" ;;
 kit) run tools kke_kit "$@" ;;

@@ -93,6 +93,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         fr.dt = dt;
         fr.velocity = glm::vec3(0, 0, speed);
         fr.feetDown = (ik.footDown(CharacterIk::Left) ? 1 : 0) | (ik.footDown(CharacterIk::Right) ? 2 : 0);
+        fr.ground = query; // and the footing checked against the steps
         fr.context = f < still ? "standing" : speed < sc.speed ? "speeding up" : "at pace";
         const bool bad = verify.feed(fr) > 0;
         if (dump == 1 && bad)

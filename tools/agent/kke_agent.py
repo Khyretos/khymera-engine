@@ -412,8 +412,20 @@ def op_verify(a):
                 found.append(ln.split("motion verifier at ", 1)[1].strip())
     except OSError:
         pass
-    return {"ok": bool(end) and end.startswith("PASS"), "report": end or "no report: the project has no animated player body (or it did not run)",
-            "frames_with_problems": found[:200], "log": r["log"]}
+    if not end:
+        # Say why: a program built before the verifier, no player body, or it did not run.
+        exe = pathlib.Path(find_project(a.name)["exe"])
+        try:
+            has = b"motion verifier at the end" in exe.read_bytes()
+        except OSError:
+            has = True
+        if not has:
+            end = (f"no report: {exe} was built before the motion verifier (task 218-34): build it again, or update the play folder "
+                   f"(KKE_BIN={bin_dir()})")
+        else:
+            end = f"no report: {a.name} has no animated player body with the verifier (games copied from games/template before 218-34 need its PlayerBody), or it did not run: see the log"
+        return {"ok": False, "report": end, "frames_with_problems": found[:200], "log": r["log"], "program": str(exe)}
+    return {"ok": end.startswith("PASS"), "report": end, "frames_with_problems": found[:200], "log": r["log"]}
 
 
 def parse_env(items):

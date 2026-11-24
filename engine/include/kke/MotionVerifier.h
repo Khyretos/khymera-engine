@@ -15,6 +15,8 @@
 //            ahead of it (falling back; a hard stop may) or both behind at a walk (falling forward;
 //            a start or a run may)
 //   Airborne both feet off the ground without a jump or a fall
+//   Footing  a sole sunk into the ground (a heel in a step), or a standing foot half off an edge (with a ground query)
+//   Fluidity the hips falling behind the body's pace, or both feet standing still while it moves on (stop and decide)
 //   Twitch   a joint moving faster or sharper than the clip moves it (kke/MotionLimits.h TwitchMeter)
 // The engine's own scenarios (the kerb, the run start, carrying) run in tests/test_motion_verifier.cpp
 // and through runLocomotionScenario below; engine/src/animation/procedural/README.md explains it.
@@ -38,7 +40,7 @@ namespace kke {
 
 class MotionVerifier {
 public:
-    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Twitch, Count };
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Count };
     static const char* kindName(Kind k);
 
     struct Limits {
@@ -57,6 +59,12 @@ public:
         float steadyAccel = 2.0f;    // m/s^2: speeding up or slowing down harder than this is a start or a stop (see feed)
         float runSpeed = 2.5f;       // m/s: from here on a run's flight (both feet up) is fine
         float soleDown = 0.03f;      // m: a sole this close to the ground is down (with a ground query)
+        float sink = 0.03f;          // m a sole (heel or ball) may be under the ground under it (with a ground query)
+        float fluidSpeed = 1.0f;     // m/s: from here on the body is going somewhere and must keep going (fluidity)
+        float speedDip = 0.25f;      // share of the pace the hips may fall behind it (smoothed over 0.1 s)
+        float stepLate = 1.6f;       // x the usual time between landings: a step this much later is held back
+        float pauseTime = 0.35f;     // s both feet may stand together at pace (a walk's double support is about 0.1-0.2 s)
+        float edgeDrop = 0.05f;      // m: a standing foot whose heel and ball have ground this far apart under them is half off an edge
         TwitchMeter::Limits twitch;
     };
 
@@ -77,7 +85,7 @@ public:
         float dt = 1.0f / 60.0f;
         glm::vec3 velocity{0.0f};       // the body's, world
         int feetDown = -1;              // which feet stand: bit 0 left, bit 1 right (CharacterIk::footDown); -1: from `ground`
-        GroundQuery ground;             // the ground under the feet (needed when feetDown is -1)
+        GroundQuery ground;             // the ground under the feet (needed when feetDown is -1; with it, Footing is checked too)
         bool airOk = false;             // jumping, falling, a ragdoll, a vault: both feet up is fine, no balance check
         std::vector<Target> grips;      // hands that should be on a grip
         std::vector<Target> handTargets, footTargets; // IK targets
@@ -103,6 +111,10 @@ public:
         uint64_t frames = 0;
         uint64_t framesBad = 0;     // frames with any violation
         std::vector<Violation> violations; // worst first
+        double speedKept = 1.0;     // fluidity: the hips' mean pace over the body's while it moved (1 = all of it)
+        float speedKeptMin = 1.0f;  // the least, over about 0.1 s
+        float stepEvenness = 1.0f;  // 1 - the spread of the times between landings over their mean (1: a steady rhythm)
+        uint64_t steps = 0;         // landings timed at pace
         bool pass() const { return violations.empty(); }
         uint64_t count(Kind k) const; // frames of that kind, all parts
         std::string text() const;     // for a log or a test's output: one line a violation, PASS/FAIL first
@@ -144,6 +156,14 @@ private:
     std::string m_lastLine;
     uint64_t m_twitchOverBefore = 0;
     glm::vec3 m_lastVel{0.0f};
+    glm::vec3 m_lastPelvis{0.0f}, m_pelvisVel{0.0f}, m_bodyVel{0.0f};
+    bool m_havePelvis = false, m_pelvisVelOk = false;
+    float m_bothDownFor = 0.0f, m_keptMin = 1.0f;
+    double m_keptSum = 0.0, m_clock = 0.0, m_lastLanding = -1.0, m_gapSum = 0.0, m_gapSq = 0.0;
+    float m_gapMean = 0.0f;
+    uint64_t m_gaps = 0;
+    bool m_wasDown[2] = { true, true };
+    uint64_t m_keptFrames = 0;
     bool m_haveVel = false;
 };
 
