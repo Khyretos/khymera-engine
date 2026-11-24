@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**500 headers, 10847 public declarations, 10838 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**501 headers, 10859 public declarations, 10850 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -105,11 +105,12 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 32 |
 | `EffectFields.h` | EffectFields: what the particle effect editor knows about one layer of an effect (task 158-37). | 11 | 11 |
 | `EngineError.h` | Where a fault most likely originates — used to frame the Emergency Log differently depending on the answer ("check your script" vs. | 7 | 7 |
-| `EngineSettings.h` | Credit: see kke/Smaa.h. | 14 | 14 |
+| `EngineSettings.h` | Credit: see kke/Smaa.h. | 15 | 15 |
 | `EngineSound.h` | A car's sound, synthesized: the engine and the tyres, from nothing but the revs, the throttle and how much the tyres slide. | 14 | 14 |
 | `EnvMap.h` | Learned from, written anew (nothing copied): Karis 2013, "Real Shading in Unreal Engine 4" (SIGGRAPH 2013, Physically Based Shading course)… | 12 | 12 |
 | `Equipment.h` | Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of… | 33 | 33 |
 | `FaceRig.h` | Facial animation on blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weights of a face's morph targets from what you say you want (an… | 21 | 21 |
+| `FirstPersonBody.h` | Full-body first person (Kees 2026-11-24): the camera sits at the eyes of the drawn body, the way third-person games do their first-person v… | 9 | 9 |
 | `FloatingBodies.h` | Rigid bodies that float, bob, roll and sink in kke::OceanWaves. | 14 | 14 |
 | `FluidGpu.h` | The particle liquid's neighbour search on the GPU (docs/OPTIMIZATION.md #45): the 27-cell queries that cost about half of a kke::ParticleFl… | 2 | 2 |
 | `FluidSpray.h` | Water spray: the drops a splash throws into the air, drawn as soft, see-through streaks instead of balls (task 140: lit spheres read as bea… | 7 | 7 |
@@ -455,7 +456,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
 | `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 8 | 8 |
-| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 25 | 25 |
+| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 27 | 27 |
 | `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 10 |
 | `modules/VoiceModule.h` | Voice chat (docs/NETWORKING.md "Voice"): the microphone, coded with Opus, sent through NetModule, played back where each speaker stands. | 26 | 26 |
 | `modules/WebMicInput.h` | The microphone in a browser (web builds only; docs/WEB.md "Voice chat"). | 6 | 6 |

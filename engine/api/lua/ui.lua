@@ -35,6 +35,14 @@ function ui.class(doc, id, name, on) end
 ---@param doc Handle From ui.open or ui.load
 function ui.close(doc) end
 
+--- The look is the player's, in Settings > Controls > CROSSHAIR: a cross or a dot (or off), how
+--- many pixels wide, and how thick a cross's lines are (EngineSettings::crosshair). Every game
+--- that aims uses this one, so the setting works the same everywhere. ui.crosshair() with no
+--- argument only tells whether it shows.
+---@param on? boolean true shows it, false hides it
+---@return boolean was Whether it showed before the call
+function ui.crosshair(on) end
+
 --- A copy follows the pointer and the element stays put until an onDrop handler moves it.
 ---@param doc Handle A document this script opened
 ---@param id string The element's id
