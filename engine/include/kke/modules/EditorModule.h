@@ -336,6 +336,8 @@ public:
     // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
     bool installerActive();
     bool installerScreen();
+    bool startScreenActive(); // the start screen: started on its own or with a folder to open (EditorStartUi.cpp)
+    bool startScreen();
     // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
     void assistantStart(const std::string& said, const std::string& audio);
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.

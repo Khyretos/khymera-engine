@@ -4,6 +4,10 @@
 #include "kke/RuntimeFolder.h"
 #include "kke/Window.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <cstdlib>
 #include <fstream>
 #include <system_error>
@@ -229,6 +233,21 @@ void Run::work() {
             const std::string exe = (to / "bin" / "editor" / "kke_editor.exe").string();
             url << "[InternetShortcut]\r\nURL=file:///" << exe << "\r\nIconFile=" << exe << "\r\nIconIndex=0\r\n";
         }
+        // Right-click a folder > Open with Kreative Kompas (this user's own Classes, no admin): the editor opens the
+        // game in it (its first argument, ProjectList.h folderArgument).
+        {
+            const std::wstring exe = (to / "bin" / "editor" / "kke_editor.exe").wstring();
+            const std::wstring command = L"\"" + exe + L"\" \"%1\"";
+            auto set = [](const wchar_t* key, const wchar_t* name, const std::wstring& value) {
+                HKEY k = nullptr;
+                if (RegCreateKeyExW(HKEY_CURRENT_USER, key, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) != ERROR_SUCCESS) return;
+                RegSetValueExW(k, name, 0, REG_SZ, reinterpret_cast<const BYTE*>(value.c_str()), DWORD((value.size() + 1) * sizeof(wchar_t)));
+                RegCloseKey(k);
+            };
+            set(L"Software\\Classes\\Directory\\shell\\KreativeKompas", nullptr, L"Open with Kreative Kompas");
+            set(L"Software\\Classes\\Directory\\shell\\KreativeKompas", L"Icon", exe);
+            set(L"Software\\Classes\\Directory\\shell\\KreativeKompas\\command", nullptr, command);
+        }
 #else
         const char* data = std::getenv("XDG_DATA_HOME");
         const fs::path share = data && *data ? fs::path(data) : fs::path(home()) / ".local" / "share";
@@ -239,8 +258,10 @@ void Run::work() {
                       fs::copy_options::overwrite_existing, ec);
         std::ofstream entry(share / "applications" / (std::string(kAppIdentifier) + ".desktop"));
         entry << "[Desktop Entry]\nType=Application\nName=Kreative Kompas\nComment=Make games: the Kreative Kompas editor\n"
-              << "Exec=\"" << (to / "kke").string() << "\" editor\nIcon=" << kAppIdentifier << "\nTerminal=false\n"
-              << "Categories=Development;Game;\nStartupWMClass=" << kAppIdentifier << "\n";
+              << "Exec=\"" << (to / "kke").string() << "\" editor %f\nIcon=" << kAppIdentifier << "\nTerminal=false\n"
+              << "Categories=Development;Game;\nStartupWMClass=" << kAppIdentifier << "\n"
+              // A folder's right-click menu offers it (Open With): the editor opens the game in that folder.
+              << "MimeType=inode/directory;\n";
 #endif
         stepDone(next++);
     }
@@ -255,7 +276,8 @@ bool openInstalled(const fs::path& folder, std::string* error) {
     platform::ProcessSpec spec;
 #ifdef _WIN32
     spec.args = { (folder / "bin" / "editor" / "kke_editor.exe").string() };
-    spec.setEnvironment = { { "KKE_REPO", folder.string() }, { "KKE_BIN", (folder / "bin").string() }, { "KKE_INSTALL", "1" } };
+    spec.setEnvironment = { { "KKE_REPO", folder.string() }, { "KKE_BIN", (folder / "bin").string() }, { "KKE_INSTALL", "1" },
+                            { "KKE_EDITOR_PAGE", "projects" }, { "KKE_LIVE", "1" } };
 #else
     spec.args = { (folder / "kke").string(), "editor" };
 #endif

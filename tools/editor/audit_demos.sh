@@ -47,7 +47,9 @@ failed=0
 count() { # count NAME DUMP: the number after NAME on the dump's counts line
 	sed -n 's/^counts:.*'"$1"' \([0-9]*\).*/\1/p' "$2" | head -1
 }
-for exe in "$bin"/demos/* "$bin"/games/* "$bin"/editor/kke_editor; do
+# editor/kke_editor is left out: started as the editor it shows the start screen (EditorStartUi.cpp), and its game is
+# games/starter_game, in the list already.
+for exe in "$bin"/demos/* "$bin"/games/*; do
 	[ -x "$exe" ] && [ -f "$exe" ] || continue
 	name="$(basename "$exe")"
 	dump="$out/$name.txt"

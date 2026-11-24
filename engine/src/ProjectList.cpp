@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <memory>
 #include <regex>
 #include <sstream>
@@ -36,8 +37,10 @@ std::string readText(const fs::path& p) {
 
 bool isRepo(const fs::path& d) {
     std::error_code ec;
-    // engine/include/kke too: a build folder has demos/, games/ and engine/ of its own (its object files).
-    return fs::is_directory(d / "demos", ec) && fs::is_directory(d / "games", ec) && fs::is_directory(d / "engine" / "include" / "kke", ec);
+    // The engine's source folder: engine/include/kke too, as a build folder has demos/, games/ and engine/ of its own
+    // (its object files). An installed Kreative Kompas (docs/INSTALL.md) has no engine/: its games/ and its install mark.
+    if (!fs::is_directory(d / "games", ec)) return false;
+    return (fs::is_directory(d / "demos", ec) && fs::is_directory(d / "engine" / "include" / "kke", ec)) || fs::exists(d / ".kke-install", ec);
 }
 
 std::string lower(std::string s) {
@@ -71,6 +74,55 @@ std::string targetOf(const std::string& text) {
 }
 
 
+namespace {
+
+// One project folder as a Project: its game.json, its program (built into `programs`), or the program it runs in.
+// `starterHost`: a folder with no program of its own and no host (a folder someone made by hand) runs in the
+// starter game, as an install's Lua-only games do.
+Project readProject(const fs::path& d, const std::string& kind, const fs::path& programs, bool starterHost) {
+    std::error_code ec;
+    Project p;
+    p.name = d.filename().string();
+    p.kind = kind;
+    p.title = p.name;
+    p.dir = d;
+    std::string host;
+    if (fs::exists(d / "game.json", ec)) {
+        const nlohmann::json j = nlohmann::json::parse(readText(d / "game.json"), nullptr, false);
+        if (j.is_object()) {
+            if (j.contains("title") && j["title"].is_string()) p.title = j["title"].get<std::string>();
+            if (j.contains("description") && j["description"].is_string()) p.description = j["description"].get<std::string>();
+            if (j.contains("tags") && j["tags"].is_array())
+                for (const auto& t : j["tags"])
+                    if (t.is_string()) p.tags.push_back(t.get<std::string>());
+            if (j.contains("host") && j["host"].is_string()) host = j["host"].get<std::string>();
+        }
+    }
+    p.target = targetOf(readText(d / "CMakeLists.txt"));
+    p.library = p.target.empty() && host.empty() && std::find(p.tags.begin(), p.tags.end(), "library") != p.tags.end();
+    if (p.target.empty() && host.empty() && starterHost && !p.library) host = "starter_game";
+    const auto programOf = [&](const std::string& target) {
+#ifdef _WIN32
+        const std::string file = target + ".exe";
+#else
+        const std::string file = target;
+#endif
+        for (const fs::path& candidate : { programs / (kind == "demo" ? "demos" : "games"), programs / "games", programs / "demos", programs })
+            if (fs::is_regular_file(candidate / file, ec)) return candidate / file;
+        return fs::path();
+    };
+    if (!p.target.empty()) p.program = programOf(p.target);
+    // A game whose own program is not built (an install has no compiler) but that names a host runs there.
+    if (p.program.empty() && !host.empty()) {
+        p.target = host;
+        p.scripts = d / "scripts";
+        p.program = programOf(host);
+    }
+    return p;
+}
+
+} // namespace
+
 std::vector<Project> list(const fs::path& repo, const fs::path& programs) {
     std::vector<Project> out;
     for (const auto& [kind, folder] : { std::pair<const char*, const char*>{ "demo", "demos" }, { "game", "games" } }) {
@@ -79,48 +131,100 @@ std::vector<Project> list(const fs::path& repo, const fs::path& programs) {
         for (fs::directory_iterator it(repo / folder, ec), end; !ec && it != end; it.increment(ec))
             if (it->is_directory(ec)) dirs.push_back(it->path());
         std::sort(dirs.begin(), dirs.end());
-        for (const fs::path& d : dirs) {
-            const bool manifest = fs::exists(d / "game.json", ec);
-            if (!manifest && !fs::exists(d / "CMakeLists.txt", ec)) continue;
-            Project p;
-            p.name = d.filename().string();
-            p.kind = kind;
-            p.title = p.name;
-            p.dir = d;
-            std::string host;
-            if (manifest) {
-                const nlohmann::json j = nlohmann::json::parse(readText(d / "game.json"), nullptr, false);
-                if (j.is_object()) {
-                    if (j.contains("title") && j["title"].is_string()) p.title = j["title"].get<std::string>();
-                    if (j.contains("description") && j["description"].is_string()) p.description = j["description"].get<std::string>();
-                    if (j.contains("tags") && j["tags"].is_array())
-                        for (const auto& t : j["tags"])
-                            if (t.is_string()) p.tags.push_back(t.get<std::string>());
-                    if (j.contains("host") && j["host"].is_string()) host = j["host"].get<std::string>();
-                }
-            }
-            p.target = targetOf(readText(d / "CMakeLists.txt"));
-            if (p.target.empty() && !host.empty()) {
-                p.target = host;
-                p.scripts = d / "scripts";
-            }
-            p.library = p.target.empty() && std::find(p.tags.begin(), p.tags.end(), "library") != p.tags.end();
-            if (!p.target.empty()) {
-#ifdef _WIN32
-                const std::string file = p.target + ".exe";
-#else
-                const std::string file = p.target;
-#endif
-                for (const fs::path& candidate : { programs / folder, programs / "games", programs / "demos", programs })
-                    if (fs::is_regular_file(candidate / file, ec)) {
-                        p.program = candidate / file;
-                        break;
-                    }
-            }
-            out.push_back(std::move(p));
-        }
+        for (const fs::path& d : dirs)
+            if (fs::exists(d / "game.json", ec) || fs::exists(d / "CMakeLists.txt", ec)) out.push_back(readProject(d, kind, programs, false));
     }
     return out;
+}
+
+std::optional<Project> projectAt(const fs::path& folder, const fs::path& programs, std::string* why) {
+    std::error_code ec;
+    fs::path d = fs::weakly_canonical(fs::absolute(folder, ec), ec);
+    // A file in a project (its game.json, a script) opens the project it is in.
+    for (fs::path up = d; !up.empty(); up = up.parent_path()) {
+        if (fs::exists(up / "game.json", ec)) {
+            d = up;
+            break;
+        }
+        if (up == up.root_path()) break;
+    }
+    if (!fs::is_directory(d, ec)) {
+        if (why) *why = folder.string() + " is not a folder";
+        return std::nullopt;
+    }
+    if (!fs::exists(d / "game.json", ec) && !fs::exists(d / "CMakeLists.txt", ec)) {
+        if (why) *why = d.string() + " is not a game: a game's folder has a game.json (make one with New game)";
+        return std::nullopt;
+    }
+    const std::string kind = d.parent_path().filename() == "demos" ? "demo" : "game";
+    return readProject(d, kind, programs, true);
+}
+
+std::string folderArgument() {
+    std::string arg;
+#ifdef _WIN32
+    // The command line as Windows keeps it: the program (quoted or not), then the rest; "%1" in the right-click entry
+    // arrives quoted.
+    const wchar_t* line = GetCommandLineW();
+    if (!line) return {};
+    std::wstring w = line;
+    size_t at = 0;
+    if (!w.empty() && w[0] == L'"') {
+        at = w.find(L'"', 1);
+        at = at == std::wstring::npos ? w.size() : at + 1;
+    } else {
+        at = w.find(L' ');
+        if (at == std::wstring::npos) at = w.size();
+    }
+    std::wstring rest = w.substr(at);
+    while (!rest.empty() && rest.front() == L' ') rest.erase(rest.begin());
+    while (!rest.empty() && rest.back() == L' ') rest.pop_back();
+    if (rest.size() >= 2 && rest.front() == L'"' && rest.back() == L'"') rest = rest.substr(1, rest.size() - 2);
+    if (rest.empty()) return {};
+    const int n = WideCharToMultiByte(CP_UTF8, 0, rest.c_str(), int(rest.size()), nullptr, 0, nullptr, nullptr);
+    arg.resize(size_t(n > 0 ? n : 0));
+    if (n > 0) WideCharToMultiByte(CP_UTF8, 0, rest.c_str(), int(rest.size()), arg.data(), n, nullptr, nullptr);
+#elif defined(__linux__)
+    const std::string all = readText("/proc/self/cmdline"); // the arguments, each ended by a zero
+    const size_t first = all.find('\0');
+    if (first == std::string::npos || first + 1 >= all.size()) return {};
+    arg = all.substr(first + 1, all.find('\0', first + 1) - first - 1);
+#endif
+    std::error_code ec;
+    return !arg.empty() && fs::is_directory(arg, ec) ? arg : std::string();
+}
+
+bool startedAsEditor() {
+    std::string self;
+#ifdef _WIN32
+    wchar_t path[MAX_PATH] = {};
+    const DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+    self = fs::path(std::wstring(path, n)).stem().string();
+#elif defined(__linux__)
+    const std::string all = readText("/proc/self/cmdline"); // argv[0] as started: the link's name, kke_editor
+    self = fs::path(all.substr(0, all.find('\0'))).stem().string();
+#endif
+    return self.rfind("kke_editor", 0) == 0;
+}
+
+std::vector<fs::path> readRecent(const fs::path& file) {
+    std::vector<fs::path> out;
+    const nlohmann::json j = nlohmann::json::parse(readText(file), nullptr, false);
+    std::error_code ec;
+    if (j.is_array())
+        for (const auto& f : j)
+            if (f.is_string() && fs::is_directory(f.get<std::string>(), ec)) out.emplace_back(f.get<std::string>());
+    return out;
+}
+
+void addRecent(const fs::path& file, const fs::path& folder) {
+    std::error_code ec;
+    const fs::path mine = fs::weakly_canonical(fs::absolute(folder, ec), ec);
+    nlohmann::json j = nlohmann::json::array({ mine.string() });
+    for (const fs::path& f : readRecent(file))
+        if (f != mine && j.size() < 12) j.push_back(f.string());
+    fs::create_directories(file.parent_path(), ec);
+    std::ofstream(file) << j.dump(1) << "\n";
 }
 
 std::string kindOf(const fs::path& file) {
@@ -177,7 +281,7 @@ bool open(const Project& project, std::string* error) {
     spec.detached = true; // it keeps running on its own
     spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", "1" }, { "KKE_PROJECT_DIR", project.dir.string() } };
     if (!project.scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", project.scripts.string());
-    spec.unsetEnvironment = { "KKE_EDITOR_PAGE" }; // the project opens on its scene, not on this list
+    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" }; // the project opens on its scene, not on the start screen
     std::string why;
     if (!platform::Process::start(spec, &why)) {
         if (error) *error = "can't start " + spec.args[0] + ": " + why;

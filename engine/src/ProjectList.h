@@ -11,6 +11,7 @@
 // command_kit): other projects build it in, there is nothing to open.
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -37,6 +38,26 @@ std::filesystem::path findRepo(const std::filesystem::path& from);
 std::string targetOf(const std::string& cmakeText);
 // Every project under `repo`, demos then games, by name; `programs` is the bin/ folder.
 std::vector<Project> list(const std::filesystem::path& repo, const std::filesystem::path& programs);
+
+// The project a folder is (or the project a file is in): any folder with a game.json, inside the engine's games/ and
+// demos/ or anywhere else. One without a program of its own runs in the program its game.json's "host" names, else in
+// the starter game (Lua only). nullopt and why when the folder is not a game.
+std::optional<Project> projectAt(const std::filesystem::path& folder, const std::filesystem::path& programs, std::string* why = nullptr);
+
+// The folder this program was started with, as its first argument ("" when none, or when it is not a folder): how
+// "Open with Kreative Kompas" on a folder (the file manager's right-click, docs/INSTALL.md) and dropping a folder on the
+// editor's program reach the start screen.
+std::string folderArgument();
+
+// True when this program was started as the editor (bin/editor/kke_editor, the menu entry, the desktop icon), not as a
+// game: it then shows the start screen when no project was named.
+bool startedAsEditor();
+
+// The projects opened last, newest first (the start screen's Recent list): kept as a JSON list of folders in `file`.
+// Folders that are gone are left out.
+std::vector<std::filesystem::path> readRecent(const std::filesystem::path& file);
+// Puts `folder` first in that list (at most 12 kept).
+void addRecent(const std::filesystem::path& file, const std::filesystem::path& folder);
 
 // What a file is, by extension (the same groups as ./kke project): scripts, code, data, ui, docs,
 // models, animations (a model file in an animations/ folder too), textures, sounds, shaders, other.

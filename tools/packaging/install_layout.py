@@ -46,11 +46,16 @@ exec "$here/bin/kke" "$@"
 """
 
 LAUNCHER_CMD = """@echo off
-rem Kreative Kompas, installed (docs/INSTALL.md): kke editor opens the editor on its project list.
+rem Kreative Kompas, installed (docs/INSTALL.md): kke editor opens the start screen, kke editor <folder> a game.
 set "KKE_REPO=%~dp0"
 set "KKE_BIN=%~dp0bin"
 set "KKE_INSTALL=1"
-if "%1"=="editor" ( start "" "%~dp0bin\\editor\\kke_editor.exe" ) else ( python "%~dp0tools\\agent\\kke_agent.py" %* )
+if /I not "%~1"=="editor" ( python "%~dp0tools\\agent\\kke_agent.py" %* & exit /b )
+rem kke editor: the start screen. kke editor <folder>: that game.
+set "KKE_EDITOR_PAGE=projects"
+set "KKE_LIVE=1"
+if not "%~2"=="" set "KKE_OPEN=%~f2"
+start "" "%~dp0bin\\editor\\kke_editor.exe"
 """
 
 RULES = """# What agents may and may not do here

@@ -481,6 +481,7 @@ set(ENGINE_SOURCES
     src/modules/EditorSearchUi.cpp
     src/modules/EditorAssistantUi.cpp
     src/modules/EditorInstallerUi.cpp
+    src/modules/EditorStartUi.cpp
     src/modules/EditorVoxelUi.cpp
     src/modules/EditorTerrainUi.cpp
     src/modules/EditorTimelineUi.cpp
