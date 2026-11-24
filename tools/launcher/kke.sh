@@ -3,8 +3,8 @@
 # The build copies this file to bin/kke; downloads have it at the top.
 #
 #   ./kke                       what there is, and how to start it
-#   ./kke editor                the editor, on its Projects page: double-click a project to open it
-#   ./kke editor climb_race     that project, with the editor open around it
+#   ./kke editor                the start screen: recent projects, every game and demo, Open folder, New game
+#   ./kke editor climb_race     that project, with the editor open around it (a name or any game's folder)
 #   ./kke game racing           a game          (bin/games/)
 #   ./kke demo cloth            a feature demo  (bin/demos/; "_demo" may be left out)
 #   ./kke tool kke_cook ...     a helper program (bin/tools/)
@@ -153,7 +153,18 @@ cmd="$1"
 shift
 case "$cmd" in
 editor)
-	if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then agent open "$@"; fi
+	# ./kke editor: the start screen (recent projects, every game and demo, Open folder, New game).
+	# ./kke editor <folder or name>: that game, straight away (the start screen opens it and closes).
+	if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
+		target="$1" asked="$1"
+		shift
+		if [ ! -d "$target" ]; then
+			r="$(repo)"
+			if [ -d "$r/games/$target" ]; then target="$r/games/$target"; elif [ -d "$r/demos/$target" ]; then target="$r/demos/$target"; fi
+		fi
+		[ -e "$target" ] || die "no game folder or game named '$asked' (./kke projects lists them)"
+		export KKE_OPEN="$(cd "$(dirname "$target")" && pwd)/$(basename "$target")"
+	fi
 	KKE_EDITOR_PAGE="${KKE_EDITOR_PAGE-projects}" KKE_LIVE="${KKE_LIVE-1}" run editor kke_editor "$@" ;;
 game | games) [ $# -gt 0 ] || die "which game? $(programs games | tr '\n' ' ')"; n="$1"; shift; run games "$n" "$@" ;;
 demo | demos) [ $# -gt 0 ] || die "which demo? $(programs demos | tr '\n' ' ')"; n="$1"; shift; run demos "$n" "$@" ;;

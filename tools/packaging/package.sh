@@ -184,6 +184,18 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 "$repo/tools/packaging/third_party_licenses.sh" --platform "$platform" ${deps:+--deps "$deps"} \
 	>"$stage/THIRD_PARTY_LICENSES.txt"
 
+# --- The installer's payload (docs/INSTALL.md): games, demos, docs, skills, the assistant's
+# config and the agent tools, in install/ next to the programs. The editor's installer screen
+# copies the programs and this into the folder the person picks. -------------
+python3 "$repo/tools/packaging/install_layout.py" --payload "$stage" "$stage/install" >/dev/null ||
+	die "install_layout.py --payload failed"
+if [ "$platform" = windows ]; then
+	# Double-click to install (the editor opens on its installer screen). A setup .exe that
+	# does the same is windows_setup.nsi, made below when NSIS is installed.
+	printf '@echo off\r\nrem Installs Kreative Kompas (docs/INSTALL.md): the editor opens on its installer screen.\r\nset "KKE_INSTALLER=1"\r\nstart "" "%%~dp0editor\\kke_editor.exe"\r\n' \
+		>"$stage/Install Kreative Kompas.cmd"
+fi
+
 # --- README. -------------------------------------------------------------
 {
 	echo "Kreative Kompas Engine $version ($platform, $arch)"
@@ -267,6 +279,13 @@ if [ "$platform" = windows ]; then
 	rm -f "$archive"
 	command -v zip >/dev/null || die "zip is not installed"
 	zip -qr9 "$archive" "$name"
+	# The setup .exe (tools/packaging/windows_setup.nsi): one file to double-click.
+	if command -v makensis >/dev/null; then
+		makensis -V2 -DREPO="$repo" -DSTAGE="$stage" -DOUT="$out/kreative-kompas-$version-setup.exe" -DVERSION="$version" \
+			"$repo/tools/packaging/windows_setup.nsi" || die "makensis failed"
+	else
+		echo "package.sh: NSIS (makensis) is not installed: no setup .exe, the zip's 'Install Kreative Kompas.cmd' installs" >&2
+	fi
 else
 	archive="$name.tar.gz"
 	tar -czf "$archive" "$name"

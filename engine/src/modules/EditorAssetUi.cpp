@@ -8,7 +8,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Interactions.h"
@@ -27,7 +27,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -145,7 +145,7 @@ bool EditorModule::assetStep(const std::string& step, const std::string& arg) {
 
 void EditorModule::assetPanel() {
     if (!m_showAsset) return;
-    const std::string title = std::string(ui::utf8(nf::CodPackage).s) + "  Asset" + editor_windows::kAsset;
+    const std::string title = std::string(ui::utf8(tb::Package).s) + "  Asset" + editor_windows::kAsset;
     if (!gui::begin(title.c_str(), &m_showAsset)) {
         gui::end();
         return;
@@ -153,7 +153,7 @@ void EditorModule::assetPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!scripts || !models || !m_hasSelection || m_selected.kind != Kind::Model) {
-        ui::emptyState(nf::CodPackage, "No model picked.",
+        ui::emptyState(tb::Package, "No model picked.",
                        "Click one in the scene or the scene tree, or drag one in from the assets on the left (double-clicking a model in the "
                        "Scene view brings you here). Its axes then show as arrows, and this panel sets which way it points, where a hand "
                        "holds it and what it is for.");
@@ -172,7 +172,7 @@ void EditorModule::assetPanel() {
     // What it is: the file, the size, the definition it reads (docs/editor-ui-guidelines.md: label and value
     // columns, the whole width, two columns when wide).
     ui::beginSplit("##assetSplit", 20.0f, 0.45f);
-    if (ui::section(nf::CodPackage, m_selected.label.c_str(), true, "The picked model: its file, its size and the definition it reads.")) {
+    if (ui::section(tb::Package, m_selected.label.c_str(), true, "The picked model: its file, its size and the definition it reads.")) {
         const std::string file = models->modelPath(models->instanceModel(id));
         if (ui::beginProps("##assetWhat")) {
             ui::prop("File", "The model file this copy is drawn from.");
@@ -214,7 +214,7 @@ void EditorModule::assetPanel() {
     };
 
     // Which way it points, and its top: one click each. The scene draws the arrows with these names.
-    const bool pointsOpen = ui::section(nf::CodArrowRight, "Which way it points", true, "Its forward and its top in its own axes; the scene draws them as arrows.");
+    const bool pointsOpen = ui::section(tb::ArrowRight, "Which way it points", true, "Its forward and its top in its own axes; the scene draws them as arrows.");
     const bool pointsProps = pointsOpen && ui::beginProps("##assetAxes");
     auto axisRow = [&](const char* label, const glm::vec3& now, bool forward, const char* why) {
         if (!pointsProps) return;
@@ -243,7 +243,7 @@ void EditorModule::assetPanel() {
     if (pointsOpen) ui::endSection();
 
     // Grips: where a hand holds it. The first grab point is what a held weapon uses (combat, the player's hold).
-    const bool gripsOpen = ui::section(nf::CodTarget, "Where a hand holds it", true, "Grab points: where a hand holds it. The first is the one a held weapon uses.");
+    const bool gripsOpen = ui::section(tb::Target, "Where a hand holds it", true, "Grab points: where a hand holds it. The first is the one a held weapon uses.");
     int grips = 0;
     if (gripsOpen) {
     for (const interact::Shape& s : cur.shapes) {
@@ -251,7 +251,7 @@ void EditorModule::assetPanel() {
         ++grips;
         gui::pushId(s.name.c_str());
         const bool picked = m_interShape == s.name && m_interShapeOf == id;
-        if (ui::selectable(nf::CodTarget, s.name.c_str(), picked,
+        if (ui::selectable(tb::Target, s.name.c_str(), picked,
                            "Pick it: the gizmo in the scene moves and turns it (the ghost hand shows the hold). The first grip is the one a held weapon uses."))
             pickInteractShape(picked ? std::string() : s.name);
         gui::sameLine();
@@ -267,15 +267,15 @@ void EditorModule::assetPanel() {
             change(next, what);
         };
         gui::sameLine();
-        if (ui::iconButton(nf::CodArrowSwap, "##flip", "Flip the hold", "Turns the hand round 180 degrees along the palm: a weapon held back to front points the right way."))
+        if (ui::iconButton(tb::ArrowsExchange, "##flip", "Flip the hold", "Turns the hand round 180 degrees along the palm: a weapon held back to front points the right way."))
             turn(glm::vec3(0, 0, 1), 180.0f, "flip grip");
         gui::sameLine();
-        if (ui::iconButton(nf::CodDebugRestart, "##turn", "Turn 90 degrees", "Turns the hold a quarter round the handle."))
+        if (ui::iconButton(tb::RotateClockwise, "##turn", "Turn 90 degrees", "Turns the hold a quarter round the handle."))
             turn(glm::vec3(0, 1, 0), 90.0f, "turn grip");
         gui::popId();
     }
     if (grips == 0) ui::hint("No grip added: a hand would hold it by its middle.");
-    if (ui::button(nf::CodAdd, "Add grip", "A grab point with a power grip, along the forward axis (or the model's longest one) near its back end; the gizmo picks it to move.")) {
+    if (ui::button(tb::Plus, "Add grip", "A grab point with a power grip, along the forward axis (or the model's longest one) near its back end; the gizmo picks it to move.")) {
         interact::Entry next = cur;
         const interact::Shape g = newGrip(next, lo, hi);
         next.shapes.push_back(g);
@@ -284,11 +284,11 @@ void EditorModule::assetPanel() {
     }
     gui::sameLine();
     gui::beginDisabled(!m_interactDirty);
-    if (ui::button(nf::CodSave, "Save", "Write interactions.json (Ctrl+S in the Scene view saves it too)."))
+    if (ui::button(tb::DeviceFloppy, "Save", "Write interactions.json (Ctrl+S in the Scene view saves it too)."))
         saveInteractions();
     gui::endDisabled();
     gui::sameLine();
-    if (ui::button(nf::CodTarget, "Frame", "Fly the camera to it so it fills the view (F).")) frameSelection();
+    if (ui::button(tb::Target, "Frame", "Fly the camera to it so it fills the view (F).")) frameSelection();
     ui::hint("Tags, sit areas and use zones: the Interactions section of the Inspector on the right.");
     ui::endSection();
     }

@@ -17,7 +17,7 @@
 
 #include "kke/Application.h"
 #include "kke/Blueprint.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gen.h"
 #include "kke/WorldBlueprint.h"
@@ -43,7 +43,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 using worldview::Box;
 
@@ -373,7 +373,7 @@ void EditorModule::worldBlueprintPanel() {
         gui::setNextWindowSize(glm::vec2(vp->size.x * 0.8f, vp->size.y * 0.8f), gui::Cond::FirstUseEver);
     }
     gui::setNextWindowSizeConstraints(glm::vec2(fs * 40.0f, fs * 24.0f), glm::vec2(FLT_MAX, FLT_MAX));
-    const std::string title = std::string(ui::utf8(nf::CodMap).s) + "  World Blueprint" + editor_windows::kWorldBlueprint;
+    const std::string title = std::string(ui::utf8(tb::Map).s) + "  World Blueprint" + editor_windows::kWorldBlueprint;
     if (!gui::begin(title.c_str(), &m_showWorldBlueprint)) {
         gui::end();
         return;
@@ -403,7 +403,7 @@ void EditorModule::worldBlueprintPanel() {
     }
     ui::explain("Seed", "The generator's seed: the same seed always makes the same world. Type one and press Enter.");
     gui::sameLine();
-    if (ui::button(nf::CodRefresh, "New seed", "The next seed: another world from the same generator and settings.")) {
+    if (ui::button(tb::Refresh, "New seed", "The next seed: another world from the same generator and settings.")) {
         v.given["seed"] = std::to_string(seedOf(v) + 1);
         v.again = true;
         v.key.clear();
@@ -424,27 +424,27 @@ void EditorModule::worldBlueprintPanel() {
     ui::explain("Stage", "Runs the generator only up to this stage (./kke gen ... --stopAfter): slide it to watch the world being built, "
                          "rooms first, then their links, corridors, the rule book's check, the pieces. Hand edits and Playtest need the last stage.");
     gui::sameLine();
-    if (ui::button(nf::CodPlay, "Play stages", "Runs the stage slider from the first stage to the last, one step every 0.8 s (48 frames).")) worldBlueprintPlayStages();
+    if (ui::button(tb::PlayerPlay, "Play stages", "Runs the stage slider from the first stage to the last, one step every 0.8 s (48 frames).")) worldBlueprintPlayStages();
     gui::sameLine();
-    if (ui::button(nf::CodSync, "Rebuild", "Runs the generator again (with the hand edits laid over). A world standing in the scene is made again too.")) {
+    if (ui::button(tb::RefreshDot, "Rebuild", "Runs the generator again (with the hand edits laid over). A world standing in the scene is made again too.")) {
         v.again = true;
         if (scripts && placed) scripts->regenerate(placed->fingerprint);
     }
     gui::sameLine();
-    if (ui::button(nf::CodDebugStart, "Playtest", "Puts this world in the scene (unless it is there already), the player at its spawn, and plays. F2 brings the editor back."))
+    if (ui::button(tb::PlayerPlay, "Playtest", "Puts this world in the scene (unless it is there already), the player at its spawn, and plays. F2 brings the editor back."))
         worldBlueprintPlaytest();
     gen::Params params;
     std::string paramError;
     const bool paramsOk = g && gen::resolve(*g, v.given, params, paramError);
-    if (ui::button(nf::CodTerminal, "Copy as command", "Copies the ./kke gen command that makes this world: run it in the play folder for the map.") && paramsOk)
+    if (ui::button(tb::Terminal2, "Copy as command", "Copies the ./kke gen command that makes this world: run it in the play folder for the map.") && paramsOk)
         gui::setClipboardText(gen::toCommand(*g, params).c_str());
     gui::sameLine();
-    if (ui::button(nf::CodCode, "Copy as Lua", "Copies the gen.run(...) call that makes this world, for a script (gen.place puts it down).") && paramsOk)
+    if (ui::button(tb::Code, "Copy as Lua", "Copies the gen.run(...) call that makes this world, for a script (gen.place puts it down).") && paramsOk)
         gui::setClipboardText(gen::toLua(*g, params).c_str());
     gui::sameLine();
-    ui::toggle(nf::CodSymbolStructure, "Colliders", &v.colliders, "Draws the colliders in the 3D pane (cyan): what the player bumps into; gates in orange.");
+    ui::toggle(tb::BoxModel2, "Colliders", &v.colliders, "Draws the colliders in the 3D pane (cyan): what the player bumps into; gates in orange.");
     gui::sameLine();
-    ui::toggle(nf::CodGitMerge, "Navmesh", &v.navmesh, "Draws the navmesh in the 3D pane (green): where walkers can go, built from the floors, walls and colliders.");
+    ui::toggle(tb::GitMerge, "Navmesh", &v.navmesh, "Draws the navmesh in the 3D pane (green): where walkers can go, built from the floors, walls and colliders.");
 
     // ---- the status line.
     {

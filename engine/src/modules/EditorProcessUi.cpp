@@ -11,7 +11,7 @@
 
 #include "EditorWindows.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/ProcessEdit.h"
@@ -27,7 +27,8 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 
 namespace {
 
@@ -67,26 +68,26 @@ const ProcessKind kKidsKinds[] = { ProcessKind::Area, ProcessKind::Collect, Proc
 
 ui::Icon iconOf(ProcessKind k) {
     switch (k) {
-    case ProcessKind::Start: return nf::CodPlay;
-    case ProcessKind::Win: return nf::CodCheck;
-    case ProcessKind::Lose: return nf::CodClose;
-    case ProcessKind::Area: return nf::CodLocation;
-    case ProcessKind::Collect: return nf::CodPackage;
-    case ProcessKind::Defeat: return nf::CodTarget;
-    case ProcessKind::Destroy: return nf::CodFlame;
-    case ProcessKind::Timer: return nf::CodWatch;
-    case ProcessKind::Message: return nf::CodMail;
-    case ProcessKind::Do: return nf::CodSymbolMethod;
-    case ProcessKind::Generate: return nf::CodSettingsGear;
-    case ProcessKind::Camera: return nf::CodEye;
-    case ProcessKind::Rule: return nf::CodMilestone;
-    case ProcessKind::Table: return nf::CodTable;
-    case ProcessKind::Either: case ProcessKind::All: case ProcessKind::Any: case ProcessKind::First: return nf::CodGitMerge;
-    case ProcessKind::Act: return nf::CodTypeHierarchySub;
-    case ProcessKind::Needs: return nf::CodKey;
-    case ProcessKind::Loop: return nf::CodSync;
+    case ProcessKind::Start: return tb::PlayerPlay;
+    case ProcessKind::Win: return tb::Check;
+    case ProcessKind::Lose: return tb::X;
+    case ProcessKind::Area: return tb::MapPin;
+    case ProcessKind::Collect: return tb::Package;
+    case ProcessKind::Defeat: return tb::Target;
+    case ProcessKind::Destroy: return tb::Flame;
+    case ProcessKind::Timer: return tb::Stopwatch;
+    case ProcessKind::Message: return tb::Mail;
+    case ProcessKind::Do: return tb::MathFunction;
+    case ProcessKind::Generate: return tb::Settings;
+    case ProcessKind::Camera: return tb::Eye;
+    case ProcessKind::Rule: return tb::Flag;
+    case ProcessKind::Table: return tb::Table;
+    case ProcessKind::Either: case ProcessKind::All: case ProcessKind::Any: case ProcessKind::First: return tb::GitMerge;
+    case ProcessKind::Act: return tb::Hierarchy;
+    case ProcessKind::Needs: return tb::Key;
+    case ProcessKind::Loop: return tb::RefreshDot;
     }
-    return nf::CodCircleFilled;
+    return tbf::Circle;
 }
 
 enum class Shape { Circle, Box, Diamond, Frame };
@@ -380,7 +381,7 @@ void problemsList(PView& v) {
         const ProcessProblem& pr = problems[i];
         gui::pushId(static_cast<int>(i));
         const bool error = pr.severity == ProcessSeverity::Error;
-        ui::icon(error ? nf::CodError : nf::CodWarning, ui::colour(error ? ui::Colour::Bad : ui::Colour::Warn));
+        ui::icon(error ? tb::CircleX : tb::AlertTriangle, ui::colour(error ? ui::Colour::Bad : ui::Colour::Warn));
         gui::sameLine();
         gui::beginGroup();
         gui::pushTextWrapPos(0.0f);
@@ -439,7 +440,7 @@ void pickedNode(PView& v) {
         const ProcessEdge& e = p.edges[i];
         if (e.from != id && e.to != id) continue;
         gui::pushId(static_cast<int>(i));
-        const bool x = ui::iconButton(nf::CodTrash, "##unlink", "Take this way away.");
+        const bool x = ui::iconButton(tb::Trash, "##unlink", "Take this way away.");
         gui::sameLine();
         gui::text("%s %s %s%s", e.from.c_str(), e.recover ? "recovers to" : "to", e.to.c_str(), e.recover ? (" (" + (e.on.empty() ? std::string("any") : e.on) + ")").c_str() : "");
         if (!v.kids && !e.recover && e.from == id && (n->kind == ProcessKind::Either || n->kind == ProcessKind::Any || n->kind == ProcessKind::Loop)) {
@@ -454,7 +455,7 @@ void pickedNode(PView& v) {
             return;
         }
     }
-    if (ui::button(nf::CodTrash, "Remove", "Take this node and its ways out (Ctrl+Z puts it back).")) {
+    if (ui::button(tb::Trash, "Remove", "Take this node and its ways out (Ctrl+Z puts it back).")) {
         v.edit.removeNode(id);
         v.selected.clear();
     }
@@ -542,7 +543,7 @@ void EditorModule::processPanel() {
         gui::setNextWindowSize(glm::vec2(vp->workSize.x * 0.86f, vp->workSize.y * 0.84f), gui::Cond::Always);
         m_processPlace = false;
     }
-    const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Game process: " + v.edit.process().name + (v.edit.changed() ? " *" : "") + editor_windows::kProcess;
+    const std::string title = std::string(ui::utf8(tb::Bolt).s) + "  Game process: " + v.edit.process().name + (v.edit.changed() ? " *" : "") + editor_windows::kProcess;
     if (!gui::begin(title.c_str(), &m_showProcess)) {
         gui::end();
         return;
@@ -559,7 +560,7 @@ void EditorModule::processPanel() {
 
     // ---- the bar
     {
-        if (ui::button(nf::CodNewFile, "New", "Start over with a small game: start, then win.")) processAction("new");
+        if (ui::button(tb::FilePlus, "New", "Start over with a small game: start, then win.")) processAction("new");
         gui::sameLine();
         gui::setNextItemWidth(fs * 8.0f);
         if (gui::beginCombo("##processSample", "Samples")) {
@@ -574,27 +575,27 @@ void EditorModule::processPanel() {
             gui::inputText("##processPath", v.path, sizeof v.path);
             ui::tip("The file Open reads and Save writes: process.gpmn.json next to game.json.");
             gui::sameLine();
-            if (ui::iconButton(nf::CodFolderOpened, "##processOpen", "Open the file in the path box.")) openDiagram(v);
+            if (ui::iconButton(tb::FolderOpen, "##processOpen", "Open the file in the path box.")) openDiagram(v);
             gui::sameLine();
         }
-        if (ui::iconButton(nf::CodSave, "##processSave", "Save the diagram as JSON to the path box (Ctrl+S).")) saveDiagram(v);
+        if (ui::iconButton(tb::DeviceFloppy, "##processSave", "Save the diagram as JSON to the path box (Ctrl+S).")) saveDiagram(v);
         gui::sameLine();
         gui::beginDisabled(!v.edit.canUndo());
-        if (ui::iconButton(nf::CodDiscard, "##processUndo", "Undo the last change (Ctrl+Z).")) v.edit.undo();
+        if (ui::iconButton(tb::ArrowBackUp, "##processUndo", "Undo the last change (Ctrl+Z).")) v.edit.undo();
         gui::endDisabled();
         gui::sameLine();
         gui::beginDisabled(!v.edit.canRedo());
-        if (ui::iconButton(nf::CodDebugRerun, "##processRedo", "Redo (Ctrl+Y).")) v.edit.redo();
+        if (ui::iconButton(tb::Reload, "##processRedo", "Redo (Ctrl+Y).")) v.edit.redo();
         gui::endDisabled();
         gui::sameLine();
-        if (ui::iconButton(nf::CodLayout, "##processTidy", "Put the nodes where the automatic layout wants them, and keep them there.")) processAction("tidy");
+        if (ui::iconButton(tb::LayoutDashboard, "##processTidy", "Put the nodes where the automatic layout wants them, and keep them there.")) processAction("tidy");
         gui::sameLine();
-        if (ui::iconButton(nf::CodScreenFull, "##processFit", "Fit the whole diagram in the view.")) v.fit = true;
+        if (ui::iconButton(tb::Maximize, "##processFit", "Fit the whole diagram in the view.")) v.fit = true;
         gui::sameLine();
-        if (ui::toggle(nf::CodSmiley, "Kids", &v.kids, "Kids mode: big shapes, few words, and a way that makes no sense is refused with the reason.")) v.fit = true;
+        if (ui::toggle(tb::MoodSmile, "Kids", &v.kids, "Kids mode: big shapes, few words, and a way that makes no sense is refused with the reason.")) v.fit = true;
         if (!v.scope.empty()) {
             gui::sameLine();
-            if (ui::button(nf::CodArrowUp, ("Out of " + v.scope).c_str(), "Back to the whole game.")) processAction("up");
+            if (ui::button(tb::ArrowUp, ("Out of " + v.scope).c_str(), "Back to the whole game.")) processAction("up");
         }
         if (scripts && !scripts->processes().ids().empty()) {
             gui::sameLine();
@@ -630,7 +631,7 @@ void EditorModule::processPanel() {
         // One line: a longer message is cut with dots (the whole of it is in the list on the right).
         while (line.size() > 4 && gui::fontTextSize(gui::font(), fs, line.c_str()).x > w - fs * 3.0f) line = line.substr(0, line.size() - 4) + "..";
         gui::setCursorScreenPos(glm::vec2(pos.x + fs * 0.6f, pos.y + (h - fs) * 0.5f));
-        ui::icon(ok ? nf::CodPassFilled : nf::CodError, ui::colour(ui::Colour::Mist));
+        ui::icon(ok ? tbf::CircleCheck : tb::CircleX, ui::colour(ui::Colour::Mist));
         gui::sameLine();
         gui::textUnformatted(line.c_str());
         gui::setCursorScreenPos(glm::vec2(pos.x, pos.y + h + fs * 0.3f));
@@ -648,17 +649,17 @@ void EditorModule::processPanel() {
     gui::sameLine();
     gui::beginChild("##processSide", glm::vec2(0.0f, viewSize.y), true);
     {
-        ui::Section sec(nf::CodDebugAll, v.kids ? "What's wrong" : "Problems", true, "What stops the game from being finished, in plain words. Click one to find its node.",
+        ui::Section sec(tb::Bug, v.kids ? "What's wrong" : "Problems", true, "What stops the game from being finished, in plain words. Click one to find its node.",
                         v.edit.finishable() ? "none" : "stuck");
         if (sec) problemsList(v);
     }
     {
-        ui::Section sec(nf::CodAdd, v.kids ? "Make" : "Add and join", true, "Add a node; with a node picked, the new one is joined after it.");
+        ui::Section sec(tb::Plus, v.kids ? "Make" : "Add and join", true, "Add a node; with a node picked, the new one is joined after it.");
         if (sec) {
             gui::setNextItemWidth(fs * 9.0f);
             kindCombo("##processAddKind", v.addKind, v.kids, "The kind of node Add makes.");
             gui::sameLine();
-            if (ui::button(nf::CodAdd, "Add", "Add a node of this kind; with a node picked, the new one is joined after it.")) {
+            if (ui::button(tb::Plus, "Add", "Add a node of this kind; with a node picked, the new one is joined after it.")) {
                 std::string why;
                 const std::string id = v.edit.addNode(v.addKind, v.scope, &why);
                 if (id.empty()) {
@@ -679,7 +680,7 @@ void EditorModule::processPanel() {
         }
     }
     {
-        ui::Section sec(nf::CodSymbolProperty, v.kids ? "This one" : "Picked node", true, "The picked node's settings and ways.");
+        ui::Section sec(tb::AdjustmentsHorizontal, v.kids ? "This one" : "Picked node", true, "The picked node's settings and ways.");
         if (sec) pickedNode(v);
     }
     gui::endChild();

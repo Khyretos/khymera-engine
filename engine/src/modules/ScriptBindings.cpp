@@ -13,6 +13,7 @@
 //   reason, so a script can carry on; a wrong argument raises an error.
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
+#include "kke/GameManifest.h"
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/MaterialGraph.h"
@@ -49,6 +50,8 @@
 #endif
 
 #include <chrono>
+#include <future>
+#include <thread>
 #include <functional>
 #include <set>
 #include <unordered_set>
@@ -202,32 +205,81 @@ std::vector<std::string> ScriptModule::sceneFolders() const {
     return out;
 }
 
+void ScriptModule::startCatalogScan() {
+    if (m_catalogJob.valid()) return;
+    // Where to look is worked out here, on the main thread; the worker only reads folders.
+    std::string root = findAssetFolder("assets/synty", {"KKE_ASSETS_DIR", "KKE_SYNTY_DIR"}, baseDir());
+    // Only the packs the game lists in its game.json "packs" (Kees 2026-11-24: a project reads only what it uses; an empty
+    // list, as the starter kits have, reads none: the game has only its own folder).
+    CatalogScanOptions options;
+    const GameManifest manifest = currentProjectManifest(gameFolder());
+    if (manifest.packsListed) {
+        options.onlyPacks = manifest.packs;
+        if (manifest.packs.empty()) root.clear();
+    }
+    // The game's own models: models/ (the old layout), else assets/ (the project layout, where import puts them).
+    // Opened as a project (the Projects page, ./kke open): that folder, as the editor's Files and Import use.
+    std::string game = gameFolder();
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) game = project;
+    std::error_code ec;
+    std::string own = (std::filesystem::path(game) / "models").string();
+    if (!std::filesystem::is_directory(own, ec)) own = (std::filesystem::path(game) / "assets").string();
+    if (game.empty()) own.clear();
+    // A scripts folder somewhere else (KKE_SCRIPTS_DIR, a proof folder) with its own models/ (BUG-098).
+    std::string scriptsModels;
+    const std::filesystem::path sm = std::filesystem::path(m_dir) / "models";
+    if (std::filesystem::is_directory(sm, ec) &&
+        std::filesystem::absolute(sm, ec).lexically_normal() != std::filesystem::absolute(own, ec).lexically_normal())
+        scriptsModels = sm.string();
+    const bool none = manifest.packsListed && manifest.packs.empty();
+    m_catalogJob = std::async(std::launch::async, [root, own, scriptsModels, options, none] {
+        CatalogScan out;
+        const auto started = std::chrono::steady_clock::now();
+        if (!root.empty()) out.catalog = AssetCatalog::scan(root, options);
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
+        out.notes.push_back("asset catalog: " + std::to_string(out.catalog.assets.size()) + " assets" +
+                            (none ? " (game.json lists no packs: only the game's own folder)" : root.empty() ? " (no packs installed)" : " in " + root + " (read in " + std::to_string(ms) + " ms, on its own thread)"));
+        if (const size_t n = own.empty() ? 0 : out.catalog.addOwnModels(own))
+            out.notes.push_back("the game's own models: " + std::to_string(n) + " in " + own);
+        if (!scriptsModels.empty())
+            if (const size_t n = out.catalog.addOwnModels(scriptsModels))
+                out.notes.push_back("the scripts folder's own models: " + std::to_string(n) + " in " + scriptsModels);
+        return out;
+    });
+}
+
+void ScriptModule::takeCatalogScan() {
+    CatalogScan done = m_catalogJob.get();
+    m_catalog = std::move(done.catalog);
+    m_catalogScanned = true;
+    for (const std::string& n : done.notes) log("", n);
+}
+
 const AssetCatalog& ScriptModule::catalog() {
     if (!m_catalogScanned) {
-        m_catalogScanned = true;
-        const std::string root = findAssetFolder("assets/synty", {"KKE_ASSETS_DIR", "KKE_SYNTY_DIR"}, baseDir());
-        if (!root.empty()) m_catalog = AssetCatalog::scan(root);
-        log("", "asset catalog: " + std::to_string(m_catalog.assets.size()) + " assets" + (root.empty() ? " (no packs installed)" : " in " + root));
-        // The game's own models: models/ (the old layout), else assets/ (the project layout, where import puts them).
-        // Opened as a project (the Projects page, ./kke open): that folder, as the editor's Files and Import use.
-        std::string game = gameFolder();
-        if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) game = project;
-        std::error_code ec;
-        std::string own = (std::filesystem::path(game) / "models").string();
-        if (!std::filesystem::is_directory(own, ec)) own = (std::filesystem::path(game) / "assets").string();
-        if (const size_t n = game.empty() ? 0 : m_catalog.addOwnModels(own))
-            log("", "the game's own models: " + std::to_string(n) + " in " + own);
-        // A scripts folder somewhere else (KKE_SCRIPTS_DIR, a proof folder) with its own models/ (BUG-098).
-        const std::filesystem::path scriptsModels = std::filesystem::path(m_dir) / "models";
-        if (std::filesystem::is_directory(scriptsModels, ec) &&
-            std::filesystem::absolute(scriptsModels, ec).lexically_normal() != std::filesystem::absolute(own, ec).lexically_normal())
-            if (const size_t n = m_catalog.addOwnModels(scriptsModels.string()))
-                log("", "the scripts folder's own models: " + std::to_string(n) + " in " + scriptsModels.string());
+        startCatalogScan();
+        // Still reading: wait, and let the window system know this program is alive (no "not responding" box).
+        const bool main = std::this_thread::get_id() == m_mainThread;
+        while (m_catalogJob.wait_for(std::chrono::milliseconds(40)) != std::future_status::ready)
+            if (main && m_app) m_app->window().pumpEvents();
+        takeCatalogScan();
     }
     return m_catalog;
 }
 
+const AssetCatalog* ScriptModule::catalogIfReady() {
+    if (m_catalogScanned) return &m_catalog;
+    startCatalogScan();
+    if (m_catalogJob.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return nullptr;
+    takeCatalogScan();
+    return &m_catalog;
+}
+
 void ScriptModule::rescanCatalog() {
+    if (m_catalogJob.valid()) {
+        m_catalogJob.wait();
+        m_catalogJob = {};
+    }
     m_catalogScanned = false;
     m_catalog = AssetCatalog{};
 }

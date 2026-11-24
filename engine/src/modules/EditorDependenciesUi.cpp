@@ -15,7 +15,7 @@
 #include "kke/DepGraph.h"
 #include "kke/DepLayout.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gen.h"
 #include "kke/DepScene.h"
@@ -42,7 +42,8 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 namespace fs = std::filesystem;
 
 namespace {
@@ -698,7 +699,7 @@ void problemsList(DepView& v) {
         if (v.kids && p.severity == dep::Severity::Note) continue;
         gui::pushId(static_cast<int>(i));
         const ui::Colour c = p.severity == dep::Severity::Error ? ui::Colour::Bad : p.severity == dep::Severity::Warning ? ui::Colour::Warn : ui::Colour::Info;
-        ui::icon(p.severity == dep::Severity::Error ? nf::CodError : p.severity == dep::Severity::Warning ? nf::CodWarning : nf::CodLightbulb, ui::colour(c));
+        ui::icon(p.severity == dep::Severity::Error ? tb::CircleX : p.severity == dep::Severity::Warning ? tb::AlertTriangle : tb::Bulb, ui::colour(c));
         gui::sameLine();
         gui::beginGroup();
         gui::pushTextWrapPos(0.0f);
@@ -708,7 +709,7 @@ void problemsList(DepView& v) {
         for (const dep::Fix& f : v.fixes) {
             if (f.problem != static_cast<int>(i)) continue;
             gui::pushId(&f);
-            const bool clicked = ui::button(nf::CodLightbulbAutofix, f.label.c_str(), "Change the graph this way (Ctrl+Z takes it back); the check runs again at once.");
+            const bool clicked = ui::button(tb::Bulb, f.label.c_str(), "Change the graph this way (Ctrl+Z takes it back); the check runs again at once.");
             gui::popId();
             if (clicked) {
                 applyFix(v, f);
@@ -825,7 +826,7 @@ void pickedNode(DepView& v) {
         for (int e : pass == 0 ? g.in(v.selected) : g.out(v.selected)) {
             const dep::Edge& ed = g.edges()[static_cast<size_t>(e)];
             gui::pushId(e);
-            const bool x = ui::iconButton(nf::CodTrash, "##unlink", "Take this link away.");
+            const bool x = ui::iconButton(tb::Trash, "##unlink", "Take this link away.");
             gui::popId();
             gui::sameLine();
             if (pass == 0) gui::text("%s %s it", g.node(ed.from).name().c_str(), edgeWord(ed.kind, v.kids));
@@ -836,7 +837,7 @@ void pickedNode(DepView& v) {
                 return;
             }
         }
-    if (ui::button(nf::CodTrash, "Remove node", "Take this node and its links out (Ctrl+Z puts it back).")) removeNode(v, v.selected);
+    if (ui::button(tb::Trash, "Remove node", "Take this node and its links out (Ctrl+Z puts it back).")) removeNode(v, v.selected);
 }
 
 } // namespace
@@ -911,7 +912,7 @@ void EditorModule::dependenciesPanel() {
         gui::setNextWindowSize(glm::vec2(vp->workSize.x * 0.86f, vp->workSize.y * 0.84f), gui::Cond::Always);
         m_dependenciesPlace = false;
     }
-    const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Dependencies" + (v.source.empty() ? "" : ": " + v.source) +
+    const std::string title = std::string(ui::utf8(tb::Hierarchy2).s) + "  Dependencies" + (v.source.empty() ? "" : ": " + v.source) +
                               (v.changed ? " *" : "") + editor_windows::kDependencies;
     if (!gui::begin(title.c_str(), &m_showDependencies)) {
         gui::end();
@@ -954,14 +955,14 @@ void EditorModule::dependenciesPanel() {
             gui::endCombo();
         }
         gui::sameLine();
-        if (ui::button(nf::CodSymbolArray, "Generated dungeon", "Make a dungeon with the dungeon generator (rule book zelda) and open its rooms, locked doors and keys here."))
+        if (ui::button(tb::Brackets, "Generated dungeon", "Make a dungeon with the dungeon generator (rule book zelda) and open its rooms, locked doors and keys here."))
             openDungeon(v);
         gui::sameLine();
-        if (ui::button(nf::CodGraph, "From this scene", "Read the graph out of the open scene: its wires, its zones, its pickups, locks and goals (tags key, lock, goal, needs:name). The check runs on it, and while the game plays the steps colour in: green done, amber can be done now."))
+        if (ui::button(tb::ChartBar, "From this scene", "Read the graph out of the open scene: its wires, its zones, its pickups, locks and goals (tags key, lock, goal, needs:name). The check runs on it, and while the game plays the steps colour in: green done, amber can be done now."))
             openScene(v, m_app);
         if (v.fromScene) {
             gui::sameLine();
-            if (ui::button(nf::CodDebugRestart, "Reset play", "Forget what has happened in the scene so far.")) {
+            if (ui::button(tb::RotateClockwise, "Reset play", "Forget what has happened in the scene so far.")) {
                 v.done.clear();
                 v.order.steps.clear();
             }
@@ -976,26 +977,26 @@ void EditorModule::dependenciesPanel() {
             gui::inputText("##depPath", v.path, sizeof v.path);
             ui::tip("The file Save writes (and Open file reads): a path from the folder the program runs in, or a full path.");
             gui::sameLine();
-            if (ui::iconButton(nf::CodFolderOpened, "##depOpenFile", "Open the file in the path box.")) openFile(v, v.path);
+            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", "Open the file in the path box.")) openFile(v, v.path);
         }
         gui::sameLine();
-        if (ui::iconButton(nf::CodSave, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
+        if (ui::iconButton(tb::DeviceFloppy, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
         gui::sameLine();
         gui::beginDisabled(v.undo.empty());
-        if (ui::iconButton(nf::CodDiscard, "##depUndo", "Undo the last change (Ctrl+Z).")) restore(v, v.undo, v.redo);
+        if (ui::iconButton(tb::ArrowBackUp, "##depUndo", "Undo the last change (Ctrl+Z).")) restore(v, v.undo, v.redo);
         gui::endDisabled();
         gui::sameLine();
         gui::beginDisabled(v.redo.empty());
-        if (ui::iconButton(nf::CodDebugRerun, "##depRedo", "Redo (Ctrl+Y).")) restore(v, v.redo, v.undo);
+        if (ui::iconButton(tb::Reload, "##depRedo", "Redo (Ctrl+Y).")) restore(v, v.redo, v.undo);
         gui::endDisabled();
 
         gui::sameLine(0.0f, fs * 1.5f);
-        if (ui::selectable(nf::CodTypeHierarchy, "Graph", v.view == View::Graph, "The graph, laid out by itself: layers left to right, crossings swept out, lanes as bands.")) v.view = View::Graph;
+        if (ui::selectable(tb::Hierarchy2, "Graph", v.view == View::Graph, "The graph, laid out by itself: layers left to right, crossings swept out, lanes as bands.")) v.view = View::Graph;
         if (!v.kids) {
             gui::sameLine();
-            if (ui::selectable(nf::CodTable, "Matrix", v.view == View::Matrix, "The dependency matrix (DSM): who needs whom, in play order.")) v.view = View::Matrix;
+            if (ui::selectable(tb::Table, "Matrix", v.view == View::Matrix, "The dependency matrix (DSM): who needs whom, in play order.")) v.view = View::Matrix;
             gui::sameLine();
-            if (ui::selectable(nf::CodGraphLeft, "Time", v.view == View::Time, "The time view: when each step can start at the earliest, and the critical path.")) v.view = View::Time;
+            if (ui::selectable(tb::ChartBar, "Time", v.view == View::Time, "The time view: when each step can start at the earliest, and the critical path.")) v.view = View::Time;
             gui::sameLine();
             gui::setNextItemWidth(fs * 7.0f);
             int lanes = static_cast<int>(v.lanes);
@@ -1007,9 +1008,9 @@ void EditorModule::dependenciesPanel() {
             ui::tip("Swimlanes: a band per room (or area), per player or character, or per act (the choke points cut the game into acts).");
         }
         gui::sameLine();
-        if (ui::toggle(nf::CodSmiley, "Kids", &v.kids, "Kids mode: big nodes, few words, and a need that would make a loop is refused (with the reason).")) v.fit = true;
+        if (ui::toggle(tb::MoodSmile, "Kids", &v.kids, "Kids mode: big nodes, few words, and a need that would make a loop is refused (with the reason).")) v.fit = true;
         gui::sameLine();
-        if (ui::iconButton(nf::CodScreenFull, "##depFit", "Fit the whole graph in the view.")) v.fit = true;
+        if (ui::iconButton(tb::Maximize, "##depFit", "Fit the whole graph in the view.")) v.fit = true;
     }
 
     // ---- the check: one line, green or red
@@ -1029,7 +1030,7 @@ void EditorModule::dependenciesPanel() {
         else
             std::snprintf(line, sizeof line, "Can't be finished: %d error(s), %d warning(s). The red nodes are in them; the fixes are on the right.", errors, warnings);
         gui::setCursorScreenPos(glm::vec2(p.x + fs * 0.6f, p.y + (h - fs) * 0.5f));
-        ui::icon(ok ? nf::CodPassFilled : nf::CodError, ui::colour(ui::Colour::Mist));
+        ui::icon(ok ? tbf::CircleCheck : tb::CircleX, ui::colour(ui::Colour::Mist));
         gui::sameLine();
         gui::textUnformatted(line);
         gui::setCursorScreenPos(glm::vec2(p.x, p.y + h + fs * 0.3f));
@@ -1048,15 +1049,15 @@ void EditorModule::dependenciesPanel() {
     gui::endChild();
     gui::sameLine();
     gui::beginChild("##depSide", glm::vec2(0.0f, viewSize.y), true);
-    ui::heading(nf::CodDebugAll, v.kids ? "What's wrong" : "Problems");
+    ui::heading(tb::Bug, v.kids ? "What's wrong" : "Problems");
     problemsList(v);
     gui::spacing();
-    ui::heading(nf::CodAdd, v.kids ? "Make" : "Add and link");
+    ui::heading(tb::Plus, v.kids ? "Make" : "Add and link");
     {
         gui::setNextItemWidth(fs * 8.0f);
         kindCombo("##addKind", v.addKind, "The kind of node Add makes.");
         gui::sameLine();
-        if (ui::button(nf::CodAdd, "Add", "Add a node of this kind; with a node picked, the new one is linked after it with the link kind below.")) addNode(v);
+        if (ui::button(tb::Plus, "Add", "Add a node of this kind; with a node picked, the new one is linked after it with the link kind below.")) addNode(v);
         gui::setNextItemWidth(fs * 8.0f);
         int kind = static_cast<int>(v.newKind);
         const char* words[] = { edgeWord(dep::EdgeKind::Needs, v.kids), edgeWord(dep::EdgeKind::Uses, v.kids), edgeWord(dep::EdgeKind::Unlocks, v.kids),
@@ -1066,7 +1067,7 @@ void EditorModule::dependenciesPanel() {
         ui::tip("What a link drawn from node A to node B means: B needs A, B uses A up, key A unlocks lock B, area A leads to area B.");
     }
     gui::spacing();
-    ui::heading(nf::CodSymbolProperty, v.kids ? "This one" : "Picked node");
+    ui::heading(tb::AdjustmentsHorizontal, v.kids ? "This one" : "Picked node");
     pickedNode(v);
     gui::endChild();
     if (!v.note.empty()) gui::textDisabled("%s", v.note.c_str());

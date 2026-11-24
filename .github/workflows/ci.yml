@@ -70,7 +70,7 @@ jobs:
       - name: The agent tools (./kke commands, MCP server, live link client) and their reference page (task 227)
         run: python3 -W error -m unittest discover -s tools/agent -p 'test_*.py'
       - name: One game exports with its files and never with paid art (task 66)
-        run: python3 -W error -m unittest discover -s tools/packaging -p 'test_export_game.py'
+        run: python3 -W error -m unittest discover -s tools/packaging -p 'test_*_*.py'
       - name: The offline manual (runtime/manual/, Help > Manual) builds from docs/ with working links
         run: python3 -W error -m unittest discover -s tools/docs_site -p 'test_offline_manual.py'
       - name: The editor's Search Everything list of panel controls is up to date (task 158-40i)

@@ -23,6 +23,13 @@ struct GameManifest {
     std::vector<std::string> tags;
     std::string engineVersion;        // informational for now — see Roadmap on compatibility checking
     std::vector<std::string> modules; // module names this game declares it uses
+    bool modulesListed = false;       // game.json has "modules" (without it: every module the program has)
+    // The asset packs it uses from the shared pack folder (kke/AssetCatalog.h), e.g. "POLYGON_Town". Listed: only these
+    // are read (an empty list: none, the game uses only its own folder, as the starter kits do). Not listed: all.
+    std::vector<std::string> packs;
+    bool packsListed = false;
+    // Whether the program should run module `name`: listed in "modules", or no list at all.
+    bool wants(const std::string& name) const;
 
     // Developer-declared, not automatically inferred — see
     // kke/HardwareCheck.h for why automatic inference from arbitrary
@@ -50,5 +57,10 @@ struct GameManifest {
 // to catch-and-skip one bad manifest without the whole scan failing, and
 // a specific message is what makes that debuggable rather than mysterious.
 GameManifest loadGameManifest(const std::string& gameFolderPath);
+
+// The manifest of the project this program runs: KKE_PROJECT_DIR (a project opened from the launcher, which may be a
+// Lua game run by another game's program), else `fallbackFolder`. Never throws: no or a bad game.json gives an empty
+// manifest that wants every module and every pack.
+GameManifest currentProjectManifest(const std::string& fallbackFolder);
 
 } // namespace kke

@@ -6,6 +6,7 @@
 #include "kke/AnimRig.h"
 #include "kke/Application.h"
 #include "kke/Footsteps.h"
+#include "kke/GameManifest.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/Log.h"
 #include "kke/ModelShape.h"
@@ -115,6 +116,12 @@ void PlayerModule::init(kke::Application& app) {
         m_input->commitDefaults();
     }
     if (deferStart) return; // start() later: a player who joins during the game
+    // A project run by this program that has no player (Kees 2026-11-24: a Blank or 2D starter kit starts empty; its
+    // game.json "modules" leaves "Player" out): no character, no camera rig, nothing 3D of ours running.
+    if (!kke::currentProjectManifest({}).wants("Player")) {
+        kke::log::get("Player")->info("the project's game.json lists no Player module: no character");
+        return;
+    }
     start(spawn);
     if (inputPlayer == 0) {
         app.window().setQuitOnEscape(false); // Esc releases the mouse instead

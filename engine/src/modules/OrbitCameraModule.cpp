@@ -15,7 +15,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 void OrbitCameraModule::init(Application& app) {
     m_app = &app;
@@ -243,7 +243,7 @@ void OrbitCameraModule::onInput(const InputEvent& event) {
 
 void OrbitCameraModule::renderUi() {
     placeNextDebugWindow(glm::vec2(340, 110), glm::vec2(300, 0));
-    gui::begin(ui::title(fa::Video, "Camera").c_str());
+    gui::begin(ui::title(tb::Video, "Camera").c_str());
     if (m_controls == Controls::Editor && m_walk)
         gui::textWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD / left stick: move   Space / C: up / down   Shift: faster");
     else if (m_controls == Controls::Editor) gui::textWrapped("Right-drag: orbit   Middle-drag: pan   Scroll: zoom\nWASD: move   Q/E: down/up   Shift: faster");

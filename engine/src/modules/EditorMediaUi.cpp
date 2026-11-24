@@ -5,6 +5,7 @@
 
 #include "kke/Application.h"
 #include "kke/Csv.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
@@ -20,6 +21,7 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 namespace fs = std::filesystem;
 
@@ -98,9 +100,9 @@ void EditorModule::mediaWindows() {
             gui::textUnformatted(fs::path(m.soundPath).filename().string().c_str());
             const bool playing = audio && m.voice && audio->mixer().isPlaying(m.voice);
             if (audio && m.voice) gui::textDisabled("%.2f s%s", audio->mixer().voiceLength(m.voice), playing ? ", playing" : "");
-            if (ui::button(nf::CodDebugStart, "Play##sound", "Play it from the start.")) previewSound(m.soundPath);
+            if (ui::button(tb::PlayerPlay, "Play##sound", "Play it from the start.")) previewSound(m.soundPath);
             gui::sameLine();
-            if (ui::button(nf::CodDebugStop, "Stop##sound", "Stop it.") && audio && m.voice) audio->mixer().stop(m.voice);
+            if (ui::button(tb::PlayerStop, "Stop##sound", "Stop it.") && audio && m.voice) audio->mixer().stop(m.voice);
             gui::sameLine();
             ui::inlineLabel("Speed");
             gui::setNextItemWidth(fs * 6.0f);
@@ -114,14 +116,14 @@ void EditorModule::mediaWindows() {
         if (!m.soundOpen && audio && m.voice) audio->mixer().stop(m.voice);
     }
     if (!m.tableOpen) return;
-    static const std::string title = ui::title(nf::CodTable, "Table");
+    static const std::string title = ui::title(tb::Table, "Table");
     gui::setNextWindowSize(glm::vec2(fs * 40.0f, fs * 24.0f), gui::Cond::Appearing);
     if (gui::begin((title + "###table").c_str(), &m.tableOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
         gui::textUnformatted(fs::path(m.tablePath).filename().string().c_str());
         gui::sameLine();
         gui::textDisabled("%zu rows, %zu columns%s", m.table.size(), csv::columns(m.table), m.tableDirty ? ", not saved" : "");
         const size_t cols = std::max<size_t>(csv::columns(m.table), 1);
-        if (ui::button(nf::CodSave, "Save##table", "Write the table back to the file.")) {
+        if (ui::button(tb::DeviceFloppy, "Save##table", "Write the table back to the file.")) {
             std::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
             out << csv::write(m.table, m.separator);
             m.tableDirty = !out.good();
@@ -129,12 +131,12 @@ void EditorModule::mediaWindows() {
             log::get(name())->info("{}", m.tableNote);
         }
         gui::sameLine();
-        if (ui::button(nf::CodAdd, "Row##table", "Add an empty row at the end.")) {
+        if (ui::button(tb::Plus, "Row##table", "Add an empty row at the end.")) {
             m.table.emplace_back(cols);
             m.tableDirty = true;
         }
         gui::sameLine();
-        if (ui::button(nf::CodAdd, "Column##table", "Add an empty column at the end.")) {
+        if (ui::button(tb::Plus, "Column##table", "Add an empty column at the end.")) {
             for (auto& r : m.table) r.resize(cols + 1);
             if (m.table.empty()) m.table.emplace_back(cols + 1);
             m.tableDirty = true;

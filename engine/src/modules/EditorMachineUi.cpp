@@ -12,7 +12,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/EditorGraph.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorMachine.h"
 #include "kke/EditorUi.h"
 #include "kke/DevTools.h"
@@ -36,7 +36,8 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 using namespace editor_windows;
 using fsm::StateId;
 
@@ -274,13 +275,13 @@ void EditorModule::machinePanel() {
     }
 
     if (!m_showMachine) return;
-    const std::string title = std::string(ui::utf8(nf::CodTypeHierarchySub).s) + "  State Machine" + kMachine;
+    const std::string title = std::string(ui::utf8(tb::Hierarchy).s) + "  State Machine" + kMachine;
     if (!gui::begin(title.c_str(), &m_showMachine)) {
         gui::end();
         return;
     }
     const float fs = gui::fontSize();
-    ui::icon(nf::CodTypeHierarchySub, ui::colour(ui::Colour::Orange));
+    ui::icon(tb::Hierarchy, ui::colour(ui::Colour::Orange));
     gui::sameLine();
     gui::setNextItemWidth(fs * 15.0f);
     if (gui::beginCombo("##machine", v.shown ? v.shown->label.c_str() : "No state machine")) {
@@ -351,7 +352,7 @@ void EditorModule::machinePanel() {
     if (v.shown) {
         const fsm::StateMachine& sm = *v.shown->machine;
         gui::sameLine();
-        ui::icon(nf::CodDebugStackframeActive, ui::colour(ui::Colour::Good));
+        ui::icon(tb::PlayerTrackNext, ui::colour(ui::Colour::Good));
         gui::sameLine();
         const std::string path = sm.activePath();
         gui::textColored(colourVec(ui::Colour::Good), "%s", path.empty() ? "(not started)" : path.c_str());
@@ -363,14 +364,14 @@ void EditorModule::machinePanel() {
         ui::explain("Time and changes", "Seconds in the (first) active state, and how many transitions it has taken since it started.");
     }
     gui::sameLine(ui::contentRight() - gui::frameHeight() * 2.0f - gui::style().itemSpacing.x);
-    if (ui::iconButton(nf::CodScreenNormal, "##fit", "Fit", "Fits the whole machine in the view.", "F")) v.fitPending = true;
+    if (ui::iconButton(tb::Minimize, "##fit", "Fit", "Fits the whole machine in the view.", "F")) v.fitPending = true;
     gui::sameLine();
     bool tall = m_tallPanel;
-    if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##tall", &tall, "Taller panel",
+    if (ui::toggle(tall ? tb::Minimize : tb::Maximize, "##tall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
     if (!v.shown) {
         gui::dummy(glm::vec2(0, fs * 0.5f));
-        ui::emptyState(nf::CodTypeHierarchySub, "No state machine runs now", "A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ machine shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
+        ui::emptyState(tb::Hierarchy, "No state machine runs now", "A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ machine shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
         gui::end();
         return;
     }
@@ -515,9 +516,9 @@ void EditorModule::machineCanvas(float) {
         if (v.state > fsm::kRoot) {
             gui::textColored(colourVec(ui::Colour::Mist), "%s", def.state(v.state).path.c_str());
             gui::separator();
-            if (ui::menuItem(nf::CodDebugStepInto, "Go to this state", "double-click", false,
+            if (ui::menuItem(tb::ArrowDownToArc, "Go to this state", "double-click", false,
                              "Puts the machine in this state now, from wherever it is (fsm.go). Its enter and exit functions run.")) goTo(v.state);
-            if (v.shown->own && ui::menuItem(nf::CodArrowCircleUp, "Push this state", nullptr, false, "Goes there and remembers where it was, for Go back."))
+            if (v.shown->own && ui::menuItem(tb::CircleArrowUp, "Push this state", nullptr, false, "Goes there and remembers where it was, for Go back."))
                 v.shown->own->pushState(v.state);
         }
         gui::endPopup();
@@ -574,7 +575,7 @@ void EditorModule::machineCanvas(float) {
         dl.addRect(iv(lo), iv(hi), ui::colour(border), r, bw);
         // Its title (in the band for a compound or parallel state), with what kind it is.
         if (z > 0.3f) {
-            const ui::Icon icon = st.kind == fsm::Kind::Parallel ? nf::CodSplitHorizontal : leaf ? nf::CodCircleSmallFilled : nf::CodTypeHierarchySub;
+            const ui::Icon icon = st.kind == fsm::Kind::Parallel ? tb::LayoutRows : leaf ? tbf::Point : tb::Hierarchy;
             const glm::vec2 at = lo + glm::vec2(fs * 0.45f, fs * 0.25f) * z;
             const float textScale = std::min(z, 1.6f);
             gui::Font* font = gui::font();
@@ -596,10 +597,10 @@ void EditorModule::machineCanvas(float) {
                     if (!st.anim.empty()) {
                         const float tw = gui::calcTextSize(t).x * 0.85f * textScale;
                         dl.addText(font, fs * 0.85f * textScale, iv(l2 + glm::vec2(tw + fs * 0.6f * textScale, 0.0f)), ui::colour(ui::Colour::Muted),
-                                    (std::string(ui::utf8(nf::CodPlayCircle).s) + " " + st.anim).c_str());
+                                    (std::string(ui::utf8(tb::PlayerPlay).s) + " " + st.anim).c_str());
                     }
                 } else if (!st.anim.empty()) {
-                    dl.addText(font, fs * 0.85f * textScale, iv(l2), ui::colour(ui::Colour::Muted), (std::string(ui::utf8(nf::CodPlayCircle).s) + " " + st.anim).c_str());
+                    dl.addText(font, fs * 0.85f * textScale, iv(l2), ui::colour(ui::Colour::Muted), (std::string(ui::utf8(tb::PlayerPlay).s) + " " + st.anim).c_str());
                 }
             }
         }
@@ -740,7 +741,7 @@ void EditorModule::machineSide() {
         machineDocSide();
         return;
     }
-    ui::heading(nf::CodSend, "Send an event");
+    ui::heading(tb::Send, "Send an event");
     if (def.eventCount() == 0) gui::textDisabled("It listens to no events.");
     // One button per event; the ones an active state listens to are lit.
     for (size_t e = 0; e < def.eventCount(); ++e) {
@@ -752,7 +753,7 @@ void EditorModule::machineSide() {
         gui::pushId(int(e));
         const float w = gui::calcTextSize(ev.c_str()).x + gui::fontSize() * 2.6f;
         if (gui::contentRegionAvail().x < w && e > 0) gui::newLine();
-        if (ui::button(nf::CodSend, ev.c_str(), listened ? "Sends this event: an active state listens to it, so the machine changes state."
+        if (ui::button(tb::Send, ev.c_str(), listened ? "Sends this event: an active state listens to it, so the machine changes state."
                                                         : "Sends this event. No active state listens to it now, so nothing happens yet.")) {
             bool taken = false;
             std::string error;
@@ -770,7 +771,7 @@ void EditorModule::machineSide() {
     }
     gui::newLine();
     gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
-    ui::heading(nf::CodSymbolVariable, "Blackboard");
+    ui::heading(tb::Variable, "Blackboard");
     const std::vector<std::string> keys = sm.blackboard().keys();
     if (keys.empty()) gui::textDisabled("Empty: no values set (fsm.set).");
     if (!keys.empty() && gui::beginTable("##board", 2, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
@@ -887,13 +888,13 @@ void EditorModule::machineDocSide() {
     editor::MachineDoc& doc = *v.doc;
     const fsm::Definition& def = v.docMachine->definition();
     const std::string file = std::filesystem::path(v.docPath).filename().string();
-    ui::heading(nf::CodEdit, ("Editing " + file).c_str());
+    ui::heading(tb::Pencil, ("Editing " + file).c_str());
     ui::hintf("A saved machine: it does not run here. Save it, then a game or script loads it with fsm.create.");
     auto report = [&](const std::string& error) {
         v.docError = error;
         if (!error.empty()) log::get(name())->warn("State machine {}: {}", file, error);
     };
-    if (ui::button(nf::CodSave, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder).")) {
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder).")) {
         std::error_code ec;
         std::filesystem::create_directories(std::filesystem::path(v.docPath).parent_path(), ec);
         std::string error;
@@ -905,7 +906,7 @@ void EditorModule::machineDocSide() {
         }
     }
     gui::sameLine();
-    if (ui::button(nf::CodDiscard, "Revert", "Throws the changes away and reads the file again.")) {
+    if (ui::button(tb::ArrowBackUp, "Revert", "Throws the changes away and reads the file again.")) {
         auto d = std::make_unique<editor::MachineDoc>();
         std::string error;
         if (editor::MachineDoc::load(v.docPath, *d, error)) {
@@ -921,11 +922,11 @@ void EditorModule::machineDocSide() {
         return;
     }
     gui::beginDisabled(!doc.canUndo());
-    if (ui::button(nf::CodReply, "Undo", "Takes back the last change.")) doc.undo();
+    if (ui::button(tb::ArrowBack, "Undo", "Takes back the last change.")) doc.undo();
     gui::endDisabled();
     gui::sameLine();
     gui::beginDisabled(!doc.canRedo());
-    if (ui::button(nf::CodRedo, "Redo", "Does the change you took back again.")) doc.redo();
+    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the change you took back again.")) doc.redo();
     gui::endDisabled();
     if (!v.docError.empty()) {
         gui::pushTextWrapPos(0.0f);
@@ -936,11 +937,11 @@ void EditorModule::machineDocSide() {
 
     // Add a state: inside the picked state, or at the top level when none is picked.
     const bool pickedState = v.state > fsm::kRoot && size_t(v.state) < def.stateCount();
-    ui::heading(nf::CodAdd, "Add a state");
+    ui::heading(tb::Plus, "Add a state");
     gui::setNextItemWidth(gui::contentRegionAvail().x * 0.55f);
     gui::inputText("##addstate", v.addState, sizeof v.addState);
     gui::sameLine();
-    if (ui::button(nf::CodAdd, "Add", pickedState ? "Adds this state inside the picked one." : "Adds this state at the top level (pick a state first to put it inside).") && *v.addState) {
+    if (ui::button(tb::Plus, "Add", pickedState ? "Adds this state inside the picked one." : "Adds this state at the top level (pick a state first to put it inside).") && *v.addState) {
         report(doc.addState(pickedState ? def.state(v.state).name : std::string(), v.addState));
         if (v.docError.empty()) {
             v.addState[0] = 0;
@@ -951,7 +952,7 @@ void EditorModule::machineDocSide() {
 
     // Add a transition from the picked state (or from anywhere) to another.
     gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
-    ui::heading(nf::CodArrowRight, "Add a transition");
+    ui::heading(tb::ArrowRight, "Add a transition");
     std::vector<std::string> names;
     for (size_t i = 1; i < def.stateCount(); ++i) names.push_back(def.state(StateId(i)).name);
     if (v.toState >= int(names.size())) v.toState = 0;
@@ -967,7 +968,7 @@ void EditorModule::machineDocSide() {
         gui::endCombo();
     }
     ui::itemTip("%s", "The state it goes to.");
-    if (ui::button(nf::CodAdd, "Add transition", "Adds the arrow.") && !names.empty()) {
+    if (ui::button(tb::Plus, "Add transition", "Adds the arrow.") && !names.empty()) {
         report(doc.addTransition(pickedState ? def.state(v.state).name : std::string("*"), v.addEvent, names[size_t(v.toState)], *v.addEvent ? 0.0f : 1.0f));
         if (v.docError.empty()) v.addEvent[0] = 0;
     }
@@ -1015,10 +1016,10 @@ void EditorModule::machineDocInspect() {
             gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
             gui::inputTextWithHint("##evname", "fires by itself", v.rename, sizeof v.rename);
             gui::sameLine();
-            if (ui::button(nf::CodCheck, "Set event", "Sets the event this arrow waits for.")) report(doc.setTransitionEvent(i, v.rename));
+            if (ui::button(tb::Check, "Set event", "Sets the event this arrow waits for.")) report(doc.setTransitionEvent(i, v.rename));
         }
         gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
-        ui::heading(nf::CodFilter, "Only when");
+        ui::heading(tb::Filter, "Only when");
         label("Value", "The name of a value the machine holds (fsm.set in a script, or the game's C++). Empty: no compare.");
         gui::setNextItemWidth(-1.0f);
         gui::inputTextWithHint("##gkey", "health", v.gKey, sizeof v.gKey);
@@ -1038,7 +1039,7 @@ void EditorModule::machineDocInspect() {
         gui::dragFloat("##gafter", &v.gAfter, 0.05f, 0.0f, 600.0f, "%.2f s");
         gui::checkbox("Internal (stay in the state)", &v.gInternal);
         ui::itemTip("%s", "To a state inside the one it leaves from: only the inner state changes; the outer one is not left and entered again.");
-        if (ui::button(nf::CodCheck, "Set condition", "Saves these into the arrow (every part that is filled in has to hold).")) {
+        if (ui::button(tb::Check, "Set condition", "Saves these into the arrow (every part that is filled in has to hold).")) {
             editor::ArrowGuard g;
             g.key = v.gKey;
             if (!g.key.empty()) {
@@ -1054,7 +1055,7 @@ void EditorModule::machineDocInspect() {
             report(doc.setTransitionGuard(i, g));
         }
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete transition", "Removes this arrow.")) {
+        if (ui::button(tb::Trash, "Delete transition", "Removes this arrow.")) {
             report(doc.removeTransition(i));
             v.transition = -1;
         }
@@ -1073,7 +1074,7 @@ void EditorModule::machineDocInspect() {
     gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
     gui::inputText("##rename", v.rename, sizeof v.rename);
     gui::sameLine();
-    if (ui::button(nf::CodCheck, "Rename", "Renames the state everywhere it is named.") && *v.rename && st.name != v.rename) {
+    if (ui::button(tb::Check, "Rename", "Renames the state everywhere it is named.") && *v.rename && st.name != v.rename) {
         const std::string was = st.name;
         report(doc.renameState(was, v.rename));
     }
@@ -1081,22 +1082,22 @@ void EditorModule::machineDocInspect() {
     gui::inputText("##anim", v.anim, sizeof v.anim);
     ui::itemTip("%s", "The clip it plays on entering (an Animator state or a model's clip name). Empty: none.");
     gui::sameLine();
-    if (ui::button(nf::CodCheck, "Set clip", "Sets the animation this state plays.")) report(doc.setAnim(st.name, v.anim, st.fade, st.speed, st.loop));
+    if (ui::button(tb::Check, "Set clip", "Sets the animation this state plays.")) report(doc.setAnim(st.name, v.anim, st.fade, st.speed, st.loop));
     if (st.parent > fsm::kRoot || st.parent == fsm::kRoot) {
         const fsm::State& parent = def.state(st.parent);
         if (parent.kind == fsm::Kind::Compound && parent.initial != v.state) {
-            if (ui::button(nf::CodDebugStart, "Start here", "Makes this the state its parent enters first.")) report(doc.setInitial(st.parent == fsm::kRoot ? std::string() : parent.name, st.name));
+            if (ui::button(tb::PlayerPlay, "Start here", "Makes this the state its parent enters first.")) report(doc.setInitial(st.parent == fsm::kRoot ? std::string() : parent.name, st.name));
         }
     }
     bool parallel = st.kind == fsm::Kind::Parallel;
     if (gui::checkbox("Runs its children at once", &parallel)) report(doc.setParallel(st.name, parallel));
     // Tags: free text for the game and tools ("ui": "menu"); the machine does not read them.
     gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
-    ui::heading(nf::CodTag, "Tags");
+    ui::heading(tb::Tag, "Tags");
     if (st.tags.empty()) gui::textDisabled("None. A tag is a name and a text the game reads (\"ui\": \"menu\").");
     for (const auto& [key, value] : st.tags) {
         gui::pushId(key.c_str());
-        if (ui::iconButton(nf::CodClose, "##untag", "Remove", "Removes this tag.")) {
+        if (ui::iconButton(tb::X, "##untag", "Remove", "Removes this tag.")) {
             report(doc.setTag(st.name, key, std::string()));
             gui::popId();
             break; // the map changed
@@ -1113,11 +1114,11 @@ void EditorModule::machineDocInspect() {
     gui::setNextItemWidth(gui::contentRegionAvail().x * 0.5f);
     gui::inputTextWithHint("##tagvalue", "text", v.tagValue, sizeof v.tagValue);
     gui::sameLine();
-    if (ui::button(nf::CodAdd, "Tag", "Adds the tag, or changes its text when the state has one with that name.") && *v.tagKey && *v.tagValue) {
+    if (ui::button(tb::Plus, "Tag", "Adds the tag, or changes its text when the state has one with that name.") && *v.tagKey && *v.tagValue) {
         report(doc.setTag(st.name, v.tagKey, v.tagValue));
         if (v.docError.empty()) v.tagKey[0] = v.tagValue[0] = 0;
     }
-    if (ui::button(nf::CodTrash, "Delete state", "Removes this state, what is inside it and every arrow that touches them.")) {
+    if (ui::button(tb::Trash, "Delete state", "Removes this state, what is inside it and every arrow that touches them.")) {
         report(doc.removeState(st.name));
         v.state = fsm::kNoState;
         v.renameFor = fsm::kNoState;
@@ -1152,7 +1153,7 @@ bool EditorModule::machineInspector() {
     if (v.transition >= 0 && size_t(v.transition) < def.transitions().size()) {
         const fsm::Transition& t = def.transitions()[size_t(v.transition)];
         ui::pushIconTint(ui::colour(arrowColour(t)));
-        ui::heading(nf::CodArrowRight, editor::transitionLabel(def, t).c_str());
+        ui::heading(tb::ArrowRight, editor::transitionLabel(def, t).c_str());
         ui::popIconTint();
         gui::separator();
         if (table("##transition")) {
@@ -1179,7 +1180,7 @@ bool EditorModule::machineInspector() {
     const fsm::State& st = def.state(v.state);
     const bool on = sm.isActive(v.state);
     ui::pushIconTint(ui::colour(on ? ui::Colour::Good : ui::Colour::Lilac));
-    ui::heading(st.children.empty() ? nf::CodCircleSmallFilled : nf::CodTypeHierarchySub, st.name.c_str());
+    ui::heading(st.children.empty() ? tbf::Point : tb::Hierarchy, st.name.c_str());
     ui::popIconTint();
     gui::textColored(colourVec(ui::Colour::Muted), "%s in %s", fsm::kindName(st.kind), v.shown->label.c_str());
     gui::separator();
@@ -1210,7 +1211,7 @@ bool EditorModule::machineInspector() {
         gui::endTable();
     }
     gui::dummy(glm::vec2(0, fs * 0.3f));
-    ui::heading(nf::CodArrowRight, "Transitions out");
+    ui::heading(tb::ArrowRight, "Transitions out");
     bool any = false;
     for (size_t i = 0; i < def.transitions().size(); ++i) {
         const fsm::Transition& t = def.transitions()[i];
@@ -1231,7 +1232,7 @@ bool EditorModule::machineInspector() {
         machineDocInspect();
         return true;
     }
-    if (ui::button(nf::CodDebugStepInto, "Go to this state", "Puts the machine in this state now (fsm.go): its enter and exit functions run.")) {
+    if (ui::button(tb::ArrowDownToArc, "Go to this state", "Puts the machine in this state now (fsm.go): its enter and exit functions run.")) {
         std::string error;
         if (v.shown->scriptId) {
             if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->stateMachines().go(v.shown->scriptId, st.name, &error);

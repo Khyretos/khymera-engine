@@ -27,6 +27,7 @@ docs site.
 | **bake** a game for Windows (.exe) or Android (.apk) | [The editor](../EDITOR.md) "Export": File > Export Game, pick **For** |
 | use the **editor** | [The editor](editor.md), [EDITOR.md](../EDITOR.md), [UI rule book](../editor-ui-guidelines.md) |
 | make the game by **talking to your own AI model** in the editor (Ollama, any OpenAI-compatible server, speech) | [The AI assistant](../ASSISTANT.md) |
+| know **where things are after installing** (skills, the AI config, the manual, the rules for agents) | [Installing](../INSTALL.md) |
 | drive the engine from a **script, CLI or AI agent** | [Agents, CLI and MCP](agents.md) |
 | see how **procedural animation** ties together | [Procedural animation map](animation.md) |
 | let the **clip pick itself** (motion matching) | [MOTION_MATCHING.md](../MOTION_MATCHING.md), the clip viewer's Matching tab |

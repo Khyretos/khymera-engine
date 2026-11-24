@@ -8,7 +8,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorWatch.h"
 #include "kke/EffectFields.h"
@@ -26,7 +26,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 using editor::EffectField;
@@ -301,7 +301,7 @@ void EditorModule::effectsTick() {
 void EditorModule::effectsPanel() {
     EffectsView& v = ev();
     if (!m_showEffects) return;
-    const std::string title = std::string(ui::utf8(nf::CodSparkle).s) + "  Effects" + editor_windows::kEffects;
+    const std::string title = std::string(ui::utf8(tb::Sparkles).s) + "  Effects" + editor_windows::kEffects;
     if (!gui::begin(title.c_str(), &m_showEffects)) {
         gui::end();
         return;
@@ -310,7 +310,7 @@ void EditorModule::effectsPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ParticleLibrary* lib = anyLibrary();
     if (!lib) {
-        ui::emptyState(nf::CodSparkle, "No particle effects here.", "This game has no particle library yet. Start a game or demo that plays effects.");
+        ui::emptyState(tb::Sparkles, "No particle effects here.", "This game has no particle library yet. Start a game or demo that plays effects.");
         gui::end();
         return;
     }
@@ -328,7 +328,7 @@ void EditorModule::effectsPanel() {
     gui::inputTextWithHint("##newname", "name", v.newName, sizeof v.newName);
     gui::sameLine();
     const bool named = v.newName[0] != 0;
-    if (ui::button(nf::CodNewFile, "New", "A new effect with one burst of sparks, named in the box beside it.") && named) {
+    if (ui::button(tb::FilePlus, "New", "A new effect with one burst of sparks, named in the box beside it.") && named) {
         const std::string n = v.newName;
         json e = { { "description", "" }, { "layers", json::array({ editor::newLayer("spark", false) }) } };
         std::string error;
@@ -341,7 +341,7 @@ void EditorModule::effectsPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(nf::CodCopy, "Copy", "Copies the picked effect under the name in the box.") && named && !v.name.empty()) {
+    if (ui::button(tb::Copy, "Copy", "Copies the picked effect under the name in the box.") && named && !v.name.empty()) {
         std::string error;
         if (ParticleLibrary::setEffect(v.newName, v.effect, &error)) {
             pick(v, v.newName);
@@ -357,7 +357,7 @@ void EditorModule::effectsPanel() {
         return;
     }
     const bool canSave = scripts && !scripts->scriptsDir().empty();
-    if (ui::button(nf::CodSave, "Save", "Writes the effects you changed to editor_effects.json next to the game's scripts; the game loads them every run.") && canSave) {
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes the effects you changed to editor_effects.json next to the game's scripts; the game loads them every run.") && canSave) {
         const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
         std::error_code ec;
         fs::create_directories(file.parent_path(), ec);
@@ -372,7 +372,7 @@ void EditorModule::effectsPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(nf::CodDiscard, "Undo", "Takes the last change back.") && !v.undo.empty()) {
+    if (ui::button(tb::ArrowBackUp, "Undo", "Takes the last change back.") && !v.undo.empty()) {
         json prev = v.undo.back();
         std::string error;
         if (ParticleLibrary::setEffect(v.name, prev, &error)) {
@@ -385,7 +385,7 @@ void EditorModule::effectsPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(nf::CodRedo, "Redo", "Puts back what Undo took.") && !v.redo.empty()) {
+    if (ui::button(tb::ArrowForwardUp, "Redo", "Puts back what Undo took.") && !v.redo.empty()) {
         json next = v.redo.back();
         std::string error;
         if (ParticleLibrary::setEffect(v.name, next, &error)) {
@@ -398,7 +398,7 @@ void EditorModule::effectsPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(nf::CodDebugStart, "Play", "Plays the effect once, a metre above the scene's centre.")) lib->play(v.name, { glm::vec3(0.0f, 1.0f, 0.0f) });
+    if (ui::button(tb::PlayerPlay, "Play", "Plays the effect once, a metre above the scene's centre.")) lib->play(v.name, { glm::vec3(0.0f, 1.0f, 0.0f) });
     gui::sameLine();
     bool keeping = v.keep != 0 && v.keepLib == lib;
     if (gui::checkbox("Keep going", &keeping)) {
@@ -420,7 +420,7 @@ void EditorModule::effectsPanel() {
     ui::beginSplit("##effectsSplit", 16.0f, 0.3f);
     char layerCount[32];
     std::snprintf(layerCount, sizeof layerCount, "%zu", layers.size());
-    if (ui::section(nf::CodLayers, "Layers", true, "The effect's layers: each one a burst or a stream of one kind of particle.", layerCount)) {
+    if (ui::section(tb::Stack2, "Layers", true, "The effect's layers: each one a burst or a stream of one kind of particle.", layerCount)) {
         for (int i = 0; i < int(layers.size()); ++i) {
             const std::string label = std::to_string(i + 1) + "  " + editor::layerSummary(layers[size_t(i)]);
             if (gui::selectable(label.c_str(), i == v.layer)) v.layer = i;
@@ -431,32 +431,32 @@ void EditorModule::effectsPanel() {
         gui::combo("##kind", &v.addKind, kinds, 5);
         ui::tip("The kind of layer Add makes.");
         gui::sameLine();
-        if (ui::button(nf::CodAdd, "Add", "Adds a stream layer of that kind (a burst has a count instead: set it in the layer)."))
+        if (ui::button(tb::Plus, "Add", "Adds a stream layer of that kind (a burst has a count instead: set it in the layer)."))
             change(v, [&](json& e) {
                 e["layers"].push_back(editor::newLayer(kinds[v.addKind], true));
                 v.layer = int(e["layers"].size()) - 1;
                 return std::string();
             });
         if (!layers.empty()) {
-            if (ui::button(nf::CodCopy, "Duplicate", "Copies the picked layer."))
+            if (ui::button(tb::Copy, "Duplicate", "Copies the picked layer."))
                 change(v, [&](json& e) {
                     e["layers"].insert(e["layers"].begin() + v.layer + 1, e["layers"][size_t(v.layer)]);
                     return std::string();
                 });
-            if (ui::button(nf::CodArrowUp, "Up", "Moves the layer earlier in the list.") && v.layer > 0)
+            if (ui::button(tb::ArrowUp, "Up", "Moves the layer earlier in the list.") && v.layer > 0)
                 if (change(v, [&](json& e) {
                         std::swap(e["layers"][size_t(v.layer)], e["layers"][size_t(v.layer - 1)]);
                         return std::string();
                     }))
                     --v.layer;
             gui::sameLine();
-            if (ui::button(nf::CodArrowDown, "Down", "Moves the layer later in the list.") && v.layer + 1 < int(layers.size()))
+            if (ui::button(tb::ArrowDown, "Down", "Moves the layer later in the list.") && v.layer + 1 < int(layers.size()))
                 if (change(v, [&](json& e) {
                         std::swap(e["layers"][size_t(v.layer)], e["layers"][size_t(v.layer + 1)]);
                         return std::string();
                     }))
                     ++v.layer;
-            if (ui::button(nf::CodTrash, "Remove", "Removes the picked layer (an effect needs at least one)."))
+            if (ui::button(tb::Trash, "Remove", "Removes the picked layer (an effect needs at least one)."))
                 change(v, [&](json& e) {
                     if (e["layers"].size() <= 1) return std::string("an effect needs at least one layer");
                     e["layers"].erase(e["layers"].begin() + v.layer);
@@ -467,7 +467,7 @@ void EditorModule::effectsPanel() {
     }
     ui::splitNext();
     if (layers.empty()) {
-        ui::emptyState(nf::CodLayers, "No layers added.", "Add a layer on the left: a burst or a stream of sparks, smoke, glow, flakes or rings.");
+        ui::emptyState(tb::Stack2, "No layers added.", "Add a layer on the left: a burst or a stream of sparks, smoke, glow, flakes or rings.");
     } else {
         const json layer = layers[size_t(v.layer)];
         auto set = [&](const std::string& key, const json& value) {
@@ -481,7 +481,7 @@ void EditorModule::effectsPanel() {
             // KKE_EDITOR_EFFECTS_OPEN=Over life: only that group starts open (for the pictures).
             const char* only = dev::env("KKE_EDITOR_EFFECTS_OPEN");
             const bool startOpen = only && *only ? std::string(group) == only : (std::string(group) == "What" || std::string(group) == "Emit");
-            if (!ui::section(nf::CodSettings, group, startOpen, "A group of the picked layer's settings.")) continue;
+            if (!ui::section(tb::Adjustments, group, startOpen, "A group of the picked layer's settings.")) continue;
             if (!ui::beginProps(group)) {
                 ui::endSection();
                 continue;

@@ -9,6 +9,7 @@
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
 #include "kke/InputDevices.h"
+#include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/UiProbe.h"
 #include "kke/Window.h"
@@ -165,9 +166,27 @@ void LiveLinkModule::finishPending(double dt) {
         --p.frames;
         p.seconds -= dt;
     }
-    auto ready = [](const Pending& p) { return p.frames <= 0 && p.seconds <= 0.0; };
+    // A pointer is ready once the editor found the control or gave up (ui::point waits five seconds).
+    auto ready = [](const Pending& p) {
+        if (p.what == "point") return p.frames <= 0 && (ui::pointState() != ui::PointState::Waiting || p.seconds <= -6.0);
+        return p.frames <= 0 && p.seconds <= 0.0;
+    };
     for (const Pending& p : m_pending) {
         if (!ready(p)) continue;
+        if (p.what == "point") {
+            const ui::PointState st = ui::pointState();
+            if (st == ui::PointState::Shown || st == ui::PointState::Done) {
+                answer(p.client, json{ { "ok", true }, { "pointing_at", ui::pointedAt() } }.dump());
+            } else {
+                json near = json::array();
+                for (const std::string& n : ui::controlsOnScreen())
+                    if (near.size() < 80 && std::find(near.begin(), near.end(), n) == near.end()) near.push_back(n);
+                answer(p.client, json{ { "ok", false },
+                                       { "error", "nothing on screen is called that: open its panel or menu first (command view.<panel>), then point again" },
+                                       { "on_screen", near } }.dump());
+            }
+            continue;
+        }
         // What the code printed (the Scripts module's lines) and any problem logged meanwhile.
         json output = json::array(), problems = json::array();
         for (const log::Entry& e : log::entriesSince(p.afterSeq)) {
@@ -187,7 +206,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return fail("not JSON: send {\"what\":\"ping\"}");
     }
     if (!req.is_object() || !req.contains("what") || !req["what"].is_string())
-        return fail("give \"what\": ping, lua, command, objects, select, shot, problems, log, open or quit");
+        return fail("give \"what\": ping, lua, command, objects, select, point, controls, shot, problems, log, open or quit");
     const std::string what = req["what"].get<std::string>();
     const std::string arg = req.contains("arg") && req["arg"].is_string() ? req["arg"].get<std::string>() : std::string();
     Application& app = *m_app;
@@ -325,6 +344,23 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         std::string error;
         if (!startUiInput(client, arg, &error)) return fail(error);
         return {};
+    }
+    if (what == "point") { // the assistant's "Show me": a glowing frame, arrow and note on one control
+        if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
+        if (arg.empty()) return fail("give the control's name in \"arg\", and after a | what to do there: \"Play|Press this to try your game\"");
+        const size_t bar = arg.find('|');
+        const std::string name = arg.substr(0, bar), note = bar == std::string::npos ? std::string() : arg.substr(bar + 1);
+        ui::point(name.c_str(), note.c_str());
+        m_pending.push_back({ client, 2, 0.0, 0, what });
+        return {};
+    }
+    if (what == "controls") { // what can be pointed at: the names of the controls on screen now
+        if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
+        ui::watchControls();
+        json names = json::array();
+        for (const std::string& n : ui::controlsOnScreen())
+            if (std::find(names.begin(), names.end(), n) == names.end()) names.push_back(n);
+        return json{ { "ok", true }, { "controls", names }, { "hint", names.empty() ? "ask again: the list starts with the next frame" : "point NAME|note shows one" } }.dump();
     }
     if (what == "shot") {
         std::error_code ec;

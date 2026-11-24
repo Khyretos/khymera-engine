@@ -12,7 +12,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -36,7 +36,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -177,11 +177,11 @@ void EditorModule::surfaceInspector(const Item& item) {
     if (!d) return;
     const float fs = gui::fontSize();
     gui::spacing();
-    ui::Section sec(nf::CodSymbolColor, "Surfaces", true, nullptr);
+    ui::Section sec(tb::Palette, "Surfaces", true, nullptr);
     ui::explain("Surfaces", "What this model is painted with: each material, its colour and its images (albedo, normal, roughness, metallic), "
                             "and how many meshes and triangles use it. Swap its texture below for this copy or every copy.");
     if (!sec) return;
-    ui::toggle(nf::CodMirror, "Show faces", &m_showFaces,
+    ui::toggle(tb::FlipVertical, "Show faces", &m_showFaces,
                "Marks its biggest triangles in the scene view: green along the way each faces (its front, the side that is drawn and lit), red behind "
                "(its back). A wall that shows red toward the room is built the wrong way round.");
 
@@ -257,7 +257,7 @@ void EditorModule::surfaceInspector(const Item& item) {
                               "editor placed). A copy's own texture wins over its asset's.");
     if (!stored.empty()) {
         gui::sameLine();
-        if (ui::button(nf::CodDiscard, "Its own", "Back to the model's own textures (for this copy, or every copy when Every copy is on).")) {
+        if (ui::button(tb::ArrowBackUp, "Its own", "Back to the model's own textures (for this copy, or every copy when Every copy is on).")) {
             std::string why;
             if (!setSelectedTexture({}, m_textureEveryCopy, &why)) {
                 m_status = "Not reset: " + why;
@@ -306,7 +306,7 @@ void EditorModule::surfaceAssets() {
             for (const std::string& f : textureFolders(*d))
                 if (std::find(folders.begin(), folders.end(), f) == folders.end()) folders.push_back(f);
     // A section like every other group (docs/editor-ui-guidelines.md rule 3), folded at first.
-    if (!ui::section(nf::CodSymbolColor, "Textures", false,
+    if (!ui::section(tb::Palette, "Textures", false,
                      "Images in the game's textures/ and models/ folders and beside the picked model's own textures (a pack's recoloured "
                      "atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it."))
         return;

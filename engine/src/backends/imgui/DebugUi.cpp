@@ -439,6 +439,7 @@ void DebugUi::setVisible(bool visible) {
 
 bool DebugUi::wantsMouse() const { return ImGui::GetIO().WantCaptureMouse; }
 bool DebugUi::wantsText() const { return ImGui::GetIO().WantTextInput; }
+bool DebugUi::hasPopup() const { return ImGui::GetCurrentContext() && ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel); }
 
 namespace gui {
 

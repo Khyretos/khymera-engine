@@ -10,7 +10,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Interactions.h"
@@ -31,7 +31,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -47,10 +47,10 @@ constexpr float kPi = 3.14159265f;
 
 ui::Icon kindIcon(interact::ShapeKind k) {
     switch (k) {
-    case interact::ShapeKind::Grab: return nf::CodGripper;
-    case interact::ShapeKind::Sit: return nf::CodPrimitiveSquare;
-    case interact::ShapeKind::Body: return nf::CodShield;
-    default: return nf::CodPerson;
+    case interact::ShapeKind::Grab: return tb::GripVertical;
+    case interact::ShapeKind::Sit: return tb::Square;
+    case interact::ShapeKind::Body: return tb::Shield;
+    default: return tb::User;
     }
 }
 
@@ -346,7 +346,7 @@ void EditorModule::interactInspector(const Item& item) {
     const interact::Entry* found = scripts->interactionsOf(item.id, &key);
     interact::Table& table = scripts->interactions();
     gui::spacing();
-    ui::Section sec(nf::CodInspect, "Interactions", true, nullptr, m_interactDirty ? "not saved" : nullptr);
+    ui::Section sec(tb::PointerSearch, "Interactions", true, nullptr, m_interactDirty ? "not saved" : nullptr);
     ui::explain("Interactions", "What this thing is to the game (its tags) and where a body meets it: grab points with a hand shape, a sit area, "
                                 "use zones. Kept per asset in the game's interactions.json, so every copy of it shares them. Any shape works on any "
                                 "object: a square torch can be held like a box.");
@@ -395,7 +395,7 @@ void EditorModule::interactInspector(const Item& item) {
     const std::vector<std::string> tagsNow = scripts->tagsOf(item.id, &ownTags);
     if (!copy.empty()) {
         bool only = ownTags;
-        if (ui::toggle(nf::CodPinned, "Only this copy", &only, "Only this copy",
+        if (ui::toggle(tb::Pinned, "Only this copy", &only, "Only this copy",
                        "On: this copy keeps its own tags (a crate that is garbage here but not in the shop), filed under its copy key; a "
                        "generated piece's key is its generator, seed and placement, so the same seed tags the same piece again. Off: it "
                        "follows its asset's tags like every other copy.")) {
@@ -463,7 +463,7 @@ void EditorModule::interactInspector(const Item& item) {
         }
         ui::explain(s.name.c_str(), kindWhy(s.kind));
         gui::sameLine();
-        if (ui::iconButton(nf::CodTrash, "del", "Take this shape away (every copy).")) remove = int(i);
+        if (ui::iconButton(tb::Trash, "del", "Take this shape away (every copy).")) remove = int(i);
         gui::popId();
     }
     if (remove >= 0) {
@@ -572,7 +572,7 @@ void EditorModule::interactInspector(const Item& item) {
     }
     gui::spacing();
     gui::beginDisabled(!m_interactDirty);
-    if (ui::button(nf::CodSave, "Save interactions", "Write interactions.json now (Ctrl+S saves it too, with the rest).")) {
+    if (ui::button(tb::DeviceFloppy, "Save interactions", "Write interactions.json now (Ctrl+S saves it too, with the rest).")) {
         std::string msg;
         saveInteractions(&msg);
         m_status = msg;

@@ -11,9 +11,15 @@
 // command_kit): other projects build it in, there is nothing to open.
 
 #include <filesystem>
+#include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace kke::platform {
+class Process;
+}
 
 namespace kke::projects {
 
@@ -28,6 +34,7 @@ struct Project {
     bool library = false;         // no program of its own: other projects build it in
     std::filesystem::path dir;    // the project's folder
     std::filesystem::path program;// the built program, empty when it is not built
+    std::filesystem::path icon;   // game.json's "icon" (a picture in the folder), empty when it has none
 };
 
 // The engine's source folder: KKE_REPO, else the first folder up from `from`
@@ -37,6 +44,84 @@ std::filesystem::path findRepo(const std::filesystem::path& from);
 std::string targetOf(const std::string& cmakeText);
 // Every project under `repo`, demos then games, by name; `programs` is the bin/ folder.
 std::vector<Project> list(const std::filesystem::path& repo, const std::filesystem::path& programs);
+
+// The project a folder is (or the project a file is in): any folder with a game.json, inside the engine's games/ and
+// demos/ or anywhere else. One without a program of its own runs in the program its game.json's "host" names, else in
+// the starter game (Lua only). nullopt and why when the folder is not a game.
+std::optional<Project> projectAt(const std::filesystem::path& folder, const std::filesystem::path& programs, std::string* why = nullptr);
+
+// The folder this program was started with, as its first argument ("" when none, or when it is not a folder): how
+// "Open with Kreative Kompas" on a folder (the file manager's right-click, docs/INSTALL.md) and dropping a folder on the
+// editor's program reach the start screen.
+std::string folderArgument();
+
+// True when this program was started as the editor (bin/editor/kke_editor, the menu entry, the desktop icon), not as a
+// game: it then shows the start screen when no project was named.
+bool startedAsEditor();
+
+// The projects opened last, newest first (the start screen's Recent list): kept as a JSON list of folders in `file`.
+// Folders that are gone are left out.
+std::vector<std::filesystem::path> readRecent(const std::filesystem::path& file);
+// Puts `folder` first in that list (at most 12 kept), with the time it was opened.
+void addRecent(const std::filesystem::path& file, const std::filesystem::path& folder);
+// The same list with when each was opened (seconds since 1970; 0 for an entry written before times were kept).
+struct Opened {
+    std::filesystem::path folder;
+    long long when = 0;
+};
+std::vector<Opened> readOpened(const std::filesystem::path& file);
+// Takes `folder` out of that list (the launcher's Remove from list); its files stay.
+void removeRecent(const std::filesystem::path& file, const std::filesystem::path& folder);
+// "just now", "5 minutes ago", "yesterday", "3 days ago", "12 Nov 2026" ("" for 0).
+std::string ago(long long when, long long now);
+
+// The launcher's project folders (Kees 2026-11-24: "you set the folder where your projects will live"): each is a
+// folder that holds games, one per subfolder, read again every time the launcher shows. Kept in `file` as JSON
+// {"folders": [...], "hidden": [...]}. When the file is missing: the folder new games go to (myProjectsFolder) and,
+// next to the engine's source, its games/ and demos/.
+struct LauncherPrefs {
+    std::vector<std::filesystem::path> folders;
+    std::vector<std::filesystem::path> hidden; // games taken off the list (Remove from list): their files stay
+};
+LauncherPrefs readLauncher(const std::filesystem::path& file, const std::filesystem::path& repo);
+void writeLauncher(const std::filesystem::path& file, const LauncherPrefs& prefs);
+// Where a beginner's games go unless they pick another folder: "Kreative Kompas Projects" in their Documents
+// (Windows, macOS) or home folder (Linux). Not made until the first game is.
+std::filesystem::path myProjectsFolder();
+// Every game in a project folder: the folder itself when it is one, else each subfolder with a game.json (or a
+// CMakeLists.txt in the engine's games/ and demos/), by title. A subfolder of "demos" is a demo.
+std::vector<Project> scan(const std::filesystem::path& folder, const std::filesystem::path& programs);
+
+// A new game's folder name from what a person typed as its name: "My Space Game!" -> "my_space_game".
+std::string folderNameOf(const std::string& title);
+// Why `folder`/`name` can't be made ("" when it can): the same name rules as nameProblem, and nothing there yet.
+std::string nameProblemIn(const std::filesystem::path& folder, const std::string& name);
+// A starter kit (kits/<name>/, kits/README.md): what a new project starts with. Blank (nothing), 3D base (the
+// character and the stairs world), 2D base (a tile level and a hero).
+struct Kit {
+    std::string name;  // its folder: "blank", "3d_base", "2d_base"
+    std::string title; // "3D base"
+    std::string description;
+    std::filesystem::path dir;
+    int order = 0;
+};
+// The engine's kits, in their order (Blank first). Empty when the kits/ folder is missing.
+std::vector<Kit> kits(const std::filesystem::path& repo);
+// Adds a kit to a project: copies its files (never over a file the project has) and joins its game.json into the
+// project's ("modules", "packs" and "tags" joined, "kits" notes it). The editor's File > Import Starter Kit... and New
+// project. False and why when it can't.
+bool applyKit(const std::filesystem::path& repo, const std::string& kit, const std::filesystem::path& project, std::string* error);
+
+// Makes <folder>/<name> as a Lua game (no compiler needed: it runs in the starter game's program, game.json "host"),
+// titled `title`, started from `kit` ("blank" when empty). The launcher's New project. False and why when it can't.
+bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& folder, const std::string& name, const std::string& title,
+            const std::string& kit, std::string* error);
+
+// Changes one text value of a project's game.json ("title", "description"), keeping the rest as it was.
+bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error);
+// Copies a picture into the project as icon.<ext> and names it in game.json's "icon": the launcher's card, the
+// window and the exported program's icon.
+bool setIcon(const std::filesystem::path& dir, const std::filesystem::path& picture, std::string* error);
 
 // What a file is, by extension (the same groups as ./kke project): scripts, code, data, ui, docs,
 // models, animations (a model file in an animations/ folder too), textures, sounds, shaders, other.
@@ -50,11 +135,48 @@ std::vector<std::pair<std::string, int>> countFiles(const std::filesystem::path&
 // False and why when it isn't built or can't start.
 bool open(const Project& project, std::string* error);
 
+// Opens the launcher in a new window (the editor's File > Projects...): this program again, started as the editor with
+// no project. False and why when it can't start.
+bool openLauncher(std::string* error);
+
 // Why `name` can't be a new game's name ("" when it can): lower-case letters, digits and _, starting with a
 // letter, not taken by a folder in games/ or demos/ (the same rules as tools/new_game.cmake).
 std::string nameProblem(const std::filesystem::path& repo, const std::string& name);
 // Makes games/<name> from games/template with tools/new_game.cmake (cmake -P, as ./kke new and tools/new_game do).
 // False and why when the name is wrong or cmake fails. Build it next: ./kke build <name>.
 bool make(const std::filesystem::path& repo, const std::string& name, std::string* error);
+
+// The build folder a project's program is built in: KKE_BUILD, else the one `programs` (its bin/ folder) is in, when it
+// has a CMakeCache.txt. Empty in an install without the engine's source: there only Lua games run (in the starter game).
+std::filesystem::path buildFolder(const std::filesystem::path& programs);
+
+// Builds one project's program in the background, as ./kke build NAME does (cmake --build <build> --target <target>):
+// the start screen's Build button, Open on a project that is not built, and Export. Poll it each frame.
+class BuildJob {
+public:
+    // nullptr and why when there is nothing to build with (an install, no target) or cmake can't start.
+    static std::unique_ptr<BuildJob> start(const Project& project, const std::filesystem::path& programs, std::string* error);
+    ~BuildJob();
+    BuildJob(const BuildJob&) = delete;
+    BuildJob& operator=(const BuildJob&) = delete;
+    // Reads what the compiler printed so far; true once it has ended (ok() then says how).
+    bool poll();
+    bool done() const { return m_done; }
+    bool ok() const { return m_done && m_code == 0; }
+    const std::string& target() const { return m_target; }
+    const std::string& output() const { return m_output; } // everything it printed
+    // For a progress bar: ninja's "[42/310]" as 42/310 (0..1), -1 before the first step.
+    float progress() const { return m_progress; }
+    // The last line it printed, or the first error ("file:line: error: ...") once it failed.
+    std::string status() const;
+
+private:
+    BuildJob() = default;
+    std::unique_ptr<platform::Process> m_process;
+    std::string m_target, m_output, m_line;
+    float m_progress = -1.0f;
+    bool m_done = false;
+    int m_code = -1;
+};
 
 } // namespace kke::projects

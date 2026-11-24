@@ -51,6 +51,7 @@
 
 #include "kke/Gui.h"
 
+#include <thread>
 #include <cfloat>
 #include <lua.h>
 #include <nlohmann/json.hpp>
@@ -69,7 +70,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -183,7 +184,10 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
 
 void ScriptModule::init(Application& app) {
     m_app = &app;
+    m_mainThread = std::this_thread::get_id();
     if (const char* d = dev::env("KKE_SCRIPTS_DIR"); d && *d) m_dir = d;
+    // The asset packs are read on a worker thread while the rest starts up (a big pack cache takes seconds).
+    startCatalogScan();
     // Fixed frame times (replays, bot duels, tests): background scene loads land on the same frame every run.
     if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) deterministicLoads = true;
     // The game's own moods (<game>/moods) come before the engine's: the editor saves an edited mood there.
@@ -456,7 +460,10 @@ void ScriptModule::init(Application& app) {
         if (std::string why; !m_things.load(m_dir + "/things.json", &why)) log::get(name())->warn("things not loaded: {}", why);
         else if (m_things.store().size() > 0) log::get(name())->info("things from {}/things.json: {}", m_dir, m_things.store().size());
     }
-    bindLevelLua(*m_vm, [this] { return gameFolder(); }); // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
+    bindLevelLua(*m_vm, [this] { return gameFolder(); }, [this](const std::string& file) { // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
+        std::error_code ec;
+        if (!m_levelsRead.count(file)) m_levelsRead[file] = std::filesystem::last_write_time(file, ec);
+    });
     m_world.bind(*m_vm);
     m_world.setHlodHooks(
         [this](const std::string& file) -> uint32_t { // a far stand-in goes up where it was baked (its vertices are in world coordinates)
@@ -564,6 +571,15 @@ void ScriptModule::reloadChangedData() {
         // The scripts put the placed models down again with the new edits.
         for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
         log::get(name())->info("scene file reloaded: {} placed model(s), {} wire(s)", m_placed.models.size(), m_placed.wires.size());
+    }
+    // A level a script built from was saved (the editor's Level panel): the scripts build it again (Chaos Buddies gap 11).
+    for (auto& [file, when] : m_levelsRead) {
+        const auto now = std::filesystem::last_write_time(file, ec);
+        if (ec || now == when) continue;
+        when = now;
+        for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
+        log::get(name())->info("level {} changed: the scripts built it again", std::filesystem::path(file).filename().string());
+        break;
     }
 }
 
@@ -1851,7 +1867,7 @@ void ScriptModule::renderUiOverlay() { drawButtonOverPanels(); }
 void ScriptModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(420 * s, 320 * s), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::Code, "Scripts (Lua)").c_str())) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::Code, "Scripts (Lua)").c_str())) { gui::end(); return; }
     gui::text("Folder: %s   (edit a file and save: it reloads)", m_dir.c_str());
     gui::text("Memory %.1f KB, bodies %zu, models %zu, breakables %zu, UI %zu, errors %zu", double(m_vm->memoryUsed()) / 1024.0,
                 m_bodies.size(), m_models.size(), m_breakables.size(), m_documents.size(), m_vm->errors().size());
@@ -1862,15 +1878,15 @@ void ScriptModule::renderUi() {
         gui::textDisabled("%.2f ms", m_cpuMs[f.path]);
         gui::sameLine();
         gui::pushId(f.path.c_str());
-        if (ui::iconButton(fa::ArrowsRotate, "reload", "Load this script again from its file.")) {
+        if (ui::iconButton(tb::Refresh, "reload", "Load this script again from its file.")) {
             for (ScriptFile& g : m_files)
                 if (g.path == f.path) g.ok = m_vm->reloadFile(g.path);
         }
         gui::popId();
     }
-    if (ui::button(fa::ArrowsRotate, "Reload all", "Load every script again from its file.")) reloadAll();
+    if (ui::button(tb::Refresh, "Reload all", "Load every script again from its file.")) reloadAll();
     gui::sameLine();
-    if (ui::button(fa::Broom, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
+    if (ui::button(tb::Brush, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
     gui::sameLine();
     gui::checkbox("Show invisible bodies", &m_showHidden);
     ui::tip("Draw the physics bodies scripts made invisible.");

@@ -7,7 +7,7 @@
 #include "kke/Application.h"
 #include "kke/AssetImport.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/Window.h"
@@ -22,7 +22,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
 
 namespace {
@@ -77,7 +77,7 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
 
 void EditorModule::importButton() {
     gui::beginDisabled(importFolder().empty());
-    if (ui::button(nf::CodCloudDownload, "Import",
+    if (ui::button(tb::Download, "Import",
                    "Copy a model, texture or sound from anywhere on this computer into the game's assets/ folder, with the files it needs "
                    "(an .obj's materials, a .gltf's buffers, the images). Or drop files on the window."))
         m_app->window().openFileDialog(kFilters, true, [this](const std::vector<std::string>& files) { // answers on another thread: the inbox is locked
@@ -110,7 +110,7 @@ void EditorModule::importWindow() {
     m_importRowsSized = m_importRows.size();
     gui::setNextWindowSize(glm::vec2(fs * 40.0f, fs * (8.0f + 4.8f * float(std::min<size_t>(m_importRows.size(), 5)))), grew ? gui::Cond::Always : gui::Cond::Appearing);
     gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
-    static const std::string title = ui::title(nf::CodCloudDownload, "Import");
+    static const std::string title = ui::title(tb::Download, "Import");
     if (!gui::begin(title.c_str(), &m_importOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
         gui::end();
         return;
@@ -127,10 +127,10 @@ void EditorModule::importWindow() {
         o.name = r.name;
         o.overwrite = r.overwrite;
         const assetimport::Plan p = assetimport::plan(r.source, game, o);
-        ui::icon(p.kind == assetimport::Kind::Model     ? nf::CodPackage
-                 : p.kind == assetimport::Kind::Texture ? nf::CodFileMedia
-                 : p.kind == assetimport::Kind::Sound   ? nf::CodUnmute
-                                                        : nf::CodFile,
+        ui::icon(p.kind == assetimport::Kind::Model     ? tb::Package
+                 : p.kind == assetimport::Kind::Texture ? tb::Photo
+                 : p.kind == assetimport::Kind::Sound   ? tb::Volume
+                                                        : tb::File,
                  ui::colour(p.problem.empty() ? ui::Colour::Good : ui::Colour::Warn));
         gui::sameLine();
         gui::textWrapped("%s  (%s)", r.source.c_str(), assetimport::kindName(p.kind));
@@ -142,7 +142,7 @@ void EditorModule::importWindow() {
         gui::checkbox("Replace", &r.overwrite);
         ui::explain("Replace", "Write over a file of this name already in the game. Off: a file that is there stops the import, so nothing is lost by accident.");
         gui::sameLine();
-        if (ui::button(nf::CodClose, "Skip", "Leave this file out.")) {
+        if (ui::button(tb::X, "Skip", "Leave this file out.")) {
             m_importRows.erase(m_importRows.begin() + std::ptrdiff_t(i));
             gui::popId();
             break;
@@ -158,7 +158,7 @@ void EditorModule::importWindow() {
         gui::separator();
         gui::popId();
     }
-    if (ui::button(nf::CodCheck, anyBlocked ? "Import the rest" : "Import", "Copy them into the game now. A file with a problem above stays in the list.")) {
+    if (ui::button(tb::Check, anyBlocked ? "Import the rest" : "Import", "Copy them into the game now. A file with a problem above stays in the list.")) {
         std::string last;
         for (size_t i = 0; i < m_importRows.size();) {
             const ImportRow& r = m_importRows[i];
@@ -171,7 +171,7 @@ void EditorModule::importWindow() {
         m_statusUntil = float(gui::time()) + 6.0f;
     }
     gui::sameLine();
-    if (ui::button(nf::CodClose, "Cancel", "Import nothing.")) m_importRows.clear();
+    if (ui::button(tb::X, "Cancel", "Import nothing.")) m_importRows.clear();
     gui::end();
     if (!m_importOpen) m_importRows.clear(); // closed with its x
     if (m_importRows.empty()) m_importRowsSized = 0;

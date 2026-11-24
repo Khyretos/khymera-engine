@@ -4,14 +4,17 @@
 // engine/src/modules/LiveLinkModule.h).
 
 #include "../engine/src/ProjectList.h"
+#include "kke/GameManifest.h"
 #include "../engine/src/live/LiveServer.h"
 #include "../engine/src/modules/LiveLinkModule.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -34,6 +37,11 @@ namespace {
 void write(const fs::path& p, const std::string& text) {
     fs::create_directories(p.parent_path());
     std::ofstream(p, std::ios::binary) << text;
+}
+
+std::string readAll(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 struct TempRepo {
@@ -127,6 +135,151 @@ TEST(Projects, ANewGameNeedsAFreeLowerCaseName) {
 TEST(Projects, FindsTheRepoFromAFolderInsideIt) {
     TempRepo repo;
     EXPECT_EQ(projects::findRepo(repo.root / "bin" / "games"), repo.root);
+}
+
+TEST(Projects, AnyGameFolderOpensEvenOutsideTheEngine) {
+    TempRepo repo;
+    // In the engine's games/: the same project the list has.
+    auto p = projects::projectAt(repo.root / "games" / "lua_game", repo.root / "bin");
+    ASSERT_TRUE(p.has_value());
+    EXPECT_EQ(p->target, "my_game");
+    // A file inside a game opens the game it is in.
+    p = projects::projectAt(repo.root / "games" / "lua_game" / "scripts" / "main.lua", repo.root / "bin");
+    ASSERT_TRUE(p.has_value());
+    EXPECT_EQ(p->name, "lua_game");
+    // A game.json anywhere, naming no program: it runs in the starter game, with its own scripts/.
+    write(repo.root / "elsewhere" / "my_own" / "game.json", R"({"id":"o","title":"My own"})");
+    p = projects::projectAt(repo.root / "elsewhere" / "my_own", repo.root / "bin");
+    ASSERT_TRUE(p.has_value());
+    EXPECT_EQ(p->title, "My own");
+    EXPECT_EQ(p->target, "starter_game");
+    EXPECT_EQ(p->scripts, fs::weakly_canonical(repo.root / "elsewhere" / "my_own") / "scripts");
+    // Not a game: why.
+    std::string why;
+    EXPECT_FALSE(projects::projectAt(repo.root / "games" / "not_a_project", repo.root / "bin", &why).has_value());
+    EXPECT_NE(why.find("game.json"), std::string::npos);
+}
+
+TEST(Projects, AnInstallIsTheEnginesFolderToo) {
+    TempRepo repo;
+    const fs::path install = repo.root / "installed";
+    write(install / "games" / "template" / "game.json", "{}");
+    write(install / ".kke-install", "{}");
+    fs::create_directories(install / "bin" / "editor");
+    EXPECT_EQ(projects::findRepo(install / "bin" / "editor"), install);
+}
+
+TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
+    TempRepo repo;
+    const fs::path build = fs::temp_directory_path() / ("kke_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    write(build / "CMakeCache.txt", "# cache\nCMAKE_HOME_DIRECTORY:INTERNAL=" + repo.root.string() + "\n");
+    fs::create_directories(build / "bin" / "editor");
+    EXPECT_EQ(projects::findRepo(build / "bin" / "editor"), repo.root);
+    std::error_code ec;
+    fs::remove_all(build, ec);
+}
+
+TEST(Projects, RecentProjectsNewestFirst) {
+    TempRepo repo;
+    const fs::path file = repo.root / "prefs" / "recent.json";
+    EXPECT_TRUE(projects::readRecent(file).empty());
+    projects::addRecent(file, repo.root / "games" / "my_game");
+    projects::addRecent(file, repo.root / "games" / "lua_game");
+    projects::addRecent(file, repo.root / "games" / "my_game"); // again: to the front, once
+    const auto recent = projects::readRecent(file);
+    ASSERT_EQ(recent.size(), 2u);
+    EXPECT_EQ(recent[0].filename(), "my_game");
+    EXPECT_EQ(recent[1].filename(), "lua_game");
+    fs::remove_all(repo.root / "games" / "lua_game"); // gone: left out
+    EXPECT_EQ(projects::readRecent(file).size(), 1u);
+}
+
+// The launcher (Kees 2026-11-24 20:58): project folders, cards, New project with a name, properties.
+TEST(Projects, LauncherFoldersScanAndNewProject) {
+    TempRepo repo;
+    write(repo.root / "games" / "template" / "game.json", R"({"id":"local.starter_game","title":"Starter Game","modules":["Scripts"]})");
+    write(repo.root / "games" / "template" / "scripts" / "main.lua", "print('start')\n");
+    write(repo.root / "games" / "template" / "src" / "main.cpp", "int main() {}\n");
+    write(repo.root / "games" / "template" / "CMakeLists.txt", "set(GAME_NAME starter_game)\nkke_add_game(${GAME_NAME} src/main.cpp)\n");
+    const fs::path prefs = repo.root / "prefs" / "launcher.json";
+    // No file yet: the beginner's folder, then the engine's games and demos.
+    projects::LauncherPrefs lp = projects::readLauncher(prefs, repo.root);
+    ASSERT_EQ(lp.folders.size(), 3u);
+    EXPECT_EQ(lp.folders[0], projects::myProjectsFolder());
+    EXPECT_EQ(lp.folders[1], repo.root / "games");
+    // The engine's games/: C++ games and Lua games, not the template; a library is one too.
+    const auto games = projects::scan(repo.root / "games", repo.root / "bin");
+    std::vector<std::string> names;
+    for (const auto& p : games) names.push_back(p.name);
+    EXPECT_EQ(std::count(names.begin(), names.end(), "template"), 0);
+    EXPECT_EQ(std::count(names.begin(), names.end(), "my_game"), 1);
+    EXPECT_EQ(std::count(names.begin(), names.end(), "not_a_project"), 0);
+    EXPECT_EQ(projects::scan(repo.root / "demos", repo.root / "bin").at(0).kind, "demo");
+
+    // New project in a folder of your own: a name as typed, a folder name made from it, a Lua game.
+    EXPECT_EQ(projects::folderNameOf("My Space Game!"), "my_space_game");
+    EXPECT_EQ(projects::folderNameOf("  3D  Racer "), "d_racer");
+    EXPECT_FALSE(projects::nameProblemIn(repo.root / "mine", "").empty());
+    const fs::path mine = repo.root / "mine";
+    fs::create_directories(mine);
+    std::string why;
+    write(repo.root / "kits" / "blank" / "kit.json", R"({"title":"Blank","order":0})");
+    write(repo.root / "kits" / "blank" / "game.json", R"({"modules":["Scripts","UI"],"packs":[]})");
+    write(repo.root / "kits" / "blank" / "scripts" / "main.lua", "-- empty\n");
+    write(repo.root / "kits" / "3d_base" / "kit.json", R"({"title":"3D base","order":1,"from":"games/template","files":["scripts/main.lua"]})");
+    write(repo.root / "kits" / "3d_base" / "game.json", R"({"modules":["Scripts","Player"],"packs":[]})");
+    ASSERT_EQ(projects::kits(repo.root).size(), 2u);
+    EXPECT_EQ(projects::kits(repo.root)[0].name, "blank");
+    ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", "", &why)) << why;
+    // Blank: its one script, no player, no packs, no template.
+    EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
+    EXPECT_FALSE(fs::exists(mine / "my_space_game" / "src"));
+    EXPECT_FALSE(fs::exists(mine / "my_space_game" / "CMakeLists.txt"));
+    {
+        const kke::GameManifest m = kke::loadGameManifest((mine / "my_space_game").string());
+        EXPECT_FALSE(m.wants("Player"));
+        EXPECT_TRUE(m.packsListed);
+        EXPECT_TRUE(m.packs.empty());
+    }
+    // The 3D base imported later: the player joins, the blank script stays as it was.
+    ASSERT_TRUE(projects::applyKit(repo.root, "3d_base", mine / "my_space_game", &why)) << why;
+    EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
+    EXPECT_TRUE(kke::loadGameManifest((mine / "my_space_game").string()).wants("Player"));
+    EXPECT_FALSE(projects::applyKit(repo.root, "no_such_kit", mine / "my_space_game", &why));
+    EXPECT_FALSE(projects::nameProblemIn(mine, "my_space_game").empty()); // taken now
+    const auto found = projects::scan(mine, repo.root / "bin");
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].title, "My Space Game!");
+    EXPECT_EQ(found[0].target, "starter_game"); // runs in the starter game's program
+
+    // Properties: the name, and an icon copied in.
+    ASSERT_TRUE(projects::setManifestText(found[0].dir, "title", "Space!", &why)) << why;
+    write(repo.root / "pic.png", "png");
+    ASSERT_TRUE(projects::setIcon(found[0].dir, repo.root / "pic.png", &why)) << why;
+    EXPECT_FALSE(projects::setIcon(found[0].dir, repo.root / "notes.txt", &why));
+    const auto again = projects::scan(mine, repo.root / "bin");
+    EXPECT_EQ(again.at(0).title, "Space!");
+    EXPECT_EQ(again.at(0).icon, found[0].dir / "icon.png");
+
+    // Folders and hidden games are kept.
+    lp.folders = { mine };
+    lp.hidden = { mine / "old" };
+    projects::writeLauncher(prefs, lp);
+    const projects::LauncherPrefs back = projects::readLauncher(prefs, repo.root);
+    EXPECT_EQ(back.folders, lp.folders);
+    EXPECT_EQ(back.hidden, lp.hidden);
+
+    // Recent keeps when; an old list of plain folders still reads.
+    write(repo.root / "prefs" / "recent.json", "[\"" + (repo.root / "games" / "my_game").generic_string() + "\"]");
+    ASSERT_EQ(projects::readOpened(repo.root / "prefs" / "recent.json").size(), 1u);
+    EXPECT_EQ(projects::readOpened(repo.root / "prefs" / "recent.json")[0].when, 0);
+    projects::addRecent(repo.root / "prefs" / "recent.json", mine / "my_space_game");
+    EXPECT_GT(projects::readOpened(repo.root / "prefs" / "recent.json")[0].when, 0);
+    projects::removeRecent(repo.root / "prefs" / "recent.json", mine / "my_space_game");
+    EXPECT_EQ(projects::readOpened(repo.root / "prefs" / "recent.json").size(), 1u);
+    EXPECT_EQ(projects::ago(1000, 1030), "just now");
+    EXPECT_EQ(projects::ago(1000, 1000 + 7200), "2 hours ago");
+    EXPECT_EQ(projects::ago(1000, 1000 + 86400 + 5), "yesterday");
 }
 
 TEST(Projects, TargetAndKinds) {

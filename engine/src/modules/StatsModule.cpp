@@ -16,7 +16,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 void StatsModule::init(Application& app) {
     m_app = &app;
@@ -106,7 +106,7 @@ void StatsModule::renderUiOverlay() {
 
 void StatsModule::renderUi() {
     placeNextDebugWindow(glm::vec2(10, 10), glm::vec2(320, 0));
-    gui::begin(ui::title(fa::Gauge, "Performance").c_str());
+    gui::begin(ui::title(tb::Gauge, "Performance").c_str());
 
     float fps = m_lastDt > 0.0f ? 1.0f / m_lastDt : 0.0f;
     gui::text("FPS: %.1f", static_cast<double>(fps));
@@ -163,13 +163,13 @@ void StatsModule::renderUi() {
     const Profiler::CaptureState capture = profiler.captureState();
     if (capture.active) {
         gui::text("Capturing: %.1f s, %d frames, %zu events", capture.elapsedSeconds, capture.frames, capture.events);
-        if (ui::button(fa::Stop, "Stop and save", "End the capture now and save it (open it in Perfetto or chrome://tracing).")) {
+        if (ui::button(tb::PlayerStop, "Stop and save", "End the capture now and save it (open it in Perfetto or chrome://tracing).")) {
             std::string error;
             if (profiler.stopCapture(&error)) log::get("Profiler")->info("capture saved to {}\n{}", profiler.lastCapturePath(), profiler.lastCaptureSummary());
             else log::get("Profiler")->warn("capture not saved: {}", error);
         }
     } else {
-        if (ui::button(fa::Stopwatch, "Capture 5 s", "Record 5 seconds of timings of every part of a frame to a file.")) {
+        if (ui::button(tb::Stopwatch, "Capture 5 s", "Record 5 seconds of timings of every part of a frame to a file.")) {
             Profiler::CaptureOptions options;
             options.seconds = 5.0;
             options.path = Profiler::newCapturePath();

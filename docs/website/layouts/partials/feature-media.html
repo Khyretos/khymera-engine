@@ -13,7 +13,7 @@
 </div>
 {{ with .sounds }}
 <div class="sounds">
-  <span class="muted"><i class="fa-solid fa-volume-high"></i> Synthesized in the engine, not recorded:</span>
-  {{ range . }}<button class="chip" data-sound="{{ .src | relURL }}"><i class="fa-solid fa-play"></i> {{ .label }}</button>{{ end }}
+  <span class="muted"><i class="ti ti-volume"></i> Synthesized in the engine, not recorded:</span>
+  {{ range . }}<button class="chip" data-sound="{{ .src | relURL }}"><i class="ti ti-player-play"></i> {{ .label }}</button>{{ end }}
 </div>
 {{ end }}

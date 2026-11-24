@@ -13,7 +13,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/ScriptWfc.h"
 #include "kke/Wfc.h"
@@ -31,7 +31,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 struct WfcViewState {
     int pick = -1;               // which of the scripts' problems
@@ -273,14 +273,14 @@ void EditorModule::wfcPanel() {
         m_showWfc = true;
     }
     if (!m_showWfc) return;
-    const std::string title = std::string(ui::utf8(nf::CodSymbolArray).s) + "  Wave Function Collapse" + editor_windows::kWfc;
+    const std::string title = std::string(ui::utf8(tb::Brackets).s) + "  Wave Function Collapse" + editor_windows::kWfc;
     if (!gui::begin(title.c_str(), &m_showWfc)) {
         gui::end();
         return;
     }
     WfcViewState& v = wfcView();
     if (kept.empty()) {
-        ui::emptyState(nf::CodSymbolArray, "No Wave Function Collapse here yet", "The game's scripts haven't called wfc.solve or wfc.start (docs/WFC.md). The world builder demo (wfc_demo) builds a dungeon and a town block with it.");
+        ui::emptyState(tb::Brackets, "No Wave Function Collapse here yet", "The game's scripts haven't called wfc.solve or wfc.start (docs/WFC.md). The world builder demo (wfc_demo) builds a dungeon and a town block with it.");
         gui::end();
         return;
     }

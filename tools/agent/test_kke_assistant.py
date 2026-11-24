@@ -148,9 +148,13 @@ class Assistant(unittest.TestCase):
             (game / "main.lua").write_text("print('old')\n")
             asked = []
             guard = kke_assistant.Guard(game, "ask", lambda q: asked.append(q) or True, stamp="t1")
-            for bad in ("games/template/scripts/main.lua", "engine/src/Application.cpp", f"{rel}/.kke/assistant/chat.json", f"{rel}/assistant.yaml"):
+            for bad in ("games/template/game.json", "engine/src/Application.cpp", f"{rel}/.kke/assistant/chat.json", f"{rel}/assistant.yaml"):
                 with self.assertRaises(kke_assistant.Fail, msg=bad):
                     guard.before("write", {"path": bad, "text": "x"})
+            # A path inside the project, as the model sees it, is the project's file, handed on from the engine folder.
+            args = {"path": "main.lua", "text": "x"}
+            guard.before("append", args)
+            self.assertEqual(args["path"], f"{rel}/main.lua")
             guard.before("append", {"path": f"{rel}/main.lua", "text": "x"})
             self.assertEqual(asked, [])  # a small change needs no yes
             guard.before("write", {"path": f"{rel}/main.lua", "text": "x"})

@@ -104,6 +104,10 @@ rules:
 - **New conversation:** the **+** button starts one. The old conversation
   is kept next to it (see "The conversation").
 - **Tryouts:** an empty chat offers a few questions to try.
+- **Showing you where:** when you should click or fill in something, the
+  assistant points at it: a glowing orange frame, an arrow and a short note
+  next to the control. Click the control (or the note), or press Escape, and
+  it goes away. The chat keeps a **Show me** button for each, to see it again.
 
 ## What keeps it safe
 
@@ -173,12 +177,13 @@ described in one line.
 | `write`, `edit`, `append`, `set`, `get` | Change the game's files. Only inside the open project's folder: anything else is refused (see "What keeps it safe"). |
 | `run`, `shot` | Run the game headless for a few seconds (errors, warnings, prints), and take a picture. |
 | `new` | Make a new game from the starter game. |
-| `live` | Work in the editor that is open: run an editor command (`view.timeline` opens the Timeline), list or pick scene objects, run Lua in the running game, take a picture, read the problems. |
+| `live` | Work in the editor that is open: run an editor command (`view.timeline` opens the Timeline), list or pick scene objects, list the controls on screen, run Lua in the running game, take a picture, read the problems. |
+| `point` | Show you a button, field or menu row: the glowing frame, arrow and note above. It opens the panel first when the control is not on screen. |
 | your MCP servers' tools | Blender's, for instance: make a model and save it into the project's `assets/`. |
 
 `live` needs the editor's live link. `./kke editor` and the Projects page
 turn it on. An editor started some other way needs `KKE_LIVE=1`; without
-it, the assistant does not offer `live`.
+it, the assistant does not offer `live` or `point`.
 
 ## A model and the engine MCP on your server
 

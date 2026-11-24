@@ -1,0 +1,6 @@
+{
+  "title": "2D base",
+  "description": "A 2D side view: a tile level with ramps and a platform, a hero who walks and jumps (A and D, Space) and a camera that follows him. Nothing 3D runs.",
+  "order": 2,
+  "include": ["scripts/twod_base.lua", "scripts/tiles.png"]
+}

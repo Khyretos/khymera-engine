@@ -1,0 +1,145 @@
+// The installer (task 158-40j, engine/src/Installer.h, docs/INSTALL.md): it copies a programs folder and its payload
+// into the folder picked, laid out as the manual says, and an update keeps what the person changed. Small fake
+// folders stand in for a download (KKE_INSTALL_PROGRAMS, KKE_INSTALL_PAYLOAD).
+#include "Installer.h"
+
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <thread>
+
+namespace fs = std::filesystem;
+namespace installer = kke::installer;
+
+namespace {
+
+void put(const fs::path& file, const std::string& text) {
+    fs::create_directories(file.parent_path());
+    std::ofstream(file) << text;
+}
+
+std::string read(const fs::path& file) {
+    std::ifstream in(file);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+void setEnv(const char* name, const std::string& value) {
+#ifdef _WIN32
+    _putenv_s(name, value.c_str());
+#else
+    setenv(name, value.c_str(), 1);
+#endif
+}
+
+void unsetEnv(const char* name) {
+#ifdef _WIN32
+    _putenv_s(name, "");
+#else
+    unsetenv(name);
+#endif
+}
+
+class Installer : public ::testing::Test {
+protected:
+    void SetUp() override {
+        m_root = fs::temp_directory_path() / ("kke-installer-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        const fs::path bin = m_root / "download" / "bin", payload = bin / "install";
+        put(bin / "editor" / "kke_editor", "editor");
+        put(bin / "runtime" / "shaders" / "a.spv", "spv");
+        put(bin / "runtime" / "manual" / "index.html", "<html>");
+        put(bin / "demos" / "cloth_demo", "demo");
+        put(bin / "tests" / "kke_tests", "tests");
+        put(payload / "games" / "template" / "game.json", "{}");
+        put(payload / "demos" / "cloth" / "game.json", "{}");
+        put(payload / "skills" / "make-a-game" / "SKILL.md", "the engine's way");
+        put(payload / "config" / "assistant.yaml", "models: []\n");
+        put(payload / "docs" / "index.html", "<html>");
+        put(payload / "docs" / "INSTALL.md", "# Installing");
+        put(payload / "tools" / "agent" / "kke_agent.py", "print()");
+        put(payload / "kke", "#!/bin/sh\n");
+        put(payload / "AGENT-RULES.md", "rules");
+        setEnv("KKE_INSTALL_PROGRAMS", bin.string());
+        setEnv("KKE_INSTALL_PAYLOAD", payload.string());
+        m_to = m_root / "Kreative Kompas";
+    }
+    void TearDown() override {
+        unsetEnv("KKE_INSTALL_PROGRAMS");
+        unsetEnv("KKE_INSTALL_PAYLOAD");
+        std::error_code ec;
+        fs::remove_all(m_root, ec);
+    }
+    // Installs with these options and waits for it; "" when it went well.
+    std::string install(installer::Options o) {
+        o.to = m_to;
+        o.shortcut = false; // never the test machine's own menu
+        installer::Run run(o);
+        for (int i = 0; i < 1000 && !run.finished(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        EXPECT_TRUE(run.finished());
+        for (const installer::Run::Step& s : run.steps()) EXPECT_TRUE(s.done || !run.error().empty()) << s.title;
+        return run.error();
+    }
+    fs::path m_root, m_to;
+};
+
+} // namespace
+
+TEST_F(Installer, EveryPartGoesWhereTheManualSays) {
+    ASSERT_TRUE(installer::canInstall());
+    EXPECT_FALSE(installer::isInstalled(m_to));
+    ASSERT_EQ(install({}), "");
+    for (const char* part : { "bin/editor/kke_editor", "bin/runtime/shaders/a.spv", "bin/runtime/manual/index.html", "bin/demos/cloth_demo",
+                              "games/template/game.json", "demos/cloth/game.json", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
+                              "docs/index.html", "docs/INSTALL.md", "tools/agent/kke_agent.py", "kke", "AGENT-RULES.md" })
+        EXPECT_TRUE(fs::exists(m_to / part)) << part;
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "tests"));   // a developer's tests never ship
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "install")); // nor the payload itself
+    EXPECT_TRUE(installer::isInstalled(m_to));
+}
+
+TEST_F(Installer, WithoutTheManualAndTheDemos) {
+    installer::Options o;
+    o.manual = false;
+    o.demos = false;
+    ASSERT_EQ(install(o), "");
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "runtime" / "manual"));
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "demos"));
+    EXPECT_FALSE(fs::exists(m_to / "demos"));
+    EXPECT_FALSE(fs::exists(m_to / "docs" / "index.html"));
+    EXPECT_TRUE(fs::exists(m_to / "docs" / "INSTALL.md")); // the pages stay, as text
+}
+
+TEST_F(Installer, AnUpdateKeepsWhatThePersonChanged) {
+    ASSERT_EQ(install({}), "");
+    put(m_to / "skills" / "make-a-game" / "SKILL.md", "my own way");
+    put(m_to / "config" / "assistant.yaml", "models: [mine]\n");
+    put(m_to / "games" / "my_game" / "game.json", "{\"id\":\"mine\"}");
+    put(m_to / "bin" / "stale", "an old program");
+    put(m_to / "tools" / "stale.py", "old");
+    ASSERT_EQ(install({}), "");
+    EXPECT_EQ(read(m_to / "skills" / "make-a-game" / "SKILL.md"), "my own way");
+    EXPECT_EQ(read(m_to / "config" / "assistant.yaml"), "models: [mine]\n");
+    EXPECT_TRUE(fs::exists(m_to / "games" / "my_game" / "game.json"));
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "stale"));       // the programs are replaced as a whole
+    EXPECT_FALSE(fs::exists(m_to / "tools" / "stale.py"));  // and the engine's tools
+}
+
+TEST_F(Installer, RefusesTheFolderItRunsFrom) {
+    m_to = m_root / "download";
+    EXPECT_NE(install({}), "");
+}
+
+TEST_F(Installer, TheScreensListMarksWhatAnUpdateKeeps) {
+    installer::Options o;
+    bool skills = false, bin = false;
+    for (const installer::Part& p : installer::parts(o)) {
+        if (p.folder == "skills/") skills = p.kept;
+        if (p.folder == "bin/") bin = !p.kept;
+    }
+    EXPECT_TRUE(skills);
+    EXPECT_TRUE(bin);
+}

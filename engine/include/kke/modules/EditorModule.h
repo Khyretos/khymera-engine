@@ -333,6 +333,11 @@ public:
     // model, which makes the game with you through the engine's tools (tools/agent/kke_assistant.py, one run per turn).
     void showAssistant();
     void assistantPanel();
+    // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
+    bool installerActive();
+    bool installerScreen();
+    bool startScreenActive(); // the start screen: started on its own or with a folder to open (EditorStartUi.cpp)
+    bool startScreen();
     // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
     void assistantStart(const std::string& said, const std::string& audio);
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
@@ -712,9 +717,19 @@ private:
     double m_treeFlashUntil = 0.0;
     int m_treeRevealLeft = 0; // frames the tree still scrolls the new pick to its middle
     char m_newGroup[64] = {};
+    char m_levelNewProp[48] = {}; // the Level panel's new entity value name
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
+    // The padlock beside the eye: a locked model or light stays where it is
+    // (no pick in the view, no handles); one undo step, kept by Save.
+    // lockKey is "" for what can't be locked (bodies, effects, a model no script or editor placed).
+    std::string lockKey(const Item& item) const;
+    bool itemLocked(const Item& item) const;
+    void setItemLocked(const Item& item, bool on);
+    // The script that runs a model (placed it and hooks events, or drives it with a state machine),
+    // for the scene tree's script mark: false when no script code runs it (EditorWatchUi.cpp).
+    bool modelScript(uint32_t id, Item& script, std::string& tip) const;
     void characterExtras(const Item& item); // a model's animation, state machines and scripts (EditorWatchUi.cpp)
 
     // The level builder (task 158-4, EditorBuilderUi.cpp): the asset browser,
@@ -774,6 +789,10 @@ private:
 // Makes a prefab from an object; false (with a reason) on failure.
 public:
     bool makePrefabFrom(uint32_t instance, std::string* message = nullptr);
+    // Makes one prefab of a whole group (a scene of its own, as Godot's Save Branch as Scene): its first model is the
+    // prefab's model, the others its Model parts (a prefab copy becomes a Prefab part: scenes in scenes), and the
+    // lights among them its lights. The group stays as it is; place copies from Assets > Prefabs.
+    bool makePrefabFromGroup(const std::string& group, std::string* message = nullptr);
     // Saves the prefab under a name.
     bool savePrefab(const std::string& name, std::string* message = nullptr);
     // Picks a part of the prefab to edit.

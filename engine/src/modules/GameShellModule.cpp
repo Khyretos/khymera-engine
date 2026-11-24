@@ -1972,7 +1972,7 @@ void GameShellModule::onInput(const kke::InputEvent& e) {
             open = (e.padButton == kke::PadButton::Back && !(selectIsTheGames && selectIsTheGames())) ||
                    (e.padButton == kke::PadButton::Start && !inLobby && !(startIsTheGames && startIsTheGames()));
         else if (e.type == kke::EventType::KeyDown && !e.repeat)
-            open = e.key == kke::Key::Escape && !inLobby;
+            open = e.key == kke::Key::Escape && !inLobby && !m_app->toolsWantEscape(); // Esc closes the editor's popup or field first
         if (open) openPause();
         return;
     }

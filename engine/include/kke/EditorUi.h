@@ -15,23 +15,23 @@ namespace kke::ui {
 // the kk theme and four more to choose from (Theme below; night and plum panels, violet fills, lilac highlights,
 // colourful icons, white text), Inter for text and Fira Code for code (other
 // text faces in setTextFace),
-// and four icon fonts (Font Awesome Free solid and regular, Material
-// Icons, Nerd Fonts symbols) with every icon named in kke/EditorIcons.h
-// and kke/EditorIconsNerd.h. The widgets below take an icon and a tooltip
+// and the icon fonts (Tabler Icons outline and filled, the editor's own;
+// Material Icons; Nerd Fonts symbols for file types and weather) with every
+// icon named in kke/EditorIcons.h and kke/EditorIconsNerd.h. The widgets below take an icon and a tooltip
 // for every control: an editor where each button says what it does when
 // the mouse rests on it.
 
 enum class Colour : uint8_t; // below
 
 // Which icon set an icon comes from.
-enum class IconSet : uint8_t { Solid, Regular, Material, Nerd };
+enum class IconSet : uint8_t { Tabler, TablerFilled, Material, Nerd };
 // An icon: its set and code.
 struct Icon {
-    IconSet set = IconSet::Solid;
+    IconSet set = IconSet::Tabler;
     uint32_t code = 0; // 0: no icon
 };
 
-// The activity bar's icon size in pixels (16 at scale 1, codicons' own grid).
+// The activity bar's icon size in pixels (22 at scale 1).
 // Draw Font::Bar at exactly this size: any other size scales the baked
 // glyphs and blurs them.
 float barIconSize();
@@ -39,13 +39,13 @@ float barIconSize();
 // The fonts the editor uses.
 enum class Font : uint8_t {
     // "Text" is the text face (setTextFace): Inter by default.
-    Ui,        // text + Font Awesome solid + codicons (the default font)
-    Regular,   // text + Font Awesome regular
+    Ui,        // text + Tabler Icons outline (the default font)
+    Filled,    // text + Tabler Icons filled
     Material,  // text + Material Icons
     Nerd,      // text + Nerd Fonts symbols
-    Heading,   // text larger and heavier (Inter SemiBold, Noto Sans Bold) + Font Awesome solid + codicons
-    Code,      // Fira Code + Font Awesome solid + codicons (console, scripts, values)
-    Bar,       // Nerd Fonts symbols alone, baked at the size the activity bar draws them
+    Heading,   // text larger and heavier (Inter SemiBold, Noto Sans Bold) + Tabler Icons outline
+    Code,      // Fira Code + Tabler Icons outline (console, scripts, values)
+    Bar,       // Tabler Icons outline alone, baked at the size the activity bar draws them
                // (barIconSize()): one texel per pixel, so they stay sharp
     Big,       // Noto Sans Bold, 2.6 times the text, ASCII only: the frame-rate readout (kke/FpsCounter.h)
     Count
@@ -131,9 +131,12 @@ uint32_t srgb(float r, float g, float b, float alpha = 1.0f);
 // An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
 struct Utf8 { char s[5]; };
 Utf8 utf8(Icon icon);
+// A Tabler outline icon's filled twin (icons::tbf, the same shape solid), or the icon itself when it has none: how a
+// control shows that it is on (toggle() does it by itself).
+Icon filled(Icon icon);
 
-// A window title with a solid icon or a codicon (ui::icons::nf::Cod*, merged
-// into the default font): "<icon>  Name###Name". The id stays
+// A window title with a Tabler outline icon (ui::icons::tb, merged into the
+// default font): "<icon>  Name###Name". The id stays
 // "###Name", so code that finds the window (ImGui::SetWindowPos) uses that.
 std::string title(Icon icon, const char* name);
 
@@ -157,6 +160,17 @@ void explain(const char* what, const char* explanation, const char* shortcut = n
 void reveal(const char* name);
 // The name ui::reveal is waiting for, or "" (tests).
 const char* revealing();
+// The assistant's pointer ("Show me"): a glowing frame, an arrow and a bubble with `note` on the control
+// whose visible name (or else tooltip) best fits `name`, any case. It stays until the person clicks the
+// control or the bubble, presses Escape, or two minutes pass. Only what is drawn can be pointed at: a
+// control in a closed panel or menu is NotFound after five seconds (open its panel first).
+enum class PointState { None, Waiting, Shown, NotFound, Done };
+void point(const char* name, const char* note = nullptr);
+PointState pointState();
+const std::string& pointedAt(); // the name of the control it found
+// The names of the controls drawn last frame (what can be pointed at now); starts listing after the first call.
+void watchControls();
+const std::vector<std::string>& controlsOnScreen();
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
 // Shows a tooltip for the last item.
@@ -184,8 +198,19 @@ bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* toolti
 bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip);
 bool beginMenu(Icon icon, const char* label, const char* tooltip); // EndMenu() when true
 void heading(Icon icon, const char* text); // a section title in the heading font
+// A title over a list or a group (Kees 2026-11-24: "everything that is a title should be distinguishable"): the
+// heading font, bold, on a tinted band the width of the column, so it never reads as one of the items under it.
+void titleBand(Icon icon, const char* text);
 // A "name: value" row of the inspector: the name dimmed with its tooltip.
 void field(const char* name, const char* value, const char* tooltip);
+// A small coloured label (a pill) on the line: "Game", "Not built", "3 errors". The colour backs up the text, never
+// replaces it (colour-blind readers read the word), so always give it a word.
+void badge(Icon icon, const char* text, Colour colour, const char* tooltip = nullptr);
+// How wide badge() draws it, to line things up before drawing.
+float badgeWidth(Icon icon, const char* text);
+// An (i) after a readout or setting: hover it for what the value means and how to change it (Kees 2026-11-24:
+// "every number gets a plain label and an explanation, no magic numbers").
+void info(const char* what, const char* how = nullptr);
 
 // ---------------------------------------------------------------- the rule book's helpers
 // docs/editor-ui-guidelines.md: how every panel is laid out. Use these and

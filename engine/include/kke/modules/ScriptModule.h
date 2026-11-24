@@ -43,6 +43,8 @@
 
 #include <filesystem>
 #include <functional>
+#include <future>
+#include <thread>
 #include <map>
 #include <set>
 #include <memory>
@@ -120,8 +122,12 @@ class ParticleLibrary;
 // own environment or in any script's.
 class ScriptModule : public Module {
 public:
-    const AssetCatalog& catalog(); // the game's models/ folder, then the installed packs; scanned on first use
-    void rescanCatalog();          // look again on next use (a file was imported into the game's assets/)
+    // The game's models/ folder, then the installed packs. Read on a worker thread from the moment the module starts
+    // (a cache of 70 packs takes seconds); the first use waits for it, keeping the window answering.
+    const AssetCatalog& catalog();
+    // The same without waiting: nullptr while it is still being read (the editor's Assets list shows "Reading...").
+    const AssetCatalog* catalogIfReady();
+    void rescanCatalog();          // look again (a file was imported into the game's assets/)
     explicit ScriptModule(std::string scriptsDir = "scripts");
     ~ScriptModule() override;
 
@@ -287,6 +293,13 @@ public:
     // exist: a pack's copy, the game's folder, the scripts folder (KKE_SCRIPTS_DIR), "scripts/..." under the
     // scripts folder, the runtime folder. Empty for a name that is not a safe relative path.
     std::vector<std::filesystem::path> assetFiles(const std::string& name) const;
+    // The editor's lock (Scene tree padlock): a locked model or light can't be
+    // picked in the view or moved by the handles; kept by Save.
+    bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; }
+    void setPlacedLocked(const std::string& key, bool on) {
+        if (on) m_placed.locked.insert(key);
+        else m_placed.locked.erase(key);
+    }
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
@@ -505,6 +518,7 @@ private:
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
     void noteDataFiles();
     void reloadChangedData();
+    std::map<std::string, std::filesystem::file_time_type> m_levelsRead; // blockout levels the scripts read, and when they were written
     uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
     std::set<std::string> m_partWireNames;           // model things that are wire things now
     void syncPartWires();
@@ -520,8 +534,20 @@ private:
         ModelModule::InstanceId instance = 0;
         std::vector<LivePart> parts;
         glm::mat4 placedAt{ 0.0f }; // where the parts were last put (they move only when it moves)
+        int depth = 0;               // 0: placed by a script or the editor; 1+: inside another prefab (a Prefab part)
     };
     std::vector<LivePrefab> m_livePrefabs;
+    // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
+    // under a loop's feet: the copy that owns the part, which part, and how deep it is.
+    struct NestedPrefab {
+        ModelModule::InstanceId owner = 0;
+        size_t part = 0;
+        std::string name, source;
+        glm::mat4 at{ 1.0f };
+        int depth = 1;
+    };
+    std::vector<NestedPrefab> m_nestedPrefabs;
+    void spawnNestedPrefabs();
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);
@@ -694,6 +720,15 @@ private:
     int m_nextId = 1;
     AssetCatalog m_catalog;
     bool m_catalogScanned = false;
+    // The scan on its worker thread, with the lines to log once it is taken.
+    struct CatalogScan {
+        AssetCatalog catalog;
+        std::vector<std::string> notes;
+    };
+    std::future<CatalogScan> m_catalogJob;
+    std::thread::id m_mainThread;
+    void startCatalogScan();
+    void takeCatalogScan();
     struct NetMessage { std::string name, data; int from; };
     std::vector<NetMessage> m_netInbox;
     bool m_authority = true;

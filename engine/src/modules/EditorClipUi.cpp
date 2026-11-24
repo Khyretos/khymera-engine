@@ -24,7 +24,7 @@
 #include "kke/DevTools.h"
 #include "kke/EditorAnim.h"
 #include "kke/EditorClip.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/LiveWatch.h"
@@ -54,7 +54,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 struct ClipViewState {
@@ -523,7 +523,7 @@ void EditorModule::clipPanel() {
         c.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodFileMedia).s) + "  Clip Viewer" + kClips;
+    const std::string title = std::string(ui::utf8(tb::Photo).s) + "  Clip Viewer" + kClips;
     c.visible = gui::begin(title.c_str(), &m_showClips);
     if (!c.visible) {
         gui::end();
@@ -532,7 +532,7 @@ void EditorModule::clipPanel() {
     const float fs = gui::fontSize();
     const std::vector<AnimSource>& sources = animSources(m_app);
     // The toolbar: whose clips, then how they show.
-    ui::icon(nf::CodPerson, ui::colour(ui::Colour::Orange));
+    ui::icon(tb::User, ui::colour(ui::Colour::Orange));
     gui::sameLine();
     gui::setNextItemWidth(fs * 11.0f);
     if (gui::beginCombo("##clipplayer", c.has ? c.src.label.c_str() : "No character")) {
@@ -555,18 +555,18 @@ void EditorModule::clipPanel() {
     if (c.has) {
         gui::sameLine();
         ui::pushIconTint(ui::colour(c.onCharacter ? ui::Colour::Good : ui::Colour::Mist));
-        ui::toggle(nf::CodPerson, "On the character", &c.onCharacter, "Play it on the character",
+        ui::toggle(tb::User, "On the character", &c.onCharacter, "Play it on the character",
                    "The character in the game takes the clip's pose at the playhead, where it stands, in the game's light. Off gives it back "
                    "to the game.");
         ui::popIconTint();
         gui::sameLine();
         ui::pushIconTint(ui::colour(c.original ? ui::Colour::Warn : ui::Colour::Mist));
-        ui::toggle(nf::CodDiff, "Original", &c.original, "The clip as made",
+        ui::toggle(tb::FileDiff, "Original", &c.original, "The clip as made",
                    "Shows the clip without its trim, fixes and held limits, to compare. Off: as the game plays it now.");
         ui::popIconTint();
         gui::sameLine();
         ui::pushIconTint(ui::colour(c.bones ? ui::Colour::Lime : ui::Colour::Mist));
-        ui::toggle(nf::CodTypeHierarchy, "Bones", &c.bones, "Draw the bones",
+        ui::toggle(tb::Hierarchy2, "Bones", &c.bones, "Draw the bones",
                    "The skeleton over the model in the scene view: left cyan, right magenta, the middle lime, the picked bone orange with its x y "
                    "z, a bone past its limit red. Click a joint to pick it.");
         ui::popIconTint();
@@ -576,7 +576,7 @@ void EditorModule::clipPanel() {
     gui::sameLine();
     const bool dirty = clipEditsDirty();
     ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
-    if (ui::iconButton(nf::CodSave, "##clipsave", dirty ? "Save the clip edits" : "Clip edits saved",
+    if (ui::iconButton(tb::DeviceFloppy, "##clipsave", dirty ? "Save the clip edits" : "Clip edits saved",
                        "Writes the marks, trims, fixes and limits to editor_animation.json in the scripts folder; the game uses them from then on "
                        "(they already play live now). Ctrl+S saves them with the rest.")) {
         std::string msg;
@@ -587,7 +587,7 @@ void EditorModule::clipPanel() {
     ui::popIconTint();
     gui::sameLine();
     gui::beginDisabled(!dirty);
-    if (ui::iconButton(nf::CodDiscard, "##cliprevert", "Back to the saved edits", "Drops what changed since the last save (one undo step).")) {
+    if (ui::iconButton(tb::ArrowBackUp, "##cliprevert", "Back to the saved edits", "Drops what changed since the last save (one undo step).")) {
         const AnimEdits before = c.edits;
         c.edits = c.saved;
         clipEditStep("Clip edits: back to saved", before);
@@ -595,11 +595,11 @@ void EditorModule::clipPanel() {
     gui::endDisabled();
     gui::sameLine(ui::contentRight() - gui::frameHeight());
     bool tall = m_tallPanel;
-    if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##cliptall", &tall, "Taller panel",
+    if (ui::toggle(tall ? tb::Minimize : tb::Maximize, "##cliptall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
     if (!c.has) {
-        ui::emptyState(nf::CodPerson, "No character shows its clips yet",
+        ui::emptyState(tb::User, "No character shows its clips yet",
                        "The starter game's body is \"Player\"; a game's own player shows once it names it with "
                        "its clips: kke::watch::add(name, player, instance, &set, &rig) (kke/LiveWatch.h).");
         gui::end();
@@ -691,7 +691,7 @@ void EditorModule::clipList() {
             gui::DrawList dl = gui::windowDrawList();
             const float y = at.y + (gui::frameHeight() - fs) * 0.5f;
             const bool cycle = lower(name).find("loop") != std::string::npos;
-            const ui::Utf8 icon = ui::utf8(cycle ? nf::CodSync : nf::CodPlay);
+            const ui::Utf8 icon = ui::utf8(cycle ? tb::RefreshDot : tb::PlayerPlay);
             dl.addText(glm::vec2(at.x + 2.0f, y), ui::colour(seen ? ui::Colour::Good : cycle ? ui::Colour::Teal : ui::Colour::Orange), icon.s);
             dl.addText(glm::vec2(at.x + fs * 1.4f, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), label.c_str());
             float right = at.x + gui::contentRegionAvail().x - 2.0f;
@@ -706,36 +706,36 @@ void EditorModule::clipList() {
             char t[24]; // any size_t, so GCC 16 sees no truncation
             if (e && !e->fixes.empty()) {
                 std::snprintf(t, sizeof t, "%zu", e->fixes.size());
-                badge(nf::CodTools, ui::Colour::Warn, t);
+                badge(tb::Tool, ui::Colour::Warn, t);
             }
             if (e) {
                 const size_t problems = size_t(std::count_if(e->marks.begin(), e->marks.end(), [](const ClipMark& m) { return m.problem; }));
                 if (!e->marks.empty()) {
                     std::snprintf(t, sizeof t, "%zu", e->marks.size());
-                    badge(nf::CodBookmark, problems ? ui::Colour::Bad : ui::Colour::Periwinkle, t);
+                    badge(tb::Bookmark, problems ? ui::Colour::Bad : ui::Colour::Periwinkle, t);
                 }
             }
             if (u && !u->empty()) {
                 std::snprintf(t, sizeof t, "%zu", u->size());
-                badge(nf::CodReferences, ui::Colour::Info, t);
+                badge(tb::Link, ui::Colour::Info, t);
             }
             gui::popId();
         }
     };
     char head[64];
     std::snprintf(head, sizeof head, "Used by the game (%zu)", used.size());
-    if (ui::treeNode(nf::CodGame, head, true, "Clips the game's scripts or code name, or that played on this character while the editor watched.")) {
+    if (ui::treeNode(tb::DeviceGamepad2, head, true, "Clips the game's scripts or code name, or that played on this character while the editor watched.")) {
         rows(used);
         if (used.empty()) gui::textDisabled(c.scan.valid() ? "Looking through the game's files..." : "None named or seen yet.");
         gui::treePop();
     }
     std::snprintf(head, sizeof head, "Other clips (%zu)", other.size());
-    if (ui::treeNode(nf::CodLibrary, head, used.empty(), "The rest of this character's clips: in its files, not named by the game.")) {
+    if (ui::treeNode(tb::Books, head, used.empty(), "The rest of this character's clips: in its files, not named by the game.")) {
         rows(other);
         gui::treePop();
     }
     gui::dummy(glm::vec2(0, fs * 0.2f));
-    if (ui::button(nf::CodRefresh, "Look again", "Looks through the game's files again for the clips they name (after you changed a script)."))
+    if (ui::button(tb::Refresh, "Look again", "Looks through the game's files again for the clips they name (after you changed a script)."))
         c.scanWanted = true;
     std::string where;
     for (const auto& f : c.folders) where += (where.empty() ? "" : ", ") + f.string();
@@ -767,19 +767,19 @@ void EditorModule::clipTimeline() {
         c.frame = std::clamp(f, 0.0f, float(last));
     };
     const float startAt = c.inTrim ? trimA : 0.0f, endAt = c.inTrim ? trimB : float(last);
-    if (ui::iconButton(nf::CodDebugStepBack, "##first", "To the start", "The first frame (of the trim, when it plays inside it).", "Home")) jump(startAt);
+    if (ui::iconButton(tb::PlayerSkipBack, "##first", "To the start", "The first frame (of the trim, when it plays inside it).", "Home")) jump(startAt);
     gui::sameLine();
-    if (ui::iconButton(nf::CodTriangleLeft, "##prev", "A frame back", "Pauses and goes back one frame.", "Left")) jump(std::floor(c.frame + 0.5f) - 1.0f);
+    if (ui::iconButton(tb::CaretLeft, "##prev", "A frame back", "Pauses and goes back one frame.", "Left")) jump(std::floor(c.frame + 0.5f) - 1.0f);
     gui::sameLine();
     ui::pushIconTint(ui::colour(c.playing ? ui::Colour::Warn : ui::Colour::Good));
-    if (ui::iconButton(c.playing ? nf::CodDebugPause : nf::CodPlay, "##play", c.playing ? "Pause" : "Play", "Plays the clip on the character, or holds it.",
+    if (ui::iconButton(c.playing ? tb::PlayerPause : tb::PlayerPlay, "##play", c.playing ? "Pause" : "Play", "Plays the clip on the character, or holds it.",
                        "Space"))
         c.playing = !c.playing;
     ui::popIconTint();
     gui::sameLine();
-    if (ui::iconButton(nf::CodTriangleRight, "##next", "A frame on", "Pauses and goes on one frame.", "Right")) jump(std::floor(c.frame + 0.5f) + 1.0f);
+    if (ui::iconButton(tb::CaretRight, "##next", "A frame on", "Pauses and goes on one frame.", "Right")) jump(std::floor(c.frame + 0.5f) + 1.0f);
     gui::sameLine();
-    if (ui::iconButton(nf::CodDebugStepOver, "##last", "To the end", "The last frame (of the trim, when it plays inside it).", "End")) jump(endAt);
+    if (ui::iconButton(tb::ArrowForward, "##last", "To the end", "The last frame (of the trim, when it plays inside it).", "End")) jump(endAt);
     gui::sameLine();
     // The clip's name, then the frame, large: what a note or a fix refers to.
     {
@@ -803,10 +803,10 @@ void EditorModule::clipTimeline() {
     gui::sliderFloat("##clipspeed", &c.speed, 0.05f, 2.0f, "speed x%.2f", gui::SliderFlags::Logarithmic);
     ui::explain("Speed", "How fast it plays here: 0.1 to see a quick move, 1 as made. Only the viewer; the game plays at its own speed.");
     gui::sameLine();
-    ui::toggle(nf::CodSync, "##cliploop", &c.loop, "Loop", "Starts again at the end; off, it stops on the last frame.");
+    ui::toggle(tb::RefreshDot, "##cliploop", &c.loop, "Loop", "Starts again at the end; off, it stops on the last frame.");
     gui::sameLine();
     ui::pushIconTint(ui::colour(c.mirror ? ui::Colour::Magenta : ui::Colour::Mist));
-    ui::toggle(nf::CodMirror, "##clipmirror", &c.mirror, "Mirror",
+    ui::toggle(tb::FlipVertical, "##clipmirror", &c.mirror, "Mirror",
                "Plays it on the other side: left and right swap (kke/AnimRig.h mirrorAnimation, one pose at a time). Only the viewer.");
     ui::popIconTint();
     gui::sameLine();
@@ -825,17 +825,17 @@ void EditorModule::clipTimeline() {
         clipEditStep(label, before);
     };
     const float here = std::floor(c.frame + 0.5f);
-    if (ui::iconButton(nf::CodFoldUp, "##trimin", "Trim: start here", "The clip starts at this frame in game (the frames before it are left out).", "["))
+    if (ui::iconButton(tb::FoldUp, "##trimin", "Trim: start here", "The clip starts at this frame in game (the frames before it are left out).", "["))
         trimTo(std::min(here, trimB - 1.0f), trimB, "Trim start");
     gui::sameLine();
-    if (ui::iconButton(nf::CodFoldDown, "##trimout", "Trim: end here", "The clip ends at this frame in game (the frames after it are left out).", "]"))
+    if (ui::iconButton(tb::FoldDown, "##trimout", "Trim: end here", "The clip ends at this frame in game (the frames after it are left out).", "]"))
         trimTo(trimA, std::max(here, trimA + 1.0f), "Trim end");
     gui::sameLine();
     gui::beginDisabled(!(edit && edit->trimmed()));
-    if (ui::iconButton(nf::CodClose, "##trimclear", "Untrim", "The whole clip again.")) trimTo(0.0f, float(last), "Untrim");
+    if (ui::iconButton(tb::X, "##trimclear", "Untrim", "The whole clip again.")) trimTo(0.0f, float(last), "Untrim");
     gui::endDisabled();
     gui::sameLine();
-    ui::toggle(nf::CodScreenNormal, "##intrim", &c.inTrim, "Play inside the trim", "Plays and loops only the trimmed part, as the game does. Off: the whole clip.");
+    ui::toggle(tb::Minimize, "##intrim", &c.inTrim, "Play inside the trim", "Plays and loops only the trimmed part, as the game does. Off: the whole clip.");
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
         if (gui::isKeyPressed(kke::Key::Home)) jump(startAt);
         if (gui::isKeyPressed(kke::Key::End)) jump(endAt);
@@ -1209,7 +1209,7 @@ void EditorModule::clipSide() {
         if (open) c.sideTab = i;
         return open;
     };
-    if (tab(0, nf::CodTypeHierarchy, "Bones", "The skeleton as a tree: pick a bone to see its angles and limit, and to fix it.")) {
+    if (tab(0, tb::Hierarchy2, "Bones", "The skeleton as a tree: pick a bone to see its angles and limit, and to fix it.")) {
         gui::setNextItemWidth(-FLT_MIN);
         gui::inputTextWithHint("##bonefilter", "Filter bones", c.boneFilter, sizeof c.boneFilter);
         ui::tip("Only the bones whose name has this in it (spine, hand, l_...); empty shows the whole tree.");
@@ -1246,12 +1246,12 @@ void EditorModule::clipSide() {
             dl.addText(glm::vec2(at.x + indent + fs * 1.0f, y), ui::colour(ui::Colour::Mist), name.c_str());
             float right = at.x + gui::contentRegionAvail().x - fs * 0.2f;
             if (fixed) {
-                const ui::Utf8 g = ui::utf8(nf::CodTools);
+                const ui::Utf8 g = ui::utf8(tb::Tool);
                 right -= fs * 1.1f;
                 dl.addText(glm::vec2(right, y), ui::colour(ui::Colour::Warn), g.s);
             }
             if (lim.enforce) {
-                const ui::Utf8 g = ui::utf8(nf::CodLock);
+                const ui::Utf8 g = ui::utf8(tb::Lock);
                 right -= fs * 1.1f;
                 dl.addText(glm::vec2(right, y), ui::colour(ui::Colour::Teal), g.s);
             }
@@ -1260,7 +1260,7 @@ void EditorModule::clipSide() {
         gui::endChild();
         gui::endTabItem();
     }
-    if (c.clip >= 0 && tab(1, nf::CodBookmark, "Notes", "Notes on frames of this clip: where it starts to look wrong, what to change.")) {
+    if (c.clip >= 0 && tab(1, tb::Bookmark, "Notes", "Notes on frames of this clip: where it starts to look wrong, what to change.")) {
         const int frame = int(std::floor(c.frame + 0.5f));
         gui::textColored(colourVec(ui::Colour::Muted), "On frame %d:", frame);
         gui::setNextItemWidth(-FLT_MIN);
@@ -1269,7 +1269,7 @@ void EditorModule::clipSide() {
         gui::checkbox("Looks wrong here", &c.markProblem);
         ui::itemTip("A red note: something to fix. Off: a plain note (a footstep, a cue).");
         gui::sameLine();
-        if (ui::button(nf::CodAdd, "Note it", "Adds the note on this frame (Enter in the text does the same).") || enter) {
+        if (ui::button(tb::Plus, "Note it", "Adds the note on this frame (Enter in the text does the same).") || enter) {
             const AnimEdits before = c.edits;
             ClipEdit& e = c.edits.clips[c.clipName];
             e.marks.push_back(ClipMark{ float(frame), c.markText, c.markProblem });
@@ -1288,7 +1288,7 @@ void EditorModule::clipSide() {
                 char label[200];
                 std::snprintf(label, sizeof label, "%3d  %s", int(m.frame), m.text.empty() ? "(no text)" : m.text.c_str());
                 ui::pushIconTint(ui::colour(m.problem ? ui::Colour::Bad : ui::Colour::Periwinkle));
-                if (ui::selectable(nf::CodBookmark, label, c.pick == ClipViewState::Pick::Mark && c.mark == int(i), "Go to that frame; the inspector edits the note.")) {
+                if (ui::selectable(tb::Bookmark, label, c.pick == ClipViewState::Pick::Mark && c.mark == int(i), "Go to that frame; the inspector edits the note.")) {
                     c.mark = int(i);
                     c.pick = ClipViewState::Pick::Mark;
                     c.playing = false;
@@ -1301,12 +1301,12 @@ void EditorModule::clipSide() {
         gui::endChild();
         gui::endTabItem();
     }
-    if (c.clip >= 0 && tab(2, nf::CodTools, "Fixes", "The bone fixes on this clip: one bone turned or moved over some frames, on top of the clip.")) {
+    if (c.clip >= 0 && tab(2, tb::Tool, "Fixes", "The bone fixes on this clip: one bone turned or moved over some frames, on top of the clip.")) {
         const ClipEdit* edit = c.edits.clip(c.clipName);
         gui::beginDisabled(c.bone < 0);
         char label[160];
         std::snprintf(label, sizeof label, "Fix %s here", c.bone >= 0 ? rig.bones[size_t(c.bone)].name.c_str() : "a bone");
-        if (ui::button(nf::CodAdd, label, "A new fix on the picked bone, around this frame (5 frames, eased 3 in and 3 out). Turn it in the inspector."))
+        if (ui::button(tb::Plus, label, "A new fix on the picked bone, around this frame (5 frames, eased 3 in and 3 out). Turn it in the inspector."))
             addClipFix();
         gui::endDisabled();
         if (c.bone < 0) gui::textDisabled("Pick a bone first (Bones, or click a joint in the scene).");
@@ -1319,7 +1319,7 @@ void EditorModule::clipSide() {
                 gui::pushId(int(i));
                 std::snprintf(label, sizeof label, "%s  %d-%d%s", f.bone.c_str(), int(f.from), int(f.to), f.enabled ? "" : "  (off)");
                 ui::pushIconTint(ui::colour(f.enabled ? ui::Colour::Warn : ui::Colour::Slate));
-                if (ui::selectable(nf::CodTools, label, c.pick == ClipViewState::Pick::Fix && c.fix == int(i), "Pick it: the inspector edits it.")) {
+                if (ui::selectable(tb::Tool, label, c.pick == ClipViewState::Pick::Fix && c.fix == int(i), "Pick it: the inspector edits it.")) {
                     c.fix = int(i);
                     c.pick = ClipViewState::Pick::Fix;
                     c.bone = rig.findBone(f.bone);
@@ -1333,18 +1333,18 @@ void EditorModule::clipSide() {
         gui::endChild();
         gui::endTabItem();
     }
-    if (c.clip >= 0 && tab(3, nf::CodBeaker, "Check", "The checker: frames where a bone goes past its limit, and frames where a bone jumps.")) {
+    if (c.clip >= 0 && tab(3, tb::Flask, "Check", "The checker: frames where a bone goes past its limit, and frames where a bone jumps.")) {
         const int limits = int(std::count_if(c.findings.begin(), c.findings.end(), [](const ClipFinding& f) { return f.kind == ClipFinding::Kind::Limit; }));
         const int jumps = int(c.findings.size()) - limits;
         if (c.findings.empty())
-            gui::textColored(colourVec(ui::Colour::Good), "%s  Nothing found in this clip.", ui::utf8(nf::CodPass).s);
+            gui::textColored(colourVec(ui::Colour::Good), "%s  Nothing found in this clip.", ui::utf8(tb::CircleCheck).s);
         else
             gui::textColored(colourVec(ui::Colour::Warn), "%d past a limit, %d jump%s", limits, jumps, jumps == 1 ? "" : "s");
         ui::explain("The checker", "Runs again whenever the clip or the edits change. Past a limit: the bone turned further from its rest pose than "
                                    "its joint limit (Bones: pick it to change the limit). A jump: a bone turned much more in one frame than in the frames "
                                    "around it (a pop). For a cycle (a clip named *_Loop) the step from the last frame back to the first counts too.");
         gui::sameLine();
-        if (ui::button(nf::CodRunAll, "Every clip", "Checks every clip of this character, and lists how many each has (click one to show it).")) {
+        if (ui::button(tb::PlayerTrackNext, "Every clip", "Checks every clip of this character, and lists how many each has (click one to show it).")) {
             c.allFindings.clear();
             AnimationSet& set = *c.src.clips;
             for (size_t i = 0; i < set.clipCount(); ++i) {
@@ -1365,7 +1365,7 @@ void EditorModule::clipSide() {
                 for (const ClipViewState::ClipCount& x : c.allFindings) {
                     char label[200];
                     std::snprintf(label, sizeof label, "%s  (%d limit, %d jump)", editor::clipShortName(c.src.clips->clipName(x.clip)).c_str(), x.limits, x.jumps);
-                    if (ui::selectable(nf::CodBeaker, label, x.clip == c.clip, "Show this clip.")) pickClip(x.clip);
+                    if (ui::selectable(tb::Flask, label, x.clip == c.clip, "Show this clip.")) pickClip(x.clip);
                 }
             gui::separator();
         }
@@ -1381,7 +1381,7 @@ void EditorModule::clipSide() {
             gui::pushId(int(i));
             ui::pushIconTint(ui::colour(f.kind == ClipFinding::Kind::Limit ? ui::Colour::Bad : ui::Colour::Orange));
             const std::string tip = std::string(label + 5) + ". Click: go to that frame and pick the bone.";
-            if (ui::selectable(f.kind == ClipFinding::Kind::Limit ? nf::CodError : nf::CodPulse, label, c.finding == int(i), tip.c_str())) {
+            if (ui::selectable(f.kind == ClipFinding::Kind::Limit ? tb::CircleX : tb::ActivityHeartbeat, label, c.finding == int(i), tip.c_str())) {
                 c.finding = int(i);
                 c.playing = false;
                 c.frame = float(f.frame);
@@ -1393,13 +1393,13 @@ void EditorModule::clipSide() {
         gui::endChild();
         gui::endTabItem();
     }
-    if (c.clip >= 0 && tab(4, nf::CodGitCompare, "Warp",
+    if (c.clip >= 0 && tab(4, tb::GitCompare, "Warp",
                            "Motion warping: the windows that end where the hands land, the body is over and the feet land, and when each hand and foot holds on.")) {
         clipWarpTab();
         gui::endTabItem();
     }
     if (!watch::matchers().empty() &&
-        tab(5, nf::CodSearch, "Matching", "Motion matching (anim.match): the frames it can pick, the path asked for and what it picked.")) {
+        tab(5, tb::Search, "Matching", "Motion matching (anim.match): the frames it can pick, the path asked for and what it picked.")) {
         clipMatchTab();
         gui::endTabItem();
     }
@@ -1421,7 +1421,7 @@ void EditorModule::clipMatchTab() {
     const mm::Database* db = m.database();
     const AnimationSet* set = m.clips();
     if (!db || !set || !db->ready()) {
-        ui::emptyState(nf::CodSearch, (src->name + " has no database yet").c_str(),
+        ui::emptyState(tb::Search, (src->name + " has no database yet").c_str(),
                        "anim.match builds it from the clips it is given the first time the script runs.");
         return;
     }
@@ -1448,7 +1448,7 @@ void EditorModule::clipMatchTab() {
     }
     ui::beginSplit("##matchSplit", 18.0f, 0.45f);
     // The cost split by what is compared.
-    if (ui::section(nf::CodGraph, "Cost by part", true, "The last search's cost split by what it compares: teal the pose, orange the path ahead.")) {
+    if (ui::section(tb::ChartBar, "Cost by part", true, "The last search's cost split by what it compares: teal the pose, orange the path ahead.")) {
         float most = 1e-3f;
         for (float g : last.groupCost) most = std::max(most, g);
         gui::DrawList dl = gui::windowDrawList();
@@ -1464,7 +1464,7 @@ void EditorModule::clipMatchTab() {
     }
     // The closest frames of the last search.
     if (!m.lastBest().empty() &&
-        ui::section(nf::CodListOrdered, "Closest frames", true, "The frames the last search found nearest, best first.", std::to_string(m.lastBest().size()).c_str())) {
+        ui::section(tb::ListNumbers, "Closest frames", true, "The frames the last search found nearest, best first.", std::to_string(m.lastBest().size()).c_str())) {
         if (gui::beginTable("##matchbest", 3, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
             gui::tableSetupColumn("Clip", gui::TableColumnFlags::WidthStretch, 0.6f);
             gui::tableSetupColumn("Time (s)", gui::TableColumnFlags::WidthStretch, 0.2f);
@@ -1485,7 +1485,7 @@ void EditorModule::clipMatchTab() {
         ui::endSection();
     }
     ui::splitNext();
-    if (!ui::section(nf::CodEye, "From above", true,
+    if (!ui::section(tb::Eye, "From above", true,
                      "From above, the character near the bottom facing up, a square a metre. Orange: the path the game asks for, a third, two "
                      "thirds and one second ahead, with the facing at each. Green: the path of the frame playing now. Blue rings: its feet.")) {
         ui::endSplit();
@@ -1546,12 +1546,12 @@ void EditorModule::clipWarpTab() {
         gui::textDisabled("The game warps no path for this clip. A game bakes one for its vault and mantles (kke/MotionWarp.h); "
                             "the starter game does for SafetyVault and its climbs when UAL2 is there.");
         gui::popTextWrapPos();
-        if (ui::button(nf::CodSearch, "Find vault windows", "Reads the clip's own path (the pelvis) and looks for a rise and fall like a vault. "
+        if (ui::button(tb::Search, "Find vault windows", "Reads the clip's own path (the pelvis) and looks for a rise and fall like a vault. "
                                                              "Shows what warping would do with it; the game uses a clip only when it bakes one."))
             clipFindWarp();
         gui::sameLine();
         const int clipLast = c.src.clips && c.clip >= 0 ? lastFrame(*c.src.clips, c.clip) : 0;
-        if (clipLast > 0 && ui::button(nf::CodAdd, "Add a window by hand", "Bakes the clip's own path and puts one window (\"window\") in its middle half. "
+        if (clipLast > 0 && ui::button(tb::Plus, "Add a window by hand", "Bakes the clip's own path and puts one window (\"window\") in its middle half. "
                                                               "Drag its ends on the timeline or here."))
             clipWarpStep("window:" + std::to_string(clipLast / 4) + "-" + std::to_string(clipLast * 3 / 4));
         if (!c.warpNote.empty()) ui::message(ui::Colour::Warn, c.warpNote.c_str());
@@ -1587,14 +1587,14 @@ void EditorModule::clipWarpTab() {
                     window ? "At the second the body reaches the window's target." : "Between them that hand or foot stays where it took hold.");
         gui::popId();
     };
-    ui::heading(nf::CodGitCompare, "Windows (frames)");
+    ui::heading(tb::GitCompare, "Windows (frames)");
     for (const WarpWindow& w : shown->windows) {
         gui::textUnformatted(w.target.c_str());
         spanRow(w.target, 0, std::round(w.start * rate), std::round(w.end * rate), true, w.target.c_str());
     }
     static const char* kLimbs[] = { "handL", "handR", "footL", "footR" };
     static const char* kLimbWords[] = { "Left hand holds", "Right hand holds", "Left foot holds", "Right foot holds" };
-    if (!shown->contacts.empty()) ui::heading(nf::CodPinned, "Hands and feet (frames)");
+    if (!shown->contacts.empty()) ui::heading(tb::Pinned, "Hands and feet (frames)");
     else {
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled("No hand or foot holds in this track: the game pins hands to the edge only on mantles and climbs "
@@ -1613,7 +1613,7 @@ void EditorModule::clipWarpTab() {
     if (!changed && !gui::isAnyItemActive()) c.warpBefore = c.edits; // the state a drag starts from
     const ClipEdit* e = c.edits.clip(c.clipName);
     gui::beginDisabled(!e || (e->warpWindows.empty() && e->warpContacts.empty()));
-    if (ui::button(nf::CodDiscard, "Back to the game's", "Drops the moves made here: the windows and contacts as the game baked them (Ctrl+Z brings them back).")) {
+    if (ui::button(tb::ArrowBackUp, "Back to the game's", "Drops the moves made here: the windows and contacts as the game baked them (Ctrl+Z brings them back).")) {
         const AnimEdits snapshot = c.edits;
         ClipEdit& ce = c.edits.clips[c.clipName];
         ce.warpWindows.clear();
@@ -1842,7 +1842,7 @@ bool EditorModule::clipInspector() {
         }
         ClipMark& m = e->marks[size_t(c.mark)];
         ui::pushIconTint(ui::colour(m.problem ? ui::Colour::Bad : ui::Colour::Periwinkle));
-        ui::heading(nf::CodBookmark, "Note");
+        ui::heading(tb::Bookmark, "Note");
         ui::popIconTint();
         gui::textColored(colourVec(ui::Colour::Muted), "%s, frame %d", editor::clipShortName(c.clipName).c_str(), int(m.frame));
         gui::separator();
@@ -1872,7 +1872,7 @@ bool EditorModule::clipInspector() {
             }
             gui::endTable();
         }
-        if (ui::button(nf::CodTrash, "Delete the note", "Removes it (Ctrl+Z brings it back).")) {
+        if (ui::button(tb::Trash, "Delete the note", "Removes it (Ctrl+Z brings it back).")) {
             e->marks.erase(e->marks.begin() + c.mark);
             if (e->empty()) c.edits.clips.erase(c.clipName);
             c.pick = ClipViewState::Pick::None;
@@ -1882,7 +1882,7 @@ bool EditorModule::clipInspector() {
     } else if (c.bone >= 0 && size_t(c.bone) < rig.bones.size()) {
         const std::string& bone = rig.bones[size_t(c.bone)].name;
         ui::pushIconTint(ui::colour(sideColour(sideOf(bone))));
-        ui::heading(nf::CodTypeHierarchy, bone.c_str());
+        ui::heading(tb::Hierarchy2, bone.c_str());
         ui::popIconTint();
         const int parent = rig.bones[size_t(c.bone)].parent;
         gui::textColored(colourVec(ui::Colour::Muted), "Bone of %s%s%s", c.src.label.c_str(), parent >= 0 ? ", under " : "",
@@ -1892,7 +1892,7 @@ bool EditorModule::clipInspector() {
         JointLimit lim = c.edits.limit(bone);
         const bool own = c.edits.limits.count(bone) > 0;
         if (size_t(c.bone) < c.angles.size()) {
-            ui::heading(nf::CodSymbolRuler, "On this frame");
+            ui::heading(tb::RulerMeasure, "On this frame");
             char t[96];
             std::snprintf(t, sizeof t, "swing %.0f deg  (limit %.0f)", double(c.angles[size_t(c.bone)].swing), double(lim.swing));
             limitBar(c.angles[size_t(c.bone)].swing, lim.swing, t);
@@ -1902,7 +1902,7 @@ bool EditorModule::clipInspector() {
             ui::explain("Twist", "How far it is turned about itself from the rest pose, either way, and its limit (the white line).");
         }
         gui::dummy(glm::vec2(0, fs * 0.2f));
-        ui::heading(nf::CodLock, "Joint limit");
+        ui::heading(tb::Lock, "Joint limit");
         if (gui::beginTable("##limit", 2, gui::TableFlags::SizingStretchProp)) {
             gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.35f);
             gui::tableSetupColumn("v", gui::TableColumnFlags::WidthStretch, 0.65f);
@@ -1922,7 +1922,7 @@ bool EditorModule::clipInspector() {
         }
         if (changed) c.edits.limits[bone] = lim;
         if (own) {
-            if (ui::button(nf::CodDiscard, "Default limit", "Back to the human range for this bone (by its name), not held.")) {
+            if (ui::button(tb::ArrowBackUp, "Default limit", "Back to the human range for this bone (by its name), not held.")) {
                 c.edits.limits.erase(bone);
                 clipEditStep("Default limit " + bone, snapshot);
                 return true;
@@ -1933,7 +1933,7 @@ bool EditorModule::clipInspector() {
         // Its fix on this clip.
         if (c.clip >= 0) {
             gui::dummy(glm::vec2(0, fs * 0.2f));
-            ui::heading(nf::CodTools, "Fix on this clip");
+            ui::heading(tb::Tool, "Fix on this clip");
             ClipEdit* e = c.edits.clip(c.clipName) ? &c.edits.clips[c.clipName] : nullptr;
             if (c.pick != ClipViewState::Pick::Fix || !e || c.fix < 0 || size_t(c.fix) >= e->fixes.size() || e->fixes[size_t(c.fix)].bone != bone) {
                 c.fix = -1;
@@ -1945,7 +1945,7 @@ bool EditorModule::clipInspector() {
                 gui::pushTextWrapPos(0.0f);
                 gui::textDisabled("No fix on this bone at frame %d. A fix turns or moves it over a few frames, eased in and out, on top of the clip.", here);
                 gui::popTextWrapPos();
-                if (ui::button(nf::CodAdd, "Fix it here", "A new fix on this bone around this frame: 5 frames, eased 3 in and 3 out.")) addClipFix();
+                if (ui::button(tb::Plus, "Fix it here", "A new fix on this bone around this frame: 5 frames, eased 3 in and 3 out.")) addClipFix();
             } else {
                 BoneFix& f = e->fixes[size_t(c.fix)];
                 const int last = lastFrame(*c.src.clips, c.clip);
@@ -2009,7 +2009,7 @@ bool EditorModule::clipInspector() {
                 std::snprintf(t, sizeof t, "Here: %.0f%% of it", double(f.weight(c.frame) * 100.0f));
                 gui::textColored(colourVec(ui::Colour::Muted), "%s", t);
                 ui::explain("Weight", "How much of the fix is on at the frame shown: 100% between From and To, less in the eases.");
-                if (ui::button(nf::CodTrash, "Delete the fix", "Removes it (Ctrl+Z brings it back).")) {
+                if (ui::button(tb::Trash, "Delete the fix", "Removes it (Ctrl+Z brings it back).")) {
                     e->fixes.erase(e->fixes.begin() + c.fix);
                     if (e->empty()) c.edits.clips.erase(c.clipName);
                     c.fix = -1;

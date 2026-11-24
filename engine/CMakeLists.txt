@@ -468,6 +468,7 @@ set(ENGINE_SOURCES
     src/modules/LiveLinkModule.cpp
     src/live/LiveServer.cpp
     src/ProjectList.cpp
+    src/Installer.cpp
     src/modules/EditorShellUi.cpp
     src/modules/EditorInspector.cpp
     src/modules/EditorViewport.cpp
@@ -480,6 +481,8 @@ set(ENGINE_SOURCES
     src/modules/EditorWfcUi.cpp
     src/modules/EditorSearchUi.cpp
     src/modules/EditorAssistantUi.cpp
+    src/modules/EditorInstallerUi.cpp
+    src/modules/EditorStartUi.cpp
     src/modules/EditorVoxelUi.cpp
     src/modules/EditorTerrainUi.cpp
     src/modules/EditorTimelineUi.cpp
@@ -733,11 +736,11 @@ endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
 # The Kreative Kompas icon as files, for the desktop entry `kke install-icon`
 # writes (tools/launcher/kke.sh); the window's own copy is built in (Window.cpp).
-foreach(icon logo-512.png kreative-kompas-logo.svg)
+foreach(icon kreative-kompas-logo.svg logo-32.png logo-40.png logo-48.png logo-56.png logo-64.png logo-72.png logo-80.png logo-96.png logo-128.png logo-160.png logo-192.png logo-256.png logo-512.png logo-1024.png)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/${icon} assets/branding/${icon})
 endforeach()
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
-foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf fa-solid-900.otf fa-regular-400.otf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
+foreach(font Inter-Regular.ttf Inter-SemiBold.ttf NotoSans-Regular.ttf FiraCode-Regular.ttf tabler-icons.ttf tabler-icons-filled.ttf MaterialIcons-Regular.ttf SymbolsNerdFontMono-Regular.ttf)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
 endforeach()
 # Languages (docs/LOCALIZATION.md): the engine's own string tables, and the fonts the Arabic and

@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**168 files cited, 0 still to trace** (the list is in
+**170 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2582,6 +2582,12 @@ include "kke/ProceduralAnim.h"
 The state search: workflow-net soundness (van der Aalst 1998). Slots are the normal edges of the scope plus one for the entry.
 ```
 
+## `engine/src/ProjectList.h`
+
+```text
+The same list with when each was opened (seconds since 1970; 0 for an entry written before times were kept).
+```
+
 ## `engine/src/RigidBreakablesFracture.cpp`
 
 ```text
@@ -2978,6 +2984,26 @@ Search Everything (task 158-40i, docs/EDITOR.md "Search everything"): one fuzzy 
 knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
 IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
 searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
+include "kke/modules/EditorModule.h"
+```
+
+## `engine/src/modules/EditorStartUi.cpp`
+
+```text
+The launcher (Kees, 2026-11-24: "on start show a project launcher", and 20:58: "a sleek, nice launcher where things
+are clear... you set the folder where your projects will live, and then it should read every game, with a small icon
+of the game"): what the editor shows when it is started on its own (./kke editor, the menu entry, the desktop icon)
+instead of a game. One screen: on the left the project folders (add your own, any number), in the middle every game
+in them as a card with its icon, name, kind and when it was opened last, on the right the picked one with Open and its
+properties (name, description, icon). New project asks only for a name. No accounts, no graphics choices: the
+platform and the renderer are found by themselves. Double-click a card and it opens in its own editor window; this
+one closes. Started with a folder (KKE_OPEN: ./kke editor <folder>, right-click a folder > Open with Kreative Kompas)
+it opens that one straight away. Each project runs in its own program, so two projects can be open side by side.
+
+Learned from, written anew (nothing copied): the layout of the start pages of Visual Studio Code (Microsoft, "Welcome
+page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
+contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, a scan
+folder of projects, open a folder, make a new one with a name, an icon per project.
 include "kke/modules/EditorModule.h"
 ```
 

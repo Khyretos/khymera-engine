@@ -34,10 +34,16 @@ void pushVec(lua_State* L, const glm::vec3& v, const char* key) {
 
 } // namespace
 
-void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) {
+void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, const std::function<void(const std::string&)>& read) {
+    // The file a script asks for, told to `read` (the Scripts module watches it).
+    auto fileOf = [read](const std::string& folder, const std::string& name) {
+        std::string file = levelFile(folder, name);
+        if (read) read(file);
+        return file;
+    };
     // blockout.read(name) -> { grid, brushes = { {name, shape, pos, size, yaw, material} }, entities = { {class, pos, yaw, props} } }
-    vm.registerFunction("blockout", "read", [gameFolder](lua_State* L) {
-        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+    vm.registerFunction("blockout", "read", [gameFolder, fileOf](lua_State* L) {
+        const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
         if (!level.load(file, &why)) kke::luaError(L, "blockout.read: %s", why.c_str());
@@ -84,8 +90,8 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
         return 1;
     });
     // blockout.problems(name) -> { {kind = "error"|"warning"|"info", text, brush}, ... }
-    vm.registerFunction("blockout", "problems", [gameFolder](lua_State* L) {
-        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+    vm.registerFunction("blockout", "problems", [gameFolder, fileOf](lua_State* L) {
+        const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
         if (!level.load(file, &why)) kke::luaError(L, "blockout.problems: %s", why.c_str());
@@ -107,8 +113,8 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
         return 1;
     });
     // blockout.boxes(name) -> {{pos, size, yaw, brush, material}, ...}: boxes for physics.box, with the cuts taken out
-    vm.registerFunction("blockout", "boxes", [gameFolder](lua_State* L) {
-        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+    vm.registerFunction("blockout", "boxes", [gameFolder, fileOf](lua_State* L) {
+        const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
         if (!level.load(file, &why)) kke::luaError(L, "blockout.boxes: %s", why.c_str());
@@ -129,8 +135,8 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder) 
         return 1;
     });
     // blockout.bake(name) -> objFile, triangles: the level joined and cut (kke::bakeLevel) written as <game>/levels/<name>.obj
-    vm.registerFunction("blockout", "bake", [gameFolder](lua_State* L) {
-        const std::string file = levelFile(gameFolder(), luaL_checkstring(L, 1));
+    vm.registerFunction("blockout", "bake", [gameFolder, fileOf](lua_State* L) {
+        const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
         std::string why;
         if (!level.load(file, &why)) kke::luaError(L, "blockout.bake: %s", why.c_str());

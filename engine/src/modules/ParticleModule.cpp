@@ -12,7 +12,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 namespace {
 struct ParticleGpu {
@@ -111,7 +111,7 @@ void ParticleModule::render(const RenderContext& ctx) {
 
 void ParticleModule::renderUi() {
     placeNextDebugWindow(glm::vec2(340, 10));
-    gui::begin(ui::title(fa::Fire, "Particles").c_str());
+    gui::begin(ui::title(tb::Flame, "Particles").c_str());
     gui::text("%u particles, simulated entirely on the GPU", m_particleCount);
     gui::checkbox("Paused", &m_paused);
     ui::tip("Stop the GPU particle simulation.");

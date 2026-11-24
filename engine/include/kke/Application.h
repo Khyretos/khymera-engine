@@ -951,6 +951,9 @@ public:
     bool toolsCaptureMouse() const;
     // A tool text field has the keyboard (the search box of a panel): skip hotkeys while it does.
     bool toolsWantText() const;
+    // The editor or a tool panel has a popup, menu or text field open: Escape closes that, so the game leaves it alone
+    // (the pause menu opened under the editor's "name your game" box).
+    bool toolsWantEscape() const;
     // Saves the next frame the window shows as a PNG at `path` (the live link and other tools, task 227):
     // `done` runs on the main thread once the file is written (ok) or could not be (the reason).
     // The first one makes the swapchain readable (a rebuild, a frame or two later). False, and `done` not called,

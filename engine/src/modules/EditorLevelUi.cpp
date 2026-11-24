@@ -9,7 +9,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Hlod.h"
 #include "kke/Level.h"
@@ -33,7 +32,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 struct LevelViewState {
@@ -298,7 +297,7 @@ void EditorModule::levelPanel() {
         v.fit = true;
     }
     levelStep(v);
-    const std::string title = std::string(ui::utf8(nf::CodLayout).s) + "  Level" + kLevel;
+    const std::string title = std::string(ui::utf8(tb::LayoutDashboard).s) + "  Level" + kLevel;
     if (v.big) {
         const gui::Viewport* vp = gui::mainViewport();
         gui::setNextWindowDockId(0);
@@ -367,42 +366,59 @@ void EditorModule::levelPanel() {
     ui::inlineLabel("Name");
     gui::setNextItemWidth(fs * 9.0f);
     if (gui::inputText("##levelName", nm, sizeof nm)) v.name = nm;
-    ui::tip("The level's name: it is saved as <game>/levels/<name>.level.json.");
+    ui::tip("The level's name: Save writes <game>/levels/<name>.level.json (type a new name to save a copy).");
     ui::sameLineIfFits(fs * 6.0f);
-    if (ui::button(nf::CodNewFile, "New##level", "Starts an empty level (undo brings the old one back).")) {
+    if (ui::button(tb::FilePlus, "New##level", "Starts an empty level (undo brings the old one back).")) {
         edit("New level", [&] { level = Level(); });
         v.sel = v.selEntity = -1;
     }
     ui::sameLineIfFits(fs * 7.0f);
-    if (ui::button(nf::CodFolderOpened, "Open##level", "Loads <game>/levels/<name>.level.json.")) {
-        std::string why;
-        Level read;
-        if (read.load(levelFile(gameFolderOf(*this, m_app), v.name), &why)) {
-            edit("Open level", [&] { level = std::move(read); });
-            v.dirty = false;
-            v.sel = v.selEntity = -1;
-            v.note = "Opened " + v.name;
-            v.fit = true;
-        } else {
-            v.note = "Not opened: " + why;
+    // Open: a list of the game's levels to click (Chaos Buddies gap 3: you had to know the name and type it).
+    if (ui::button(tb::FolderOpen, "Open##level", "Pick one of the game's levels (<game>/levels/) to open.")) gui::openPopup("openLevel");
+    if (gui::beginPopup("openLevel")) {
+        const std::filesystem::path folder = std::filesystem::path(gameFolderOf(*this, m_app)) / "levels";
+        std::vector<std::string> names;
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string f = it->path().filename().string();
+            const std::string ext = ".level.json";
+            if (f.size() > ext.size() && f.compare(f.size() - ext.size(), ext.size(), ext) == 0) names.push_back(f.substr(0, f.size() - ext.size()));
         }
+        std::sort(names.begin(), names.end());
+        if (names.empty()) gui::textDisabled("No levels yet: draw one and press Save.");
+        for (const std::string& n : names)
+            if (ui::menuItem(tb::LayoutDashboard, n.c_str(), nullptr, n == v.name, ("Open " + n + ".level.json (undo brings the level open now back).").c_str())) {
+                std::string why;
+                Level read;
+                if (read.load(levelFile(gameFolderOf(*this, m_app), n), &why)) {
+                    v.name = n;
+                    edit("Open level", [&] { level = std::move(read); });
+                    v.dirty = false;
+                    v.sel = v.selEntity = -1;
+                    v.note = "Opened " + n;
+                    v.fit = true;
+                } else {
+                    v.note = "Not opened: " + why;
+                }
+            }
+        gui::endPopup();
     }
     ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
-    if (ui::button(nf::CodSave, "Save##level", "Writes the level to <game>/levels/<name>.level.json (Ctrl+S too).")) saveLevel();
+    if (ui::button(tb::DeviceFloppy, "Save##level", "Writes the level to <game>/levels/<name>.level.json (Ctrl+S too).")) saveLevel();
     gui::endDisabled();
     ui::sameLineIfFits(fs * 5.0f);
-    if (ui::button(nf::CodLayout, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
+    if (ui::button(tb::LayoutDashboard, "Fit##level", "Zooms the views to the whole level.")) v.fit = true;
     ui::sameLineIfFits(fs * 6.0f);
     if (gui::checkbox("Solid##level", &v.solid)) v.bakedStale = true;
     ui::tip("The 3D view shows the level baked: brushes joined and cuts carved out. Off shows only the edges.");
     ui::sameLineIfFits(fs * 10.0f);
-    if (ui::button(nf::CodPackage, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
+    if (ui::button(tb::Package, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
     ui::sameLineIfFits(fs * 16.0f);
     gui::setNextItemWidth(fs * 16.0f);
     gui::inputTextWithHint("##map", "a TrenchBroom .map file", v.mapPath, sizeof v.mapPath);
     ui::sameLineIfFits(fs * 11.0f);
-    if (ui::button(nf::CodCombine, "Import .map##level", "Replaces this level with a TrenchBroom map: each brush becomes the box that holds it.")) {
+    if (ui::button(tb::ArrowsJoin, "Import .map##level", "Replaces this level with a TrenchBroom map: each brush becomes the box that holds it.")) {
         const Level before = level;
         if (importLevelMap(v.mapPath)) {
             const Level after = level;
@@ -524,7 +540,7 @@ void EditorModule::levelPanel() {
         const uint32_t cutColour = ui::colour(ui::Colour::Cyan);
         for (size_t i = 0; i < level.brushes.size(); ++i) {
             const LevelBrush& b = level.brushes[i];
-            const uint32_t col = bad[i] ? busy : int(i) == v.sel ? picked : b.subtract ? cutColour : solid;
+            const uint32_t col = i < bad.size() && bad[i] ? busy : int(i) == v.sel ? picked : b.subtract ? cutColour : solid;
             const float w = int(i) == v.sel ? 2.5f : vi == 3 && v.solid ? 1.0f : 1.5f;
             if (vi == 0 && b.shape == LevelShape::Cylinder) {
                 const glm::vec2 ctr = c.toScreen(b.position);
@@ -561,7 +577,12 @@ void EditorModule::levelPanel() {
         if (vi == 3 || !hovered) continue;
         // --- mouse in an orthographic view
         LevelViewState::Cam& cam = v.cam[vi];
-        if (gui::mouseWheel() != 0.0f) cam.ppm = std::clamp(cam.ppm * std::pow(1.15f, gui::mouseWheel()), 4.0f, 400.0f);
+        if (gui::mouseWheel() != 0.0f) { // zoom on the mouse: the spot under it stays under it (Chaos Buddies gap 6)
+            const glm::vec2 under = c.toWorld(gui::mousePos());
+            const float before = cam.ppm;
+            cam.ppm = std::clamp(cam.ppm * std::pow(1.15f, gui::mouseWheel()), 4.0f, 400.0f);
+            cam.centre = under + (cam.centre - under) * (before / cam.ppm);
+        }
         if (gui::isMouseDragging(kke::MouseButton::Middle)) {
             cam.centre -= glm::vec2(gui::mouseDelta().x, gui::mouseDelta().y) / cam.ppm;
         }
@@ -569,15 +590,24 @@ void EditorModule::levelPanel() {
         auto worldAt = [&](float third) { // the point in the world the mouse means, with `third` along the view
             return vi == 0 ? glm::vec3(w.x, third, w.y) : vi == 1 ? glm::vec3(w.x, w.y, third) : glm::vec3(third, w.y, w.x);
         };
+        // The smallest shape under the mouse (as seen in this view): a box on a big floor, a thin wall beside it, not the
+        // floor (Chaos Buddies gap 4: the last shape that held the point was the 120 m field under everything).
         auto hit = [&]() {
+            int best = -1;
+            float bestArea = 0.0f;
             for (int i = int(level.brushes.size()) - 1; i >= 0; --i) {
                 const LevelBrush& b = level.brushes[size_t(i)];
                 const glm::vec3 p = vi == 0 ? glm::vec3(w.x, b.position.y, w.y) : vi == 1 ? glm::vec3(w.x, w.y, b.position.z) : glm::vec3(b.position.x, w.y, w.x);
                 LevelBrush box = b;
                 box.shape = LevelShape::Box;
-                if (brushContains(box, p)) return i;
+                if (!brushContains(box, p)) continue;
+                const float area = vi == 0 ? b.size.x * b.size.z : vi == 1 ? b.size.x * b.size.y : b.size.z * b.size.y;
+                if (best < 0 || area < bestArea) {
+                    best = i;
+                    bestArea = area;
+                }
             }
-            return -1;
+            return best;
         };
         auto hitEntity = [&]() {
             for (int i = int(level.entities.size()) - 1; i >= 0; --i) {
@@ -603,7 +633,10 @@ void EditorModule::levelPanel() {
             v.dragBefore = level;
             v.dragChanged = false;
         } else if (gui::isMouseClicked(kke::MouseButton::Left)) {
-            const int e = hitEntity(), b = e < 0 ? hit() : -1;
+            // Ctrl+click always places, on top of the shape under the mouse in the Top view (a box on the floor).
+            const bool place = gui::keyCtrl();
+            const int under = place && vi == 0 ? hit() : -1;
+            const int e = place ? -1 : hitEntity(), b = place || e >= 0 ? -1 : hit();
             if (e >= 0 || b >= 0) {
                 v.dragBefore = level;
                 v.dragChanged = false;
@@ -626,6 +659,10 @@ void EditorModule::levelPanel() {
                     glm::vec3 at = worldAt(vi == 0 ? 0.0f : v.depth);
                     at = snapToGrid(at, level.grid);
                     if (vi == 0) at.y = v.baseY + v.size.y * 0.5f;
+                    if (under >= 0 && size_t(under) < level.brushes.size()) { // on top of it
+                        const LevelBrush& base = level.brushes[size_t(under)];
+                        at.y = base.position.y + base.size.y * 0.5f + v.size.y * 0.5f;
+                    }
                     level.brushes.push_back(defaultBrush(v, at));
                     v.sel = int(level.brushes.size()) - 1;
                     v.selEntity = -1;
@@ -678,7 +715,7 @@ void EditorModule::levelPanel() {
     for (const LevelProblem& p : v.problems) (p.kind == LevelProblem::Kind::Error ? errors : p.kind == LevelProblem::Kind::Warning ? warnings : errors) += (p.kind == LevelProblem::Kind::Info ? 0 : 1);
     char summary[48];
     std::snprintf(summary, sizeof summary, "%d %s, %d %s", errors, errors == 1 ? "error" : "errors", warnings, warnings == 1 ? "warning" : "warnings");
-    if (ui::section(nf::CodWarning, "Problems", !v.problems.empty(), "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
+    if (ui::section(tb::AlertTriangle, "Problems", !v.problems.empty(), "What the level check found: leaks, a missing player start, things off the grid. Click one to pick it.",
                     v.problems.empty() ? "none" : summary)) {
         if (v.problems.empty()) ui::message(ui::Colour::Good, "None: the level is closed and has a player start.");
         for (size_t i = 0; i < v.problems.size(); ++i) {
@@ -698,7 +735,7 @@ void EditorModule::levelPanel() {
     if (v.sel >= 0 && size_t(v.sel) < level.brushes.size()) {
         LevelBrush b = level.brushes[size_t(v.sel)];
         bool changed = false;
-        ui::heading(nf::CodLayout, b.name.empty() ? "brush" : b.name.c_str());
+        ui::heading(tb::LayoutDashboard, b.name.empty() ? "brush" : b.name.c_str());
         char text[96];
         std::snprintf(text, sizeof text, "%s", b.name.c_str());
         if (ui::beginProps("##brushProps")) {
@@ -733,32 +770,76 @@ void EditorModule::levelPanel() {
             const size_t ix = size_t(v.sel);
             edit("Edit brush", [&] { level.brushes[ix] = b; });
         }
-        if (ui::button(nf::CodCopy, "Duplicate##b", "A copy one grid step along.")) {
+        if (ui::button(tb::Copy, "Duplicate##b", "A copy one grid step along.")) {
             LevelBrush d = b;
             d.position.x += level.grid > 0.0f ? level.grid * 2.0f : 1.0f;
             d.name = b.name + " copy";
             edit("Duplicate brush", [&] { level.brushes.push_back(d); v.sel = int(level.brushes.size()) - 1; });
         }
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete##b", "Takes this brush away (right-click on a brush in a view does too).")) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + v.sel); v.sel = -1; });
+        if (ui::button(tb::Trash, "Delete##b", "Takes this brush away (right-click on a brush in a view does too).")) edit("Delete brush", [&] { level.brushes.erase(level.brushes.begin() + v.sel); v.sel = -1; });
     } else if (v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
         LevelEntity e = level.entities[size_t(v.selEntity)];
-        ui::heading(nf::CodSymbolMisc, e.classname.c_str());
+        ui::heading(tb::Category, e.classname.c_str());
         bool changed = false;
         if (ui::beginProps("##entProps")) {
             ui::prop("Position", "The place, in metres.");
             changed |= gui::dragFloat3("##epos", &e.position.x, 0.05f);
             ui::prop("Turn", "Turned about the up axis.");
             changed |= gui::dragFloat("##eturn", &e.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+            // What it is to the game (Chaos Buddies gap 10): any word a script looks for, with its own values.
+            ui::prop("Kind", "What the game takes it for: info_player_start, light, or your own word (team_spawn, drop_zone). Scripts read it as "
+                             "class in blockout.read. Enter applies.");
+            char cls[64];
+            std::snprintf(cls, sizeof cls, "%s", e.classname.c_str());
+            gui::setNextItemWidth(-1.0f);
+            if (gui::inputText("##eclass", cls, sizeof cls, gui::InputTextFlags::EnterReturnsTrue) && *cls) {
+                e.classname = cls;
+                changed = true;
+            }
+            for (auto it = e.props.begin(); it != e.props.end();) {
+                gui::pushId(it->first.c_str());
+                ui::prop(it->first.c_str(), "A value of this entity for the game's scripts (props in blockout.read). Enter applies; the bin removes it.");
+                char val[128];
+                std::snprintf(val, sizeof val, "%s", it->second.c_str());
+                gui::setNextItemWidth(-gui::frameHeight() - gui::style().itemSpacing.x);
+                if (gui::inputText("##val", val, sizeof val, gui::InputTextFlags::EnterReturnsTrue)) {
+                    it->second = val;
+                    changed = true;
+                }
+                gui::sameLine();
+                const bool drop = ui::iconButton(tb::Trash, "drop", "Remove this value.");
+                gui::popId();
+                if (drop) {
+                    it = e.props.erase(it);
+                    changed = true;
+                } else {
+                    ++it;
+                }
+            }
+            ui::prop("Add value", "A new value: type its name (team, radius...) and press Enter, then fill it in.");
+            gui::setNextItemWidth(-1.0f);
+            if (gui::inputTextWithHint("##newprop", "name, then Enter", m_levelNewProp, sizeof m_levelNewProp, gui::InputTextFlags::EnterReturnsTrue) &&
+                *m_levelNewProp) {
+                e.props[m_levelNewProp] = "";
+                m_levelNewProp[0] = 0;
+                changed = true;
+            }
             ui::endProps();
         }
         if (changed) {
             const size_t ix = size_t(v.selEntity);
             edit("Edit entity", [&] { level.entities[ix] = e; });
         }
-        if (ui::button(nf::CodTrash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
+        if (ui::button(tb::Copy, "Duplicate##e", "A copy one grid step to the side, picked.")) {
+            LevelEntity d = level.entities[size_t(v.selEntity)];
+            d.position.x += level.grid;
+            edit("Duplicate entity", [&] { level.entities.push_back(d); v.selEntity = int(level.entities.size()) - 1; });
+        }
+        gui::sameLine();
+        if (ui::button(tb::Trash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
     } else {
-        ui::hint("Click in a view to place the shape chosen above; click a shape to pick it, drag to move it, pull a square on its side to resize it, right-click to delete. Mouse wheel zooms, middle drag pans.");
+        ui::hint("Click in a view to place the shape chosen above; click a shape to pick it (the smallest under the mouse), drag to move it, pull a square on its side to resize it, right-click to delete. Ctrl+click places even on a shape (in Top, on top of it). The mouse wheel zooms on the mouse, middle drag pans.");
     }
     gui::endChild();
     gui::end();
