@@ -23,6 +23,7 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/Log.h"
 #include "kke/LogoMesh.h"
 #include "kke/Window.h"
@@ -1453,6 +1454,16 @@ void kompasLogo(float size, int colours) {
     }();
     const glm::vec2 at = gui::cursorScreenPos();
     gui::dummy(glm::vec2(size, size));
+    // Small (the menu bar): the app icon as a picture, shrunk with a proper filter beforehand (assets/branding/
+    // logo-small-*.png), in its colours: drawn as shapes at this size its lines ran together (Kees, 2026-11-24).
+    if (size <= 64.0f) {
+        const char* base = runtimeBasePath();
+        const std::string file = std::string(base ? base : "") + (size <= 32.0f ? "assets/branding/logo-small-32.png" : "assets/branding/logo-small-64.png");
+        if (const gui::TextureId id = gui::imageFile(file)) {
+            gui::windowDrawList().addImage(id, at, at + glm::vec2(size));
+            return;
+        }
+    }
     // The logo spans x -1..1, y -1..1.49 (+Y up): fit its height, centre it.
     const float scale = size / 2.55f;
     const glm::vec2 centre = at + glm::vec2(size * 0.5f, size * 1.52f / 2.55f);

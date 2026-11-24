@@ -734,7 +734,7 @@ endforeach()
 engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
 # The Kreative Kompas icon as files, for the desktop entry `kke install-icon`
 # writes (tools/launcher/kke.sh); the window's own copy is built in (Window.cpp).
-foreach(icon logo-512.png kreative-kompas-logo.svg)
+foreach(icon logo-512.png kreative-kompas-logo.svg logo-small-32.png logo-small-64.png)
     engine_copy_runtime_file(kke_engine ${CMAKE_SOURCE_DIR}/assets/branding/${icon} assets/branding/${icon})
 endforeach()
 # The developer UI's and live editor's fonts (kke/EditorUi.h): text (Inter, Noto Sans), code (Fira Code) and the four icon sets.
