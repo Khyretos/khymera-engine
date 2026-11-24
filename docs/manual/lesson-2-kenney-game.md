@@ -9,8 +9,11 @@ see `licences` in the game's credits.
 
 > [!WARNING]
 > **Status: plan, not finished.** The editor can't do every step of this by mouse yet. The steps that are
-> missing are in [the gaps list](../lessons/EDITOR-GAPS.md) (G1 to G6). This page will get its pictures and its
+> missing are in [the gaps list](../lessons/EDITOR-GAPS.md) (G1 to G12). This page will get its pictures and its
 > final steps when the mouse-driven run is done. Nothing below is claimed to work until a picture shows it.
+
+The design (what each view does, which engine piece it uses, where it hits a limit) is in
+`games/scribble_dungeon/docs/DESIGN.md`. It was written from the engine's docs; nothing in it has been run.
 
 ## The art
 
