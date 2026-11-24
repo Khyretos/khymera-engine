@@ -48,6 +48,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Where the art packs, animations and sounds are (they are not in git): this checkout, or KKE_ASSET_ROOT when the
+# tool runs from a worktree of it.
+ASSET_ROOT = Path(os.environ.get("KKE_ASSET_ROOT") or ROOT)
 SKIP_NAMES = {"imgui.ini"}
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
 SKIP_RUNTIME = {"save", "manual", "benchmark"}  # a developer's saves; the engine's manual; the benchmark's results
@@ -283,8 +286,8 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
     env.update({
         "KKE_ASSET_TRACE": str(trace_file),
         "KKE_ASSETS_DIR": str(assets_dir),
-        "KKE_ANIMATIONS_DIR": str(ROOT / "assets" / "animations"),
-        "KKE_ASSET_ROOT": str(ROOT),
+        "KKE_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"),
+        "KKE_ASSET_ROOT": str(ASSET_ROOT),
         "KKE_FULL_SPEED_IN_BACKGROUND": "1",
         "SDL_GAMECONTROLLER_IGNORE_DEVICES": "0x057e/0x0337",
         "SDL_JOYSTICK_IGNORE_DEVICES": "0x057e/0x0337",
@@ -305,7 +308,7 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
 
 
 def asset_roots(assets_dir):
-    return {"synty": Path(assets_dir), "animations": ROOT / "assets" / "animations"}
+    return {"synty": Path(assets_dir), "animations": ASSET_ROOT / "assets" / "animations"}
 
 
 def read_trace(trace_file):
@@ -446,7 +449,7 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
         if r.returncode != 0:
             raise ExportError(f"kke_cook ({key}) failed:\n{(r.stdout + r.stderr)[-1500:]}")
         say("  " + r.stdout.strip().splitlines()[-1])
-    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ROOT / "assets" / "sounds")
+    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
     if (sounds / "sound_events.yaml").is_file():
         cmd = [str(kke_cook), "--sounds", str(sounds), "--out", str(cooked / "sounds"), "--trace", str(trace)]
         for ev in sound_events(game, sounds):
@@ -576,9 +579,10 @@ def export_apk(build, game, out, version, say):
 
 def default_trace_build():
     """The Linux build of this PC the art recording runs: build-release/ if it is there, else build/."""
-    for name in ("build-release", "build"):
-        if (ROOT / name / "bin").is_dir():
-            return ROOT / name
+    for base in (ROOT, ASSET_ROOT):
+        for name in ("build-release", "build"):
+            if (base / name / "bin").is_dir():
+                return base / name
     return ROOT / "build"
 
 
@@ -633,7 +637,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     keep = None
     cooked = None
     if assets:
-        assets_dir = Path(assets_dir or os.environ.get("KKE_ASSETS_DIR") or ROOT / "assets" / "synty")
+        assets_dir = Path(assets_dir or os.environ.get("KKE_ASSETS_DIR") or ASSET_ROOT / "assets" / "synty")
         if not assets_dir.is_dir():
             raise ExportError(f"--assets: the packs folder {assets_dir} does not exist (--assets-dir DIR)")
         if host_platform() != "linux":

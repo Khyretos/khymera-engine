@@ -26,7 +26,7 @@ H
 	exit 0
 fi
 if [ "$1" = "--list" ]; then
-	ls "$repo/build-release/bin/games" "$repo/build-release/bin/demos" 2>/dev/null | grep -v '^$' | grep -v ':$' | grep -v '^[0-9]' | sort -u
+	b="${KKE_ASSET_ROOT:-$repo}"; ls "$b/build-release/bin/games" "$b/build-release/bin/demos" 2>/dev/null | grep -v '^$' | grep -v ':$' | grep -v '^[0-9]' | sort -u
 	exit 0
 fi
 game="$1"
