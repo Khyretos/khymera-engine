@@ -62,6 +62,21 @@ fs::path findRepo(const fs::path& from) {
             if (isRepo(d)) return d;
             if (d == d.root_path()) break;
         }
+    // A build folder somewhere else (build-release next to the source, or on another disk): its CMake cache names the
+    // source folder it was made from (CMAKE_HOME_DIRECTORY), so a double-click on the program still finds the games.
+    for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
+        for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+            if (fs::exists(d / "CMakeCache.txt", ec)) {
+                std::istringstream cache(readText(d / "CMakeCache.txt"));
+                for (std::string line; std::getline(cache, line);)
+                    if (line.rfind("CMAKE_HOME_DIRECTORY:", 0) == 0) {
+                        const fs::path source = line.substr(line.find('=') + 1);
+                        if (isRepo(source)) return source;
+                    }
+                break;
+            }
+            if (d == d.root_path()) break;
+        }
     return {};
 }
 

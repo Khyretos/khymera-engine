@@ -169,6 +169,16 @@ TEST(Projects, AnInstallIsTheEnginesFolderToo) {
     EXPECT_EQ(projects::findRepo(install / "bin" / "editor"), install);
 }
 
+TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
+    TempRepo repo;
+    const fs::path build = fs::temp_directory_path() / ("kke_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    write(build / "CMakeCache.txt", "# cache\nCMAKE_HOME_DIRECTORY:INTERNAL=" + repo.root.string() + "\n");
+    fs::create_directories(build / "bin" / "editor");
+    EXPECT_EQ(projects::findRepo(build / "bin" / "editor"), repo.root);
+    std::error_code ec;
+    fs::remove_all(build, ec);
+}
+
 TEST(Projects, RecentProjectsNewestFirst) {
     TempRepo repo;
     const fs::path file = repo.root / "prefs" / "recent.json";

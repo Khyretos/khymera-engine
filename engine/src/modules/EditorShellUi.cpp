@@ -1476,16 +1476,35 @@ void kompasLogo(float size, int colours) {
     }();
     const glm::vec2 at = gui::cursorScreenPos();
     gui::dummy(glm::vec2(size, size));
-    // Small (the menu bar): the app icon as a picture, shrunk with a proper filter beforehand (assets/branding/
-    // logo-small-*.png), in its colours: drawn as shapes at this size its lines ran together (Kees, 2026-11-24).
-    if (size <= 64.0f) {
+    // The app icon as a picture at every size (Kees, 2026-11-24: the shapes drawn as triangles came out distorted, and
+    // at menu size their lines ran together). assets/branding/logo-<px>.png are each shrunk from logo-1024.png with a
+    // proper filter (colours kept exactly, edges not darkened). The size made just below this one is drawn pixel for
+    // pixel, centred, when it is close (sharp); else the next size up is shrunk a little.
+    {
+        static const int made[] = { 32, 40, 48, 56, 64, 72, 80, 96, 128, 160, 192, 256, 512, 1024 };
+        int pick = 1024;
+        float drawn = size;
+        for (int px : made)
+            if (float(px) >= size) {
+                pick = px;
+                break;
+            }
+        for (int i = int(std::size(made)) - 1; i >= 0; --i)
+            if (float(made[i]) <= size) {
+                if (float(made[i]) >= size * 0.85f) {
+                    pick = made[i];
+                    drawn = float(made[i]);
+                }
+                break;
+            }
         const char* base = runtimeBasePath();
-        const std::string file = std::string(base ? base : "") + (size <= 32.0f ? "assets/branding/logo-small-32.png" : "assets/branding/logo-small-64.png");
-        if (const gui::TextureId id = gui::imageFile(file)) {
-            gui::windowDrawList().addImage(id, at, at + glm::vec2(size));
+        if (const gui::TextureId id = gui::imageFile(std::string(base ? base : "") + "assets/branding/logo-" + std::to_string(pick) + ".png")) {
+            const glm::vec2 corner = glm::floor(at + glm::vec2((size - drawn) * 0.5f));
+            gui::windowDrawList().addImage(id, corner, corner + glm::vec2(drawn));
             return;
         }
     }
+    // No pictures (a renderer that can't show them in panels): the logo's shapes.
     // The logo spans x -1..1, y -1..1.49 (+Y up): fit its height, centre it.
     const float scale = size / 2.55f;
     const glm::vec2 centre = at + glm::vec2(size * 0.5f, size * 1.52f / 2.55f);
