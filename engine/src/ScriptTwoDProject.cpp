@@ -4,6 +4,7 @@
 #include "kke/ScriptTwoD.h"
 
 #include "kke/DevTools.h"
+#include "kke/Gen.h"
 #include "kke/Log.h"
 
 #include <stb_image.h>
@@ -13,6 +14,8 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <map>
+#include <numeric>
 #include <system_error>
 
 namespace kke {
@@ -148,13 +151,27 @@ bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
         for (int tile = 1; tile <= most; ++tile) solid += t.solid(uint16_t(tile)) ? '1' : '0';
         maps.push_back({ { "name", pm.name }, { "atlas", pm.atlas }, { "width", t.width() }, { "height", t.height() }, { "tile", t.tileSize() }, { "tiles", tiles }, { "solid", solid } });
     }
+    nlohmann::json dungeons = nlohmann::json::array();
+    auto cells = [](const std::vector<glm::ivec2>& v) {
+        nlohmann::json a = nlohmann::json::array();
+        for (const glm::ivec2& c : v) a.push_back({ c.x, c.y });
+        return a;
+    };
+    for (const ProjectDungeon& d : m_projectDungeons) {
+        nlohmann::json rooms = nlohmann::json::array();
+        for (const ProjectDungeon::Room& r : d.roomList) rooms.push_back({ r.x, r.y, r.w, r.h });
+        dungeons.push_back({ { "name", d.name }, { "seed", d.seed }, { "rooms", d.rooms }, { "width", d.width }, { "height", d.height },
+                             { "enemiesPerRoom", d.enemiesPerRoom }, { "coins", d.coins }, { "floorTile", d.floorTile }, { "wallTile", d.wallTile },
+                             { "roomList", rooms }, { "start", { d.start.x, d.start.y } }, { "exit", { d.exit.x, d.exit.y } },
+                             { "enemyCells", cells(d.enemies) }, { "coinCells", cells(d.coinCells) } });
+    }
     const std::filesystem::path file = projectFile();
     std::ofstream out(file);
     if (!out) {
         if (error) *error = "cannot write " + file.string();
         return false;
     }
-    out << nlohmann::json{ { "format", "kke-twod-project-1" }, { "atlases", atlases }, { "maps", maps } }.dump(1);
+    out << nlohmann::json{ { "format", "kke-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -196,12 +213,206 @@ bool ScriptTwoD::loadProject(std::string* error) {
             if (t)
                 for (size_t i = 0; i < solid.size(); ++i) t->setSolid(uint16_t(i + 1), solid[i] == '1');
         }
+        for (const auto& d : j.value("dungeons", nlohmann::json::array())) {
+            ProjectDungeon pd;
+            pd.name = d.value("name", "dungeon");
+            pd.seed = d.value("seed", 1);
+            pd.rooms = d.value("rooms", 10);
+            pd.width = d.value("width", 48);
+            pd.height = d.value("height", 36);
+            pd.enemiesPerRoom = d.value("enemiesPerRoom", 2);
+            pd.coins = d.value("coins", 5);
+            pd.floorTile = d.value("floorTile", 1);
+            pd.wallTile = d.value("wallTile", 2);
+            for (const auto& r : d.value("roomList", nlohmann::json::array()))
+                if (r.is_array() && r.size() == 4) pd.roomList.push_back({ r[0].get<int>(), r[1].get<int>(), r[2].get<int>(), r[3].get<int>() });
+            auto cell = [](const nlohmann::json& a, glm::ivec2 fallback) { return a.is_array() && a.size() == 2 ? glm::ivec2(a[0].get<int>(), a[1].get<int>()) : fallback; };
+            pd.start = cell(d.value("start", nlohmann::json()), glm::ivec2(0));
+            pd.exit = cell(d.value("exit", nlohmann::json()), glm::ivec2(0));
+            for (const auto& c : d.value("enemyCells", nlohmann::json::array())) pd.enemies.push_back(cell(c, glm::ivec2(0)));
+            for (const auto& c : d.value("coinCells", nlohmann::json::array())) pd.coinCells.push_back(cell(c, glm::ivec2(0)));
+            m_projectDungeons.push_back(std::move(pd));
+        }
     } catch (const std::exception& e) {
         if (error) *error = file.string() + ": " + e.what();
         log::get("ScriptTwoD")->warn("{}: {}", file.string(), e.what());
         return false;
     }
     return !error || error->empty();
+}
+
+namespace {
+
+// A small deterministic random stream (splitmix64): the same seed gives the same places on every platform.
+struct Stream {
+    uint64_t state;
+    explicit Stream(uint64_t seed) : state(seed * 0x9E3779B97F4A7C15ull + 0x1234567ull) {}
+    uint64_t next() {
+        uint64_t z = (state += 0x9E3779B97F4A7C15ull);
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+        return z ^ (z >> 31);
+    }
+    size_t below(size_t n) { return n ? size_t(next() % n) : 0; }
+};
+
+} // namespace
+
+bool ScriptTwoD::makeProjectDungeon(ProjectDungeon& d, std::string* error) {
+    auto fail = [error](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (!goodName(d.name)) return fail("give the dungeon a name of 1 to 40 letters, digits, spaces, - or _");
+    if (m_projectAtlases.empty()) return fail("add a tile picture first (Tile picture, Add tile picture)");
+    d.seed = std::clamp(d.seed, 0, 2147483647);
+    d.rooms = std::clamp(d.rooms, 2, 80);
+    d.width = std::clamp(d.width, 16, 256);
+    d.height = std::clamp(d.height, 16, 256);
+    d.enemiesPerRoom = std::clamp(d.enemiesPerRoom, 0, 20);
+    d.coins = std::clamp(d.coins, 0, 100);
+    if (d.floorTile < 1 || d.wallTile < 1 || d.floorTile == d.wallTile) return fail("floor and wall need two different tiles (pick a tile in the palette, then Floor = picked tile and Wall = picked tile)");
+    const gen::Generator* generator = gen::registry().find("dungeon");
+    if (!generator) return fail("the dungeon maker is not in this build");
+    const gen::Result made = gen::run(*generator, std::map<std::string, std::string>{ { "seed", std::to_string(d.seed) }, { "rooms", std::to_string(d.rooms) },
+                                                                                        { "width", std::to_string(d.width) }, { "height", std::to_string(d.height) },
+                                                                                        { "theme", "none" }, { "rules", "none" } });
+    if (!made.ok) return fail(made.error.empty() ? "the dungeon maker found no dungeon for these settings" : made.error);
+    const gen::Layout& L = made.layout;
+    const int w = L.width, h = L.height;
+    if (w < 1 || h < 1 || int(L.rows.size()) < h) return fail("the dungeon maker gave an empty map");
+    auto floorAt = [&](int x, int row) { return x >= 0 && row >= 0 && x < w && row < h && x < int(L.rows[size_t(row)].size()) && L.rows[size_t(row)][size_t(x)] != '#'; };
+    // Rooms: the graph's rectangles, turned so y goes up. The entrance is the first room, the exit the one furthest from it.
+    d.roomList.clear();
+    int entrance = 0, furthest = 0, deepest = -1;
+    for (size_t i = 0; i < L.nodes.size(); ++i) {
+        const gen::Node& n = L.nodes[i];
+        d.roomList.push_back({ n.cell.x, h - n.cell.y - n.size.y, n.size.x, n.size.y });
+        if (n.kind == "entrance") entrance = int(i);
+        if (n.depth > deepest) {
+            deepest = n.depth;
+            furthest = int(i);
+        }
+    }
+    if (d.roomList.empty()) return fail("the dungeon maker made no rooms");
+    auto middle = [&](size_t i) {
+        const ProjectDungeon::Room& r = d.roomList[i];
+        return glm::ivec2(r.x + r.w / 2, r.y + r.h / 2);
+    };
+    d.start = middle(size_t(entrance));
+    d.exit = middle(size_t(furthest));
+    // Floor cells of a room (in y-up cells), for placing things.
+    auto roomCells = [&](size_t i) {
+        std::vector<glm::ivec2> out;
+        const ProjectDungeon::Room& r = d.roomList[i];
+        for (int y = r.y; y < r.y + r.h; ++y)
+            for (int x = r.x; x < r.x + r.w; ++x)
+                if (floorAt(x, h - 1 - y)) out.push_back({ x, y });
+        return out;
+    };
+    Stream rng(uint64_t(d.seed));
+    d.enemies.clear();
+    d.coinCells.clear();
+    auto taken = [&](const glm::ivec2& c) {
+        return c == d.start || c == d.exit || std::find(d.enemies.begin(), d.enemies.end(), c) != d.enemies.end() || std::find(d.coinCells.begin(), d.coinCells.end(), c) != d.coinCells.end();
+    };
+    for (size_t i = 0; i < d.roomList.size(); ++i) {
+        if (int(i) == entrance) continue; // the player starts here: no enemies
+        std::vector<glm::ivec2> cells = roomCells(i);
+        for (int k = 0; k < d.enemiesPerRoom && !cells.empty(); ++k) {
+            for (int tries = 0; tries < 24; ++tries) {
+                const size_t pick = rng.below(cells.size());
+                if (taken(cells[pick])) continue;
+                d.enemies.push_back(cells[pick]);
+                break;
+            }
+        }
+    }
+    // Coins: one in each of different rooms (every room but the entrance, in a shuffled order), round again when there are fewer rooms than coins.
+    std::vector<size_t> order;
+    for (size_t i = 0; i < d.roomList.size(); ++i)
+        if (int(i) != entrance) order.push_back(i);
+    for (size_t i = order.size(); i > 1; --i) std::swap(order[i - 1], order[rng.below(i)]);
+    for (int k = 0; k < d.coins && !order.empty(); ++k) {
+        const std::vector<glm::ivec2> cells = roomCells(order[size_t(k) % order.size()]);
+        for (int tries = 0; tries < 24 && !cells.empty(); ++tries) {
+            const glm::ivec2 c = cells[rng.below(cells.size())];
+            if (taken(c)) continue;
+            d.coinCells.push_back(c);
+            break;
+        }
+    }
+    // The tilemap: the same name as the dungeon. Same size: fill it; otherwise make it anew.
+    int mapId = -1;
+    for (const ProjectMap& pm : m_projectMaps)
+        if (pm.name == d.name) mapId = pm.id;
+    const std::string atlas = mapId >= 0 ? std::find_if(m_projectMaps.begin(), m_projectMaps.end(), [&](const ProjectMap& pm) { return pm.id == mapId; })->atlas : m_projectAtlases.front().name;
+    if (mapId >= 0) {
+        const Tilemap* old = editableMap(mapId);
+        if (!old || old->width() != w || old->height() != h) {
+            removeProjectMap(mapId);
+            mapId = -1;
+        }
+    }
+    if (mapId < 0) {
+        std::string why;
+        mapId = addProjectMap(d.name, atlas, w, h, 1.0f, &why);
+        if (mapId < 0) return fail(why);
+    }
+    Tilemap* map = editableMap(mapId);
+    for (int row = 0; row < h; ++row)
+        for (int x = 0; x < w; ++x) map->set(x, h - 1 - row, uint16_t(floorAt(x, row) ? d.floorTile : d.wallTile));
+    map->setSolid(uint16_t(d.wallTile), true);
+    map->setSolid(uint16_t(d.floorTile), false);
+    d.width = w;
+    d.height = h;
+    const auto it = std::find_if(m_projectDungeons.begin(), m_projectDungeons.end(), [&](const ProjectDungeon& p) { return p.name == d.name; });
+    if (it != m_projectDungeons.end()) *it = d;
+    else m_projectDungeons.push_back(d);
+    return true;
+}
+
+ScriptTwoD::DungeonSnapshot ScriptTwoD::snapshotProjectDungeon(const std::string& name) const {
+    DungeonSnapshot s;
+    for (const ProjectDungeon& d : m_projectDungeons)
+        if (d.name == name) {
+            s.hadDungeon = true;
+            s.dungeon = d;
+        }
+    for (const ProjectMap& pm : m_projectMaps) {
+        if (pm.name != name) continue;
+        for (const MapLayer& l : m_maps) {
+            if (l.id != pm.id) continue;
+            s.hadMap = true;
+            s.width = l.map.width();
+            s.height = l.map.height();
+            s.tileSize = l.map.tileSize();
+            s.atlas = pm.atlas;
+            for (int y = 0; y < s.height; ++y)
+                for (int x = 0; x < s.width; ++x) s.tiles.push_back(l.map.at(x, y));
+            const int most = s.dungeon.wallTile > 0 ? std::max(s.dungeon.wallTile, s.dungeon.floorTile) : 64;
+            for (int tile = 1; tile <= std::max(most, 64); ++tile) s.solid += l.map.solid(uint16_t(tile)) ? '1' : '0';
+        }
+    }
+    return s;
+}
+
+void ScriptTwoD::restoreProjectDungeon(const std::string& name, const DungeonSnapshot& before) {
+    for (const ProjectMap& pm : m_projectMaps)
+        if (pm.name == name) {
+            removeProjectMap(pm.id);
+            break;
+        }
+    m_projectDungeons.erase(std::remove_if(m_projectDungeons.begin(), m_projectDungeons.end(), [&](const ProjectDungeon& d) { return d.name == name; }), m_projectDungeons.end());
+    if (before.hadMap) {
+        const int id = addProjectMap(name, before.atlas, before.width, before.height, before.tileSize);
+        if (Tilemap* t = id >= 0 ? editableMap(id) : nullptr) {
+            for (int y = 0; y < before.height; ++y)
+                for (int x = 0; x < before.width; ++x) t->set(x, y, before.tiles[size_t(y) * size_t(before.width) + size_t(x)]);
+            for (size_t i = 0; i < before.solid.size(); ++i) t->setSolid(uint16_t(i + 1), before.solid[i] == '1');
+        }
+    }
+    if (before.hadDungeon) m_projectDungeons.push_back(before.dungeon);
 }
 
 } // namespace kke

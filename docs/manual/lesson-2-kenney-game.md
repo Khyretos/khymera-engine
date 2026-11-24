@@ -53,14 +53,23 @@ file, so a friend you send the game to gets it too.
 ![A new tilemap, ready to paint](lessons-media/lesson2d-10-tilemap-made.jpg)
 ![After Save](lessons-media/lesson2d-11-saved.jpg)
 
-## Steps 6 and on: the game [theory]
+## Step 6: make a dungeon [proven]
+
+Same run, same pictures (driver-clicked, 2026-11-24).
+
+6. Open the section **Tile pictures, tilemaps and dungeons** at the bottom of the 2D tab and scroll to **Dungeon**. Leave
+   the numbers (seed, 10 rooms, 2 enemies per room, 5 coins) and click **Make dungeon**. The editor says *Made dungeon:
+   10 rooms, 18 enemies, 5 coins. You start at 26, 3 and the exit is at 7, 30.* The dungeon is drawn over the game, walls
+   solid. The same seed always gives the same dungeon; **New seed** gives another. **Undo** takes it away, **Save** keeps it.
+
+![The Dungeon section and its answer](lessons-media/lesson2d-12-dungeon-made.jpg)
+
+## Steps 7 and on: the game [theory]
 
 > [!WARNING]
-> **[theory]** Nothing below was clicked. It is the plan and the editor cannot do it yet: the dungeon maker with rooms,
-> enemies and coins (G5), the view switch top-down, isometric, side (G4) and the walls of the isometric view (G12) are being
-> built. The mouse-test replay also found no **Make** button in the Wave Function Collapse view.
+> **[theory]** Nothing below was clicked. It is the plan: the view switch top-down, isometric, side (G4) and the walls of
+> the isometric view (G12) are being built, and the game's rules (coins, enemies, sword, bow, exit) are Lua still to be typed.
 
-6. Make a dungeon (Procedural view > Wave Function Collapse, or the dungeon maker panel to come) and see it in the new tilemap. (G5)
-7. Put the player, 2 enemies per room, 5 coins and the exit on the map. (G5)
+7. Put the player, the enemies, the coins and the exit on the map from what `twod.dungeon` gives.
 8. Switch the game's view: top-down, isometric, side. (G4, G12)
 9. Click **Play**. ++e++ at the exit wins.

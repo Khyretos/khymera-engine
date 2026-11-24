@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -172,4 +173,136 @@ TEST(TwoDProject, ABadFileIsRefusedWithItsName) {
     std::string err;
     EXPECT_FALSE(t.loadProject(&err));
     EXPECT_NE(err.find("twod_project.json"), std::string::npos);
+}
+
+// ---- Project dungeons (G5)
+
+namespace {
+kke::ScriptTwoD::ProjectDungeon settings(int seed = 7) {
+    kke::ScriptTwoD::ProjectDungeon d;
+    d.seed = seed;
+    d.rooms = 8;
+    d.enemiesPerRoom = 2;
+    d.coins = 5;
+    d.floorTile = 3;
+    d.wallTile = 9;
+    return d;
+}
+} // namespace
+
+TEST(TwoDDungeon, NeedsATilePictureAndTwoTiles) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    auto d = settings();
+    EXPECT_FALSE(t.makeProjectDungeon(d, &err));
+    EXPECT_NE(err.find("tile picture"), std::string::npos);
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    d.floorTile = d.wallTile = 3;
+    EXPECT_FALSE(t.makeProjectDungeon(d, &err));
+    EXPECT_NE(err.find("two different tiles"), std::string::npos);
+}
+
+TEST(TwoDDungeon, MakesWallsFloorEnemiesAndCoins) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    ASSERT_GE(d.roomList.size(), 2u);
+    ASSERT_EQ(t.mapInfos().size(), 1u);
+    kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    ASSERT_NE(map, nullptr);
+    EXPECT_EQ(map->width(), d.width);
+    EXPECT_EQ(map->height(), d.height);
+    EXPECT_TRUE(map->solid(9));
+    EXPECT_FALSE(map->solid(3));
+    // The start and the exit are on floor, in different rooms.
+    EXPECT_EQ(map->at(d.start.x, d.start.y), 3);
+    EXPECT_EQ(map->at(d.exit.x, d.exit.y), 3);
+    EXPECT_NE(d.start, d.exit);
+    // 2 enemies in every room but the first (the entrance), each on floor.
+    EXPECT_EQ(d.enemies.size(), (d.roomList.size() - 1) * 2);
+    for (const glm::ivec2& e : d.enemies) EXPECT_EQ(map->at(e.x, e.y), 3);
+    // 5 coins on floor, on cells of their own.
+    ASSERT_EQ(d.coinCells.size(), 5u);
+    for (const glm::ivec2& c : d.coinCells) {
+        EXPECT_EQ(map->at(c.x, c.y), 3);
+        EXPECT_EQ(std::count(d.enemies.begin(), d.enemies.end(), c), 0);
+    }
+    // Every enemy and coin stands in a room.
+    auto inRoom = [&](const glm::ivec2& c) {
+        for (const auto& r : d.roomList)
+            if (c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h) return true;
+        return false;
+    };
+    for (const glm::ivec2& e : d.enemies) EXPECT_TRUE(inRoom(e));
+    for (const glm::ivec2& c : d.coinCells) EXPECT_TRUE(inRoom(c));
+}
+
+TEST(TwoDDungeon, SameSeedSameDungeon) {
+    Project p;
+    std::string err;
+    auto make = [&](int seed) {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        EXPECT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        auto d = settings(seed);
+        EXPECT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        return d;
+    };
+    const auto a = make(7), b = make(7), c = make(8);
+    EXPECT_EQ(a.enemies, b.enemies);
+    EXPECT_EQ(a.coinCells, b.coinCells);
+    EXPECT_EQ(a.start, b.start);
+    EXPECT_NE(a.enemies, c.enemies);
+}
+
+TEST(TwoDDungeon, SavedAndLoadedAgainAndUndone) {
+    Project p;
+    std::string err;
+    kke::ScriptTwoD::ProjectDungeon d = settings();
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        const auto before = t.snapshotProjectDungeon("dungeon");
+        ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+        t.restoreProjectDungeon("dungeon", before); // undo: it goes away again
+        EXPECT_TRUE(t.mapInfos().empty());
+        EXPECT_TRUE(t.projectDungeons().empty());
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    ASSERT_EQ(again.projectDungeons().size(), 1u);
+    const auto& l = again.projectDungeons()[0];
+    EXPECT_EQ(l.enemies, d.enemies);
+    EXPECT_EQ(l.coinCells, d.coinCells);
+    EXPECT_EQ(l.start, d.start);
+    EXPECT_EQ(l.exit, d.exit);
+    ASSERT_EQ(l.roomList.size(), d.roomList.size());
+    ASSERT_EQ(again.mapInfos().size(), 1u);
+    kke::Tilemap* m = again.editableMap(again.mapInfos()[0].id);
+    ASSERT_NE(m, nullptr);
+    EXPECT_EQ(m->at(d.start.x, d.start.y), 3);
+}
+
+TEST(TwoDDungeon, MakingAgainKeepsOneMapAndReplacesTheDungeon) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings(1);
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    auto e = settings(2);
+    ASSERT_TRUE(t.makeProjectDungeon(e, &err)) << err;
+    EXPECT_EQ(t.mapInfos().size(), 1u);
+    ASSERT_EQ(t.projectDungeons().size(), 1u);
+    EXPECT_EQ(t.projectDungeons()[0].seed, 2);
 }

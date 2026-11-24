@@ -491,7 +491,7 @@ private:
     void worldShowHlod(const std::string& name, bool show);
     void worldEdit(const char* label, const std::function<void()>& change);
     void twodPanel(); // EditorTwoDUi.cpp
-    void twodTools(); // EditorTwoDTools.cpp: Tile picture and New tilemap sections (a game with no script can start here)
+    bool twodTools(); // EditorTwoDTools.cpp: Tile picture, New tilemap and Dungeon sections (a game with no script can start here); true when it changed the maps
     void twodTick();
     void twodStep(const std::string& step);
     ScriptTwoD* scriptTwoD() const;

@@ -514,7 +514,7 @@ void EditorModule::twodPanel() {
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (maps.empty()) {
         // Short, so the tools below stay on screen in a low bottom panel: a beginner starts right here.
-        ui::hint("No tilemap yet. Add a tile picture, then make a new tilemap. (A script can make one too: twod.tilemap or twod.tiled.)");
+        ui::hint("No tilemap yet. Add a tile picture, then make a new tilemap or a dungeon. (A script can make one too: twod.tilemap or twod.tiled.)");
         twodTools();
         gui::end();
         return;
@@ -570,14 +570,25 @@ void EditorModule::twodPanel() {
         ui::itemTip("Show the lights (with their reach), sprites and occluders the scripts made.");
         // The same buttons as every other panel: icon and name, Save last (docs/editor-ui-guidelines.md rule 4).
         ui::sameLineIfFits(fsz * 5.5f);
-        if (ui::button(nf::CodDiscard, "Undo", "Takes the last change back.")) undo();
+        bool reshaped = false; // undo or redo may add or remove a tilemap: the pointers taken above would be stale
+        if (ui::button(nf::CodDiscard, "Undo", "Takes the last change back.")) {
+            undo();
+            reshaped = true;
+        }
         ui::sameLineIfFits(fsz * 5.5f);
-        if (ui::button(nf::CodRedo, "Redo", "Puts back what Undo took.")) redo();
+        if (ui::button(nf::CodRedo, "Redo", "Puts back what Undo took.")) {
+            redo();
+            reshaped = true;
+        }
         ui::sameLineIfFits(fsz * 5.0f);
         if (ui::button(nf::CodScreenFull, "Fit", "Fits the whole map in the view.")) m_twodFitted = false;
         ui::sameLineIfFits(fsz * 5.5f);
         if (ui::button(nf::CodSave, "Save", "Keeps your work: the tilemaps made here go to twod_project.json in the project, and every layer's tiles to tilemap_edits.json in the scripts folder. The next run puts them back."))
             twodSave(&m_twodMsg);
+        if (reshaped) {
+            gui::end();
+            return;
+        }
         // The palette: the atlas cells.
         const int cells = std::max(1, info->columns * info->rows);
         ui::inlineLabel("Tile");
@@ -650,9 +661,13 @@ void EditorModule::twodPanel() {
         if (!m_twodMsg.empty()) gui::textDisabled("%s", m_twodMsg.c_str());
     }
     // The map.
-    if (ui::section(nf::CodNewFile, "Tile pictures and new tilemaps", false, "Add a tile picture (a Kenney sheet) and make a new empty tilemap to paint.")) {
-        twodTools();
+    if (ui::section(nf::CodNewFile, "Tile pictures, tilemaps and dungeons", false, "Add a tile picture (a Kenney sheet), make a new empty tilemap to paint, or make a whole dungeon.")) {
+        const bool changed = twodTools();
         ui::endSection();
+        if (changed) { // a map came or went: the pointers taken above may be stale, so draw the rest next frame
+            gui::end();
+            return;
+        }
     }
     gui::beginChild("##twodmap", glm::vec2(0, std::max(100.0f, gui::contentRegionAvail().y - 4.0f)), true, gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse);
     {

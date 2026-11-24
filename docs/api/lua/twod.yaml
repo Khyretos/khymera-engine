@@ -95,6 +95,25 @@ functions:
     type: string|nil
     doc: The image is not there
   example: assert(twod.atlas("tiles", "art/tiles.png", 8, 8))
+- name: dungeon
+  tip: A dungeon made in the editor's 2D panel, as places in the world.
+  doc: |
+    The 2D panel's Dungeon section (Make dungeon, then Save) writes a dungeon into the project: a tilemap with walls and floor, the
+    start, the exit, every room, 2 enemies in each room but the first and the coins, all the same for the same seed. This gives them as
+    world positions (cell centres). The tilemap is a project tilemap of the same name and is drawn and collides with no script.
+  params:
+  - name: name
+    type: string
+    doc: The dungeon's name in the 2D panel
+  returns:
+  - name: dungeon
+    type: table
+    doc: '{map = layer id, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why'
+  errors:
+  - There is no dungeon of that name in this project
+  example: |
+    local d = assert(twod.dungeon("dungeon"))
+    for _, p in ipairs(d.enemies) do print("enemy at", p.x, p.y) end
 - name: tilemap
   tip: A tile level from rows of text and a legend; solid tiles collide. Returns its id.
   doc: The top row first; each legend character is the next atlas cell; . and space are empty. / and \ are ramps;

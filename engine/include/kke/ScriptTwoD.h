@@ -173,6 +173,36 @@ public:
     // Reads twod_project.json when there is one (once, at the game's start; the first update does it): false with `error` set when the file is bad.
     bool loadProject(std::string* error = nullptr);
 
+    // ---- Project dungeons (G5): the engine's own dungeon generator (kke/Gen.h) drawn into a project tilemap, with the places a game needs.
+    // Settings in, results out. `rooms` are in cells (y up from the lower left, as Tilemap); every list is the same for the same seed.
+    struct ProjectDungeon {
+        std::string name = "dungeon"; // also the name of the project tilemap it fills
+        int seed = 1, rooms = 10, width = 48, height = 36;
+        int enemiesPerRoom = 2, coins = 5;
+        int floorTile = 1, wallTile = 2; // atlas cells + 1 (the palette's tile numbers)
+        struct Room { int x = 0, y = 0, w = 1, h = 1; };
+        std::vector<Room> roomList;           // every room the generator made
+        glm::ivec2 start{ 0 }, exit{ 0 };     // where the player starts (the entrance room) and the exit (the room furthest away)
+        std::vector<glm::ivec2> enemies, coinCells; // enemiesPerRoom in each room but the first; `coins` in different rooms
+    };
+    // Makes the dungeon and fills (or makes) the project tilemap of that name: walls get wallTile (solid), floor floorTile (not solid). Fills the result
+    // fields of `d`. False with `error` set (no tile picture yet, a size the map cannot be, the generator's own reason).
+    bool makeProjectDungeon(ProjectDungeon& d, std::string* error = nullptr);
+    const std::vector<ProjectDungeon>& projectDungeons() const { return m_projectDungeons; }
+    // For undo: everything about a dungeon and its tilemap before Make dungeon, and putting it back (a dungeon that did not exist is removed).
+    struct DungeonSnapshot {
+        bool hadDungeon = false;
+        ProjectDungeon dungeon;
+        bool hadMap = false;
+        int width = 0, height = 0;
+        float tileSize = 1.0f;
+        std::string atlas;
+        std::vector<uint16_t> tiles;
+        std::string solid;
+    };
+    DungeonSnapshot snapshotProjectDungeon(const std::string& name) const;
+    void restoreProjectDungeon(const std::string& name, const DungeonSnapshot& before);
+
     // The 2D world.
     World2D& world() { return m_world; }
     // The 2D physics world.
@@ -242,6 +272,7 @@ private:
     std::vector<ProjectAtlas> m_projectAtlases;
     struct ProjectMap { int id = 0; std::string name, atlas; };
     std::vector<ProjectMap> m_projectMaps;
+    std::vector<ProjectDungeon> m_projectDungeons;
     bool m_projectLoaded = false;
     struct Gpu;
     void addMap(MapLayer&& m); // keeps it; a saved edit of the same layer is put back

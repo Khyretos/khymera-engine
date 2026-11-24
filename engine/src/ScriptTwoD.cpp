@@ -628,6 +628,7 @@ std::vector<const Tilemap*> ScriptTwoD::collisionMaps() const {
 void ScriptTwoD::clear() {
     m_maps.clear();
     m_projectMaps.clear();
+    m_projectDungeons.clear();
     m_projectAtlases.clear();
     m_projectLoaded = false;
     m_sprites.clear();
@@ -2043,6 +2044,63 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         addMap(std::move(m));
         m_active = true;
         lua_pushinteger(L, m_maps.back().id);
+        return 1;
+    });
+    // twod.dungeon(name) -> {map, seed, width, height, tile, start, exit, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why:
+    // a dungeon made in the editor's 2D panel (Make dungeon), as places in the world (cell centres).
+    vm.registerFunction("twod", "dungeon", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        const ProjectDungeon* found = nullptr;
+        for (const ProjectDungeon& d : m_projectDungeons)
+            if (d.name == name) found = &d;
+        int mapId = 0;
+        for (const ProjectMap& pm : m_projectMaps)
+            if (pm.name == name) mapId = pm.id;
+        const MapLayer* map = mapId ? layer(mapId) : nullptr;
+        if (!found || !map) {
+            lua_pushnil(L);
+            lua_pushfstring(L, "no dungeon '%s' in this project (2D panel > Dungeon > Make dungeon, then Save)", name.c_str());
+            return 2;
+        }
+        const float tile = map->map.tileSize();
+        const glm::vec2 origin = map->map.origin();
+        auto world = [&](glm::ivec2 c) { return glm::vec3(origin + (glm::vec2(c) + 0.5f) * tile, 0.0f); };
+        lua_createtable(L, 0, 10);
+        lua_pushinteger(L, mapId);
+        lua_setfield(L, -2, "map");
+        lua_pushinteger(L, found->seed);
+        lua_setfield(L, -2, "seed");
+        lua_pushinteger(L, found->width);
+        lua_setfield(L, -2, "width");
+        lua_pushinteger(L, found->height);
+        lua_setfield(L, -2, "height");
+        lua_pushnumber(L, tile);
+        lua_setfield(L, -2, "tile");
+        ScriptVM::pushVec3(L, world(found->start));
+        lua_setfield(L, -2, "start");
+        ScriptVM::pushVec3(L, world(found->exit));
+        lua_setfield(L, -2, "exit");
+        lua_createtable(L, int(found->roomList.size()), 0);
+        for (size_t i = 0; i < found->roomList.size(); ++i) {
+            const ProjectDungeon::Room& r = found->roomList[i];
+            lua_createtable(L, 0, 2);
+            ScriptVM::pushVec3(L, glm::vec3(origin + glm::vec2(float(r.x) + float(r.w) * 0.5f, float(r.y) + float(r.h) * 0.5f) * tile, 0.0f));
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, glm::vec3(float(r.w) * tile, float(r.h) * tile, 0.0f));
+            lua_setfield(L, -2, "size");
+            lua_rawseti(L, -2, int(i) + 1);
+        }
+        lua_setfield(L, -2, "rooms");
+        auto list = [&](const std::vector<glm::ivec2>& cells, const char* field) {
+            lua_createtable(L, int(cells.size()), 0);
+            for (size_t i = 0; i < cells.size(); ++i) {
+                ScriptVM::pushVec3(L, world(cells[i]));
+                lua_rawseti(L, -2, int(i) + 1);
+            }
+            lua_setfield(L, -2, field);
+        };
+        list(found->enemies, "enemies");
+        list(found->coinCells, "coins");
         return 1;
     });
     // twod.sprite{atlas, frame = 0, pos = Vec(x, y), size = Vec(w, h), anchor = Vec(0.5, 0.5), z, color, flip, body, unlit} -> id
