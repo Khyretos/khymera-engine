@@ -787,6 +787,10 @@ private:
 // Makes a prefab from an object; false (with a reason) on failure.
 public:
     bool makePrefabFrom(uint32_t instance, std::string* message = nullptr);
+    // Makes one prefab of a whole group (a scene of its own, as Godot's Save Branch as Scene): its first model is the
+    // prefab's model, the others its Model parts (a prefab copy becomes a Prefab part: scenes in scenes), and the
+    // lights among them its lights. The group stays as it is; place copies from Assets > Prefabs.
+    bool makePrefabFromGroup(const std::string& group, std::string* message = nullptr);
     // Saves the prefab under a name.
     bool savePrefab(const std::string& name, std::string* message = nullptr);
     // Picks a part of the prefab to edit.

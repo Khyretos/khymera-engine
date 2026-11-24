@@ -12,7 +12,7 @@
 namespace kke::prefab {
 
 namespace {
-constexpr const char* kKindNames[] = { "light", "effect", "sound", "model", "socket", "origin" };
+constexpr const char* kKindNames[] = { "light", "effect", "sound", "model", "socket", "origin", "prefab" };
 static_assert(std::size(kKindNames) == size_t(PartKind::Count));
 constexpr const char* kSuffix = ".prefab.json";
 
@@ -80,7 +80,7 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
             Part part;
             part.name = pj.value("name", std::string());
             const std::string kind = pj.value("kind", std::string());
-            if (!kindFromName(kind, part.kind)) return fail("part \"" + part.name + "\": unknown kind \"" + kind + "\" (light, effect, sound, model, socket, origin)");
+            if (!kindFromName(kind, part.kind)) return fail("part \"" + part.name + "\": unknown kind \"" + kind + "\" (light, effect, sound, model, socket, origin, prefab)");
             if (part.name.empty()) part.name = p.uniqueName(kind);
             if (p.find(part.name) >= 0) return fail("two parts are called \"" + part.name + "\"");
             part.position = vec3Of(pj, "pos", part.position);
@@ -92,7 +92,8 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
             part.asset = pj.value("asset", std::string());
             part.scale = pj.value("scale", part.scale);
             part.volume = pj.value("volume", part.volume);
-            if ((part.kind == PartKind::Effect || part.kind == PartKind::Sound || part.kind == PartKind::Model) && part.asset.empty())
+            if ((part.kind == PartKind::Effect || part.kind == PartKind::Sound || part.kind == PartKind::Model || part.kind == PartKind::Prefab) &&
+                part.asset.empty())
                 return fail("part \"" + part.name + "\" (" + kind + ") has no \"asset\"");
             p.parts.push_back(std::move(part));
         }
@@ -129,6 +130,7 @@ std::string toJson(const Prefab& prefab) {
             break;
         case PartKind::Effect:
         case PartKind::Model:
+        case PartKind::Prefab:
             pj["asset"] = part.asset;
             if (part.scale != defaults.scale) pj["scale"] = tidy(part.scale);
             break;

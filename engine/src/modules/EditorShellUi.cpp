@@ -2146,6 +2146,21 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_showInspector = true;
             }
             if (ui::menuItem(tb::Copy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
+            // A group of models: save it as one prefab (a scene of its own, to place again or put in other prefabs).
+            if (!item && n.folder && models)
+                if (const std::string prefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/"; path.rfind(prefix, 0) == 0) {
+                    const std::string group = path.substr(prefix.size());
+                    bool isGroup = false;
+                    for (const Item* other : rowsItems)
+                        if (other->kind == Kind::Model && (models->group(other->id) == group || models->group(other->id).rfind(group + "/", 0) == 0)) isGroup = true;
+                    if (isGroup && ui::menuItem(tb::Packages, "Save Group as Prefab", nullptr, false,
+                                                "Makes one prefab of everything in this group (its first model is the base, the rest its parts, a prefab copy "
+                                                "inside it stays a prefab: scenes in scenes). Place copies from Assets > Prefabs.")) {
+                        std::string msg;
+                        makePrefabFromGroup(group, &msg);
+                        m_status = msg;
+                    }
+                }
             if (item && item->kind == Kind::Model)
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
                     if (ui::menuItem(tb::Key, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))

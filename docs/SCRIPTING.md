@@ -215,8 +215,8 @@ Only a name: drawing, physics and saving are untouched. Models of the same file 
 by themselves. In the editor, right-click a model: **Put in group** (kept by Save in `editor_placed.json` for models a
 script placed).
 
-Prefabs (docs/EDITOR.md "Prefabs"): a model with its own lights, effects, sounds and named points, one file per prefab
-in the game's `prefabs/`. `prefab.spawn(name, {pos=, yaw=, scale=})` places a copy and returns its model (the parts move with
+Prefabs (docs/EDITOR.md "Prefabs"): a model with its own lights, effects, sounds, models, named points and other
+prefabs (a `"kind": "prefab"` part: scenes in scenes), one file per prefab in the game's `prefabs/`. `prefab.spawn(name, {pos=, yaw=, scale=})` places a copy and returns its model (the parts move with
 it), `prefab.point(inst, part)` gives that part's world position and forward (where a torch's `fire` starts, a sword's `grip`),
 `prefab.parts(name or inst)`, `prefab.list()`, `prefab.of(inst)`.
 

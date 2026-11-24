@@ -527,8 +527,20 @@ private:
         ModelModule::InstanceId instance = 0;
         std::vector<LivePart> parts;
         glm::mat4 placedAt{ 0.0f }; // where the parts were last put (they move only when it moves)
+        int depth = 0;               // 0: placed by a script or the editor; 1+: inside another prefab (a Prefab part)
     };
     std::vector<LivePrefab> m_livePrefabs;
+    // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
+    // under a loop's feet: the copy that owns the part, which part, and how deep it is.
+    struct NestedPrefab {
+        ModelModule::InstanceId owner = 0;
+        size_t part = 0;
+        std::string name, source;
+        glm::mat4 at{ 1.0f };
+        int depth = 1;
+    };
+    std::vector<NestedPrefab> m_nestedPrefabs;
+    void spawnNestedPrefabs();
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);

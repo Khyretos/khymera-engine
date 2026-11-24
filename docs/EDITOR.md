@@ -562,6 +562,7 @@ its crackle sound, a candle that stands on a table. One file per prefab,
 | Model | another model that moves with this one | asset, scale |
 | Socket | a named place and turn to hold or attach things | - |
 | Origin | a named point where something starts (fire, a muzzle flash, a spell) | - |
+| Prefab | another prefab, with all its own parts: a scene in a scene | prefab (its name), scale |
 
 Every part has a name, a place and a turn in the model's own space.
 
@@ -573,6 +574,8 @@ Every part has a name, a place and a turn in the model's own space.
 | Add or remove | The **Light**, **Origin**, **Socket**, **Effect**, **Sound** and **Model** buttons add a part at the middle of the model (lights and origins at the top); the bin removes one. |
 | Save | **Save prefab** (or Ctrl+S, which saves every changed prefab): writes the file. Every copy in the level follows the change at once, before and after saving. |
 | Make one | Pick a plain placed model and press **Make prefab**: a new prefab named after the model's file, with the lights inside its box (plus half a metre) as light parts. The model becomes its first copy. |
+| Make one of a group | Right-click a group in the Scene tree > **Save Group as Prefab**: its first model is the base, the other models its Model parts, a prefab copy in it a Prefab part, the lights among them its lights. The group stays; place copies from Assets > Prefabs. |
+| Put one inside another | The **Prefab** button adds another prefab as a part (pick which in its field). Change the inner prefab and every copy, everywhere, follows: a guard prefab carries the torch prefab, a market stall carries crate stacks. |
 
 Scripts: `prefab.spawn("wall_torch", {pos = p, yaw = 90})` places a copy
 (a model like `models.spawn`'s: move it with `models.move`, the parts
@@ -583,8 +586,12 @@ pos)`, `editor.part("glow")` (pick a part of the selected copy) and
 `editor.makePrefab(inst)`; `editor.select(inst)` picks any model as a click does. A dev build reads a changed file again within
 half a second, so a prefab edited by hand updates in the running game.
 
+Prefabs inside prefabs are Godot's scenes in scenes and Unity's nested
+prefabs. A prefab may not hold itself: past eight levels deep the engine
+stops and says so in the log.
+
 A copy costs what its parts cost: a file is plain data, at spawn each
-part becomes the one light, emitter, sound or model it names. Not in yet:
+part becomes the one light, emitter, sound, model or prefab it names. Not in yet:
 changes to one copy only (overrides) and a prefab's own tab to edit it
 apart from the level; the inspector edits the file for every copy.
 
