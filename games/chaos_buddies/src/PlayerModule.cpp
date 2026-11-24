@@ -638,7 +638,13 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // something low the body crouches or crawls by itself (updatePosture).
     if (m_loco->state() == kke::Locomotion::State::Hang) li.crouch = in.pressed("crouch");
     else {
-        if (in.pressed("crouch")) m_crouchToggle = !m_crouchToggle;
+        // One press crouches, the next stands (Kees 2026-11-24). The engine's crouch binding is a
+        // Toggle trigger, whose "pressed" fires only on every other press (when it turns on), so
+        // each change of its held state counts as one press.
+        if (const bool c = in.held("crouch"); c != m_crouchHeld) {
+            m_crouchHeld = c;
+            m_crouchToggle = !m_crouchToggle;
+        }
         updatePosture(li, dt);
     }
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
@@ -652,13 +658,15 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // physics steps): the raw position moves in 60 Hz jumps, which shakes
     // the view on a faster screen, most of all while it turns.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
+    firstPersonEyes(drawFeet, dt);
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
-    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
+    // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
+    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {
@@ -745,12 +753,44 @@ void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));
 }
 
+// Full-body first person (Kees 2026-11-24): the camera at the eyes of the body you see, the
+// head folded into the neck so it doesn't fill the view, the eye height steadied against the
+// step bob (kke/FirstPersonBody.h). The drawn copy is the skin when there is one, else the mannequin.
+void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
+    m_rig.eyePoint.reset();
+    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+    if (!models || !m_mannequin || !m_mannequin->loaded()) return;
+    const bool skinned = m_skin && m_skin->instance && m_skin->rig;
+    const kke::ModelModule::InstanceId drawn = skinned ? m_skin->instance : m_mannequin->instance();
+    if (!drawn) return;
+    if (drawn != m_fpOn) {
+        if (m_fpOn) models->setPoseModifier(m_fpOn, nullptr);
+        m_fpOn = drawn;
+        const kke::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
+        const bool found = m_fp.attach(drawnRig);
+        kke::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
+                                      skinned ? "skin" : "mannequin");
+        if (found)
+            models->setPoseModifier(drawn, [this](std::vector<glm::mat4>& bones, float) {
+                m_fp.modify(bones, m_rig.mode == kke::CameraRig::Mode::FirstPerson);
+            });
+    }
+    if (m_rig.mode != kke::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
+        m_fp.reset();
+        return;
+    }
+    m_rig.eyePoint = m_fp.eye(models->transform(drawn), drawFeet, m_rig.yaw, m_rig.pitch, dt);
+}
+
 // ---------------------------------------------------------------- task 122: skin and gestures
 
 bool PlayerModule::skin(kke::ModelModule::ModelId model) {
     auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
     if (!models || !m_mannequin || !m_mannequin->loaded()) return false;
-    if (m_skin && m_skin->instance) models->remove(m_skin->instance);
+    if (m_skin && m_skin->instance) {
+        if (m_fpOn == m_skin->instance) m_fpOn = 0; // firstPersonEyes moves to the new drawn copy
+        models->remove(m_skin->instance);
+    }
     m_skin.reset();
     if (!model) return true;
     const kke::ModelData* d = models->model(model);
@@ -811,7 +851,7 @@ void PlayerModule::updateSkin() {
     // the mannequin holds still slid on the character, a hand on a handle
     // went into the lantern (task 122b). The ends go where the mannequin's are.
     if (m_skin->pins.valid() && m_skin->rig) m_skin->pins.apply(m_mannequin->rig(), *from, *m_skin->rig, *to);
-    const bool shown = m_rig.mode != kke::CameraRig::Mode::FirstPerson;
+    const bool shown = true; // first person too (firstPersonEyes folds the head away)
     models->setTransform(m_skin->instance, models->transform(body) * m_skin->retarget.placement());
     models->setVisible(m_skin->instance, shown);
     models->setVisible(body, false);
@@ -837,6 +877,19 @@ void PlayerModule::registerGesturesLua() {
             return 1;
         }
         kke::ScriptVM::pushVec3(L, *at);
+        return 1;
+    });
+    // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
+    // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see
+    // your body. `pitch` (degrees, minus = down) turns the view up or down too.
+    vm.registerFunction("player", "view", [this](lua_State* L) {
+        if (lua_isstring(L, 1)) {
+            const std::string v = lua_tostring(L, 1);
+            if (v != "first" && v != "third") return luaL_error(L, "player.view: \"first\" or \"third\", not '%s'", v.c_str());
+            m_rig.mode = v == "first" ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
+        }
+        if (lua_isnumber(L, 2)) m_rig.pitch = std::clamp(float(lua_tonumber(L, 2)), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
+        lua_pushstring(L, m_rig.mode == kke::CameraRig::Mode::FirstPerson ? "first" : "third");
         return 1;
     });
     // player.looking() -> seconds since the player last turned the camera (mouse or stick; huge before the first turn).

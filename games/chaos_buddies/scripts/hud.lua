@@ -51,6 +51,12 @@ local hud = ui.open([[
 </body>
 </rml>]])
 
+-- The engine's crosshair: its look (cross or dot, pixels wide, thickness) is the player's, in
+-- Settings > Controls > CROSSHAIR (Kees 2026-11-24). Shared with Kreative Destruction.
+if ui.crosshair then ui.crosshair(true) end
+-- Proof switch: KKE_OPTION_VIEW=first (KKE_OPTION_PITCH=-60 looks down) starts in first person.
+if kke.option("view") and player.view then player.view(kke.option("view"), tonumber(kke.option("pitch") or "")) end
+
 local function pct(v) return math.floor(v * 100 + 0.5) end
 
 local shown = { red = -1, blue = -1 }
