@@ -39,10 +39,11 @@ struct TwoHandSwing {
         glm::vec3 face;   // the way the striking face looks, unit, across the handle
         float twist;      // degrees the shoulders turn, + right
     };
-    // Carried: slanted across the chest, the head up past the top hand's shoulder, the top (right) hand at
-    // the chest's right, the other a hand's width lower and nearer the middle (both within an easy reach of
-    // their shoulders: D-51's pose check found the old carry's lower hand 8 cm past the left arm's length).
-    Key carry{ { 0.15f, 1.27f, 0.35f }, glm::normalize(glm::vec3(0.5f, 0.85f, -0.1f)), { -0.6f, 0.0f, 0.8f }, 0.0f };
+    // D-51 (the first-person frames, Kees 2026-11-24: the handle held upright in front of the chest filled
+    // the view): carried on the top hand's shoulder, the hands in front of the chest and the head up behind
+    // the shoulder at about shoulder height, the handle resting over it, clear of the face and out of a first-person view; also a short way
+    // into the wind-up, which is over that shoulder too.
+    Key carry{ { 0.14f, 1.3f, 0.25f }, glm::normalize(glm::vec3(0.36f, 0.5f, -0.79f)), glm::normalize(glm::vec3(0.0f, 0.9f, 0.45f)), 0.0f };
     // Where the top hand goes, in the chest's own frame (x right, about the spine; turned with the shoulders):
     // wound up close in front of the top hand's shoulder (a batter's hands at the back shoulder), followed
     // through low in front of the other side. Mirrored for a left hand on top.

@@ -2408,7 +2408,11 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // then the hands out of what they touch once more (the eased arm may lag into it).
     // Task 122e: before the crawl, and on while it fades (the arms' IK as the body stood
     // up from the crawl jumped 80-90 degrees a frame unlimited); the crawl comes after.
-    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact);
+    // D-51 (the motion verifier: both hands 9-13 cm off the sledge's handle while walking with it): with a
+    // tool in both hands, the tool's own path (TwoHandSwing, eased) is what the arms follow; the limits only
+    // made them lag off the handle.
+    const bool bothHands = m_held->model && m_held->support >= 0 && !m_held->stowed;
+    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     if (carryGuard) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);

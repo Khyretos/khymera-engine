@@ -53,6 +53,12 @@ local doc = ui.open([[
 </body>
 </rml>]])
 
+-- The engine's crosshair (B4): its look (cross or dot, pixels wide, thickness) is the player's, in
+-- Settings > Controls > CROSSHAIR (Kees 2026-11-24). The same as in Chaos Buddies.
+if ui.crosshair then ui.crosshair(true) end
+-- Proof switch (B3): KKE_OPTION_VIEW=first (KKE_OPTION_PITCH=-60 looks down) starts in first person.
+if kke.option("view") and player.view then player.view(kke.option("view"), tonumber(kke.option("pitch") or "")) end
+
 input.define("hud.levels", "Level-up points", "L", "back")
 
 local shown = {}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kke/CameraRig.h"
+#include "kke/FirstPersonBody.h"
 #include "kke/Locomotion.h"
 #include "kke/Module.h"
 #include "kke/RigidWorld.h"
@@ -162,6 +163,11 @@ private:
     std::string m_gripSource = "none";      // D-51: player.grips()
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
+    // Full-body first person (Kees 2026-11-24, kke/FirstPersonBody.h): the eyes of the drawn body,
+    // its head folded away, so looking down shows the body. m_fpOn: the copy it is attached to.
+    kke::FirstPersonBody m_fp;
+    kke::ModelModule::InstanceId m_fpOn = 0;
+    void firstPersonEyes(const glm::vec3& drawFeet, float dt);
     struct Steps;
     std::unique_ptr<Steps> m_steps;   // footsteps (playSteps)
     std::vector<glm::mat4> m_stepBones;
@@ -175,6 +181,7 @@ private:
     void updatePosture(kke::Locomotion::Input& li, float dt);
     int m_posture = 0;
     bool m_crouchToggle = false;
+    bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
     float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f;
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     // Task 122g: seconds since the player last turned the camera (mouse or
