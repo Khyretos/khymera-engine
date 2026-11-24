@@ -243,6 +243,13 @@ class Editor:
             # composite widgets (a slider's grab, a combo's arrow) may not report; accept when the right window has the mouse
             reachable = wnd == it.window
         if not reachable:
+            # a tab bar or list that shifted under the pointer: look once more on a calm screen before calling it covered
+            self.input([{"wait": 8}, {"move": [x + 1, y]}, {"move": [x, y]}, {"wait": 6}])
+            fr = self.frame()
+            under = fr.hover.get("item", "")
+            wnd = fr.hover.get("window", "")
+            reachable = under == it.label or (not under and wnd == it.window)
+        if not reachable:
             return False, f"under the pointer is '{under or wnd or 'nothing'}', not '{it.text or it.label}'"
         self.clicked.add(it.key)
         acts = [{"down": button}, {"wait": 2}, {"up": button}, {"wait": 3}]

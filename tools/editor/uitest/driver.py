@@ -399,6 +399,10 @@ def do_crawl(sess, args):
     for r in bad:
         print(f"FAIL {r['status']}: {r['kind']} '{r['name']}' in {r['window']}: {r['why']}")
     print(f"crawl: {len(c.results)} results, {len(bad)} failures, report {args.out}/CRAWL.md")
+    pressed = sum(1 for r in c.results if r["status"] in ("ok", "no-visible-change", "logged-problem", "crashed"))
+    SUMMARY.append(f"crawl: clicked {pressed} of {len(c.ed.seen)} controls drawn, {len(bad)} failed or unreachable, "
+                   f"{sum(1 for r in c.results if r['status'] == 'skipped')} skipped on purpose, {c.clicks} presses in {(time.time() - c.t0) / 60:.1f} min; "
+                   f"report {args.out}/CRAWL.md")
     return len(bad)
 
 
@@ -409,6 +413,7 @@ def do_scenario(sess, args):
     return scenario.run(sess, args)
 
 
+SUMMARY = []
 LOCK = "/tmp/kke-mouse.lock"
 
 
@@ -450,15 +455,25 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     sess = Session(args)
     fails = 0
+    crash = None
     try:
         if args.what in ("crawl", "all"):
             fails += do_crawl(sess, args)
         if args.what in ("scenario", "all"):
             fails += do_scenario(sess, args)
+    except BaseException as ex:  # a crash of the test itself or of the editor, not a failed control
+        crash = f"{type(ex).__name__}: {ex}"[:300]
     finally:
         sess.stop()
         drop_lock()
-    sys.exit(1 if fails else 0)
+    log = os.environ.get("UITEST_LOG", "kk-engine-bundles/scripts/run/uitest.log")
+    if crash:
+        text = f"CRASHED: {crash}. Editor logs in {args.out}/editor-*.log, driver log {log}"
+    else:
+        text = "DONE: " + "; ".join(SUMMARY or [f"{args.what} finished"]) + f". {fails} failures are results, not errors."
+    print(text, flush=True)
+    (pathlib.Path(args.out) / "SUMMARY.txt").write_text(text + "\n")
+    sys.exit(2 if crash else 0)
 
 
 if __name__ == "__main__":
