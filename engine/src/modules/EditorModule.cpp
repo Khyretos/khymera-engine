@@ -520,8 +520,8 @@ void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
 std::string EditorModule::lockKey(const Item& item) const {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return {};
-    if (item.kind == Kind::Model) return scripts->placedKey(item.id);
-    if (item.kind == Kind::Light) return scripts->lightKey(int(item.id));
+    if (item.kind == Item::Kind::Model) return scripts->placedKey(item.id);
+    if (item.kind == Item::Kind::Light) return scripts->lightKey(int(item.id));
     return {};
 }
 
