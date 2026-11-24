@@ -152,8 +152,16 @@ local function finish(loser)
   hook.Run("MatchOver", winner, loser)
 end
 
+local stale = false
 hook.Add("Tick", "cb.rules", function()
-  if shared.cb.over then return end
+  if shared.cb.over or stale then return end
+  if shared.cb.bases ~= bases then
+    -- arena.lua ran again on its own (its file or the level was saved): these
+    -- meters count the old walls. Reload all scripts to start a fresh match.
+    stale = true
+    print("rules.lua: the arena was built again; the meter stops. Scripts (Lua) > Reload all starts a fresh match")
+    return
+  end
   for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN then return finish(team) end

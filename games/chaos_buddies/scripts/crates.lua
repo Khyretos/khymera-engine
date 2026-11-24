@@ -114,11 +114,20 @@ end
 -- ---------------------------------------------------------------- drops
 -- Drop zones: the centre (big) and one just outside each gate (small); the
 -- pads are inside the walls (D35).
-local zones = {
-  { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre },
-  { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 5, radius = 2.5, cap = preset.cap.side },
-  { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 5, radius = 2.5, cap = preset.cap.side },
-}
+-- They are the level's "drop ..." shapes (arena.lua, made in the Level
+-- panel); a level without any gets the old three.
+local zones = {}
+for _, d in ipairs(shared.cb.drops or {}) do
+  zones[#zones + 1] = { name = d.name, pos = d.pos, radius = d.radius, cap = preset.cap[d.kind] or preset.cap.side, centre = d.kind == "centre" }
+end
+if #zones == 0 then
+  print("crates.lua: the level has no \"drop ...\" shapes; using a centre zone and one outside each gate")
+  zones = {
+    { name = "centre", pos = Vec(0, 0, 0), radius = 6, cap = preset.cap.centre, centre = true },
+    { name = "red_side", pos = bases.red.gate.pos + bases.red.gate.out * 5, radius = 2.5, cap = preset.cap.side },
+    { name = "blue_side", pos = bases.blue.gate.pos + bases.blue.gate.out * 5, radius = 2.5, cap = preset.cap.side },
+  }
+end
 
 local function inZone(zone)
   local n = 0
@@ -144,7 +153,7 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
     local best, room = nil, 0
     for _, z in ipairs(zones) do
       local free = z.cap - inZone(z)
-      if free > room or (free == room and z.name == "centre" and free > 0) then best, room = z, free end
+      if free > room or (free == room and z.centre and free > 0) then best, room = z, free end
     end
     if best and room > 0 then drop(best) end
   end
@@ -495,8 +504,8 @@ timer.Create("cb.crates.padsign", 0.25, 0, function()
   end
 end)
 
-print(string.format("crates: preset %s, a crate every %g s, caps centre %d, sides %d; %s, %.2f x %.2f m",
-  match.crate_preset or "normal", preset.every_s, preset.cap.centre, preset.cap.side,
+print(string.format("crates: preset %s, a crate every %g s, %d drop zones, caps centre %d, sides %d; %s, %.2f x %.2f m",
+  match.crate_preset or "normal", preset.every_s, #zones, preset.cap.centre, preset.cap.side,
   crateModel and ("model " .. crateName) or "stand-in boxes", SIZE, HEIGHT))
 
 -- Test helpers: F8 fills your own pad, KKE_OPTION_FILL_PAD=n both at the start.

@@ -13,6 +13,8 @@
 --   "red door"          the person door in the gate (door.lua opens it)
 --   "red pad"           the build pad (crates.lua stacks crates on it)
 --   "red computer"      the desk the computer stands on; its Turn turns it
+--   "drop ..."          a crate drop zone, also a floor patch ("drop centre";
+--                       with a team word, "drop red side", it is a small side zone)
 --   a Player start      where the team nearest to it starts
 --   anything else       a plain solid block (the field, a ramp)
 -- Change a shape in the panel, Save, and press Play again: the game follows.
@@ -24,7 +26,8 @@
 -- breakable structures, so they carry their weight and fall when their
 -- supports go (D5). The frame material is data/match.json base_material.frame.
 --
--- What it leaves for the other scripts, in shared.cb.bases[team]:
+-- It leaves shared.cb.drops: {name, pos (top of the patch), radius, kind
+-- "centre" or "side"} for every "drop ..." shape, and in shared.cb.bases[team]:
 --   structure  the breakable id of the house (what the meter counts, 95%)
 --   parts      every house part {pos, size, material, kind}: footing, column, panel, beam, roof
 --              (pos is from `centre`; rules.lua probes them; footings don't count)
@@ -88,12 +91,21 @@ local function overlaps(alo, ahi, blo, bhi)
 end
 
 -- Sort the level's shapes by what their names say.
-local teams, order, cuts, starts, plain = {}, {}, {}, {}, {}
+local teams, order, cuts, starts, plain, drops = {}, {}, {}, {}, {}, {}
 for _, b in ipairs(lv.brushes) do
   local words = {}
   for w in (b.name or ""):lower():gmatch("%S+") do words[#words + 1] = w end
   if b.cut then
     cuts[#cuts + 1] = b
+  elseif words[1] == "drop" then
+    -- a drop zone (crates.lua): a floor patch too. Its radius is half its smaller side.
+    local side = false
+    for i = 2, #words do side = side or TEAM_COLOUR[words[i]] ~= nil end
+    local _, hi = bounds(b)
+    local sz = worldSize(b)
+    drops[#drops + 1] = { name = b.name, pos = Vec(b.pos.x, hi.y, b.pos.z), radius = math.min(sz.x, sz.z) * 0.5,
+                          kind = side and "side" or "centre" }
+    plain[#plain + 1] = b
   elseif TEAM_COLOUR[words[1]] and words[2] then
     local id = words[1]
     if not teams[id] then
@@ -263,6 +275,7 @@ end
 
 shared.cb = shared.cb or {}
 shared.cb.bases = {}
+shared.cb.drops = drops
 local signs = {}
 
 for _, id in ipairs(order) do
