@@ -1496,6 +1496,7 @@ constexpr ApiEntry kEntries[] = {
     { "buttonInReach", "int buttonInReach() const { return m_buttonFocus; }", "The button in reach now (0: none). A game that also reads interact for its own use (a push) leaves the press to the button then.", "kke/modules/ScriptModule.h" },
     { "buttonLabels", "const std::vector<std::pair<std::string, std::string>>& buttonLabels() const { return m_buttonLabels; }", "", "kke/TouchControls.h" },
     { "ButtonPrompts", "class kke::ButtonPrompts", "The pictures of buttons to press, shown in prompts.", "kke/ButtonPrompts.h" },
+    { "buttonWidth", "float buttonWidth(Icon icon, const char* label)", "How wide button(icon, label) is: to line buttons up on the right.", "kke/EditorUi.h" },
     { "BvhChannel", "enum class kke::BvhChannel", "Motion capture import and clean-up (ENG-F23, docs/MOVEMENT.md \"Motion capture\").", "kke/Mocap.h" },
     { "BvhImportOptions", "struct kke::BvhImportOptions", "How to import a BVH: the units and the bone names.", "kke/Mocap.h" },
     { "BvhJoint", "struct kke::BvhJoint", "One joint of a BVH skeleton: its name, parent and offset.", "kke/Mocap.h" },

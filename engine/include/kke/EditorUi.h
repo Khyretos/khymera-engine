@@ -188,6 +188,8 @@ void hasTip();
 // (required: nullptr or "" is an assert in debug builds). The label may
 // carry "##id" to keep ids unique.
 bool button(Icon icon, const char* label, const char* tooltip);
+// How wide button(icon, label) is: to line buttons up on the right.
+float buttonWidth(Icon icon, const char* label);
 bool iconButton(Icon icon, const char* id, const char* tooltip); // square, icon only
 bool toggle(Icon icon, const char* label, bool* value, const char* tooltip); // lit when on
 // The same with the longer tooltip of explain() instead of the one-line one.

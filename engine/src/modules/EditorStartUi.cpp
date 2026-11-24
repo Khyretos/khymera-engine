@@ -19,6 +19,7 @@
 #include "kke/Application.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorShell.h"
+#include "kke/Branding.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/Log.h"
@@ -255,7 +256,7 @@ void projectIcon(const projects::Project& p, float size) {
 // One card: icon, name (bold), kind and state as words on pills, when it was opened last. True when clicked.
 bool card(StartState& s, const projects::Project& p, float width, float headingSize, bool picked, bool* doubleClicked) {
     const float fs = gui::fontSize();
-    const float height = std::round(fs * 5.4f);
+    const float height = std::round(fs * 3.4f); // two lines: the name, then its kind and when it was opened (Kees: compact)
     const glm::vec2 at = gui::cursorScreenPos();
     gui::pushId(p.dir.string().c_str());
     const bool clicked = gui::invisibleButton("##card", glm::vec2(width, height));
@@ -277,7 +278,7 @@ bool card(StartState& s, const projects::Project& p, float width, float headingS
     dl.addRect(at, at + glm::vec2(width, height), picked ? ui::colour(ui::Colour::Orange) : ui::colour(ui::Colour::Violet, hovered ? 0.9f : 0.45f), r,
                picked ? 2.0f : 1.0f);
     // The icon, a square on the left.
-    const float pad = fs * 0.6f, iconSize = height - 2.0f * pad;
+    const float pad = fs * 0.4f, iconSize = height - 2.0f * pad;
     gui::setCursorScreenPos(at + glm::vec2(pad));
     projectIcon(p, iconSize);
     // The name, in the heading font, cut with "..." when long.
@@ -295,19 +296,21 @@ bool card(StartState& s, const projects::Project& p, float width, float headingS
             name += "...";
         }
         gui::popFont();
-        dl.addText(ui::font(ui::Font::Heading), headingSize, glm::vec2(x, at.y + pad * 0.8f), ui::colour(ui::Colour::Mist), name.c_str());
+        dl.addText(ui::font(ui::Font::Heading), headingSize, glm::vec2(x, at.y + pad * 0.6f), ui::colour(ui::Colour::Mist), name.c_str());
     }
-    // Kind and state as pills.
-    gui::setCursorScreenPos(glm::vec2(x, at.y + pad * 0.8f + headingSize + fs * 0.3f));
+    // Its kind and state as pills, then when it was opened, on the second line.
+    gui::setCursorScreenPos(glm::vec2(x, at.y + height - pad * 0.6f - gui::frameHeight() * 0.85f));
     ui::badge(k.icon, k.word, k.colour);
     if (!runs && !p.library) {
         gui::sameLine(0.0f, fs * 0.3f);
         ui::badge(tb::Hammer, "Not built", ui::Colour::Warn);
     }
-    // When it was opened, or its folder's name, as a caption.
-    const std::string caption = when > 1 ? "Opened " + projects::ago(when, nowSeconds()) : when == 1 ? "Opened before" : "Never opened";
+    // Placed after the last pill by its rectangle (not sameLine, which would leave the card's line open and push the next
+    // column's card down).
+    const std::string caption = when > 1 ? projects::ago(when, nowSeconds()) : when == 1 ? "opened before" : "never opened";
+    const float cx = gui::itemRectMax().x + fs * 0.5f;
     dl.pushClipRect(glm::vec2(x, at.y), glm::vec2(right, at.y + height), true);
-    dl.addText(nullptr, 0.0f, glm::vec2(x, at.y + height - pad - fs), ui::colour(ui::Colour::Muted), caption.c_str());
+    dl.addText(nullptr, 0.0f, glm::vec2(cx, gui::itemRectMin().y + (gui::itemRectMax().y - gui::itemRectMin().y - fs) * 0.5f), ui::colour(ui::Colour::Muted), caption.c_str());
     dl.popClipRect();
     gui::setCursorScreenPos(at);
     gui::dummy(glm::vec2(width, height));
@@ -319,7 +322,17 @@ bool card(StartState& s, const projects::Project& p, float width, float headingS
 void folderList(EditorModule& editorModule, Application* app, StartState& s) {
     (void)editorModule;
     const float fs = gui::fontSize();
-    auto row = [&](ui::Icon icon, const std::string& name, size_t count, bool on, const char* tip) {
+    auto row = [&](ui::Icon icon, const std::string& full, size_t count, bool on, const char* tip) {
+        // A long folder name is cut with "..." before the count, never under it (the full name is in the tip).
+        std::string name = full;
+        const float room = gui::contentRegionAvail().x - gui::calcTextSize(std::to_string(count).c_str()).x - fs * 2.6f;
+        if (gui::calcTextSize(name.c_str()).x > room) {
+            while (!name.empty() && gui::calcTextSize((name + "...").c_str()).x > room) {
+                name.pop_back();
+                while (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0) == 0x80) name.pop_back();
+            }
+            name += "...";
+        }
         const bool hit = ui::selectable(icon, name.c_str(), on, tip);
         // How many games, right-aligned and dimmed, so the names line up.
         const std::string n = std::to_string(count);
@@ -329,14 +342,13 @@ void folderList(EditorModule& editorModule, Application* app, StartState& s) {
         return hit;
     };
     ui::titleBand(tb::Stack2, "Your projects");
-    gui::dummy(glm::vec2(0.0f, 0.2f * fs));
     size_t recentCount = 0;
     for (const projects::Project& p : s.all) recentCount += openedAt(s, p.dir) ? 1 : 0;
     if (row(tb::History, "Recent", recentCount, s.place == Place::Recent, "The games you opened, the last one first.")) s.place = Place::Recent;
     if (row(tb::LayoutGrid, "All projects", s.all.size(), s.place == Place::All, "Every game in every folder below.")) s.place = Place::All;
-    gui::dummy(glm::vec2(0.0f, 0.5f * fs));
+    gui::dummy(glm::vec2(0.0f, 0.3f * fs));
     ui::titleBand(tb::Folders, "Project folders");
-    ui::hintf("Folders that hold your games, one game per folder inside.");
+    ui::explain("Project folders", "Folders that hold your games, one game per folder inside. Right-click one to show it or take it off the list.");
     int remove = -1;
     for (size_t f = 0; f < s.prefs.folders.size(); ++f) {
         gui::pushId(int(f));
@@ -378,8 +390,8 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
     const float fs = gui::fontSize();
     const Kind k = kindOf(p);
     const bool runs = !p.program.empty();
-    projectIcon(p, fs * 6.0f);
-    gui::sameLine(0.0f, fs * 0.8f);
+    projectIcon(p, fs * 3.6f);
+    gui::sameLine(0.0f, fs * 0.6f);
     gui::beginGroup();
     ui::pushFont(ui::Font::Heading);
     gui::textWrapped("%s", p.title.c_str());
@@ -390,9 +402,7 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
         ui::badge(tb::Hammer, "Not built", ui::Colour::Warn, "Its program is not built yet. Open builds it first (a few minutes the first time).");
     }
     gui::endGroup();
-    gui::dummy(glm::vec2(0.0f, 0.3f * fs));
     if (!p.description.empty()) gui::textWrapped("%s", p.description.c_str());
-    gui::dummy(glm::vec2(0.0f, 0.3f * fs));
 
     // Open first and biggest: it is what people came for.
     bool opened = false;
@@ -429,7 +439,7 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
         gui::progressBar(std::max(0.0f, s.build->progress()), glm::vec2(-1.0f, 0.0f), s.build->progress() < 0.0f ? "Starting..." : nullptr);
         ui::textEllipsis(s.build->status().c_str(), gui::contentRegionAvail().x);
     }
-    gui::dummy(glm::vec2(0.0f, 0.5f * fs));
+    gui::dummy(glm::vec2(0.0f, 0.2f * fs));
 
     // Where it is and when it was opened, as labelled rows.
     if (ui::beginProps("##where")) {
@@ -447,7 +457,7 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
         gui::textWrapped("%s", runs.c_str());
         ui::endProps();
     }
-    gui::dummy(glm::vec2(0.0f, 0.5f * fs));
+    gui::dummy(glm::vec2(0.0f, 0.2f * fs));
 
     // Its properties, written to its game.json.
     if (s.editing != p.dir) {
@@ -455,7 +465,7 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
         std::snprintf(s.title, sizeof s.title, "%s", p.title.c_str());
         std::snprintf(s.about, sizeof s.about, "%s", p.description.c_str());
     }
-    if (ui::section(tb::Settings, "Properties", true, "The game's name, description and icon, kept in its game.json.")) {
+    if (ui::section(tb::Settings, "Properties", false, "The game's name, description and icon, kept in its game.json.")) {
         if (ui::beginProps("##props")) {
             ui::prop("Name", "The name people see: on its card, in its window's title bar and on the exported game.");
             gui::setNextItemWidth(-1.0f);
@@ -572,48 +582,60 @@ bool EditorModule::startScreen() {
         ++s.frames;
         gui::setNextWindowFocus(); // in front of the game's own panels (the program behind is a game)
     }
+    // No border round the window and no margins (Kees 2026-11-24: "a launcher should be compact", about 480p): the top bar
+    // runs edge to edge, the three panes fill the rest.
     gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Night));
-    gui::begin("Kreative Kompas###Start", nullptr,
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f));
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    gui::begin("Launcher###Start", nullptr,
                gui::WindowFlags::NoDecoration | gui::WindowFlags::NoMove | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking);
+    gui::popStyleVar(2);
     gui::popStyleColor();
     // Text boxes and lists stand out from the dark page: a field you can type in must look like one.
     gui::pushStyleColor(gui::StyleColor::FrameBg, ui::colour(ui::Colour::Plum));
     gui::pushStyleColor(gui::StyleColor::FrameBgHovered, ui::colour(ui::Colour::Violet, 0.55f));
-    const float width = std::min(vp->size.x - 2.0f * fs, 120.0f * fs);
-    gui::setCursorPos(glm::vec2((vp->size.x - width) * 0.5f, 1.2f * fs));
-    gui::beginChild("##start", glm::vec2(width, vp->size.y - 2.0f * fs));
+    const float width = vp->size.x;
 
-    // The top bar: the logo and name on the left, what you can do on the right.
-    editor::kompasLogo(3.2f * fs, 1);
-    gui::sameLine(0.0f, 0.8f * fs);
-    gui::beginGroup();
-    ui::pushFont(ui::Font::Big);
-    gui::textUnformatted("Kreative Kompas");
-    gui::popFont();
-    gui::textDisabled("Pick a game to work on, or make a new one. It opens in its own window.");
-    gui::endGroup();
-    gui::sameLine();
-    const float actionsW = fs * 23.0f;
-    gui::setCursorPosX(std::max(gui::cursorPosX(), width - actionsW));
-    gui::beginGroup();
-    gui::dummy(glm::vec2(0.0f, 0.6f * fs));
-    ui::pushIconTint(ui::colour(ui::Colour::Orange));
-    if (ui::button(tb::Plus, "New project", "Make a new game: give it a name, and it opens, ready to play and change.")) {
-        s.newProblem.clear();
-        s.newWhere = 0;
-        gui::openPopup("New project");
+    // The top bar, one line on its own colour: the logo and the engine's name on the left, New project and Open folder on
+    // the right.
+    const float barH = std::round(gui::frameHeight() + 0.6f * fs);
+    {
+        const glm::vec2 at = gui::cursorScreenPos();
+        gui::DrawList dl = gui::windowDrawList();
+        dl.addRectFilled(at, at + glm::vec2(width, barH), ui::colour(ui::Colour::Plum));
+        dl.addLine(at + glm::vec2(0.0f, barH - 1.0f), at + glm::vec2(width, barH - 1.0f), ui::colour(ui::Colour::Violet, 0.8f), 1.0f);
+        const float logo = std::round(barH - 0.4f * fs);
+        gui::setCursorScreenPos(at + glm::vec2(0.5f * fs, (barH - logo) * 0.5f));
+        editor::kompasLogo(logo, 1);
+        gui::sameLine(0.0f, 0.5f * fs);
+        ui::pushFont(ui::Font::Heading);
+        gui::setCursorScreenPos(glm::vec2(gui::cursorScreenPos().x, at.y + (barH - gui::fontSize()) * 0.5f));
+        gui::textUnformatted(branding::kEngineName);
+        gui::popFont();
+        ui::explain(branding::kEngineName, "The launcher: pick a game to work on, or make a new one. Each game opens in its own window, with the editor around it.");
+        gui::setCursorScreenPos(at + glm::vec2(0.0f, (barH - gui::frameHeight()) * 0.5f));
+        // Right-aligned: measured, then placed from the right edge.
+        const float newW = ui::buttonWidth(tb::Plus, "New project"), openW = ui::buttonWidth(tb::FolderOpen, "Open folder...");
+        const float spacing = gui::style().itemSpacing.x;
+        gui::setCursorScreenPos(glm::vec2(at.x + width - 0.5f * fs - newW - spacing - openW, at.y + (barH - gui::frameHeight()) * 0.5f));
+        ui::pushIconTint(ui::colour(ui::Colour::Orange));
+        if (ui::button(tb::Plus, "New project", "Make a new game: give it a name, and it opens, ready to play and change.")) {
+            s.newProblem.clear();
+            s.newWhere = 0;
+            gui::openPopup("New project");
+        }
+        ui::popIconTint();
+        gui::sameLine();
+        if (ui::button(tb::FolderOpen, "Open folder...", "Open a game's folder from anywhere on this computer (the folder with its game.json)."))
+            if (m_app)
+                m_app->window().openFolderDialog(s.prefs.folders.empty() ? std::string() : s.prefs.folders.front().string(), [&s](const std::string& f) {
+                    std::lock_guard<std::mutex> hold(s.picked);
+                    s.pickedFolder = f;
+                    s.hasPick = true;
+                });
+        gui::setCursorScreenPos(at + glm::vec2(0.0f, barH));
+        gui::dummy(glm::vec2(0.0f, 0.0f));
     }
-    ui::popIconTint();
-    gui::sameLine();
-    if (ui::button(tb::FolderOpen, "Open folder...", "Open a game's folder from anywhere on this computer (the folder with its game.json)."))
-        if (m_app)
-            m_app->window().openFolderDialog(s.prefs.folders.empty() ? std::string() : s.prefs.folders.front().string(), [&s](const std::string& f) {
-                std::lock_guard<std::mutex> hold(s.picked);
-                s.pickedFolder = f;
-                s.hasPick = true;
-            });
-    gui::endGroup();
-
     // New project: a name, and where (the first project folder unless you pick another).
     gui::setNextWindowPos(vp->pos + vp->size * 0.5f, gui::Cond::Appearing, glm::vec2(0.5f));
     if (gui::beginPopupModal("New project", nullptr, gui::WindowFlags::AlwaysAutoResize)) {
@@ -687,12 +709,16 @@ bool EditorModule::startScreen() {
         }
         gui::endPopup();
     }
+    // The panes, a small gap from the edges: three columns, folders, cards, the picked one.
+    const float gapEdge = 0.4f * fs;
+    gui::setCursorPos(glm::vec2(gapEdge, gui::cursorPosY() + gapEdge));
+    gui::beginChild("##startBody", glm::vec2(width - 2.0f * gapEdge, -gapEdge));
     if (!s.status.empty()) ui::message(s.statusBad ? ui::Colour::Bad : ui::Colour::Good, s.status.c_str());
-    gui::dummy(glm::vec2(0.0f, 0.3f * fs));
-
-    // Three columns: folders, cards, the picked one.
-    const float leftW = fs * 16.0f, rightW = std::clamp(width * 0.3f, fs * 22.0f, fs * 30.0f);
-    gui::beginChild("##startFolders", glm::vec2(leftW, -0.2f * fs), gui::ChildFlags::Borders);
+    const float bodyW = gui::contentRegionAvail().x;
+    const float leftW = std::clamp(bodyW * 0.22f, fs * 10.0f, fs * 14.0f), rightW = std::clamp(bodyW * 0.3f, fs * 15.0f, fs * 26.0f);
+    gui::pushStyleColor(gui::StyleColor::ChildBg, ui::colour(ui::Colour::Panel));
+    gui::beginChild("##startFolders", glm::vec2(leftW, 0.0f), gui::ChildFlags::AlwaysUseWindowPadding);
+    gui::popStyleColor();
     folderList(*this, m_app, s);
     gui::endChild();
     gui::sameLine();
@@ -712,7 +738,7 @@ bool EditorModule::startScreen() {
     else
         std::stable_sort(shown.begin(), shown.end(), [](const projects::Project* a, const projects::Project* b) { return lower(a->title) < lower(b->title); });
 
-    gui::beginChild("##startCards", glm::vec2(-rightW - 0.6f * fs, -0.2f * fs));
+    gui::beginChild("##startCards", glm::vec2(-rightW - 0.4f * fs, 0.0f));
     {
         const char* placeName = s.place == Place::Recent ? "Recent" : s.place == Place::All ? "All projects" : nullptr;
         std::string folderTitle = s.place == Place::Folder && s.folder < int(s.prefs.folders.size()) ? s.prefs.folders[size_t(s.folder)].filename().string() : "";
@@ -725,7 +751,7 @@ bool EditorModule::startScreen() {
             gui::popFont();
         }
     }
-    gui::setNextItemWidth(fs * 18.0f);
+    gui::setNextItemWidth(std::max(fs * 8.0f, gui::contentRegionAvail().x - fs * 9.0f - gui::frameHeight() - 2.0f * gui::style().itemSpacing.x));
     gui::inputTextWithHint("##startFilter", "Find a game (name, tag, idea)", s.filter, sizeof s.filter);
     ui::explain("Find", "Shows the games whose name, title, tags or description hold these letters.");
     gui::sameLine();
@@ -737,15 +763,14 @@ bool EditorModule::startScreen() {
     }
     gui::sameLine();
     if (ui::iconButton(tb::Refresh, "##startReload", "Read again", "Read every project folder again (after you copied a game into one).")) load(s);
-    gui::dummy(glm::vec2(0.0f, 0.2f * fs));
 
     gui::beginChild("##cardGrid", glm::vec2(0.0f, 0.0f));
     ui::pushFont(ui::Font::Heading);
     const float headingSize = gui::fontSize();
     gui::popFont();
     const float avail = gui::contentRegionAvail().x;
-    const float gap = fs * 0.6f;
-    const int columns = std::max(1, int((avail + gap) / (fs * 17.0f + gap)));
+    const float gap = fs * 0.4f;
+    const int columns = std::max(1, int((avail + gap) / (fs * 15.0f + gap)));
     const float cardW = std::floor((avail - gap * float(columns - 1)) / float(columns));
     bool quit = false;
     for (size_t i = 0; i < shown.size(); ++i) {
@@ -773,7 +798,9 @@ bool EditorModule::startScreen() {
     gui::sameLine();
 
     // The picked one.
-    gui::beginChild("##startInfo", glm::vec2(0.0f, -0.2f * fs), gui::ChildFlags::Borders);
+    gui::pushStyleColor(gui::StyleColor::ChildBg, ui::colour(ui::Colour::Panel));
+    gui::beginChild("##startInfo", glm::vec2(0.0f, 0.0f), gui::ChildFlags::AlwaysUseWindowPadding);
+    gui::popStyleColor();
     const projects::Project* picked = find(s, s.selected);
     if (!picked || std::find(shown.begin(), shown.end(), picked) == shown.end()) {
         picked = shown.empty() ? nullptr : shown.front();

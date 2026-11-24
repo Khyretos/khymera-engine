@@ -801,6 +801,13 @@ bool button(Icon ic, const char* label, const char* tooltip) {
     return pressed;
 }
 
+float buttonWidth(Icon ic, const char* label) {
+    pushFont(fontFor(ic.set));
+    const float w = contentSize(ic, label).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    ImGui::PopFont();
+    return w;
+}
+
 bool iconButton(Icon ic, const char* id, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const float side = ImGui::GetFrameHeight();

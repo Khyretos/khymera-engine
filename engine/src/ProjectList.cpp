@@ -453,6 +453,13 @@ bool openLauncher(std::string* error) {
         if (error) *error = "this program's file was not found";
         return false;
     }
+    // The editor's own program when it is there (bin/editor/kke_editor next to bin/games/): the launcher at its compact size,
+    // with no game behind it. Else this program again, on its launcher page.
+    {
+        std::filesystem::path editor = self.parent_path().parent_path() / "editor" / "kke_editor";
+        editor.replace_extension(self.extension()); // ".exe" on Windows
+        if (std::filesystem::is_regular_file(editor, ec)) self = editor;
+    }
     platform::ProcessSpec spec;
     spec.args = { self.string() };
     spec.workingFolder = self.parent_path().string();
