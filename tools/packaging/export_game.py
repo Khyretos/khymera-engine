@@ -606,12 +606,13 @@ def export_apk(build, game, out, version, say, cooked=None):
 
 
 def default_trace_build():
-    """The Linux build of this PC the art recording runs: build-release/ if it is there, else build/."""
+    """The Linux build of this PC the art recording runs: build-release/ (or build/) when it holds programs, else this
+    checkout's own container build (the recording reads plain files, so any build of this source will do)."""
     for base in (ROOT, ASSET_ROOT):
         for name in ("build-release", "build"):
-            if (base / name / "bin").is_dir():
+            if programs(base / name / "bin"):
                 return base / name
-    return ROOT / "build"
+    return ROOT / "build-docker" / "linux"
 
 
 def kke_cook_for(build_bin):
